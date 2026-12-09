@@ -1,7 +1,7 @@
 {
   "name": "everything-app",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "serve": "vite preview --port 4173 --strictPort",
     "check": "node scripts/check-catalog.mjs",
     "test": "bash tests/all.sh",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "lab:bundle": "npm exec --yes --package=esbuild -- esbuild tests/lab/lab.ts --bundle --format=esm --platform=browser --target=es2022 --minify-whitespace --minify-syntax \"--define:import.meta.env={}\" --outfile=tests/lab/lab.bundle.js --log-level=warning"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

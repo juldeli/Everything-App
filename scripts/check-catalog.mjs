@@ -173,7 +173,7 @@ try {
     id: idish(wild),
     v: wild && rnd() < 0.2 ? junk() : any(['big', 'ring', 'tile', 'top', 'trend', 'dots', 'list']),
     label: label(wild),
-    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'none']),
+    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'none']),
     f: any(['', idish(wild)]),
     by: any(['day', 'week', '', idish(wild)]),
     span: any(['day', 'week', 'month', 'year', 'all', junk()]),
@@ -289,6 +289,11 @@ try {
     };
     const win = { f: 'result', is: 'Win' };
     eq('wins only', calc(es, { fn: 'count', only: win }, 'all', day), 2);
+    eq('wins in a row: the latest match with a result was a win, the one before a loss', calc(es, { fn: 'run', only: win }, 'all', day), 1);
+    eq('losses in a row: the latest was not a loss', calc(es, { fn: 'run', only: { f: 'result', is: 'Loss' } }, 'all', day), 0);
+    eq('nothing logged: days since the tool was made', calc([], { fn: 'since' }, 'all', '2026-12-09', false, '2026-12-01'), 8);
+    eq('nothing logged and no start day', calc([], { fn: 'since' }, 'all', '2026-12-09'), null);
+    eq('no loss yet: days since the tool was made', calc(es.filter((e) => e.v.result !== 'Loss'), { fn: 'since', only: { f: 'result', is: 'Loss' } }, 'all', '2026-12-09', false, '2026-12-01'), 8);
     eq('a win rate leaves out the match with no result', calc(es, { fn: 'pct', only: win }, 'all', day), 200 / 3);
     eq('a total with losses in it', calc(es, { fn: 'sum', f: 'pnl' }, 'all', day), -10);
     eq('one total minus another', calc(es, { fn: 'sum', f: 'pnl', minus: 'risk' }, 'all', day), -35);
@@ -314,6 +319,13 @@ try {
     const saved = JSON.parse(readFileSync(dir + file, 'utf8'));
     if (saved.plan?.kind === 'log' && saved.strict) whole(saved.plan, `tests/plans/${file}`);
     else if (saved.plan?.kind === 'log' && !tryPlan(saved.plan, `tests/plans/${file}`, 60)) problems.add(`tests/plans/${file}: nothing usable was left after cleaning`);
+  }
+  {
+    // The label is the promise: this one says "this month" and arrives with the span "week".
+    const saved = JSON.parse(readFileSync(dir + 'matches.json', 'utf8'));
+    const item = tryPlan(saved.plan, 'tests/plans/matches.json', 1)?.views.find((x) => x.id === 'winrate');
+    const span = item?.view?.span ?? item?.span;
+    if (span !== 'month') problems.add(`a number whose label says "this month" must be counted over this month, not "${span}"`);
   }
 } finally {
   await server.close();

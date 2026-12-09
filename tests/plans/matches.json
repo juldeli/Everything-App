@@ -1,250 +1,259 @@
 {
- "wish": "match results",
- "from": "written by hand on 9 Dec 2026 to exercise the newer blocks: a number narrowed to one answer, a percentage, lists, zero, tables that total, rank and show a rate",
- "strict": true,
- "plan": {
-  "kind": "log",
-  "def": "",
-  "why": "",
-  "gap": "",
-  "private": false,
-  "say": "A log of each match: the result, who you played and your goals.",
-  "noun": "match",
-  "nouns": "matches",
-  "add": "Log a match",
-  "fields": [
-   {
-    "t": "pick",
-    "id": "result",
-    "label": "What was the result?",
-    "opts": [
-     "Win",
-     "Draw",
-     "Loss"
+  "wish": "match results",
+  "from": "written by hand on 9 Dec 2026 to exercise the newer blocks: a number narrowed to one answer, a percentage, lists, zero, tables that total, rank and show a rate",
+  "strict": true,
+  "plan": {
+    "kind": "log",
+    "def": "",
+    "why": "",
+    "gap": "",
+    "private": false,
+    "say": "A log of each match: the result, who you played and your goals.",
+    "noun": "match",
+    "nouns": "matches",
+    "add": "Log a match",
+    "fields": [
+      {
+        "t": "pick",
+        "id": "result",
+        "label": "What was the result?",
+        "opts": [
+          "Win",
+          "Draw",
+          "Loss"
+        ],
+        "more": false,
+        "skip": false
+      },
+      {
+        "t": "pick",
+        "id": "opp",
+        "label": "Who did you play?",
+        "opts": [],
+        "more": true,
+        "skip": false
+      },
+      {
+        "t": "num",
+        "id": "goals",
+        "label": "Goals you scored",
+        "unit": "goals",
+        "quick": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "skip": false
+      },
+      {
+        "t": "rate",
+        "id": "rating",
+        "label": "How well did you play?",
+        "max": 10,
+        "low": "poor",
+        "high": "brilliant",
+        "skip": true
+      },
+      {
+        "t": "text",
+        "id": "note",
+        "label": "Anything to remember?",
+        "skip": true
+      }
     ],
-    "more": false,
-    "skip": false
-   },
-   {
-    "t": "pick",
-    "id": "opp",
-    "label": "Who did you play?",
-    "opts": [],
-    "more": true,
-    "skip": false
-   },
-   {
-    "t": "num",
-    "id": "goals",
-    "label": "Goals you scored",
-    "unit": "goals",
-    "quick": [
-     0,
-     1,
-     2,
-     3
+    "views": [
+      {
+        "v": "big",
+        "id": "winrate",
+        "label": "of matches won this month",
+        "fn": "pct",
+        "where": "result",
+        "is": "Win",
+        "span": "week"
+      },
+      {
+        "v": "big",
+        "id": "goalsall",
+        "label": "goals so far",
+        "fn": "sum",
+        "f": "goals",
+        "span": "all"
+      },
+      {
+        "v": "tile",
+        "id": "wins",
+        "label": "Wins so far",
+        "fn": "count",
+        "span": "all",
+        "where": "result",
+        "is": "Win"
+      },
+      {
+        "v": "tile",
+        "id": "lost",
+        "label": "Lost so far",
+        "fn": "count",
+        "span": "all",
+        "where": "result",
+        "is": "Loss"
+      },
+      {
+        "v": "tile",
+        "id": "inarow",
+        "label": "Wins in a row",
+        "fn": "run",
+        "where": "result",
+        "is": "Win"
+      },
+      {
+        "v": "tile",
+        "id": "avgrating",
+        "label": "Average rating",
+        "fn": "avg",
+        "f": "rating",
+        "span": "all"
+      },
+      {
+        "v": "list",
+        "id": "all",
+        "label": "Matches"
+      },
+      {
+        "v": "list",
+        "id": "losses",
+        "label": "Matches lost",
+        "where": "result",
+        "is": "Loss"
+      },
+      {
+        "v": "top",
+        "id": "topgoals",
+        "label": "Goals against each side",
+        "fn": "sum",
+        "f": "goals",
+        "by": "opp",
+        "span": "all"
+      },
+      {
+        "v": "top",
+        "id": "toprate",
+        "label": "Win rate against each side",
+        "fn": "pct",
+        "by": "opp",
+        "span": "all",
+        "where": "result",
+        "is": "Win"
+      },
+      {
+        "v": "top",
+        "id": "topbest",
+        "label": "Most goals in a match, by side",
+        "fn": "max",
+        "f": "goals",
+        "by": "opp",
+        "span": "all"
+      },
+      {
+        "v": "trend",
+        "id": "perweek",
+        "label": "Goals each week",
+        "fn": "sum",
+        "f": "goals",
+        "by": "week"
+      }
     ],
-    "skip": false
-   },
-   {
-    "t": "rate",
-    "id": "rating",
-    "label": "How well did you play?",
-    "max": 10,
-    "low": "poor",
-    "high": "brilliant",
-    "skip": true
-   },
-   {
-    "t": "text",
-    "id": "note",
-    "label": "Anything to remember?",
-    "skip": true
-   }
-  ],
-  "views": [
-   {
-    "v": "big",
-    "id": "winrate",
-    "label": "of matches won",
-    "fn": "pct",
-    "where": "result",
-    "is": "Win"
-   },
-   {
-    "v": "big",
-    "id": "goalsall",
-    "label": "goals so far",
-    "fn": "sum",
-    "f": "goals",
-    "span": "all"
-   },
-   {
-    "v": "tile",
-    "id": "wins",
-    "label": "Wins so far",
-    "fn": "count",
-    "span": "all",
-    "where": "result",
-    "is": "Win"
-   },
-   {
-    "v": "tile",
-    "id": "lost",
-    "label": "Lost so far",
-    "fn": "count",
-    "span": "all",
-    "where": "result",
-    "is": "Loss"
-   },
-   {
-    "v": "tile",
-    "id": "avgrating",
-    "label": "Average rating",
-    "fn": "avg",
-    "f": "rating",
-    "span": "all"
-   },
-   {
-    "v": "list",
-    "id": "all",
-    "label": "Matches"
-   },
-   {
-    "v": "list",
-    "id": "losses",
-    "label": "Matches lost",
-    "where": "result",
-    "is": "Loss"
-   },
-   {
-    "v": "top",
-    "id": "topgoals",
-    "label": "Goals against each side",
-    "fn": "sum",
-    "f": "goals",
-    "by": "opp",
-    "span": "all"
-   },
-   {
-    "v": "top",
-    "id": "toprate",
-    "label": "Win rate against each side",
-    "fn": "pct",
-    "by": "opp",
-    "span": "all",
-    "where": "result",
-    "is": "Win"
-   },
-   {
-    "v": "top",
-    "id": "topbest",
-    "label": "Most goals in a match, by side",
-    "fn": "max",
-    "f": "goals",
-    "by": "opp",
-    "span": "all"
-   },
-   {
-    "v": "trend",
-    "id": "perweek",
-    "label": "Goals each week",
-    "fn": "sum",
-    "f": "goals",
-    "by": "week"
-   }
-  ],
-  "base": [
-   "result",
-   "goals",
-   "wins",
-   "lost",
-   "all",
-   "perweek"
-  ],
-  "questions": [
-   {
-    "q": "What else do you want to note for each match?",
-    "line": "Each match has",
-    "many": true,
-    "skip": true,
-    "opts": [
-     {
-      "label": "Who I played",
-      "eg": "The other side, one tap after the first",
-      "emoji": "🆚",
-      "add": [
-       "opp",
-       "topgoals",
-       "toprate",
-       "topbest"
-      ]
-     },
-     {
-      "label": "How well I played",
-      "eg": "A tap from 1 to 10",
-      "emoji": "⭐",
-      "add": [
-       "rating",
-       "avgrating"
-      ]
-     },
-     {
-      "label": "A note",
-      "eg": "Scored from a corner",
-      "emoji": "📝",
-      "add": [
-       "note"
-      ]
-     }
+    "base": [
+      "result",
+      "goals",
+      "wins",
+      "inarow",
+      "all",
+      "perweek"
+    ],
+    "questions": [
+      {
+        "q": "What else do you want to note for each match?",
+        "line": "Each match has",
+        "many": true,
+        "skip": true,
+        "opts": [
+          {
+            "label": "Who I played",
+            "eg": "The other side, one tap after the first",
+            "emoji": "🆚",
+            "add": [
+              "opp",
+              "topgoals",
+              "toprate",
+              "topbest"
+            ]
+          },
+          {
+            "label": "How well I played",
+            "eg": "A tap from 1 to 10",
+            "emoji": "⭐",
+            "add": [
+              "rating",
+              "avgrating"
+            ]
+          },
+          {
+            "label": "A note",
+            "eg": "Scored from a corner",
+            "emoji": "📝",
+            "add": [
+              "note"
+            ]
+          }
+        ]
+      },
+      {
+        "q": "What do you want to see first?",
+        "line": "Shows first",
+        "many": false,
+        "skip": false,
+        "opts": [
+          {
+            "label": "My win rate",
+            "eg": "How often my side wins",
+            "emoji": "🏆",
+            "add": [
+              "winrate"
+            ]
+          },
+          {
+            "label": "My goals so far",
+            "eg": "Watch the total climb",
+            "emoji": "⚽",
+            "add": [
+              "goalsall"
+            ]
+          },
+          {
+            "label": "The matches I lost",
+            "eg": "The ones to learn from",
+            "emoji": "📋",
+            "add": [
+              "losses"
+            ]
+          }
+        ]
+      }
+    ],
+    "keep": false,
+    "names": [
+      "Match results",
+      "Match log",
+      "Results"
+    ],
+    "emojis": [
+      "⚽",
+      "🏆",
+      "🆚",
+      "📋",
+      "⭐",
+      "🎯"
     ]
-   },
-   {
-    "q": "What do you want to see first?",
-    "line": "Shows first",
-    "many": false,
-    "skip": false,
-    "opts": [
-     {
-      "label": "My win rate",
-      "eg": "How often my side wins",
-      "emoji": "🏆",
-      "add": [
-       "winrate"
-      ]
-     },
-     {
-      "label": "My goals so far",
-      "eg": "Watch the total climb",
-      "emoji": "⚽",
-      "add": [
-       "goalsall"
-      ]
-     },
-     {
-      "label": "The matches I lost",
-      "eg": "The ones to learn from",
-      "emoji": "📋",
-      "add": [
-       "losses"
-      ]
-     }
-    ]
-   }
-  ],
-  "keep": false,
-  "names": [
-   "Match results",
-   "Match log",
-   "Results"
-  ],
-  "emojis": [
-   "⚽",
-   "🏆",
-   "🆚",
-   "📋",
-   "⭐",
-   "🎯"
-  ]
- }
+  }
 }

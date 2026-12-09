@@ -53,11 +53,23 @@ function reduce(all: Entry[], c: Calc, perHours = false): number | null {
 }
 
 /** A block's number, or null when there is nothing to show yet. */
-export function calc(all: Entry[], c: Calc, span: Span, today: string, perHours = false): number | null {
+export function calc(all: Entry[], c: Calc, span: Span, today: string, perHours = false, first?: string): number | null {
+  if (c.fn === 'run') {
+    // How many of the latest entries in a row have the answer: "4 wins in a row". An entry that
+    // skipped the question neither adds to the run nor ends it.
+    const only = c.only;
+    if (!only) return null;
+    const latest = all.filter((e) => answerOf(e.v[only.f]) !== '').sort((a, b) => (a.day === b.day ? b.t - a.t : a.day < b.day ? 1 : -1));
+    let n = 0;
+    while (n < latest.length && matches(latest[n], only)) n += 1;
+    return n;
+  }
   if (c.fn === 'since' || c.fn === 'streak') {
     const entries = c.only ? all.filter((e) => matches(e, c.only)) : all;
     if (c.fn === 'since') {
-      if (!entries.length) return null;
+      // Nothing logged yet: count from the day the tool was made, so someone giving something up
+      // sees their days add up from the start, not only after the first slip.
+      if (!entries.length) return first ? Math.max(0, daysBetween(first, today)) : null;
       const last = entries.reduce((a, e) => (e.day > a ? e.day : a), '');
       return Math.max(0, daysBetween(last, today));
     }
@@ -99,7 +111,7 @@ export function clock(mins: number): string {
 export function show(value: number | null, c: Calc, field?: Field): { n: string; unit: string; pre?: boolean } {
   if (value === null) return { n: '–', unit: '' };
   if (c.fn === 'since' || c.fn === 'streak' || c.fn === 'days') return { n: fmt(value), unit: value === 1 ? 'day' : 'days' };
-  if (c.fn === 'count') return { n: fmt(value), unit: '' };
+  if (c.fn === 'count' || c.fn === 'run') return { n: fmt(value), unit: '' };
   if (c.fn === 'pct') return { n: fmt(value), unit: '%' };
   if (!field) return { n: fmt(value, 1), unit: '' };
   if (field.t === 'mins') return field.exact ? { n: clock(value), unit: '' } : { n: hm(value), unit: value < 60 ? 'min' : '' };

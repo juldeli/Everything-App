@@ -265,7 +265,7 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - list: the entries themselves, newest first. The person taps one to change it or remove it. This is what makes a list of things to work through.
 
 "fn" says how a big, ring, tile or trend gets its number:
-- count: how many entries. days: how many different days had an entry. since: days since the last entry. streak: days in a row with an entry, whatever was answered. It cannot count wins or good days in a row, so never offer that.
+- count: how many entries. days: how many different days had an entry. since: days since the last entry, counted from the day the tool was made until there is one. streak: days in a row with an entry, whatever was answered. run: how many of the latest entries in a row have one answer, always with where and is: "wins in a row" is run where the result is Win. For wins or good days in a row use run, never streak.
 - sum, avg, max, min, last: read one num, mins or rate field. Put its id in "f".
 - pct: the percentage of entries that have one answer, named with "where" and "is". "Win rate" is "fn": "pct", "where": "result", "is": "Win".
 

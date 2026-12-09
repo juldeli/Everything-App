@@ -105,7 +105,7 @@ const OnlyZ = z.object({ f: Fid, is: z.string().min(1).max(22) });
 //   pct:   the share of entries that have that answer, as a percentage ("win rate"). Needs `only`.
 //   minus: with sum, take the total of a second number away ("profit" is made minus spent).
 //   per:   with sum, divide by the total of a second number ("miles per litre", "pounds per hour").
-const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional(), per: Fid.optional() });
+const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional(), per: Fid.optional() });
 const SpanZ = z.enum(['day', 'week', 'month', 'year', 'all']);
 
 export const ViewZ = z.discriminatedUnion('v', [
@@ -152,6 +152,7 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
     const narrowed = onlyBad(c.only);
     if (narrowed) return narrowed;
     if (c.fn === 'pct') return c.only ? null : 'a percentage needs the answer it is the share of';
+    if (c.fn === 'run') return c.only ? null : 'a run needs the answer it is a run of';
     if (c.minus) {
       const a = c.f ? byId.get(c.f) : undefined;
       const b = byId.get(c.minus);
@@ -191,8 +192,8 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
     } else if (v.v !== 'dots') {
       const bad = calcBad(v.calc);
       if (bad) return bad;
-      if (v.v === 'ring' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'last')) return 'a target ring needs a total, a count or an average';
-      if (v.v === 'trend' && (v.calc.fn === 'since' || v.calc.fn === 'streak')) return 'a trend needs a total, a count or an average';
+      if (v.v === 'ring' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'last' || v.calc.fn === 'run')) return 'a target ring needs a total, a count or an average';
+      if (v.v === 'trend' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'run')) return 'a trend needs a total, a count or an average';
     }
   }
   if (heroes > 1) return 'only one headline block';

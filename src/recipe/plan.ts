@@ -77,7 +77,7 @@ const emojiOf = (v: unknown): string => {
 const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const SPANS = ['day', 'week', 'month', 'year', 'all'] as const;
-const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct'] as const;
+const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run'] as const;
 const FILL = ['🧩', '⭐', '📌', '🎯', '📈', '🗒️', '👀', '🏆', '💡', '🔔', '📊', '✅'];
 
 /* ---------- cleaning ---------- */
@@ -131,7 +131,20 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   const r = obj(raw);
   const label = words(r.label, 30);
   if (!label) return null;
-  const span = (SPANS as readonly unknown[]).includes(r.span) ? (r.span as (typeof SPANS)[number]) : 'all';
+  // The label is the promise. "Wins this month" is counted over this month, whatever span came
+  // with it, or if none did.
+  const named: (typeof SPANS)[number] | null = /\btoday\b/i.test(label)
+    ? 'day'
+    : /\bthis week\b/i.test(label)
+      ? 'week'
+      : /\bthis month\b/i.test(label)
+        ? 'month'
+        : /\bthis year\b/i.test(label)
+          ? 'year'
+          : /\b(so far|all[- ]time|overall|in total|ever)\b/i.test(label)
+            ? 'all'
+            : null;
+  const span = named || ((SPANS as readonly unknown[]).includes(r.span) ? (r.span as (typeof SPANS)[number]) : 'all');
   const kind = (id: string) => fields.get(id)?.t;
   // "where" and "is" narrow a block to the entries with one answer ("only the wins").
   // undefined: not asked for. null: asked for but unusable, and then the block goes: a number
@@ -154,7 +167,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     const only = onlyOf();
     if (only === null) return null;
     const narrowed = only ? { only } : {};
-    if (fn === 'pct') return only ? { fn, only } : null;
+    if (fn === 'pct' || fn === 'run') return only ? { fn, only } : null;
     if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak') return { fn, ...narrowed };
     const f = idOf(r.f);
     const t = kind(f);
@@ -192,16 +205,16 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   }
   const c = calc();
   if (!c) return null;
-  const whole = c.fn === 'since' || c.fn === 'streak' ? 'all' : span;
+  const whole = c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' ? 'all' : span;
   // For these the app writes "3 days" itself, so a headline label that starts with "days" would say it twice.
   const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days';
   const after = daysFn ? label.replace(/^days?\s+/i, '') || label : label;
-  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : 'day' };
+  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : 'day' };
   if (r.v === 'tile') return { v: 'tile', label, calc: c, span: whole };
   if (r.v === 'ring') {
     const goal = goalOf(r.goal) || spare; // its own target, or the first one an option gives it
     // A ring needs a target and something that adds up. Without them it is a plain headline number.
-    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last') return { v: 'big', label: after, calc: c, span: whole };
+    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last' || c.fn === 'run') return { v: 'big', label: after, calc: c, span: whole };
     return { v: 'ring', label, calc: c, span: whole, goal, dir: r.dir === 'under' ? 'under' : 'reach' };
   }
   if (r.v === 'big') return { v: 'big', label: after, calc: c, span: whole };

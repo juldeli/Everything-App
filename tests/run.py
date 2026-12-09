@@ -188,6 +188,11 @@ def ST(tool): return {'Make me': 'study tool', 'kind of study': tool}
 BRIEF = {'Make me': 'daily brief'}
 def WISH(text): return {'Make me': ('other', text)}
 
+def tile(page, label):
+    """The number on the small tile with this label."""
+    return page.locator('.lg-tile', has_text=label).first.locator('b').inner_text().strip()
+
+
 def keypad(page, digits):
     for ch in digits:
         page.locator('.k-sheet .k-key', has_text=ch).first.click()
@@ -1011,7 +1016,7 @@ def ai_builder(browser, tag, width, height, dark):
     #     whose entries can be changed, and a match with no goals.
     r.build({**WISH('match results'), 'note for each match': ['Who I played'], 'see first': 'My win rate', **look, 'colour': 1}, 'ai matches')
     t = r.text()
-    assert 'of matches won' in t and 'Wins so far' in t and 'Matches' in t, 'the match log should lead with a win rate, wins and the list: ' + t[:300]
+    assert 'of matches won this month' in t and 'Wins so far' in t and 'Wins in a row' in t and 'Matches' in t, 'the match log should lead with a win rate, wins, the run and the list: ' + t[:300]
     r.check('ai matches empty', shot=True)
     def match(result, opp, goals, one_tap):
         page.get_by_role('button', name='Log a match').click(); page.wait_for_timeout(250)
@@ -1031,6 +1036,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('ai matches after three', shot=True)
     t = r.text()
     assert '67' in t and page.locator('.lg-list-row').count() == 3, 'two wins in three is 67%, and the list has all three matches: ' + t[:300]
+    assert tile(page, 'Wins in a row') == '1', 'a win, a loss, then a win is one win in a row: ' + t[:300]
     # Change one answer of a match already logged: the loss becomes a win, and every number follows.
     page.locator('.lg-list-row').nth(1).click(); page.wait_for_timeout(300)
     r.check('ai matches entry sheet', shot=True)
@@ -1040,6 +1046,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'Win' in page.locator('.k-sheet').inner_text(), 'the entry should come back showing the changed answer'
     page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
     assert '100' in r.text(), 'three wins in three is 100%: ' + r.text()[:300]
+    assert tile(page, 'Wins in a row') == '3', 'with the loss changed to a win it is three in a row: ' + r.text()[:300]
     page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
     r.check('ai matches chart 1', shot=True)
     seen = r.text()

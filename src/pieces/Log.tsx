@@ -78,7 +78,8 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
 
   // "Per" a length of time means per hour (pounds per hour), and times are kept in minutes.
   const perH = (c: Calc): boolean => fieldOf(c.per)?.t === 'mins';
-  const heroValue = (list: Entry[]): number => calc(list, hero.calc, hero.span, today, perH(hero.calc)) || 0;
+  const born = dayKey(new Date(tool.made));
+  const heroValue = (list: Entry[]): number => calc(list, hero.calc, hero.span, today, perH(hero.calc), born) || 0;
 
   const save = (v: Record<string, Val>) => {
     const e: Entry = { id: uid(), t: Date.now(), day: dayKey(), v };
@@ -130,13 +131,13 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
       {tab === 'home' && (
         <>
           <div className="scr-body lg-home">
-            <HeroBlock view={hero} entries={entries} field={fieldOf(hero.calc.f)} perHours={perH(hero.calc)} today={today} empty={entries.length === 0} nouns={cfg.nouns}>
+            <HeroBlock view={hero} entries={entries} field={fieldOf(hero.calc.f)} perHours={perH(hero.calc)} today={today} born={born} empty={entries.length === 0} nouns={cfg.nouns}>
               <Momentum style={cfg.mo} view={mo} />
             </HeroBlock>
             {tiles.length > 0 && (
               <div className="lg-tiles">
                 {tiles.map((t, i) => {
-                  const value = calc(entries, t.calc, t.span, today, perH(t.calc));
+                  const value = calc(entries, t.calc, t.span, today, perH(t.calc), born);
                   const s = show(value, t.calc, fieldOf(t.calc.f));
                   return (
                     <div className="lg-tile" key={i}>
@@ -257,8 +258,8 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
 }
 
 /* ---------- the headline ---------- */
-function HeroBlock({ view, entries, field, perHours, today, empty, nouns, children }: { view: Hero; entries: Entry[]; field?: Field; perHours: boolean; today: string; empty: boolean; nouns: string; children?: ReactNode }) {
-  const value = calc(entries, view.calc, view.span, today, perHours);
+function HeroBlock({ view, entries, field, perHours, today, born, empty, nouns, children }: { view: Hero; entries: Entry[]; field?: Field; perHours: boolean; today: string; born: string; empty: boolean; nouns: string; children?: ReactNode }) {
+  const value = calc(entries, view.calc, view.span, today, perHours, born);
   const s = show(value, view.calc, field);
   if (view.v === 'ring') {
     const val = value || 0;
