@@ -7,15 +7,29 @@ export type Entry = { id: string; t: number; day: string; v: Record<string, Val>
 export type Field = LogCfg['fields'][number];
 export type View = LogCfg['views'][number];
 export type Calc = Extract<View, { v: 'big' }>['calc'];
+export type Only = NonNullable<Calc['only']>;
 export type Span = 'day' | 'week' | 'month' | 'year' | 'all';
 
 export const inSpan = (day: string, span: Span, today: string): boolean =>
   span === 'all' ? true : span === 'day' ? day === today : span === 'week' ? weekStart(day) === weekStart(today) : span === 'year' ? day.slice(0, 4) === today.slice(0, 4) : monthKey(day) === monthKey(today);
 
+/** An answer as the words a table row or a narrowed block knows it by. Nothing answered is ''. */
+export const answerOf = (raw: Val | undefined): string => (raw === undefined || raw === '' ? '' : typeof raw === 'boolean' ? (raw ? 'Yes' : 'No') : String(raw));
+/** Is this one of the entries a narrowed block reads ("only the wins")? */
+export const matches = (e: Entry, only?: Only): boolean => !only || answerOf(e.v[only.f]) === only.is;
+
 const numsOf = (es: Entry[], f?: string): number[] => (f ? es.map((e) => e.v[f]).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)) : []);
+const total = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
 
 /** Work a number out from a set of entries that are already narrowed to the right time. */
-function reduce(es: Entry[], c: Calc): number | null {
+function reduce(all: Entry[], c: Calc): number | null {
+  if (c.fn === 'pct') {
+    // The share of the entries that answered the question at all: a skipped answer is not a loss.
+    if (!c.only) return null;
+    const answered = all.filter((e) => answerOf(e.v[c.only!.f]) !== '');
+    return answered.length ? (100 * answered.filter((e) => matches(e, c.only)).length) / answered.length : null;
+  }
+  const es = c.only ? all.filter((e) => matches(e, c.only)) : all;
   if (c.fn === 'count') return es.length;
   if (c.fn === 'days') return new Set(es.map((e) => e.day)).size;
   if (c.fn === 'last') {
@@ -23,22 +37,23 @@ function reduce(es: Entry[], c: Calc): number | null {
     return withIt.length ? (withIt[0].v[c.f || ''] as number) : null;
   }
   const xs = numsOf(es, c.f);
-  if (!xs.length) return c.fn === 'sum' ? 0 : null;
-  if (c.fn === 'sum') return xs.reduce((a, b) => a + b, 0);
-  if (c.fn === 'avg') return xs.reduce((a, b) => a + b, 0) / xs.length;
+  if (c.fn === 'sum') return total(xs) - (c.minus ? total(numsOf(es, c.minus)) : 0);
+  if (!xs.length) return null;
+  if (c.fn === 'avg') return total(xs) / xs.length;
   if (c.fn === 'max') return Math.max(...xs);
   if (c.fn === 'min') return Math.min(...xs);
   return null;
 }
 
 /** A block's number, or null when there is nothing to show yet. */
-export function calc(entries: Entry[], c: Calc, span: Span, today: string): number | null {
-  if (c.fn === 'since') {
-    if (!entries.length) return null;
-    const last = entries.reduce((a, e) => (e.day > a ? e.day : a), '');
-    return Math.max(0, daysBetween(last, today));
-  }
-  if (c.fn === 'streak') {
+export function calc(all: Entry[], c: Calc, span: Span, today: string): number | null {
+  if (c.fn === 'since' || c.fn === 'streak') {
+    const entries = c.only ? all.filter((e) => matches(e, c.only)) : all;
+    if (c.fn === 'since') {
+      if (!entries.length) return null;
+      const last = entries.reduce((a, e) => (e.day > a ? e.day : a), '');
+      return Math.max(0, daysBetween(last, today));
+    }
     const days = new Set(entries.map((e) => e.day));
     // Today not logged yet does not break a streak: count back from yesterday.
     let d = days.has(today) ? today : addDays(today, -1);
@@ -49,7 +64,7 @@ export function calc(entries: Entry[], c: Calc, span: Span, today: string): numb
     }
     return n;
   }
-  return reduce(entries.filter((e) => inSpan(e.day, span, today)), c);
+  return reduce(all.filter((e) => inSpan(e.day, span, today)), c);
 }
 
 /** A number field's figure. Money always shows its pence: £45.00, £210.50. */
@@ -64,15 +79,29 @@ const hm = (mins: number): string => {
   return r ? `${h}h ${r}m` : `${h}h`;
 };
 
-/** A number as words for the screen: the figure, and the unit that goes with it. */
+/** An exact time as a clock reads it: 24:37, or 1:02:15 past the hour. Kept in minutes like any other time. */
+export function clock(mins: number): string {
+  const s = Math.max(0, Math.round(mins * 60));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
+/** A number as words for the screen: the figure, and the unit that goes with it. A number below zero leads with a minus sign. */
 export function show(value: number | null, c: Calc, field?: Field): { n: string; unit: string; pre?: boolean } {
   if (value === null) return { n: '–', unit: '' };
   if (c.fn === 'since' || c.fn === 'streak' || c.fn === 'days') return { n: fmt(value), unit: value === 1 ? 'day' : 'days' };
   if (c.fn === 'count') return { n: fmt(value), unit: '' };
+  if (c.fn === 'pct') return { n: fmt(value), unit: '%' };
   if (!field) return { n: fmt(value, 1), unit: '' };
-  if (field.t === 'mins') return { n: hm(value), unit: value < 60 ? 'min' : '' };
+  if (field.t === 'mins') return field.exact ? { n: clock(value), unit: '' } : { n: hm(value), unit: value < 60 ? 'min' : '' };
   if (field.t === 'rate') return { n: fmt(value, c.fn === 'avg' ? 1 : 0), unit: `/ ${field.max}` };
-  if (field.t === 'num') return { n: numText(value, field, c.fn === 'avg' ? Math.max(1, field.dp) : field.dp), unit: field.unit, pre: field.pre };
+  if (field.t === 'num') {
+    const n = numText(Math.abs(value), field, c.fn === 'avg' ? Math.max(1, field.dp) : field.dp);
+    const minus = value < 0 ? '−' : '';
+    return field.pre ? { n, unit: minus + field.unit, pre: true } : { n: minus + n, unit: field.unit };
+  }
   return { n: fmt(value, 1), unit: '' };
 }
 
@@ -80,25 +109,36 @@ export function show(value: number | null, c: Calc, field?: Field): { n: string;
 export function showVal(v: Val | undefined, field: Field): string {
   if (v === undefined || v === '') return '';
   if (field.t === 'yes') return v ? 'Yes' : 'No';
-  if (field.t === 'mins' && typeof v === 'number') return v < 60 ? `${Math.round(v)} min` : hm(v);
+  if (field.t === 'mins' && typeof v === 'number') return field.exact ? clock(v) : v < 60 ? `${Math.round(v)} min` : hm(v);
   if (field.t === 'rate' && typeof v === 'number') return `${fmt(v)}/${field.max}`;
-  if (field.t === 'num' && typeof v === 'number') return field.pre ? `${field.unit}${numText(v, field)}` : `${numText(v, field)}${field.unit ? ' ' + field.unit : ''}`;
+  if (field.t === 'num' && typeof v === 'number') {
+    const n = numText(Math.abs(v), field);
+    const minus = v < 0 ? '−' : '';
+    return field.pre ? `${minus}${field.unit}${n}` : `${minus}${n}${field.unit ? ' ' + field.unit : ''}`;
+  }
   return String(v);
 }
 
-/** Which answers come up most. */
-export function topBy(entries: Entry[], fieldId: string, span: Span, today: string, sumOf?: string): { key: string; n: number }[] {
-  const counts = new Map<string, number>();
+/** A row for each answer: how often it comes up, or the total or the average of one number for it. */
+export function topBy(entries: Entry[], fieldId: string, span: Span, today: string, numberOf?: string, fn: 'sum' | 'avg' = 'sum'): { key: string; n: number }[] {
+  const sums = new Map<string, number>();
+  const seen = new Map<string, number>();
   for (const e of entries) {
     if (!inSpan(e.day, span, today)) continue;
-    const raw = e.v[fieldId];
-    if (raw === undefined || raw === '') continue;
-    const key = typeof raw === 'boolean' ? (raw ? 'Yes' : 'No') : String(raw);
-    // With `sumOf`, each answer gets the total of that number (hours by client), not a count.
-    const add = sumOf ? (typeof e.v[sumOf] === 'number' ? (e.v[sumOf] as number) : 0) : 1;
-    counts.set(key, (counts.get(key) || 0) + add);
+    const key = answerOf(e.v[fieldId]);
+    if (!key) continue;
+    if (!numberOf) {
+      sums.set(key, (sums.get(key) || 0) + 1);
+      continue;
+    }
+    const x = e.v[numberOf];
+    const has = typeof x === 'number' && Number.isFinite(x);
+    // An average only counts the entries that have the number; a total treats a missing one as nothing.
+    if (!has && fn === 'avg') continue;
+    sums.set(key, (sums.get(key) || 0) + (has ? (x as number) : 0));
+    seen.set(key, (seen.get(key) || 0) + 1);
   }
-  return Array.from(counts, ([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
+  return Array.from(sums, ([key, n]) => ({ key, n: numberOf && fn === 'avg' ? n / (seen.get(key) || 1) : n })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
 }
 
 /** Bars for the last 7 days or the last 8 weeks. */

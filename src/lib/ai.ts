@@ -49,7 +49,7 @@ export function bootAi(): void {
 export const aiOn = (): boolean => allowed;
 
 export type PlanReply =
-  | { kind: 'log'; plan: Plan; quiet: boolean } // quiet: the wish is personal, so its words are not sent to the maker
+  | { kind: 'log'; plan: Plan; quiet: boolean; gap: string } // quiet: the wish is personal, so its words are not sent to the maker. gap: what it needed that the app does not have ('timer'), or ''
   | { kind: 'known'; def: string; quiet: boolean } // the app already has a proper tool for this
   | { kind: 'refuse'; care: boolean } // care: it touched on hurting themselves, so the screen points to someone to talk to
   | { kind: 'fail'; why: string; quiet?: boolean }; // quiet: the AI balked without a clear reason, so the words stay off the record
@@ -73,5 +73,6 @@ export async function askPlan(wish: string): Promise<PlanReply> {
   }
   if (raw.kind === 'known' && typeof raw.def === 'string' && defById(raw.def) && !['custom', 'mylog'].includes(raw.def)) return { kind: 'known', def: raw.def, quiet: raw.private === true };
   const plan = cleanPlan(raw, wish);
-  return plan ? { kind: 'log', plan, quiet: raw.private === true } : { kind: 'fail', why: 'unusable' };
+  const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';
+  return plan ? { kind: 'log', plan, quiet: raw.private === true, gap } : { kind: 'fail', why: 'unusable' };
 }

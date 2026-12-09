@@ -329,7 +329,7 @@ The app can remind. When "keep" is true it offers a nudge at a time of day the p
 
 - "kind": "log" is the usual one: a full plan. "def" and "why" are "".
 - "kind": "known" when one of the app's own tools does this job better than a log could. Set "def" to exactly one of these ids and leave the rest empty:
-  calories: what you eat and its calories, against a daily target. Not carbs or fat: for macros build a log.
+  calories: what you eat and its calories, against a daily target, with protein, carbs and fat if wanted. "macros" goes here.
   protein: grams of protein a day, against a target.
   water: glasses of water a day.
   weight: weigh-ins and the trend. Gaining weight ("bulk to 80kg") and losing it both go here.

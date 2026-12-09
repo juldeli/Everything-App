@@ -345,7 +345,8 @@ export function Builder({ route }: { route: Route }) {
     const r = await askPlan(wish);
     if (thinkRun.current !== run) return; // they gave up waiting
     setThinking(null);
-    track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at });
+    // `gap` is one word for what the wish needed that the app does not have (a timer, sharing). It says nothing about the wish's subject.
+    track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at, gap: (r.kind === 'log' && r.gap) || null });
     // Nothing about a declined wish is sent anywhere: not its words, not the reason.
     if (r.kind === 'refuse') return setDeclined(r.care ? 'care' : 'plain');
     if (r.kind === 'fail') setCustom(wish, at, r.quiet); // no answer: the tap-together version, so nobody is left stuck

@@ -12,6 +12,7 @@ import { type LogCfg, type Plan, PlanZ, logProblem } from './types';
 type Field = LogCfg['fields'][number];
 type View = LogCfg['views'][number];
 type Calc = Extract<View, { v: 'big' }>['calc'];
+type Only = NonNullable<Calc['only']>;
 type Raw = Record<string, unknown>;
 
 /** The builder's name for any tool made from a plan. */
@@ -76,7 +77,7 @@ const emojiOf = (v: unknown): string => {
 const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const SPANS = ['day', 'week', 'month', 'year', 'all'] as const;
-const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last'] as const;
+const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct'] as const;
 const FILL = ['🧩', '⭐', '📌', '🎯', '📈', '🗒️', '👀', '🏆', '💡', '🔔', '📊', '✅'];
 
 /* ---------- cleaning ---------- */
@@ -99,14 +100,18 @@ function cleanField(raw: unknown, used: Set<string>): Field | null {
     const unit = text(r.unit, 8);
     const money = unit === '£' || unit === '$' || unit === '€';
     const dp = money ? 2 : r.dp === 1 || r.dp === 2 ? r.dp : 0;
+    // Zero is an answer (no goals, nothing won back). Below zero only where the plan says a loss is possible.
+    const neg = r.neg === true;
     const quick = uniq(
       numbers(r.quick)
         .map((n) => Number(n.toFixed(dp)))
-        .filter((n) => n > 0 && n <= 1000000),
+        .filter((n) => Math.abs(n) <= 1000000 && (neg || n >= 0)),
     ).slice(0, 4);
-    return { t: 'num', id, label, unit, pre: money, dp, quick, skip };
+    return { t: 'num', id, label, unit, pre: money, dp, quick, skip, ...(neg ? { neg: true } : {}) };
   }
   if (r.t === 'mins') {
+    // An exact time (a race, a lap) is typed as minutes and seconds, so it has no amounts to tap.
+    if (r.exact === true) return { t: 'mins', id, label, quick: [], skip, exact: true };
     const quick = uniq(
       numbers(r.quick)
         .map((n) => Math.round(n))
@@ -128,20 +133,56 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   if (!label) return null;
   const span = (SPANS as readonly unknown[]).includes(r.span) ? (r.span as (typeof SPANS)[number]) : 'all';
   const kind = (id: string) => fields.get(id)?.t;
+  // "where" and "is" narrow a block to the entries with one answer ("only the wins").
+  // undefined: not asked for. null: asked for but unusable, and then the block goes: a number
+  // titled "Wins" must never quietly count every game.
+  const onlyOf = (): Only | null | undefined => {
+    const where = idOf(r.where);
+    const said = typeof r.is === 'boolean' ? (r.is ? 'yes' : 'no') : tidy(r.is);
+    if (!where && !said) return undefined;
+    const field = fields.get(where);
+    if (field?.t === 'yes') return /^(yes|y|true)$/i.test(said) ? { f: where, is: 'Yes' } : /^(no|n|false)$/i.test(said) ? { f: where, is: 'No' } : null;
+    if (field?.t === 'pick') {
+      const hit = field.opts.find((o) => o.toLowerCase() === said.toLowerCase());
+      return hit ? { f: where, is: hit } : null;
+    }
+    return null;
+  };
   const calc = (): Calc | null => {
     if (!(FNS as readonly unknown[]).includes(r.fn)) return null;
     const fn = r.fn as (typeof FNS)[number];
-    if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak') return { fn };
+    const only = onlyOf();
+    if (only === null) return null;
+    const narrowed = only ? { only } : {};
+    if (fn === 'pct') return only ? { fn, only } : null;
+    if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak') return { fn, ...narrowed };
     const f = idOf(r.f);
     const t = kind(f);
-    return t === 'num' || t === 'mins' || t === 'rate' ? { fn, f } : null;
+    if (t !== 'num' && t !== 'mins' && t !== 'rate') return null;
+    // Profit is what was made minus what it cost: one total with another taken away.
+    const minus = idOf(r.minus);
+    if (minus && (fn !== 'sum' || t !== 'num' || kind(minus) !== 'num' || minus === f)) return null;
+    return { fn, f, ...narrowed, ...(minus ? { minus } : {}) };
   };
   if (r.v === 'dots') return { v: 'dots', label };
+  if (r.v === 'list') {
+    const only = onlyOf();
+    return only === null ? null : { v: 'list', label, ...(only ? { only } : {}) };
+  }
   if (r.v === 'top') {
     const by = idOf(r.by);
     if (kind(by) !== 'pick' && kind(by) !== 'yes') return null;
+    const only = onlyOf();
+    if (only === null) return null;
+    const narrowed = only ? { only } : {};
     const f = idOf(r.f);
-    return kind(f) === 'num' || kind(f) === 'mins' ? { v: 'top', label, by, span, f } : { v: 'top', label, by, span };
+    const t = kind(f);
+    // The plan says what each row shows. A table that says it adds up or averages a number but
+    // names none goes, for the same reason: its title would promise what it does not show.
+    if (r.fn === 'avg') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span, f, fn: 'avg', ...narrowed } : null;
+    if (r.fn === 'sum') return t === 'num' || t === 'mins' ? { v: 'top', label, by, span, f, ...narrowed } : null;
+    if (r.fn === 'count') return { v: 'top', label, by, span, ...narrowed };
+    return t === 'num' || t === 'mins' ? { v: 'top', label, by, span, f, ...narrowed } : { v: 'top', label, by, span, ...narrowed };
   }
   const c = calc();
   if (!c) return null;
@@ -291,9 +332,11 @@ export function assemble(plan: Plan, c: Ctx): LogCfg {
   if (!tiles.length) tiles.push(...[countOf('week', 'This week'), countOf('month', 'This month'), countOf('all', 'All time')].filter((t) => t.v === 'tile' && !heroIs(t.span)).slice(0, 2));
 
   // Charts and tables, with any the pick-one answers asked for at the front: the first one sits on the main screen.
+  // A list is the tool's working surface, so it goes ahead of charts unless the person asked to see one of those first.
+  const rank = (x: { id: string; view: View }): number => (lead.includes(x.id) ? 2 : x.view.v === 'list' ? 1 : 0);
   const panels: View[] = chosen
-    .filter((x) => x.view.v === 'top' || x.view.v === 'trend' || x.view.v === 'dots')
-    .sort((a, b) => Number(lead.includes(b.id)) - Number(lead.includes(a.id)))
+    .filter((x) => x.view.v === 'top' || x.view.v === 'trend' || x.view.v === 'dots' || x.view.v === 'list')
+    .sort((a, b) => rank(b) - rank(a))
     .map((x) => x.view);
   if (!panels.length) panels.push({ v: 'trend', label: `${cap(plan.nouns)} each day`.slice(0, 30), calc: { fn: 'count' }, by: 'day' }, { v: 'dots', label: 'This month' });
 

@@ -3,7 +3,7 @@
 // a sleep log leads with an average and a trend, a "who did it" log leads with the
 // days since the last one and a table of names.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { type Calc, type Entry, type Field, type Val, type View, calc, monthDots, series, show, showVal, summary, topBy } from '../lib/logcalc';
+import { type Calc, type Entry, type Field, type Val, type View, calc, clock, matches, monthDots, series, show, showVal, summary, topBy } from '../lib/logcalc';
 import { type MoState, momentum, sameMo } from '../lib/momentum';
 import { NudgeCard } from '../lib/nudge';
 import { sfx } from '../lib/sound';
@@ -15,16 +15,35 @@ import { I, Keypad, Momentum, PagedList, Ring, Sheet, Slab, Tabs, TextSheet, con
 
 type Data = { entries: Entry[]; extra: Record<string, string[]>; mo?: MoState; nudged?: boolean };
 const D0: Data = { entries: [], extra: {} };
-type Panel = Extract<View, { v: 'top' | 'trend' | 'dots' }>;
+type Panel = Extract<View, { v: 'top' | 'trend' | 'dots' | 'list' }>;
 type Hero = Extract<View, { v: 'big' | 'ring' }>;
 
 const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const figure = (s: { n: string; unit: string; pre?: boolean }): string => (s.pre ? `${s.unit}${s.n}` : s.unit ? `${s.n} ${s.unit}` : s.n);
-/** A bar's own label has to be tiny: "7.5h", "12", "£40". */
+const figure = (s: { n: string; unit: string; pre?: boolean }): string => (s.pre ? `${s.unit}${s.n}` : s.unit === '%' ? `${s.n}%` : s.unit ? `${s.n} ${s.unit}` : s.n);
+/** A bar's own label has to be tiny: "7.5h", "12", "£40", "−£15". */
 function short(value: number, field?: Field): string {
-  if (field?.t === 'mins') return value >= 60 ? `${fmt(value / 60, 1)}h` : `${Math.round(value)}m`;
-  if (field?.t === 'num' && field.pre) return `${field.unit}${fmt(value, value < 100 ? field.dp : 0)}`;
-  return fmt(value, Number.isInteger(value) ? 0 : 1);
+  const minus = value < 0 ? '−' : '';
+  const v = Math.abs(value);
+  if (field?.t === 'mins') return field.exact ? clock(v) : v >= 60 ? `${fmt(v / 60, 1)}h` : `${Math.round(v)}m`;
+  if (field?.t === 'num' && field.pre) return `${minus}${field.unit}${fmt(v, v < 100 ? field.dp : 0)}`;
+  return minus + fmt(v, Number.isInteger(v) ? 0 : 1);
+}
+const two = (n: number): string => String(n).padStart(2, '0');
+/** Digits typed for an exact time fill from the right, like a microwave: 2437 is 24:37, 10000 is 1:00:00. */
+function typedClock(digits: string): { text: string; mins: number; ok: boolean } {
+  const d = digits.padStart(3, '0');
+  const sec = Number(d.slice(-2));
+  const min = Number(d.slice(-4, -2) || '0');
+  const hrs = Number(d.slice(0, -4) || '0');
+  const mins = hrs * 60 + min + sec / 60;
+  return { text: hrs ? `${hrs}:${two(min)}:${two(sec)}` : `${min}:${two(sec)}`, mins, ok: digits.length > 0 && mins > 0 && sec < 60 && (hrs === 0 || min < 60) && mins <= 1440 };
+}
+/** The digits that would type this time, for changing one already logged. */
+function clockDigits(mins: number): string {
+  const total = Math.round(mins * 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  return String(Number(`${h || ''}${h ? two(m) : m}${two(total % 60)}`));
 }
 
 export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
@@ -33,11 +52,18 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
   const extra = data.extra || D0.extra;
   const [tab, setTab] = useState('home');
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useState<Entry | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [fix, setFix] = useState<Field | null>(null); // the one answer of the open entry that is being changed
   const [sure, setSure] = useState(false);
   const [page, setPage] = useState(0);
   const today = dayKey();
   const fieldOf = (id?: string): Field | undefined => cfg.fields.find((f) => f.id === id);
+  const open = (openId && entries.find((e) => e.id === openId)) || null;
+  const show1 = (id: string) => {
+    setSure(false);
+    setFix(null);
+    setOpenId(id);
+  };
 
   const days = useMemo(() => Array.from(new Set(entries.map((e) => e.day))), [entries]);
   const mo = useMemo(() => momentum(data.mo, { good: (d) => days.includes(d), due: () => true, first: dayKey(new Date(tool.made)), goodDays: days }, today), [data.mo, days, tool.made, today]);
@@ -47,7 +73,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
 
   const hero: Hero = (cfg.views.find((v) => v.v === 'big' || v.v === 'ring') as Hero | undefined) || { v: 'big', label: `${cfg.nouns} this week`, calc: { fn: 'count' }, span: 'week' };
   const tiles = cfg.views.filter((v): v is Extract<View, { v: 'tile' }> => v.v === 'tile').slice(0, 3);
-  const found = cfg.views.filter((v): v is Panel => v.v === 'top' || v.v === 'trend' || v.v === 'dots');
+  const found = cfg.views.filter((v): v is Panel => v.v === 'top' || v.v === 'trend' || v.v === 'dots' || v.v === 'list');
   const panels: Panel[] = found.length ? found : [{ v: 'trend', label: `${cap(cfg.nouns)} each day`, calc: { fn: 'count' }, by: 'day' }];
 
   const heroValue = (list: Entry[]): number => calc(list, hero.calc, hero.span, today) || 0;
@@ -76,9 +102,20 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
       return cur.includes(name) ? d : { ...d, extra: { ...(d.extra || {}), [fieldId]: [...cur, name].slice(-40) } };
     });
 
+  // An entry can be changed after it is added: that is what lets a log be a list (a book moves from
+  // "To read" to "Finished"), and lets an answer that was not known yet be filled in later.
+  const change = (id: string, patch: Record<string, Val>) => {
+    setFix(null);
+    if (!Object.keys(patch).length) return;
+    setData((d) => ({ ...d, entries: (d.entries || []).map((e) => (e.id === id ? { ...e, v: { ...e.v, ...patch } } : e)) }));
+    track('tool_action', { def: tool.def, kind: 'log', action: 'edit' });
+    sfx('good');
+    toast('Changed');
+  };
+
   const remove = (id: string) => {
     setData((d) => ({ ...d, entries: (d.entries || []).filter((e) => e.id !== id) }));
-    setOpen(null);
+    setOpenId(null);
     track('tool_action', { def: tool.def, kind: 'log', action: 'delete' });
     toast('Removed');
   };
@@ -117,7 +154,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
                 })}
               </div>
             )}
-            <PanelBlock view={panels[0]} entries={entries} cfg={cfg} extra={extra} today={today} rows={3} />
+            <PanelBlock view={panels[0]} entries={entries} cfg={cfg} extra={extra} today={today} rows={3} onOpen={show1} />
             {nudge}
           </div>
           <div className="scr-foot">
@@ -130,7 +167,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
 
       {tab === 'charts' && (
         <div className="scr-body lg-home">
-          <PanelBlock view={panels[p]} entries={entries} cfg={cfg} extra={extra} today={today} rows={7} />
+          <PanelBlock view={panels[p]} entries={entries} cfg={cfg} extra={extra} today={today} rows={7} onOpen={show1} />
           {panels.length > 1 && (
             <div className="k-pager">
               <button type="button" aria-label="Previous chart" disabled={p === 0} onClick={() => setPage(p - 1)}>
@@ -158,14 +195,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
             render={(e) => {
               const s = summary(e, cfg.fields);
               return (
-                <button
-                  type="button"
-                  className="r-row"
-                  onClick={() => {
-                    setSure(false);
-                    setOpen(e);
-                  }}
-                >
+                <button type="button" className="r-row" onClick={() => show1(e.id)}>
                   <span className="r-main">
                     <span className="r-title">{s.title}</span>
                     <span className="r-sub">
@@ -197,26 +227,29 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
 
       {adding && <AddFlow cfg={cfg} entries={entries} extra={extra} onSave={save} onCancel={() => setAdding(false)} onAddOption={addOption} />}
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? `${dayLabel(open.day, today)}, ${timeLabel(open.t)}` : ''}>
+      <Sheet open={!!open && !fix} onClose={() => setOpenId(null)} title={open ? `${dayLabel(open.day, today)}, ${timeLabel(open.t)}` : ''}>
         {open && (
           <>
             <div>
               {cfg.fields.map((f) => {
                 const text = showVal(open.v[f.id], f);
-                return text ? (
-                  <div className="lg-kv" key={f.id}>
+                return (
+                  <button type="button" className="lg-kv" key={f.id} onClick={() => setFix(f)}>
                     <span>{f.label}</span>
-                    <b>{text}</b>
-                  </div>
-                ) : null;
+                    <b className={cx(!text && 'is-none')}>{text || 'Add'}</b>
+                  </button>
+                );
               })}
             </div>
+            <p className="small muted lg-kv-hint">Tap a line to change it.</p>
             <Slab size="lg" sound="back" onClick={() => (sure ? remove(open.id) : setSure(true))}>
               {sure ? 'Tap again to remove it' : '🗑️ Remove this one'}
             </Slab>
           </>
         )}
       </Sheet>
+
+      {open && fix && <AddFlow cfg={{ ...cfg, fields: [fix] }} entries={entries} extra={extra} start={open.v} onSave={(v) => change(open.id, v)} onCancel={() => setFix(null)} onAddOption={addOption} />}
     </>
   );
 }
@@ -232,7 +265,7 @@ function HeroBlock({ view, entries, field, today, empty, nouns, children }: { vi
     const line = view.dir === 'reach' ? (val >= view.goal ? 'Target reached' : `${gapText} to go`) : val > view.goal ? `${gapText} over` : `${gapText} left`;
     return (
       <div className="lg-hero">
-        <Ring value={val} max={view.goal} size={108} stroke={12} state={view.dir === 'under' ? (val > view.goal ? 'over' : null) : val >= view.goal ? 'hit' : null}>
+        <Ring value={Math.max(0, val)} max={view.goal} size={108} stroke={12} state={view.dir === 'under' ? (val > view.goal ? 'over' : null) : val >= view.goal ? 'hit' : null}>
           <span className="lg-ring-n num">{figure(s)}</span>
         </Ring>
         <div className="lg-hero-tx">
@@ -260,12 +293,36 @@ function HeroBlock({ view, entries, field, today, empty, nouns, children }: { vi
 }
 
 /* ---------- one chart or table ---------- */
-function PanelBlock({ view, entries, cfg, extra, today, rows }: { view: Panel; entries: Entry[]; cfg: LogCfg; extra: Record<string, string[]>; today: string; rows: number }) {
+function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: Panel; entries: Entry[]; cfg: LogCfg; extra: Record<string, string[]>; today: string; rows: number; onOpen: (id: string) => void }) {
   let body: ReactNode;
-  if (view.v === 'top') {
+  let side = '';
+  if (view.v === 'list') {
+    // The entries themselves, newest first. The answer the list is narrowed to is left out of each line: every line has it.
+    const mine = entries.filter((e) => matches(e, view.only));
+    const fields = view.only ? cfg.fields.filter((f) => f.id !== view.only?.f) : cfg.fields;
+    side = mine.length ? String(mine.length) : '';
+    body = mine.length ? (
+      <div className="lg-top">
+        {mine.slice(0, rows).map((e) => {
+          const s = summary(e, fields);
+          return (
+            <button type="button" className="lg-list-row" key={e.id} onClick={() => onOpen(e.id)}>
+              <span className="clip">{s.title}</span>
+              <span className="muted clip">{s.rest || dayLabel(e.day, today)}</span>
+            </button>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="lg-hint">{entries.length ? 'Nothing here right now.' : `Your ${cfg.nouns} list here. Tap one to change it.`}</div>
+    );
+  } else if (view.v === 'top') {
     const field = cfg.fields.find((f) => f.id === view.by);
     const totalOf = view.f ? cfg.fields.find((f) => f.id === view.f) : undefined;
-    const list = topBy(entries, view.by, view.span, today, totalOf?.id);
+    const list = topBy(view.only ? entries.filter((e) => matches(e, view.only)) : entries, view.by, view.span, today, totalOf?.id, view.fn === 'avg' ? 'avg' : 'sum');
+    // What a row's number reads as: a count, a total, or an average ("3.4/5", "£12.50", "24:37").
+    const rowText = (n: number): string | number =>
+      !totalOf ? n : view.fn !== 'avg' ? showVal(n, totalOf) : totalOf.t === 'rate' ? `${fmt(n, 1)}/${totalOf.max}` : totalOf.t === 'num' ? figure(show(n, { fn: 'avg', f: totalOf.id }, totalOf)) : showVal(n, totalOf);
     // Before anything is logged, show the answers it will count, so the block already means something.
     const names = field?.t === 'pick' ? [...field.opts, ...(extra[field.id] || [])] : field?.t === 'yes' ? ['Yes', 'No'] : [];
     const shown = list.length ? list.slice(0, rows) : names.slice(0, rows).map((key) => ({ key, n: 0 }));
@@ -276,9 +333,9 @@ function PanelBlock({ view, entries, cfg, extra, today, rows }: { view: Panel; e
           <div className="lg-top-row" key={x.key}>
             <span className="clip">{x.key}</span>
             <span className="lg-top-bar">
-              <i style={{ width: `${(x.n / max) * 100}%` }} />
+              <i style={{ width: `${(Math.max(0, x.n) / max) * 100}%` }} />
             </span>
-            <b className="num">{totalOf ? showVal(x.n, totalOf) : x.n}</b>
+            <b className="num">{rowText(x.n)}</b>
           </div>
         ))}
       </div>
@@ -288,13 +345,14 @@ function PanelBlock({ view, entries, cfg, extra, today, rows }: { view: Panel; e
   } else if (view.v === 'trend') {
     const field = cfg.fields.find((f) => f.id === view.calc.f);
     const bars = series(entries, view.calc as Calc, view.by, today);
-    const max = Math.max(...bars.map((b) => b.value), 0.0001);
+    // A day in the red still gets a bar, as tall as the loss was, in a quieter colour.
+    const max = Math.max(...bars.map((b) => Math.abs(b.value)), 0.0001);
     body = (
       <div className="lg-chart" aria-hidden="true">
         {bars.map((b) => (
-          <div key={b.key} className={cx('lg-bar', b.value > 0 && 'has', b.now && 'is-now')}>
-            {b.value > 0 && <b>{short(b.value, field)}</b>}
-            <i style={{ height: `${Math.max(4, (b.value / max) * 100)}%` }} />
+          <div key={b.key} className={cx('lg-bar', b.value !== 0 && 'has', b.value < 0 && 'is-neg', b.now && 'is-now')}>
+            {b.value !== 0 && <b>{view.calc.fn === 'pct' ? `${fmt(b.value)}%` : short(b.value, field)}</b>}
+            <i style={{ height: `${Math.max(4, (Math.abs(b.value) / max) * 100)}%` }} />
             <span>{b.label}</span>
           </div>
         ))}
@@ -316,7 +374,7 @@ function PanelBlock({ view, entries, cfg, extra, today, rows }: { view: Panel; e
     <div className="lg-panel">
       <div className="lg-panel-h">
         <span className="clip">{view.label}</span>
-        <span className="muted">{view.v === 'dots' ? monthLabel(today) : view.v === 'trend' ? (view.by === 'day' ? 'Last 7 days' : 'Last 8 weeks') : view.span === 'all' ? 'All time' : view.span === 'day' ? 'Today' : `This ${view.span}`}</span>
+        <span className="muted">{view.v === 'list' ? side : view.v === 'dots' ? monthLabel(today) : view.v === 'trend' ? (view.by === 'day' ? 'Last 7 days' : 'Last 8 weeks') : view.span === 'all' ? 'All time' : view.span === 'day' ? 'Today' : `This ${view.span}`}</span>
       </div>
       {body}
     </div>
@@ -324,11 +382,15 @@ function PanelBlock({ view, entries, cfg, extra, today, rows }: { view: Panel; e
 }
 
 /* ---------- logging one: a question per field, a tap each ---------- */
-function AddFlow({ cfg, entries, extra, onSave, onCancel, onAddOption }: { cfg: LogCfg; entries: Entry[]; extra: Record<string, string[]>; onSave: (v: Record<string, Val>) => void; onCancel: () => void; onAddOption: (fieldId: string, name: string) => void }) {
+/** `start` is set when one answer of an entry already logged is being changed: it opens on what was there. */
+function AddFlow({ cfg, entries, extra, start, onSave, onCancel, onAddOption }: { cfg: LogCfg; entries: Entry[]; extra: Record<string, string[]>; start?: Record<string, Val>; onSave: (v: Record<string, Val>) => void; onCancel: () => void; onAddOption: (fieldId: string, name: string) => void }) {
   const [i, setI] = useState(0);
   const [v, setV] = useState<Record<string, Val>>({});
   const [typing, setTyping] = useState<null | 'opt' | 'text'>(null);
-  const [num, setNum] = useState('');
+  const was = start ? start[cfg.fields[0].id] : undefined;
+  const [num, setNum] = useState(() => (cfg.fields[0].t === 'num' && typeof was === 'number' ? String(Math.abs(was)) : ''));
+  const [sign, setSign] = useState(() => (typeof was === 'number' && was < 0 ? -1 : 1));
+  const [digits, setDigits] = useState(() => (cfg.fields[0].t === 'mins' && typeof was === 'number' ? clockDigits(was) : ''));
   const [mins, setMins] = useState(30);
   const total = cfg.fields.length;
   const f = cfg.fields[Math.min(i, total - 1)];
@@ -336,8 +398,8 @@ function AddFlow({ cfg, entries, extra, onSave, onCancel, onAddOption }: { cfg: 
 
   // Start a time field where the person left off last time.
   useEffect(() => {
-    if (f.t !== 'mins') return;
-    const mine = v[f.id];
+    if (f.t !== 'mins' || f.exact) return;
+    const mine = v[f.id] ?? start?.[f.id];
     const before = entries.find((e) => typeof e.v[f.id] === 'number')?.v[f.id];
     setMins(typeof mine === 'number' ? mine : typeof before === 'number' ? before : f.quick[0] || 30);
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -346,6 +408,8 @@ function AddFlow({ cfg, entries, extra, onSave, onCancel, onAddOption }: { cfg: 
     const nv = val === undefined ? v : { ...v, [f.id]: val };
     setV(nv);
     setNum('');
+    setSign(1);
+    setDigits('');
     if (lastStep) return onSave(nv);
     setI(i + 1);
   };
@@ -429,26 +493,46 @@ function AddFlow({ cfg, entries, extra, onSave, onCancel, onAddOption }: { cfg: 
               <div className="tr-quick">
                 {f.quick.map((q) => (
                   <Slab key={q} size="sm" sound="pick" onClick={() => next(q)}>
+                    {q < 0 ? '−' : ''}
                     {f.pre ? f.unit : ''}
-                    {fmt(q, f.dp)}
+                    {fmt(Math.abs(q), f.dp)}
                     {!f.pre && f.unit ? ` ${f.unit}` : ''}
                   </Slab>
                 ))}
               </div>
             )}
             <div className="k-keys-out">
-              {f.pre && <span className="unit">{f.unit}</span>}
+              {f.neg && (
+                <button type="button" className={cx('k-chip lg-sign', sign < 0 && 'is-on')} aria-label="Below zero" aria-pressed={sign < 0} onClick={() => setSign(-sign)}>
+                  ±
+                </button>
+              )}
+              {(sign < 0 || f.pre) && <span className="unit">{(sign < 0 ? '−' : '') + (f.pre ? f.unit : '')}</span>}
               <span className="big">{num || '0'}</span>
               {!f.pre && f.unit && <span className="unit">{f.unit}</span>}
             </div>
             <Keypad value={num} onChange={setNum} dp={f.dp} />
-            <Slab tone="acc" size="lg" sound="pick" disabled={!(parseFloat(num) > 0)} onClick={() => next(parseFloat(num))}>
+            {/* Zero is an answer: no goals, nothing won back. Only an empty box cannot be saved. */}
+            <Slab tone="acc" size="lg" sound="pick" disabled={num === '' || Number.isNaN(parseFloat(num))} onClick={() => next(parseFloat(num) * sign || 0)}>
               {lastStep ? 'Save' : 'Next'}
             </Slab>
           </>
         )}
 
-        {f.t === 'mins' && (
+        {f.t === 'mins' && f.exact && (
+          <>
+            <div className="k-keys-out">
+              <span className="big">{typedClock(digits).text}</span>
+              <span className="unit">{digits.length > 4 ? 'h : min : sec' : 'min : sec'}</span>
+            </div>
+            <Keypad value={digits} onChange={setDigits} maxLen={6} />
+            <Slab tone="acc" size="lg" sound="pick" disabled={!typedClock(digits).ok} onClick={() => next(typedClock(digits).mins)}>
+              {lastStep ? 'Save' : 'Next'}
+            </Slab>
+          </>
+        )}
+
+        {f.t === 'mins' && !f.exact && (
           <>
             <div className="lg-step">
               <Slab className="k-icon" aria-label="Less" onClick={() => setMins((m) => Math.max(step, m - step))}>
@@ -480,7 +564,7 @@ function AddFlow({ cfg, entries, extra, onSave, onCancel, onAddOption }: { cfg: 
           </Slab>
         )}
 
-        {(i > 0 || f.skip) && (
+        {(i > 0 || (f.skip && !start)) && (
           <div className="row" style={{ justifyContent: 'space-between' }}>
             {i > 0 ? (
               <Slab tone="flat" size="sm" sound="back" onClick={() => setI(i - 1)}>
@@ -489,7 +573,7 @@ function AddFlow({ cfg, entries, extra, onSave, onCancel, onAddOption }: { cfg: 
             ) : (
               <span />
             )}
-            {f.skip && (
+            {f.skip && !start && (
               <Slab tone="flat" size="sm" onClick={() => next()}>
                 {lastStep ? 'Skip and save' : 'Skip'}
               </Slab>

@@ -166,17 +166,23 @@ try {
     high: label(wild),
     ph: label(wild),
     skip: any([true, false, junk()]),
+    neg: any([true, false, false, junk()]),
+    exact: any([true, false, false, junk()]),
   });
   const viewOf = (wild) => ({
     id: idish(wild),
-    v: wild && rnd() < 0.2 ? junk() : any(['big', 'ring', 'tile', 'top', 'trend', 'dots']),
+    v: wild && rnd() < 0.2 ? junk() : any(['big', 'ring', 'tile', 'top', 'trend', 'dots', 'list']),
     label: label(wild),
-    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'none']),
+    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'none']),
     f: any(['', idish(wild)]),
     by: any(['day', 'week', '', idish(wild)]),
     span: any(['day', 'week', 'month', 'year', 'all', junk()]),
     goal: any([0, 3, 150, -5, 1e15, junk()]),
     dir: any(['reach', 'under', junk()]),
+    // Narrowing to one answer, and taking one total from another: half the time not asked for at all.
+    where: any(['', '', idish(wild)]),
+    is: any(['', '', 'Home', 'School', 'Yes', 'No', 'yes', true, 'Nowhere', junk()]),
+    minus: any(['', '', '', idish(wild)]),
   });
   const planOf = (wild) => ({
     kind: 'log',
@@ -253,8 +259,22 @@ try {
     raw.questions.forEach((q) => (tooLong(q.q, 48, 'question'), tooLong(q.line, 20, 'summary'), q.opts.forEach((o) => (tooLong(o.label, 34, 'option'), tooLong(o.eg, 46, 'example')))));
     if (lost.length) problems.add(`${name}: cleaning changed it: ${lost.join('; ')}`);
   };
-  const { EXAMPLES } = await server.ssrLoadModule('/supabase/functions/ai/prompt.ts');
+  const { EXAMPLES, SCHEMA } = await server.ssrLoadModule('/supabase/functions/ai/prompt.ts');
   for (const [wish, raw] of Object.entries(EXAMPLES)) whole(raw, `the example shown to Haiku for "${wish}"`);
+  // The API makes Haiku write keys in the order the shape lists them, and Haiku copies the order it
+  // sees in the examples. If an example puts a key earlier than the shape does, Haiku writes it
+  // early too and can no longer write the keys it skipped (this is how every table lost its total).
+  const inOrder = (thing, shape, where) => {
+    if (Array.isArray(thing)) return thing.forEach((x, i) => inOrder(x, shape?.items, `${where}[${i}]`));
+    if (!thing || typeof thing !== 'object' || !shape?.properties) return;
+    const order = Object.keys(shape.properties);
+    const keys = Object.keys(thing);
+    const places = keys.map((k) => order.indexOf(k));
+    if (places.includes(-1)) problems.add(`${where}: has a key the shape does not list (${keys[places.indexOf(-1)]})`);
+    else if (places.some((n, i) => i > 0 && n < places[i - 1])) problems.add(`${where}: its keys (${keys.join(', ')}) are not in the order the shape lists them (${order.join(', ')})`);
+    for (const k of keys) inOrder(thing[k], shape.properties[k], `${where}.${k}`);
+  };
+  for (const [wish, raw] of Object.entries(EXAMPLES)) inOrder(raw, SCHEMA, `the example for "${wish}"`);
   const dir = root + 'tests/plans/';
   for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : []) {
     const saved = JSON.parse(readFileSync(dir + file, 'utf8'));

@@ -1,0 +1,735 @@
+{
+ "round": 4,
+ "seed": 11,
+ "people": {
+  "P01": {
+   "id": "l-subs",
+   "who": "Jess, 19. Pays for music, films, storage, the gym and more. Wants to see what it all costs her a month.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Spending tracker"
+    ]
+   ],
+   "end": "tool:spend",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P02": {
+   "id": "l-screentime",
+   "who": "Reece, 17. On short videos four hours a day and wants to get it under two.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "screen time",
+   "backs": 0,
+   "unsure": 1
+  },
+  "P03": {
+   "id": "e-meds",
+   "who": "Noah, 16. Takes medication every morning and forgets whether he has. Wants a nudge and a record.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "planner"
+    ],
+    [
+     "leaf:plan",
+     "Habit tracker"
+    ]
+   ],
+   "end": "tool:habits",
+   "typed": null,
+   "backs": 0,
+   "unsure": 1
+  },
+  "P04": {
+   "id": "l-gratitude",
+   "who": "Lily, 17. Wants to write down three good things every night before bed.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "planner"
+    ],
+    [
+     "leaf:plan",
+     "Habit tracker"
+    ]
+   ],
+   "end": "tool:habits",
+   "typed": null,
+   "backs": 0,
+   "unsure": 2
+  },
+  "P05": {
+   "id": "k-brief",
+   "who": "Sam, 16. Arsenal fan. Wants the scores and the next match every morning without opening five apps.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "daily brief"
+    ]
+   ],
+   "end": "tool:brief",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P06": {
+   "id": "k-sleep",
+   "who": "Camille, 17, on a French exchange. Always tired. Wants to see how much she really sleeps.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Body and sleep"
+    ],
+    [
+     "leaf:body",
+     "Sleep log"
+    ]
+   ],
+   "end": "tool:sleep",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P07": {
+   "id": "e-homework",
+   "who": "Zara, 16. Keeps forgetting which homework is due when.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "planner"
+    ],
+    [
+     "leaf:plan",
+     "To-do list"
+    ]
+   ],
+   "end": "tool:todo",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P08": {
+   "id": "l-spots",
+   "who": "Mia, 16. Gets breakouts and wants to work out what causes them.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Food and drink"
+    ],
+    [
+     "leaf:food",
+     "Calorie tracker"
+    ]
+   ],
+   "end": "tool:calories",
+   "typed": null,
+   "backs": 0,
+   "unsure": 3
+  },
+  "P09": {
+   "id": "k-cards",
+   "who": "Alfie, 17. Pays for a flashcard app to revise biology and resents the cost. Wants the same thing without paying.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "study tool"
+    ],
+    [
+     "leaf:study",
+     "Flashcards"
+    ]
+   ],
+   "end": "tool:cards",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P10": {
+   "id": "c-timer",
+   "who": "Ed, 17. Revises in 25-minute bursts with 5-minute breaks. Wants a timer that does that for him.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "study tool"
+    ],
+    [
+     "leaf:study",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "pomodoro timer",
+   "backs": 0,
+   "unsure": 2
+  },
+  "P11": {
+   "id": "c-plan",
+   "who": "Jay, 16. New to the gym and does not know what to do there. Wants a workout plan made for him.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "gym workout plan",
+   "backs": 0,
+   "unsure": 0
+  },
+  "P12": {
+   "id": "l-valorant",
+   "who": "Ryan, 16. Plays a ranked shooter every evening. Wants his win rate and which character he wins most with.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "gaming win rate",
+   "backs": 0,
+   "unsure": 1
+  },
+  "P13": {
+   "id": "l-trading",
+   "who": "Kai, 17. Trades a small account. Wants to log every trade so he can see what works.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "trading log",
+   "backs": 0,
+   "unsure": 2
+  },
+  "P14": {
+   "id": "e-macros",
+   "who": "Josh, 18. Used a calorie app but wants protein, carbs and fat as well.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Food and drink"
+    ],
+    [
+     "leaf:food",
+     "Protein tracker"
+    ]
+   ],
+   "end": "tool:protein",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P15": {
+   "id": "e-5k",
+   "who": "Ellie, 17. Runs 5k most Saturdays. Wants to see her time coming down.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Fitness and sport"
+    ],
+    [
+     "leaf:sport",
+     "Running log"
+    ]
+   ],
+   "end": "tool:runs",
+   "typed": null,
+   "backs": 0,
+   "unsure": 1
+  },
+  "P16": {
+   "id": "l-fpl",
+   "who": "Ben, 16. Plays fantasy football with his friends. Wants to log his points each gameweek and see how his season is going.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Fitness and sport"
+    ],
+    [
+     "leaf:sport",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "fantasy points",
+   "backs": 0,
+   "unsure": 3
+  },
+  "P17": {
+   "id": "j-fasting",
+   "who": "Luca, 18. Wants to try only eating between noon and 8pm and see whether he sticks to it.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "planner"
+    ],
+    [
+     "leaf:plan",
+     "Habit tracker"
+    ]
+   ],
+   "end": "tool:habits",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P18": {
+   "id": "k-countdown",
+   "who": "Priya, 17. Her mock exams start on 11 January. Wants to see how many days are left and what she has to cover before then.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "study tool"
+    ],
+    [
+     "leaf:study",
+     "Countdown with steps"
+    ]
+   ],
+   "end": "tool:countdown",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P19": {
+   "id": "l-football",
+   "who": "Kofi, 17. Plays Sunday league as a striker. Wants his stats for each match and for the season.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Fitness and sport"
+    ],
+    [
+     "leaf:sport",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "football stats",
+   "backs": 0,
+   "unsure": 1
+  },
+  "P20": {
+   "id": "k-weight",
+   "who": "Tom, 17. Skinny, lifting to put on size. Wants to watch his weight go up to 80kg.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Body and sleep"
+    ],
+    [
+     "leaf:body",
+     "Weight log"
+    ]
+   ],
+   "end": "tool:weight",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P21": {
+   "id": "k-sales",
+   "who": "Leo, 17. Buys clothes and resells them online. Wants to keep track of what he has sold and how much he has made.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Sales log"
+    ]
+   ],
+   "end": "tool:sales",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P22": {
+   "id": "e-gymprs",
+   "who": "Marcus, 17. Lifts four times a week. Wants to know his best bench, squat and deadlift and see them go up.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Fitness and sport"
+    ],
+    [
+     "leaf:sport",
+     "Gym log"
+    ]
+   ],
+   "end": "tool:gym",
+   "typed": null,
+   "backs": 0,
+   "unsure": 1
+  },
+  "P23": {
+   "id": "l-grades",
+   "who": "Hannah, 17. Wants to see her test marks in each subject and whether they are going up before her exams.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "study tool"
+    ],
+    [
+     "leaf:study",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "test marks by subject",
+   "backs": 0,
+   "unsure": 2
+  },
+  "P24": {
+   "id": "k-spend",
+   "who": "Ama, 16. Her allowance is gone by the middle of every month and she has no idea what on.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Spending tracker"
+    ]
+   ],
+   "end": "tool:spend",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P25": {
+   "id": "j-bets",
+   "who": "Harry, 17. Puts football bets on at the weekend. Wants to see whether he is up or down overall.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "football bets",
+   "backs": 0,
+   "unsure": 2
+  },
+  "P26": {
+   "id": "l-monsters",
+   "who": "Callum, 18. Drinks three or four energy drinks a day and wants to get down to one.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Food and drink"
+    ],
+    [
+     "leaf:food",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "energy drinks",
+   "backs": 0,
+   "unsure": 0
+  },
+  "P27": {
+   "id": "l-migraines",
+   "who": "Sophie, 17. Gets migraines and her doctor told her to keep a diary of them.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Body and sleep"
+    ],
+    [
+     "leaf:body",
+     "Something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "migraine diary",
+   "backs": 0,
+   "unsure": 3
+  },
+  "P28": {
+   "id": "l-revhours",
+   "who": "Ollie, 17. His parents say he does not revise enough. Wants to log how long he revises each subject and hit 15 hours a week.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Hours worked"
+    ]
+   ],
+   "end": "tool:hours",
+   "typed": null,
+   "backs": 0,
+   "unsure": 1
+  },
+  "P29": {
+   "id": "l-ucas",
+   "who": "Idris, 18. Applying to five universities. Wants to see each application and where it has got to.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "planner"
+    ],
+    [
+     "leaf:plan",
+     "To-do list"
+    ]
+   ],
+   "end": "tool:todo",
+   "typed": null,
+   "backs": 0,
+   "unsure": 1
+  },
+  "P30": {
+   "id": "l-arguments",
+   "who": "Aisha, 16. Argues with her mum a lot. Wants to note each argument and what set it off, to see the pattern.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "something else"
+    ]
+   ],
+   "end": "type",
+   "typed": "note my arguments",
+   "backs": 0,
+   "unsure": 0
+  },
+  "P31": {
+   "id": "k-protein",
+   "who": "Dev, 16. Started the gym and was told to eat 120g of protein a day. Wants to see whether he hits it.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Food and drink"
+    ],
+    [
+     "leaf:food",
+     "Protein tracker"
+    ]
+   ],
+   "end": "tool:protein",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P32": {
+   "id": "e-looks",
+   "who": "Finn, 16. Into looksmaxxing. Wants one place to tick off his daily routine: skincare, mewing, gym, sleep.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "planner"
+    ],
+    [
+     "leaf:plan",
+     "Habit tracker"
+    ]
+   ],
+   "end": "tool:habits",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P33": {
+   "id": "c-split",
+   "who": "Rob, 19. Shares a flat with three others. Wants to split the bills and see who owes what.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Spending tracker"
+    ]
+   ],
+   "end": "tool:spend",
+   "typed": null,
+   "backs": 0,
+   "unsure": 2
+  },
+  "P34": {
+   "id": "l-petrol",
+   "who": "Grace, 20. Just bought her first car. Wants to know what she spends on petrol and what it costs her per mile.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "tracker"
+    ],
+    [
+     "group:track",
+     "Money and work"
+    ],
+    [
+     "leaf:money",
+     "Spending tracker"
+    ]
+   ],
+   "end": "tool:spend",
+   "typed": null,
+   "backs": 0,
+   "unsure": 0
+  },
+  "P35": {
+   "id": "l-jobs",
+   "who": "Tariq, 21. In his final year at university, applying for graduate jobs. Wants to track every application and the stage it is at.",
+   "at": null,
+   "path": [
+    [
+     "top",
+     "planner"
+    ],
+    [
+     "leaf:plan",
+     "To-do list"
+    ]
+   ],
+   "end": "tool:todo",
+   "typed": null,
+   "backs": 0,
+   "unsure": 2
+  }
+ }
+}

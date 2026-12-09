@@ -84,10 +84,12 @@ const Lbl = z.string().min(1).max(30);
 export const FieldZ = z.discriminatedUnion('t', [
   // Tap one of a few answers. `more` lets the person add their own (people, places, kinds).
   z.object({ t: z.literal('pick'), id: Fid, label: Lbl, opts: z.array(z.string().min(1).max(22)).max(8), more: z.boolean(), skip: z.boolean() }),
-  // A number, with quick amounts to tap. `pre` puts the unit first, as with money.
-  z.object({ t: z.literal('num'), id: Fid, label: Lbl, unit: z.string().max(8), pre: z.boolean(), dp: z.number().int().min(0).max(2), quick: z.array(z.number().positive()).max(5), skip: z.boolean() }),
-  // A length of time, kept in minutes.
-  z.object({ t: z.literal('mins'), id: Fid, label: Lbl, quick: z.array(z.number().int().positive().max(1440)).max(5), skip: z.boolean() }),
+  // A number, with quick amounts to tap. `pre` puts the unit first, as with money. Zero is a fine answer
+  // (no goals, nothing won back). `neg` lets it go below zero, as a profit or loss does.
+  z.object({ t: z.literal('num'), id: Fid, label: Lbl, unit: z.string().max(8), pre: z.boolean(), dp: z.number().int().min(0).max(2), quick: z.array(z.number()).max(5), skip: z.boolean(), neg: z.boolean().optional() }),
+  // A length of time, kept in minutes. Tapped in steps, unless it is `exact`: then it is typed as
+  // minutes and seconds and reads as 24:37, for a race or a lap.
+  z.object({ t: z.literal('mins'), id: Fid, label: Lbl, quick: z.array(z.number().int().positive().max(1440)).max(5), skip: z.boolean(), exact: z.boolean().optional() }),
   // A rating, with words for each end.
   z.object({ t: z.literal('rate'), id: Fid, label: Lbl, max: z.union([z.literal(3), z.literal(5), z.literal(10)]), low: z.string().max(14), high: z.string().max(14), skip: z.boolean() }),
   z.object({ t: z.literal('yes'), id: Fid, label: Lbl, skip: z.boolean() }),
@@ -95,18 +97,27 @@ export const FieldZ = z.discriminatedUnion('t', [
   z.object({ t: z.literal('text'), id: Fid, label: Lbl, ph: z.string().max(40), skip: z.boolean() }),
 ]);
 
+// Read only the entries where a tap-an-answer field has one answer: the wins, the offers, the ones still to do.
+const OnlyZ = z.object({ f: Fid, is: z.string().min(1).max(22) });
 // How a block gets its number. count, days, since (days since the last entry) and streak
 // (days in a row) need no field; the rest read one number field.
-const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last']), f: Fid.optional() });
+//   only:  narrow to the entries with one answer first ("wins this month").
+//   pct:   the share of entries that have that answer, as a percentage ("win rate"). Needs `only`.
+//   minus: with sum, take the total of a second number away ("profit" is made minus spent).
+const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional() });
 const SpanZ = z.enum(['day', 'week', 'month', 'year', 'all']);
 
 export const ViewZ = z.discriminatedUnion('v', [
   z.object({ v: z.literal('big'), label: Lbl, calc: CalcZ, span: SpanZ }), // the headline number
   z.object({ v: z.literal('ring'), label: Lbl, calc: CalcZ, span: SpanZ, goal: z.number().positive(), dir: z.enum(['reach', 'under']) }), // the headline as progress to a target
   z.object({ v: z.literal('tile'), label: Lbl, calc: CalcZ, span: SpanZ }), // a small number
-  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional() }), // which answers come up most; with `f`, the total of that number for each answer
+  // A row for each answer: how often it comes up; with `f`, the total of that number for each answer; with `fn: 'avg'`, its average.
+  // With `only`, it reads just the entries with one answer of another field ("wins on each map").
+  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional(), fn: z.enum(['sum', 'avg']).optional(), only: OnlyZ.optional() }),
   z.object({ v: z.literal('trend'), label: Lbl, calc: CalcZ, by: z.enum(['day', 'week']) }), // bars for the last 7 days or 8 weeks
   z.object({ v: z.literal('dots'), label: Lbl }), // this month, a dot for each day with an entry
+  // The entries themselves, newest first, each a line to tap: a list to work through. With `only`, just the ones with that answer ("To read").
+  z.object({ v: z.literal('list'), label: Lbl, only: OnlyZ.optional() }),
 ]);
 
 const LogCfg = z.object({
@@ -127,7 +138,23 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
   if (byId.size !== cfg.fields.length) return 'two fields share an id';
   for (const f of cfg.fields) if (f.t === 'pick' && f.opts.length < 2 && !f.more) return `"${f.label}" needs at least two answers`;
   const needsField = (fn: string) => ['sum', 'avg', 'max', 'min', 'last'].includes(fn);
+  const onlyBad = (o: z.infer<typeof OnlyZ> | undefined): string | null => {
+    if (!o) return null;
+    const f = byId.get(o.f);
+    if (!f || (f.t !== 'pick' && f.t !== 'yes')) return 'a block is narrowed by a field that is not tap-an-answer';
+    if (f.t === 'yes' && o.is !== 'Yes' && o.is !== 'No') return 'a yes-or-no field can only be narrowed to Yes or No';
+    if (f.t === 'pick' && !f.more && !f.opts.includes(o.is)) return `"${o.is}" is not one of the answers of "${f.label}"`;
+    return null;
+  };
   const calcBad = (c: z.infer<typeof CalcZ>): string | null => {
+    const narrowed = onlyBad(c.only);
+    if (narrowed) return narrowed;
+    if (c.fn === 'pct') return c.only ? null : 'a percentage needs the answer it is the share of';
+    if (c.minus) {
+      const a = c.f ? byId.get(c.f) : undefined;
+      const b = byId.get(c.minus);
+      if (c.fn !== 'sum' || a?.t !== 'num' || b?.t !== 'num') return 'only a total of one number can have another number taken away';
+    }
     if (!needsField(c.fn)) return null;
     const f = c.f ? byId.get(c.f) : undefined;
     return f && (f.t === 'num' || f.t === 'mins' || f.t === 'rate') ? null : `a block needs a number field for "${c.fn}"`;
@@ -140,8 +167,15 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
     if (v.v === 'top') {
       const f = byId.get(v.by);
       if (!f || (f.t !== 'pick' && f.t !== 'yes')) return `"${v.label}" needs a tap-an-answer field`;
+      const narrowed = onlyBad(v.only);
+      if (narrowed) return narrowed;
       const total = v.f ? byId.get(v.f) : undefined;
-      if (v.f && !(total && (total.t === 'num' || total.t === 'mins'))) return `"${v.label}" can only add up a number or a length of time`;
+      if (v.fn && !v.f) return `"${v.label}" needs a number to add up or average`;
+      if (v.f && v.fn === 'avg' && !(total && (total.t === 'num' || total.t === 'mins' || total.t === 'rate'))) return `"${v.label}" can only average a number, a time or a rating`;
+      if (v.f && v.fn !== 'avg' && !(total && (total.t === 'num' || total.t === 'mins'))) return `"${v.label}" can only add up a number or a length of time`;
+    } else if (v.v === 'list') {
+      const bad = onlyBad(v.only);
+      if (bad) return bad;
     } else if (v.v !== 'dots') {
       const bad = calcBad(v.calc);
       if (bad) return bad;

@@ -465,6 +465,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .lg-bar i { flex: 0 1 auto; display: block; width: 100%; max-width: 30px; min-height: 4px; border-radius: 7px 7px 3px 3px; background: var(--line); transition: height 0.35s cubic-bezier(0.2, 0.8, 0.3, 1); }
 .lg-bar.has i { background: color-mix(in oklab, var(--acc) 55%, var(--card)); }
 .lg-bar.is-now.has i { background: var(--acc); }
+.lg-bar.is-neg.has i, .lg-bar.is-neg.is-now.has i { background: color-mix(in oklab, var(--ink2) 60%, var(--card)); }
 .lg-bar.is-now { color: var(--ink); }
 .lg-bar b { font-size: 10.5px; font-weight: 720; color: var(--ink); white-space: nowrap; }
 .lg-dots { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; align-content: space-evenly; justify-items: center; }
@@ -484,7 +485,15 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .lg-ends { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; font-weight: 600; color: var(--ink2); }
 .lg-step { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 64px; }
 .lg-step .k-icon { font-size: 24px; font-weight: 700; }
-.lg-kv { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1.5px solid var(--line); font-weight: 640; }
+.lg-kv { display: flex; justify-content: space-between; gap: 14px; width: 100%; padding: 10px 0; appearance: none; background: transparent; border: 0; border-bottom: 1.5px solid var(--line); font: inherit; font-weight: 640; color: inherit; text-align: left; }
+.lg-kv:active { background: var(--tint); }
+.lg-kv b.is-none { color: var(--ink2); font-weight: 560; }
+.lg-kv-hint { margin: 0; text-align: center; }
+.lg-list-row { flex: 1 1 30px; min-height: 22px; max-height: 46px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 10px; appearance: none; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: 0; font: inherit; font-size: 14.5px; font-weight: 660; color: inherit; text-align: left; }
+.lg-list-row:last-child { border-bottom: 0; }
+.lg-list-row:active { background: var(--tint); }
+.lg-list-row .muted { text-align: right; font-size: 13px; font-weight: 560; }
+.lg-sign { flex: none; align-self: center; min-width: 40px; font-size: 18px; font-weight: 720; }
 .lg-kv span { color: var(--ink2); font-weight: 560; flex: none; max-width: 45%; }
 .lg-kv b { text-align: right; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
 

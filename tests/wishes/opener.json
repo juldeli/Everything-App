@@ -1,0 +1,265 @@
+{
+ "top": {
+  "title": "Make me a…",
+  "opts": [
+   {
+    "id": "track",
+    "emoji": "📊",
+    "label": "tracker",
+    "eg": "Food, sleep, money, anything you count",
+    "go": "group:track"
+   },
+   {
+    "id": "plan",
+    "emoji": "✅",
+    "label": "planner",
+    "eg": "Habits, to-dos, a countdown",
+    "go": "leaf:plan"
+   },
+   {
+    "id": "study",
+    "emoji": "📚",
+    "label": "study tool",
+    "eg": "Flashcards, an exam countdown",
+    "go": "leaf:study"
+   },
+   {
+    "id": "brief",
+    "emoji": "🗞️",
+    "label": "daily brief",
+    "eg": "Weather, news and scores, live",
+    "go": "tool:brief"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "something else",
+    "eg": "Type a few words"
+   }
+  ]
+ },
+ "group:track": {
+  "title": "A tracker for what?",
+  "opts": [
+   {
+    "id": "food",
+    "emoji": "🍎",
+    "label": "Food and drink",
+    "eg": "Calories, protein, water",
+    "go": "leaf:food"
+   },
+   {
+    "id": "body",
+    "emoji": "😴",
+    "label": "Body and sleep",
+    "eg": "Weight, sleep",
+    "go": "leaf:body"
+   },
+   {
+    "id": "sport",
+    "emoji": "🏃",
+    "label": "Fitness and sport",
+    "eg": "Runs, the gym, golf",
+    "go": "leaf:sport"
+   },
+   {
+    "id": "money",
+    "emoji": "💷",
+    "label": "Money and work",
+    "eg": "Spending, saving, sales, hours",
+    "go": "leaf:money"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "Something else",
+    "eg": "Type a few words"
+   }
+  ]
+ },
+ "leaf:food": {
+  "title": "What do you want to track?",
+  "opts": [
+   {
+    "id": "tool:calories",
+    "emoji": "🍽️",
+    "label": "Calorie tracker",
+    "eg": "Log what you eat, see the day add up",
+    "go": "tool:calories"
+   },
+   {
+    "id": "tool:protein",
+    "emoji": "🍗",
+    "label": "Protein tracker",
+    "eg": "Grams a day, towards a target",
+    "go": "tool:protein"
+   },
+   {
+    "id": "tool:water",
+    "emoji": "💧",
+    "label": "Water tracker",
+    "eg": "One tap per glass",
+    "go": "tool:water"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "Something else",
+    "eg": "Type a few words"
+   }
+  ]
+ },
+ "leaf:body": {
+  "title": "What do you want to track?",
+  "opts": [
+   {
+    "id": "tool:weight",
+    "emoji": "⚖️",
+    "label": "Weight log",
+    "eg": "Weigh in and watch the trend",
+    "go": "tool:weight"
+   },
+   {
+    "id": "tool:sleep",
+    "emoji": "😴",
+    "label": "Sleep log",
+    "eg": "Hours a night, and what gets in the way",
+    "go": "tool:sleep"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "Something else",
+    "eg": "Type a few words"
+   }
+  ]
+ },
+ "leaf:sport": {
+  "title": "What do you want to track?",
+  "opts": [
+   {
+    "id": "tool:runs",
+    "emoji": "🏃",
+    "label": "Running log",
+    "eg": "Distance each week towards a goal",
+    "go": "tool:runs"
+   },
+   {
+    "id": "tool:gym",
+    "emoji": "🏋️",
+    "label": "Gym log",
+    "eg": "Sessions, what you trained, how hard",
+    "go": "tool:gym"
+   },
+   {
+    "id": "tool:golf",
+    "emoji": "⛳",
+    "label": "Golf scores",
+    "eg": "Every round, your best and your average",
+    "go": "tool:golf"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "Something else",
+    "eg": "Type a few words"
+   }
+  ]
+ },
+ "leaf:money": {
+  "title": "What do you want to track?",
+  "opts": [
+   {
+    "id": "tool:spend",
+    "emoji": "💸",
+    "label": "Spending tracker",
+    "eg": "Log it in two taps, stay under budget",
+    "go": "tool:spend"
+   },
+   {
+    "id": "tool:savings",
+    "emoji": "🐖",
+    "label": "Saving pot",
+    "eg": "Towards one thing, a bit at a time",
+    "go": "tool:savings"
+   },
+   {
+    "id": "tool:sales",
+    "emoji": "🤝",
+    "label": "Sales log",
+    "eg": "Every sale, towards a monthly target",
+    "go": "tool:sales"
+   },
+   {
+    "id": "tool:hours",
+    "emoji": "🕒",
+    "label": "Hours worked",
+    "eg": "Time by day, or by client",
+    "go": "tool:hours"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "Something else",
+    "eg": "Type a few words"
+   }
+  ]
+ },
+ "leaf:plan": {
+  "title": "What kind of planner?",
+  "opts": [
+   {
+    "id": "tool:habits",
+    "emoji": "✅",
+    "label": "Habit tracker",
+    "eg": "Tap a circle each day",
+    "go": "tool:habits"
+   },
+   {
+    "id": "tool:todo",
+    "emoji": "☑️",
+    "label": "To-do list",
+    "eg": "Today first, the rest out of the way",
+    "go": "tool:todo"
+   },
+   {
+    "id": "tool:countdown",
+    "emoji": "⏳",
+    "label": "Countdown with steps",
+    "eg": "Days to go, and what to do before then",
+    "go": "tool:countdown"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "Something else",
+    "eg": "Type a few words"
+   }
+  ]
+ },
+ "leaf:study": {
+  "title": "What kind of study tool?",
+  "opts": [
+   {
+    "id": "tool:cards",
+    "emoji": "🃏",
+    "label": "Flashcards",
+    "eg": "Flip, swipe, remember",
+    "go": "tool:cards"
+   },
+   {
+    "id": "tool:countdown",
+    "emoji": "⏳",
+    "label": "Countdown with steps",
+    "eg": "Days to go, and what to do before then",
+    "go": "tool:countdown"
+   },
+   {
+    "id": "other",
+    "emoji": "✨",
+    "label": "Something else",
+    "eg": "Type a few words"
+   }
+  ]
+ }
+}
