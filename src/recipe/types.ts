@@ -114,8 +114,9 @@ const LogCfg = z.object({
   noun: z.string().min(1).max(20), // one entry: "night", "session", "time"
   nouns: z.string().min(1).max(22),
   add: z.string().min(1).max(22), // the main button: "Log last night"
-  fields: z.array(FieldZ).min(1).max(5),
-  views: z.array(ViewZ).min(1).max(7),
+  // Six things recorded and eight shown is the most a built-in tool asks for (golf or sales with every extra on).
+  fields: z.array(FieldZ).min(1).max(6),
+  views: z.array(ViewZ).min(1).max(8),
   mo: Mo,
   nudge: z.enum(['am', 'noon', 'pm', 'none']),
 });

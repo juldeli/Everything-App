@@ -40,7 +40,6 @@ export type Step = {
 };
 export type Def = {
   id: string;
-  areas: string[];
   label: string;
   emoji: string;
   eg: string;
@@ -73,34 +72,28 @@ export const resolve = <T,>(v: T | ((c: Ctx) => T), c: Ctx): T => (typeof v === 
 const pickLabel = (opts: Opt[], id: string): string => opts.find((o) => o.id === id)?.label || '';
 const moOf = (c: Ctx) => (one(c, 'mo') || 'plain') as 'streak' | 'rings' | 'plant' | 'plain';
 
-/* ---------- level 1: areas ---------- */
-export const AREAS: Opt[] = [
-  { id: 'food', emoji: '🍎', label: 'Food and body', eg: 'Calories, water, weight' },
-  { id: 'study', emoji: '📚', label: 'Study', eg: 'Flashcards, countdowns' },
-  { id: 'news', emoji: '🗞️', label: 'News and updates', eg: 'A brief on what you follow' },
-  { id: 'habits', emoji: '✅', label: 'Habits and routines', eg: 'Daily habits, streaks' },
-  { id: 'plans', emoji: '🎯', label: 'Plans and goals', eg: 'To-dos, countdowns' },
-  { id: 'money', emoji: '💷', label: 'Money', eg: 'Spending and a budget' },
-  { id: 'fitness', emoji: '🏃', label: 'Fitness and sport', eg: 'Runs, gym, scores' },
-  { id: 'creative', emoji: '🎧', label: 'Creative', eg: 'Ideas, sets, videos' },
-  { id: 'work', emoji: '💼', label: 'Work', eg: 'Side projects, clients, sales' },
+/* ---------- the opener: "Make me a…", general to narrow ----------
+   One question a screen, and never more than five answers on it: four and "something else".
+   A branch either splits again (kids) or ends in the tools it offers (defs). One tool: straight to its setup. */
+export type Branch = { id: string; label: string; emoji: string; eg: string; q?: string; kids?: Branch[]; defs?: string[] };
+export const TOP: Branch[] = [
+  {
+    id: 'track',
+    emoji: '📊',
+    label: 'tracker',
+    eg: 'Food, sleep, money, anything you count',
+    q: 'A tracker for what?',
+    kids: [
+      { id: 'food', emoji: '🍎', label: 'Food and drink', eg: 'Calories, protein, water', q: 'What do you want to track?', defs: ['calories', 'protein', 'water'] },
+      { id: 'body', emoji: '😴', label: 'Body and sleep', eg: 'Weight, sleep', q: 'What do you want to track?', defs: ['weight', 'sleep'] },
+      { id: 'sport', emoji: '🏃', label: 'Fitness and sport', eg: 'Runs, the gym, golf', q: 'What do you want to track?', defs: ['runs', 'gym', 'golf'] },
+      { id: 'money', emoji: '💷', label: 'Money and work', eg: 'Spending, saving, sales, hours', q: 'What do you want to track?', defs: ['spend', 'savings', 'sales', 'hours'] },
+    ],
+  },
+  { id: 'plan', emoji: '✅', label: 'planner', eg: 'Habits, to-dos, a countdown', q: 'What kind of planner?', defs: ['habits', 'todo', 'countdown'] },
+  { id: 'study', emoji: '📚', label: 'study tool', eg: 'Flashcards, an exam countdown', q: 'What kind of study tool?', defs: ['cards', 'countdown'] },
+  { id: 'brief', emoji: '🗞️', label: 'daily brief', eg: 'Weather, news and scores, live', defs: ['brief'] },
 ];
-
-/** Things people may want that have no proper tool yet. Tapping one tells the maker,
- *  then offers a simple tracker for it so nobody hits a dead end. */
-export const ASKS: Record<string, Opt[]> = {
-  study: [{ id: 'ask:Focus sessions', emoji: '⏳', label: 'Focus timer', eg: 'Timed study sessions' }],
-  news: [{ id: 'ask:Price watch', emoji: '🏷️', label: 'Price watch', eg: 'Know when something drops' }],
-  plans: [{ id: 'ask:Reading list', emoji: '📖', label: 'Reading list', eg: 'Books to read and finished' }],
-  money: [
-    { id: 'ask:Subscriptions', emoji: '🔁', label: 'Subscriptions list', eg: 'What you pay each month' },
-  ],
-  creative: [
-    { id: 'ask:Ideas', emoji: '💡', label: 'Ideas list', eg: 'Catch them before they go' },
-    { id: 'ask:Set list', emoji: '🎚️', label: 'DJ set list', eg: 'Tracks for the next set' },
-    { id: 'ask:Videos', emoji: '🎬', label: 'Video planner', eg: 'What to film and post' },
-  ],
-};
 
 /* ---------- steps shared by every tool ---------- */
 const KEEP: Step = {
@@ -199,7 +192,6 @@ const kcalOpts = (c: Ctx): Opt[] => {
 
 const calories: Def = {
   id: 'calories',
-  areas: ['food'],
   label: 'Calorie tracker',
   emoji: '🍽️',
   eg: 'Log what you eat, see the day add up',
@@ -299,7 +291,6 @@ const calories: Def = {
 
 const water: Def = {
   id: 'water',
-  areas: ['food'],
   label: 'Water tracker',
   emoji: '💧',
   eg: 'One tap per glass',
@@ -362,7 +353,6 @@ const water: Def = {
 
 const weight: Def = {
   id: 'weight',
-  areas: ['food', 'fitness'],
   label: 'Weight log',
   emoji: '⚖️',
   eg: 'Weigh in and watch the trend',
@@ -432,15 +422,12 @@ const SPEND_CATS: Opt[] = [
   { id: 'Going out', emoji: '🎟️', label: 'Going out' },
   { id: 'Transport', emoji: '🚆', label: 'Transport' },
   { id: 'Shopping', emoji: '🛍️', label: 'Shopping' },
-  { id: 'Subscriptions', emoji: '🔁', label: 'Subscriptions' },
   { id: 'Bills', emoji: '🧾', label: 'Bills' },
-  { id: 'Gifts', emoji: '🎁', label: 'Gifts' },
   { id: 'Other', emoji: '📦', label: 'Other' },
 ];
 
 const spend: Def = {
   id: 'spend',
-  areas: ['money'],
   label: 'Spending tracker',
   emoji: '💸',
   eg: 'Log it in two taps, stay under budget',
@@ -469,7 +456,7 @@ const spend: Def = {
       line: 'Budget',
       opts: (c) => {
         const cur = one(c, 'cur') || '£';
-        const list = one(c, 'period') === 'month' ? [100, 200, 300, 500, 800] : [30, 50, 75, 100, 150];
+        const list = one(c, 'period') === 'month' ? [100, 300, 500] : [30, 50, 100];
         return [...list.map((n) => ({ id: String(n), label: `${cur}${n}` })), { id: 'none', label: 'No limit, just track' }];
       },
       other: { label: 'Another amount', title: 'Budget', kind: 'number', unitFirst: true, min: 1, max: 100000 },
@@ -506,7 +493,6 @@ const spend: Def = {
 
 const runs: Def = {
   id: 'runs',
-  areas: ['fitness'],
   label: 'Running log',
   emoji: '🏃',
   eg: 'Distance each week towards a goal',
@@ -532,7 +518,7 @@ const runs: Def = {
       q: 'A weekly goal?',
       type: 'one',
       line: 'Weekly goal',
-      opts: (c) => [...[10, 15, 20, 30, 40].map((n) => ({ id: String(n), label: `${n} ${one(c, 'unit') || 'km'} a week` })), { id: 'none', label: 'No goal, just log' }],
+      opts: (c) => [...[10, 20, 30].map((n) => ({ id: String(n), label: `${n} ${one(c, 'unit') || 'km'} a week` })), { id: 'none', label: 'No goal, just log' }],
       other: { label: 'Another number', title: 'Weekly goal', kind: 'number', min: 1, max: 500 },
     },
   ],
@@ -559,7 +545,6 @@ const runs: Def = {
 /** The fallback that can track almost anything. Reached from "Something else". */
 const custom: Def = {
   id: 'custom',
-  areas: [],
   label: 'Your own tracker',
   emoji: '🧩',
   eg: 'Track anything',
@@ -678,10 +663,8 @@ const HABIT_SETS: Record<string, Opt[]> = {
     { id: 'Glass of water', emoji: '💧', label: 'Glass of water' },
     { id: 'Stretch for 5 min', emoji: '🧘', label: 'Stretch for 5 min' },
     { id: 'No phone for 30 min', emoji: '📵', label: 'No phone for 30 min' },
-    { id: 'Cold shower', emoji: '🚿', label: 'Cold shower' },
     { id: 'Read 10 pages', emoji: '📖', label: 'Read 10 pages' },
     { id: 'Plan the day', emoji: '🗒️', label: 'Plan the day' },
-    { id: 'Walk outside', emoji: '🚶', label: 'Walk outside' },
   ],
   health: [
     { id: '2 litres of water', emoji: '💧', label: '2 litres of water' },
@@ -689,8 +672,6 @@ const HABIT_SETS: Record<string, Opt[]> = {
     { id: '10,000 steps', emoji: '👟', label: '10,000 steps' },
     { id: 'Work out', emoji: '🏋️', label: 'Work out' },
     { id: 'Fruit and veg', emoji: '🥦', label: 'Fruit and veg' },
-    { id: 'No fizzy drinks', emoji: '🥤', label: 'No fizzy drinks' },
-    { id: 'Take vitamins', emoji: '💊', label: 'Take vitamins' },
     { id: 'Stretch', emoji: '🧘', label: 'Stretch' },
   ],
   study: [
@@ -700,16 +681,12 @@ const HABIT_SETS: Record<string, Opt[]> = {
     { id: 'Read through notes', emoji: '📒', label: 'Read through notes' },
     { id: 'Phone out of the room', emoji: '📵', label: 'Phone out of the room' },
     { id: 'Language practice', emoji: '🗣️', label: 'Language practice' },
-    { id: 'Tidy the desk', emoji: '🧹', label: 'Tidy the desk' },
-    { id: 'Plan tomorrow', emoji: '🗓️', label: 'Plan tomorrow' },
   ],
   mind: [
     { id: 'Meditate for 5 min', emoji: '🧘', label: 'Meditate for 5 min' },
     { id: 'Write in a journal', emoji: '📓', label: 'Write in a journal' },
     { id: 'No socials before noon', emoji: '📵', label: 'No socials before noon' },
     { id: 'Read', emoji: '📖', label: 'Read' },
-    { id: 'Call someone', emoji: '📞', label: 'Call someone' },
-    { id: 'A gratitude note', emoji: '🙏', label: 'A gratitude note' },
     { id: 'Time outside', emoji: '🌳', label: 'Time outside' },
     { id: 'Screens off by 11', emoji: '🌙', label: 'Screens off by 11' },
   ],
@@ -719,15 +696,12 @@ const HABIT_SETS: Record<string, Opt[]> = {
     { id: 'Clear the inbox', emoji: '📥', label: 'Clear the inbox' },
     { id: 'Learn for 20 min', emoji: '🧠', label: 'Learn for 20 min' },
     { id: 'Message someone new', emoji: '🤝', label: 'Message someone new' },
-    { id: 'Post something', emoji: '📣', label: 'Post something' },
     { id: 'Plan the day', emoji: '🗒️', label: 'Plan the day' },
-    { id: 'Review my goals', emoji: '🧭', label: 'Review my goals' },
   ],
 };
 
 const habits: Def = {
   id: 'habits',
-  areas: ['habits'],
   label: 'Habit tracker',
   emoji: '✅',
   eg: 'Tap a circle each day',
@@ -754,9 +728,9 @@ const habits: Def = {
       id: 'pick',
       ch: 'setup',
       q: 'Which ones?',
-      sub: 'Start small. Two or three stick better than eight.',
+      sub: 'Start small. Two or three stick better than six.',
       type: 'many',
-      max: 8,
+      max: 6,
       line: 'Habits',
       opts: (c) => HABIT_SETS[one(c, 'set')] || HABIT_SETS.health,
       other: { label: 'Add my own', title: 'Your habit', kind: 'text', ph: 'For example: Practise guitar', maxLength: 40 },
@@ -810,7 +784,6 @@ const cardSubject = (c: Ctx): string => {
 
 const cards: Def = {
   id: 'cards',
-  areas: ['study'],
   label: 'Flashcards',
   emoji: '🃏',
   eg: 'Flip, swipe, remember',
@@ -906,8 +879,9 @@ const CITIES: [string, number, number][] = [
   ['London', 51.5074, -0.1278],
   ['Manchester', 53.4808, -2.2426],
   ['Birmingham', 52.4862, -1.8904],
-  ['Leeds', 53.8008, -1.5491],
   ['Glasgow', 55.8642, -4.2518],
+  // The four above are offered as buttons. The rest stay so briefs made earlier keep their place.
+  ['Leeds', 53.8008, -1.5491],
   ['Edinburgh', 55.9533, -3.1883],
   ['Bristol', 51.4545, -2.5879],
   ['Liverpool', 53.4084, -2.9916],
@@ -915,15 +889,15 @@ const CITIES: [string, number, number][] = [
 export const LEAGUES: Opt[] = [
   { id: 'eng.1', label: 'Premier League' },
   { id: 'eng.2', label: 'Championship' },
+  { id: 'uefa.champions', label: 'Champions League' },
   { id: 'esp.1', label: 'La Liga' },
   { id: 'ita.1', label: 'Serie A' },
+  // Offered as buttons: the five above. Kept so a brief made earlier still shows its league's name.
   { id: 'ger.1', label: 'Bundesliga' },
-  { id: 'uefa.champions', label: 'Champions League' },
 ];
 
 const brief: Def = {
   id: 'brief',
-  areas: ['news'],
   label: 'Daily brief',
   emoji: '🗞️',
   eg: 'Live news on what you follow, in a minute',
@@ -955,7 +929,7 @@ const brief: Def = {
       q: 'Weather for where?',
       type: 'one',
       line: 'Weather for',
-      opts: CITIES.map(([n]) => ({ id: n, label: n })),
+      opts: CITIES.slice(0, 4).map(([n]) => ({ id: n, label: n })),
       other: { label: 'Somewhere else', title: 'Which town or city?', kind: 'text', ph: 'For example: Windsor', maxLength: 40 },
     },
     {
@@ -965,7 +939,7 @@ const brief: Def = {
       q: 'Which league?',
       type: 'one',
       line: 'League',
-      opts: LEAGUES,
+      opts: LEAGUES.slice(0, 5),
     },
     {
       id: 'coins',
@@ -1027,7 +1001,6 @@ const brief: Def = {
 
 const todo: Def = {
   id: 'todo',
-  areas: ['plans', 'work'],
   label: 'To-do list',
   emoji: '☑️',
   eg: 'Today first, the rest out of the way',
@@ -1066,7 +1039,6 @@ const countLabel = (c: Ctx): string => {
 
 const countdown: Def = {
   id: 'countdown',
-  areas: ['plans', 'study'],
   label: 'Countdown with steps',
   emoji: '⏳',
   eg: 'Days to go, and what to do before then',
@@ -1134,7 +1106,6 @@ const NOTE: LField = { t: 'text', id: 'note', label: 'Anything to add?', ph: 'A 
 
 const sleep: Def = {
   id: 'sleep',
-  areas: ['habits', 'food'],
   label: 'Sleep log',
   emoji: '😴',
   eg: 'Hours a night, and what gets in the way',
@@ -1197,7 +1168,6 @@ const sleep: Def = {
 
 const gym: Def = {
   id: 'gym',
-  areas: ['fitness'],
   label: 'Gym log',
   emoji: '🏋️',
   eg: 'Sessions, what you trained, how hard',
@@ -1210,10 +1180,10 @@ const gym: Def = {
       id: 'split',
       ch: 'setup',
       q: 'What do you train?',
-      sub: 'Pick at least two.',
+      sub: 'Pick at least two. You can add your own later.',
       type: 'many',
       min: 2,
-      max: 8,
+      max: 6,
       line: 'You train',
       opts: [
         { id: 'Chest', emoji: '🫀', label: 'Chest' },
@@ -1221,9 +1191,7 @@ const gym: Def = {
         { id: 'Legs', emoji: '🦵', label: 'Legs' },
         { id: 'Shoulders', emoji: '🤷', label: 'Shoulders' },
         { id: 'Arms', emoji: '💪', label: 'Arms' },
-        { id: 'Core', emoji: '🧱', label: 'Core' },
         { id: 'Cardio', emoji: '🏃', label: 'Cardio' },
-        { id: 'Full body', emoji: '🧍', label: 'Full body' },
       ],
     },
     {
@@ -1282,7 +1250,6 @@ const gym: Def = {
 
 const golf: Def = {
   id: 'golf',
-  areas: ['fitness'],
   label: 'Golf scores',
   emoji: '⛳',
   eg: 'Every round, your best and your average',
@@ -1342,7 +1309,6 @@ const golf: Def = {
 
 const sales: Def = {
   id: 'sales',
-  areas: ['work'],
   label: 'Sales log',
   emoji: '🤝',
   eg: 'Every sale, towards a monthly target',
@@ -1357,7 +1323,7 @@ const sales: Def = {
       q: 'A target for the month?',
       type: 'one',
       line: 'Monthly target',
-      opts: (c) => [100, 500, 1000, 5000].map((n) => ({ id: String(n), label: `${one(c, 'cur') || '£'}${n.toLocaleString('en-GB')}` })).concat([{ id: 'none', label: 'No target' }]),
+      opts: (c) => [100, 500, 1000].map((n) => ({ id: String(n), label: `${one(c, 'cur') || '£'}${n.toLocaleString('en-GB')}` })).concat([{ id: 'none', label: 'No target' }]),
       other: { label: 'Another amount', title: 'Monthly target', kind: 'number', min: 1, max: 10000000, dp: 0, unitFirst: true },
     },
     {
@@ -1402,7 +1368,6 @@ const sales: Def = {
 
 const hours: Def = {
   id: 'hours',
-  areas: ['work'],
   label: 'Hours worked',
   emoji: '🕒',
   eg: 'Time by day, or by client',
@@ -1427,7 +1392,7 @@ const hours: Def = {
       q: 'A target for the week?',
       type: 'one',
       line: 'Weekly target',
-      opts: [5, 10, 20, 40].map((n) => ({ id: String(n), label: `${n} hours` })).concat([{ id: 'none', label: 'No target' }]),
+      opts: [10, 20, 40].map((n) => ({ id: String(n), label: `${n} hours` })).concat([{ id: 'none', label: 'No target' }]),
       other: { label: 'Another number', title: 'Hours a week', kind: 'number', min: 1, max: 100, dp: 0, unit: 'hours' },
     },
     {
@@ -1463,7 +1428,6 @@ const hours: Def = {
 
 const savings: Def = {
   id: 'savings',
-  areas: ['money'],
   label: 'Saving pot',
   emoji: '🐖',
   eg: 'Towards one thing, a bit at a time',
@@ -1478,7 +1442,7 @@ const savings: Def = {
       q: 'How much do you need?',
       type: 'one',
       line: 'Saving for',
-      opts: (c) => [100, 250, 500, 1000, 2000].map((n) => ({ id: String(n), label: `${one(c, 'cur') || '£'}${n.toLocaleString('en-GB')}` })),
+      opts: (c) => [100, 500, 1000, 2000].map((n) => ({ id: String(n), label: `${one(c, 'cur') || '£'}${n.toLocaleString('en-GB')}` })),
       other: { label: 'Another amount', title: 'How much do you need?', kind: 'number', min: 1, max: 10000000, dp: 0, unitFirst: true },
     },
     {
@@ -1514,7 +1478,6 @@ const savings: Def = {
 
 const protein: Def = {
   id: 'protein',
-  areas: ['food'],
   label: 'Protein tracker',
   emoji: '🍗',
   eg: 'Grams a day, towards a target',
@@ -1541,7 +1504,6 @@ const protein: Def = {
 /** Anything typed as a wish: a log tapped together from general questions. */
 const mylog: Def = {
   id: 'mylog',
-  areas: [],
   label: 'Your own log',
   emoji: '🧩',
   eg: 'Log anything',
@@ -1589,7 +1551,7 @@ const mylog: Def = {
       q: 'What is the number measured in?',
       type: 'one',
       line: 'Measured in',
-      opts: ['£', 'points', 'reps', 'km', 'kg', 'pages'].map((u) => ({ id: u, label: u === '£' ? 'Pounds (£)' : u })).concat([{ id: 'none', label: 'Just a number' }]),
+      opts: ['£', 'points', 'kg'].map((u) => ({ id: u, label: u === '£' ? 'Pounds (£)' : u })).concat([{ id: 'none', label: 'Just a number' }]),
       other: { label: 'Something else', title: 'Measured in', kind: 'text', ph: 'Up to 8 letters', maxLength: 8 },
     },
     {
@@ -1650,7 +1612,6 @@ const mylog: Def = {
 
 export const DEFS: Def[] = [calories, water, weight, protein, sleep, cards, countdown, brief, habits, todo, spend, savings, runs, gym, golf, sales, hours, custom, mylog];
 export const defById = (id: string): Def | undefined => DEFS.find((d) => d.id === id);
-export const defsIn = (area: string): Def[] => DEFS.filter((d) => d.areas.includes(area));
 
 export function stepsFor(def: Def, c: Ctx): Step[] {
   return [...def.steps, ...lookSteps(def)].filter((s) => !s.when || s.when(c));

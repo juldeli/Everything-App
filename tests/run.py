@@ -132,6 +132,10 @@ class Run:
                     break
             grid = p.locator('.b-grid > button')
             multi = p.locator('.scr-foot .k-slab.sz-lg').count() > 0
+            # Too much choice puts people off: one-answer questions show five options at most
+            # ("something else" included), pick-several lists six plus "something else".
+            if not p.locator('.b-grid.is-swatch, .b-grid.is-emoji').count() and grid.count() > (7 if multi else 5):
+                problems.append(f'[{self.tag}] {label}: {grid.count()} options on "{question[:40]}"')
             if isinstance(choice, tuple) and choice[0] == 'other':
                 grid.last.click()
                 p.wait_for_timeout(250)
@@ -173,6 +177,13 @@ class Run:
         self.page.get_by_role('button', name='Home').click()
         self.page.wait_for_timeout(250)
 
+# The opener's taps. T('Food and drink', 'Calorie tracker') is: Make me a tracker, for food and drink, a calorie tracker.
+def T(group, tool): return {'Make me': 'tracker', 'tracker for what': group, 'want to track': tool}
+def PL(tool): return {'Make me': 'planner', 'kind of planner': tool}
+def ST(tool): return {'Make me': 'study tool', 'kind of study': tool}
+BRIEF = {'Make me': 'daily brief'}
+def WISH(text): return {'Make me': ('other', text)}
+
 def keypad(page, digits):
     for ch in digits:
         page.locator('.k-sheet .k-key', has_text=ch).first.click()
@@ -197,7 +208,7 @@ def scenario(browser, tag, width, height, dark):
     r.check('home first run')
 
     # 1. Calorie tracker, every food path.
-    n = r.build({'want to make': 'Food and body', 'tool?': 'Calorie tracker', 'aiming': 'Lose weight', 'daily target': '2,000', 'eye on': ['Protein', 'Carbs', 'Fat'],
+    n = r.build({**T('Food and drink', 'Calorie tracker'), 'aiming': 'Lose weight', 'daily target': '2,000', 'eye on': ['Protein', 'Carbs', 'Fat'],
                  'add food': ['common foods', 'packaged', 'Typing', 'photo'], 'meals': 'Breakfast', 'coming back': 'A streak', 'called': 'Fuel', 'face': 0, 'colour': 0, 'Light or dark': 'Match'}, 'calories', shots=('build',))
     assert n >= 11, f'calorie builder had only {n} steps'
     page.get_by_role('button', name='Add food').click(); page.wait_for_timeout(300)
@@ -246,7 +257,7 @@ def scenario(browser, tag, width, height, dark):
     r.home(); r.check('home one tool')
 
     # 2. Water with quick buttons and a custom target.
-    r.build({'want to make': 'Food and body', 'tool?': 'Water tracker', 'much a day': ('other', '1800'), 'drink from': ['A glass', 'A small bottle', 'A big bottle'], 'coming back': 'A plant', 'called': ('other', 'Wet stuff'), 'face': 1, 'colour': 5, 'Light or dark': 'Dark'}, 'water')
+    r.build({**T('Food and drink', 'Water tracker'), 'much a day': ('other', '1800'), 'drink from': ['A glass', 'A small bottle', 'A big bottle'], 'coming back': 'A plant', 'called': ('other', 'Wet stuff'), 'face': 1, 'colour': 5, 'Light or dark': 'Dark'}, 'water')
     page.locator('.tr-quick .k-slab').nth(1).click(); page.wait_for_timeout(200)
     page.locator('.tr-quick .k-slab').nth(2).click(); page.wait_for_timeout(200)
     page.locator('.tr-quick .k-slab').nth(2).click(); page.wait_for_timeout(1300)
@@ -255,7 +266,7 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 3. Habits.
-    r.build({'want to make': 'Habits', 'tool?': 'Habit tracker', 'kind': 'Health', 'which ones': ['Work out', '8 hours', 'Stretch'], 'which days': 'Every day', 'coming back': 'week of dots', 'nudge': 'Morning', 'called': 'Habits', 'face': 2, 'colour': 3, 'Light or dark': 'Light'}, 'habits')
+    r.build({**PL('Habit tracker'), 'kind': 'Health', 'which ones': ['Work out', '8 hours', 'Stretch'], 'which days': 'Every day', 'coming back': 'week of dots', 'nudge': 'Morning', 'called': 'Habits', 'face': 2, 'colour': 3, 'Light or dark': 'Light'}, 'habits')
     rows = page.locator('.hb-row')
     assert rows.count() == 3, f'expected 3 habits, got {rows.count()}'
     rows.nth(0).click(); page.wait_for_timeout(150); rows.nth(1).click(); page.wait_for_timeout(150); rows.nth(2).click(); page.wait_for_timeout(1300)
@@ -269,7 +280,7 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 4. Flashcards: ready deck, flip with real touch swipes, then multiple choice.
-    r.build({'want to make': 'Study', 'tool?': 'Flashcards', 'learning': 'Humanities', 'which subject': 'Economics', 'ready-made': 'Micro', 'want to study': ['Flipping', 'Multiple'], 'new cards': '5 a day', 'coming back': 'A streak', 'called': 'Economics', 'face': 1, 'colour': 6, 'Light or dark': 'Match'}, 'cards')
+    r.build({**ST('Flashcards'), 'learning': 'Humanities', 'which subject': 'Economics', 'ready-made': 'Micro', 'want to study': ['Flipping', 'Multiple'], 'new cards': '5 a day', 'coming back': 'A streak', 'called': 'Economics', 'face': 1, 'colour': 6, 'Light or dark': 'Match'}, 'cards')
     assert '5' in page.locator('.fc-due .big').inner_text(), 'should have 5 new cards due'
     page.locator('.fc-mode').first.click(); page.wait_for_timeout(350)
     r.check('flip front')
@@ -320,7 +331,7 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 5. To-do with today, soon, later.
-    r.build({'want to make': 'Plans', 'tool?': 'To-do', 'sort': 'Today, soon', 'called': 'To do', 'face': 3, 'colour': 4, 'Light or dark': 'Match'}, 'todo')
+    r.build({**PL('To-do'), 'sort': 'Today, soon', 'called': 'To do', 'face': 3, 'colour': 4, 'Light or dark': 'Match'}, 'todo')
     for text, when in (('Reply to Sam', 'Today'), ('Book the dentist', 'This week'), ('Sort the garage out properly this time', 'Later')):
         page.get_by_role('button', name='Add a to-do').click(); page.wait_for_timeout(250)
         page.locator('.k-sheet input').fill(text)
@@ -336,12 +347,12 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 6. Countdown with a typed thing and a picked date.
-    r.build({'want to make': 'Plans', 'tool?': 'Countdown', 'counting down': ('other', 'Driving test'), 'when is it': 'In a month', 'steps': 'No, just', 'called': 0, 'face': 0, 'colour': 1, 'Light or dark': 'Match'}, 'countdown')
+    r.build({**PL('Countdown'), 'counting down': ('other', 'Driving test'), 'when is it': 'In a month', 'steps': 'No, just', 'called': 0, 'face': 0, 'colour': 1, 'Light or dark': 'Match'}, 'countdown')
     assert '30' in r.text() and 'Driving test' in r.text(), 'countdown text: ' + r.text()[:200]
     r.home()
 
     # 7. Spending by month with labels and notes.
-    r.build({'want to make': 'Money', 'tool?': 'Spending', 'which money': 'Pounds', 'week or the month': 'month', 'how much': '£300', 'spend on': ['Food and drink', 'Going out', 'Transport', 'Shopping', 'Subscriptions', 'Bills', 'Gifts', 'Other'], 'called': 'Spending', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'spend')
+    r.build({**T('Money and work', 'Spending'), 'which money': 'Pounds', 'week or the month': 'month', 'how much': '£300', 'spend on': ['Food and drink', 'Going out', 'Transport', 'Shopping', 'Bills', 'Other'], 'called': 'Spending', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'spend')
     page.get_by_role('button', name='Add', exact=True).click(); page.wait_for_timeout(250)
     r.check('spend amount')
     keypad(page, '12.50')
@@ -358,7 +369,7 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 8. Weight: latest value and trend.
-    r.build({'want to make': 'Fitness', 'tool?': 'Weight log', 'kilos or pounds': 'Kilograms', 'heading': 'Down', 'how often': 'Every day', 'coming back': 'Nothing extra', 'called': 'Weight', 'face': 0, 'colour': 7, 'Light or dark': 'Match'}, 'weight')
+    r.build({**T('Body and sleep', 'Weight log'), 'kilos or pounds': 'Kilograms', 'heading': 'Down', 'how often': 'Every day', 'coming back': 'Nothing extra', 'called': 'Weight', 'face': 0, 'colour': 7, 'Light or dark': 'Match'}, 'weight')
     for val in ('82.4', '81.9'):
         page.get_by_role('button', name='Log it').click(); page.wait_for_timeout(250)
         for _ in range(6): page.locator('.k-sheet .k-key').last.click()
@@ -370,7 +381,7 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 11. Brief (network is blocked here, so this checks the loading and failure states).
-    r.build({'want to make': 'News', 'tool?': 'Daily brief', 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': 'London', 'league': 'Premier', 'prices': ['Bitcoin', 'Pound to dollar'], 'how long': 'About a minute', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'brief')
+    r.build({**BRIEF, 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': 'London', 'league': 'Premier', 'prices': ['Bitcoin', 'Pound to dollar'], 'how long': 'About a minute', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'brief')
     page.wait_for_timeout(1500)
     r.check('brief state')
     r.home()
@@ -465,7 +476,7 @@ def live_data(browser, tag, width, height, dark):
     page.wait_for_selector('#app .scr')
 
     # The brief. The town is typed, which is the path that has to look the place up.
-    r.build({'want to make': 'News', 'tool?': 'Daily brief', 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': ('other', 'Windsor'), 'league': 'Premier',
+    r.build({**BRIEF, 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': ('other', 'Windsor'), 'league': 'Premier',
              'prices': ['Bitcoin', 'Pound to dollar'], 'how long': 'A proper read', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'live brief')
     page.wait_for_selector('.br-story .br-title', timeout=8000)
     n = page.locator('.br-segs i').count()
@@ -494,7 +505,7 @@ def live_data(browser, tag, width, height, dark):
     r.home()
 
     # Packaged food: the newer search, then the older one when the newer is down, then both down.
-    r.build({'want to make': 'Food and body', 'tool?': 'Calorie tracker', 'aiming': 'Lose weight', 'daily target': '2,000', 'eye on': ['Protein', 'Carbs', 'Fat'],
+    r.build({**T('Food and drink', 'Calorie tracker'), 'aiming': 'Lose weight', 'daily target': '2,000', 'eye on': ['Protein', 'Carbs', 'Fat'],
              'add food': ['common foods', 'packaged', 'Typing', 'photo'], 'meals': 'Breakfast', 'coming back': 'A streak', 'called': 'Fuel', 'face': 0, 'colour': 0, 'Light or dark': 'Match'}, 'live calories')
     def search(term):
         box = page.get_by_label('Search packaged food')
@@ -543,7 +554,7 @@ def logs(browser, tag, width, height, dark):
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
 
     # A typed wish, the way Julian first tried it: who, how bad, a few words, and "days since the last one".
-    r.build({'want to make': ('other', 'Disrespect'), 'note each time': ['Who was involved', 'How strong', 'A few words'], 'does a 5 mean': 'The worst', 'see first': 'Days since', **look, 'face': 10}, 'wish log', shots=('build',))
+    r.build({**WISH('Disrespect'), 'note each time': ['Who was involved', 'How strong', 'A few words'], 'does a 5 mean': 'The worst', 'see first': 'Days since', **look, 'face': 10}, 'wish log', shots=('build',))
     r.check('wish log empty')
     assert 'since the last one' in r.text() and 'Who comes up most' in r.text(), 'the wish log should lead with days since and a table of names: ' + r.text()[:200]
     page.get_by_role('button', name='Log one').click(); page.wait_for_timeout(250)
@@ -584,7 +595,7 @@ def logs(browser, tag, width, height, dark):
     r.home()
 
     # Sleep: a target ring on the weekly average, how rested, and what got in the way.
-    r.build({'want to make': 'Habits', 'tool?': 'Sleep log', 'aiming for': '8 hours', 'each morning': ['How rested', 'What got in the way'], 'coming back': 'A streak', 'nudge': 'Morning', **look, 'colour': 6}, 'sleep')
+    r.build({**T('Body and sleep', 'Sleep log'), 'aiming for': '8 hours', 'each morning': ['How rested', 'What got in the way'], 'coming back': 'A streak', 'nudge': 'Morning', **look, 'colour': 6}, 'sleep')
     r.check('sleep empty')
     page.get_by_role('button', name='Log last night').click(); page.wait_for_timeout(250)
     r.check('sleep how long')
@@ -604,7 +615,7 @@ def logs(browser, tag, width, height, dark):
     r.home()
 
     # Gym: a weekly target of sessions; three sessions should hit it.
-    r.build({'want to make': 'Fitness', 'tool?': 'Gym log', 'do you train': ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Cardio', 'Full body'], 'sessions a week': '3 a week', 'each session': ['How long', 'top lift'], 'coming back': 'Nothing extra', 'nudge': 'No nudges', **look, 'colour': 1}, 'gym')
+    r.build({**T('Fitness and sport', 'Gym log'), 'do you train': ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Cardio'], 'sessions a week': '3 a week', 'each session': ['How long', 'top lift'], 'coming back': 'Nothing extra', 'nudge': 'No nudges', **look, 'colour': 1}, 'gym')
     r.check('gym empty')
     for part, lift in (('Legs', '100'), ('Chest', '62.5'), ('Legs', None)):
         page.get_by_role('button', name='Log a session').click(); page.wait_for_timeout(250)
@@ -624,7 +635,7 @@ def logs(browser, tag, width, height, dark):
     r.home()
 
     # Golf: lower is better; the course list is the person's own.
-    r.build({'want to make': 'Fitness', 'tool?': 'Golf scores', 'usually play': 'A mix', 'each round': ['The course', 'Putts'], **look, 'colour': 3}, 'golf')
+    r.build({**T('Fitness and sport', 'Golf scores'), 'usually play': 'A mix', 'each round': ['The course', 'Putts'], **look, 'colour': 3}, 'golf')
     for score, course in (('91', 'Wentworth'), ('84', 'Sunningdale')):
         page.get_by_role('button', name='Log a round').click(); page.wait_for_timeout(250)
         keypad(page, score)
@@ -639,7 +650,7 @@ def logs(browser, tag, width, height, dark):
     r.home()
 
     # Sales: money first, and tables that add up money, not counts.
-    r.build({'want to make': 'Work', 'tool?': 'Sales log', 'which money': 'Pounds', 'target for the month': '£500', 'each sale': ['What you sold', 'Where it came from'], 'coming back': 'Nothing extra', **look, 'colour': 2}, 'sales')
+    r.build({**T('Money and work', 'Sales log'), 'which money': 'Pounds', 'target for the month': '£500', 'each sale': ['What you sold', 'Where it came from'], 'coming back': 'Nothing extra', **look, 'colour': 2}, 'sales')
     for amount, what, src in (('45', 'Hoodie', 'Instagram'), ('120.50', 'Custom order', 'Word of mouth'), ('45', 'Hoodie', 'Instagram')):
         page.get_by_role('button', name='Log a sale').click(); page.wait_for_timeout(250)
         keypad(page, amount)
@@ -657,8 +668,8 @@ def logs(browser, tag, width, height, dark):
     assert '£90.00' in r.text() and '£120.50' in r.text(), 'the table should add up money by where it came from: ' + r.text()[:300]
     r.home()
 
-    # Hours by client, a saving pot, protein, and a placeholder that falls back to a tapped-together log.
-    r.build({'want to make': 'Work', 'tool?': 'Hours worked', 'work for': 'A few clients', 'target for the week': '10 hours', 'each time': [], 'coming back': 'Nothing extra', **look, 'colour': 4}, 'hours')
+    # Hours by client, a saving pot, protein, and a wish typed one level down (a tracker for: videos).
+    r.build({**T('Money and work', 'Hours worked'), 'work for': 'A few clients', 'target for the week': '10 hours', 'each time': [], 'coming back': 'Nothing extra', **look, 'colour': 4}, 'hours')
     page.get_by_role('button', name='Log some time').click(); page.wait_for_timeout(250)
     page.locator('.k-sheet .k-chip', has_text='2 h').click()
     page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
@@ -667,7 +678,7 @@ def logs(browser, tag, width, height, dark):
     r.check('hours after one')
     assert '8h to go' in r.text() and 'Acme Ltd' in r.text(), 'hours should show 2h of 10, by client: ' + r.text()[:300]
     r.home()
-    r.build({'want to make': 'Money', 'tool?': 'Saving pot', 'which money': 'Pounds', 'do you need': '£500', 'where each bit': 'Yes', 'coming back': 'A plant', **look, 'colour': 7}, 'savings')
+    r.build({**T('Money and work', 'Saving pot'), 'which money': 'Pounds', 'do you need': '£500', 'where each bit': 'Yes', 'coming back': 'A plant', **look, 'colour': 7}, 'savings')
     page.get_by_role('button', name='Add to the pot').click(); page.wait_for_timeout(250)
     r.check('savings amount')
     page.locator('.k-sheet .tr-quick .k-slab', has_text='£20').click(); page.wait_for_timeout(200)
@@ -675,12 +686,68 @@ def logs(browser, tag, width, height, dark):
     r.check('savings after one')
     assert '£480.00 to go' in r.text(), 'the pot should have £20 of £500: ' + r.text()[:300]
     r.home()
-    r.build({'want to make': 'Food and body', 'tool?': 'Protein', 'daily target': '120 g', 'coming back': 'A streak', **look}, 'protein')
+    r.build({**T('Food and drink', 'Protein'), 'daily target': '120 g', 'coming back': 'A streak', **look}, 'protein')
     r.home()
-    r.build({'want to make': 'Creative', 'tool?': 'Video planner', 'note each time': ['What kind', 'A number'], 'measured in': 'Just a number', 'see first': 'this week', **look}, 'placeholder log')
+    r.build({'Make me': 'tracker', 'tracker for what': ('other', 'Videos'), 'note each time': ['What kind', 'A number'], 'measured in': 'Just a number', 'see first': 'this week', **look}, 'placeholder log')
     r.check('placeholder log empty')
     r.home()
     r.check('home with nine block tools')
+
+    # The most anyone can ask of golf and of sales: every extra switched on.
+    # Six things to record each time and eight things to show. (These two did not build at first.)
+    r.build({**T('Fitness and sport', 'Golf scores'), 'usually play': 'A mix', 'each round': ['The course', 'Putts', 'Who you played with', 'A few words'], **look, 'called': 2, 'colour': 5}, 'golf full')
+    page.get_by_role('button', name='Log a round').click(); page.wait_for_timeout(250)
+    keypad(page, '88')
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
+    page.locator('.k-sheet .lg-opt', has_text='9 holes').click(); page.wait_for_timeout(200)
+    add_own(page, 'Royal St Georges Club')
+    r.check('golf full putts')
+    keypad(page, '31')
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
+    add_own(page, 'Maximilian and Theodor')
+    r.check('golf full words', shot=True)
+    page.get_by_role('button', name='Write a few words').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet input').last.fill('Wind off the sea all day. Putted well, lost two balls on the 14th and still broke 90 for the first time.')
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(600)
+    r.check('golf full after one', shot=True)
+    assert '88' in r.text() and 'your best round' in r.text(), 'golf with every extra should show the round: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    charts = 1
+    r.check('golf full chart 1')
+    while page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+        charts += 1
+        r.check(f'golf full chart {charts}')
+    assert charts == 4, f'golf with every extra should have four charts, not {charts}'
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    r.check('golf full history')
+    page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(250)
+    r.check('golf full entry sheet', shot=True)
+    sheet = page.locator('.k-sheet').inner_text()
+    assert all(x in sheet for x in ('88', '9 holes', 'Royal St Georges Club', '31', 'Maximilian and Theodor', 'broke 90')), 'the round should list all six things: ' + sheet[:400]
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(200)
+    r.home()
+
+    r.build({**T('Money and work', 'Sales log'), 'which money': 'Pounds', 'target for the month': ('other', '2500'), 'each sale': ['What you sold', 'Where it came from', 'Who bought it', 'A few words'], 'coming back': 'A streak', **look, 'called': 2, 'colour': 6}, 'sales full')
+    page.get_by_role('button', name='Log a sale').click(); page.wait_for_timeout(250)
+    keypad(page, '1249.99')
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
+    add_own(page, 'Custom leather jacket')
+    page.locator('.k-sheet .lg-opt', has_text='Word of mouth').click(); page.wait_for_timeout(200)
+    add_own(page, 'Bartholomew Fitzgerald')
+    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(600)
+    r.check('sales full after one', shot=True)
+    assert '£1,249.99' in r.text(), 'the sale should show in full: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    charts = 1
+    r.check('sales full chart 1')
+    while page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+        charts += 1
+        r.check(f'sales full chart {charts}')
+    assert charts == 4, f'sales with every extra should have four charts, not {charts}'
+    r.home()
+    r.check('home with eleven block tools')
 
     page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(400)
     page.locator('.h-item', has_text='Disrespect').first.click(); page.wait_for_timeout(400)

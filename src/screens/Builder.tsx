@@ -7,16 +7,17 @@ import { applyTheme, getTools, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { write } from '../lib/store';
 import { cx, dayKey } from '../lib/util';
-import { AREAS, ASKS, type Ctx, type Def, type Opt, type Step, answerText, defById, defsIn, lookSteps, makeTool, many, one, resolve, toolName, typed } from '../recipe/catalog';
+import { type Branch, type Ctx, type Def, type Opt, type Step, TOP, answerText, defById, lookSteps, makeTool, many, one, resolve, toolName, typed } from '../recipe/catalog';
 import { HUES, type Hue, type Tool } from '../recipe/types';
 import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
 
-type Item = { kind: 'area' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
+// The opener is up to three screens: the kind of thing (area), what it is for (group), and which tool.
+type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
 /** Tools made from a typed wish: 'mylog' today, and 'custom' for ones made before the blocks existed. */
 const WISH = ['mylog', 'custom'];
-type Draft = { key: string; area: string; defId: string; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number };
+type Draft = { key: string; area: string; group: string; defId: string; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number };
 
-const fresh = (key = ''): Draft => ({ key, area: '', defId: '', c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now() });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now() });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -36,12 +37,20 @@ function startDraft(q: Record<string, string>): void {
   track('builder_start', { mode: tool ? 'edit' : 'new', def: draft.defId || null });
 }
 
+const topOf = (d: Draft): Branch | undefined => TOP.find((t) => t.id === d.area);
+/** The branch whose tools are on offer: the area itself, or the group picked inside it. */
+const leafOf = (d: Draft): Branch | undefined => {
+  const t = topOf(d);
+  return t?.kids ? t.kids.find((k) => k.id === d.group) : t;
+};
+
 function flowOf(d: Draft): Item[] {
   const def = defById(d.defId);
   const items: Item[] = [];
   if (!d.editId && !d.preset) {
     items.push({ kind: 'area' });
-    if (d.area && d.area !== 'other') items.push({ kind: 'tool' });
+    if (topOf(d)?.kids) items.push({ kind: 'group' });
+    if ((leafOf(d)?.defs?.length || 0) > 1) items.push({ kind: 'tool' });
   }
   if (def) {
     const all = [...def.steps, ...lookSteps(def)].filter((s) => !s.when || s.when(d.c));
@@ -54,6 +63,7 @@ function flowOf(d: Draft): Item[] {
 
 function answered(item: Item, d: Draft): boolean {
   if (item.kind === 'area') return !!d.area;
+  if (item.kind === 'group') return !!d.group;
   if (item.kind === 'tool') return !!d.defId;
   if (item.kind === 'review') return false;
   const s = item.step;
@@ -225,20 +235,31 @@ export function Builder({ route }: { route: Route }) {
   let min = 1;
   let max = 99;
 
+  const wish: Step['other'] = { label: 'something else', title: 'Make me a…', kind: 'text', ph: 'A few words, like: mood diary', maxLength: 30, request: true };
   if (item.kind === 'area') {
-    qText = 'What do you want to make?';
-    sub = 'Tap one. About a minute, all taps.';
-    opts = AREAS;
+    qText = 'Make me a…';
+    sub = 'Tap one. It takes about a minute, all taps.';
+    opts = TOP.map((t) => ({ id: t.id, label: t.label, emoji: t.emoji, eg: t.eg }));
     stepId = 'area';
     picked = draft.area ? [draft.area] : [];
-    other = { label: 'Something else', title: 'What do you want to make?', kind: 'text', ph: 'For example: Golf scores', maxLength: 30, request: true };
+    other = wish;
+  } else if (item.kind === 'group') {
+    const top = topOf(draft);
+    qText = top?.q || 'For what?';
+    opts = (top?.kids || []).map((t) => ({ id: t.id, label: t.label, emoji: t.emoji, eg: t.eg }));
+    stepId = 'group';
+    picked = draft.group ? [draft.group] : [];
+    other = { ...wish, label: 'Something else', title: top?.q || 'For what?' };
   } else if (item.kind === 'tool') {
-    const area = AREAS.find((a) => a.id === draft.area);
-    qText = `Which ${area ? area.label.toLowerCase() : ''} tool?`.replace('  ', ' ');
-    opts = [...defsIn(draft.area).map((d) => ({ id: d.id, label: d.label, emoji: d.emoji, eg: d.eg, like: d.like })), ...(ASKS[draft.area] || [])];
+    const leaf = leafOf(draft);
+    qText = leaf?.q || 'Which one?';
+    opts = (leaf?.defs || []).flatMap((id) => {
+      const d = defById(id);
+      return d ? [{ id: d.id, label: d.label, emoji: d.emoji, eg: d.eg, like: d.like }] : [];
+    });
     stepId = 'tool';
-    picked = draft.defId && !WISH.includes(draft.defId) ? [draft.defId] : [];
-    other = { label: 'Something else', title: 'What do you want to make?', kind: 'text', ph: 'Say it in a few words', maxLength: 30, request: true };
+    picked = draft.defId ? [WISH.includes(draft.defId) ? 'other' : draft.defId] : [];
+    other = { ...wish, label: 'Something else', title: leaf?.q || 'Which one?' };
   } else if (item.kind === 'step') {
     const st = item.step;
     qText = resolve(st.q, draft.c);
@@ -261,29 +282,30 @@ export function Builder({ route }: { route: Route }) {
 
   const pick = (id: string) => {
     if (busy.current) return;
-    if (item.kind === 'area') {
-      if (draft.area !== id) {
-        draft.area = id;
+    if (item.kind === 'area' || item.kind === 'group') {
+      const was = item.kind === 'area' ? draft.area : draft.group;
+      if (was !== id) {
+        if (item.kind === 'area') {
+          draft.area = id;
+          draft.group = '';
+        } else draft.group = id;
         draft.defId = '';
         draft.c = { a: {}, o: {} };
       }
-      draft.note = `Making something for ${AREAS.find((a) => a.id === id)?.label.toLowerCase()}`;
-      logAnswer('area', id);
+      // A branch that ends in a single tool goes straight to that tool's setup.
+      const leaf = leafOf(draft);
+      if (leaf?.defs?.length === 1) draft.defId = leaf.defs[0];
+      draft.note = draft.defId ? `Making: ${defById(draft.defId)?.label}` : `Making a ${topOf(draft)?.label}${item.kind === 'group' ? ` for ${leaf?.label.toLowerCase()}` : ''}`;
+      logAnswer(item.kind, id);
       sfx('pick');
       force();
       later(() => advance(s));
       return;
     }
     if (item.kind === 'tool') {
-      if (id.startsWith('ask:')) {
-        setCustom(id.slice(4), 'tool:' + draft.area);
-        toast('Asked for it. Here is a simple one you can make now.');
-        draft.note = `Making: ${id.slice(4)}`;
-      } else {
-        if (draft.defId !== id) draft.c = { a: {}, o: {} };
-        draft.defId = id;
-        draft.note = `Making: ${defById(id)?.label}`;
-      }
+      if (draft.defId !== id) draft.c = { a: {}, o: {} };
+      draft.defId = id;
+      draft.note = `Making: ${defById(id)?.label}`;
       logAnswer('tool', id);
       sfx('pick');
       force();
@@ -315,8 +337,9 @@ export function Builder({ route }: { route: Route }) {
 
   const saveOther = (text: string) => {
     setSheet(null);
-    if (item.kind === 'area' || item.kind === 'tool') {
+    if (item.kind === 'area' || item.kind === 'group' || item.kind === 'tool') {
       if (item.kind === 'area') draft.area = 'other';
+      if (item.kind === 'group') draft.group = 'other';
       setCustom(text, item.kind);
       draft.note = `Making: ${text}`;
       draft.taps += 1;
@@ -359,7 +382,7 @@ export function Builder({ route }: { route: Route }) {
   const pad = def ? 0 : Math.max(0, 9 - segs.length);
   const chOf = (x: Item) => (x.kind === 'step' ? x.step.ch : 'what');
   const blobHue = (HUES as readonly string[]).includes(one(draft.c, 'hue')) ? (one(draft.c, 'hue') as Hue) : null;
-  const blobEmoji = one(draft.c, 'emoji') || def?.emoji || AREAS.find((a) => a.id === draft.area)?.emoji || '';
+  const blobEmoji = one(draft.c, 'emoji') || def?.emoji || leafOf(draft)?.emoji || topOf(draft)?.emoji || '';
   const top = (
     <div className="b-top">
       <IconBtn label={s === 0 ? 'Close' : 'Back'} sound="none" onClick={onBack}>
@@ -380,8 +403,10 @@ export function Builder({ route }: { route: Route }) {
   /* ----- review ----- */
   if (item.kind === 'review' && def) {
     const lines: { label: string; value: string; at: number }[] = [];
+    // One "Tool" line, pointing at the last opener screen, so tapping it reopens that choice.
+    const lastPick = flow.reduce((at, x, i) => (x.kind === 'area' || x.kind === 'group' || x.kind === 'tool' ? i : at), -1);
     flow.forEach((x, i) => {
-      if (x.kind === 'tool' || (x.kind === 'area' && WISH.includes(draft.defId))) lines.push({ label: 'Tool', value: WISH.includes(draft.defId) ? typed(draft.c, 'thing') || def.label : def.label, at: i });
+      if (i === lastPick) lines.push({ label: 'Tool', value: WISH.includes(draft.defId) ? typed(draft.c, 'thing') || def.label : def.label, at: i });
       if (x.kind === 'step') lines.push({ label: x.step.line, value: answerText(x.step, draft.c), at: i });
     });
     return (
@@ -426,7 +451,8 @@ export function Builder({ route }: { route: Route }) {
   const cols = ui === 'list' ? (n <= 5 ? 1 : 2) : 4;
   const rows = Math.ceil(n / cols);
   const otherPicked = picked.includes('other');
-  const otherText = item.kind === 'step' ? typed(draft.c, item.step.id) : '';
+  // On an opener screen the typed answer is the wish itself.
+  const otherText = item.kind === 'step' ? typed(draft.c, item.step.id) : otherPicked ? typed(draft.c, 'thing') : '';
   const canGo = multi && picked.length >= min;
 
   return (

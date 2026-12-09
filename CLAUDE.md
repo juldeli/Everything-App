@@ -10,7 +10,8 @@ This is the web version (a link people add to their home screen). The same code 
 npm install
 npm run dev            # local dev server
 npm run build          # type-check, then build to dist/
-npm test               # the whole test walk at 390x700 and 375x667, three parts side by side (about 5 minutes); needs a build first
+npm run check          # two seconds, no browser: every question, thousands of ways of answering, every tool must build
+npm test               # the check, then the whole test walk at 390x700 and 375x667, three parts side by side (about 6 minutes); needs a build first
 python3 tests/run.py --only-main   # one part: the first eleven tools. Also --only-logs (block-built tools) and --only-live (brief and food search on stand-in data)
 python3 tests/run.py --only-logs --shots   # any part, saving screenshots to tests/shots/
 npm run build:preview  # single-file build with tracking and live data off (private preview)
@@ -25,7 +26,9 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 
 ## How it fits together
 
-- `src/recipe/catalog.ts` is the product. Every tool the builder can make is one entry: its button questions (general to narrow) and a `build()` that turns answers into a recipe. **To add a new possibility, add an entry here.** If no existing piece can show it, add a piece.
+- `src/recipe/catalog.ts` is the product. Every tool the builder can make is one entry: its button questions (general to narrow) and a `build()` that turns answers into a recipe. **To add a new possibility, add an entry here**, then add its id to the opener tree (`TOP`, at the top of the same file) so people can reach it. If no existing piece can show it, add a piece.
+- **The opener is "Make me a…"** (`TOP`): tracker, planner, study tool, daily brief, or something else. A tracker asks "for what?" (food and drink, body and sleep, fitness and sport, money and work), then which one. A branch with one tool goes straight to its setup. A typed wish at any level becomes a `mylog` and is sent as a `request`.
+- `scripts/check-catalog.mjs` (`npm run check`) answers every question at random thousands of times and fails if a question shows too many options, if any set of answers builds a tool that fails the recipe check, or if a tool cannot be reached from the opener. It found golf and sales failing to build with every extra switched on, which the browser walk had missed. Run it after any change to `catalog.ts` or `types.ts`.
 - `src/recipe/types.ts` is the recipe format and its checker (zod). A recipe that fails the check never reaches the screen. When AI starts writing recipes, it writes this same format.
 - `src/pieces/` are the built-in pieces a recipe can use: `Tracker` (calories, water, weight, spending, protein), `Habits`, `Cards` (flashcards), `Tasks` (to-dos and countdowns), `Brief` (live data), and `Log`.
 - **`Log` is the blocks piece, and the way to add depth.** Its recipe (`LogCfg` in `types.ts`) lists fields, the blocks for what is recorded each time (tap an answer, a number, a length of time, a rating, yes or no, a few words), and views, the blocks for what is shown (a headline number or target ring, small numbers, a table of which answers come up most, a trend, a month of dots). `src/lib/logcalc.ts` does the sums. Sleep, gym, golf, sales, hours, the saving pot and every typed wish (`mylog`) are `Log` recipes in `catalog.ts`. **A new kind of log is a new recipe, not new screen code.** If a recipe cannot say something, add a block (a field type or a view) so every log gains it. The AI builder will write these same recipes.
@@ -36,7 +39,7 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 ## Rules that must hold (from the demo playbook)
 
 1. **Button-only.** People never type to build. "Something else" on a step opens a small text box, and a typed wish is sent to Julian as a `request` event.
-2. **Nothing pre-picked.** The builder goes general to narrow: area, tool, that tool's setup, what keeps you going, name and look. Every option is concrete, with an example.
+2. **Nothing pre-picked, and never a wall of options.** The builder goes general to narrow: "Make me a…", then that tool's setup, what keeps you going, name and look. Every option is concrete, with an example. **A question with one answer shows five options at most, "something else" included. A pick-several list shows six at most, plus "something else".** Colours and faces are pickers and do not count. More possibilities means another level or a typed answer, never a longer list. The check and the test walk both enforce it.
 3. **Nothing scrolls.** Every view fits 390x700 and 375x667: a top bar, one body, one bottom bar. Long lists use `PagedList`. Text entry opens a sheet at the top of the screen so the keyboard never covers it.
 4. **Copy what works.** Model each tool on the app people already know (Cal AI, Quizlet, Streaks, Things). Copy the mechanics, never the brand.
 5. **Never a chore.** Tiny actions, one tap, celebrations, streaks that forgive a missed day.
@@ -60,6 +63,6 @@ Supabase project "Everything App" (ref `wzlxbzkpatcvcgdozpmt`, in Julian's own o
 ## Not built yet
 
 - The AI builder itself (Haiku writing `Log` recipes and the narrowing questions). `AI_ON` is still false.
-- Lists (reading list, ideas, subscriptions, set list, video planner): they are still placeholders that fall back to `mylog`.
+- Lists (reading list, ideas, subscriptions, set list, video planner). They are no longer offered as buttons, because they had no proper tool; typing one under "something else" makes a `mylog` and sends the wish.
 - Sync between devices, AI photo reading for calories, shared live-data fetching, real push notifications.
 - The brief reads free public sources straight from the phone for now. All of them answered from the live link on 9 Dec 2026: Open-Meteo (weather; look places up with `countryCode=GB` first), Wikipedia (headlines, on this day), Hacker News, ESPN (football), CoinGecko, Frankfurter. Packaged food uses Open Food Facts: `search.openfoodfacts.org` first, the older `world.openfoodfacts.org/cgi/search.pl` as backup (it was returning 503 that day). The test walk cannot reach these, so after changing how one is read, check it on the live link too.

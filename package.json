@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "build:preview": "tsc --noEmit && VITE_PREVIEW=1 SINGLE=1 vite build --outDir dist-preview",
     "serve": "vite preview --port 4173 --strictPort",
+    "check": "node scripts/check-catalog.mjs",
     "test": "bash tests/all.sh",
     "deploy": "bash scripts/deploy.sh"
   },
