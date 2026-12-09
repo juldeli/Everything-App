@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { boot } from './lib/store';
 import { cleanTools } from './lib/tools';
+import { bootAi } from './lib/ai';
 import { bootTracking, track } from './lib/track';
 import { PREVIEW } from './config';
 import { isIOS, isStandalone } from './lib/util';
@@ -24,6 +25,7 @@ async function start(): Promise<void> {
   await boot();
   cleanTools();
   bootTracking();
+  bootAi();
   track('app_open', { standalone: isStandalone() });
   const root = document.getElementById('root');
   if (root)

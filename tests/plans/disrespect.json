@@ -1,0 +1,61 @@
+{
+  "wish": "Disrespect",
+  "from": "claude-haiku-5-5, 9 Dec 2026, exactly as it answered",
+  "plan": {
+    "kind": "log",
+    "def": "",
+    "why": "",
+    "private": true,
+    "say": "A log of each time someone was disrespectful to you, so you can see who it comes from and how often.",
+    "noun": "time",
+    "nouns": "times",
+    "add": "It happened",
+    "fields": [
+      { "t": "pick", "id": "who", "label": "Who was it?", "opts": [], "more": true, "skip": false },
+      { "t": "pick", "id": "where", "label": "Where were you?", "opts": ["School", "Home", "Work", "Online", "Out"], "more": true, "skip": false },
+      { "t": "pick", "id": "how", "label": "What did they do?", "opts": ["Talked over me", "Put me down", "Ignored me", "Mocked me", "Other"], "more": true, "skip": false },
+      { "t": "rate", "id": "bad", "label": "How much did it get to you?", "max": 5, "low": "a little", "high": "a lot", "skip": false },
+      { "t": "text", "id": "note", "label": "Anything to add?", "skip": true }
+    ],
+    "views": [
+      { "v": "big", "id": "since", "label": "days since the last time", "fn": "since" },
+      { "v": "big", "id": "week", "label": "times this week", "fn": "count", "span": "week" },
+      { "v": "tile", "id": "month", "label": "This month", "fn": "count", "span": "month" },
+      { "v": "tile", "id": "avgbad", "label": "How much it got to you, on average", "fn": "avg", "f": "bad", "span": "month" },
+      { "v": "top", "id": "topwho", "label": "Who it comes from most", "by": "who", "span": "all" },
+      { "v": "top", "id": "topwhere", "label": "Where it happens most", "by": "where", "span": "all" },
+      { "v": "top", "id": "tophow", "label": "What they do most", "by": "how", "span": "all" },
+      { "v": "trend", "id": "perweek", "label": "Times each week", "fn": "count", "by": "week" },
+      { "v": "dots", "id": "cal", "label": "Days it happened" }
+    ],
+    "base": ["week", "month", "perweek", "cal", "topwho", "since"],
+    "questions": [
+      {
+        "q": "What do you want to note each time?",
+        "line": "Each time has",
+        "many": true,
+        "skip": false,
+        "opts": [
+          { "label": "Who it was", "eg": "A name from your own list", "emoji": "🧑", "add": ["who", "topwho"] },
+          { "label": "Where it was", "eg": "School, home, online", "emoji": "📍", "add": ["where", "topwhere"] },
+          { "label": "What they did", "eg": "Talked over me, mocked me", "emoji": "💬", "add": ["how", "tophow"] },
+          { "label": "How much it got to me", "eg": "A tap from 1 to 5", "emoji": "🌡️", "add": ["bad", "avgbad"] },
+          { "label": "A few words", "eg": "Anything worth remembering", "emoji": "📝", "add": ["note"] }
+        ]
+      },
+      {
+        "q": "What do you want to see first?",
+        "line": "Shows first",
+        "many": false,
+        "skip": false,
+        "opts": [
+          { "label": "Days since the last time", "eg": "See how long it has been", "emoji": "📅", "add": ["since"] },
+          { "label": "Times this week", "eg": "Keep an eye on this week", "emoji": "🔢", "add": ["week"] }
+        ]
+      }
+    ],
+    "keep": false,
+    "names": ["Disrespect log", "Keeping track", "Who does it"],
+    "emojis": ["📝", "🧾", "👀", "🛡️", "📅", "💬"]
+  }
+}

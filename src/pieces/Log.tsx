@@ -98,9 +98,19 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
               <div className="lg-tiles">
                 {tiles.map((t, i) => {
                   const value = calc(entries, t.calc, t.span, today);
+                  const s = show(value, t.calc, fieldOf(t.calc.f));
                   return (
                     <div className="lg-tile" key={i}>
-                      <b className={cx(value === null && 'is-none')}>{figure(show(value, t.calc, fieldOf(t.calc.f)))}</b>
+                      {/* The number at full size and its unit small, so a long unit ("pages", "km/week") never cuts the number off. */}
+                      <b className={cx(value === null && 'is-none')}>
+                        {s.pre || !s.unit ? (
+                          figure(s)
+                        ) : (
+                          <>
+                            {s.n} <i>{s.unit}</i>
+                          </>
+                        )}
+                      </b>
                       <span>{t.label}</span>
                     </div>
                   );

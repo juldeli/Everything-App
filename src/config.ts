@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // The private preview build runs inside a Claude page, which blocks other sites:
 // tracking and live data are switched off there.
@@ -12,6 +12,13 @@ export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 export const POSTHOG_KEY = 'phc_saGr3a3hVfJEQv8KbpXLVmPPGeXpgFvSbMjpAdoF85tr';
 export const POSTHOG_HOST = 'https://eu.i.posthog.com';
 
-// Turns on when the server holds a Claude API key. Until then the app never
-// offers anything that needs AI to work.
-export const AI_ON = false;
+// The app's one server function (supabase/functions/ai). It holds the Claude key and only
+// answers link codes Julian has listed, so this address is safe to ship.
+export const AI_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/ai';
+
+// What needs AI, one switch each. The app never offers anything whose switch is off.
+// The builder for typed wishes: on, but a device only gets it when the server says its
+// link code may use AI (src/lib/ai.ts). Everyone else gets the tap-together version.
+export const AI_BUILDER = !PREVIEW;
+// Reading calories from a photo of a plate: not built yet.
+export const AI_PHOTO = false;

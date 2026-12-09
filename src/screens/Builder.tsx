@@ -3,21 +3,24 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
+import { aiOn, askPlan } from '../lib/ai';
 import { applyTheme, getTools, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { write } from '../lib/store';
 import { cx, dayKey } from '../lib/util';
+import { MAKER } from '../config';
 import { type Branch, type Ctx, type Def, type Opt, type Step, TOP, answerText, defById, lookSteps, makeTool, many, one, resolve, toolName, typed } from '../recipe/catalog';
-import { HUES, type Hue, type Tool } from '../recipe/types';
+import { AI_DEF, planDef } from '../recipe/plan';
+import { HUES, type Hue, type Plan, type Tool } from '../recipe/types';
 import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
 
 // The opener is up to three screens: the kind of thing (area), what it is for (group), and which tool.
 type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
-/** Tools made from a typed wish: 'mylog' today, and 'custom' for ones made before the blocks existed. */
-const WISH = ['mylog', 'custom'];
-type Draft = { key: string; area: string; group: string; defId: string; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number };
+/** Tools made from a typed wish: written by the AI, tapped together ('mylog'), or 'custom' from before the blocks existed. */
+const WISH = [AI_DEF, 'mylog', 'custom'];
+type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number };
 
-const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now() });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now() });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -30,6 +33,8 @@ function startDraft(q: Record<string, string>): void {
     draft.defId = tool.def;
     draft.scope = q.scope === 'look' ? 'look' : 'setup';
     draft.c = { a: { ...tool.a }, o: { ...tool.o } };
+    draft.ai = tool.plan || null;
+    draft.wish = tool.o.thing || '';
   } else if (q.def && defById(q.def)) {
     draft.defId = q.def;
     draft.preset = true;
@@ -44,8 +49,11 @@ const leafOf = (d: Draft): Branch | undefined => {
   return t?.kids ? t.kids.find((k) => k.id === d.group) : t;
 };
 
+/** The catalog entry being built: a built-in one, or the one the AI wrote for this wish. */
+const defOf = (d: Draft): Def | undefined => (d.defId === AI_DEF ? (d.ai ? planDef(d.ai) : undefined) : defById(d.defId));
+
 function flowOf(d: Draft): Item[] {
-  const def = defById(d.defId);
+  const def = defOf(d);
   const items: Item[] = [];
   if (!d.editId && !d.preset) {
     items.push({ kind: 'area' });
@@ -81,11 +89,16 @@ export function Builder({ route }: { route: Route }) {
   const [, force] = useReducer((n: number) => n + 1, 0);
   const [sheet, setSheet] = useState<null | 'other'>(null);
   const [building, setBuilding] = useState<null | { tool: Tool; parts: string[]; done: number }>(null);
+  // While the AI works out a typed wish: the wish, and how many of the waiting lines are ticked.
+  const [thinking, setThinking] = useState<null | { wish: string; done: number }>(null);
+  const thinkRun = useRef(0); // goes up when a wait is cancelled, so a late answer is ignored
+  const [declined, setDeclined] = useState<null | 'care' | 'plain'>(null);
   const finished = useRef(false);
   const busy = useRef(false);
 
   const flow = flowOf(draft);
-  const def = defById(draft.defId);
+  const def = defOf(draft);
+  const ai = aiOn(); // read once per screen, so what the wish box says and what then happens always agree
   const reviewIdx = flow.findIndex((x) => x.kind === 'review');
   const gap = flow.findIndex((x) => x.kind !== 'review' && !answered(x, draft));
   const maxS = gap >= 0 ? gap : reviewIdx >= 0 ? reviewIdx : flow.length - 1;
@@ -108,7 +121,15 @@ export function Builder({ route }: { route: Route }) {
     draft.stepAt = Date.now();
     busy.current = false;
     setSheet(null);
+    // Leaving the screen (the phone's back button, say) gives up on a wish still being worked out.
+    thinkRun.current += 1;
+    setThinking(null);
   }, [s]);
+  useEffect(() => {
+    if (!thinking || thinking.done >= 2) return;
+    const t = window.setTimeout(() => setThinking((x) => (x ? { ...x, done: x.done + 1 } : x)), 1100);
+    return () => window.clearTimeout(t);
+  }, [thinking]);
   useEffect(
     () => () => {
       if (!finished.current && (draft.area || draft.defId) && !draft.editId) track('builder_left', { def: draft.defId || null, step: draft.note || 'start' });
@@ -221,6 +242,37 @@ export function Builder({ route }: { route: Route }) {
       </div>
     );
   }
+  if (thinking) {
+    const lines = ['Reading what you asked for', 'Choosing what to keep track of', 'Writing your questions'];
+    return (
+      <div className="scr">
+        <div className="b-wait">
+          <Blob emoji="✨" hue={null} shape={thinking.done} size={104} pulse />
+          <h1 className="h1 b-think">“{thinking.wish}”</h1>
+          <div className="b-build-list">
+            {lines.map((line, i) => (
+              <div key={line} className={cx(i <= thinking.done && 'is-done')}>
+                <I.check />
+                {line}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="scr-foot">
+          <Slab
+            tone="flat"
+            sound="back"
+            onClick={() => {
+              thinkRun.current += 1;
+              setThinking(null);
+            }}
+          >
+            Cancel
+          </Slab>
+        </div>
+      </div>
+    );
+  }
   if (stale || !item) return null;
 
   /* ----- what this screen asks ----- */
@@ -235,7 +287,8 @@ export function Builder({ route }: { route: Route }) {
   let min = 1;
   let max = 99;
 
-  const wish: Step['other'] = { label: 'something else', title: 'Make me a…', kind: 'text', ph: 'A few words, like: mood diary', maxLength: 30, request: true };
+  // With AI the wish can be a short sentence. Without it the wish becomes the tool's name, so it stays short.
+  const wish: Step['other'] = { label: 'something else', title: 'Make me a…', kind: 'text', ph: 'A few words, like: mood diary', maxLength: ai ? 60 : 30, request: true };
   if (item.kind === 'area') {
     qText = 'Make me a…';
     sub = 'Tap one. It takes about a minute, all taps.';
@@ -258,7 +311,7 @@ export function Builder({ route }: { route: Route }) {
       return d ? [{ id: d.id, label: d.label, emoji: d.emoji, eg: d.eg, like: d.like }] : [];
     });
     stepId = 'tool';
-    picked = draft.defId ? [WISH.includes(draft.defId) ? 'other' : draft.defId] : [];
+    picked = draft.defId ? [draft.wish ? 'other' : draft.defId] : [];
     other = { ...wish, label: 'Something else', title: leaf?.q || 'Which one?' };
   } else if (item.kind === 'step') {
     const st = item.step;
@@ -274,10 +327,43 @@ export function Builder({ route }: { route: Route }) {
     picked = multi ? many(draft.c, st.id) : one(draft.c, st.id) ? [one(draft.c, st.id)] : [];
   }
 
-  const setCustom = (thing: string, at: string) => {
+  /** A typed wish with no AI to hand: the tap-together log, the same questions for everyone. */
+  const setCustom = (thing: string, at: string, quiet = false) => {
     draft.c = { a: {}, o: { thing } };
     draft.defId = 'mylog';
-    track('request', { text: thing, at });
+    draft.ai = null;
+    draft.wish = thing;
+    track('request', { text: quiet ? null : thing, at });
+  };
+
+  /** A typed wish with AI: wait for its plan, then carry on with the questions it wrote. */
+  const think = async (wish: string, at: 'area' | 'group' | 'tool') => {
+    const from = s;
+    const run = (thinkRun.current += 1);
+    const t0 = Date.now();
+    setThinking({ wish, done: 0 });
+    const r = await askPlan(wish);
+    if (thinkRun.current !== run) return; // they gave up waiting
+    setThinking(null);
+    track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at });
+    // Nothing about a declined wish is sent anywhere: not its words, not the reason.
+    if (r.kind === 'refuse') return setDeclined(r.care ? 'care' : 'plain');
+    if (r.kind === 'fail') setCustom(wish, at, r.quiet); // no answer: the tap-together version, so nobody is left stuck
+    else {
+      draft.wish = wish;
+      draft.ai = r.kind === 'log' ? r.plan : null;
+      draft.defId = r.kind === 'log' ? AI_DEF : r.def;
+      draft.c = { a: {}, o: r.kind === 'log' ? { thing: wish } : {} };
+      // A personal wish (health, feelings, family) is built, but its words are not sent to the maker.
+      track('request', { text: r.quiet ? null : wish, at, ai: r.kind, private: r.quiet });
+    }
+    if (at === 'area') draft.area = 'other';
+    if (at === 'group') draft.group = 'other';
+    draft.note = `Making: ${defOf(draft)?.label || wish}`;
+    draft.taps += 1;
+    sfx('pick');
+    force();
+    later(() => advance(from));
   };
 
   const pick = (id: string) => {
@@ -290,6 +376,8 @@ export function Builder({ route }: { route: Route }) {
           draft.group = '';
         } else draft.group = id;
         draft.defId = '';
+        draft.wish = '';
+        draft.ai = null;
         draft.c = { a: {}, o: {} };
       }
       // A branch that ends in a single tool goes straight to that tool's setup.
@@ -305,6 +393,8 @@ export function Builder({ route }: { route: Route }) {
     if (item.kind === 'tool') {
       if (draft.defId !== id) draft.c = { a: {}, o: {} };
       draft.defId = id;
+      draft.wish = '';
+      draft.ai = null;
       draft.note = `Making: ${defById(id)?.label}`;
       logAnswer('tool', id);
       sfx('pick');
@@ -338,6 +428,7 @@ export function Builder({ route }: { route: Route }) {
   const saveOther = (text: string) => {
     setSheet(null);
     if (item.kind === 'area' || item.kind === 'group' || item.kind === 'tool') {
+      if (ai) return void think(text, item.kind);
       if (item.kind === 'area') draft.area = 'other';
       if (item.kind === 'group') draft.group = 'other';
       setCustom(text, item.kind);
@@ -406,7 +497,7 @@ export function Builder({ route }: { route: Route }) {
     // One "Tool" line, pointing at the last opener screen, so tapping it reopens that choice.
     const lastPick = flow.reduce((at, x, i) => (x.kind === 'area' || x.kind === 'group' || x.kind === 'tool' ? i : at), -1);
     flow.forEach((x, i) => {
-      if (i === lastPick) lines.push({ label: 'Tool', value: WISH.includes(draft.defId) ? typed(draft.c, 'thing') || def.label : def.label, at: i });
+      if (i === lastPick) lines.push({ label: 'Tool', value: WISH.includes(draft.defId) ? draft.wish || def.label : def.label, at: i });
       if (x.kind === 'step') lines.push({ label: x.step.line, value: answerText(x.step, draft.c), at: i });
     });
     return (
@@ -452,7 +543,7 @@ export function Builder({ route }: { route: Route }) {
   const rows = Math.ceil(n / cols);
   const otherPicked = picked.includes('other');
   // On an opener screen the typed answer is the wish itself.
-  const otherText = item.kind === 'step' ? typed(draft.c, item.step.id) : otherPicked ? typed(draft.c, 'thing') : '';
+  const otherText = item.kind === 'step' ? typed(draft.c, item.step.id) : otherPicked ? draft.wish : '';
   const canGo = multi && picked.length >= min;
 
   return (
@@ -555,9 +646,24 @@ export function Builder({ route }: { route: Route }) {
           maxLength={other.maxLength || 40}
           initial={otherText}
           cta={other.request ? 'Make this' : 'Use this'}
-          note={other.request ? 'This is sent to the people who make the app, so they can add it properly.' : undefined}
+          note={other.request ? (ai ? `This goes to our AI, which builds it, and to ${MAKER}, so he can see what people ask for.` : 'This is sent to the people who make the app, so they can add it properly.') : undefined}
         />
       )}
+      <Sheet open={!!declined} onClose={() => setDeclined(null)} title="Not one for this app">
+        {declined === 'care' ? (
+          <>
+            <p>This app cannot help with that one.</p>
+            <p>
+              If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
+            </p>
+          </>
+        ) : (
+          <p>This app cannot make that one. Try asking for something else.</p>
+        )}
+        <Slab tone="acc" size="lg" onClick={() => setDeclined(null)}>
+          OK
+        </Slab>
+      </Sheet>
       {other && other.kind === 'number' && (
         <NumberSheet
           open={sheet === 'other'}

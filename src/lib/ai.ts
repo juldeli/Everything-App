@@ -1,0 +1,77 @@
+// Talking to the app's one server function (supabase/functions/ai), which holds the Claude key.
+//
+// A device only gets AI if the server says its link code may use it, so until that answer
+// arrives the app behaves exactly as if there were no AI. Whatever comes back is cleaned by
+// cleanPlan() before anything is built from it.
+import { AI_BUILDER, AI_URL } from '../config';
+import { defById } from '../recipe/catalog';
+import { cleanPlan } from '../recipe/plan';
+import type { Plan } from '../recipe/types';
+import { read, write } from './store';
+import { getSettings } from './track';
+import { uid } from './util';
+
+type Json = Record<string, unknown>;
+let allowed = false;
+
+/** A random name for this device, so the server can count use. It says nothing about the person. */
+function deviceId(): string {
+  let id = read<string>('device', '');
+  if (!id) {
+    id = uid() + uid();
+    write('device', id);
+  }
+  return id;
+}
+
+async function post(body: Json, ms: number): Promise<Json | null> {
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), ms);
+  try {
+    // Sent as plain text, so the browser does not ask the server's permission first: one trip, not two.
+    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() }), signal: ctl.signal });
+    const j: unknown = await r.json();
+    return j && typeof j === 'object' ? (j as Json) : null;
+  } catch {
+    return null; // offline, blocked or too slow: the caller falls back to taps
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** Asked once at start-up: may this link use AI? */
+export function bootAi(): void {
+  if (!AI_BUILDER || !getSettings().invite) return;
+  void post({ kind: 'ping' }, 8000).then((r) => {
+    allowed = !!r && r.ok === true && r.ai === true;
+  });
+}
+export const aiOn = (): boolean => allowed;
+
+export type PlanReply =
+  | { kind: 'log'; plan: Plan; quiet: boolean } // quiet: the wish is personal, so its words are not sent to the maker
+  | { kind: 'known'; def: string; quiet: boolean } // the app already has a proper tool for this
+  | { kind: 'refuse'; care: boolean } // care: it touched on hurting themselves, so the screen points to someone to talk to
+  | { kind: 'fail'; why: string; quiet?: boolean }; // quiet: the AI balked without a clear reason, so the words stay off the record
+
+/** A typed wish in, a plan for a tool out. Never throws. */
+export async function askPlan(wish: string): Promise<PlanReply> {
+  const r = await post({ kind: 'plan', wish }, 16000);
+  if (!r || r.ok !== true) {
+    const why = typeof r?.why === 'string' ? r.why : 'network';
+    // Over today's limit, or switched off: stop offering AI on this device until the next start.
+    if (['code_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
+    return { kind: 'fail', why };
+  }
+  const raw = r.plan && typeof r.plan === 'object' ? (r.plan as Json) : {};
+  if (raw.kind === 'refuse') {
+    if (raw.why === 'self_harm' || raw.why === 'eating') return { kind: 'refuse', care: true };
+    if (raw.why === 'harm_others' || raw.why === 'adult' || raw.why === 'illegal') return { kind: 'refuse', care: false };
+    // Turned down with no clear reason: more likely a mistake than a danger, so the person still
+    // gets the tap-together version.
+    return { kind: 'fail', why: 'unsure', quiet: true };
+  }
+  if (raw.kind === 'known' && typeof raw.def === 'string' && defById(raw.def) && !['custom', 'mylog'].includes(raw.def)) return { kind: 'known', def: raw.def, quiet: raw.private === true };
+  const plan = cleanPlan(raw, wish);
+  return plan ? { kind: 'log', plan, quiet: raw.private === true } : { kind: 'fail', why: 'unusable' };
+}

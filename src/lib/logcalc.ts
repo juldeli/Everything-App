@@ -7,10 +7,10 @@ export type Entry = { id: string; t: number; day: string; v: Record<string, Val>
 export type Field = LogCfg['fields'][number];
 export type View = LogCfg['views'][number];
 export type Calc = Extract<View, { v: 'big' }>['calc'];
-export type Span = 'day' | 'week' | 'month' | 'all';
+export type Span = 'day' | 'week' | 'month' | 'year' | 'all';
 
 export const inSpan = (day: string, span: Span, today: string): boolean =>
-  span === 'all' ? true : span === 'day' ? day === today : span === 'week' ? weekStart(day) === weekStart(today) : monthKey(day) === monthKey(today);
+  span === 'all' ? true : span === 'day' ? day === today : span === 'week' ? weekStart(day) === weekStart(today) : span === 'year' ? day.slice(0, 4) === today.slice(0, 4) : monthKey(day) === monthKey(today);
 
 const numsOf = (es: Entry[], f?: string): number[] => (f ? es.map((e) => e.v[f]).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)) : []);
 

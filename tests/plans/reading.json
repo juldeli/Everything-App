@@ -1,0 +1,59 @@
+{
+  "wish": "reading list",
+  "from": "claude-haiku-5-5, 9 Dec 2026, exactly as it answered",
+  "plan": {
+    "kind": "log",
+    "def": "",
+    "why": "",
+    "private": false,
+    "say": "A reading list: log each book when you finish it, with how it went and what you thought.",
+    "noun": "book",
+    "nouns": "books",
+    "add": "Log a book",
+    "fields": [
+      { "t": "text", "id": "title", "label": "What did you read?", "skip": false },
+      { "t": "pick", "id": "kind", "label": "What sort was it?", "opts": ["Novel", "Non-fiction", "Poetry", "Comic", "Study"], "more": true, "skip": false },
+      { "t": "num", "id": "pages", "label": "How many pages?", "unit": "pages", "quick": [100, 200, 300, 400], "skip": true },
+      { "t": "rate", "id": "rating", "label": "How was it?", "max": 5, "low": "meh", "high": "loved it", "skip": false },
+      { "t": "text", "id": "note", "label": "Anything to remember?", "skip": true }
+    ],
+    "views": [
+      { "v": "big", "id": "booksyear", "label": "books finished this year", "fn": "count", "span": "year" },
+      { "v": "ring", "id": "ring", "label": "Books this year", "fn": "count", "span": "year", "goal": 12, "dir": "reach" },
+      { "v": "tile", "id": "month", "label": "This month", "fn": "count", "span": "month" },
+      { "v": "tile", "id": "pagesmonth", "label": "Pages this month", "fn": "sum", "f": "pages", "span": "month" },
+      { "v": "tile", "id": "avgrating", "label": "Average rating", "fn": "avg", "f": "rating", "span": "year" },
+      { "v": "top", "id": "topkind", "label": "What you read most", "by": "kind", "span": "all" },
+      { "v": "trend", "id": "permonthtrend", "label": "Books each week", "fn": "count", "by": "week" },
+      { "v": "dots", "id": "cal", "label": "Days you finished one" }
+    ],
+    "base": ["title", "kind", "rating", "month", "avgrating", "topkind", "cal"],
+    "questions": [
+      {
+        "q": "What do you want to note each time?",
+        "line": "Each book has",
+        "many": true,
+        "skip": false,
+        "opts": [
+          { "label": "What sort of book", "eg": "Novel, non-fiction, poetry", "emoji": "📚", "add": ["kind", "topkind"] },
+          { "label": "How many pages", "eg": "Track total pages read", "emoji": "📄", "add": ["pages", "pagesmonth"] },
+          { "label": "A note to self", "eg": "The ending was a shock", "emoji": "📝", "add": ["note"] }
+        ]
+      },
+      {
+        "q": "What do you want to see first?",
+        "line": "Shows first",
+        "many": false,
+        "skip": false,
+        "opts": [
+          { "label": "Books this year", "eg": "Aim for a yearly total", "emoji": "🎯", "add": ["booksyear"], "goal": 12 },
+          { "label": "Books this year vs a target", "eg": "Ring fills as you go", "emoji": "🏁", "add": ["ring"], "goal": 24 },
+          { "label": "Books this month", "eg": "Keep the monthly count up", "emoji": "📅", "add": ["month"] }
+        ]
+      }
+    ],
+    "keep": true,
+    "names": ["Reading list", "Books read", "Shelf"],
+    "emojis": ["📚", "📖", "🔖", "✍️", "🏆", "🌙"]
+  }
+}

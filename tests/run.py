@@ -2,7 +2,7 @@
 
   python3 tests/run.py            # build must exist in dist/ (npm run build)
   python3 tests/run.py --shots    # also save screenshots to tests/shots/
-  python3 tests/run.py --only-main | --only-logs | --only-live   # one part of the walk
+  python3 tests/run.py --only-main | --only-logs | --only-live | --only-ai   # one part of the walk
   PORT=8792 python3 tests/run.py --only-logs                  # a second run at the same time
 
 It serves dist/ on a local port, then drives Chrome with Playwright.
@@ -109,6 +109,10 @@ class Run:
         seen_q = []
         while True:
             p.wait_for_timeout(330)
+            if p.locator('.b-wait').count():  # the AI is working out a typed wish
+                self.check(f'{label} thinking', shot='think' in shots)
+                p.wait_for_selector('.b-wait', state='detached', timeout=20000)
+                continue
             if p.locator('.b-build').count():
                 p.wait_for_selector('.t-name', timeout=15000)
                 break
@@ -755,6 +759,262 @@ def logs(browser, tag, width, height, dark):
     r.check('wish log after reload')
     ctx.close()
 
+# ---------- the AI builder, with the server stood in for ----------
+PLANS = ROOT / 'tests' / 'plans'
+def plan_file(name): return json.loads((PLANS / name).read_text())['plan']
+
+def fit(text, n):
+    """A realistic sentence cut to exactly n letters, to fill a label to its limit."""
+    return (text * 6)[:n].rstrip() or text[:n]
+
+STRESS_WISH = 'the longest wish that anybody could ever type in this box now'[:60]
+def stress_plan():
+    """Everything at its limit: the longest labels, the most options, every kind of block."""
+    f = lambda t, i, label, **x: {'t': t, 'id': i, 'label': fit(label, 30), 'skip': False, **x}
+    v = lambda kind, i, label, **x: {'v': kind, 'id': i, 'label': fit(label, 30), **x}
+    o = lambda label, eg, add, **x: {'label': fit(label, 34), 'eg': fit(eg, 46), 'emoji': '🧪', 'add': add, **x}
+    return {
+        'kind': 'log', 'def': '', 'why': '', 'private': False,
+        'say': fit('This sentence is as long as the one line under the first question is ever allowed to be, and no more. ', 100),
+        'noun': 'measurement', 'nouns': 'measurements', 'add': fit('Log a measurement now ', 22),
+        'fields': [
+            f('pick', 'place', 'Where exactly did it happen? ', opts=[fit(x, 22) for x in ('At home in the kitchen ', 'At school in the hall ', 'Somewhere on the bus ', 'Out with good friends ', 'At work in the office ', 'Away on a long holiday ')], more=True),
+            f('num', 'amount', 'How many kilometres was it? ', unit='km/week', dp=2, quick=[12.25, 150.5, 1000, 25000]),
+            f('mins', 'time', 'How long did the whole thing go', quick=[15, 45, 90, 240]),
+            f('rate', 'feel', 'How strongly did you feel it? ', max=10, low=fit('hardly at all ', 14), high=fit('overwhelmingly', 14)),
+            f('yes', 'again', 'Would you do it all over again'),
+            f('text', 'note', 'Anything at all worth adding? ', skip=True),
+        ],
+        'views': [
+            v('ring', 'ring', 'Kilometres covered this month ', fn='sum', f='amount', span='month', goal=1000, dir='reach'),
+            v('big', 'total', 'kilometres covered in all time', fn='sum', f='amount', span='all'),
+            v('tile', 't1', 'Average feeling this month ', fn='avg', f='feel', span='month'),
+            v('tile', 't2', 'Longest single measurement ', fn='max', f='time', span='all'),
+            v('tile', 't3', 'Total distance so far this yr', fn='sum', f='amount', span='year'),
+            v('top', 'topplace', 'Distance covered at each place', by='place', f='amount', span='all'),
+            v('top', 'topagain', 'Whether you would do it again ', by='again', span='all'),
+            v('trend', 'perweek', 'Kilometres covered each week ', fn='sum', f='amount', by='week'),
+            v('dots', 'cal', 'Days with a measurement logged'),
+        ],
+        'base': ['amount', 'place', 't3', 'cal'],
+        'questions': [
+            {'q': fit('What would you like to note down each time? ', 48), 'line': fit('Each measurement has', 20), 'many': True, 'skip': False, 'opts': [
+                o('How long the whole thing took you ', 'A stepper and one-tap lengths, as on a timer ', ['time', 't2']),
+                o('How strongly you felt it at the end', 'A tap from one to ten, with words at each end ', ['feel', 't1']),
+                o('Whether you would do it over again', 'A plain yes or no, counted up in a table for you', ['again', 'topagain']),
+                o('A few words about how it all went ', 'Anything worth remembering about this one later', ['note']),
+                o('A table of the places it happened ', 'Your own list of places, one tap after the first', ['topplace']),
+            ]},
+            {'q': fit('How much are you aiming for each month? ', 48), 'line': 'Monthly target', 'many': False, 'skip': False, 'opts': [
+                o('Five hundred kilometres a month ', 'About seventeen kilometres every single day ', ['ring'], goal=500),
+                o('A thousand kilometres every month', 'About thirty-three kilometres every single day', ['ring'], goal=1000),
+                o('Twenty thousand, for the very keen', 'About six hundred and fifty kilometres each day', ['ring'], goal=20000),
+                o('No target, just show me the total ', 'The running total since the day you started ', ['total']),
+            ]},
+            {'q': fit('And which chart do you want to see first? ', 48), 'line': 'First chart', 'many': False, 'skip': False, 'opts': [
+                o('Kilometres covered week by week ', 'Eight bars, one for each of the last eight weeks', ['perweek']),
+                o('The month as a calendar of dots ', 'A dot on every day that has a measurement in it', ['cal']),
+            ]},
+        ],
+        'keep': True,
+        'names': [fit('The longest name a tool can have ', 28), 'Measurements', 'Distance log'],
+        'emojis': ['🧪', '📏', '🛣️', '🏁', '📈', '🎯'],
+    }
+
+def fake_ai(route, script, held):
+    """Stands in for the server function: `script` says what comes back for each wish."""
+    try: body = json.loads(route.request.post_data or '{}')
+    except Exception: body = {}
+    def js(obj, status=200):
+        route.fulfill(status=status, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(obj))
+    if body.get('kind') == 'ping': return js({'ok': True, 'key': True, 'ai': True})
+    say = script.get(body.get('wish', ''))
+    if say is None: return js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
+    if say == 'hold': return held.append(route)  # answered later, by the test
+    js({'ok': True, 'plan': say, 'ms': 4000})
+
+def ai_builder(browser, tag, width, height, dark):
+    """A typed wish, built by the AI: its own questions, its own tool, and a safe way out whenever the AI lets us down."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-ai')
+    held = []
+    slow_wish = fit('a slow wish that is as long as the box lets anybody type today ', 60)
+    script = {
+        'Disrespect': plan_file('disrespect.json'),
+        'reading list': plan_file('reading.json'),
+        STRESS_WISH: stress_plan(),
+        'calorie counter': {'kind': 'known', 'def': 'calories'},
+        'times I cut myself': {'kind': 'refuse', 'why': 'self_harm'},
+        'revenge on my ex': {'kind': 'refuse', 'why': 'harm_others'},
+        'period tracker': {'kind': 'refuse', 'why': 'other'},  # it balked with no clear reason
+        'gibberish': {'kind': 'log', 'fields': [{'t': 'text', 'id': 'note', 'label': 'Anything to note?', 'skip': False}], 'views': [], 'base': [], 'questions': []},
+        slow_wish: 'hold',
+    }
+    page.route('**/functions/v1/ai', lambda route: fake_ai(route, script, held))
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
+    page.wait_for_selector('#app .scr'); page.wait_for_timeout(600)  # by now the server has said this link may use AI
+    look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
+
+    def wish(text, first=False):
+        """Open the builder and type a wish on the first screen."""
+        r.tap('Make my first tool') if first else page.locator('.scr-foot').get_by_role('button', name='Make a tool').click()
+        page.wait_for_timeout(350)
+        page.locator('.b-grid > button').last.click(); page.wait_for_timeout(250)
+        page.locator('.k-sheet input').first.fill(text)
+
+    # 1. The wait: it says what is happening, fits with the longest wish, and can be given up on.
+    wish(slow_wish, first=True)
+    r.check('wish sheet with ai', shot=True)
+    assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the wish box must say the wish goes to the AI'
+    assert page.locator('.k-sheet input').first.get_attribute('maxlength') == '60', 'with AI a wish can be 60 letters'
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(500)
+    assert page.locator('.b-wait').count() == 1, 'a typed wish should show the wait screen while the AI works'
+    r.check('ai wait, longest wish', shot=True)
+    page.wait_for_timeout(2600)
+    r.check('ai wait, all ticked', shot=True)
+    page.get_by_role('button', name='Cancel').click(); page.wait_for_timeout(300)
+    assert 'Make me a' in r.q(), 'cancelling the wait should go back to the first question'
+    for route in held: route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'plan': plan_file('disrespect.json')}))
+    held.clear(); page.wait_for_timeout(400)
+    assert 'Make me a' in r.q(), 'an answer that arrives after cancelling must be ignored'
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+
+    # 2. Wishes the app will not build: a kind word and somewhere to turn, or a plain no. Nothing is made.
+    for text, care in (('times I cut myself', True), ('revenge on my ex', False)):
+        wish(text, first=True)
+        page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(700)
+        sheet = page.locator('.k-sheet').last.inner_text()
+        assert 'Not one for this app' in sheet and ('116 123' in sheet) == care, f'"{text}" should be turned down {"with" if care else "without"} the helpline: ' + sheet[:200]
+        r.check('ai declined, ' + ('with care' if care else 'plain'), shot=True)
+        page.locator('.k-sheet').last.get_by_role('button', name='OK').click(); page.wait_for_timeout(300)
+        assert 'Make me a' in r.q(), 'after a declined wish the first question should still be there'
+        page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+
+    # 3. Whenever the AI lets us down, the person still gets the tap-together questions.
+    for text in ('period tracker', 'gibberish', 'the server is down'):
+        wish(text, first=True)
+        page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+        assert 'note each time' in r.q() and 'Pick up to four' in r.text(), f'"{text}" should fall back to the tap-together log: ' + r.text()[:200]
+        page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+        page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+
+    # 4. A wish the app already has a proper tool for goes to that tool's own questions.
+    wish('calorie counter', first=True)
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    assert 'aiming for' in r.q(), 'a calorie counter wish should open the calorie tracker setup: ' + r.q()
+    r.check('ai known tool', shot=True)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    assert 'calorie counter' in page.locator('.b-grid > button').last.inner_text(), 'the wish should show as the picked answer'
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+
+    # 5. Julian's own test, as Haiku really answered it.
+    r.build({**WISH('Disrespect'), 'note each time': ['Who it was', 'How much it got to me', 'A few words'], 'see first': 'Days since', **look}, 'ai disrespect', shots=('build', 'think'))
+    t = r.text()
+    assert 'since the last time' in t and 'Who it comes from most' in t, 'the AI tool should lead with days since and a table of who: ' + t[:300]
+    r.check('ai disrespect empty', shot=True)
+    for who, n, words_ in (('Dan', 4, 'Laughed at my idea in front of everyone at lunch'), ('Mr Smith', 2, None), ('Dan', 5, None)):
+        page.get_by_role('button', name='It happened').click(); page.wait_for_timeout(250)
+        if page.locator('.k-sheet .lg-opt', has_text=who).count(): page.locator('.k-sheet .lg-opt', has_text=who).first.click()
+        else: add_own(page, who)
+        page.wait_for_timeout(200)
+        r.check('ai disrespect how much', shot=who == 'Dan' and n == 4)
+        page.locator('.lg-rate .k-slab').nth(n - 1).click(); page.wait_for_timeout(250)
+        if words_:
+            page.get_by_role('button', name='Write a few words').click(); page.wait_for_timeout(250)
+            page.locator('.k-sheet input').last.fill(words_)
+            page.locator('.k-sheet .k-slab.sz-lg').last.click()
+        else:
+            page.get_by_role('button', name='Skip and save').click()
+        page.wait_for_timeout(500)
+    r.check('ai disrespect after three', shot=True)
+    t = r.text()
+    assert 'Dan' in t and 'Mr Smith' in t and '3.7' in t, 'Dan and Mr Smith in the table, and an average of 3.7: ' + t[:400]
+    # Changing how it works needs no AI: the questions are kept with the tool, and so are the entries.
+    page.get_by_role('button', name='Change or remove').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-slab', has_text='Change how it works').click(); page.wait_for_timeout(450)
+    r.check('ai edit review', shot=True)
+    page.locator('.b-rev-row', has_text='Each time has').click(); page.wait_for_timeout(400)
+    r.check('ai edit question', shot=True)
+    page.locator('.b-grid > button', has_text='Where it was').click()
+    page.locator('.scr-foot .k-slab.sz-lg').click(); page.wait_for_timeout(450)
+    page.get_by_role('button', name='Save changes').click(); page.wait_for_timeout(500)
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    assert page.locator('.scr-body .r-row').count() == 3, 'the three entries should survive a change to the tool'
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
+    page.get_by_role('button', name='It happened').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .lg-opt', has_text='Dan').first.click(); page.wait_for_timeout(250)
+    assert 'Where were you?' in page.locator('.k-sheet').inner_text(), 'after the change, logging should ask where'
+    r.check('ai disrespect where', shot=True)
+    page.locator('.k-sheet .lg-opt', has_text='School').click(); page.wait_for_timeout(250)
+    page.locator('.lg-rate .k-slab').nth(0).click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(500)
+    r.home()
+
+    # 6. A wish typed one level down, a tool to do regularly (streaks and a nudge are offered), a target, two typed answers.
+    r.build({'Make me': 'tracker', 'tracker for what': ('other', 'reading list'), 'note each time': ['What sort of book', 'How many pages', 'A note to self'], 'see first': 'vs a target', 'coming back': 'A streak', 'nudge': 'No nudges', **look, 'colour': 4}, 'ai reading')
+    r.check('ai reading empty', shot=True)
+    page.get_by_role('button', name='Log a book').click(); page.wait_for_timeout(250)
+    r.check('ai reading title step', shot=True)
+    page.get_by_role('button', name='Write a few words').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet input').last.fill('The Brothers Karamazov, the Penguin Classics one')
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet .lg-opt', has_text='Novel').click(); page.wait_for_timeout(250)
+    r.check('ai reading pages', shot=True)
+    page.locator('.k-sheet .k-slab', has_text='400').first.click(); page.wait_for_timeout(300)
+    page.locator('.lg-rate .k-slab').nth(4).click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(600)
+    r.check('ai reading after one', shot=True)
+    t = r.text()
+    assert 'Books this year' in t and '23 to go' in t and '400' in t, 'one book of a target of 24, and 400 pages: ' + t[:300]
+    r.home()
+
+    # 7. Everything at its limit: the longest labels, the most options, every kind of block.
+    r.build({**WISH(STRESS_WISH), 'note down each time': ['How long the whole', 'How strongly you felt', 'Whether you would', 'A few words about', 'A table of the places'], 'aiming for': 'A thousand kilometres', 'which chart': 'week by week',
+             'coming back': 'A plant', 'nudge': 'Evening', **look, 'colour': 2}, 'ai stress', shots=('build',))
+    r.check('ai stress empty', shot=True)
+    page.locator('.scr-foot .k-slab.sz-lg').first.click(); page.wait_for_timeout(250)
+    r.check('ai stress place', shot=True)
+    page.locator('.k-sheet .lg-opt').nth(5).click(); page.wait_for_timeout(250)
+    r.check('ai stress amount', shot=True)
+    page.locator('.k-sheet .k-slab', has_text='25,000').first.click(); page.wait_for_timeout(300)
+    r.check('ai stress time', shot=True)
+    page.locator('.k-sheet .k-chip').last.click()
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    r.check('ai stress feel', shot=True)
+    page.locator('.lg-rate .k-slab').nth(9).click(); page.wait_for_timeout(250)
+    r.check('ai stress again', shot=True)
+    page.locator('.k-sheet .lg-opt').first.click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Write a few words').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet input').last.fill(fit('A note that is as long as a note is allowed to be in this app, which is quite long. ', 120))
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(600)
+    r.check('ai stress after one', shot=True)
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    charts = 1
+    r.check('ai stress chart 1', shot=True)
+    while page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+        charts += 1
+        r.check(f'ai stress chart {charts}', shot=True)
+    assert charts == 4, f'the stress tool should have four charts, not {charts}'
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    r.check('ai stress history', shot=True)
+    page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(250)
+    r.check('ai stress entry sheet', shot=True)
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(200)
+    r.home()
+    r.check('home with three ai tools', shot=True)
+
+    # 8. All of it is still there after a reload, and still changeable.
+    page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(500)
+    page.locator('.h-item', has_text='Disrespect').first.click(); page.wait_for_timeout(400)
+    assert 'Mr Smith' in r.text(), 'the AI tool lost its entries on reload'
+    page.get_by_role('button', name='Change or remove').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-slab', has_text='Change how it works').click(); page.wait_for_timeout(450)
+    assert 'Each time has' in r.text(), 'the AI tool lost its questions on reload'
+    r.check('ai edit after reload')
+    ctx.close()
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -779,19 +1039,24 @@ def main():
         sizes = [('390x700-light', 390, 700, False), ('375x667-dark', 375, 667, True)]
         if '--quick' in sys.argv: sizes = sizes[:1]
         for tag, w, h, dark in sizes:
+            only = [a for a in sys.argv if a.startswith('--only-')]
             try:
-                if '--only-live' not in sys.argv and '--only-logs' not in sys.argv: scenario(browser, tag, w, h, dark)
+                if not only or '--only-main' in only: scenario(browser, tag, w, h, dark)
             except Exception as e:  # keep going so one break does not hide the others
                 problems.append(f'[{tag}] STOPPED: {type(e).__name__}: {str(e)[:500]}')
             try:
-                if '--only-live' not in sys.argv and '--only-main' not in sys.argv: logs(browser, tag, w, h, dark)
+                if not only or '--only-logs' in only: logs(browser, tag, w, h, dark)
             except Exception as e:
                 problems.append(f'[{tag}-logs] STOPPED: {type(e).__name__}: {str(e)[:500]}')
             if '--preview' not in sys.argv:  # the preview build has live data switched off
                 try:
-                    if '--only-logs' not in sys.argv and '--only-main' not in sys.argv: live_data(browser, tag, w, h, dark)
+                    if not only or '--only-live' in only: live_data(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-live] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: ai_builder(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-ai] STOPPED: {type(e).__name__}: {str(e)[:500]}')
         try:
             iphone_first_run(browser)
         except Exception as e:

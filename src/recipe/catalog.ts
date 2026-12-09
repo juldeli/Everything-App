@@ -1,10 +1,10 @@
 // Everything the builder can make. Each entry is a path of button questions
 // (general to narrow, nothing pre-picked) and a function that turns the answers
 // into a recipe. To add a new possibility, add an entry here.
-import { AI_ON } from '../config';
+import { AI_PHOTO } from '../config';
 import { addDays, dayKey, hash, uid } from '../lib/util';
 import { decksFor } from './decks';
-import { type Cfg, type Hue, HUES, type LogCfg, type Tool, checkTool } from './types';
+import { type Cfg, type Hue, HUES, type LogCfg, type Plan, type Tool, checkTool } from './types';
 
 export type Ans = Record<string, string | string[]>;
 /** a = picked option ids per step, o = anything typed under "Something else". */
@@ -51,6 +51,7 @@ export type Def = {
   seed?: (c: Ctx) => unknown; // data the tool starts with
   parts: (c: Ctx) => string[]; // what the build screen ticks off
   next?: string; // a tool to suggest afterwards
+  plan?: Plan; // set when the AI builder wrote this entry (see plan.ts); it is saved with the tool
 };
 
 /* ---------- reading answers ---------- */
@@ -96,7 +97,7 @@ export const TOP: Branch[] = [
 ];
 
 /* ---------- steps shared by every tool ---------- */
-const KEEP: Step = {
+export const KEEP: Step = {
   id: 'mo',
   ch: 'keep',
   q: 'What keeps you coming back?',
@@ -110,7 +111,7 @@ const KEEP: Step = {
   ],
 };
 
-const NUDGE: Step = {
+export const NUDGE: Step = {
   id: 'nudge',
   ch: 'keep',
   q: 'When should it nudge you?',
@@ -249,7 +250,7 @@ const calories: Def = {
         { id: 'common', emoji: '🍌', label: 'Picking from common foods', eg: 'Banana, chicken, rice' },
         { id: 'search', emoji: '🔎', label: 'Searching packaged food', eg: 'Brands and supermarket food' },
         { id: 'type', emoji: '⌨️', label: 'Typing it in', eg: 'A name and the calories' },
-        { id: 'snap', emoji: '📸', label: 'A photo of the plate', eg: AI_ON ? 'Reads the calories from the photo' : 'Keeps the photo. You add the numbers' },
+        { id: 'snap', emoji: '📸', label: 'A photo of the plate', eg: AI_PHOTO ? 'Reads the calories from the photo' : 'Keeps the photo. You add the numbers' },
       ],
     },
     {
@@ -1650,5 +1651,6 @@ export function makeTool(def: Def, c: Ctx, keep?: Pick<Tool, 'id' | 'made'>): { 
     a: c.a,
     o: c.o,
     cfg: def.build(c),
+    ...(def.plan ? { plan: def.plan } : {}),
   });
 }

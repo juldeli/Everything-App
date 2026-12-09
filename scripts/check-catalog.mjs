@@ -1,13 +1,18 @@
-// Answers every question the builder can ask, thousands of ways, with no browser (about two seconds).
+// Answers every question the builder can ask, thousands of ways, with no browser (a few seconds).
 // It fails when:
 //   - a question shows too many options. One answer: five at most, "something else" included.
 //     Pick several: six at most, plus "something else". Colours and faces are pickers and do not count.
 //   - any set of answers builds a tool that fails the recipe check (it would never reach the screen).
 //   - a tool cannot be reached from the "Make me a…" opener, or the opener points at a tool that is gone.
+//   - anything the AI builder could send (a plan, see src/recipe/plan.ts) gets through as a tool that
+//     breaks one of the rules above. It is fed thousands of broken and half-broken plans to prove it,
+//     plus the real ones saved in tests/plans/.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
-const WALKS = Number(process.env.WALKS || 400); // answer paths tried per tool
+const WALKS = Number(process.env.WALKS || 400); // answer paths tried per built-in tool
+const PLANS = Number(process.env.PLANS || 1500); // made-up AI plans tried, of each kind
 const root = fileURLToPath(new URL('..', import.meta.url));
 const server = await createServer({
   root,
@@ -28,14 +33,20 @@ const rnd = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const any = (list) => list[Math.floor(rnd() * list.length)];
+const upTo = (n) => Math.floor(rnd() * (n + 1));
+const times = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 
 const problems = new Set();
 const broken = new Map(); // tool and reason -> how many answer paths, and one of them
 let paths = 0;
 let questions = 0;
+let plansTried = 0;
+let plansKept = 0;
 
 try {
   const { TOP, DEFS, defById, lookSteps, makeTool, resolve } = await server.ssrLoadModule('/src/recipe/catalog.ts');
+  const { cleanPlan, planDef } = await server.ssrLoadModule('/src/recipe/plan.ts');
+  const { PlanZ, checkTool } = await server.ssrLoadModule('/src/recipe/types.ts');
 
   /* ---- the opener ---- */
   const reach = new Set();
@@ -62,7 +73,7 @@ try {
   // "custom" and "mylog" are what a typed wish becomes: reached by typing, not by a button.
   for (const def of DEFS) if (!reach.has(def.id) && !['custom', 'mylog'].includes(def.id)) problems.add(`${def.id}: not offered anywhere in the opener`);
 
-  /* ---- every tool's questions ---- */
+  /* ---- one random way through a tool's questions ---- */
   const typedFor = (other) => {
     if (other.kind === 'number') {
       const lo = other.min ?? 1;
@@ -78,65 +89,187 @@ try {
     return any(['W'.repeat(max), 'Tom’s', 'café & bar', 'a']).slice(0, max);
   };
 
-  for (const def of DEFS) {
-    for (let w = 0; w < WALKS; w += 1) {
-      const c = { a: {}, o: {} };
-      for (const st of [...def.steps, ...lookSteps(def)]) {
-        if (st.when && !st.when(c)) continue;
-        const opts = resolve(st.opts, c);
-        const q = resolve(st.q, c);
-        questions += 1;
-        const several = st.type === 'many';
-        // "custom" is only met when editing a tool made before the blocks; its answers must stay valid, so its lists stay.
-        if ((!st.ui || st.ui === 'list') && def.id !== 'custom') {
-          const cap = several ? 6 : st.other ? 4 : 5;
-          if (opts.length > cap) problems.add(`${def.id}, "${q}": ${opts.length} options${st.other ? ` plus "${st.other.label}"` : ''} (at most ${cap})`);
-        }
-        if (new Set(opts.map((o) => o.id)).size !== opts.length) problems.add(`${def.id}, "${q}": two options share an id`);
-        if (!opts.length && !st.other) {
-          problems.add(`${def.id}, "${q}": nothing to pick`);
-          continue;
-        }
-        const useOther = !!st.other && (!opts.length || rnd() < 0.3);
-        if (several) {
-          const most = Math.min(st.max ?? opts.length, opts.length);
-          const least = Math.min(st.min ?? 1, most + (st.other ? 1 : 0));
-          const pool = [...opts].sort(() => rnd() - 0.5);
-          const n = Math.max(useOther ? least - 1 : least, Math.min(most, Math.floor(rnd() * (most + 1))));
-          const picked = pool.slice(0, Math.max(0, n)).map((o) => o.id);
-          if (useOther) {
-            picked.push('other');
-            c.o[st.id] = typedFor(st.other);
-          }
-          c.a[st.id] = picked;
-        } else if (useOther) {
-          c.a[st.id] = 'other';
+  /** Answers every question of `def` once, at random. `name` is what a problem is filed under. */
+  function walk(def, name, eg) {
+    const c = { a: {}, o: {} };
+    for (const st of [...def.steps, ...lookSteps(def)]) {
+      if (st.when && !st.when(c)) continue;
+      const opts = resolve(st.opts, c);
+      const q = resolve(st.q, c);
+      questions += 1;
+      const several = st.type === 'many';
+      // "custom" is only met when editing a tool made before the blocks; its answers must stay valid, so its lists stay.
+      if ((!st.ui || st.ui === 'list') && def.id !== 'custom') {
+        const most = several ? 6 : st.other ? 4 : 5;
+        if (opts.length > most) problems.add(`${name}, "${q}": ${opts.length} options${st.other ? ` plus "${st.other.label}"` : ''} (at most ${most})`);
+      }
+      if (new Set(opts.map((o) => o.id)).size !== opts.length) problems.add(`${name}, "${q}": two options share an id`);
+      if (!opts.length && !st.other) {
+        problems.add(`${name}, "${q}": nothing to pick`);
+        continue;
+      }
+      const useOther = !!st.other && (!opts.length || rnd() < 0.3);
+      if (several) {
+        const most = Math.min(st.max ?? opts.length, opts.length);
+        const least = Math.min(st.min ?? 1, most + (st.other ? 1 : 0));
+        const pool = [...opts].sort(() => rnd() - 0.5);
+        const n = Math.max(useOther ? least - 1 : least, Math.min(most, Math.floor(rnd() * (most + 1))));
+        const picked = pool.slice(0, Math.max(0, n)).map((o) => o.id);
+        if (useOther) {
+          picked.push('other');
           c.o[st.id] = typedFor(st.other);
-        } else c.a[st.id] = any(opts).id;
-      }
-      paths += 1;
-      let made;
-      try {
-        made = makeTool(def, c);
-      } catch (e) {
-        made = { ok: false, why: 'it threw: ' + (e?.message || e) };
-      }
-      if (!made.ok) {
-        const key = `${def.id}: some answers do not build (${String(made.why).slice(0, 160)})`;
-        const seen = broken.get(key) || { n: 0, eg: JSON.stringify(c.a).slice(0, 300) };
-        seen.n += 1;
-        broken.set(key, seen);
-      }
+        }
+        c.a[st.id] = picked;
+      } else if (useOther) {
+        c.a[st.id] = 'other';
+        c.o[st.id] = typedFor(st.other);
+      } else c.a[st.id] = any(opts).id;
     }
+    paths += 1;
+    let made;
+    try {
+      made = makeTool(def, c);
+      // What is saved has to load again: the same check runs when the app starts.
+      if (made.ok && !checkTool(JSON.parse(JSON.stringify(made.tool))).ok) made = { ok: false, why: 'it does not load again once saved' };
+    } catch (e) {
+      made = { ok: false, why: 'it threw: ' + (e?.message || e) };
+    }
+    if (!made.ok) {
+      const key = `${name}: some answers do not build (${String(made.why).slice(0, 160)})`;
+      const seen = broken.get(key) || { n: 0, eg: (eg || JSON.stringify(c.a)).slice(0, 400) };
+      seen.n += 1;
+      broken.set(key, seen);
+    }
+    return made.ok ? made.tool : null;
+  }
+
+  /* ---- every built-in tool ---- */
+  for (const def of DEFS) for (let w = 0; w < WALKS; w += 1) walk(def, def.id);
+
+  /* ---- anything the AI builder could send ---- */
+  const IDS = ['who', 'kind', 'rate', 'amount', 'time', 'note', 'where', 'done', 'mood', 'pages', 'x1', 'best', 'week', 'top1', 'trend', 'dots', 'ring', 'since'];
+  const junk = () =>
+    any([null, undefined, 0, -1, 1e12, NaN, Infinity, true, false, '', ' ', 'x'.repeat(500), '<script>alert(1)</script>', '😀'.repeat(40), '\u202Eevil\u0000', [], {}, ['a', 'b'], { a: 1 }, 'Who was it?', 3.5, '👨‍👩‍👧‍👦', 'WHO', '9lives', 'a b c']);
+  const idish = (wild) => (wild && rnd() < 0.3 ? junk() : any(IDS));
+  const label = (wild) => (wild && rnd() < 0.25 ? junk() : any(['Who was it?', 'How bad was it?', 'How long did you play?', 'A label that is far too long to fit on one line of a phone', 'Pages', 'Where?', '😀 Mood', 'this week']));
+  const fieldOf = (wild) => ({
+    id: idish(wild),
+    t: wild && rnd() < 0.2 ? junk() : any(['pick', 'num', 'mins', 'rate', 'yes', 'text']),
+    label: label(wild),
+    opts: wild && rnd() < 0.2 ? junk() : times(upTo(9), () => (wild && rnd() < 0.2 ? junk() : any(['Home', 'School', 'Online', 'A very long answer indeed, too long', 'Dan', 'Home']))),
+    more: any([true, false, junk()]),
+    unit: any(['', 'kg', '£', 'pages', 'a unit too long', junk()]),
+    dp: any([0, 1, 2, 7, -1, junk()]),
+    quick: wild && rnd() < 0.3 ? junk() : times(upTo(7), () => any([5, 15, 30, 0.5, -3, 1e9, junk()])),
+    max: any([3, 5, 10, 7, junk()]),
+    low: label(wild),
+    high: label(wild),
+    ph: label(wild),
+    skip: any([true, false, junk()]),
+  });
+  const viewOf = (wild) => ({
+    id: idish(wild),
+    v: wild && rnd() < 0.2 ? junk() : any(['big', 'ring', 'tile', 'top', 'trend', 'dots']),
+    label: label(wild),
+    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'none']),
+    f: any(['', idish(wild)]),
+    by: any(['day', 'week', '', idish(wild)]),
+    span: any(['day', 'week', 'month', 'year', 'all', junk()]),
+    goal: any([0, 3, 150, -5, 1e15, junk()]),
+    dir: any(['reach', 'under', junk()]),
+  });
+  const planOf = (wild) => ({
+    kind: 'log',
+    say: label(wild),
+    noun: label(wild),
+    nouns: label(wild),
+    add: label(wild),
+    base: wild && rnd() < 0.2 ? junk() : times(upTo(6), () => idish(wild)),
+    fields: wild && rnd() < 0.1 ? junk() : times(upTo(wild ? 12 : 7) + (wild ? 0 : 1), () => fieldOf(wild)),
+    views: wild && rnd() < 0.1 ? junk() : times(upTo(15), () => viewOf(wild)),
+    questions:
+      wild && rnd() < 0.1
+        ? junk()
+        : times(upTo(wild ? 5 : 2) + (wild ? 0 : 1), () => ({
+            q: label(wild),
+            sub: label(wild),
+            line: label(wild),
+            many: any([true, false, junk()]),
+            skip: any([true, false, junk()]),
+            opts:
+              wild && rnd() < 0.15
+                ? junk()
+                : times(upTo(wild ? 9 : 4) + (wild ? 0 : 2), (i) => ({ label: wild ? label(wild) : `Option ${i}`, eg: label(wild), emoji: any(['🔥', '😀', 'x', '', junk()]), add: wild && rnd() < 0.2 ? junk() : times(upTo(4), () => idish(wild)), goal: any([0, 60, 300, -4, 1e15, junk(), undefined]) })),
+          })),
+    keep: any([true, false, junk()]),
+    names: wild && rnd() < 0.3 ? junk() : times(upTo(5), () => label(wild)),
+    emojis: wild && rnd() < 0.3 ? junk() : times(upTo(14), () => any(['🔥', '😀', '🎸', 'x', '', '👨‍👩‍👧‍👦', junk()])),
+  });
+
+  const tryPlan = (raw, name, walks) => {
+    plansTried += 1;
+    let plan;
+    try {
+      plan = cleanPlan(raw, any(['Disrespect', 'guitar practice', '', 'x'.repeat(200), '<b>hi</b>']));
+    } catch (e) {
+      problems.add(`${name}: cleaning it threw (${String(e?.message || e).slice(0, 120)}): ${JSON.stringify(raw).slice(0, 300)}`);
+      return null;
+    }
+    if (!plan) return null;
+    plansKept += 1;
+    if (!PlanZ.safeParse(plan).success) problems.add(`${name}: a cleaned plan fails its own check`);
+    const def = planDef(plan);
+    if (planDef(plan) !== def) problems.add(`${name}: the same plan gave two different entries`);
+    for (let w = 0; w < walks; w += 1) {
+      const tool = walk(def, name, JSON.stringify(raw));
+      if (tool && !tool.plan) problems.add(`${name}: the plan was not saved with the tool`);
+    }
+    return plan;
+  };
+  for (let i = 0; i < PLANS; i += 1) tryPlan(planOf(false), 'a made-up AI plan', 10);
+  for (let i = 0; i < PLANS; i += 1) tryPlan(planOf(true), 'a broken AI plan', 6);
+  for (const raw of [null, 'hello', 42, [], {}, { fields: [{}], questions: [{}] }]) tryPlan(raw, 'a nonsense AI plan', 3);
+
+  // Real plans must come through cleaning whole: the two examples Haiku is shown (if one of them
+  // breaks the app's own rules, Haiku learns the wrong thing), and the ones it wrote for the
+  // baseline wishes, saved in tests/plans/.
+  const whole = (raw, name) => {
+    const plan = tryPlan(raw, name, 60);
+    if (!plan) return problems.add(`${name}: nothing usable was left after cleaning`);
+    const lost = [];
+    const count = (what, was, is) => was !== is && lost.push(`${was - is} ${what}`);
+    count('field(s)', raw.fields.length, plan.fields.length);
+    count('view(s)', raw.views.length, plan.views.length);
+    count('question(s)', raw.questions.length, plan.questions.length);
+    raw.questions.forEach((q, i) => {
+      count(`option(s) of question ${i + 1}`, q.opts.length, plan.questions[i]?.opts.length || 0);
+      q.opts.forEach((o, k) => count(`block(s) of "${o.label}"`, new Set(o.add).size, plan.questions[i]?.opts[k]?.add.length || 0));
+    });
+    count('always-on block(s)', new Set(raw.base).size, plan.base.length);
+    for (const [key, max] of [['say', 100], ['noun', 20], ['nouns', 22], ['add', 22]]) if ((raw[key] || '').length > max) lost.push(`"${key}" is over ${max} letters`);
+    const tooLong = (s, max, what) => typeof s === 'string' && s.length > max && lost.push(`${what} "${s}" is over ${max} letters`);
+    raw.fields.forEach((f) => tooLong(f.label, 30, 'label'));
+    raw.views.forEach((v) => tooLong(v.label, 30, 'label'));
+    raw.questions.forEach((q) => (tooLong(q.q, 48, 'question'), tooLong(q.line, 20, 'summary'), q.opts.forEach((o) => (tooLong(o.label, 34, 'option'), tooLong(o.eg, 46, 'example')))));
+    if (lost.length) problems.add(`${name}: cleaning changed it: ${lost.join('; ')}`);
+  };
+  const { EXAMPLES } = await server.ssrLoadModule('/supabase/functions/ai/prompt.ts');
+  for (const [wish, raw] of Object.entries(EXAMPLES)) whole(raw, `the example shown to Haiku for "${wish}"`);
+  const dir = root + 'tests/plans/';
+  for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : []) {
+    const saved = JSON.parse(readFileSync(dir + file, 'utf8'));
+    if (saved.plan?.kind === 'log' && saved.strict) whole(saved.plan, `tests/plans/${file}`);
+    else if (saved.plan?.kind === 'log' && !tryPlan(saved.plan, `tests/plans/${file}`, 60)) problems.add(`tests/plans/${file}: nothing usable was left after cleaning`);
   }
 } finally {
   await server.close();
 }
 
-for (const [key, seen] of broken) problems.add(`${key}, ${seen.n} of ${WALKS} paths, for example ${seen.eg}`);
+for (const [key, seen] of broken) problems.add(`${key}, ${seen.n} path(s), for example ${seen.eg}`);
 if (problems.size) {
   console.log(`${problems.size} catalog problem(s)`);
-  for (const p of [...problems].slice(0, 40)) console.log(' - ' + p);
+  for (const p of [...problems].slice(0, 40)) console.log(' - ' + p.slice(0, 700));
   process.exit(1);
 }
-console.log(`catalog: 0 problems (${paths.toLocaleString('en-GB')} answer paths, ${questions.toLocaleString('en-GB')} questions)`);
+const n = (x) => x.toLocaleString('en-GB');
+console.log(`catalog: 0 problems (${n(paths)} answer paths, ${n(questions)} questions, ${n(plansTried)} AI plans tried of which ${n(plansKept)} were usable)`);

@@ -1,6 +1,7 @@
 // You: the few settings there are, and the plain truth about what the app shares.
 import { useState } from 'react';
 import { MAKER, PREVIEW, VERSION } from '../config';
+import { aiOn } from '../lib/ai';
 import { go } from '../lib/router';
 import { useStore } from '../lib/store';
 import { SETTINGS0, type Settings, patchSettings, setRecording, setTracking } from '../lib/track';
@@ -81,7 +82,13 @@ export function You() {
         <p>
           <b>Not yet:</b> reading calories from a photo, reminders sent by the app itself (it uses your phone calendar for now), and moving your tools to another phone.
         </p>
-        <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what. It goes straight to {MAKER}.</p>
+        {aiOn() ? (
+          <p className="muted small">
+            Want something that is not on the list? Pick “something else” while building and say what. An AI (Claude) reads those few words and writes the questions and the tool. Nothing you type inside your tools is sent anywhere. {MAKER} sees what people ask for, unless the wish is a personal one.
+          </p>
+        ) : (
+          <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what. It goes straight to {MAKER}.</p>
+        )}
         <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>
           Got it
         </Slab>

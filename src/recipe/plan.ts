@@ -1,0 +1,348 @@
+// What the AI builder writes, made safe and turned into a tool.
+//
+// The AI answers a typed wish with a plan (PlanZ in types.ts): two or three button questions, a
+// pool of blocks, and which blocks each answer switches on. Nothing in a plan is trusted:
+//   cleanPlan() rebuilds it piece by piece and drops whatever does not fit;
+//   assemble() puts the tool together from the person's answers and always ends in a valid recipe;
+//   planDef() makes a plan look like any other entry in the catalog, so the builder runs it as usual.
+// `npm run check` throws thousands of broken plans at this file to prove it.
+import { type Ctx, type Def, KEEP, NUDGE, type Step, many, one } from './catalog';
+import { type LogCfg, type Plan, PlanZ, logProblem } from './types';
+
+type Field = LogCfg['fields'][number];
+type View = LogCfg['views'][number];
+type Calc = Extract<View, { v: 'big' }>['calc'];
+type Raw = Record<string, unknown>;
+
+/** The builder's name for any tool made from a plan. */
+export const AI_DEF = 'ailog';
+
+/* ---------- reading untrusted values ---------- */
+const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v.slice(0, 40) : []);
+const uniq = <T,>(list: T[]): T[] => list.filter((x, i) => list.indexOf(x) === i);
+
+/** Whatever was sent, as one line of plain text: no line breaks, no hidden characters, no angle brackets. */
+const tidy = (v: unknown): string =>
+  (typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+    .slice(0, 400)
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+/** Cut to length without splitting an emoji in two. */
+function clip(s: string, max: number): string {
+  let out = s.slice(0, max);
+  const last = out.charCodeAt(out.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) out = out.slice(0, -1);
+  return out.replace(/[\u200d\ufe0f]+$/, '').trim();
+}
+const text = (v: unknown, max: number): string => clip(tidy(v), max);
+/** Words that have to fit a space on the screen. Too long, and they end at a whole word, not half of one. */
+function words(v: unknown, max: number): string {
+  const s = tidy(v);
+  if (s.length <= max) return s;
+  const cut = clip(s, max);
+  const at = cut.lastIndexOf(' ');
+  if (at < max * 0.5) return cut;
+  const edge = /[\s,;:.(–-]+$/;
+  return (
+    cut
+      .slice(0, at)
+      .replace(edge, '')
+      .replace(/\s+(of|on|in|a|an|the|and|or|to|for|by|per|at|with|from|vs)$/i, '')
+      .replace(edge, '') || cut
+  );
+}
+/** A sentence, ended at a whole word with "…" if it runs long. */
+function sentence(v: unknown, max: number): string {
+  const s = tidy(v);
+  if (s.length <= max) return s;
+  const cut = clip(s, max - 1);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 24)).replace(/[\s,;:.]+$/, '') + '…';
+}
+/** A block's id: lower-case letters and digits, starting with a letter. */
+const idOf = (v: unknown): string =>
+  (typeof v === 'string' ? v : '')
+    .slice(0, 60)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/^[0-9]+/, '')
+    .slice(0, 12);
+const numbers = (v: unknown): number[] => arr(v).filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
+const emojiOf = (v: unknown): string => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s.length >= 1 && s.length <= 8 && /\p{Extended_Pictographic}/u.test(s) && !/[\p{L}\p{N}\s<>]/u.test(s) ? s : '';
+};
+const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+const SPANS = ['day', 'week', 'month', 'year', 'all'] as const;
+const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last'] as const;
+const FILL = ['🧩', '⭐', '📌', '🎯', '📈', '🗒️', '👀', '🏆', '💡', '🔔', '📊', '✅'];
+
+/* ---------- cleaning ---------- */
+function cleanField(raw: unknown, used: Set<string>): Field | null {
+  const r = obj(raw);
+  const id = idOf(r.id);
+  const label = words(r.label, 30);
+  if (!id || used.has(id) || !label) return null;
+  const skip = r.skip === true;
+  if (r.t === 'pick') {
+    const opts = uniq(
+      arr(r.opts)
+        .map((o) => words(o, 22))
+        .filter(Boolean),
+    ).slice(0, 6);
+    // With fewer than two answers to tap, the person has to be able to add their own.
+    return { t: 'pick', id, label, opts, more: r.more === true || opts.length < 2, skip };
+  }
+  if (r.t === 'num') {
+    const unit = text(r.unit, 8);
+    const money = unit === '£' || unit === '$' || unit === '€';
+    const dp = money ? 2 : r.dp === 1 || r.dp === 2 ? r.dp : 0;
+    const quick = uniq(
+      numbers(r.quick)
+        .map((n) => Number(n.toFixed(dp)))
+        .filter((n) => n > 0 && n <= 1000000),
+    ).slice(0, 4);
+    return { t: 'num', id, label, unit, pre: money, dp, quick, skip };
+  }
+  if (r.t === 'mins') {
+    const quick = uniq(
+      numbers(r.quick)
+        .map((n) => Math.round(n))
+        .filter((n) => n >= 1 && n <= 1440),
+    ).slice(0, 4);
+    return { t: 'mins', id, label, quick: quick.length ? quick : [15, 30, 45, 60], skip };
+  }
+  if (r.t === 'rate') return { t: 'rate', id, label, max: r.max === 3 || r.max === 10 ? r.max : 5, low: words(r.low, 14), high: words(r.high, 14), skip };
+  if (r.t === 'yes') return { t: 'yes', id, label, skip };
+  if (r.t === 'text') return { t: 'text', id, label, ph: text(r.ph, 40) || 'A few words', skip };
+  return null;
+}
+
+const goalOf = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1000000000 ? v : 0);
+
+function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): View | null {
+  const r = obj(raw);
+  const label = words(r.label, 30);
+  if (!label) return null;
+  const span = (SPANS as readonly unknown[]).includes(r.span) ? (r.span as (typeof SPANS)[number]) : 'all';
+  const kind = (id: string) => fields.get(id)?.t;
+  const calc = (): Calc | null => {
+    if (!(FNS as readonly unknown[]).includes(r.fn)) return null;
+    const fn = r.fn as (typeof FNS)[number];
+    if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak') return { fn };
+    const f = idOf(r.f);
+    const t = kind(f);
+    return t === 'num' || t === 'mins' || t === 'rate' ? { fn, f } : null;
+  };
+  if (r.v === 'dots') return { v: 'dots', label };
+  if (r.v === 'top') {
+    const by = idOf(r.by);
+    if (kind(by) !== 'pick' && kind(by) !== 'yes') return null;
+    const f = idOf(r.f);
+    return kind(f) === 'num' || kind(f) === 'mins' ? { v: 'top', label, by, span, f } : { v: 'top', label, by, span };
+  }
+  const c = calc();
+  if (!c) return null;
+  const whole = c.fn === 'since' || c.fn === 'streak' ? 'all' : span;
+  // For these the app writes "3 days" itself, so a headline label that starts with "days" would say it twice.
+  const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days';
+  const after = daysFn ? label.replace(/^days?\s+/i, '') || label : label;
+  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : 'day' };
+  if (r.v === 'tile') return { v: 'tile', label, calc: c, span: whole };
+  if (r.v === 'ring') {
+    const goal = goalOf(r.goal) || spare; // its own target, or the first one an option gives it
+    // A ring needs a target and something that adds up. Without them it is a plain headline number.
+    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last') return { v: 'big', label: after, calc: c, span: whole };
+    return { v: 'ring', label, calc: c, span: whole, goal, dir: r.dir === 'under' ? 'under' : 'reach' };
+  }
+  if (r.v === 'big') return { v: 'big', label: after, calc: c, span: whole };
+  return null;
+}
+
+/** Turn whatever the AI sent into a plan the app can trust, or null if there is nothing usable in it. */
+export function cleanPlan(raw: unknown, wish: string): Plan | null {
+  const r = obj(raw);
+  const usedF = new Set<string>();
+  const fields: Field[] = [];
+  let typedOnes = 0;
+  for (const x of arr(r.fields)) {
+    const f = cleanField(x, usedF);
+    if (!f || fields.length >= 8) continue;
+    // Two typed answers at most (a name and a note, say): logging should be taps.
+    if (f.t === 'text' && (typedOnes += 1) > 2) continue;
+    usedF.add(f.id);
+    fields.push(f);
+  }
+  if (!fields.length) return null;
+  const byId = new Map(fields.map((f) => [f.id, f]));
+
+  // Targets that options carry, by the id they switch on: a ring may have no target of its own.
+  const spare = new Map<string, number>();
+  for (const q of arr(r.questions))
+    for (const o of arr(obj(q).opts)) {
+      const g = goalOf(obj(o).goal);
+      if (g) for (const id of arr(obj(o).add).map(idOf)) if (!spare.has(id)) spare.set(id, g);
+    }
+
+  const usedV = new Set<string>();
+  const views: Plan['views'] = [];
+  for (const x of arr(r.views)) {
+    const id = idOf(obj(x).id);
+    const view = cleanView(x, byId, spare.get(id) || 0);
+    if (!id || usedV.has(id) || !view || views.length >= 12) continue;
+    usedV.add(id);
+    views.push({ id, view });
+  }
+  const known = (id: string) => usedF.has(id) || usedV.has(id);
+  const ids = (v: unknown, max: number) => uniq(arr(v).map(idOf).filter(known)).slice(0, max);
+
+  const questions: Plan['questions'] = [];
+  for (const x of arr(r.questions)) {
+    const qr = obj(x);
+    const q = words(qr.q, 48);
+    const isMany = qr.many === true;
+    const seen = new Set<string>();
+    const opts: Plan['questions'][number]['opts'] = [];
+    for (const o of arr(qr.opts)) {
+      const or = obj(o);
+      const label = words(or.label, 34);
+      if (!label || seen.has(label.toLowerCase()) || opts.length >= (isMany ? 5 : 4)) continue;
+      seen.add(label.toLowerCase());
+      opts.push({ label, eg: words(or.eg, 46), emoji: emojiOf(or.emoji), add: ids(or.add, 8), goal: goalOf(or.goal) });
+    }
+    if (!q || opts.length < 2 || questions.length >= 3) continue;
+    questions.push({ q, sub: words(qr.sub, 64), line: words(qr.line, 20) || 'Choice', many: isMany, skip: isMany && qr.skip === true, opts });
+  }
+  if (!questions.length) return null;
+
+  const title = cap(words(wish, 28)) || 'My log';
+  const names = uniq(
+    arr(r.names)
+      .map((n) => words(n, 28))
+      .filter(Boolean),
+  ).slice(0, 3);
+  const emojis = uniq([...arr(r.emojis).map(emojiOf).filter(Boolean), ...FILL]).slice(0, 12);
+  const plan = {
+    wish: text(wish, 60),
+    say: sentence(r.say, 100),
+    noun: words(r.noun, 20).toLowerCase() || 'entry',
+    nouns: words(r.nouns, 22).toLowerCase() || 'entries',
+    add: cap(words(r.add, 22)) || 'Log one',
+    base: ids(r.base, 20),
+    fields,
+    views,
+    questions,
+    keep: r.keep === true,
+    names: names.length ? names : [title],
+    emojis,
+  };
+  const checked = PlanZ.safeParse(plan);
+  return checked.success ? checked.data : null;
+}
+
+/* ---------- from a plan and the person's answers to a recipe ---------- */
+const isHero = (v: View): v is Extract<View, { v: 'big' | 'ring' }> => v.v === 'big' || v.v === 'ring';
+
+export function assemble(plan: Plan, c: Ctx): LogCfg {
+  // Which blocks are on: the ones that are always on, plus the ones each picked answer adds.
+  const on = new Set(plan.base);
+  const lead: string[] = []; // what the pick-one answers switched on, the latest question first
+  const target = new Map<string, number>(); // a picked answer's target, for the ring it switches on
+  plan.questions.forEach((q, i) => {
+    const picked = q.many ? many(c, 'q' + i) : [one(c, 'q' + i)];
+    q.opts.forEach((o, k) => {
+      if (!picked.includes('o' + k)) return;
+      for (const id of o.add) {
+        on.add(id);
+        if (o.goal > 0) target.set(id, o.goal);
+      }
+      if (!q.many) lead.unshift(...o.add);
+    });
+  });
+
+  let fields = plan.fields.filter((f) => on.has(f.id)).slice(0, 6);
+  if (!fields.length) fields = [plan.fields[0]];
+  const shell = { kind: 'log' as const, noun: plan.noun, nouns: plan.nouns, add: plan.add, fields, mo: 'plain' as const, nudge: 'none' as const };
+  // A block only stays if everything it reads is being recorded.
+  const fits = (v: View): boolean => logProblem({ ...shell, views: [v] }) === null;
+  const chosen = plan.views
+    .filter((x) => on.has(x.id) && fits(x.view))
+    .map((x) => (x.view.v === 'ring' && target.has(x.id) ? { id: x.id, view: { ...x.view, goal: target.get(x.id) as number } } : x));
+
+  // The headline is what the person's latest pick-one answer asked to see. "See this first" is
+  // sometimes written as a small number: then that number is promoted to the headline.
+  const heroes = chosen.filter((x) => isHero(x.view));
+  const asked = lead.map((id) => chosen.find((x) => x.id === id && (isHero(x.view) || x.view.v === 'tile'))).find(Boolean);
+  const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+  const hero: View =
+    asked && isHero(asked.view)
+      ? asked.view
+      : asked && asked.view.v === 'tile'
+        ? { v: 'big', label: lower(asked.view.label), calc: asked.view.calc, span: asked.view.span }
+        : heroes[0]?.view || { v: 'big', label: 'this week', calc: { fn: 'count' }, span: 'week' };
+
+  const tiles: View[] = chosen.filter((x) => x.view.v === 'tile' && x !== asked).map((x) => x.view);
+  // A second headline that lost out still earns a small number.
+  for (const x of heroes) if (x.view !== hero && isHero(x.view) && tiles.length < 3) tiles.push({ v: 'tile', label: cap(x.view.label), calc: x.view.calc, span: x.view.span });
+  const countOf = (span: 'week' | 'month' | 'all', label: string): View => ({ v: 'tile', label, calc: { fn: 'count' }, span });
+  const heroIs = (span: string) => isHero(hero) && hero.calc.fn === 'count' && hero.span === span;
+  if (!tiles.length) tiles.push(...[countOf('week', 'This week'), countOf('month', 'This month'), countOf('all', 'All time')].filter((t) => t.v === 'tile' && !heroIs(t.span)).slice(0, 2));
+
+  // Charts and tables, with any the pick-one answers asked for at the front: the first one sits on the main screen.
+  const panels: View[] = chosen
+    .filter((x) => x.view.v === 'top' || x.view.v === 'trend' || x.view.v === 'dots')
+    .sort((a, b) => Number(lead.includes(b.id)) - Number(lead.includes(a.id)))
+    .map((x) => x.view);
+  if (!panels.length) panels.push({ v: 'trend', label: `${cap(plan.nouns)} each day`.slice(0, 30), calc: { fn: 'count' }, by: 'day' }, { v: 'dots', label: 'This month' });
+
+  const keeps = plan.keep;
+  const mo = one(c, 'mo');
+  const nudge = one(c, 'nudge');
+  return {
+    ...shell,
+    views: [hero, ...tiles.slice(0, 3), ...panels.slice(0, 4)],
+    mo: keeps && (mo === 'streak' || mo === 'rings' || mo === 'plant') ? mo : 'plain',
+    nudge: keeps && (nudge === 'am' || nudge === 'noon' || nudge === 'pm') ? nudge : 'none',
+  };
+}
+
+/* ---------- a plan as a catalog entry ---------- */
+const made = new WeakMap<Plan, Def>();
+
+/** The same plan always gives the same entry, so the builder can tell nothing changed between screens. */
+export function planDef(plan: Plan): Def {
+  const had = made.get(plan);
+  if (had) return had;
+  const steps: Step[] = plan.questions.map((q, i) => ({
+    id: 'q' + i,
+    ch: 'setup',
+    q: q.q,
+    // Under the first question: what the AI took the wish to mean, so the person can see it understood.
+    sub: (i === 0 && plan.say) || q.sub || (q.many ? (q.skip ? 'Pick any, or none.' : 'Pick any that fit.') : undefined),
+    type: q.many ? 'many' : 'one',
+    ...(q.many ? { min: q.skip ? 0 : 1 } : {}),
+    line: q.line,
+    opts: q.opts.map((o, k) => ({ id: 'o' + k, label: o.label, ...(o.eg ? { eg: o.eg } : {}), ...(o.emoji ? { emoji: o.emoji } : {}) })),
+  }));
+  if (plan.keep) steps.push(KEEP, NUDGE);
+  const def: Def = {
+    id: AI_DEF,
+    label: plan.names[0],
+    emoji: plan.emojis[0],
+    eg: '',
+    steps,
+    names: () => plan.names,
+    emojis: plan.emojis,
+    build: (c) => assemble(plan, c),
+    parts: (c) => {
+      const cfg = assemble(plan, c);
+      const shown = cfg.views.filter((v) => v.v !== 'tile').map((v) => cap(v.label));
+      return uniq([cap(plan.add), ...shown]).slice(0, 3);
+    },
+    plan,
+  };
+  made.set(plan, def);
+  return def;
+}

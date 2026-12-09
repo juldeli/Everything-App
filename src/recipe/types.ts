@@ -81,7 +81,7 @@ const TasksCfg = z.object({
 const Fid = z.string().regex(/^[a-z][a-z0-9]{0,11}$/);
 const Lbl = z.string().min(1).max(30);
 
-const FieldZ = z.discriminatedUnion('t', [
+export const FieldZ = z.discriminatedUnion('t', [
   // Tap one of a few answers. `more` lets the person add their own (people, places, kinds).
   z.object({ t: z.literal('pick'), id: Fid, label: Lbl, opts: z.array(z.string().min(1).max(22)).max(8), more: z.boolean(), skip: z.boolean() }),
   // A number, with quick amounts to tap. `pre` puts the unit first, as with money.
@@ -98,9 +98,9 @@ const FieldZ = z.discriminatedUnion('t', [
 // How a block gets its number. count, days, since (days since the last entry) and streak
 // (days in a row) need no field; the rest read one number field.
 const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last']), f: Fid.optional() });
-const SpanZ = z.enum(['day', 'week', 'month', 'all']);
+const SpanZ = z.enum(['day', 'week', 'month', 'year', 'all']);
 
-const ViewZ = z.discriminatedUnion('v', [
+export const ViewZ = z.discriminatedUnion('v', [
   z.object({ v: z.literal('big'), label: Lbl, calc: CalcZ, span: SpanZ }), // the headline number
   z.object({ v: z.literal('ring'), label: Lbl, calc: CalcZ, span: SpanZ, goal: z.number().positive(), dir: z.enum(['reach', 'under']) }), // the headline as progress to a target
   z.object({ v: z.literal('tile'), label: Lbl, calc: CalcZ, span: SpanZ }), // a small number
@@ -154,6 +154,43 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
   return null;
 }
 
+/* ---------- a plan: a log the AI builder wrote ----------
+   The AI never writes a finished tool. It writes a plan: two or three button questions, a pool of
+   blocks, and which blocks each answer switches on. The app puts the tool together from the
+   person's answers (src/recipe/plan.ts), so building needs no AI, changing it later needs no AI,
+   and a field keeps its id, which keeps the entries already logged. */
+export const PlanZ = z.object({
+  wish: z.string().max(60), // what the person typed
+  say: z.string().max(100), // one sentence on what the AI understood, shown under its first question
+  noun: z.string().min(1).max(20),
+  nouns: z.string().min(1).max(22),
+  add: z.string().min(1).max(22),
+  base: z.array(Fid).max(20), // blocks that are always on
+  fields: z.array(FieldZ).min(1).max(8), // the pool of things that can be recorded
+  views: z.array(z.object({ id: Fid, view: ViewZ })).max(12), // the pool of things that can be shown
+  questions: z
+    .array(
+      z.object({
+        q: z.string().min(1).max(48),
+        sub: z.string().max(64),
+        line: z.string().min(1).max(20), // its label on the review screen
+        many: z.boolean(), // pick several
+        skip: z.boolean(), // pick several: picking none is fine
+        opts: z
+          // `goal`, when above 0, becomes the target of the ring this option switches on, so one ring serves several targets.
+          .array(z.object({ label: z.string().min(1).max(34), eg: z.string().max(46), emoji: z.string().max(8), add: z.array(Fid).max(8), goal: z.number().min(0).max(1000000000) }))
+          .min(2)
+          .max(5),
+      }),
+    )
+    .min(1)
+    .max(3),
+  keep: z.boolean(), // also ask "what keeps you coming back?" and when to nudge
+  names: z.array(z.string().min(1).max(28)).min(1).max(3),
+  emojis: z.array(z.string().min(1).max(8)).min(1).max(12),
+});
+export type Plan = z.infer<typeof PlanZ>;
+
 export const CfgZ = z.discriminatedUnion('kind', [TrackerCfg, HabitsCfg, CardsCfg, BriefCfg, TasksCfg, LogCfg]);
 export type Cfg = z.infer<typeof CfgZ>;
 export type LogCfg = z.infer<typeof LogCfg>;
@@ -175,6 +212,7 @@ export const ToolZ = z.object({
   a: z.record(z.string(), Answer), // the builder answers, kept so the tool can be changed later
   o: z.record(z.string(), z.string().max(200)), // anything typed under "Something else"
   cfg: CfgZ,
+  plan: PlanZ.optional(), // set when the AI builder wrote this tool's questions and blocks
   fit: z.enum(['yes', 'no']).optional(), // their answer to "Is it what you wanted?"
 });
 export type Tool = z.infer<typeof ToolZ>;

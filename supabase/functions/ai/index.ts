@@ -5,16 +5,28 @@
 //  - Only a known link code (?i=CODE in the app) gets AI. Each code has a daily cap.
 //  - There is a cap on what everyone together can spend in a day (settings.ai.daily_usd).
 //  - Every call is written to ai_calls, so the limits work and the maker can see what people ask for.
+//    A wish Haiku marks as private, or declines, is logged without its words.
+//
+// What it does (the "kind" in the request):
+//  - ping: is the server up, is the key in, and may this link code use AI?
+//  - plan: a typed wish in, a plan for a tool out (see prompt.ts). The app builds the tool itself.
+//  - test: the owner's check that the key works.
 //
 // Deployed with verify_jwt off: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { SCHEMA, SYSTEM } from './prompt.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Haiku 5.5, US dollars per token, for prompts up to 100,000 tokens (checked 9 Dec 2026).
-const PRICE = { in: 0.1 / 1e6, out: 0.5 / 1e6 };
+// The long instructions are cached by the API for five minutes: writing them to the cache is billed
+// at 1.25 times the input price and reading them back at a tenth or less (counted here as a tenth).
+const PRICE = { in: 0.1 / 1e6, out: 0.5 / 1e6, write: 1.25, read: 0.1 };
 
 type Json = Record<string, unknown>;
 type Cfg = { on: boolean; daily_usd: number; model: string };
+// How plans are asked for. Any of these can be changed without a new deploy by a row in the
+// settings table with the key "plan" (handy when tuning the wording).
+type PlanCfg = { effort: 'low' | 'medium' | 'high'; think: boolean; max_tokens: number; prompt: string };
 type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number };
 
 function secretKey(): string {
@@ -62,7 +74,7 @@ async function gate(code: string): Promise<{ ok: true; row: CodeRow; cfg: Cfg } 
 }
 
 /** One call to Claude. Throws a short reason on failure, never the key or the reply body. */
-async function claude(model: string, body: Json): Promise<{ j: Json; ms: number; tin: number; tout: number }> {
+async function claude(model: string, body: Json): Promise<{ j: Json; ms: number; tin: number; tout: number; cost: number }> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('no_key');
   const t0 = Date.now();
@@ -73,10 +85,25 @@ async function claude(model: string, body: Json): Promise<{ j: Json; ms: number;
     signal: AbortSignal.timeout(25000),
   });
   const j = (await r.json().catch(() => ({}))) as Json;
-  if (!r.ok) throw new Error(`claude_${r.status}_${str((j.error as Json | undefined)?.type, 40)}`);
-  const usage = (j.usage || {}) as { input_tokens?: number; output_tokens?: number };
-  return { j, ms: Date.now() - t0, tin: usage.input_tokens || 0, tout: usage.output_tokens || 0 };
+  if (!r.ok) {
+    const e = (j.error || {}) as Json;
+    // The API's own words say what was wrong with the request. They hold no key and none of the person's text.
+    console.error('claude', r.status, str(e.type, 40), str(e.message, 300));
+    throw new Error(`claude_${r.status}_${str(e.type, 40)}`);
+  }
+  const usage = (j.usage || {}) as { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number };
+  const fresh = usage.input_tokens || 0;
+  const wrote = usage.cache_creation_input_tokens || 0;
+  const read = usage.cache_read_input_tokens || 0;
+  const tout = usage.output_tokens || 0;
+  const cost = (fresh + wrote * PRICE.write + read * PRICE.read) * PRICE.in + tout * PRICE.out;
+  return { j, ms: Date.now() - t0, tin: fresh + wrote + read, tout, cost };
 }
+const textOf = (j: Json): string =>
+  ((j.content as Json[] | undefined) || [])
+    .filter((b) => b.type === 'text')
+    .map((b) => (typeof b.text === 'string' ? b.text : ''))
+    .join('');
 
 async function log(row: Json): Promise<void> {
   const { error } = await db.from('ai_calls').insert(row);
@@ -94,23 +121,66 @@ Deno.serve(async (req: Request) => {
     return reply(req, { ok: false, why: 'bad_request' }, 400);
   }
   const kind = str(body.kind, 20);
-
-  // Is the server up, and has the key been added? Says nothing else.
-  if (kind === 'ping') return reply(req, { ok: true, key: !!Deno.env.get('ANTHROPIC_API_KEY') });
-
   const code = str(body.code, 24);
+  const hasKey = !!Deno.env.get('ANTHROPIC_API_KEY');
+
+  // Is the server up, is the key in, and may this link use AI? Costs nothing and counts against no limit.
+  if (kind === 'ping') return reply(req, { ok: true, key: hasKey, ai: hasKey && !!code && (await gate(code)).ok });
+
   const device = str(body.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
   const g = await gate(code);
   if (!g.ok) return reply(req, { ok: false, why: g.why }, g.status);
+
+  // A typed wish in, a plan for a tool out.
+  if (kind === 'plan') {
+    const wish = str(body.wish, 80)
+      .replace(/[\x00-\x1f\x7f<>{}]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (wish.length < 2) return reply(req, { ok: false, why: 'bad_wish' }, 400);
+    const tune = await db.from('settings').select('value').eq('key', 'plan').maybeSingle();
+    const p: PlanCfg = { effort: 'low', think: false, max_tokens: 4000, prompt: SYSTEM, ...((tune.data?.value as Partial<PlanCfg>) || {}) };
+    try {
+      const c = await claude(g.cfg.model, {
+        max_tokens: p.max_tokens,
+        ...(p.think ? {} : { thinking: { type: 'disabled' } }),
+        output_config: { effort: p.effort, format: { type: 'json_schema', schema: SCHEMA } },
+        // The instructions never change between wishes, so the API keeps them ready: faster, cheaper,
+        // and a cached read does not count towards the per-minute limit.
+        system: [{ type: 'text', text: p.prompt, cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: `Wish: ${JSON.stringify(wish)}` }],
+      });
+      const base = { code, device, kind, model: str(c.j.model, 60), tokens_in: c.tin, tokens_out: c.tout, cost_usd: c.cost, ms: c.ms };
+      // Claude's own safety stop: treat it as a wish the app will not build.
+      if (c.j.stop_reason === 'refusal') {
+        await log(base);
+        return reply(req, { ok: true, plan: { kind: 'refuse', why: 'other' }, ms: c.ms });
+      }
+      if (c.j.stop_reason !== 'end_turn') throw new Error(`claude_stop_${str(c.j.stop_reason, 30)}`);
+      let plan: Json;
+      try {
+        plan = JSON.parse(textOf(c.j)) as Json;
+      } catch {
+        throw new Error('claude_bad_json');
+      }
+      // The words of a private or declined wish are not kept: the maker may know who has which link.
+      const quiet = plan.private === true || plan.kind === 'refuse';
+      await log({ ...base, wish: quiet ? null : wish });
+      return reply(req, { ok: true, plan, ms: c.ms });
+    } catch (e) {
+      const why = e instanceof Error ? e.message.slice(0, 80) : 'error';
+      await log({ code, device, kind, ok: false, err: why });
+      return reply(req, { ok: false, why }, why === 'no_key' ? 503 : 502);
+    }
+  }
 
   // The owner's check that the key works: one tiny call.
   if (kind === 'test') {
     if (!g.row.owner) return reply(req, { ok: false, why: 'owner_only' }, 403);
     try {
       const c = await claude(g.cfg.model, { max_tokens: 200, messages: [{ role: 'user', content: 'Reply with one word: ready' }] });
-      const text = ((c.j.content as Json[] | undefined) || []).filter((b) => b.type === 'text').map((b) => str(b.text, 60)).join(' ').trim();
-      const cost = c.tin * PRICE.in + c.tout * PRICE.out;
-      await log({ code, device, kind, model: str(c.j.model, 60), tokens_in: c.tin, tokens_out: c.tout, cost_usd: cost, ms: c.ms });
+      const text = textOf(c.j).trim().slice(0, 60);
+      await log({ code, device, kind, model: str(c.j.model, 60), tokens_in: c.tin, tokens_out: c.tout, cost_usd: c.cost, ms: c.ms });
       return reply(req, { ok: true, text, model: str(c.j.model, 60), tokens_in: c.tin, tokens_out: c.tout, ms: c.ms });
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 80) : 'error';
