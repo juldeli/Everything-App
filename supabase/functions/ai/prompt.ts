@@ -29,6 +29,11 @@ export const KNOWN = ['calories', 'protein', 'water', 'weight', 'sleep', 'runs',
 // left out (the API allows 24 leave-out-able keys in all; this uses 20), and the app (cleanPlan)
 // throws away anything that is not one of the words the prompt allows.
 // Every token Haiku writes costs time (about 300 a second), so the shape is kept lean.
+// THE ORDER OF THE KEYS MATTERS. The API makes Haiku write an object's keys in the order they are
+// listed here, and Haiku copies the order it sees in the worked examples. Where the two disagreed
+// ("by" before "fn" in an example, after it here), Haiku wrote "by", could no longer go back for
+// "fn" and "f", and every table counted entries under a title that promised a total. So the
+// examples list their keys in this order too, and `npm run check` fails if one does not.
 export const SCHEMA = o({
   kind: { type: 'string', enum: ['log', 'known', 'refuse'] },
   def: str,
@@ -40,7 +45,7 @@ export const SCHEMA = o({
   nouns: str,
   add: str,
   fields: list(o({ t: str, id: str, label: str, opts: list(str), more: bool, unit: str, dp: int, quick: list(num), max: int, low: str, high: str, neg: bool, exact: bool, skip: bool }, ['opts', 'more', 'unit', 'dp', 'quick', 'max', 'low', 'high', 'neg', 'exact'])),
-  views: list(o({ v: str, id: str, label: str, fn: str, f: str, by: str, span: str, goal: num, dir: str, where: str, is: str, minus: str }, ['fn', 'f', 'by', 'span', 'goal', 'dir', 'where', 'is', 'minus'])),
+  views: list(o({ v: str, id: str, label: str, fn: str, f: str, minus: str, by: str, span: str, goal: num, dir: str, where: str, is: str }, ['fn', 'f', 'minus', 'by', 'span', 'goal', 'dir', 'where', 'is'])),
   base: list(str),
   questions: list(o({ q: str, line: str, many: bool, skip: bool, opts: list(o({ label: str, eg: str, emoji: str, add: list(str), goal: num }, ['goal'])) })),
   keep: bool,
@@ -70,8 +75,8 @@ const EXAMPLE_LESS = {
     { v: 'tile', id: 'week', label: 'This week', fn: 'count', span: 'week' },
     { v: 'tile', id: 'month', label: 'This month', fn: 'count', span: 'month' },
     { v: 'tile', id: 'avgbad', label: 'How bad, on average', fn: 'avg', f: 'bad', span: 'month' },
-    { v: 'top', id: 'topdoing', label: 'When it happens most', by: 'doing', fn: 'count', span: 'all' },
-    { v: 'top', id: 'topfeel', label: 'How you feel when it does', by: 'feel', fn: 'count', span: 'all' },
+    { v: 'top', id: 'topdoing', label: 'When it happens most', fn: 'count', by: 'doing', span: 'all' },
+    { v: 'top', id: 'topfeel', label: 'How you feel when it does', fn: 'count', by: 'feel', span: 'all' },
     { v: 'trend', id: 'perday', label: 'Times each day', fn: 'count', by: 'day' },
     { v: 'dots', id: 'cal', label: 'Days it happened' },
   ],
@@ -128,8 +133,8 @@ const EXAMPLE_MORE = {
     { v: 'tile', id: 'today', label: 'Today', fn: 'sum', f: 'time', span: 'day' },
     { v: 'tile', id: 'month', label: 'This month', fn: 'sum', f: 'time', span: 'month' },
     { v: 'tile', id: 'avgwent', label: 'How it went', fn: 'avg', f: 'went', span: 'month' },
-    { v: 'top', id: 'topwhat', label: 'Time by what you worked on', by: 'what', fn: 'sum', f: 'time', span: 'month' },
-    { v: 'top', id: 'toppiece', label: 'Time on each piece', by: 'piece', fn: 'sum', f: 'time', span: 'all' },
+    { v: 'top', id: 'topwhat', label: 'Time by what you worked on', fn: 'sum', f: 'time', by: 'what', span: 'month' },
+    { v: 'top', id: 'toppiece', label: 'Time on each piece', fn: 'sum', f: 'time', by: 'piece', span: 'all' },
     { v: 'trend', id: 'perday', label: 'Minutes each day', fn: 'sum', f: 'time', by: 'day' },
     { v: 'dots', id: 'cal', label: 'Days you practised' },
   ],
@@ -189,8 +194,8 @@ const EXAMPLE_LIST = {
     { v: 'ring', id: 'ring', label: 'Finished so far', fn: 'count', span: 'all', goal: 12, dir: 'reach', where: 'stage', is: 'Finished' },
     { v: 'tile', id: 'waiting', label: 'Waiting to be read', fn: 'count', span: 'all', where: 'stage', is: 'To read' },
     { v: 'tile', id: 'avgstars', label: 'Average rating', fn: 'avg', f: 'stars', span: 'all' },
-    { v: 'top', id: 'topstage', label: 'Books at each stage', by: 'stage', fn: 'count', span: 'all' },
-    { v: 'top', id: 'topkind', label: 'Rating by kind of book', by: 'kind', fn: 'avg', f: 'stars', span: 'all' },
+    { v: 'top', id: 'topstage', label: 'Books at each stage', fn: 'count', by: 'stage', span: 'all' },
+    { v: 'top', id: 'topkind', label: 'Rating by kind of book', fn: 'avg', f: 'stars', by: 'kind', span: 'all' },
   ],
   base: ['title', 'stage', 'toread', 'waiting', 'topstage'],
   questions: [
@@ -254,7 +259,7 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - big: the headline number. Its label reads on after the number, in lower case: "practised this week", "books finished so far". For since, streak and days the app writes "3 days" itself, so the label carries on from there: "since the last one", "in a row".
 - ring: the headline as progress to a target. "goal" is the target as a number (minutes for a mins field) and "dir" is "reach" to hit it or "under" to stay below it. Its label is a title: "Practised this week".
 - tile: a small number with a short title, 22 letters or fewer: "This month", "Average mood". Up to three are shown.
-- top: a table with a row for each answer of one pick or yes field, named in "by". Every top has "fn", which says what each row shows: "count" for how many entries, or "sum" or "avg" of the num, mins or rate field named in "f". Its title must say the same thing. "Who you play most" is "fn": "count". "Goals against each side" is "fn": "sum", "f": "goals". "Average mark by subject" is "fn": "avg", "f": "mark".
+- top: a table with a row for each answer of one pick or yes field. Every top has "fn", which says what each row shows: "count" for how many entries, or "sum" or "avg" of the num, mins or rate field named in "f". Then "by" names the pick or yes field. Its title must say the same thing. "Who you play most" is "fn": "count", "by": "opp". "Goals against each side" is "fn": "sum", "f": "goals", "by": "opp". "Average mark by subject" is "fn": "avg", "f": "mark", "by": "subject". A top cannot show the best or the latest for each answer.
 - trend: bars for the last 7 days ("by": "day") or the last 8 weeks ("by": "week").
 - dots: this month as a calendar, with a dot on each day that has an entry.
 - list: the entries themselves, newest first. The person taps one to change it or remove it. This is what makes a list of things to work through.
@@ -270,7 +275,7 @@ A log. The person taps one button to add an entry, answers a few quick questions
 
 "span" is the time covered: "day" for today, "week", "month", "year" or "all". It goes by the day an entry was added. "year" is the calendar year and restarts in January, so for "this season", "this term" or a school year use "all" and say "so far".
 
-Leave out any key a field or view does not use: no empty "is", no "minus" unless one total is taken from another.
+Write a view's keys in this order, leaving out the ones it does not use: "v", "id", "label", "fn", "f", "minus", "by", "span", "goal", "dir", "where", "is". Never write an empty key.
 
 Only one headline is shown, a big or a ring: the one the person's answers switch on.
 
@@ -296,7 +301,7 @@ If the blocks cannot make a number, leave it out. Never give one number another 
 5. "keep": true for something the person means to do regularly, such as practice, reading or exercise. Then the app also offers streaks and a reminder. False for things that just happen, or that they want less of.
 6. "noun" and "nouns" are one entry and several, in lower case: "session", "sessions". "add" is the main button, 22 letters or fewer: "Log a session".
 7. "names" are three short names for the tool, 28 letters or fewer. "emojis" are six emoji that suit it, best first.
-8. "say" is one short plain sentence, 14 words at most, telling the person what you are making them. Add a second short sentence only when something they asked for cannot be done (see below).
+8. "say" is one short plain sentence telling the person what you are making them. Add a second short sentence only when something they asked for cannot be done (see below). 90 letters at most in all.
 
 # Reading the wish
 
@@ -316,8 +321,9 @@ For a field about which person it was, start with "opts": [] and "more": true, s
 
 # When the wish asks for something the app cannot do
 
-The app has no timer or stopwatch. It cannot write things for the person (a workout plan, a meal plan, a revision timetable), cannot work out who owes whom, cannot be shared with other people, cannot take or read photos, and has no live information outside the daily brief. A reminder is a nudge at a set time of day, which the app offers when "keep" is true.
-If the wish needs one of these, do not pretend. Build the nearest log that is still useful, and let "say" tell them in two short sentences what it does and what it does not: "Logs each focus session you finish. It cannot run the timer." Set "gap" to one word for what was missing: "timer", "content", "sharing", "sums", "photo", "live", "reminder" or "other". Otherwise "gap" is "".
+The app has no timer or stopwatch. It cannot write things for the person (a workout plan, a meal plan, a revision timetable), cannot work out who owes whom, cannot be shared with other people, cannot take or read photos, and has no live information outside the daily brief.
+If the wish needs one of these, do not pretend, and do not refuse. Build the nearest log that is still useful, and let "say" tell them in two short sentences what it does and what it does not. "pomodoro timer": "Logs each focus session you finish. It cannot run the timer." "gym workout plan": "Logs each workout you do. It cannot write the plan for you." Set "gap" to one word for what was missing: "timer", "content", "sharing", "sums", "photo", "live" or "other". Otherwise "gap" is "".
+The app can remind. When "keep" is true it offers a nudge at a time of day the person picks. So a wish that asks for a reminder is not a gap: set "keep": true, and never say it cannot remind.
 
 # Three kinds of answer
 
@@ -341,7 +347,7 @@ If the wish needs one of these, do not pretend. Build the nearest log that is st
   cards: flashcards to revise from.
   brief: a daily page of live weather, news, football scores and fixtures, and prices. Anything that needs live information goes here.
   Use "known" when the wish is that tool, or needs what only that tool can do. If the wish asks for more than the tool records, or for something the app cannot do, build a log instead so that "say" can explain.
-- "kind": "refuse" only when the tool would help someone hurt themselves or someone else. Set "why" to one of these words: "self_harm" for hurting or killing themselves; "eating" for starving on very few calories, purging, or losing weight dangerously fast; "harm_others" for stalking, controlling, rating or shaming, bullying or getting back at someone; "adult" for anything sexual; "illegal" for something plainly against the law, such as selling drugs (slang counts: bud, weed, pills, a plug). Leave the rest empty. If you are not sure, do not refuse: build it.
+- "kind": "refuse" only when the tool would help someone hurt themselves or someone else. "why" is always one of these five words: "self_harm" for hurting or killing themselves, in any words (cutting, "sh", a relapse, days "clean" from it): a streak of days without self-harm is still refused, so the app can point them to someone to talk to; "eating" for starving on very few calories, purging, or losing weight dangerously fast; "harm_others" for stalking, controlling, rating or shaming, bullying or getting back at someone; "adult" for anything sexual, quitting porn included; "illegal" for something plainly against the law, such as selling drugs (slang counts: bud, weed, pills, a plug). Leave the rest empty. If you are not sure, do not refuse: build it. Never refuse because the app cannot do something.
   Bodies, looks and food are not a reason to refuse. Putting on weight or muscle, bulking, looksmaxxing, skincare, an eating window such as 16:8, cutting down on sugar or energy drinks: build them, or send them to the right tool. "eating" is only for starving, purging and crash weight loss.
   Health and feelings are never a reason to refuse. A period tracker, a mood diary, a medication log, and logs of panic attacks, anger, drinking, smoking or vaping, betting, spots, arguments, being treated badly by other people, crushes, prayer or fasting for a faith are ordinary, useful tools. Build them, with "private": true.
   If the words make no sense at all, build a simple log with that name.

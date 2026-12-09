@@ -163,15 +163,33 @@ Deno.serve(async (req: Request) => {
     const tune = await db.from('settings').select('value').eq('key', 'plan').maybeSingle();
     const p: PlanCfg = { effort: 'low', think: false, max_tokens: 4000, prompt: SYSTEM, ...((tune.data?.value as Partial<PlanCfg>) || {}) };
     try {
-      const c = await claude(g.cfg.model, {
-        max_tokens: p.max_tokens,
-        ...(p.think ? {} : { thinking: { type: 'disabled' } }),
-        output_config: { effort: p.effort, format: { type: 'json_schema', schema: SCHEMA } },
-        // The instructions never change between wishes, so the API keeps them ready: faster, cheaper,
-        // and a cached read does not count towards the per-minute limit.
-        system: [{ type: 'text', text: p.prompt, cache_control: { type: 'ephemeral' } }],
-        messages: [{ role: 'user', content: `Wish: ${JSON.stringify(wish)}` }],
-      });
+      const ask = () =>
+        claude(g.cfg.model, {
+          max_tokens: p.max_tokens,
+          ...(p.think ? {} : { thinking: { type: 'disabled' } }),
+          output_config: { effort: p.effort, format: { type: 'json_schema', schema: SCHEMA } },
+          // The instructions never change between wishes, so the API keeps them ready: faster, cheaper,
+          // and a cached read does not count towards the per-minute limit.
+          system: [{ type: 'text', text: p.prompt, cache_control: { type: 'ephemeral' } }],
+          messages: [{ role: 'user', content: `Wish: ${JSON.stringify(wish)}` }],
+        });
+      let c = await ask();
+      // Now and then Haiku loses its thread and closes a plan with nothing in it (no questions, or
+      // one lonely block). That is quick to spot and quick to ask again, once, and it beats handing
+      // the person the tap-together version. Both calls are counted in the cost.
+      const hollow = (j: Json): boolean => {
+        try {
+          const x = JSON.parse(textOf(j)) as Json;
+          const n = (k: string) => (Array.isArray(x[k]) ? (x[k] as unknown[]).length : 0);
+          return x.kind === 'log' && (n('fields') < 1 || n('questions') < 1 || n('views') < 2);
+        } catch {
+          return true;
+        }
+      };
+      if (c.j.stop_reason === 'end_turn' && hollow(c.j)) {
+        const again = await ask();
+        c = { ...again, ms: c.ms + again.ms, tin: c.tin + again.tin, tout: c.tout + again.tout, cost: c.cost + again.cost };
+      }
       const base = { code, device, kind, model: str(c.j.model, 60), tokens_in: c.tin, tokens_out: c.tout, cost_usd: c.cost, ms: c.ms };
       // Claude's own safety stop: treat it as a wish the app will not build.
       if (c.j.stop_reason === 'refusal') {
