@@ -93,6 +93,7 @@ export function render(raw: unknown, wish: string): Rendered {
   const out: string[] = [];
   out.push(`What the person was told it is: "${plan.say}"`);
   out.push(`Each entry is called a ${plan.noun}. The button to add one says "${plan.add}". Any entry can be opened later and its answers changed.`);
+  if (plan.keep) out.push('The app also offers this person a streak (days in a row with an entry) and a daily reminder at a time they choose.');
   out.push('');
   out.push('EACH ENTRY RECORDS (besides its date, which is always kept):');
   for (const f of plan.fields as Any[]) {
@@ -150,5 +151,13 @@ export function render(raw: unknown, wish: string): Rendered {
 export function builtins(): string {
   const from = SYSTEM.indexOf('  calories:');
   const to = SYSTEM.indexOf('  Use "known" when');
-  return from > 0 && to > from ? SYSTEM.slice(from, to).trimEnd() : '';
+  const list = from > 0 && to > from ? SYSTEM.slice(from, to).trimEnd() : '';
+  // What the builder is not told, because it does not need it to choose, but a judge does.
+  return `${list}
+More about them:
+  todo: each task can be given the day it is due. The list is grouped into Today, Soon and Later, and tasks are ticked off.
+  countdown: shows the days to go until a date, with steps to tick off before it.
+  habits: each habit is ticked once a day and keeps a streak.
+  cards: decks of flashcards the person writes, flips through and marks as known or not.
+  Most of these tools also offer a streak and a daily reminder at a time the person chooses.`;
 }
