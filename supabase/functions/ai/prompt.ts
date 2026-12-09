@@ -254,7 +254,7 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - big: the headline number. Its label reads on after the number, in lower case: "practised this week", "books finished so far". For since, streak and days the app writes "3 days" itself, so the label carries on from there: "since the last one", "in a row".
 - ring: the headline as progress to a target. "goal" is the target as a number (minutes for a mins field) and "dir" is "reach" to hit it or "under" to stay below it. Its label is a title: "Practised this week".
 - tile: a small number with a short title, 22 letters or fewer: "This month", "Average mood". Up to three are shown.
-- top: a table with a row for each answer of one pick or yes field, named in "by". "fn" says what each row shows: "count" for how many entries, or "sum" or "avg" of the num, mins or rate field named in "f". Its title must say the same thing. "Who you play most" is "fn": "count". "Goals against each side" is "fn": "sum", "f": "goals". "Average mark by subject" is "fn": "avg", "f": "mark".
+- top: a table with a row for each answer of one pick or yes field, named in "by". Every top has "fn", which says what each row shows: "count" for how many entries, or "sum" or "avg" of the num, mins or rate field named in "f". Its title must say the same thing. "Who you play most" is "fn": "count". "Goals against each side" is "fn": "sum", "f": "goals". "Average mark by subject" is "fn": "avg", "f": "mark".
 - trend: bars for the last 7 days ("by": "day") or the last 8 weeks ("by": "week").
 - dots: this month as a calendar, with a dot on each day that has an entry.
 - list: the entries themselves, newest first. The person taps one to change it or remove it. This is what makes a list of things to work through.
@@ -264,13 +264,13 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - sum, avg, max, min, last: read one num, mins or rate field. Put its id in "f".
 - pct: the percentage of entries that have one answer, named with "where" and "is". "Win rate" is "fn": "pct", "where": "result", "is": "Win".
 
-"where" and "is" narrow a big, ring, tile, trend or list to the entries in which one pick or yes field ("where") has one answer ("is"). "Wins this month" is "fn": "count", "span": "month", "where": "result", "is": "Win". "since the last bad one" is "fn": "since", "where": "bad", "is": "Yes". "is" must be exactly one of that field's "opts", or "Yes" or "No" for a yes field.
+"where" and "is" narrow a big, ring, tile, trend, top or list to the entries in which one pick or yes field ("where") has one answer ("is"). "Wins this month" is "fn": "count", "span": "month", "where": "result", "is": "Win". "Wins on each map" is a top with "by": "map", "fn": "count", "where": "result", "is": "Win". "since the last bad one" is "fn": "since", "where": "bad", "is": "Yes". "is" must be exactly one of that field's "opts", or "Yes" or "No" for a yes field.
 
 "minus", with "fn": "sum", names a second num field whose total is taken away. "Profit this month" is "fn": "sum", "f": "price", "minus": "cost".
 
 "span" is the time covered: "day" for today, "week", "month", "year" or "all". It goes by the day an entry was added. "year" is the calendar year and restarts in January, so for "this season", "this term" or a school year use "all" and say "so far".
 
-Leave out any key a field or view does not use.
+Leave out any key a field or view does not use: no empty "is", no "minus" unless one total is taken from another.
 
 Only one headline is shown, a big or a ring: the one the person's answers switch on.
 
@@ -278,7 +278,7 @@ Only one headline is shown, a big or a ring: the one the person's answers switch
 
 A title says exactly what the app works out, and the app can only work out what is described above. Before writing a title, check that the view really makes that number.
 - A number about only some entries (the wins, the offers, the ones still to do, the bad days) needs "where" and "is". Without them it counts every entry.
-- A table called "Money by shop" needs "fn": "sum" and the money field in "f". Without them it counts entries.
+- A table called "Money by shop" needs "fn": "sum" and the money field in "f". Without them it counts entries. A table of wins needs "where" and "is" too.
 - A total of standing things (subscriptions, what people still owe, things on a list) uses "span": "all". "month" would only add up what was added this month.
 - The app cannot count down to a date or know when something is due, cannot work out who owes whom, and knows nothing that was not logged.
 If the blocks cannot make a number, leave it out. Never give one number another number's name.
@@ -289,7 +289,7 @@ If the blocks cannot make a number, leave it out. Never give one number another 
 2. "base" lists the ids that are always on.
 3. "questions" are two or three button questions that let the person shape the tool, general first, then narrower. Each option has "add": the ids it switches on.
    - The first is usually pick-several ("many": true): what to note each time. 3 to 5 options. Put a field and the views that read it in the same option.
-   - The last is usually pick-one: what to see first, or a target to aim for. 2 to 4 options, each adding one headline: a view whose "v" is "big" or "ring", never a tile or a table. In a list tool an option may add a "list" instead. An option can carry "goal", a number that becomes the target of the ring it adds, so one ring serves several targets.
+   - The last is usually pick-one: what to see first, or a target to aim for. 2 to 4 options, each adding one headline: a view whose "v" is "big" or "ring", never a tile or a table. In a list tool an option may add a "list" instead. An option can carry "goal", a number that becomes the target of the ring it adds, so one ring serves several targets. "goal" only works when the view it adds is a ring.
    - Add a middle question only if it changes the tool.
    - Options are written for this wish, 26 letters or fewer, each with a real example in "eg" (46 letters or fewer) and one emoji in "emoji". "line" is the question as two or three words for a summary: "Each time has", "Shows first". "skip": true on a pick-several question means picking nothing is fine.
 4. A view only appears if every field it reads is switched on. If a headline option needs a field, put that field in "base".
