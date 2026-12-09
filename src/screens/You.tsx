@@ -30,7 +30,7 @@ export function You() {
         <div className="y-row">
           <div className="r-main">
             <span className="r-title">Record my visits</span>
-            <span className="r-sub">{PREVIEW ? 'Off in this preview.' : `Lets ${MAKER} replay your screen in this app to fix problems, including what is on it.`}</span>
+            <span className="r-sub">{PREVIEW ? 'Off in this preview.' : `Lets ${MAKER} replay your screen in this app to fix problems. That includes what you typed.`}</span>
           </div>
           <Switch label="Record my visits" on={!PREVIEW && s.track && s.rec} onChange={(on) => !PREVIEW && s.track && setRecording(on)} />
         </div>

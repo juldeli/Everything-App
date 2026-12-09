@@ -5,7 +5,7 @@
 
 It serves dist/ on a local port, then drives Chrome with Playwright.
 """
-import http.server, json, os, socketserver, sys, threading, time, functools, pathlib
+import http.server, json, os, re, socketserver, sys, threading, time, functools, pathlib
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -410,6 +410,139 @@ def scenario(browser, tag, width, height, dark):
     r.check('calories after reload')
     ctx.close()
 
+# ---- stand-ins for the outside sources ----
+# This machine cannot reach other sites, so the brief and the packaged-food search are fed
+# made-up answers in the same shape as the real ones. Headlines are long on purpose: real
+# news is, and it still has to fit. Shapes were checked against the real sources on 9 Dec 2026.
+LIVE = re.compile(r'^https://(geocoding-api\.open-meteo\.com|api\.open-meteo\.com|en\.wikipedia\.org|hn\.algolia\.com|site\.api\.espn\.com|api\.coingecko\.com|api\.frankfurter\.dev|search\.openfoodfacts\.org|world\.openfoodfacts\.org)/')
+NEWS = [
+    'A magnitude 7.4 earthquake strikes off the coast of a long-named province, leaving at least 1,200 people dead, thousands injured and several coastal towns without power or clean water',
+    'In association football, a club with an unusually long name wins the intercontinental final after extra time and a penalty shoot-out that went to fourteen kicks each',
+    'The government of a small country resigns after weeks of protests over a new law, and the president calls an early election for the first week of February',
+    'Scientists announce the first direct image of a planet forming around a young star, taken by a telescope that was switched on only four months ago',
+    'A cargo ship runs aground in a busy strait, blocking traffic in both directions and holding up hundreds of vessels for a third day',
+]
+FOOD_NEW = {'hits': [
+    {'product_name': 'Weetabix', 'brands': ['xx:weetabix'], 'serving_quantity': 37.5, 'nutriments': {'energy-kcal_100g': 362, 'proteins_100g': 12, 'carbohydrates_100g': 69, 'fat_100g': 2}},
+    {'product_name': 'Weetabix', 'brands': ['xx:weetabix'], 'nutriments': {'energy-kcal_100g': 362, 'proteins_100g': 12, 'carbohydrates_100g': 69, 'fat_100g': 2}},
+    {'product_name': 'Weetabix with no numbers', 'brands': ['xx:weetabix']},
+    {'product_name': 'Weetabix Crispy Minis Chocolate Chip Wholegrain Cereal Family Pack Limited Edition', 'brands': ['xx:weetabix-food-company', 'xx:Weetabix Food Company'], 'serving_quantity': 40, 'nutriments': {'energy-kcal_100g': 389.4, 'proteins_100g': 10, 'carbohydrates_100g': 71, 'fat_100g': 5.4}},
+] + [{'product_name': f'Wheat biscuits own brand {i}', 'nutriments': {'energy-kcal_100g': 350 + i, 'proteins_100g': 11, 'carbohydrates_100g': 68, 'fat_100g': 2}} for i in range(1, 12)]}
+FOOD_OLD = {'products': [{'product_name': 'Porridge oats from the older search', 'brands': 'Quaker, PepsiCo', 'serving_quantity': '40', 'nutriments': {'energy-kcal_100g': 374, 'proteins_100g': 11, 'carbohydrates_100g': 60, 'fat_100g': 8}}]}
+
+def fake_live(route, calls, state):
+    u = route.request.url
+    def js(obj, status=200):
+        route.fulfill(status=status, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(obj))
+    if 'geocoding-api' in u:
+        calls['geo'].append(u)
+        # The real worldwide search puts Windsor, Ontario first and has no UK Windsor in its top ten.
+        if 'countryCode=GB' in u:
+            return js({'results': [{'name': 'Windsor', 'latitude': 51.48, 'longitude': -0.6, 'country_code': 'GB', 'country': 'United Kingdom', 'population': 31560}]})
+        return js({'results': [{'name': 'Windsor', 'latitude': 42.3, 'longitude': -83.02, 'country_code': 'CA', 'country': 'Canada', 'population': 229660}]})
+    if 'api.open-meteo.com' in u:
+        calls['forecast'].append(u)
+        return js({'current': {'temperature_2m': 12.2, 'weather_code': 96, 'wind_speed_10m': 15.1}, 'daily': {'weather_code': [96, 86], 'temperature_2m_max': [13.4, 9.1], 'temperature_2m_min': [7.2, -2.4], 'precipitation_probability_max': [100, 45]}})
+    if 'wikipedia.org' in u:
+        if 'In_the_news' in u:
+            # As on the real page: the main link is bold and sits inside the sentence, and a "(pictured)" note follows.
+            rows = ''.join(f'<li><b><a href="/wiki/Thing_{i}">{t[:24]}</a></b>{t[24:]} (<i>example pictured</i>).</li>' for i, t in enumerate(NEWS))
+        else:
+            rows = ''.join(f'<li><a href="/wiki/{y}">{y}</a> – {t}</li>' for y, t in zip(('1425', '1882', '1905', '1968', '2016'), NEWS))
+        return js({'parse': {'text': f'<div class="mw-parser-output"><p>Intro</p><ul>{rows}</ul></div>'}})
+    if 'hn.algolia.com' in u:
+        return js({'hits': [{'title': f'Show HN: {t[:120]}', 'points': 1234 + i, 'num_comments': 567, 'url': f'https://example.com/{i}', 'objectID': str(i)} for i, t in enumerate(NEWS + NEWS[:3])]})
+    if 'site.api.espn.com' in u:
+        def ev(state_, home, away, hs, as_, detail):
+            return {'date': '2026-12-12T15:00Z', 'status': {'type': {'state': state_, 'shortDetail': detail}}, 'links': [{'href': 'https://www.espn.com/soccer/match/_/gameId/1'}],
+                    'competitions': [{'competitors': [{'homeAway': 'home', 'score': hs, 'team': {'shortDisplayName': home}}, {'homeAway': 'away', 'score': as_, 'team': {'shortDisplayName': away}}]}]}
+        return js({'events': [ev('pre', 'Fulham', 'Brentford', '0', '0', '12/12 - 3:00 PM'), ev('post', "Nott'm Forest", 'Brighton & Hove Albion', '3', '3', 'FT'), ev('in', 'Wolverhampton', 'Crystal Palace', '1', '0', "67'")]})
+    if 'api.coingecko.com' in u:
+        return js({'bitcoin': {'gbp': 38848, 'gbp_24h_change': 8.36}})
+    if 'api.frankfurter.dev' in u:
+        return js({'amount': 1, 'base': 'GBP', 'date': '2026-12-09', 'rates': {'USD': 1.3047}})
+    if 'search.openfoodfacts.org' in u:
+        calls['food_new'].append(u)
+        return js({}, 503) if state['new_down'] else js(FOOD_NEW)
+    if 'world.openfoodfacts.org' in u:
+        calls['food_old'].append(u)
+        return js({}, 503) if state['old_down'] else js(FOOD_OLD)
+    route.abort()
+
+def live_data(browser, tag, width, height, dark):
+    """The brief with every topic, and the packaged-food search, fed stand-in data (see above)."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    calls = {'geo': [], 'forecast': [], 'food_new': [], 'food_old': []}
+    state = {'new_down': False, 'old_down': False}
+    ctx.route(LIVE, lambda route: fake_live(route, calls, state))
+    page = ctx.new_page()
+    r = Run(page, tag + '-live')
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test3')
+    page.wait_for_selector('#app .scr')
+
+    # The brief. The town is typed, which is the path that has to look the place up.
+    r.build({'want to make': 'News', 'tool?': 'Daily brief', 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': ('other', 'Windsor'), 'league': 'Premier',
+             'prices': ['Bitcoin', 'Pound to dollar'], 'how long': 'A proper read', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'live brief')
+    page.wait_for_selector('.br-story .br-title', timeout=8000)
+    n = page.locator('.br-segs i').count()
+    assert n >= 20, f'the brief should have at least 20 stories with every topic on, got {n}'
+    seen = []
+    for i in range(n + 1):  # every story, then the "that is everything" screen
+        r.check(f'live brief story {i + 1}', shot=i in (0, 3, 4, 12, 16, n))
+        seen.append(page.locator('.br-story').inner_text())
+        page.locator('.scr-foot').get_by_role('button', name='Next').click() if i < n else None
+        page.wait_for_timeout(90)
+    every = '\n'.join(seen)
+    assert 'Weather, Windsor' in every and 'Canada' not in every, 'the weather should be for Windsor in the UK: ' + seen[0][:120]
+    assert calls['forecast'] and all('latitude=51.48' in u for u in calls['forecast']), f'forecast asked for the wrong place: {calls["forecast"][:1]}'
+    assert len(calls['geo']) == 2, f'the place should be looked up once (two requests), got {len(calls["geo"])}'
+    for want in ('thunderstorms with hail', 'In the news', 'On this day in 1882', 'Fulham v Brentford', "Nott'm Forest 3, Brighton & Hove Albion 3", 'Bitcoin is £38,848', '£1 buys $1.30', 'You are up to date'):
+        assert want in every, f'missing from the brief: {want!r}'
+    assert 'pictured' not in every, 'the "(pictured)" note should be cut from headlines'
+    page.locator('.k-tab', has_text='All on a page').click(); page.wait_for_timeout(300)
+    r.check('live brief on a page')
+    page.locator('.scr-body .r-row').nth(3).click(); page.wait_for_timeout(250)
+    r.check('live brief story sheet')
+    page.get_by_role('button', name='Close').click()
+    r.home()
+    page.locator('.h-item', has_text='Brief').click(); page.wait_for_timeout(500)
+    assert len(calls['geo']) == 2, 'coming back should not look the place up again'
+    r.home()
+
+    # Packaged food: the newer search, then the older one when the newer is down, then both down.
+    r.build({'want to make': 'Food and body', 'tool?': 'Calorie tracker', 'aiming': 'Lose weight', 'daily target': '2,000', 'eye on': ['Protein', 'Carbs', 'Fat'],
+             'add food': ['common foods', 'packaged', 'Typing', 'photo'], 'meals': 'Breakfast', 'coming back': 'A streak', 'called': 'Fuel', 'face': 0, 'colour': 0, 'Light or dark': 'Match'}, 'live calories')
+    def search(term):
+        box = page.get_by_label('Search packaged food')
+        box.fill(term); box.press('Enter'); page.wait_for_timeout(500)
+    page.get_by_role('button', name='Add food').click(); page.wait_for_timeout(250)
+    page.locator('.k-chip', has_text='Packaged').click(); page.wait_for_timeout(200)
+    search('weetabix')
+    r.check('food results')
+    rows = page.locator('.k-sheet .r-row')
+    names = rows.all_inner_texts()
+    assert len(calls['food_new']) == 1 and not calls['food_old'], 'the newer search should answer on its own'
+    assert sum(1 for t in names if t.strip().startswith('Weetabix\n') or t.strip() == 'Weetabix') <= 1, f'the same product is listed twice: {names[:4]}'
+    assert not any('no numbers' in t for t in names), 'a product with no calories should be left out'
+    assert 'Weetabix Food Company' in page.locator('.k-sheet').inner_text(), f'the brand should read as words, not as a tag: {names[:3]}'
+    rows.first.click(); page.wait_for_timeout(250)
+    r.check('food result portion')
+    page.locator('.k-sheet .k-slab.sz-lg').first.click(); page.wait_for_timeout(350)
+    assert 'Weetabix' in r.text(), 'the packaged food should be logged: ' + r.text()[:200]
+    r.check('calories after packaged food')
+    state['new_down'] = True
+    page.get_by_role('button', name='Add food').click(); page.wait_for_timeout(250)
+    page.locator('.k-chip', has_text='Packaged').click(); page.wait_for_timeout(200)
+    search('oats')
+    assert 'older search' in page.locator('.k-sheet').inner_text(), 'the older search should step in when the newer one is down'
+    assert len(calls['food_old']) == 1
+    r.check('food results from the older search')
+    state['old_down'] = True
+    search('beans')
+    assert 'Could not reach the food database' in page.locator('.k-sheet').inner_text(), 'both searches down should say so'
+    r.check('food search down')
+    ctx.close()
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -435,9 +568,14 @@ def main():
         if '--quick' in sys.argv: sizes = sizes[:1]
         for tag, w, h, dark in sizes:
             try:
-                scenario(browser, tag, w, h, dark)
+                if '--only-live' not in sys.argv: scenario(browser, tag, w, h, dark)
             except Exception as e:  # keep going so one break does not hide the others
                 problems.append(f'[{tag}] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+            if '--preview' not in sys.argv:  # the preview build has live data switched off
+                try:
+                    live_data(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-live] STOPPED: {type(e).__name__}: {str(e)[:500]}')
         try:
             iphone_first_run(browser)
         except Exception as e:

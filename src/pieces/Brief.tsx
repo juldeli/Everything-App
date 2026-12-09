@@ -64,12 +64,22 @@ async function load(sec: Sec, cfg: BriefCfg, city: Data['city']): Promise<{ item
     let c = city && city.lat !== 0 ? city : cfg.city;
     if (!c) return { items: [] };
     if (c.lat === 0 && c.lon === 0) {
-      const g = obj(await getJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(c.name)}&count=5&language=en&format=json`));
-      // People here are mostly in the UK: "Windsor" should mean the one in Berkshire, not Ontario.
-      const found = arr(g.results).map(obj);
-      const r = found.find((x) => x.country_code === 'GB') || found[0] || {};
-      if (!Number.isFinite(num(r.latitude))) throw new Error('place');
-      c = { name: str(r.name) || c.name, lat: num(r.latitude), lon: num(r.longitude) };
+      // People here are mostly in the UK, so "Windsor" should mean Berkshire, not Ontario.
+      // The worldwide search does not even list the UK one in its top ten, so ask twice:
+      // UK places only, and the whole world. Take the UK place unless it is a hamlet and
+      // the world's answer is a big city ("New York" is also a village in Lincolnshire).
+      const geo = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(c.name.split(',')[0].trim())}&count=1&language=en&format=json`;
+      const [gb, world] = await Promise.allSettled([getJson(geo + '&countryCode=GB'), getJson(geo)]);
+      const top = (s: PromiseSettledResult<unknown>): J => (s.status === 'fulfilled' ? obj(arr(obj(s.value).results)[0]) : {});
+      const has = (r: J): boolean => Number.isFinite(num(r.latitude)) && Number.isFinite(num(r.longitude));
+      const uk = top(gb);
+      const any = top(world);
+      const bigAbroad = has(any) && any.country_code !== 'GB' && (num(any.population) || 0) >= 100000;
+      const r = has(uk) && ((num(uk.population) || 0) >= 1000 || !bigAbroad) ? uk : any;
+      if (!has(r)) throw new Error('place');
+      // Name the country when it is not the UK, so a wrong match is easy to spot.
+      const abroad = r.country_code !== 'GB' ? str(r.country) : '';
+      c = { name: ((str(r.name) || c.name) + (abroad ? `, ${abroad}` : '')).slice(0, 40), lat: num(r.latitude), lon: num(r.longitude) };
     }
     const j = obj(await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`));
     const cur = obj(j.current);

@@ -441,6 +441,33 @@ function History({ cfg, entries, today, pk, show, valueOf, rowFor }: { cfg: Trac
 /* ---------- adding food ---------- */
 type Hit = { name: string; brand: string; kcal: number; p: number; c: number; f: number; serving: number };
 
+/** One search of Open Food Facts. The newer search answers with `hits`, the older one with `products`. */
+async function foodRows(url: string): Promise<Record<string, unknown>[]> {
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), 9000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) throw new Error(String(res.status));
+    const json = (await res.json()) as { hits?: unknown; products?: unknown };
+    const rows = Array.isArray(json.hits) ? json.hits : Array.isArray(json.products) ? json.products : null;
+    if (!rows) throw new Error('shape');
+    return rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** A product's first brand, tidied. It comes as "Heinz, Kraft" from one search and as ["xx:heinz", "xx:Heinz"] from the other. */
+function brandOf(b: unknown): string {
+  const all = (Array.isArray(b) ? b : String(b ?? '').split(','))
+    .map((x) => String(x ?? '').replace(/^[a-z]{2,3}:/, '').trim())
+    .filter(Boolean);
+  const best = all.find((x) => /[A-Z]/.test(x)) || all[0] || '';
+  // A brand written like "mcvitie-s" is a tag: turn it back into words.
+  const words = /[A-Z]/.test(best) ? best : best.replace(/-/g, ' ').replace(/(^|\s)\p{Ll}/gu, (ch) => ch.toUpperCase());
+  return words.slice(0, 30);
+}
+
 function FoodSheet({ open, onClose, cfg, onAdd }: { open: boolean; onClose: () => void; cfg: TrackerCfg; onAdd: (e: Partial<Entry> & { n: number }) => void }) {
   const food = cfg.food;
   const adders = food?.adders || ['type'];
@@ -490,19 +517,26 @@ function FoodSheet({ open, onClose, cfg, onAdd }: { open: boolean; onClose: () =
     setErr('');
     setHits(null);
     try {
-      const ctl = new AbortController();
-      const timer = window.setTimeout(() => ctl.abort(), 12000);
-      const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=12&fields=product_name,brands,nutriments,serving_quantity`, { signal: ctl.signal });
-      window.clearTimeout(timer);
-      if (!res.ok) throw new Error(String(res.status));
-      const json = (await res.json()) as { products?: Record<string, unknown>[] };
+      // Open Food Facts runs two searches. The newer one is fast; the older one is the
+      // backup, because either can be down for a while (the older one was, on launch day).
+      const t = encodeURIComponent(term);
+      const fields = 'product_name,brands,nutriments,serving_quantity';
+      const rows = await foodRows(`https://search.openfoodfacts.org/search?q=${t}&page_size=24&fields=${fields}`).catch(() =>
+        foodRows(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${t}&search_simple=1&action=process&json=1&page_size=24&fields=${fields}`),
+      );
       const out: Hit[] = [];
-      for (const p of json.products || []) {
+      const seen = new Set<string>();
+      for (const p of rows) {
         const nut = (p.nutriments || {}) as Record<string, unknown>;
         const k = Number(nut['energy-kcal_100g']);
         const nm = String(p.product_name || '').trim();
         if (!nm || !Number.isFinite(k) || k <= 0) continue;
-        out.push({ name: nm.slice(0, 60), brand: String(p.brands || '').split(',')[0].trim().slice(0, 30), kcal: k, p: Number(nut.proteins_100g) || 0, c: Number(nut.carbohydrates_100g) || 0, f: Number(nut.fat_100g) || 0, serving: Number(p.serving_quantity) || 0 });
+        const h: Hit = { name: nm.slice(0, 60), brand: brandOf(p.brands), kcal: k, p: Number(nut.proteins_100g) || 0, c: Number(nut.carbohydrates_100g) || 0, f: Number(nut.fat_100g) || 0, serving: Number(p.serving_quantity) || 0 };
+        const key = `${h.name.toLowerCase()}|${h.brand.toLowerCase()}|${Math.round(h.kcal)}`;
+        if (seen.has(key)) continue; // the same product is often listed several times
+        seen.add(key);
+        out.push(h);
+        if (out.length >= 12) break;
       }
       setHits(out);
       track('tool_action', { kind: 'tracker', action: 'food_search', results: out.length });

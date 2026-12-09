@@ -10,7 +10,8 @@ This is the web version (a link people add to their home screen). The same code 
 npm install
 npm run dev            # local dev server
 npm run build          # type-check, then build to dist/
-python3 tests/run.py   # walks every path at 390x700 and 375x667; needs a build first
+python3 tests/run.py   # walks every path at 390x700 and 375x667; needs a build first (about 8 minutes)
+python3 tests/run.py --only-live   # just the brief and food search, on stand-in data (this machine cannot reach other sites)
 python3 tests/run.py --shots   # same, and saves screenshots to tests/shots/
 npm run build:preview  # single-file build with tracking and live data off (private preview)
 npm run deploy         # build, full test walk, then publish to the live link
@@ -48,9 +49,10 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 - PostHog (EU). People are told on the first screen and can turn it off there or under You.
 - Send screens, taps and option ids. **Never what someone types into their own tools.** The only typed text sent is a wish under "Something else" or "Something is missing", and the screen says so.
 - Recordings are off unless the person turns them on.
+- PostHog's own extras (dead clicks, rage clicks, heatmaps, web vitals) are switched off in `track.ts` and must stay off: PostHog turns them on from its project settings otherwise, and each can carry the words on a tapped button or a web address, which can be something a person typed.
 - Each tester gets a link with a code: `?i=CODE`. Use a code that is not their name. `?owner=1` marks Julian's own device.
 
 ## Not built yet
 
 - Server (Supabase): sync between devices, AI photo reading for calories (needs a Claude API key kept on the server), shared live-data fetching, real push notifications.
-- The brief reads free public sources straight from the phone for now.
+- The brief reads free public sources straight from the phone for now. All of them answered from the live link on 9 Dec 2026: Open-Meteo (weather; look places up with `countryCode=GB` first), Wikipedia (headlines, on this day), Hacker News, ESPN (football), CoinGecko, Frankfurter. Packaged food uses Open Food Facts: `search.openfoodfacts.org` first, the older `world.openfoodfacts.org/cgi/search.pl` as backup (it was returning 503 that day). The test walk cannot reach these, so after changing how one is read, check it on the live link too.

@@ -70,6 +70,15 @@ async function load(): Promise<void> {
       capture_pageview: false,
       capture_pageleave: true,
       capture_exceptions: true,
+      // PostHog switches these on from its own project settings unless told not to here.
+      // Each one can carry the words on a tapped button or a web address, and both can
+      // hold what someone typed (a task's name, a town, a food search). So they stay off.
+      capture_dead_clicks: false,
+      capture_heatmaps: false,
+      capture_performance: false,
+      rageclick: false,
+      mask_all_text: true,
+      mask_all_element_attributes: true,
       disable_session_recording: true,
       disable_surveys: true,
       persistence: 'localStorage',
