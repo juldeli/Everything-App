@@ -26,11 +26,15 @@ cleanup() {
 }
 trap cleanup EXIT
 
-git fetch -q origin gh-pages 2>/dev/null || true
-if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
-  git worktree add -q -B gh-pages "$work" origin/gh-pages
+# Start from what is live now. The local gh-pages branch is only a scratch copy, so drop
+# any left over from last time. If the fetch fails for some other reason than "no such
+# branch yet", the push at the end is refused and nothing changes.
+git worktree prune
+git branch -D gh-pages >/dev/null 2>&1 || true
+if git fetch -q origin "+refs/heads/gh-pages:refs/remotes/origin/gh-pages" 2>/dev/null; then
+  git worktree add -q -b gh-pages "$work" origin/gh-pages
 else
-  git worktree add -q --orphan -B gh-pages "$work"
+  git worktree add -q --orphan -b gh-pages "$work"
 fi
 
 # Replace everything on the branch with the fresh build.
