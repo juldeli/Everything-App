@@ -13,9 +13,14 @@ npm run build          # type-check, then build to dist/
 python3 tests/run.py   # walks every path at 390x700 and 375x667; needs a build first
 python3 tests/run.py --shots   # same, and saves screenshots to tests/shots/
 npm run build:preview  # single-file build with tracking and live data off (private preview)
+npm run deploy         # build, full test walk, then publish to the live link
 ```
 
 Never ship a change without `npm run build` and `python3 tests/run.py` both passing.
+
+## The live link
+
+https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pages` branch). `npm run deploy` is the only way it changes: commit to `main` first, then deploy. Real people use this link, so treat every deploy as a release. Tester links add `?i=CODE`.
 
 ## How it fits together
 

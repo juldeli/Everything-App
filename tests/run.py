@@ -275,7 +275,7 @@ def scenario(browser, tag, width, height, dark):
     r.check('flip back')
     swipe(page, cdp, '.fc-stage', 220)
     swipe(page, cdp, '.fc-stage', -220)
-    # leave mid-drag, come back: swiping must still work (the bug Ethan hit)
+    # leave mid-drag, come back: swiping must still work (a bug a tester hit)
     box = page.locator('.fc-stage').bounding_box()
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': box['x'] + 150, 'y': box['y'] + 150}]})
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': box['x'] + 190, 'y': box['y'] + 150}]})

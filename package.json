@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "build:preview": "tsc --noEmit && VITE_PREVIEW=1 SINGLE=1 vite build --outDir dist-preview",
     "serve": "vite preview --port 4173 --strictPort",
-    "test": "python3 tests/run.py"
+    "test": "python3 tests/run.py",
+    "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

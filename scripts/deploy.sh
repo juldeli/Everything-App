@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Puts the app on the live link: https://juldeli.github.io/Everything-App/
+# GitHub Pages serves whatever is on the gh-pages branch, so this builds the
+# app, runs the full test walk, and pushes dist/ there. It stops if anything fails.
+#
+#   npm run deploy
+#   SKIP_TESTS=1 npm run deploy   # only when the full walk has just passed on this exact code
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Commit your changes first, so the live link always matches a saved commit." >&2
+  exit 1
+fi
+
+npm run build
+if [ "${SKIP_TESTS:-}" != "1" ]; then
+  python3 tests/run.py
+fi
+
+sha=$(git rev-parse --short HEAD)
+work=$(mktemp -d)
+cleanup() {
+  git worktree remove --force "$work" 2>/dev/null || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+git fetch -q origin gh-pages 2>/dev/null || true
+if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+  git worktree add -q -B gh-pages "$work" origin/gh-pages
+else
+  git worktree add -q --orphan -B gh-pages "$work"
+fi
+
+# Replace everything on the branch with the fresh build.
+find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+cp -R dist/. "$work"/
+touch "$work/.nojekyll"   # tells GitHub Pages to serve the files as they are
+
+git -C "$work" add -A
+if git -C "$work" diff --cached --quiet; then
+  echo "The live link already matches $sha. Nothing to do."
+  exit 0
+fi
+git -C "$work" commit -q -m "Deploy $sha"
+git -C "$work" push -q origin gh-pages
+echo "Deployed $sha. It can take a minute or two to show on the live link."
