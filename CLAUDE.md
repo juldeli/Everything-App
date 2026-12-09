@@ -1,0 +1,51 @@
+# Everything app
+
+One app that moulds itself into whatever tool a person wants. They make a tool by tapping buttons, never by prompting. Owner: Julian (not a coder; explain in plain words, no jargon, keep replies short).
+
+This is the web version (a link people add to their home screen). The same code gets wrapped for the App Store later (Capacitor), which adds real notifications, Apple Health and widgets.
+
+## Commands
+
+```
+npm install
+npm run dev            # local dev server
+npm run build          # type-check, then build to dist/
+python3 tests/run.py   # walks every path at 390x700 and 375x667; needs a build first
+python3 tests/run.py --shots   # same, and saves screenshots to tests/shots/
+npm run build:preview  # single-file build with tracking and live data off (private preview)
+```
+
+Never ship a change without `npm run build` and `python3 tests/run.py` both passing.
+
+## How it fits together
+
+- `src/recipe/catalog.ts` is the product. Every tool the builder can make is one entry: its button questions (general to narrow) and a `build()` that turns answers into a recipe. **To add a new possibility, add an entry here.** If no existing piece can show it, add a piece.
+- `src/recipe/types.ts` is the recipe format and its checker (zod). A recipe that fails the check never reaches the screen. When AI starts writing recipes, it writes this same format.
+- `src/pieces/` are the built-in pieces a recipe can use: `Tracker` (any log with an optional target: calories, water, weight, spending, custom), `Habits`, `Cards` (flashcards), `Tasks` (to-dos and countdowns), `Brief` (live data).
+- `src/screens/Builder.tsx` runs the questions. `ToolHost.tsx` is the frame around a tool. `Home.tsx` is the grid of tools.
+- `src/lib/store.ts` keeps everything on the device (IndexedDB). `src/lib/track.ts` is PostHog. `src/lib/momentum.ts` is streaks with freezes.
+- `src/ui/kit.tsx` and `src/styles.css` are the design kit.
+
+## Rules that must hold (from the demo playbook)
+
+1. **Button-only.** People never type to build. "Something else" on a step opens a small text box, and a typed wish is sent to Julian as a `request` event.
+2. **Nothing pre-picked.** The builder goes general to narrow: area, tool, that tool's setup, what keeps you going, name and look. Every option is concrete, with an example.
+3. **Nothing scrolls.** Every view fits 390x700 and 375x667: a top bar, one body, one bottom bar. Long lists use `PagedList`. Text entry opens a sheet at the top of the screen so the keyboard never covers it.
+4. **Copy what works.** Model each tool on the app people already know (Cal AI, Quizlet, Streaks, Things). Copy the mechanics, never the brand.
+5. **Never a chore.** Tiny actions, one tap, celebrations, streaks that forgive a missed day.
+6. **Only promise what works.** Nothing that needs AI is offered until `AI_ON` is true in `src/config.ts`. Say plainly what is not real yet (`You` screen).
+7. **Swipes can never get stuck.** A new touch replaces a leftover one, and a half-done drag is cleared on cancel, blur, hide. Buttons sit outside the swipe area. See `Flip` in `Cards.tsx`.
+8. **Every link out is a plain `<a target="_blank">`** to the exact page, and coming back must leave everything working.
+9. **Class names are prefixed per component** (`k-` kit, `b-` builder, `h-` home, `t-` tool frame, `tr-` tracker, `hb-` habits, `fc-` flashcards, `td-` tasks, `br-` brief, `y-` you).
+
+## Tracking rules
+
+- PostHog (EU). People are told on the first screen and can turn it off there or under You.
+- Send screens, taps and option ids. **Never what someone types into their own tools.** The only typed text sent is a wish under "Something else" or "Something is missing", and the screen says so.
+- Recordings are off unless the person turns them on.
+- Each tester gets a link with a code: `?i=CODE`. Use a code that is not their name. `?owner=1` marks Julian's own device.
+
+## Not built yet
+
+- Server (Supabase): sync between devices, AI photo reading for calories (needs a Claude API key kept on the server), shared live-data fetching, real push notifications.
+- The brief reads free public sources straight from the phone for now.

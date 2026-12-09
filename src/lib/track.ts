@@ -1,0 +1,142 @@
+// Usage tracking, so the maker can see how the app is used and improve it.
+// Rules this file keeps:
+//  - People are told on the first screen, and can switch it off in one tap.
+//  - Only screens, taps and choices are sent. Never what someone types into
+//    their own tools. The one exception is a request typed into "Something
+//    else", which says on screen that it is sent to the maker.
+//  - Screen recordings stay off unless the person turns them on.
+import { POSTHOG_HOST, POSTHOG_KEY, PREVIEW, VERSION } from '../config';
+import { read, write } from './store';
+import { isStandalone } from './util';
+
+export type Settings = {
+  track: boolean; // share how I use it
+  rec: boolean; // record my visits (opt-in)
+  sound: boolean;
+  invite: string; // code from the link (?i=CODE), tells the maker whose visits these are
+  owner: boolean; // the maker's own device (?owner=1), so his testing can be filtered out
+  seen: boolean; // has seen the notice
+};
+
+export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false };
+
+export const getSettings = (): Settings => ({ ...SETTINGS0, ...read<Partial<Settings>>('settings', SETTINGS0) });
+
+export function patchSettings(p: Partial<Settings>): void {
+  write('settings', { ...getSettings(), ...p });
+}
+
+type Props = Record<string, string | number | boolean | null | undefined | string[]>;
+type PH = {
+  init: (key: string, cfg: Record<string, unknown>) => void;
+  capture: (e: string, p?: Props) => void;
+  identify: (id: string, p?: Props) => void;
+  register: (p: Props) => void;
+  opt_in_capturing: () => void;
+  opt_out_capturing: () => void;
+  startSessionRecording: () => void;
+  stopSessionRecording: () => void;
+};
+
+let ph: PH | null = null;
+let loading = false;
+const queue: [string, Props][] = [];
+
+const canTrack = (): boolean => !PREVIEW && !!POSTHOG_KEY && getSettings().track;
+
+/** Read the link's code once at start-up, then start tracking if it is allowed. */
+export function bootTracking(): void {
+  try {
+    const u = new URLSearchParams(location.search);
+    const inv = (u.get('i') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    const s = getSettings();
+    if (inv && inv !== s.invite) patchSettings({ invite: inv });
+    if (u.get('owner') === '1' && !s.owner) patchSettings({ owner: true });
+  } catch {
+    /* no link code */
+  }
+  if (canTrack()) void load();
+}
+
+async function load(): Promise<void> {
+  if (ph || loading) return;
+  loading = true;
+  try {
+    const mod = await import('posthog-js');
+    const p = mod.default as unknown as PH;
+    p.init(POSTHOG_KEY, {
+      api_host: POSTHOG_HOST,
+      autocapture: false,
+      capture_pageview: false,
+      capture_pageleave: true,
+      capture_exceptions: true,
+      disable_session_recording: true,
+      disable_surveys: true,
+      persistence: 'localStorage',
+      person_profiles: 'identified_only',
+      session_recording: { maskAllInputs: true },
+    });
+    const s = getSettings();
+    if (s.invite) p.identify('inv_' + s.invite, { invite: s.invite });
+    p.register({ app_v: VERSION, invite: s.invite || null, owner: s.owner, standalone: isStandalone() });
+    ph = p;
+    for (const [e, pr] of queue.splice(0)) p.capture(e, pr);
+    if (s.rec) p.startSessionRecording();
+  } catch {
+    /* blocked or offline: the app works the same without it */
+  } finally {
+    loading = false;
+  }
+}
+
+export function track(event: string, props: Props = {}): void {
+  if (!canTrack()) return;
+  if (ph) ph.capture(event, props);
+  else {
+    if (queue.length < 200) queue.push([event, props]);
+    void load();
+  }
+}
+
+/** A screen view. PostHog uses these to work out visits and time spent. */
+export function trackScreen(name: string, props: Props = {}): void {
+  track('$pageview', { screen: name, ...props });
+}
+
+export function setTracking(on: boolean): void {
+  if (!on) {
+    track('sharing_off');
+    try {
+      ph?.stopSessionRecording();
+      ph?.opt_out_capturing();
+    } catch {
+      /* ignore */
+    }
+    patchSettings({ track: false, rec: false, seen: true });
+    return;
+  }
+  patchSettings({ track: true, seen: true });
+  try {
+    ph?.opt_in_capturing();
+  } catch {
+    /* ignore */
+  }
+  track('sharing_on');
+}
+
+export function setRecording(on: boolean): void {
+  patchSettings({ rec: on });
+  if (!canTrack()) return;
+  if (on) {
+    track('recording_on');
+    if (ph) ph.startSessionRecording();
+    else void load();
+  } else {
+    track('recording_off');
+    try {
+      ph?.stopSessionRecording();
+    } catch {
+      /* ignore */
+    }
+  }
+}

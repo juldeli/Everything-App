@@ -1,0 +1,156 @@
+// Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
+import { useState } from 'react';
+import { MAKER, PREVIEW } from '../config';
+import { go } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { useStore } from '../lib/store';
+import { useTools } from '../lib/tools';
+import { SETTINGS0, type Settings, patchSettings, setTracking, track } from '../lib/track';
+import { uid } from '../lib/util';
+import { defById } from '../recipe/catalog';
+import { Blob, I, IconBtn, Slab, toast } from '../ui/kit';
+
+export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
+
+export function Home() {
+  const tools = useTools();
+  const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  const [page, setPage] = useState(0);
+
+  if (tools.length === 0) {
+    return (
+      <div className="scr">
+        <div className="scr-body">
+          <div className="h-hero">
+            <div className="h-hero-blobs" aria-hidden="true">
+              <Blob emoji="🍽️" hue="tomato" shape={0} size={72} />
+              <Blob emoji="🃏" hue="iris" shape={3} size={58} />
+              <Blob emoji="🗞️" hue="sunflower" shape={5} size={80} />
+              <Blob emoji="✅" hue="leaf" shape={2} size={62} />
+            </div>
+            <h1 className="h1">Make your own tools</h1>
+            <p className="muted" style={{ fontSize: 17, lineHeight: 1.35, fontWeight: 500 }}>
+              A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.
+            </p>
+          </div>
+        </div>
+        <div className="scr-foot">
+          <Slab
+            tone="acc"
+            size="lg"
+            sound="pick"
+            onClick={() => {
+              if (!settings.seen) patchSettings({ seen: true });
+              startBuilder();
+            }}
+          >
+            Make my first tool
+          </Slab>
+          {!PREVIEW && settings.track && (
+            <p className="h-notice">
+              {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setTracking(false);
+                  toast('Sharing is off');
+                }}
+              >
+                Turn off
+              </button>
+            </p>
+          )}
+          {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
+          {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
+        </div>
+      </div>
+    );
+  }
+
+  // Suggest one next tool: the one that pairs with the latest thing they made.
+  const last = tools[tools.length - 1];
+  const nextId = defById(last.def)?.next;
+  const next = nextId && !tools.some((t) => t.def === nextId) ? defById(nextId) : undefined;
+  const per = next ? 11 : 15;
+  const pages = Math.max(1, Math.ceil(tools.length / per));
+  const p = Math.min(page, pages - 1);
+  const shown = tools.slice(p * per, p * per + per);
+
+  return (
+    <div className="scr">
+      <div className="scr-top">
+        <span className="h-word">Everything</span>
+        <IconBtn label="You and settings" onClick={() => go('you')}>
+          <I.user />
+        </IconBtn>
+      </div>
+      <div className="scr-body">
+        <div className="h-grid grow">
+          {shown.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="h-item"
+              onClick={() => {
+                sfx('tap');
+                go('t/' + t.id);
+              }}
+            >
+              <Blob emoji={t.look.emoji} hue={t.look.hue} shape={t.look.shape} size={62} />
+              <span className="h-item-name">{t.name}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="h-item"
+            onClick={() => {
+              sfx('pick');
+              startBuilder();
+            }}
+          >
+            <span className="k-blob sh1 h-plus" style={{ ['--sz' as string]: '62px' }} aria-hidden="true">
+              +
+            </span>
+            <span className="h-item-name">Make a tool</span>
+          </button>
+        </div>
+        {pages > 1 && (
+          <div className="k-pager">
+            <button type="button" aria-label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)}>
+              <I.back />
+            </button>
+            <span className="num">
+              {p + 1} of {pages}
+            </span>
+            <button type="button" aria-label="Next page" disabled={p >= pages - 1} onClick={() => setPage(p + 1)}>
+              <I.next />
+            </button>
+          </div>
+        )}
+        {next && (
+          <button
+            type="button"
+            className="h-sugg"
+            onClick={() => {
+              sfx('pick');
+              track('suggestion_tapped', { def: next.id, after: last.def });
+              startBuilder({ def: next.id });
+            }}
+          >
+            <Blob emoji={next.emoji} hue={null} blank shape={4} size={44} />
+            <span className="r-main">
+              <span className="r-title">Next idea: {next.label.toLowerCase()}</span>
+              <span className="r-sub">{next.eg}</span>
+            </span>
+            <I.next />
+          </button>
+        )}
+      </div>
+      <div className="scr-foot">
+        <Slab tone="acc" size="lg" sound="pick" onClick={() => startBuilder()}>
+          Make a tool
+        </Slab>
+      </div>
+    </div>
+  );
+}

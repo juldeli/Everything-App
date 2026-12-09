@@ -1,0 +1,80 @@
+// Local-first storage. Everything a person makes lives on their device and is
+// held in memory while the app runs, so screens never wait on a load.
+// Keys: 'tools' (the recipes), 'settings', and 'd:<toolId>' (each tool's data).
+import { entries, set, del } from 'idb-keyval';
+import { useSyncExternalStore } from 'react';
+
+type Listener = () => void;
+
+const mem = new Map<string, unknown>();
+const subs = new Map<string, Set<Listener>>();
+const LS_PREFIX = 'ea:';
+let backend: 'idb' | 'ls' | 'mem' = 'mem';
+
+export async function boot(): Promise<void> {
+  try {
+    const all = await entries();
+    for (const [k, v] of all) if (typeof k === 'string') mem.set(k, v);
+    backend = 'idb';
+    return;
+  } catch {
+    /* IndexedDB can be blocked (private tabs, some embeds): fall through */
+  }
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LS_PREFIX)) mem.set(k.slice(LS_PREFIX.length), JSON.parse(localStorage.getItem(k) || 'null'));
+    }
+    backend = 'ls';
+  } catch {
+    backend = 'mem';
+  }
+}
+
+function persist(key: string, value: unknown): void {
+  try {
+    if (backend === 'idb') void set(key, value).catch(() => undefined);
+    else if (backend === 'ls') localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
+  } catch {
+    /* storage full or blocked: the in-memory copy still works for this visit */
+  }
+}
+
+export function read<T>(key: string, fallback: T): T {
+  if (!mem.has(key)) mem.set(key, fallback);
+  return mem.get(key) as T;
+}
+
+export function write<T>(key: string, value: T): void {
+  mem.set(key, value);
+  persist(key, value);
+  subs.get(key)?.forEach((fn) => fn());
+}
+
+export function remove(key: string): void {
+  mem.delete(key);
+  try {
+    if (backend === 'idb') void del(key).catch(() => undefined);
+    else if (backend === 'ls') localStorage.removeItem(LS_PREFIX + key);
+  } catch {
+    /* nothing to do */
+  }
+  subs.get(key)?.forEach((fn) => fn());
+}
+
+function subscribe(key: string, fn: Listener): () => void {
+  let set = subs.get(key);
+  if (!set) subs.set(key, (set = new Set()));
+  set.add(fn);
+  return () => set.delete(fn);
+}
+
+/** Read a stored value and re-render when it changes. `fallback` must be a stable value. */
+export function useStore<T>(key: string, fallback: T): T {
+  return useSyncExternalStore(
+    (fn) => subscribe(key, fn),
+    () => read(key, fallback),
+  );
+}
+
+export const storageKind = (): string => backend;

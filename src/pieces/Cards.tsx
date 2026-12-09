@@ -1,0 +1,620 @@
+// Flashcards: flip and swipe, or pick from four. Cards you know come back
+// later and later (1, 2, 4, 8, 16 days); cards you miss come back today.
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type MoState, momentum, sameMo } from '../lib/momentum';
+import { sfx } from '../lib/sound';
+import { useData } from '../lib/tools';
+import { track } from '../lib/track';
+import { addDays, cx, dayKey, plural, shuffle, uid } from '../lib/util';
+import { DECKS } from '../recipe/decks';
+import type { CardsCfg, Tool } from '../recipe/types';
+import { I, IconBtn, Momentum, PagedList, Sheet, Slab, Tabs, TextSheet, confetti, toast } from '../ui/kit';
+
+type Card = { id: string; f: string; b: string; box: number; due: string; seen: boolean };
+type Deck = { id: string; name: string; cards: Card[] };
+type Data = { decks: Deck[]; log: Record<string, number>; fresh?: Record<string, number>; mo?: MoState };
+const D0: Data = { decks: [], log: {} };
+const GAPS = [0, 1, 2, 4, 8, 16];
+type Item = { deck: string; card: Card };
+
+/** "front - back" per line. Also takes a tab, a semicolon or a comma between the sides. */
+export function parseList(text: string): [string, string][] {
+  const out: [string, string][] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^(.+?)(?:\t+|\s+[-–—]\s+|\s*;\s*|\s*=\s*|\s*,\s*)(.+)$/);
+    if (m && m[1].trim() && m[2].trim()) out.push([m[1].trim().slice(0, 200), m[2].trim().slice(0, 300)]);
+  }
+  return out.slice(0, 300);
+}
+
+export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
+  const [data, setData] = useData<Data>(tool.id, D0);
+  const [tab, setTab] = useState('study');
+  const [scope, setScope] = useState('all');
+  const [pickDeck, setPickDeck] = useState(false);
+  const [sess, setSess] = useState<null | { mode: 'flip' | 'choice'; items: Item[] }>(null);
+  const [openDeck, setOpenDeck] = useState<string | null>(null);
+  const [newDeck, setNewDeck] = useState(false);
+  const today = dayKey();
+
+  const decks = data.decks;
+  const inScope = decks.filter((d) => scope === 'all' || d.id === scope);
+  const all: Item[] = useMemo(() => inScope.flatMap((d) => d.cards.map((card) => ({ deck: d.id, card }))), [decks, scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  const due = all.filter((x) => x.card.seen && x.card.due <= today);
+  const freshLeft = Math.max(0, cfg.pace - (data.fresh?.[today] || 0));
+  const fresh = all.filter((x) => !x.card.seen).slice(0, freshLeft);
+  const todo = due.length + fresh.length;
+  const backs = new Set(all.map((x) => x.card.b));
+
+  const goodDays = useMemo(() => Object.keys(data.log).filter((d) => data.log[d] > 0), [data.log]);
+  const mo = useMemo(() => momentum(data.mo, { good: (d) => goodDays.includes(d), due: () => true, first: dayKey(new Date(tool.made)), goodDays }, today), [data.mo, goodDays, tool.made, today]);
+  useEffect(() => {
+    if (cfg.mo !== 'plain' && !sameMo(data.mo, mo.state)) setData((d) => ({ ...d, mo: mo.state }));
+  }, [cfg.mo, data.mo, mo.state, setData]);
+
+  const grade = (it: Item, knew: boolean) => {
+    setData((d) => ({
+      ...d,
+      decks: d.decks.map((dk) =>
+        dk.id !== it.deck
+          ? dk
+          : {
+              ...dk,
+              cards: dk.cards.map((c) => {
+                if (c.id !== it.card.id) return c;
+                const box = knew ? Math.min(5, c.box + 1) : 0;
+                return { ...c, box, seen: true, due: addDays(today, knew ? GAPS[box] : 0) };
+              }),
+            },
+      ),
+      log: { ...d.log, [today]: (d.log[today] || 0) + 1 },
+      fresh: it.card.seen ? d.fresh : { ...(d.fresh || {}), [today]: (d.fresh?.[today] || 0) + 1 },
+    }));
+  };
+
+  const start = (mode: 'flip' | 'choice', anyway = false) => {
+    const items = anyway ? shuffle(all).slice(0, 10) : [...shuffle(due), ...fresh].slice(0, 20);
+    if (!items.length) return;
+    track('tool_action', { def: tool.def, kind: 'cards', action: 'session_start', mode, cards: items.length });
+    setSess({ mode, items });
+  };
+
+  const scopeName = scope === 'all' ? (decks.length === 1 ? decks[0].name : 'All decks') : decks.find((d) => d.id === scope)?.name || 'All decks';
+  const total = all.length;
+
+  return (
+    <>
+      {tab === 'study' ? (
+        <div className="scr-body">
+          <div className="fc-home">
+            {decks.length > 1 && (
+              <Slab size="sm" onClick={() => setPickDeck(true)} style={{ alignSelf: 'flex-start' }}>
+                {scopeName} ▾
+              </Slab>
+            )}
+            <div>
+              <div className="fc-due">
+                <span className="big">{todo}</span>
+                <span style={{ fontWeight: 640 }}>
+                  to study today
+                  <span className="small muted" style={{ display: 'block' }}>
+                    {total === 0 ? 'No cards yet' : todo === 0 ? 'All caught up' : `${plural(due.length, 'review')}, ${fresh.length} new`}
+                  </span>
+                </span>
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <Momentum style={cfg.mo} view={mo} />
+              </div>
+            </div>
+            {total === 0 ? (
+              <div className="k-empty">
+                <div>
+                  <p style={{ marginBottom: 12 }}>This deck is empty.</p>
+                  <Slab tone="acc" onClick={() => setTab('cards')}>
+                    Add cards
+                  </Slab>
+                </div>
+              </div>
+            ) : (
+              <div className="fc-modes">
+                {cfg.modes.includes('flip') && (
+                  <Slab className="fc-mode" tone={todo ? 'acc' : 'card'} sound="pick" onClick={() => start('flip', todo === 0)}>
+                    <span aria-hidden="true">🔄</span>
+                    <span className="r-main">
+                      <span className="r-title">{todo ? 'Flip cards' : 'Flip a few anyway'}</span>
+                      <span className="small" style={{ opacity: 0.85 }}>
+                        Swipe right if you knew it
+                      </span>
+                    </span>
+                  </Slab>
+                )}
+                {cfg.modes.includes('choice') && (
+                  <Slab className="fc-mode" tone={todo && !cfg.modes.includes('flip') ? 'acc' : 'card'} sound="pick" disabled={backs.size < 4} onClick={() => start('choice', todo === 0)}>
+                    <span aria-hidden="true">🔘</span>
+                    <span className="r-main">
+                      <span className="r-title">{todo ? 'Multiple choice' : 'A quick quiz anyway'}</span>
+                      <span className="small" style={{ opacity: 0.85 }}>
+                        {backs.size < 4 ? 'Needs at least 4 cards' : 'Pick the answer from four'}
+                      </span>
+                    </span>
+                  </Slab>
+                )}
+              </div>
+            )}
+            <div className="grow" />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="scr-body">
+            <PagedList
+              items={decks}
+              rowH={62}
+              keyOf={(d) => d.id}
+              empty="No decks yet. Add one below."
+              render={(d) => (
+                <button type="button" className="r-row" onClick={() => setOpenDeck(d.id)}>
+                  <span className="r-thumb">{tool.look.emoji}</span>
+                  <span className="r-main">
+                    <span className="r-title">{d.name}</span>
+                    <span className="r-sub">
+                      {plural(d.cards.length, 'card')}, {d.cards.filter((c) => c.box >= 3).length} well known
+                    </span>
+                  </span>
+                  <I.next />
+                </button>
+              )}
+            />
+          </div>
+          <div className="scr-foot">
+            <Slab tone="acc" size="lg" onClick={() => setNewDeck(true)}>
+              Add a deck
+            </Slab>
+          </div>
+        </>
+      )}
+      <Tabs
+        tabs={[
+          { id: 'study', label: 'Study', emoji: tool.look.emoji },
+          { id: 'cards', label: 'Cards', emoji: '🗂️' },
+        ]}
+        value={tab}
+        onChange={(id) => {
+          setTab(id);
+          track('tool_tab', { def: tool.def, tab: id });
+        }}
+      />
+
+      <Sheet open={pickDeck} onClose={() => setPickDeck(false)} title="Which deck?">
+        <div className="t-menu">
+          {[{ id: 'all', name: 'All decks' }, ...decks].slice(0, 7).map((d) => (
+            <Slab
+              key={d.id}
+              tone={d.id === scope ? 'acc' : 'card'}
+              onClick={() => {
+                setScope(d.id);
+                setPickDeck(false);
+              }}
+            >
+              <span className="clip">{d.name}</span>
+            </Slab>
+          ))}
+        </div>
+      </Sheet>
+
+      {sess && (
+        <Session
+          key={sess.items.map((x) => x.card.id).join('') + sess.mode}
+          mode={sess.mode}
+          items={sess.items}
+          pool={Array.from(backs)}
+          onGrade={grade}
+          onClose={(knew, seen) => {
+            track('tool_action', { def: tool.def, kind: 'cards', action: 'session_end', mode: sess.mode, knew, seen });
+            setSess(null);
+          }}
+        />
+      )}
+
+      <DeckSheet
+        deck={decks.find((d) => d.id === openDeck) || null}
+        onClose={() => setOpenDeck(null)}
+        onChange={(next) => setData((d) => ({ ...d, decks: d.decks.map((x) => (x.id === next.id ? next : x)) }))}
+        onRemove={(id) => {
+          setData((d) => ({ ...d, decks: d.decks.filter((x) => x.id !== id) }));
+          setOpenDeck(null);
+          if (scope === id) setScope('all');
+          toast('Deck removed');
+        }}
+        today={today}
+      />
+      <NewDeck
+        open={newDeck}
+        subject={cfg.subject}
+        have={decks.map((d) => d.name)}
+        onClose={() => setNewDeck(false)}
+        onAdd={(name, cards) => {
+          const id = uid();
+          setData((d) => ({ ...d, decks: [...d.decks, { id, name, cards: cards.map(([f, b]) => ({ id: uid(), f, b, box: 0, due: today, seen: false })) }] }));
+          track('tool_action', { def: tool.def, kind: 'cards', action: 'deck_add', ready: cards.length > 0 });
+          setNewDeck(false);
+          if (!cards.length) setOpenDeck(id);
+          else toast('Deck added');
+        }}
+      />
+    </>
+  );
+}
+
+/* ---------- a study session (full screen) ---------- */
+function Session({ mode, items, pool, onGrade, onClose }: { mode: 'flip' | 'choice'; items: Item[]; pool: string[]; onGrade: (it: Item, knew: boolean) => void; onClose: (knew: number, seen: number) => void }) {
+  const [queue, setQueue] = useState<Item[]>(items);
+  const [again, setAgain] = useState<Set<string>>(new Set());
+  const [knew, setKnew] = useState(0);
+  const [seen, setSeen] = useState(0);
+  const total = items.length;
+  const cur = queue[0];
+  const doneCount = total - new Set(queue.map((q) => q.card.id)).size;
+
+  // First answer for a card is the one that counts. A miss comes round once more at the end.
+  const answer = (it: Item, ok: boolean) => {
+    const repeat = again.has(it.card.id);
+    if (!repeat) {
+      onGrade(it, ok);
+      setSeen((n) => n + 1);
+      if (ok) setKnew((n) => n + 1);
+    }
+    setQueue((q) => {
+      const rest = q.slice(1);
+      return !ok && !repeat ? [...rest, it] : rest;
+    });
+    if (!ok && !repeat) setAgain((s) => new Set(s).add(it.card.id));
+  };
+
+  useEffect(() => {
+    if (!cur && total > 0) {
+      sfx('win');
+      if (knew === total) confetti();
+    }
+  }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const bar = (
+    <div className="scr-top">
+      <IconBtn label="Stop" sound="back" onClick={() => onClose(knew, seen)}>
+        <I.close />
+      </IconBtn>
+      <div className="fc-prog" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}>
+        <i style={{ width: `${(doneCount / total) * 100}%` }} />
+      </div>
+      <span className="small num" style={{ minWidth: 44, textAlign: 'right' }}>
+        {Math.min(doneCount + 1, total)} of {total}
+      </span>
+    </div>
+  );
+
+  if (!cur)
+    return (
+      <div className="fc-sess">
+        <div className="fc-end">
+          <div className="big">
+            {knew} of {total}
+          </div>
+          <p className="h2">{knew === total ? 'You knew every one' : knew >= total / 2 ? 'Most of them stuck' : 'A tough set. They will come back'}</p>
+          <p className="muted">The ones you knew come back in a few days. The rest come back today.</p>
+        </div>
+        <div className="scr-foot">
+          <Slab tone="acc" size="lg" onClick={() => onClose(knew, seen)}>
+            Done
+          </Slab>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="fc-sess">
+      {bar}
+      {mode === 'flip' ? <Flip key={cur.card.id + queue.length} item={cur} next={queue[1]} onAnswer={(ok) => answer(cur, ok)} /> : <Choice key={cur.card.id + queue.length} item={cur} pool={pool} onAnswer={(ok) => answer(cur, ok)} />}
+    </div>
+  );
+}
+
+function Flip({ item, next, onAnswer }: { item: Item; next?: Item; onAnswer: (ok: boolean) => void }) {
+  const [flipped, setFlipped] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const yesRef = useRef<HTMLSpanElement>(null);
+  const noRef = useRef<HTMLSpanElement>(null);
+  const drag = useRef<null | { id: number; x0: number; y0: number; dx: number; t0: number; moved: boolean }>(null);
+  const leaving = useRef(false);
+
+  const paint = (dx: number, anim: boolean) => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.classList.toggle('is-anim', anim);
+    el.style.transform = dx ? `translateX(${dx}px) rotate(${dx / 22}deg)` : '';
+    if (yesRef.current) yesRef.current.style.opacity = String(Math.max(0, Math.min(1, dx / 90)));
+    if (noRef.current) noRef.current.style.opacity = String(Math.max(0, Math.min(1, -dx / 90)));
+  };
+  // A half-finished swipe is always cleared, so swiping can never get stuck
+  // (for example after switching apps mid-drag).
+  const reset = () => {
+    if (leaving.current) return;
+    drag.current = null;
+    paint(0, true);
+  };
+  useEffect(() => {
+    const onHide = () => reset();
+    window.addEventListener('blur', onHide);
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('blur', onHide);
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const commit = (ok: boolean) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    drag.current = null;
+    sfx(ok ? 'good' : 'tap');
+    const w = cardRef.current?.offsetWidth || 320;
+    paint((ok ? 1 : -1) * (w + 80), true);
+    window.setTimeout(() => onAnswer(ok), 200);
+  };
+
+  const long = (flipped ? item.card.b : item.card.f).length > 60;
+  return (
+    <>
+      <div
+        className="fc-stage"
+        onPointerDown={(e) => {
+          if (leaving.current) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          // A new touch always replaces a leftover one.
+          drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, t0: e.timeStamp, moved: false };
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* some browsers refuse capture: dragging still works inside the stage */
+          }
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId) return;
+          d.dx = e.clientX - d.x0;
+          if (Math.abs(d.dx) > 8 || Math.abs(e.clientY - d.y0) > 8) d.moved = true;
+          if (d.moved) paint(d.dx, false);
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId) return;
+          drag.current = null;
+          const w = e.currentTarget.offsetWidth;
+          const fast = Math.abs(d.dx) / Math.max(1, e.timeStamp - d.t0) > 0.5 && Math.abs(d.dx) > 30;
+          if (!d.moved) {
+            sfx('tap');
+            setFlipped((f) => !f);
+            paint(0, true);
+          } else if (Math.abs(d.dx) > Math.min(110, w * 0.3) || fast) commit(d.dx > 0);
+          else paint(0, true);
+        }}
+        onPointerCancel={reset}
+        onLostPointerCapture={() => {
+          if (drag.current) reset();
+        }}
+      >
+        {next && (
+          <div className="fc-card is-under" aria-hidden="true">
+            <span className="fc-card-tx">{next.card.f}</span>
+          </div>
+        )}
+        <div className="fc-card" ref={cardRef} role="button" tabIndex={0} aria-label={flipped ? `Answer: ${item.card.b}` : `Card: ${item.card.f}. Tap to see the answer`} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && setFlipped((f) => !f)}>
+          <span className="fc-stamp yes" ref={yesRef} aria-hidden="true">
+            Knew it
+          </span>
+          <span className="fc-stamp no" ref={noRef} aria-hidden="true">
+            Not yet
+          </span>
+          <span className="fc-side">{flipped ? 'Answer' : 'Tap to flip'}</span>
+          <span className={cx('fc-card-tx', long && 'is-long')}>{flipped ? item.card.b : item.card.f}</span>
+        </div>
+      </div>
+      <div className="fc-ctl">
+        <Slab size="lg" sound="none" onClick={() => commit(false)}>
+          Not yet
+        </Slab>
+        <Slab size="lg" tone="acc" sound="none" onClick={() => commit(true)}>
+          Knew it
+        </Slab>
+      </div>
+    </>
+  );
+}
+
+function Choice({ item, pool, onAnswer }: { item: Item; pool: string[]; onAnswer: (ok: boolean) => void }) {
+  const opts = useMemo(() => shuffle([item.card.b, ...shuffle(pool.filter((b) => b !== item.card.b)).slice(0, 3)]), [item.card.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [picked, setPicked] = useState<string | null>(null);
+  const right = picked === item.card.b;
+  return (
+    <>
+      <div className="fc-prompt">
+        <span className="fc-side">Which one matches?</span>
+        <span className={cx('fc-card-tx', item.card.f.length > 60 && 'is-long')}>{item.card.f}</span>
+      </div>
+      <div className="fc-opts">
+        {opts.map((o) => (
+          <button
+            key={o}
+            type="button"
+            className={cx('k-slab fc-opt', picked && o === item.card.b && 'is-right', picked === o && o !== item.card.b && 'is-wrong')}
+            disabled={!!picked && o !== picked && o !== item.card.b}
+            onClick={() => {
+              if (picked) return;
+              setPicked(o);
+              sfx(o === item.card.b ? 'good' : 'bad');
+            }}
+          >
+            <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: o.length > 44 ? 13.5 : undefined, lineHeight: 1.2 }}>{o}</span>
+          </button>
+        ))}
+        <Slab tone="acc" size="lg" sound="tap" disabled={!picked} onClick={() => onAnswer(right)}>
+          {!picked ? 'Pick one' : right ? 'Right. Next' : 'Got it. Next'}
+        </Slab>
+      </div>
+    </>
+  );
+}
+
+/* ---------- managing decks ---------- */
+function DeckSheet({ deck, onClose, onChange, onRemove, today }: { deck: Deck | null; onClose: () => void; onChange: (d: Deck) => void; onRemove: (id: string) => void; today: string }) {
+  const [adding, setAdding] = useState(false);
+  const [pasting, setPasting] = useState(false);
+  const [edit, setEdit] = useState<Card | null>(null);
+  const [f, setF] = useState('');
+  const [b, setB] = useState('');
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    setSure(false);
+  }, [deck?.id]);
+  if (!deck) return null;
+  const blank = (front: string, back: string): Card => ({ id: uid(), f: front, b: back, box: 0, due: today, seen: false });
+  const openAdd = (c: Card | null) => {
+    setEdit(c);
+    setF(c?.f || '');
+    setB(c?.b || '');
+    setAdding(true);
+  };
+  const save = () => {
+    const front = f.trim();
+    const back = b.trim();
+    if (!front || !back) return;
+    if (edit) {
+      onChange({ ...deck, cards: deck.cards.map((c) => (c.id === edit.id ? { ...c, f: front, b: back } : c)) });
+      setAdding(false);
+    } else {
+      onChange({ ...deck, cards: [...deck.cards, blank(front, back)] });
+      setF('');
+      setB('');
+      toast('Added. Keep going or close.');
+    }
+    sfx('good');
+  };
+  return (
+    <>
+      <Sheet open onClose={onClose} title={deck.name} full>
+        <div className="row">
+          <Slab wide tone="acc" onClick={() => openAdd(null)}>
+            Add a card
+          </Slab>
+          <Slab wide onClick={() => setPasting(true)}>
+            Paste a list
+          </Slab>
+        </div>
+        <PagedList
+          items={deck.cards}
+          rowH={52}
+          keyOf={(c) => c.id}
+          empty="No cards yet. Add one, or paste a list from your notes."
+          render={(c) => (
+            <button type="button" className="r-row" onClick={() => openAdd(c)}>
+              <span className="r-main">
+                <span className="r-title">{c.f}</span>
+                <span className="r-sub">{c.b}</span>
+              </span>
+            </button>
+          )}
+        />
+        <Slab tone="flat" size="sm" sound="back" onClick={() => (sure ? onRemove(deck.id) : setSure(true))}>
+          {sure ? `Tap again to remove ${plural(deck.cards.length, 'card')}` : 'Remove this deck'}
+        </Slab>
+      </Sheet>
+      <Sheet open={adding} onClose={() => setAdding(false)} title={edit ? 'Change the card' : 'New card'} top>
+        <input className="k-input" autoFocus value={f} maxLength={200} placeholder="Front: the question or word" onChange={(e) => setF(e.target.value)} aria-label="Front" />
+        <input className="k-input" value={b} maxLength={300} placeholder="Back: the answer" enterKeyHint="done" onChange={(e) => setB(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} aria-label="Back" />
+        <div className="row">
+          {edit && (
+            <Slab
+              wide
+              sound="back"
+              onClick={() => {
+                onChange({ ...deck, cards: deck.cards.filter((c) => c.id !== edit.id) });
+                setAdding(false);
+                toast('Card removed');
+              }}
+            >
+              Remove
+            </Slab>
+          )}
+          <Slab wide tone="acc" sound="none" disabled={!f.trim() || !b.trim()} onClick={save}>
+            {edit ? 'Save' : 'Add'}
+          </Slab>
+        </div>
+      </Sheet>
+      <TextSheet
+        open={pasting}
+        onClose={() => setPasting(false)}
+        onSave={(text) => {
+          const pairs = parseList(text);
+          if (!pairs.length) {
+            toast('No cards found. Put a dash between the two sides.');
+            return;
+          }
+          onChange({ ...deck, cards: [...deck.cards, ...pairs.map(([x, y]) => blank(x, y))] });
+          setPasting(false);
+          sfx('good');
+          toast(`${plural(pairs.length, 'card')} added`);
+        }}
+        title="Paste a list"
+        placeholder={'One card per line, like:\nbonjour - hello\nmerci - thank you'}
+        note="Put a dash, a tab or a comma between the two sides."
+        maxLength={12000}
+        multiline
+        cta="Add these"
+      />
+    </>
+  );
+}
+
+function NewDeck({ open, subject, have, onClose, onAdd }: { open: boolean; subject: string; have: string[]; onClose: () => void; onAdd: (name: string, cards: [string, string][]) => void }) {
+  const [naming, setNaming] = useState(false);
+  const mine = DECKS.filter((d) => d.subject.toLowerCase() === subject.toLowerCase());
+  const rest = DECKS.filter((d) => d.subject.toLowerCase() !== subject.toLowerCase());
+  const list = [...mine, ...rest].filter((d) => !have.includes(d.name) || d.subject.toLowerCase() !== subject.toLowerCase());
+  const row = (d: (typeof DECKS)[number]): ReactNode => (
+    <button type="button" className="r-row" onClick={() => onAdd(d.subject.toLowerCase() === subject.toLowerCase() ? d.name : `${d.subject}: ${d.name}`, d.cards)}>
+      <span className="r-main">
+        <span className="r-title">{d.name}</span>
+        <span className="r-sub">
+          {d.subject}, {d.cards.length} cards
+        </span>
+      </span>
+      <I.plus />
+    </button>
+  );
+  return (
+    <>
+      <Sheet open={open && !naming} onClose={onClose} title="Add a deck" full>
+        <Slab tone="acc" onClick={() => setNaming(true)}>
+          An empty deck of my own
+        </Slab>
+        <p className="small muted">Or start from a ready-made one:</p>
+        <PagedList items={list} rowH={52} keyOf={(d) => d.id} render={row} empty="You have them all." />
+      </Sheet>
+      <TextSheet
+        open={open && naming}
+        onClose={() => setNaming(false)}
+        onSave={(name) => {
+          setNaming(false);
+          onAdd(name, []);
+        }}
+        title="Name the deck"
+        placeholder="For example: Chapter 4"
+        maxLength={30}
+        cta="Make it"
+      />
+    </>
+  );
+}

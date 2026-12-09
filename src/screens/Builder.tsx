@@ -1,0 +1,574 @@
+// The builder: people make a tool by tapping buttons, general to narrow.
+// One decision per screen, nothing pre-picked, and the tool takes shape as they answer.
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { go, type Route } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { applyTheme, getTools, saveTool } from '../lib/tools';
+import { track } from '../lib/track';
+import { write } from '../lib/store';
+import { cx, dayKey } from '../lib/util';
+import { AREAS, ASKS, type Ctx, type Def, type Opt, type Step, answerText, defById, defsIn, lookSteps, makeTool, many, one, resolve, toolName, typed } from '../recipe/catalog';
+import { HUES, type Hue, type Tool } from '../recipe/types';
+import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
+
+type Item = { kind: 'area' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
+type Draft = { key: string; area: string; defId: string; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number };
+
+const fresh = (key = ''): Draft => ({ key, area: '', defId: '', c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now() });
+let draft: Draft = fresh();
+// Builder sessions that already produced a tool: going Back into one must not build it twice.
+const finishedKeys = new Set<string>();
+
+function startDraft(q: Record<string, string>): void {
+  draft = fresh(q.k || '');
+  const tool = q.edit ? getTools().find((t) => t.id === q.edit) : undefined;
+  if (tool) {
+    draft.editId = tool.id;
+    draft.defId = tool.def;
+    draft.scope = q.scope === 'look' ? 'look' : 'setup';
+    draft.c = { a: { ...tool.a }, o: { ...tool.o } };
+  } else if (q.def && defById(q.def)) {
+    draft.defId = q.def;
+    draft.preset = true;
+  }
+  track('builder_start', { mode: tool ? 'edit' : 'new', def: draft.defId || null });
+}
+
+function flowOf(d: Draft): Item[] {
+  const def = defById(d.defId);
+  const items: Item[] = [];
+  if (!d.editId && !d.preset) {
+    items.push({ kind: 'area' });
+    if (d.area && d.area !== 'other') items.push({ kind: 'tool' });
+  }
+  if (def) {
+    const all = [...def.steps, ...lookSteps(def)].filter((s) => !s.when || s.when(d.c));
+    const steps = d.scope === 'setup' ? all.filter((s) => s.ch !== 'look') : d.scope === 'look' ? all.filter((s) => s.ch === 'look') : all;
+    for (const step of steps) items.push({ kind: 'step', step });
+    items.push({ kind: 'review' });
+  }
+  return items;
+}
+
+function answered(item: Item, d: Draft): boolean {
+  if (item.kind === 'area') return !!d.area;
+  if (item.kind === 'tool') return !!d.defId;
+  if (item.kind === 'review') return false;
+  const s = item.step;
+  const v = d.c.a[s.id];
+  const ids = new Set(resolve(s.opts, d.c).map((o) => o.id));
+  const ok = (id: string) => (id === 'other' ? !!s.other && !!typed(d.c, s.id) : ids.has(id));
+  if (s.type === 'many') return Array.isArray(v) && v.length >= (s.min ?? 1) && v.every(ok);
+  return typeof v === 'string' && v !== '' && ok(v);
+}
+
+export function Builder({ route }: { route: Route }) {
+  const q = route.q;
+  const stale = finishedKeys.has(q.k || '');
+  if (!stale && (q.k || '') !== draft.key) startDraft(q);
+  const [, force] = useReducer((n: number) => n + 1, 0);
+  const [sheet, setSheet] = useState<null | 'other'>(null);
+  const [building, setBuilding] = useState<null | { tool: Tool; parts: string[]; done: number }>(null);
+  const finished = useRef(false);
+  const busy = useRef(false);
+
+  const flow = flowOf(draft);
+  const def = defById(draft.defId);
+  const reviewIdx = flow.findIndex((x) => x.kind === 'review');
+  const gap = flow.findIndex((x) => x.kind !== 'review' && !answered(x, draft));
+  const maxS = gap >= 0 ? gap : reviewIdx >= 0 ? reviewIdx : flow.length - 1;
+  const wanted = q.s === undefined ? (draft.editId ? reviewIdx : 0) : Math.max(0, parseInt(q.s, 10) || 0);
+  const s = Math.min(wanted, maxS);
+  const returning = q.r === '1' || !!draft.editId;
+  const item = flow[s];
+
+  const params = { k: q.k, edit: q.edit, scope: q.scope, def: q.def };
+  const goStep = (i: number, replace = false) => go('new', { ...params, s: i, r: returning ? 1 : undefined }, replace);
+
+  useEffect(() => {
+    if (stale) go(draft.editId ? 't/' + draft.editId : '', undefined, true);
+    else if (q.s === undefined || wanted !== s) go('new', { ...params, s, r: returning ? 1 : undefined }, true);
+  });
+  useEffect(() => {
+    applyTheme((HUES as readonly string[]).includes(one(draft.c, 'hue')) ? (one(draft.c, 'hue') as Hue) : null, (one(draft.c, 'mode') || 'auto') as 'auto' | 'light' | 'dark');
+  });
+  useEffect(() => {
+    draft.stepAt = Date.now();
+    busy.current = false;
+    setSheet(null);
+  }, [s]);
+  useEffect(
+    () => () => {
+      if (!finished.current && (draft.area || draft.defId) && !draft.editId) track('builder_left', { def: draft.defId || null, step: draft.note || 'start' });
+    },
+    [],
+  );
+
+  const exit = () => {
+    sfx('back');
+    if (draft.editId) go('t/' + draft.editId, undefined, true);
+    else go('', undefined, true);
+  };
+  const onBack = () => {
+    draft.backs += 1;
+    sfx('back');
+    if (s === 0 || (draft.editId && item?.kind === 'review')) return exit();
+    if (returning && reviewIdx >= 0 && item?.kind !== 'review') return goStep(reviewIdx, true);
+    history.back();
+  };
+
+  const logAnswer = (stepId: string, choice: string, other = false) => {
+    draft.taps += 1;
+    track('builder_answer', { def: draft.defId || null, step: stepId, choice, typed: other, ms: Date.now() - draft.stepAt });
+  };
+
+  const advance = (from: number) => {
+    const f = flowOf(draft);
+    const rev = f.findIndex((x) => x.kind === 'review');
+    if (returning && rev >= 0) {
+      const g = f.findIndex((x) => x.kind !== 'review' && !answered(x, draft));
+      go('new', { ...params, s: g >= 0 ? g : rev, r: 1 }, true);
+    } else go('new', { ...params, s: from + 1 });
+  };
+  // One answer moves on exactly once, however fast it is tapped.
+  const later = (fn: () => void) => {
+    if (busy.current) return;
+    busy.current = true;
+    window.setTimeout(fn, 170);
+    window.setTimeout(() => (busy.current = false), 700);
+  };
+
+  /* ----- building ----- */
+  const build = () => {
+    if (!def) return;
+    const keep = draft.editId ? getTools().find((t) => t.id === draft.editId) : undefined;
+    const res = makeTool(def, draft.c, keep ? { id: keep.id, made: keep.made } : undefined);
+    if (!res.ok) {
+      track('builder_error', { def: def.id, why: res.why });
+      toast('That did not build. Change an answer and try again.');
+      return;
+    }
+    const tool: Tool = keep ? { ...res.tool, fit: keep.fit } : res.tool;
+    finished.current = true;
+    if (keep) {
+      saveTool(tool);
+      track('tool_changed', { def: def.id, scope: draft.scope });
+      sfx('done');
+      toast('Saved');
+      finishedKeys.add(draft.key);
+      go('t/' + tool.id, undefined, true);
+      return;
+    }
+    sfx('pick');
+    setBuilding({ tool, parts: [...def.parts(draft.c), 'Your look'], done: 0 });
+  };
+
+  useEffect(() => {
+    if (!building || !def) return;
+    if (building.done < building.parts.length) {
+      const t = window.setTimeout(() => {
+        sfx('tap');
+        setBuilding((b) => (b ? { ...b, done: b.done + 1 } : b));
+      }, 420);
+      return () => window.clearTimeout(t);
+    }
+    const t = window.setTimeout(() => {
+      const { tool } = building;
+      saveTool(tool);
+      if (def.seed) write('d:' + tool.id, def.seed(draft.c));
+      track('builder_done', { def: def.id, kind: tool.cfg.kind, secs: Math.round((Date.now() - draft.t0) / 1000), taps: draft.taps, backs: draft.backs, hue: tool.look.hue, named: one(draft.c, 'name') === 'other' });
+      sfx('win');
+      confetti();
+      finishedKeys.add(draft.key);
+      go('t/' + tool.id, { fresh: 1 }, true);
+    }, 520);
+    return () => window.clearTimeout(t);
+  }, [building, def]);
+
+  if (building) {
+    const { tool, parts, done } = building;
+    return (
+      <div className="scr">
+        <div className="b-build">
+          <span data-hue={tool.look.hue}>
+            <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={done} size={104} pulse />
+          </span>
+          <h1 className="h1">Building {tool.name}</h1>
+          <div className="b-build-list">
+            {parts.map((p, i) => (
+              <div key={p + i} className={cx(i < done && 'is-done')}>
+                <I.check />
+                {p}
+              </div>
+            ))}
+          </div>
+          <div className="b-bar" role="progressbar" aria-valuenow={Math.round((done / parts.length) * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <i style={{ width: `${(done / parts.length) * 100}%` }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (stale || !item) return null;
+
+  /* ----- what this screen asks ----- */
+  let qText = '';
+  let sub = '';
+  let opts: Opt[] = [];
+  let multi = false;
+  let ui: 'list' | 'swatch' | 'emoji' = 'list';
+  let other: Step['other'];
+  let picked: string[] = [];
+  let stepId = '';
+  let min = 1;
+  let max = 99;
+
+  if (item.kind === 'area') {
+    qText = 'What do you want to make?';
+    sub = 'Tap one. About a minute, all taps.';
+    opts = AREAS;
+    stepId = 'area';
+    picked = draft.area ? [draft.area] : [];
+    other = { label: 'Something else', title: 'What do you want to make?', kind: 'text', ph: 'For example: Golf scores', maxLength: 30, request: true };
+  } else if (item.kind === 'tool') {
+    const area = AREAS.find((a) => a.id === draft.area);
+    qText = `Which ${area ? area.label.toLowerCase() : ''} tool?`.replace('  ', ' ');
+    opts = [...defsIn(draft.area).map((d) => ({ id: d.id, label: d.label, emoji: d.emoji, eg: d.eg, like: d.like })), ...(ASKS[draft.area] || [])];
+    stepId = 'tool';
+    picked = draft.defId && draft.defId !== 'custom' ? [draft.defId] : [];
+    other = { label: 'Something else', title: 'What do you want to make?', kind: 'text', ph: 'Say it in a few words', maxLength: 30, request: true };
+  } else if (item.kind === 'step') {
+    const st = item.step;
+    qText = resolve(st.q, draft.c);
+    sub = st.sub ? resolve(st.sub, draft.c) : '';
+    opts = resolve(st.opts, draft.c);
+    multi = st.type === 'many';
+    ui = st.ui || 'list';
+    other = st.other;
+    stepId = st.id;
+    min = st.min ?? 1;
+    max = st.max ?? 99;
+    picked = multi ? many(draft.c, st.id) : one(draft.c, st.id) ? [one(draft.c, st.id)] : [];
+  }
+
+  const setCustom = (thing: string, at: string) => {
+    draft.c = { a: {}, o: { thing } };
+    draft.defId = 'custom';
+    track('request', { text: thing, at });
+  };
+
+  const pick = (id: string) => {
+    if (busy.current) return;
+    if (item.kind === 'area') {
+      if (draft.area !== id) {
+        draft.area = id;
+        draft.defId = '';
+        draft.c = { a: {}, o: {} };
+      }
+      draft.note = `Making something for ${AREAS.find((a) => a.id === id)?.label.toLowerCase()}`;
+      logAnswer('area', id);
+      sfx('pick');
+      force();
+      later(() => advance(s));
+      return;
+    }
+    if (item.kind === 'tool') {
+      if (id.startsWith('ask:')) {
+        setCustom(id.slice(4), 'tool:' + draft.area);
+        toast('Asked for it. Here is a simple one you can make now.');
+        draft.note = `Making: ${id.slice(4)}`;
+      } else {
+        if (draft.defId !== id) draft.c = { a: {}, o: {} };
+        draft.defId = id;
+        draft.note = `Making: ${defById(id)?.label}`;
+      }
+      logAnswer('tool', id);
+      sfx('pick');
+      force();
+      later(() => advance(s));
+      return;
+    }
+    if (item.kind !== 'step') return;
+    const st = item.step;
+    if (multi) {
+      const cur = many(draft.c, st.id);
+      const has = cur.includes(id);
+      if (!has && cur.length >= max) {
+        toast(`Up to ${max} here.`);
+        return;
+      }
+      draft.c.a[st.id] = has ? cur.filter((x) => x !== id) : [...cur, id];
+      draft.taps += 1;
+      sfx(has ? 'back' : 'pick');
+      force();
+      return;
+    }
+    draft.c.a[st.id] = id;
+    draft.note = `${st.line}: ${answerText(st, draft.c)}`;
+    logAnswer(st.id, id);
+    sfx('pick');
+    force();
+    later(() => advance(s));
+  };
+
+  const saveOther = (text: string) => {
+    setSheet(null);
+    if (item.kind === 'area' || item.kind === 'tool') {
+      if (item.kind === 'area') draft.area = 'other';
+      setCustom(text, item.kind);
+      draft.note = `Making: ${text}`;
+      draft.taps += 1;
+      sfx('pick');
+      force();
+      later(() => advance(s));
+      return;
+    }
+    if (item.kind !== 'step') return;
+    const st = item.step;
+    draft.c.o[st.id] = text;
+    if (multi) {
+      const cur = many(draft.c, st.id);
+      if (!cur.includes('other')) draft.c.a[st.id] = [...cur, 'other'];
+      draft.taps += 1;
+      sfx('pick');
+      force();
+      return;
+    }
+    draft.c.a[st.id] = 'other';
+    draft.note = `${st.line}: ${answerText(st, draft.c)}`;
+    // Typed text is only sent when it is a wish for something new. A name or a number stays on the device.
+    logAnswer(st.id, 'other', true);
+    sfx('pick');
+    force();
+    later(() => advance(s));
+  };
+
+  const cont = () => {
+    if (item.kind !== 'step') return;
+    const st = item.step;
+    if (!Array.isArray(draft.c.a[st.id])) draft.c.a[st.id] = [];
+    draft.note = `${st.line}: ${answerText(st, draft.c)}`;
+    logAnswer(st.id, many(draft.c, st.id).join(','));
+    advance(s);
+  };
+
+  /* ----- top bar ----- */
+  const segs = flow.filter((x) => x.kind !== 'review');
+  const pad = def ? 0 : Math.max(0, 9 - segs.length);
+  const chOf = (x: Item) => (x.kind === 'step' ? x.step.ch : 'what');
+  const blobHue = (HUES as readonly string[]).includes(one(draft.c, 'hue')) ? (one(draft.c, 'hue') as Hue) : null;
+  const blobEmoji = one(draft.c, 'emoji') || def?.emoji || AREAS.find((a) => a.id === draft.area)?.emoji || '';
+  const top = (
+    <div className="b-top">
+      <IconBtn label={s === 0 ? 'Close' : 'Back'} sound="none" onClick={onBack}>
+        {s === 0 || (draft.editId && item.kind === 'review') ? <I.close /> : <I.back />}
+      </IconBtn>
+      <div className="b-segs" role="progressbar" aria-valuemin={0} aria-valuemax={segs.length + pad} aria-valuenow={Math.min(s, segs.length)} aria-label="Progress">
+        {segs.map((x, i) => (
+          <i key={i} className={cx('b-seg', i < s && 'is-done', i > 0 && chOf(x) !== chOf(segs[i - 1]) && 'is-gap')} />
+        ))}
+        {Array.from({ length: pad }, (_, i) => (
+          <i key={'p' + i} className={cx('b-seg', i === 0 && 'is-gap')} />
+        ))}
+      </div>
+      <Blob emoji={blobEmoji || '?'} hue={blobHue} blank={!blobEmoji} shape={Object.keys(draft.c.a).length + (draft.defId ? 2 : draft.area ? 1 : 0)} size={40} />
+    </div>
+  );
+
+  /* ----- review ----- */
+  if (item.kind === 'review' && def) {
+    const lines: { label: string; value: string; at: number }[] = [];
+    flow.forEach((x, i) => {
+      if (x.kind === 'tool' || (x.kind === 'area' && draft.defId === 'custom')) lines.push({ label: 'Tool', value: draft.defId === 'custom' ? typed(draft.c, 'thing') || def.label : def.label, at: i });
+      if (x.kind === 'step') lines.push({ label: x.step.line, value: answerText(x.step, draft.c), at: i });
+    });
+    return (
+      <div className="scr">
+        {top}
+        <div className="scr-body">
+          <div className="b-head">
+            <h1 className="h1 b-q">{draft.editId ? 'Tap anything to change it' : `${toolName(def, draft.c)} is ready to build`}</h1>
+            {!draft.editId && <p className="small muted">Tap a line to change it.</p>}
+          </div>
+          <PagedList
+            items={lines}
+            rowH={46}
+            keyOf={(l) => l.label + l.at}
+            render={(l) => (
+              <button
+                type="button"
+                className="b-rev-row"
+                onClick={() => {
+                  sfx('tap');
+                  go('new', { ...params, s: l.at, r: 1 }, !!draft.editId);
+                }}
+              >
+                <span className="clip">{l.label}</span>
+                <b className="clip">{l.value}</b>
+                <I.next />
+              </button>
+            )}
+          />
+        </div>
+        <div className="scr-foot">
+          <Slab tone="acc" size="lg" sound="none" onClick={build}>
+            {draft.editId ? 'Save changes' : 'Build it'}
+          </Slab>
+        </div>
+      </div>
+    );
+  }
+
+  /* ----- a question ----- */
+  const n = opts.length + (other ? 1 : 0);
+  const cols = ui === 'list' ? (n <= 5 ? 1 : 2) : 4;
+  const rows = Math.ceil(n / cols);
+  const otherPicked = picked.includes('other');
+  const otherText = item.kind === 'step' ? typed(draft.c, item.step.id) : '';
+  const canGo = multi && picked.length >= min;
+
+  return (
+    <div className="scr">
+      {top}
+      <div className="scr-body">
+        <div className="b-head">
+          <h1 className="h1 b-q" key={stepId + s}>
+            {qText}
+          </h1>
+          {sub && <p className="small muted">{sub}</p>}
+        </div>
+        <div className={cx('b-grid', ui !== 'list' && `is-${ui}`, ui === 'list' && cols === 2 && 'is-two')} style={{ ['--cols' as string]: cols, ['--rows' as string]: rows }}>
+          {opts.map((o) => {
+            const sel = picked.includes(o.id);
+            if (ui === 'swatch')
+              return (
+                <button key={o.id} type="button" data-hue={o.id} className={cx('k-slab b-sw', sel && 'is-sel')} aria-label={o.label} aria-pressed={sel} onClick={() => pick(o.id)}>
+                  <I.check />
+                </button>
+              );
+            if (ui === 'emoji')
+              return (
+                <button key={o.id} type="button" className={cx('k-slab b-em', sel && 'is-sel')} aria-label={o.label} aria-pressed={sel} onClick={() => pick(o.id)}>
+                  {o.label}
+                </button>
+              );
+            return (
+              <button key={o.id} type="button" className={cx('k-slab b-opt', sel && 'is-sel')} aria-pressed={sel} onClick={() => pick(o.id)}>
+                <span className="b-opt-in">
+                  {o.emoji && (
+                    <span className="b-opt-em" aria-hidden="true">
+                      {o.emoji}
+                    </span>
+                  )}
+                  <span className="b-opt-tx">
+                    <span className="b-opt-label">{o.label}</span>
+                    {o.eg && <span className="b-opt-eg">{o.eg}</span>}
+                    {o.like && <span className="b-opt-like">{o.like}</span>}
+                  </span>
+                  {multi && (
+                    <span className="b-tick">
+                      <I.check />
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+          {other && (
+            <button
+              type="button"
+              className={cx('k-slab b-opt', otherPicked ? 'is-sel' : 'is-dashed')}
+              style={cols === 2 && n % 2 === 1 ? { gridColumn: 'span 2' } : undefined}
+              aria-pressed={otherPicked}
+              onClick={() => {
+                sfx('tap');
+                if (multi && otherPicked) {
+                  draft.c.a[stepId] = picked.filter((x) => x !== 'other');
+                  force();
+                } else setSheet('other');
+              }}
+            >
+              <span className="b-opt-in">
+                <span className="b-opt-em" aria-hidden="true">
+                  {other.kind === 'number' ? '🔢' : other.kind === 'date' ? '📅' : '✏️'}
+                </span>
+                <span className="b-opt-tx">
+                  <span className="b-opt-label">{otherPicked && otherText ? (item.kind === 'step' ? answerTextOther(item.step, draft.c) : otherText) : other.label}</span>
+                </span>
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="scr-foot">
+        {multi ? (
+          <Slab tone="acc" size="lg" sound="pick" disabled={!canGo} onClick={cont}>
+            {picked.length === 0 && min === 0 ? 'Skip' : 'Continue'}
+          </Slab>
+        ) : (
+          <div className="b-note" aria-live="polite">
+            {draft.note && (
+              <>
+                <i />
+                <span className="clip">{draft.note}</span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {other && other.kind === 'text' && (
+        <TextSheet
+          open={sheet === 'other'}
+          onClose={() => setSheet(null)}
+          onSave={saveOther}
+          title={other.title}
+          placeholder={other.ph}
+          maxLength={other.maxLength || 40}
+          initial={otherText}
+          cta={other.request ? 'Make this' : 'Use this'}
+          note={other.request ? 'This is sent to the people who make the app, so they can add it properly.' : undefined}
+        />
+      )}
+      {other && other.kind === 'number' && (
+        <NumberSheet
+          open={sheet === 'other'}
+          onClose={() => setSheet(null)}
+          onSave={(num) => saveOther(String(num))}
+          title={other.title}
+          unit={other.unitFirst ? one(draft.c, 'cur') || '£' : other.unit}
+          unitFirst={other.unitFirst}
+          dp={other.dp || 0}
+          min={other.min}
+          max={other.max}
+          hint={other.hint}
+          cta="Use this"
+        />
+      )}
+      {other && other.kind === 'date' && <DateSheet open={sheet === 'other'} onClose={() => setSheet(null)} onSave={saveOther} title={other.title} />}
+    </div>
+  );
+}
+
+function answerTextOther(step: Step, c: Ctx): string {
+  const t = typed(c, step.id);
+  if (step.other?.kind === 'number') return `${step.other.unitFirst ? one(c, 'cur') || '£' : ''}${Number(t).toLocaleString('en-GB')}${step.other.unit ? ' ' + step.other.unit : ''}`;
+  if (step.other?.kind === 'date') return new Date(t + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return t;
+}
+
+function DateSheet({ open, onClose, onSave, title }: { open: boolean; onClose: () => void; onSave: (day: string) => void; title: string }) {
+  const [v, setV] = useState('');
+  const today = dayKey();
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= today;
+  return (
+    <Sheet open={open} onClose={onClose} title={title} top>
+      <input className="k-input" type="date" min={today} value={v} onChange={(e) => setV(e.target.value)} aria-label="Date" />
+      <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => ok && onSave(v)}>
+        Use this
+      </Slab>
+    </Sheet>
+  );
+}
+
+export type { Def };

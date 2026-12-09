@@ -1,0 +1,434 @@
+// The shared kit. Every screen is built from these few parts.
+import {
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { cx, fmt } from '../lib/util';
+import { type MoStyle, type MoView, plantStage } from '../lib/momentum';
+import { sfx } from '../lib/sound';
+import type { Hue } from '../recipe/types';
+
+/* ---------- icons ---------- */
+const svg = (d: string, extra?: ReactNode) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+    {extra}
+  </svg>
+);
+export const I = {
+  back: () => svg('M15 5l-7 7 7 7'),
+  next: () => svg('M9 5l7 7-7 7'),
+  close: () => svg('M6 6l12 12M18 6L6 18'),
+  plus: () => svg('M12 5v14M5 12h14'),
+  check: () => svg('M5 12.5l4.5 4.5L19 7.5'),
+  home: () => svg('M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'),
+  dots: () => svg('M5 12h.01M12 12h.01M19 12h.01'),
+  user: () => svg('M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5', <circle cx="12" cy="8" r="3.6" />),
+  undo: () => svg('M8 8l-4 4 4 4M4 12h10a5 5 0 0 1 5 5v1'),
+  trash: () => svg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'),
+};
+
+/* ---------- slab ---------- */
+type SlabProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  tone?: 'card' | 'acc' | 'flat' | 'dashed';
+  size?: 'sm' | 'md' | 'lg';
+  wide?: boolean;
+  sound?: 'tap' | 'pick' | 'back' | 'none';
+};
+export function Slab({ tone = 'card', size = 'md', wide, sound = 'tap', className, onClick, children, ...rest }: SlabProps) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      className={cx('k-slab', tone !== 'card' && `is-${tone}`, size !== 'md' && `sz-${size}`, wide && 'is-wide', className)}
+      onClick={(e) => {
+        if (sound !== 'none') sfx(sound);
+        onClick?.(e);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function IconBtn({ label, children, className, ...rest }: SlabProps & { label: string }) {
+  return (
+    <Slab tone="flat" {...rest} className={cx('k-icon', className)} aria-label={label}>
+      {children}
+    </Slab>
+  );
+}
+
+/* ---------- blob ---------- */
+export function Blob({ emoji, hue, shape = 0, size = 64, blank, pulse }: { emoji?: string; hue?: Hue | null; shape?: number; size?: number; blank?: boolean; pulse?: boolean }) {
+  return (
+    <span
+      className={cx('k-blob', `sh${Math.abs(shape) % 8}`, (blank || !hue) && 'is-blank', pulse && 'is-pulse')}
+      data-hue={hue || undefined}
+      style={{ ['--sz' as string]: `${size}px` }}
+      aria-hidden="true"
+    >
+      {emoji || '?'}
+    </span>
+  );
+}
+
+/* ---------- sheet ---------- */
+const appEl = (): HTMLElement => document.getElementById('app') || document.body;
+
+export function Sheet({ open, onClose, title, top, full, children }: { open: boolean; onClose: () => void; title?: string; top?: boolean; full?: boolean; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div
+      className={cx('k-sheet-wrap', top && 'is-top', full && 'is-full')}
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="k-sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="k-sheet-head">
+          <h2 className="h2 clip">{title}</h2>
+          <IconBtn label="Close" sound="back" onClick={onClose}>
+            <I.close />
+          </IconBtn>
+        </div>
+        <div className="k-sheet-body">{children}</div>
+      </div>
+    </div>,
+    appEl(),
+  );
+}
+
+/* ---------- ring ---------- */
+export function Ring({ value, max, size = 132, stroke = 13, state, children }: { value: number; max: number; size?: number; stroke?: number; state?: 'over' | 'hit' | null; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const frac = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <div className={cx('k-ring', state && `is-${state}`)} style={{ width: size, height: size }}>
+      <svg width={size} height={size} aria-hidden="true">
+        <circle className="k-ring-bg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
+        <circle className="k-ring-fg" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
+      </svg>
+      <div className="k-ring-in">{children}</div>
+    </div>
+  );
+}
+
+/* ---------- tab bar ---------- */
+export type Tab = { id: string; label: string; emoji: string };
+export function Tabs({ tabs, value, onChange }: { tabs: Tab[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <nav className="k-tabs">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={cx('k-tab', t.id === value && 'is-on')}
+          aria-current={t.id === value ? 'page' : undefined}
+          onClick={() => {
+            sfx('tap');
+            onChange(t.id);
+          }}
+        >
+          <span aria-hidden="true">{t.emoji}</span>
+          <span>{t.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/* ---------- paged list: long lists become pages, never a scroll ---------- */
+export function PagedList<T>({ items, rowH, render, keyOf, empty }: { items: T[]; rowH: number; render: (item: T, index: number) => ReactNode; keyOf: (item: T) => string; empty?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  const [page, setPage] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setH(el.clientHeight);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const fitAll = Math.max(1, Math.floor(h / rowH));
+  const per = items.length <= fitAll ? fitAll : Math.max(1, Math.floor((h - 38) / rowH));
+  const pages = Math.max(1, Math.ceil(items.length / per));
+  const p = Math.min(page, pages - 1);
+  const slice = items.slice(p * per, p * per + per);
+  return (
+    <div className="k-paged" ref={ref} style={{ ['--rowh' as string]: `${rowH}px` }}>
+      {items.length === 0 ? (
+        <div className="k-empty">{empty}</div>
+      ) : (
+        <>
+          <div className="k-paged-rows">{slice.map((it, i) => <PagedRow key={keyOf(it)}>{render(it, p * per + i)}</PagedRow>)}</div>
+          {pages > 1 && (
+            <div className="k-pager">
+              <button type="button" aria-label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)}>
+                <I.back />
+              </button>
+              <span className="num">
+                {p + 1} of {pages}
+              </span>
+              <button type="button" aria-label="Next page" disabled={p >= pages - 1} onClick={() => setPage(p + 1)}>
+                <I.next />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+const PagedRow = ({ children }: { children: ReactNode }) => <>{children}</>;
+
+/* ---------- keypad ---------- */
+export function Keypad({ value, onChange, dp = 0, maxLen = 7 }: { value: string; onChange: (v: string) => void; dp?: number; maxLen?: number }) {
+  const press = (k: string) => {
+    sfx('tap');
+    if (k === 'del') return onChange(value.slice(0, -1));
+    if (k === '.') {
+      if (dp === 0 || value.includes('.')) return;
+      return onChange((value || '0') + '.');
+    }
+    const [, frac] = value.split('.');
+    if (frac !== undefined && frac.length >= dp) return;
+    if (value.replace('.', '').length >= maxLen) return;
+    onChange(value === '0' ? k : value + k);
+  };
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', dp > 0 ? '.' : '', '0', 'del'];
+  return (
+    <div className="k-keys">
+      {keys.map((k, i) =>
+        k === '' ? (
+          <span key={i} />
+        ) : (
+          <button key={k} type="button" className="k-slab k-key" aria-label={k === 'del' ? 'Delete' : k} onClick={() => press(k)}>
+            {k === 'del' ? '⌫' : k}
+          </button>
+        ),
+      )}
+    </div>
+  );
+}
+
+export function NumberSheet({ open, onClose, onSave, title, unit, unitFirst, dp = 0, min = 0, max = 9999999, initial, hint, cta = 'Save' }: { open: boolean; onClose: () => void; onSave: (n: number) => void; title: string; unit?: string; unitFirst?: boolean; dp?: number; min?: number; max?: number; initial?: number; hint?: string; cta?: string }) {
+  const [v, setV] = useState('');
+  useEffect(() => {
+    if (open) setV(initial !== undefined ? String(initial) : '');
+  }, [open, initial]);
+  const n = parseFloat(v);
+  const ok = v !== '' && !Number.isNaN(n) && n >= min && n <= max && n > 0;
+  const tooLow = v !== '' && !Number.isNaN(n) && n < min;
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      <div className="k-keys-out">
+        {unit && unitFirst && <span className="unit">{unit}</span>}
+        <span className="big">{v === '' ? '0' : v}</span>
+        {unit && !unitFirst && <span className="unit">{unit}</span>}
+      </div>
+      {(hint || tooLow) && <p className="small muted" style={{ textAlign: 'center' }}>{tooLow ? `The lowest this takes is ${fmt(min)}.` : hint}</p>}
+      <Keypad value={v} onChange={setV} dp={dp} />
+      <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => ok && onSave(n)}>
+        {cta}
+      </Slab>
+    </Sheet>
+  );
+}
+
+/* ---------- text sheet (opens at the top so the keyboard never covers it) ---------- */
+export function TextSheet({ open, onClose, onSave, title, placeholder, initial = '', cta = 'Save', note, maxLength = 40, multiline }: { open: boolean; onClose: () => void; onSave: (text: string) => void; title: string; placeholder?: string; initial?: string; cta?: string; note?: string; maxLength?: number; multiline?: boolean }) {
+  const [v, setV] = useState(initial);
+  useEffect(() => {
+    if (open) setV(initial);
+  }, [open, initial]);
+  const ok = v.trim().length > 0;
+  const save = () => ok && onSave(v.trim());
+  return (
+    <Sheet open={open} onClose={onClose} title={title} top>
+      {multiline ? (
+        <textarea className="k-input" autoFocus value={v} maxLength={maxLength} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
+      ) : (
+        <input
+          className="k-input"
+          autoFocus
+          value={v}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          enterKeyHint="done"
+          onChange={(e) => setV(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') save();
+          }}
+        />
+      )}
+      {note && <p className="small muted">{note}</p>}
+      <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={save}>
+        {cta}
+      </Slab>
+    </Sheet>
+  );
+}
+
+/* ---------- toast ---------- */
+let toastMsg: { text: string; n: number } | null = null;
+const toastSubs = new Set<() => void>();
+let toastTimer = 0;
+export function toast(text: string): void {
+  toastMsg = { text, n: (toastMsg?.n || 0) + 1 };
+  toastSubs.forEach((f) => f());
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toastMsg = null;
+    toastSubs.forEach((f) => f());
+  }, 2200);
+}
+export function ToastHost() {
+  const m = useSyncExternalStore(
+    (f) => {
+      toastSubs.add(f);
+      return () => toastSubs.delete(f);
+    },
+    () => toastMsg,
+  );
+  if (!m) return null;
+  return (
+    <div className="k-toast" role="status" key={m.n}>
+      {m.text}
+    </div>
+  );
+}
+
+/* ---------- switch ---------- */
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className="k-switch"
+      onClick={() => {
+        sfx('tap');
+        onChange(!on);
+      }}
+    />
+  );
+}
+
+/* ---------- confetti: one burst for the moments that earn it ---------- */
+let fire: (() => void) | null = null;
+export const confetti = (): void => fire?.();
+export function ConfettiHost() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [on, setOn] = useState(0);
+  useEffect(() => {
+    fire = () => setOn((n) => n + 1);
+    return () => {
+      fire = null;
+    };
+  }, []);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!on || !cv) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const g = cv.getContext('2d');
+    if (!g) return;
+    const w = (cv.width = cv.clientWidth * 2);
+    const h = (cv.height = cv.clientHeight * 2);
+    const cols = ['#ef4438', '#f47a12', '#f5c21b', '#27ae55', '#0fa39c', '#2a86f0', '#6b52f0', '#ec4594'];
+    const ps = Array.from({ length: 90 }, () => ({
+      x: w / 2 + (Math.random() - 0.5) * w * 0.3,
+      y: h * 0.42,
+      vx: (Math.random() - 0.5) * 26,
+      vy: -Math.random() * 30 - 8,
+      s: 8 + Math.random() * 12,
+      r: Math.random() * 6,
+      c: cols[Math.floor(Math.random() * cols.length)],
+    }));
+    let raf = 0;
+    let t = 0;
+    const step = () => {
+      t += 1;
+      g.clearRect(0, 0, w, h);
+      for (const p of ps) {
+        p.vy += 1.1;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.r += 0.2;
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(p.r);
+        g.fillStyle = p.c;
+        g.globalAlpha = Math.max(0, 1 - t / 80);
+        g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        g.restore();
+      }
+      if (t < 80) raf = requestAnimationFrame(step);
+      else g.clearRect(0, 0, w, h);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [on]);
+  return <canvas ref={ref} className="k-confetti" aria-hidden="true" />;
+}
+
+/* ---------- momentum chip ---------- */
+export function Momentum({ style, view }: { style: MoStyle; view: MoView }) {
+  if (style === 'plain') return null;
+  if (style === 'streak')
+    return (
+      <span className="k-mo" title="Days in a row">
+        <span aria-hidden="true">🔥</span>
+        <span className="num">{view.streak === 1 ? '1 day' : `${view.streak} days`}</span>
+        {view.state.freezes > 0 && (
+          <span className="small muted" title="A freeze covers one missed day">
+            🧊 {view.state.freezes}
+          </span>
+        )}
+      </span>
+    );
+  if (style === 'plant') {
+    const s = plantStage(view.total);
+    return (
+      <span className="k-mo">
+        <span aria-hidden="true" style={{ fontSize: 22 }}>
+          {s.emoji}
+        </span>
+        <span>{s.label}</span>
+        <span className="small muted num">{view.total === 1 ? '1 good day' : `${view.total} good days`}</span>
+      </span>
+    );
+  }
+  const today = (new Date().getDay() + 6) % 7;
+  return (
+    <span className="k-mo" aria-label="This week">
+      <span className="k-mo-week">
+        {view.week.map((d, i) => (
+          <i key={i} className={cx('k-mo-dot', d === 'good' && 'is-good', d === 'frozen' && 'is-frozen', d === 'off' && 'is-off', i === today && 'is-today')} />
+        ))}
+      </span>
+      <span className="small muted num">{view.week.filter((d) => d === 'good').length} this week</span>
+    </span>
+  );
+}
