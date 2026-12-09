@@ -8,6 +8,7 @@ import { uid } from '../lib/util';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
 import { Habits } from '../pieces/Habits';
+import { Log } from '../pieces/Log';
 import { Tasks } from '../pieces/Tasks';
 import { Tracker } from '../pieces/Tracker';
 import type { Tool } from '../recipe/types';
@@ -75,6 +76,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
       {cfg.kind === 'cards' && <Cards tool={tool} cfg={cfg} />}
       {cfg.kind === 'tasks' && <Tasks tool={tool} cfg={cfg} />}
       {cfg.kind === 'brief' && <Brief tool={tool} cfg={cfg} />}
+      {cfg.kind === 'log' && <Log tool={tool} cfg={cfg} />}
 
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">

@@ -1,7 +1,7 @@
 // The person's tools (recipes) and each tool's own data.
 import { useCallback } from 'react';
 import { read, remove, useStore, write } from './store';
-import { type Hue, type Tool, ToolZ } from '../recipe/types';
+import { type Hue, type Tool, checkTool } from '../recipe/types';
 
 const NONE: Tool[] = [];
 
@@ -12,7 +12,7 @@ export const useTools = (): Tool[] => useStore<Tool[]>('tools', NONE);
 export function cleanTools(): void {
   const raw = read<unknown>('tools', NONE);
   const list = Array.isArray(raw) ? raw : [];
-  const good = list.map((t) => ToolZ.safeParse(t)).filter((r) => r.success).map((r) => r.data as Tool);
+  const good = list.map((t) => checkTool(t)).flatMap((r) => (r.ok ? [r.tool] : []));
   if (good.length !== list.length || !Array.isArray(raw)) write('tools', good);
 }
 

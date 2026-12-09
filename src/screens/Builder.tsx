@@ -12,6 +12,8 @@ import { HUES, type Hue, type Tool } from '../recipe/types';
 import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
 
 type Item = { kind: 'area' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
+/** Tools made from a typed wish: 'mylog' today, and 'custom' for ones made before the blocks existed. */
+const WISH = ['mylog', 'custom'];
 type Draft = { key: string; area: string; defId: string; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number };
 
 const fresh = (key = ''): Draft => ({ key, area: '', defId: '', c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now() });
@@ -235,7 +237,7 @@ export function Builder({ route }: { route: Route }) {
     qText = `Which ${area ? area.label.toLowerCase() : ''} tool?`.replace('  ', ' ');
     opts = [...defsIn(draft.area).map((d) => ({ id: d.id, label: d.label, emoji: d.emoji, eg: d.eg, like: d.like })), ...(ASKS[draft.area] || [])];
     stepId = 'tool';
-    picked = draft.defId && draft.defId !== 'custom' ? [draft.defId] : [];
+    picked = draft.defId && !WISH.includes(draft.defId) ? [draft.defId] : [];
     other = { label: 'Something else', title: 'What do you want to make?', kind: 'text', ph: 'Say it in a few words', maxLength: 30, request: true };
   } else if (item.kind === 'step') {
     const st = item.step;
@@ -253,7 +255,7 @@ export function Builder({ route }: { route: Route }) {
 
   const setCustom = (thing: string, at: string) => {
     draft.c = { a: {}, o: { thing } };
-    draft.defId = 'custom';
+    draft.defId = 'mylog';
     track('request', { text: thing, at });
   };
 
@@ -379,7 +381,7 @@ export function Builder({ route }: { route: Route }) {
   if (item.kind === 'review' && def) {
     const lines: { label: string; value: string; at: number }[] = [];
     flow.forEach((x, i) => {
-      if (x.kind === 'tool' || (x.kind === 'area' && draft.defId === 'custom')) lines.push({ label: 'Tool', value: draft.defId === 'custom' ? typed(draft.c, 'thing') || def.label : def.label, at: i });
+      if (x.kind === 'tool' || (x.kind === 'area' && WISH.includes(draft.defId))) lines.push({ label: 'Tool', value: WISH.includes(draft.defId) ? typed(draft.c, 'thing') || def.label : def.label, at: i });
       if (x.kind === 'step') lines.push({ label: x.step.line, value: answerText(x.step, draft.c), at: i });
     });
     return (

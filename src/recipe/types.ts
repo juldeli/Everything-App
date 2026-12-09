@@ -74,8 +74,88 @@ const TasksCfg = z.object({
   open: z.enum(['list', 'count']),
 });
 
-export const CfgZ = z.discriminatedUnion('kind', [TrackerCfg, HabitsCfg, CardsCfg, BriefCfg, TasksCfg]);
+/* ---------- the log: a tool made of small blocks ----------
+   Blocks for what is recorded each time (fields) and blocks for what is shown (views).
+   Every "log anything" tool is one of these recipes, whether a person tapped it together
+   or the AI wrote it. Nothing here is code: a recipe can only pick and arrange blocks. */
+const Fid = z.string().regex(/^[a-z][a-z0-9]{0,11}$/);
+const Lbl = z.string().min(1).max(30);
+
+const FieldZ = z.discriminatedUnion('t', [
+  // Tap one of a few answers. `more` lets the person add their own (people, places, kinds).
+  z.object({ t: z.literal('pick'), id: Fid, label: Lbl, opts: z.array(z.string().min(1).max(22)).max(8), more: z.boolean(), skip: z.boolean() }),
+  // A number, with quick amounts to tap. `pre` puts the unit first, as with money.
+  z.object({ t: z.literal('num'), id: Fid, label: Lbl, unit: z.string().max(8), pre: z.boolean(), dp: z.number().int().min(0).max(2), quick: z.array(z.number().positive()).max(5), skip: z.boolean() }),
+  // A length of time, kept in minutes.
+  z.object({ t: z.literal('mins'), id: Fid, label: Lbl, quick: z.array(z.number().int().positive().max(1440)).max(5), skip: z.boolean() }),
+  // A rating, with words for each end.
+  z.object({ t: z.literal('rate'), id: Fid, label: Lbl, max: z.union([z.literal(3), z.literal(5), z.literal(10)]), low: z.string().max(14), high: z.string().max(14), skip: z.boolean() }),
+  z.object({ t: z.literal('yes'), id: Fid, label: Lbl, skip: z.boolean() }),
+  // A few typed words.
+  z.object({ t: z.literal('text'), id: Fid, label: Lbl, ph: z.string().max(40), skip: z.boolean() }),
+]);
+
+// How a block gets its number. count, days, since (days since the last entry) and streak
+// (days in a row) need no field; the rest read one number field.
+const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last']), f: Fid.optional() });
+const SpanZ = z.enum(['day', 'week', 'month', 'all']);
+
+const ViewZ = z.discriminatedUnion('v', [
+  z.object({ v: z.literal('big'), label: Lbl, calc: CalcZ, span: SpanZ }), // the headline number
+  z.object({ v: z.literal('ring'), label: Lbl, calc: CalcZ, span: SpanZ, goal: z.number().positive(), dir: z.enum(['reach', 'under']) }), // the headline as progress to a target
+  z.object({ v: z.literal('tile'), label: Lbl, calc: CalcZ, span: SpanZ }), // a small number
+  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional() }), // which answers come up most; with `f`, the total of that number for each answer
+  z.object({ v: z.literal('trend'), label: Lbl, calc: CalcZ, by: z.enum(['day', 'week']) }), // bars for the last 7 days or 8 weeks
+  z.object({ v: z.literal('dots'), label: Lbl }), // this month, a dot for each day with an entry
+]);
+
+const LogCfg = z.object({
+  kind: z.literal('log'),
+  noun: z.string().min(1).max(20), // one entry: "night", "session", "time"
+  nouns: z.string().min(1).max(22),
+  add: z.string().min(1).max(22), // the main button: "Log last night"
+  fields: z.array(FieldZ).min(1).max(5),
+  views: z.array(ViewZ).min(1).max(7),
+  mo: Mo,
+  nudge: z.enum(['am', 'noon', 'pm', 'none']),
+});
+
+/** What the shape check cannot see: blocks that point at fields that are missing or the wrong kind. */
+export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
+  const byId = new Map(cfg.fields.map((f) => [f.id, f]));
+  if (byId.size !== cfg.fields.length) return 'two fields share an id';
+  for (const f of cfg.fields) if (f.t === 'pick' && f.opts.length < 2 && !f.more) return `"${f.label}" needs at least two answers`;
+  const needsField = (fn: string) => ['sum', 'avg', 'max', 'min', 'last'].includes(fn);
+  const calcBad = (c: z.infer<typeof CalcZ>): string | null => {
+    if (!needsField(c.fn)) return null;
+    const f = c.f ? byId.get(c.f) : undefined;
+    return f && (f.t === 'num' || f.t === 'mins' || f.t === 'rate') ? null : `a block needs a number field for "${c.fn}"`;
+  };
+  let heroes = 0;
+  let tiles = 0;
+  for (const v of cfg.views) {
+    if (v.v === 'big' || v.v === 'ring') heroes += 1;
+    if (v.v === 'tile') tiles += 1;
+    if (v.v === 'top') {
+      const f = byId.get(v.by);
+      if (!f || (f.t !== 'pick' && f.t !== 'yes')) return `"${v.label}" needs a tap-an-answer field`;
+      const total = v.f ? byId.get(v.f) : undefined;
+      if (v.f && !(total && (total.t === 'num' || total.t === 'mins'))) return `"${v.label}" can only add up a number or a length of time`;
+    } else if (v.v !== 'dots') {
+      const bad = calcBad(v.calc);
+      if (bad) return bad;
+      if (v.v === 'ring' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'last')) return 'a target ring needs a total, a count or an average';
+      if (v.v === 'trend' && (v.calc.fn === 'since' || v.calc.fn === 'streak')) return 'a trend needs a total, a count or an average';
+    }
+  }
+  if (heroes > 1) return 'only one headline block';
+  if (tiles > 3) return 'up to three small numbers';
+  return null;
+}
+
+export const CfgZ = z.discriminatedUnion('kind', [TrackerCfg, HabitsCfg, CardsCfg, BriefCfg, TasksCfg, LogCfg]);
 export type Cfg = z.infer<typeof CfgZ>;
+export type LogCfg = z.infer<typeof LogCfg>;
 export type TrackerCfg = z.infer<typeof TrackerCfg>;
 export type HabitsCfg = z.infer<typeof HabitsCfg>;
 export type CardsCfg = z.infer<typeof CardsCfg>;
@@ -101,7 +181,10 @@ export type Tool = z.infer<typeof ToolZ>;
 /** Returns the recipe if it is valid, or the reason it is not. */
 export function checkTool(input: unknown): { ok: true; tool: Tool } | { ok: false; why: string } {
   const r = ToolZ.safeParse(input);
-  if (r.success) return { ok: true, tool: r.data };
+  if (r.success) {
+    const why = r.data.cfg.kind === 'log' ? logProblem(r.data.cfg) : null;
+    return why ? { ok: false, why } : { ok: true, tool: r.data };
+  }
   const first = r.error.issues[0];
   return { ok: false, why: `${first?.path.join('.') || 'recipe'}: ${first?.message || 'not valid'}` };
 }

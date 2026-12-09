@@ -10,14 +10,14 @@ This is the web version (a link people add to their home screen). The same code 
 npm install
 npm run dev            # local dev server
 npm run build          # type-check, then build to dist/
-python3 tests/run.py   # walks every path at 390x700 and 375x667; needs a build first (about 8 minutes)
-python3 tests/run.py --only-live   # just the brief and food search, on stand-in data (this machine cannot reach other sites)
-python3 tests/run.py --shots   # same, and saves screenshots to tests/shots/
+npm test               # the whole test walk at 390x700 and 375x667, three parts side by side (about 5 minutes); needs a build first
+python3 tests/run.py --only-main   # one part: the first eleven tools. Also --only-logs (block-built tools) and --only-live (brief and food search on stand-in data)
+python3 tests/run.py --only-logs --shots   # any part, saving screenshots to tests/shots/
 npm run build:preview  # single-file build with tracking and live data off (private preview)
 npm run deploy         # build, full test walk, then publish to the live link
 ```
 
-Never ship a change without `npm run build` and `python3 tests/run.py` both passing.
+Never ship a change without `npm run build` and `npm test` both passing.
 
 ## The live link
 
@@ -27,7 +27,8 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 
 - `src/recipe/catalog.ts` is the product. Every tool the builder can make is one entry: its button questions (general to narrow) and a `build()` that turns answers into a recipe. **To add a new possibility, add an entry here.** If no existing piece can show it, add a piece.
 - `src/recipe/types.ts` is the recipe format and its checker (zod). A recipe that fails the check never reaches the screen. When AI starts writing recipes, it writes this same format.
-- `src/pieces/` are the built-in pieces a recipe can use: `Tracker` (any log with an optional target: calories, water, weight, spending, custom), `Habits`, `Cards` (flashcards), `Tasks` (to-dos and countdowns), `Brief` (live data).
+- `src/pieces/` are the built-in pieces a recipe can use: `Tracker` (calories, water, weight, spending, protein), `Habits`, `Cards` (flashcards), `Tasks` (to-dos and countdowns), `Brief` (live data), and `Log`.
+- **`Log` is the blocks piece, and the way to add depth.** Its recipe (`LogCfg` in `types.ts`) lists fields, the blocks for what is recorded each time (tap an answer, a number, a length of time, a rating, yes or no, a few words), and views, the blocks for what is shown (a headline number or target ring, small numbers, a table of which answers come up most, a trend, a month of dots). `src/lib/logcalc.ts` does the sums. Sleep, gym, golf, sales, hours, the saving pot and every typed wish (`mylog`) are `Log` recipes in `catalog.ts`. **A new kind of log is a new recipe, not new screen code.** If a recipe cannot say something, add a block (a field type or a view) so every log gains it. The AI builder will write these same recipes.
 - `src/screens/Builder.tsx` runs the questions. `ToolHost.tsx` is the frame around a tool. `Home.tsx` is the grid of tools.
 - `src/lib/store.ts` keeps everything on the device (IndexedDB). `src/lib/track.ts` is PostHog. `src/lib/momentum.ts` is streaks with freezes.
 - `src/ui/kit.tsx` and `src/styles.css` are the design kit.
@@ -52,7 +53,13 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 - PostHog's own extras (dead clicks, rage clicks, heatmaps, web vitals) are switched off in `track.ts` and must stay off: PostHog turns them on from its project settings otherwise, and each can carry the words on a tapped button or a web address, which can be something a person typed.
 - Each tester gets a link with a code: `?i=CODE`. Use a code that is not their name. `?owner=1` marks Julian's own device.
 
+## The server
+
+Supabase project "Everything App" (ref `wzlxbzkpatcvcgdozpmt`, in Julian's own organisation). Its code lives in `supabase/`: one function, `functions/ai`, which holds the Claude key (the secret `ANTHROPIC_API_KEY`, added by Julian in the dashboard, never in chat or code) and decides who may use AI. Only link codes listed in the `link_codes` table get AI, each with a daily cap, under a cap on everyone's spend per day (`settings.ai.daily_usd`). Every call is logged in `ai_calls`. The tables are closed to the app's public key; only the function reads them. This machine cannot reach Supabase by `curl`: call the function from SQL with `net.http_post` and read `net._http_response`, or from a browser.
+
 ## Not built yet
 
-- Server (Supabase): sync between devices, AI photo reading for calories (needs a Claude API key kept on the server), shared live-data fetching, real push notifications.
+- The AI builder itself (Haiku writing `Log` recipes and the narrowing questions). `AI_ON` is still false.
+- Lists (reading list, ideas, subscriptions, set list, video planner): they are still placeholders that fall back to `mylog`.
+- Sync between devices, AI photo reading for calories, shared live-data fetching, real push notifications.
 - The brief reads free public sources straight from the phone for now. All of them answered from the live link on 9 Dec 2026: Open-Meteo (weather; look places up with `countryCode=GB` first), Wikipedia (headlines, on this day), Hacker News, ESPN (football), CoinGecko, Frankfurter. Packaged food uses Open Food Facts: `search.openfoodfacts.org` first, the older `world.openfoodfacts.org/cgi/search.pl` as backup (it was returning 503 that day). The test walk cannot reach these, so after changing how one is read, check it on the live link too.

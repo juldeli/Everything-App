@@ -15,7 +15,7 @@ fi
 
 npm run build
 if [ "${SKIP_TESTS:-}" != "1" ]; then
-  python3 tests/run.py
+  bash tests/all.sh
 fi
 
 sha=$(git rev-parse --short HEAD)

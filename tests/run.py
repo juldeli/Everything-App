@@ -2,6 +2,8 @@
 
   python3 tests/run.py            # build must exist in dist/ (npm run build)
   python3 tests/run.py --shots    # also save screenshots to tests/shots/
+  python3 tests/run.py --only-main | --only-logs | --only-live   # one part of the walk
+  PORT=8792 python3 tests/run.py --only-logs                  # a second run at the same time
 
 It serves dist/ on a local port, then drives Chrome with Playwright.
 """
@@ -12,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / ('dist-preview' if '--preview' in sys.argv else 'dist')
 SHOTS = ROOT / 'tests' / 'shots'
 WANT_SHOTS = '--shots' in sys.argv
-PORT = 8791
+PORT = int(os.environ.get('PORT', '8791'))  # set PORT to run parts side by side
 problems = []
 shot_n = [0]
 
@@ -50,7 +52,7 @@ FIT_JS = """
     if (b.left < r.left - 1.5) out.push('off left: ' + el.tagName + ' "' + name + '"');
   }
   // Any element that is cut off inside a non-scrolling box.
-  for (const el of scope.querySelectorAll('.scr-body, .k-sheet-body, .k-sheet, .b-grid, .scr-foot, .tr-hero, .fc-home, .br-story, .hb-grid')) {
+  for (const el of scope.querySelectorAll('.scr-body, .k-sheet-body, .k-sheet, .b-grid, .scr-foot, .tr-hero, .fc-home, .br-story, .hb-grid, .lg-hero, .lg-tiles, .lg-panel, .lg-top, .lg-chart, .lg-dots, .lg-opts')) {
     if (!vis(el)) continue;
     if (el.scrollHeight > el.clientHeight + 2) out.push('clipped: .' + el.className.split(' ')[0] + ' ' + el.scrollHeight + '>' + el.clientHeight);
     if (el.scrollWidth > el.clientWidth + 2) out.push('wide: .' + el.className.split(' ')[0] + ' ' + el.scrollWidth + '>' + el.clientWidth);
@@ -367,24 +369,6 @@ def scenario(browser, tag, width, height, dark):
     r.check('weight trend')
     r.home()
 
-    # 9. Something else entirely, typed at the first question.
-    r.build({'want to make': ('other', 'Golf scores'), 'record each time': 'A number', 'measured in': 'points', 'target': 'No target', 'anything each time': ['A short note'], 'called': 0, 'face': 10, 'colour': 3, 'Light or dark': 'Match'}, 'custom golf')
-    page.get_by_role('button', name='Log it').click(); page.wait_for_timeout(250)
-    keypad(page, '84')
-    page.get_by_role('button', name='Next').click(); page.wait_for_timeout(250)
-    page.locator('.k-sheet input').fill('Windy back nine')
-    page.locator('.k-sheet .k-slab.sz-lg').click(); page.wait_for_timeout(300)
-    r.check('golf after entry')
-    r.home()
-
-    # 10. An asked-for tool that falls back to a simple tracker (a rating).
-    r.build({'want to make': 'Habits', 'tool?': 'Sleep log', 'record each time': 'A rating', 'anything each time': [], 'called': 0, 'face': 1, 'colour': 6, 'Light or dark': 'Dark'}, 'ask sleep')
-    page.get_by_role('button', name='Log it').click(); page.wait_for_timeout(250)
-    r.check('rating sheet')
-    page.locator('.k-sheet .k-key', has_text='4').click(); page.wait_for_timeout(300)
-    r.check('rating logged')
-    r.home()
-
     # 11. Brief (network is blocked here, so this checks the loading and failure states).
     r.build({'want to make': 'News', 'tool?': 'Daily brief', 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': 'London', 'league': 'Premier', 'prices': ['Bitcoin', 'Pound to dollar'], 'how long': 'About a minute', 'go through': 'One at a time', 'want it': 'Morning', 'called': 'Brief', 'face': 0, 'colour': 2, 'Light or dark': 'Match'}, 'brief')
     page.wait_for_timeout(1500)
@@ -543,6 +527,167 @@ def live_data(browser, tag, width, height, dark):
     r.check('food search down')
     ctx.close()
 
+def add_own(page, text):
+    """In a log's "tap an answer" step: add a new answer of your own."""
+    page.locator('.k-sheet .lg-opt', has_text='Add your own').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet input').last.fill(text)
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(300)
+
+def logs(browser, tag, width, height, dark):
+    """Tools made of blocks: each should open looking like its own thing, log in a few taps, and show its own numbers."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-logs')
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test4')
+    page.wait_for_selector('#app .scr')
+    look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
+
+    # A typed wish, the way Julian first tried it: who, how bad, a few words, and "days since the last one".
+    r.build({'want to make': ('other', 'Disrespect'), 'note each time': ['Who was involved', 'How strong', 'A few words'], 'does a 5 mean': 'The worst', 'see first': 'Days since', **look, 'face': 10}, 'wish log', shots=('build',))
+    r.check('wish log empty')
+    assert 'since the last one' in r.text() and 'Who comes up most' in r.text(), 'the wish log should lead with days since and a table of names: ' + r.text()[:200]
+    page.get_by_role('button', name='Log one').click(); page.wait_for_timeout(250)
+    r.check('wish who, nobody yet')
+    add_own(page, 'Dan')
+    r.check('wish how strong')
+    page.locator('.lg-rate .k-slab').nth(3).click(); page.wait_for_timeout(250)
+    r.check('wish words')
+    page.get_by_role('button', name='Write a few words').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet input').last.fill('Laughed at my idea in front of everyone at lunch')
+    r.check('wish typing')
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(600)
+    r.check('wish after one')
+    for who, n in (('Dan', 2), ('Mr Smith', 5), ('Dan', 3)):
+        page.get_by_role('button', name='Log one').click(); page.wait_for_timeout(250)
+        if page.locator('.k-sheet .lg-opt', has_text=who).count(): page.locator('.k-sheet .lg-opt', has_text=who).first.click()
+        else: add_own(page, who)
+        page.wait_for_timeout(200)
+        page.locator('.lg-rate .k-slab').nth(n - 1).click(); page.wait_for_timeout(200)
+        page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(450)
+    r.check('wish after four')
+    t = r.text()
+    assert '0\ndays' in t.replace(' ', '\n') or '0' in t.split('since the last one')[0][-12:], 'days since the last one should be 0: ' + t[:160]
+    assert 'Dan' in t and '3' in t and 'Mr Smith' in t, 'the table should count Dan 3 and Mr Smith 1: ' + t[:400]
+    assert '3.5' in t, 'average strength of 4, 2, 5, 3 is 3.5: ' + t[:300]
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    r.check('wish insights 1')
+    while page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+        r.check('wish insights more')
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    r.check('wish history')
+    page.locator('.scr-body .r-row').last.click(); page.wait_for_timeout(250)
+    r.check('wish entry sheet')
+    assert 'Laughed at my idea' in page.locator('.k-sheet').inner_text()
+    page.get_by_role('button', name='Remove this one').click(); page.get_by_role('button', name='Tap again').click(); page.wait_for_timeout(300)
+    assert page.locator('.scr-body .r-row').count() == 3, 'one entry should be gone'
+    r.home()
+
+    # Sleep: a target ring on the weekly average, how rested, and what got in the way.
+    r.build({'want to make': 'Habits', 'tool?': 'Sleep log', 'aiming for': '8 hours', 'each morning': ['How rested', 'What got in the way'], 'coming back': 'A streak', 'nudge': 'Morning', **look, 'colour': 6}, 'sleep')
+    r.check('sleep empty')
+    page.get_by_role('button', name='Log last night').click(); page.wait_for_timeout(250)
+    r.check('sleep how long')
+    page.locator('.k-sheet .k-chip', has_text='7 h').click()
+    page.get_by_role('button', name='More', exact=True).click(); page.wait_for_timeout(120)
+    r.check('sleep 7 h 30')
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    r.check('sleep rested')
+    page.locator('.lg-rate .k-slab').nth(2).click(); page.wait_for_timeout(250)
+    r.check('sleep in the way')
+    page.locator('.k-sheet .lg-opt', has_text='My phone').click(); page.wait_for_timeout(600)
+    r.check('sleep after one night')
+    t = r.text()
+    assert '7h 30m' in t and '30 min to go' in t, 'sleep should show 7h 30m against an 8 hour target: ' + t[:300]
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    r.check('sleep insights')
+    r.home()
+
+    # Gym: a weekly target of sessions; three sessions should hit it.
+    r.build({'want to make': 'Fitness', 'tool?': 'Gym log', 'do you train': ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Cardio', 'Full body'], 'sessions a week': '3 a week', 'each session': ['How long', 'top lift'], 'coming back': 'Nothing extra', 'nudge': 'No nudges', **look, 'colour': 1}, 'gym')
+    r.check('gym empty')
+    for part, lift in (('Legs', '100'), ('Chest', '62.5'), ('Legs', None)):
+        page.get_by_role('button', name='Log a session').click(); page.wait_for_timeout(250)
+        r.check('gym what', shot=part == 'Legs' and lift == '100')
+        page.locator('.k-sheet .lg-opt', has_text=part).first.click(); page.wait_for_timeout(200)
+        page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
+        if lift:
+            r.check('gym lift', shot=lift == '100')
+            keypad(page, lift)
+            page.get_by_role('button', name='Save', exact=True).click()
+        else:
+            page.get_by_role('button', name='Skip and save').click()
+        page.wait_for_timeout(500)
+    r.check('gym after three')
+    t = r.text()
+    assert 'Target reached' in t and '100 kg' in t and 'Legs' in t, 'gym should have hit 3 of 3, with a 100 kg best: ' + t[:300]
+    r.home()
+
+    # Golf: lower is better; the course list is the person's own.
+    r.build({'want to make': 'Fitness', 'tool?': 'Golf scores', 'usually play': 'A mix', 'each round': ['The course', 'Putts'], **look, 'colour': 3}, 'golf')
+    for score, course in (('91', 'Wentworth'), ('84', 'Sunningdale')):
+        page.get_by_role('button', name='Log a round').click(); page.wait_for_timeout(250)
+        keypad(page, score)
+        page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
+        page.locator('.k-sheet .lg-opt', has_text='18 holes').click(); page.wait_for_timeout(200)
+        add_own(page, course)
+        r.check('golf putts', shot=score == '91')
+        page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(450)
+    r.check('golf after two')
+    t = r.text()
+    assert '84' in t and 'your best round' in t and '87.5' in t, 'golf best should be 84 and the average 87.5: ' + t[:300]
+    r.home()
+
+    # Sales: money first, and tables that add up money, not counts.
+    r.build({'want to make': 'Work', 'tool?': 'Sales log', 'which money': 'Pounds', 'target for the month': '£500', 'each sale': ['What you sold', 'Where it came from'], 'coming back': 'Nothing extra', **look, 'colour': 2}, 'sales')
+    for amount, what, src in (('45', 'Hoodie', 'Instagram'), ('120.50', 'Custom order', 'Word of mouth'), ('45', 'Hoodie', 'Instagram')):
+        page.get_by_role('button', name='Log a sale').click(); page.wait_for_timeout(250)
+        keypad(page, amount)
+        page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
+        if page.locator('.k-sheet .lg-opt', has_text=what).count(): page.locator('.k-sheet .lg-opt', has_text=what).first.click()
+        else: add_own(page, what)
+        page.wait_for_timeout(200)
+        page.locator('.k-sheet .lg-opt', has_text=src).click(); page.wait_for_timeout(450)
+    r.check('sales after three')
+    t = r.text()
+    assert '£210.50' in t and '£289.50 to go' in t, 'sales should total £210.50 of £500: ' + t[:300]
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+    r.check('sales where from')
+    assert '£90.00' in r.text() and '£120.50' in r.text(), 'the table should add up money by where it came from: ' + r.text()[:300]
+    r.home()
+
+    # Hours by client, a saving pot, protein, and a placeholder that falls back to a tapped-together log.
+    r.build({'want to make': 'Work', 'tool?': 'Hours worked', 'work for': 'A few clients', 'target for the week': '10 hours', 'each time': [], 'coming back': 'Nothing extra', **look, 'colour': 4}, 'hours')
+    page.get_by_role('button', name='Log some time').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-chip', has_text='2 h').click()
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(200)
+    add_own(page, 'Acme Ltd')
+    page.wait_for_timeout(300)
+    r.check('hours after one')
+    assert '8h to go' in r.text() and 'Acme Ltd' in r.text(), 'hours should show 2h of 10, by client: ' + r.text()[:300]
+    r.home()
+    r.build({'want to make': 'Money', 'tool?': 'Saving pot', 'which money': 'Pounds', 'do you need': '£500', 'where each bit': 'Yes', 'coming back': 'A plant', **look, 'colour': 7}, 'savings')
+    page.get_by_role('button', name='Add to the pot').click(); page.wait_for_timeout(250)
+    r.check('savings amount')
+    page.locator('.k-sheet .tr-quick .k-slab', has_text='£20').click(); page.wait_for_timeout(200)
+    page.locator('.k-sheet .lg-opt', has_text='A job').click(); page.wait_for_timeout(500)
+    r.check('savings after one')
+    assert '£480.00 to go' in r.text(), 'the pot should have £20 of £500: ' + r.text()[:300]
+    r.home()
+    r.build({'want to make': 'Food and body', 'tool?': 'Protein', 'daily target': '120 g', 'coming back': 'A streak', **look}, 'protein')
+    r.home()
+    r.build({'want to make': 'Creative', 'tool?': 'Video planner', 'note each time': ['What kind', 'A number'], 'measured in': 'Just a number', 'see first': 'this week', **look}, 'placeholder log')
+    r.check('placeholder log empty')
+    r.home()
+    r.check('home with nine block tools')
+
+    page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(400)
+    page.locator('.h-item', has_text='Disrespect').first.click(); page.wait_for_timeout(400)
+    assert 'Mr Smith' in r.text(), 'the wish log lost its entries on reload'
+    r.check('wish log after reload')
+    ctx.close()
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -568,12 +713,16 @@ def main():
         if '--quick' in sys.argv: sizes = sizes[:1]
         for tag, w, h, dark in sizes:
             try:
-                if '--only-live' not in sys.argv: scenario(browser, tag, w, h, dark)
+                if '--only-live' not in sys.argv and '--only-logs' not in sys.argv: scenario(browser, tag, w, h, dark)
             except Exception as e:  # keep going so one break does not hide the others
                 problems.append(f'[{tag}] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+            try:
+                if '--only-live' not in sys.argv and '--only-main' not in sys.argv: logs(browser, tag, w, h, dark)
+            except Exception as e:
+                problems.append(f'[{tag}-logs] STOPPED: {type(e).__name__}: {str(e)[:500]}')
             if '--preview' not in sys.argv:  # the preview build has live data switched off
                 try:
-                    live_data(browser, tag, w, h, dark)
+                    if '--only-logs' not in sys.argv and '--only-main' not in sys.argv: live_data(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-live] STOPPED: {type(e).__name__}: {str(e)[:500]}')
         try:

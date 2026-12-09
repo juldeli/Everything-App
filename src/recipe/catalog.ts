@@ -4,7 +4,7 @@
 import { AI_ON } from '../config';
 import { addDays, dayKey, hash, uid } from '../lib/util';
 import { decksFor } from './decks';
-import { type Cfg, type Hue, HUES, type Tool, checkTool } from './types';
+import { type Cfg, type Hue, HUES, type LogCfg, type Tool, checkTool } from './types';
 
 export type Ans = Record<string, string | string[]>;
 /** a = picked option ids per step, o = anything typed under "Something else". */
@@ -89,27 +89,16 @@ export const AREAS: Opt[] = [
 /** Things people may want that have no proper tool yet. Tapping one tells the maker,
  *  then offers a simple tracker for it so nobody hits a dead end. */
 export const ASKS: Record<string, Opt[]> = {
-  food: [{ id: 'ask:Protein', emoji: '🍗', label: 'Protein tracker', eg: 'Grams a day' }],
   study: [{ id: 'ask:Focus sessions', emoji: '⏳', label: 'Focus timer', eg: 'Timed study sessions' }],
   news: [{ id: 'ask:Price watch', emoji: '🏷️', label: 'Price watch', eg: 'Know when something drops' }],
-  habits: [{ id: 'ask:Sleep', emoji: '😴', label: 'Sleep log', eg: 'Hours a night' }],
   plans: [{ id: 'ask:Reading list', emoji: '📖', label: 'Reading list', eg: 'Books to read and finished' }],
   money: [
     { id: 'ask:Subscriptions', emoji: '🔁', label: 'Subscriptions list', eg: 'What you pay each month' },
-    { id: 'ask:Savings', emoji: '🐖', label: 'Saving pot', eg: 'Towards one thing' },
-  ],
-  fitness: [
-    { id: 'ask:Gym', emoji: '🏋️', label: 'Gym log', eg: 'Lifts, sets and reps' },
-    { id: 'ask:Golf scores', emoji: '⛳', label: 'Golf scores', eg: 'Every round' },
   ],
   creative: [
     { id: 'ask:Ideas', emoji: '💡', label: 'Ideas list', eg: 'Catch them before they go' },
     { id: 'ask:Set list', emoji: '🎚️', label: 'DJ set list', eg: 'Tracks for the next set' },
     { id: 'ask:Videos', emoji: '🎬', label: 'Video planner', eg: 'What to film and post' },
-  ],
-  work: [
-    { id: 'ask:Sales', emoji: '🤝', label: 'Sales log', eg: 'Every deal and its value' },
-    { id: 'ask:Hours worked', emoji: '🕒', label: 'Hours worked', eg: 'By day or by client' },
   ],
 };
 
@@ -1134,7 +1123,532 @@ const countdown: Def = {
   },
 };
 
-export const DEFS: Def[] = [calories, water, weight, cards, countdown, brief, habits, todo, spend, runs, custom];
+/* ---------- logs: tools made of blocks ----------
+   Each of these writes a `log` recipe: fields for what is recorded each time, and views
+   for what it shows. A new kind of log is a new recipe, not new screen code. */
+type LField = LogCfg['fields'][number];
+type LView = LogCfg['views'][number];
+const nudgeOf = (c: Ctx) => (one(c, 'nudge') || 'none') as 'am' | 'noon' | 'pm' | 'none';
+const has = (c: Ctx, step: string, id: string): boolean => many(c, step).includes(id);
+const NOTE: LField = { t: 'text', id: 'note', label: 'Anything to add?', ph: 'A few words', skip: true };
+
+const sleep: Def = {
+  id: 'sleep',
+  areas: ['habits', 'food'],
+  label: 'Sleep log',
+  emoji: '😴',
+  eg: 'Hours a night, and what gets in the way',
+  like: 'Like a sleep diary',
+  next: 'habits',
+  emojis: ['😴', '🌙', '🛏️', '💤', '⭐', '🦉', '☁️', '🌜', '🧸', '🕯️', '🌌', '⏰'],
+  names: () => ['Sleep', 'Sleep log', 'Nights', 'Lights out'],
+  steps: [
+    {
+      id: 'goal',
+      ch: 'setup',
+      q: 'How much sleep are you aiming for?',
+      type: 'one',
+      line: 'Aiming for',
+      opts: [
+        { id: '420', emoji: '🌙', label: '7 hours a night' },
+        { id: '480', emoji: '😴', label: '8 hours a night', eg: 'What most adults need' },
+        { id: '540', emoji: '🛌', label: '9 hours a night', eg: 'What most teenagers need' },
+        { id: 'none', emoji: '➖', label: 'No target' },
+      ],
+    },
+    {
+      id: 'extras',
+      ch: 'setup',
+      q: 'Note anything else each morning?',
+      sub: 'Pick any, or none.',
+      type: 'many',
+      min: 0,
+      line: 'Each night also has',
+      opts: [
+        { id: 'rested', emoji: '🔋', label: 'How rested you feel', eg: 'A tap from 1 to 5' },
+        { id: 'why', emoji: '📵', label: 'What got in the way', eg: 'Phone, stress, noise' },
+        { id: 'note', emoji: '📝', label: 'A few words' },
+      ],
+    },
+    KEEP,
+    NUDGE,
+  ],
+  parts: (c) => ['Sleep log', one(c, 'goal') !== 'none' ? 'Target ring' : 'Weekly average', has(c, 'extras', 'why') ? 'What gets in the way' : 'Hours each night'],
+  build: (c) => {
+    const goal = parseInt(one(c, 'goal'), 10);
+    const fields: LField[] = [{ t: 'mins', id: 'slept', label: 'How long did you sleep?', quick: [360, 420, 480, 540], skip: false }];
+    if (has(c, 'extras', 'rested')) fields.push({ t: 'rate', id: 'rested', label: 'How rested do you feel?', max: 5, low: 'shattered', high: 'fresh', skip: false });
+    if (has(c, 'extras', 'why')) fields.push({ t: 'pick', id: 'why', label: 'What got in the way?', opts: ['Nothing', 'My phone', 'Stress', 'Noise', 'Late night', 'Caffeine'], more: true, skip: true });
+    if (has(c, 'extras', 'note')) fields.push(NOTE);
+    const views: LView[] = [
+      Number.isFinite(goal)
+        ? { v: 'ring', label: 'A night, this week', calc: { fn: 'avg', f: 'slept' }, span: 'week', goal, dir: 'reach' }
+        : { v: 'big', label: 'a night, on average this week', calc: { fn: 'avg', f: 'slept' }, span: 'week' },
+      { v: 'tile', label: 'Last night', calc: { fn: 'last', f: 'slept' }, span: 'all' },
+      has(c, 'extras', 'rested') ? { v: 'tile', label: 'Rested, this week', calc: { fn: 'avg', f: 'rested' }, span: 'week' } : { v: 'tile', label: 'Best night this month', calc: { fn: 'max', f: 'slept' }, span: 'month' },
+      { v: 'tile', label: 'Nights logged this week', calc: { fn: 'count' }, span: 'week' },
+      { v: 'trend', label: 'Hours each night', calc: { fn: 'sum', f: 'slept' }, by: 'day' },
+    ];
+    if (has(c, 'extras', 'why')) views.push({ v: 'top', label: 'What gets in the way', by: 'why', span: 'month' });
+    views.push({ v: 'dots', label: 'Nights logged' });
+    return { kind: 'log', noun: 'night', nouns: 'nights', add: 'Log last night', fields, views, mo: moOf(c), nudge: nudgeOf(c) };
+  },
+};
+
+const gym: Def = {
+  id: 'gym',
+  areas: ['fitness'],
+  label: 'Gym log',
+  emoji: '🏋️',
+  eg: 'Sessions, what you trained, how hard',
+  like: 'Like a training diary',
+  next: 'weight',
+  emojis: ['🏋️', '💪', '🔥', '🥇', '⚡', '🦾', '🥊', '🧱', '🎯', '📈', '🦍', '🏃'],
+  names: () => ['Gym', 'Training', 'Lifts', 'Gym log'],
+  steps: [
+    {
+      id: 'split',
+      ch: 'setup',
+      q: 'What do you train?',
+      sub: 'Pick at least two.',
+      type: 'many',
+      min: 2,
+      max: 8,
+      line: 'You train',
+      opts: [
+        { id: 'Chest', emoji: '🫀', label: 'Chest' },
+        { id: 'Back', emoji: '🔙', label: 'Back' },
+        { id: 'Legs', emoji: '🦵', label: 'Legs' },
+        { id: 'Shoulders', emoji: '🤷', label: 'Shoulders' },
+        { id: 'Arms', emoji: '💪', label: 'Arms' },
+        { id: 'Core', emoji: '🧱', label: 'Core' },
+        { id: 'Cardio', emoji: '🏃', label: 'Cardio' },
+        { id: 'Full body', emoji: '🧍', label: 'Full body' },
+      ],
+    },
+    {
+      id: 'goal',
+      ch: 'setup',
+      q: 'How many sessions a week?',
+      type: 'one',
+      line: 'Sessions a week',
+      opts: [
+        { id: '2', label: '2 a week' },
+        { id: '3', label: '3 a week' },
+        { id: '4', label: '4 a week' },
+        { id: '5', label: '5 a week' },
+        { id: 'none', emoji: '➖', label: 'No target' },
+      ],
+    },
+    {
+      id: 'extras',
+      ch: 'setup',
+      q: 'Note anything else each session?',
+      sub: 'Pick any, or none.',
+      type: 'many',
+      min: 0,
+      line: 'Each session also has',
+      opts: [
+        { id: 'time', emoji: '⏱️', label: 'How long it took' },
+        { id: 'hard', emoji: '🥵', label: 'How hard it felt', eg: 'A tap from 1 to 5' },
+        { id: 'lift', emoji: '🏋️', label: 'Your top lift', eg: 'The heaviest weight, in kg' },
+        { id: 'note', emoji: '📝', label: 'A few words' },
+      ],
+    },
+    KEEP,
+    NUDGE,
+  ],
+  parts: (c) => ['Gym log', one(c, 'goal') !== 'none' ? 'Weekly target ring' : 'Sessions this week', 'What you train most'],
+  build: (c) => {
+    const goal = parseInt(one(c, 'goal'), 10);
+    const split = many(c, 'split').slice(0, 8);
+    const fields: LField[] = [{ t: 'pick', id: 'part', label: 'What did you train?', opts: split.length >= 2 ? split : ['Upper body', 'Lower body'], more: true, skip: false }];
+    if (has(c, 'extras', 'time')) fields.push({ t: 'mins', id: 'time', label: 'How long did it take?', quick: [30, 45, 60, 90], skip: false });
+    if (has(c, 'extras', 'hard')) fields.push({ t: 'rate', id: 'hard', label: 'How hard did it feel?', max: 5, low: 'easy', high: 'brutal', skip: false });
+    if (has(c, 'extras', 'lift')) fields.push({ t: 'num', id: 'lift', label: 'Your top lift?', unit: 'kg', pre: false, dp: 1, quick: [], skip: true });
+    if (has(c, 'extras', 'note')) fields.push(NOTE);
+    const views: LView[] = [
+      Number.isFinite(goal) ? { v: 'ring', label: 'Sessions this week', calc: { fn: 'count' }, span: 'week', goal, dir: 'reach' } : { v: 'big', label: 'sessions this week', calc: { fn: 'count' }, span: 'week' },
+      { v: 'tile', label: 'Sessions this month', calc: { fn: 'count' }, span: 'month' },
+      has(c, 'extras', 'time') ? { v: 'tile', label: 'Average session', calc: { fn: 'avg', f: 'time' }, span: 'month' } : { v: 'tile', label: 'In a row', calc: { fn: 'streak' }, span: 'all' },
+      has(c, 'extras', 'lift') ? { v: 'tile', label: 'Heaviest lift', calc: { fn: 'max', f: 'lift' }, span: 'all' } : has(c, 'extras', 'hard') ? { v: 'tile', label: 'How hard, this month', calc: { fn: 'avg', f: 'hard' }, span: 'month' } : { v: 'tile', label: 'Sessions, all time', calc: { fn: 'count' }, span: 'all' },
+      { v: 'top', label: 'What you train most', by: 'part', span: 'month' },
+      { v: 'trend', label: 'Sessions a week', calc: { fn: 'count' }, by: 'week' },
+      { v: 'dots', label: 'Days you trained' },
+    ];
+    return { kind: 'log', noun: 'session', nouns: 'sessions', add: 'Log a session', fields, views, mo: moOf(c), nudge: nudgeOf(c) };
+  },
+};
+
+const golf: Def = {
+  id: 'golf',
+  areas: ['fitness'],
+  label: 'Golf scores',
+  emoji: '⛳',
+  eg: 'Every round, your best and your average',
+  like: 'Like a scorecard that remembers',
+  emojis: ['⛳', '🏌️', '🥇', '🎯', '🌤️', '🏆', '📉', '🟢', '🦅', '🐦', '☀️', '🧢'],
+  names: () => ['Golf', 'Rounds', 'Scorecard', 'Golf scores'],
+  steps: [
+    {
+      id: 'holes',
+      ch: 'setup',
+      q: 'What do you usually play?',
+      type: 'one',
+      line: 'You play',
+      opts: [
+        { id: '18', emoji: '⛳', label: '18 holes' },
+        { id: '9', emoji: '🕘', label: '9 holes' },
+        { id: 'both', emoji: '🔀', label: 'A mix of both', eg: 'It asks each time' },
+      ],
+    },
+    {
+      id: 'extras',
+      ch: 'setup',
+      q: 'Note anything else each round?',
+      sub: 'Pick any, or none.',
+      type: 'many',
+      min: 0,
+      line: 'Each round also has',
+      opts: [
+        { id: 'course', emoji: '🗺️', label: 'The course', eg: 'Your own list, one tap after the first time' },
+        { id: 'putts', emoji: '🕳️', label: 'Putts' },
+        { id: 'who', emoji: '🧑‍🤝‍🧑', label: 'Who you played with' },
+        { id: 'note', emoji: '📝', label: 'A few words' },
+      ],
+    },
+  ],
+  parts: () => ['Scorecard', 'Best and average', 'Score trend'],
+  build: (c) => {
+    const fields: LField[] = [{ t: 'num', id: 'score', label: 'What did you score?', unit: '', pre: false, dp: 0, quick: [], skip: false }];
+    if (one(c, 'holes') === 'both') fields.push({ t: 'pick', id: 'holes', label: 'How many holes?', opts: ['18 holes', '9 holes'], more: false, skip: false });
+    if (has(c, 'extras', 'course')) fields.push({ t: 'pick', id: 'course', label: 'Which course?', opts: [], more: true, skip: true });
+    if (has(c, 'extras', 'putts')) fields.push({ t: 'num', id: 'putts', label: 'How many putts?', unit: '', pre: false, dp: 0, quick: [], skip: true });
+    if (has(c, 'extras', 'who')) fields.push({ t: 'pick', id: 'who', label: 'Who did you play with?', opts: [], more: true, skip: true });
+    if (has(c, 'extras', 'note')) fields.push(NOTE);
+    const views: LView[] = [
+      { v: 'big', label: 'your best round', calc: { fn: 'min', f: 'score' }, span: 'all' },
+      { v: 'tile', label: 'Last round', calc: { fn: 'last', f: 'score' }, span: 'all' },
+      { v: 'tile', label: 'Average round', calc: { fn: 'avg', f: 'score' }, span: 'all' },
+      has(c, 'extras', 'putts') ? { v: 'tile', label: 'Average putts', calc: { fn: 'avg', f: 'putts' }, span: 'all' } : { v: 'tile', label: 'Rounds this month', calc: { fn: 'count' }, span: 'month' },
+      { v: 'trend', label: 'Average score a week', calc: { fn: 'avg', f: 'score' }, by: 'week' },
+    ];
+    if (has(c, 'extras', 'course')) views.push({ v: 'top', label: 'Where you play', by: 'course', span: 'all' });
+    if (has(c, 'extras', 'who')) views.push({ v: 'top', label: 'Who you play with', by: 'who', span: 'all' });
+    views.push({ v: 'dots', label: 'Days you played' });
+    return { kind: 'log', noun: 'round', nouns: 'rounds', add: 'Log a round', fields, views, mo: 'plain', nudge: 'none' };
+  },
+};
+
+const sales: Def = {
+  id: 'sales',
+  areas: ['work'],
+  label: 'Sales log',
+  emoji: '🤝',
+  eg: 'Every sale, towards a monthly target',
+  like: 'Like a till roll for a side business',
+  emojis: ['🤝', '💷', '📈', '🛍️', '🧾', '🏷️', '🚀', '💼', '🥇', '📦', '🎯', '🔥'],
+  names: () => ['Sales', 'Sales log', 'Money in', 'The till'],
+  steps: [
+    { id: 'cur', ch: 'setup', q: 'Which money?', type: 'one', line: 'Money', opts: MONEY },
+    {
+      id: 'goal',
+      ch: 'setup',
+      q: 'A target for the month?',
+      type: 'one',
+      line: 'Monthly target',
+      opts: (c) => [100, 500, 1000, 5000].map((n) => ({ id: String(n), label: `${one(c, 'cur') || '£'}${n.toLocaleString('en-GB')}` })).concat([{ id: 'none', label: 'No target' }]),
+      other: { label: 'Another amount', title: 'Monthly target', kind: 'number', min: 1, max: 10000000, dp: 0, unitFirst: true },
+    },
+    {
+      id: 'extras',
+      ch: 'setup',
+      q: 'Note anything else each sale?',
+      sub: 'Pick any, or none.',
+      type: 'many',
+      min: 0,
+      line: 'Each sale also has',
+      opts: [
+        { id: 'what', emoji: '📦', label: 'What you sold', eg: 'Your own list' },
+        { id: 'from', emoji: '📣', label: 'Where it came from', eg: 'Instagram, word of mouth' },
+        { id: 'who', emoji: '🧑', label: 'Who bought it' },
+        { id: 'note', emoji: '📝', label: 'A few words' },
+      ],
+    },
+    KEEP,
+  ],
+  parts: (c) => ['Sales log', one(c, 'goal') !== 'none' ? 'Monthly target ring' : 'This month', has(c, 'extras', 'from') ? 'Where sales come from' : 'Sales each week'],
+  build: (c) => {
+    const cur = one(c, 'cur') || '£';
+    const goal = one(c, 'goal') === 'none' ? NaN : numOf(c, 'goal', NaN);
+    const fields: LField[] = [{ t: 'num', id: 'amount', label: 'How much was it?', unit: cur, pre: true, dp: 2, quick: [], skip: false }];
+    if (has(c, 'extras', 'what')) fields.push({ t: 'pick', id: 'what', label: 'What did you sell?', opts: [], more: true, skip: false });
+    if (has(c, 'extras', 'from')) fields.push({ t: 'pick', id: 'from', label: 'Where did it come from?', opts: ['Instagram', 'TikTok', 'Word of mouth', 'My website', 'In person'], more: true, skip: true });
+    if (has(c, 'extras', 'who')) fields.push({ t: 'pick', id: 'who', label: 'Who bought it?', opts: [], more: true, skip: true });
+    if (has(c, 'extras', 'note')) fields.push(NOTE);
+    const views: LView[] = [
+      Number.isFinite(goal) ? { v: 'ring', label: 'Sold this month', calc: { fn: 'sum', f: 'amount' }, span: 'month', goal, dir: 'reach' } : { v: 'big', label: 'sold this month', calc: { fn: 'sum', f: 'amount' }, span: 'month' },
+      { v: 'tile', label: 'This week', calc: { fn: 'sum', f: 'amount' }, span: 'week' },
+      { v: 'tile', label: 'Sales this month', calc: { fn: 'count' }, span: 'month' },
+      { v: 'tile', label: 'Biggest sale', calc: { fn: 'max', f: 'amount' }, span: 'all' },
+      { v: 'trend', label: 'Sold each week', calc: { fn: 'sum', f: 'amount' }, by: 'week' },
+    ];
+    if (has(c, 'extras', 'from')) views.push({ v: 'top', label: 'Where sales come from', by: 'from', span: 'all', f: 'amount' });
+    if (has(c, 'extras', 'what')) views.push({ v: 'top', label: 'What sells', by: 'what', span: 'all', f: 'amount' });
+    if (has(c, 'extras', 'who')) views.push({ v: 'top', label: 'Best customers', by: 'who', span: 'all', f: 'amount' });
+    return { kind: 'log', noun: 'sale', nouns: 'sales', add: 'Log a sale', fields, views, mo: moOf(c), nudge: 'none' };
+  },
+};
+
+const hours: Def = {
+  id: 'hours',
+  areas: ['work'],
+  label: 'Hours worked',
+  emoji: '🕒',
+  eg: 'Time by day, or by client',
+  like: 'Like a timesheet',
+  emojis: ['🕒', '⏱️', '💼', '🧾', '📆', '⚙️', '🔨', '☕', '💻', '📈', '🎧', '🌙'],
+  names: () => ['Hours', 'Timesheet', 'Hours worked', 'The clock'],
+  steps: [
+    {
+      id: 'split',
+      ch: 'setup',
+      q: 'Who is the work for?',
+      type: 'one',
+      line: 'Work for',
+      opts: [
+        { id: 'one', emoji: '🏢', label: 'One job' },
+        { id: 'many', emoji: '🗂️', label: 'A few clients or projects', eg: 'It asks which, one tap each time' },
+      ],
+    },
+    {
+      id: 'goal',
+      ch: 'setup',
+      q: 'A target for the week?',
+      type: 'one',
+      line: 'Weekly target',
+      opts: [5, 10, 20, 40].map((n) => ({ id: String(n), label: `${n} hours` })).concat([{ id: 'none', label: 'No target' }]),
+      other: { label: 'Another number', title: 'Hours a week', kind: 'number', min: 1, max: 100, dp: 0, unit: 'hours' },
+    },
+    {
+      id: 'extras',
+      ch: 'setup',
+      q: 'Note anything else each time?',
+      sub: 'Pick any, or none.',
+      type: 'many',
+      min: 0,
+      line: 'Each entry also has',
+      opts: [{ id: 'note', emoji: '📝', label: 'What you did', eg: 'A few words' }],
+    },
+    KEEP,
+  ],
+  parts: (c) => ['Timesheet', one(c, 'goal') !== 'none' ? 'Weekly target ring' : 'This week', one(c, 'split') === 'many' ? 'Hours by client' : 'Hours each day'],
+  build: (c) => {
+    const goal = one(c, 'goal') === 'none' ? NaN : numOf(c, 'goal', NaN) * 60;
+    const fields: LField[] = [{ t: 'mins', id: 'time', label: 'How long did you work?', quick: [30, 60, 120, 240], skip: false }];
+    if (one(c, 'split') === 'many') fields.push({ t: 'pick', id: 'who', label: 'Who was it for?', opts: [], more: true, skip: false });
+    if (has(c, 'extras', 'note')) fields.push({ t: 'text', id: 'note', label: 'What did you do?', ph: 'A few words', skip: true });
+    const views: LView[] = [
+      Number.isFinite(goal) ? { v: 'ring', label: 'Worked this week', calc: { fn: 'sum', f: 'time' }, span: 'week', goal, dir: 'reach' } : { v: 'big', label: 'worked this week', calc: { fn: 'sum', f: 'time' }, span: 'week' },
+      { v: 'tile', label: 'Today', calc: { fn: 'sum', f: 'time' }, span: 'day' },
+      { v: 'tile', label: 'This month', calc: { fn: 'sum', f: 'time' }, span: 'month' },
+      { v: 'tile', label: 'Days worked this month', calc: { fn: 'days' }, span: 'month' },
+    ];
+    if (one(c, 'split') === 'many') views.push({ v: 'top', label: 'Hours by client', by: 'who', span: 'month', f: 'time' });
+    views.push({ v: 'trend', label: 'Hours each day', calc: { fn: 'sum', f: 'time' }, by: 'day' });
+    views.push({ v: 'dots', label: 'Days worked' });
+    return { kind: 'log', noun: 'entry', nouns: 'entries', add: 'Log some time', fields, views, mo: moOf(c), nudge: 'none' };
+  },
+};
+
+const savings: Def = {
+  id: 'savings',
+  areas: ['money'],
+  label: 'Saving pot',
+  emoji: '🐖',
+  eg: 'Towards one thing, a bit at a time',
+  like: 'Like a savings pot in a banking app',
+  emojis: ['🐖', '💰', '🎯', '✈️', '🚗', '🎧', '💻', '👟', '🏠', '🎁', '🏦', '⭐'],
+  names: () => ['Saving pot', 'The pot', 'Saving up', 'The fund'],
+  steps: [
+    { id: 'cur', ch: 'setup', q: 'Which money?', type: 'one', line: 'Money', opts: MONEY },
+    {
+      id: 'goal',
+      ch: 'setup',
+      q: 'How much do you need?',
+      type: 'one',
+      line: 'Saving for',
+      opts: (c) => [100, 250, 500, 1000, 2000].map((n) => ({ id: String(n), label: `${one(c, 'cur') || '£'}${n.toLocaleString('en-GB')}` })),
+      other: { label: 'Another amount', title: 'How much do you need?', kind: 'number', min: 1, max: 10000000, dp: 0, unitFirst: true },
+    },
+    {
+      id: 'extras',
+      ch: 'setup',
+      q: 'Note where each bit came from?',
+      type: 'one',
+      line: 'Each time also has',
+      opts: [
+        { id: 'from', emoji: '🧾', label: 'Yes', eg: 'A job, a gift, something you sold' },
+        { id: 'no', emoji: '➖', label: 'No, just the amount' },
+      ],
+    },
+    KEEP,
+  ],
+  parts: () => ['Saving pot', 'Progress ring', 'What goes in each week'],
+  build: (c) => {
+    const cur = one(c, 'cur') || '£';
+    const goal = numOf(c, 'goal', 500);
+    const fields: LField[] = [{ t: 'num', id: 'amount', label: 'How much are you adding?', unit: cur, pre: true, dp: 2, quick: [5, 10, 20, 50], skip: false }];
+    if (one(c, 'extras') === 'from') fields.push({ t: 'pick', id: 'from', label: 'Where did it come from?', opts: ['A job', 'Pocket money', 'A gift', 'Sold something'], more: true, skip: true });
+    const views: LView[] = [
+      { v: 'ring', label: 'Saved so far', calc: { fn: 'sum', f: 'amount' }, span: 'all', goal, dir: 'reach' },
+      { v: 'tile', label: 'Added this month', calc: { fn: 'sum', f: 'amount' }, span: 'month' },
+      { v: 'tile', label: 'Times you added', calc: { fn: 'count' }, span: 'all' },
+      { v: 'tile', label: 'Biggest one', calc: { fn: 'max', f: 'amount' }, span: 'all' },
+      { v: 'trend', label: 'Added each week', calc: { fn: 'sum', f: 'amount' }, by: 'week' },
+    ];
+    if (one(c, 'extras') === 'from') views.push({ v: 'top', label: 'Where it comes from', by: 'from', span: 'all', f: 'amount' });
+    return { kind: 'log', noun: 'payment in', nouns: 'payments in', add: 'Add to the pot', fields, views, mo: moOf(c), nudge: 'none' };
+  },
+};
+
+const protein: Def = {
+  id: 'protein',
+  areas: ['food'],
+  label: 'Protein tracker',
+  emoji: '🍗',
+  eg: 'Grams a day, towards a target',
+  like: 'Like a calorie tracker, for protein only',
+  next: 'gym',
+  emojis: ['🍗', '🥩', '🥚', '💪', '🥛', '🍳', '🐟', '🫘', '🥜', '🎯', '🔥', '⚡'],
+  names: () => ['Protein', 'Protein target', 'Grams', 'Gains'],
+  steps: [
+    {
+      id: 'target',
+      ch: 'setup',
+      q: 'Your daily target?',
+      type: 'one',
+      line: 'Daily target',
+      opts: [80, 100, 120, 150].map((n) => ({ id: String(n), label: `${n} g a day` })),
+      other: { label: 'Another number', title: 'Daily target', kind: 'number', min: 20, max: 400, dp: 0, unit: 'g' },
+    },
+    KEEP,
+  ],
+  parts: () => ['Protein tracker', 'Daily target ring', 'Quick amounts'],
+  build: (c) => ({ kind: 'tracker', noun: 'Protein', unit: 'g', money: false, agg: 'sum', period: 'day', target: numOf(c, 'target', 120), dir: 'over', dp: 0, quick: [10, 20, 30, 40], cats: [], note: false, photo: false, food: null, mo: moOf(c) }),
+};
+
+/** Anything typed as a wish: a log tapped together from general questions. */
+const mylog: Def = {
+  id: 'mylog',
+  areas: [],
+  label: 'Your own log',
+  emoji: '🧩',
+  eg: 'Log anything',
+  emojis: ['🧩', '⭐', '📌', '🎯', '📈', '🗒️', '👀', '🏆', '💡', '🎧', '😤', '🔔'],
+  names: (c) => {
+    const w = typed(c, 'thing') || 'My log';
+    return [w, `${w} log`, `My ${w.toLowerCase()}`].map((s) => s.slice(0, 28));
+  },
+  steps: [
+    {
+      id: 'rec',
+      ch: 'setup',
+      q: 'What do you want to note each time?',
+      sub: (c) => (typed(c, 'thing') ? `For “${typed(c, 'thing')}”. Pick up to four.` : 'Pick up to four.'),
+      type: 'many',
+      min: 1,
+      max: 4,
+      line: 'Each time has',
+      opts: [
+        { id: 'who', emoji: '🧑', label: 'Who was involved', eg: 'Your own list of names' },
+        { id: 'kind', emoji: '🏷️', label: 'What kind it was', eg: 'Your own list of kinds' },
+        { id: 'rate', emoji: '🌡️', label: 'How strong it was', eg: 'A tap from 1 to 5' },
+        { id: 'amount', emoji: '🔢', label: 'A number', eg: 'A score, an amount, a count' },
+        { id: 'time', emoji: '⏱️', label: 'How long it took' },
+        { id: 'note', emoji: '📝', label: 'A few words', eg: 'What happened' },
+      ],
+    },
+    {
+      id: 'ends',
+      ch: 'setup',
+      when: (c) => has(c, 'rec', 'rate'),
+      q: 'What does a 5 mean?',
+      type: 'one',
+      line: 'A 5 means',
+      opts: [
+        { id: 'worst', emoji: '😤', label: 'The worst', eg: '1 is mild, 5 is awful' },
+        { id: 'best', emoji: '🤩', label: 'The best', eg: '1 is poor, 5 is great' },
+        { id: 'most', emoji: '📶', label: 'The most', eg: '1 is a little, 5 is a lot' },
+      ],
+    },
+    {
+      id: 'unit',
+      ch: 'setup',
+      when: (c) => has(c, 'rec', 'amount'),
+      q: 'What is the number measured in?',
+      type: 'one',
+      line: 'Measured in',
+      opts: ['£', 'points', 'reps', 'km', 'kg', 'pages'].map((u) => ({ id: u, label: u === '£' ? 'Pounds (£)' : u })).concat([{ id: 'none', label: 'Just a number' }]),
+      other: { label: 'Something else', title: 'Measured in', kind: 'text', ph: 'Up to 8 letters', maxLength: 8 },
+    },
+    {
+      id: 'see',
+      ch: 'setup',
+      q: 'What do you want to see first?',
+      type: 'one',
+      line: 'Shows first',
+      opts: (c) =>
+        [
+          { id: 'since', emoji: '📅', label: 'Days since the last one', eg: 'Good for things you want less of' },
+          { id: 'week', emoji: '🔢', label: 'How many this week' },
+          ...(has(c, 'rec', 'amount') || has(c, 'rec', 'time') ? [{ id: 'total', emoji: '➕', label: 'The total this week' }] : []),
+          ...(has(c, 'rec', 'rate') ? [{ id: 'avg', emoji: '🌡️', label: 'The average strength', eg: 'This week' }] : []),
+          { id: 'streak', emoji: '🔥', label: 'Days in a row', eg: 'Good for things you want more of' },
+        ] as Opt[],
+    },
+  ],
+  parts: (c) => [typed(c, 'thing') || 'Your log', has(c, 'rec', 'who') ? 'Who comes up most' : has(c, 'rec', 'kind') ? 'Which kinds come up most' : 'How many each day', 'A calendar of the month'],
+  build: (c) => {
+    const rec = many(c, 'rec');
+    const unitId = one(c, 'unit');
+    const unit = unitId === 'other' ? typed(c, 'unit').slice(0, 8) : unitId === 'none' ? '' : unitId;
+    const ends = one(c, 'ends');
+    const fields: LField[] = [];
+    if (rec.includes('who')) fields.push({ t: 'pick', id: 'who', label: 'Who was it?', opts: [], more: true, skip: false });
+    if (rec.includes('kind')) fields.push({ t: 'pick', id: 'kind', label: 'What kind was it?', opts: [], more: true, skip: false });
+    if (rec.includes('rate')) fields.push({ t: 'rate', id: 'rate', label: 'How strong was it?', max: 5, low: ends === 'best' ? 'poor' : ends === 'most' ? 'a little' : 'mild', high: ends === 'best' ? 'great' : ends === 'most' ? 'a lot' : 'awful', skip: false });
+    if (rec.includes('amount')) fields.push({ t: 'num', id: 'amount', label: 'What is the number?', unit, pre: unit === '£', dp: unit === '£' ? 2 : 1, quick: [], skip: false });
+    if (rec.includes('time')) fields.push({ t: 'mins', id: 'time', label: 'How long did it take?', quick: [5, 15, 30, 60], skip: false });
+    if (rec.includes('note') || !fields.length) fields.push({ t: 'text', id: 'note', label: 'What happened?', ph: 'A few words', skip: fields.length > 0 });
+    const totalOf = rec.includes('amount') ? 'amount' : rec.includes('time') ? 'time' : '';
+    const see = one(c, 'see');
+    const hero: LView =
+      see === 'since'
+        ? { v: 'big', label: 'since the last one', calc: { fn: 'since' }, span: 'all' }
+        : see === 'streak'
+          ? { v: 'big', label: 'in a row', calc: { fn: 'streak' }, span: 'all' }
+          : see === 'total' && totalOf
+            ? { v: 'big', label: 'in total this week', calc: { fn: 'sum', f: totalOf }, span: 'week' }
+            : see === 'avg' && rec.includes('rate')
+              ? { v: 'big', label: 'average strength this week', calc: { fn: 'avg', f: 'rate' }, span: 'week' }
+              : { v: 'big', label: 'this week', calc: { fn: 'count' }, span: 'week' };
+    const views: LView[] = [hero];
+    if (see !== 'week') views.push({ v: 'tile', label: 'This week', calc: { fn: 'count' }, span: 'week' });
+    views.push({ v: 'tile', label: 'This month', calc: { fn: 'count' }, span: 'month' });
+    if (rec.includes('rate') && see !== 'avg') views.push({ v: 'tile', label: 'Average strength', calc: { fn: 'avg', f: 'rate' }, span: 'month' });
+    else if (totalOf && see !== 'total') views.push({ v: 'tile', label: 'Total this month', calc: { fn: 'sum', f: totalOf }, span: 'month' });
+    else if (see !== 'since') views.push({ v: 'tile', label: 'Since the last one', calc: { fn: 'since' }, span: 'all' });
+    if (views.filter((v) => v.v === 'tile').length < 3) views.push({ v: 'tile', label: 'All time', calc: { fn: 'count' }, span: 'all' });
+    if (rec.includes('who')) views.push({ v: 'top', label: 'Who comes up most', by: 'who', span: 'all' });
+    if (rec.includes('kind')) views.push({ v: 'top', label: 'Which kinds come up most', by: 'kind', span: 'all' });
+    views.push({ v: 'trend', label: 'How many each day', calc: { fn: 'count' }, by: 'day' });
+    views.push({ v: 'dots', label: 'Days it happened' });
+    return { kind: 'log', noun: 'entry', nouns: 'entries', add: 'Log one', fields, views: views.slice(0, 7), mo: 'plain', nudge: 'none' };
+  },
+};
+
+export const DEFS: Def[] = [calories, water, weight, protein, sleep, cards, countdown, brief, habits, todo, spend, savings, runs, gym, golf, sales, hours, custom, mylog];
 export const defById = (id: string): Def | undefined => DEFS.find((d) => d.id === id);
 export const defsIn = (area: string): Def[] => DEFS.filter((d) => d.areas.includes(area));
 
