@@ -14,7 +14,7 @@
 //
 // Deployed with verify_jwt off: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { SCHEMA, SYSTEM } from './prompt.ts';
+import { GAPS, KNOWN, SCHEMA, SYSTEM } from './prompt.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Haiku 5.5, US dollars per token, for prompts up to 100,000 tokens (checked 9 Dec 2026).
@@ -105,6 +105,28 @@ const textOf = (j: Json): string =>
     .map((b) => (typeof b.text === 'string' ? b.text : ''))
     .join('');
 
+// Haiku is told the built-in tools' ids, and now and then names one in its own words. These are the
+// slips seen so far. Anything else that is not a real id goes back as it came, and the app then
+// offers the tap-together version.
+const ALIAS: Record<string, string> = {
+  sports: 'brief', sport: 'brief', scores: 'brief', football: 'brief', fixtures: 'brief', news: 'brief', weather: 'brief', live: 'brief', daily: 'brief',
+  flashcards: 'cards', flashcard: 'cards', quiz: 'cards', revision: 'cards',
+  tasks: 'todo', task: 'todo', list: 'todo', homework: 'todo', todos: 'todo',
+  budget: 'spend', spending: 'spend', money: 'spend', expenses: 'spend',
+  saving: 'savings', save: 'savings',
+  habit: 'habits', routine: 'habits',
+  run: 'runs', running: 'runs',
+  calorie: 'calories', food: 'calories',
+  exam: 'countdown', deadline: 'countdown', timer: 'countdown',
+  hour: 'hours', work: 'hours',
+  sale: 'sales',
+};
+function tidyKnown(plan: Json): void {
+  if (plan.kind !== 'known') return;
+  const said = str(plan.def, 30).toLowerCase().replace(/[^a-z]/g, '');
+  plan.def = KNOWN.includes(said) ? said : ALIAS[said] || said;
+}
+
 async function log(row: Json): Promise<void> {
   const { error } = await db.from('ai_calls').insert(row);
   if (error) console.error('ai_calls insert failed', error.code);
@@ -163,9 +185,15 @@ Deno.serve(async (req: Request) => {
       } catch {
         throw new Error('claude_bad_json');
       }
+      tidyKnown(plan);
       // The words of a private or declined wish are not kept: the maker may know who has which link.
+      // What is kept for every wish says nothing about its subject: what came back (a log, a
+      // built-in tool, a decline with no reason) and, if the wish needed something the app does
+      // not have, which kind of thing (a timer, sharing), so the maker can see what to build next.
       const quiet = plan.private === true || plan.kind === 'refuse';
-      await log({ ...base, wish: quiet ? null : wish });
+      const gap = GAPS.includes(str(plan.gap, 12)) ? str(plan.gap, 12) : null;
+      const result = plan.kind === 'log' || plan.kind === 'known' || plan.kind === 'refuse' ? plan.kind : null;
+      await log({ ...base, wish: quiet ? null : wish, result, gap });
       return reply(req, { ok: true, plan, ms: c.ms });
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 80) : 'error';
