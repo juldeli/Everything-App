@@ -410,6 +410,20 @@ def scenario(browser, tag, width, height, dark):
     r.check('calories after reload')
     ctx.close()
 
+def iphone_first_run(browser):
+    """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
+    ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+    ctx = browser.new_context(viewport={'width': 375, 'height': 667}, has_touch=True, is_mobile=True, device_scale_factor=2, user_agent=ua)
+    page = ctx.new_page()
+    r = Run(page, 'iphone-375x667')
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test2')
+    page.wait_for_selector('#app .scr')
+    r.check('home first run on an iPhone')
+    if '--preview' not in sys.argv:
+        page.get_by_role('button', name='On an iPhone').click(); page.wait_for_timeout(250)
+        r.check('home screen sheet')
+    ctx.close()
+
 def main():
     if not (DIST / 'index.html').exists():
         print('No build found. Run: npm run build'); sys.exit(2)
@@ -424,6 +438,10 @@ def main():
                 scenario(browser, tag, w, h, dark)
             except Exception as e:  # keep going so one break does not hide the others
                 problems.append(f'[{tag}] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+        try:
+            iphone_first_run(browser)
+        except Exception as e:
+            problems.append(f'[iphone] STOPPED: {type(e).__name__}: {str(e)[:300]}')
         browser.close()
     httpd.shutdown()
     seen = set(); uniq = [x for x in problems if not (x in seen or seen.add(x))]

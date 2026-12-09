@@ -6,9 +6,9 @@ import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
 import { useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, patchSettings, setTracking, track } from '../lib/track';
-import { uid } from '../lib/util';
+import { isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
-import { Blob, I, IconBtn, Slab, toast } from '../ui/kit';
+import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 
 export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
 
@@ -16,6 +16,9 @@ export function Home() {
   const tools = useTools();
   const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   const [page, setPage] = useState(0);
+  const [install, setInstall] = useState(false);
+  // An iPhone's home-screen icon has its own storage: tools made in Safari do not follow it there.
+  const installFirst = !PREVIEW && isIOS() && !isStandalone();
 
   if (tools.length === 0) {
     return (
@@ -46,6 +49,11 @@ export function Home() {
           >
             Make my first tool
           </Slab>
+          {installFirst && (
+            <Slab tone="dashed" size="sm" onClick={() => setInstall(true)}>
+              On an iPhone? Home screen first
+            </Slab>
+          )}
           {!PREVIEW && settings.track && (
             <p className="h-notice">
               {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
@@ -63,6 +71,15 @@ export function Home() {
           {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
           {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
         </div>
+        <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
+          <p>
+            Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your tools there.
+          </p>
+          <p className="muted small">Why first: the icon keeps its own storage, so tools made here in Safari would not show up in it.</p>
+          <Slab tone="acc" size="lg" onClick={() => setInstall(false)}>
+            Got it
+          </Slab>
+        </Sheet>
       </div>
     );
   }
