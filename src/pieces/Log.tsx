@@ -76,7 +76,9 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
   const found = cfg.views.filter((v): v is Panel => v.v === 'top' || v.v === 'trend' || v.v === 'dots' || v.v === 'list');
   const panels: Panel[] = found.length ? found : [{ v: 'trend', label: `${cap(cfg.nouns)} each day`, calc: { fn: 'count' }, by: 'day' }];
 
-  const heroValue = (list: Entry[]): number => calc(list, hero.calc, hero.span, today) || 0;
+  // "Per" a length of time means per hour (pounds per hour), and times are kept in minutes.
+  const perH = (c: Calc): boolean => fieldOf(c.per)?.t === 'mins';
+  const heroValue = (list: Entry[]): number => calc(list, hero.calc, hero.span, today, perH(hero.calc)) || 0;
 
   const save = (v: Record<string, Val>) => {
     const e: Entry = { id: uid(), t: Date.now(), day: dayKey(), v };
@@ -128,13 +130,13 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
       {tab === 'home' && (
         <>
           <div className="scr-body lg-home">
-            <HeroBlock view={hero} entries={entries} field={fieldOf(hero.calc.f)} today={today} empty={entries.length === 0} nouns={cfg.nouns}>
+            <HeroBlock view={hero} entries={entries} field={fieldOf(hero.calc.f)} perHours={perH(hero.calc)} today={today} empty={entries.length === 0} nouns={cfg.nouns}>
               <Momentum style={cfg.mo} view={mo} />
             </HeroBlock>
             {tiles.length > 0 && (
               <div className="lg-tiles">
                 {tiles.map((t, i) => {
-                  const value = calc(entries, t.calc, t.span, today);
+                  const value = calc(entries, t.calc, t.span, today, perH(t.calc));
                   const s = show(value, t.calc, fieldOf(t.calc.f));
                   return (
                     <div className="lg-tile" key={i}>
@@ -255,8 +257,8 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
 }
 
 /* ---------- the headline ---------- */
-function HeroBlock({ view, entries, field, today, empty, nouns, children }: { view: Hero; entries: Entry[]; field?: Field; today: string; empty: boolean; nouns: string; children?: ReactNode }) {
-  const value = calc(entries, view.calc, view.span, today);
+function HeroBlock({ view, entries, field, perHours, today, empty, nouns, children }: { view: Hero; entries: Entry[]; field?: Field; perHours: boolean; today: string; empty: boolean; nouns: string; children?: ReactNode }) {
+  const value = calc(entries, view.calc, view.span, today, perHours);
   const s = show(value, view.calc, field);
   if (view.v === 'ring') {
     const val = value || 0;
@@ -319,10 +321,10 @@ function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: 
   } else if (view.v === 'top') {
     const field = cfg.fields.find((f) => f.id === view.by);
     const totalOf = view.f ? cfg.fields.find((f) => f.id === view.f) : undefined;
-    const list = topBy(view.only ? entries.filter((e) => matches(e, view.only)) : entries, view.by, view.span, today, totalOf?.id, view.fn === 'avg' ? 'avg' : 'sum');
+    const list = topBy(entries, view.by, view.span, today, totalOf?.id, view.fn || 'sum', view.only);
     // What a row's number reads as: a count, a total, or an average ("3.4/5", "£12.50", "24:37").
     const rowText = (n: number): string | number =>
-      !totalOf ? n : view.fn !== 'avg' ? showVal(n, totalOf) : totalOf.t === 'rate' ? `${fmt(n, 1)}/${totalOf.max}` : totalOf.t === 'num' ? figure(show(n, { fn: 'avg', f: totalOf.id }, totalOf)) : showVal(n, totalOf);
+      view.fn === 'pct' ? `${fmt(n)}%` : !totalOf ? n : view.fn !== 'avg' ? showVal(n, totalOf) : totalOf.t === 'rate' ? `${fmt(n, 1)}/${totalOf.max}` : totalOf.t === 'num' ? figure(show(n, { fn: 'avg', f: totalOf.id }, totalOf)) : showVal(n, totalOf);
     // Before anything is logged, show the answers it will count, so the block already means something.
     const names = field?.t === 'pick' ? [...field.opts, ...(extra[field.id] || [])] : field?.t === 'yes' ? ['Yes', 'No'] : [];
     const shown = list.length ? list.slice(0, rows) : names.slice(0, rows).map((key) => ({ key, n: 0 }));
@@ -344,7 +346,7 @@ function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: 
     );
   } else if (view.v === 'trend') {
     const field = cfg.fields.find((f) => f.id === view.calc.f);
-    const bars = series(entries, view.calc as Calc, view.by, today);
+    const bars = series(entries, view.calc as Calc, view.by, today, cfg.fields.find((f) => f.id === view.calc.per)?.t === 'mins');
     // A day in the red still gets a bar, as tall as the loss was, in a quieter colour.
     const max = Math.max(...bars.map((b) => Math.abs(b.value)), 0.0001);
     body = (

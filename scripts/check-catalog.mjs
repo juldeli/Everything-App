@@ -183,6 +183,7 @@ try {
     where: any(['', '', idish(wild)]),
     is: any(['', '', 'Home', 'School', 'Yes', 'No', 'yes', true, 'Nowhere', junk()]),
     minus: any(['', '', '', idish(wild)]),
+    per: any(['', '', '', idish(wild)]),
   });
   const planOf = (wild) => ({
     kind: 'log',
@@ -252,7 +253,7 @@ try {
       q.opts.forEach((o, k) => count(`block(s) of "${o.label}"`, new Set(o.add).size, plan.questions[i]?.opts[k]?.add.length || 0));
     });
     count('always-on block(s)', new Set(raw.base).size, plan.base.length);
-    for (const [key, max] of [['say', 100], ['noun', 20], ['nouns', 22], ['add', 22]]) if ((raw[key] || '').length > max) lost.push(`"${key}" is over ${max} letters`);
+    for (const [key, max] of [['say', 120], ['noun', 20], ['nouns', 22], ['add', 22]]) if ((raw[key] || '').length > max) lost.push(`"${key}" is over ${max} letters`);
     const tooLong = (s, max, what) => typeof s === 'string' && s.length > max && lost.push(`${what} "${s}" is over ${max} letters`);
     raw.fields.forEach((f) => tooLong(f.label, 30, 'label'));
     raw.views.forEach((v) => tooLong(v.label, 30, 'label'));
@@ -275,6 +276,39 @@ try {
     for (const k of keys) inOrder(thing[k], shape.properties[k], `${where}.${k}`);
   };
   for (const [wish, raw] of Object.entries(EXAMPLES)) inOrder(raw, SCHEMA, `the example for "${wish}"`);
+  // The sums behind the blocks, on four entries small enough to work out by hand.
+  {
+    const { calc, topBy, showVal, clock } = await server.ssrLoadModule('/src/lib/logcalc.ts');
+    const day = '2026-12-09';
+    let n = 0;
+    const E = (v) => ({ id: 'e' + (n += 1), t: n, day, v });
+    const es = [E({ result: 'Win', opp: 'Rovers', goals: 0, pnl: 50, risk: 25, held: 12.5 }), E({ result: 'Loss', opp: 'Rovers', goals: 2, pnl: -20, held: 65 }), E({ result: 'Win', opp: 'City', goals: 1, pnl: -40 }), E({ opp: 'City', goals: 3 })];
+    const eq = (what, got, want) => {
+      const same = got === want || (typeof got === 'number' && typeof want === 'number' && Math.abs(got - want) < 1e-9);
+      if (!same) problems.add(`the sums: ${what} gave ${got}, not ${want}`);
+    };
+    const win = { f: 'result', is: 'Win' };
+    eq('wins only', calc(es, { fn: 'count', only: win }, 'all', day), 2);
+    eq('a win rate leaves out the match with no result', calc(es, { fn: 'pct', only: win }, 'all', day), 200 / 3);
+    eq('a total with losses in it', calc(es, { fn: 'sum', f: 'pnl' }, 'all', day), -10);
+    eq('one total minus another', calc(es, { fn: 'sum', f: 'pnl', minus: 'risk' }, 'all', day), -35);
+    eq('one total over another', calc(es, { fn: 'sum', f: 'pnl', per: 'risk' }, 'all', day), -0.4);
+    eq('per hour of a time', calc(es, { fn: 'sum', f: 'pnl', per: 'held' }, 'all', day, true), -10 / (77.5 / 60));
+    eq('over nothing', calc(es, { fn: 'sum', f: 'goals', per: 'nope' }, 'all', day), null);
+    eq('zero is a number', calc(es, { fn: 'min', f: 'goals' }, 'all', day), 0);
+    eq('days since something that never happened', calc(es, { fn: 'since', only: { f: 'result', is: 'Draw' } }, 'all', day), null);
+    const table = (fn, f, only) => topBy(es, 'opp', 'all', day, f, fn, only).map((r) => `${r.key}:${Math.round(r.n * 10) / 10}`).join(' ');
+    eq('a table that counts', table('sum'), 'City:2 Rovers:2');
+    eq('a table that adds up', table('sum', 'goals'), 'City:4 Rovers:2');
+    eq('a table of bests', table('max', 'goals'), 'City:3 Rovers:2');
+    eq('a table of lowests, lowest first', table('min', 'goals'), 'Rovers:0 City:1');
+    eq('a table of wins only', table('sum', undefined, win), 'City:1 Rovers:1');
+    eq('a table of win rates', table('pct', undefined, win), 'City:100 Rovers:50');
+    eq('an exact time', clock(24 + 37 / 60), '24:37');
+    eq('an exact time past the hour', clock(62.25), '1:02:15');
+    eq('a loss shows its sign before the pound', showVal(-20, { t: 'num', id: 'pnl', label: 'x', unit: '£', pre: true, dp: 2, quick: [], skip: false }), '−£20.00');
+  }
+
   const dir = root + 'tests/plans/';
   for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : []) {
     const saved = JSON.parse(readFileSync(dir + file, 'utf8'));

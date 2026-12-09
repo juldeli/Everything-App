@@ -104,16 +104,18 @@ const OnlyZ = z.object({ f: Fid, is: z.string().min(1).max(22) });
 //   only:  narrow to the entries with one answer first ("wins this month").
 //   pct:   the share of entries that have that answer, as a percentage ("win rate"). Needs `only`.
 //   minus: with sum, take the total of a second number away ("profit" is made minus spent).
-const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional() });
+//   per:   with sum, divide by the total of a second number ("miles per litre", "pounds per hour").
+const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional(), per: Fid.optional() });
 const SpanZ = z.enum(['day', 'week', 'month', 'year', 'all']);
 
 export const ViewZ = z.discriminatedUnion('v', [
   z.object({ v: z.literal('big'), label: Lbl, calc: CalcZ, span: SpanZ }), // the headline number
   z.object({ v: z.literal('ring'), label: Lbl, calc: CalcZ, span: SpanZ, goal: z.number().positive(), dir: z.enum(['reach', 'under']) }), // the headline as progress to a target
   z.object({ v: z.literal('tile'), label: Lbl, calc: CalcZ, span: SpanZ }), // a small number
-  // A row for each answer: how often it comes up; with `f`, the total of that number for each answer; with `fn: 'avg'`, its average.
-  // With `only`, it reads just the entries with one answer of another field ("wins on each map").
-  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional(), fn: z.enum(['sum', 'avg']).optional(), only: OnlyZ.optional() }),
+  // A row for each answer: how often it comes up; with `f`, the total of that number for each answer, or
+  // (by `fn`) its average, its best or its lowest. With `only`, it reads just the entries with one answer of
+  // another field ("wins on each map"); with `fn: 'pct'`, each row is the share that have it ("win rate on each map").
+  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional(), fn: z.enum(['sum', 'avg', 'max', 'min', 'pct']).optional(), only: OnlyZ.optional() }),
   z.object({ v: z.literal('trend'), label: Lbl, calc: CalcZ, by: z.enum(['day', 'week']) }), // bars for the last 7 days or 8 weeks
   z.object({ v: z.literal('dots'), label: Lbl }), // this month, a dot for each day with an entry
   // The entries themselves, newest first, each a line to tap: a list to work through. With `only`, just the ones with that answer ("To read").
@@ -155,6 +157,11 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
       const b = byId.get(c.minus);
       if (c.fn !== 'sum' || a?.t !== 'num' || b?.t !== 'num') return 'only a total of one number can have another number taken away';
     }
+    if (c.per) {
+      const a = c.f ? byId.get(c.f) : undefined;
+      const b = byId.get(c.per);
+      if (c.fn !== 'sum' || a?.t !== 'num' || !(b?.t === 'num' || b?.t === 'mins') || c.per === c.f) return 'only a total of one number can be divided by the total of another';
+    }
     if (!needsField(c.fn)) return null;
     const f = c.f ? byId.get(c.f) : undefined;
     return f && (f.t === 'num' || f.t === 'mins' || f.t === 'rate') ? null : `a block needs a number field for "${c.fn}"`;
@@ -170,9 +177,14 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
       const narrowed = onlyBad(v.only);
       if (narrowed) return narrowed;
       const total = v.f ? byId.get(v.f) : undefined;
-      if (v.fn && !v.f) return `"${v.label}" needs a number to add up or average`;
-      if (v.f && v.fn === 'avg' && !(total && (total.t === 'num' || total.t === 'mins' || total.t === 'rate'))) return `"${v.label}" can only average a number, a time or a rating`;
-      if (v.f && v.fn !== 'avg' && !(total && (total.t === 'num' || total.t === 'mins'))) return `"${v.label}" can only add up a number or a length of time`;
+      if (v.fn === 'pct') {
+        if (!v.only || v.f) return `"${v.label}" needs the answer it is the share of, and no number`;
+      } else {
+        if (v.fn && !v.f) return `"${v.label}" needs a number to add up, average or rank`;
+        const loose = v.fn === 'avg' || v.fn === 'max' || v.fn === 'min'; // these can read a rating too
+        if (v.f && loose && !(total && (total.t === 'num' || total.t === 'mins' || total.t === 'rate'))) return `"${v.label}" can only read a number, a time or a rating`;
+        if (v.f && !loose && !(total && (total.t === 'num' || total.t === 'mins'))) return `"${v.label}" can only add up a number or a length of time`;
+      }
     } else if (v.v === 'list') {
       const bad = onlyBad(v.only);
       if (bad) return bad;
@@ -195,7 +207,7 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
    and a field keeps its id, which keeps the entries already logged. */
 export const PlanZ = z.object({
   wish: z.string().max(60), // what the person typed
-  say: z.string().max(100), // one sentence on what the AI understood, shown under its first question
+  say: z.string().max(120), // what the AI is making, and anything asked for that it cannot do, shown under its first question
   noun: z.string().min(1).max(20),
   nouns: z.string().min(1).max(22),
   add: z.string().min(1).max(22),

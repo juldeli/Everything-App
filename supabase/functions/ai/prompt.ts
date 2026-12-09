@@ -26,7 +26,7 @@ export const KNOWN = ['calories', 'protein', 'water', 'weight', 'sleep', 'runs',
 // Kept flat and loose on purpose. The API compiles this into a grammar and refuses one that is
 // too large ("compiled grammar is too large"), which either-or shapes and long lists of allowed
 // words quickly become. So a field is one shape whatever its kind, with the keys it does not need
-// left out (the API allows 24 leave-out-able keys in all; this uses 20), and the app (cleanPlan)
+// left out (the API allows 24 leave-out-able keys in all; this uses 21), and the app (cleanPlan)
 // throws away anything that is not one of the words the prompt allows.
 // Every token Haiku writes costs time (about 300 a second), so the shape is kept lean.
 // THE ORDER OF THE KEYS MATTERS. The API makes Haiku write an object's keys in the order they are
@@ -45,7 +45,7 @@ export const SCHEMA = o({
   nouns: str,
   add: str,
   fields: list(o({ t: str, id: str, label: str, opts: list(str), more: bool, unit: str, dp: int, quick: list(num), max: int, low: str, high: str, neg: bool, exact: bool, skip: bool }, ['opts', 'more', 'unit', 'dp', 'quick', 'max', 'low', 'high', 'neg', 'exact'])),
-  views: list(o({ v: str, id: str, label: str, fn: str, f: str, minus: str, by: str, span: str, goal: num, dir: str, where: str, is: str }, ['fn', 'f', 'minus', 'by', 'span', 'goal', 'dir', 'where', 'is'])),
+  views: list(o({ v: str, id: str, label: str, fn: str, f: str, minus: str, per: str, by: str, span: str, goal: num, dir: str, where: str, is: str }, ['fn', 'f', 'minus', 'per', 'by', 'span', 'goal', 'dir', 'where', 'is'])),
   base: list(str),
   questions: list(o({ q: str, line: str, many: bool, skip: bool, opts: list(o({ label: str, eg: str, emoji: str, add: list(str), goal: num }, ['goal'])) })),
   keep: bool,
@@ -259,7 +259,7 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - big: the headline number. Its label reads on after the number, in lower case: "practised this week", "books finished so far". For since, streak and days the app writes "3 days" itself, so the label carries on from there: "since the last one", "in a row".
 - ring: the headline as progress to a target. "goal" is the target as a number (minutes for a mins field) and "dir" is "reach" to hit it or "under" to stay below it. Its label is a title: "Practised this week".
 - tile: a small number with a short title, 22 letters or fewer: "This month", "Average mood". Up to three are shown.
-- top: a table with a row for each answer of one pick or yes field. Every top has "fn", which says what each row shows: "count" for how many entries, or "sum" or "avg" of the num, mins or rate field named in "f". Then "by" names the pick or yes field. Its title must say the same thing. "Who you play most" is "fn": "count", "by": "opp". "Goals against each side" is "fn": "sum", "f": "goals", "by": "opp". "Average mark by subject" is "fn": "avg", "f": "mark", "by": "subject". A top cannot show the best or the latest for each answer.
+- top: a table with a row for each answer of one pick or yes field. Every top has "fn", which says what each row shows: "count" for how many entries; "sum", "avg", "max" or "min" of the num, mins or rate field named in "f"; or "pct" for the share of each row's entries that have the answer named with "where" and "is". Then "by" names the pick or yes field. Its title must say the same thing. "Who you play most" is "fn": "count", "by": "opp". "Goals against each side" is "fn": "sum", "f": "goals", "by": "opp". "Average mark by subject" is "fn": "avg", "f": "mark", "by": "subject". "Best lift for each exercise" is "fn": "max", "f": "weight", "by": "lift". "Win rate on each map" is "fn": "pct", "by": "map", "where": "result", "is": "Win". A top cannot show the latest for each answer.
 - trend: bars for the last 7 days ("by": "day") or the last 8 weeks ("by": "week").
 - dots: this month as a calendar, with a dot on each day that has an entry.
 - list: the entries themselves, newest first. The person taps one to change it or remove it. This is what makes a list of things to work through.
@@ -273,9 +273,11 @@ A log. The person taps one button to add an entry, answers a few quick questions
 
 "minus", with "fn": "sum", names a second num field whose total is taken away. "Profit this month" is "fn": "sum", "f": "price", "minus": "cost".
 
+"per", with "fn": "sum", names a second num or mins field whose total it is divided by. "miles per litre" is "fn": "sum", "f": "miles", "per": "litres". "cost per mile" is "f": "cost", "per": "miles". With a mins field it is per hour: "pounds an hour" is "f": "pay", "per": "time".
+
 "span" is the time covered: "day" for today, "week", "month", "year" or "all". It goes by the day an entry was added. "year" is the calendar year and restarts in January, so for "this season", "this term" or a school year use "all" and say "so far".
 
-Write a view's keys in this order, leaving out the ones it does not use: "v", "id", "label", "fn", "f", "minus", "by", "span", "goal", "dir", "where", "is". Never write an empty key.
+Write a view's keys in this order, leaving out the ones it does not use: "v", "id", "label", "fn", "f", "minus", "per", "by", "span", "goal", "dir", "where", "is". Never write an empty key.
 
 Only one headline is shown, a big or a ring: the one the person's answers switch on.
 
@@ -285,6 +287,8 @@ A title says exactly what the app works out, and the app can only work out what 
 - A number about only some entries (the wins, the offers, the ones still to do, the bad days) needs "where" and "is". Without them it counts every entry.
 - A table called "Money by shop" needs "fn": "sum" and the money field in "f". Without them it counts entries. A table of wins needs "where" and "is" too.
 - A total of standing things (subscriptions, what people still owe, things on a list) uses "span": "all". "month" would only add up what was added this month.
+- A number narrowed to a stage is how many are at that stage now, not how many ever passed through it. Call it "waiting to hear back", not "sent so far".
+- A rate, or an amount per something, needs "pct" or "per". The average of one field is not a rate: "miles per litre" is not the average of miles.
 - The app cannot count down to a date or know when something is due, cannot work out who owes whom, and knows nothing that was not logged.
 If the blocks cannot make a number, leave it out. Never give one number another number's name.
 
@@ -301,7 +305,7 @@ If the blocks cannot make a number, leave it out. Never give one number another 
 5. "keep": true for something the person means to do regularly, such as practice, reading or exercise. Then the app also offers streaks and a reminder. False for things that just happen, or that they want less of.
 6. "noun" and "nouns" are one entry and several, in lower case: "session", "sessions". "add" is the main button, 22 letters or fewer: "Log a session".
 7. "names" are three short names for the tool, 28 letters or fewer. "emojis" are six emoji that suit it, best first.
-8. "say" is one short plain sentence telling the person what you are making them. Add a second short sentence only when something they asked for cannot be done (see below). 90 letters at most in all.
+8. "say" is one short plain sentence telling the person what you are making them. Add a second short sentence only when something they asked for cannot be done (see below). 110 letters at most in all.
 
 # Reading the wish
 

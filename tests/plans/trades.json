@@ -1,0 +1,240 @@
+{
+ "wish": "trading journal",
+ "from": "written by hand on 9 Dec 2026 to exercise the newer blocks: a number that can go below zero, an exact time, one total divided by another, a table of the lowest for each answer",
+ "strict": true,
+ "plan": {
+  "kind": "log",
+  "def": "",
+  "why": "",
+  "gap": "",
+  "private": false,
+  "say": "A trading journal: each trade, what it made or lost, and what works.",
+  "noun": "trade",
+  "nouns": "trades",
+  "add": "Log a trade",
+  "fields": [
+   {
+    "t": "pick",
+    "id": "market",
+    "label": "What did you trade?",
+    "opts": [],
+    "more": true,
+    "skip": false
+   },
+   {
+    "t": "num",
+    "id": "pnl",
+    "label": "Profit or loss",
+    "unit": "£",
+    "dp": 2,
+    "quick": [
+     10,
+     50,
+     -10,
+     -50
+    ],
+    "neg": true,
+    "skip": false
+   },
+   {
+    "t": "num",
+    "id": "risk",
+    "label": "How much did you risk?",
+    "unit": "£",
+    "dp": 2,
+    "quick": [
+     10,
+     25,
+     50,
+     100
+    ],
+    "skip": true
+   },
+   {
+    "t": "mins",
+    "id": "held",
+    "label": "How long did you hold it?",
+    "exact": true,
+    "skip": true
+   },
+   {
+    "t": "text",
+    "id": "note",
+    "label": "Why did you take it?",
+    "skip": true
+   }
+  ],
+  "views": [
+   {
+    "v": "big",
+    "id": "net",
+    "label": "profit or loss so far",
+    "fn": "sum",
+    "f": "pnl",
+    "span": "all"
+   },
+   {
+    "v": "big",
+    "id": "clear",
+    "label": "made beyond what you risked",
+    "fn": "sum",
+    "f": "pnl",
+    "minus": "risk",
+    "span": "all"
+   },
+   {
+    "v": "tile",
+    "id": "ret",
+    "label": "Made per £1 risked",
+    "fn": "sum",
+    "f": "pnl",
+    "per": "risk",
+    "span": "all"
+   },
+   {
+    "v": "tile",
+    "id": "worst",
+    "label": "Worst trade",
+    "fn": "min",
+    "f": "pnl",
+    "span": "all"
+   },
+   {
+    "v": "tile",
+    "id": "avgheld",
+    "label": "Average time held",
+    "fn": "avg",
+    "f": "held",
+    "span": "all"
+   },
+   {
+    "v": "top",
+    "id": "topmarket",
+    "label": "Profit or loss by market",
+    "fn": "sum",
+    "f": "pnl",
+    "by": "market",
+    "span": "all"
+   },
+   {
+    "v": "top",
+    "id": "topquick",
+    "label": "Quickest trade in each market",
+    "fn": "min",
+    "f": "held",
+    "by": "market",
+    "span": "all"
+   },
+   {
+    "v": "trend",
+    "id": "perday",
+    "label": "Profit or loss each day",
+    "fn": "sum",
+    "f": "pnl",
+    "by": "day"
+   },
+   {
+    "v": "list",
+    "id": "all",
+    "label": "Every trade"
+   }
+  ],
+  "base": [
+   "market",
+   "pnl",
+   "worst",
+   "perday"
+  ],
+  "questions": [
+   {
+    "q": "What else do you want to note for each trade?",
+    "line": "Each trade has",
+    "many": true,
+    "skip": true,
+    "opts": [
+     {
+      "label": "What I risked",
+      "eg": "The most I could have lost",
+      "emoji": "🎯",
+      "add": [
+       "risk",
+       "ret"
+      ]
+     },
+     {
+      "label": "How long I held it",
+      "eg": "Minutes and seconds",
+      "emoji": "⏱️",
+      "add": [
+       "held",
+       "avgheld",
+       "topquick"
+      ]
+     },
+     {
+      "label": "Why I took it",
+      "eg": "Breakout on high volume",
+      "emoji": "📝",
+      "add": [
+       "note"
+      ]
+     }
+    ]
+   },
+   {
+    "q": "What do you want to see first?",
+    "line": "Shows first",
+    "many": false,
+    "skip": false,
+    "opts": [
+     {
+      "label": "Profit or loss so far",
+      "eg": "The running total",
+      "emoji": "💷",
+      "add": [
+       "net"
+      ]
+     },
+     {
+      "label": "What I made beyond my risk",
+      "eg": "Profit with the risk taken off",
+      "emoji": "🧮",
+      "add": [
+       "clear"
+      ]
+     },
+     {
+      "label": "Profit by market",
+      "eg": "Which markets pay off",
+      "emoji": "📊",
+      "add": [
+       "topmarket"
+      ]
+     },
+     {
+      "label": "Every trade",
+      "eg": "The full list, newest first",
+      "emoji": "📋",
+      "add": [
+       "all"
+      ]
+     }
+    ]
+   }
+  ],
+  "keep": false,
+  "names": [
+   "Trading journal",
+   "Trade log",
+   "Trades"
+  ],
+  "emojis": [
+   "📈",
+   "💷",
+   "📊",
+   "🧮",
+   "⏱️",
+   "🎯"
+  ]
+ }
+}

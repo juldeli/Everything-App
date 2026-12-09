@@ -22,7 +22,7 @@ const numsOf = (es: Entry[], f?: string): number[] => (f ? es.map((e) => e.v[f])
 const total = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
 
 /** Work a number out from a set of entries that are already narrowed to the right time. */
-function reduce(all: Entry[], c: Calc): number | null {
+function reduce(all: Entry[], c: Calc, perHours = false): number | null {
   if (c.fn === 'pct') {
     // The share of the entries that answered the question at all: a skipped answer is not a loss.
     if (!c.only) return null;
@@ -37,7 +37,14 @@ function reduce(all: Entry[], c: Calc): number | null {
     return withIt.length ? (withIt[0].v[c.f || ''] as number) : null;
   }
   const xs = numsOf(es, c.f);
-  if (c.fn === 'sum') return total(xs) - (c.minus ? total(numsOf(es, c.minus)) : 0);
+  if (c.fn === 'sum') {
+    const sum = total(xs) - (c.minus ? total(numsOf(es, c.minus)) : 0);
+    if (!c.per) return sum;
+    // One total over another: miles per litre, pounds per hour. `hours` says the second one is a time,
+    // which is kept in minutes, and "per" a time always means per hour.
+    const under = total(numsOf(es, c.per)) / (perHours ? 60 : 1);
+    return under > 0 ? sum / under : null;
+  }
   if (!xs.length) return null;
   if (c.fn === 'avg') return total(xs) / xs.length;
   if (c.fn === 'max') return Math.max(...xs);
@@ -46,7 +53,7 @@ function reduce(all: Entry[], c: Calc): number | null {
 }
 
 /** A block's number, or null when there is nothing to show yet. */
-export function calc(all: Entry[], c: Calc, span: Span, today: string): number | null {
+export function calc(all: Entry[], c: Calc, span: Span, today: string, perHours = false): number | null {
   if (c.fn === 'since' || c.fn === 'streak') {
     const entries = c.only ? all.filter((e) => matches(e, c.only)) : all;
     if (c.fn === 'since') {
@@ -64,7 +71,7 @@ export function calc(all: Entry[], c: Calc, span: Span, today: string): number |
     }
     return n;
   }
-  return reduce(all.filter((e) => inSpan(e.day, span, today)), c);
+  return reduce(all.filter((e) => inSpan(e.day, span, today)), c, perHours);
 }
 
 /** A number field's figure. Money always shows its pence: £45.00, £210.50. */
@@ -98,7 +105,7 @@ export function show(value: number | null, c: Calc, field?: Field): { n: string;
   if (field.t === 'mins') return field.exact ? { n: clock(value), unit: '' } : { n: hm(value), unit: value < 60 ? 'min' : '' };
   if (field.t === 'rate') return { n: fmt(value, c.fn === 'avg' ? 1 : 0), unit: `/ ${field.max}` };
   if (field.t === 'num') {
-    const n = numText(Math.abs(value), field, c.fn === 'avg' ? Math.max(1, field.dp) : field.dp);
+    const n = numText(Math.abs(value), field, c.per ? 2 : c.fn === 'avg' ? Math.max(1, field.dp) : field.dp);
     const minus = value < 0 ? '−' : '';
     return field.pre ? { n, unit: minus + field.unit, pre: true } : { n: minus + n, unit: field.unit };
   }
@@ -119,39 +126,48 @@ export function showVal(v: Val | undefined, field: Field): string {
   return String(v);
 }
 
-/** A row for each answer: how often it comes up, or the total or the average of one number for it. */
-export function topBy(entries: Entry[], fieldId: string, span: Span, today: string, numberOf?: string, fn: 'sum' | 'avg' = 'sum'): { key: string; n: number }[] {
-  const sums = new Map<string, number>();
-  const seen = new Map<string, number>();
-  for (const e of entries) {
+/** A row for each answer: how often it comes up, or one number's total, average, best or lowest for it,
+ *  or (pct) the share of its entries that have one answer of another field. `only` narrows what is read. */
+export function topBy(all: Entry[], fieldId: string, span: Span, today: string, numberOf?: string, fn: 'sum' | 'avg' | 'max' | 'min' | 'pct' = 'sum', only?: Only): { key: string; n: number }[] {
+  const groups = new Map<string, Entry[]>();
+  for (const e of all) {
     if (!inSpan(e.day, span, today)) continue;
     const key = answerOf(e.v[fieldId]);
     if (!key) continue;
-    if (!numberOf) {
-      sums.set(key, (sums.get(key) || 0) + 1);
+    // A percentage is worked out over every entry that answered; anything else reads only the narrowed ones.
+    if (fn === 'pct' ? only && answerOf(e.v[only.f]) === '' : !matches(e, only)) continue;
+    groups.set(key, [...(groups.get(key) || []), e]);
+  }
+  const rows: { key: string; n: number }[] = [];
+  for (const [key, es] of groups) {
+    if (fn === 'pct') {
+      rows.push({ key, n: (100 * es.filter((e) => matches(e, only)).length) / es.length });
       continue;
     }
-    const x = e.v[numberOf];
-    const has = typeof x === 'number' && Number.isFinite(x);
-    // An average only counts the entries that have the number; a total treats a missing one as nothing.
-    if (!has && fn === 'avg') continue;
-    sums.set(key, (sums.get(key) || 0) + (has ? (x as number) : 0));
-    seen.set(key, (seen.get(key) || 0) + 1);
+    if (!numberOf) {
+      rows.push({ key, n: es.length });
+      continue;
+    }
+    const xs = numsOf(es, numberOf);
+    // A total treats a missing number as nothing. An average, a best or a lowest needs at least one.
+    if (fn === 'sum') rows.push({ key, n: total(xs) });
+    else if (xs.length) rows.push({ key, n: fn === 'avg' ? total(xs) / xs.length : fn === 'max' ? Math.max(...xs) : Math.min(...xs) });
   }
-  return Array.from(sums, ([key, n]) => ({ key, n: numberOf && fn === 'avg' ? n / (seen.get(key) || 1) : n })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
+  // The lowest first when that is what the table is for (the fastest lap), the highest first otherwise.
+  return rows.sort((a, b) => (fn === 'min' ? a.n - b.n : b.n - a.n) || a.key.localeCompare(b.key));
 }
 
 /** Bars for the last 7 days or the last 8 weeks. */
-export function series(entries: Entry[], c: Calc, by: 'day' | 'week', today: string): { key: string; label: string; value: number; now: boolean }[] {
+export function series(entries: Entry[], c: Calc, by: 'day' | 'week', today: string, perHours = false): { key: string; label: string; value: number; now: boolean }[] {
   if (by === 'day')
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(today, i - 6);
-      return { key: d, label: dayLetter(d), value: reduce(entries.filter((e) => e.day === d), c) || 0, now: d === today };
+      return { key: d, label: dayLetter(d), value: reduce(entries.filter((e) => e.day === d), c, perHours) || 0, now: d === today };
     });
   const thisWeek = weekStart(today);
   return Array.from({ length: 8 }, (_, i) => {
     const w = addDays(thisWeek, (i - 7) * 7);
-    return { key: w, label: String(parseDay(w).getDate()), value: reduce(entries.filter((e) => weekStart(e.day) === w), c) || 0, now: w === thisWeek };
+    return { key: w, label: String(parseDay(w).getDate()), value: reduce(entries.filter((e) => weekStart(e.day) === w), c, perHours) || 0, now: w === thisWeek };
   });
 }
 

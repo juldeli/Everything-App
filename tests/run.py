@@ -775,7 +775,7 @@ def stress_plan():
     o = lambda label, eg, add, **x: {'label': fit(label, 34), 'eg': fit(eg, 46), 'emoji': '🧪', 'add': add, **x}
     return {
         'kind': 'log', 'def': '', 'why': '', 'private': False,
-        'say': fit('This sentence is as long as the one line under the first question is ever allowed to be, and no more. ', 100),
+        'say': fit('This sentence is as long as the words under the first question are ever allowed to be, and not a letter more than that. ', 120),
         'noun': 'measurement', 'nouns': 'measurements', 'add': fit('Log a measurement now ', 22),
         'fields': [
             f('pick', 'place', 'Where exactly did it happen? ', opts=[fit(x, 22) for x in ('At home in the kitchen ', 'At school in the hall ', 'Somewhere on the bus ', 'Out with good friends ', 'At work in the office ', 'Away on a long holiday ')], more=True),
@@ -843,6 +843,8 @@ def ai_builder(browser, tag, width, height, dark):
     script = {
         'Disrespect': plan_file('disrespect.json'),
         'reading list': plan_file('reading.json'),
+        'match results': plan_file('matches.json'),
+        'trading journal': plan_file('trades.json'),
         STRESS_WISH: stress_plan(),
         'calorie counter': {'kind': 'known', 'def': 'calories'},
         'times I cut myself': {'kind': 'refuse', 'why': 'self_harm'},
@@ -1004,6 +1006,96 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Close').click(); page.wait_for_timeout(200)
     r.home()
     r.check('home with three ai tools', shot=True)
+
+    # 7b. The newer blocks, in a tool where they matter: a win rate, wins counted on their own, a list
+    #     whose entries can be changed, and a match with no goals.
+    r.build({**WISH('match results'), 'note for each match': ['Who I played'], 'see first': 'My win rate', **look, 'colour': 1}, 'ai matches')
+    t = r.text()
+    assert 'of matches won' in t and 'Wins so far' in t and 'Matches' in t, 'the match log should lead with a win rate, wins and the list: ' + t[:300]
+    r.check('ai matches empty', shot=True)
+    def match(result, opp, goals, one_tap):
+        page.get_by_role('button', name='Log a match').click(); page.wait_for_timeout(250)
+        page.locator('.k-sheet .lg-opt', has_text=result).first.click(); page.wait_for_timeout(250)
+        if page.locator('.k-sheet .lg-opt', has_text=opp).count(): page.locator('.k-sheet .lg-opt', has_text=opp).first.click()
+        else: add_own(page, opp)
+        page.wait_for_timeout(250)
+        if one_tap: page.locator('.k-sheet .tr-quick .k-slab').nth(goals).click()  # the one-tap amounts are 0, 1, 2 and 3
+        else:
+            keypad(page, str(goals))
+            assert page.locator('.k-sheet .k-slab.sz-lg').last.is_enabled(), f'{goals} goals must be saveable'
+            page.locator('.k-sheet .k-slab.sz-lg').last.click()
+        page.wait_for_timeout(500)
+    match('Win', 'Rovers', 0, True)
+    match('Loss', 'Rovers', 2, False)
+    match('Win', 'City', 0, False)  # no goals, typed: zero is an answer
+    r.check('ai matches after three', shot=True)
+    t = r.text()
+    assert '67' in t and page.locator('.lg-list-row').count() == 3, 'two wins in three is 67%, and the list has all three matches: ' + t[:300]
+    # Change one answer of a match already logged: the loss becomes a win, and every number follows.
+    page.locator('.lg-list-row').nth(1).click(); page.wait_for_timeout(300)
+    r.check('ai matches entry sheet', shot=True)
+    page.locator('.k-sheet .lg-kv', has_text='What was the result').click(); page.wait_for_timeout(300)
+    r.check('ai matches change one answer', shot=True)
+    page.locator('.k-sheet .lg-opt', has_text='Win').first.click(); page.wait_for_timeout(450)
+    assert 'Win' in page.locator('.k-sheet').inner_text(), 'the entry should come back showing the changed answer'
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+    assert '100' in r.text(), 'three wins in three is 100%: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    r.check('ai matches chart 1', shot=True)
+    seen = r.text()
+    while page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+        r.check('ai matches next chart', shot=True)
+        seen += r.text()
+    assert 'Win rate against each side' in seen and '100%' in seen and 'Most goals in a match' in seen, 'the tables of rates and bests should be there: ' + seen[:600]
+    r.home()
+
+    # 7c. A number that can go below zero, an exact time, one total divided by another, and an answer filled in later.
+    r.build({**WISH('trading journal'), 'note for each trade': ['What I risked', 'How long I held it'], 'see first': 'Profit or loss so far', **look, 'colour': 3}, 'ai trades')
+    r.check('ai trades empty', shot=True)
+    page.get_by_role('button', name='Log a trade').click(); page.wait_for_timeout(250)
+    add_own(page, 'Gold'); page.wait_for_timeout(250)
+    r.check('ai trades profit or loss step', shot=True)
+    assert page.locator('.k-sheet .lg-sign').count() == 1, 'a number that can go below zero needs its sign key'
+    page.locator('.k-sheet .tr-quick .k-slab').nth(1).click(); page.wait_for_timeout(250)  # one tap: made £50
+    keypad(page, '25'); page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    r.check('ai trades exact time step', shot=True)
+    keypad(page, '1230')
+    assert '12:30' in page.locator('.k-sheet').inner_text(), 'typing 1230 should read 12:30'
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(500)
+    page.get_by_role('button', name='Log a trade').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .lg-opt', has_text='Gold').first.click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .lg-sign').click(); keypad(page, '20')  # a loss of £20, typed
+    r.check('ai trades a loss typed', shot=True)
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Skip', exact=True).click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(500)
+    r.check('ai trades after two', shot=True)
+    t = r.text().replace('\n', '')
+    assert '30.00' in t and '1.20' in t and '12:30' in t and '−£20.00' in t, 'made £30 in all, £1.20 per £1 risked, held 12:30 on average, worst trade a loss of £20: ' + t[:400]
+    page.get_by_role('button', name='Log a trade').click(); page.wait_for_timeout(250)
+    add_own(page, 'Oil'); page.wait_for_timeout(250)
+    page.locator('.k-sheet .tr-quick .k-slab').nth(3).click(); page.wait_for_timeout(250)  # one tap: lost £50
+    page.get_by_role('button', name='Skip', exact=True).click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(500)
+    r.check('ai trades in the red', shot=True)
+    t = r.text().replace('\n', '')
+    assert '−£20.00' in t and '−£50.00' in t, 'the total is now a loss of £20 and the worst trade a loss of £50: ' + t[:400]
+    # An answer skipped at the time can be filled in later.
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet .lg-kv', has_text='How long did you hold it').click(); page.wait_for_timeout(300)
+    keypad(page, '45')
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(450)
+    assert '0:45' in page.locator('.k-sheet').inner_text(), 'the time left out when logging should now read 0:45'
+    r.check('ai trades filled in later', shot=True)
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(250)
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    r.check('ai trades chart 1', shot=True)
+    while page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+        r.check('ai trades next chart', shot=True)
+    r.home()
 
     # 8. All of it is still there after a reload, and still changeable.
     page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(500)

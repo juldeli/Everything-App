@@ -162,7 +162,10 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     // Profit is what was made minus what it cost: one total with another taken away.
     const minus = idOf(r.minus);
     if (minus && (fn !== 'sum' || t !== 'num' || kind(minus) !== 'num' || minus === f)) return null;
-    return { fn, f, ...narrowed, ...(minus ? { minus } : {}) };
+    // Miles per litre is one total over another.
+    const per = idOf(r.per);
+    if (per && (fn !== 'sum' || t !== 'num' || (kind(per) !== 'num' && kind(per) !== 'mins') || per === f)) return null;
+    return { fn, f, ...narrowed, ...(minus ? { minus } : {}), ...(per ? { per } : {}) };
   };
   if (r.v === 'dots') return { v: 'dots', label };
   if (r.v === 'list') {
@@ -177,11 +180,14 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     const narrowed = only ? { only } : {};
     const f = idOf(r.f);
     const t = kind(f);
-    // The plan says what each row shows. A table that says it adds up or averages a number but
-    // names none goes, for the same reason: its title would promise what it does not show.
-    if (r.fn === 'avg') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span, f, fn: 'avg', ...narrowed } : null;
+    // The plan says what each row shows. A table that says it adds up, averages or ranks a number
+    // but names none goes, as does one asked for something no table does: its title would promise
+    // what it does not show.
+    if (r.fn === 'avg' || r.fn === 'max' || r.fn === 'min') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span, f, fn: r.fn, ...narrowed } : null;
     if (r.fn === 'sum') return t === 'num' || t === 'mins' ? { v: 'top', label, by, span, f, ...narrowed } : null;
+    if (r.fn === 'pct') return only ? { v: 'top', label, by, span, fn: 'pct', only } : null;
     if (r.fn === 'count') return { v: 'top', label, by, span, ...narrowed };
+    if (r.fn !== undefined && r.fn !== null && r.fn !== '') return null;
     return t === 'num' || t === 'mins' ? { v: 'top', label, by, span, f, ...narrowed } : { v: 'top', label, by, span, ...narrowed };
   }
   const c = calc();
@@ -258,6 +264,12 @@ export function cleanPlan(raw: unknown, wish: string): Plan | null {
   }
   if (!questions.length) return null;
 
+  // A question that must be answered but that nothing switches on was meant to be asked every time
+  // ("What did you trade?" in a trading journal). Only fields: a stray number or table stays off,
+  // since nothing says the person wanted it.
+  const reached = new Set([...ids(r.base, 20), ...questions.flatMap((q) => q.opts.flatMap((o) => o.add))]);
+  const stray = fields.filter((f) => !f.skip && !reached.has(f.id)).map((f) => f.id);
+
   const title = cap(words(wish, 28)) || 'My log';
   const names = uniq(
     arr(r.names)
@@ -267,11 +279,11 @@ export function cleanPlan(raw: unknown, wish: string): Plan | null {
   const emojis = uniq([...arr(r.emojis).map(emojiOf).filter(Boolean), ...FILL]).slice(0, 12);
   const plan = {
     wish: text(wish, 60),
-    say: sentence(r.say, 100),
+    say: sentence(r.say, 120),
     noun: words(r.noun, 20).toLowerCase() || 'entry',
     nouns: words(r.nouns, 22).toLowerCase() || 'entries',
     add: cap(words(r.add, 22)) || 'Log one',
-    base: ids(r.base, 20),
+    base: uniq([...ids(r.base, 20), ...stray]).slice(0, 20),
     fields,
     views,
     questions,
@@ -302,6 +314,15 @@ export function assemble(plan: Plan, c: Ctx): LogCfg {
       if (!q.many) lead.unshift(...o.add);
     });
   });
+  // "Show me this first" only works if what it reads is being recorded. So asking to see a number
+  // switches on the questions it needs, whatever the plan forgot to say.
+  const reads = (v: View): string[] => {
+    if (v.v === 'dots') return [];
+    if (v.v === 'list') return v.only ? [v.only.f] : [];
+    if (v.v === 'top') return [v.by, v.f, v.only?.f].filter((x): x is string => !!x);
+    return [v.calc.f, v.calc.minus, v.calc.per, v.calc.only?.f].filter((x): x is string => !!x);
+  };
+  for (const id of lead) for (const f of reads(plan.views.find((x) => x.id === id)?.view || { v: 'dots', label: '' })) on.add(f);
 
   let fields = plan.fields.filter((f) => on.has(f.id)).slice(0, 6);
   if (!fields.length) fields = [plan.fields[0]];
