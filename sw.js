@@ -16,6 +16,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // live data and tracking go straight to the network
+  if (url.pathname.endsWith('/try.html')) return; // the test page for AI-written apps is not part of the app: never keep it as the offline copy
 
   if (req.mode === 'navigate') {
     event.respondWith(
