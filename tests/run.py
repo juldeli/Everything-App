@@ -1163,11 +1163,14 @@ def ai_builder(browser, tag, width, height, dark):
 
     def wish(text, first=False):
         """Open the builder and type a wish on the first screen."""
-        r.tap('Make my first tool') if first else page.locator('.scr-foot').get_by_role('button', name='Make a tool').click()
+        page.get_by_role('button', name='make my first tool by tapping').click() if first else page.locator('.scr-foot').get_by_role('button', name='Make a tool').click()
         page.wait_for_timeout(350)
         page.locator('.b-grid > button').last.click(); page.wait_for_timeout(250)
         page.locator('.k-sheet input').first.fill(text)
 
+    # 0. A new device with AI is offered describing an app first, and tapping one together second.
+    assert page.get_by_role('button', name='Describe my first app').count() == 1, 'the first screen of a link with AI should offer to describe an app'
+    r.check('first screen with ai', shot=True)
     # 1. The wait: it says what is happening, fits with the longest wish, and can be given up on.
     wish(slow_wish, first=True)
     r.check('wish sheet with ai', shot=True)

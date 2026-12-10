@@ -35,21 +35,35 @@ export function Home() {
             </div>
             <h1 className="h1">Make your own tools</h1>
             <p className="muted" style={{ fontSize: 17, lineHeight: 1.35, fontWeight: 500 }}>
-              A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.
+              {ai ? 'A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you.' : 'A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.'}
             </p>
           </div>
         </div>
         <div className="scr-foot">
+          {/* With AI, describing it comes first: the app is written for them. Tapping one together is the other way in. */}
+          {ai && (
+            <Slab
+              tone="acc"
+              size="lg"
+              sound="pick"
+              onClick={() => {
+                if (!settings.seen) patchSettings({ seen: true });
+                go('make', { k: uid() });
+              }}
+            >
+              ✨ Describe my first app
+            </Slab>
+          )}
           <Slab
-            tone="acc"
-            size="lg"
+            tone={ai ? 'card' : 'acc'}
+            size={ai ? 'sm' : 'lg'}
             sound="pick"
             onClick={() => {
               if (!settings.seen) patchSettings({ seen: true });
               startBuilder();
             }}
           >
-            Make my first tool
+            {ai ? 'Or make my first tool by tapping' : 'Make my first tool'}
           </Slab>
           {installFirst && (
             <Slab tone="dashed" size="sm" onClick={() => setInstall(true)}>
