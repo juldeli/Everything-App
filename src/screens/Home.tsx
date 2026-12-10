@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { MAKER, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
-import { holdWish } from '../lib/make';
+import { conceptOf, holdWish, inkOn } from '../lib/make';
+import { fontById, loadFont } from '../lib/fonts';
+import type { Tool } from '../recipe/types';
 import { DictField } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 import { LineIcon } from '../ui/icons';
@@ -154,7 +156,7 @@ export function Home() {
                 go('t/' + t.id);
               }}
             >
-              <Blob emoji={t.look.emoji} hue={t.look.hue} shape={t.look.shape} size={62} />
+              {t.def === 'app' ? <AppTile tool={t} /> : <Blob emoji={t.look.emoji} hue={t.look.hue} shape={t.look.shape} size={62} />}
               <span className="h-item-name">{t.name}</span>
             </button>
           ))}
@@ -313,5 +315,22 @@ function Wall({ onPick }: { onPick: (wish: string) => void }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** A written app's tile, after Wabi: an icon in the app's own colours and font, its first letter as the mark. */
+function AppTile({ tool }: { tool: Tool }) {
+  const html = useStore<string>('app:' + tool.id, '');
+  const fontId = useStore<string | null>('app-font:' + tool.id, null);
+  const c = conceptOf(html.slice(0, 1500)).colours;
+  const bg = c[0] || '#1d1d1f';
+  const acc = c[1] && c[1] !== bg ? c[1] : inkOn(bg);
+  const font = fontById(fontId);
+  if (font) loadFont(font);
+  const mark = (tool.name.trim()[0] || '•').toUpperCase();
+  return (
+    <span className="h-tile" style={{ background: bg, color: acc, fontFamily: font ? `'${font.display}', ui-serif, Georgia, serif` : undefined }} aria-hidden="true">
+      {mark}
+    </span>
   );
 }

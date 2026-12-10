@@ -1855,6 +1855,7 @@ def ai_builder(browser, tag, width, height, dark):
     # Every choice left to the AI: it still builds, and a build that comes out broken is sent back once, by itself.
     r.home()
     assert not page.evaluate("document.querySelector('.app').hasAttribute('data-jn') || document.querySelector('.app').style.getPropertyValue('--paper')"), 'home should be back to its own look after leaving a written app'
+    assert page.locator('.h-tile').count() >= 1 and page.locator('.h-tile').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'a written app should sit on the home screen as a tile in its own colours'
     rush('a broken one, to be mended')
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)
     assert 'left to you' in made('code')[-1]['answers'] and 'Deep purple' in made('design')[-1]['look'], 'skipped answers should be sent as left to the AI, with the look that was tapped: ' + made('code')[-1]['answers'][:120]

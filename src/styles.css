@@ -790,3 +790,5 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .jn-font-aa { font-size: 23px; line-height: 1.1; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jn-font-line { font-size: 13px; line-height: 1.25; opacity: 0.75; }
 @media (max-height: 700px) { .jn-font { padding: 11px 11px; } .jn-font-aa { font-size: 21px; } }
+/* A written app's tile: an icon in its own colours and font, like an app on a phone's home screen. */
+.h-tile { width: 62px; height: 62px; flex: none; display: grid; place-items: center; border-radius: 16px; font-family: 'Newsreader', ui-serif, Georgia, serif; font-size: 34px; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.22), 0 6px 14px -10px rgba(0, 0, 0, 0.6); }
