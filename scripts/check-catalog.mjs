@@ -57,6 +57,7 @@ try {
   const { TOP, DEFS, defById, lookSteps, makeTool, resolve } = await server.ssrLoadModule('/src/recipe/catalog.ts');
   const { AI_DEF, carry, cleanPlan, planDef, rawOf } = await server.ssrLoadModule('/src/recipe/plan.ts');
   const { PlanZ, checkTool } = await server.ssrLoadModule('/src/recipe/types.ts');
+  const planLib = await server.ssrLoadModule('/src/recipe/plan.ts');
 
   /* ---- the opener ---- */
   const reach = new Set();
@@ -144,6 +145,33 @@ try {
     } catch (e) {
       made = { ok: false, why: 'it threw: ' + (e?.message || e) };
     }
+    if (made.ok && made.tool.cfg.kind === 'log') {
+      // Any log can be sent to the AI to be changed. Written out the way the AI writes plans, it
+      // must lose nothing it records or shows (it has no questions, so one is lent to it here).
+      try {
+        const cfg = made.tool.cfg;
+        const had = planLib.rawOfCfg(cfg, made.tool.name);
+        const lead = had.views[0].id;
+        const raw = { ...had.raw, say: 'As it was.', questions: [{ q: 'What first?', line: 'Shows first', many: false, skip: false, opts: [{ label: 'One', eg: '', emoji: '', add: [lead] }, { label: 'Two', eg: '', emoji: '', add: [lead] }] }] };
+        const plan = planLib.cleanPlan(planLib.carry(had, raw), made.tool.name);
+        if (!plan) made = { ok: false, why: 'written out as a plan, it does not come back as one' };
+        else if (plan.fields.length !== cfg.fields.length || plan.views.length !== cfg.views.length)
+          made = { ok: false, why: `written out as a plan, it keeps ${plan.fields.length} of ${cfg.fields.length} questions and ${plan.views.length} of ${cfg.views.length} blocks` };
+        else if (!plan.def && !made.tool.plan) {
+          // And the way the real AI answers for a tool it did not make: with no questions at all. It
+          // must come back whole, and build again from the answers the person already gave, with
+          // every question that has entries still in it.
+          const bare = planLib.cleanPlan(planLib.carry(had, { ...had.raw, say: 'As it was.' }), made.tool.name, true);
+          const again = bare ? makeTool(planLib.planDef(bare), { a: made.tool.a, o: made.tool.o }, { id: made.tool.id, made: made.tool.made }) : null;
+          if (!bare || bare.fields.length !== cfg.fields.length || bare.views.length !== cfg.views.length) made = { ok: false, why: 'sent to be changed and returned with no questions, it does not come back whole' };
+          else if (!again?.ok) made = { ok: false, why: 'changed by asking, it does not build again: ' + (again?.why || '') };
+          else if (again.tool.cfg.kind !== 'log' || cfg.fields.some((f) => !again.tool.cfg.fields.some((g) => g.id === f.id && g.t === f.t))) made = { ok: false, why: 'changed by asking, it loses a question that has entries' };
+          else if (planLib.cleanPlan({ ...had.raw, say: 'x' }, made.tool.name) !== null) made = { ok: false, why: 'a plan with no questions must only be taken for a tool sent to be changed' };
+        }
+      } catch (e) {
+        made = { ok: false, why: 'writing it out as a plan threw: ' + (e?.message || e) };
+      }
+    }
     if (!made.ok) {
       const key = `${name}: some answers do not build (${String(made.why).slice(0, 160)})`;
       const seen = broken.get(key) || { n: 0, eg: (eg || JSON.stringify(c.a)).slice(0, 400) };
@@ -165,7 +193,7 @@ try {
   const label = (wild) => (wild && rnd() < 0.25 ? junk() : any(['Who was it?', 'How bad was it?', 'How long did you play?', 'A label that is far too long to fit on one line of a phone', 'Pages', 'Where?', '😀 Mood', 'this week']));
   const fieldOf = (wild) => ({
     id: idish(wild),
-    t: wild && rnd() < 0.2 ? junk() : any(['pick', 'num', 'mins', 'rate', 'yes', 'text']),
+    t: wild && rnd() < 0.2 ? junk() : any(['pick', 'num', 'mins', 'rate', 'yes', 'text', 'date']),
     label: label(wild),
     opts: wild && rnd() < 0.2 ? junk() : times(upTo(9), () => (wild && rnd() < 0.2 ? junk() : any(['Home', 'School', 'Online', 'A very long answer indeed, too long', 'Dan', 'Home']))),
     more: any([true, false, junk()]),
@@ -184,9 +212,9 @@ try {
     id: idish(wild),
     v: wild && rnd() < 0.2 ? junk() : any(['big', 'ring', 'tile', 'top', 'trend', 'dots', 'list']),
     label: label(wild),
-    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap', 'none']),
+    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap', 'until', 'none']),
     f: any(['', idish(wild)]),
-    by: any(['day', 'week', '', idish(wild)]),
+    by: any(['day', 'week', 'weekday', '', idish(wild)]),
     span: any(['day', 'week', 'month', 'year', 'all', junk()]),
     goal: any([0, 3, 150, -5, 1e15, junk()]),
     dir: any(['reach', 'under', junk()]),
@@ -302,7 +330,7 @@ try {
   for (const [wish, raw] of Object.entries(EXAMPLES)) inOrder(raw, SCHEMA, `the example for "${wish}"`);
   // The sums behind the blocks, on four entries small enough to work out by hand.
   {
-    const { calc, topBy, showVal, clock, oneOf } = await server.ssrLoadModule('/src/lib/logcalc.ts');
+    const { calc, topBy, showVal, clock, oneOf, series, away, byDate } = await server.ssrLoadModule('/src/lib/logcalc.ts');
     const day = '2026-12-09';
     let n = 0;
     const E = (v) => ({ id: 'e' + (n += 1), t: n, day, v });
@@ -341,6 +369,26 @@ try {
     eq('a table of lowests, lowest first', table('min', 'goals'), 'Rovers:0 City:1');
     eq('a table of wins only', table('sum', undefined, win), 'City:1 Rovers:1');
     eq('a table of win rates', table('pct', undefined, win), 'City:100 Rovers:50');
+    eq('a table of the latest number for each answer', topBy([{ id: 'a', t: 1, day: '2026-12-01', v: { show: 'Lost', left: 9 } }, { id: 'b', t: 2, day: '2026-12-07', v: { show: 'Lost', left: 4 } }, { id: 'c', t: 3, day: '2026-12-04', v: { show: 'Dark', left: 6 } }], 'show', 'all', '2026-12-09', 'left', 'last').map((r) => `${r.key}:${r.n}`).join(' '), 'Dark:6 Lost:4');
+    eq('bars by day of the week: 9 December 2026 is a Wednesday', series([{ id: 'a', t: 1, day: '2026-12-09', v: { n: 4 } }, { id: 'b', t: 2, day: '2026-12-02', v: { n: 6 } }, { id: 'c', t: 3, day: '2026-12-07', v: { n: 1 } }], { fn: 'sum', f: 'n' }, 'weekday', '2026-12-09').map((b) => b.value).join(' '), '1 0 10 0 0 0 0');
+    {
+      // Dates of their own: three exams, one of them gone by. Today is 9 December 2026.
+      const exams = [
+        { id: 'a', t: 1, day: '2026-12-01', v: { what: 'Maths', when: '2026-12-21', done: 'No' } },
+        { id: 'b', t: 2, day: '2026-12-01', v: { what: 'French', when: '2026-12-11', done: 'No' } },
+        { id: 'c', t: 3, day: '2026-12-01', v: { what: 'Mock', when: '2026-12-02', done: 'Yes' } },
+        { id: 'd', t: 4, day: '2026-12-01', v: { what: 'No day yet' } },
+      ];
+      eq('days until the nearest day that is still coming', calc(exams, { fn: 'until', f: 'when' }, 'all', '2026-12-09'), 2);
+      eq('days until, on the day itself', calc(exams, { fn: 'until', f: 'when' }, 'all', '2026-12-11'), 0);
+      eq('days until, narrowed to one answer', calc(exams, { fn: 'until', f: 'when', only: { f: 'done', is: 'Yes' } }, 'all', '2026-12-09'), null);
+      eq('days until, when nothing is coming', calc(exams, { fn: 'until', f: 'when' }, 'all', '2027-01-01'), null);
+      eq('a list in date order: coming soonest first, then the past, then no day', byDate(exams, 'when', '2026-12-09').map((e) => e.id).join(''), 'bacd');
+      eq('how far off a day is, in words', ['2026-12-09', '2026-12-10', '2026-12-08', '2026-12-21', '2026-12-02'].map((d) => away(d, '2026-12-09')).join(' | '), 'today | tomorrow | yesterday | in 12 days | 7 days ago');
+      eq('a day as it reads in an entry', showVal('2026-12-21', { t: 'date', id: 'when', label: 'When?', skip: false }, '2026-12-09'), 'in 12 days, Mon 21 Dec');
+      eq('a day next year says which year', showVal('2027-01-05', { t: 'date', id: 'when', label: 'When?', skip: false }, '2026-12-09'), 'in 27 days, Tue 5 Jan 2027');
+      eq('a day that is not a day shows nothing', showVal('soon', { t: 'date', id: 'when', label: 'When?', skip: false }, '2026-12-09'), '');
+    }
     eq('a table of how long ago each side was last played', topBy([{ id: 'a', t: 1, day: '2026-12-01', v: { opp: 'City' } }, { id: 'b', t: 2, day: '2026-12-07', v: { opp: 'Rovers' } }, { id: 'c', t: 3, day: '2026-12-04', v: { opp: 'City' } }], 'opp', 'all', '2026-12-09', undefined, 'since').map((r) => `${r.key}:${r.n}`).join(' '), 'City:5 Rovers:2');
     eq('an exact time', clock(24 + 37 / 60), '24:37');
     eq('an exact time past the hour', clock(62.25), '1:02:15');

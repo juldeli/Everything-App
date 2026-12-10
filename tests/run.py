@@ -7,7 +7,7 @@
 
 It serves dist/ on a local port, then drives Chrome with Playwright.
 """
-import http.server, json, os, re, socketserver, sys, threading, time, functools, pathlib
+import datetime, http.server, json, os, re, socketserver, sys, threading, time, functools, pathlib
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -882,6 +882,22 @@ def matches_with_assists():
     p['base'] = [i for i in p['base'] if i != 'inarow'] + ['assists', 'assistsall']
     return p
 
+def sleep_with_caffeine(had):
+    """What the AI sends back when one of the app's own logs is to be changed: the tool as it was sent, one more question in it, and questions of its own."""
+    assert had.get('fields') and had.get('views') and not had.get('questions'), 'a built-in log should arrive with what it records and shows, and no questions'
+    p = json.loads(json.dumps(had))
+    p.update({'kind': 'log', 'say': 'Added a caffeine question to each night.', 'names': ['Sleep log'], 'emojis': ['😴']})
+    p['fields'] = p['fields'] + [{'t': 'yes', 'id': 'caffeine', 'label': 'Caffeine after 4pm?', 'skip': False}]
+    # first among the small numbers, so it is one of the three a tool shows
+    p['views'] = [{'v': 'tile', 'id': 'cafnights', 'label': 'Nights after caffeine', 'fn': 'count', 'span': 'all', 'where': 'caffeine', 'is': 'Yes'}] + p['views']
+    # and a chart of Monday to Sunday, first among the charts so it is one of the six a tool holds
+    slept = next(f['id'] for f in p['fields'] if f['t'] in ('mins', 'num'))
+    p['views'] = [{'v': 'trend', 'id': 'byweekday', 'label': 'Sleep by day of the week', 'fn': 'avg', 'f': slept, 'by': 'weekday'}] + p['views']
+    p['base'] = p['base'] + ['caffeine', 'cafnights', 'byweekday']
+    # As the real AI answers for a tool it did not make: no questions of its own, everything always on.
+    p['questions'] = []
+    return p
+
 def fake_ai(route, script, held):
     """Stands in for the server function: `script` says what comes back for each wish."""
     try: body = json.loads(route.request.post_data or '{}')
@@ -892,8 +908,10 @@ def fake_ai(route, script, held):
     if body.get('kind') == 'fix':  # a tool to change: the script says what comes back for those words
         assert isinstance(body.get('plan'), dict) and body['plan'].get('fields'), 'a change must come with the tool as it is now'
         say = script.get('fix:' + body.get('change', ''))
+        if callable(say): say = say(body['plan'])  # the answer is worked out from the tool that was sent
         return js({'ok': True, 'plan': say, 'ms': 4000}) if say is not None else js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
-    say = script.get(body.get('wish', ''))
+    # "Not what you meant? Build mine": the same wish again, with the built-in tool they turned down.
+    say = script.get(('not:' + body['not'] + ':' if body.get('not') else '') + body.get('wish', ''))
     if say is None: return js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
     if say == 'hold': return held.append(route)  # answered later, by the test
     js({'ok': True, 'plan': say, 'ms': 4000})
@@ -908,12 +926,18 @@ def ai_builder(browser, tag, width, height, dark):
     script = {
         'Disrespect': plan_file('disrespect.json'),
         'reading list': plan_file('reading.json'),
+        'exam countdown': plan_file('exams.json'),
         'match results': plan_file('matches.json'),
         'trading journal': plan_file('trades.json'),
         'fix:also record assists': matches_with_assists(),
         'fix:track where my ex is': {'kind': 'refuse', 'why': 'harm_others'},
+        'fix:also note if i had caffeine': sleep_with_caffeine,
         STRESS_WISH: stress_plan(),
         'calorie counter': {'kind': 'known', 'def': 'calories'},
+        'books i read': {'kind': 'known', 'def': 'habits'},
+        'not:habits:books i read': plan_file('reading.json'),
+        'gym visits': {'kind': 'known', 'def': 'gym'},
+        'not:gym:gym visits': {'kind': 'known', 'def': 'gym'},  # sent back to the same tool: no use
         'times I cut myself': {'kind': 'refuse', 'why': 'self_harm'},
         'revenge on my ex': {'kind': 'refuse', 'why': 'harm_others'},
         'period tracker': {'kind': 'refuse', 'why': 'other'},  # it balked with no clear reason
@@ -972,9 +996,32 @@ def ai_builder(browser, tag, width, height, dark):
     wish('calorie counter', first=True)
     page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
     assert 'aiming for' in r.q(), 'a calorie counter wish should open the calorie tracker setup: ' + r.q()
+    assert page.get_by_role('button', name='Not what you meant? Build mine').count() == 1, 'the first question of a tool a wish was sent to should offer to build theirs instead'
     r.check('ai known tool', shot=True)
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     assert 'calorie counter' in page.locator('.b-grid > button').last.inner_text(), 'the wish should show as the picked answer'
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+
+    # 4a. Sent to one of the app's own tools, but that is not what they meant: one tap has the AI
+    #     build theirs from the same words. A tool picked by button never offers it.
+    wish('books i read', first=True)
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    first_q = r.q()
+    r.check('ai sent to habits', shot=True)
+    page.get_by_role('button', name='Not what you meant? Build mine').click(); page.wait_for_timeout(1100)
+    assert r.q() != first_q and page.get_by_role('button', name='Not what you meant? Build mine').count() == 0, 'after "Build mine" the questions should be the AI\'s own for this wish: ' + r.q()
+    assert 'reading list' in r.text().lower(), 'the first question should be about their own wish: ' + r.text()[:200]
+    r.check('ai built mine instead', shot=True)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    assert 'books i read' in page.locator('.b-grid > button').last.inner_text(), 'one step back should be the opener, with the wish as the picked answer: ' + r.text()[:200]
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+    # If the AI sends them to the same tool again, they get the tap-together questions: never a loop.
+    wish('gym visits', first=True)
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    page.get_by_role('button', name='Not what you meant? Build mine').click(); page.wait_for_timeout(1100)
+    assert page.get_by_role('button', name='Not what you meant? Build mine').count() == 0 and 'note each time' in r.q() and 'Pick up to four' in r.text(), 'sent back to the same tool, they should get the tap-together questions: ' + r.text()[:300]
+    r.check('ai build mine fell back', shot=True)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
 
     # 5. Julian's own test, as Haiku really answered it.
@@ -1078,6 +1125,42 @@ def ai_builder(browser, tag, width, height, dark):
     r.build({'Make me': 'tracker', 'tracker for what': ('other', 'reading list'), 'note each time': ['How many pages'], 'see first': ('other', '30'), 'coming back': 'A streak', 'nudge': 'No nudges', **look, 'colour': 2}, 'ai reading own target')
     assert '30 to go' in r.text(), 'a typed target of 30 books should be the ring target: ' + r.text()[:300]
     r.check('ai reading own target', shot=True)
+    r.home()
+
+    # 7f. One of the app's own logs can be changed by asking too. It becomes an AI-built tool and
+    #     keeps what was logged in it.
+    r.build({**T('Body and sleep', 'Sleep log'), 'aiming for': '8 hours', 'each morning': ['How rested'], 'coming back': 'A streak', 'nudge': 'No nudges', **look, 'colour': 6}, 'sleep to change')
+    page.get_by_role('button', name='Log last night').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-chip', has_text='7 h').click()
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    page.locator('.lg-rate .k-slab').nth(2).click(); page.wait_for_timeout(600)
+    page.get_by_role('button', name='Change or remove').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-slab', has_text='Ask for a change').click(); page.wait_for_timeout(350)
+    page.locator('.k-sheet input').last.fill('also note if i had caffeine')
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    assert 'Added a caffeine question' in r.text() and page.get_by_role('button', name='Save changes').count() == 1, 'the changed built-in log should go straight to the review and say what changed: ' + r.text()[:300]
+    r.check('sleep changed review', shot=True)
+    page.get_by_role('button', name='Save changes').click(); page.wait_for_timeout(600)
+    r.check('sleep changed', shot=True)
+    assert 'Nights after caffeine' in r.text(), 'the changed sleep log should show the new number: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    assert page.locator('.scr-body .r-row').count() == 1 and '7' in page.locator('.scr-body .r-row').first.inner_text(), 'the night logged before the change should still be there: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
+    page.get_by_role('button', name='Log last night').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-chip', has_text='7 h').click()
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    page.locator('.lg-rate .k-slab').nth(2).click(); page.wait_for_timeout(300)
+    assert 'Caffeine after 4pm?' in page.locator('.k-sheet').last.inner_text(), 'after the change, logging a night should ask about caffeine'
+    page.locator('.k-sheet .lg-opt', has_text='Yes').first.click(); page.wait_for_timeout(500)
+    assert tile(page, 'Nights after caffeine') == '1', 'one night after caffeine: ' + r.text()[:300]
+    # The chart of Monday to Sunday the change asked for: seven bars, over everything logged.
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    while 'Sleep by day of the week' not in r.text() and page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+    assert 'Sleep by day of the week' in r.text() and 'All time' in r.text(), 'the chart by day of the week should be there, and say it covers everything logged: ' + r.text()[:400]
+    assert page.locator('.lg-bar').count() == 7 and page.locator('.lg-bar.has').count() == 1, 'seven bars, Monday to Sunday, and both nights logged today sit in one of them'
+    r.check('sleep by day of the week', shot=True)
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
     r.home()
 
     # 7b. The newer blocks, in a tool where they matter: a win rate, wins counted on their own, a list
@@ -1189,6 +1272,51 @@ def ai_builder(browser, tag, width, height, dark):
     assert '5 Jan' in page.locator('.k-sheet .k-sheet-head').last.inner_text(), 'after "Move it" the entry should say its new day'
     page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(250)
     assert '5 Jan' in page.locator('.scr-body .r-row').last.inner_text(), 'a day picked from the calendar should stick: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
+    r.home()
+
+    # 7g. Things with a day of their own: an exam list that counts down to the next one and runs
+    #     soonest first. A day is one tap (today, tomorrow, in a week) or picked and then confirmed.
+    r.build({**WISH('exam countdown'), 'else do you want to note': ['How ready I am'], 'see first': 'Days until the next one', **look, 'colour': 4}, 'ai exams')
+    assert 'until the next exam' in r.text(), 'the exam list should lead with the days until the next one: ' + r.text()[:300]
+    r.check('ai exams empty', shot=True)
+    def exam(name, day, ready):
+        page.get_by_role('button', name='Add an exam').click(); page.wait_for_timeout(250)
+        page.get_by_role('button', name='Write a few words').click(); page.wait_for_timeout(250)
+        page.locator('.k-sheet input').last.fill(name)
+        page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(300)
+        assert 'When is it?' in page.locator('.k-sheet').last.inner_text(), 'the second question should ask for the day'
+        if day in ('Today', 'Tomorrow', 'In a week'): page.locator('.k-sheet .lg-opt', has_text=day).first.click()
+        else:
+            assert page.locator('.k-sheet .k-slab', has_text='Use ').count() == 0, 'no day picked yet, so nothing to use'
+            r.check('ai exams day step', shot=True)
+            page.locator('.k-sheet input[type=date]').fill(day); page.wait_for_timeout(300)
+            r.check('ai exams day picked', shot=True)
+            page.locator('.k-sheet .k-slab', has_text='Use ').click()
+        page.wait_for_timeout(300)
+        page.locator('.k-sheet .lg-opt', has_text=ready).first.click(); page.wait_for_timeout(500)
+    far = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
+    exam('French oral', 'In a week', 'Getting there')
+    assert re.search(r'7\s+days\s+until the next exam', r.text()), 'an exam in a week is 7 days away: ' + r.text()[:300]
+    exam('Maths paper 1', far, 'Not started')
+    exam('Mock', 'Tomorrow', 'Ready')
+    t = r.text()
+    assert re.search(r'1\s+day\s+until the next exam', t), 'with a mock tomorrow it is 1 day: ' + t[:300]
+    rows = page.locator('.lg-list-row').all_inner_texts()
+    assert len(rows) == 3 and 'Mock' in rows[0] and 'tomorrow' in rows[0] and 'French' in rows[1] and 'in 7 days' in rows[1] and 'Maths' in rows[2] and 'in 30 days' in rows[2], f'the list should run soonest first, each line with how far off it is: {rows}'
+    assert tile(page, 'Not started') == '1', 'one exam not started: ' + t[:300]
+    r.check('ai exams three', shot=True)
+    # Move the furthest exam to today: it goes to the top and the countdown reads 0.
+    page.locator('.lg-list-row').nth(2).click(); page.wait_for_timeout(300)
+    assert 'in 30 days' in page.locator('.k-sheet').last.inner_text(), 'the entry should say when the exam is: ' + page.locator('.k-sheet').last.inner_text()[:200]
+    r.check('ai exams entry sheet', shot=True)
+    page.locator('.k-sheet .lg-kv', has_text='When is it?').click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet .lg-opt', has_text='Today').first.click(); page.wait_for_timeout(450)
+    page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(300)
+    rows = page.locator('.lg-list-row').all_inner_texts()
+    assert 'Maths' in rows[0] and 'today' in rows[0] and re.search(r'0\s+days\s+until the next exam', r.text()), f'an exam moved to today should lead the list, with 0 days to go: {rows} ' + r.text()[:200]
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    r.check('ai exams history', shot=True)
     page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
     r.home()
 

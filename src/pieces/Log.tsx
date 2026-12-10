@@ -3,7 +3,7 @@
 // a sleep log leads with an average and a trend, a "who did it" log leads with the
 // days since the last one and a table of names.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { type Calc, type Entry, type Field, type Val, type View, calc, clock, matches, monthDots, series, show, showVal, summary, topBy } from '../lib/logcalc';
+import { type Calc, type Entry, type Field, type Val, type View, away, byDate, calc, clock, isDay, matches, monthDots, series, show, showVal, summary, topBy } from '../lib/logcalc';
 import { type MoState, momentum, sameMo } from '../lib/momentum';
 import { NudgeCard } from '../lib/nudge';
 import { sfx } from '../lib/sound';
@@ -366,17 +366,21 @@ function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: 
   let side = '';
   if (view.v === 'list') {
     // The entries themselves, newest first. The answer the list is narrowed to is left out of each line: every line has it.
-    const mine = entries.filter((e) => matches(e, view.only));
-    const fields = view.only ? cfg.fields.filter((f) => f.id !== view.only?.f) : cfg.fields;
+    // A list in the order of a date field runs soonest first, and each line ends with how far off its day is.
+    const dated = view.by ? cfg.fields.find((f) => f.id === view.by && f.t === 'date') : undefined;
+    const kept = entries.filter((e) => matches(e, view.only));
+    const mine = dated ? byDate(kept, dated.id, today) : kept;
+    const fields = cfg.fields.filter((f) => f.id !== view.only?.f && f.id !== dated?.id);
     side = mine.length ? String(mine.length) : '';
     body = mine.length ? (
       <div className="lg-top">
         {mine.slice(0, rows).map((e) => {
           const s = summary(e, fields);
+          const day = dated ? e.v[dated.id] : undefined;
           return (
             <button type="button" className="lg-list-row" key={e.id} onClick={() => onOpen(e.id)}>
               <span className="clip">{s.title}</span>
-              <span className="muted clip">{s.rest || dayLabel(e.day, today)}</span>
+              <span className="muted clip">{dated ? (isDay(day) ? away(day, today) : s.rest) : s.rest || dayLabel(e.day, today)}</span>
             </button>
           );
         })}
@@ -442,7 +446,7 @@ function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: 
     <div className="lg-panel">
       <div className="lg-panel-h">
         <span className="clip">{view.label}</span>
-        <span className="muted">{view.v === 'list' ? side : view.v === 'dots' ? monthLabel(today) : view.v === 'trend' ? (view.by === 'day' ? 'Last 7 days' : 'Last 8 weeks') : view.span === 'all' ? 'All time' : view.span === 'day' ? 'Today' : `This ${view.span}`}</span>
+        <span className="muted">{view.v === 'list' ? side : view.v === 'dots' ? monthLabel(today) : view.v === 'trend' ? (view.by === 'day' ? 'Last 7 days' : view.by === 'weekday' ? 'All time' : 'Last 8 weeks') : view.span === 'all' ? 'All time' : view.span === 'day' ? 'Today' : `This ${view.span}`}</span>
       </div>
       {body}
     </div>
@@ -460,6 +464,8 @@ function AddFlow({ cfg, entries, extra, start, onSave, onCancel, onAddOption }: 
   const [sign, setSign] = useState(() => (typeof was === 'number' && was < 0 ? -1 : 1));
   const [digits, setDigits] = useState(() => (cfg.fields[0].t === 'mins' && typeof was === 'number' ? clockDigits(was) : ''));
   const [mins, setMins] = useState(30);
+  const [day, setDay] = useState(''); // a day chosen in the date box, waiting for "Use ..."
+  const today = dayKey();
   const total = cfg.fields.length;
   const f = cfg.fields[Math.min(i, total - 1)];
   const lastStep = i >= total - 1;
@@ -478,6 +484,7 @@ function AddFlow({ cfg, entries, extra, start, onSave, onCancel, onAddOption }: 
     setNum('');
     setSign(1);
     setDigits('');
+    setDay('');
     if (lastStep) return onSave(nv);
     setI(i + 1);
   };
@@ -630,6 +637,34 @@ function AddFlow({ cfg, entries, extra, start, onSave, onCancel, onAddOption }: 
           <Slab size="lg" onClick={() => setTyping('text')}>
             ✏️ Write a few words
           </Slab>
+        )}
+
+        {/* A day: three one-tap answers, or any day from the calendar. A date box reports every change
+            as it happens, so picking a day there only shows a button, and the button uses it. */}
+        {f.t === 'date' && (
+          <>
+            <div className="lg-opts" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+              <Slab className="lg-opt" sound="pick" onClick={() => next(today)}>
+                Today
+              </Slab>
+              <Slab className="lg-opt" sound="pick" onClick={() => next(addDays(today, 1))}>
+                Tomorrow
+              </Slab>
+              <Slab className="lg-opt" sound="pick" onClick={() => next(addDays(today, 7))}>
+                In a week
+              </Slab>
+            </div>
+            <label className="k-slab sz-lg lg-date">
+              <span>Another day</span>
+              <input type="date" key={f.id} defaultValue={isDay(v[f.id] ?? start?.[f.id]) ? String(v[f.id] ?? start?.[f.id]) : today} aria-label="Another day" onChange={(e) => setDay(e.target.value)} />
+            </label>
+            {isDay(day) && (
+              <Slab tone="acc" size="lg" sound="pick" onClick={() => next(day)}>
+                Use {dayLabel(day, today)}
+                {day.slice(0, 4) !== today.slice(0, 4) ? ' ' + day.slice(0, 4) : ''}
+              </Slab>
+            )}
+          </>
         )}
 
         {(i > 0 || (f.skip && !start)) && (

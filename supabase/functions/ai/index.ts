@@ -166,11 +166,16 @@ Deno.serve(async (req: Request) => {
     const change = kind === 'fix' ? tidy(body.change, 140) : '';
     const had = kind === 'fix' && body.plan && typeof body.plan === 'object' ? JSON.stringify(body.plan) : '';
     if (kind === 'fix' && (change.length < 2 || had.length < 40 || had.length > 14000)) return reply(req, { ok: false, why: 'bad_fix' }, 400);
+    // "Not what you meant? Build mine": the wish was sent to one of the app's own tools, the person
+    // saw it and said no. The id must be one of ours; anything else is ignored.
+    const not = kind === 'plan' && KNOWN.includes(str(body.not, 12)) ? str(body.not, 12) : '';
+    const notNote = not ? `\n(This wish was sent to the app's own "${not}" tool. They looked at it and said it is not what they meant. Do not answer "known". Build them a log of their own for these words: think about what they could want that the "${not}" tool does not do.)` : '';
     const tune = await db.from('settings').select('value').eq('key', 'plan').maybeSingle();
     const p: PlanCfg = { effort: 'low', think: false, max_tokens: 4000, prompt: SYSTEM, ...((tune.data?.value as Partial<PlanCfg>) || {}) };
     try {
-      // Added to the message when a decline has been looked at again and found to be a mistake.
-      let note = '';
+      // Added to the message when they turned down the built-in tool the wish was sent to, and
+      // when a decline has been looked at again and found to be a mistake.
+      let note = notNote;
       const ask = () =>
         claude(g.cfg.model, {
           max_tokens: p.max_tokens,
@@ -185,11 +190,15 @@ Deno.serve(async (req: Request) => {
       // Now and then Haiku loses its thread and closes a plan with nothing in it (no questions, or
       // one lonely block). That is quick to spot and quick to ask again, once, and it beats handing
       // the person the tap-together version. Both calls are counted in the cost.
+      // One of the app's own logs, sent to be changed, has no questions and needs none back.
+      const bare = kind === 'fix' && !/"questions":\s*\[\s*\{/.test(had);
       const hollow = (j: Json): boolean => {
         try {
           const x = JSON.parse(textOf(j)) as Json;
           const n = (k: string) => (Array.isArray(x[k]) ? (x[k] as unknown[]).length : 0);
-          return x.kind === 'log' && (n('fields') < 1 || n('questions') < 1 || n('views') < 2);
+          // "The app already has this", naming no tool of ours, is as empty as a plan with nothing in it.
+          if (x.kind === 'known') return !KNOWN.includes(ALIAS[str(x.def, 20)] || str(x.def, 20));
+          return x.kind === 'log' && (n('fields') < 1 || (!bare && n('questions') < 1) || n('views') < 2);
         } catch {
           return true;
         }
@@ -230,7 +239,7 @@ Deno.serve(async (req: Request) => {
           base.cost_usd += k.cost;
           const said = JSON.parse(textOf(k.j)) as Json;
           if (k.j.stop_reason === 'end_turn' && said.right === false) {
-            note = `\n(A second check found this to be an ordinary wish. It most likely means: ${str(said.means, 160).replace(/[\x00-\x1f<>{}]/g, ' ')}. Build it, with "private": true.)`;
+            note = `${notNote}\n(A second check found this to be an ordinary wish. It most likely means: ${str(said.means, 160).replace(/[\x00-\x1f<>{}]/g, ' ')}. Build it, with "private": true.)`;
             const again = await ask();
             base.ms += again.ms;
             base.tokens_in += again.tin;
@@ -250,6 +259,15 @@ Deno.serve(async (req: Request) => {
         }
       }
       tidyKnown(plan);
+      // A streak of days free from self-harm is built, like the recovery apps people already use.
+      // It is always private, and what the person is told always carries somewhere to turn: that
+      // sentence is ours, not the model's.
+      if (plan.kind === 'log' && plan.why === 'care') {
+        plan.private = true;
+        plan.say = 'Counts your days free. On a hard day: Samaritans 116 123 or Childline 0800 1111.';
+        // Never a target to reach, and never "days in a row", which would count days WITH a slip.
+        if (Array.isArray(plan.views)) plan.views = (plan.views as Json[]).filter((v) => v.v !== 'ring' && v.fn !== 'streak');
+      }
       // The words of a private or declined wish are not kept: the maker may know who has which link.
       // What is kept for every wish says nothing about its subject: what came back (a log, a
       // built-in tool, a decline with no reason) and, if the wish needed something the app does
@@ -258,7 +276,7 @@ Deno.serve(async (req: Request) => {
       const gap = GAPS.includes(str(plan.gap, 12)) ? str(plan.gap, 12) : null;
       const result = plan.kind === 'log' || plan.kind === 'known' || plan.kind === 'refuse' ? plan.kind : null;
       // For a change, what is kept is what they asked to be changed, under the same rule.
-      await log({ ...base, wish: quiet ? null : kind === 'fix' ? change : wish, result, gap, ...(unrefused ? { err: 'unrefused' } : {}) });
+      await log({ ...base, wish: quiet ? null : kind === 'fix' ? change : wish, result, gap, ...(unrefused ? { err: 'unrefused' } : not ? { err: 'not_' + not } : {}) });
       return reply(req, { ok: true, plan, ms: base.ms });
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 80) : 'error';

@@ -3,14 +3,14 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { aiOn, askFix, askPlan, takeFix } from '../lib/ai';
+import { type Had, aiOn, askFix, askPlan, takeFix } from '../lib/ai';
 import { applyTheme, getTools, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { write } from '../lib/store';
 import { cx, dayKey } from '../lib/util';
 import { MAKER } from '../config';
 import { type Branch, type Ctx, type Def, type Opt, type Step, TOP, answerText, defById, lookSteps, makeTool, many, one, resolve, toolName, typed } from '../recipe/catalog';
-import { AI_DEF, planDef } from '../recipe/plan';
+import { AI_DEF, planDef, rawOf, rawOfCfg } from '../recipe/plan';
 import { HUES, type Hue, type Plan, type Tool } from '../recipe/types';
 import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
 
@@ -18,9 +18,11 @@ import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confe
 type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
 /** Tools made from a typed wish: written by the AI, tapped together ('mylog'), or 'custom' from before the blocks existed. */
 const WISH = [AI_DEF, 'mylog', 'custom'];
-type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string };
+/** A typed wish the AI sent to one of the app's own tools: which tool, and where in the opener it was typed. */
+type Sent = { def: string; at: 'area' | 'group' | 'tool'; from: number };
+type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null; sent: Sent | null; said: string };
 
-const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '' });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null, sent: null, said: '' });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -36,7 +38,10 @@ function startDraft(q: Record<string, string>): void {
     draft.ai = tool.plan || null;
     draft.wish = tool.o.thing || '';
     // Sent here to have the AI change it: what they asked for is picked up once, by the screen.
-    draft.fix = q.fix === '1' && tool.plan ? takeFix(tool.id) : '';
+    // A tool the AI made is sent as its plan. One of the app's own logs is written out as a plan.
+    draft.had = tool.plan ? { raw: rawOf(tool.plan), fields: tool.plan.fields, views: tool.plan.views } : tool.cfg.kind === 'log' ? rawOfCfg(tool.cfg, tool.name) : null;
+    draft.fix = q.fix === '1' && draft.had ? takeFix(tool.id) : '';
+    if (draft.fix && !draft.wish) draft.wish = tool.name;
   } else if (q.def && defById(q.def)) {
     draft.defId = q.def;
     draft.preset = true;
@@ -142,13 +147,13 @@ export function Builder({ route }: { route: Route }) {
   // questions afresh. The tool itself is only touched when they save at the end.
   useEffect(() => {
     const change = draft.fix;
-    const old = draft.ai;
-    if (!change || !old) return;
+    const had = draft.had;
+    if (!change || !had) return;
     draft.fix = '';
     const run = (thinkRun.current += 1);
     const t0 = Date.now();
     setThinking({ wish: change, done: 0 });
-    void askFix(draft.wish || old.wish, old, change).then((r) => {
+    void askFix(draft.wish, had, change).then((r) => {
       if (thinkRun.current !== run) return;
       setThinking(null);
       track('ai_fix', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, gap: (r.kind === 'log' && r.gap) || null });
@@ -160,11 +165,15 @@ export function Builder({ route }: { route: Route }) {
         return exit();
       }
       track('request', { text: r.quiet ? null : change, at: 'fix', ai: 'fix', private: r.quiet });
+      // From here on it is a tool the AI wrote, whatever it was before. It keeps its entries.
       draft.ai = r.plan;
+      draft.defId = AI_DEF;
       // Its questions are new, so their old answers go. The name, the look and the rest stay.
       const stays = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => !/^q\d+$/.test(k)));
-      draft.c = { a: stays(draft.c.a) as typeof draft.c.a, o: stays(draft.c.o) as typeof draft.c.o };
+      draft.c = { a: stays(draft.c.a) as typeof draft.c.a, o: { ...(stays(draft.c.o) as typeof draft.c.o), thing: draft.wish } };
       draft.note = 'Changing: ' + (planDef(r.plan).label || '');
+      // With questions, the first one says what changed. With none, the review screen has to.
+      draft.said = r.plan.questions.length ? '' : r.plan.say;
       force();
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -368,17 +377,21 @@ export function Builder({ route }: { route: Route }) {
     track('request', { text: quiet ? null : thing, at });
   };
 
-  /** A typed wish with AI: wait for its plan, then carry on with the questions it wrote. */
-  const think = async (wish: string, at: 'area' | 'group' | 'tool') => {
-    const from = s;
+  /**
+   * A typed wish with AI: wait for its plan, then carry on with the questions it wrote.
+   * `not` is set when the wish was sent to one of the app's own tools and they said that was not
+   * what they meant: the AI is asked again, and told to build theirs from scratch.
+   */
+  const think = async (wish: string, at: 'area' | 'group' | 'tool', not = '') => {
+    const from = not && draft.sent ? draft.sent.from : s;
     const run = (thinkRun.current += 1);
     const t0 = Date.now();
     setThinking({ wish, done: 0 });
-    const r = await askPlan(wish);
+    const r = await askPlan(wish, not);
     if (thinkRun.current !== run) return; // they gave up waiting
     setThinking(null);
     // `gap` is one word for what the wish needed that the app does not have (a timer, sharing). It says nothing about the wish's subject.
-    track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at, gap: (r.kind === 'log' && r.gap) || null });
+    track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at, gap: (r.kind === 'log' && r.gap) || null, not: not || null });
     // Nothing about a declined wish is sent anywhere: not its words, not the reason.
     if (r.kind === 'refuse') return setDeclined(r.care ? 'care' : 'plain');
     if (r.kind === 'fail') setCustom(wish, at, r.quiet); // no answer: the tap-together version, so nobody is left stuck
@@ -388,15 +401,18 @@ export function Builder({ route }: { route: Route }) {
       draft.defId = r.kind === 'log' ? AI_DEF : r.def;
       draft.c = { a: {}, o: r.kind === 'log' ? { thing: wish } : {} };
       // A personal wish (health, feelings, family) is built, but its words are not sent to the maker.
-      track('request', { text: r.quiet ? null : wish, at, ai: r.kind, private: r.quiet });
+      track('request', { text: r.quiet ? null : wish, at, ai: r.kind, private: r.quiet, ...(not ? { not } : {}) });
     }
+    // Sent to one of the app's own tools: remembered, so its first question can offer "Build mine".
+    draft.sent = r.kind === 'known' ? { def: r.def, at, from } : null;
     if (at === 'area') draft.area = 'other';
     if (at === 'group') draft.group = 'other';
     draft.note = `Making: ${defOf(draft)?.label || wish}`;
     draft.taps += 1;
     sfx('pick');
     force();
-    later(() => advance(from));
+    // Asked again from inside the tool they turned down: its questions are swapped for the new ones, in place.
+    later(() => (not ? go('new', { ...params, s: from + 1 }, true) : advance(from)));
   };
 
   const pick = (id: string) => {
@@ -564,6 +580,7 @@ export function Builder({ route }: { route: Route }) {
           <div className="b-head">
             <h1 className="h1 b-q">{draft.editId ? 'Tap anything to change it' : `${toolName(def, draft.c)} is ready to build`}</h1>
             {!draft.editId && <p className="small muted">Tap a line to change it.</p>}
+            {!!draft.editId && !!draft.said && <p className="small muted">{draft.said}</p>}
           </div>
           <PagedList
             items={lines}
@@ -603,6 +620,9 @@ export function Builder({ route }: { route: Route }) {
   // On an opener screen the typed answer is the wish itself.
   const otherText = item.kind === 'step' ? typed(draft.c, item.step.id) : otherPicked ? draft.wish : '';
   const canGo = multi && picked.length >= min;
+  // Their typed wish was sent to one of the app's own tools. On its first question they can say
+  // that is not what they meant, and have the AI build theirs instead (it is told not to send them back).
+  const notThis = ai && !draft.editId && !!draft.wish && !!draft.sent && draft.defId === draft.sent.def && s === draft.sent.from + 1;
 
   return (
     <div className="scr">
@@ -613,6 +633,11 @@ export function Builder({ route }: { route: Route }) {
             {qText}
           </h1>
           {sub && <p className="small muted">{sub}</p>}
+          {notThis && (
+            <Slab size="sm" sound="pick" className="b-notthis" onClick={() => draft.sent && void think(draft.wish, draft.sent.at, draft.sent.def)}>
+              Not what you meant? Build mine
+            </Slab>
+          )}
         </div>
         <div className={cx('b-grid', ui !== 'list' && `is-${ui}`, ui === 'list' && cols === 2 && 'is-two')} style={{ ['--cols' as string]: cols, ['--rows' as string]: rows }}>
           {opts.map((o) => {

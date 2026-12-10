@@ -77,7 +77,7 @@ const emojiOf = (v: unknown): string => {
 const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const SPANS = ['day', 'week', 'month', 'year', 'all'] as const;
-const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap'] as const;
+const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap', 'until'] as const;
 const FILL = ['🧩', '⭐', '📌', '🎯', '📈', '🗒️', '👀', '🏆', '💡', '🔔', '📊', '✅'];
 
 /* ---------- cleaning ---------- */
@@ -122,6 +122,7 @@ function cleanField(raw: unknown, used: Set<string>): Field | null {
   if (r.t === 'rate') return { t: 'rate', id, label, max: r.max === 3 || r.max === 10 ? r.max : 5, low: words(r.low, 14), high: words(r.high, 14), skip };
   if (r.t === 'yes') return { t: 'yes', id, label, skip };
   if (r.t === 'text') return { t: 'text', id, label, ph: text(r.ph, 40) || 'A few words', skip };
+  if (r.t === 'date') return { t: 'date', id, label, skip };
   return null;
 }
 
@@ -171,6 +172,8 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak' || fn === 'gap') return { fn, ...narrowed };
     const f = idOf(r.f);
     const t = kind(f);
+    // Days until the nearest day in a date field: nothing else reads a date.
+    if (fn === 'until') return t === 'date' ? { fn, f, ...narrowed } : null;
     if (t !== 'num' && t !== 'mins' && t !== 'rate') return null;
     // Profit is what was made minus what it cost: one total with another taken away.
     const minus = idOf(r.minus);
@@ -186,7 +189,9 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   if (r.v === 'dots') return { v: 'dots', label };
   if (r.v === 'list') {
     const only = onlyOf();
-    return only === null ? null : { v: 'list', label, ...(only ? { only } : {}) };
+    // In the order of a date field, soonest first: only if the plan names one that is a date.
+    const by = idOf(r.by);
+    return only === null ? null : { v: 'list', label, ...(only ? { only } : {}), ...(kind(by) === 'date' ? { by } : {}) };
   }
   if (r.v === 'top') {
     const by = idOf(r.by);
@@ -199,7 +204,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     // The plan says what each row shows. A table that says it adds up, averages or ranks a number
     // but names none goes, as does one asked for something no table does: its title would promise
     // what it does not show.
-    if (r.fn === 'avg' || r.fn === 'max' || r.fn === 'min') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span, f, fn: r.fn, ...narrowed } : null;
+    if (r.fn === 'avg' || r.fn === 'max' || r.fn === 'min' || r.fn === 'last') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span: r.fn === 'last' ? 'all' : span, f, fn: r.fn, ...narrowed } : null;
     // The title is the promise here too: a table called "Average mark by subject" averages, even
     // if the plan asked for totals.
     if (r.fn === 'sum' && /\b(average|avg)\b/i.test(label) && (t === 'num' || t === 'mins')) return { v: 'top', label, by, span, f, fn: 'avg', ...narrowed };
@@ -212,16 +217,16 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   }
   const c = calc();
   if (!c) return null;
-  const whole = c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? 'all' : span;
+  const whole = c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' || c.fn === 'until' ? 'all' : span;
   // For these the app writes "3 days" itself, so a headline label that starts with "days" would say it twice.
-  const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days' || c.fn === 'gap';
+  const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days' || c.fn === 'gap' || c.fn === 'until';
   const after = daysFn ? label.replace(/^days?\s+/i, '') || label : label;
-  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : 'day' };
+  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' || c.fn === 'until' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : r.by === 'weekday' ? 'weekday' : 'day' };
   if (r.v === 'tile') return { v: 'tile', label, calc: c, span: whole };
   if (r.v === 'ring') {
     const goal = goalOf(r.goal) || spare; // its own target, or the first one an option gives it
     // A ring needs a target and something that adds up. Without them it is a plain headline number.
-    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last' || c.fn === 'run' || c.fn === 'gap') return { v: 'big', label: after, calc: c, span: whole };
+    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last' || c.fn === 'run' || c.fn === 'gap' || c.fn === 'until') return { v: 'big', label: after, calc: c, span: whole };
     return { v: 'ring', label, calc: c, span: whole, goal, dir: r.dir === 'under' ? 'under' : 'reach' };
   }
   if (r.v === 'big') return { v: 'big', label: after, calc: c, span: whole };
@@ -229,7 +234,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
 }
 
 /** Turn whatever the AI sent into a plan the app can trust, or null if there is nothing usable in it. */
-export function cleanPlan(raw: unknown, wish: string): Plan | null {
+export function cleanPlan(raw: unknown, wish: string, bare = false): Plan | null {
   const r = obj(raw);
   const usedF = new Set<string>();
   const fields: Field[] = [];
@@ -282,7 +287,9 @@ export function cleanPlan(raw: unknown, wish: string): Plan | null {
     if (!q || opts.length < 2 || questions.length >= 3) continue;
     questions.push({ q, sub: words(qr.sub, 64), line: words(qr.line, 20) || 'Choice', many: isMany, skip: isMany && qr.skip === true, opts });
   }
-  if (!questions.length) return null;
+  // A plan with no questions is no plan, except for one of the app's own logs sent to be changed
+  // (`bare`): it never had any, and comes back with everything it has always on.
+  if (!questions.length && !bare) return null;
 
   // A question that must be answered but that nothing switches on was meant to be asked every time
   // ("What did you trade?" in a trading journal). Only fields: a stray number or table stays off,
@@ -346,7 +353,7 @@ export function assemble(plan: Plan, c: Ctx): LogCfg {
   // switches on the questions it needs, whatever the plan forgot to say.
   const reads = (v: View): string[] => {
     if (v.v === 'dots') return [];
-    if (v.v === 'list') return v.only ? [v.only.f] : [];
+    if (v.v === 'list') return [v.only?.f, v.by].filter((x): x is string => !!x);
     if (v.v === 'top') return [v.by, v.f, v.only?.f].filter((x): x is string => !!x);
     return [v.calc.f, v.calc.minus, v.calc.per, v.calc.of, v.calc.only?.f].filter((x): x is string => !!x);
   };
@@ -441,7 +448,7 @@ export function rawOf(plan: Plan): Raw {
   });
   const views = plan.views.map(({ id, view: v }): Raw => {
     if (v.v === 'dots') return { v: v.v, id, label: v.label };
-    if (v.v === 'list') return { v: v.v, id, label: v.label, ...narrowed(v.only) };
+    if (v.v === 'list') return { v: v.v, id, label: v.label, ...(v.by ? { by: v.by } : {}), ...narrowed(v.only) };
     if (v.v === 'top') return { v: v.v, id, label: v.label, fn: v.fn || (v.f ? 'sum' : 'count'), ...(v.f ? { f: v.f } : {}), by: v.by, span: v.span, ...narrowed(v.only) };
     const c = v.calc;
     const sum = { fn: c.fn, ...(c.f ? { f: c.f } : {}), ...(c.minus ? { minus: c.minus } : {}), ...(c.per ? { per: c.per } : {}), ...(c.of ? { of: c.of } : {}) };
@@ -460,11 +467,21 @@ export function rawOf(plan: Plan): Raw {
   return { kind: 'log', say: plan.say, noun: plan.noun, nouns: plan.nouns, add: plan.add, fields, views, base: plan.base, questions, keep: plan.keep, names: plan.names, emojis: plan.emojis };
 }
 
+/** A log the AI did not make (one of the app's own logs, or the tap-together one), written out the
+ *  way the AI writes plans, so that it too can be sent to the AI to be changed. It has no questions:
+ *  everything it records and shows is simply there, so all of it is in "base". */
+export function rawOfCfg(cfg: LogCfg, name: string): { raw: Raw; fields: Field[]; views: { id: string }[] } {
+  const views = cfg.views.map((view, i) => ({ id: `${view.v}${i + 1}`, view }));
+  const base = [...cfg.fields.map((f) => f.id), ...views.map((v) => v.id)];
+  const asPlan = { say: '', noun: cfg.noun, nouns: cfg.nouns, add: cfg.add, fields: cfg.fields, views, base, questions: [], keep: cfg.mo !== 'plain' || cfg.nudge !== 'none', names: [name], emojis: [] } as unknown as Plan;
+  return { raw: rawOf(asPlan), fields: cfg.fields, views };
+}
+
 /** The AI's rewrite of a tool, made safe for what is already logged. Entries are stored under field
  *  ids, so a field that keeps its id must keep its kind (or the old answers would be read as
  *  something else) and, for tap-an-answer fields, its old answers (or "wins" would stop counting
  *  the wins already logged). A field whose kind changed is given a new id instead. */
-export function carry(old: Plan, raw: unknown): Raw {
+export function carry(old: { fields: Field[]; views: { id: string }[] }, raw: unknown): Raw {
   const r = { ...obj(raw) };
   const was = new Map(old.fields.map((f) => [f.id, f]));
   const taken = new Set<string>([...old.fields.map((f) => f.id), ...old.views.map((v) => v.id), ...arr(r.fields).map((f) => idOf(obj(f).id)), ...arr(r.views).map((v) => idOf(obj(v).id))]);

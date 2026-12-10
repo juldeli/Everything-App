@@ -55,6 +55,8 @@ export function render(raw: unknown, wish: string): Rendered {
         return `the number of days since the most recent entry${only(c.only)} (until there is one: days since the tool was made)`;
       case 'gap':
         return `the AVERAGE NUMBER OF DAYS from one entry to the next${only(c.only)}, over all time`;
+      case 'until':
+        return `the number of DAYS FROM TODAY UNTIL the nearest coming day in ${name(c.f)}${only(c.only)} (0 on the day itself, nothing if none is coming)`;
       case 'streak':
         return `the number of DAYS in a row, up to today, that have at least one entry${only(c.only)}. It is about days with an entry, never about answers in a row`;
       case 'run':
@@ -90,7 +92,9 @@ export function render(raw: unknown, wish: string): Rendered {
             ? `a rating from 1 to ${f.max}${f.low || f.high ? ` (${f.low || 'low'} to ${f.high || 'high'})` : ''}`
             : f.t === 'yes'
               ? 'yes or no'
-              : 'a few typed words';
+              : f.t === 'date'
+                ? 'a day picked from a calendar, which can be in the future (shown as "in 12 days, Mon 5 Jan")'
+                : 'a few typed words';
 
   const out: string[] = [];
   out.push(`What the person was told it is: "${plan.say}"`);
@@ -110,7 +114,7 @@ export function render(raw: unknown, wish: string): Rendered {
   for (const { id, view: v } of plan.views as Any[]) {
     if (!reach(id)) continue;
     ids.push(id);
-    const daysFn = v.calc && ['since', 'streak', 'days', 'gap'].includes(v.calc.fn);
+    const daysFn = v.calc && ['since', 'streak', 'days', 'gap', 'until'].includes(v.calc.fn);
     let line = '';
     if (v.v === 'big') {
       heads.push(id);
@@ -127,6 +131,8 @@ export function render(raw: unknown, wish: string): Rendered {
           ? `the PERCENTAGE of that answer's entries whose ${name(v.only?.f)} is "${v.only?.is}"`
           : v.fn === 'since'
             ? `HOW MANY DAYS AGO that answer was last logged, the longest ago first`
+          : v.fn === 'last'
+            ? `the MOST RECENT ${name(v.f)}${unit(v.f)} logged with that answer`
           : v.fn === 'avg'
             ? `the AVERAGE ${name(v.f)}${unit(v.f)} of that answer's entries`
             : v.fn === 'max'
@@ -138,11 +144,16 @@ export function render(raw: unknown, wish: string): Rendered {
                   : `the NUMBER OF ENTRIES with that answer`;
       line = `Table. Title: "${v.label}". One row for each answer to ${name(v.by)}, and each row shows ${row}, over entries logged ${WHEN[v.span] || WHEN.all}${v.fn === 'pct' ? '' : only(v.only)}.`;
     } else if (v.v === 'trend') {
-      line = `Bar chart. Title: "${v.label}". One bar for each ${v.by === 'week' ? 'week' : 'day'}, and each bar shows ${what(v.calc, 'all', `in that ${v.by === 'week' ? 'week' : 'day'}`)}.`;
+      line =
+        v.by === 'weekday'
+          ? `Bar chart. Title: "${v.label}". Seven bars, Monday to Sunday, over all time, and each bar shows ${what(v.calc, 'all', 'on that day of the week')}.`
+          : `Bar chart. Title: "${v.label}". One bar for each ${v.by === 'week' ? 'week' : 'day'}, and each bar shows ${what(v.calc, 'all', `in that ${v.by === 'week' ? 'week' : 'day'}`)}.`;
     } else if (v.v === 'dots') {
       line = `Calendar of this month with a dot on every day that has an entry. Title: "${v.label}".`;
     } else if (v.v === 'list') {
-      line = `The entries themselves as a list, newest first${only(v.only)}. Title: "${v.label}".`;
+      line = v.by
+        ? `The entries themselves as a list, in the order of ${name(v.by)}: what is coming first, soonest at the top, then what has passed${only(v.only)}. Each line ends with how far off its day is ("in 12 days"). Title: "${v.label}".`
+        : `The entries themselves as a list, newest first${only(v.only)}. Title: "${v.label}".`;
     }
     out.push(`- [${id}] ${line} ${when(id)}`);
   }

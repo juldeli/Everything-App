@@ -5,7 +5,7 @@
 // cleanPlan() before anything is built from it.
 import { AI_BUILDER, AI_URL } from '../config';
 import { defById } from '../recipe/catalog';
-import { carry, cleanPlan, rawOf } from '../recipe/plan';
+import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
 import { read, write } from './store';
 import { getSettings } from './track';
@@ -54,9 +54,13 @@ export type PlanReply =
   | { kind: 'refuse'; care: boolean } // care: it touched on hurting themselves, so the screen points to someone to talk to
   | { kind: 'fail'; why: string; quiet?: boolean }; // quiet: the AI balked without a clear reason, so the words stay off the record
 
-/** A typed wish in, a plan for a tool out. Never throws. */
-export async function askPlan(wish: string): Promise<PlanReply> {
-  const r = await post({ kind: 'plan', wish }, 16000);
+/**
+ * A typed wish in, a plan for a tool out. Never throws.
+ * `not` is one of the app's own tools the wish was sent to and the person turned down ("Not what
+ * you meant? Build mine"): the AI is told to build a log of their own this time.
+ */
+export async function askPlan(wish: string, not = ''): Promise<PlanReply> {
+  const r = await post({ kind: 'plan', wish, ...(not ? { not } : {}) }, 16000);
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
     // Over today's limit, or switched off: stop offering AI on this device until the next start.
@@ -71,6 +75,8 @@ export async function askPlan(wish: string): Promise<PlanReply> {
     // gets the tap-together version.
     return { kind: 'fail', why: 'unsure', quiet: true };
   }
+  // Sent to a built-in tool again after they said that was not it: no use. They get the tap-together version.
+  if (raw.kind === 'known' && not) return { kind: 'fail', why: 'known_again', quiet: raw.private === true };
   if (raw.kind === 'known' && typeof raw.def === 'string' && defById(raw.def) && !['custom', 'mylog'].includes(raw.def)) return { kind: 'known', def: raw.def, quiet: raw.private === true };
   const plan = cleanPlan(raw, wish);
   const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';
@@ -84,10 +90,14 @@ export type FixReply =
   | { kind: 'refuse'; care: boolean }
   | { kind: 'fail'; why: string };
 
-/** A tool's plan and what the person wants changed in, the plan again out. Never throws.
- *  What is already logged stays readable: see carry(). */
-export async function askFix(wish: string, plan: Plan, change: string): Promise<FixReply> {
-  const r = await post({ kind: 'fix', wish, change, plan: rawOf(plan) }, 20000);
+/** What a tool is now, for the AI to change: the plan in the AI's own words, and what it records
+ *  and shows, so that what is already logged stays readable (see carry()). From rawOf() for a tool
+ *  the AI made, from rawOfCfg() for a log it did not. */
+export type Had = { raw: Record<string, unknown>; fields: Parameters<typeof carry>[0]['fields']; views: { id: string }[] };
+
+/** A tool as it is and what the person wants changed in, a plan out. Never throws. */
+export async function askFix(wish: string, had: Had, change: string): Promise<FixReply> {
+  const r = await post({ kind: 'fix', wish, change, plan: had.raw }, 20000);
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
     if (['code_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
@@ -100,7 +110,9 @@ export async function askFix(wish: string, plan: Plan, change: string): Promise<
     return { kind: 'fail', why: 'unsure' };
   }
   if (raw.kind !== 'log') return { kind: 'fail', why: 'unusable' };
-  const next = cleanPlan(carry(plan, raw), wish);
+  // One of the app's own logs has no questions of the AI's, and may come back without any.
+  const bare = !(Array.isArray(had.raw.questions) && had.raw.questions.length);
+  const next = cleanPlan(carry(had, raw), wish, bare);
   const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';
   return next ? { kind: 'log', plan: next, quiet: raw.private === true, gap } : { kind: 'fail', why: 'unusable' };
 }
