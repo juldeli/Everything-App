@@ -1098,7 +1098,10 @@ def app_body(version, broken=False):
     name given at set-up, and reports whether it is sealed in."""
     bad = 'oops();' if broken else ''
     return f"""<body><h1 id="v">{version}</h1><p id="hi"></p><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
+<button id="imp-cards">Import cards</button><button id="imp-trades">Import trades</button><p id="imp">none</p>
 <script>{bad}
+document.getElementById('imp-cards').onclick=async()=>{{const r=await host.importRows({{what:'your Quizlet sets',from:'In Quizlet, open a set, then Export, and copy the text.',fields:[{{id:'term',label:'Term',type:'text',need:true,hints:['term','front']}},{{id:'def',label:'Definition',type:'text',need:true,hints:['definition','back']}}]}});document.getElementById('imp').textContent=r?r.rows.length+': '+r.rows[0].term+' = '+r.rows[0].def+' from '+r.name:'cancelled'}};
+document.getElementById('imp-trades').onclick=async()=>{{const r=await host.importRows({{what:'your trades',from:'Export your history as a CSV file.',fields:[{{id:'date',label:'Date',type:'date',need:true,hints:['close time','date']}},{{id:'symbol',label:'Symbol',type:'text',need:false,hints:['symbol','ticker']}},{{id:'pnl',label:'Profit or loss',type:'number',need:true,hints:['profit','pnl','p/l']}}]}});document.getElementById('imp').textContent=r?JSON.stringify(r.rows):'cancelled'}};
 (async()=>{{let n=(await host.get('n'))||0;const s=host.setup||{{}};document.getElementById('hi').textContent='Hello '+(s.s1||'you')+', '+(s.s2||'no pace');
 const show=()=>document.getElementById('n').textContent=n;show();
 document.getElementById('add').onclick=async()=>{{n++;show();await host.set('n',n)}};
@@ -1107,6 +1110,25 @@ try{{localStorage.setItem('x','1');open.push('storage')}}catch(e){{}}
 try{{await fetch('https://example.com/');open.push('network')}}catch(e){{}}
 document.getElementById('sealed').textContent=open.length?open.join(','):'sealed'}})();
 </script></body></html>"""
+
+def make_xlsx(path):
+    """A real .xlsx with a header, two trades, a date-and-time column and a negative number, as Excel writes them."""
+    import zipfile
+    base = datetime.datetime(1899, 12, 30)
+    d1 = (datetime.datetime(2024, 3, 12, 14, 5) - base).total_seconds() / 86400
+    d2 = (datetime.datetime(2024, 3, 13, 9, 30) - base).total_seconds() / 86400
+    parts = {
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+        '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Trades" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        'xl/styles.xml': '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy hh:mm"/></numFmts><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>',
+        'xl/sharedStrings.xml': '<?xml version="1.0" encoding="UTF-8"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Close time</t></si><si><t>Symbol</t></si><si><t>Profit (£)</t></si><si><t>AAPL</t></si><si><r><t>TS</t></r><r><t>LA</t></r></si></sst>',
+        'xl/worksheets/sheet1.xml': f'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row><row r="2"><c r="A2" s="1"><v>{d1}</v></c><c r="B2" t="s"><v>3</v></c><c r="C2"><v>1234.5</v></c></row><row r="4"><c r="A4" s="1"><v>{d2}</v></c><c r="B4" t="s"><v>4</v></c><c r="C4"><v>-12.3</v></c></row></sheetData></worksheet>',
+    }
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name, text in parts.items(): z.writestr(name, text)
+    return path
 
 def app_doc(name, version, broken=False):
     """A whole app in one page: what a change or a repair sends back."""
@@ -1734,7 +1756,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('written app open', shot=True)
     assert 'Tally' in page.locator('.ap-top').inner_text(), 'the app should take the name the AI gave it: ' + page.locator('.ap-top').inner_text()
     assert page.locator('.scr.ap').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the bar above a written app should take the app\'s own background'
-    assert not page.evaluate("document.querySelector('.app').hasAttribute('data-jn')"), 'the builder frame must be gone once the app is open'
+    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()") == '#110033', 'the frame around a written app should take the app\'s own colours, not the look picked while building'
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
@@ -1762,8 +1784,46 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet .k-slab', has_text='Undo the last change').click(); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1', 'undo should put the version before back'
 
+    # Bringing rows in. The app asks; the phone shows its own sheet outside the sealed app; the person pastes or picks
+    # a file and checks which column goes where; the app gets clean rows. Nothing typed again.
+    inner = page.frame_locator('.ap-frame')
+    inner.locator('#imp-cards').click(); page.wait_for_timeout(450)
+    r.check('import, paste or pick', shot=True)
+    assert 'Bring in your Quizlet sets' in page.locator('.k-sheet').inner_text() and 'not sent anywhere' in page.locator('.k-sheet').inner_text(), 'the import sheet should say what it brings in and that nothing leaves the phone'
+    page.locator('.im-paste').fill('la casa\tthe house\nel perro\tthe dog\nel gato\tthe cat')
+    page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
+    r.check('import, matching', shot=True)
+    assert '3 rows' in page.locator('.k-sheet').inner_text() and 'la casa' in page.locator('.im-first').inner_text(), 'the matching step should count the rows and show the first one: ' + page.locator('.k-sheet').inner_text()[:200]
+    page.get_by_role('button', name='Bring in 3').click(); page.wait_for_timeout(450)
+    assert inner.locator('#imp').inner_text() == '3: la casa = the house from Pasted', 'pasted rows should reach the app: ' + inner.locator('#imp').inner_text()
+    work = pathlib.Path('/tmp/ea-import'); work.mkdir(exist_ok=True)
+    (work / 'trades.csv').write_text('Id,Close time,Symbol,Profit (£),Fees\n1,12/03/2024 14:05,AAPL,"1,234.50",1.00\n2,13/03/2024 09:30,TSLA,(12.30),1.00\n', encoding='utf-8')
+    want = [{'date': '2024-03-12T14:05', 'symbol': 'AAPL', 'pnl': 1234.5}, {'date': '2024-03-13T09:30', 'symbol': 'TSLA', 'pnl': -12.3}]
+    inner.locator('#imp-trades').click(); page.wait_for_timeout(400)
+    page.locator('.k-sheet input[type=file]').set_input_files(str(work / 'trades.csv')); page.wait_for_timeout(600)
+    r.check('import, a CSV matched', shot=True)
+    assert page.locator('.im-row select').evaluate_all("s => s.map(x => x.options[x.selectedIndex].text)") == ['Close time', 'Symbol', 'Profit (£)'], 'columns should be matched by name: ' + str(page.locator('.im-row select').evaluate_all("s => s.map(x => x.options[x.selectedIndex].text)"))
+    page.get_by_role('button', name='Bring in 2').click(); page.wait_for_timeout(450)
+    assert json.loads(inner.locator('#imp').inner_text()) == want, 'a CSV should come in with dates and money cleaned: ' + inner.locator('#imp').inner_text()
+    inner.locator('#imp-trades').click(); page.wait_for_timeout(400)
+    page.locator('.k-sheet input[type=file]').set_input_files(str(make_xlsx(work / 'trades.xlsx'))); page.wait_for_timeout(1200)
+    page.get_by_role('button', name='Bring in 2').click(); page.wait_for_timeout(450)
+    assert json.loads(inner.locator('#imp').inner_text()) == want, 'an Excel file should come in the same: ' + inner.locator('#imp').inner_text()
+    # Changing a column by hand, and a needed field left without one.
+    inner.locator('#imp-trades').click(); page.wait_for_timeout(400)
+    page.locator('.k-sheet input[type=file]').set_input_files(str(work / 'trades.csv')); page.wait_for_timeout(600)
+    page.locator('.im-row select').nth(2).select_option('-1'); page.wait_for_timeout(200)
+    assert 'Choose a column for Profit or loss' in page.locator('.k-sheet').inner_text() and page.get_by_role('button', name='Bring in 0').is_disabled(), 'a needed field without a column should stop the import and say which'
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    (work / 'old.xls').write_bytes(b'\xd0\xcf\x11\xe0old')
+    page.locator('.k-sheet input[type=file]').set_input_files(str(work / 'old.xls')); page.wait_for_timeout(400)
+    assert 'old Excel file' in page.locator('.k-sheet').inner_text(), 'an old .xls should be explained, not read as rubbish'
+    page.locator('.k-sheet').get_by_role('button', name='Close').click(); page.wait_for_timeout(400)
+    assert inner.locator('#imp').inner_text() == 'cancelled', 'closing the import should tell the app nothing came in'
+
     # Every choice left to the AI: it still builds, and a build that comes out broken is sent back once, by itself.
     r.home()
+    assert not page.evaluate("document.querySelector('.app').hasAttribute('data-jn') || document.querySelector('.app').style.getPropertyValue('--paper')"), 'home should be back to its own look after leaving a written app'
     rush('a broken one, to be mended')
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)
     assert 'left to you' in made('code')[-1]['answers'] and made('design')[-1]['look'] == '', 'answers left to the AI should be sent as left to it: ' + made('code')[-1]['answers'][:120]

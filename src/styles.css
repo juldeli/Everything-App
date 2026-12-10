@@ -722,3 +722,13 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .ap-change { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in oklab, currentColor 35%, transparent); background: transparent; color: inherit; font-size: 14px; font-weight: 620; }
 .ap-change:active { transform: scale(0.97); }
 .ap .scr-top .k-icon { color: inherit; background: transparent; box-shadow: none; }
+
+/* ===== bringing rows into a written app (pieces/ImportSheet.tsx) ===== */
+textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
+.im-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.im-two .k-slab { font-size: 16px; padding: 0 8px; }
+.im-err { color: var(--bad); margin: 0; }
+.im-map { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.im-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); align-items: center; gap: 10px; font-weight: 620; font-size: 15px; }
+.im-row select.k-input { height: 44px; padding: 0 10px; font-size: 16px; font-weight: 480; appearance: auto; }
+.im-first { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--card); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }

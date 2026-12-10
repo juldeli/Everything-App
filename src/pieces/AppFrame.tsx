@@ -5,7 +5,9 @@ import { aiOn } from '../lib/ai';
 import { appSetup, frameDoc, saveAppHtml, writeApp } from '../lib/make';
 import { read, useStore, write } from '../lib/store';
 import { track } from '../lib/track';
+import { cleanFields } from '../lib/table';
 import type { Tool } from '../recipe/types';
+import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
 import { toast } from '../ui/kit';
 
 type Kv = Record<string, unknown>;
@@ -19,6 +21,9 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   const born = useRef(Date.now());
   const tried = useRef<Set<string>>(new Set()); // versions already sent for repair once: never twice, or a stubborn fault would cost money in a loop
   const [mending, setMending] = useState(false);
+  // An import the app asked for: the sheet is open until the person brings rows in or closes it.
+  const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
+  const reply = (id: number, v: unknown) => frame.current?.contentWindow?.postMessage({ __host: 1, id, v }, '*');
 
   useEffect(() => {
     born.current = Date.now();
@@ -62,6 +67,18 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
           if (!timer.current) timer.current = window.setTimeout(flush, 400);
         }
         win.postMessage({ __host: 1, id: d.id, v: fits }, '*');
+      } else if (d.op === 'import' && typeof d.id === 'number') {
+        const spec = (d.v || {}) as { what?: unknown; from?: unknown; fields?: unknown };
+        const fields = cleanFields(spec.fields);
+        // One at a time, and only with fields to fill. Anything else is answered with nothing.
+        if (!fields.length) return win.postMessage({ __host: 1, id: d.id, v: null }, '*');
+        setImp((was) => {
+          if (was) {
+            win.postMessage({ __host: 1, id: d.id, v: null }, '*');
+            return was;
+          }
+          return { id: d.id as number, spec: { what: String(spec.what || 'your data').slice(0, 60), from: String(spec.from || '').slice(0, 240), fields } };
+        });
       } else if (d.op === 'err') mend(String(d.m || 'error'));
     };
     window.addEventListener('message', on);
@@ -82,6 +99,13 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   return (
     <div className="ap-wrap">
       <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id))} />
+      <ImportSheet
+        spec={imp?.spec || null}
+        onDone={(r: Imported) => {
+          if (imp) reply(imp.id, r);
+          setImp(null);
+        }}
+      />
       {mending && (
         <div className="ap-mend" role="status">
           <span className="ap-spin" aria-hidden="true" />

@@ -430,6 +430,40 @@ try {
       const handed = frameDoc(made.ok ? made.html : '', true, { s1: 'Sam </script><script>alert(1)' });
       if (handed.includes('</script><script>alert(1)') || !handed.includes('window.host.setup={"s1":"Sam \\u003c/script>')) problems.add('set-up answers must be written into the page so that nothing in them can end the script');
     }
+    // Bringing rows in: reading pasted text and files, cleaning numbers and dates, and matching columns to fields.
+    {
+      const T = await server.ssrLoadModule('/src/lib/table.ts');
+      const X = await server.ssrLoadModule('/src/lib/xlsx.ts');
+      same('read: Quizlet export (tab, no header)', T.readText('la casa\tthe house\nel perro\tthe dog\n'), [['la casa', 'the house'], ['el perro', 'the dog']]);
+      same('read: CSV with quotes', T.readText('Date,Symbol,Profit\n12/03/2024,AAPL,"1,234.50"\n13/03/2024,"TSLA, Inc",(12.30)'), [['Date', 'Symbol', 'Profit'], ['12/03/2024', 'AAPL', '1,234.50'], ['13/03/2024', 'TSLA, Inc', '(12.30)']]);
+      same('read: semicolons', T.readText('Datum;Gewinn\n12.03.2024;12,50\n13.03.2024;-3,20'), [['Datum', 'Gewinn'], ['12.03.2024', '12,50'], ['13.03.2024', '-3,20']]);
+      same('read: term - definition lines', T.readText('bonjour - hello\nmerci - thank you'), [['bonjour', 'hello'], ['merci', 'thank you']]);
+      same('read: a quoted line break stays in its cell', T.readText('a,b\n"one\ntwo",3'), [['a', 'b'], ['one\ntwo', '3']]);
+      same('read: blank lines and a byte-order mark', T.readText('﻿a\tb\n\n\nc\td\n'), [['a', 'b'], ['c', 'd']]);
+      same('numbers', ['1,234.50', '(12.30)', '−£12.30', '12.30-', '45%', 'USD 1,000', '+3', '', 'abc', '1.2.3'].map((x) => T.readNumber(x, false)), [1234.5, -12.3, -12.3, -12.3, 45, 1000, 3, null, null, null]);
+      same('numbers with a decimal comma', ['1.234,50', '12,5', '-3,20'].map((x) => T.readNumber(x, true)), [1234.5, 12.5, -3.2]);
+      same('decimal comma or point', [T.commaColumn(['12,50', '3,2']), T.commaColumn(['1,234.50', '12.30']), T.commaColumn(['1,234', '2,500'])], [true, false, false]);
+      same('dates', ['2024-03-12', '2024-03-12T14:33:01Z', '2024.03.12 14:33', '12 Mar 2024', 'Mar 12, 2024', 'Tue, 12 March 2024', '31/02/2024', 'soon'].map((x) => T.readDate(x, true, true)), ['2024-03-12', '2024-03-12T14:33', '2024-03-12T14:33', '2024-03-12', '2024-03-12', '2024-03-12', null, null]);
+      same('day or month first, from the whole column', [T.dayFirstColumn(['03/04/2024', '25/04/2024']), T.dayFirstColumn(['04/03/2024', '04/25/2024']), T.dayFirstColumn(['03/04/2024'])], [true, false, true]);
+      same('a time with pm', T.readDate('3/12/2024 2:05 pm', false, true), '2024-03-12T14:05');
+      const cards = [{ id: 'term', label: 'Term', type: 'text', need: true, hints: ['term', 'front'] }, { id: 'def', label: 'Definition', type: 'text', need: true, hints: ['definition', 'back'] }];
+      const quiz = T.headed(T.readText('la casa\tthe house\nel perro\tthe dog'), cards);
+      same('a pasted list has no header', quiz.head, null);
+      same('a pasted list fills term then definition', T.guessMap(quiz, cards), { term: 0, def: 1 });
+      same('the rows come back as asked', T.applyMap(quiz, cards, { term: 0, def: 1 }), [{ term: 'la casa', def: 'the house' }, { term: 'el perro', def: 'the dog' }]);
+      const trades = [{ id: 'date', label: 'Date', type: 'date', need: true, hints: ['close time', 'date'] }, { id: 'symbol', label: 'Symbol', type: 'text', need: false, hints: ['symbol', 'ticker'] }, { id: 'pnl', label: 'Profit or loss', type: 'number', need: true, hints: ['profit', 'pnl', 'p/l'] }];
+      const csv = T.headed(T.readText('Id,Close time,Symbol,Profit (£),Fees\n1,12/03/2024 14:05,AAPL,"1,234.50",1.00\n2,13/03/2024 09:30,TSLA,(12.30),1.00\n3,,,,'), trades);
+      same('a file with a header', csv.head, ['Id', 'Close time', 'Symbol', 'Profit (£)', 'Fees']);
+      same('columns matched by name and kind', T.guessMap(csv, trades), { date: 1, symbol: 2, pnl: 3 });
+      same('cleaned rows; an empty row is skipped', T.applyMap(csv, trades, { date: 1, symbol: 2, pnl: 3 }), [{ date: '2024-03-12T14:05', symbol: 'AAPL', pnl: 1234.5 }, { date: '2024-03-13T09:30', symbol: 'TSLA', pnl: -12.3 }]);
+      same('a row missing a needed value is skipped', T.applyMap(T.headed(T.readText('Date,Profit\n12/03/2024,5\n,7'), trades), trades, { date: 0, pnl: 1 }).length, 1);
+      same('a header without names, found by kind', T.headed(T.readText('When,How much\n12/03/2024,5\n13/03/2024,7'), trades).head, ['When', 'How much']);
+      same('JSON rows', T.readJsonRows('[{"a":1,"b":"x"},{"a":2}]'), [['a', 'b'], ['1', 'x'], ['2', '']]);
+      same('fields are cleaned', T.cleanFields([{ id: 'a b', label: 'A', type: 'money', need: 'yes' }, { id: 'a b' }, null, ...Array(9).fill(0).map((_, i) => ({ id: 'f' + i }))]).map((f) => [f.id, f.type, f.need]).slice(0, 3), [['ab', 'text', false], ['f0', 'text', false], ['f1', 'text', false]]);
+      same('at most eight fields', T.cleanFields(Array(12).fill(0).map((_, i) => ({ id: 'f' + i }))).length, 8);
+      same('Excel day numbers', [X.serialDate(45363, false), X.serialDate(45363.5868055556, false), X.serialDate(43901, true)], ['2024-03-12', '2024-03-12 14:05', '2024-03-12']);
+      same('Excel date formats', [X.isDateFormat(14, ''), X.isDateFormat(0, ''), X.isDateFormat(164, 'dd/mm/yyyy hh:mm'), X.isDateFormat(165, '#,##0.00 "days"'), X.isDateFormat(166, '[Red]0.00')], [true, false, true, false, false]);
+    }
     if (!frameDoc('<p>no head at all</p><script>1</script>', true).startsWith('<meta http-equiv="Content-Security-Policy"')) problems.add('a page with no head must still be locked first');
   }
   // The sums behind the blocks, on four entries small enough to work out by hand.
