@@ -7,9 +7,15 @@
 //   - anything the AI builder could send (a plan, see src/recipe/plan.ts) gets through as a tool that
 //     breaks one of the rules above. It is fed thousands of broken and half-broken plans to prove it,
 //     plus the real ones saved in tests/plans/.
+//   - a tool saved by any older version would be taken off the home screen by this one, or could no
+//     longer be changed without losing what is logged in it (see scripts/old-tools.mjs).
+//
+//   KEEP=1     also saves a sample of the tools this version makes, for later versions to be held to.
+//   RELEASE=1  also fails if that sample has not been saved yet (the deploy runs this).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { oldProblem, readSamples, srcHash, versionOf, writeSample } from './old-tools.mjs';
 
 const WALKS = Number(process.env.WALKS || 400); // answer paths tried per built-in tool
 const PLANS = Number(process.env.PLANS || 1500); // made-up AI plans tried, of each kind
@@ -36,6 +42,10 @@ const any = (list) => list[Math.floor(rnd() * list.length)];
 const upTo = (n) => Math.floor(rnd() * (n + 1));
 const times = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 
+const KEEP = process.env.KEEP === '1';
+const kept = []; // every tool built on this run, when a sample is to be saved
+let oldTools = 0;
+let oldVersions = 0;
 const problems = new Set();
 const broken = new Map(); // tool and reason -> how many answer paths, and one of them
 let paths = 0;
@@ -45,7 +55,7 @@ let plansKept = 0;
 
 try {
   const { TOP, DEFS, defById, lookSteps, makeTool, resolve } = await server.ssrLoadModule('/src/recipe/catalog.ts');
-  const { carry, cleanPlan, planDef, rawOf } = await server.ssrLoadModule('/src/recipe/plan.ts');
+  const { AI_DEF, carry, cleanPlan, planDef, rawOf } = await server.ssrLoadModule('/src/recipe/plan.ts');
   const { PlanZ, checkTool } = await server.ssrLoadModule('/src/recipe/types.ts');
   const planLib = await server.ssrLoadModule('/src/recipe/plan.ts');
 
@@ -157,6 +167,7 @@ try {
       seen.n += 1;
       broken.set(key, seen);
     }
+    if (made.ok && KEEP) kept.push(made.tool);
     return made.ok ? made.tool : null;
   }
 
@@ -393,6 +404,33 @@ try {
     const table = tryPlan(raw2, 'tests/plans/matches.json with a mislabelled table', 1)?.views.find((x) => x.id === 'topgoals')?.view;
     if (table?.fn !== 'avg') problems.add(`a table titled "Average goals by side" must average, not "${table?.fn || 'sum'}"`);
   }
+
+  /* ---- tools saved by older versions must still open, and still be changeable ---- */
+  {
+    const lib = { checkTool, defById, makeTool, planDef, cleanPlan, rawOf, AI_DEF };
+    const samples = readSamples(root);
+    if (!samples.length) problems.add('tests/old-tools/ is empty: there is nothing to hold this version to');
+    for (const { file, head, tools } of samples) {
+      oldVersions += 1;
+      const found = new Map(); // what would go wrong -> how many tools
+      for (const tool of tools) {
+        oldTools += 1;
+        const why = oldProblem(tool, lib);
+        if (why) found.set(why, (found.get(why) || 0) + 1);
+      }
+      for (const [why, count] of found) problems.add(`a tool saved by version ${head.version}${head.upTo ? ' to ' + head.upTo : ''} (${file}) ${why}: ${count} of ${tools.length} in the sample`);
+    }
+    const mine = srcHash(root);
+    if (KEEP && !problems.size && !broken.size) {
+      if (samples.some((s) => s.head.src === mine)) console.log(`old tools: a sample of what this version makes is already saved (${samples.find((s) => s.head.src === mine).file})`);
+      else {
+        const ok = kept.filter((t) => !oldProblem(t, lib));
+        const done = writeSample(root, { version: versionOf(root), src: mine, kept: new Date().toISOString().slice(0, 10) }, ok);
+        console.log(`old tools: saved tests/old-tools/${done.file} (${done.tools} of ${done.of} tools, showing ${done.shows} of ${done.ofAll} things a saved tool can hold). Commit it.`);
+      }
+    } else if (process.env.RELEASE === '1' && !samples.some((s) => s.head.src === mine))
+      problems.add('no sample of the tools this version makes has been saved. Run "npm run old:keep", commit the new file in tests/old-tools/, then deploy again');
+  }
 } finally {
   await server.close();
 }
@@ -404,4 +442,4 @@ if (problems.size) {
   process.exit(1);
 }
 const n = (x) => x.toLocaleString('en-GB');
-console.log(`catalog: 0 problems (${n(paths)} answer paths, ${n(questions)} questions, ${n(plansTried)} AI plans tried of which ${n(plansKept)} were usable)`);
+console.log(`catalog: 0 problems (${n(paths)} answer paths, ${n(questions)} questions, ${n(plansTried)} AI plans tried of which ${n(plansKept)} were usable, ${n(oldTools)} tools saved by ${oldVersions} older versions still open)`);

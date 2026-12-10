@@ -1,6 +1,7 @@
 // Local-first storage. Everything a person makes lives on their device and is
 // held in memory while the app runs, so screens never wait on a load.
-// Keys: 'tools' (the recipes), 'settings', and 'd:<toolId>' (each tool's data).
+// Keys: 'tools' (the recipes), 'settings', 'd:<toolId>' (each tool's data), and 'tools-held'
+// (saved tools this version could not read, kept until one can: see cleanTools).
 import { entries, set, del } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
 

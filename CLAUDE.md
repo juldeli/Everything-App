@@ -16,6 +16,7 @@ python3 tests/run.py --only-main   # one part: the first eleven tools. Also --on
 python3 tests/run.py --only-logs --shots   # any part, saving screenshots to tests/shots/
 npm run build:preview  # single-file build with tracking and live data off (private preview)
 npm run lab:bundle     # rebuild tests/lab/lab.bundle.js after changing tests/lab/lab.ts, src/recipe/plan.ts or the prompt (the wish test's judge reads it)
+npm run old:keep       # before a deploy that changed the recipe files: saves a sample of the tools this version makes. Commit the file it writes
 npm run deploy         # build, full test walk, then publish to the live link
 ```
 
@@ -23,7 +24,7 @@ Never ship a change without `npm run build` and `npm test` both passing.
 
 ## The live link
 
-https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pages` branch). `npm run deploy` is the only way it changes: commit to `main` first, then deploy. Real people use this link, so treat every deploy as a release. Tester links add `?i=CODE`.
+https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pages` branch). `npm run deploy` is the only way it changes: commit to `main` first, then deploy. If the recipe files changed since the last deploy it stops and asks for `npm run old:keep` first: run it, commit the file, deploy again. Real people use this link, so treat every deploy as a release. Tester links add `?i=CODE`.
 
 ## How it fits together
 
@@ -38,6 +39,7 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
   - `since` counts from the day the tool was made until there is an entry, so a tool for giving something up shows its days from the start.
   - **Every number must be what its label says.** `cleanPlan` enforces what it can: a narrowed block whose answer does not exist is dropped, a label that names a period (today, this week, this month, this year, so far) decides the period, and a table titled "average" averages, whatever the plan said.
 - `src/screens/Builder.tsx` runs the questions. `ToolHost.tsx` is the frame around a tool. `Home.tsx` is the grid of tools.
+- **Tools people already made must keep opening.** When the app starts, a saved tool that fails the recipe check is taken off the home screen (`cleanTools` in `src/lib/tools.ts`). It is set aside under `tools-held`, never deleted, with what was logged in it left alone, and it comes back the first time a version can read it again; a `tools_held` event (counts, the kind of tool, where the recipe went wrong, no words of the person's) tells Julian. The guard is `tests/old-tools/`: a sample of the tools every published version could save, a few hundred per version, picked to show every key, every fixed word, short and long text. `npm run check` puts each one through this version (`scripts/old-tools.mjs`): it must pass the check, find its questions, rebuild from its saved answers without losing or changing a question that has entries, and still be sendable for a change. `npm run deploy` refuses to publish until `npm run old:keep` has saved a sample of what this version makes and it is committed. So **never tighten the recipe format** (a shorter limit, a word taken off a list, a new must-have key): loosen it or add to it, and if something has to go, turn the old shape into the new one when the tool is read. On 10 December 2026 all 101,619 tools rebuilt from the eleven published versions opened in 0.4.2 and could be changed. Not covered: the entries inside a tool (`d:<toolId>`), which the browser walk covers for this version only.
 - `src/lib/store.ts` keeps everything on the device (IndexedDB). `src/lib/track.ts` is PostHog. `src/lib/momentum.ts` is streaks with freezes.
 - `src/ui/kit.tsx` and `src/styles.css` are the design kit.
 

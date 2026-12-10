@@ -23,10 +23,12 @@ function setUpInstall(): void {
 async function start(): Promise<void> {
   setUpInstall();
   await boot();
-  cleanTools();
+  const kept = cleanTools();
   bootTracking();
   bootAi();
   track('app_open', { standalone: isStandalone() });
+  // A saved tool this version could not read was set aside (or one came back): the maker needs to know.
+  if (kept.held || kept.back) track('tools_held', kept);
   const root = document.getElementById('root');
   if (root)
     createRoot(root).render(

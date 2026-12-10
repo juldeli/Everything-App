@@ -8,12 +8,45 @@ const NONE: Tool[] = [];
 export const getTools = (): Tool[] => read<Tool[]>('tools', NONE);
 export const useTools = (): Tool[] => useStore<Tool[]>('tools', NONE);
 
-/** Drop anything stored that is no longer a valid recipe, so it can never crash a screen. */
-export function cleanTools(): void {
+const HELD_MOST = 50;
+
+/**
+ * Runs when the app starts. A saved tool that is not a valid recipe can never reach a screen, so it
+ * is taken off the home screen. It is never thrown away: it is set aside under 'tools-held', with
+ * everything logged in it left where it was, and every start tries the held ones again. So if a new
+ * version ever fails to read what an older one saved, the next version that can read it puts the
+ * tool back as it was.
+ * Returns how many were set aside and how many came back, for the maker to hear about (no words of
+ * the person's are in it: only counts, the kind of tool, and where the recipe went wrong).
+ */
+export function cleanTools(): { held: number; back: number; def: string; at: string } {
   const raw = read<unknown>('tools', NONE);
   const list = Array.isArray(raw) ? raw : [];
-  const good = list.map((t) => checkTool(t)).flatMap((r) => (r.ok ? [r.tool] : []));
-  if (good.length !== list.length || !Array.isArray(raw)) write('tools', good);
+  const was = read<unknown>('tools-held', NONE);
+  const held = Array.isArray(was) ? was : [];
+  const good: Tool[] = [];
+  const bad: unknown[] = [];
+  let def = '';
+  let at = '';
+  for (const t of list) {
+    const r = checkTool(t);
+    if (r.ok) good.push(r.tool);
+    else {
+      bad.push(t);
+      const d = (t as { def?: unknown } | null)?.def;
+      if (!at) [def, at] = [typeof d === 'string' && /^[a-z]{2,12}$/.test(d) ? d : 'unknown', r.at.slice(0, 60)];
+    }
+  }
+  const back: Tool[] = [];
+  const still: unknown[] = [];
+  for (const t of held) {
+    const r = checkTool(t);
+    if (!r.ok) still.push(t);
+    else if (![...good, ...back].some((g) => g.id === r.tool.id)) back.push(r.tool);
+  }
+  if (bad.length || back.length || !Array.isArray(raw)) write('tools', [...good, ...back]);
+  if (bad.length || still.length !== held.length) write('tools-held', [...still, ...bad].slice(-HELD_MOST));
+  return { held: bad.length, back: back.length, def, at };
 }
 
 export function saveTool(t: Tool): void {
