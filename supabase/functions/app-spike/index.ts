@@ -52,9 +52,12 @@ DATA
 - Keep everything the person does. Use window.host if it exists: await host.get(key) returns the saved value or null, and await host.set(key, value) saves any JSON value. If window.host does not exist, use localStorage inside try/catch. Load on start, save on every change.
 
 FINISH
-- The document must be complete and must run without errors. Aim for a size you can finish: about 1,000 lines at most. If you have to leave something out, leave a whole feature out cleanly. Never leave a dead button or stop half way.`;
+- The document must be complete and must run without errors. Write compactly so that you finish: short names, no comments in the code, no blank lines, about 1,100 lines at most. If you have to leave something out, leave a whole feature out cleanly. Never leave a dead button or stop half way.`;
 
-async function write(model: string, wish: string, max: number): Promise<{ html: string; tin: number; tout: number; stop: string }> {
+const MORE = 'Continue from exactly where you stopped. Output only the rest of the document, starting with the very next character after your last one. Do not repeat anything, do not add commentary, do not use code fences.';
+
+// `sofar` is what an earlier call wrote before it ran out of room or time: this call carries straight on from it.
+async function write(model: string, wish: string, max: number, sofar = ''): Promise<{ html: string; tin: number; tout: number; stop: string }> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('no_key');
   const cut = new AbortController();
@@ -68,7 +71,7 @@ async function write(model: string, wish: string, max: number): Promise<{ html: 
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       // Thinking is off for both, so the wait is the writing alone. The two models spell "off" differently.
-      body: JSON.stringify({ model, max_tokens: max, stream: true, thinking: { type: model.includes('haiku') ? 'disabled' : 'between_tools' }, system: SYSTEM, messages: [{ role: 'user', content: wish }] }),
+      body: JSON.stringify({ model, max_tokens: max, stream: true, thinking: { type: model.includes('haiku') ? 'disabled' : 'between_tools' }, system: SYSTEM, messages: sofar ? [{ role: 'user', content: wish }, { role: 'assistant', content: sofar }, { role: 'user', content: MORE }] : [{ role: 'user', content: wish }] }),
       signal: cut.signal,
     });
     if (!r.ok || !r.body) throw new Error(`claude_${r.status}_${(await r.text()).slice(0, 200)}`);
@@ -117,12 +120,27 @@ Deno.serve(async (req) => {
   }
   const b = (await req.json().catch(() => ({}))) as Json;
   if (!(await allowed(b.secret))) return J({ ok: false, error: 'no' }, 403);
+  const t0 = Date.now();
+  // Carrying on with an app that was cut short: { secret, cont: <its id> }.
+  if (typeof b.cont === 'string' && /^[0-9a-f-]{36}$/.test(b.cont)) {
+    const got = (await (await rest(`spike_apps?id=eq.${b.cont}&select=*`)).json().catch(() => [])) as Json[];
+    const old = got[0];
+    if (!old) return J({ ok: false }, 404);
+    try {
+      const a = await write(String(old.model), String(old.wish), Math.min(Number(b.max) || 32000, 40000), String(old.html));
+      const next = { html: String(old.html) + a.html, ms: Number(old.ms) + (Date.now() - t0), tin: Number(old.tin) + a.tin, tout: Number(old.tout) + a.tout, stop: a.stop };
+      await rest(`spike_apps?id=eq.${b.cont}`, { method: 'PATCH', body: JSON.stringify(next) });
+      return J({ ok: true, id: b.cont, ms: next.ms, tout: next.tout, stop: next.stop, chars: next.html.length });
+    } catch (e) {
+      await rest(`spike_apps?id=eq.${b.cont}`, { method: 'PATCH', body: JSON.stringify({ err: String((e as Error)?.message || e).slice(0, 300) }) });
+      return J({ ok: false, id: b.cont }, 500);
+    }
+  }
   const model = MODELS.includes(String(b.model)) ? String(b.model) : MODELS[0];
   const wish = str(b.wish, 1200);
-  const t0 = Date.now();
   let row: Json;
   try {
-    const a = await write(model, wish, Math.min(Number(b.max) || 16000, 24000));
+    const a = await write(model, wish, Math.min(Number(b.max) || 32000, 40000));
     row = { batch: str(b.batch, 40), model, wish, html: a.html, ms: Date.now() - t0, tin: a.tin, tout: a.tout, stop: a.stop };
   } catch (e) {
     row = { batch: str(b.batch, 40), model, wish, html: '', ms: Date.now() - t0, tin: 0, tout: 0, stop: 'error', err: String((e as Error)?.message || e).slice(0, 300) };
