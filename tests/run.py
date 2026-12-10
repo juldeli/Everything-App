@@ -297,12 +297,15 @@ def scenario(browser, tag, width, height, dark):
     r.home()
 
     # 4. Flashcards: ready deck, flip with real touch swipes, then multiple choice.
-    r.build({**ST('Flashcards'), 'learning': 'Humanities', 'which subject': 'Economics', 'ready-made': 'Micro', 'want to study': ['Flipping', 'Multiple'], 'new cards': '5 a day', 'coming back': 'A streak', 'called': 'Economics', 'face': 1, 'colour': 6, 'Light or dark': 'Match'}, 'cards')
-    assert '5' in page.locator('.fc-due .big').inner_text(), 'should have 5 new cards due'
+    r.build({**ST('Flashcards'), 'learning': 'Humanities', 'which subject': 'Economics', 'cards coming from': 'Micro', 'coming back': 'A streak', 'called': 'Economics', 'face': 1, 'colour': 6, 'Light or dark': 'Match'}, 'cards')
+    assert '16' in page.locator('.fc-due .big').inner_text(), 'with no limit on new cards, all 16 of the ready-made deck are there to study: ' + page.locator('.fc-due').inner_text()
     page.locator('.fc-mode').first.click(); page.wait_for_timeout(350)
     r.check('flip front')
     page.locator('.fc-card').last.click(); page.wait_for_timeout(250)
     r.check('flip back')
+    # A star on the card in hand, from the top bar: outside the swipe area, so it can never start a swipe.
+    page.locator('.scr-top .fc-star').click(); page.wait_for_timeout(150)
+    assert page.locator('.scr-top .fc-star.is-on').count() == 1, 'tapping the star should star the card in hand'
     swipe(page, cdp, '.fc-stage', 220)
     swipe(page, cdp, '.fc-stage', -220)
     # leave mid-drag, come back: swiping must still work (a bug a tester hit)
@@ -316,7 +319,7 @@ def scenario(browser, tag, width, height, dark):
     swipe(page, cdp, '.fc-stage', 220)
     after = page.locator('.scr-top .small').inner_text() if page.locator('.fc-end').count() == 0 else 'end'
     assert before != after, f'swipe after an interrupted drag did nothing ({before} -> {after})'
-    for _ in range(6):
+    for _ in range(20):
         if page.locator('.fc-end').count(): break
         page.get_by_role('button', name='Knew it', exact=True).click(); page.wait_for_timeout(330)
     page.wait_for_selector('.fc-end', timeout=4000)
@@ -332,6 +335,7 @@ def scenario(browser, tag, width, height, dark):
     r.check('cards decks')
     page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(300)
     r.check('deck sheet')
+    assert page.locator('.k-sheet .fc-star.is-on').count() == 1, 'the card starred while studying should show its star in the deck'
     page.get_by_role('button', name='Paste a list').click(); page.wait_for_timeout(250)
     r.check('paste sheet')
     page.locator('.k-sheet textarea').fill('elasticity - responsiveness\nscarcity\tlimited resources\nutility, satisfaction from consuming')
@@ -345,23 +349,35 @@ def scenario(browser, tag, width, height, dark):
     page.get_by_role('button', name='Add a deck').click(); page.wait_for_timeout(250)
     r.check('new deck sheet')
     page.get_by_role('button', name='Close').click()
+    # How you study: a pace only if you want one, and the starred cards by themselves.
+    page.locator('.k-tab', has_text='Study').click(); page.wait_for_timeout(250)
+    page.locator('.fc-how').click(); page.wait_for_timeout(250)
+    r.check('study options, every switch', shot=True)
+    row = lambda words: page.locator('.fc-optrow', has_text=words)
+    assert row('New cards a day: no limit').count() == 1, 'a new tool should have no limit on new cards: ' + page.locator('.k-sheet').last.inner_text()[:300]
+    row('New cards a day').click(); page.wait_for_timeout(150)
+    assert row('New cards a day: 10').count() == 1, 'the pace switch should go to 10 a day'
+    row('Every card, starred or not').click(); page.wait_for_timeout(150)
+    assert row('Only your 1 starred card').count() == 1, 'the star switch should narrow to the one starred card'
+    page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(200)
+    assert 'Starred cards only' in r.text(), 'the study screen should say it is showing starred cards only: ' + r.text()[:300]
+    r.check('study starred only')
     r.home()
 
     # 4b. What people pay Quizlet for. A set pasted the way Quizlet exports it (a tab between the sides, commas and
     #     dashes inside them), then Learn, a marked Test and a game of Match, and the switches for how you study.
     SET = {'le chien, la chienne': 'dog', 'être': 'to be, to exist', "l'école": 'school', 'le garçon': 'boy (young)', 'vert - verte': 'green', 'la mer': 'sea', 'le pain': 'bread', 'huit': 'eight'}
     TYPED = {'dog': 'Dog', 'to be, to exist': 'to be', 'school': ' school ', 'boy (young)': 'boy', 'green': 'green', 'sea': 'SEA', 'bread': 'bread.', 'eight': 'eight'}
-    r.build({**ST('Flashcards'), 'learning': 'A language', 'which': 'French', 'ready-made': 'Start empty', 'want to study': ['Flipping', 'Multiple'], 'new cards': '20 a day', 'coming back': 'A streak', 'called': 0, 'face': 1, 'colour': 2, 'Light or dark': 'Match'}, 'quiz set')
-    page.locator('.k-tab', has_text='Cards').click(); page.wait_for_timeout(250)
-    page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(300)
-    page.get_by_role('button', name='Paste a list').click(); page.wait_for_timeout(250)
+    r.build({**ST('Flashcards'), 'learning': 'A language', 'which': 'French', 'cards coming from': 'A set I already have', 'coming back': 'A streak', 'called': 0, 'face': 1, 'colour': 2, 'Light or dark': 'Match'}, 'quiz set')
+    # Asked for "a set I already have", so the tool opens with the paste box already up: no hunting for it.
+    page.wait_for_selector('.k-sheet textarea', timeout=4000)
+    r.check('quiz set opens on paste', shot=True)
     page.locator('.k-sheet textarea').fill('\n'.join(f'{k}\t{v}' for k, v in SET.items()))
     page.get_by_role('button', name='Add these').click(); page.wait_for_timeout(300)
     t = page.locator('.k-sheet').last.inner_text()
     assert 'le chien, la chienne' in t and 'vert - verte' in t, 'a pasted line with a tab should split at the tab only: ' + t[:300]
     page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(200)
-    assert '8 cards' in r.text(), 'all 8 pasted cards should be there: ' + r.text()[:200]
-    page.locator('.k-tab', has_text='Study').click(); page.wait_for_timeout(250)
+    assert '8' in page.locator('.fc-due .big').inner_text(), 'after pasting, it should land on studying all 8 cards: ' + r.text()[:200]
     r.check('quiz set study')
     assert all(w in r.text() for w in ('Learn', 'Quiz', 'Test', 'Match')), 'the study screen should offer Learn, Quiz, Test and Match: ' + r.text()[:300]
 
@@ -409,6 +425,7 @@ def scenario(browser, tag, width, height, dark):
         while page.locator('.fc-end').count() == 0:
             n += 1
             assert n < 30, 'the test never finished'
+            kinds.add('pick' if page.locator('.fc-opts').count() else 'tf' if page.locator('.fc-tf').count() else 'type')
             slip = miss and n == 1
             if page.locator('.fc-opts').count():
                 want = BACK[page.locator('.fc-prompt .fc-card-tx').inner_text().strip()]
@@ -428,8 +445,15 @@ def scenario(browser, tag, width, height, dark):
             page.wait_for_timeout(220)
         return n
 
+    # The test is set up the way Quizlet's is: how many questions, and which kinds.
+    kinds = set()
     page.locator('.fc-mini', has_text='Test').click(); page.wait_for_timeout(350)
+    r.check('test setup', shot=True)
+    t = page.locator('.k-sheet').last.inner_text()
+    assert 'All 8' in t and t.count('On') == 3, 'a first test offers every card and all three kinds of question: ' + t[:300]
+    page.get_by_role('button', name='Start the test').click(); page.wait_for_timeout(350)
     assert sit(True) == 8, 'a set of 8 should make a test of 8'
+    assert kinds == {'pick', 'tf', 'type'}, f'a test with every kind on should ask every kind: {kinds}'
     r.check('test end', shot=True)
     t = r.text()
     assert '88%' in t and '7 of 8 right' in t and 'What to look at again' in t, 'one miss in eight is 88%, with the miss listed: ' + t[:300]
@@ -438,6 +462,14 @@ def scenario(browser, tag, width, height, dark):
     assert '100%' in r.text(), 'the retest was answered right: ' + r.text()[:200]
     page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
     assert 'Last: 100%' in r.text(), 'the study screen should remember the last test: ' + r.text()[:300]
+    # Typing switched off for the test: no typed question is asked, and the choice is remembered.
+    page.locator('.fc-mini', has_text='Test').click(); page.wait_for_timeout(350)
+    page.locator('.fc-optrow', has_text='Type the answer').click(); page.wait_for_timeout(150)
+    assert 'Off' in page.locator('.fc-optrow', has_text='Type the answer').inner_text(), 'the typed kind should switch off'
+    page.get_by_role('button', name='Start the test').click(); page.wait_for_timeout(350)
+    kinds = set()
+    assert sit(False) == 8 and 'type' not in kinds, f'a test with typing off should ask no typed question: {kinds}'
+    page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
 
     # Match: six pairs against the clock. One wrong pair costs a second.
     page.locator('.fc-mini', has_text='Match').click(); page.wait_for_timeout(350)

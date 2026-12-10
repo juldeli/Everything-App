@@ -819,51 +819,37 @@ const cards: Def = {
       opts: (c) => SUBJECTS[one(c, 'subject')] || [],
       other: { label: 'Another one', title: 'Which one?', kind: 'text', ph: 'Type it', maxLength: 30 },
     },
+    // The only question about the cards themselves, and it takes nothing away: every way of getting cards in is always
+    // there inside the tool. It only decides what opens first. (0.6: the questions about how to study and how many
+    // new cards a day are gone. Every mode is always on, and the pace is a switch inside the tool, no limit to start with.)
     {
       id: 'deck',
       ch: 'setup',
-      when: (c) => decksFor(cardSubject(c)).length > 0,
-      q: 'Start with a ready-made deck?',
+      q: 'Where are your cards coming from?',
+      sub: 'You can do all of these later too.',
       type: 'one',
-      line: 'First deck',
+      line: 'Cards from',
       opts: (c) => [
-        ...decksFor(cardSubject(c)).map((d) => ({ id: d.id, emoji: '📦', label: d.name, eg: `${d.cards.length} cards, ready now` })),
-        { id: 'empty', emoji: '🫙', label: 'Start empty', eg: 'Add your own or paste a list' },
-      ],
-    },
-    {
-      id: 'modes',
-      ch: 'setup',
-      q: 'How do you want to study?',
-      sub: 'Pick one or both.',
-      type: 'many',
-      line: 'Study by',
-      opts: [
-        { id: 'flip', emoji: '🔄', label: 'Flipping cards', eg: 'Swipe right if you knew it' },
-        { id: 'choice', emoji: '🔘', label: 'Multiple choice', eg: 'Pick the answer from four' },
-      ],
-    },
-    {
-      id: 'pace',
-      ch: 'setup',
-      q: 'How many new cards a day?',
-      type: 'one',
-      line: 'New cards a day',
-      opts: [
-        { id: '5', label: '5 a day', eg: 'Gentle' },
-        { id: '10', label: '10 a day', eg: 'Steady' },
-        { id: '15', label: '15 a day', eg: 'Keen' },
-        { id: '20', label: '20 a day', eg: 'Cramming' },
+        { id: 'paste', emoji: '📋', label: 'A set I already have', eg: 'Paste it in from Quizlet, Anki or your notes' },
+        { id: 'empty', emoji: '✏️', label: 'I’ll type them in', eg: 'One card at a time' },
+        ...decksFor(cardSubject(c))
+          .slice(0, 2)
+          .map((d) => ({ id: d.id, emoji: '📦', label: d.name, eg: `${d.cards.length} cards, ready now` })),
       ],
     },
     KEEP,
   ],
-  parts: (c) => [one(c, 'deck') && one(c, 'deck') !== 'empty' ? 'Your first deck' : 'An empty deck', 'Cards that come back before you forget', ...many(c, 'modes').map((m) => (m === 'flip' ? 'Flip mode' : 'Multiple choice'))],
+  parts: (c) => [
+    one(c, 'deck') === 'paste' ? 'Your own set, pasted in' : !one(c, 'deck') || one(c, 'deck') === 'empty' ? 'Your own cards' : 'Your first deck',
+    'Flip, Learn, Test and Match',
+    'Cards that come back before you forget',
+  ],
   build: (c) => ({
     kind: 'cards',
     subject: cardSubject(c).slice(0, 30),
-    modes: (many(c, 'modes').length ? many(c, 'modes') : ['flip']) as ('flip' | 'choice')[],
-    pace: numOf(c, 'pace', 10),
+    // A tool made before 0.6 keeps the modes and the pace it was asked for. A new one has both modes and no limit.
+    modes: (many(c, 'modes').length ? many(c, 'modes') : ['flip', 'choice']) as ('flip' | 'choice')[],
+    pace: numOf(c, 'pace', 0),
     mo: moOf(c),
   }),
   seed: (c) => {
@@ -872,7 +858,9 @@ const cards: Def = {
     const deck = d
       ? { id: uid(), name: d.name, cards: d.cards.map(([f, b]) => ({ id: uid(), f, b, box: 0, due: today, seen: false })) }
       : { id: uid(), name: cardSubject(c).slice(0, 30), cards: [] };
-    return { decks: [deck], log: {} };
+    // `hello` is used once: the tool opens straight on pasting a set, or on typing the first card.
+    const hello = one(c, 'deck') === 'paste' ? 'paste' : d ? undefined : 'type';
+    return { decks: [deck], log: {}, ...(hello ? { hello } : {}) };
   },
 };
 

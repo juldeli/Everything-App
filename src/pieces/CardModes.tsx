@@ -3,13 +3,32 @@
 // Nothing typed here is ever sent anywhere: only which mode was used and the score.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type Mark, mark } from '../lib/answer';
+import { canSay, say } from '../lib/say';
 import { sfx } from '../lib/sound';
 import { cx, shuffle } from '../lib/util';
 import { I, IconBtn, Slab, confetti } from '../ui/kit';
 import type { Item } from './Cards';
 
-export type StudyOpt = { side: 'f' | 'b'; strict: boolean; type: boolean };
-export const OPT0: StudyOpt = { side: 'f', strict: false, type: true };
+export type Kind = 'pick' | 'tf' | 'type';
+// How one person likes to study, kept with the tool's data. `pace` (new cards a day, 0 for no limit) is left out until
+// they set it, so a tool made with a pace keeps it. `voice` is which side of the card is in the language being learnt.
+export type StudyOpt = { side: 'f' | 'b'; strict: boolean; type: boolean; starred: boolean; say: boolean; voice: 'f' | 'b'; pace?: number; test: { n: number; kinds: Kind[] } };
+export const OPT0: StudyOpt = { side: 'f', strict: false, type: true, starred: false, say: false, voice: 'f', test: { n: 20, kinds: ['pick', 'tf', 'type'] } };
+/** The voice to read each side of a card in, as the session shows it. */
+export type Voice = { f: string; b: string; auto: boolean };
+
+/** A small speaker beside a question. Hidden where the phone cannot read aloud. */
+export function Hear({ text, lang, auto, id }: { text: string; lang: string; auto?: boolean; id?: string }) {
+  useEffect(() => {
+    if (auto) say(text, lang);
+  }, [id ?? text, auto]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!canSay()) return null;
+  return (
+    <button type="button" className="fc-hear" aria-label="Hear it" onClick={() => say(text, lang)}>
+      🔊
+    </button>
+  );
+}
 
 function Bar({ done, total, onStop, right }: { done: number; total: number; onStop: () => void; right?: ReactNode }) {
   return (
@@ -30,14 +49,16 @@ function Bar({ done, total, onStop, right }: { done: number; total: number; onSt
 const long = (s: string) => s.length > 60;
 
 /** Four answers, one right. With `quiet` (a test) it moves on without saying whether it was right. */
-function Pick({ item, pool, quiet, onAnswer }: { item: Item; pool: string[]; quiet?: boolean; onAnswer: (ok: boolean) => void }) {
+function Pick({ item, pool, quiet, voice, onAnswer }: { item: Item; pool: string[]; quiet?: boolean; voice: Voice; onAnswer: (ok: boolean) => void }) {
   const opts = useMemo(() => shuffle([item.card.b, ...shuffle(pool.filter((b) => b !== item.card.b)).slice(0, 3)]), [item.card.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = useState<string | null>(null);
   const right = picked === item.card.b;
   return (
     <>
       <div className="fc-prompt">
-        <span className="fc-side">Which one matches?</span>
+        <span className="fc-side">
+          Which one matches? <Hear text={item.card.f} lang={voice.f} auto={voice.auto} />
+        </span>
         <span className={cx('fc-card-tx', long(item.card.f) && 'is-long')}>{item.card.f}</span>
       </div>
       <div className="fc-opts">
@@ -98,7 +119,7 @@ function TrueFalse({ item, shown, onAnswer }: { item: Item; shown: string; onAns
  * Typing the answer. Everything sits in the top half of the screen so the keyboard never covers it, and the same
  * box stays put from one question to the next so the keyboard does not jump up and down.
  */
-function Type({ item, qid, strict, quiet, onAnswer }: { item: Item; qid: string; strict: boolean; quiet?: boolean; onAnswer: (ok: boolean) => void }) {
+function Type({ item, qid, strict, quiet, voice, onAnswer }: { item: Item; qid: string; strict: boolean; quiet?: boolean; voice: Voice; onAnswer: (ok: boolean) => void }) {
   const [text, setText] = useState('');
   const [res, setRes] = useState<null | Mark | 'skip'>(null);
   const box = useRef<HTMLInputElement>(null);
@@ -125,7 +146,9 @@ function Type({ item, qid, strict, quiet, onAnswer }: { item: Item; qid: string;
       }}
     >
       <div className="fc-ask">
-        <span className="fc-side">Type its match</span>
+        <span className="fc-side">
+          Type its match <Hear text={item.card.f} lang={voice.f} auto={voice.auto} id={qid} />
+        </span>
         <span className={cx('fc-card-tx', long(item.card.f) && 'is-long')}>{item.card.f}</span>
       </div>
       <input
@@ -175,7 +198,7 @@ function Type({ item, qid, strict, quiet, onAnswer }: { item: Item; qid: string;
 /* ---------- Learn: each card is picked from four, then typed, and a miss comes back until it sticks ---------- */
 type Step = { it: Item; stage: 0 | 1; missed: boolean };
 
-export function Learn({ items, pool, opt, onGrade, onClose }: { items: Item[]; pool: string[]; opt: StudyOpt; onGrade: (it: Item, knew: boolean) => void; onClose: (knew: number, seen: number) => void }) {
+export function Learn({ items, pool, opt, voice, onGrade, onClose }: { items: Item[]; pool: string[]; opt: StudyOpt; voice: Voice; onGrade: (it: Item, knew: boolean) => void; onClose: (knew: number, seen: number) => void }) {
   const canPick = pool.length >= 4;
   const steps = canPick && opt.type ? 2 : 1;
   const first: 0 | 1 = canPick ? 0 : 1;
@@ -231,21 +254,26 @@ export function Learn({ items, pool, opt, onGrade, onClose }: { items: Item[]; p
     <div className="fc-sess">
       <Bar done={progress} total={total * steps} onStop={() => onClose(clean, done.length)} right={`${done.length} of ${total}`} />
       {cur.stage === 0 ? (
-        <Pick key={cur.it.card.id + tick} item={cur.it} pool={pool} onAnswer={answer} />
+        <Pick key={cur.it.card.id + tick} item={cur.it} pool={pool} voice={voice} onAnswer={answer} />
       ) : opt.type ? (
-        <Type item={cur.it} qid={cur.it.card.id + tick} strict={opt.strict} onAnswer={answer} />
+        <Type item={cur.it} qid={cur.it.card.id + tick} strict={opt.strict} voice={voice} onAnswer={answer} />
       ) : (
-        <Pick key={cur.it.card.id + tick} item={cur.it} pool={pool} onAnswer={answer} />
+        <Pick key={cur.it.card.id + tick} item={cur.it} pool={pool} voice={voice} onAnswer={answer} />
       )}
     </div>
   );
 }
 
 /* ---------- Test: a marked paper. No hints on the way; the score and what was missed at the end ---------- */
-type Q = { it: Item; kind: 'pick' | 'tf' | 'type'; shown?: string };
+type Q = { it: Item; kind: Kind; shown?: string };
 
-function paper(items: Item[], pool: string[], typing: boolean): Q[] {
-  const kinds: Q['kind'][] = [...(pool.length >= 4 ? (['pick'] as const) : []), ...(pool.length >= 2 ? (['tf'] as const) : []), ...(typing || pool.length < 2 ? (['type'] as const) : [])];
+/** Which kinds of question a set can carry: picking needs four different answers, yes or no needs two. */
+export const kindsFor = (answers: number): Kind[] => [...(answers >= 4 ? (['pick'] as const) : []), ...(answers >= 2 ? (['tf'] as const) : []), 'type'];
+
+function paper(items: Item[], pool: string[], asked: Kind[]): Q[] {
+  const can = kindsFor(pool.length);
+  const wanted = asked.filter((k) => can.includes(k));
+  const kinds: Kind[] = wanted.length ? wanted : ['type'];
   const qs: Q[] = items.map((it, i) => {
     const kind = kinds[i % kinds.length];
     if (kind !== 'tf') return { it, kind };
@@ -257,9 +285,9 @@ function paper(items: Item[], pool: string[], typing: boolean): Q[] {
   return qs.sort((a, b) => order[a.kind] - order[b.kind]);
 }
 
-export function Test({ items, pool, opt, onGrade, onClose }: { items: Item[]; pool: string[]; opt: StudyOpt; onGrade: (it: Item, knew: boolean) => void; onClose: (right: number, n: number, finished: boolean) => void }) {
+export function Test({ items, pool, opt, voice, onGrade, onClose }: { items: Item[]; pool: string[]; opt: StudyOpt; voice: Voice; onGrade: (it: Item, knew: boolean) => void; onClose: (right: number, n: number, finished: boolean) => void }) {
   const [set, setSet] = useState<Item[]>(items);
-  const qs = useMemo(() => paper(set, pool, opt.type), [set]); // eslint-disable-line react-hooks/exhaustive-deps
+  const qs = useMemo(() => paper(set, pool, opt.test.kinds), [set]); // eslint-disable-line react-hooks/exhaustive-deps
   const [marks, setMarks] = useState<boolean[]>([]);
   const cur = qs[marks.length];
   const right = marks.filter(Boolean).length;
@@ -321,9 +349,9 @@ export function Test({ items, pool, opt, onGrade, onClose }: { items: Item[]; po
   return (
     <div className="fc-sess">
       <Bar done={marks.length} total={qs.length} onStop={() => onClose(right, marks.length, false)} right={`${marks.length + 1} of ${qs.length}`} />
-      {cur.kind === 'pick' && <Pick key={cur.it.card.id} item={cur.it} pool={pool} quiet onAnswer={answer} />}
+      {cur.kind === 'pick' && <Pick key={cur.it.card.id} item={cur.it} pool={pool} quiet voice={voice} onAnswer={answer} />}
       {cur.kind === 'tf' && <TrueFalse key={cur.it.card.id} item={cur.it} shown={cur.shown || cur.it.card.b} onAnswer={answer} />}
-      {cur.kind === 'type' && <Type item={cur.it} qid={cur.it.card.id + marks.length} strict={opt.strict} quiet onAnswer={answer} />}
+      {cur.kind === 'type' && <Type item={cur.it} qid={cur.it.card.id + marks.length} strict={opt.strict} quiet voice={voice} onAnswer={answer} />}
     </div>
   );
 }

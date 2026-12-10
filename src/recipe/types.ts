@@ -52,7 +52,7 @@ const CardsCfg = z.object({
   kind: z.literal('cards'),
   subject: z.string().min(1).max(30),
   modes: z.array(z.enum(['flip', 'choice'])).min(1),
-  pace: z.number().int().min(1).max(50),
+  pace: z.number().int().min(0).max(50), // new cards a day. 0 is no limit (0.6: it was 1 to 50 before, so every older tool still reads)
   mo: Mo,
 });
 
