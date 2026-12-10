@@ -115,8 +115,8 @@ export const ViewZ = z.discriminatedUnion('v', [
   // A row for each answer: how often it comes up; with `f`, the total of that number for each answer, or
   // (by `fn`) its average, its best or its lowest. With `only`, it reads just the entries with one answer of
   // another field ("wins on each map"); with `fn: 'pct'`, each row is the share that have it ("win rate on each map").
-  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional(), fn: z.enum(['sum', 'avg', 'max', 'min', 'pct', 'since']).optional(), only: OnlyZ.optional() }),
-  z.object({ v: z.literal('trend'), label: Lbl, calc: CalcZ, by: z.enum(['day', 'week']) }), // bars for the last 7 days or 8 weeks
+  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional(), fn: z.enum(['sum', 'avg', 'max', 'min', 'pct', 'since', 'last']).optional(), only: OnlyZ.optional() }),
+  z.object({ v: z.literal('trend'), label: Lbl, calc: CalcZ, by: z.enum(['day', 'week', 'weekday']) }), // bars for the last 7 days or 8 weeks, or for Monday to Sunday over all time
   z.object({ v: z.literal('dots'), label: Lbl }), // this month, a dot for each day with an entry
   // The entries themselves, newest first, each a line to tap: a list to work through. With `only`, just the ones with that answer ("To read").
   z.object({ v: z.literal('list'), label: Lbl, only: OnlyZ.optional() }),
@@ -189,7 +189,7 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
         if (v.f) return `"${v.label}" counts days, so it reads no number`;
       } else {
         if (v.fn && !v.f) return `"${v.label}" needs a number to add up, average or rank`;
-        const loose = v.fn === 'avg' || v.fn === 'max' || v.fn === 'min'; // these can read a rating too
+        const loose = v.fn === 'avg' || v.fn === 'max' || v.fn === 'min' || v.fn === 'last'; // these can read a rating too
         if (v.f && loose && !(total && (total.t === 'num' || total.t === 'mins' || total.t === 'rate'))) return `"${v.label}" can only read a number, a time or a rating`;
         if (v.f && !loose && !(total && (total.t === 'num' || total.t === 'mins'))) return `"${v.label}" can only add up a number or a length of time`;
       }

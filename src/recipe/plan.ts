@@ -199,7 +199,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     // The plan says what each row shows. A table that says it adds up, averages or ranks a number
     // but names none goes, as does one asked for something no table does: its title would promise
     // what it does not show.
-    if (r.fn === 'avg' || r.fn === 'max' || r.fn === 'min') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span, f, fn: r.fn, ...narrowed } : null;
+    if (r.fn === 'avg' || r.fn === 'max' || r.fn === 'min' || r.fn === 'last') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span: r.fn === 'last' ? 'all' : span, f, fn: r.fn, ...narrowed } : null;
     // The title is the promise here too: a table called "Average mark by subject" averages, even
     // if the plan asked for totals.
     if (r.fn === 'sum' && /\b(average|avg)\b/i.test(label) && (t === 'num' || t === 'mins')) return { v: 'top', label, by, span, f, fn: 'avg', ...narrowed };
@@ -216,7 +216,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   // For these the app writes "3 days" itself, so a headline label that starts with "days" would say it twice.
   const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days' || c.fn === 'gap';
   const after = daysFn ? label.replace(/^days?\s+/i, '') || label : label;
-  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : 'day' };
+  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : r.by === 'weekday' ? 'weekday' : 'day' };
   if (r.v === 'tile') return { v: 'tile', label, calc: c, span: whole };
   if (r.v === 'ring') {
     const goal = goalOf(r.goal) || spare; // its own target, or the first one an option gives it

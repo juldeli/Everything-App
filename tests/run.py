@@ -846,7 +846,10 @@ def sleep_with_caffeine(had):
     p['fields'] = p['fields'] + [{'t': 'yes', 'id': 'caffeine', 'label': 'Caffeine after 4pm?', 'skip': False}]
     # first among the small numbers, so it is one of the three a tool shows
     p['views'] = [{'v': 'tile', 'id': 'cafnights', 'label': 'Nights after caffeine', 'fn': 'count', 'span': 'all', 'where': 'caffeine', 'is': 'Yes'}] + p['views']
-    p['base'] = p['base'] + ['caffeine', 'cafnights']
+    # and a chart of Monday to Sunday, first among the charts so it is one of the six a tool holds
+    slept = next(f['id'] for f in p['fields'] if f['t'] in ('mins', 'num'))
+    p['views'] = [{'v': 'trend', 'id': 'byweekday', 'label': 'Sleep by day of the week', 'fn': 'avg', 'f': slept, 'by': 'weekday'}] + p['views']
+    p['base'] = p['base'] + ['caffeine', 'cafnights', 'byweekday']
     first = next(v['id'] for v in p['views'] if v['v'] in ('big', 'ring'))
     p['questions'] = [{'q': 'What do you want to see first?', 'line': 'Shows first', 'many': False, 'skip': False, 'opts': [
         {'label': 'My sleep', 'eg': 'As it was', 'emoji': '😴', 'add': [first]},
@@ -1080,6 +1083,14 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'Caffeine after 4pm?' in page.locator('.k-sheet').last.inner_text(), 'after the change, logging a night should ask about caffeine'
     page.locator('.k-sheet .lg-opt', has_text='Yes').first.click(); page.wait_for_timeout(500)
     assert tile(page, 'Nights after caffeine') == '1', 'one night after caffeine: ' + r.text()[:300]
+    # The chart of Monday to Sunday the change asked for: seven bars, over everything logged.
+    page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
+    while 'Sleep by day of the week' not in r.text() and page.get_by_role('button', name='Next chart').is_enabled():
+        page.get_by_role('button', name='Next chart').click(); page.wait_for_timeout(200)
+    assert 'Sleep by day of the week' in r.text() and 'All time' in r.text(), 'the chart by day of the week should be there, and say it covers everything logged: ' + r.text()[:400]
+    assert page.locator('.lg-bar').count() == 7 and page.locator('.lg-bar.has').count() == 1, 'seven bars, Monday to Sunday, and both nights logged today sit in one of them'
+    r.check('sleep by day of the week', shot=True)
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
     r.home()
 
     # 7b. The newer blocks, in a tool where they matter: a win rate, wins counted on their own, a list

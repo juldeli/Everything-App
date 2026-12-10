@@ -421,7 +421,7 @@ function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: 
     <div className="lg-panel">
       <div className="lg-panel-h">
         <span className="clip">{view.label}</span>
-        <span className="muted">{view.v === 'list' ? side : view.v === 'dots' ? monthLabel(today) : view.v === 'trend' ? (view.by === 'day' ? 'Last 7 days' : 'Last 8 weeks') : view.span === 'all' ? 'All time' : view.span === 'day' ? 'Today' : `This ${view.span}`}</span>
+        <span className="muted">{view.v === 'list' ? side : view.v === 'dots' ? monthLabel(today) : view.v === 'trend' ? (view.by === 'day' ? 'Last 7 days' : view.by === 'weekday' ? 'All time' : 'Last 8 weeks') : view.span === 'all' ? 'All time' : view.span === 'day' ? 'Today' : `This ${view.span}`}</span>
       </div>
       {body}
     </div>

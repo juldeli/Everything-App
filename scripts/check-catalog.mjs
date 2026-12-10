@@ -192,7 +192,7 @@ try {
     label: label(wild),
     fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap', 'none']),
     f: any(['', idish(wild)]),
-    by: any(['day', 'week', '', idish(wild)]),
+    by: any(['day', 'week', 'weekday', '', idish(wild)]),
     span: any(['day', 'week', 'month', 'year', 'all', junk()]),
     goal: any([0, 3, 150, -5, 1e15, junk()]),
     dir: any(['reach', 'under', junk()]),
@@ -308,7 +308,7 @@ try {
   for (const [wish, raw] of Object.entries(EXAMPLES)) inOrder(raw, SCHEMA, `the example for "${wish}"`);
   // The sums behind the blocks, on four entries small enough to work out by hand.
   {
-    const { calc, topBy, showVal, clock, oneOf } = await server.ssrLoadModule('/src/lib/logcalc.ts');
+    const { calc, topBy, showVal, clock, oneOf, series } = await server.ssrLoadModule('/src/lib/logcalc.ts');
     const day = '2026-12-09';
     let n = 0;
     const E = (v) => ({ id: 'e' + (n += 1), t: n, day, v });
@@ -347,6 +347,8 @@ try {
     eq('a table of lowests, lowest first', table('min', 'goals'), 'Rovers:0 City:1');
     eq('a table of wins only', table('sum', undefined, win), 'City:1 Rovers:1');
     eq('a table of win rates', table('pct', undefined, win), 'City:100 Rovers:50');
+    eq('a table of the latest number for each answer', topBy([{ id: 'a', t: 1, day: '2026-12-01', v: { show: 'Lost', left: 9 } }, { id: 'b', t: 2, day: '2026-12-07', v: { show: 'Lost', left: 4 } }, { id: 'c', t: 3, day: '2026-12-04', v: { show: 'Dark', left: 6 } }], 'show', 'all', '2026-12-09', 'left', 'last').map((r) => `${r.key}:${r.n}`).join(' '), 'Dark:6 Lost:4');
+    eq('bars by day of the week: 9 December 2026 is a Wednesday', series([{ id: 'a', t: 1, day: '2026-12-09', v: { n: 4 } }, { id: 'b', t: 2, day: '2026-12-02', v: { n: 6 } }, { id: 'c', t: 3, day: '2026-12-07', v: { n: 1 } }], { fn: 'sum', f: 'n' }, 'weekday', '2026-12-09').map((b) => b.value).join(' '), '1 0 10 0 0 0 0');
     eq('a table of how long ago each side was last played', topBy([{ id: 'a', t: 1, day: '2026-12-01', v: { opp: 'City' } }, { id: 'b', t: 2, day: '2026-12-07', v: { opp: 'Rovers' } }, { id: 'c', t: 3, day: '2026-12-04', v: { opp: 'City' } }], 'opp', 'all', '2026-12-09', undefined, 'since').map((r) => `${r.key}:${r.n}`).join(' '), 'City:5 Rovers:2');
     eq('an exact time', clock(24 + 37 / 60), '24:37');
     eq('an exact time past the hour', clock(62.25), '1:02:15');

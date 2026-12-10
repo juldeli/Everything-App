@@ -1,6 +1,6 @@
 // The sums behind a log's blocks. Pure functions, so they are easy to check.
 import type { LogCfg } from '../recipe/types';
-import { addDays, dayLetter, daysBetween, fmt, monthKey, parseDay, weekStart } from './util';
+import { dow, addDays, dayLetter, daysBetween, fmt, monthKey, parseDay, weekStart } from './util';
 
 export type Val = string | number | boolean;
 export type Entry = { id: string; t: number; day: string; v: Record<string, Val> };
@@ -164,7 +164,7 @@ export function showVal(v: Val | undefined, field: Field): string {
 
 /** A row for each answer: how often it comes up, or one number's total, average, best or lowest for it,
  *  or (pct) the share of its entries that have one answer of another field. `only` narrows what is read. */
-export function topBy(all: Entry[], fieldId: string, span: Span, today: string, numberOf?: string, fn: 'sum' | 'avg' | 'max' | 'min' | 'pct' | 'since' = 'sum', only?: Only): { key: string; n: number }[] {
+export function topBy(all: Entry[], fieldId: string, span: Span, today: string, numberOf?: string, fn: 'sum' | 'avg' | 'max' | 'min' | 'pct' | 'since' | 'last' = 'sum', only?: Only): { key: string; n: number }[] {
   const groups = new Map<string, Entry[]>();
   for (const e of all) {
     if (!inSpan(e.day, span, today)) continue;
@@ -190,6 +190,12 @@ export function topBy(all: Entry[], fieldId: string, span: Span, today: string, 
       rows.push({ key, n: es.length });
       continue;
     }
+    if (fn === 'last') {
+      // The latest number for each answer: episodes left for each show, the last lift for each exercise.
+      const withIt = es.filter((e) => typeof e.v[numberOf] === 'number').sort((a, b) => (a.day === b.day ? b.t - a.t : a.day < b.day ? 1 : -1));
+      if (withIt.length) rows.push({ key, n: withIt[0].v[numberOf] as number });
+      continue;
+    }
     const xs = numsOf(es, numberOf);
     // A total treats a missing number as nothing. An average, a best or a lowest needs at least one.
     if (fn === 'sum') rows.push({ key, n: total(xs) });
@@ -200,7 +206,10 @@ export function topBy(all: Entry[], fieldId: string, span: Span, today: string, 
 }
 
 /** Bars for the last 7 days or the last 8 weeks. */
-export function series(entries: Entry[], c: Calc, by: 'day' | 'week', today: string, perHours = false): { key: string; label: string; value: number; now: boolean }[] {
+export function series(entries: Entry[], c: Calc, by: 'day' | 'week' | 'weekday', today: string, perHours = false): { key: string; label: string; value: number; now: boolean }[] {
+  // Monday to Sunday over everything logged: which day of the week it happens on, or goes best on.
+  if (by === 'weekday')
+    return Array.from({ length: 7 }, (_, i) => ({ key: 'wd' + i, label: 'MTWTFSS'[i], value: reduce(entries.filter((e) => dow(e.day) === i), c, perHours) || 0, now: dow(today) === i }));
   if (by === 'day')
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(today, i - 6);
