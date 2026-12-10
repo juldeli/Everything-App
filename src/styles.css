@@ -771,3 +771,15 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .h-start-chip { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--ink); min-height: 38px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 14.5px; transition: background 0.15s, transform 0.1s; }
 .h-start-chip:active { transform: scale(0.97); background: var(--card); }
 @media (max-height: 700px) { .h-make { font-size: 40px; } .h-start .h-box { min-height: 108px; } }
+/* The wall of real apps (after Vibecode): phones drifting past, tap one to start from it. */
+.h-wall { margin: 0 -18px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.h-wall-track { display: flex; gap: 14px; width: max-content; padding: 4px 18px 6px; animation: h-drift 46s linear infinite; }
+.h-wall:active .h-wall-track { animation-play-state: paused; }
+.h-phone { appearance: none; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--ink); font: inherit; }
+.h-phone-screen { display: block; width: 104px; height: 184px; border-radius: 20px; overflow: hidden; border: 3px solid #1b1b1d; background: #1b1b1d; box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.55); transition: transform 0.15s; }
+.h-phone:active .h-phone-screen { transform: scale(0.96); }
+.h-phone-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 17px; }
+.h-phone-name { font-size: 12.5px; font-weight: 600; max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes h-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .h-wall { overflow-x: auto; } .h-wall-track { animation: none; } }
+@media (max-height: 700px) { .h-phone-screen { width: 92px; height: 162px; border-radius: 18px; } }
