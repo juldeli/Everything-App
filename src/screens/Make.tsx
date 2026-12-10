@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
-import { appHtml, frameDoc, nameOf, saveAppHtml, stageOf, takeAsk, writeApp } from '../lib/make';
+import { appHtml, conceptOf, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, writeApp } from '../lib/make';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { getTools, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
-import { uid } from '../lib/util';
+import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
 import { I, IconBtn, Slab, confetti, toast } from '../ui/kit';
 
@@ -128,7 +128,14 @@ export function Make({ route }: { route: Route }) {
 
   if (phase === 'writing') {
     const stage = stageOf(soFar);
-    const name = nameOf(soFar);
+    const idea = conceptOf(soFar);
+    const name = idea.name || nameOf(soFar);
+    const bg = idea.colours[0] || '';
+    const acc = idea.colours[1] || '';
+    const screen = hasScreen(shown);
+    // How far along, judged by how much has been written against how long these usually are. It never says done.
+    const usual = old ? Math.max(appHtml(old.id).length, 20000) : 42000;
+    const pct = Math.min(96, Math.round((soFar.length / usual) * 100));
     return (
       <div className="scr mk">
         <div className="scr-top">
@@ -143,18 +150,35 @@ export function Make({ route }: { route: Route }) {
           </span>
         </div>
         <div className="scr-body">
-          <div className="mk-stage">
-            {/* A picture of the page as written so far. Its script is cut off and nothing in it can run or be tapped. */}
-            {stage >= 2 ? <iframe className="mk-frame" title="Your app, so far" sandbox="" tabIndex={-1} aria-hidden="true" srcDoc={frameDoc(shown, false)} /> : <div className="mk-wait" aria-hidden="true" />}
-          </div>
-          <div className="mk-status" role="status">
-            <span className="ap-spin" aria-hidden="true" />
-            <span>
-              <b>{STAGES[stage]}</b>
-              <span className="small muted" style={{ display: 'block' }}>
-                {stage < 3 ? 'About a minute and a half in all. You can watch it take shape.' : 'Nearly there. It comes alive when the last line is written.'}
+          {/* The idea, in the app's own colours: it arrives in the first second or two, long before there is a screen. */}
+          <div className={cx('mk-idea-card', screen && 'small-card', !name && 'blank')} style={bg ? { background: bg, color: inkOn(bg) } : undefined}>
+            <b className="mk-idea-name" style={acc && bg ? { color: acc } : undefined}>
+              {name || (old ? old.name : 'Your app')}
+            </b>
+            {!screen && <p className="mk-idea-text">{idea.idea || (old ? 'Reading your app and what you asked for.' : 'Reading what you asked for and deciding what to make.')}</p>}
+            {idea.colours.length > 1 && (
+              <span className="mk-swatches" aria-hidden="true">
+                {idea.colours.map((c) => (
+                  <i key={c} style={{ background: c }} />
+                ))}
               </span>
+            )}
+          </div>
+          {screen && (
+            <div className="mk-stage">
+              {/* A picture of the first screen as written. Its script is cut off: nothing in it can run or be tapped. */}
+              <iframe className="mk-frame" title="Your app, so far" sandbox="" tabIndex={-1} aria-hidden="true" srcDoc={frameDoc(shown, false)} />
+            </div>
+          )}
+          <div className="mk-status" role="status">
+            <span className="mk-bar" aria-hidden="true">
+              <i style={{ width: pct + '%', background: acc || undefined }} />
             </span>
+            <span className="mk-line">
+              <b>{STAGES[stage]}</b>
+              <span className="small muted num">{soFar ? `${soFar.split('\n').length.toLocaleString()} lines written` : 'Starting'}</span>
+            </span>
+            <span className="small muted">{stage < 3 ? 'It takes a minute or two. Stay and watch, or come back.' : 'This is the long part. It opens by itself when the last line is written.'}</span>
           </div>
         </div>
       </div>

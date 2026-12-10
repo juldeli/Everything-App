@@ -71,11 +71,58 @@ export function frameDoc(html: string, live: boolean): string {
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
     if (at >= 0) doc = doc.slice(0, at);
+    doc = doc.replace(/<[^>]*$/, ''); // the writing stopped part-way through a tag: leave the half tag out
   }
   const head = CSP + (live ? SHIM : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
+}
+
+export type Concept = { name: string; idea: string; colours: string[] };
+/**
+ * The note the AI opens with: the app's name, the idea behind it, and its colours. It arrives in the first second or
+ * two, long before there is a screen to show, so it is the first thing the person sees. Read as it is written, so a
+ * half-written line is shown as far as it has got.
+ */
+export function conceptOf(soFar: string): Concept {
+  const open = soFar.indexOf('<!--');
+  if (open < 0 || open > 200) return { name: '', idea: '', colours: [] };
+  const shut = soFar.indexOf('-->', open);
+  const note = soFar.slice(open + 4, shut < 0 ? open + 1500 : Math.min(shut, open + 1500));
+  const line = (key: RegExp): string => (note.match(key)?.[1] || '').replace(/\s+/g, ' ').trim();
+  const name = line(/(?:^|\n)\s*(?:NAME|APP)\s*[:=]\s*([^\n]*)/i)
+    .split(/\s[—–-]\s|[.(]/)[0]
+    .trim()
+    .slice(0, 28);
+  const idea = line(/(?:^|\n)\s*(?:IDEA|CONCEPT)\s*[:=]\s*([^\n]*)/i).slice(0, 220);
+  const pal = note.match(/(?:^|\n)\s*PALETTE\s*[:=]\s*([^\n]*)/i)?.[1] || '';
+  const colours = [...new Set((pal.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) || []).map((c) => c.toLowerCase()))].slice(0, 6);
+  return { name, idea, colours };
+}
+
+/** Black or white, whichever reads on this colour. */
+export function inkOn(hex: string): string {
+  const h = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, (c) => c + c) : hex;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? '#111111' : '#ffffff';
+}
+
+/**
+ * Is there a first screen to look at yet? The page so far is only worth showing once its body holds real words:
+ * some apps are written with an empty body that the script fills in, and a blank frame is worse than none.
+ */
+export function hasScreen(soFar: string): boolean {
+  const from = soFar.search(/<body[\s>]/i);
+  if (from < 0) return false;
+  const to = soFar.slice(from).search(/<script[\s>]/i);
+  const body = to < 0 ? soFar.slice(from) : soFar.slice(from, from + to);
+  const words = body
+    .replace(/<svg[\s\S]*?(<\/svg>|$)/gi, ' ')
+    .replace(/<[^>]*>?/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return words.length >= 40;
 }
 
 /** How far the writing has got, from what has arrived: used for the line under the picture. */

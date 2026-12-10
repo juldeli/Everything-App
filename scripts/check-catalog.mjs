@@ -352,6 +352,36 @@ try {
       if (!got || got[0] !== want[0] || got[1] !== want[1]) problems.add(`pasting ${JSON.stringify(line)} gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     }
   }
+  // Reading a page the AI is writing: its opening note, whether there is a screen to show yet, and what the sealed
+  // frame is handed. Cases worked out by hand.
+  {
+    const { conceptOf, hasScreen, frameDoc, nameOf, tidy, stageOf, inkOn } = await server.ssrLoadModule('/src/lib/make.ts');
+    const same = (what, got, want) => JSON.stringify(got) === JSON.stringify(want) || problems.add(`${what} gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+    const top = '<!doctype html>\n<!--\nNAME: Autobús\nIDEA: Night-bus revision, one stop at a time.\nPALETTE: #0B1020, #b6ff3c, #ff4d8d (wrong)\n-->\n<html><head><title>Autobús</title><style>body{margin:0}</style></head>';
+    same('the note', conceptOf(top), { name: 'Autobús', idea: 'Night-bus revision, one stop at a time.', colours: ['#0b1020', '#b6ff3c', '#ff4d8d'] });
+    same('a half-written note', conceptOf('<!doctype html>\n<!--\nNAME: Auto'), { name: 'Auto', idea: '', colours: [] });
+    same('the older note', conceptOf('<!doctype html>\n<!--\nAPP: Autobús — A-level Spanish\nPALETTE: navy #0b1020, lime #b6ff3c\nIDEA: Revising on the bus.\n-->').name, 'Autobús');
+    same('no note', conceptOf('<!doctype html><html><head>'), { name: '', idea: '', colours: [] });
+    same('a note that is not at the top', conceptOf('<!doctype html><html><head><style>' + 'a{}'.repeat(200) + '</style><!-- NAME: Late -->').name, '');
+    same('the name from the title', nameOf(top), 'Autobús');
+    same('ink on dark', inkOn('#0b1020'), '#ffffff');
+    same('ink on light', inkOn('#b6ff3c'), '#111111');
+    same('ink on short white', inkOn('#fff'), '#111111');
+    same('no screen before the body', hasScreen(top), false);
+    same('an empty body is no screen', hasScreen(top + '<body><div id="app"></div><script>let a=1'), false);
+    same('drawn icons alone are no screen', hasScreen(top + '<body><svg><text>this is a long label inside a drawing that should not count</text></svg>'), false);
+    same('a body with words is a screen', hasScreen(top + '<body><h1>Today\'s journey</h1><p>60 cards due on your routes this week</p>'), true);
+    same('the stage', [stageOf(''), stageOf(top), stageOf(top + '<body>'), stageOf(top + '<body><script>')], [0, 1, 2, 3]);
+    same('fences are stripped', tidy('```html\n<!doctype html><html></html>\n```'), '<!doctype html><html></html>');
+    const whole = top + '<body><h1>Hi</h1><script>window.x=1</script></body></html>';
+    const live = frameDoc(whole, true);
+    const still = frameDoc(whole.slice(0, whole.length - 30), false);
+    if (!live.includes('Content-Security-Policy') || !live.includes('window.host=') || live.indexOf('Content-Security-Policy') > live.indexOf('<title>')) problems.add('a live app must be handed its lock and its way to save, before anything of its own');
+    if (!live.includes('window.x=1')) problems.add('a live app must keep its own script');
+    if (still.includes('window.x') || still.includes('window.host=') || !still.includes('Content-Security-Policy') || !still.includes('<h1>Hi</h1>')) problems.add('a page still being written must be shown without any script, and locked');
+    if (frameDoc(top + '<body><h1>Hi</h1><p cla', false).includes('<p cla')) problems.add('a tag cut off half-way must be left out of the picture');
+    if (!frameDoc('<p>no head at all</p><script>1</script>', true).startsWith('<meta http-equiv="Content-Security-Policy"')) problems.add('a page with no head must still be locked first');
+  }
   // The sums behind the blocks, on four entries small enough to work out by hand.
   {
     const { calc, topBy, showVal, clock, oneOf, series, away, byDate } = await server.ssrLoadModule('/src/lib/logcalc.ts');

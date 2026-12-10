@@ -1095,7 +1095,11 @@ def app_doc(name, version, broken=False):
     """A tiny app of the kind the AI writes: it counts taps, saves through window.host, and reports whether it is sealed in."""
     bad = 'oops();' if broken else ''
     return f"""<!doctype html>
-<!-- NAME: {name}. PALETTE: plain. IDEA: a test. -->
+<!--
+NAME: {name}
+IDEA: A test app that counts taps, in deep purple.
+PALETTE: #110033, #ffcc00, #ffffff
+-->
 <html><head><meta charset="utf-8"><title>{name}</title><style>body{{font:18px system-ui;margin:0;padding:24px;background:#103;color:#fff}}button{{font:inherit;padding:14px 20px}}</style></head>
 <body><h1 id="v">{version}</h1><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
 <script>{bad}
@@ -1596,6 +1600,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Write my app').click(); page.wait_for_timeout(1700)
     r.check('app being written', shot=True)
     assert page.locator('.mk-status').count() == 1, 'while it is written, the screen should say what is happening'
+    assert 'Reading what you asked for' in r.text(), 'before anything has arrived, the writing screen should say it is reading the wish'
     for route in made_held: route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=app_doc('Tally', 'v1'))
     made_held.clear()
     page.wait_for_selector('.ap-frame', timeout=5000); page.wait_for_timeout(500)
