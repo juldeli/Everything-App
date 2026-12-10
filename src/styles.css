@@ -431,6 +431,25 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .fc-hear { appearance: none; border: 0; background: none; padding: 2px 6px; font-size: 16px; line-height: 1; vertical-align: middle; }
 .fc-hearrow { flex: none; height: 30px; display: flex; justify-content: center; align-items: center; }
 .fc-hearrow .fc-hear { font-size: 20px; padding: 4px 14px; }
+/* sets first: the library on the home screen, and a page for each set */
+.fc-today { display: flex; flex-direction: column; gap: 8px; }
+.fc-todayrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fc-todayrow .fc-due .big { font-size: 40px; }
+.fc-go { flex: none; padding: 0 22px; }
+.fc-setrow .r-main { gap: 2px; }
+.fc-bar { display: block; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 3px; }
+.fc-bar i { display: block; height: 100%; background: var(--good); border-radius: 3px; }
+.fc-sethead { display: flex; flex-direction: column; gap: 1px; }
+.fc-back { appearance: none; border: 0; background: none; align-self: flex-start; padding: 4px 8px 4px 0; font-size: 14px; font-weight: 680; color: var(--acc); }
+.fc-grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fc-grid4 .fc-mini { height: 66px; }
+.fc-know { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; row-gap: 5px; }
+.fc-know-bar { grid-column: 1 / -1; display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.fc-know-bar i { display: block; min-width: 0; }
+.fc-know-bar i.is-known { background: var(--good); }
+.fc-know-bar i.is-learning { background: var(--acc); }
+.fc-foot2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fc-foot2 .k-slab { font-size: 16px; padding: 0 8px; white-space: nowrap; }
 .fc-more { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 .fc-mini { height: 76px; flex-direction: column; gap: 1px; padding: 0 6px; }
 .fc-mini > span:first-child { font-size: 20px; line-height: 1.1; }

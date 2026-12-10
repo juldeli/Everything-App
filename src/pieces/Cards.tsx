@@ -10,12 +10,12 @@ import { DECKS } from '../recipe/decks';
 import type { CardsCfg, Tool } from '../recipe/types';
 import { canSay, langOf, say } from '../lib/say';
 import { Hear, type Kind, Learn, Match, OPT0, type StudyOpt, Test, type Voice, kindsFor } from './CardModes';
-import { I, IconBtn, Momentum, PagedList, Sheet, Slab, Tabs, TextSheet, confetti, toast } from '../ui/kit';
+import { I, IconBtn, Momentum, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
 
 export type Card = { id: string; f: string; b: string; box: number; due: string; seen: boolean; star?: boolean };
 type Deck = { id: string; name: string; cards: Card[] };
 // `test` is the last finished test, `best` the fastest full game of Match in milliseconds, `opt` how this person likes to study.
-type Data = { decks: Deck[]; log: Record<string, number>; fresh?: Record<string, number>; mo?: MoState; test?: { day: string; right: number; n: number }; best?: number; opt?: Partial<StudyOpt>; hello?: 'paste' | 'type' };
+type Data = { decks: Deck[]; log: Record<string, number>; fresh?: Record<string, number>; mo?: MoState; test?: { day: string; right: number; n: number }; best?: number; tests?: Record<string, { day: string; right: number; n: number }>; bests?: Record<string, number>; opt?: Partial<StudyOpt>; hello?: 'paste' | 'type' };
 const D0: Data = { decks: [], log: {} };
 const GAPS = [0, 1, 2, 4, 8, 16];
 export type Item = { deck: string; card: Card };
@@ -37,9 +37,7 @@ export function parseList(text: string): [string, string][] {
 
 export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
   const [data, setData] = useData<Data>(tool.id, D0);
-  const [tab, setTab] = useState('study');
   const [scope, setScope] = useState('all');
-  const [pickDeck, setPickDeck] = useState(false);
   const [sess, setSess] = useState<null | { mode: Mode; items: Item[] }>(null);
   const [testLen, setTestLen] = useState(false);
   const [opts, setOpts] = useState(false);
@@ -65,7 +63,7 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
   useEffect(() => {
     if (!data.hello || !data.decks[0]) return;
     setHello(data.hello);
-    setTab('cards');
+    setScope(data.decks[0].id);
     setOpenDeck(data.decks[0].id);
     setData((d) => ({ ...d, hello: undefined }));
   }, [data.hello]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,158 +106,188 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
   const start = (mode: Mode, anyway = false, n = 0) => {
     // Flipping and the quiz take what is due today. Learn takes a small round of it, because each card is asked twice.
     // A test and a game of Match draw on every card, due or not.
-    const today_ = anyway ? shuffle(all).slice(0, 10) : [...shuffle(due), ...fresh].slice(0, 20);
+    const today_ = anyway ? shuffle(all).slice(0, deck ? 30 : 10) : [...shuffle(due), ...fresh].slice(0, 20);
     const items = (mode === 'test' ? shuffle(all).slice(0, n || all.length) : mode === 'match' ? all : mode === 'learn' ? today_.slice(0, 8) : today_).map(turn);
     if (!items.length) return;
     track('tool_action', { def: tool.def, kind: 'cards', action: 'session_start', mode, cards: items.length });
     setSess({ mode, items });
   };
 
-  const scopeName = scope === 'all' ? (decks.length === 1 ? decks[0].name : 'All decks') : decks.find((d) => d.id === scope)?.name || 'All decks';
+  // The set whose page is open; none on the home screen, where everything is studied together.
+  const deck = decks.find((d) => d.id === scope) || null;
+  const openSet = (id: string) => {
+    setScope(id);
+    track('tool_tab', { def: tool.def, tab: 'set' });
+  };
+  const know = { known: all.filter((x) => x.card.box >= 3).length, learning: all.filter((x) => x.card.seen && x.card.box < 3).length, fresh: all.filter((x) => !x.card.seen).length };
+  // The last test and the fastest game are kept for each set, and for "everything" on the home screen.
+  const lastTest = data.tests?.[scope] ?? (scope === 'all' ? data.test : undefined);
+  const bestTime = data.bests?.[scope] ?? (scope === 'all' ? data.best : undefined);
   const total = all.length;
   const testN = opt.test.n && opt.test.n < total ? opt.test.n : 0; // 0 is every card
   const testKinds = opt.test.kinds.filter((k) => kindsFor(backs.size).includes(k)).length ? opt.test.kinds : kindsFor(backs.size);
 
   return (
     <>
-      {tab === 'study' ? (
-        <div className="scr-body">
-          <div className="fc-home">
-            {decks.length > 1 && (
-              <Slab size="sm" onClick={() => setPickDeck(true)} style={{ alignSelf: 'flex-start' }}>
-                {scopeName} ▾
-              </Slab>
-            )}
-            <div>
-              <div className="fc-due">
-                <span className="big">{todo}</span>
-                <span style={{ fontWeight: 640 }}>
-                  to study today
-                  <span className="small muted" style={{ display: 'block' }}>
-                    {total === 0 ? 'No cards yet' : todo === 0 ? 'All caught up' : `${plural(due.length, 'review')}, ${fresh.length} new`}
-                    {narrowed ? '. Starred cards only' : ''}
-                  </span>
-                </span>
-              </div>
-              <div style={{ marginTop: 8 }}>
-                <Momentum style={cfg.mo} view={mo} />
-              </div>
-            </div>
-            {total === 0 ? (
-              <div className="k-empty">
-                <div>
-                  <p style={{ marginBottom: 12 }}>This deck is empty.</p>
-                  <Slab tone="acc" onClick={() => setTab('cards')}>
-                    Add cards
-                  </Slab>
-                </div>
-              </div>
-            ) : (
-              <div className="fc-modes">
-                {cfg.modes.includes('flip') && (
-                  <Slab className="fc-mode" tone={todo ? 'acc' : 'card'} sound="pick" onClick={() => start('flip', todo === 0)}>
-                    <span aria-hidden="true">🔄</span>
-                    <span className="r-main">
-                      <span className="r-title">{todo ? 'Flip cards' : 'Flip a few anyway'}</span>
-                      <span className="small" style={{ opacity: 0.85 }}>
-                        Swipe right if you knew it
+      {!deck ? (
+        <>
+          {/* Home is the library, the way Quizlet's is: today's cards across every set on top, then the sets. */}
+          <div className="scr-body">
+            <div className="fc-home">
+              {/* Today's cards across every set, as one slim row: the sets are the main thing on this screen. */}
+              <div className="fc-today">
+                <div className="fc-todayrow">
+                  <div className="fc-due">
+                    <span className="big">{todo}</span>
+                    <span style={{ fontWeight: 640 }}>
+                      to study today
+                      <span className="small muted" style={{ display: 'block' }}>
+                        {total === 0 ? 'No cards yet' : todo === 0 ? 'All caught up' : `${plural(due.length, 'review')}, ${fresh.length} new`}
+                        {narrowed ? '. Starred cards only' : ''}
                       </span>
                     </span>
-                  </Slab>
-                )}
-                <Slab className="fc-mode" tone={todo && !cfg.modes.includes('flip') ? 'acc' : 'card'} sound="pick" onClick={() => start('learn', todo === 0)}>
-                  <span aria-hidden="true">🧠</span>
-                  <span className="r-main">
-                    <span className="r-title">Learn</span>
-                    <span className="small" style={{ opacity: 0.85 }}>
-                      {backs.size >= 4 && opt.type ? 'Pick it, then type it, until it sticks' : opt.type ? 'Type each answer until it sticks' : 'Pick each answer until it sticks'}
-                    </span>
-                  </span>
-                </Slab>
-                <div className="fc-more">
-                  {cfg.modes.includes('choice') && (
-                    <Slab className="fc-mini" sound="pick" disabled={backs.size < 4} onClick={() => start('choice', todo === 0)}>
-                      <span aria-hidden="true">🔘</span>
-                      <b>Quiz</b>
-                      <span className="small muted">{backs.size < 4 ? 'Needs 4 cards' : 'Pick from four'}</span>
+                  </div>
+                  {total > 0 && (
+                    <Slab tone={todo ? 'acc' : 'card'} sound="pick" className="fc-go" onClick={() => start('flip', todo === 0)}>
+                      {todo ? 'Study' : 'A few anyway'}
                     </Slab>
                   )}
-                  <Slab className="fc-mini" sound="pick" disabled={total < 2} onClick={() => setTestLen(true)}>
-                    <span aria-hidden="true">📝</span>
-                    <b>Test</b>
-                    <span className="small muted">{data.test ? `Last: ${Math.round((data.test.right / data.test.n) * 100)}%` : 'Marked at the end'}</span>
-                  </Slab>
-                  <Slab className="fc-mini" sound="pick" disabled={total < 3} onClick={() => start('match')}>
-                    <span aria-hidden="true">⚡</span>
-                    <b>Match</b>
-                    <span className="small muted">{data.best !== undefined ? `Best: ${(data.best / 1000).toFixed(1)}s` : 'Against the clock'}</span>
-                  </Slab>
                 </div>
-                <button type="button" className="fc-how" onClick={() => setOpts(true)}>
-                  ⚙️ How you study
-                </button>
+                <Momentum style={cfg.mo} view={mo} />
               </div>
-            )}
-            <div className="grow" />
+              <span className="fc-side">Your sets</span>
+              <PagedList
+                items={decks}
+                rowH={64}
+                keyOf={(d) => d.id}
+                empty="No sets yet. Make one below."
+                render={(d) => {
+                  const known = d.cards.filter((c) => c.box >= 3).length;
+                  return (
+                    <button type="button" className="r-row fc-setrow" onClick={() => openSet(d.id)}>
+                      <span className="r-thumb">{tool.look.emoji}</span>
+                      <span className="r-main">
+                        <span className="r-title">{d.name}</span>
+                        <span className="r-sub">
+                          {plural(d.cards.length, 'card')}, {known} known
+                        </span>
+                        <span className="fc-bar" aria-hidden="true">
+                          <i style={{ width: `${d.cards.length ? (known / d.cards.length) * 100 : 0}%` }} />
+                        </span>
+                      </span>
+                      <I.next />
+                    </button>
+                  );
+                }}
+              />
+            </div>
           </div>
-        </div>
+          <div className="scr-foot fc-foot2">
+            <Slab tone={total ? 'card' : 'acc'} size="lg" onClick={() => setNewDeck(true)}>
+              New set
+            </Slab>
+            <Slab size="lg" onClick={() => setOpts(true)}>
+              How you study
+            </Slab>
+          </div>
+        </>
       ) : (
         <>
+          {/* One set, laid out like a set page: its name, the ways to study it, how much of it you know, its cards. */}
           <div className="scr-body">
-            <PagedList
-              items={decks}
-              rowH={62}
-              keyOf={(d) => d.id}
-              empty="No decks yet. Add one below."
-              render={(d) => (
-                <button type="button" className="r-row" onClick={() => setOpenDeck(d.id)}>
-                  <span className="r-thumb">{tool.look.emoji}</span>
-                  <span className="r-main">
-                    <span className="r-title">{d.name}</span>
-                    <span className="r-sub">
-                      {plural(d.cards.length, 'card')}, {d.cards.filter((c) => c.box >= 3).length} well known
-                    </span>
-                  </span>
-                  <I.next />
+            <div className="fc-home">
+              <div className="fc-sethead">
+                <button type="button" className="fc-back" onClick={() => (sfx('back'), setScope('all'))}>
+                  ‹ Sets
                 </button>
+                <h2 className="h2 clip">{deck.name}</h2>
+                <span className="small muted">
+                  {plural(total, 'card')}
+                  {narrowed ? ', starred only' : ''}
+                  {total ? `, ${todo} to study today` : ''}
+                </span>
+              </div>
+              {total === 0 ? (
+                <div className="k-empty">
+                  <div>
+                    <p style={{ marginBottom: 12 }}>This set is empty.</p>
+                    <Slab tone="acc" onClick={() => setOpenDeck(deck.id)}>
+                      Add cards
+                    </Slab>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="fc-grid4">
+                    <Slab className="fc-mini" tone="acc" sound="pick" onClick={() => start('flip', todo === 0)}>
+                      <span aria-hidden="true">🔄</span>
+                      <b>Flashcards</b>
+                      <span className="small">Flip and swipe</span>
+                    </Slab>
+                    <Slab className="fc-mini" sound="pick" onClick={() => start('learn', todo === 0)}>
+                      <span aria-hidden="true">🧠</span>
+                      <b>Learn</b>
+                      <span className="small muted">{backs.size >= 4 && opt.type ? 'Pick it, then type it' : opt.type ? 'Type it until it sticks' : 'Pick it until it sticks'}</span>
+                    </Slab>
+                    <Slab className="fc-mini" sound="pick" disabled={total < 2} onClick={() => setTestLen(true)}>
+                      <span aria-hidden="true">📝</span>
+                      <b>Test</b>
+                      <span className="small muted">{lastTest ? `Last: ${Math.round((lastTest.right / lastTest.n) * 100)}%` : 'Marked at the end'}</span>
+                    </Slab>
+                    <Slab className="fc-mini" sound="pick" disabled={total < 3} onClick={() => start('match')}>
+                      <span aria-hidden="true">⚡</span>
+                      <b>Match</b>
+                      <span className="small muted">{bestTime !== undefined ? `Best: ${(bestTime / 1000).toFixed(1)}s` : 'Against the clock'}</span>
+                    </Slab>
+                  </div>
+                  <div className="fc-know" aria-label="How much of this set you know">
+                    <span className="fc-know-bar" aria-hidden="true">
+                      <i className="is-known" style={{ flexGrow: know.known }} />
+                      <i className="is-learning" style={{ flexGrow: know.learning }} />
+                      <i style={{ flexGrow: know.fresh }} />
+                    </span>
+                    <span className="small">
+                      <b>{know.known}</b> known
+                    </span>
+                    <span className="small">
+                      <b>{know.learning}</b> learning
+                    </span>
+                    <span className="small muted">
+                      <b>{know.fresh}</b> not started
+                    </span>
+                  </div>
+                  <PagedList
+                    items={deck.cards}
+                    rowH={50}
+                    keyOf={(c) => c.id}
+                    render={(c) => (
+                      <div className="fc-cardrow">
+                        <button type="button" className="r-row" onClick={() => setOpenDeck(deck.id)}>
+                          <span className="r-main">
+                            <span className="r-title">{c.f}</span>
+                            <span className="r-sub">{c.b}</span>
+                          </span>
+                        </button>
+                        <button type="button" className={cx('fc-star', c.star && 'is-on')} aria-label={c.star ? 'Take the star off' : 'Star this card'} aria-pressed={!!c.star} onClick={() => (sfx('tap'), star(c.id))}>
+                          {c.star ? '★' : '☆'}
+                        </button>
+                      </div>
+                    )}
+                  />
+                </>
               )}
-            />
+            </div>
           </div>
-          <div className="scr-foot">
-            <Slab tone="acc" size="lg" onClick={() => setNewDeck(true)}>
-              Add a deck
+          <div className="scr-foot fc-foot2">
+            <Slab size="lg" onClick={() => setOpenDeck(deck.id)}>
+              Add cards
+            </Slab>
+            <Slab size="lg" onClick={() => setOpts(true)}>
+              How you study
             </Slab>
           </div>
         </>
       )}
-      <Tabs
-        tabs={[
-          { id: 'study', label: 'Study', emoji: tool.look.emoji },
-          { id: 'cards', label: 'Cards', emoji: '🗂️' },
-        ]}
-        value={tab}
-        onChange={(id) => {
-          setTab(id);
-          track('tool_tab', { def: tool.def, tab: id });
-        }}
-      />
-
-      <Sheet open={pickDeck} onClose={() => setPickDeck(false)} title="Which deck?">
-        <div className="t-menu">
-          {[{ id: 'all', name: 'All decks' }, ...decks].slice(0, 7).map((d) => (
-            <Slab
-              key={d.id}
-              tone={d.id === scope ? 'acc' : 'card'}
-              onClick={() => {
-                setScope(d.id);
-                setPickDeck(false);
-              }}
-            >
-              <span className="clip">{d.name}</span>
-            </Slab>
-          ))}
-        </div>
-      </Sheet>
 
       {sess && (sess.mode === 'flip' || sess.mode === 'choice') && (
         <Session
@@ -301,7 +329,7 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
           onGrade={grade}
           onClose={(right, n, finished) => {
             track('tool_action', { def: tool.def, kind: 'cards', action: 'session_end', mode: 'test', knew: right, seen: n, finished });
-            if (finished) setData((d) => ({ ...d, test: { day: today, right, n } }));
+            if (finished) setData((d) => ({ ...d, tests: { ...(d.tests || {}), [scope]: { day: today, right, n } } }));
             setSess(null);
           }}
         />
@@ -309,10 +337,10 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
       {sess?.mode === 'match' && (
         <Match
           items={sess.items}
-          best={data.best}
+          best={bestTime}
           onTime={(ms, pairs) => {
             track('tool_action', { def: tool.def, kind: 'cards', action: 'session_end', mode: 'match', secs: Math.round(ms / 1000), pairs });
-            if (pairs === 6) setData((d) => ({ ...d, best: d.best === undefined ? ms : Math.min(d.best, ms) }));
+            if (pairs === 6) setData((d) => ({ ...d, bests: { ...(d.bests || {}), [scope]: Math.min(ms, d.bests?.[scope] ?? (scope === 'all' ? d.best : undefined) ?? ms) } }));
           }}
           onClose={() => setSess(null)}
         />
@@ -404,15 +432,14 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
         onStar={star}
         onClose={() => {
           setOpenDeck(null);
-          setHello(null);
-          if (hello) setTab('study'); // after bringing the first cards in, land on studying them
+          setHello(null); // after bringing the first cards in, the set's own page is underneath
         }}
         onChange={(next) => setData((d) => ({ ...d, decks: d.decks.map((x) => (x.id === next.id ? next : x)) }))}
         onRemove={(id) => {
           setData((d) => ({ ...d, decks: d.decks.filter((x) => x.id !== id) }));
           setOpenDeck(null);
-          if (scope === id) setScope('all');
-          toast('Deck removed');
+          setScope('all');
+          toast('Set removed');
         }}
         today={today}
       />
@@ -426,8 +453,9 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
           setData((d) => ({ ...d, decks: [...d.decks, { id, name, cards: cards.map(([f, b]) => ({ id: uid(), f, b, box: 0, due: today, seen: false })) }] }));
           track('tool_action', { def: tool.def, kind: 'cards', action: 'deck_add', ready: cards.length > 0 });
           setNewDeck(false);
+          setScope(id); // a new set opens on its own page
           if (!cards.length) setOpenDeck(id);
-          else toast('Deck added');
+          else toast('Set added');
         }}
       />
     </>
@@ -734,7 +762,7 @@ function DeckSheet({ deck, first, onStar, onClose, onChange, onRemove, today }: 
           )}
         />
         <Slab tone="flat" size="sm" sound="back" onClick={() => (sure ? onRemove(deck.id) : setSure(true))}>
-          {sure ? `Tap again to remove ${plural(deck.cards.length, 'card')}` : 'Remove this deck'}
+          {sure ? `Tap again to remove ${plural(deck.cards.length, 'card')}` : 'Remove this set'}
         </Slab>
       </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} title={edit ? 'Change the card' : 'New card'} top>
@@ -802,9 +830,9 @@ function NewDeck({ open, subject, have, onClose, onAdd }: { open: boolean; subje
   );
   return (
     <>
-      <Sheet open={open && !naming} onClose={onClose} title="Add a deck" full>
+      <Sheet open={open && !naming} onClose={onClose} title="New set" full>
         <Slab tone="acc" onClick={() => setNaming(true)}>
-          An empty deck of my own
+          A set of my own
         </Slab>
         <p className="small muted">Or start from a ready-made one:</p>
         <PagedList items={list} rowH={52} keyOf={(d) => d.id} render={row} empty="You have them all." />
@@ -816,7 +844,7 @@ function NewDeck({ open, subject, have, onClose, onAdd }: { open: boolean; subje
           setNaming(false);
           onAdd(name, []);
         }}
-        title="Name the deck"
+        title="Name the set"
         placeholder="For example: Chapter 4"
         maxLength={30}
         cta="Make it"

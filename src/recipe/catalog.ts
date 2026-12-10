@@ -840,7 +840,7 @@ const cards: Def = {
     KEEP,
   ],
   parts: (c) => [
-    one(c, 'deck') === 'paste' ? 'Your own set, pasted in' : !one(c, 'deck') || one(c, 'deck') === 'empty' ? 'Your own cards' : 'Your first deck',
+    one(c, 'deck') === 'paste' ? 'Your own set, pasted in' : !one(c, 'deck') || one(c, 'deck') === 'empty' ? 'Your own cards' : 'Your first set',
     'Flip, Learn, Test and Match',
     'Cards that come back before you forget',
   ],

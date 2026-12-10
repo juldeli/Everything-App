@@ -299,7 +299,9 @@ def scenario(browser, tag, width, height, dark):
     # 4. Flashcards: ready deck, flip with real touch swipes, then multiple choice.
     r.build({**ST('Flashcards'), 'learning': 'Humanities', 'which subject': 'Economics', 'cards coming from': 'Micro', 'coming back': 'A streak', 'called': 'Economics', 'face': 1, 'colour': 6, 'Light or dark': 'Match'}, 'cards')
     assert '16' in page.locator('.fc-due .big').inner_text(), 'with no limit on new cards, all 16 of the ready-made deck are there to study: ' + page.locator('.fc-due').inner_text()
-    page.locator('.fc-mode').first.click(); page.wait_for_timeout(350)
+    r.check('cards home: today and the sets')
+    assert 'Your sets' in r.text() and 'Micro' in r.text(), 'the flashcards home should be the library of sets: ' + r.text()[:300]
+    page.locator('.fc-go').click(); page.wait_for_timeout(350)
     r.check('flip front')
     page.locator('.fc-card').last.click(); page.wait_for_timeout(250)
     r.check('flip back')
@@ -326,14 +328,12 @@ def scenario(browser, tag, width, height, dark):
     r.check('flip end')
     page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
     r.check('cards study after session')
-    page.locator('.fc-mini', has_text='Quiz').click(); page.wait_for_timeout(350)
-    r.check('choice question')
-    page.locator('.fc-opt').first.click(); page.wait_for_timeout(250)
-    r.check('choice answered')
-    page.get_by_role('button', name='Stop').click(); page.wait_for_timeout(200)
-    page.locator('.k-tab', has_text='Cards').click(); page.wait_for_timeout(250)
-    r.check('cards decks')
-    page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(300)
+    # A set has a page of its own, laid out like Quizlet's: the ways to study it, how much is known, its cards.
+    page.locator('.fc-setrow').first.click(); page.wait_for_timeout(300)
+    r.check('set page', shot=True)
+    t = r.text()
+    assert all(w in t for w in ('Flashcards', 'Learn', 'Test', 'Match', 'known', 'learning', 'not started')), 'a set page should offer every mode and show progress: ' + t[:300]
+    page.locator('.fc-cardrow .r-row').first.click(); page.wait_for_timeout(300)
     r.check('deck sheet')
     assert page.locator('.k-sheet .fc-star.is-on').count() == 1, 'the card starred while studying should show its star in the deck'
     page.get_by_role('button', name='Paste a list').click(); page.wait_for_timeout(250)
@@ -346,12 +346,13 @@ def scenario(browser, tag, width, height, dark):
     page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(150)
     page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(150)
     assert '19 cards' in r.text(), 'paste should add 3 cards: ' + r.text()[:200]
-    page.get_by_role('button', name='Add a deck').click(); page.wait_for_timeout(250)
+    page.locator('.fc-back').click(); page.wait_for_timeout(250)
+    assert 'Your sets' in r.text(), 'the way back from a set should be the library: ' + r.text()[:200]
+    page.get_by_role('button', name='New set').click(); page.wait_for_timeout(250)
     r.check('new deck sheet')
     page.get_by_role('button', name='Close').click()
     # How you study: a pace only if you want one, and the starred cards by themselves.
-    page.locator('.k-tab', has_text='Study').click(); page.wait_for_timeout(250)
-    page.locator('.fc-how').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='How you study').click(); page.wait_for_timeout(250)
     r.check('study options, every switch', shot=True)
     row = lambda words: page.locator('.fc-optrow', has_text=words)
     assert row('New cards a day: no limit').count() == 1, 'a new tool should have no limit on new cards: ' + page.locator('.k-sheet').last.inner_text()[:300]
@@ -377,12 +378,12 @@ def scenario(browser, tag, width, height, dark):
     t = page.locator('.k-sheet').last.inner_text()
     assert 'le chien, la chienne' in t and 'vert - verte' in t, 'a pasted line with a tab should split at the tab only: ' + t[:300]
     page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(200)
-    assert '8' in page.locator('.fc-due .big').inner_text(), 'after pasting, it should land on studying all 8 cards: ' + r.text()[:200]
-    r.check('quiz set study')
-    assert all(w in r.text() for w in ('Learn', 'Quiz', 'Test', 'Match')), 'the study screen should offer Learn, Quiz, Test and Match: ' + r.text()[:300]
+    assert '8 cards' in page.locator('.fc-sethead').inner_text(), 'after pasting, it should land on the page of the new set with its 8 cards: ' + r.text()[:200]
+    r.check('quiz set study', shot=True)
+    assert all(w in r.text() for w in ('Flashcards', 'Learn', 'Test', 'Match')), 'the set page should offer Flashcards, Learn, Test and Match: ' + r.text()[:300]
 
     # Learn: each card is picked from four, then typed. One wrong pick and one wrong typed answer come back.
-    page.locator('.fc-mode', has_text='Learn').click(); page.wait_for_timeout(350)
+    page.locator('.fc-mini', has_text='Learn').click(); page.wait_for_timeout(350)
     slips, shots, steps = {'pick': 1, 'type': 1}, set(), 0
     while page.locator('.fc-end').count() == 0:
         steps += 1
@@ -411,7 +412,7 @@ def scenario(browser, tag, width, height, dark):
     page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
 
     # How you study: turn the cards round, so the English is shown and the French is typed. A missing accent is forgiven.
-    page.locator('.fc-how').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='How you study').click(); page.wait_for_timeout(250)
     r.check('study options', shot=True)
     page.locator('.fc-optrow').first.click(); page.wait_for_timeout(200)
     assert 'You see the back' in page.locator('.k-sheet').last.inner_text(), 'the first switch should turn the cards round'
