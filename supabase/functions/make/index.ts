@@ -161,14 +161,14 @@ Deno.serve(async (req: Request) => {
     });
   } catch {
     clearTimeout(timer);
-    await note({ tokens_in: 0, tokens_out: 0, cost_usd: 0, err: 'network' });
+    await note({ ok: false, tokens_in: 0, tokens_out: 0, cost_usd: 0, err: 'network' });
     return no(req, 'ai', 502);
   }
   if (!up.ok || !up.body) {
     clearTimeout(timer);
     // The API's own words say what was wrong with the request. They hold no key and none of the person's text.
     console.error('claude', up.status, (await up.text().catch(() => '')).slice(0, 300));
-    await note({ tokens_in: 0, tokens_out: 0, cost_usd: 0, err: `claude_${up.status}` });
+    await note({ ok: false, tokens_in: 0, tokens_out: 0, cost_usd: 0, err: `claude_${up.status}` });
     return no(req, up.status === 429 || up.status === 529 ? 'busy' : 'ai', 502);
   }
 
@@ -218,7 +218,7 @@ Deno.serve(async (req: Request) => {
         clearTimeout(timer);
       }
       if (!tout) tout = Math.round(chars / 2); // cut off before the count arrived: a fair guess, so the cost is not written as nothing
-      await note({ tokens_in: Math.round(tin), tokens_out: tout, cost_usd: tin * PRICE.in + tout * PRICE.out, err: stop === 'end_turn' ? null : stop || 'cut' });
+      await note({ ok: stop === 'end_turn', tokens_in: Math.round(tin), tokens_out: tout, cost_usd: tin * PRICE.in + tout * PRICE.out, err: stop === 'end_turn' ? null : stop || 'cut' });
       try {
         ctl.close();
       } catch {
