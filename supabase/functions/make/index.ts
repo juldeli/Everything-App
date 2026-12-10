@@ -112,6 +112,7 @@ HOW IT MOVES AND FEELS UNDER A THUMB
 - One real moment of delight when the person achieves something (finishes a session, hits a target, keeps a streak): drawn confetti, a mascot reaction, a stamp. Once, then out of the way.
 - Wrap all motion in @media (prefers-reduced-motion: no-preference).
 - Undo, not "are you sure": deleting shows a toast with Undo for a few seconds.
+- Hidden until used means hidden by the CSS alone. Sheets, backdrops, toasts, the celebration, and every screen but the home screen start out of sight in the style sheet itself (for example opacity:0; pointer-events:none; transform:translateY(110%), or display:none) and are shown only by adding a class. The page is looked at before any script runs, and a toast or a banner left showing over the tab bar is the most common fault in apps like this. Check each one.
 - Words are plain, warm and specific, in sentence case. A button says what happens when it is tapped. An empty screen has a drawing, one sentence and one button.
 
 DEPTH: A REAL APP, NOT A DEMO
