@@ -330,6 +330,28 @@ try {
     for (const k of keys) inOrder(thing[k], shape.properties[k], `${where}.${k}`);
   };
   for (const [wish, raw] of Object.entries(EXAMPLES)) inOrder(raw, SCHEMA, `the example for "${wish}"`);
+  // Marking a typed answer on a flashcard, and reading a pasted list: cases worked out by hand.
+  {
+    const { mark } = await server.ssrLoadModule('/src/lib/answer.ts');
+    const { parseList } = await server.ssrLoadModule('/src/pieces/Cards.tsx');
+    const M = [
+      ['Dog', 'dog', false, 'right'], [' to  be ', 'to be, to exist', false, 'right'], ['to exist', 'to be, to exist', false, 'right'], ['boy', 'boy (young)', false, 'right'],
+      ['ecole', 'école', false, 'close'], ['ecole', 'école', true, 'wrong'], ['école', 'école', true, 'right'], ["l'ecole", "l’école", false, 'close'], ['cat', 'dog', false, 'wrong'],
+      ['', 'dog', false, 'wrong'], ['red', 'red or crimson', false, 'right'], ['do', 'dog', false, 'wrong'], ['vert verte', 'vert - verte', false, 'right'], ['H2O', 'H2O', false, 'right'], ['3.5', '3.5', false, 'right'],
+    ];
+    for (const [typed, answer, strict, want] of M) {
+      const got = mark(typed, answer, strict);
+      if (got !== want) problems.add(`marking "${typed}" against "${answer}"${strict ? ' (strict)' : ''} gave ${got}, not ${want}`);
+    }
+    const P = [
+      ['le chien, la chienne\tdog', ['le chien, la chienne', 'dog']], ['vert - verte\tgreen, like grass', ['vert - verte', 'green, like grass']], ['bonjour - hello', ['bonjour', 'hello']],
+      ['merci, thank you', ['merci', 'thank you']], ['a = b', ['a', 'b']], ['term\t\tdefinition with\ta tab', ['term', 'definition with\ta tab']],
+    ];
+    for (const [line, want] of P) {
+      const got = parseList(line)[0];
+      if (!got || got[0] !== want[0] || got[1] !== want[1]) problems.add(`pasting ${JSON.stringify(line)} gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+    }
+  }
   // The sums behind the blocks, on four entries small enough to work out by hand.
   {
     const { calc, topBy, showVal, clock, oneOf, series, away, byDate } = await server.ssrLoadModule('/src/lib/logcalc.ts');

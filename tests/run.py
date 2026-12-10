@@ -323,7 +323,7 @@ def scenario(browser, tag, width, height, dark):
     r.check('flip end')
     page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
     r.check('cards study after session')
-    page.locator('.fc-mode').nth(1).click(); page.wait_for_timeout(350)
+    page.locator('.fc-mini', has_text='Quiz').click(); page.wait_for_timeout(350)
     r.check('choice question')
     page.locator('.fc-opt').first.click(); page.wait_for_timeout(250)
     r.check('choice answered')
@@ -345,6 +345,120 @@ def scenario(browser, tag, width, height, dark):
     page.get_by_role('button', name='Add a deck').click(); page.wait_for_timeout(250)
     r.check('new deck sheet')
     page.get_by_role('button', name='Close').click()
+    r.home()
+
+    # 4b. What people pay Quizlet for. A set pasted the way Quizlet exports it (a tab between the sides, commas and
+    #     dashes inside them), then Learn, a marked Test and a game of Match, and the switches for how you study.
+    SET = {'le chien, la chienne': 'dog', 'être': 'to be, to exist', "l'école": 'school', 'le garçon': 'boy (young)', 'vert - verte': 'green', 'la mer': 'sea', 'le pain': 'bread', 'huit': 'eight'}
+    TYPED = {'dog': 'Dog', 'to be, to exist': 'to be', 'school': ' school ', 'boy (young)': 'boy', 'green': 'green', 'sea': 'SEA', 'bread': 'bread.', 'eight': 'eight'}
+    r.build({**ST('Flashcards'), 'learning': 'A language', 'which': 'French', 'ready-made': 'Start empty', 'want to study': ['Flipping', 'Multiple'], 'new cards': '20 a day', 'coming back': 'A streak', 'called': 0, 'face': 1, 'colour': 2, 'Light or dark': 'Match'}, 'quiz set')
+    page.locator('.k-tab', has_text='Cards').click(); page.wait_for_timeout(250)
+    page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Paste a list').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet textarea').fill('\n'.join(f'{k}\t{v}' for k, v in SET.items()))
+    page.get_by_role('button', name='Add these').click(); page.wait_for_timeout(300)
+    t = page.locator('.k-sheet').last.inner_text()
+    assert 'le chien, la chienne' in t and 'vert - verte' in t, 'a pasted line with a tab should split at the tab only: ' + t[:300]
+    page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(200)
+    assert '8 cards' in r.text(), 'all 8 pasted cards should be there: ' + r.text()[:200]
+    page.locator('.k-tab', has_text='Study').click(); page.wait_for_timeout(250)
+    r.check('quiz set study')
+    assert all(w in r.text() for w in ('Learn', 'Quiz', 'Test', 'Match')), 'the study screen should offer Learn, Quiz, Test and Match: ' + r.text()[:300]
+
+    # Learn: each card is picked from four, then typed. One wrong pick and one wrong typed answer come back.
+    page.locator('.fc-mode', has_text='Learn').click(); page.wait_for_timeout(350)
+    slips, shots, steps = {'pick': 1, 'type': 1}, set(), 0
+    while page.locator('.fc-end').count() == 0:
+        steps += 1
+        assert steps < 60, 'Learn never finished'
+        if page.locator('.fc-opts').count():
+            want = SET[page.locator('.fc-prompt .fc-card-tx').inner_text().strip()]
+            texts = [x.strip() for x in page.locator('.fc-opt').all_inner_texts()]
+            assert want in texts and len(texts) == 4, f'the right answer should be one of four: {want} / {texts}'
+            pick = next(x for x in texts if x != want) if slips['pick'] else want
+            slips['pick'] = 0
+            if 'pick' not in shots: r.check('learn pick'); shots.add('pick')
+            page.locator('.fc-opt').nth(texts.index(pick)).click(); page.wait_for_timeout(200)
+            page.locator('.fc-opts .k-slab.is-acc').click(); page.wait_for_timeout(250)
+        else:
+            want = SET[page.locator('.fc-ask .fc-card-tx').inner_text().strip()]
+            wrong = bool(slips['type']); slips['type'] = 0
+            page.locator('.fc-in').fill('cat' if wrong else TYPED[want])
+            if 'type' not in shots: r.check('learn type'); shots.add('type')
+            page.get_by_role('button', name='Check', exact=True).click(); page.wait_for_timeout(250)
+            res = page.locator('.fc-res').inner_text()
+            assert ('Not quite' in res and want in res) if wrong else 'Right' in res, f'typed answer marked wrongly ({want}): {res}'
+            if wrong: r.check('learn type wrong', shot=True)
+            page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    r.check('learn end', shot=True)
+    assert '6 of 8' in r.text(), 'two cards were missed on the way, so 6 of 8 first time: ' + r.text()[:200]
+    page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
+
+    # How you study: turn the cards round, so the English is shown and the French is typed. A missing accent is forgiven.
+    page.locator('.fc-how').click(); page.wait_for_timeout(250)
+    r.check('study options', shot=True)
+    page.locator('.fc-optrow').first.click(); page.wait_for_timeout(200)
+    assert 'You see the back' in page.locator('.k-sheet').last.inner_text(), 'the first switch should turn the cards round'
+    page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(200)
+    BACK = {v: k for k, v in SET.items()}
+    plain = lambda x: x.replace('ê', 'e').replace('é', 'e').replace('ç', 'c').split(',')[0]
+
+    def sit(miss):
+        """Sits a test. Misses the first question if asked to. Returns how many questions there were."""
+        n = 0
+        while page.locator('.fc-end').count() == 0:
+            n += 1
+            assert n < 30, 'the test never finished'
+            slip = miss and n == 1
+            if page.locator('.fc-opts').count():
+                want = BACK[page.locator('.fc-prompt .fc-card-tx').inner_text().strip()]
+                texts = [x.strip() for x in page.locator('.fc-opt').all_inner_texts()]
+                if n == 1: r.check('test pick', shot=True)
+                page.locator('.fc-opt').nth(texts.index(next(x for x in texts if x != want) if slip else want)).click()
+            elif page.locator('.fc-tf').count():
+                both = [x.strip() for x in page.locator('.fc-prompt .fc-card-tx').all_inner_texts()]
+                truth = BACK[both[0]] == both[1]
+                if 'tf' not in shots: r.check('test true or false', shot=True); shots.add('tf')
+                page.locator('.fc-ctl .k-slab', has_text='Yes' if truth != slip else 'No').click()
+            else:
+                want = BACK[page.locator('.fc-ask .fc-card-tx').inner_text().strip()]
+                page.locator('.fc-in').fill('chat' if slip else plain(want))
+                if 'ttype' not in shots: r.check('test type', shot=True); shots.add('ttype')
+                page.get_by_role('button', name='Next', exact=True).click()
+            page.wait_for_timeout(220)
+        return n
+
+    page.locator('.fc-mini', has_text='Test').click(); page.wait_for_timeout(350)
+    assert sit(True) == 8, 'a set of 8 should make a test of 8'
+    r.check('test end', shot=True)
+    t = r.text()
+    assert '88%' in t and '7 of 8 right' in t and 'What to look at again' in t, 'one miss in eight is 88%, with the miss listed: ' + t[:300]
+    page.get_by_role('button', name='Test me on the one I missed').click(); page.wait_for_timeout(300)
+    assert sit(False) == 1, 'the retest should be the one missed card'
+    assert '100%' in r.text(), 'the retest was answered right: ' + r.text()[:200]
+    page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
+    assert 'Last: 100%' in r.text(), 'the study screen should remember the last test: ' + r.text()[:300]
+
+    # Match: six pairs against the clock. One wrong pair costs a second.
+    page.locator('.fc-mini', has_text='Match').click(); page.wait_for_timeout(350)
+    r.check('match start', shot=True)
+    texts = [x.strip() for x in page.locator('.fc-tile').all_inner_texts()]
+    assert len(texts) == 12, f'Match should deal 12 tiles, not {len(texts)}'
+    other = lambda x: SET.get(x) or BACK[x]
+    a = texts[0]; wrong = next(x for x in texts[1:] if x != other(a))
+    page.locator('.fc-tile').nth(0).click(); page.locator('.fc-tile').nth(texts.index(wrong)).click(); page.wait_for_timeout(600)
+    done = set()
+    for i, x in enumerate(texts):
+        if i in done: continue
+        j = texts.index(other(x))
+        page.locator('.fc-tile').nth(i).click(); page.locator('.fc-tile').nth(j).click(); page.wait_for_timeout(120)
+        done |= {i, j}
+    page.wait_for_selector('.fc-end', timeout=3000)
+    r.check('match end', shot=True)
+    assert 'Your fastest yet' in r.text(), 'a first full game should be the fastest yet: ' + r.text()[:200]
+    page.get_by_role('button', name='Done').click(); page.wait_for_timeout(250)
+    assert 'Best:' in r.text(), 'the study screen should remember the fastest game: ' + r.text()[:300]
+    r.check('quiz set study after', shot=True)
     r.home()
 
     # 5. To-do with today, soon, later.

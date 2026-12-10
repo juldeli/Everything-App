@@ -8,14 +8,17 @@ import { track } from '../lib/track';
 import { addDays, cx, dayKey, plural, shuffle, uid } from '../lib/util';
 import { DECKS } from '../recipe/decks';
 import type { CardsCfg, Tool } from '../recipe/types';
+import { Learn, Match, OPT0, type StudyOpt, Test } from './CardModes';
 import { I, IconBtn, Momentum, PagedList, Sheet, Slab, Tabs, TextSheet, confetti, toast } from '../ui/kit';
 
-type Card = { id: string; f: string; b: string; box: number; due: string; seen: boolean };
+export type Card = { id: string; f: string; b: string; box: number; due: string; seen: boolean };
 type Deck = { id: string; name: string; cards: Card[] };
-type Data = { decks: Deck[]; log: Record<string, number>; fresh?: Record<string, number>; mo?: MoState };
+// `test` is the last finished test, `best` the fastest full game of Match in milliseconds, `opt` how this person likes to study.
+type Data = { decks: Deck[]; log: Record<string, number>; fresh?: Record<string, number>; mo?: MoState; test?: { day: string; right: number; n: number }; best?: number; opt?: Partial<StudyOpt> };
 const D0: Data = { decks: [], log: {} };
 const GAPS = [0, 1, 2, 4, 8, 16];
-type Item = { deck: string; card: Card };
+export type Item = { deck: string; card: Card };
+type Mode = 'flip' | 'choice' | 'learn' | 'test' | 'match';
 
 /** "front - back" per line. Also takes a tab, a semicolon or a comma between the sides. */
 export function parseList(text: string): [string, string][] {
@@ -23,7 +26,9 @@ export function parseList(text: string): [string, string][] {
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
-    const m = line.match(/^(.+?)(?:\t+|\s+[-–—]\s+|\s*;\s*|\s*=\s*|\s*,\s*)(.+)$/);
+    // A tab is what Quizlet, Anki and a spreadsheet put between the sides, so a line with one is split there and nowhere
+    // else: a comma or a dash inside either side stays where it is.
+    const m = line.includes('\t') ? line.match(/^([^\t]+)\t+(.+)$/) : line.match(/^(.+?)(?:\s+[-–—]\s+|\s*;\s*|\s*=\s*|\s*,\s*)(.+)$/);
     if (m && m[1].trim() && m[2].trim()) out.push([m[1].trim().slice(0, 200), m[2].trim().slice(0, 300)]);
   }
   return out.slice(0, 300);
@@ -34,7 +39,10 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
   const [tab, setTab] = useState('study');
   const [scope, setScope] = useState('all');
   const [pickDeck, setPickDeck] = useState(false);
-  const [sess, setSess] = useState<null | { mode: 'flip' | 'choice'; items: Item[] }>(null);
+  const [sess, setSess] = useState<null | { mode: Mode; items: Item[] }>(null);
+  const [testLen, setTestLen] = useState(false);
+  const [opts, setOpts] = useState(false);
+  const opt: StudyOpt = { ...OPT0, ...(data.opt || {}) };
   const [openDeck, setOpenDeck] = useState<string | null>(null);
   const [newDeck, setNewDeck] = useState(false);
   const today = dayKey();
@@ -46,7 +54,9 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
   const freshLeft = Math.max(0, cfg.pace - (data.fresh?.[today] || 0));
   const fresh = all.filter((x) => !x.card.seen).slice(0, freshLeft);
   const todo = due.length + fresh.length;
-  const backs = new Set(all.map((x) => x.card.b));
+  // "Show the back" turns every card round for the whole session: what is asked, what is answered and the wrong answers on offer.
+  const turn = (x: Item): Item => (opt.side === 'b' ? { deck: x.deck, card: { ...x.card, f: x.card.b, b: x.card.f } } : x);
+  const backs = new Set(all.map((x) => turn(x).card.b));
 
   const goodDays = useMemo(() => Object.keys(data.log).filter((d) => data.log[d] > 0), [data.log]);
   const mo = useMemo(() => momentum(data.mo, { good: (d) => goodDays.includes(d), due: () => true, first: dayKey(new Date(tool.made)), goodDays }, today), [data.mo, goodDays, tool.made, today]);
@@ -74,8 +84,11 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
     }));
   };
 
-  const start = (mode: 'flip' | 'choice', anyway = false) => {
-    const items = anyway ? shuffle(all).slice(0, 10) : [...shuffle(due), ...fresh].slice(0, 20);
+  const start = (mode: Mode, anyway = false, n = 0) => {
+    // Flipping and the quiz take what is due today. Learn takes a small round of it, because each card is asked twice.
+    // A test and a game of Match draw on every card, due or not.
+    const today_ = anyway ? shuffle(all).slice(0, 10) : [...shuffle(due), ...fresh].slice(0, 20);
+    const items = (mode === 'test' ? shuffle(all).slice(0, n || 20) : mode === 'match' ? all : mode === 'learn' ? today_.slice(0, 8) : today_).map(turn);
     if (!items.length) return;
     track('tool_action', { def: tool.def, kind: 'cards', action: 'session_start', mode, cards: items.length });
     setSess({ mode, items });
@@ -130,17 +143,37 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
                     </span>
                   </Slab>
                 )}
-                {cfg.modes.includes('choice') && (
-                  <Slab className="fc-mode" tone={todo && !cfg.modes.includes('flip') ? 'acc' : 'card'} sound="pick" disabled={backs.size < 4} onClick={() => start('choice', todo === 0)}>
-                    <span aria-hidden="true">🔘</span>
-                    <span className="r-main">
-                      <span className="r-title">{todo ? 'Multiple choice' : 'A quick quiz anyway'}</span>
-                      <span className="small" style={{ opacity: 0.85 }}>
-                        {backs.size < 4 ? 'Needs at least 4 cards' : 'Pick the answer from four'}
-                      </span>
+                <Slab className="fc-mode" tone={todo && !cfg.modes.includes('flip') ? 'acc' : 'card'} sound="pick" onClick={() => start('learn', todo === 0)}>
+                  <span aria-hidden="true">🧠</span>
+                  <span className="r-main">
+                    <span className="r-title">Learn</span>
+                    <span className="small" style={{ opacity: 0.85 }}>
+                      {backs.size >= 4 && opt.type ? 'Pick it, then type it, until it sticks' : opt.type ? 'Type each answer until it sticks' : 'Pick each answer until it sticks'}
                     </span>
+                  </span>
+                </Slab>
+                <div className="fc-more">
+                  {cfg.modes.includes('choice') && (
+                    <Slab className="fc-mini" sound="pick" disabled={backs.size < 4} onClick={() => start('choice', todo === 0)}>
+                      <span aria-hidden="true">🔘</span>
+                      <b>Quiz</b>
+                      <span className="small muted">{backs.size < 4 ? 'Needs 4 cards' : 'Pick from four'}</span>
+                    </Slab>
+                  )}
+                  <Slab className="fc-mini" sound="pick" disabled={total < 2} onClick={() => (total <= 10 ? start('test', false, total) : setTestLen(true))}>
+                    <span aria-hidden="true">📝</span>
+                    <b>Test</b>
+                    <span className="small muted">{data.test ? `Last: ${Math.round((data.test.right / data.test.n) * 100)}%` : 'Marked at the end'}</span>
                   </Slab>
-                )}
+                  <Slab className="fc-mini" sound="pick" disabled={total < 3} onClick={() => start('match')}>
+                    <span aria-hidden="true">⚡</span>
+                    <b>Match</b>
+                    <span className="small muted">{data.best !== undefined ? `Best: ${(data.best / 1000).toFixed(1)}s` : 'Against the clock'}</span>
+                  </Slab>
+                </div>
+                <button type="button" className="fc-how" onClick={() => setOpts(true)}>
+                  ⚙️ How you study
+                </button>
               </div>
             )}
             <div className="grow" />
@@ -204,7 +237,7 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
         </div>
       </Sheet>
 
-      {sess && (
+      {sess && (sess.mode === 'flip' || sess.mode === 'choice') && (
         <Session
           key={sess.items.map((x) => x.card.id).join('') + sess.mode}
           mode={sess.mode}
@@ -217,6 +250,97 @@ export function Cards({ tool, cfg }: { tool: Tool; cfg: CardsCfg }) {
           }}
         />
       )}
+      {sess?.mode === 'learn' && (
+        <Learn
+          key={sess.items.map((x) => x.card.id).join('')}
+          items={sess.items}
+          pool={Array.from(backs)}
+          opt={opt}
+          onGrade={grade}
+          onClose={(knew, seen) => {
+            track('tool_action', { def: tool.def, kind: 'cards', action: 'session_end', mode: 'learn', knew, seen });
+            setSess(null);
+          }}
+        />
+      )}
+      {sess?.mode === 'test' && (
+        <Test
+          key={sess.items.map((x) => x.card.id).join('')}
+          items={sess.items}
+          pool={Array.from(backs)}
+          opt={opt}
+          onGrade={grade}
+          onClose={(right, n, finished) => {
+            track('tool_action', { def: tool.def, kind: 'cards', action: 'session_end', mode: 'test', knew: right, seen: n, finished });
+            if (finished) setData((d) => ({ ...d, test: { day: today, right, n } }));
+            setSess(null);
+          }}
+        />
+      )}
+      {sess?.mode === 'match' && (
+        <Match
+          items={sess.items}
+          best={data.best}
+          onTime={(ms, pairs) => {
+            track('tool_action', { def: tool.def, kind: 'cards', action: 'session_end', mode: 'match', secs: Math.round(ms / 1000), pairs });
+            if (pairs === 6) setData((d) => ({ ...d, best: d.best === undefined ? ms : Math.min(d.best, ms) }));
+          }}
+          onClose={() => setSess(null)}
+        />
+      )}
+
+      <Sheet open={testLen} onClose={() => setTestLen(false)} title="How long a test?">
+        <div className="t-menu">
+          {[10, 20, 40]
+            .filter((n) => n < total)
+            .map((n) => (
+              <Slab
+                key={n}
+                size="lg"
+                onClick={() => {
+                  setTestLen(false);
+                  start('test', false, n);
+                }}
+              >
+                {n} questions
+              </Slab>
+            ))}
+          <Slab
+            size="lg"
+            onClick={() => {
+              setTestLen(false);
+              start('test', false, Math.min(total, 60));
+            }}
+          >
+            {total <= 60 ? `All ${total} cards` : '60 questions'}
+          </Slab>
+        </div>
+      </Sheet>
+
+      <Sheet open={opts} onClose={() => setOpts(false)} title="How you study">
+        <div className="t-menu">
+          {(
+            [
+              ['side', opt.side === 'f' ? '🔀 You see the front, and answer with the back' : '🔀 You see the back, and answer with the front', { side: opt.side === 'f' ? 'b' : 'f' }],
+              ['type', opt.type ? '⌨️ Typing answers is on' : '⌨️ Typing answers is off: tapping only', { type: !opt.type }],
+              ['strict', opt.strict ? '🎯 A missing accent counts as wrong' : '🎯 A missing accent is forgiven', { strict: !opt.strict }],
+            ] as [string, string, Partial<StudyOpt>][]
+          ).map(([id, label, next]) => (
+            <Slab
+              key={id}
+              size="lg"
+              className="fc-optrow"
+              onClick={() => {
+                setData((d) => ({ ...d, opt: { ...(d.opt || {}), ...next } }));
+                track('tool_action', { def: tool.def, kind: 'cards', action: 'study_option', option: id });
+              }}
+            >
+              <span>{label}</span>
+              <span className="small muted">Change</span>
+            </Slab>
+          ))}
+        </div>
+      </Sheet>
 
       <DeckSheet
         deck={decks.find((d) => d.id === openDeck) || null}
