@@ -1262,7 +1262,16 @@ def ai_builder(browser, tag, width, height, dark):
     assert rows.count() == 4 and 'Yesterday' in rows.last.inner_text(), 'the match moved to yesterday should now be the oldest of four: ' + r.text()[:300]
     rows.last.click(); page.wait_for_timeout(300)
     page.get_by_role('button', name='Change the day').click(); page.wait_for_timeout(250)
+    # A day picked in the date box moves nothing until "Move it" is tapped: a phone reports every
+    # turn of the month wheel, and a computer every part of a typed date.
     page.locator('.k-sheet input[type=date]').fill('2026-01-05'); page.wait_for_timeout(400)
+    assert 'When was it?' in page.locator('.k-sheet .k-sheet-head').last.inner_text() and 'Yesterday' in rows.last.inner_text(), 'picking a day should not move the entry by itself'
+    r.check('ai matches a day picked', shot=True)
+    page.locator('.k-sheet input[type=date]').fill('2031-01-05'); page.wait_for_timeout(300)
+    assert 'has not come yet' in page.locator('.k-sheet').last.inner_text() and page.locator('.k-sheet .k-slab', has_text='Move it').count() == 0, 'a day that has not come yet cannot be picked'
+    page.locator('.k-sheet input[type=date]').fill('2026-01-05'); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Move it to Mon 5 Jan').click(); page.wait_for_timeout(400)
+    assert '5 Jan' in page.locator('.k-sheet .k-sheet-head').last.inner_text(), 'after "Move it" the entry should say its new day'
     page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(250)
     assert '5 Jan' in page.locator('.scr-body .r-row').last.inner_text(), 'a day picked from the calendar should stick: ' + r.text()[:300]
     page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
