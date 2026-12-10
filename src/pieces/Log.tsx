@@ -56,6 +56,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
   const [fix, setFix] = useState<Field | null>(null); // the one answer of the open entry that is being changed
   const [sure, setSure] = useState(false);
   const [when, setWhen] = useState(false); // choosing another day for the open entry
+  const [pick, setPick] = useState(''); // a day chosen in the date box, waiting for "Move it"
   const [page, setPage] = useState(0);
   const today = dayKey();
   const fieldOf = (id?: string): Field | undefined => cfg.fields.find((f) => f.id === id);
@@ -64,6 +65,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
     setSure(false);
     setFix(null);
     setWhen(false);
+    setPick('');
     setOpenId(id);
   };
   // When it happened, in words. The time of day is only known for an entry that still sits on the
@@ -125,6 +127,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
   // day something began. The entries stay newest first.
   const redate = (id: string, day: string) => {
     setWhen(false);
+    setPick('');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > today) return;
     setData((d) => ({
       ...d,
@@ -255,7 +258,13 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
         title={open ? (when ? 'When was it?' : whenOf(open)) : ''}
         action={
           open && !when ? (
-            <IconBtn label="Change the day" onClick={() => setWhen(true)}>
+            <IconBtn
+              label="Change the day"
+              onClick={() => {
+                setPick('');
+                setWhen(true);
+              }}
+            >
               <span className="lg-cal">📅</span>
             </IconBtn>
           ) : undefined
@@ -269,10 +278,22 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
             <Slab size="lg" onClick={() => redate(open.id, addDays(today, -1))}>
               Yesterday
             </Slab>
+            {/* A date box reports every change as it happens: each turn of a phone's month wheel, each
+                part of a date typed on a computer. So picking a day only shows where the entry would
+                go, and one more tap moves it. */}
             <label className="k-slab sz-lg lg-date">
               <span>Another day</span>
-              <input type="date" max={today} defaultValue={open.day} aria-label="Another day" onChange={(e) => e.target.value && redate(open.id, e.target.value)} />
+              <input type="date" max={today} defaultValue={open.day} aria-label="Another day" onChange={(e) => setPick(e.target.value)} />
             </label>
+            {/^\d{4}-\d{2}-\d{2}$/.test(pick) &&
+              pick !== open.day &&
+              (pick <= today ? (
+                <Slab tone="acc" size="lg" onClick={() => redate(open.id, pick)}>
+                  Move it to {pick === today || pick === addDays(today, -1) ? dayLabel(pick, today).toLowerCase() : dayLabel(pick, today)}
+                </Slab>
+              ) : (
+                <p className="small muted">That day has not come yet.</p>
+              ))}
           </>
         )}
         {open && !when && (
