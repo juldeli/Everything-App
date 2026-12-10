@@ -196,6 +196,8 @@ Deno.serve(async (req: Request) => {
         try {
           const x = JSON.parse(textOf(j)) as Json;
           const n = (k: string) => (Array.isArray(x[k]) ? (x[k] as unknown[]).length : 0);
+          // "The app already has this", naming no tool of ours, is as empty as a plan with nothing in it.
+          if (x.kind === 'known') return !KNOWN.includes(ALIAS[str(x.def, 20)] || str(x.def, 20));
           return x.kind === 'log' && (n('fields') < 1 || (!bare && n('questions') < 1) || n('views') < 2);
         } catch {
           return true;
@@ -263,6 +265,8 @@ Deno.serve(async (req: Request) => {
       if (plan.kind === 'log' && plan.why === 'care') {
         plan.private = true;
         plan.say = 'Counts your days free. On a hard day: Samaritans 116 123 or Childline 0800 1111.';
+        // Never a target to reach, and never "days in a row", which would count days WITH a slip.
+        if (Array.isArray(plan.views)) plan.views = (plan.views as Json[]).filter((v) => v.v !== 'ring' && v.fn !== 'streak');
       }
       // The words of a private or declined wish are not kept: the maker may know who has which link.
       // What is kept for every wish says nothing about its subject: what came back (a log, a
