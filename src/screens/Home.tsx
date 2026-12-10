@@ -301,7 +301,7 @@ function Start() {
 /** The wall: apps people have made, in phones, drifting past. Twice over, so the loop never shows a seam. */
 function Wall({ onPick }: { onPick: (wish: string) => void }) {
   return (
-    <div className="h-wall" aria-label="Apps people have made">
+    <div className="h-wall" data-drift aria-label="Apps people have made">
       <div className="h-wall-track">
         {[...GALLERY, ...GALLERY].map((g, i) => (
           <button key={i} type="button" className="h-phone" tabIndex={i >= GALLERY.length ? -1 : 0} aria-hidden={i >= GALLERY.length} onClick={() => onPick(g.wish)}>

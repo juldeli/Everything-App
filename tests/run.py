@@ -43,6 +43,7 @@ FIT_JS = """
   const scope = sheets.length ? sheets[sheets.length - 1] : (sess || app);
   for (const el of scope.querySelectorAll('button, a, input, textarea, h1, h2, .big, .r-title, .b-opt-label')) {
     if (!vis(el)) continue;
+    if (el.closest('[data-drift]')) continue; // a strip that moves sideways on purpose (the wall of apps): only it may run past the edges
     const b = el.getBoundingClientRect();
     if (b.width === 0 || b.height === 0) continue;
     const name = (el.getAttribute('aria-label') || el.textContent || el.className || '').trim().slice(0, 30);
