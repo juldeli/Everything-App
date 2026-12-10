@@ -271,13 +271,17 @@ export const ToolZ = z.object({
 });
 export type Tool = z.infer<typeof ToolZ>;
 
-/** Returns the recipe if it is valid, or the reason it is not. */
-export function checkTool(input: unknown): { ok: true; tool: Tool } | { ok: false; why: string } {
+/**
+ * Returns the recipe if it is valid, or the reason it is not. `at` is where it went wrong, as key
+ * names and positions only ("cfg.views.2.calc.fn"), so it can be reported without any of the person's words.
+ */
+export function checkTool(input: unknown): { ok: true; tool: Tool } | { ok: false; why: string; at: string } {
   const r = ToolZ.safeParse(input);
   if (r.success) {
     const why = r.data.cfg.kind === 'log' ? logProblem(r.data.cfg) : null;
-    return why ? { ok: false, why } : { ok: true, tool: r.data };
+    return why ? { ok: false, why, at: 'log' } : { ok: true, tool: r.data };
   }
   const first = r.error.issues[0];
-  return { ok: false, why: `${first?.path.join('.') || 'recipe'}: ${first?.message || 'not valid'}` };
+  const at = first?.path.join('.') || 'recipe';
+  return { ok: false, why: `${at}: ${first?.message || 'not valid'}`, at };
 }

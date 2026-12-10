@@ -66,6 +66,14 @@ FIT_JS = """
 }
 """
 
+# Reads and writes the app's own storage (idb-keyval's default database), for the tests that need
+# to plant something a person could not do by tapping. Ends inside an async function: add the body and "}".
+STORE_JS = """async () => {
+  const db = await new Promise((res, rej) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const get = (k) => new Promise((res, rej) => { const q = db.transaction('keyval').objectStore('keyval').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const put = (k, v) => new Promise((res, rej) => { const t = db.transaction('keyval', 'readwrite'); t.objectStore('keyval').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+"""
+
 class Run:
     def __init__(self, page, tag):
         self.page = page
@@ -412,6 +420,42 @@ def scenario(browser, tag, width, height, dark):
     page.locator('.h-item', has_text='Fuel').click(); page.wait_for_timeout(400)
     assert '650' in r.text(), 'calorie entries lost on reload'
     r.check('calories after reload')
+
+    # A saved tool this version cannot read is set aside, never thrown away, and comes back as it
+    # was once it can be read again. Here "Wet stuff" is spoiled where it is stored (its recipe gets
+    # a kind no version knows), then mended in the place it was set aside.
+    r.home()
+    spoiled = page.evaluate(STORE_JS + """
+      const tools = await get('tools');
+      const i = tools.findIndex((t) => t.name === 'Wet stuff');
+      const was = JSON.stringify(tools[i].cfg);
+      tools[i] = { ...tools[i], cfg: { kind: 'from-the-future' } };
+      await put('tools', tools);
+      return { n: tools.length, was };
+    }""")
+    page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(400)
+    names = [n for n in page.locator('.h-item-name').all_inner_texts() if n != 'Make a tool']
+    assert 'Wet stuff' not in names and len(names) == spoiled['n'] - 1 and 'Fuel' in names, f'a tool that cannot be read should be off the home screen and the rest untouched: {names}'
+    r.check('home with a tool set aside')
+    held = page.evaluate(STORE_JS + """
+      const held = (await get('tools-held')) || [];
+      const data = await get('d:' + held[0]?.id);
+      return { names: held.map((t) => t.name), stored: (await get('tools')).length, hasData: data !== undefined };
+    }""")
+    assert held['names'] == ['Wet stuff'] and held['stored'] == spoiled['n'] - 1 and held['hasData'], f'the tool should be set aside whole, with what was logged in it left alone: {held}'
+    page.evaluate(STORE_JS + """
+      const held = await get('tools-held');
+      held[0] = { ...held[0], cfg: JSON.parse(WAS) };
+      await put('tools-held', held);
+    }""".replace('WAS', json.dumps(spoiled['was'])))
+    page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(400)
+    names = [n for n in page.locator('.h-item-name').all_inner_texts() if n != 'Make a tool']
+    assert 'Wet stuff' in names and len(names) == spoiled['n'], f'once it can be read again the tool should be back: {names}'
+    left = page.evaluate(STORE_JS + """ return ((await get('tools-held')) || []).length; }""")
+    assert left == 0, 'nothing should stay set aside once it is back'
+    page.locator('.h-item', has_text='Wet stuff').click(); page.wait_for_timeout(400)
+    assert 'Target hit' in r.text(), 'the tool that came back should open with what was logged in it: ' + r.text()[:200]
+    r.check('tool back after being set aside')
     ctx.close()
 
 # ---- stand-ins for the outside sources ----

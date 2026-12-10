@@ -13,6 +13,10 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+# A sample of the tools this version makes must be saved first, so every later version can be
+# checked against it: a saved tool that a new version cannot read is taken off the home screen.
+RELEASE=1 node scripts/check-catalog.mjs
+
 npm run build
 if [ "${SKIP_TESTS:-}" != "1" ]; then
   bash tests/all.sh

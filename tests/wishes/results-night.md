@@ -85,6 +85,13 @@ About 1 fresh wish in 10 is sent to one of the app's own tools, and the judge th
 for about half of them (15 of 33): the tool did most of it but lacked one thing the person wanted, and a
 built-in tool cannot be changed by asking. Since v19 the builder is told to build a log when in doubt.
 
+After "when in doubt, build the log" went in, fewer wishes are sent to a built-in tool: 25 of the 303 in the
+last two rounds (F2-r3 and F3-r1), about 1 in 12. The judge called 16 of those 25 wrong. Nine were sent to a
+tool that is a log underneath (savings 4, sleep 2, hours 2, sales 1), which "Ask for a change" on built-in
+logs would reach. Seven were sent to one that is not (habits 2, and one each of protein, spending, water,
+flashcards, to-do): those people have no way to say "not this, build mine", and typing the wish again sends
+them to the same tool.
+
 ## Why first builds fail (the 42 open failures of F2-r2, read by hand)
 
 1. **About 17: a detail the person wanted but never typed.** "hrs n tips log" also wanted wages. "fighting
@@ -132,7 +139,13 @@ In what Haiku is told:
 - The fresh sets leave out things the app cannot do at all (timers, photos, sharing, live data). Set A covers
   those: the app builds the nearest log and says so.
 - "Ask for a change" was measured with the answer key's own words as the request, which is the best case.
-- Cost of the whole night: about $1.40 (about 1,300 builds, 1,400 judgements).
+- **The judge does not always agree with itself.** The same 151 F3 tools were judged a second time
+  (round F3-r1j2, nothing rebuilt): 132 got the same pass or fail (87%), 12 that passed now failed and 7 that
+  failed now passed. The total went from 79 to 74. So one round's total carries about 4 points of the judge's
+  own noise, on top of the builder's. Passed both times: 67 (44%). Passed at least once: 86 (57%). Two
+  versions that differ by less than about 6 points cannot be told apart from one judging each; judge twice,
+  or compare tool by tool.
+- Cost of the whole night: about $1.50 (about 1,270 builds, 1,490 judgements, 90 batches of written goals).
 
 ## Open, for Julian
 
@@ -140,5 +153,8 @@ In what Haiku is told:
   (build what ordinary apps already do) would build it. Left as it was until he says.
 - Built-in tools cannot be changed by asking. Doing that for the ones that are logs underneath (sleep, gym,
   golf, sales, hours, savings, and the tap-together log) is the next step with the most to give.
+- A wish sent to a built-in tool is a dead end when the tool is not what they meant (about 1 wish in 20).
+  The fix is a "Not this? Build mine" button on that tool's first question, which asks the AI again and tells
+  it not to send them there. Not built.
 - A second opinion from a stronger model on the failures was tried and did not work (every call was refused as
   an invalid request). Worth another look before the judge's numbers are quoted to anyone outside.
