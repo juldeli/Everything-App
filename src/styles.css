@@ -783,3 +783,10 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 @keyframes h-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .h-wall { overflow-x: auto; } .h-wall-track { animation: none; } }
 @media (max-height: 700px) { .h-phone-screen { width: 92px; height: 162px; border-radius: 18px; } }
+/* Picking the app's font: its own name, set in each font, in the look's colours. */
+.jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.jn-font { appearance: none; border: 1px solid var(--line); border-radius: var(--jr, 14px); background: var(--card); color: var(--ink); min-height: 0; padding: 14px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; overflow: hidden; transition: transform 0.1s; }
+.jn-font:active { transform: scale(0.97); }
+.jn-font-aa { font-size: 23px; line-height: 1.1; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jn-font-line { font-size: 13px; line-height: 1.25; opacity: 0.75; }
+@media (max-height: 700px) { .jn-font { padding: 11px 11px; } .jn-font-aa { font-size: 21px; } }

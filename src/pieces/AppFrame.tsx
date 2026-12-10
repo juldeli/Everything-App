@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aiOn } from '../lib/ai';
 import { appBrought, appSetup, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
+import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
 import { track } from '../lib/track';
 import { cleanFields } from '../lib/table';
@@ -15,6 +16,7 @@ const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than 
 
 export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   const html = useStore<string>('app:' + tool.id, '');
+  const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const frame = useRef<HTMLIFrameElement>(null);
   const kv = useRef<Kv>(read<Kv>('d:' + tool.id, {}));
   const timer = useRef(0);
@@ -102,7 +104,7 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
     );
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id), brought)} />
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId))} />
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {

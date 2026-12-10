@@ -1,0 +1,3 @@
+These fonts are free to use under the SIL Open Font License 1.1 (https://openfontlicense.org):
+Schibsted Grotesk, Instrument Sans, Onest, IBM Plex Sans, Archivo, Newsreader, Source Serif 4, Young Serif,
+IBM Plex Mono, JetBrains Mono, Fredoka, Caveat. Copies of the latin letters only, from the @fontsource packages.

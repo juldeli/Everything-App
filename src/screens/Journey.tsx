@@ -29,6 +29,7 @@ import {
   type Brought,
   impText,
   saveAppBrought,
+  saveAppFont,
 } from '../lib/make';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -39,6 +40,7 @@ import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Slab, TextSheet, appEl, confetti } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
+import { type AppFont, fontsFor, loadFont } from '../lib/fonts';
 
 type Run = {
   text: string;
@@ -183,6 +185,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const [brought, setBrought] = useState<Brought[]>([]); // rows pasted in while the app is written
   const [impOpen, setImpOpen] = useState(false);
   const [impDone, setImpDone] = useState(false);
+  // The font they pick for their app, straight after the look (null: the app's own; undefined: not asked yet).
+  const [font, setFont] = useState<AppFont | null | undefined>(undefined);
   const [secs, setSecs] = useState(0);
   const stop = useRef(new AbortController());
   const t0 = useRef(Date.now());
@@ -272,7 +276,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       setThumb(d.text);
     }
     // It opens only when they are done answering: never under their thumb while they are still choosing.
-    if (c.state === 'done' && allDone && at > qs.length && (!brief.imp || impDone) && !impOpen) {
+    if (c.state === 'done' && allDone && at > qs.length && (!brief.imp || impDone) && !impOpen && (font !== undefined || !brief.looks.length)) {
       const made = joinApp(designOf(d.text).html, c.text);
       if (!made.ok) {
         if (made.why.startsWith('declined')) return fail(made.why, 'code');
@@ -324,6 +328,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       saveAppHtml(id, made.html);
       saveAppSetup(id, setupValues(brief, ans));
       saveAppBrought(id, brought);
+      saveAppFont(id, font ? font.id : '');
       saveTool(tool.tool);
       sfx('win');
       confetti();
@@ -455,6 +460,36 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           <LineIcon name="pencil" size={18} />
           <span className="clip">Or describe your own look</span>
         </button>
+      </div>
+    );
+  } else if (look !== null && font === undefined && brief.looks.length > 0) {
+    const kind = lookObj ? lookObj.font : 'grotesk';
+    const options = fontsFor(kind);
+    options.forEach(loadFont);
+    const title = brief.name || 'Your app';
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">Pick its font</h2>
+        <p className="small muted">It is your app: pick the one that feels right.</p>
+        <div className="jn-fonts">
+          {options.map((f) => (
+            <button key={f.id} type="button" className="jn-font" onClick={() => (sfx('pick'), track('app_journey', { step: 'font', font: f.id }), setFont(f))}>
+              <span className="jn-font-aa" style={{ fontFamily: `'${f.display}', serif` }}>
+                {title}
+              </span>
+              <span className="jn-font-line" style={{ fontFamily: `'${f.body}', sans-serif` }}>
+                {f.line}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+    foot = (
+      <div className="jn-foot">
+        <Slab size="lg" onClick={() => (track('app_journey', { step: 'font', font: 'own' }), setFont(null))}>
+          Keep its own
+        </Slab>
       </div>
     );
   } else if (q) {
@@ -627,7 +662,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
-          {thumb && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(thumb, false)} />}
+          {thumb && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(thumb, false, undefined, null, font || null)} />}
         </span>
       </div>
       <div className="scr-body">{body}</div>

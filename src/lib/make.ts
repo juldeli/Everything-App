@@ -8,6 +8,7 @@ import { deviceId } from './ai';
 import { read, write } from './store';
 import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
+import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings } from './track';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
@@ -312,7 +313,16 @@ export function nameOf(html: string): string {
 // What the sealed frame may do: draw itself and run its own script. Nothing from outside may load and nothing may be
 // sent out, so an AI-written app cannot fetch a thing or pass on what a person types into it.
 const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}</style>`;
-const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
+// Fonts may come from this app's own fonts folder (a picked font), and nothing else may load from anywhere.
+const csp = () => {
+  let fonts = '';
+  try {
+    fonts = ' ' + new URL(fontBase()).origin;
+  } catch {
+    fonts = '';
+  }
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:${fonts}; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
+};
 // window.host: the app's only way to save. It talks to the page around the frame, which keeps the values on the
 // device under this tool. A script error is passed up too, so a broken app can be sent for repair.
 const SHIM = `<script>(function(){var n=0,w={};addEventListener('message',function(e){var d=e.data;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})}};function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')})})();<\/script>`;
@@ -321,7 +331,7 @@ const SHIM = `<script>(function(){var n=0,w={};addEventListener('message',functi
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
  * still being written) the page is shown as a picture of itself: its script, unfinished, is cut off and never runs.
  */
-export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null): string {
+export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null): string {
   let doc = tidy(html);
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
@@ -333,7 +343,9 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     ? `<script>window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
     : '';
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
-  const head = CSP + BARS + (live ? SHIM + given : '');
+  // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
+  const type = font ? `<style>${fontCss(font)}</style>` : '';
+  const head = csp() + BARS + type + (live ? SHIM + given : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
@@ -464,6 +476,12 @@ export function saveAppHtml(id: string, html: string): void {
 export const prevHtml = (id: string): string => read<string>('app-prev:' + id, '');
 /** The person's answers to the set-up questions, handed to the app every time it opens. */
 export const appSetup = (id: string): Record<string, unknown> => read<Record<string, unknown>>('app-setup:' + id, {});
+/** The font the person picked for this app, by id ('' for the app's own). */
+export const appFontId = (id: string): string => {
+  const v = read<string | null>('app-font:' + id, null);
+  return typeof v === 'string' ? v : '';
+};
+export const saveAppFont = (id: string, font: string): void => write('app-font:' + id, font || null);
 /** Rows brought in while the app was being written: handed to it until it has saved something of its own. */
 export const appBrought = (id: string): Brought[] => {
   const v = read<Brought[] | null>('app-import:' + id, null);

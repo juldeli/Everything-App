@@ -1691,7 +1691,7 @@ def ai_builder(browser, tag, width, height, dark):
             if page.locator('.ap-frame').count() or page.get_by_role('button', name='Try again').count() or not page.locator('.jn').count(): break
             if page.locator('.jn-look:not(.jn-ghost)').count():
                 page.locator('.jn-look:not(.jn-ghost)').first.click(); continue
-            for name in ('Skip', 'Done'):
+            for name in ('Skip', 'Done', 'Keep its own'):
                 b = page.get_by_role('button', name=name, exact=True)
                 if b.count() and b.first.is_enabled():
                     b.first.click(); break
@@ -1722,6 +1722,10 @@ def ai_builder(browser, tag, width, height, dark):
 
     # A look is picked: the design starts at once, and the first question about what it does is already there.
     page.locator('.jn-look').nth(1).click(); page.wait_for_timeout(700)
+    # Straight after the look: their app's font, its name set in six real fonts, while the look is drawn.
+    r.check('journey font', shot=True)
+    assert 'Pick its font' in r.text() and page.locator('.jn-font').count() == 6 and 'Tally' in page.locator('.jn-font').first.inner_text(), 'the font step should show the app name in six fonts'
+    page.locator('.jn-font').first.click(); page.wait_for_timeout(300)
     assert len(made('design')) == 1 and 'Chalk board' in made('design')[0]['look'] and '#143326' in made('design')[0]['look'], 'picking a look should start the design with that look: ' + str(made('design'))[:200]
     r.check('journey question, pick one', shot=True)
     assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
@@ -1786,6 +1790,7 @@ def ai_builder(browser, tag, width, height, dark):
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
+    assert 'ea-plexmono' in inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--font')"), 'the font they picked should be laid over the app'
     assert inner.locator('#got').inner_text() == 'Set 1:2:la maison', 'the app should open with what was brought in while it was written: ' + inner.locator('#got').inner_text()
     assert inner.locator('body').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the written half must be joined to the designed style'
     inner.locator('#add').click(); inner.locator('#add').click(); page.wait_for_timeout(700)
