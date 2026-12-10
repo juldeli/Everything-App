@@ -894,10 +894,8 @@ def sleep_with_caffeine(had):
     slept = next(f['id'] for f in p['fields'] if f['t'] in ('mins', 'num'))
     p['views'] = [{'v': 'trend', 'id': 'byweekday', 'label': 'Sleep by day of the week', 'fn': 'avg', 'f': slept, 'by': 'weekday'}] + p['views']
     p['base'] = p['base'] + ['caffeine', 'cafnights', 'byweekday']
-    first = next(v['id'] for v in p['views'] if v['v'] in ('big', 'ring'))
-    p['questions'] = [{'q': 'What do you want to see first?', 'line': 'Shows first', 'many': False, 'skip': False, 'opts': [
-        {'label': 'My sleep', 'eg': 'As it was', 'emoji': '😴', 'add': [first]},
-        {'label': 'Caffeine nights', 'eg': 'How often', 'emoji': '☕', 'add': ['cafnights']}]}]
+    # As the real AI answers for a tool it did not make: no questions of its own, everything always on.
+    p['questions'] = []
     return p
 
 def fake_ai(route, script, held):
@@ -1140,8 +1138,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet .k-slab', has_text='Ask for a change').click(); page.wait_for_timeout(350)
     page.locator('.k-sheet input').last.fill('also note if i had caffeine')
     page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
-    assert 'Added a caffeine question' in r.text(), 'the changed built-in log should say what changed: ' + r.text()[:300]
-    page.locator('.b-grid > button', has_text='My sleep').first.click(); page.wait_for_timeout(600)
+    assert 'Added a caffeine question' in r.text() and page.get_by_role('button', name='Save changes').count() == 1, 'the changed built-in log should go straight to the review and say what changed: ' + r.text()[:300]
     r.check('sleep changed review', shot=True)
     page.get_by_role('button', name='Save changes').click(); page.wait_for_timeout(600)
     r.check('sleep changed', shot=True)

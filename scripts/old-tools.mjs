@@ -72,7 +72,7 @@ export function oldProblem(tool, lib) {
   if (r.tool.plan && lib.rawOf) {
     let back = null;
     try {
-      back = lib.cleanPlan(lib.rawOf(r.tool.plan), tool.name);
+      back = lib.cleanPlan(lib.rawOf(r.tool.plan), tool.name, !r.tool.plan.questions.length);
     } catch (e) {
       return `cannot be written out for "Ask for a change" (${e?.message || e})`;
     }

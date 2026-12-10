@@ -110,7 +110,9 @@ export async function askFix(wish: string, had: Had, change: string): Promise<Fi
     return { kind: 'fail', why: 'unsure' };
   }
   if (raw.kind !== 'log') return { kind: 'fail', why: 'unusable' };
-  const next = cleanPlan(carry(had, raw), wish);
+  // One of the app's own logs has no questions of the AI's, and may come back without any.
+  const bare = !(Array.isArray(had.raw.questions) && had.raw.questions.length);
+  const next = cleanPlan(carry(had, raw), wish, bare);
   const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';
   return next ? { kind: 'log', plan: next, quiet: raw.private === true, gap } : { kind: 'fail', why: 'unusable' };
 }

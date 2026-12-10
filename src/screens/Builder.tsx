@@ -20,9 +20,9 @@ type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 's
 const WISH = [AI_DEF, 'mylog', 'custom'];
 /** A typed wish the AI sent to one of the app's own tools: which tool, and where in the opener it was typed. */
 type Sent = { def: string; at: 'area' | 'group' | 'tool'; from: number };
-type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null; sent: Sent | null };
+type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null; sent: Sent | null; said: string };
 
-const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null, sent: null });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null, sent: null, said: '' });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -172,6 +172,8 @@ export function Builder({ route }: { route: Route }) {
       const stays = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => !/^q\d+$/.test(k)));
       draft.c = { a: stays(draft.c.a) as typeof draft.c.a, o: { ...(stays(draft.c.o) as typeof draft.c.o), thing: draft.wish } };
       draft.note = 'Changing: ' + (planDef(r.plan).label || '');
+      // With questions, the first one says what changed. With none, the review screen has to.
+      draft.said = r.plan.questions.length ? '' : r.plan.say;
       force();
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -578,6 +580,7 @@ export function Builder({ route }: { route: Route }) {
           <div className="b-head">
             <h1 className="h1 b-q">{draft.editId ? 'Tap anything to change it' : `${toolName(def, draft.c)} is ready to build`}</h1>
             {!draft.editId && <p className="small muted">Tap a line to change it.</p>}
+            {!!draft.editId && !!draft.said && <p className="small muted">{draft.said}</p>}
           </div>
           <PagedList
             items={lines}

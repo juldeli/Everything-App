@@ -244,7 +244,8 @@ export const PlanZ = z.object({
           .max(5),
       }),
     )
-    .min(1)
+    // None at all is fine for one of the app's own logs that the AI has changed: it had no
+    // questions of the AI's to begin with, and everything it has is always on.
     .max(3),
   keep: z.boolean(), // also ask "what keeps you coming back?" and when to nudge
   names: z.array(z.string().min(1).max(28)).min(1).max(3),
