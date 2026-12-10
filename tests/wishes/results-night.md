@@ -155,6 +155,7 @@ In what Haiku is told:
   golf, sales, hours, savings, and the tap-together log) is the next step with the most to give.
 - A wish sent to a built-in tool is a dead end when the tool is not what they meant (about 1 wish in 20).
   The fix is a "Not this? Build mine" button on that tool's first question, which asks the AI again and tells
-  it not to send them there. Not built.
+  it not to send them there. Built on the side branch `ask-change-for-built-in-logs` on 10 December, tested
+  against the stand-in server only.
 - A second opinion from a stronger model on the failures was tried and did not work (every call was refused as
   an invalid request). Worth another look before the judge's numbers are quoted to anyone outside.
