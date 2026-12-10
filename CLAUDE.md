@@ -115,6 +115,16 @@ Julian, after trying 0.7: "make me a Quizlet" gave him something thin and bland,
 - **Rule 1 below ("button-only") now reads:** one typed line to start, then taps; typing is always offered, never required.
 - **Not built yet:** anything to do in the last minute beyond watching; questions that react to earlier answers; photos; the home tile taking the app's look; Change by tapping.
 
+## The build list (kept in the project as `claude/Build list.md`: read it before choosing what to do next)
+
+Julian keeps a list of things to add and gives feedback after going through the app himself. Add to the list when he or a tester asks for something; do not start an item he has only asked to be listed.
+
+- **Daniel, 10 December, the first outside user of the journey** (a trading calendar with profit and loss per day, on Julian's link; one build and two changes, all worked, about $1.00). He did not get exactly what he wanted:
+  1. **It looked juvenile, not professional**, "like all the vibe coded apps". Two sources: the look the AI gives a serious subject (a trading tool should look like a pro tool: no mascots, sober looks among the four), and our own builder screens (emoji on every option, chunky playful buttons).
+  2. **No manual entry: connect to his broker.** Not possible live (written apps are sealed from the network, and each broker needs its own link and login). The step that is possible: import the trade history file the broker exports, so nothing is typed. That should be something every written app can do.
+  3. **A dictate button on every text box** (describe, "My own words", the look, Change). Browsers can do it. Check it on an iPhone opened from the home screen, and say on screen if the speech leaves the phone (in Chrome it goes to Google).
+- **"Change" has now run on the real AI:** twice in Daniel's session, 113 and 129 seconds, both fine. The second was 29,000 tokens, close to the ceiling.
+
 ## Describe any app (0.7.0, 10 December 2026): the AI writes the whole tool
 
 The home screen's first button, for a link that has AI, is **"Describe any app"** (`src/screens/Make.tsx`, route `#/make`). The person says what they want in their own words (up to 1,200 letters, with four example descriptions to start from), and Sonnet writes one whole self-contained web page, which is the app. The fixed builder ("Make a tool") is still there beside it.
