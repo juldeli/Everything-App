@@ -64,7 +64,7 @@ try {
     const views = (plan) => plan.views.map((v) => v.view || v);
     {
       const raw = got.get('fix-sleep');
-      const plan = raw && raw.kind === 'log' ? cleanPlan(carry(had, raw), made.tool.name) : null;
+      const plan = raw && raw.kind === 'log' ? cleanPlan(carry(had, raw), made.tool.name, true) : null;
       const kept = plan ? had.fields.filter((f) => plan.fields.some((g) => g.id === f.id && g.t === f.t)).length : 0;
       const added = plan ? plan.fields.filter((f) => !had.fields.some((g) => g.id === f.id)) : [];
       say('a built-in sleep log, asked to also note caffeine', !!plan && kept === had.fields.length && added.some((f) => /caffeine|coffee/i.test(f.label)), plan ? `kept ${kept} of ${had.fields.length} questions, added ${added.map((f) => `"${f.label}"`).join(', ') || 'nothing'}, ${plan.questions.length} questions of its own, says "${raw.say || ''}"` : `came back as ${raw?.kind || 'nothing'} and did not survive`);
@@ -101,7 +101,7 @@ try {
     {
       const raw = got.get('fix-hours');
       const hadHours = rawOfCfg(makeToolOf('hours').cfg, 'Hours worked');
-      const plan = raw && raw.kind === 'log' ? cleanPlan(carry(hadHours, raw), 'Hours worked') : null;
+      const plan = raw && raw.kind === 'log' ? cleanPlan(carry(hadHours, raw), 'Hours worked', true) : null;
       const kept = plan ? hadHours.fields.filter((f) => plan.fields.some((g) => g.id === f.id && g.t === f.t)).length : 0;
       const hit = plan ? views(plan).find((v) => v.v === 'trend' && v.by === 'weekday') : null;
       say('a built-in hours log, asked which day of the week they work most', !!plan && kept === hadHours.fields.length && !!hit, plan ? `kept ${kept} of ${hadHours.fields.length} questions, ${hit ? `added the chart "${hit.label}"` : 'no chart by day of the week'}` : `came back as ${raw?.kind || 'nothing'} and did not survive`);
