@@ -184,6 +184,7 @@ try {
     is: any(['', '', 'Home', 'School', 'Yes', 'No', 'yes', true, 'Nowhere', junk()]),
     minus: any(['', '', '', idish(wild)]),
     per: any(['', '', '', idish(wild)]),
+    of: any(['', '', '', idish(wild)]),
   });
   const planOf = (wild) => ({
     kind: 'log',
@@ -300,6 +301,8 @@ try {
     eq('one total over another', calc(es, { fn: 'sum', f: 'pnl', per: 'risk' }, 'all', day), -0.4);
     eq('per hour of a time', calc(es, { fn: 'sum', f: 'pnl', per: 'held' }, 'all', day, true), -10 / (77.5 / 60));
     eq('over nothing', calc(es, { fn: 'sum', f: 'goals', per: 'nope' }, 'all', day), null);
+    eq('one total as a share of another', calc(es, { fn: 'sum', f: 'pnl', of: 'risk' }, 'all', day), -40);
+    eq('a share of nothing', calc(es, { fn: 'sum', f: 'goals', of: 'nope' }, 'all', day), null);
     eq('zero is a number', calc(es, { fn: 'min', f: 'goals' }, 'all', day), 0);
     eq('days since something that never happened', calc(es, { fn: 'since', only: { f: 'result', is: 'Draw' } }, 'all', day), null);
     const table = (fn, f, only) => topBy(es, 'opp', 'all', day, f, fn, only).map((r) => `${r.key}:${Math.round(r.n * 10) / 10}`).join(' ');
@@ -309,6 +312,7 @@ try {
     eq('a table of lowests, lowest first', table('min', 'goals'), 'Rovers:0 City:1');
     eq('a table of wins only', table('sum', undefined, win), 'City:1 Rovers:1');
     eq('a table of win rates', table('pct', undefined, win), 'City:100 Rovers:50');
+    eq('a table of how long ago each side was last played', topBy([{ id: 'a', t: 1, day: '2026-12-01', v: { opp: 'City' } }, { id: 'b', t: 2, day: '2026-12-07', v: { opp: 'Rovers' } }, { id: 'c', t: 3, day: '2026-12-04', v: { opp: 'City' } }], 'opp', 'all', '2026-12-09', undefined, 'since').map((r) => `${r.key}:${r.n}`).join(' '), 'City:5 Rovers:2');
     eq('an exact time', clock(24 + 37 / 60), '24:37');
     eq('an exact time past the hour', clock(62.25), '1:02:15');
     eq('a loss shows its sign before the pound', showVal(-20, { t: 'num', id: 'pnl', label: 'x', unit: '£', pre: true, dp: 2, quick: [], skip: false }), '−£20.00');

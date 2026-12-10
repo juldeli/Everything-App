@@ -105,7 +105,7 @@ const OnlyZ = z.object({ f: Fid, is: z.string().min(1).max(22) });
 //   pct:   the share of entries that have that answer, as a percentage ("win rate"). Needs `only`.
 //   minus: with sum, take the total of a second number away ("profit" is made minus spent).
 //   per:   with sum, divide by the total of a second number ("miles per litre", "pounds per hour").
-const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional(), per: Fid.optional() });
+const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional(), per: Fid.optional(), of: Fid.optional() });
 const SpanZ = z.enum(['day', 'week', 'month', 'year', 'all']);
 
 export const ViewZ = z.discriminatedUnion('v', [
@@ -115,7 +115,7 @@ export const ViewZ = z.discriminatedUnion('v', [
   // A row for each answer: how often it comes up; with `f`, the total of that number for each answer, or
   // (by `fn`) its average, its best or its lowest. With `only`, it reads just the entries with one answer of
   // another field ("wins on each map"); with `fn: 'pct'`, each row is the share that have it ("win rate on each map").
-  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional(), fn: z.enum(['sum', 'avg', 'max', 'min', 'pct']).optional(), only: OnlyZ.optional() }),
+  z.object({ v: z.literal('top'), label: Lbl, by: Fid, span: SpanZ, f: Fid.optional(), fn: z.enum(['sum', 'avg', 'max', 'min', 'pct', 'since']).optional(), only: OnlyZ.optional() }),
   z.object({ v: z.literal('trend'), label: Lbl, calc: CalcZ, by: z.enum(['day', 'week']) }), // bars for the last 7 days or 8 weeks
   z.object({ v: z.literal('dots'), label: Lbl }), // this month, a dot for each day with an entry
   // The entries themselves, newest first, each a line to tap: a list to work through. With `only`, just the ones with that answer ("To read").
@@ -129,7 +129,7 @@ const LogCfg = z.object({
   add: z.string().min(1).max(22), // the main button: "Log last night"
   // Six things recorded and eight shown is the most a built-in tool asks for (golf or sales with every extra on).
   fields: z.array(FieldZ).min(1).max(6),
-  views: z.array(ViewZ).min(1).max(8),
+  views: z.array(ViewZ).min(1).max(10),
   mo: Mo,
   nudge: z.enum(['am', 'noon', 'pm', 'none']),
 });
@@ -163,6 +163,11 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
       const b = byId.get(c.per);
       if (c.fn !== 'sum' || a?.t !== 'num' || !(b?.t === 'num' || b?.t === 'mins') || c.per === c.f) return 'only a total of one number can be divided by the total of another';
     }
+    if (c.of) {
+      const a = c.f ? byId.get(c.f) : undefined;
+      const b = byId.get(c.of);
+      if (c.fn !== 'sum' || a?.t !== 'num' || b?.t !== 'num' || c.of === c.f || c.per || c.minus) return 'only a total of one number can be a share of the total of another';
+    }
     if (!needsField(c.fn)) return null;
     const f = c.f ? byId.get(c.f) : undefined;
     return f && (f.t === 'num' || f.t === 'mins' || f.t === 'rate') ? null : `a block needs a number field for "${c.fn}"`;
@@ -180,6 +185,8 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
       const total = v.f ? byId.get(v.f) : undefined;
       if (v.fn === 'pct') {
         if (!v.only || v.f) return `"${v.label}" needs the answer it is the share of, and no number`;
+      } else if (v.fn === 'since') {
+        if (v.f) return `"${v.label}" counts days, so it reads no number`;
       } else {
         if (v.fn && !v.f) return `"${v.label}" needs a number to add up, average or rank`;
         const loose = v.fn === 'avg' || v.fn === 'max' || v.fn === 'min'; // these can read a rating too

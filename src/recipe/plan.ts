@@ -6,7 +6,7 @@
 //   assemble() puts the tool together from the person's answers and always ends in a valid recipe;
 //   planDef() makes a plan look like any other entry in the catalog, so the builder runs it as usual.
 // `npm run check` throws thousands of broken plans at this file to prove it.
-import { type Ctx, type Def, KEEP, NUDGE, type Step, many, one } from './catalog';
+import { type Ctx, type Def, KEEP, NUDGE, type Step, many, numOf, one } from './catalog';
 import { type LogCfg, type Plan, PlanZ, logProblem } from './types';
 
 type Field = LogCfg['fields'][number];
@@ -178,7 +178,10 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     // Miles per litre is one total over another.
     const per = idOf(r.per);
     if (per && (fn !== 'sum' || t !== 'num' || (kind(per) !== 'num' && kind(per) !== 'mins') || per === f)) return null;
-    return { fn, f, ...narrowed, ...(minus ? { minus } : {}), ...(per ? { per } : {}) };
+    // Shots on target out of shots taken: one total as a share of another.
+    const of = idOf(r.of);
+    if (of && (fn !== 'sum' || t !== 'num' || kind(of) !== 'num' || of === f || minus || per)) return null;
+    return { fn, f, ...narrowed, ...(minus ? { minus } : {}), ...(per ? { per } : {}), ...(of ? { of } : {}) };
   };
   if (r.v === 'dots') return { v: 'dots', label };
   if (r.v === 'list') {
@@ -200,6 +203,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     if (r.fn === 'sum') return t === 'num' || t === 'mins' ? { v: 'top', label, by, span, f, ...narrowed } : null;
     if (r.fn === 'pct') return only ? { v: 'top', label, by, span, fn: 'pct', only } : null;
     if (r.fn === 'count') return { v: 'top', label, by, span, ...narrowed };
+    if (r.fn === 'since') return { v: 'top', label, by, span: 'all', fn: 'since', ...narrowed };
     if (r.fn !== undefined && r.fn !== null && r.fn !== '') return null;
     return t === 'num' || t === 'mins' ? { v: 'top', label, by, span, f, ...narrowed } : { v: 'top', label, by, span, ...narrowed };
   }
@@ -318,6 +322,14 @@ export function assemble(plan: Plan, c: Ctx): LogCfg {
   const target = new Map<string, number>(); // a picked answer's target, for the ring it switches on
   plan.questions.forEach((q, i) => {
     const picked = q.many ? many(c, 'q' + i) : [one(c, 'q' + i)];
+    // "Another number": the person's own target for the ring the question's goals are for.
+    const own = picked[0] === 'other' ? ownTarget(plan, i) : null;
+    if (own) {
+      for (const id of own.add) on.add(id);
+      const n = numOf(c, 'q' + i, 0);
+      if (n > 0) target.set(own.ring, own.hours ? Math.round(n * 60) : n);
+      lead.unshift(...own.add);
+    }
     q.opts.forEach((o, k) => {
       if (!picked.includes('o' + k)) return;
       for (const id of o.add) {
@@ -333,7 +345,7 @@ export function assemble(plan: Plan, c: Ctx): LogCfg {
     if (v.v === 'dots') return [];
     if (v.v === 'list') return v.only ? [v.only.f] : [];
     if (v.v === 'top') return [v.by, v.f, v.only?.f].filter((x): x is string => !!x);
-    return [v.calc.f, v.calc.minus, v.calc.per, v.calc.only?.f].filter((x): x is string => !!x);
+    return [v.calc.f, v.calc.minus, v.calc.per, v.calc.of, v.calc.only?.f].filter((x): x is string => !!x);
   };
   for (const id of lead) for (const f of reads(plan.views.find((x) => x.id === id)?.view || { v: 'dots', label: '' })) on.add(f);
 
@@ -373,16 +385,41 @@ export function assemble(plan: Plan, c: Ctx): LogCfg {
     .sort((a, b) => rank(b) - rank(a))
     .map((x) => x.view);
   if (!panels.length) panels.push({ v: 'trend', label: `${cap(plan.nouns)} each day`.slice(0, 30), calc: { fn: 'count' }, by: 'day' }, { v: 'dots', label: 'This month' });
+  // A tool always has a chart over time. If the plan gave none, it is the headline number week by
+  // week when that is a plain total or average, and the entries week by week otherwise.
+  if (!panels.some((p) => p.v === 'trend') && panels.length < 6) {
+    const c0 = isHero(hero) ? hero.calc : undefined;
+    const f0 = c0?.f ? fields.find((x) => x.id === c0.f) : undefined;
+    if (c0 && f0 && (c0.fn === 'sum' || c0.fn === 'avg') && !c0.minus && !c0.per && !c0.of && !c0.only) {
+      const what = c0.fn === 'avg' ? 'Average' : f0.t === 'mins' ? 'Time' : f0.t === 'num' && f0.unit && !f0.pre ? cap(f0.unit) : 'Total';
+      panels.push({ v: 'trend', label: `${what} each week`.slice(0, 30), calc: { fn: c0.fn, f: f0.id }, by: 'week' });
+    } else panels.push({ v: 'trend', label: `${cap(plan.nouns)} each week`.slice(0, 30), calc: { fn: 'count' }, by: 'week' });
+  }
 
   const keeps = plan.keep;
   const mo = one(c, 'mo');
   const nudge = one(c, 'nudge');
   return {
     ...shell,
-    views: [hero, ...tiles.slice(0, 3), ...panels.slice(0, 4)],
+    views: [hero, ...tiles.slice(0, 3), ...panels.slice(0, 6)],
     mo: keeps && (mo === 'streak' || mo === 'rings' || mo === 'plant') ? mo : 'plain',
     nudge: keeps && (nudge === 'am' || nudge === 'noon' || nudge === 'pm') ? nudge : 'none',
   };
+}
+
+/** When a pick-one question offers a target for a ring, the person may type their own instead.
+ *  Says which ring, what else those options switch on, and whether the target is a time (typed in hours). */
+function ownTarget(plan: Plan, i: number): { ring: string; add: string[]; hours: boolean; unit: string; pre: boolean } | null {
+  const q = plan.questions[i];
+  if (!q || q.many || q.opts.length > 4) return null;
+  const ringOf = (ids: string[]) => ids.find((id) => plan.views.find((x) => x.id === id)?.view.v === 'ring');
+  const first = q.opts.find((o) => o.goal > 0 && ringOf(o.add));
+  const ring = first ? ringOf(first.add) : undefined;
+  if (!first || !ring) return null;
+  const view = plan.views.find((x) => x.id === ring)?.view;
+  const f = view && view.v === 'ring' && view.calc.f ? plan.fields.find((x) => x.id === view.calc.f) : undefined;
+  const hours = f?.t === 'mins';
+  return { ring, add: first.add, hours, unit: hours ? 'hours' : f?.t === 'num' ? f.unit : '', pre: f?.t === 'num' ? f.pre : false };
 }
 
 /* ---------- a plan as a catalog entry ---------- */
@@ -402,6 +439,9 @@ export function planDef(plan: Plan): Def {
     ...(q.many ? { min: q.skip ? 0 : 1 } : {}),
     line: q.line,
     opts: q.opts.map((o, k) => ({ id: 'o' + k, label: o.label, ...(o.eg ? { eg: o.eg } : {}), ...(o.emoji ? { emoji: o.emoji } : {}) })),
+    ...(ownTarget(plan, i)
+      ? { other: { label: 'Another number', title: 'Your target', kind: 'number' as const, min: 1, max: 1000000, dp: 1, ...(ownTarget(plan, i)?.unit ? { unit: ownTarget(plan, i)?.unit, unitFirst: ownTarget(plan, i)?.pre } : {}) } }
+      : {}),
   }));
   if (plan.keep) steps.push(KEEP, NUDGE);
   const def: Def = {

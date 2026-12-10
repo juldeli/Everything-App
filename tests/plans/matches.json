@@ -91,15 +91,6 @@
       },
       {
         "v": "tile",
-        "id": "lost",
-        "label": "Lost so far",
-        "fn": "count",
-        "span": "all",
-        "where": "result",
-        "is": "Loss"
-      },
-      {
-        "v": "tile",
         "id": "inarow",
         "label": "Wins in a row",
         "fn": "run",
@@ -161,6 +152,13 @@
         "fn": "sum",
         "f": "goals",
         "by": "week"
+      },
+      {
+        "v": "top",
+        "id": "toplast",
+        "label": "Last played each side",
+        "fn": "since",
+        "by": "opp"
       }
     ],
     "base": [
@@ -186,7 +184,8 @@
               "opp",
               "topgoals",
               "toprate",
-              "topbest"
+              "topbest",
+              "toplast"
             ]
           },
           {

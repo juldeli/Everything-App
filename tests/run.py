@@ -1012,6 +1012,12 @@ def ai_builder(browser, tag, width, height, dark):
     r.home()
     r.check('home with three ai tools', shot=True)
 
+    # 7a. A target of their own: "Another number" on the AI's target question becomes the ring's target.
+    r.build({'Make me': 'tracker', 'tracker for what': ('other', 'reading list'), 'note each time': ['How many pages'], 'see first': ('other', '30'), 'coming back': 'A streak', 'nudge': 'No nudges', **look, 'colour': 2}, 'ai reading own target')
+    assert '30 to go' in r.text(), 'a typed target of 30 books should be the ring target: ' + r.text()[:300]
+    r.check('ai reading own target', shot=True)
+    r.home()
+
     # 7b. The newer blocks, in a tool where they matter: a win rate, wins counted on their own, a list
     #     whose entries can be changed, and a match with no goals.
     r.build({**WISH('match results'), 'note for each match': ['Who I played'], 'see first': 'My win rate', **look, 'colour': 1}, 'ai matches')
@@ -1055,6 +1061,7 @@ def ai_builder(browser, tag, width, height, dark):
         r.check('ai matches next chart', shot=True)
         seen += r.text()
     assert 'Win rate against each side' in seen and '100%' in seen and 'Most goals in a match' in seen, 'the tables of rates and bests should be there: ' + seen[:600]
+    assert 'Last played each side' in seen and 'today' in seen, 'the table of how long ago each side was last played should be there: ' + seen[:600]
     r.home()
 
     # 7c. A number that can go below zero, an exact time, one total divided by another, and an answer filled in later.

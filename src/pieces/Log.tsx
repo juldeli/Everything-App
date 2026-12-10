@@ -325,7 +325,7 @@ function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: 
     const list = topBy(entries, view.by, view.span, today, totalOf?.id, view.fn || 'sum', view.only);
     // What a row's number reads as: a count, a total, or an average ("3.4/5", "£12.50", "24:37").
     const rowText = (n: number): string | number =>
-      view.fn === 'pct' ? `${fmt(n)}%` : !totalOf ? n : view.fn !== 'avg' ? showVal(n, totalOf) : totalOf.t === 'rate' ? `${fmt(n, 1)}/${totalOf.max}` : totalOf.t === 'num' ? figure(show(n, { fn: 'avg', f: totalOf.id }, totalOf)) : showVal(n, totalOf);
+      view.fn === 'since' ? (n === 0 ? 'today' : `${fmt(n)} ${n === 1 ? 'day' : 'days'} ago`) : view.fn === 'pct' ? `${fmt(n)}%` : !totalOf ? n : view.fn !== 'avg' ? showVal(n, totalOf) : totalOf.t === 'rate' ? `${fmt(n, 1)}/${totalOf.max}` : totalOf.t === 'num' ? figure(show(n, { fn: 'avg', f: totalOf.id }, totalOf)) : showVal(n, totalOf);
     // Before anything is logged, show the answers it will count, so the block already means something.
     const names = field?.t === 'pick' ? [...field.opts, ...(extra[field.id] || [])] : field?.t === 'yes' ? ['Yes', 'No'] : [];
     const shown = list.length ? list.slice(0, rows) : names.slice(0, rows).map((key) => ({ key, n: 0 }));
@@ -354,7 +354,7 @@ function PanelBlock({ view, entries, cfg, extra, today, rows, onOpen }: { view: 
       <div className="lg-chart" aria-hidden="true">
         {bars.map((b) => (
           <div key={b.key} className={cx('lg-bar', b.value !== 0 && 'has', b.value < 0 && 'is-neg', b.now && 'is-now')}>
-            {b.value !== 0 && <b>{view.calc.fn === 'pct' ? `${fmt(b.value)}%` : short(b.value, field)}</b>}
+            {b.value !== 0 && <b>{view.calc.fn === 'pct' || view.calc.of ? `${fmt(b.value)}%` : short(b.value, field)}</b>}
             <i style={{ height: `${Math.max(4, (Math.abs(b.value) / max) * 100)}%` }} />
             <span>{b.label}</span>
           </div>

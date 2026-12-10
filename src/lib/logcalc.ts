@@ -39,6 +39,11 @@ function reduce(all: Entry[], c: Calc, perHours = false): number | null {
   const xs = numsOf(es, c.f);
   if (c.fn === 'sum') {
     const sum = total(xs) - (c.minus ? total(numsOf(es, c.minus)) : 0);
+    if (c.of) {
+      // One total as a share of another: shots on target out of shots taken.
+      const whole = total(numsOf(es, c.of));
+      return whole > 0 ? (100 * sum) / whole : null;
+    }
     if (!c.per) return sum;
     // One total over another: miles per litre, pounds per hour. `hours` says the second one is a time,
     // which is kept in minutes, and "per" a time always means per hour.
@@ -112,7 +117,7 @@ export function show(value: number | null, c: Calc, field?: Field): { n: string;
   if (value === null) return { n: '–', unit: '' };
   if (c.fn === 'since' || c.fn === 'streak' || c.fn === 'days') return { n: fmt(value), unit: value === 1 ? 'day' : 'days' };
   if (c.fn === 'count' || c.fn === 'run') return { n: fmt(value), unit: '' };
-  if (c.fn === 'pct') return { n: fmt(value), unit: '%' };
+  if (c.fn === 'pct' || c.of) return { n: fmt(value), unit: '%' };
   if (!field) return { n: fmt(value, 1), unit: '' };
   if (field.t === 'mins') return field.exact ? { n: clock(value), unit: '' } : { n: hm(value), unit: value < 60 ? 'min' : '' };
   if (field.t === 'rate') return { n: fmt(value, c.fn === 'avg' ? 1 : 0), unit: `/ ${field.max}` };
@@ -140,7 +145,7 @@ export function showVal(v: Val | undefined, field: Field): string {
 
 /** A row for each answer: how often it comes up, or one number's total, average, best or lowest for it,
  *  or (pct) the share of its entries that have one answer of another field. `only` narrows what is read. */
-export function topBy(all: Entry[], fieldId: string, span: Span, today: string, numberOf?: string, fn: 'sum' | 'avg' | 'max' | 'min' | 'pct' = 'sum', only?: Only): { key: string; n: number }[] {
+export function topBy(all: Entry[], fieldId: string, span: Span, today: string, numberOf?: string, fn: 'sum' | 'avg' | 'max' | 'min' | 'pct' | 'since' = 'sum', only?: Only): { key: string; n: number }[] {
   const groups = new Map<string, Entry[]>();
   for (const e of all) {
     if (!inSpan(e.day, span, today)) continue;
@@ -154,6 +159,12 @@ export function topBy(all: Entry[], fieldId: string, span: Span, today: string, 
   for (const [key, es] of groups) {
     if (fn === 'pct') {
       rows.push({ key, n: (100 * es.filter((e) => matches(e, only)).length) / es.length });
+      continue;
+    }
+    if (fn === 'since') {
+      // How long ago each answer last came up: the friend not seen for longest comes first.
+      const last = es.reduce((a, e) => (e.day > a ? e.day : a), '');
+      rows.push({ key, n: Math.max(0, daysBetween(last, today)) });
       continue;
     }
     if (!numberOf) {

@@ -58,7 +58,7 @@ export function render(raw: unknown, wish: string): Rendered {
       case 'run':
         return `how many of the most recent entries in a row have ${name(c.only?.f)} answered "${c.only?.is}"`;
       case 'sum':
-        return `the TOTAL of ${name(c.f)}${unit(c.f)} added up over entries ${s}${only(c.only)}${c.minus ? `, MINUS the total of ${name(c.minus)}` : ''}${c.per ? `, DIVIDED BY the total of ${name(c.per)}${F.get(c.per)?.t === 'mins' ? ' in hours' : ''}` : ''}`;
+        return `the TOTAL of ${name(c.f)}${unit(c.f)} added up over entries ${s}${only(c.only)}${c.minus ? `, MINUS the total of ${name(c.minus)}` : ''}${c.per ? `, DIVIDED BY the total of ${name(c.per)}${F.get(c.per)?.t === 'mins' ? ' in hours' : ''}` : ''}${c.of ? `, AS A PERCENTAGE OF the total of ${name(c.of)}` : ''}`;
       case 'avg':
         return `the AVERAGE ${name(c.f)}${unit(c.f)} per entry, over entries ${s}${only(c.only)}`;
       case 'max':
@@ -93,6 +93,7 @@ export function render(raw: unknown, wish: string): Rendered {
   const out: string[] = [];
   out.push(`What the person was told it is: "${plan.say}"`);
   out.push(`Each entry is called a ${plan.noun}. The button to add one says "${plan.add}". Any entry can be opened later and its answers changed.`);
+  out.push('The tool always has a History page that lists every entry, newest first, with all its answers.');
   if (plan.keep) out.push('The app also offers this person a streak (days in a row with an entry) and a daily reminder at a time they choose.');
   out.push('');
   out.push('EACH ENTRY RECORDS (besides its date, which is always kept):');
@@ -114,7 +115,7 @@ export function render(raw: unknown, wish: string): Rendered {
       line = `MAIN NUMBER. It reads: "<number>${daysFn ? ' days' : ''} ${v.label}". The app shows: ${what(v.calc, v.span)}.`;
     } else if (v.v === 'ring') {
       heads.push(id);
-      line = `MAIN NUMBER, drawn as a ring filling towards a target of ${v.goal} (${v.dir === 'under' ? 'the aim is to stay under it' : 'the aim is to reach it'}; a setup option may set the target). Title: "${v.label}". The app shows: ${what(v.calc, v.span)}.`;
+      line = `MAIN NUMBER, drawn as a ring filling towards a target of ${v.goal} (${v.dir === 'under' ? 'the aim is to stay under it' : 'the aim is to reach it'}; a setup option sets the target, or the person types their own). Title: "${v.label}". The app shows: ${what(v.calc, v.span)}.`;
     } else if (v.v === 'tile') {
       if (lead.has(id)) heads.push(id);
       line = `${lead.has(id) ? 'Small number, or the MAIN NUMBER if its setup option is picked' : 'Small number'}. Title: "${v.label}". The app shows: ${what(v.calc, v.span)}.`;
@@ -122,6 +123,8 @@ export function render(raw: unknown, wish: string): Rendered {
       const row =
         v.fn === 'pct'
           ? `the PERCENTAGE of that answer's entries whose ${name(v.only?.f)} is "${v.only?.is}"`
+          : v.fn === 'since'
+            ? `HOW MANY DAYS AGO that answer was last logged, the longest ago first`
           : v.fn === 'avg'
             ? `the AVERAGE ${name(v.f)}${unit(v.f)} of that answer's entries`
             : v.fn === 'max'
@@ -154,10 +157,22 @@ export function builtins(): string {
   const list = from > 0 && to > from ? SYSTEM.slice(from, to).trimEnd() : '';
   // What the builder is not told, because it does not need it to choose, but a judge does.
   return `${list}
-More about them:
-  todo: each task can be given the day it is due. The list is grouped into Today, Soon and Later, and tasks are ticked off.
-  countdown: shows the days to go until a date, with steps to tick off before it.
-  habits: each habit is ticked once a day and keeps a streak.
-  cards: decks of flashcards the person writes, flips through and marks as known or not.
-  Most of these tools also offer a streak and a daily reminder at a time the person chooses.`;
+More about what each one records and shows:
+  calories: each thing eaten with its calories, adding up through the day against a daily target the person sets. Protein, carbs and fat can be switched on. Foods can be searched by name.
+  protein: grams added up through the day against a daily target the person sets.
+  water: one tap per glass or bottle, adding up through the day against a daily target the person sets.
+  weight: each weigh-in, in kilos or pounds, with a trend line.
+  sleep: the hours slept each night against the amount they aim for, with an average, and optionally what got in the way.
+  runs: each run with its distance in kilometres or miles, adding up to a weekly total against a weekly goal the person sets. No times or pace.
+  gym: each session with what was trained and how hard it was, counted through the week against a number of sessions a week the person sets. Not the weights lifted.
+  golf: each round with its score, with the best and the average.
+  spend: each spend with what it was on, adding up against a weekly or monthly budget the person sets, broken down by category.
+  savings: each amount put aside, adding up towards one amount the person sets.
+  sales: each sale with its amount, adding up against a monthly target the person sets.
+  hours: the time worked each day, by client if wanted, adding up against a weekly target the person sets. No pay or money.
+  habits: a few habits, each ticked once a day on the days chosen, with a streak.
+  todo: tasks, each of which can be given the day it is due. The list is grouped into Today, Soon and Later, and tasks are ticked off.
+  countdown: the days to go until a date, with steps to tick off before it.
+  cards: decks of flashcards the person writes, or starts from a ready-made deck, flips through and marks as known or not.
+  Every one of these keeps a dated history of what was logged, and most also offer a streak and a daily reminder at a time the person chooses.`;
 }

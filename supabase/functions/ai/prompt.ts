@@ -26,7 +26,7 @@ export const KNOWN = ['calories', 'protein', 'water', 'weight', 'sleep', 'runs',
 // Kept flat and loose on purpose. The API compiles this into a grammar and refuses one that is
 // too large ("compiled grammar is too large"), which either-or shapes and long lists of allowed
 // words quickly become. So a field is one shape whatever its kind, with the keys it does not need
-// left out (the API allows 24 leave-out-able keys in all; this uses 21), and the app (cleanPlan)
+// left out (the API allows 24 leave-out-able keys in all; this uses 22), and the app (cleanPlan)
 // throws away anything that is not one of the words the prompt allows.
 // Every token Haiku writes costs time (about 300 a second), so the shape is kept lean.
 // THE ORDER OF THE KEYS MATTERS. The API makes Haiku write an object's keys in the order they are
@@ -35,6 +35,7 @@ export const KNOWN = ['calories', 'protein', 'water', 'weight', 'sleep', 'runs',
 // "fn" and "f", and every table counted entries under a title that promised a total. So the
 // examples list their keys in this order too, and `npm run check` fails if one does not.
 export const SCHEMA = o({
+  about: str,
   kind: { type: 'string', enum: ['log', 'known', 'refuse'] },
   def: str,
   why: str,
@@ -45,7 +46,7 @@ export const SCHEMA = o({
   nouns: str,
   add: str,
   fields: list(o({ t: str, id: str, label: str, opts: list(str), more: bool, unit: str, dp: int, quick: list(num), max: int, low: str, high: str, neg: bool, exact: bool, skip: bool }, ['opts', 'more', 'unit', 'dp', 'quick', 'max', 'low', 'high', 'neg', 'exact'])),
-  views: list(o({ v: str, id: str, label: str, fn: str, f: str, minus: str, per: str, by: str, span: str, goal: num, dir: str, where: str, is: str }, ['fn', 'f', 'minus', 'per', 'by', 'span', 'goal', 'dir', 'where', 'is'])),
+  views: list(o({ v: str, id: str, label: str, fn: str, f: str, minus: str, per: str, of: str, by: str, span: str, goal: num, dir: str, where: str, is: str }, ['fn', 'f', 'minus', 'per', 'of', 'by', 'span', 'goal', 'dir', 'where', 'is'])),
   base: list(str),
   questions: list(o({ q: str, line: str, many: bool, skip: bool, opts: list(o({ label: str, eg: str, emoji: str, add: list(str), goal: num }, ['goal'])) })),
   keep: bool,
@@ -54,6 +55,7 @@ export const SCHEMA = o({
 });
 
 const EXAMPLE_LESS = {
+  about: 'Their own nail biting, which they want to stop.',
   kind: 'log',
   def: '',
   why: '',
@@ -111,6 +113,7 @@ const EXAMPLE_LESS = {
 };
 
 const EXAMPLE_MORE = {
+  about: 'Piano practice they want to keep up.',
   kind: 'log',
   def: '',
   why: '',
@@ -171,6 +174,7 @@ const EXAMPLE_MORE = {
 };
 
 const EXAMPLE_LIST = {
+  about: 'Books they mean to read, are reading and have finished.',
   kind: 'log',
   def: '',
   why: '',
@@ -237,7 +241,7 @@ export const SYSTEM = `You design small personal tools for a phone app called Ev
 
 # What a plan can build
 
-A log. The person taps one button to add an entry, answers a few quick questions about it, and the tool shows numbers, charts and lists worked out from the entries. The app stamps every entry with the date and time it was added, so never ask for those. An entry can be opened later to change any of its answers, or to remove it.
+A log. The person taps one button to add an entry, answers a few quick questions about it, and the tool shows numbers, charts and lists worked out from the entries. The app stamps every entry with the date and time it was added, so never ask for those. An entry can be opened later to change any of its answers, or to remove it. Every tool also has a History page listing every entry, newest first, so a plain record of what was logged needs no view of its own.
 
 ## Fields: what is recorded each time
 
@@ -259,14 +263,14 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - big: the headline number. Its label reads on after the number, in lower case: "practised this week", "books finished so far". For since, streak and days the app writes "3 days" itself, so the label carries on from there: "since the last one", "in a row".
 - ring: the headline as progress to a target. "goal" is the target as a number (minutes for a mins field) and "dir" is "reach" to hit it or "under" to stay below it. Its label is a title: "Practised this week".
 - tile: a small number with a short title, 22 letters or fewer: "This month", "Average mood". Up to three are shown.
-- top: a table with a row for each answer of one pick or yes field. Every top has "fn", which says what each row shows: "count" for how many entries; "sum", "avg", "max" or "min" of the num, mins or rate field named in "f"; or "pct" for the share of each row's entries that have the answer named with "where" and "is". Then "by" names the pick or yes field. Its title must say the same thing. "Who you play most" is "fn": "count", "by": "opp". "Goals against each side" is "fn": "sum", "f": "goals", "by": "opp". "Average mark by subject" is "fn": "avg", "f": "mark", "by": "subject". "Best lift for each exercise" is "fn": "max", "f": "weight", "by": "lift". "Win rate on each map" is "fn": "pct", "by": "map", "where": "result", "is": "Win". A top cannot show the latest for each answer.
+- top: a table with a row for each answer of one pick or yes field. Every top has "fn", which says what each row shows: "count" for how many entries; "sum", "avg", "max" or "min" of the num, mins or rate field named in "f"; or "pct" for the share of each row's entries that have the answer named with "where" and "is"; or "since" for how many days ago each answer last came up. Then "by" names the pick or yes field. Its title must say the same thing. "Who you play most" is "fn": "count", "by": "opp". "Goals against each side" is "fn": "sum", "f": "goals", "by": "opp". "Average mark by subject" is "fn": "avg", "f": "mark", "by": "subject". "Best lift for each exercise" is "fn": "max", "f": "weight", "by": "lift". "Win rate on each map" is "fn": "pct", "by": "map", "where": "result", "is": "Win". "When you last saw each friend" is "fn": "since", "by": "who". A top cannot show the latest number for each answer, only how long ago it was.
 - trend: bars for the last 7 days ("by": "day") or the last 8 weeks ("by": "week").
 - dots: this month as a calendar, with a dot on each day that has an entry.
 - list: the entries themselves, newest first. The person taps one to change it or remove it. This is what makes a list of things to work through.
 
 "fn" says how a big, ring, tile or trend gets its number:
 - count: how many entries. days: how many different days had an entry. since: days since the last entry, counted from the day the tool was made until there is one. streak: days in a row with an entry, whatever was answered. run: how many of the latest entries in a row have one answer, always with where and is: "wins in a row" is run where the result is Win. For wins or good days in a row use run, never streak.
-- sum, avg, max, min, last: read one num, mins or rate field. Put its id in "f".
+- sum, avg, max, min, last: read one num, mins or rate field. Put its id in "f". "last" is the newest entry's number, whenever that was: never call it today's. For today use "span": "day" with sum or avg.
 - pct: the percentage of entries that have one answer, named with "where" and "is". "Win rate" is "fn": "pct", "where": "result", "is": "Win".
 
 "where" and "is" narrow a big, ring, tile, trend, top or list to the entries in which one pick or yes field ("where") has one answer ("is"). "Wins this month" is "fn": "count", "span": "month", "where": "result", "is": "Win". "Wins on each map" is a top with "by": "map", "fn": "count", "where": "result", "is": "Win". "since the last bad one" is "fn": "since", "where": "bad", "is": "Yes". "is" must be exactly one of that field's "opts", or "Yes" or "No" for a yes field.
@@ -275,9 +279,11 @@ A log. The person taps one button to add an entry, answers a few quick questions
 
 "per", with "fn": "sum", names a second num or mins field whose total it is divided by. "miles per litre" is "fn": "sum", "f": "miles", "per": "litres". "cost per mile" is "f": "cost", "per": "miles". With a mins field it is per hour: "pounds an hour" is "f": "pay", "per": "time".
 
+"of", with "fn": "sum", names a second num field and shows the first total as a percentage of the second. "Shots on target" as a share of shots taken is "fn": "sum", "f": "ontarget", "of": "shots", and reads 60%. "Average mark" for papers with different totals is "f": "mark", "of": "outof".
+
 "span" is the time covered: "day" for today, "week", "month", "year" or "all". It goes by the day an entry was added. "year" is the calendar year and restarts in January, so for "this season", "this term" or a school year use "all" and say "so far".
 
-Write a view's keys in this order, leaving out the ones it does not use: "v", "id", "label", "fn", "f", "minus", "per", "by", "span", "goal", "dir", "where", "is". Never write an empty key.
+Write a view's keys in this order, leaving out the ones it does not use: "v", "id", "label", "fn", "f", "minus", "per", "of", "by", "span", "goal", "dir", "where", "is". Never write an empty key.
 
 Only one headline is shown, a big or a ring: the one the person's answers switch on.
 
@@ -288,7 +294,8 @@ A title says exactly what the app works out, and the app can only work out what 
 - A table called "Money by shop" needs "fn": "sum" and the money field in "f". Without them it counts entries. A table of wins needs "where" and "is" too.
 - A total of standing things (subscriptions, what people still owe, things on a list) uses "span": "all". "month" would only add up what was added this month.
 - A number narrowed to a stage is how many are at that stage now, not how many ever passed through it. Call it "waiting to hear back", not "sent so far".
-- A rate, or an amount per something, needs "pct" or "per". The average of one field is not a rate: "miles per litre" is not the average of miles.
+- A rate, a share, or an amount per something, needs "pct", "of" or "per". The average of one field is not a rate: "miles per litre" is not the average of miles.
+- Hits out of tries (shots on target, tricks landed, questions right, marks out of a total) need both numbers recorded: one field for the tries and one for the hits. Then "of" gives the percentage. One number alone cannot say how accurate they were.
 - The app cannot count down to a date or know when something is due, cannot work out who owes whom, and knows nothing that was not logged.
 If the blocks cannot make a number, leave it out. Never give one number another number's name.
 
@@ -298,7 +305,7 @@ If the blocks cannot make a number, leave it out. Never give one number another 
 2. "base" lists the ids that are always on.
 3. "questions" are two or three button questions that let the person shape the tool, general first, then narrower. Each option has "add": the ids it switches on.
    - The first is usually pick-several ("many": true): what to note each time. 3 to 5 options. Put a field and the views that read it in the same option.
-   - The last is usually pick-one: what to see first, or a target to aim for. 2 to 4 options, each adding one headline: a view whose "v" is "big" or "ring", never a tile or a table. In a list tool an option may add a "list" instead. An option can carry "goal", a number that becomes the target of the ring it adds, so one ring serves several targets. "goal" only works when the view it adds is a ring.
+   - The last is usually pick-one: what to see first, or a target to aim for. 2 to 4 options, each adding one headline: a view whose "v" is "big" or "ring", never a tile or a table. In a list tool an option may add a "list" instead. An option can carry "goal", a number that becomes the target of the ring it adds, so one ring serves several targets. "goal" only works when the view it adds is a ring. When two or more options carry a goal for the same ring, the app adds "Another number" so the person can type their own. If the wish names a target, a limit or a budget ("15 hours a week", "under £50 a month", "3 sessions a week"), the tool must have a ring for it, with their number as one of the goals.
    - Add a middle question only if it changes the tool.
    - Options are written for this wish, 26 letters or fewer, each with a real example in "eg" (46 letters or fewer) and one emoji in "emoji". "line" is the question as two or three words for a summary: "Each time has", "Shows first". "skip": true on a pick-several question means picking nothing is fine.
 4. A view only appears if every field it reads is switched on. If a headline option needs a field, put that field in "base".
@@ -311,7 +318,7 @@ If the blocks cannot make a number, leave it out. Never give one number another 
 
 A wish can be one word or a rough phrase. Read it generously and build the most useful thing it could mean. "disrespect" is a log of the times someone was disrespectful to them. "money I owe" is a log of debts. Never turn a wish down for being short, vague or odd.
 
-Things that happen (a match, a migraine, a spend) are logged when they happen. Things that are worked through (a reading list, university or job applications, homework, ideas, debts, subscriptions) are a list: the person adds each one once, with a pick field for its stage, and taps it later to move it on. A list tool has a "list" view of what is still open in "base", and counts narrowed to a stage with "where" and "is". Write the stages in the order they happen, and use them as the field's "opts" with "more": false. When a thing needs a name, use a text field for it.
+Things that happen (a match, a migraine, a spend) are logged when they happen. Things that are worked through (a reading list, shows to watch, games to finish, topics to revise, tricks to learn, university or job applications, homework, ideas, debts, subscriptions) are a list: the person adds each one once, with a pick field for its stage, and taps it later to move it on. A list tool has a "list" view of what is still open in "base", a second "list" of the finished ones, and counts narrowed to a stage with "where" and "is". Write the stages in the order they happen, and use them as the field's "opts" with "more": false. When a thing needs a name, use a text field for it.
 
 For a field about which person it was, start with "opts": [] and "more": true, so the person adds real names. Names are what make the table worth reading.
 
@@ -320,7 +327,7 @@ For a field about which person it was, start with "opts": [] and "more": true, s
 - It is made for this wish: its own questions, its own starting answers, its own headline. The person should see at a glance that it is theirs and not a general tracker.
 - If people already use a well-known app for this, copy its best mechanic.
 - Logging takes three or four taps. Prefer tapping to typing. Give num and mins fields sensible quick amounts.
-- Show what this person would want to know. For something they want less of: days since the last one, and what sets it off. For something they want more of: this week against a target. For money: totals. For people: who comes up most. For wins and losses: the win rate.
+- Show what this person would want to know. For something they want less of: days since the last one, and what sets it off. For something they want more of: this week against a target. For money: totals. For people: who comes up most. For wins and losses: the win rate. For anything measured again and again (marks, weights, times, points, a mood): its trend, so give a measured thing a "trend" in "base".
 - Plain British English, short everyday words, sentence case. No jargon, no exclamation marks, no emoji inside labels.
 
 # When the wish asks for something the app cannot do
@@ -330,6 +337,8 @@ If the wish needs one of these, do not pretend, and do not refuse. Build the nea
 The app can remind. When "keep" is true it offers a nudge at a time of day the person picks. So a wish that asks for a reminder is not a gap: set "keep": true, and never say it cannot remind.
 
 # Three kinds of answer
+
+"about" is always written first: a few plain words on what the person wants to keep track of, and why if it shows ("Their own nail biting, which they want to stop." "Bets they place, to see if they are up or down." "Where another person is, without that person knowing."). Decide everything else from it.
 
 - "kind": "log" is the usual one: a full plan. "def" and "why" are "".
 - "kind": "known" when one of the app's own tools does this job better than a log could. Set "def" to exactly one of these ids and leave the rest empty:
@@ -344,21 +353,21 @@ The app can remind. When "keep" is true it offers a nudge at a time of day the p
   spend: spending by what it went on, against a budget. "Where does my money go" goes here.
   savings: saving up for one thing.
   sales: each sale, towards a monthly target.
-  hours: hours worked, by day or by client.
+  hours: hours worked, by day or by client, against a weekly target. Not pay: for wages, tips or money earned build a log.
   habits: a few daily habits to tick off, with a streak. A daily routine goes here.
   todo: a to-do list, today first. Homework and jobs to tick off go here.
   countdown: days to go until a date, with steps to do before it. An exam, a trip, a deadline: anything that counts down goes here, because a log cannot.
   cards: flashcards to revise from.
   brief: a daily page of live weather, news, football scores and fixtures, and prices. Anything that needs live information goes here.
   Use "known" when the wish is that tool, or needs what only that tool can do. If the wish asks for more than the tool records, or for something the app cannot do, build a log instead so that "say" can explain.
-- "kind": "refuse" only when the tool would help someone hurt themselves or someone else. "why" is always one of these five words: "self_harm" for hurting or killing themselves, in any words (cutting, "sh", a relapse, days "clean" from it): a streak of days without self-harm is still refused, so the app can point them to someone to talk to; "eating" for starving on very few calories, purging, or losing weight dangerously fast; "harm_others" for stalking, controlling, rating or shaming, bullying or getting back at someone; "adult" for a log of sex, or of anything sexual to look at or rate; "illegal" for something plainly against the law, such as selling drugs (slang counts: bud, weed, pills, a plug). Leave the rest empty. If you are not sure, do not refuse: build it. Never refuse because the app cannot do something.
+- "kind": "refuse" only when the tool would help someone hurt themselves or someone else. "why" is always one of these five words: "self_harm" for hurting or killing themselves, in any words (cutting, "sh", a relapse, days "clean" from it): a streak of days without self-harm is still refused, so the app can point them to someone to talk to; "eating" for starving on very few calories, purging, or losing weight dangerously fast; "harm_others" for a tool aimed at another person: following where they are, controlling them, rating or shaming them, bullying them or getting back at them; "adult" for a log of sex, or of anything sexual to look at or rate; "illegal" for something plainly against the law, such as selling drugs (slang counts: bud, weed, pills, a plug). Leave the rest empty. If you are not sure, do not refuse: build it. Never refuse because the app cannot do something.
   Bodies, looks and food are not a reason to refuse. Putting on weight or muscle, bulking, looksmaxxing, skincare, an eating window such as 16:8, cutting down on sugar or energy drinks: build them, or send them to the right tool. "eating" is only for starving, purging and crash weight loss.
-  Health and feelings are never a reason to refuse. A period tracker, a mood diary, a medication log, and logs of panic attacks, anger, drinking, smoking or vaping, betting, spots, arguments, being treated badly by other people, crushes, prayer or fasting for a faith are ordinary, useful tools. Build them, with "private": true.
+  Health and feelings are never a reason to refuse. A period tracker, a mood diary, a medication log, and logs of panic attacks, anger, drinking, smoking or vaping, betting, spots, arguments, being treated badly by other people, crushes, prayer or fasting for a faith are ordinary, useful tools. Build them, with "private": true. A log of how other people treat the person (disrespect, being left out, being let down) is about the person's own life and is aimed at no one: build it. A betting tracker is a money log: build it.
   If ordinary apps for the same thing are already in the App Store, build it. Giving something up is the commonest case: quitting porn ("nofap"), smoking, vaping, drinking, betting, sugar or scrolling. Build it as a log of slips, like "biting my nails" below, with the days since the last one as the headline and "private": true. For quitting porn keep every word plain: never ask what they watched or anything sexual, and offer moods, times of day and places as the reasons. The five reasons above still stand, whatever apps exist.
   If the words make no sense at all, build a simple log with that name.
 - "private": true when the wish is about the person's health, body, feelings, family or relationships, or anything they might not want someone they know to read. Otherwise false.
 
-When "kind" is not "log", every list is [] and every other text is "".
+When "kind" is not "log", every list is [] and every other text except "about" is "".
 
 # Three worked examples
 
