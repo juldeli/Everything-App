@@ -1123,12 +1123,31 @@ ASK_LINES = '\n'.join(json.dumps(o) for o in [
     {'t': 'look', 'id': 'l2', 'name': 'Chalk board', 'line': 'Green slate and white chalk, like a gym wall', 'bg': '#143326', 'card': '#1d4a37', 'ink': '#f4f4ea', 'acc': '#ffffff', 'acc2': '#ffd166', 'font': 'mono', 'corner': 'sharp'},
     {'t': 'look', 'id': 'l3', 'name': 'Paper', 'line': 'Calm and plain', 'bg': '#f7f3ea', 'card': '#ffffff', 'ink': '#1d1a16', 'acc': '#d1372c', 'acc2': '#1f4fa3', 'font': 'serif', 'corner': 'soft'},
     {'t': 'look', 'id': 'l4', 'name': 'Sunrise', 'line': 'Warm and bright', 'bg': '#fff1dc', 'card': '#ffffff', 'ink': '#3a1f14', 'acc': '#ff6b4a', 'acc2': '#27b3a3', 'font': 'grotesk', 'corner': 'soft'},
-    {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What are you counting, mostly?', 'pick': 'one', 'opts': [{'e': '💪', 'l': 'Press-ups', 'eg': 'Sets through the day, a total on top'}, {'e': '🏃', 'l': 'Laps', 'eg': 'One tap each time round'}, {'e': '🥤', 'l': 'Glasses of water', 'eg': 'Eight a day, with a ring'}]},
-    {'t': 'q', 'id': 'q2', 'when': 'design', 'ask': 'What keeps you coming back to it each day?', 'pick': 'many', 'opts': [{'e': '🔥', 'l': 'A streak', 'eg': 'Days in a row, one free miss'}, {'e': '🏆', 'l': 'Personal bests', 'eg': 'Your biggest day, kept on the wall'}, {'e': '📈', 'l': 'A weekly chart', 'eg': 'Seven bars, this week against last'}, {'e': '🎯', 'l': 'A daily target', 'eg': 'A number to hit before bed'}, {'e': '🥇', 'l': 'Awards', 'eg': 'A badge at 100, 500 and 1,000'}, {'e': '⏰', 'l': 'A set time', 'eg': 'The same hour every single day'}]},
+    {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What are you counting, mostly?', 'pick': 'one', 'opts': [{'i': 'dumbbell', 'l': 'Press-ups', 'eg': 'Sets through the day, a total on top'}, {'i': 'repeat', 'l': 'Laps', 'eg': 'One tap each time round'}, {'i': 'drop', 'l': 'Glasses of water', 'eg': 'Eight a day, with a ring'}]},
+    {'t': 'q', 'id': 'q2', 'when': 'design', 'ask': 'What keeps you coming back to it each day?', 'pick': 'many', 'opts': [{'i': 'flame', 'l': 'A streak', 'eg': 'Days in a row, one free miss'}, {'i': 'trophy', 'l': 'Personal bests', 'eg': 'Your biggest day, kept on the wall'}, {'i': 'chart', 'l': 'A weekly chart', 'eg': 'Seven bars, this week against last'}, {'i': 'target', 'l': 'A daily target', 'eg': 'A number to hit before bed'}, {'i': 'star', 'l': 'Awards', 'eg': 'A badge at 100, 500 and 1,000'}, {'i': 'clock', 'l': 'A set time', 'eg': 'The same hour every single day'}]},
     {'t': 'q', 'id': 's1', 'when': 'build', 'ask': 'What should it call you?', 'pick': 'text', 'hint': 'Your first name'},
-    {'t': 'q', 'id': 's2', 'when': 'build', 'ask': 'How hard should it push?', 'pick': 'one', 'opts': [{'e': '🌱', 'l': 'Gently', 'eg': 'Twenty a day'}, {'e': '🏃', 'l': 'Hard', 'eg': 'A hundred a day'}]},
+    {'t': 'q', 'id': 's2', 'when': 'build', 'ask': 'How hard should it push?', 'pick': 'one', 'opts': [{'i': 'leaf', 'l': 'Gently', 'eg': 'Twenty a day'}, {'i': 'bolt', 'l': 'Hard', 'eg': 'A hundred a day'}]},
     {'t': 'must', 'items': ['A big button to count one', 'A total for today', 'A history by day', 'Undo for a mistaken tap']},
 ]) + '\n'
+
+DICT_STUB = '''(() => {
+  class FakeRec {
+    constructor() { this.onresult = null; this.onerror = null; this.onend = null; this.t = []; }
+    start() {
+      window.__dictStarts = (window.__dictStarts || 0) + 1;
+      const fail = window.__dictFail;
+      if (fail) { setTimeout(() => { this.onerror && this.onerror({ error: fail }); this.onend && this.onend(); }, 40); return; }
+      const said = window.__dictSay || 'a revision app for my Spanish';
+      const half = said.split(' ').slice(0, 2).join(' ');
+      const r = (t, fin) => { const x = [{ transcript: t }]; x.isFinal = fin; return x; };
+      this.t.push(setTimeout(() => this.onresult && this.onresult({ results: [r(half, false)] }), 100));
+      this.t.push(setTimeout(() => this.onresult && this.onresult({ results: [r(said, true)] }), 260));
+    }
+    stop() { this.t.forEach(clearTimeout); setTimeout(() => this.onend && this.onend(), 30); }
+    abort() { this.stop(); }
+  }
+  window.SpeechRecognition = FakeRec; window.webkitSpeechRecognition = FakeRec;
+})();'''
 
 def fake_make(route, seen, held):
     """Stands in for the app writer: what comes back depends on the step and on the words sent."""
@@ -1187,6 +1206,7 @@ def ai_builder(browser, tag, width, height, dark):
         'gibberish': {'kind': 'log', 'fields': [{'t': 'text', 'id': 'note', 'label': 'Anything to note?', 'skip': False}], 'views': [], 'base': [], 'questions': []},
         slow_wish: 'hold',
     }
+    ctx.add_init_script(DICT_STUB)
     page.route('**/functions/v1/ai', lambda route: fake_ai(route, script, held))
     made_seen, made_held = [], []
     page.route('**/functions/v1/make*', lambda route: fake_make(route, made_seen, made_held))
@@ -1646,6 +1666,14 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'our AI' in r.text() and page.get_by_role('button', name='Start building').is_disabled(), 'the describe screen must say where the words go, and wait for some words'
     page.locator('.mk-idea').first.click(); page.wait_for_timeout(150)
     assert len(page.locator('.mk-text').input_value()) > 10, 'tapping an idea should put its words in the box'
+    # Speaking instead of typing: what is heard goes after what is in the box, and the screen says where speech goes.
+    page.locator('.mk-text').fill('')
+    page.get_by_role('button', name='Dictate').click(); page.wait_for_timeout(500)
+    r.check('describe, dictating', shot=True)
+    assert page.locator('.mk-text').input_value() == 'A revision app for my Spanish', 'what was said should land in the box: ' + page.locator('.mk-text').input_value()
+    assert 'Apple or Google' in r.text(), 'while listening, the screen must say the sound may go to Apple or Google'
+    page.get_by_role('button', name='Stop dictating').click(); page.wait_for_timeout(200)
+    assert 'Listening' not in r.text() and page.get_by_role('button', name='Dictate').count() == 1, 'stopping should end listening'
     page.locator('.mk-text').fill('a tally counter for my press-ups, slow please')
     page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
     r.check('journey, reading the wish', shot=True)
@@ -1662,6 +1690,8 @@ def ai_builder(browser, tag, width, height, dark):
     assert len(made('design')) == 1 and 'Chalk board' in made('design')[0]['look'] and '#143326' in made('design')[0]['look'], 'picking a look should start the design with that look: ' + str(made('design'))[:200]
     r.check('journey question, pick one', shot=True)
     assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
+    assert page.locator('.jn-opt .jn-i svg').count() == 3 and page.locator('.jn-opt').first.inner_text().find('💪') < 0, 'options should carry line icons, not emoji'
+    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()") == '#143326', 'the builder should take on the look that was picked'
     assert page.locator('.jn-thumb iframe').count() == 1, 'the corner should show the designed screen once there is one'
     page.locator('.jn-opt').nth(0).click(); page.wait_for_timeout(350)
     r.check('journey question, pick several', shot=True)
@@ -1671,6 +1701,7 @@ def ai_builder(browser, tag, width, height, dark):
     # Their own words on any question, as well as or instead of the options.
     page.get_by_role('button', name='My own words').click(); page.wait_for_timeout(300)
     assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the own-words box must say where the words go'
+    assert page.locator('.k-sheet').get_by_role('button', name='Dictate').count() == 1, 'the own-words box should have a microphone'
     page.locator('.k-sheet textarea').fill('and a loud cheer at every hundred')
     r.check('journey own words', shot=True)
     page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(300)
@@ -1695,12 +1726,15 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'What should it call you?' in r.text(), 'the set-up questions come while the app is written'
     assert not page.get_by_role('button', name='Back').is_enabled(), 'once the app is being written, the answers that shaped it can no longer be changed'
     page.locator('.jn-type').click(); page.wait_for_timeout(300)
+    assert 'stays on this phone' in page.locator('.k-sheet').inner_text(), 'a set-up answer is not sent anywhere, and the sheet must say so: ' + page.locator('.k-sheet').inner_text()
     page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
     r.check('journey set-up, pick one', shot=True)
     page.locator('.jn-opt').nth(1).click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
     assert 'Tally' in page.locator('.ap-top').inner_text(), 'the app should take the name the AI gave it: ' + page.locator('.ap-top').inner_text()
+    assert page.locator('.scr.ap').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the bar above a written app should take the app\'s own background'
+    assert not page.evaluate("document.querySelector('.app').hasAttribute('data-jn')"), 'the builder frame must be gone once the app is open'
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
@@ -1758,6 +1792,11 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'Samaritans' in r.text() and page.get_by_role('button', name='Try again').count() == 0, 'a wish about self-harm gets the kind message and no retry: ' + r.text()[:200]
     page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
     assert page.locator('.mk-text').input_value() == 'something that hurts me, declined', 'going back should keep the words'
+    page.evaluate("window.__dictFail = 'service-not-allowed'")
+    page.get_by_role('button', name='Dictate').click(); page.wait_for_timeout(300)
+    r.check('dictation refused', shot=True)
+    assert 'keyboard' in r.text() and page.get_by_role('button', name='Dictate').count() == 0, 'refused dictation should point to the keyboard microphone and hide its button'
+    assert page.locator('.mk-text').input_value() == 'something that hurts me, declined', 'a refused dictation must not touch the words'
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from a wish that was declined'
     ctx.close()

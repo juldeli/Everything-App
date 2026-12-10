@@ -729,6 +729,7 @@ export function Builder({ route }: { route: Route }) {
           maxLength={other.maxLength || 40}
           initial={otherText}
           cta={other.request ? 'Make this' : 'Use this'}
+          dictate={!!other.request && ai}
           note={other.request ? (ai ? `This goes to our AI, which builds it, and to ${MAKER}, so he can see what people ask for.` : 'This is sent to the people who make the app, so they can add it properly.') : undefined}
         />
       )}

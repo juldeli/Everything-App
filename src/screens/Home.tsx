@@ -1,21 +1,32 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
-import { useState } from 'react';
-import { MAKER, PREVIEW } from '../config';
-import { useAi } from '../lib/ai';
-import { go } from '../lib/router';
-import { sfx } from '../lib/sound';
-import { useStore } from '../lib/store';
-import { useTools } from '../lib/tools';
-import { SETTINGS0, type Settings, patchSettings, setTracking, track } from '../lib/track';
-import { cx, isIOS, isStandalone, uid } from '../lib/util';
-import { defById } from '../recipe/catalog';
-import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
+import { useState } from "react";
+import { MAKER, PREVIEW } from "../config";
+import { useAi } from "../lib/ai";
+import { LineIcon } from "../ui/icons";
+import { go } from "../lib/router";
+import { sfx } from "../lib/sound";
+import { useStore } from "../lib/store";
+import { useTools } from "../lib/tools";
+import {
+  SETTINGS0,
+  type Settings,
+  patchSettings,
+  setTracking,
+  track,
+} from "../lib/track";
+import { cx, isIOS, isStandalone, uid } from "../lib/util";
+import { defById } from "../recipe/catalog";
+import { Blob, I, IconBtn, Sheet, Slab, toast } from "../ui/kit";
 
-export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
+export const startBuilder = (extra?: Record<string, string>) =>
+  go("new", { k: uid(), ...extra });
 
 export function Home() {
   const tools = useTools();
-  const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  const settings = {
+    ...SETTINGS0,
+    ...useStore<Partial<Settings>>("settings", SETTINGS0),
+  };
   const [page, setPage] = useState(0);
   const [install, setInstall] = useState(false);
   const ai = useAi(); // known a moment after the app opens
@@ -34,8 +45,13 @@ export function Home() {
               <Blob emoji="✅" hue="leaf" shape={2} size={62} />
             </div>
             <h1 className="h1">Make your own tools</h1>
-            <p className="muted" style={{ fontSize: 17, lineHeight: 1.35, fontWeight: 500 }}>
-              {ai ? 'A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you.' : 'A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.'}
+            <p
+              className="muted"
+              style={{ fontSize: 17, lineHeight: 1.35, fontWeight: 500 }}
+            >
+              {ai
+                ? "A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you."
+                : "A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself."}
             </p>
           </div>
         </div>
@@ -48,22 +64,23 @@ export function Home() {
               sound="pick"
               onClick={() => {
                 if (!settings.seen) patchSettings({ seen: true });
-                go('make', { k: uid() });
+                go("make", { k: uid() });
               }}
             >
-              ✨ Describe my first app
+              <LineIcon name="sparkle" size={20} />
+              Describe my first app
             </Slab>
           )}
           <Slab
-            tone={ai ? 'card' : 'acc'}
-            size={ai ? 'sm' : 'lg'}
+            tone={ai ? "card" : "acc"}
+            size={ai ? "sm" : "lg"}
             sound="pick"
             onClick={() => {
               if (!settings.seen) patchSettings({ seen: true });
               startBuilder();
             }}
           >
-            {ai ? 'Or make my first tool by tapping' : 'Make my first tool'}
+            {ai ? "Or make my first tool by tapping" : "Make my first tool"}
           </Slab>
           {installFirst && (
             <Slab tone="dashed" size="sm" onClick={() => setInstall(true)}>
@@ -72,26 +89,45 @@ export function Home() {
           )}
           {!PREVIEW && settings.track && (
             <p className="h-notice">
-              {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
+              {MAKER} can see which screens and buttons get used, to make this
+              better. Never what you type.{" "}
               <button
                 type="button"
                 onClick={() => {
                   setTracking(false);
-                  toast('Sharing is off');
+                  toast("Sharing is off");
                 }}
               >
                 Turn off
               </button>
             </p>
           )}
-          {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
-          {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
+          {!PREVIEW && !settings.track && (
+            <p className="h-notice">
+              Sharing how you use this is off. You can change that under You.
+            </p>
+          )}
+          {PREVIEW && (
+            <p className="h-notice">
+              Private preview. Nothing here is tracked, and live data is
+              switched off.
+            </p>
+          )}
         </div>
-        <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
+        <Sheet
+          open={install}
+          onClose={() => setInstall(false)}
+          title="Home screen first"
+        >
           <p>
-            Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your tools there.
+            Tap the Share button at the bottom of Safari, then{" "}
+            <b>Add to Home Screen</b>. Then open it from the new icon and make
+            your tools there.
           </p>
-          <p className="muted small">Why first: the icon keeps its own storage, so tools made here in Safari would not show up in it.</p>
+          <p className="muted small">
+            Why first: the icon keeps its own storage, so tools made here in
+            Safari would not show up in it.
+          </p>
           <Slab tone="acc" size="lg" onClick={() => setInstall(false)}>
             Got it
           </Slab>
@@ -103,7 +139,10 @@ export function Home() {
   // Suggest one next tool: the one that pairs with the latest thing they made.
   const last = tools[tools.length - 1];
   const nextId = defById(last.def)?.next;
-  const next = nextId && !tools.some((t) => t.def === nextId) ? defById(nextId) : undefined;
+  const next =
+    nextId && !tools.some((t) => t.def === nextId)
+      ? defById(nextId)
+      : undefined;
   const per = next ? 11 : 15;
   const pages = Math.max(1, Math.ceil(tools.length / per));
   const p = Math.min(page, pages - 1);
@@ -113,7 +152,7 @@ export function Home() {
     <div className="scr">
       <div className="scr-top">
         <span className="h-word">Everything</span>
-        <IconBtn label="You and settings" onClick={() => go('you')}>
+        <IconBtn label="You and settings" onClick={() => go("you")}>
           <I.user />
         </IconBtn>
       </div>
@@ -125,11 +164,16 @@ export function Home() {
               type="button"
               className="h-item"
               onClick={() => {
-                sfx('tap');
-                go('t/' + t.id);
+                sfx("tap");
+                go("t/" + t.id);
               }}
             >
-              <Blob emoji={t.look.emoji} hue={t.look.hue} shape={t.look.shape} size={62} />
+              <Blob
+                emoji={t.look.emoji}
+                hue={t.look.hue}
+                shape={t.look.shape}
+                size={62}
+              />
               <span className="h-item-name">{t.name}</span>
             </button>
           ))}
@@ -137,11 +181,15 @@ export function Home() {
             type="button"
             className="h-item"
             onClick={() => {
-              sfx('pick');
+              sfx("pick");
               startBuilder();
             }}
           >
-            <span className="k-blob sh1 h-plus" style={{ ['--sz' as string]: '62px' }} aria-hidden="true">
+            <span
+              className="k-blob sh1 h-plus"
+              style={{ ["--sz" as string]: "62px" }}
+              aria-hidden="true"
+            >
               +
             </span>
             <span className="h-item-name">Make a tool</span>
@@ -149,13 +197,23 @@ export function Home() {
         </div>
         {pages > 1 && (
           <div className="k-pager">
-            <button type="button" aria-label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)}>
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={p === 0}
+              onClick={() => setPage(p - 1)}
+            >
               <I.back />
             </button>
             <span className="num">
               {p + 1} of {pages}
             </span>
-            <button type="button" aria-label="Next page" disabled={p >= pages - 1} onClick={() => setPage(p + 1)}>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={p >= pages - 1}
+              onClick={() => setPage(p + 1)}
+            >
               <I.next />
             </button>
           </div>
@@ -165,27 +223,40 @@ export function Home() {
             type="button"
             className="h-sugg"
             onClick={() => {
-              sfx('pick');
-              track('suggestion_tapped', { def: next.id, after: last.def });
+              sfx("pick");
+              track("suggestion_tapped", { def: next.id, after: last.def });
               startBuilder({ def: next.id });
             }}
           >
             <Blob emoji={next.emoji} hue={null} blank shape={4} size={44} />
             <span className="r-main">
-              <span className="r-title">Next idea: {next.label.toLowerCase()}</span>
+              <span className="r-title">
+                Next idea: {next.label.toLowerCase()}
+              </span>
               <span className="r-sub">{next.eg}</span>
             </span>
             <I.next />
           </button>
         )}
       </div>
-      <div className={cx('scr-foot', ai && 'h-foot2')}>
+      <div className={cx("scr-foot", ai && "h-foot2")}>
         {ai && (
-          <Slab tone="acc" size="lg" sound="pick" onClick={() => go('make', { k: uid() })}>
-            ✨ Describe any app
+          <Slab
+            tone="acc"
+            size="lg"
+            sound="pick"
+            onClick={() => go("make", { k: uid() })}
+          >
+            <LineIcon name="sparkle" size={20} />
+            Describe any app
           </Slab>
         )}
-        <Slab tone={ai ? 'card' : 'acc'} size="lg" sound="pick" onClick={() => startBuilder()}>
+        <Slab
+          tone={ai ? "card" : "acc"}
+          size="lg"
+          sound="pick"
+          onClick={() => startBuilder()}
+        >
           Make a tool
         </Slab>
       </div>

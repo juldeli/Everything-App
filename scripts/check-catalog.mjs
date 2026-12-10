@@ -388,7 +388,7 @@ try {
         '{"t":"look","id":"x","name":"Deep purple","line":"Dark","bg":"#110033","card":"#221155","ink":"#FFFFFF","acc":"#ffcc00","acc2":"oops","font":"comic","corner":"pill"}',
         '{"t":"look","name":"","bg":"#000000"}',
         'not json at all',
-        '{"t":"q","id":"q1","when":"design","ask":"What for?","pick":"one","opts":[{"e":"💪","l":"Press-ups","eg":"Sets"},{"e":"🏃","l":"Laps","eg":"Rounds"},{"l":""}]}',
+        '{"t":"q","id":"q1","when":"design","ask":"What for?","pick":"one","opts":[{"i":"dumbbell","l":"Press-ups","eg":"Sets"},{"i":"rocket","e":"🏃","l":"Laps","eg":"Rounds"},{"l":""}]}',
         '{"t":"q","id":"q1","when":"design","ask":"Same id again?","pick":"one","opts":[{"l":"A"},{"l":"B"}]}',
         '{"t":"q","id":"q2","when":"design","ask":"Seven options?","pick":"many","opts":[{"l":"1"},{"l":"2"},{"l":"3"},{"l":"4"},{"l":"5"},{"l":"6"},{"l":"7"}]}',
         '{"t":"q","id":"q3","when":"design","ask":"One option only?","pick":"one","opts":[{"l":"Only"}]}',
@@ -401,6 +401,15 @@ try {
       same('the brief: one look kept, cleaned', b.looks, [{ id: 'l1', name: 'Deep purple', line: 'Dark', bg: '#110033', card: '#221155', ink: '#ffffff', acc: '#ffcc00', acc2: '#ffcc00', font: 'round', corner: 'pill' }]);
       same('the brief: questions', b.qs.map((q) => [q.id, q.when, q.pick, q.opts.length]), [['q1', 'design', 'one', 2], ['q2', 'design', 'many', 6], ['q3', 'design', 'text', 0], ['s1', 'build', 'text', 0], ['s2', 'build', 'many', 2]]);
       same('the brief: checklist', b.must, ['A big button', 'A total']);
+      same('option icons: a known one is kept, anything else dropped', b.qs[0].opts.map((o) => o.i), ['dumbbell', '']);
+      // The AI is told the same icon names the app can draw.
+      const { ICON_NAMES } = await server.ssrLoadModule('/src/ui/icons.tsx');
+      const told = (readFileSync(root + 'supabase/functions/make/index.ts', 'utf8').match(/exactly one of: ([a-z ]+)\)/) || [])[1] || '';
+      same('the icons the AI is told about', told.split(' ').sort(), [...ICON_NAMES].sort());
+      const { joinSaid } = await server.ssrLoadModule('/src/lib/dictate.ts');
+      same('dictation joins', [joinSaid('', 'a revision app'), joinSaid('Make me', '  a planner'), joinSaid('Make me ', 'a planner'), joinSaid('Kept', '')], ['A revision app', 'Make me a planner', 'Make me a planner', 'Kept']);
+      const { nearestHue } = await server.ssrLoadModule('/src/lib/make.ts');
+      same('home tile colours', [nearestHue(['#ff6b4a']), nearestHue(['#ffffff', '#ffd166']), nearestHue(['#2f7d4f']), nearestHue(['#111111']), nearestHue([])], ['tomato', 'sunflower', 'leaf', 'sky', 'sky']);
       same('a half-written line waits', readBrief('{"t":"app","name":"Tal', false).name, '');
       same('the last line counts once the writing has ended', readBrief('{"t":"app","name":"Tally","kind":"k"}', true).name, 'Tally');
       same('a decline', [readBrief('{"t":"no","care":true}\n', true).no, readBrief('{"t":"no","care":false}\n', true).no], ['declined_care', 'declined']);

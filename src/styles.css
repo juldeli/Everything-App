@@ -652,11 +652,9 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .jn-opt { appearance: none; border: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 12px; border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; text-align: left; overflow: hidden; box-shadow: 0 3px 0 var(--edge); transition: transform 0.1s, box-shadow 0.1s, background 0.1s; }
 .jn-opt:active { transform: scale(0.97); }
 .jn-opt.on { background: color-mix(in oklab, var(--acc) 16%, var(--card)); box-shadow: 0 0 0 3px var(--acc), 0 3px 0 3px var(--edge); }
-.jn-e { font-size: 26px; line-height: 1.1; }
 .jn-opt b { font-size: 15.5px; line-height: 1.15; }
 .jn-eg { font-size: 12.5px; line-height: 1.22; opacity: 0.75; }
 .jn-opts.tight .jn-opt { padding: 8px 11px; gap: 2px; }
-.jn-opts.tight .jn-e { font-size: 21px; }
 .jn-opts.tight .jn-opt b { font-size: 14.5px; }
 .jn-opts.tight .jn-eg { font-size: 12px; line-height: 1.18; }
 .jn-own { flex: none; appearance: none; border: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in oklab, var(--acc) 16%, var(--card)); color: var(--ink); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 2px var(--acc); }
@@ -670,3 +668,57 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 @media (prefers-reduced-motion: reduce) { .jn-ghost { animation: none; } }
 .jn-opt { position: relative; }
 .jn-opt.on::after { content: '✓'; position: absolute; right: 9px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--acc-ink); font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; }
+
+/* ---------- dictation (ui/kit.tsx DictField) ---------- */
+.k-dict { display: flex; flex-direction: column; gap: 6px; }
+.k-dict-box { position: relative; }
+.k-dict-box > .k-input { padding-right: 54px; }
+.k-mic { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--ink) 8%, var(--card)); color: var(--ink); padding: 0; transition: transform 0.1s, background-color 0.15s; }
+.k-dict.is-multi .k-mic { top: auto; bottom: 8px; }
+.k-mic svg { width: 22px; height: 22px; }
+.k-mic:active { transform: scale(0.94); }
+.k-mic.on { background: var(--bad); color: #fff; animation: k-mic 1.2s ease-in-out infinite; }
+@keyframes k-mic { 50% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--bad) 22%, transparent); } }
+.k-dict-note { margin: 0; line-height: 1.25; }
+.k-dict-note.is-on { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .k-mic.on { animation: none; } }
+
+
+/* ===== the calm builder frame (Journey and the describe screen; screens/Journey.tsx useBuilderFrame) =====
+   Flat, hairline, no chunky edges: the builder should read as a serious tool. Once a look is picked, the app
+   element carries that look's colours, type and corners (--jr for surfaces, --jb for buttons). */
+.app[data-jn] { transition: background-color 0.35s, color 0.35s; }
+.app[data-jn] .k-slab { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jb, 12px); font-weight: 620; }
+.app[data-jn] .k-slab.is-acc { border-color: transparent; }
+.app[data-jn] .k-slab.is-flat { border-color: transparent; }
+.app[data-jn] .k-slab:active:not(:disabled) { transform: scale(0.98); box-shadow: none; }
+.app[data-jn] .k-slab.sz-lg { font-size: 16.5px; }
+.app[data-jn] .k-slab .k-line { flex: none; }
+.app[data-jn] .k-icon { border-color: transparent; }
+.app[data-jn] .k-input { border-width: 1px; border-color: var(--line); border-radius: var(--jr, 12px); font-weight: 480; }
+.app[data-jn] .k-input:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--acc) 20%, transparent); }
+.app[data-jn] .k-sheet { border-radius: 0 0 calc(var(--jr, 12px) + 8px) calc(var(--jr, 12px) + 8px); }
+.app[data-jn] .k-sheet-wrap:not(.is-top) .k-sheet { border-radius: calc(var(--jr, 12px) + 8px) calc(var(--jr, 12px) + 8px) 0 0; }
+.app[data-jn] .mk-idea { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jr, 12px); }
+.app[data-jn] .mk-stage { box-shadow: none; border: 1px solid var(--line); border-radius: calc(var(--jr, 12px) + 6px); }
+.app[data-jn] .jn-opt { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jr, 14px); }
+.app[data-jn] .jn-opt.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); background: var(--tint); }
+.app[data-jn] .jn-type { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jr, 14px); }
+.app[data-jn] .jn-type.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.app[data-jn] .jn-own { box-shadow: inset 0 0 0 1px var(--acc); border-radius: var(--jr, 12px); background: var(--tint); }
+.app[data-jn] .jn-thumb { box-shadow: 0 0 0 1px var(--line); border-radius: 7px; }
+.app[data-jn] .jn-ask { font-weight: 700; letter-spacing: -0.015em; }
+.app[data-jn] .mk-bar i { background: var(--acc); }
+.jn-i { display: block; line-height: 0; }
+.jn-i .k-line { width: 24px; height: 24px; }
+.jn-opts.tight .jn-i .k-line { width: 21px; height: 21px; }
+.jn-own { display: flex; align-items: center; gap: 8px; }
+.jn-own .k-line { flex: none; color: var(--acc); }
+/* Option cards and looks never stretch into tall slabs on a tall screen. */
+.jn-opts { align-content: start; grid-auto-rows: minmax(0, 132px); }
+.jn-looks { align-content: start; grid-template-rows: repeat(2, minmax(0, 270px)); }
+
+/* The bar above a written app: in the app's own colours, with a quiet Change button. */
+.ap-change { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in oklab, currentColor 35%, transparent); background: transparent; color: inherit; font-size: 14px; font-weight: 620; }
+.ap-change:active { transform: scale(0.97); }
+.ap .scr-top .k-icon { color: inherit; background: transparent; box-shadow: none; }
