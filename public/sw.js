@@ -19,8 +19,10 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.endsWith('/try.html')) return; // the test page for AI-written apps is not part of the app: never keep it as the offline copy
 
   if (req.mode === 'navigate') {
+    // Asked for afresh every time, past the browser's own copy: GitHub lets a browser keep the page for ten minutes,
+    // which made a version published a minute ago look as if nothing had changed.
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-store', credentials: 'same-origin', redirect: 'follow' })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
