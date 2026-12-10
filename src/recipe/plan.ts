@@ -77,7 +77,7 @@ const emojiOf = (v: unknown): string => {
 const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const SPANS = ['day', 'week', 'month', 'year', 'all'] as const;
-const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run'] as const;
+const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap'] as const;
 const FILL = ['🧩', '⭐', '📌', '🎯', '📈', '🗒️', '👀', '🏆', '💡', '🔔', '📊', '✅'];
 
 /* ---------- cleaning ---------- */
@@ -168,7 +168,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     if (only === null) return null;
     const narrowed = only ? { only } : {};
     if (fn === 'pct' || fn === 'run') return only ? { fn, only } : null;
-    if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak') return { fn, ...narrowed };
+    if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak' || fn === 'gap') return { fn, ...narrowed };
     const f = idOf(r.f);
     const t = kind(f);
     if (t !== 'num' && t !== 'mins' && t !== 'rate') return null;
@@ -200,6 +200,9 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     // but names none goes, as does one asked for something no table does: its title would promise
     // what it does not show.
     if (r.fn === 'avg' || r.fn === 'max' || r.fn === 'min') return t === 'num' || t === 'mins' || t === 'rate' ? { v: 'top', label, by, span, f, fn: r.fn, ...narrowed } : null;
+    // The title is the promise here too: a table called "Average mark by subject" averages, even
+    // if the plan asked for totals.
+    if (r.fn === 'sum' && /\b(average|avg)\b/i.test(label) && (t === 'num' || t === 'mins')) return { v: 'top', label, by, span, f, fn: 'avg', ...narrowed };
     if (r.fn === 'sum') return t === 'num' || t === 'mins' ? { v: 'top', label, by, span, f, ...narrowed } : null;
     if (r.fn === 'pct') return only ? { v: 'top', label, by, span, fn: 'pct', only } : null;
     if (r.fn === 'count') return { v: 'top', label, by, span, ...narrowed };
@@ -209,16 +212,16 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   }
   const c = calc();
   if (!c) return null;
-  const whole = c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' ? 'all' : span;
+  const whole = c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? 'all' : span;
   // For these the app writes "3 days" itself, so a headline label that starts with "days" would say it twice.
-  const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days';
+  const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days' || c.fn === 'gap';
   const after = daysFn ? label.replace(/^days?\s+/i, '') || label : label;
-  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : 'day' };
+  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : 'day' };
   if (r.v === 'tile') return { v: 'tile', label, calc: c, span: whole };
   if (r.v === 'ring') {
     const goal = goalOf(r.goal) || spare; // its own target, or the first one an option gives it
     // A ring needs a target and something that adds up. Without them it is a plain headline number.
-    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last' || c.fn === 'run') return { v: 'big', label: after, calc: c, span: whole };
+    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last' || c.fn === 'run' || c.fn === 'gap') return { v: 'big', label: after, calc: c, span: whole };
     return { v: 'ring', label, calc: c, span: whole, goal, dir: r.dir === 'under' ? 'under' : 'reach' };
   }
   if (r.v === 'big') return { v: 'big', label: after, calc: c, span: whole };

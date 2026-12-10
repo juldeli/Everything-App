@@ -173,7 +173,7 @@ try {
     id: idish(wild),
     v: wild && rnd() < 0.2 ? junk() : any(['big', 'ring', 'tile', 'top', 'trend', 'dots', 'list']),
     label: label(wild),
-    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'none']),
+    fn: wild && rnd() < 0.2 ? junk() : any(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap', 'none']),
     f: any(['', idish(wild)]),
     by: any(['day', 'week', '', idish(wild)]),
     span: any(['day', 'week', 'month', 'year', 'all', junk()]),
@@ -306,6 +306,8 @@ try {
     eq('losses in a row: the latest was not a loss', calc(es, { fn: 'run', only: { f: 'result', is: 'Loss' } }, 'all', day), 0);
     eq('nothing logged: days since the tool was made', calc([], { fn: 'since' }, 'all', '2026-12-09', false, '2026-12-01'), 8);
     eq('nothing logged and no start day', calc([], { fn: 'since' }, 'all', '2026-12-09'), null);
+    eq('the average days between three periods', calc([{ id: 'a', t: 1, day: '2026-10-01', v: {} }, { id: 'b', t: 2, day: '2026-10-29', v: {} }, { id: 'c', t: 3, day: '2026-11-28', v: {} }, { id: 'd', t: 4, day: '2026-11-28', v: {} }], { fn: 'gap' }, 'all', '2026-12-09'), 29);
+    eq('one entry has no gap', calc([{ id: 'a', t: 1, day: '2026-10-01', v: {} }], { fn: 'gap' }, 'all', '2026-12-09'), null);
     eq('no loss yet: days since the tool was made', calc(es.filter((e) => e.v.result !== 'Loss'), { fn: 'since', only: { f: 'result', is: 'Loss' } }, 'all', '2026-12-09', false, '2026-12-01'), 8);
     eq('a win rate leaves out the match with no result', calc(es, { fn: 'pct', only: win }, 'all', day), 200 / 3);
     eq('a total with losses in it', calc(es, { fn: 'sum', f: 'pnl' }, 'all', day), -10);
@@ -362,6 +364,11 @@ try {
     const item = tryPlan(saved.plan, 'tests/plans/matches.json', 1)?.views.find((x) => x.id === 'winrate');
     const span = item?.view?.span ?? item?.span;
     if (span !== 'month') problems.add(`a number whose label says "this month" must be counted over this month, not "${span}"`);
+    // And a table that says "average" averages, whatever the plan asked for.
+    const raw2 = JSON.parse(JSON.stringify(saved.plan));
+    raw2.views = raw2.views.map((v) => (v.id === 'topgoals' ? { ...v, label: 'Average goals by side', fn: 'sum' } : v));
+    const table = tryPlan(raw2, 'tests/plans/matches.json with a mislabelled table', 1)?.views.find((x) => x.id === 'topgoals')?.view;
+    if (table?.fn !== 'avg') problems.add(`a table titled "Average goals by side" must average, not "${table?.fn || 'sum'}"`);
   }
 } finally {
   await server.close();

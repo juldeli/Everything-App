@@ -830,7 +830,8 @@ def matches_with_assists():
     """What the AI sends back when asked to add assists to the match log: the same plan, one more question and one more number."""
     p = plan_file('matches.json')
     p['say'] = 'Added assists to each match.'
-    p['fields'].insert(2, {'t': 'num', 'id': 'assists', 'label': 'How many assists?', 'unit': 'assists', 'quick': [0, 1, 2, 3], 'skip': False})
+    at = [f['id'] for f in p['fields']].index('goals') + 1  # asked straight after the goals
+    p['fields'].insert(at, {'t': 'num', 'id': 'assists', 'label': 'How many assists?', 'unit': 'assists', 'quick': [0, 1, 2, 3], 'skip': False})
     p['views'] = [v for v in p['views'] if v['id'] != 'avgrating'] + [{'v': 'tile', 'id': 'assistsall', 'label': 'Assists so far', 'fn': 'sum', 'f': 'assists', 'span': 'all'}]
     for q in p['questions']:
         for o in q['opts']: o['add'] = [i for i in o['add'] if i != 'avgrating']
@@ -1092,8 +1093,8 @@ def ai_builder(browser, tag, width, height, dark):
     sheet = page.locator('.k-sheet').last.inner_text()
     assert 'This app cannot make that one' in sheet, 'a change that must be declined is declined: ' + sheet[:300]
     r.check('ai matches change declined', shot=True)
-    page.get_by_role('button', name='OK').click(); page.wait_for_timeout(300)
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(400)
+    page.get_by_role('button', name='OK').click(); page.wait_for_timeout(500)
+    assert page.locator('.lg-list-row').count() == 3, 'after a declined change the tool is back, as it was: ' + r.text()[:200]
     page.get_by_role('button', name='Change or remove').click(); page.wait_for_timeout(250)
     page.locator('.k-sheet .k-slab', has_text='Ask for a change').click(); page.wait_for_timeout(350)
     page.locator('.k-sheet input').last.fill('also record assists')

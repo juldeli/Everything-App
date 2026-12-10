@@ -69,6 +69,12 @@ export function calc(all: Entry[], c: Calc, span: Span, today: string, perHours 
     while (n < latest.length && matches(latest[n], only)) n += 1;
     return n;
   }
+  if (c.fn === 'gap') {
+    // How far apart they come, on average: the days from the first to the latest, shared out
+    // between the gaps. Two on the same day count as one.
+    const days = [...new Set((c.only ? all.filter((e) => matches(e, c.only)) : all).map((e) => e.day))].sort();
+    return days.length < 2 ? null : daysBetween(days[0], days[days.length - 1]) / (days.length - 1);
+  }
   if (c.fn === 'since' || c.fn === 'streak') {
     const entries = c.only ? all.filter((e) => matches(e, c.only)) : all;
     if (c.fn === 'since') {
@@ -115,6 +121,7 @@ export function clock(mins: number): string {
 /** A number as words for the screen: the figure, and the unit that goes with it. A number below zero leads with a minus sign. */
 export function show(value: number | null, c: Calc, field?: Field): { n: string; unit: string; pre?: boolean } {
   if (value === null) return { n: '–', unit: '' };
+  if (c.fn === 'gap') return { n: fmt(value, 1), unit: value === 1 ? 'day' : 'days' };
   if (c.fn === 'since' || c.fn === 'streak' || c.fn === 'days') return { n: fmt(value), unit: value === 1 ? 'day' : 'days' };
   if (c.fn === 'count' || c.fn === 'run') return { n: fmt(value), unit: '' };
   if (c.fn === 'pct' || c.of) return { n: fmt(value), unit: '%' };

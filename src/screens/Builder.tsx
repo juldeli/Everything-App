@@ -524,6 +524,30 @@ export function Builder({ route }: { route: Route }) {
     </div>
   );
 
+  // Shown when the AI will not build a wish, or will not make a change to a tool: then closing it
+  // goes back to the tool, which is as it was.
+  const closeDeclined = () => {
+    setDeclined(null);
+    if (draft.editId) exit();
+  };
+  const declinedSheet = (
+    <Sheet open={!!declined} onClose={closeDeclined} title="Not one for this app">
+      {declined === 'care' ? (
+        <>
+          <p>This app cannot help with that one.</p>
+          <p>
+            If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
+          </p>
+        </>
+      ) : (
+        <p>This app cannot make that one. Try asking for something else.</p>
+      )}
+      <Slab tone="acc" size="lg" onClick={closeDeclined}>
+        OK
+      </Slab>
+    </Sheet>
+  );
+
   /* ----- review ----- */
   if (item.kind === 'review' && def) {
     const lines: { label: string; value: string; at: number }[] = [];
@@ -566,6 +590,7 @@ export function Builder({ route }: { route: Route }) {
             {draft.editId ? 'Save changes' : 'Build it'}
           </Slab>
         </div>
+        {declinedSheet}
       </div>
     );
   }
@@ -682,21 +707,7 @@ export function Builder({ route }: { route: Route }) {
           note={other.request ? (ai ? `This goes to our AI, which builds it, and to ${MAKER}, so he can see what people ask for.` : 'This is sent to the people who make the app, so they can add it properly.') : undefined}
         />
       )}
-      <Sheet open={!!declined} onClose={() => setDeclined(null)} title="Not one for this app">
-        {declined === 'care' ? (
-          <>
-            <p>This app cannot help with that one.</p>
-            <p>
-              If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
-            </p>
-          </>
-        ) : (
-          <p>This app cannot make that one. Try asking for something else.</p>
-        )}
-        <Slab tone="acc" size="lg" onClick={() => setDeclined(null)}>
-          OK
-        </Slab>
-      </Sheet>
+      {declinedSheet}
       {other && other.kind === 'number' && (
         <NumberSheet
           open={sheet === 'other'}

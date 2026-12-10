@@ -53,6 +53,8 @@ export function render(raw: unknown, wish: string): Rendered {
         return `the number of different DAYS that have at least one entry${only(c.only)}, ${bucket || WHEN[span] || WHEN.all}`;
       case 'since':
         return `the number of days since the most recent entry${only(c.only)} (until there is one: days since the tool was made)`;
+      case 'gap':
+        return `the AVERAGE NUMBER OF DAYS from one entry to the next${only(c.only)}, over all time`;
       case 'streak':
         return `the number of DAYS in a row, up to today, that have at least one entry${only(c.only)}. It is about days with an entry, never about answers in a row`;
       case 'run':
@@ -108,7 +110,7 @@ export function render(raw: unknown, wish: string): Rendered {
   for (const { id, view: v } of plan.views as Any[]) {
     if (!reach(id)) continue;
     ids.push(id);
-    const daysFn = v.calc && ['since', 'streak', 'days'].includes(v.calc.fn);
+    const daysFn = v.calc && ['since', 'streak', 'days', 'gap'].includes(v.calc.fn);
     let line = '';
     if (v.v === 'big') {
       heads.push(id);
