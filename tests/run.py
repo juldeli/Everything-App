@@ -1134,9 +1134,16 @@ def fake_make(route, seen, held):
     """Stands in for the app writer: what comes back depends on the step and on the words sent."""
     try: body = json.loads(route.request.post_data or '{}')
     except Exception: body = {}
-    seen.append(body)
-    def text(doc): route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=doc)
     wish, kind = body.get('wish', ''), body.get('kind')
+    url = route.request.url
+    # The long steps go to a copy of the function (make-a to make-d), the short ones to the plain one.
+    assert url.endswith('/make') == (kind in ('ask', 'design')), f'{kind} was sent to {url}'
+    # The first copy asked for the first app's code has too little time left: the phone must ask the next one.
+    if kind == 'code' and not any(m.get('kind') == 'retried' for m in seen):
+        seen.append({'kind': 'retried', 'url': url})
+        return route.fulfill(status=409, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{"ok":false,"why":"retry"}')
+    seen.append({**body, 'url': url})
+    def text(doc): route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=doc)
     if kind == 'repair': return text(app_doc('Mender', 'mended'))
     if kind == 'change': return text(app_doc('Tally', 'v2'))
     if kind == 'ask':
@@ -1182,7 +1189,7 @@ def ai_builder(browser, tag, width, height, dark):
     }
     page.route('**/functions/v1/ai', lambda route: fake_ai(route, script, held))
     made_seen, made_held = [], []
-    page.route('**/functions/v1/make', lambda route: fake_make(route, made_seen, made_held))
+    page.route('**/functions/v1/make*', lambda route: fake_make(route, made_seen, made_held))
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
     page.wait_for_selector('#app .scr'); page.wait_for_timeout(600)  # by now the server has said this link may use AI
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
@@ -1677,6 +1684,7 @@ def ai_builder(browser, tag, width, height, dark):
 
     # The questions that shape it are answered: the app is being written, with everything they said.
     assert len(made('code')) == 1, 'answering the last question about what it does should start the writing'
+    assert made('retried') and made('retried')[0]['url'] != made('code')[0]['url'], 'a server copy with too little time left should be passed over for the next one'
     sent = made('code')[0]
     assert 'Press-ups (Sets through the day' in sent['answers'] and 'A streak' in sent['answers'] and 'A weekly chart' in sent['answers'] and 'In their own words: and a loud cheer at every hundred' in sent['answers'], 'the writing must be sent every answer: ' + sent['answers'][:300]
     assert 'Personal bests' not in sent['answers'], 'an option that was not picked must not be sent as an answer'

@@ -19,14 +19,27 @@ export const tidy = (t: string): string =>
     .trim();
 
 type Sent = { ok: true; text: string } | { ok: false; why: string };
+// The long steps (writing the code, a change, a repair) each need most of the 150 seconds a server worker lives, so
+// they go to copies of the function that have just started: make-a to make-d, taken in turn. The short steps (the
+// looks and questions, the design) go to the plain one. See BORN in supabase/functions/make/index.ts.
+const LONG = ['code', 'build', 'change', 'repair'];
+const COPIES = ['a', 'b', 'c', 'd'];
+let turn = Math.floor(Math.random() * COPIES.length);
 /** One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. */
 export async function send(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
   try {
     // Sent as plain text, so the browser does not ask the server's permission first: one trip, not two.
-    const r = await fetch(MAKE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() }), signal });
-    if (!r.ok) {
+    const long = LONG.includes(String(body.kind));
+    let r: Response;
+    for (let tries = 0; ; tries += 1) {
+      r = await fetch(long ? `${MAKE_URL}-${COPIES[(turn += 1) % COPIES.length]}` : MAKE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() }), signal });
+      if (r.ok) break;
       const j = (await r.json().catch(() => null)) as { why?: unknown } | null;
-      return { ok: false, why: typeof j?.why === 'string' ? j.why : 'network' };
+      const why = typeof j?.why === 'string' ? j.why : 'network';
+      // "retry": that copy of the server has too little of its time left for a long piece of writing. Ask the next;
+      // after a full round of them, wait a few seconds for one to come free. About a minute in all, then give up.
+      if (why !== 'retry' || tries >= 14) return { ok: false, why: why === 'retry' ? 'busy' : why };
+      if (tries % COPIES.length === COPIES.length - 1) await new Promise((res) => setTimeout(res, 5000));
     }
     let text = '';
     if (r.body && typeof TextDecoderStream === 'function') {

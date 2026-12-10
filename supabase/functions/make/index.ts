@@ -27,6 +27,16 @@ const MODEL = 'claude-sonnet-5-5';
 const PRICE = { in: 2 / 1e6, out: 10 / 1e6 };
 
 type Json = Record<string, unknown>;
+
+// When this worker started. Supabase ends a worker 150 seconds after it starts, whatever it is in the middle of, and
+// keeps sending it new requests until it is about half that old. So a long piece of writing that lands on a worker
+// which has already served something has less than its full time: on 10 December two apps were cut off at 89 and 98
+// seconds, unlogged, because the looks and questions had started the same worker a minute earlier. Two guards:
+// the long steps are refused by a worker that is not fresh (the phone then asks another copy of this function, see
+// HEAVY in src/lib/make.ts), and every step stops reading in time to be written down.
+const BORN = Date.now();
+const LIFE = 146000;
+const LONG = ['code', 'build', 'change', 'repair'];
 type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number };
 
 function secretKey(): string {
@@ -262,6 +272,7 @@ Deno.serve(async (req: Request) => {
   const code = str(b.code, 24);
   const device = str(b.device, 40);
   if (!['ask', 'design', 'code', 'build', 'change', 'repair'].includes(kind)) return no(req, 'bad_request', 400);
+  if (LONG.includes(kind) && Date.now() - BORN > 15000) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return no(req, 'no_key', 503);
   const g = await gate(code);
@@ -343,7 +354,7 @@ Deno.serve(async (req: Request) => {
           if (done) break;
           // Stop while there is still time to write the call down. (Aborting the request does not end an answer
           // that is already arriving: on 10 December one ran to 151 seconds, the function was ended, and its cost was never logged.)
-          if (Date.now() - t0 > 139000) {
+          if (Date.now() - t0 > 139000 || Date.now() - BORN > LIFE) {
             stop = 'out_of_time';
             cut.abort();
             reader.cancel().catch(() => undefined);
