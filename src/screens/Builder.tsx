@@ -3,14 +3,14 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { aiOn, askFix, askPlan, takeFix } from '../lib/ai';
+import { type Had, aiOn, askFix, askPlan, takeFix } from '../lib/ai';
 import { applyTheme, getTools, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { write } from '../lib/store';
 import { cx, dayKey } from '../lib/util';
 import { MAKER } from '../config';
 import { type Branch, type Ctx, type Def, type Opt, type Step, TOP, answerText, defById, lookSteps, makeTool, many, one, resolve, toolName, typed } from '../recipe/catalog';
-import { AI_DEF, planDef } from '../recipe/plan';
+import { AI_DEF, planDef, rawOf, rawOfCfg } from '../recipe/plan';
 import { HUES, type Hue, type Plan, type Tool } from '../recipe/types';
 import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
 
@@ -18,9 +18,9 @@ import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confe
 type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
 /** Tools made from a typed wish: written by the AI, tapped together ('mylog'), or 'custom' from before the blocks existed. */
 const WISH = [AI_DEF, 'mylog', 'custom'];
-type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string };
+type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null };
 
-const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '' });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -36,7 +36,10 @@ function startDraft(q: Record<string, string>): void {
     draft.ai = tool.plan || null;
     draft.wish = tool.o.thing || '';
     // Sent here to have the AI change it: what they asked for is picked up once, by the screen.
-    draft.fix = q.fix === '1' && tool.plan ? takeFix(tool.id) : '';
+    // A tool the AI made is sent as its plan. One of the app's own logs is written out as a plan.
+    draft.had = tool.plan ? { raw: rawOf(tool.plan), fields: tool.plan.fields, views: tool.plan.views } : tool.cfg.kind === 'log' ? rawOfCfg(tool.cfg, tool.name) : null;
+    draft.fix = q.fix === '1' && draft.had ? takeFix(tool.id) : '';
+    if (draft.fix && !draft.wish) draft.wish = tool.name;
   } else if (q.def && defById(q.def)) {
     draft.defId = q.def;
     draft.preset = true;
@@ -142,13 +145,13 @@ export function Builder({ route }: { route: Route }) {
   // questions afresh. The tool itself is only touched when they save at the end.
   useEffect(() => {
     const change = draft.fix;
-    const old = draft.ai;
-    if (!change || !old) return;
+    const had = draft.had;
+    if (!change || !had) return;
     draft.fix = '';
     const run = (thinkRun.current += 1);
     const t0 = Date.now();
     setThinking({ wish: change, done: 0 });
-    void askFix(draft.wish || old.wish, old, change).then((r) => {
+    void askFix(draft.wish, had, change).then((r) => {
       if (thinkRun.current !== run) return;
       setThinking(null);
       track('ai_fix', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, gap: (r.kind === 'log' && r.gap) || null });
@@ -160,10 +163,12 @@ export function Builder({ route }: { route: Route }) {
         return exit();
       }
       track('request', { text: r.quiet ? null : change, at: 'fix', ai: 'fix', private: r.quiet });
+      // From here on it is a tool the AI wrote, whatever it was before. It keeps its entries.
       draft.ai = r.plan;
+      draft.defId = AI_DEF;
       // Its questions are new, so their old answers go. The name, the look and the rest stay.
       const stays = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => !/^q\d+$/.test(k)));
-      draft.c = { a: stays(draft.c.a) as typeof draft.c.a, o: stays(draft.c.o) as typeof draft.c.o };
+      draft.c = { a: stays(draft.c.a) as typeof draft.c.a, o: { ...(stays(draft.c.o) as typeof draft.c.o), thing: draft.wish } };
       draft.note = 'Changing: ' + (planDef(r.plan).label || '');
       force();
     });

@@ -391,6 +391,7 @@ Write the whole plan again with that put right.
 - Keep every field and view that still fits exactly as it is, with the same "id". What they have logged is stored under those ids. Never rename an id, never change a field's "t", and keep the "opts" of a pick field word for word (you may add to them).
 - Give anything new a new id. Put what they asked for in "base", so it is there without another question, unless they asked for a choice.
 - Change the questions only as far as the change needs. Each option still lists everything it switches on.
+- If the tool below has no "questions", it was made without you. Write questions for it as you would for a new tool, and keep everything it has now in "base", so that nothing they already use disappears.
 - "about" says what they want changed. "say" tells them in one short sentence what you changed. If part of what they ask cannot be done, change what you can, say plainly what cannot, and set "gap".
 - What must be refused must be refused here as well.
 

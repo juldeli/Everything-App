@@ -838,6 +838,21 @@ def matches_with_assists():
     p['base'] = [i for i in p['base'] if i != 'inarow'] + ['assists', 'assistsall']
     return p
 
+def sleep_with_caffeine(had):
+    """What the AI sends back when one of the app's own logs is to be changed: the tool as it was sent, one more question in it, and questions of its own."""
+    assert had.get('fields') and had.get('views') and not had.get('questions'), 'a built-in log should arrive with what it records and shows, and no questions'
+    p = json.loads(json.dumps(had))
+    p.update({'kind': 'log', 'say': 'Added a caffeine question to each night.', 'names': ['Sleep log'], 'emojis': ['😴']})
+    p['fields'] = p['fields'] + [{'t': 'yes', 'id': 'caffeine', 'label': 'Caffeine after 4pm?', 'skip': False}]
+    # first among the small numbers, so it is one of the three a tool shows
+    p['views'] = [{'v': 'tile', 'id': 'cafnights', 'label': 'Nights after caffeine', 'fn': 'count', 'span': 'all', 'where': 'caffeine', 'is': 'Yes'}] + p['views']
+    p['base'] = p['base'] + ['caffeine', 'cafnights']
+    first = next(v['id'] for v in p['views'] if v['v'] in ('big', 'ring'))
+    p['questions'] = [{'q': 'What do you want to see first?', 'line': 'Shows first', 'many': False, 'skip': False, 'opts': [
+        {'label': 'My sleep', 'eg': 'As it was', 'emoji': '😴', 'add': [first]},
+        {'label': 'Caffeine nights', 'eg': 'How often', 'emoji': '☕', 'add': ['cafnights']}]}]
+    return p
+
 def fake_ai(route, script, held):
     """Stands in for the server function: `script` says what comes back for each wish."""
     try: body = json.loads(route.request.post_data or '{}')
@@ -848,6 +863,7 @@ def fake_ai(route, script, held):
     if body.get('kind') == 'fix':  # a tool to change: the script says what comes back for those words
         assert isinstance(body.get('plan'), dict) and body['plan'].get('fields'), 'a change must come with the tool as it is now'
         say = script.get('fix:' + body.get('change', ''))
+        if callable(say): say = say(body['plan'])  # the answer is worked out from the tool that was sent
         return js({'ok': True, 'plan': say, 'ms': 4000}) if say is not None else js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
     say = script.get(body.get('wish', ''))
     if say is None: return js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
@@ -868,6 +884,7 @@ def ai_builder(browser, tag, width, height, dark):
         'trading journal': plan_file('trades.json'),
         'fix:also record assists': matches_with_assists(),
         'fix:track where my ex is': {'kind': 'refuse', 'why': 'harm_others'},
+        'fix:also note if i had caffeine': sleep_with_caffeine,
         STRESS_WISH: stress_plan(),
         'calorie counter': {'kind': 'known', 'def': 'calories'},
         'times I cut myself': {'kind': 'refuse', 'why': 'self_harm'},
@@ -1034,6 +1051,35 @@ def ai_builder(browser, tag, width, height, dark):
     r.build({'Make me': 'tracker', 'tracker for what': ('other', 'reading list'), 'note each time': ['How many pages'], 'see first': ('other', '30'), 'coming back': 'A streak', 'nudge': 'No nudges', **look, 'colour': 2}, 'ai reading own target')
     assert '30 to go' in r.text(), 'a typed target of 30 books should be the ring target: ' + r.text()[:300]
     r.check('ai reading own target', shot=True)
+    r.home()
+
+    # 7f. One of the app's own logs can be changed by asking too. It becomes an AI-built tool and
+    #     keeps what was logged in it.
+    r.build({**T('Body and sleep', 'Sleep log'), 'aiming for': '8 hours', 'each morning': ['How rested'], 'coming back': 'A streak', 'nudge': 'No nudges', **look, 'colour': 6}, 'sleep to change')
+    page.get_by_role('button', name='Log last night').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-chip', has_text='7 h').click()
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    page.locator('.lg-rate .k-slab').nth(2).click(); page.wait_for_timeout(600)
+    page.get_by_role('button', name='Change or remove').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-slab', has_text='Ask for a change').click(); page.wait_for_timeout(350)
+    page.locator('.k-sheet input').last.fill('also note if i had caffeine')
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    assert 'Added a caffeine question' in r.text(), 'the changed built-in log should say what changed: ' + r.text()[:300]
+    page.locator('.b-grid > button', has_text='My sleep').first.click(); page.wait_for_timeout(600)
+    r.check('sleep changed review', shot=True)
+    page.get_by_role('button', name='Save changes').click(); page.wait_for_timeout(600)
+    r.check('sleep changed', shot=True)
+    assert 'Nights after caffeine' in r.text(), 'the changed sleep log should show the new number: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    assert page.locator('.scr-body .r-row').count() == 1 and '7' in page.locator('.scr-body .r-row').first.inner_text(), 'the night logged before the change should still be there: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
+    page.get_by_role('button', name='Log last night').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-chip', has_text='7 h').click()
+    page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
+    page.locator('.lg-rate .k-slab').nth(2).click(); page.wait_for_timeout(300)
+    assert 'Caffeine after 4pm?' in page.locator('.k-sheet').last.inner_text(), 'after the change, logging a night should ask about caffeine'
+    page.locator('.k-sheet .lg-opt', has_text='Yes').first.click(); page.wait_for_timeout(500)
+    assert tile(page, 'Nights after caffeine') == '1', 'one night after caffeine: ' + r.text()[:300]
     r.home()
 
     # 7b. The newer blocks, in a tool where they matter: a win rate, wins counted on their own, a list

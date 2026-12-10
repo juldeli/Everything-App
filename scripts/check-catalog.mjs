@@ -47,6 +47,7 @@ try {
   const { TOP, DEFS, defById, lookSteps, makeTool, resolve } = await server.ssrLoadModule('/src/recipe/catalog.ts');
   const { carry, cleanPlan, planDef, rawOf } = await server.ssrLoadModule('/src/recipe/plan.ts');
   const { PlanZ, checkTool } = await server.ssrLoadModule('/src/recipe/types.ts');
+  const planLib = await server.ssrLoadModule('/src/recipe/plan.ts');
 
   /* ---- the opener ---- */
   const reach = new Set();
@@ -133,6 +134,22 @@ try {
       if (made.ok && !checkTool(JSON.parse(JSON.stringify(made.tool))).ok) made = { ok: false, why: 'it does not load again once saved' };
     } catch (e) {
       made = { ok: false, why: 'it threw: ' + (e?.message || e) };
+    }
+    if (made.ok && made.tool.cfg.kind === 'log') {
+      // Any log can be sent to the AI to be changed. Written out the way the AI writes plans, it
+      // must lose nothing it records or shows (it has no questions, so one is lent to it here).
+      try {
+        const cfg = made.tool.cfg;
+        const had = planLib.rawOfCfg(cfg, made.tool.name);
+        const lead = had.views[0].id;
+        const raw = { ...had.raw, say: 'As it was.', questions: [{ q: 'What first?', line: 'Shows first', many: false, skip: false, opts: [{ label: 'One', eg: '', emoji: '', add: [lead] }, { label: 'Two', eg: '', emoji: '', add: [lead] }] }] };
+        const plan = planLib.cleanPlan(planLib.carry(had, raw), made.tool.name);
+        if (!plan) made = { ok: false, why: 'written out as a plan, it does not come back as one' };
+        else if (plan.fields.length !== cfg.fields.length || plan.views.length !== cfg.views.length)
+          made = { ok: false, why: `written out as a plan, it keeps ${plan.fields.length} of ${cfg.fields.length} questions and ${plan.views.length} of ${cfg.views.length} blocks` };
+      } catch (e) {
+        made = { ok: false, why: 'writing it out as a plan threw: ' + (e?.message || e) };
+      }
     }
     if (!made.ok) {
       const key = `${name}: some answers do not build (${String(made.why).slice(0, 160)})`;

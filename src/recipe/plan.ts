@@ -460,11 +460,21 @@ export function rawOf(plan: Plan): Raw {
   return { kind: 'log', say: plan.say, noun: plan.noun, nouns: plan.nouns, add: plan.add, fields, views, base: plan.base, questions, keep: plan.keep, names: plan.names, emojis: plan.emojis };
 }
 
+/** A log the AI did not make (one of the app's own logs, or the tap-together one), written out the
+ *  way the AI writes plans, so that it too can be sent to the AI to be changed. It has no questions:
+ *  everything it records and shows is simply there, so all of it is in "base". */
+export function rawOfCfg(cfg: LogCfg, name: string): { raw: Raw; fields: Field[]; views: { id: string }[] } {
+  const views = cfg.views.map((view, i) => ({ id: `${view.v}${i + 1}`, view }));
+  const base = [...cfg.fields.map((f) => f.id), ...views.map((v) => v.id)];
+  const asPlan = { say: '', noun: cfg.noun, nouns: cfg.nouns, add: cfg.add, fields: cfg.fields, views, base, questions: [], keep: cfg.mo !== 'plain' || cfg.nudge !== 'none', names: [name], emojis: [] } as unknown as Plan;
+  return { raw: rawOf(asPlan), fields: cfg.fields, views };
+}
+
 /** The AI's rewrite of a tool, made safe for what is already logged. Entries are stored under field
  *  ids, so a field that keeps its id must keep its kind (or the old answers would be read as
  *  something else) and, for tap-an-answer fields, its old answers (or "wins" would stop counting
  *  the wins already logged). A field whose kind changed is given a new id instead. */
-export function carry(old: Plan, raw: unknown): Raw {
+export function carry(old: { fields: Field[]; views: { id: string }[] }, raw: unknown): Raw {
   const r = { ...obj(raw) };
   const was = new Map(old.fields.map((f) => [f.id, f]));
   const taken = new Set<string>([...old.fields.map((f) => f.id), ...old.views.map((v) => v.id), ...arr(r.fields).map((f) => idOf(obj(f).id)), ...arr(r.views).map((v) => idOf(obj(v).id))]);

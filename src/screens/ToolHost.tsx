@@ -27,9 +27,9 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   }, [tool.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = (scope: 'setup' | 'look') => go('new', { k: uid(), edit: tool.id, scope });
-  // A tool the AI built can be sent back to it with a few words on what to change. What has been
-  // logged is kept. Only offered while this link may use AI.
-  const canFix = tool.def === AI_DEF && !!tool.plan && aiOn();
+  // A tool the AI built, and any of the app's own logs, can be sent to the AI with a few words on
+  // what to change. What has been logged is kept. Only offered while this link may use AI.
+  const canFix = aiOn() && (tool.def === AI_DEF ? !!tool.plan : tool.cfg.kind === 'log');
   const askFit = tool.fit === undefined && Date.now() - tool.made < 2 * 86400000;
   const answerFit = (fit: 'yes' | 'no', how?: string) => {
     saveTool({ ...tool, fit });

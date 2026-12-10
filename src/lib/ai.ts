@@ -5,7 +5,7 @@
 // cleanPlan() before anything is built from it.
 import { AI_BUILDER, AI_URL } from '../config';
 import { defById } from '../recipe/catalog';
-import { carry, cleanPlan, rawOf } from '../recipe/plan';
+import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
 import { read, write } from './store';
 import { getSettings } from './track';
@@ -84,10 +84,14 @@ export type FixReply =
   | { kind: 'refuse'; care: boolean }
   | { kind: 'fail'; why: string };
 
-/** A tool's plan and what the person wants changed in, the plan again out. Never throws.
- *  What is already logged stays readable: see carry(). */
-export async function askFix(wish: string, plan: Plan, change: string): Promise<FixReply> {
-  const r = await post({ kind: 'fix', wish, change, plan: rawOf(plan) }, 20000);
+/** What a tool is now, for the AI to change: the plan in the AI's own words, and what it records
+ *  and shows, so that what is already logged stays readable (see carry()). From rawOf() for a tool
+ *  the AI made, from rawOfCfg() for a log it did not. */
+export type Had = { raw: Record<string, unknown>; fields: Parameters<typeof carry>[0]['fields']; views: { id: string }[] };
+
+/** A tool as it is and what the person wants changed in, a plan out. Never throws. */
+export async function askFix(wish: string, had: Had, change: string): Promise<FixReply> {
+  const r = await post({ kind: 'fix', wish, change, plan: had.raw }, 20000);
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
     if (['code_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
@@ -100,7 +104,7 @@ export async function askFix(wish: string, plan: Plan, change: string): Promise<
     return { kind: 'fail', why: 'unsure' };
   }
   if (raw.kind !== 'log') return { kind: 'fail', why: 'unusable' };
-  const next = cleanPlan(carry(plan, raw), wish);
+  const next = cleanPlan(carry(had, raw), wish);
   const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';
   return next ? { kind: 'log', plan: next, quiet: raw.private === true, gap } : { kind: 'fail', why: 'unusable' };
 }
