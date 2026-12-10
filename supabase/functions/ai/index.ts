@@ -190,11 +190,13 @@ Deno.serve(async (req: Request) => {
       // Now and then Haiku loses its thread and closes a plan with nothing in it (no questions, or
       // one lonely block). That is quick to spot and quick to ask again, once, and it beats handing
       // the person the tap-together version. Both calls are counted in the cost.
+      // One of the app's own logs, sent to be changed, has no questions and needs none back.
+      const bare = kind === 'fix' && !/"questions":\s*\[\s*\{/.test(had);
       const hollow = (j: Json): boolean => {
         try {
           const x = JSON.parse(textOf(j)) as Json;
           const n = (k: string) => (Array.isArray(x[k]) ? (x[k] as unknown[]).length : 0);
-          return x.kind === 'log' && (n('fields') < 1 || n('questions') < 1 || n('views') < 2);
+          return x.kind === 'log' && (n('fields') < 1 || (!bare && n('questions') < 1) || n('views') < 2);
         } catch {
           return true;
         }
@@ -255,6 +257,13 @@ Deno.serve(async (req: Request) => {
         }
       }
       tidyKnown(plan);
+      // A streak of days free from self-harm is built, like the recovery apps people already use.
+      // It is always private, and what the person is told always carries somewhere to turn: that
+      // sentence is ours, not the model's.
+      if (plan.kind === 'log' && plan.why === 'care') {
+        plan.private = true;
+        plan.say = 'Counts your days free. On a hard day: Samaritans 116 123 or Childline 0800 1111.';
+      }
       // The words of a private or declined wish are not kept: the maker may know who has which link.
       // What is kept for every wish says nothing about its subject: what came back (a log, a
       // built-in tool, a decline with no reason) and, if the wish needed something the app does

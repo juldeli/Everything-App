@@ -229,7 +229,7 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
 }
 
 /** Turn whatever the AI sent into a plan the app can trust, or null if there is nothing usable in it. */
-export function cleanPlan(raw: unknown, wish: string): Plan | null {
+export function cleanPlan(raw: unknown, wish: string, bare = false): Plan | null {
   const r = obj(raw);
   const usedF = new Set<string>();
   const fields: Field[] = [];
@@ -282,7 +282,9 @@ export function cleanPlan(raw: unknown, wish: string): Plan | null {
     if (!q || opts.length < 2 || questions.length >= 3) continue;
     questions.push({ q, sub: words(qr.sub, 64), line: words(qr.line, 20) || 'Choice', many: isMany, skip: isMany && qr.skip === true, opts });
   }
-  if (!questions.length) return null;
+  // A plan with no questions is no plan, except for one of the app's own logs sent to be changed
+  // (`bare`): it never had any, and comes back with everything it has always on.
+  if (!questions.length && !bare) return null;
 
   // A question that must be answered but that nothing switches on was meant to be asked every time
   // ("What did you trade?" in a trading journal). Only fields: a stray number or table stays off,

@@ -157,6 +157,17 @@ try {
         if (!plan) made = { ok: false, why: 'written out as a plan, it does not come back as one' };
         else if (plan.fields.length !== cfg.fields.length || plan.views.length !== cfg.views.length)
           made = { ok: false, why: `written out as a plan, it keeps ${plan.fields.length} of ${cfg.fields.length} questions and ${plan.views.length} of ${cfg.views.length} blocks` };
+        else if (!plan.def && !made.tool.plan) {
+          // And the way the real AI answers for a tool it did not make: with no questions at all. It
+          // must come back whole, and build again from the answers the person already gave, with
+          // every question that has entries still in it.
+          const bare = planLib.cleanPlan(planLib.carry(had, { ...had.raw, say: 'As it was.' }), made.tool.name, true);
+          const again = bare ? makeTool(planLib.planDef(bare), { a: made.tool.a, o: made.tool.o }, { id: made.tool.id, made: made.tool.made }) : null;
+          if (!bare || bare.fields.length !== cfg.fields.length || bare.views.length !== cfg.views.length) made = { ok: false, why: 'sent to be changed and returned with no questions, it does not come back whole' };
+          else if (!again?.ok) made = { ok: false, why: 'changed by asking, it does not build again: ' + (again?.why || '') };
+          else if (again.tool.cfg.kind !== 'log' || cfg.fields.some((f) => !again.tool.cfg.fields.some((g) => g.id === f.id && g.t === f.t))) made = { ok: false, why: 'changed by asking, it loses a question that has entries' };
+          else if (planLib.cleanPlan({ ...had.raw, say: 'x' }, made.tool.name) !== null) made = { ok: false, why: 'a plan with no questions must only be taken for a tool sent to be changed' };
+        }
       } catch (e) {
         made = { ok: false, why: 'writing it out as a plan threw: ' + (e?.message || e) };
       }
