@@ -1,0 +1,161 @@
+{
+  "wish": "exam countdown",
+  "from": "written by hand on 10 Dec 2026 to exercise dates of their own: a date question, days until the nearest one, a list in date order",
+  "strict": true,
+  "plan": {
+    "kind": "log",
+    "def": "",
+    "why": "",
+    "gap": "",
+    "private": false,
+    "say": "A list of your exams, soonest first, counting down to the next one.",
+    "noun": "exam",
+    "nouns": "exams",
+    "add": "Add an exam",
+    "fields": [
+      {
+        "t": "text",
+        "id": "what",
+        "label": "Which exam?",
+        "skip": false
+      },
+      {
+        "t": "date",
+        "id": "when",
+        "label": "When is it?",
+        "skip": false
+      },
+      {
+        "t": "pick",
+        "id": "ready",
+        "label": "How ready are you?",
+        "opts": [
+          "Not started",
+          "Getting there",
+          "Ready"
+        ],
+        "more": false,
+        "skip": true
+      },
+      {
+        "t": "pick",
+        "id": "subject",
+        "label": "Which subject?",
+        "opts": [],
+        "more": true,
+        "skip": true
+      }
+    ],
+    "views": [
+      {
+        "v": "big",
+        "id": "next",
+        "label": "until the next exam",
+        "fn": "until",
+        "f": "when",
+        "span": "all"
+      },
+      {
+        "v": "big",
+        "id": "howmany",
+        "label": "exams on the list",
+        "fn": "count",
+        "span": "all"
+      },
+      {
+        "v": "list",
+        "id": "coming",
+        "label": "Coming up",
+        "by": "when"
+      },
+      {
+        "v": "tile",
+        "id": "notready",
+        "label": "Not started",
+        "fn": "count",
+        "span": "all",
+        "where": "ready",
+        "is": "Not started"
+      },
+      {
+        "v": "top",
+        "id": "bysubject",
+        "label": "Exams in each subject",
+        "fn": "count",
+        "by": "subject",
+        "span": "all"
+      }
+    ],
+    "base": [
+      "what",
+      "when",
+      "coming"
+    ],
+    "questions": [
+      {
+        "q": "What else do you want to note?",
+        "line": "Each exam has",
+        "many": true,
+        "skip": true,
+        "opts": [
+          {
+            "label": "How ready I am",
+            "eg": "Not started, getting there",
+            "emoji": "📈",
+            "add": [
+              "ready",
+              "notready"
+            ]
+          },
+          {
+            "label": "The subject",
+            "eg": "Maths, French, Economics",
+            "emoji": "📚",
+            "add": [
+              "subject",
+              "bysubject"
+            ]
+          }
+        ]
+      },
+      {
+        "q": "What do you want to see first?",
+        "line": "Shows first",
+        "many": false,
+        "skip": false,
+        "opts": [
+          {
+            "label": "Days until the next one",
+            "eg": "12 days until the next exam",
+            "emoji": "⏳",
+            "add": [
+              "next"
+            ]
+          },
+          {
+            "label": "How many are on the list",
+            "eg": "5 exams on the list",
+            "emoji": "🧮",
+            "add": [
+              "howmany"
+            ]
+          }
+        ]
+      }
+    ],
+    "keep": false,
+    "names": [
+      "Exams",
+      "Exam countdown",
+      "My exams"
+    ],
+    "emojis": [
+      "📝",
+      "⏳",
+      "🎓",
+      "📚",
+      "✏️",
+      "🗓️"
+    ]
+  }
+}

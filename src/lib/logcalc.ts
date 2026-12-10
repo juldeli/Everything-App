@@ -1,6 +1,6 @@
 // The sums behind a log's blocks. Pure functions, so they are easy to check.
 import type { LogCfg } from '../recipe/types';
-import { dow, addDays, dayLetter, daysBetween, fmt, monthKey, parseDay, weekStart } from './util';
+import { dayKey, dayLabel, dow, addDays, dayLetter, daysBetween, fmt, monthKey, parseDay, weekStart } from './util';
 
 export type Val = string | number | boolean;
 export type Entry = { id: string; t: number; day: string; v: Record<string, Val> };
@@ -70,6 +70,14 @@ export function calc(all: Entry[], c: Calc, span: Span, today: string, perHours 
     while (n < latest.length && matches(latest[n], only)) n += 1;
     return n;
   }
+  if (c.fn === 'until') {
+    // Days until the nearest day, from today on, in a date field: "12 days until the next exam".
+    // Today counts as 0. Nothing coming up gives no number.
+    const f = c.f;
+    if (!f) return null;
+    const coming = (c.only ? all.filter((e) => matches(e, c.only)) : all).map((e) => e.v[f]).filter((d): d is string => isDay(d) && d >= today);
+    return coming.length ? daysBetween(today, coming.reduce((a, d) => (d < a ? d : a))) : null;
+  }
   if (c.fn === 'gap') {
     // How far apart they come, on average: the days from the first to the latest, shared out
     // between the gaps. Two on the same day count as one.
@@ -134,7 +142,7 @@ export function oneOf(unit: string): string {
 export function show(value: number | null, c: Calc, field?: Field): { n: string; unit: string; pre?: boolean } {
   if (value === null) return { n: '–', unit: '' };
   if (c.fn === 'gap') return { n: fmt(value, 1), unit: value === 1 ? 'day' : 'days' };
-  if (c.fn === 'since' || c.fn === 'streak' || c.fn === 'days') return { n: fmt(value), unit: value === 1 ? 'day' : 'days' };
+  if (c.fn === 'since' || c.fn === 'streak' || c.fn === 'days' || c.fn === 'until') return { n: fmt(value), unit: value === 1 ? 'day' : 'days' };
   if (c.fn === 'count' || c.fn === 'run') return { n: fmt(value), unit: '' };
   if (c.fn === 'pct' || c.of) return { n: fmt(value), unit: '%' };
   if (!field) return { n: fmt(value, 1), unit: '' };
@@ -149,9 +157,29 @@ export function show(value: number | null, c: Calc, field?: Field): { n: string;
 }
 
 /** One value of one field, as it reads in a list. */
-export function showVal(v: Val | undefined, field: Field): string {
+/** A day in a date field, as it is stored. */
+export const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** How far off a day is, in words: "today", "tomorrow", "in 12 days", "yesterday", "3 days ago". */
+export function away(day: string, today: string): string {
+  const n = daysBetween(today, day);
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 0 ? `in ${n} days` : `${-n} days ago`;
+}
+
+/** Entries in the order of a date field: what is coming first, soonest at the top, then what has passed
+ *  (latest first), then the ones with no day. */
+export function byDate(list: Entry[], fieldId: string, today: string): Entry[] {
+  const day = (e: Entry) => (isDay(e.v[fieldId]) ? (e.v[fieldId] as string) : '');
+  const coming = list.filter((e) => day(e) >= today && day(e) !== '').sort((a, b) => (day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : b.t - a.t));
+  const past = list.filter((e) => day(e) !== '' && day(e) < today).sort((a, b) => (day(a) > day(b) ? -1 : day(a) < day(b) ? 1 : b.t - a.t));
+  return [...coming, ...past, ...list.filter((e) => day(e) === '')];
+}
+
+export function showVal(v: Val | undefined, field: Field, today: string = dayKey()): string {
   if (v === undefined || v === '') return '';
   if (field.t === 'yes') return v ? 'Yes' : 'No';
+  // A day reads as how far off it is and which day: "in 12 days, Mon 5 Jan". Close days say it once: "tomorrow".
+  if (field.t === 'date') return !isDay(v) ? '' : Math.abs(daysBetween(today, v)) <= 1 ? away(v, today) : `${away(v, today)}, ${dayLabel(v, today)}${v.slice(0, 4) !== today.slice(0, 4) ? ' ' + v.slice(0, 4) : ''}`;
   if (field.t === 'mins' && typeof v === 'number') return field.exact ? clock(v) : v < 60 ? `${Math.round(v)} min` : hm(v);
   if (field.t === 'rate' && typeof v === 'number') return `${fmt(v)}/${field.max}`;
   if (field.t === 'num' && typeof v === 'number') {

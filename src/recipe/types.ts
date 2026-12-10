@@ -95,6 +95,9 @@ export const FieldZ = z.discriminatedUnion('t', [
   z.object({ t: z.literal('yes'), id: Fid, label: Lbl, skip: z.boolean() }),
   // A few typed words.
   z.object({ t: z.literal('text'), id: Fid, label: Lbl, ph: z.string().max(40), skip: z.boolean() }),
+  // A day, picked from a calendar and kept as 2026-12-31: when the exam is, when it renews, whose
+  // birthday. Unlike the day an entry was logged, it can be in the future.
+  z.object({ t: z.literal('date'), id: Fid, label: Lbl, skip: z.boolean() }),
 ]);
 
 // Read only the entries where a tap-an-answer field has one answer: the wins, the offers, the ones still to do.
@@ -105,7 +108,8 @@ const OnlyZ = z.object({ f: Fid, is: z.string().min(1).max(22) });
 //   pct:   the share of entries that have that answer, as a percentage ("win rate"). Needs `only`.
 //   minus: with sum, take the total of a second number away ("profit" is made minus spent).
 //   per:   with sum, divide by the total of a second number ("miles per litre", "pounds per hour").
-const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional(), per: Fid.optional(), of: Fid.optional() });
+//   until: days until the nearest day, from today on, in a date field ("days until the next exam").
+const CalcZ = z.object({ fn: z.enum(['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap', 'until']), f: Fid.optional(), only: OnlyZ.optional(), minus: Fid.optional(), per: Fid.optional(), of: Fid.optional() });
 const SpanZ = z.enum(['day', 'week', 'month', 'year', 'all']);
 
 export const ViewZ = z.discriminatedUnion('v', [
@@ -119,7 +123,8 @@ export const ViewZ = z.discriminatedUnion('v', [
   z.object({ v: z.literal('trend'), label: Lbl, calc: CalcZ, by: z.enum(['day', 'week', 'weekday']) }), // bars for the last 7 days or 8 weeks, or for Monday to Sunday over all time
   z.object({ v: z.literal('dots'), label: Lbl }), // this month, a dot for each day with an entry
   // The entries themselves, newest first, each a line to tap: a list to work through. With `only`, just the ones with that answer ("To read").
-  z.object({ v: z.literal('list'), label: Lbl, only: OnlyZ.optional() }),
+  // With `by`, a date field, they run in the order of that day instead: what is coming first, soonest at the top, then what has passed.
+  z.object({ v: z.literal('list'), label: Lbl, only: OnlyZ.optional(), by: Fid.optional() }),
 ]);
 
 const LogCfg = z.object({
@@ -168,6 +173,7 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
       const b = byId.get(c.of);
       if (c.fn !== 'sum' || a?.t !== 'num' || b?.t !== 'num' || c.of === c.f || c.per || c.minus) return 'only a total of one number can be a share of the total of another';
     }
+    if (c.fn === 'until') return (c.f ? byId.get(c.f) : undefined)?.t === 'date' ? null : 'days until something needs a date field';
     if (!needsField(c.fn)) return null;
     const f = c.f ? byId.get(c.f) : undefined;
     return f && (f.t === 'num' || f.t === 'mins' || f.t === 'rate') ? null : `a block needs a number field for "${c.fn}"`;
@@ -196,11 +202,12 @@ export function logProblem(cfg: z.infer<typeof LogCfg>): string | null {
     } else if (v.v === 'list') {
       const bad = onlyBad(v.only);
       if (bad) return bad;
+      if (v.by && byId.get(v.by)?.t !== 'date') return `"${v.label}" can only be put in order by a date field`;
     } else if (v.v !== 'dots') {
       const bad = calcBad(v.calc);
       if (bad) return bad;
-      if (v.v === 'ring' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'last' || v.calc.fn === 'run' || v.calc.fn === 'gap')) return 'a target ring needs a total, a count or an average';
-      if (v.v === 'trend' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'run' || v.calc.fn === 'gap')) return 'a trend needs a total, a count or an average';
+      if (v.v === 'ring' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'last' || v.calc.fn === 'run' || v.calc.fn === 'gap' || v.calc.fn === 'until')) return 'a target ring needs a total, a count or an average';
+      if (v.v === 'trend' && (v.calc.fn === 'since' || v.calc.fn === 'streak' || v.calc.fn === 'run' || v.calc.fn === 'gap' || v.calc.fn === 'until')) return 'a trend needs a total, a count or an average';
     }
   }
   if (heroes > 1) return 'only one headline block';

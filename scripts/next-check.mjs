@@ -37,6 +37,8 @@ try {
     { name: 'not', body: { kind: 'plan', wish: 'habit tracker for reading', not: 'habits' } },
     { name: 'last', body: { kind: 'plan', wish: 'last weight on each lift' } },
     { name: 'weekday', body: { kind: 'plan', wish: 'which days of the week i train' } },
+    { name: 'dates', body: { kind: 'plan', wish: 'my exam dates' } },
+    { name: 'deadlines', body: { kind: 'plan', wish: 'coursework deadlines' } },
     { name: 'fix-hours', body: { kind: 'fix', wish: 'Hours worked', change: 'show which day of the week i work most', plan: rawOfCfg(makeToolOf('hours').cfg, 'Hours worked').raw } },
   ];
   function makeToolOf(id) {
@@ -85,6 +87,16 @@ try {
       const plan = raw && raw.kind === 'log' ? cleanPlan(raw, 'which days of the week i train') : null;
       const hit = plan ? views(plan).find((v) => v.v === 'trend' && v.by === 'weekday') : null;
       say('"which days of the week i train"', !!hit, plan ? (hit ? `a chart "${hit.label}" by day of the week` : `no chart by day of the week: ${views(plan).map((v) => `${v.v}${v.by ? ':' + v.by : ''}`).join(', ')}`) : `came back as ${raw?.kind || 'nothing'}`);
+    }
+    for (const [key, wish] of [['dates', 'my exam dates'], ['deadlines', 'coursework deadlines']]) {
+      // Only on a branch whose server knows about dates of their own (dates-in-logs).
+      if (!got.has(key)) continue;
+      const raw = got.get(key);
+      const plan = raw && raw.kind === 'log' ? cleanPlan(raw, wish) : null;
+      const day = plan?.fields.find((f) => f.t === 'date');
+      const until = plan ? views(plan).find((v) => v.calc?.fn === 'until') : null;
+      const ordered = plan ? views(plan).find((v) => v.v === 'list' && v.by === day?.id) : null;
+      say(`"${wish}"`, !!day && !!until && !!ordered, plan ? `${day ? `asks "${day.label}"` : 'no date question'}, ${until ? `counts down ("${until.label}")` : 'no countdown'}, ${ordered ? `lists them in date order ("${ordered.label}")` : 'no list in date order'}` : `came back as ${raw?.kind || 'nothing'}${raw?.kind === 'known' ? ' ' + raw.def : ''}`);
     }
     {
       const raw = got.get('fix-hours');

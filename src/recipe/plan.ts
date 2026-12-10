@@ -77,7 +77,7 @@ const emojiOf = (v: unknown): string => {
 const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 const SPANS = ['day', 'week', 'month', 'year', 'all'] as const;
-const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap'] as const;
+const FNS = ['count', 'days', 'since', 'streak', 'sum', 'avg', 'max', 'min', 'last', 'pct', 'run', 'gap', 'until'] as const;
 const FILL = ['🧩', '⭐', '📌', '🎯', '📈', '🗒️', '👀', '🏆', '💡', '🔔', '📊', '✅'];
 
 /* ---------- cleaning ---------- */
@@ -122,6 +122,7 @@ function cleanField(raw: unknown, used: Set<string>): Field | null {
   if (r.t === 'rate') return { t: 'rate', id, label, max: r.max === 3 || r.max === 10 ? r.max : 5, low: words(r.low, 14), high: words(r.high, 14), skip };
   if (r.t === 'yes') return { t: 'yes', id, label, skip };
   if (r.t === 'text') return { t: 'text', id, label, ph: text(r.ph, 40) || 'A few words', skip };
+  if (r.t === 'date') return { t: 'date', id, label, skip };
   return null;
 }
 
@@ -171,6 +172,8 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
     if (fn === 'count' || fn === 'days' || fn === 'since' || fn === 'streak' || fn === 'gap') return { fn, ...narrowed };
     const f = idOf(r.f);
     const t = kind(f);
+    // Days until the nearest day in a date field: nothing else reads a date.
+    if (fn === 'until') return t === 'date' ? { fn, f, ...narrowed } : null;
     if (t !== 'num' && t !== 'mins' && t !== 'rate') return null;
     // Profit is what was made minus what it cost: one total with another taken away.
     const minus = idOf(r.minus);
@@ -186,7 +189,9 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   if (r.v === 'dots') return { v: 'dots', label };
   if (r.v === 'list') {
     const only = onlyOf();
-    return only === null ? null : { v: 'list', label, ...(only ? { only } : {}) };
+    // In the order of a date field, soonest first: only if the plan names one that is a date.
+    const by = idOf(r.by);
+    return only === null ? null : { v: 'list', label, ...(only ? { only } : {}), ...(kind(by) === 'date' ? { by } : {}) };
   }
   if (r.v === 'top') {
     const by = idOf(r.by);
@@ -212,16 +217,16 @@ function cleanView(raw: unknown, fields: Map<string, Field>, spare: number): Vie
   }
   const c = calc();
   if (!c) return null;
-  const whole = c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? 'all' : span;
+  const whole = c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' || c.fn === 'until' ? 'all' : span;
   // For these the app writes "3 days" itself, so a headline label that starts with "days" would say it twice.
-  const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days' || c.fn === 'gap';
+  const daysFn = c.fn === 'since' || c.fn === 'streak' || c.fn === 'days' || c.fn === 'gap' || c.fn === 'until';
   const after = daysFn ? label.replace(/^days?\s+/i, '') || label : label;
-  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : r.by === 'weekday' ? 'weekday' : 'day' };
+  if (r.v === 'trend') return c.fn === 'since' || c.fn === 'streak' || c.fn === 'run' || c.fn === 'gap' || c.fn === 'until' ? null : { v: 'trend', label, calc: c, by: r.by === 'week' ? 'week' : r.by === 'weekday' ? 'weekday' : 'day' };
   if (r.v === 'tile') return { v: 'tile', label, calc: c, span: whole };
   if (r.v === 'ring') {
     const goal = goalOf(r.goal) || spare; // its own target, or the first one an option gives it
     // A ring needs a target and something that adds up. Without them it is a plain headline number.
-    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last' || c.fn === 'run' || c.fn === 'gap') return { v: 'big', label: after, calc: c, span: whole };
+    if (!goal || c.fn === 'since' || c.fn === 'streak' || c.fn === 'last' || c.fn === 'run' || c.fn === 'gap' || c.fn === 'until') return { v: 'big', label: after, calc: c, span: whole };
     return { v: 'ring', label, calc: c, span: whole, goal, dir: r.dir === 'under' ? 'under' : 'reach' };
   }
   if (r.v === 'big') return { v: 'big', label: after, calc: c, span: whole };
@@ -346,7 +351,7 @@ export function assemble(plan: Plan, c: Ctx): LogCfg {
   // switches on the questions it needs, whatever the plan forgot to say.
   const reads = (v: View): string[] => {
     if (v.v === 'dots') return [];
-    if (v.v === 'list') return v.only ? [v.only.f] : [];
+    if (v.v === 'list') return [v.only?.f, v.by].filter((x): x is string => !!x);
     if (v.v === 'top') return [v.by, v.f, v.only?.f].filter((x): x is string => !!x);
     return [v.calc.f, v.calc.minus, v.calc.per, v.calc.of, v.calc.only?.f].filter((x): x is string => !!x);
   };
@@ -441,7 +446,7 @@ export function rawOf(plan: Plan): Raw {
   });
   const views = plan.views.map(({ id, view: v }): Raw => {
     if (v.v === 'dots') return { v: v.v, id, label: v.label };
-    if (v.v === 'list') return { v: v.v, id, label: v.label, ...narrowed(v.only) };
+    if (v.v === 'list') return { v: v.v, id, label: v.label, ...(v.by ? { by: v.by } : {}), ...narrowed(v.only) };
     if (v.v === 'top') return { v: v.v, id, label: v.label, fn: v.fn || (v.f ? 'sum' : 'count'), ...(v.f ? { f: v.f } : {}), by: v.by, span: v.span, ...narrowed(v.only) };
     const c = v.calc;
     const sum = { fn: c.fn, ...(c.f ? { f: c.f } : {}), ...(c.minus ? { minus: c.minus } : {}), ...(c.per ? { per: c.per } : {}), ...(c.of ? { of: c.of } : {}) };

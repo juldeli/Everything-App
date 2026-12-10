@@ -253,6 +253,7 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - rate: a tap from 1 to "max", which is 3, 5 or 10. "low" and "high" are the words for each end, 14 letters or fewer.
 - yes: yes or no.
 - text: a few typed words. Use one for the name of a thing (a book, a company, an idea) with "skip": false, and at most one more for a note, with "skip": true.
+- date: a day picked from a calendar, which can be in the future: when the exam is, when it is due, when it renews, whose birthday. It is not the day the entry was logged; every entry has that already. Use it only when each thing has a day of its own. A date is one day: it does not come round again by itself. For a birthday, a bill or a renewal the person taps the entry and moves the day on once it has passed; let "say" tell them so.
 
 "label" is the question asked when logging, 30 letters or fewer: "Who was it?", "How long did you play?". "skip": true lets the person skip that question.
 
@@ -266,10 +267,11 @@ A log. The person taps one button to add an entry, answers a few quick questions
 - top: a table with a row for each answer of one pick or yes field. Every top has "fn", which says what each row shows: "count" for how many entries; "sum", "avg", "max" or "min" of the num, mins or rate field named in "f"; or "pct" for the share of each row's entries that have the answer named with "where" and "is"; or "since" for how many days ago each answer last came up; or "last" for the latest number logged with each answer. Then "by" names the pick or yes field. Its title must say the same thing. "Who you play most" is "fn": "count", "by": "opp". "Goals against each side" is "fn": "sum", "f": "goals", "by": "opp". "Average mark by subject" is "fn": "avg", "f": "mark", "by": "subject". "Best lift for each exercise" is "fn": "max", "f": "weight", "by": "lift". "Win rate on each map" is "fn": "pct", "by": "map", "where": "result", "is": "Win". "When you last saw each friend" is "fn": "since", "by": "who". "last" gives the latest number logged with each answer: "Episodes left for each show" is "fn": "last", "f": "left", "by": "show", and "Latest lift for each exercise" is "fn": "last", "f": "weight", "by": "lift".
 - trend: bars for the last 7 days ("by": "day") or the last 8 weeks ("by": "week"). With "by": "weekday" it is seven bars, Monday to Sunday, over everything logged: "Which days I train" is a count by weekday, "Sleep by day of the week" is an average by weekday.
 - dots: this month as a calendar, with a dot on each day that has an entry.
-- list: the entries themselves, newest first. The person taps one to change it or remove it. This is what makes a list of things to work through.
+- list: the entries themselves, newest first. The person taps one to change it or remove it. This is what makes a list of things to work through. With "by" set to the id of a date field, the list runs in the order of that day instead: what is coming first, soonest at the top, then what has passed, and each line ends with how far off it is ("in 12 days").
 
 "fn" says how a big, ring, tile or trend gets its number:
 - count: how many entries. days: how many different days had an entry. since: days since the last entry, counted from the day the tool was made until there is one. streak: days in a row with an entry, whatever was answered. run: how many of the latest entries in a row have one answer, always with where and is: "wins in a row" is run where the result is Win. For wins or good days in a row use run, never streak. gap: the average number of days from one entry to the next ("days between periods", "how often I get one"); the app writes "28 days", so its label carries on: "between periods on average".
+- until: days from today until the nearest coming day in a date field. Put the date field's id in "f". The app writes "12 days", so its label carries on: "until the next exam". It shows nothing when no day is coming.
 - sum, avg, max, min, last: read one num, mins or rate field. Put its id in "f". "last" is the newest entry's number, whenever that was: never call it today's. For today use "span": "day" with sum or avg.
 - pct: the percentage of entries that have one answer, named with "where" and "is". "Win rate" is "fn": "pct", "where": "result", "is": "Win".
 
@@ -296,7 +298,7 @@ A title says exactly what the app works out, and the app can only work out what 
 - A number narrowed to a stage is how many are at that stage now, not how many ever passed through it. Call it "waiting to hear back", not "sent so far".
 - A rate, a share, or an amount per something, needs "pct", "of" or "per". The average of one field is not a rate: "miles per litre" is not the average of miles.
 - Hits out of tries (shots on target, tricks landed, questions right, marks out of a total) need both numbers recorded: one field for the tries and one for the hits. Then "of" gives the percentage. One number alone cannot say how accurate they were.
-- The app cannot count down to a date or know when something is due, cannot work out who owes whom, and knows nothing that was not logged.
+- The app only knows when something is due if a date field records it. Then "until" counts down to the nearest one and a list "by" that field puts them in order. Without a date field it cannot count down to anything. It cannot work out who owes whom, and knows nothing that was not logged.
 If the blocks cannot make a number, leave it out. Never give one number another number's name.
 
 # How to write the plan
@@ -319,6 +321,8 @@ If the blocks cannot make a number, leave it out. Never give one number another 
 A wish can be one word or a rough phrase. Read it generously and build the most useful thing it could mean. "disrespect" is a log of the times someone was disrespectful to them. "money I owe" is a log of debts. Never turn a wish down for being short, vague or odd.
 
 Things that happen (a match, a migraine, a spend) are logged when they happen. Things that are worked through (a reading list, shows to watch, games to finish, topics to revise, tricks to learn, university or job applications, homework, ideas, debts, subscriptions) are a list: the person adds each one once, with a pick field for its stage, and taps it later to move it on. A list tool has a "list" view of what is still open in "base", a second "list" of the finished ones, and counts narrowed to a stage with "where" and "is". Write the stages in the order they happen, and use them as the field's "opts" with "more": false. When a thing needs a name, use a text field for it.
+
+Things with a day of their own that is still to come (exams, deadlines, coursework due, birthdays, bills and renewals, trips, appointments, match fixtures) are a dated list: a text field for what it is, a date field for when, a "list" with "by" set to the date field in "base", and a "big" with "fn": "until" as one of the headlines. Homework and applications with deadlines can be both: a stage to move them on and a date they are due.
 
 For a field about which person it was, start with "opts": [] and "more": true, so the person adds real names. Names are what make the table worth reading.
 

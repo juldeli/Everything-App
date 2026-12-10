@@ -7,7 +7,7 @@
 
 It serves dist/ on a local port, then drives Chrome with Playwright.
 """
-import http.server, json, os, re, socketserver, sys, threading, time, functools, pathlib
+import datetime, http.server, json, os, re, socketserver, sys, threading, time, functools, pathlib
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -928,6 +928,7 @@ def ai_builder(browser, tag, width, height, dark):
     script = {
         'Disrespect': plan_file('disrespect.json'),
         'reading list': plan_file('reading.json'),
+        'exam countdown': plan_file('exams.json'),
         'match results': plan_file('matches.json'),
         'trading journal': plan_file('trades.json'),
         'fix:also record assists': matches_with_assists(),
@@ -1274,6 +1275,51 @@ def ai_builder(browser, tag, width, height, dark):
     assert '5 Jan' in page.locator('.k-sheet .k-sheet-head').last.inner_text(), 'after "Move it" the entry should say its new day'
     page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(250)
     assert '5 Jan' in page.locator('.scr-body .r-row').last.inner_text(), 'a day picked from the calendar should stick: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
+    r.home()
+
+    # 7g. Things with a day of their own: an exam list that counts down to the next one and runs
+    #     soonest first. A day is one tap (today, tomorrow, in a week) or picked and then confirmed.
+    r.build({**WISH('exam countdown'), 'else do you want to note': ['How ready I am'], 'see first': 'Days until the next one', **look, 'colour': 4}, 'ai exams')
+    assert 'until the next exam' in r.text(), 'the exam list should lead with the days until the next one: ' + r.text()[:300]
+    r.check('ai exams empty', shot=True)
+    def exam(name, day, ready):
+        page.get_by_role('button', name='Add an exam').click(); page.wait_for_timeout(250)
+        page.get_by_role('button', name='Write a few words').click(); page.wait_for_timeout(250)
+        page.locator('.k-sheet input').last.fill(name)
+        page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(300)
+        assert 'When is it?' in page.locator('.k-sheet').last.inner_text(), 'the second question should ask for the day'
+        if day in ('Today', 'Tomorrow', 'In a week'): page.locator('.k-sheet .lg-opt', has_text=day).first.click()
+        else:
+            assert page.locator('.k-sheet .k-slab', has_text='Use ').count() == 0, 'no day picked yet, so nothing to use'
+            r.check('ai exams day step', shot=True)
+            page.locator('.k-sheet input[type=date]').fill(day); page.wait_for_timeout(300)
+            r.check('ai exams day picked', shot=True)
+            page.locator('.k-sheet .k-slab', has_text='Use ').click()
+        page.wait_for_timeout(300)
+        page.locator('.k-sheet .lg-opt', has_text=ready).first.click(); page.wait_for_timeout(500)
+    far = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
+    exam('French oral', 'In a week', 'Getting there')
+    assert re.search(r'7\s+days\s+until the next exam', r.text()), 'an exam in a week is 7 days away: ' + r.text()[:300]
+    exam('Maths paper 1', far, 'Not started')
+    exam('Mock', 'Tomorrow', 'Ready')
+    t = r.text()
+    assert re.search(r'1\s+day\s+until the next exam', t), 'with a mock tomorrow it is 1 day: ' + t[:300]
+    rows = page.locator('.lg-list-row').all_inner_texts()
+    assert len(rows) == 3 and 'Mock' in rows[0] and 'tomorrow' in rows[0] and 'French' in rows[1] and 'in 7 days' in rows[1] and 'Maths' in rows[2] and 'in 30 days' in rows[2], f'the list should run soonest first, each line with how far off it is: {rows}'
+    assert tile(page, 'Not started') == '1', 'one exam not started: ' + t[:300]
+    r.check('ai exams three', shot=True)
+    # Move the furthest exam to today: it goes to the top and the countdown reads 0.
+    page.locator('.lg-list-row').nth(2).click(); page.wait_for_timeout(300)
+    assert 'in 30 days' in page.locator('.k-sheet').last.inner_text(), 'the entry should say when the exam is: ' + page.locator('.k-sheet').last.inner_text()[:200]
+    r.check('ai exams entry sheet', shot=True)
+    page.locator('.k-sheet .lg-kv', has_text='When is it?').click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet .lg-opt', has_text='Today').first.click(); page.wait_for_timeout(450)
+    page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(300)
+    rows = page.locator('.lg-list-row').all_inner_texts()
+    assert 'Maths' in rows[0] and 'today' in rows[0] and re.search(r'0\s+days\s+until the next exam', r.text()), f'an exam moved to today should lead the list, with 0 days to go: {rows} ' + r.text()[:200]
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    r.check('ai exams history', shot=True)
     page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
     r.home()
 
