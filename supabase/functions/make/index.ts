@@ -247,7 +247,7 @@ OUTPUT
 - Then ONE <script> with the whole app.
 - Build everything on the checklist, shaped by their answers: what they picked is in, emphasised and placed first; what they did not pick stays out of the way or is left out. Where they answered in their own words, do what they said.
 - If it is something you do not build (below), output exactly <!--declined--> and nothing else.
-- There is a hard limit: the whole answer must stay under 38,000 characters. Past it the app is cut off and the person gets nothing at all, so decide what fits before you start and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
+- There is a hard limit: the whole answer must stay under 36,000 characters (you tend to run over, so aim for 33,000). Past it the app is cut off and the person gets nothing at all, so decide what fits before you start and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
 ${CRAFT}`;
 
