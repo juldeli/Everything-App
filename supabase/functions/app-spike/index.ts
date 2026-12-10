@@ -67,7 +67,8 @@ async function write(model: string, wish: string, max: number): Promise<{ html: 
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: max, stream: true, thinking: { type: 'disabled' }, system: SYSTEM, messages: [{ role: 'user', content: wish }] }),
+      // Thinking is off for both, so the wait is the writing alone. The two models spell "off" differently.
+      body: JSON.stringify({ model, max_tokens: max, stream: true, thinking: { type: model.includes('haiku') ? 'disabled' : 'between_tools' }, system: SYSTEM, messages: [{ role: 'user', content: wish }] }),
       signal: cut.signal,
     });
     if (!r.ok || !r.body) throw new Error(`claude_${r.status}_${(await r.text()).slice(0, 200)}`);
