@@ -1120,6 +1120,23 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('ai matches assists step', shot=True)
     page.locator('.k-sheet .tr-quick .k-slab').nth(2).click(); page.wait_for_timeout(500)
     assert tile(page, 'Assists so far').startswith('2'), 'two assists logged: ' + r.text()[:300]
+
+    # 7e. An entry can be moved to the day it really happened.
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    page.locator('.scr-body .r-row').first.click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Change the day').click(); page.wait_for_timeout(250)
+    r.check('ai matches when was it', shot=True)
+    page.locator('.k-sheet .k-slab', has_text='Yesterday').click(); page.wait_for_timeout(400)
+    assert 'Yesterday' in page.locator('.k-sheet .k-sheet-head').last.inner_text(), 'the entry should now say it was yesterday'
+    page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(250)
+    rows = page.locator('.scr-body .r-row')
+    assert rows.count() == 4 and 'Yesterday' in rows.last.inner_text(), 'the match moved to yesterday should now be the oldest of four: ' + r.text()[:300]
+    rows.last.click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Change the day').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet input[type=date]').fill('2026-01-05'); page.wait_for_timeout(400)
+    page.get_by_role('button', name='Close').last.click(); page.wait_for_timeout(250)
+    assert '5 Jan' in page.locator('.scr-body .r-row').last.inner_text(), 'a day picked from the calendar should stick: ' + r.text()[:300]
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
     r.home()
 
     # 7c. A number that can go below zero, an exact time, one total divided by another, and an answer filled in later.

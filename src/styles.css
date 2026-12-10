@@ -489,6 +489,9 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .lg-kv:active { background: var(--tint); }
 .lg-kv b.is-none { color: var(--ink2); font-weight: 560; }
 .lg-kv-hint { margin: 0; text-align: center; }
+.lg-date { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lg-cal { font-size: 20px; line-height: 1; }
+.lg-date input { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 560; text-align: right; min-height: 44px; }
 .lg-list-row { flex: 1 1 30px; min-height: 22px; max-height: 46px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 10px; appearance: none; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: 0; font: inherit; font-size: 14.5px; font-weight: 660; color: inherit; text-align: left; }
 .lg-list-row:last-child { border-bottom: 0; }
 .lg-list-row:active { background: var(--tint); }

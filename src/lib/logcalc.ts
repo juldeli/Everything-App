@@ -33,7 +33,8 @@ function reduce(all: Entry[], c: Calc, perHours = false): number | null {
   if (c.fn === 'count') return es.length;
   if (c.fn === 'days') return new Set(es.map((e) => e.day)).size;
   if (c.fn === 'last') {
-    const withIt = es.filter((e) => typeof e.v[c.f || ''] === 'number').sort((a, b) => b.t - a.t);
+    // The latest by the day it happened, then by when it was logged: an entry can be moved to an earlier day.
+    const withIt = es.filter((e) => typeof e.v[c.f || ''] === 'number').sort((a, b) => (a.day === b.day ? b.t - a.t : a.day < b.day ? 1 : -1));
     return withIt.length ? (withIt[0].v[c.f || ''] as number) : null;
   }
   const xs = numsOf(es, c.f);

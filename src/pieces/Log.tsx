@@ -9,9 +9,9 @@ import { NudgeCard } from '../lib/nudge';
 import { sfx } from '../lib/sound';
 import { useData } from '../lib/tools';
 import { track } from '../lib/track';
-import { cx, dayKey, dayLabel, fmt, monthLabel, timeLabel, uid } from '../lib/util';
+import { addDays, cx, dayKey, dayLabel, fmt, monthLabel, timeLabel, uid } from '../lib/util';
 import type { LogCfg, Tool } from '../recipe/types';
-import { I, Keypad, Momentum, PagedList, Ring, Sheet, Slab, Tabs, TextSheet, confetti, toast } from '../ui/kit';
+import { I, IconBtn, Keypad, Momentum, PagedList, Ring, Sheet, Slab, Tabs, TextSheet, confetti, toast } from '../ui/kit';
 
 type Data = { entries: Entry[]; extra: Record<string, string[]>; mo?: MoState; nudged?: boolean };
 const D0: Data = { entries: [], extra: {} };
@@ -55,6 +55,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [fix, setFix] = useState<Field | null>(null); // the one answer of the open entry that is being changed
   const [sure, setSure] = useState(false);
+  const [when, setWhen] = useState(false); // choosing another day for the open entry
   const [page, setPage] = useState(0);
   const today = dayKey();
   const fieldOf = (id?: string): Field | undefined => cfg.fields.find((f) => f.id === id);
@@ -62,8 +63,12 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
   const show1 = (id: string) => {
     setSure(false);
     setFix(null);
+    setWhen(false);
     setOpenId(id);
   };
+  // When it happened, in words. The time of day is only known for an entry that still sits on the
+  // day it was logged.
+  const whenOf = (e: Entry): string => dayLabel(e.day, today) + (dayKey(new Date(e.t)) === e.day ? `, ${timeLabel(e.t)}` : '');
 
   const days = useMemo(() => Array.from(new Set(entries.map((e) => e.day))), [entries]);
   const mo = useMemo(() => momentum(data.mo, { good: (d) => days.includes(d), due: () => true, first: dayKey(new Date(tool.made)), goodDays: days }, today), [data.mo, days, tool.made, today]);
@@ -112,6 +117,20 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
     if (!Object.keys(patch).length) return;
     setData((d) => ({ ...d, entries: (d.entries || []).map((e) => (e.id === id ? { ...e, v: { ...e.v, ...patch } } : e)) }));
     track('tool_action', { def: tool.def, kind: 'log', action: 'edit' });
+    sfx('good');
+    toast('Changed');
+  };
+
+  // An entry can be moved to the day it really happened: yesterday's match logged this morning, the
+  // day something began. The entries stay newest first.
+  const redate = (id: string, day: string) => {
+    setWhen(false);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > today) return;
+    setData((d) => ({
+      ...d,
+      entries: (d.entries || []).map((e) => (e.id === id ? { ...e, day } : e)).sort((a, b) => (a.day === b.day ? b.t - a.t : a.day < b.day ? 1 : -1)),
+    }));
+    track('tool_action', { def: tool.def, kind: 'log', action: 'redate' });
     sfx('good');
     toast('Changed');
   };
@@ -202,7 +221,7 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
                   <span className="r-main">
                     <span className="r-title">{s.title}</span>
                     <span className="r-sub">
-                      {dayLabel(e.day, today)}, {timeLabel(e.t)}
+                      {whenOf(e)}
                       {s.rest ? ` · ${s.rest}` : ''}
                     </span>
                   </span>
@@ -230,8 +249,33 @@ export function Log({ tool, cfg }: { tool: Tool; cfg: LogCfg }) {
 
       {adding && <AddFlow cfg={cfg} entries={entries} extra={extra} onSave={save} onCancel={() => setAdding(false)} onAddOption={addOption} />}
 
-      <Sheet open={!!open && !fix} onClose={() => setOpenId(null)} title={open ? `${dayLabel(open.day, today)}, ${timeLabel(open.t)}` : ''}>
-        {open && (
+      <Sheet
+        open={!!open && !fix}
+        onClose={() => setOpenId(null)}
+        title={open ? (when ? 'When was it?' : whenOf(open)) : ''}
+        action={
+          open && !when ? (
+            <IconBtn label="Change the day" onClick={() => setWhen(true)}>
+              <span className="lg-cal">📅</span>
+            </IconBtn>
+          ) : undefined
+        }
+      >
+        {open && when && (
+          <>
+            <Slab size="lg" onClick={() => redate(open.id, today)}>
+              Today
+            </Slab>
+            <Slab size="lg" onClick={() => redate(open.id, addDays(today, -1))}>
+              Yesterday
+            </Slab>
+            <label className="k-slab sz-lg lg-date">
+              <span>Another day</span>
+              <input type="date" max={today} defaultValue={open.day} aria-label="Another day" onChange={(e) => e.target.value && redate(open.id, e.target.value)} />
+            </label>
+          </>
+        )}
+        {open && !when && (
           <>
             <div>
               {cfg.fields.map((f) => {

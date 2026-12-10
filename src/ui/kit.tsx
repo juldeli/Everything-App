@@ -82,7 +82,7 @@ export function Blob({ emoji, hue, shape = 0, size = 64, blank, pulse }: { emoji
 /* ---------- sheet ---------- */
 const appEl = (): HTMLElement => document.getElementById('app') || document.body;
 
-export function Sheet({ open, onClose, title, top, full, children }: { open: boolean; onClose: () => void; title?: string; top?: boolean; full?: boolean; children: ReactNode }) {
+export function Sheet({ open, onClose, title, top, full, action, children }: { open: boolean; onClose: () => void; title?: string; top?: boolean; full?: boolean; action?: ReactNode; children: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -105,6 +105,7 @@ export function Sheet({ open, onClose, title, top, full, children }: { open: boo
       <div className="k-sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="k-sheet-head">
           <h2 className="h2 clip">{title}</h2>
+          {action}
           <IconBtn label="Close" sound="back" onClick={onClose}>
             <I.close />
           </IconBtn>

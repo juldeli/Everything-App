@@ -94,7 +94,7 @@ export function render(raw: unknown, wish: string): Rendered {
 
   const out: string[] = [];
   out.push(`What the person was told it is: "${plan.say}"`);
-  out.push(`Each entry is called a ${plan.noun}. The button to add one says "${plan.add}". Any entry can be opened later and its answers changed.`);
+  out.push(`Each entry is called a ${plan.noun}. The button to add one says "${plan.add}". Any entry can be opened later and its answers or its date changed, so something that happened on an earlier day can be logged.`);
   out.push('The tool always has a History page that lists every entry, newest first, with all its answers.');
   if (plan.keep) out.push('The app also offers this person a streak (days in a row with an entry) and a daily reminder at a time they choose.');
   out.push('');
