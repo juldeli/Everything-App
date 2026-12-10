@@ -74,6 +74,7 @@ Supabase project "Everything App" (ref `wzlxbzkpatcvcgdozpmt`, in Julian's own o
 
 ## Not built yet
 
+- **"Ask for a change" on the app's own logs** (sleep, gym, golf, sales, hours, savings, the tap-together log). Built on the branch `ask-change-for-built-in-logs` and passing the browser walk against the stand-in server, but not merged: on 10 December the day's test calls were used up, so it has not met the real AI. Before it ships: send one built-in log through `kind: 'fix'` from SQL and read what comes back, run the full walk, then deploy the app and the server from that branch (its `fixAsk` has one more line). About 1 fresh wish in 10 is sent to a built-in tool and half of those people wanted one thing it lacks, so this is the next step with the most to give.
 - For the AI builder: showing the first question while the rest is still being written (the wait is about 4 seconds), keeping plans for wishes that come up often so they are instant, and blocks it does not have yet. The wish test shows which are asked for most: grouping by day of the week, days since or until a date the person names inside a log, a second level under each entry (each catch on a trip, each track in a set), and how many are left per thing (episodes per show).
 - Lists (reading list, applications, subscriptions, set list) are now built by the AI builder as a log with a stage that can be changed. They are still not offered as buttons.
 - Sync between devices, AI photo reading for calories, shared live-data fetching, real push notifications.
