@@ -504,6 +504,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 /* ---------- you ---------- */
 .y-row { flex: none; min-height: 62px; display: flex; align-items: center; gap: 12px; border-bottom: 1.5px solid var(--line); padding: 8px 0; }
 .y-row .r-sub { white-space: normal; }
+.y-danger { color: var(--bad); }
 
 @media (max-height: 700px) {
   .lg-dot { width: 20px; height: 20px; font-size: 9.5px; }

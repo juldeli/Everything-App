@@ -2,7 +2,7 @@
 // held in memory while the app runs, so screens never wait on a load.
 // Keys: 'tools' (the recipes), 'settings', 'd:<toolId>' (each tool's data), and 'tools-held'
 // (saved tools this version could not read, kept until one can: see cleanTools).
-import { entries, set, del } from 'idb-keyval';
+import { entries, set, del, delMany, keys } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
 
 type Listener = () => void;
@@ -50,6 +50,22 @@ export function write<T>(key: string, value: T): void {
   mem.set(key, value);
   persist(key, value);
   subs.get(key)?.forEach((fn) => fn());
+}
+
+/**
+ * Removes everything stored except the keys named, and only comes back once it is gone from the
+ * device, so the page can be loaded afresh straight after. For "Reset the app".
+ */
+export async function wipe(keep: string[]): Promise<void> {
+  const gone = [...mem.keys()].filter((k) => !keep.includes(k));
+  for (const k of gone) mem.delete(k);
+  try {
+    if (backend === 'idb') await delMany((await keys()).filter((k) => typeof k !== 'string' || !keep.includes(k)));
+    else if (backend === 'ls') for (const k of Object.keys(localStorage)) if (k.startsWith(LS_PREFIX) && !keep.includes(k.slice(LS_PREFIX.length))) localStorage.removeItem(k);
+  } catch {
+    /* storage blocked: the in-memory copy is already empty for this visit */
+  }
+  for (const k of gone) subs.get(k)?.forEach((fn) => fn());
 }
 
 export function remove(key: string): void {

@@ -456,6 +456,34 @@ def scenario(browser, tag, width, height, dark):
     page.locator('.h-item', has_text='Wet stuff').click(); page.wait_for_timeout(400)
     assert 'Target hit' in r.text(), 'the tool that came back should open with what was logged in it: ' + r.text()[:200]
     r.check('tool back after being set aside')
+
+    # Reset the app, under You: asks first, and "Keep my tools" changes nothing. "Remove everything"
+    # takes every tool and everything logged, and starts again from the first screen. The link code
+    # stays, and so does the choice not to share (switched off earlier in this walk).
+    r.home()
+    before = len(page.locator('.h-item-name').all_inner_texts())
+    page.get_by_role('button', name='You and settings').click(); page.wait_for_timeout(250)
+    r.check('you with reset', shot=True)
+    page.get_by_role('button', name='Reset the app').click(); page.wait_for_timeout(250)
+    assert 'every tool you have made' in page.locator('.k-sheet').last.inner_text(), 'the reset should say what it removes before doing it'
+    r.check('you reset sheet', shot=True)
+    page.get_by_role('button', name='Keep my tools').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    assert len(page.locator('.h-item-name').all_inner_texts()) == before, '"Keep my tools" should change nothing'
+    page.get_by_role('button', name='You and settings').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Reset the app').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Remove everything').click()
+    page.wait_for_selector('text=Make my first tool', timeout=8000); page.wait_for_timeout(400)
+    left = page.evaluate(STORE_JS + """
+      const all = await new Promise((res, rej) => { const q = db.transaction('keyval').objectStore('keyval').getAllKeys(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+      const s = (await get('settings')) || {};
+      return { tools: ((await get('tools')) || []).length, data: all.filter((k) => String(k).startsWith('d:')).length, held: all.includes('tools-held'), invite: s.invite, track: s.track, seen: s.seen };
+    }""")
+    assert left['tools'] == 0 and left['data'] == 0 and not left['held'], f'after a reset no tool and nothing logged should be left on the device: {left}'
+    assert left['invite'] == 'test1' and left['track'] is False, f'the link code and the choice not to share should survive a reset: {left}'
+    r.check('home after reset', shot=True)
+    page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(300)
+    assert page.get_by_role('button', name='Make my first tool').count() == 1, 'after a reset and a reload the app should still be at its first screen'
     ctx.close()
 
 # ---- stand-ins for the outside sources ----

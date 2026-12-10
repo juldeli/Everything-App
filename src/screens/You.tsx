@@ -3,14 +3,28 @@ import { useState } from 'react';
 import { MAKER, PREVIEW, VERSION } from '../config';
 import { aiOn } from '../lib/ai';
 import { go } from '../lib/router';
-import { useStore } from '../lib/store';
-import { SETTINGS0, type Settings, patchSettings, setRecording, setTracking } from '../lib/track';
+import { read, useStore, wipe } from '../lib/store';
+import { SETTINGS0, type Settings, patchSettings, setRecording, setTracking, track } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch } from '../ui/kit';
 
 export function You() {
   const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
-  const [sheet, setSheet] = useState<null | 'install' | 'real'>(null);
+  const [sheet, setSheet] = useState<null | 'install' | 'real' | 'reset'>(null);
+  const [wiping, setWiping] = useState(false);
+  // Reset the app: every tool and everything logged in them goes, and the app starts again from its
+  // first screen. What stays is what the link gave this device (its code, and whether it is the
+  // maker's) and the choice not to share, which a reset must never quietly undo.
+  const reset = async () => {
+    if (wiping) return;
+    setWiping(true);
+    const tools = read<unknown[]>('tools', []);
+    track('app_reset', { tools: Array.isArray(tools) ? tools.length : 0 });
+    patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner });
+    await wipe(['settings', 'device']);
+    go('');
+    location.reload();
+  };
   const standalone = isStandalone();
   return (
     <div className="scr">
@@ -52,6 +66,9 @@ export function You() {
           <Slab wide onClick={() => setSheet('real')}>
             What is real in this early version
           </Slab>
+          <Slab wide tone="dashed" onClick={() => setSheet('reset')}>
+            Reset the app
+          </Slab>
         </div>
       </div>
       <div className="scr-foot">
@@ -73,6 +90,18 @@ export function You() {
         )}
         <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>
           Got it
+        </Slab>
+      </Sheet>
+      <Sheet open={sheet === 'reset'} onClose={() => setSheet(null)} title="Reset the app?">
+        <p>
+          This removes <b>every tool you have made and everything logged in them</b>, on this device, and starts the app again from the beginning.
+        </p>
+        <p className="muted small">It cannot be undone. Nothing is kept anywhere else.</p>
+        <Slab size="lg" className="y-danger" disabled={wiping} onClick={() => void reset()}>
+          🗑️ Remove everything
+        </Slab>
+        <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>
+          Keep my tools
         </Slab>
       </Sheet>
       <Sheet open={sheet === 'real'} onClose={() => setSheet(null)} title="What is real">
