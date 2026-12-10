@@ -610,7 +610,6 @@ export function Journey({
         </IconBtn>
         {q.pick !== "text" && (
           <Slab size="lg" onClick={() => setTyping("q")}>
-            <LineIcon name="pencil" size={20} />
             My own words
           </Slab>
         )}
