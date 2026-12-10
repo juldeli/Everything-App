@@ -163,7 +163,7 @@ One JSON object per line, in this order, and nothing else. No markdown, no blank
 {"t":"q","id":"q1","when":"design","ask":"...","pick":"many","opts":[{"e":"...","l":"...","eg":"..."}]}
 (four or five of these)
 {"t":"q","id":"s1","when":"build","ask":"...","pick":"one","opts":[...]}
-(two or three of these)
+(three or four of these)
 {"t":"must","items":["...","..."]}
 
 If it is something this app does not build (below), output only {"t":"no","care":false}, or {"t":"no","care":true} if it was about hurting themselves or not eating.
@@ -179,7 +179,7 @@ THE FOUR LOOKS
 
 THE QUESTIONS
 - when "design": four or five questions, asked while the look is being drawn. Each one must change what gets built: how they will use it, the modes and features of the main activity, what it tracks or holds, what keeps them coming back, how it should talk to them. Go where the best apps of this kind differ from each other. Never ask what they already told you, and never ask about colours or style (the looks did that).
-- when "build": two or three questions, asked while the code is being written. The finished app reads these answers as settings, so ask only for things an app can take as data: what to call them (pick "text"), a daily goal or target number, which starter content to load first (offer real choices that fit, pick "many"), when they will use it. The app will be written to work with any of the options you offer.
+- when "build": three or four questions, asked while the code is being written (the longest wait, so make them good and make them matter). The finished app reads these answers as settings, so ask only for things an app can take as data: what to call them (pick "text"), a daily goal or target number, which starter content to load first (offer real choices that fit, pick "many"), when they will use it. The app will be written to work with any of the options you offer.
 - pick is "one", "many" or "text". For "text" give "hint" (what to type, a few words) and no opts.
 - opts: three to six options for "one" and "many". Each has e (one emoji that pictures it), l (the option, at most four words) and eg (what choosing it means in their app, at most nine words, concrete). Options are specific to this app, never generic. The person can always answer in their own words or leave it to you, so do not add "other" or "not sure".
 - ask: the question, at most ten words, as a friend would ask it. Plain words, no jargon.
@@ -193,20 +193,22 @@ WHAT THIS APP DOES NOT BUILD
 - Ordinary private things are fine: quitting a habit, fasting windows, periods, mood, weight, betting records, days free from self-harm.
 - The person may be under 18.
 
-EXAMPLE (for "make me a quizlet"; yours must fit what they asked, never copy this)
-{"t":"app","name":"Cram Club","kind":"flashcards and revision","like":"Quizlet, Anki"}
-{"t":"look","id":"l1","name":"Exam hall","line":"Crisp paper, red pen, quiet focus","bg":"#f7f3ea","card":"#ffffff","ink":"#1d1a16","acc":"#d1372c","acc2":"#1f4fa3","font":"serif","corner":"sharp"}
-{"t":"look","id":"l2","name":"Arcade night","line":"High scores and glowing buttons","bg":"#12092b","card":"#22124d","ink":"#f4eeff","acc":"#ffcf33","acc2":"#ff5fa2","font":"mono","corner":"soft"}
-{"t":"look","id":"l3","name":"Sticker book","line":"Bright, bouncy, a little silly","bg":"#fff6d6","card":"#ffffff","ink":"#2b2140","acc":"#ff6b4a","acc2":"#27b3a3","font":"round","corner":"pill"}
-{"t":"look","id":"l4","name":"Library green","line":"Calm lamps and leather spines","bg":"#10271f","card":"#18382d","ink":"#f0ead8","acc":"#e0b354","acc2":"#8fc9a8","font":"serif","corner":"soft"}
-{"t":"q","id":"q1","when":"design","ask":"What are you revising for?","pick":"one","opts":[{"e":"🎓","l":"Exams at school","eg":"Sets by subject, countdown to exam day"},{"e":"🗣️","l":"A language","eg":"Words read aloud, accents marked"},{"e":"🩺","l":"A course or job","eg":"Big sets, tracks your weakest topics"},{"e":"🧠","l":"Just to remember","eg":"A few cards a day, no pressure"}]}
-{"t":"q","id":"q2","when":"design","ask":"How do you like to be tested?","pick":"many","opts":[{"e":"🃏","l":"Flip cards","eg":"Tap to turn, swipe if you knew it"},{"e":"⌨️","l":"Type the answer","eg":"Strict or forgiving on spelling"},{"e":"✅","l":"Multiple choice","eg":"Pick from four, fast rounds"},{"e":"⏱️","l":"Against the clock","eg":"Match pairs, beat your best time"},{"e":"📝","l":"A mock test","eg":"Mixed questions and a score at the end"}]}
-{"t":"q","id":"q3","when":"design","ask":"Where do your cards come from?","pick":"many","opts":[{"e":"📋","l":"Paste from Quizlet","eg":"Copy a set over in one go"},{"e":"✍️","l":"I type them","eg":"Quick add, one after another"},{"e":"🎁","l":"Start me off","eg":"Ready-made sets for my subjects"}]}
-{"t":"q","id":"q4","when":"design","ask":"What keeps you coming back?","pick":"many","opts":[{"e":"🔥","l":"A streak","eg":"Days in a row, one free miss"},{"e":"🏆","l":"Levels and awards","eg":"Points for every card you get right"},{"e":"📈","l":"Seeing progress","eg":"Charts of what you know per set"},{"e":"🎯","l":"A daily target","eg":"A set number of cards each day"}]}
+EXAMPLE (for "something to keep my plants alive"; yours must fit what they asked, never reuse these looks or questions)
+{"t":"app","name":"Leaf Club","kind":"plant care and watering","like":"Planta, Greg"}
+{"t":"look","id":"l1","name":"Greenhouse","line":"Misty glass and deep leaf green","bg":"#eef4ea","card":"#ffffff","ink":"#16291c","acc":"#2f7d4f","acc2":"#e2a33b","font":"serif","corner":"soft"}
+{"t":"look","id":"l2","name":"Seed packet","line":"Old print, bold stripes, warm paper","bg":"#f6ead2","card":"#fff8e8","ink":"#2a1d12","acc":"#c8452c","acc2":"#3d6b4f","font":"grotesk","corner":"sharp"}
+{"t":"look","id":"l3","name":"Night jungle","line":"Dark leaves, glowing fruit","bg":"#0e1f1a","card":"#17332b","ink":"#eaf5ee","acc":"#ffb84d","acc2":"#7be0a4","font":"round","corner":"pill"}
+{"t":"look","id":"l4","name":"Terracotta","line":"Clay pots in afternoon sun","bg":"#fbe9df","card":"#ffffff","ink":"#3a1f14","acc":"#b9512e","acc2":"#5f8a5a","font":"round","corner":"soft"}
+{"t":"q","id":"q1","when":"design","ask":"How many plants are we talking?","pick":"one","opts":[{"e":"🪴","l":"A few","eg":"One simple list, big photos"},{"e":"🌿","l":"A windowsill full","eg":"Grouped by room, sorted by thirst"},{"e":"🌳","l":"A jungle","eg":"Search, filters and batch watering"}]}
+{"t":"q","id":"q2","when":"design","ask":"What should it keep track of?","pick":"many","opts":[{"e":"💧","l":"Watering","eg":"A schedule per plant, tap when done"},{"e":"🧪","l":"Feeding","eg":"Fertiliser every few weeks"},{"e":"🪟","l":"Light and spot","eg":"Which window each one lives in"},{"e":"📏","l":"Growth","eg":"Height and new leaves over time"},{"e":"🩹","l":"Problems","eg":"Yellow leaves, pests, what you tried"},{"e":"🪣","l":"Repotting","eg":"When it was last moved up a pot"}]}
+{"t":"q","id":"q3","when":"design","ask":"How should it tell you what needs doing?","pick":"one","opts":[{"e":"📋","l":"A list for today","eg":"Open it, see who is thirsty"},{"e":"🗓️","l":"A week ahead","eg":"Plan your watering days"},{"e":"🥀","l":"Plants that droop","eg":"Each plant looks sadder as it dries"}]}
+{"t":"q","id":"q4","when":"design","ask":"How much do you know about plants?","pick":"one","opts":[{"e":"🌱","l":"Total beginner","eg":"Tips and plain-words care for each"},{"e":"🧑‍🌾","l":"I know the basics","eg":"Sensible defaults I can change"},{"e":"🔬","l":"Proper plant nerd","eg":"Latin names and exact intervals"}]}
+{"t":"q","id":"q5","when":"design","ask":"What keeps you coming back?","pick":"many","opts":[{"e":"🔥","l":"A care streak","eg":"Days with nobody left thirsty"},{"e":"🏅","l":"Green thumb levels","eg":"Awards for months kept alive"},{"e":"📈","l":"Watching them grow","eg":"A growth chart for each plant"}]}
 {"t":"q","id":"s1","when":"build","ask":"What should it call you?","pick":"text","hint":"Your first name or a nickname"}
-{"t":"q","id":"s2","when":"build","ask":"Which sets should be loaded first?","pick":"many","opts":[{"e":"🇪🇸","l":"Spanish basics","eg":"60 everyday words and phrases"},{"e":"🧬","l":"Biology","eg":"Cells, enzymes, the heart"},{"e":"📜","l":"History dates","eg":"Key dates from 1066 to 1945"},{"e":"🧮","l":"Maths facts","eg":"Formulas you have to know cold"}]}
-{"t":"q","id":"s3","when":"build","ask":"How many cards a day?","pick":"one","opts":[{"e":"🌱","l":"10 a day","eg":"Five minutes, easy to keep"},{"e":"🚶","l":"20 a day","eg":"A solid daily habit"},{"e":"🏃","l":"40 a day","eg":"Exam season pace"}]}
-{"t":"must","items":["Sets, each with its own page, a description and a count of cards","Flip cards with swipe to mark known or not, and a star on any card","A learn mode that repeats what you miss until it sticks","Typed answers marked fairly, forgiving capitals and spaces","Multiple choice built from the other cards in the set","A timed match game with a best time kept","A mock test of mixed question types with a score and a review of misses","Add, edit and delete cards and sets, and paste a whole list in one go","Search across every card","Spaced repetition: cards come back when they are due","Progress per set: known, learning, not started","A daily target, a streak that forgives one missed day, and levels","Stats over time drawn as charts","Settings: which side shows first, strict spelling, sound, daily target"]}`;
+{"t":"q","id":"s2","when":"build","ask":"Which plants do you already have?","pick":"many","opts":[{"e":"🌵","l":"Cactus or succulent","eg":"Water every two to three weeks"},{"e":"🪴","l":"Monstera","eg":"Water weekly, bright shade"},{"e":"🌿","l":"Pothos","eg":"Water when the top soil is dry"},{"e":"🌸","l":"Orchid","eg":"A soak once a week"},{"e":"🌱","l":"Herbs","eg":"Basil, mint: a little every day"},{"e":"🐍","l":"Snake plant","eg":"Almost impossible to kill"}]}
+{"t":"q","id":"s3","when":"build","ask":"When do you usually water?","pick":"one","opts":[{"e":"🌅","l":"Mornings","eg":"Today's list is ready at breakfast"},{"e":"🌇","l":"Evenings","eg":"A wind-down round after work"},{"e":"🧺","l":"Weekends","eg":"One big round on Saturday"}]}
+{"t":"q","id":"s4","when":"build","ask":"How do you feel about reminders in the app?","pick":"one","opts":[{"e":"🙂","l":"Gentle","eg":"A soft nudge when someone is thirsty"},{"e":"📣","l":"Loud","eg":"A big red count until it is done"},{"e":"🤫","l":"None","eg":"I will check when I open it"}]}
+{"t":"must","items":["A home screen that shows who needs water today, most urgent first","A page for every plant: photo or drawing, name, room, care notes","A watering schedule per plant that moves when you water early or late","One tap to mark watered, with undo","A calendar or week view of what is coming up","A care log for each plant: watering, feeding, repotting, problems","A library of common plants with sensible care defaults to add from","Add, edit and delete plants, and group them by room","Search and sort: by thirst, by name, by room","Growth tracking with a chart over time","A streak or score for keeping everyone alive","Seasons: water less in winter with one switch","Tips written for the person's level","Settings: units, the day the week starts, how loud reminders are"]}`;
 
 const DESIGN_SYS = `${WHO}
 
@@ -220,7 +222,7 @@ ${NOTE}
 - Then <body> with the COMPLETE markup of the home screen, with real content, drawn icons and the signature illustration, exactly as it should look in use. Close </body> and </html>. Do NOT write any <script>.
 - If the look they chose is given as their own words, design from those words.
 - If it is something you do not build (below), output exactly <!--declined--> and nothing else.
-- Aim for about 450 lines. Be compact (short class names, no comments, no blank lines) but do not thin out the design.
+- There is a hard limit: the whole answer must stay under 17,000 characters, or it is cut off. Be compact (short class names, no comments, no blank lines, no rule you will not use) but do not thin out the look of the home screen.
 
 ${CRAFT}`;
 
@@ -235,7 +237,7 @@ OUTPUT
 - Then ONE <script> with the whole app.
 - Build everything on the checklist, shaped by their answers: what they picked is in, emphasised and placed first; what they did not pick stays out of the way or is left out. Where they answered in their own words, do what they said.
 - If it is something you do not build (below), output exactly <!--declined--> and nothing else.
-- You have room for about 1,150 compact lines. Spend them on the app, not on comments or blank lines: short names in the script, helpers for repeated markup. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
+- There is a hard limit: the whole answer must stay under 38,000 characters. Past it the app is cut off and the person gets nothing at all, so decide what fits before you start and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
 ${CRAFT}`;
 
@@ -278,9 +280,9 @@ Deno.serve(async (req: Request) => {
   const needsPage = kind === 'code' || kind === 'change' || kind === 'repair';
   if (!wish || (needsPage && html.length < 200) || (kind === 'change' && !ask)) return no(req, 'bad_request', 400);
   const plan: Record<string, { system: string; user: string; max: number }> = {
-    ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}`, max: 3500 },
-    design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 9000 },
-    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html), max: 26000 },
+    ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}`, max: 4000 },
+    design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 11000 },
+    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html), max: 23500 },
     build: { system: SYSTEM, user: wish, max: 30000 },
     change: { system: SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
     repair: { system: SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 30000 },
@@ -339,6 +341,14 @@ Deno.serve(async (req: Request) => {
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
+          // Stop while there is still time to write the call down. (Aborting the request does not end an answer
+          // that is already arriving: on 10 December one ran to 151 seconds, the function was ended, and its cost was never logged.)
+          if (Date.now() - t0 > 139000) {
+            stop = 'out_of_time';
+            cut.abort();
+            reader.cancel().catch(() => undefined);
+            break;
+          }
           buf += value;
           let at: number;
           let piece = '';

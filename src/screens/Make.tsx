@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
+import { Journey } from './Journey';
 import { appHtml, conceptOf, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, writeApp } from '../lib/make';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -12,12 +13,7 @@ import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
 import { I, IconBtn, Slab, confetti, toast } from '../ui/kit';
 
-const IDEAS = [
-  'A Quizlet of my own for A-level Spanish. I revise on the bus. Dark, and like a game.',
-  'A gym log that knows my push, pull, legs split and shows my best lift for each exercise.',
-  'A calm morning routine checklist with a streak, in soft colours, that greets me by name.',
-  'Track my golf rounds like a real scorecard, hole by hole, with my handicap over time.',
-];
+const IDEAS = ['Make me a Quizlet', 'A gym log for my push, pull, legs split', 'A calm morning routine with a streak', 'Track my golf rounds like a real scorecard'];
 const STAGES = ['Thinking about what you asked for', 'Choosing its look', 'Laying out the screens', 'Making it all work'];
 const FAIL: Record<string, string> = {
   cut: 'It ran out of time before it finished. Try again, or ask for a little less at first and add to it after.',
@@ -38,7 +34,8 @@ export function Make({ route }: { route: Route }) {
   const oldWish = old && old.cfg.kind === 'app' ? old.cfg.wish : '';
   const [ask] = useState(() => (editId ? takeAsk(editId) : ''));
   const [text, setText] = useState('');
-  const [phase, setPhase] = useState<'ask' | 'writing' | 'fail'>(editId && ask ? 'writing' : 'ask');
+  const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : 'ask');
+  const [round, setRound] = useState(0); // a fresh journey each time they start again
   const [soFar, setSoFar] = useState('');
   const [shown, setShown] = useState('');
   const [secs, setSecs] = useState(0);
@@ -49,6 +46,11 @@ export function Make({ route }: { route: Route }) {
   const ai = useAi();
 
   const run = (wish: string) => {
+    // A new app is built on the journey: looks and questions, answered while it is made. A change is one rewrite.
+    if (!old) {
+      setRound((n) => n + 1);
+      return setPhase('journey');
+    }
     const kind = old ? 'change' : 'build';
     const t0 = Date.now();
     stop.current = new AbortController();
@@ -125,6 +127,19 @@ export function Make({ route }: { route: Route }) {
     stop.current?.abort();
     go(old ? 't/' + old.id : '', undefined, true);
   };
+
+  if (phase === 'journey')
+    return (
+      <Journey
+        key={round}
+        wish={text.trim()}
+        onBack={() => setPhase('ask')}
+        onFail={(w) => {
+          setWhy(w);
+          setPhase('fail');
+        }}
+      />
+    );
 
   if (phase === 'writing') {
     const stage = stageOf(soFar);
@@ -225,7 +240,7 @@ export function Make({ route }: { route: Route }) {
     );
   }
 
-  const ok = text.trim().length >= 8 && ai;
+  const ok = text.trim().length >= 4 && ai;
   return (
     <div className="scr mk">
       <div className="scr-top">
@@ -239,13 +254,13 @@ export function Make({ route }: { route: Route }) {
       </div>
       <div className="scr-body">
         <div className="mk-ask">
-          <textarea className="k-input mk-text" autoFocus value={text} maxLength={1200} placeholder="Say what you want, in your own words. What is it for? What should it look and feel like? The more you say, the more it is yours." aria-label="Describe your app" onChange={(e) => setText(e.target.value)} />
+          <textarea className="k-input mk-text" autoFocus value={text} maxLength={1200} placeholder="Say what you want in a line. Then you build it by tapping: it asks you the rest." aria-label="Describe your app" onChange={(e) => setText(e.target.value)} />
           <p className="small muted">
-            This goes to our AI, which writes the whole app for you while you watch. It takes about a minute and a half. {MAKER} does not see what you type here.
+            This goes to our AI. It shows you looks to pick from and asks what you want, and builds your app while you answer. About three minutes. {MAKER} does not see what you type here.
           </p>
           {!text.trim() && (
             <>
-              <span className="fc-side">Or start from one of these, and change the words</span>
+              <span className="fc-side">Or start from one of these</span>
               <div className="mk-ideas">
                 {IDEAS.map((idea) => (
                   <button key={idea} type="button" className="mk-idea" onClick={() => (sfx('tap'), setText(idea))}>
@@ -260,7 +275,7 @@ export function Make({ route }: { route: Route }) {
       </div>
       <div className="scr-foot">
         <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => run(text.trim())}>
-          {ai ? 'Write my app' : 'The AI builder is not on for this link'}
+          {ai ? 'Start building' : 'The AI builder is not on for this link'}
         </Slab>
       </div>
     </div>

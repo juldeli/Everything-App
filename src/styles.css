@@ -622,3 +622,51 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .mk-bar i { display: block; height: 100%; border-radius: 4px; background: var(--acc); transition: width 0.5s linear; }
 .mk-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .mk-idea-card.blank { animation: none; } }
+
+
+/* ===== the journey: looks and questions answered while the app is made (screens/Journey.tsx) ===== */
+.jn .scr-body { padding-top: 6px; }
+.jn-strip { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 18px 10px; }
+.jn-prog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.jn-prog b { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jn-prog .small { font-size: 12px; line-height: 1.2; }
+.jn-thumb { flex: none; position: relative; width: 44px; height: 72px; border-radius: 9px; overflow: hidden; background: var(--card); box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--edge); transition: background 0.4s; }
+.jn-thumb iframe { position: absolute; left: 0; top: 0; width: 390px; height: 640px; border: 0; transform: scale(0.1128); transform-origin: 0 0; pointer-events: none; background: transparent; }
+.jn-q { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.jn-ask { margin: 0; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em; }
+.jn-q > .small { margin: 0 0 4px; min-height: 17px; }
+.jn-looks { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
+.jn-look { appearance: none; border: 0; padding: 0; background: none; color: var(--ink); min-height: 0; display: flex; flex-direction: column; gap: 5px; text-align: left; font: inherit; }
+.jn-mock { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; padding: 12px 12px 10px; overflow: hidden; box-shadow: 0 0 0 2px var(--line), 0 4px 0 2px var(--edge); transition: transform 0.12s, box-shadow 0.12s; }
+.jn-look:active .jn-mock { transform: scale(0.97); }
+.jn-look.on .jn-mock { box-shadow: 0 0 0 3px var(--acc), 0 4px 0 3px var(--edge); }
+.jn-mock b { font-size: 16px; line-height: 1.05; font-weight: 800; }
+.jn-mock-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 5px; padding: 9px; box-shadow: 0 1px 0 rgb(0 0 0 / 0.12); }
+.jn-mock-card i { display: block; height: 6px; border-radius: 3px; flex: none; }
+.jn-mock-card em { display: block; margin-top: auto; height: 18px; width: 62%; flex: none; }
+.jn-mock-row { flex: none; display: flex; gap: 6px; }
+.jn-mock-row u { display: block; flex: 1; height: 12px; box-shadow: 0 1px 0 rgb(0 0 0 / 0.1); }
+.jn-look-line { flex: none; font-size: 12.5px; line-height: 1.2; color: var(--muted, var(--ink)); opacity: 0.85; height: 30px; overflow: hidden; }
+.jn-ghost { border-radius: 16px; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.6s linear infinite; }
+.jn-opts { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 9px; }
+.jn-opt { appearance: none; border: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 12px; border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; text-align: left; overflow: hidden; box-shadow: 0 3px 0 var(--edge); transition: transform 0.1s, box-shadow 0.1s, background 0.1s; }
+.jn-opt:active { transform: scale(0.97); }
+.jn-opt.on { background: color-mix(in oklab, var(--acc) 16%, var(--card)); box-shadow: 0 0 0 3px var(--acc), 0 3px 0 3px var(--edge); }
+.jn-e { font-size: 26px; line-height: 1.1; }
+.jn-opt b { font-size: 15.5px; line-height: 1.15; }
+.jn-eg { font-size: 12.5px; line-height: 1.22; opacity: 0.75; }
+.jn-opts.tight .jn-opt { padding: 8px 11px; gap: 2px; }
+.jn-opts.tight .jn-e { font-size: 21px; }
+.jn-opts.tight .jn-opt b { font-size: 14.5px; }
+.jn-opts.tight .jn-eg { font-size: 12px; line-height: 1.18; }
+.jn-own { flex: none; appearance: none; border: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in oklab, var(--acc) 16%, var(--card)); color: var(--ink); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 2px var(--acc); }
+.jn-type { flex: none; appearance: none; border: 0; margin-top: 8px; padding: 22px 16px; border-radius: 16px; background: var(--card); color: var(--muted, var(--ink)); font: inherit; font-size: 18px; text-align: left; box-shadow: 0 0 0 2px var(--line), 0 3px 0 2px var(--edge); }
+.jn-type.on { color: var(--ink); font-weight: 700; box-shadow: 0 0 0 3px var(--acc), 0 3px 0 3px var(--edge); }
+.jn-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+.jn-foot.three { grid-template-columns: 48px 1fr 1fr; }
+.jn-foot.three > :nth-child(2):last-child { grid-column: 2 / 4; }
+.jn-foot > :only-child { grid-column: 1 / -1; }
+.jn-foot .k-slab { font-size: 16px; padding: 0 8px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .jn-ghost { animation: none; } }
+.jn-opt { position: relative; }
+.jn-opt.on::after { content: '✓'; position: absolute; right: 9px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--acc-ink); font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; }

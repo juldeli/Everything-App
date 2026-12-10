@@ -380,6 +380,47 @@ try {
     if (!live.includes('window.x=1')) problems.add('a live app must keep its own script');
     if (still.includes('window.x') || still.includes('window.host=') || !still.includes('Content-Security-Policy') || !still.includes('<h1>Hi</h1>')) problems.add('a page still being written must be shown without any script, and locked');
     if (frameDoc(top + '<body><h1>Hi</h1><p cla', false).includes('<p cla')) problems.add('a tag cut off half-way must be left out of the picture');
+    // The journey: what the first step sends is read line by line and trusted for nothing.
+    {
+      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf } = await server.ssrLoadModule('/src/lib/make.ts');
+      const lines = [
+        '{"t":"app","name":"Tally","kind":"tap counter","like":""}',
+        '{"t":"look","id":"x","name":"Deep purple","line":"Dark","bg":"#110033","card":"#221155","ink":"#FFFFFF","acc":"#ffcc00","acc2":"oops","font":"comic","corner":"pill"}',
+        '{"t":"look","name":"","bg":"#000000"}',
+        'not json at all',
+        '{"t":"q","id":"q1","when":"design","ask":"What for?","pick":"one","opts":[{"e":"💪","l":"Press-ups","eg":"Sets"},{"e":"🏃","l":"Laps","eg":"Rounds"},{"l":""}]}',
+        '{"t":"q","id":"q1","when":"design","ask":"Same id again?","pick":"one","opts":[{"l":"A"},{"l":"B"}]}',
+        '{"t":"q","id":"q2","when":"design","ask":"Seven options?","pick":"many","opts":[{"l":"1"},{"l":"2"},{"l":"3"},{"l":"4"},{"l":"5"},{"l":"6"},{"l":"7"}]}',
+        '{"t":"q","id":"q3","when":"design","ask":"One option only?","pick":"one","opts":[{"l":"Only"}]}',
+        '{"t":"q","id":"s1","when":"build","ask":"Your name?","pick":"text","hint":"First name"}',
+        '{"t":"q","id":"s2","when":"build","ask":"Which sets?","pick":"many","opts":[{"l":"Spanish"},{"l":"History"}]}',
+        '{"t":"must","items":["A big button","",42,"A total"]}',
+      ];
+      const b = readBrief(lines.join('\n') + '\n{"t":"q","id":"half","ask":"Half wri', false);
+      same('the brief: name', [b.name, b.kind], ['Tally', 'tap counter']);
+      same('the brief: one look kept, cleaned', b.looks, [{ id: 'l1', name: 'Deep purple', line: 'Dark', bg: '#110033', card: '#221155', ink: '#ffffff', acc: '#ffcc00', acc2: '#ffcc00', font: 'round', corner: 'pill' }]);
+      same('the brief: questions', b.qs.map((q) => [q.id, q.when, q.pick, q.opts.length]), [['q1', 'design', 'one', 2], ['q2', 'design', 'many', 6], ['q3', 'design', 'text', 0], ['s1', 'build', 'text', 0], ['s2', 'build', 'many', 2]]);
+      same('the brief: checklist', b.must, ['A big button', 'A total']);
+      same('a half-written line waits', readBrief('{"t":"app","name":"Tal', false).name, '');
+      same('the last line counts once the writing has ended', readBrief('{"t":"app","name":"Tally","kind":"k"}', true).name, 'Tally');
+      same('a decline', [readBrief('{"t":"no","care":true}\n', true).no, readBrief('{"t":"no","care":false}\n', true).no], ['declined_care', 'declined']);
+      const ans = { q1: { picks: ['Press-ups'], own: '' }, q2: { picks: ['1', '3'], own: 'and a cheer' }, q3: { picks: [], own: '', auto: true }, s1: { picks: [], own: 'Sam <b>' }, s2: { picks: ['History'], own: 'Latin' } };
+      same('answers, in words', answersText(b, ans), 'What for?\n- Press-ups (Sets)\n\nSeven options?\n- 1\n- 3\n- In their own words: and a cheer\n\nOne option only?\n- (left to you: decide for them, generously)');
+      same('the set-up questions, in words', setupText(b), 's1: Your name? [they type: First name]\ns2: Which sets? [any of: Spanish | History]');
+      same('the set-up answers', setupValues(b, ans), { s1: 'Sam <b>', s2: ['History', 'Latin'] });
+      same('a look in their own words', lookLine('pastel, like a diary'), 'In their own words: pastel, like a diary');
+      same('no look chosen', lookLine(''), '');
+      const design = '<!doctype html>\n<!--\nNAME: Tally\n-->\n<html><head><title>Tally</title><style>' + 'a{color:red}'.repeat(90) + '</style></head>\n<body><h1>Draft home</h1></body></html>';
+      const code = '<body><h1 id="v">v1</h1>' + '<p>x</p>'.repeat(60) + '<script>window.x=1</script></body></html>';
+      const made = joinApp(design, code);
+      if (!made.ok || !made.html.startsWith('<!doctype html>') || !made.html.includes('a{color:red}') || !made.html.includes('window.x=1') || made.html.includes('Draft home') || (made.html.match(/<body/g) || []).length !== 1) problems.add('joining a designed head to a written body must give one whole page with the style, the script and one body');
+      same('a second half that is cut short is not an app', joinApp(design, code.slice(0, code.length - 30)).ok, false);
+      same('a second half that is a whole page is the app', joinApp(design, design.replace('</body>', '<script>1</script></body>')).ok, true);
+      same('a declined second half', joinApp(design, '<!--declined:care-->'), { ok: false, why: 'declined_care' });
+      same('a design with a style and a body can be used', [designOf(design).ok, designOf(design.slice(0, 300)).ok, designOf('<!--declined-->').no], [true, false, 'declined']);
+      const handed = frameDoc(made.ok ? made.html : '', true, { s1: 'Sam </script><script>alert(1)' });
+      if (handed.includes('</script><script>alert(1)') || !handed.includes('window.host.setup={"s1":"Sam \\u003c/script>')) problems.add('set-up answers must be written into the page so that nothing in them can end the script');
+    }
     if (!frameDoc('<p>no head at all</p><script>1</script>', true).startsWith('<meta http-equiv="Content-Security-Policy"')) problems.add('a page with no head must still be locked first');
   }
   // The sums behind the blocks, on four entries small enough to work out by hand.

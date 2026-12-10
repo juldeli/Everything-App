@@ -1,0 +1,396 @@
+// The journey: a person types one line, then builds their app by tapping. Nothing here waits for them to finish:
+// the AI starts drawing the look the moment one is picked, and starts writing the app the moment the questions about
+// what it must do are answered. The last questions (their name, their goal, what to load first) are answered while
+// the code is written, and are handed to the finished app as its settings. See supabase/functions/make.
+import { type ReactElement, useEffect, useReducer, useRef, useState } from 'react';
+import { type Answer, type Look, type Q, answersText, appLine, designOf, frameDoc, hasScreen, joinApp, lookLine, mustText, nameOf, readBrief, saveAppHtml, saveAppSetup, send, setupText, setupValues } from '../lib/make';
+import { go } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { saveTool } from '../lib/tools';
+import { track } from '../lib/track';
+import { cx, uid } from '../lib/util';
+import { HUES, checkTool } from '../recipe/types';
+import { I, IconBtn, Slab, TextSheet, confetti } from '../ui/kit';
+
+type Run = { text: string; state: 'idle' | 'run' | 'done' | 'fail'; why: string; tries: number };
+const fresh = (): Run => ({ text: '', state: 'idle', why: '', tries: 0 });
+const FONTS: Record<Look['font'], string> = {
+  round: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
+  serif: 'ui-serif, "New York", Georgia, serif',
+  mono: 'ui-monospace, "SF Mono", Menlo, monospace',
+  grotesk: 'system-ui, -apple-system, "Helvetica Neue", sans-serif',
+};
+const RADIUS: Record<Look['corner'], number> = { sharp: 2, soft: 8, pill: 14 };
+const WHY: Record<string, string> = {
+  cut: 'It ran out of time before the last line. Your answers are kept: try again and it writes it afresh.',
+  network: 'It lost the connection. Your answers are kept: check your signal and try again.',
+  busy: 'The AI is busy right now. Your answers are kept: try again in a minute.',
+  ai: 'The AI could not write it this time. Your answers are kept: try again.',
+  budget: 'The AI has done all it can for today. It is back tomorrow.',
+  code_limit: 'You have used today’s builds. It is back tomorrow.',
+};
+
+/** A look, drawn as a little phone screen in its own colours, type and corners: what they are choosing is what they see. */
+function LookCard({ look, on, onPick }: { look: Look; on: boolean; onPick: () => void }) {
+  const r = RADIUS[look.corner];
+  return (
+    <button type="button" className={cx('jn-look', on && 'on')} onClick={onPick}>
+      <span className="jn-mock" style={{ background: look.bg, color: look.ink, fontFamily: FONTS[look.font], borderRadius: r + 6 }} aria-hidden="true">
+        <b style={{ letterSpacing: look.font === 'grotesk' ? '-0.03em' : undefined }}>{look.name}</b>
+        <span className="jn-mock-card" style={{ background: look.card, borderRadius: r }}>
+          <i style={{ background: look.ink, width: '70%' }} />
+          <i style={{ background: look.ink, width: '45%', opacity: 0.45 }} />
+          <em style={{ background: look.acc, borderRadius: look.corner === 'pill' ? 99 : r }} />
+        </span>
+        <span className="jn-mock-row">
+          <u style={{ background: look.acc2, borderRadius: look.corner === 'pill' ? 99 : r }} />
+          <u style={{ background: look.card, borderRadius: look.corner === 'pill' ? 99 : r }} />
+          <u style={{ background: look.card, borderRadius: look.corner === 'pill' ? 99 : r }} />
+        </span>
+      </span>
+      <span className="jn-look-line">{look.line}</span>
+    </button>
+  );
+}
+
+export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => void; onFail: (why: string) => void }) {
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  const ask = useRef<Run>(fresh());
+  const design = useRef<Run>(fresh());
+  const code = useRef<Run>(fresh());
+  const [look, setLook] = useState<Look | string | null>(null);
+  const [ans, setAns] = useState<Record<string, Answer>>({});
+  const [at, setAt] = useState(0); // 0 is the look, then the questions in order
+  const [typing, setTyping] = useState<'' | 'look' | 'q'>('');
+  const [thumb, setThumb] = useState('');
+  const [secs, setSecs] = useState(0);
+  const stop = useRef(new AbortController());
+  const t0 = useRef(Date.now());
+  const thumbAt = useRef(0);
+  const ended = useRef(false);
+
+  const brief = readBrief(ask.current.text, ask.current.state === 'done');
+  const qs: Q[] = [...brief.qs.filter((q) => q.when === 'design'), ...brief.qs.filter((q) => q.when === 'build')];
+  const firstBuild = 1 + qs.filter((q) => q.when === 'design').length;
+  const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
+  const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
+  const allDone = ask.current.state === 'done' && look !== null && qs.every((x) => ans[x.id]);
+
+  const run = (which: 'ask' | 'design' | 'code', r: Run, body: Record<string, unknown>) => {
+    r.state = 'run';
+    r.text = '';
+    r.tries += 1;
+    void send({ kind: which, wish, ...body }, (t) => void (r.text = t), stop.current.signal).then((res) => {
+      if (ended.current) return;
+      if (!res.ok) {
+        r.state = 'fail';
+        r.why = res.why;
+      } else {
+        r.text = res.text;
+        r.state = 'done';
+      }
+      tick();
+    });
+  };
+
+  // The first step starts as the screen opens. A clock redraws the screen from what has arrived.
+  useEffect(() => {
+    ended.current = false;
+    stop.current = new AbortController();
+    track('app_make', { stage: 'start', kind: 'journey' });
+    run('ask', ask.current, {});
+    const clock = window.setInterval(() => {
+      setSecs(Math.round((Date.now() - t0.current) / 1000));
+      tick();
+    }, 400);
+    return () => {
+      ended.current = true;
+      window.clearInterval(clock);
+      stop.current.abort();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Each redraw: start whatever can now start, and finish when everything is in.
+  useEffect(() => {
+    const a = ask.current;
+    const d = design.current;
+    const c = code.current;
+    if (ended.current) return;
+    if (brief.no) return fail(brief.no, 'ask');
+    if (a.state === 'fail') return fail(a.why, 'ask');
+    // The first step came back with nothing usable: carry on without questions, so nobody is left stuck.
+    if (a.state === 'done' && !brief.looks.length && look === null) return setLook('');
+    if (look !== null && d.state === 'idle') run('design', d, { app: appLine(brief), look: lookLine(look) });
+    if (d.state === 'done') {
+      const got = designOf(d.text);
+      if (got.no) return fail(got.no, 'design');
+      if (!got.ok) {
+        d.state = 'fail';
+        d.why = 'cut';
+      }
+    }
+    if (d.state === 'fail') {
+      if (d.tries < 2) run('design', d, { app: appLine(brief), look: lookLine(look) });
+      else return fail(d.why, 'design');
+    }
+    // The code starts once they have moved past the questions that shape it (not while they are back changing one).
+    if (d.state === 'done' && allDesign && at >= firstBuild && c.state === 'idle') {
+      run('code', c, { app: appLine(brief), look: lookLine(look), answers: answersText(brief, ans), setup: setupText(brief), must: mustText(brief), html: designOf(d.text).html });
+    }
+    // A picture of the designed screen for the corner of the strip, refreshed now and then while it is being drawn.
+    if ((d.state === 'run' || d.state === 'done') && hasScreen(d.text) && (Date.now() - thumbAt.current > 3000 || d.state === 'done') && thumb.length !== d.text.length) {
+      thumbAt.current = Date.now();
+      setThumb(d.text);
+    }
+    // It opens only when they are done answering: never under their thumb while they are still choosing.
+    if (c.state === 'done' && allDone && at > qs.length) {
+      const made = joinApp(designOf(d.text).html, c.text);
+      if (!made.ok) {
+        if (made.why.startsWith('declined')) return fail(made.why, 'code');
+        c.state = 'fail';
+        c.why = made.why;
+        track('app_make', { stage: 'fail', kind: 'journey', at: 'code', why: made.why });
+        return tick();
+      }
+      const id = uid();
+      const tool = checkTool({
+        v: 1,
+        id,
+        def: 'app',
+        name: nameOf(made.html) || brief.name || 'My app',
+        look: { hue: HUES[Math.floor(Math.random() * HUES.length)], mode: 'auto', emoji: '✨', shape: Math.floor(Math.random() * 8) },
+        made: Date.now(),
+        a: {},
+        o: {},
+        cfg: { kind: 'app', wish: wish.slice(0, 1500) },
+      });
+      if (!tool.ok) {
+        c.state = 'fail';
+        c.why = 'ai';
+        return tick();
+      }
+      ended.current = true;
+      const own = Object.values(ans).filter((x) => x.own).length;
+      track('app_make', { stage: 'done', kind: 'journey', secs: Math.round((Date.now() - t0.current) / 1000), chars: made.html.length, asked: qs.length, own, left: Object.values(ans).filter((x) => x.auto).length });
+      saveAppHtml(id, made.html);
+      saveAppSetup(id, setupValues(brief, ans));
+      saveTool(tool.tool);
+      sfx('win');
+      confetti();
+      go('t/' + id, { fresh: '1' }, true);
+    }
+  });
+
+  function fail(why: string, where: string) {
+    if (ended.current) return;
+    ended.current = true;
+    stop.current.abort();
+    track('app_make', { stage: 'fail', kind: 'journey', at: where, why });
+    onFail(why);
+  }
+
+  // A question can be gone back to only while its answer can still change what is made.
+  const floor = code.current.state !== 'idle' ? Math.min(firstBuild, qs.length + 1) : look !== null ? 1 : 0;
+  const answer = (a: Answer, move = true) => {
+    if (!q) return;
+    setAns((was) => ({ ...was, [q.id]: a }));
+    if (move) {
+      track('app_journey', { step: 'q', n: at, when: q.when, picks: a.picks.length, own: !!a.own, auto: !!a.auto });
+      setAt(at + 1);
+    }
+  };
+  const mine = q ? ans[q.id] : undefined;
+  const toggle = (label: string) => {
+    if (!q) return;
+    sfx('tap');
+    if (q.pick === 'one') return answer({ picks: [label], own: '' });
+    const picks = mine?.picks.includes(label) ? mine.picks.filter((x) => x !== label) : [...(mine?.picks || []), label];
+    answer({ picks, own: mine?.own || '' }, false);
+  };
+
+  const d = design.current;
+  const c = code.current;
+  const pct = Math.round((brief.looks.length ? 4 : 0) + 26 * (d.state === 'done' ? 1 : Math.min(0.95, d.text.length / 15000)) + 70 * (c.state === 'done' ? 1 : Math.min(0.97, c.text.length / 38000)));
+  const status = !brief.looks.length && look === null ? 'Reading what you asked for' : look === null ? 'Pick a look and the build starts' : d.state !== 'done' ? 'Drawing your look' : c.state === 'idle' ? 'Look drawn. Now, what it does' : c.state === 'run' ? `Writing your app · ${c.text.split('\n').length.toLocaleString()} lines` : c.state === 'done' ? 'Built. Finish these and it opens' : 'Stopped';
+  const lookObj = look && typeof look !== 'string' ? look : null;
+  const going = brief.must.length ? brief.must[Math.floor(secs / 4) % brief.must.length] : '';
+
+  let body: ReactElement;
+  let foot: ReactElement | null = null;
+  if (c.state === 'fail') {
+    body = (
+      <div className="k-empty">
+        <p>{WHY[c.why] || WHY.ai}</p>
+      </div>
+    );
+    foot = (
+      <>
+        {!['budget', 'code_limit'].includes(c.why) && (
+          <Slab
+            tone="acc"
+            size="lg"
+            onClick={() => {
+              c.state = 'idle';
+              tick();
+            }}
+          >
+            Try again
+          </Slab>
+        )}
+        <Slab size="lg" sound="back" onClick={onBack}>
+          Leave it
+        </Slab>
+      </>
+    );
+  } else if (at === 0) {
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">Pick its look</h2>
+        <p className="small muted">{brief.looks.length ? 'Four drawn for what you asked. Tap one and the build starts.' : 'Drawing four looks for what you asked.'}</p>
+        <div className="jn-looks">
+          {[0, 1, 2, 3].map((i) => (brief.looks[i] ? <LookCard key={i} look={brief.looks[i]} on={lookObj?.id === brief.looks[i].id} onPick={() => (sfx('pick'), track('app_journey', { step: 'look', n: i, own: false }), setLook(brief.looks[i]), setAt(1))} /> : <span key={i} className="jn-look jn-ghost" aria-hidden="true" />))}
+        </div>
+      </div>
+    );
+    foot = (
+      <div className="jn-foot">
+        <Slab size="lg" onClick={() => setTyping('look')}>
+          ✏️ Describe my own
+        </Slab>
+        <Slab size="lg" disabled={!brief.name} onClick={() => (track('app_journey', { step: 'look', own: false, auto: true }), setLook(''), setAt(1))}>
+          You choose
+        </Slab>
+      </div>
+    );
+  } else if (q) {
+    const picked = mine?.picks || [];
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">{q.ask}</h2>
+        <p className="small muted">{q.pick === 'many' ? 'Tap every one you want.' : q.pick === 'one' ? 'Tap one.' : q.hint || 'Type it in.'}</p>
+        {q.pick === 'text' ? (
+          <button type="button" className={cx('jn-type', mine?.own && 'on')} onClick={() => setTyping('q')}>
+            {mine?.own || q.hint || 'Tap to type'}
+          </button>
+        ) : (
+          <div className={cx('jn-opts', q.opts.length > 4 && 'tight')}>
+            {q.opts.map((o) => (
+              <button key={o.l} type="button" className={cx('jn-opt', picked.includes(o.l) && 'on')} aria-pressed={picked.includes(o.l)} onClick={() => toggle(o.l)}>
+                <span className="jn-e" aria-hidden="true">
+                  {o.e}
+                </span>
+                <b>{o.l}</b>
+                <span className="jn-eg">{o.eg}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {q.pick !== 'text' && mine?.own && (
+          <button type="button" className="jn-own" onClick={() => setTyping('q')}>
+            ✏️ {mine.own}
+          </button>
+        )}
+      </div>
+    );
+    const has = picked.length > 0 || !!mine?.own;
+    foot = (
+      <div className="jn-foot three">
+        <IconBtn label="Back" sound="back" disabled={at <= floor} onClick={() => setAt(at - 1)}>
+          <I.back />
+        </IconBtn>
+        {q.pick !== 'text' && (
+          <Slab size="lg" onClick={() => setTyping('q')}>
+            ✏️ My own words
+          </Slab>
+        )}
+        {q.pick === 'one' ? (
+          <Slab size="lg" onClick={() => (mine && !mine.auto ? setAt(at + 1) : answer({ picks: [], own: '', auto: true }))}>
+            {mine && !mine.auto ? 'Next' : 'You choose'}
+          </Slab>
+        ) : (
+          <Slab size="lg" tone={has ? 'acc' : 'card'} sound="pick" onClick={() => answer(has ? { picks: picked, own: mine?.own || '' } : { picks: [], own: '', auto: true })}>
+            {has ? 'Next' : q.pick === 'text' ? 'Skip' : 'You choose'}
+          </Slab>
+        )}
+      </div>
+    );
+  } else if (!allDone) {
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">One moment</h2>
+        <p className="small muted">Thinking of what to ask you next.</p>
+        <div className="jn-opts">
+          <span className="jn-opt jn-ghost" />
+          <span className="jn-opt jn-ghost" />
+        </div>
+      </div>
+    );
+  } else {
+    // Everything is answered and the code is being written: their own first screen, and what is going into the app.
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">That is everything. It is being written now.</h2>
+        <p className="small muted">{going ? `Going in: ${going}` : 'Stay here. It opens by itself.'}</p>
+        <div className="mk-stage">{hasScreen(d.text) ? <iframe className="mk-frame" title="Your app, so far" sandbox="" tabIndex={-1} aria-hidden="true" srcDoc={frameDoc(thumb || d.text, false)} /> : <div className="mk-wait" aria-hidden="true" />}</div>
+      </div>
+    );
+    foot = at > floor ? (
+      <div className="jn-foot">
+        <Slab size="lg" sound="back" onClick={() => setAt(qs.length)}>
+          Change my last answers
+        </Slab>
+      </div>
+    ) : null;
+  }
+
+  return (
+    <div className="scr mk jn">
+      <div className="scr-top">
+        <IconBtn label="Stop" sound="back" onClick={onBack}>
+          <I.close />
+        </IconBtn>
+        <div className="t-name">
+          <span className="clip">{brief.name || 'Your app'}</span>
+        </div>
+        <span className="small num" style={{ minWidth: 44, textAlign: 'right' }}>
+          {secs}s
+        </span>
+      </div>
+      <div className="jn-strip" role="status">
+        <span className="jn-prog">
+          <b>{status}</b>
+          <span className="mk-bar" aria-hidden="true">
+            <i style={{ width: pct + '%', background: lookObj?.acc }} />
+          </span>
+          <span className="small muted">Stay on this screen. It is being built while you choose.</span>
+        </span>
+        {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
+        <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
+          {thumb && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(thumb, false)} />}
+        </span>
+      </div>
+      <div className="scr-body">{body}</div>
+      {foot && <div className="scr-foot">{foot}</div>}
+      <TextSheet
+        open={typing !== ''}
+        onClose={() => setTyping('')}
+        onSave={(text) => {
+          const was = typing;
+          setTyping('');
+          if (was === 'look') {
+            track('app_journey', { step: 'look', own: true });
+            setLook(text);
+            setAt(1);
+          } else if (q) answer({ picks: q.pick === 'many' ? mine?.picks || [] : [], own: text }, q.pick !== 'many');
+        }}
+        title={typing === 'look' ? 'Describe the look you want' : q?.ask || ''}
+        placeholder={typing === 'look' ? 'For example: pastel and soft, like a diary. Or: black and gold, very serious.' : q?.pick === 'text' ? q.hint || 'Type it in' : 'Say exactly what you want here, in your own words.'}
+        initial={typing === 'q' ? mine?.own || '' : ''}
+        maxLength={typing === 'look' ? 200 : q?.pick === 'text' ? 40 : 200}
+        multiline={!(typing === 'q' && q?.pick === 'text')}
+        cta="Use this"
+        note="This goes to our AI, which builds it into your app."
+      />
+    </div>
+  );
+}

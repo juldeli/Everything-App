@@ -18,11 +18,12 @@ export const tidy = (t: string): string =>
     .replace(/```\s*$/, '')
     .trim();
 
-/** Never throws. `onText` is called with everything written so far, each time more arrives. */
-export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
+type Sent = { ok: true; text: string } | { ok: false; why: string };
+/** One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. */
+export async function send(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
   try {
     // Sent as plain text, so the browser does not ask the server's permission first: one trip, not two.
-    const r = await fetch(MAKE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...ask, code: getSettings().invite, device: deviceId() }), signal });
+    const r = await fetch(MAKE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() }), signal });
     if (!r.ok) {
       const j = (await r.json().catch(() => null)) as { why?: unknown } | null;
       return { ok: false, why: typeof j?.why === 'string' ? j.why : 'network' };
@@ -37,16 +38,158 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
         onText(text);
       }
     } else {
-      text = await r.text(); // an older browser: no watching it form, but the app still arrives
+      text = await r.text(); // an older browser: no watching it form, but the answer still arrives
       onText(text);
     }
-    const html = tidy(text);
-    if (/^<!--\s*declined/i.test(html)) return { ok: false, why: /declined:care/i.test(html) ? 'declined_care' : 'declined' };
-    if (html.length < 800 || !/<\/html>\s*$/i.test(html) || !/<script[\s>]/i.test(html)) return { ok: false, why: 'cut' };
-    return { ok: true, html };
+    return { ok: true, text };
   } catch {
     return { ok: false, why: signal?.aborted ? 'stopped' : 'network' };
   }
+}
+
+const declined = (html: string): string => (/^<!--\s*declined/i.test(html) ? (/declined:care/i.test(html) ? 'declined_care' : 'declined') : '');
+/** A whole page is only taken if it is whole: it has a script and reaches its last line. */
+const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
+
+/** A whole app in one call: a change, a repair, or the older one-call build. Never throws. */
+export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
+  const r = await send(ask, onText, signal);
+  if (!r.ok) return r;
+  const html = tidy(r.text);
+  const no = declined(html);
+  if (no) return { ok: false, why: no };
+  return whole(html) ? { ok: true, html } : { ok: false, why: 'cut' };
+}
+
+// ---- The journey: four looks and a set of questions, then the look is designed and the app is written while the
+// ---- person answers. Everything the AI sends is read line by line and trusted for nothing.
+
+export type Look = { id: string; name: string; line: string; bg: string; card: string; ink: string; acc: string; acc2: string; font: 'round' | 'serif' | 'mono' | 'grotesk'; corner: 'sharp' | 'soft' | 'pill' };
+export type Opt = { e: string; l: string; eg: string };
+export type Q = { id: string; when: 'design' | 'build'; ask: string; pick: 'one' | 'many' | 'text'; opts: Opt[]; hint: string };
+export type Brief = { name: string; kind: string; like: string; looks: Look[]; qs: Q[]; must: string[]; no: '' | 'declined' | 'declined_care' };
+/** What the person answered: options tapped, words of their own, or left to the AI. */
+export type Answer = { picks: string[]; own: string; auto?: boolean };
+
+const clip = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const hex = (v: unknown, or: string): string => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : or);
+const oneOf = <T extends string>(v: unknown, list: readonly T[]): T => (list.includes(v as T) ? (v as T) : list[0]);
+
+/**
+ * Reads what the first step has sent so far: one JSON object per line. A line still being written is left for the
+ * next read (unless the writing has ended), and a line that is not what it should be is skipped.
+ */
+export function readBrief(text: string, ended: boolean): Brief {
+  const out: Brief = { name: '', kind: '', like: '', looks: [], qs: [], must: [], no: '' };
+  const lines = tidy(text).split('\n');
+  if (!ended) lines.pop();
+  const seen = new Set<string>();
+  for (const line of lines) {
+    let o: Record<string, unknown>;
+    try {
+      o = JSON.parse(line.trim()) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    if (!o || typeof o !== 'object') continue;
+    if (o.t === 'no') out.no = o.care === true ? 'declined_care' : 'declined';
+    else if (o.t === 'app') {
+      out.name = clip(o.name, 28);
+      out.kind = clip(o.kind, 60);
+      out.like = clip(o.like, 80);
+    } else if (o.t === 'look' && out.looks.length < 4) {
+      const name = clip(o.name, 24);
+      if (!name) continue;
+      const bg = hex(o.bg, '#ffffff');
+      out.looks.push({ id: 'l' + (out.looks.length + 1), name, line: clip(o.line, 60), bg, card: hex(o.card, bg), ink: hex(o.ink, inkOn(bg)), acc: hex(o.acc, '#ff5a3c'), acc2: hex(o.acc2, hex(o.acc, '#ff5a3c')), font: oneOf(o.font, ['round', 'serif', 'mono', 'grotesk'] as const), corner: oneOf(o.corner, ['soft', 'sharp', 'pill'] as const) });
+    } else if (o.t === 'q') {
+      const ask = clip(o.ask, 90);
+      const when = o.when === 'build' ? 'build' : 'design';
+      const id = (clip(o.id, 12).replace(/[^a-z0-9_]/gi, '') || 'q') + '';
+      if (!ask || seen.has(id) || out.qs.filter((q) => q.when === when).length >= (when === 'build' ? 4 : 5)) continue;
+      const opts = (Array.isArray(o.opts) ? o.opts : [])
+        .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))
+        .map((x) => ({ e: clip(x.e, 8), l: clip(x.l, 32), eg: clip(x.eg, 70) }))
+        .filter((x) => x.l)
+        .slice(0, 6);
+      const pick = o.pick === 'text' || opts.length < 2 ? 'text' : o.pick === 'many' ? 'many' : 'one';
+      seen.add(id);
+      out.qs.push({ id, when, ask, pick, opts: pick === 'text' ? [] : opts, hint: clip(o.hint, 60) });
+    } else if (o.t === 'must' && Array.isArray(o.items)) {
+      out.must = o.items
+        .map((x) => clip(x, 160))
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+  }
+  return out;
+}
+
+/** The pieces of the brief and of the person's answers, written out in plain words for the AI's next step. */
+export const appLine = (b: Brief): string => (b.name ? `${b.name}: ${b.kind}${b.like ? ` (like ${b.like})` : ''}` : '');
+export const lookLine = (l: Look | string | null): string =>
+  !l ? '' : typeof l === 'string' ? `In their own words: ${l}` : `${l.name}: ${l.line}. Colours: background ${l.bg}, raised surfaces ${l.card}, text ${l.ink}, main accent ${l.acc}, second accent ${l.acc2}. Type: ${l.font}. Corners: ${l.corner}.`;
+const said = (q: Q, a: Answer | undefined): string[] => {
+  if (!a || a.auto) return [];
+  const eg = (l: string): string => {
+    const o = q.opts.find((x) => x.l === l);
+    return o && o.eg ? `${l} (${o.eg})` : l;
+  };
+  return [...a.picks.map(eg), ...(a.own ? [`In their own words: ${a.own}`] : [])];
+};
+export function answersText(b: Brief, ans: Record<string, Answer>): string {
+  return b.qs
+    .filter((q) => q.when === 'design')
+    .map((q) => {
+      const lines = said(q, ans[q.id]);
+      return `${q.ask}\n${lines.length ? lines.map((x) => '- ' + x).join('\n') : '- (left to you: decide for them, generously)'}`;
+    })
+    .join('\n\n');
+}
+export function setupText(b: Brief): string {
+  return b.qs
+    .filter((q) => q.when === 'build')
+    .map((q) => `${q.id}: ${q.ask} [${q.pick === 'text' ? 'they type' + (q.hint ? ': ' + q.hint : '') : (q.pick === 'many' ? 'any of: ' : 'one of: ') + q.opts.map((o) => o.l + (o.eg ? ` (${o.eg})` : '')).join(' | ')}]`)
+    .join('\n');
+}
+export const mustText = (b: Brief): string => b.must.map((x) => '- ' + x).join('\n');
+/** What the finished app is handed as window.host.setup: the answers to the set-up questions, by question id. */
+export function setupValues(b: Brief, ans: Record<string, Answer>): Record<string, string | string[]> {
+  const out: Record<string, string | string[]> = {};
+  for (const q of b.qs.filter((x) => x.when === 'build')) {
+    const a = ans[q.id];
+    if (!a || a.auto) continue;
+    const all = [...a.picks, ...(a.own ? [a.own] : [])].map((x) => x.slice(0, 200));
+    if (!all.length) continue;
+    out[q.id] = q.pick === 'many' ? all : all[0];
+  }
+  return out;
+}
+
+/** The designed page, as far as it can be shown or handed on: cut after its last finished tag, scripts never included. */
+export function designOf(text: string): { html: string; no: string; ok: boolean } {
+  const html = tidy(text);
+  const no = declined(html);
+  const body = html.search(/<body[\s>]/i);
+  return { html, no, ok: !no && body > 0 && /<style[\s>]/i.test(html.slice(0, body)) };
+}
+/**
+ * Joins the two halves of an app made on the journey: the designed head (with the whole style), and the body and
+ * script written afterwards. If the second half came back as a whole page of its own, that page is the app.
+ */
+export function joinApp(design: string, code: string): Made {
+  const c = tidy(code);
+  const no = declined(c);
+  if (no) return { ok: false, why: no };
+  if (/^\s*<!doctype html/i.test(c) || /^\s*<html[\s>]/i.test(c)) return whole(c) ? { ok: true, html: c } : { ok: false, why: 'cut' };
+  const d = tidy(design);
+  const at = d.search(/<body[\s>]/i);
+  const from = c.search(/<body[\s>]/i);
+  if (at < 0 || from < 0) return { ok: false, why: 'cut' };
+  let head = d.slice(0, at);
+  if (!/<\/head>\s*$/i.test(head)) head = head.replace(/\s*$/, '') + (/<\/style>\s*$/i.test(head) || !/<style[\s>]/i.test(head) ? '' : '</style>') + '</head>';
+  const html = head + '\n' + c.slice(from);
+  return whole(html) ? { ok: true, html } : { ok: false, why: 'cut' };
 }
 
 /** The name the AI gave the app: its <title>, or failing that the name in its opening comment. */
@@ -66,14 +209,16 @@ const SHIM = `<script>(function(){var n=0,w={};addEventListener('message',functi
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
  * still being written) the page is shown as a picture of itself: its script, unfinished, is cut off and never runs.
  */
-export function frameDoc(html: string, live: boolean): string {
+export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>): string {
   let doc = tidy(html);
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
     if (at >= 0) doc = doc.slice(0, at);
     doc = doc.replace(/<[^>]*$/, ''); // the writing stopped part-way through a tag: leave the half tag out
   }
-  const head = CSP + (live ? SHIM : '');
+  // The answers to the set-up questions are written into the page as data: every < is escaped, so nothing in them can end the script.
+  const given = live ? `<script>window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};<\/script>` : '';
+  const head = CSP + (live ? SHIM + given : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
@@ -141,6 +286,9 @@ export function saveAppHtml(id: string, html: string): void {
   write('app:' + id, html);
 }
 export const prevHtml = (id: string): string => read<string>('app-prev:' + id, '');
+/** The person's answers to the set-up questions, handed to the app every time it opens. */
+export const appSetup = (id: string): Record<string, unknown> => read<Record<string, unknown>>('app-setup:' + id, {});
+export const saveAppSetup = (id: string, setup: Record<string, unknown>): void => write('app-setup:' + id, setup);
 /** Puts the version before back, and keeps the one it replaces in its place: undo, and undo again to redo. */
 export function undoApp(id: string): boolean {
   const prev = prevHtml(id);

@@ -1091,19 +1091,16 @@ def fake_ai(route, script, held):
     if say == 'hold': return held.append(route)  # answered later, by the test
     js({'ok': True, 'plan': say, 'ms': 4000})
 
-def app_doc(name, version, broken=False):
-    """A tiny app of the kind the AI writes: it counts taps, saves through window.host, and reports whether it is sealed in."""
+APP_STYLE = "body{font:18px system-ui;margin:0;padding:24px;background:#103;color:#fff}button{font:inherit;padding:14px 20px}"
+APP_NOTE = "<!--\nNAME: {name}\nIDEA: A test app that counts taps, in deep purple.\nPALETTE: #110033, #ffcc00, #ffffff\n-->"
+def app_body(version, broken=False):
+    """The body and script of a tiny app of the kind the AI writes: it counts taps, saves through window.host, greets by the
+    name given at set-up, and reports whether it is sealed in."""
     bad = 'oops();' if broken else ''
-    return f"""<!doctype html>
-<!--
-NAME: {name}
-IDEA: A test app that counts taps, in deep purple.
-PALETTE: #110033, #ffcc00, #ffffff
--->
-<html><head><meta charset="utf-8"><title>{name}</title><style>body{{font:18px system-ui;margin:0;padding:24px;background:#103;color:#fff}}button{{font:inherit;padding:14px 20px}}</style></head>
-<body><h1 id="v">{version}</h1><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
+    return f"""<body><h1 id="v">{version}</h1><p id="hi"></p><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
 <script>{bad}
-(async()=>{{let n=(await host.get('n'))||0;const show=()=>document.getElementById('n').textContent=n;show();
+(async()=>{{let n=(await host.get('n'))||0;const s=host.setup||{{}};document.getElementById('hi').textContent='Hello '+(s.s1||'you')+', '+(s.s2||'no pace');
+const show=()=>document.getElementById('n').textContent=n;show();
 document.getElementById('add').onclick=async()=>{{n++;show();await host.set('n',n)}};
 let open=[];try{{parent.document.title;open.push('parent')}}catch(e){{}}
 try{{localStorage.setItem('x','1');open.push('storage')}}catch(e){{}}
@@ -1111,8 +1108,30 @@ try{{await fetch('https://example.com/');open.push('network')}}catch(e){{}}
 document.getElementById('sealed').textContent=open.length?open.join(','):'sealed'}})();
 </script></body></html>"""
 
+def app_doc(name, version, broken=False):
+    """A whole app in one page: what a change or a repair sends back."""
+    return f"<!doctype html>\n{APP_NOTE.format(name=name)}\n<html><head><meta charset=\"utf-8\"><title>{name}</title><style>{APP_STYLE}</style></head>\n" + app_body(version, broken)
+
+def design_doc(name):
+    """The look and a first screen, with no script: what the design step sends back."""
+    return f"<!doctype html>\n{APP_NOTE.format(name=name)}\n<html><head><meta charset=\"utf-8\"><title>{name}</title><style>{APP_STYLE}</style></head>\n<body><h1>{name}</h1><p>Your press-ups, counted one tap at a time, with today's total on top.</p></body></html>"
+
+# What the first step sends back: four looks, the questions (one of each kind), and the checklist. One JSON object per line.
+ASK_LINES = '\n'.join(json.dumps(o) for o in [
+    {'t': 'app', 'name': 'Tally', 'kind': 'tap counter', 'like': ''},
+    {'t': 'look', 'id': 'l1', 'name': 'Deep purple', 'line': 'Dark and loud', 'bg': '#110033', 'card': '#221155', 'ink': '#ffffff', 'acc': '#ffcc00', 'acc2': '#ff66aa', 'font': 'round', 'corner': 'pill'},
+    {'t': 'look', 'id': 'l2', 'name': 'Chalk board', 'line': 'Green slate and white chalk, like a gym wall', 'bg': '#143326', 'card': '#1d4a37', 'ink': '#f4f4ea', 'acc': '#ffffff', 'acc2': '#ffd166', 'font': 'mono', 'corner': 'sharp'},
+    {'t': 'look', 'id': 'l3', 'name': 'Paper', 'line': 'Calm and plain', 'bg': '#f7f3ea', 'card': '#ffffff', 'ink': '#1d1a16', 'acc': '#d1372c', 'acc2': '#1f4fa3', 'font': 'serif', 'corner': 'soft'},
+    {'t': 'look', 'id': 'l4', 'name': 'Sunrise', 'line': 'Warm and bright', 'bg': '#fff1dc', 'card': '#ffffff', 'ink': '#3a1f14', 'acc': '#ff6b4a', 'acc2': '#27b3a3', 'font': 'grotesk', 'corner': 'soft'},
+    {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What are you counting, mostly?', 'pick': 'one', 'opts': [{'e': '💪', 'l': 'Press-ups', 'eg': 'Sets through the day, a total on top'}, {'e': '🏃', 'l': 'Laps', 'eg': 'One tap each time round'}, {'e': '🥤', 'l': 'Glasses of water', 'eg': 'Eight a day, with a ring'}]},
+    {'t': 'q', 'id': 'q2', 'when': 'design', 'ask': 'What keeps you coming back to it each day?', 'pick': 'many', 'opts': [{'e': '🔥', 'l': 'A streak', 'eg': 'Days in a row, one free miss'}, {'e': '🏆', 'l': 'Personal bests', 'eg': 'Your biggest day, kept on the wall'}, {'e': '📈', 'l': 'A weekly chart', 'eg': 'Seven bars, this week against last'}, {'e': '🎯', 'l': 'A daily target', 'eg': 'A number to hit before bed'}, {'e': '🥇', 'l': 'Awards', 'eg': 'A badge at 100, 500 and 1,000'}, {'e': '⏰', 'l': 'A set time', 'eg': 'The same hour every single day'}]},
+    {'t': 'q', 'id': 's1', 'when': 'build', 'ask': 'What should it call you?', 'pick': 'text', 'hint': 'Your first name'},
+    {'t': 'q', 'id': 's2', 'when': 'build', 'ask': 'How hard should it push?', 'pick': 'one', 'opts': [{'e': '🌱', 'l': 'Gently', 'eg': 'Twenty a day'}, {'e': '🏃', 'l': 'Hard', 'eg': 'A hundred a day'}]},
+    {'t': 'must', 'items': ['A big button to count one', 'A total for today', 'A history by day', 'Undo for a mistaken tap']},
+]) + '\n'
+
 def fake_make(route, seen, held):
-    """Stands in for the app writer: what comes back depends on the words sent."""
+    """Stands in for the app writer: what comes back depends on the step and on the words sent."""
     try: body = json.loads(route.request.post_data or '{}')
     except Exception: body = {}
     seen.append(body)
@@ -1120,11 +1139,18 @@ def fake_make(route, seen, held):
     wish, kind = body.get('wish', ''), body.get('kind')
     if kind == 'repair': return text(app_doc('Mender', 'mended'))
     if kind == 'change': return text(app_doc('Tally', 'v2'))
-    if 'slow' in wish: return held.append(route)  # answered later, by the test
-    if 'broken' in wish: return text(app_doc('Mender', 'broken', broken=True))
-    if 'cut short' in wish: return text(app_doc('Half', 'half').split('<script>')[0] + '<script>let a = 1;')
-    if 'declined' in wish: return text('<!--declined:care-->')
+    if kind == 'ask':
+        if 'declined' in wish: return text('{"t":"no","care":true}\n')
+        if 'slow' in wish: return held.append(route)  # answered later, by the test
+        return text(ASK_LINES)
+    if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
+    if kind == 'code':
+        if 'broken' in wish: return text(app_body('broken', broken=True))
+        # Cut short the first time it is asked for, whole the second: trying again must work.
+        if 'cut short' in wish and sum(1 for m in seen if m.get('kind') == 'code' and 'cut short' in m.get('wish', '')) == 1: return text(app_body('half').split('<script>')[0] + '<script>let a = 1;')
+        return text(app_body('v1'))
     text(app_doc('Tally', 'v1'))
+
 
 def ai_builder(browser, tag, width, height, dark):
     """A typed wish, built by the AI: its own questions, its own tool, and a safe way out whenever the AI lets us down."""
@@ -1591,32 +1617,93 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'Each time has' in r.text(), 'the AI tool lost its questions on reload'
     r.check('ai edit after reload')
 
-    # 9. Describe any app: the AI writes a whole app, the person watches it form, and it is saved as one of their tools.
-    #    It runs in a sealed frame whose only way out is saving through the page around it.
+    # 9. Describe any app. The person types one line, then builds it by tapping: four looks, then questions written
+    #    for that app. The look is drawn and the app written while they answer; the last answers are its settings.
     page.evaluate("location.hash = ''"); page.wait_for_selector('.h-item')
+    made = lambda kind: [m for m in made_seen if m.get('kind') == kind]
+
+    def rush(wish_text):
+        """Describe an app and leave every choice to the AI, as fast as the buttons allow."""
+        page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
+        page.locator('.mk-text').fill(wish_text)
+        page.get_by_role('button', name='Start building').click()
+        for _ in range(12):
+            page.wait_for_timeout(350)
+            if page.locator('.ap-frame').count() or page.get_by_role('button', name='Try again').count() or not page.locator('.jn').count(): break
+            for name in ('You choose', 'Skip'):
+                if page.get_by_role('button', name=name).count() and page.get_by_role('button', name=name).is_enabled():
+                    page.get_by_role('button', name=name).click(); break
+
     page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(350)
     r.check('describe your app', shot=True)
-    assert 'our AI' in r.text() and page.get_by_role('button', name='Write my app').is_disabled(), 'the describe screen must say where the words go, and wait for some words'
+    assert 'our AI' in r.text() and page.get_by_role('button', name='Start building').is_disabled(), 'the describe screen must say where the words go, and wait for some words'
     page.locator('.mk-idea').first.click(); page.wait_for_timeout(150)
-    assert len(page.locator('.mk-text').input_value()) > 20, 'tapping an idea should put its words in the box to be changed'
+    assert len(page.locator('.mk-text').input_value()) > 10, 'tapping an idea should put its words in the box'
     page.locator('.mk-text').fill('a tally counter for my press-ups, slow please')
-    page.get_by_role('button', name='Write my app').click(); page.wait_for_timeout(1700)
-    r.check('app being written', shot=True)
-    assert page.locator('.mk-status').count() == 1, 'while it is written, the screen should say what is happening'
-    assert 'Reading what you asked for' in r.text(), 'before anything has arrived, the writing screen should say it is reading the wish'
-    for route in made_held: route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=app_doc('Tally', 'v1'))
-    made_held.clear()
-    page.wait_for_selector('.ap-frame', timeout=5000); page.wait_for_timeout(500)
+    page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
+    r.check('journey, reading the wish', shot=True)
+    assert 'Reading what you asked for' in r.text() and 'Stay on this screen' in r.text(), 'while the wish is read the screen should say so, and say to stay'
+    for route in made_held: route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=ASK_LINES)
+    made_held.clear(); page.wait_for_timeout(900)
+    r.check('journey looks', shot=True)
+    assert page.locator('.jn-look:not(.jn-ghost)').count() == 4 and 'Pick its look' in r.text(), 'four looks should be offered, drawn in their own colours'
+    assert page.locator('.jn-mock').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'a look should be drawn in its own colours'
+    assert not made('design'), 'nothing should be designed before a look is picked'
+
+    # A look is picked: the design starts at once, and the first question about what it does is already there.
+    page.locator('.jn-look').nth(1).click(); page.wait_for_timeout(700)
+    assert len(made('design')) == 1 and 'Chalk board' in made('design')[0]['look'] and '#143326' in made('design')[0]['look'], 'picking a look should start the design with that look: ' + str(made('design'))[:200]
+    r.check('journey question, pick one', shot=True)
+    assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
+    assert page.locator('.jn-thumb iframe').count() == 1, 'the corner should show the designed screen once there is one'
+    page.locator('.jn-opt').nth(0).click(); page.wait_for_timeout(350)
+    r.check('journey question, pick several', shot=True)
+    assert page.locator('.jn-opt').count() == 6 and 'Tap every one' in r.text(), 'a pick-several question should show its six options'
+    page.locator('.jn-opt').nth(0).click(); page.locator('.jn-opt').nth(2).click(); page.wait_for_timeout(150)
+    r.check('journey question, two picked', shot=True)
+    # Their own words on any question, as well as or instead of the options.
+    page.get_by_role('button', name='My own words').click(); page.wait_for_timeout(300)
+    assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the own-words box must say where the words go'
+    page.locator('.k-sheet textarea').fill('and a loud cheer at every hundred')
+    r.check('journey own words', shot=True)
+    page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(300)
+    r.check('journey question, with own words', shot=True)
+    assert not made('code'), 'the app should not be written until the questions that shape it are answered'
+    # Back, and forward again: an earlier answer can be changed until the code is being written.
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    assert 'What are you counting' in r.text() and page.locator('.jn-opt.on').count() == 1, 'going back should show the earlier question with its answer'
+    page.get_by_role('button', name='Next').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Next').click(); page.wait_for_timeout(700)
+
+    # The questions that shape it are answered: the app is being written, with everything they said.
+    assert len(made('code')) == 1, 'answering the last question about what it does should start the writing'
+    sent = made('code')[0]
+    assert 'Press-ups (Sets through the day' in sent['answers'] and 'A streak' in sent['answers'] and 'A weekly chart' in sent['answers'] and 'In their own words: and a loud cheer at every hundred' in sent['answers'], 'the writing must be sent every answer: ' + sent['answers'][:300]
+    assert 'Personal bests' not in sent['answers'], 'an option that was not picked must not be sent as an answer'
+    assert 's1: What should it call you?' in sent['setup'] and 's2: How hard should it push? [one of: Gently' in sent['setup'], 'the writing must be told the set-up questions: ' + sent['setup'][:200]
+    assert '- A big button to count one' in sent['must'] and '<style>' in sent['html'] and 'Chalk board' in sent['look'], 'the writing must be sent the checklist, the designed page and the look'
+    # Meanwhile: the set-up questions, whose answers the finished app is handed.
+    r.check('journey set-up, a name', shot=True)
+    assert 'What should it call you?' in r.text(), 'the set-up questions come while the app is written'
+    assert not page.get_by_role('button', name='Back').is_enabled(), 'once the app is being written, the answers that shaped it can no longer be changed'
+    page.locator('.jn-type').click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
+    r.check('journey set-up, pick one', shot=True)
+    page.locator('.jn-opt').nth(1).click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
     assert 'Tally' in page.locator('.ap-top').inner_text(), 'the app should take the name the AI gave it: ' + page.locator('.ap-top').inner_text()
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
+    assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
+    assert inner.locator('body').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the written half must be joined to the designed style'
     inner.locator('#add').click(); inner.locator('#add').click(); page.wait_for_timeout(700)
     assert inner.locator('#n').inner_text() == '2', 'taps inside the written app should work'
     # Sealed: no reaching the page around it, no network, no storage of its own.
     assert inner.locator('#sealed').inner_text() == 'sealed', 'a written app must not be able to reach the app around it or the network: ' + inner.locator('#sealed').inner_text()
     page.reload(); page.wait_for_selector('.ap-frame'); page.wait_for_timeout(700)
-    assert page.frame_locator('.ap-frame').locator('#n').inner_text() == '2', 'what is saved inside a written app should still be there after a reload'
+    inner = page.frame_locator('.ap-frame')
+    assert inner.locator('#n').inner_text() == '2' and inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'what is saved inside a written app, and its set-up, should still be there after a reload'
 
     # Change it, in the person's own words: the whole app is rewritten, what was saved is kept, and it can be undone.
     page.locator('.ap-change').click(); page.wait_for_timeout(300)
@@ -1626,39 +1713,45 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Rewrite it').click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     inner = page.frame_locator('.ap-frame')
-    assert inner.locator('#v').inner_text() == 'v2' and inner.locator('#n').inner_text() == '2', 'a change should rewrite the app and keep what was saved'
-    assert made_seen[-1]['kind'] == 'change' and 'v1' in made_seen[-1]['html'] and made_seen[-1]['wish'].startswith('a tally counter'), 'a change must send the app as it is and what was first asked for'
+    assert inner.locator('#v').inner_text() == 'v2' and inner.locator('#n').inner_text() == '2' and 'Sam' in inner.locator('#hi').inner_text(), 'a change should rewrite the app and keep what was saved and set up'
+    assert made('change')[-1]['wish'].startswith('a tally counter') and 'v1' in made('change')[-1]['html'], 'a change must send the app as it is and what was first asked for'
     page.get_by_role('button', name='Undo or remove').click(); page.wait_for_timeout(250)
     r.check('written app menu', shot=True)
     page.locator('.k-sheet .k-slab', has_text='Undo the last change').click(); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1', 'undo should put the version before back'
 
-    # A build that comes out broken is sent back once, by itself, with its error, and comes back mended.
+    # Every choice left to the AI: it still builds, and a build that comes out broken is sent back once, by itself.
     r.home()
-    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
-    page.locator('.mk-text').fill('a broken one, to be mended')
-    page.get_by_role('button', name='Write my app').click()
+    rush('a broken one, to be mended')
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)
-    assert any(m['kind'] == 'repair' and 'oops' in m.get('err', '') for m in made_seen), 'a build that fails as it starts should be sent for repair with its error'
+    assert 'left to you' in made('code')[-1]['answers'] and made('design')[-1]['look'] == '', 'answers left to the AI should be sent as left to it: ' + made('code')[-1]['answers'][:120]
+    assert any('oops' in m.get('err', '') for m in made('repair')), 'a build that fails as it starts should be sent for repair with its error'
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'mended', 'the repaired app should replace the broken one'
-    assert sum(1 for m in made_seen if m['kind'] == 'repair') == 1, 'a broken build is sent for repair once, never in a loop'
+    assert len(made('repair')) == 1, 'a broken build is sent for repair once, never in a loop'
 
-    # Cut short, and turned down: the person is told plainly and nothing half-made is kept.
+    # Cut short: the person is told plainly, their answers are kept, and trying again writes it afresh.
     r.home()
     before = page.locator('.h-item').count()
-    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
-    page.locator('.mk-text').fill('one that is cut short')
-    page.get_by_role('button', name='Write my app').click(); page.wait_for_timeout(900)
+    rush('one that is cut short')
+    page.wait_for_timeout(500)
     r.check('app cut short', shot=True)
-    assert 'did not finish' in r.text() and page.get_by_role('button', name='Try again').count() == 1, 'a build that is cut short should say so and offer another go: ' + r.text()[:200]
-    page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
-    assert page.locator('.mk-text').input_value() == 'one that is cut short', 'going back should keep the words'
+    assert 'ran out of time' in r.text() and page.get_by_role('button', name='Try again').count() == 1, 'a build that is cut short should say so and offer another go: ' + r.text()[:200]
+    page.get_by_role('button', name='Try again').click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(500)
+    assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1' and len([m for m in made('ask') if 'cut short' in m['wish']]) == 1, 'trying again should write the app afresh without asking the questions again'
+    r.home()
+    assert page.locator('.h-item').count() == before + 1, 'a build that was cut short and then finished should leave exactly one app'
+
+    # Turned down: the kind message, nothing built, nothing kept, and the words still there to change.
+    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
     page.locator('.mk-text').fill('something that hurts me, declined')
-    page.get_by_role('button', name='Write my app').click(); page.wait_for_timeout(900)
+    page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
     r.check('app declined with care', shot=True)
     assert 'Samaritans' in r.text() and page.get_by_role('button', name='Try again').count() == 0, 'a wish about self-harm gets the kind message and no retry: ' + r.text()[:200]
+    page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
+    assert page.locator('.mk-text').input_value() == 'something that hurts me, declined', 'going back should keep the words'
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
-    assert page.locator('.h-item').count() == before, 'nothing should be saved from a build that failed or was declined'
+    assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from a wish that was declined'
     ctx.close()
 
 def iphone_first_run(browser):

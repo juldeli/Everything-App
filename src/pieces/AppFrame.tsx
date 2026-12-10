@@ -2,7 +2,7 @@
 // way out is window.host (see lib/make.ts), which this piece answers: values are kept on the device under this tool.
 import { useEffect, useRef, useState } from 'react';
 import { aiOn } from '../lib/ai';
-import { frameDoc, saveAppHtml, writeApp } from '../lib/make';
+import { appSetup, frameDoc, saveAppHtml, writeApp } from '../lib/make';
 import { read, useStore, write } from '../lib/store';
 import { track } from '../lib/track';
 import type { Tool } from '../recipe/types';
@@ -81,7 +81,7 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
     );
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true)} />
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id))} />
       {mending && (
         <div className="ap-mend" role="status">
           <span className="ap-spin" aria-hidden="true" />
