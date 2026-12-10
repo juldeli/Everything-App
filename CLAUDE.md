@@ -26,6 +26,8 @@ Never ship a change without `npm run build` and `npm test` both passing.
 
 https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pages` branch). `npm run deploy` is the only way it changes: commit to `main` first, then deploy. If the recipe files changed since the last deploy it stops and asks for `npm run old:keep` first: run it, commit the file, deploy again. Real people use this link, so treat every deploy as a release. Tester links add `?i=CODE`.
 
+**Julian's standing rule, 10 December 2026: always publish.** As soon as a change passes `npm run build` and `npm test`, publish it without asking ("it doesn't cost us anything, so I can see it as soon as changes are made"). After every publish: open the app as a **new tab in the Claude browser pane** (`preview_start` with his own link, `https://juldeli.github.io/Everything-App/?owner=1&i=own-b868d8`), and **give him that URL in the reply** so he can open it in Chrome or anywhere else. This is about publishing the app. It does not cover giving anyone else a link, adding a link code, or anything that spends money: those still wait for his say.
+
 ## How it fits together
 
 - `src/recipe/catalog.ts` is the product. Every tool the builder can make is one entry: its button questions (general to narrow) and a `build()` that turns answers into a recipe. **To add a new possibility, add an entry here**, then add its id to the opener tree (`TOP`, at the top of the same file) so people can reach it. If no existing piece can show it, add a piece.
