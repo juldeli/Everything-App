@@ -307,6 +307,7 @@ try {
     eq('nothing logged: days since the tool was made', calc([], { fn: 'since' }, 'all', '2026-12-09', false, '2026-12-01'), 8);
     eq('nothing logged and no start day', calc([], { fn: 'since' }, 'all', '2026-12-09'), null);
     eq('the average days between three periods', calc([{ id: 'a', t: 1, day: '2026-10-01', v: {} }, { id: 'b', t: 2, day: '2026-10-29', v: {} }, { id: 'c', t: 3, day: '2026-11-28', v: {} }, { id: 'd', t: 4, day: '2026-11-28', v: {} }], { fn: 'gap' }, 'all', '2026-12-09'), 29);
+    eq('the latest is by the day it happened, not by when it was typed in', calc([{ id: 'a', t: 5, day: '2026-12-01', v: { n: 1 } }, { id: 'b', t: 2, day: '2026-12-08', v: { n: 7 } }], { fn: 'last', f: 'n' }, 'all', '2026-12-09'), 7);
     eq('one entry has no gap', calc([{ id: 'a', t: 1, day: '2026-10-01', v: {} }], { fn: 'gap' }, 'all', '2026-12-09'), null);
     eq('no loss yet: days since the tool was made', calc(es.filter((e) => e.v.result !== 'Loss'), { fn: 'since', only: { f: 'result', is: 'Loss' } }, 'all', '2026-12-09', false, '2026-12-01'), 8);
     eq('a win rate leaves out the match with no result', calc(es, { fn: 'pct', only: win }, 'all', day), 200 / 3);

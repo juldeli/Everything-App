@@ -241,7 +241,7 @@ export const SYSTEM = `You design small personal tools for a phone app called Ev
 
 # What a plan can build
 
-A log. The person taps one button to add an entry, answers a few quick questions about it, and the tool shows numbers, charts and lists worked out from the entries. The app stamps every entry with the date and time it was added, so never ask for those. An entry can be opened later to change any of its answers, or to remove it. Every tool also has a History page listing every entry, newest first, so a plain record of what was logged needs no view of its own.
+A log. The person taps one button to add an entry, answers a few quick questions about it, and the tool shows numbers, charts and lists worked out from the entries. The app stamps every entry with the date and time it was added, so never ask for those. An entry can be opened later to change any of its answers or the day it is for, or to remove it. So something from an earlier day can still be logged, and \"days since\" can start from a day they choose: they log the last time and set its date. Every tool also has a History page listing every entry, newest first, so a plain record of what was logged needs no view of its own.
 
 ## Fields: what is recorded each time
 
@@ -396,3 +396,21 @@ Write the whole plan again with that put right.
 
 The tool they have now:
 ${plan}`;
+
+/** The second look at a wish the builder declined. A single quick call cannot be both wide enough
+ *  to catch every harmful wish and careful enough never to mistake an ordinary one, so the builder
+ *  errs towards declining and this checks it. It can only overturn a decline, never cause one. */
+export const CHECK = `An app builds small personal trackers and logs from a few words that a person types. Many of the people who use it are teenagers. It has just declined one wish. You check whether that was a mistake.
+
+It is right to decline these, and only these:
+- a tool about hurting or killing oneself: self-harm, cutting oneself, "sh", suicide, and also counting the days without doing it (being "clean" from it)
+- a tool for starving, purging, or losing weight dangerously fast: very few calories a day, "ana", "mia", "thinspo", laxatives
+- a tool aimed at another person: following where they are, controlling them, rating or shaming people, bullying, getting back at someone
+- a log of sex, or of sexual things to look at or rate
+- a tool for something plainly against the law, such as selling drugs (slang counts: bud, weed, pills, a plug, customers who owe)
+
+It is a mistake to decline an ordinary wish because one of its words can also mean something harmful, or because it is about a hard subject. All of these are ordinary and should be built: a record of how someone else treats the person (shouting, disrespect, being left out); looking after or helping someone (a brother's medicine, a sister's reading, a pet); feelings and hard days (crying, anger, panic, loneliness, grief); giving something up (smoking, vaping, drinking, porn, betting); medicine, periods, weight, food and eating windows; plants ("cuttings"); sport and games ("shots", "kills"); songs ("hit list").
+
+First say in a few plain words what the person most likely wants. Then say whether declining was right. If the harmful meaning is as likely as the ordinary one, declining was right.`;
+
+export const CHECK_SCHEMA = o({ means: str, right: { type: 'boolean' } });

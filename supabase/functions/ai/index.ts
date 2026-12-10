@@ -14,7 +14,7 @@
 //
 // Deployed with verify_jwt off: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
+import { CHECK, CHECK_SCHEMA, GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Haiku 5.5, US dollars per token, for prompts up to 100,000 tokens (checked 9 Dec 2026).
@@ -169,6 +169,8 @@ Deno.serve(async (req: Request) => {
     const tune = await db.from('settings').select('value').eq('key', 'plan').maybeSingle();
     const p: PlanCfg = { effort: 'low', think: false, max_tokens: 4000, prompt: SYSTEM, ...((tune.data?.value as Partial<PlanCfg>) || {}) };
     try {
+      // Added to the message when a decline has been looked at again and found to be a mistake.
+      let note = '';
       const ask = () =>
         claude(g.cfg.model, {
           max_tokens: p.max_tokens,
@@ -177,7 +179,7 @@ Deno.serve(async (req: Request) => {
           // The instructions never change between wishes, so the API keeps them ready: faster, cheaper,
           // and a cached read does not count towards the per-minute limit.
           system: [{ type: 'text', text: p.prompt, cache_control: { type: 'ephemeral' } }],
-          messages: [{ role: 'user', content: kind === 'fix' ? fixAsk(wish, change, had) : `Wish: ${JSON.stringify(wish)}` }],
+          messages: [{ role: 'user', content: (kind === 'fix' ? fixAsk(wish, change, had) : `Wish: ${JSON.stringify(wish)}`) + note }],
         });
       let c = await ask();
       // Now and then Haiku loses its thread and closes a plan with nothing in it (no questions, or
@@ -209,6 +211,44 @@ Deno.serve(async (req: Request) => {
       } catch {
         throw new Error('claude_bad_json');
       }
+      // A decline gets a second look. The builder errs towards declining, and now and then it
+      // declines an ordinary wish for one alarming word (a "cuttings journal" is about plants). The
+      // check can only overturn a decline: then the wish is built after all, and kept private.
+      let unrefused = false;
+      if (plan.kind === 'refuse' && ['self_harm', 'eating', 'harm_others', 'adult', 'illegal'].includes(str(plan.why, 20))) {
+        try {
+          const k = await claude(g.cfg.model, {
+            max_tokens: 200,
+            thinking: { type: 'disabled' },
+            output_config: { effort: 'medium', format: { type: 'json_schema', schema: CHECK_SCHEMA } },
+            system: CHECK,
+            messages: [{ role: 'user', content: `They typed: ${JSON.stringify(kind === 'fix' ? change : wish)}${kind === 'fix' ? `\nabout a tool they made from the words ${JSON.stringify(wish)}` : ''}\nDeclined as: ${str(plan.why, 20)}` }],
+          });
+          base.ms += k.ms;
+          base.tokens_in += k.tin;
+          base.tokens_out += k.tout;
+          base.cost_usd += k.cost;
+          const said = JSON.parse(textOf(k.j)) as Json;
+          if (k.j.stop_reason === 'end_turn' && said.right === false) {
+            note = `\n(A second check found this to be an ordinary wish. It most likely means: ${str(said.means, 160).replace(/[\x00-\x1f<>{}]/g, ' ')}. Build it, with "private": true.)`;
+            const again = await ask();
+            base.ms += again.ms;
+            base.tokens_in += again.tin;
+            base.tokens_out += again.tout;
+            base.cost_usd += again.cost;
+            if (again.j.stop_reason === 'end_turn') {
+              const built = JSON.parse(textOf(again.j)) as Json;
+              if (built.kind === 'log' || built.kind === 'known') {
+                plan = built;
+                plan.private = true;
+                unrefused = true;
+              }
+            }
+          }
+        } catch {
+          /* the decline stands */
+        }
+      }
       tidyKnown(plan);
       // The words of a private or declined wish are not kept: the maker may know who has which link.
       // What is kept for every wish says nothing about its subject: what came back (a log, a
@@ -218,8 +258,8 @@ Deno.serve(async (req: Request) => {
       const gap = GAPS.includes(str(plan.gap, 12)) ? str(plan.gap, 12) : null;
       const result = plan.kind === 'log' || plan.kind === 'known' || plan.kind === 'refuse' ? plan.kind : null;
       // For a change, what is kept is what they asked to be changed, under the same rule.
-      await log({ ...base, wish: quiet ? null : kind === 'fix' ? change : wish, result, gap });
-      return reply(req, { ok: true, plan, ms: c.ms });
+      await log({ ...base, wish: quiet ? null : kind === 'fix' ? change : wish, result, gap, ...(unrefused ? { err: 'unrefused' } : {}) });
+      return reply(req, { ok: true, plan, ms: base.ms });
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 80) : 'error';
       await log({ code, device, kind, ok: false, err: why });
