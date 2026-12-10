@@ -1,12 +1,13 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
 import { useState } from 'react';
 import { MAKER, PREVIEW } from '../config';
+import { useAi } from '../lib/ai';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
 import { useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, patchSettings, setTracking, track } from '../lib/track';
-import { isIOS, isStandalone, uid } from '../lib/util';
+import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
 import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 
@@ -17,6 +18,7 @@ export function Home() {
   const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   const [page, setPage] = useState(0);
   const [install, setInstall] = useState(false);
+  const ai = useAi(); // known a moment after the app opens
   // An iPhone's home-screen icon has its own storage: tools made in Safari do not follow it there.
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
 
@@ -163,8 +165,13 @@ export function Home() {
           </button>
         )}
       </div>
-      <div className="scr-foot">
-        <Slab tone="acc" size="lg" sound="pick" onClick={() => startBuilder()}>
+      <div className={cx('scr-foot', ai && 'h-foot2')}>
+        {ai && (
+          <Slab tone="acc" size="lg" sound="pick" onClick={() => go('make', { k: uid() })}>
+            ✨ Describe any app
+          </Slab>
+        )}
+        <Slab tone={ai ? 'card' : 'acc'} size="lg" sound="pick" onClick={() => startBuilder()}>
           Make a tool
         </Slab>
       </div>

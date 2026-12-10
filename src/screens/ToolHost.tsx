@@ -1,11 +1,13 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
 import { useEffect, useState } from 'react';
 import { MAKER } from '../config';
-import { aiOn, holdFix } from '../lib/ai';
+import { aiOn, holdFix, useAi } from '../lib/ai';
+import { holdAsk, prevHtml, undoApp } from '../lib/make';
 import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { uid } from '../lib/util';
+import { AppFrame } from '../pieces/AppFrame';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
 import { Habits } from '../pieces/Habits';
@@ -37,6 +39,8 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   };
 
   const cfg = tool.cfg;
+  // An app the AI wrote has a frame of its own: a slim bar with the way home, its name, and Change.
+  if (cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.wish} />;
   return (
     <div className="scr">
       <div className="scr-top">
@@ -168,6 +172,86 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
         maxLength={canFix ? 100 : 140}
         cta={canFix ? 'Change it' : 'Send'}
         note={canFix ? `This goes to our AI, which changes your tool, and to ${MAKER}. What you have logged is kept.` : `This goes to ${MAKER}, who can add it.`}
+      />
+    </div>
+  );
+}
+
+/** The frame around an app the AI wrote: the way home, its name, Change, and a short menu. The app fills the rest. */
+function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
+  const [menu, setMenu] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [change, setChange] = useState(false);
+  const canChange = useAi();
+  return (
+    <div className="scr ap">
+      <div className="scr-top ap-top">
+        <IconBtn label="Home" sound="back" onClick={() => go('')}>
+          <I.home />
+        </IconBtn>
+        <div className="t-name">
+          <span className="clip">{tool.name}</span>
+        </div>
+        {canChange && (
+          <Slab size="sm" tone="acc" className="ap-change" onClick={() => setChange(true)}>
+            ✨ Change
+          </Slab>
+        )}
+        <IconBtn
+          label="Undo or remove"
+          onClick={() => {
+            setSure(false);
+            setMenu(true);
+          }}
+        >
+          <I.dots />
+        </IconBtn>
+      </div>
+      <AppFrame tool={tool} wish={wish} />
+      <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
+        <div className="t-menu">
+          {!!prevHtml(tool.id) && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                undoApp(tool.id);
+                setMenu(false);
+                track('app_undo', {});
+                toast('Put back. Undo again to return');
+              }}
+            >
+              ↩️ Undo the last change
+            </Slab>
+          )}
+          <Slab
+            size="lg"
+            sound="back"
+            onClick={() => {
+              if (!sure) return setSure(true);
+              track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
+              removeTool(tool.id);
+              go('', undefined, true);
+              toast('Removed');
+            }}
+          >
+            {sure ? 'Tap again to remove it and everything in it' : '🗑️ Remove this app'}
+          </Slab>
+        </div>
+      </Sheet>
+      <TextSheet
+        open={change}
+        onClose={() => setChange(false)}
+        onSave={(text) => {
+          setChange(false);
+          holdAsk(tool.id, text);
+          go('make', { edit: tool.id, k: uid() });
+        }}
+        title="What should change?"
+        placeholder="Say it in your own words. For example: make it brighter, add a weekly chart, let me sort by date."
+        maxLength={600}
+        multiline
+        cta="Rewrite it"
+        note="This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change."
       />
     </div>
   );

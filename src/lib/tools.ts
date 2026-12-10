@@ -57,6 +57,8 @@ export function saveTool(t: Tool): void {
 export function removeTool(id: string): void {
   write('tools', getTools().filter((t) => t.id !== id));
   remove('d:' + id);
+  remove('app:' + id); // an AI-written app keeps its document, and the one before it, beside the tool
+  remove('app-prev:' + id);
 }
 
 /** A tool's own data, with a setter that takes the next value or an updater. */

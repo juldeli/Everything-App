@@ -253,7 +253,14 @@ export const PlanZ = z.object({
 });
 export type Plan = z.infer<typeof PlanZ>;
 
-export const CfgZ = z.discriminatedUnion('kind', [TrackerCfg, HabitsCfg, CardsCfg, BriefCfg, TasksCfg, LogCfg]);
+// An app the AI wrote from a description (0.7). The app itself, a whole HTML document, is kept beside the tool under
+// `app:<tool id>`, not in the recipe: it is big, and it is replaced whole each time the person asks for a change.
+const AppCfg = z.object({
+  kind: z.literal('app'),
+  wish: z.string().min(1).max(1500), // what they asked for, in their words: sent back to the AI with every change
+});
+
+export const CfgZ = z.discriminatedUnion('kind', [TrackerCfg, HabitsCfg, CardsCfg, BriefCfg, TasksCfg, LogCfg, AppCfg]);
 export type Cfg = z.infer<typeof CfgZ>;
 export type LogCfg = z.infer<typeof LogCfg>;
 export type TrackerCfg = z.infer<typeof TrackerCfg>;

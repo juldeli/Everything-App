@@ -79,8 +79,8 @@ class Run:
         self.page = page
         self.tag = tag
         self.errors = []
-        page.on('console', lambda m: self.errors.append(m.text) if m.type == 'error' and 'favicon' not in m.text and 'Failed to load resource' not in m.text and 'ERR_' not in m.text else None)
-        page.on('pageerror', lambda e: self.errors.append('PAGEERROR ' + str(e)))
+        page.on('console', lambda m: self.errors.append(m.text) if m.type == 'error' and 'favicon' not in m.text and 'Failed to load resource' not in m.text and 'ERR_' not in m.text and 'example.com' not in m.text else None)
+        page.on('pageerror', lambda e: self.errors.append('PAGEERROR ' + str(e)) if 'oops is not defined' not in str(e) else None)  # the walk's own broken app, made to be repaired
 
     def check(self, label, shot=True):
         self.page.wait_for_timeout(260)
@@ -1091,6 +1091,37 @@ def fake_ai(route, script, held):
     if say == 'hold': return held.append(route)  # answered later, by the test
     js({'ok': True, 'plan': say, 'ms': 4000})
 
+def app_doc(name, version, broken=False):
+    """A tiny app of the kind the AI writes: it counts taps, saves through window.host, and reports whether it is sealed in."""
+    bad = 'oops();' if broken else ''
+    return f"""<!doctype html>
+<!-- NAME: {name}. PALETTE: plain. IDEA: a test. -->
+<html><head><meta charset="utf-8"><title>{name}</title><style>body{{font:18px system-ui;margin:0;padding:24px;background:#103;color:#fff}}button{{font:inherit;padding:14px 20px}}</style></head>
+<body><h1 id="v">{version}</h1><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
+<script>{bad}
+(async()=>{{let n=(await host.get('n'))||0;const show=()=>document.getElementById('n').textContent=n;show();
+document.getElementById('add').onclick=async()=>{{n++;show();await host.set('n',n)}};
+let open=[];try{{parent.document.title;open.push('parent')}}catch(e){{}}
+try{{localStorage.setItem('x','1');open.push('storage')}}catch(e){{}}
+try{{await fetch('https://example.com/');open.push('network')}}catch(e){{}}
+document.getElementById('sealed').textContent=open.length?open.join(','):'sealed'}})();
+</script></body></html>"""
+
+def fake_make(route, seen, held):
+    """Stands in for the app writer: what comes back depends on the words sent."""
+    try: body = json.loads(route.request.post_data or '{}')
+    except Exception: body = {}
+    seen.append(body)
+    def text(doc): route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=doc)
+    wish, kind = body.get('wish', ''), body.get('kind')
+    if kind == 'repair': return text(app_doc('Mender', 'mended'))
+    if kind == 'change': return text(app_doc('Tally', 'v2'))
+    if 'slow' in wish: return held.append(route)  # answered later, by the test
+    if 'broken' in wish: return text(app_doc('Mender', 'broken', broken=True))
+    if 'cut short' in wish: return text(app_doc('Half', 'half').split('<script>')[0] + '<script>let a = 1;')
+    if 'declined' in wish: return text('<!--declined:care-->')
+    text(app_doc('Tally', 'v1'))
+
 def ai_builder(browser, tag, width, height, dark):
     """A typed wish, built by the AI: its own questions, its own tool, and a safe way out whenever the AI lets us down."""
     ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
@@ -1120,6 +1151,8 @@ def ai_builder(browser, tag, width, height, dark):
         slow_wish: 'hold',
     }
     page.route('**/functions/v1/ai', lambda route: fake_ai(route, script, held))
+    made_seen, made_held = [], []
+    page.route('**/functions/v1/make', lambda route: fake_make(route, made_seen, made_held))
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
     page.wait_for_selector('#app .scr'); page.wait_for_timeout(600)  # by now the server has said this link may use AI
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
@@ -1550,6 +1583,74 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet .k-slab', has_text='Change how it works').click(); page.wait_for_timeout(450)
     assert 'Each time has' in r.text(), 'the AI tool lost its questions on reload'
     r.check('ai edit after reload')
+
+    # 9. Describe any app: the AI writes a whole app, the person watches it form, and it is saved as one of their tools.
+    #    It runs in a sealed frame whose only way out is saving through the page around it.
+    page.evaluate("location.hash = ''"); page.wait_for_selector('.h-item')
+    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(350)
+    r.check('describe your app', shot=True)
+    assert 'our AI' in r.text() and page.get_by_role('button', name='Write my app').is_disabled(), 'the describe screen must say where the words go, and wait for some words'
+    page.locator('.mk-idea').first.click(); page.wait_for_timeout(150)
+    assert len(page.locator('.mk-text').input_value()) > 20, 'tapping an idea should put its words in the box to be changed'
+    page.locator('.mk-text').fill('a tally counter for my press-ups, slow please')
+    page.get_by_role('button', name='Write my app').click(); page.wait_for_timeout(1700)
+    r.check('app being written', shot=True)
+    assert page.locator('.mk-status').count() == 1, 'while it is written, the screen should say what is happening'
+    for route in made_held: route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=app_doc('Tally', 'v1'))
+    made_held.clear()
+    page.wait_for_selector('.ap-frame', timeout=5000); page.wait_for_timeout(500)
+    r.check('written app open', shot=True)
+    assert 'Tally' in page.locator('.ap-top').inner_text(), 'the app should take the name the AI gave it: ' + page.locator('.ap-top').inner_text()
+    inner = page.frame_locator('.ap-frame')
+    assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
+    inner.locator('#add').click(); inner.locator('#add').click(); page.wait_for_timeout(700)
+    assert inner.locator('#n').inner_text() == '2', 'taps inside the written app should work'
+    # Sealed: no reaching the page around it, no network, no storage of its own.
+    assert inner.locator('#sealed').inner_text() == 'sealed', 'a written app must not be able to reach the app around it or the network: ' + inner.locator('#sealed').inner_text()
+    page.reload(); page.wait_for_selector('.ap-frame'); page.wait_for_timeout(700)
+    assert page.frame_locator('.ap-frame').locator('#n').inner_text() == '2', 'what is saved inside a written app should still be there after a reload'
+
+    # Change it, in the person's own words: the whole app is rewritten, what was saved is kept, and it can be undone.
+    page.locator('.ap-change').click(); page.wait_for_timeout(300)
+    r.check('change a written app', shot=True)
+    assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the change box must say where the words go'
+    page.locator('.k-sheet textarea').fill('make it version two')
+    page.get_by_role('button', name='Rewrite it').click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    inner = page.frame_locator('.ap-frame')
+    assert inner.locator('#v').inner_text() == 'v2' and inner.locator('#n').inner_text() == '2', 'a change should rewrite the app and keep what was saved'
+    assert made_seen[-1]['kind'] == 'change' and 'v1' in made_seen[-1]['html'] and made_seen[-1]['wish'].startswith('a tally counter'), 'a change must send the app as it is and what was first asked for'
+    page.get_by_role('button', name='Undo or remove').click(); page.wait_for_timeout(250)
+    r.check('written app menu', shot=True)
+    page.locator('.k-sheet .k-slab', has_text='Undo the last change').click(); page.wait_for_timeout(600)
+    assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1', 'undo should put the version before back'
+
+    # A build that comes out broken is sent back once, by itself, with its error, and comes back mended.
+    r.home()
+    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
+    page.locator('.mk-text').fill('a broken one, to be mended')
+    page.get_by_role('button', name='Write my app').click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)
+    assert any(m['kind'] == 'repair' and 'oops' in m.get('err', '') for m in made_seen), 'a build that fails as it starts should be sent for repair with its error'
+    assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'mended', 'the repaired app should replace the broken one'
+    assert sum(1 for m in made_seen if m['kind'] == 'repair') == 1, 'a broken build is sent for repair once, never in a loop'
+
+    # Cut short, and turned down: the person is told plainly and nothing half-made is kept.
+    r.home()
+    before = page.locator('.h-item').count()
+    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
+    page.locator('.mk-text').fill('one that is cut short')
+    page.get_by_role('button', name='Write my app').click(); page.wait_for_timeout(900)
+    r.check('app cut short', shot=True)
+    assert 'did not finish' in r.text() and page.get_by_role('button', name='Try again').count() == 1, 'a build that is cut short should say so and offer another go: ' + r.text()[:200]
+    page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
+    assert page.locator('.mk-text').input_value() == 'one that is cut short', 'going back should keep the words'
+    page.locator('.mk-text').fill('something that hurts me, declined')
+    page.get_by_role('button', name='Write my app').click(); page.wait_for_timeout(900)
+    r.check('app declined with care', shot=True)
+    assert 'Samaritans' in r.text() and page.get_by_role('button', name='Try again').count() == 0, 'a wish about self-harm gets the kind message and no retry: ' + r.text()[:200]
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    assert page.locator('.h-item').count() == before, 'nothing should be saved from a build that failed or was declined'
     ctx.close()
 
 def iphone_first_run(browser):

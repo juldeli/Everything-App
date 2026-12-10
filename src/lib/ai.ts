@@ -3,6 +3,7 @@
 // A device only gets AI if the server says its link code may use it, so until that answer
 // arrives the app behaves exactly as if there were no AI. Whatever comes back is cleaned by
 // cleanPlan() before anything is built from it.
+import { useSyncExternalStore } from 'react';
 import { AI_BUILDER, AI_URL } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
@@ -15,7 +16,7 @@ type Json = Record<string, unknown>;
 let allowed = false;
 
 /** A random name for this device, so the server can count use. It says nothing about the person. */
-function deviceId(): string {
+export function deviceId(): string {
   let id = read<string>('device', '');
   if (!id) {
     id = uid() + uid();
@@ -44,9 +45,18 @@ export function bootAi(): void {
   if (!AI_BUILDER || !getSettings().invite) return;
   void post({ kind: 'ping' }, 8000).then((r) => {
     allowed = !!r && r.ok === true && r.ai === true;
+    heard.forEach((f) => f());
   });
 }
 export const aiOn = (): boolean => allowed;
+// The answer comes a moment after the app opens, so a screen that offers AI is told when it arrives.
+const heard = new Set<() => void>();
+export function useAi(): boolean {
+  return useSyncExternalStore(
+    (f) => (heard.add(f), () => void heard.delete(f)),
+    aiOn,
+  );
+}
 
 export type PlanReply =
   | { kind: 'log'; plan: Plan; quiet: boolean; gap: string } // quiet: the wish is personal, so its words are not sent to the maker. gap: what it needed that the app does not have ('timer'), or ''

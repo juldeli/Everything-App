@@ -4,6 +4,7 @@ import { applyTheme, useTools } from './lib/tools';
 import { trackScreen } from './lib/track';
 import { Builder } from './screens/Builder';
 import { Home } from './screens/Home';
+import { Make } from './screens/Make';
 import { ToolHost } from './screens/ToolHost';
 import { You } from './screens/You';
 import { ConfettiHost, Slab, ToastHost } from './ui/kit';
@@ -13,7 +14,7 @@ export function App() {
   const tools = useTools();
   const [p0, p1] = route.parts;
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
-  const name = p0 === 'new' ? 'builder' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : 'home';
+  const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : 'home';
 
   // A tool floods the screen with its own colour. The builder sets its own theme as you answer.
   useEffect(() => {
@@ -30,6 +31,8 @@ export function App() {
     <div className="app" id="app">
       {name === 'builder' ? (
         <Builder route={route} />
+      ) : name === 'make' ? (
+        <Make key={route.q.k || route.q.edit || 'make'} route={route} />
       ) : name === 'tool' ? (
         tool ? (
           <ToolHost key={tool.id} tool={tool} route={route} />

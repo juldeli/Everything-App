@@ -1,0 +1,94 @@
+// Runs an app the AI wrote, inside a sealed frame. The frame cannot reach this app's own data or the network. Its one
+// way out is window.host (see lib/make.ts), which this piece answers: values are kept on the device under this tool.
+import { useEffect, useRef, useState } from 'react';
+import { aiOn } from '../lib/ai';
+import { frameDoc, saveAppHtml, writeApp } from '../lib/make';
+import { read, useStore, write } from '../lib/store';
+import { track } from '../lib/track';
+import type { Tool } from '../recipe/types';
+import { toast } from '../ui/kit';
+
+type Kv = Record<string, unknown>;
+const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than a personal tool needs
+
+export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
+  const html = useStore<string>('app:' + tool.id, '');
+  const frame = useRef<HTMLIFrameElement>(null);
+  const kv = useRef<Kv>(read<Kv>('d:' + tool.id, {}));
+  const timer = useRef(0);
+  const born = useRef(Date.now());
+  const tried = useRef<Set<string>>(new Set()); // versions already sent for repair once: never twice, or a stubborn fault would cost money in a loop
+  const [mending, setMending] = useState(false);
+
+  useEffect(() => {
+    born.current = Date.now();
+  }, [html]);
+
+  useEffect(() => {
+    const flush = () => {
+      window.clearTimeout(timer.current);
+      timer.current = 0;
+      write('d:' + tool.id, kv.current);
+    };
+    const mend = (err: string) => {
+      // Only a fault as the app starts is sent for repair by itself. Later ones are left for the person to describe.
+      if (mending || !aiOn() || Date.now() - born.current > 6000 || tried.current.has(html)) return;
+      tried.current.add(html);
+      setMending(true);
+      track('app_repair', { stage: 'start' });
+      void writeApp({ kind: 'repair', wish, html, err }, () => {}).then((r) => {
+        setMending(false);
+        track('app_repair', { stage: r.ok ? 'done' : 'fail', why: r.ok ? null : r.why });
+        if (r.ok) saveAppHtml(tool.id, r.html);
+        else toast('This app has a fault. Use Change to say what is wrong.');
+      });
+    };
+    const on = (e: MessageEvent) => {
+      const win = frame.current?.contentWindow;
+      if (!win || e.source !== win) return;
+      const d = e.data as { __host?: number; op?: string; id?: number; k?: string; v?: unknown; m?: string } | null;
+      if (!d || d.__host !== 1) return;
+      if (d.op === 'get' && typeof d.k === 'string') win.postMessage({ __host: 1, id: d.id, v: d.k in kv.current ? kv.current[d.k] : null }, '*');
+      else if (d.op === 'set' && typeof d.k === 'string') {
+        const next = { ...kv.current, [d.k.slice(0, 80)]: d.v };
+        let fits = false;
+        try {
+          fits = JSON.stringify(next).length <= ROOM;
+        } catch {
+          /* not something that can be saved */
+        }
+        if (fits) {
+          kv.current = next;
+          if (!timer.current) timer.current = window.setTimeout(flush, 400);
+        }
+        win.postMessage({ __host: 1, id: d.id, v: fits }, '*');
+      } else if (d.op === 'err') mend(String(d.m || 'error'));
+    };
+    window.addEventListener('message', on);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('message', on);
+      window.removeEventListener('pagehide', flush);
+      if (timer.current) flush();
+    };
+  }, [tool.id, html, mending, wish]);
+
+  if (!html)
+    return (
+      <div className="k-empty">
+        <p>This app is not on this device.</p>
+      </div>
+    );
+  return (
+    <div className="ap-wrap">
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true)} />
+      {mending && (
+        <div className="ap-mend" role="status">
+          <span className="ap-spin" aria-hidden="true" />
+          <b>Fixing a fault</b>
+          <span className="small muted">It did not start properly, so it is being put right. About a minute.</span>
+        </div>
+      )}
+    </div>
+  );
+}

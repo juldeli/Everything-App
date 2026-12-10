@@ -15,6 +15,8 @@ export const POSTHOG_HOST = 'https://eu.i.posthog.com';
 // The app's one server function (supabase/functions/ai). It holds the Claude key and only
 // answers link codes Julian has listed, so this address is safe to ship.
 export const AI_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/ai';
+// The app writer (supabase/functions/make): a description in, a whole mini app out, written by a stronger model.
+export const MAKE_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/make';
 
 // What needs AI, one switch each. The app never offers anything whose switch is off.
 // The builder for typed wishes: on, but a device only gets it when the server says its
