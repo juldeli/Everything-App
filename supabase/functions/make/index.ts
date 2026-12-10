@@ -91,7 +91,9 @@ const WHO = `You are the builder inside a phone app that makes personal mini app
 
 const CRAFT = `WHERE IT RUNS
 - Inside a frame on a phone, about 390 wide and 640 tall, sometimes as small as 360 by 560. It fills the frame exactly: html and body are 100% high and never scroll as a page. Use a column: a header, one main area that scrolls inside itself when it must (overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch), and navigation at the bottom. Nothing is wider than the frame.
-- The app that hosts it shows a slim bar above with a way home. So no way to leave, sign in, share, rate or buy.
+- The app that hosts it shows a slim bar above with a way home and a Change button, and nothing else: not your app's name. So your own header shows the name once (never twice on one screen), and there is no way to leave, sign in, share, rate or buy.
+- There are no notifications of any kind. Never offer reminders, alarms, nudges or "we'll remind you", and never ask when they will use it for that reason.
+- Never draw scroll bars: * { scrollbar-width: none } and *::-webkit-scrollbar { display: none }.
 - There is no network. No external files, fonts, images, libraries or requests of any kind: they all fail. Everything is inline.
 - alert, confirm and prompt do not exist. Build your own sheets, dialogs and toasts.
 
@@ -119,20 +121,25 @@ HOW IT MOVES AND FEELS UNDER A THUMB
 - Motion has a job: it shows where something came from or what just changed. Screens and sheets enter in 220 to 300ms with ease-out, cubic-bezier(.2,.8,.2,1), and leave faster, in about 160ms. Never ease-in on something that is entering. Animate only transform and opacity. Bars and rings fill, numbers count up, a finished card flies away, a list item settles into place.
 - One real moment of reward when the person achieves something (finishes a session, hits a target, keeps a streak), in the register: a quiet tick and a highlight for a serious app, a stamp or a drawn flourish in between, confetti or a mascot only for a playful one. Once, then out of the way.
 - Wrap all motion in @media (prefers-reduced-motion: no-preference).
-- Undo, not "are you sure": deleting shows a toast with Undo for a few seconds.
+- Undo, not "are you sure": deleting shows a toast with Undo for five seconds.
+- Every list of things they made (sets, cards, entries, items) works like a native list: swipe a row left to reveal a red Delete under it, and a long swipe deletes at once (both with the Undo toast); a long press or a ••• on the row opens Rename, Move and Delete. Use pointer events, follow the finger, snap back if let go early, and reset on pointercancel so a row can never get stuck half open.
+- A toast is small, sits just above the tab bar, never covers what they are using, and leaves after about 2.5 seconds.
 - Hidden until used means hidden by the CSS alone. Sheets, backdrops, toasts, the celebration, and every screen but the home screen start out of sight in the style sheet itself (for example opacity:0; pointer-events:none; transform:translateY(110%), or display:none) and are shown only by adding a class. The page is looked at before any script runs, and a toast or a banner left showing over the tab bar is the most common fault in apps like this. Check each one.
 - Words are plain and specific, in sentence case, in the register: precise and calm for a serious app, warmer for the rest, never cheerleading. A button says what happens when it is tapped. An empty screen has a drawing, one sentence and one button.
 
 DEPTH: A REAL APP, NOT A DEMO
 - Think of the best paid app of this kind and everything a person does in it during a month of use. Build all of it that can work without a network. Then add what this person in particular asked for.
+- If they named an app they already use ("make me a Quizlet", "like MyFitnessPal"), they want that app: everything it does is in and switched on, laid out where its users expect it (for Quizlet: a library of sets; each set's page with Flashcards, Learn, Test and Match; stars; read aloud; shuffle and which side first in the set's options). The extras they picked go on top. Never leave out something the original has because they did not ask for it again.
+- Choices people make differently (study order, which side shows first, shuffle, sounds, a daily goal) are settings with sensible defaults, never things the app makes them decide first. A daily goal or target is off until they switch it on.
 - It has, as a minimum: a home that shows today and what to do next; the main activity, which is where most of the work goes and must be excellent (several modes if apps of this kind have modes); a library or history where everything can be added, edited, deleted, searched and sorted; progress over time with drawn charts (SVG) and honest numbers; settings for the things people differ on; and a reason to come back tomorrow (a streak that forgives one missed day, levels, goals, small awards).
 - Every control works. No "coming soon", no dead buttons, no placeholder screens. If something will not fit, leave the whole feature out cleanly.
-- It arrives alive: real starter content that fits exactly what they asked for, correct and plentiful (for a study app at least forty real items across several sets; for a tracker, sensible presets), so the first screen is never empty. They can remove it.
+- It is theirs from the start, never a demo. Never load content they did not ask for: no example sets, no made-up history, no pretend streaks or numbers. Where they bring their own things (cards, entries, trades, books), the empty home screen has a drawing, one sentence and the one button that gets them going: Import first when they keep these somewhere else, then Add. Material that belongs to the app itself is fine and should be good (a library of common plants to pick from, exercise names, a list of currencies). If they asked for ready-made content, it fits exactly what they said (their subject, their language, their level).
 - Numbers must be right: totals, averages, streaks and dates are computed from what was saved, never made up.
 
 SAVING
 - Keep everything the person does, with window.host, which always exists: await host.get(key) gives the saved value or null, and await host.set(key, value) saves any JSON value. Load once when the app starts, keep the state in memory, save after every change.
-- window.host.setup is a plain object that is already there when your script runs. It holds the person's own answers to the set-up questions (listed for you when there are any): each key is a question's id, each value is a string, or a list of strings when they could pick several, or is missing when they left it to you. Use it on the very first run, when nothing is saved yet, to make the app theirs from the first second: their name in the greeting, their target, the content they picked loaded first. An answer may be the person's own words and not one of the options: handle that sensibly.
+- window.host.setup is a plain object that is already there when your script runs. It holds the person's own answers to the set-up questions (listed for you when there are any): each key is a question's id, each value is a string, or a list of strings when they could pick several, or is missing when they left it to you. Use it on the very first run, when nothing is saved yet. It is often empty. An answer may be the person's own words and not one of the options: handle that sensibly.
+- window.host.imported may exist on the very first run: a list of {rows, name} the person brought in while you were writing (pasted from Quizlet, a spreadsheet, a file). The rows are objects keyed by the field ids in the import spec you are given, cleaned the same way as host.importRows returns them. When nothing is saved yet and it is there, load each one at once (each its own set, list or batch, named by name), save, and open on them: their own things are the first thing they see. Ignore it once anything is saved.
 - localStorage, sessionStorage, cookies and indexedDB do not exist here and throw. Use only window.host.
 
 BRINGING THINGS IN: NOBODY RETYPES WHAT THEY ALREADY HAVE
@@ -187,10 +194,10 @@ One JSON object per line, in this order, and nothing else. No markdown, no blank
 {"t":"app","name":"...","kind":"...","like":"..."}
 {"t":"look","id":"l1","name":"...","line":"...","bg":"#......","card":"#......","ink":"#......","acc":"#......","acc2":"#......","font":"round","corner":"soft"}
 (four looks)
-{"t":"q","id":"q1","when":"design","ask":"...","pick":"many","opts":[{"i":"...","l":"...","eg":"..."}]}
-(four or five of these)
-{"t":"q","id":"s1","when":"build","ask":"...","pick":"one","opts":[...]}
-(three or four of these)
+{"t":"q","id":"q1","when":"design","ask":"...","pick":"many","opts":[{"i":"...","l":"...","eg":"...","sub":["...","..."]}]}
+(two to four of these; "sub" only on an option that has narrower choices inside it)
+{"t":"imp","what":"...","from":"...","fields":[{"id":"...","label":"...","type":"text","need":true,"hints":["...","..."]}]}
+(only when people usually keep this kind of thing somewhere already)
 {"t":"must","items":["...","..."]}
 
 If it is something this app does not build (below), output only {"t":"no","care":false}, or {"t":"no","care":true} if it was about hurting themselves or not eating.
@@ -206,13 +213,20 @@ THE FOUR LOOKS
 - font is one of round, serif, mono, grotesk (round only for playful and in-between looks). corner is one of sharp, soft, pill (pill only for playful looks).
 
 THE QUESTIONS
-- when "design": four or five questions, asked while the look is being drawn. Each one must change what gets built: how they will use it, the modes and features of the main activity, what it tracks or holds, what keeps them coming back, how it should talk to them. Go where the best apps of this kind differ from each other. Never ask what they already told you, and never ask about colours or style (the looks did that).
-- If people usually keep this kind of thing somewhere already (another app, a spreadsheet, a bank or broker), one design question asks where it is now, with the real places as options (for example "Paste from Quizlet"), and the must list includes bringing it in: the app can import it.
-- when "build": three or four questions, asked while the code is being written (the longest wait, so make them good and make them matter). The finished app reads these answers as settings, so ask only for things an app can take as data: what to call them (pick "text"), a daily goal or target number, which starter content to load first (offer real choices that fit, pick "many"), when they will use it. The app will be written to work with any of the options you offer.
-- pick is "one", "many" or "text". For "text" give "hint" (what to type, a few words) and no opts.
-- opts: three to six options for "one" and "many". Each has i (the icon that pictures it best, exactly one of: chart trend target calendar clock timer repeat sun moon bolt list check grid layers filter search book cards pencil keyboard question bulb mic speaker image camera flame trophy star heart bell flag person people coin wallet tag home pin globe leaf drop cup food dumbbell bed music game upload download lock shield sliders note chat eye sparkle plus smile shuffle scale ruler pill folder link), l (the option, at most four words) and eg (what choosing it means in their app, at most nine words, concrete). Options are specific to this app, never generic. The person can always answer in their own words or leave it to you, so do not add "other" or "not sure".
-- ask: the question, at most ten words, as a friend would ask it. Plain words, no jargon, in the app's register (no cheerleading for a serious app).
+- Two to four questions, all with "when":"design", asked while the look is drawn. Each must change what gets built for this person. A question that changes nothing they would notice is friction: leave it out. Fewer, better questions.
+- A question may add or aim, never take away. Never ask them to choose which features, modes, views or kinds of content to include, or how things are ordered or shown, if an answer would leave something out. Everything the best app of this kind does is in anyway (the must list), and choices people make differently are settings inside the app.
+- If they named an app they already use ("make me a Quizlet"), or the kind has one obvious leader, they already have that app and are happy with how it works: never ask about anything it already does. Ask instead what it does NOT do that they would love: a pick-many question of real extras that work on a phone without a network (for a study app, for example: an exam countdown that plans every card before the date, accents on a keyboard row for a language, a page of the cards you keep missing, mixed review across all your sets).
+- Aim questions are good: what they are studying, training for or tracking, their level, what they are working towards. When the answer has a broad level and a narrow one, ask the broad one and put the narrow choices inside it with "sub" (up to six): for example {"i":"globe","l":"Languages","eg":"Accents, sounds and both directions","sub":["French","Spanish","German","Italian","Mandarin","Latin"]}. Their pick comes back as "Languages: French". Use broad options that cover everyone (Languages, Sciences, Humanities, Maths), never a short list of specific topics that leaves most people out.
+- Never ask: their name, a daily goal, target or number of things a day, when or how often they will use it, reminders, which starter or sample content to load, colours or style (the looks did that), or anything they could change inside the app with one tap later.
+- pick is "one", "many" or "text". For "text" give "hint" (what to type, a few words) and no opts. Prefer "one" and "many": tapping is easier than typing.
+- opts: three to six options. Each has i (the icon that pictures it best, exactly one of: chart trend target calendar clock timer repeat sun moon bolt list check grid layers filter search book cards pencil keyboard question bulb mic speaker image camera flame trophy star heart bell flag person people coin wallet tag home pin globe leaf drop cup food dumbbell bed music game upload download lock shield sliders note chat eye sparkle plus smile shuffle scale ruler pill folder link), l (the option, at most four words) and eg (what choosing it means in their app, at most nine words, concrete). Options are specific to this app, never generic. They can always type their own answer or skip, so do not add "other" or "not sure".
+- ask: the question, at most ten words, as a friend would ask it. Plain words a child would understand, no jargon, in the app's register (no cheerleading for a serious app).
 - Order them so the most important decision comes first.
+
+BRINGING THINGS IN
+- If people usually keep this kind of thing somewhere already (cards in Quizlet or Anki, trades at a broker, spending at a bank, runs in Strava, books in Goodreads, anything in a spreadsheet), write the imp line: while the app is written, the phone asks them to paste or choose it, and the app opens with it in. Do not also ask where it is now.
+- what: a few words, "your Quizlet sets". from: one or two sentences on exactly where to get it (for Quizlet: "In Quizlet, open a set, tap the three dots, then Export, then Copy text. Paste it here."). fields: up to eight, each with an id, a label, a type ('text', 'number' or 'date'), need (true or false) and hints: the column names it often has in exports. For Quizlet exactly two text fields, term then definition, both needed.
+- The must list then includes bringing it in, and an Import button for more later.
 
 THE MUST LIST
 - items: twelve to eighteen short lines, each one thing the best paid app of this kind does that a person would miss if it were absent, in the order a user meets them. This is the checklist the app will be built against, whatever the person answers. Be specific ("a test mode with typed answers and a score", not "testing").
@@ -228,15 +242,9 @@ EXAMPLE (for "something to keep my plants alive"; yours must fit what they asked
 {"t":"look","id":"l2","name":"Seed packet","line":"Old print, bold stripes, warm paper","bg":"#f6ead2","card":"#fff8e8","ink":"#2a1d12","acc":"#c8452c","acc2":"#3d6b4f","font":"grotesk","corner":"sharp"}
 {"t":"look","id":"l3","name":"Night jungle","line":"Dark leaves, glowing fruit","bg":"#0e1f1a","card":"#17332b","ink":"#eaf5ee","acc":"#ffb84d","acc2":"#7be0a4","font":"round","corner":"pill"}
 {"t":"look","id":"l4","name":"Terracotta","line":"Clay pots in afternoon sun","bg":"#fbe9df","card":"#ffffff","ink":"#3a1f14","acc":"#b9512e","acc2":"#5f8a5a","font":"round","corner":"soft"}
-{"t":"q","id":"q1","when":"design","ask":"How many plants are we talking?","pick":"one","opts":[{"i":"leaf","l":"A few","eg":"One simple list, big photos"},{"i":"layers","l":"A windowsill full","eg":"Grouped by room, sorted by thirst"},{"i":"search","l":"A jungle","eg":"Search, filters and batch watering"}]}
-{"t":"q","id":"q2","when":"design","ask":"What should it keep track of?","pick":"many","opts":[{"i":"drop","l":"Watering","eg":"A schedule per plant, tap when done"},{"i":"pill","l":"Feeding","eg":"Fertiliser every few weeks"},{"i":"sun","l":"Light and spot","eg":"Which window each one lives in"},{"i":"ruler","l":"Growth","eg":"Height and new leaves over time"},{"i":"shield","l":"Problems","eg":"Yellow leaves, pests, what you tried"},{"i":"upload","l":"Repotting","eg":"When it was last moved up a pot"}]}
-{"t":"q","id":"q3","when":"design","ask":"How should it tell you what needs doing?","pick":"one","opts":[{"i":"list","l":"A list for today","eg":"Open it, see who is thirsty"},{"i":"calendar","l":"A week ahead","eg":"Plan your watering days"},{"i":"eye","l":"Plants that droop","eg":"Each plant looks sadder as it dries"}]}
-{"t":"q","id":"q4","when":"design","ask":"How much do you know about plants?","pick":"one","opts":[{"i":"bulb","l":"Total beginner","eg":"Tips and plain-words care for each"},{"i":"sliders","l":"I know the basics","eg":"Sensible defaults I can change"},{"i":"book","l":"Proper plant nerd","eg":"Latin names and exact intervals"}]}
-{"t":"q","id":"q5","when":"design","ask":"What keeps you coming back?","pick":"many","opts":[{"i":"flame","l":"A care streak","eg":"Days with nobody left thirsty"},{"i":"trophy","l":"Green thumb levels","eg":"Awards for months kept alive"},{"i":"trend","l":"Watching them grow","eg":"A growth chart for each plant"}]}
-{"t":"q","id":"s1","when":"build","ask":"What should it call you?","pick":"text","hint":"Your first name or a nickname"}
-{"t":"q","id":"s2","when":"build","ask":"Which plants do you already have?","pick":"many","opts":[{"i":"sun","l":"Cactus or succulent","eg":"Water every two to three weeks"},{"i":"leaf","l":"Monstera","eg":"Water weekly, bright shade"},{"i":"layers","l":"Pothos","eg":"Water when the top soil is dry"},{"i":"star","l":"Orchid","eg":"A soak once a week"},{"i":"bulb","l":"Herbs","eg":"Basil, mint: a little every day"},{"i":"shield","l":"Snake plant","eg":"Almost impossible to kill"}]}
-{"t":"q","id":"s3","when":"build","ask":"When do you usually water?","pick":"one","opts":[{"i":"sun","l":"Mornings","eg":"Today's list is ready at breakfast"},{"i":"moon","l":"Evenings","eg":"A wind-down round after work"},{"i":"calendar","l":"Weekends","eg":"One big round on Saturday"}]}
-{"t":"q","id":"s4","when":"build","ask":"How do you feel about reminders in the app?","pick":"one","opts":[{"i":"bell","l":"Gentle","eg":"A soft nudge when someone is thirsty"},{"i":"flag","l":"Loud","eg":"A big red count until it is done"},{"i":"moon","l":"None","eg":"I will check when I open it"}]}
+{"t":"q","id":"q1","when":"design","ask":"Which plants do you have?","pick":"many","opts":[{"i":"leaf","l":"Houseplants","eg":"Care defaults for each one you add","sub":["Monstera","Pothos","Snake plant","Peace lily","Fiddle leaf fig","Calathea"]},{"i":"sun","l":"Succulents and cacti","eg":"Long gaps between watering","sub":["Aloe","Jade","Echeveria","Cactus"]},{"i":"food","l":"Herbs and veg","eg":"Daily checks and harvest days","sub":["Basil","Mint","Tomatoes","Chillies"]},{"i":"star","l":"Orchids","eg":"Soak schedule and bloom tracking"}]}
+{"t":"q","id":"q2","when":"design","ask":"How much do you know about plants?","pick":"one","opts":[{"i":"bulb","l":"Total beginner","eg":"Plain-words care tips for each plant"},{"i":"sliders","l":"I know the basics","eg":"Sensible defaults I can change"},{"i":"book","l":"Proper plant nerd","eg":"Latin names and exact intervals"}]}
+{"t":"q","id":"q3","when":"design","ask":"What would you love that plant apps miss?","pick":"many","opts":[{"i":"eye","l":"Plants that droop","eg":"Each one looks sadder as it dries"},{"i":"calendar","l":"Holiday mode","eg":"A watering plan for whoever minds them"},{"i":"camera","l":"Growth photo diary","eg":"A picture a month, side by side"},{"i":"pin","l":"A map of my rooms","eg":"Tap a window, see who lives there"}]}
 {"t":"must","items":["A home screen that shows who needs water today, most urgent first","A page for every plant: photo or drawing, name, room, care notes","A watering schedule per plant that moves when you water early or late","One tap to mark watered, with undo","A calendar or week view of what is coming up","A care log for each plant: watering, feeding, repotting, problems","A library of common plants with sensible care defaults to add from","Add, edit and delete plants, and group them by room","Search and sort: by thirst, by name, by room","Growth tracking with a chart over time","A streak or score for keeping everyone alive","Seasons: water less in winter with one switch","Tips written for the person's level","Settings: units, the day the week starts, how loud reminders are"]}`;
 
 const DESIGN_SYS = `${WHO}
@@ -257,14 +265,14 @@ ${CRAFT}`;
 
 const CODE_SYS = `${WHO}
 
-This is the last step. The look has been designed and the person has answered the questions. You are given: what they asked for, their answers, the checklist of what the best app of this kind does, the set-up questions they are answering right now, and the page as designed so far (its <head> with the complete style, and a draft of the home screen). You write the rest: the real body and the script. Your output is joined to the designed <head>, so the two must fit.
+This is the last step. The look has been designed and the person has answered the questions. You are given: what they asked for, their answers, the checklist of what the best app of this kind does, what they may bring in while you write (with its field ids), and the page as designed so far (its <head> with the complete style, and a draft of the home screen). You write the rest: the real body and the script. Your output is joined to the designed <head>, so the two must fit.
 
 OUTPUT
 - Only HTML, starting with <body and ending with </body></html>. No doctype, no <head>, no markdown fences, no commentary.
 - First the body markup: the app's fixed frame (header, main area, tab bar, the sheet and toast containers), with the home screen filled in so that something real is on screen at once. You may reuse the draft home screen or improve it to fit their answers.
 - Then, only if you need classes the designed style lacks, one small <style> with the additions, written with the same tokens. Never restyle what exists and never drift from the look: same colours, same type, same shapes, same spirit on every screen.
 - Then ONE <script> with the whole app.
-- Build everything on the checklist, shaped by their answers: what they picked is in, emphasised and placed first; what they did not pick stays out of the way or is left out. Where they answered in their own words, do what they said.
+- Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details (a French app has accent keys and reads aloud in a French voice). Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
 - If it is something you do not build (below), output exactly <!--declined--> and nothing else.
 - There is a hard limit: the whole answer must stay under 36,000 characters (you tend to run over, so aim for 33,000). Past it the app is cut off and the person gets nothing at all, so decide what fits before you start and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
@@ -275,8 +283,8 @@ const changeAsk = (wish: string, html: string, ask: string) =>
 const repairAsk = (wish: string, html: string, err: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY ASKED FOR\n${wish}\n\nIT FAILS WHEN IT RUNS. THE ERROR\n${err}\n\nFind the cause and fix it. Read the whole script for the same kind of mistake elsewhere. Write the complete corrected document, changing nothing the person would notice except that it now works. Keep the same host keys and the same shape of saved data.`;
 const designAsk = (wish: string, app: string, look: string) => `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(they left it to you: choose the one that fits them best)'}`;
-const codeAsk = (wish: string, app: string, look: string, answers: string, setup: string, must: string, html: string) =>
-  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(left to you)'}\n\nTHEIR ANSWERS\n${answers || '(none: decide for them, generously)'}\n\nTHE CHECKLIST: WHAT THE BEST APP OF THIS KIND DOES\n${must || '(work it out yourself, and be thorough)'}\n\nSET-UP QUESTIONS THEY ARE ANSWERING NOW (their answers will be in window.host.setup under these ids)\n${setup || '(none)'}\n\nTHE PAGE AS DESIGNED SO FAR\n${html}`;
+const codeAsk = (wish: string, app: string, look: string, answers: string, setup: string, must: string, html: string, imp: string) =>
+  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(left to you)'}\n\nTHEIR ANSWERS\n${answers || '(none: decide for them, generously)'}\n\nTHE CHECKLIST: WHAT THE BEST APP OF THIS KIND DOES\n${must || '(work it out yourself, and be thorough)'}\n\nSET-UP QUESTIONS THEY ARE ANSWERING NOW (their answers will be in window.host.setup under these ids)\n${setup || '(none)'}\n\nWHAT THEY MAY BRING IN WHILE YOU WRITE (window.host.imported on the first run, and the fields for your own Import button)\n${imp || '(nothing)'}\n\nTHE PAGE AS DESIGNED SO FAR\n${html}`;
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
@@ -307,12 +315,13 @@ Deno.serve(async (req: Request) => {
   const answers = str(b.answers, 3500).trim();
   const setup = str(b.setup, 3000).trim();
   const must = str(b.must, 3500).trim();
+  const imp = str(b.imp, 1200).trim();
   const needsPage = kind === 'code' || kind === 'change' || kind === 'repair';
   if (!wish || (needsPage && html.length < 200) || (kind === 'change' && !ask)) return no(req, 'bad_request', 400);
   const plan: Record<string, { system: string; user: string; max: number }> = {
     ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}`, max: 4000 },
     design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 11000 },
-    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html), max: 23500 },
+    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp), max: 23500 },
     build: { system: SYSTEM, user: wish, max: 30000 },
     change: { system: SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
     repair: { system: SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 30000 },

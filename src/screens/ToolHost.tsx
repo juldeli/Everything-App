@@ -227,8 +227,9 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         <IconBtn label="Home" sound="back" onClick={() => go('')}>
           <I.home />
         </IconBtn>
+        {/* The app shows its own name in its own header, so here it is only for screen readers: never shown twice. */}
         <div className="t-name">
-          <span className="clip">{tool.name}</span>
+          <span className="sr-only">{tool.name}</span>
         </div>
         {canChange && (
           <button type="button" className="ap-change" onClick={() => setChange(true)}>

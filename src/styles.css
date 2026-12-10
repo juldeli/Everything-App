@@ -732,3 +732,42 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .im-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); align-items: center; gap: 10px; font-weight: 620; font-size: 15px; }
 .im-row select.k-input { height: 44px; padding: 0 10px; font-size: 16px; font-weight: 480; appearance: auto; }
 .im-first { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--card); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+
+/* 0.10: a box you can see for your own words, narrower choices inside a broad one, bringing things in while the app
+   is written, and what is going into it appearing as it is written. */
+.jn-foot.bar { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.jn-foot.bar .k-slab { min-width: 92px; }
+.jn-foot.two { grid-template-columns: 48px 1fr; }
+.jn-typebar { appearance: none; border: 1px solid var(--line); min-width: 0; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: var(--jr, 14px); background: var(--card); color: var(--ink2, var(--ink)); font: inherit; font-size: 16px; text-align: left; cursor: text; }
+.jn-typebar .k-line { flex: none; opacity: 0.7; }
+.jn-typebar.on { color: var(--ink); border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.jn-foot > .jn-typebar:only-child { grid-column: 1 / -1; }
+.jn-opt.more::before { content: ''; position: absolute; right: 12px; bottom: 12px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: 0.45; }
+.jn-chips { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
+.jn-chip { appearance: none; border: 1px solid var(--line); min-height: 48px; padding: 0 18px; border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; transition: transform 0.1s, background 0.15s; }
+.jn-chip:active { transform: scale(0.97); }
+.jn-chip.on { border-color: var(--acc); background: var(--tint, var(--card)); box-shadow: inset 0 0 0 1px var(--acc); }
+.jn-from { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--jr, 12px); background: var(--card); border: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.jn-got { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.jn-got li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--jr, 12px); background: var(--card); border: 1px solid var(--line); animation: jn-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.jn-got .k-line { color: var(--acc); }
+.jn-going { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.jn-going li { position: relative; padding: 9px 0 9px 26px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.3; animation: jn-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.jn-going li::before { content: ''; position: absolute; left: 4px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }
+@keyframes jn-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .jn-got li, .jn-going li { animation: none; } }
+/* No scroll bars drawn anywhere: phones hide them, and a desktop browser's light bar looks broken on a dark screen. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The first screen (0.10, after Wabi): calm and premium. A serif line, the box to type in, a few ready starts. */
+.h-start { --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; font-family: var(--sys); }
+.h-start .k-slab, .h-start .k-input, .h-start textarea { font-family: var(--sys); }
+.h-start-in { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 8px 2px 0; }
+.h-make { margin: 0; font-family: 'Newsreader', 'New York', ui-serif, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); }
+.h-start .h-box { min-height: 132px; font-size: 19px; line-height: 1.4; padding: 16px 16px 48px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35); }
+.h-starts { display: flex; flex-wrap: wrap; gap: 8px; }
+.h-start-chip { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--ink); min-height: 38px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 14.5px; transition: background 0.15s, transform 0.1s; }
+.h-start-chip:active { transform: scale(0.97); background: var(--card); }
+@media (max-height: 700px) { .h-make { font-size: 40px; } .h-start .h-box { min-height: 108px; } }

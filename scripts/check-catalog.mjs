@@ -410,6 +410,13 @@ try {
       same('dictation joins', [joinSaid('', 'a revision app'), joinSaid('Make me', '  a planner'), joinSaid('Make me ', 'a planner'), joinSaid('Kept', '')], ['A revision app', 'Make me a planner', 'Make me a planner', 'Kept']);
       const { nearestHue } = await server.ssrLoadModule('/src/lib/make.ts');
       same('home tile colours', [nearestHue(['#ff6b4a']), nearestHue(['#ffffff', '#ffd166']), nearestHue(['#2f7d4f']), nearestHue(['#111111']), nearestHue([])], ['tomato', 'sunflower', 'leaf', 'sky', 'sky']);
+      {
+        const b = readBrief('{"t":"q","id":"q1","when":"design","ask":"What are you studying?","pick":"one","opts":[{"i":"globe","l":"Languages","eg":"e","sub":["French","Spanish","","German","Italian","Mandarin","Latin","Greek"]},{"i":"book","l":"History","eg":"h"}]}\n{"t":"imp","what":"your Quizlet sets","from":"Export it","fields":[{"id":"term","label":"Term","type":"text","need":true,"hints":["term"]},{"id":"def","label":"Definition","type":"words","need":"yes"}]}\n', true);
+        same('narrower choices are kept, blanks dropped, six at most', b.qs[0].opts[0].sub, ['French', 'Spanish', 'German', 'Italian', 'Mandarin', 'Latin']);
+        same('an option without narrower choices has none', b.qs[0].opts[1].sub, []);
+        same('what may be brought in is read, its fields cleaned', [b.imp && b.imp.what, b.imp && b.imp.fields.map((f) => f.id + ':' + f.type + ':' + f.need).join(',')], ['your Quizlet sets', 'term:text:true,def:text:false']);
+        same('no import line, no import', readBrief('{"t":"app","name":"T","kind":"k"}\n', true).imp, null);
+      }
       same('a half-written line waits', readBrief('{"t":"app","name":"Tal', false).name, '');
       same('the last line counts once the writing has ended', readBrief('{"t":"app","name":"Tally","kind":"k"}', true).name, 'Tally');
       same('a decline', [readBrief('{"t":"no","care":true}\n', true).no, readBrief('{"t":"no","care":false}\n', true).no], ['declined_care', 'declined']);

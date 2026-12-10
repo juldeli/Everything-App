@@ -47,7 +47,7 @@ export function bootAi(): void {
   // Start from the last answer for this link, so the first screen does not show the old buttons for a second and then
   // change under the person's thumb. The server's answer, a moment later, settles it.
   const last = read<{ code: string; ok: boolean } | null>('ai-last', null);
-  allowed = !!last && last.code === code && last.ok;
+  allowed = last && last.code === code ? last.ok : true;
   void post({ kind: 'ping' }, 8000).then((r) => {
     allowed = !!r && r.ok === true && r.ai === true;
     if (r) write('ai-last', { code, ok: allowed });

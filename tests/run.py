@@ -112,7 +112,7 @@ class Run:
     def build(self, plan, label, typed=None, shots=()):
         """plan: {question substring: choice}. choice = option text, list of option texts, or ('other', text)."""
         p = self.page
-        self.tap('Make my first tool') if p.get_by_role('button', name='Make my first tool').count() else self.tap('Make a tool', nth=0) if p.locator('.scr-foot').get_by_role('button', name='Make a tool').count() else None
+        self.tap('Make my first tool') if p.get_by_role('button', name='Make my first tool').count() else self.tap('Or start from a ready-made tool') if p.get_by_role('button', name='Or start from a ready-made tool').count() else self.tap('Make a tool', nth=0) if p.locator('.scr-foot').get_by_role('button', name='Make a tool').count() else None
         steps = 0
         seen_q = []
         while True:
@@ -220,6 +220,7 @@ def scenario(browser, tag, width, height, dark):
     page = ctx.new_page()
     cdp = ctx.new_cdp_session(page)
     r = Run(page, tag)
+    ctx.route('**/functions/v1/ai', no_ai)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test1')
     page.wait_for_selector('#app .scr')
     r.check('home first run')
@@ -700,6 +701,7 @@ def live_data(browser, tag, width, height, dark):
     ctx.route(LIVE, lambda route: fake_live(route, calls, state))
     page = ctx.new_page()
     r = Run(page, tag + '-live')
+    ctx.route('**/functions/v1/ai', no_ai)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test3')
     page.wait_for_selector('#app .scr')
 
@@ -777,6 +779,7 @@ def logs(browser, tag, width, height, dark):
     ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
     page = ctx.new_page()
     r = Run(page, tag + '-logs')
+    ctx.route('**/functions/v1/ai', no_ai)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test4')
     page.wait_for_selector('#app .scr')
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
@@ -1073,6 +1076,10 @@ def sleep_with_caffeine(had):
     p['questions'] = []
     return p
 
+def no_ai(route):
+    """The AI check for a link without AI, answered at once."""
+    route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'key': True, 'ai': False}))
+
 def fake_ai(route, script, held):
     """Stands in for the server function: `script` says what comes back for each wish."""
     try: body = json.loads(route.request.post_data or '{}')
@@ -1098,11 +1105,11 @@ def app_body(version, broken=False):
     name given at set-up, and reports whether it is sealed in."""
     bad = 'oops();' if broken else ''
     return f"""<body><h1 id="v">{version}</h1><p id="hi"></p><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
-<button id="imp-cards">Import cards</button><button id="imp-trades">Import trades</button><p id="imp">none</p>
+<button id="imp-cards">Import cards</button><button id="imp-trades">Import trades</button><p id="imp">none</p><p id="got">none</p>
 <script>{bad}
 document.getElementById('imp-cards').onclick=async()=>{{const r=await host.importRows({{what:'your Quizlet sets',from:'In Quizlet, open a set, then Export, and copy the text.',fields:[{{id:'term',label:'Term',type:'text',need:true,hints:['term','front']}},{{id:'def',label:'Definition',type:'text',need:true,hints:['definition','back']}}]}});document.getElementById('imp').textContent=r?r.rows.length+': '+r.rows[0].term+' = '+r.rows[0].def+' from '+r.name:'cancelled'}};
 document.getElementById('imp-trades').onclick=async()=>{{const r=await host.importRows({{what:'your trades',from:'Export your history as a CSV file.',fields:[{{id:'date',label:'Date',type:'date',need:true,hints:['close time','date']}},{{id:'symbol',label:'Symbol',type:'text',need:false,hints:['symbol','ticker']}},{{id:'pnl',label:'Profit or loss',type:'number',need:true,hints:['profit','pnl','p/l']}}]}});document.getElementById('imp').textContent=r?JSON.stringify(r.rows):'cancelled'}};
-(async()=>{{let n=(await host.get('n'))||0;const s=host.setup||{{}};document.getElementById('hi').textContent='Hello '+(s.s1||'you')+', '+(s.s2||'no pace');
+(async()=>{{let n=(await host.get('n'))||0;const s=host.setup||{{}};const im=host.imported||[];document.getElementById('got').textContent=im.length?im.map(x=>x.name+':'+x.rows.length+':'+x.rows[0].term).join(','):'none';document.getElementById('hi').textContent='Hello '+(s.s1||'you')+', '+(s.s2||'no pace');
 const show=()=>document.getElementById('n').textContent=n;show();
 document.getElementById('add').onclick=async()=>{{n++;show();await host.set('n',n)}};
 let open=[];try{{parent.document.title;open.push('parent')}}catch(e){{}}
@@ -1145,10 +1152,11 @@ ASK_LINES = '\n'.join(json.dumps(o) for o in [
     {'t': 'look', 'id': 'l2', 'name': 'Chalk board', 'line': 'Green slate and white chalk, like a gym wall', 'bg': '#143326', 'card': '#1d4a37', 'ink': '#f4f4ea', 'acc': '#ffffff', 'acc2': '#ffd166', 'font': 'mono', 'corner': 'sharp'},
     {'t': 'look', 'id': 'l3', 'name': 'Paper', 'line': 'Calm and plain', 'bg': '#f7f3ea', 'card': '#ffffff', 'ink': '#1d1a16', 'acc': '#d1372c', 'acc2': '#1f4fa3', 'font': 'serif', 'corner': 'soft'},
     {'t': 'look', 'id': 'l4', 'name': 'Sunrise', 'line': 'Warm and bright', 'bg': '#fff1dc', 'card': '#ffffff', 'ink': '#3a1f14', 'acc': '#ff6b4a', 'acc2': '#27b3a3', 'font': 'grotesk', 'corner': 'soft'},
-    {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What are you counting, mostly?', 'pick': 'one', 'opts': [{'i': 'dumbbell', 'l': 'Press-ups', 'eg': 'Sets through the day, a total on top'}, {'i': 'repeat', 'l': 'Laps', 'eg': 'One tap each time round'}, {'i': 'drop', 'l': 'Glasses of water', 'eg': 'Eight a day, with a ring'}]},
+    {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What are you counting, mostly?', 'pick': 'one', 'opts': [{'i': 'dumbbell', 'l': 'Press-ups', 'eg': 'Sets through the day, a total on top'}, {'i': 'repeat', 'l': 'Laps', 'eg': 'One tap each time round', 'sub': ['Pool', 'Track', 'Park']}, {'i': 'drop', 'l': 'Glasses of water', 'eg': 'Eight a day, with a ring'}]},
     {'t': 'q', 'id': 'q2', 'when': 'design', 'ask': 'What keeps you coming back to it each day?', 'pick': 'many', 'opts': [{'i': 'flame', 'l': 'A streak', 'eg': 'Days in a row, one free miss'}, {'i': 'trophy', 'l': 'Personal bests', 'eg': 'Your biggest day, kept on the wall'}, {'i': 'chart', 'l': 'A weekly chart', 'eg': 'Seven bars, this week against last'}, {'i': 'target', 'l': 'A daily target', 'eg': 'A number to hit before bed'}, {'i': 'star', 'l': 'Awards', 'eg': 'A badge at 100, 500 and 1,000'}, {'i': 'clock', 'l': 'A set time', 'eg': 'The same hour every single day'}]},
     {'t': 'q', 'id': 's1', 'when': 'build', 'ask': 'What should it call you?', 'pick': 'text', 'hint': 'Your first name'},
     {'t': 'q', 'id': 's2', 'when': 'build', 'ask': 'How hard should it push?', 'pick': 'one', 'opts': [{'i': 'leaf', 'l': 'Gently', 'eg': 'Twenty a day'}, {'i': 'bolt', 'l': 'Hard', 'eg': 'A hundred a day'}]},
+    {'t': 'imp', 'what': 'your Quizlet sets', 'from': 'In Quizlet, open a set, then Export, and copy the text.', 'fields': [{'id': 'term', 'label': 'Term', 'type': 'text', 'need': True, 'hints': ['term']}, {'id': 'def', 'label': 'Definition', 'type': 'text', 'need': True, 'hints': ['definition']}]},
     {'t': 'must', 'items': ['A big button to count one', 'A total for today', 'A history by day', 'Undo for a mistaken tap']},
 ]) + '\n'
 
@@ -1238,13 +1246,14 @@ def ai_builder(browser, tag, width, height, dark):
 
     def wish(text, first=False):
         """Open the builder and type a wish on the first screen."""
-        page.get_by_role('button', name='make my first tool by tapping').click() if first else page.locator('.scr-foot').get_by_role('button', name='Make a tool').click()
+        page.get_by_role('button', name='start from a ready-made tool').click() if first else page.locator('.scr-foot').get_by_role('button', name='Make a tool').click()
         page.wait_for_timeout(350)
         page.locator('.b-grid > button').last.click(); page.wait_for_timeout(250)
         page.locator('.k-sheet input').first.fill(text)
 
     # 0. A new device with AI is offered describing an app first, and tapping one together second.
-    assert page.get_by_role('button', name='Describe my first app').count() == 1, 'the first screen of a link with AI should offer to describe an app'
+    assert page.locator('.h-box').count() == 1 and 'Make me a' in r.text(), 'the first screen of a link with AI should be the Make me a box itself'
+    assert page.get_by_role('button', name='Make it').is_disabled(), 'it should wait for some words'
     r.check('first screen with ai', shot=True)
     # 1. The wait: it says what is happening, fits with the longest wish, and can be given up on.
     wish(slow_wish, first=True)
@@ -1673,17 +1682,20 @@ def ai_builder(browser, tag, width, height, dark):
 
     def rush(wish_text):
         """Describe an app and leave every choice to the AI, as fast as the buttons allow."""
-        page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
+        page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
         page.locator('.mk-text').fill(wish_text)
         page.get_by_role('button', name='Start building').click()
         for _ in range(12):
             page.wait_for_timeout(350)
             if page.locator('.ap-frame').count() or page.get_by_role('button', name='Try again').count() or not page.locator('.jn').count(): break
-            for name in ('You choose', 'Skip'):
-                if page.get_by_role('button', name=name).count() and page.get_by_role('button', name=name).is_enabled():
-                    page.get_by_role('button', name=name).click(); break
+            if page.locator('.jn-look:not(.jn-ghost)').count():
+                page.locator('.jn-look:not(.jn-ghost)').first.click(); continue
+            for name in ('Skip', 'Done'):
+                b = page.get_by_role('button', name=name, exact=True)
+                if b.count() and b.first.is_enabled():
+                    b.first.click(); break
 
-    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(350)
+    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(350)
     r.check('describe your app', shot=True)
     assert 'our AI' in r.text() and page.get_by_role('button', name='Start building').is_disabled(), 'the describe screen must say where the words go, and wait for some words'
     page.locator('.mk-idea').first.click(); page.wait_for_timeout(150)
@@ -1715,13 +1727,18 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.jn-opt .jn-i svg').count() == 3 and page.locator('.jn-opt').first.inner_text().find('💪') < 0, 'options should carry line icons, not emoji'
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()") == '#143326', 'the builder should take on the look that was picked'
     assert page.locator('.jn-thumb iframe').count() == 1, 'the corner should show the designed screen once there is one'
+    page.locator('.jn-opt').nth(1).click(); page.wait_for_timeout(250)
+    r.check('journey narrower choices', shot=True)
+    assert page.locator('.jn-chip').count() == 3 and 'Laps' in page.locator('.jn-ask').inner_text(), 'a broad option should open its narrower choices'
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(200)
+    assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'Back should close the narrower choices, not leave the question'
     page.locator('.jn-opt').nth(0).click(); page.wait_for_timeout(350)
     r.check('journey question, pick several', shot=True)
     assert page.locator('.jn-opt').count() == 6 and 'Tap every one' in r.text(), 'a pick-several question should show its six options'
     page.locator('.jn-opt').nth(0).click(); page.locator('.jn-opt').nth(2).click(); page.wait_for_timeout(150)
     r.check('journey question, two picked', shot=True)
     # Their own words on any question, as well as or instead of the options.
-    page.get_by_role('button', name='My own words').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Type your own').click(); page.wait_for_timeout(300)
     assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the own-words box must say where the words go'
     assert page.locator('.k-sheet').get_by_role('button', name='Dictate').count() == 1, 'the own-words box should have a microphone'
     page.locator('.k-sheet textarea').fill('and a loud cheer at every hundred')
@@ -1743,6 +1760,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'Personal bests' not in sent['answers'], 'an option that was not picked must not be sent as an answer'
     assert 's1: What should it call you?' in sent['setup'] and 's2: How hard should it push? [one of: Gently' in sent['setup'], 'the writing must be told the set-up questions: ' + sent['setup'][:200]
     assert '- A big button to count one' in sent['must'] and '<style>' in sent['html'] and 'Chalk board' in sent['look'], 'the writing must be sent the checklist, the designed page and the look'
+    assert 'term (Term, text, always there)' in sent.get('imp', ''), 'the writing must be told what may be brought in, with its field ids: ' + str(sent.get('imp'))[:200]
     # Meanwhile: the set-up questions, whose answers the finished app is handed.
     r.check('journey set-up, a name', shot=True)
     assert 'What should it call you?' in r.text(), 'the set-up questions come while the app is written'
@@ -1751,7 +1769,14 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'stays on this phone' in page.locator('.k-sheet').inner_text(), 'a set-up answer is not sent anywhere, and the sheet must say so: ' + page.locator('.k-sheet').inner_text()
     page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
     r.check('journey set-up, pick one', shot=True)
-    page.locator('.jn-opt').nth(1).click()
+    page.locator('.jn-opt').nth(1).click(); page.wait_for_timeout(400)
+    r.check('journey, bring things in', shot=True)
+    assert 'Bring in your Quizlet sets' in r.text() and not page.locator('.ap-frame').count(), 'while it is written, it should offer to bring their things in, and not open under their thumb'
+    page.get_by_role('button', name='Bring them in').click(); page.wait_for_timeout(350)
+    page.locator('.im-paste').fill('la maison\tthe house\nle chien\tthe dog'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(400)
+    r.check('journey, brought in', shot=True)
+    assert 'Set 1' in r.text() and 'Ready' in r.text(), 'what was pasted should be listed as ready: ' + r.text()[:300]
+    page.get_by_role('button', name='Done', exact=True).click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
     assert 'Tally' in page.locator('.ap-top').inner_text(), 'the app should take the name the AI gave it: ' + page.locator('.ap-top').inner_text()
@@ -1760,6 +1785,7 @@ def ai_builder(browser, tag, width, height, dark):
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
+    assert inner.locator('#got').inner_text() == 'Set 1:2:la maison', 'the app should open with what was brought in while it was written: ' + inner.locator('#got').inner_text()
     assert inner.locator('body').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the written half must be joined to the designed style'
     inner.locator('#add').click(); inner.locator('#add').click(); page.wait_for_timeout(700)
     assert inner.locator('#n').inner_text() == '2', 'taps inside the written app should work'
@@ -1791,10 +1817,9 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('import, paste or pick', shot=True)
     assert 'Bring in your Quizlet sets' in page.locator('.k-sheet').inner_text() and 'not sent anywhere' in page.locator('.k-sheet').inner_text(), 'the import sheet should say what it brings in and that nothing leaves the phone'
     page.locator('.im-paste').fill('la casa\tthe house\nel perro\tthe dog\nel gato\tthe cat')
-    page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
-    r.check('import, matching', shot=True)
-    assert '3 rows' in page.locator('.k-sheet').inner_text() and 'la casa' in page.locator('.im-first').inner_text(), 'the matching step should count the rows and show the first one: ' + page.locator('.k-sheet').inner_text()[:200]
-    page.get_by_role('button', name='Bring in 3').click(); page.wait_for_timeout(450)
+    page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(450)
+    # Two plain columns for two fields (what Quizlet's Export copies) need no checking: they go straight in.
+    assert not page.locator('.k-sheet').count() or not page.locator('.k-sheet').is_visible(), 'an obvious paste should not stop at the matching step'
     assert inner.locator('#imp').inner_text() == '3: la casa = the house from Pasted', 'pasted rows should reach the app: ' + inner.locator('#imp').inner_text()
     work = pathlib.Path('/tmp/ea-import'); work.mkdir(exist_ok=True)
     (work / 'trades.csv').write_text('Id,Close time,Symbol,Profit (£),Fees\n1,12/03/2024 14:05,AAPL,"1,234.50",1.00\n2,13/03/2024 09:30,TSLA,(12.30),1.00\n', encoding='utf-8')
@@ -1826,7 +1851,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert not page.evaluate("document.querySelector('.app').hasAttribute('data-jn') || document.querySelector('.app').style.getPropertyValue('--paper')"), 'home should be back to its own look after leaving a written app'
     rush('a broken one, to be mended')
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)
-    assert 'left to you' in made('code')[-1]['answers'] and made('design')[-1]['look'] == '', 'answers left to the AI should be sent as left to it: ' + made('code')[-1]['answers'][:120]
+    assert 'left to you' in made('code')[-1]['answers'] and 'Deep purple' in made('design')[-1]['look'], 'skipped answers should be sent as left to the AI, with the look that was tapped: ' + made('code')[-1]['answers'][:120]
     assert any('oops' in m.get('err', '') for m in made('repair')), 'a build that fails as it starts should be sent for repair with its error'
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'mended', 'the repaired app should replace the broken one'
     assert len(made('repair')) == 1, 'a broken build is sent for repair once, never in a loop'
@@ -1845,7 +1870,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.h-item').count() == before + 1, 'a build that was cut short and then finished should leave exactly one app'
 
     # Turned down: the kind message, nothing built, nothing kept, and the words still there to change.
-    page.get_by_role('button', name='Describe any app').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
     page.locator('.mk-text').fill('something that hurts me, declined')
     page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
     r.check('app declined with care', shot=True)
@@ -1867,6 +1892,7 @@ def iphone_first_run(browser):
     ctx = browser.new_context(viewport={'width': 375, 'height': 667}, has_touch=True, is_mobile=True, device_scale_factor=2, user_agent=ua)
     page = ctx.new_page()
     r = Run(page, 'iphone-375x667')
+    ctx.route('**/functions/v1/ai', no_ai)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test2')
     page.wait_for_selector('#app .scr')
     r.check('home first run on an iPhone')

@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import { MAKER, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
+import { holdWish } from '../lib/make';
+import { DictField } from '../ui/kit';
+import { useCalmFrame } from './Journey';
 import { LineIcon } from '../ui/icons';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -13,6 +16,8 @@ import { defById } from '../recipe/catalog';
 import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 
 export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
+// Ready ideas for the first screen: each one finishes the sentence "Make me a…".
+const STARTS = ['Quizlet for my French', 'gym log for my push, pull, legs split', 'revision timetable for my exams', 'scorecard for my golf rounds'];
 
 export function Home() {
   const tools = useTools();
@@ -25,6 +30,8 @@ export function Home() {
   const ai = useAi(); // known a moment after the app opens
   // An iPhone's home-screen icon has its own storage: tools made in Safari do not follow it there.
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
+
+  if (tools.length === 0 && ai) return <Start />;
 
   if (tools.length === 0) {
     return (
@@ -190,7 +197,7 @@ export function Home() {
         {ai && (
           <Slab tone="acc" size="lg" sound="pick" onClick={() => go('make', { k: uid() })}>
             <LineIcon name="sparkle" size={20} />
-            Describe any app
+            Make me a…
           </Slab>
         )}
         <Slab tone={ai ? 'card' : 'acc'} size="lg" sound="pick" onClick={() => startBuilder()}>
@@ -199,4 +206,79 @@ export function Home() {
       </div>
     </div>
   );
+}
+
+/** The first screen of a link with AI: the box itself, a few ready starts, nothing to read first. */
+function Start() {
+  const settings = {
+    ...SETTINGS0,
+    ...useStore<Partial<Settings>>('settings', SETTINGS0),
+  };
+  const [wish, setWish] = useState('');
+  const [install, setInstall] = useState(false);
+  const installFirst = !PREVIEW && isIOS() && !isStandalone();
+  useCalmFrame();
+  const begin = (text: string) => {
+    if (!settings.seen) patchSettings({ seen: true });
+    holdWish(text.trim().slice(0, 1200));
+    go('make', { k: uid() });
+  };
+  return (
+      <div className="scr h-start">
+        <div className="scr-body">
+          <div className="h-start-in">
+            <h1 className="h-make">Make me a…</h1>
+            <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder="Quizlet for my French" label="Make me a" />
+            <div className="h-starts">
+              {STARTS.map((x) => (
+                <button key={x} type="button" className="h-start-chip" onClick={() => (sfx('tap'), setWish(x))}>
+                  {x}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="scr-foot">
+          <Slab tone="acc" size="lg" sound="pick" disabled={!wish.trim()} onClick={() => begin(wish)}>
+            Make it
+          </Slab>
+          <Slab
+            tone="card"
+            size="sm"
+            onClick={() => {
+              if (!settings.seen) patchSettings({ seen: true });
+              startBuilder();
+            }}
+          >
+            Or start from a ready-made tool
+          </Slab>
+          {installFirst && (
+            <Slab tone="dashed" size="sm" onClick={() => setInstall(true)}>
+              On an iPhone? Home screen first
+            </Slab>
+          )}
+          {!PREVIEW && settings.track && (
+            <p className="h-notice">
+              {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setTracking(false);
+                  toast('Sharing is off');
+                }}
+              >
+                Turn off
+              </button>
+            </p>
+          )}
+          {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
+          {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
+        </div>
+        <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
+          <p>
+            Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your tools there.
+          </p>
+        </Sheet>
+      </div>
+    );
 }

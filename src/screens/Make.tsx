@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
 import { Journey, useCalmFrame } from './Journey';
-import { appHtml, conceptOf, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, writeApp } from '../lib/make';
+import { appHtml, conceptOf, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp } from '../lib/make';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { getTools, saveTool } from '../lib/tools';
@@ -13,7 +13,7 @@ import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
 import { DictField, I, IconBtn, Slab, confetti, toast } from '../ui/kit';
 
-const IDEAS = ['Make me a Quizlet', 'A gym log for my push, pull, legs split', 'A calm morning routine with a streak', 'Track my golf rounds like a real scorecard'];
+const IDEAS = ['Quizlet for my French', 'gym log for my push, pull, legs split', 'calm morning routine with a streak', 'scorecard for my golf rounds'];
 const STAGES = ['Thinking about what you asked for', 'Choosing its look', 'Laying out the screens', 'Making it all work'];
 const FAIL: Record<string, string> = {
   cut: 'It ran out of time before it finished. Try again, or ask for a little less at first and add to it after.',
@@ -33,9 +33,10 @@ export function Make({ route }: { route: Route }) {
   const old = editId ? getTools().find((t) => t.id === editId) : undefined;
   const oldWish = old && old.cfg.kind === 'app' ? old.cfg.wish : '';
   const [ask] = useState(() => (editId ? takeAsk(editId) : ''));
-  const [text, setText] = useState('');
-  const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : 'ask');
-  const [round, setRound] = useState(0); // a fresh journey each time they start again
+  const [first] = useState(() => (editId ? '' : takeWish())); // typed on the first screen: start straight away
+  const [text, setText] = useState(first);
+  const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : first ? 'journey' : 'ask');
+  const [round, setRound] = useState(first ? 1 : 0); // a fresh journey each time they start again
   const [soFar, setSoFar] = useState('');
   const [shown, setShown] = useState('');
   const [secs, setSecs] = useState(0);
@@ -267,7 +268,7 @@ export function Make({ route }: { route: Route }) {
           <I.back />
         </IconBtn>
         <div className="t-name">
-          <span className="clip">Describe your app</span>
+          <span className="clip">Make me a…</span>
         </div>
         <span style={{ width: 44 }} />
       </div>
@@ -280,15 +281,15 @@ export function Make({ route }: { route: Route }) {
             value={text}
             onChange={setText}
             max={1200}
-            placeholder="Say what you want in a line. Then you build it by tapping: it asks you the rest."
-            label="Describe your app"
+            placeholder="Quizlet for my French"
+            label="Make me a"
           />
           <p className="small muted">
-            This goes to our AI. It shows you looks to pick from and asks what you want, and builds your app while you answer. About three minutes. {MAKER} does not see what you type here.
+            This goes to our AI to build it. {MAKER} does not see it.
           </p>
           {!text.trim() && (
             <>
-              <span className="fc-side">Or start from one of these</span>
+              <span className="fc-side">Or tap one</span>
               <div className="mk-ideas">
                 {IDEAS.map((idea) => (
                   <button key={idea} type="button" className="mk-idea" onClick={() => (sfx('tap'), setText(idea))}>

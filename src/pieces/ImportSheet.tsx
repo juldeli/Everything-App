@@ -48,10 +48,29 @@ export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone:
     if (!got.length) return setErr(ERR.empty);
     const t = headed(got, fields);
     if (!t.rows.length) return setErr(ERR.empty);
+    const guess = guessMap(t, fields);
+    // A paste of plain columns that line up one to one with what the app wants (a Quizlet export: term, tab,
+    // definition) needs no checking: it goes straight in. Files, headers and anything less obvious get the check.
+    const plain =
+      how === 'paste' &&
+      !t.head &&
+      fields.length > 0 &&
+      fields.every((f) => f.type === 'text') &&
+      columnsOf(t).length === fields.length &&
+      fields.every((f, i) => guess[f.id] === i);
+    if (plain) {
+      const ready = applyMap(t, fields, guess);
+      if (ready.length) {
+        setBusy(false);
+        setKind(how);
+        track('app_import', { stage: 'done', kind: how, rows: ready.length, fields: fields.length, quick: true });
+        return onDone({ rows: ready, name: from });
+      }
+    }
     setTable(t);
     setName(from);
     setKind(how);
-    setMap(guessMap(t, fields));
+    setMap(guess);
     setErr('');
     setStep('match');
   };

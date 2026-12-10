@@ -7,6 +7,7 @@ import { MAKE_URL } from '../config';
 import { deviceId } from './ai';
 import { read, write } from './store';
 import { isIcon } from '../ui/icons';
+import { type Field, cleanFields } from './table';
 import { getSettings } from './track';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
@@ -99,7 +100,9 @@ export type Look = {
   font: 'round' | 'serif' | 'mono' | 'grotesk';
   corner: 'sharp' | 'soft' | 'pill';
 };
-export type Opt = { i: string; l: string; eg: string };
+export type Opt = { i: string; l: string; eg: string; sub: string[] };
+/** What the app will bring in while it is being written: the person pastes it then, and the app opens with it. */
+export type ImpSpec = { what: string; from: string; fields: Field[] };
 export type Q = {
   id: string;
   when: 'design' | 'build';
@@ -115,6 +118,7 @@ export type Brief = {
   looks: Look[];
   qs: Q[];
   must: string[];
+  imp: ImpSpec | null;
   no: '' | 'declined' | 'declined_care';
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
@@ -136,6 +140,7 @@ export function readBrief(text: string, ended: boolean): Brief {
     looks: [],
     qs: [],
     must: [],
+    imp: null,
     no: '',
   };
   const lines = tidy(text).split('\n');
@@ -181,6 +186,11 @@ export function readBrief(text: string, ended: boolean): Brief {
           i: isIcon(clip(x.i, 12)) ? clip(x.i, 12) : '',
           l: clip(x.l, 32),
           eg: clip(x.eg, 70),
+          // Narrower choices inside a broad one (Languages: French, Spanish…), shown when the broad one is tapped.
+          sub: (Array.isArray(x.sub) ? x.sub : [])
+            .map((y) => clip(y, 28))
+            .filter(Boolean)
+            .slice(0, 6),
         }))
         .filter((x) => x.l)
         .slice(0, 6);
@@ -194,6 +204,9 @@ export function readBrief(text: string, ended: boolean): Brief {
         opts: pick === 'text' ? [] : opts,
         hint: clip(o.hint, 60),
       });
+    } else if (o.t === 'imp' && !out.imp) {
+      const fields = cleanFields(o.fields);
+      if (fields.length) out.imp = { what: clip(o.what, 60) || 'your data', from: clip(o.from, 240), fields };
     } else if (o.t === 'must' && Array.isArray(o.items)) {
       out.must = o.items
         .map((x) => clip(x, 160))
@@ -239,6 +252,10 @@ export function setupText(b: Brief): string {
     .join('\n');
 }
 export const mustText = (b: Brief): string => b.must.map((x) => '- ' + x).join('\n');
+/** For the writing step: what the person may bring in while it is written, and the field ids the rows will use. */
+export const impText = (b: Brief): string =>
+  b.imp ? `${b.imp.what}. Fields: ${b.imp.fields.map((f) => `${f.id} (${f.label}, ${f.type}${f.need ? ', always there' : ''})`).join('; ')}` : '';
+export type Brought = { rows: Record<string, string | number | null>[]; name: string };
 /** What the finished app is handed as window.host.setup: the answers to the set-up questions, by question id. */
 export function setupValues(b: Brief, ans: Record<string, Answer>): Record<string, string | string[]> {
   const out: Record<string, string | string[]> = {};
@@ -294,6 +311,7 @@ export function nameOf(html: string): string {
 
 // What the sealed frame may do: draw itself and run its own script. Nothing from outside may load and nothing may be
 // sent out, so an AI-written app cannot fetch a thing or pass on what a person types into it.
+const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}</style>`;
 const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
 // window.host: the app's only way to save. It talks to the page around the frame, which keeps the values on the
 // device under this tool. A script error is passed up too, so a broken app can be sent for repair.
@@ -303,7 +321,7 @@ const SHIM = `<script>(function(){var n=0,w={};addEventListener('message',functi
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
  * still being written) the page is shown as a picture of itself: its script, unfinished, is cut off and never runs.
  */
-export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>): string {
+export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null): string {
   let doc = tidy(html);
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
@@ -311,8 +329,11 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     doc = doc.replace(/<[^>]*$/, ''); // the writing stopped part-way through a tag: leave the half tag out
   }
   // The answers to the set-up questions are written into the page as data: every < is escaped, so nothing in them can end the script.
-  const given = live ? `<script>window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};<\/script>` : '';
-  const head = CSP + (live ? SHIM + given : '');
+  const given = live
+    ? `<script>window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
+    : '';
+  // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
+  const head = CSP + BARS + (live ? SHIM + given : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
@@ -443,6 +464,12 @@ export function saveAppHtml(id: string, html: string): void {
 export const prevHtml = (id: string): string => read<string>('app-prev:' + id, '');
 /** The person's answers to the set-up questions, handed to the app every time it opens. */
 export const appSetup = (id: string): Record<string, unknown> => read<Record<string, unknown>>('app-setup:' + id, {});
+/** Rows brought in while the app was being written: handed to it until it has saved something of its own. */
+export const appBrought = (id: string): Brought[] => {
+  const v = read<Brought[] | null>('app-import:' + id, null);
+  return Array.isArray(v) ? v : [];
+};
+export const saveAppBrought = (id: string, b: Brought[]): void => write('app-import:' + id, b.length ? b : null);
 export const saveAppSetup = (id: string, setup: Record<string, unknown>): void => write('app-setup:' + id, setup);
 /** Puts the version before back, and keeps the one it replaces in its place: undo, and undo again to redo. */
 export function undoApp(id: string): boolean {
@@ -456,6 +483,14 @@ export function undoApp(id: string): boolean {
 
 // The words an app is being changed with are handed from the tool to the writing screen in memory, never in the address.
 let held: { id: string; ask: string } | null = null;
+let wishHeld = '';
+/** A wish typed on the first screen, handed to the builder in memory (never in the address). */
+export const holdWish = (w: string): void => void (wishHeld = w);
+export const takeWish = (): string => {
+  const w = wishHeld;
+  wishHeld = '';
+  return w;
+};
 export const holdAsk = (id: string, ask: string): void => void (held = { id, ask });
 export const takeAsk = (id: string): string => {
   const a = held && held.id === id ? held.ask : '';

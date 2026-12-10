@@ -1,8 +1,8 @@
 // Runs an app the AI wrote, inside a sealed frame. The frame cannot reach this app's own data or the network. Its one
 // way out is window.host (see lib/make.ts), which this piece answers: values are kept on the device under this tool.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { aiOn } from '../lib/ai';
-import { appSetup, frameDoc, saveAppHtml, writeApp } from '../lib/make';
+import { appBrought, appSetup, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
 import { read, useStore, write } from '../lib/store';
 import { track } from '../lib/track';
 import { cleanFields } from '../lib/table';
@@ -28,12 +28,16 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   useEffect(() => {
     born.current = Date.now();
   }, [html]);
+  // What the person brought in while the app was being written, handed over until the app has saved anything of its
+  // own (then it is the app's, and the copy here is dropped). Worked out once per version, so the frame never reloads.
+  const brought = useMemo(() => (Object.keys(kv.current).length ? [] : appBrought(tool.id)), [html, tool.id]);
 
   useEffect(() => {
     const flush = () => {
       window.clearTimeout(timer.current);
       timer.current = 0;
       write('d:' + tool.id, kv.current);
+      if (appBrought(tool.id).length) saveAppBrought(tool.id, []);
     };
     const mend = (err: string) => {
       // Only a fault as the app starts is sent for repair by itself. Later ones are left for the person to describe.
@@ -98,7 +102,7 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
     );
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id))} />
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id), brought)} />
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {
