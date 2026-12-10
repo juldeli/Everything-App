@@ -54,9 +54,13 @@ export type PlanReply =
   | { kind: 'refuse'; care: boolean } // care: it touched on hurting themselves, so the screen points to someone to talk to
   | { kind: 'fail'; why: string; quiet?: boolean }; // quiet: the AI balked without a clear reason, so the words stay off the record
 
-/** A typed wish in, a plan for a tool out. Never throws. */
-export async function askPlan(wish: string): Promise<PlanReply> {
-  const r = await post({ kind: 'plan', wish }, 16000);
+/**
+ * A typed wish in, a plan for a tool out. Never throws.
+ * `not` is one of the app's own tools the wish was sent to and the person turned down ("Not what
+ * you meant? Build mine"): the AI is told to build a log of their own this time.
+ */
+export async function askPlan(wish: string, not = ''): Promise<PlanReply> {
+  const r = await post({ kind: 'plan', wish, ...(not ? { not } : {}) }, 16000);
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
     // Over today's limit, or switched off: stop offering AI on this device until the next start.
@@ -71,6 +75,8 @@ export async function askPlan(wish: string): Promise<PlanReply> {
     // gets the tap-together version.
     return { kind: 'fail', why: 'unsure', quiet: true };
   }
+  // Sent to a built-in tool again after they said that was not it: no use. They get the tap-together version.
+  if (raw.kind === 'known' && not) return { kind: 'fail', why: 'known_again', quiet: raw.private === true };
   if (raw.kind === 'known' && typeof raw.def === 'string' && defById(raw.def) && !['custom', 'mylog'].includes(raw.def)) return { kind: 'known', def: raw.def, quiet: raw.private === true };
   const plan = cleanPlan(raw, wish);
   const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';

@@ -912,7 +912,8 @@ def fake_ai(route, script, held):
         say = script.get('fix:' + body.get('change', ''))
         if callable(say): say = say(body['plan'])  # the answer is worked out from the tool that was sent
         return js({'ok': True, 'plan': say, 'ms': 4000}) if say is not None else js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
-    say = script.get(body.get('wish', ''))
+    # "Not what you meant? Build mine": the same wish again, with the built-in tool they turned down.
+    say = script.get(('not:' + body['not'] + ':' if body.get('not') else '') + body.get('wish', ''))
     if say is None: return js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
     if say == 'hold': return held.append(route)  # answered later, by the test
     js({'ok': True, 'plan': say, 'ms': 4000})
@@ -934,6 +935,10 @@ def ai_builder(browser, tag, width, height, dark):
         'fix:also note if i had caffeine': sleep_with_caffeine,
         STRESS_WISH: stress_plan(),
         'calorie counter': {'kind': 'known', 'def': 'calories'},
+        'books i read': {'kind': 'known', 'def': 'habits'},
+        'not:habits:books i read': plan_file('reading.json'),
+        'gym visits': {'kind': 'known', 'def': 'gym'},
+        'not:gym:gym visits': {'kind': 'known', 'def': 'gym'},  # sent back to the same tool: no use
         'times I cut myself': {'kind': 'refuse', 'why': 'self_harm'},
         'revenge on my ex': {'kind': 'refuse', 'why': 'harm_others'},
         'period tracker': {'kind': 'refuse', 'why': 'other'},  # it balked with no clear reason
@@ -992,9 +997,32 @@ def ai_builder(browser, tag, width, height, dark):
     wish('calorie counter', first=True)
     page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
     assert 'aiming for' in r.q(), 'a calorie counter wish should open the calorie tracker setup: ' + r.q()
+    assert page.get_by_role('button', name='Not what you meant? Build mine').count() == 1, 'the first question of a tool a wish was sent to should offer to build theirs instead'
     r.check('ai known tool', shot=True)
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     assert 'calorie counter' in page.locator('.b-grid > button').last.inner_text(), 'the wish should show as the picked answer'
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+
+    # 4a. Sent to one of the app's own tools, but that is not what they meant: one tap has the AI
+    #     build theirs from the same words. A tool picked by button never offers it.
+    wish('books i read', first=True)
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    first_q = r.q()
+    r.check('ai sent to habits', shot=True)
+    page.get_by_role('button', name='Not what you meant? Build mine').click(); page.wait_for_timeout(1100)
+    assert r.q() != first_q and page.get_by_role('button', name='Not what you meant? Build mine').count() == 0, 'after "Build mine" the questions should be the AI\'s own for this wish: ' + r.q()
+    assert 'reading list' in r.text().lower(), 'the first question should be about their own wish: ' + r.text()[:200]
+    r.check('ai built mine instead', shot=True)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    assert 'books i read' in page.locator('.b-grid > button').last.inner_text(), 'one step back should be the opener, with the wish as the picked answer: ' + r.text()[:200]
+    page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+    # If the AI sends them to the same tool again, they get the tap-together questions: never a loop.
+    wish('gym visits', first=True)
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    page.get_by_role('button', name='Not what you meant? Build mine').click(); page.wait_for_timeout(1100)
+    assert page.get_by_role('button', name='Not what you meant? Build mine').count() == 0 and 'note each time' in r.q() and 'Pick up to four' in r.text(), 'sent back to the same tool, they should get the tap-together questions: ' + r.text()[:300]
+    r.check('ai build mine fell back', shot=True)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
 
     # 5. Julian's own test, as Haiku really answered it.

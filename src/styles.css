@@ -271,6 +271,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .b-seg.is-gap { margin-left: 5px; }
 .b-head { flex: none; padding: 10px 0 14px; display: flex; flex-direction: column; gap: 6px; }
 .b-q { animation: b-squash 0.32s cubic-bezier(0.3, 1.3, 0.5, 1); transform-origin: left center; }
+.b-notthis { align-self: flex-start; }
 @keyframes b-squash { from { font-stretch: 75%; opacity: 0; transform: translateX(-6px); } }
 .b-grid { flex: 1; min-height: 0; display: grid; gap: 10px; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); max-height: calc(var(--rows) * var(--rowmax, 84px) + (var(--rows) - 1) * 10px); padding-bottom: 5px; }
 .b-opt { container-type: size; padding: 0; height: auto; border-radius: 18px; justify-content: flex-start; text-align: left; }

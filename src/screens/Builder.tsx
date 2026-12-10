@@ -18,9 +18,11 @@ import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confe
 type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
 /** Tools made from a typed wish: written by the AI, tapped together ('mylog'), or 'custom' from before the blocks existed. */
 const WISH = [AI_DEF, 'mylog', 'custom'];
-type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null };
+/** A typed wish the AI sent to one of the app's own tools: which tool, and where in the opener it was typed. */
+type Sent = { def: string; at: 'area' | 'group' | 'tool'; from: number };
+type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null; sent: Sent | null };
 
-const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null, sent: null });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -373,17 +375,21 @@ export function Builder({ route }: { route: Route }) {
     track('request', { text: quiet ? null : thing, at });
   };
 
-  /** A typed wish with AI: wait for its plan, then carry on with the questions it wrote. */
-  const think = async (wish: string, at: 'area' | 'group' | 'tool') => {
-    const from = s;
+  /**
+   * A typed wish with AI: wait for its plan, then carry on with the questions it wrote.
+   * `not` is set when the wish was sent to one of the app's own tools and they said that was not
+   * what they meant: the AI is asked again, and told to build theirs from scratch.
+   */
+  const think = async (wish: string, at: 'area' | 'group' | 'tool', not = '') => {
+    const from = not && draft.sent ? draft.sent.from : s;
     const run = (thinkRun.current += 1);
     const t0 = Date.now();
     setThinking({ wish, done: 0 });
-    const r = await askPlan(wish);
+    const r = await askPlan(wish, not);
     if (thinkRun.current !== run) return; // they gave up waiting
     setThinking(null);
     // `gap` is one word for what the wish needed that the app does not have (a timer, sharing). It says nothing about the wish's subject.
-    track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at, gap: (r.kind === 'log' && r.gap) || null });
+    track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at, gap: (r.kind === 'log' && r.gap) || null, not: not || null });
     // Nothing about a declined wish is sent anywhere: not its words, not the reason.
     if (r.kind === 'refuse') return setDeclined(r.care ? 'care' : 'plain');
     if (r.kind === 'fail') setCustom(wish, at, r.quiet); // no answer: the tap-together version, so nobody is left stuck
@@ -393,15 +399,18 @@ export function Builder({ route }: { route: Route }) {
       draft.defId = r.kind === 'log' ? AI_DEF : r.def;
       draft.c = { a: {}, o: r.kind === 'log' ? { thing: wish } : {} };
       // A personal wish (health, feelings, family) is built, but its words are not sent to the maker.
-      track('request', { text: r.quiet ? null : wish, at, ai: r.kind, private: r.quiet });
+      track('request', { text: r.quiet ? null : wish, at, ai: r.kind, private: r.quiet, ...(not ? { not } : {}) });
     }
+    // Sent to one of the app's own tools: remembered, so its first question can offer "Build mine".
+    draft.sent = r.kind === 'known' ? { def: r.def, at, from } : null;
     if (at === 'area') draft.area = 'other';
     if (at === 'group') draft.group = 'other';
     draft.note = `Making: ${defOf(draft)?.label || wish}`;
     draft.taps += 1;
     sfx('pick');
     force();
-    later(() => advance(from));
+    // Asked again from inside the tool they turned down: its questions are swapped for the new ones, in place.
+    later(() => (not ? go('new', { ...params, s: from + 1 }, true) : advance(from)));
   };
 
   const pick = (id: string) => {
@@ -608,6 +617,9 @@ export function Builder({ route }: { route: Route }) {
   // On an opener screen the typed answer is the wish itself.
   const otherText = item.kind === 'step' ? typed(draft.c, item.step.id) : otherPicked ? draft.wish : '';
   const canGo = multi && picked.length >= min;
+  // Their typed wish was sent to one of the app's own tools. On its first question they can say
+  // that is not what they meant, and have the AI build theirs instead (it is told not to send them back).
+  const notThis = ai && !draft.editId && !!draft.wish && !!draft.sent && draft.defId === draft.sent.def && s === draft.sent.from + 1;
 
   return (
     <div className="scr">
@@ -618,6 +630,11 @@ export function Builder({ route }: { route: Route }) {
             {qText}
           </h1>
           {sub && <p className="small muted">{sub}</p>}
+          {notThis && (
+            <Slab size="sm" sound="pick" className="b-notthis" onClick={() => draft.sent && void think(draft.wish, draft.sent.at, draft.sent.def)}>
+              Not what you meant? Build mine
+            </Slab>
+          )}
         </div>
         <div className={cx('b-grid', ui !== 'list' && `is-${ui}`, ui === 'list' && cols === 2 && 'is-two')} style={{ ['--cols' as string]: cols, ['--rows' as string]: rows }}>
           {opts.map((o) => {
