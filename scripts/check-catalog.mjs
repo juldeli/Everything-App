@@ -291,7 +291,7 @@ try {
   for (const [wish, raw] of Object.entries(EXAMPLES)) inOrder(raw, SCHEMA, `the example for "${wish}"`);
   // The sums behind the blocks, on four entries small enough to work out by hand.
   {
-    const { calc, topBy, showVal, clock } = await server.ssrLoadModule('/src/lib/logcalc.ts');
+    const { calc, topBy, showVal, clock, oneOf } = await server.ssrLoadModule('/src/lib/logcalc.ts');
     const day = '2026-12-09';
     let n = 0;
     const E = (v) => ({ id: 'e' + (n += 1), t: n, day, v });
@@ -308,6 +308,9 @@ try {
     eq('nothing logged and no start day', calc([], { fn: 'since' }, 'all', '2026-12-09'), null);
     eq('the average days between three periods', calc([{ id: 'a', t: 1, day: '2026-10-01', v: {} }, { id: 'b', t: 2, day: '2026-10-29', v: {} }, { id: 'c', t: 3, day: '2026-11-28', v: {} }, { id: 'd', t: 4, day: '2026-11-28', v: {} }], { fn: 'gap' }, 'all', '2026-12-09'), 29);
     eq('the latest is by the day it happened, not by when it was typed in', calc([{ id: 'a', t: 5, day: '2026-12-01', v: { n: 1 } }, { id: 'b', t: 2, day: '2026-12-08', v: { n: 7 } }], { fn: 'last', f: 'n' }, 'all', '2026-12-09'), 7);
+    eq('a unit after exactly one', ['goals', 'matches', 'glasses', 'calories', 'entries', 'mins', 'hrs', 'km', 'kcal', 'glass', 'series', '£', 'reps'].map(oneOf).join(' '), 'goal match glass calorie entry min hr km kcal glass series £ rep');
+    eq('one goal in a list', showVal(1, { t: 'num', id: 'g', label: 'Goals', unit: 'goals', pre: false, dp: 0, quick: [], skip: false }), '1 goal');
+    eq('two goals in a list', showVal(2, { t: 'num', id: 'g', label: 'Goals', unit: 'goals', pre: false, dp: 0, quick: [], skip: false }), '2 goals');
     eq('one entry has no gap', calc([{ id: 'a', t: 1, day: '2026-10-01', v: {} }], { fn: 'gap' }, 'all', '2026-12-09'), null);
     eq('no loss yet: days since the tool was made', calc(es.filter((e) => e.v.result !== 'Loss'), { fn: 'since', only: { f: 'result', is: 'Loss' } }, 'all', '2026-12-09', false, '2026-12-01'), 8);
     eq('a win rate leaves out the match with no result', calc(es, { fn: 'pct', only: win }, 'all', day), 200 / 3);

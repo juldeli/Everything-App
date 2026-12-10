@@ -119,6 +119,17 @@ export function clock(mins: number): string {
   return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
 
+/** "1 goal", not "1 goals": a unit as it reads after exactly one. Units are whatever the recipe
+ *  says, so only plain English plurals are touched, and anything unsure is left alone. */
+export function oneOf(unit: string): string {
+  const u = unit.trim();
+  if (/^(hrs|lbs|pts|kms|yds|mls|cms)$/i.test(u)) return u.slice(0, -1);
+  if (!/^[a-z]{4,}$/i.test(u) || !/s$/i.test(u) || /(ss|us|is)$/i.test(u) || /^(series|species|news|maths)$/i.test(u)) return unit;
+  if (/(ches|shes|sses|xes|zes)$/i.test(u)) return u.slice(0, -2);
+  if (/ies$/i.test(u)) return /^(calor|mov|cook|smooth|self|brown)ies$/i.test(u) ? u.slice(0, -1) : u.slice(0, -3) + 'y';
+  return u.slice(0, -1);
+}
+
 /** A number as words for the screen: the figure, and the unit that goes with it. A number below zero leads with a minus sign. */
 export function show(value: number | null, c: Calc, field?: Field): { n: string; unit: string; pre?: boolean } {
   if (value === null) return { n: '–', unit: '' };
@@ -132,7 +143,7 @@ export function show(value: number | null, c: Calc, field?: Field): { n: string;
   if (field.t === 'num') {
     const n = numText(Math.abs(value), field, c.per ? 2 : c.fn === 'avg' ? Math.max(1, field.dp) : field.dp);
     const minus = value < 0 ? '−' : '';
-    return field.pre ? { n, unit: minus + field.unit, pre: true } : { n: minus + n, unit: field.unit };
+    return field.pre ? { n, unit: minus + field.unit, pre: true } : { n: minus + n, unit: n === '1' ? oneOf(field.unit) : field.unit };
   }
   return { n: fmt(value, 1), unit: '' };
 }
@@ -146,7 +157,7 @@ export function showVal(v: Val | undefined, field: Field): string {
   if (field.t === 'num' && typeof v === 'number') {
     const n = numText(Math.abs(v), field);
     const minus = v < 0 ? '−' : '';
-    return field.pre ? `${minus}${field.unit}${n}` : `${minus}${n}${field.unit ? ' ' + field.unit : ''}`;
+    return field.pre ? `${minus}${field.unit}${n}` : `${minus}${n}${field.unit ? ' ' + (n === '1' ? oneOf(field.unit) : field.unit) : ''}`;
   }
   return String(v);
 }
