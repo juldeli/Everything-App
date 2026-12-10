@@ -167,6 +167,8 @@ try {
           else if (!again?.ok) made = { ok: false, why: 'changed by asking, it does not build again: ' + (again?.why || '') };
           else if (again.tool.cfg.kind !== 'log' || cfg.fields.some((f) => !again.tool.cfg.fields.some((g) => g.id === f.id && g.t === f.t))) made = { ok: false, why: 'changed by asking, it loses a question that has entries' };
           else if (planLib.cleanPlan({ ...had.raw, say: 'x' }, made.tool.name) !== null) made = { ok: false, why: 'a plan with no questions must only be taken for a tool sent to be changed' };
+          // A changed built-in log is a kind of saved tool too: some go into the sample later versions are held to.
+          else if (KEEP && paths % 40 === 0) kept.push(again.tool);
         }
       } catch (e) {
         made = { ok: false, why: 'writing it out as a plan threw: ' + (e?.message || e) };
