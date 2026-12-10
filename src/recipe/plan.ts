@@ -422,6 +422,90 @@ function ownTarget(plan: Plan, i: number): { ring: string; add: string[]; hours:
   return { ring, add: first.add, hours, unit: hours ? 'hours' : f?.t === 'num' ? f.unit : '', pre: f?.t === 'num' ? f.pre : false };
 }
 
+/* ---------- changing a tool that already exists ---------- */
+
+/** A cleaned plan back in the words the AI writes, so it can be shown its own work and asked to change it.
+ *  Keys are in the order the AI's answer shape lists them. */
+export function rawOf(plan: Plan): Raw {
+  const narrowed = (o?: Only) => (o ? { where: o.f, is: o.is } : {});
+  const fields = plan.fields.map((f): Raw => {
+    if (f.t === 'pick') return { t: f.t, id: f.id, label: f.label, opts: f.opts, more: f.more, skip: f.skip };
+    if (f.t === 'num') return { t: f.t, id: f.id, label: f.label, unit: f.unit, dp: f.dp, quick: f.quick, ...(f.neg ? { neg: true } : {}), skip: f.skip };
+    if (f.t === 'mins') return { t: f.t, id: f.id, label: f.label, ...(f.exact ? { exact: true } : { quick: f.quick }), skip: f.skip };
+    if (f.t === 'rate') return { t: f.t, id: f.id, label: f.label, max: f.max, low: f.low, high: f.high, skip: f.skip };
+    if (f.t === 'text') return { t: f.t, id: f.id, label: f.label, ...(f.ph && f.ph !== 'A few words' ? { ph: f.ph } : {}), skip: f.skip };
+    return { t: f.t, id: f.id, label: f.label, skip: f.skip };
+  });
+  const views = plan.views.map(({ id, view: v }): Raw => {
+    if (v.v === 'dots') return { v: v.v, id, label: v.label };
+    if (v.v === 'list') return { v: v.v, id, label: v.label, ...narrowed(v.only) };
+    if (v.v === 'top') return { v: v.v, id, label: v.label, fn: v.fn || (v.f ? 'sum' : 'count'), ...(v.f ? { f: v.f } : {}), by: v.by, span: v.span, ...narrowed(v.only) };
+    const c = v.calc;
+    const sum = { fn: c.fn, ...(c.f ? { f: c.f } : {}), ...(c.minus ? { minus: c.minus } : {}), ...(c.per ? { per: c.per } : {}), ...(c.of ? { of: c.of } : {}) };
+    if (v.v === 'trend') return { v: v.v, id, label: v.label, ...sum, by: v.by, ...narrowed(c.only) };
+    if (v.v === 'ring') return { v: v.v, id, label: v.label, ...sum, span: v.span, goal: v.goal, dir: v.dir, ...narrowed(c.only) };
+    return { v: v.v, id, label: v.label, ...sum, span: v.span, ...narrowed(c.only) };
+  });
+  const questions = plan.questions.map((q) => ({
+    q: q.q,
+    ...(q.sub ? { sub: q.sub } : {}),
+    line: q.line,
+    many: q.many,
+    skip: q.skip,
+    opts: q.opts.map((o) => ({ label: o.label, eg: o.eg, emoji: o.emoji, add: o.add, ...(o.goal > 0 ? { goal: o.goal } : {}) })),
+  }));
+  return { kind: 'log', say: plan.say, noun: plan.noun, nouns: plan.nouns, add: plan.add, fields, views, base: plan.base, questions, keep: plan.keep, names: plan.names, emojis: plan.emojis };
+}
+
+/** The AI's rewrite of a tool, made safe for what is already logged. Entries are stored under field
+ *  ids, so a field that keeps its id must keep its kind (or the old answers would be read as
+ *  something else) and, for tap-an-answer fields, its old answers (or "wins" would stop counting
+ *  the wins already logged). A field whose kind changed is given a new id instead. */
+export function carry(old: Plan, raw: unknown): Raw {
+  const r = { ...obj(raw) };
+  const was = new Map(old.fields.map((f) => [f.id, f]));
+  const taken = new Set<string>([...old.fields.map((f) => f.id), ...old.views.map((v) => v.id), ...arr(r.fields).map((f) => idOf(obj(f).id)), ...arr(r.views).map((v) => idOf(obj(v).id))]);
+  const renamed = new Map<string, string>();
+  r.fields = arr(r.fields).map((x) => {
+    const f = { ...obj(x) };
+    const id = idOf(f.id);
+    const before = was.get(id);
+    if (!before) return f;
+    if (before.t !== f.t) {
+      let fresh = '';
+      for (let n = 2; n < 60 && !fresh; n += 1) if (!taken.has(`${id.slice(0, 10)}${n}`)) fresh = `${id.slice(0, 10)}${n}`;
+      if (fresh) {
+        taken.add(fresh);
+        renamed.set(id, fresh);
+        f.id = fresh;
+      }
+      return f;
+    }
+    if (before.t === 'pick') {
+      const now = arr(f.opts).filter((o): o is string => typeof o === 'string');
+      const lower = new Set(now.map((o) => o.toLowerCase()));
+      // Old answers first, so none of them is the one cut off if the list runs over.
+      f.opts = [...before.opts, ...now.filter((o) => !before.opts.some((b) => b.toLowerCase() === o.toLowerCase()))];
+      if (before.more || before.opts.some((b) => !lower.has(b.toLowerCase()))) f.more = f.more === true || before.more;
+    }
+    return f;
+  });
+  if (!renamed.size) return r;
+  const to = (v: unknown): unknown => (typeof v === 'string' && renamed.has(idOf(v)) ? renamed.get(idOf(v)) : v);
+  r.views = arr(r.views).map((x) => {
+    const v = { ...obj(x) };
+    for (const k of ['f', 'minus', 'per', 'of', 'by', 'where']) if (k in v) v[k] = to(v[k]);
+    return v;
+  });
+  r.base = arr(r.base).map(to);
+  r.questions = arr(r.questions).map((x) => {
+    const q = { ...obj(x) };
+    q.opts = arr(q.opts).map((y) => ({ ...obj(y), add: arr(obj(y).add).map(to) }));
+    return q;
+  });
+  return r;
+}
+
 /* ---------- a plan as a catalog entry ---------- */
 const made = new WeakMap<Plan, Def>();
 

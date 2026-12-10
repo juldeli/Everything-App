@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { aiOn, askPlan } from '../lib/ai';
+import { aiOn, askFix, askPlan, takeFix } from '../lib/ai';
 import { applyTheme, getTools, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { write } from '../lib/store';
@@ -18,9 +18,9 @@ import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confe
 type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
 /** Tools made from a typed wish: written by the AI, tapped together ('mylog'), or 'custom' from before the blocks existed. */
 const WISH = [AI_DEF, 'mylog', 'custom'];
-type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number };
+type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string };
 
-const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now() });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '' });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -35,6 +35,8 @@ function startDraft(q: Record<string, string>): void {
     draft.c = { a: { ...tool.a }, o: { ...tool.o } };
     draft.ai = tool.plan || null;
     draft.wish = tool.o.thing || '';
+    // Sent here to have the AI change it: what they asked for is picked up once, by the screen.
+    draft.fix = q.fix === '1' && tool.plan ? takeFix(tool.id) : '';
   } else if (q.def && defById(q.def)) {
     draft.defId = q.def;
     draft.preset = true;
@@ -136,6 +138,36 @@ export function Builder({ route }: { route: Route }) {
     },
     [],
   );
+  // Asked to change a tool the AI built: wait for the plan to come back changed, then ask its
+  // questions afresh. The tool itself is only touched when they save at the end.
+  useEffect(() => {
+    const change = draft.fix;
+    const old = draft.ai;
+    if (!change || !old) return;
+    draft.fix = '';
+    const run = (thinkRun.current += 1);
+    const t0 = Date.now();
+    setThinking({ wish: change, done: 0 });
+    void askFix(draft.wish || old.wish, old, change).then((r) => {
+      if (thinkRun.current !== run) return;
+      setThinking(null);
+      track('ai_fix', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, gap: (r.kind === 'log' && r.gap) || null });
+      if (r.kind === 'refuse') return setDeclined(r.care ? 'care' : 'plain');
+      if (r.kind === 'fail') {
+        // No answer: the words go to the maker instead, as they did before the AI could do this.
+        track('request', { text: change, at: 'fit:' + draft.defId });
+        toast('That could not be changed just now. It has been sent on instead.');
+        return exit();
+      }
+      track('request', { text: r.quiet ? null : change, at: 'fix', ai: 'fix', private: r.quiet });
+      draft.ai = r.plan;
+      // Its questions are new, so their old answers go. The name, the look and the rest stay.
+      const stays = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => !/^q\d+$/.test(k)));
+      draft.c = { a: stays(draft.c.a) as typeof draft.c.a, o: stays(draft.c.o) as typeof draft.c.o };
+      draft.note = 'Changing: ' + (planDef(r.plan).label || '');
+      force();
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const exit = () => {
     sfx('back');

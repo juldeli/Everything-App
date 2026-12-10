@@ -379,3 +379,20 @@ ${JSON.stringify(EXAMPLE_MORE)}
 
 Wish: "reading list"
 ${JSON.stringify(EXAMPLE_LIST)}`;
+
+/** What Haiku is asked when someone wants a tool they already have changed. Everything in SYSTEM
+ *  still applies; this goes in the message, so the cached instructions stay the same for both jobs. */
+export const fixAsk = (wish: string, change: string, plan: string): string =>
+  `Wish: ${JSON.stringify(wish)}
+
+The person already has the tool below and uses it. Now they say what is missing or wrong with it: ${JSON.stringify(change)}
+
+Write the whole plan again with that put right.
+- Keep every field and view that still fits exactly as it is, with the same "id". What they have logged is stored under those ids. Never rename an id, never change a field's "t", and keep the "opts" of a pick field word for word (you may add to them).
+- Give anything new a new id. Put what they asked for in "base", so it is there without another question, unless they asked for a choice.
+- Change the questions only as far as the change needs. Each option still lists everything it switches on.
+- "about" says what they want changed. "say" tells them in one short sentence what you changed. If part of what they ask cannot be done, change what you can, say plainly what cannot, and set "gap".
+- What must be refused must be refused here as well.
+
+The tool they have now:
+${plan}`;

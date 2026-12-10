@@ -45,7 +45,7 @@ let plansKept = 0;
 
 try {
   const { TOP, DEFS, defById, lookSteps, makeTool, resolve } = await server.ssrLoadModule('/src/recipe/catalog.ts');
-  const { cleanPlan, planDef } = await server.ssrLoadModule('/src/recipe/plan.ts');
+  const { carry, cleanPlan, planDef, rawOf } = await server.ssrLoadModule('/src/recipe/plan.ts');
   const { PlanZ, checkTool } = await server.ssrLoadModule('/src/recipe/types.ts');
 
   /* ---- the opener ---- */
@@ -226,6 +226,18 @@ try {
     if (!plan) return null;
     plansKept += 1;
     if (!PlanZ.safeParse(plan).success) problems.add(`${name}: a cleaned plan fails its own check`);
+    // There and back: a cleaned plan, written out the way the AI writes plans and cleaned again,
+    // must be the same plan. That is what lets the AI be shown a tool and asked to change it.
+    try {
+      const back = cleanPlan(rawOf(plan), plan.wish);
+      if (JSON.stringify(back) !== JSON.stringify(plan)) {
+        const where = Object.keys(plan).find((k) => JSON.stringify(plan[k]) !== JSON.stringify(back?.[k]));
+        problems.add(`${name}: a plan changed on the way out and back, at "${where}": ${JSON.stringify(plan[where]).slice(0, 200)} became ${JSON.stringify(back?.[where]).slice(0, 200)}`);
+      }
+      if (JSON.stringify(cleanPlan(carry(plan, rawOf(plan)), plan.wish)) !== JSON.stringify(plan)) problems.add(`${name}: carrying a plan over itself changed it`);
+    } catch (e) {
+      problems.add(`${name}: writing a plan back out threw (${String(e?.message || e).slice(0, 120)})`);
+    }
     const def = planDef(plan);
     if (planDef(plan) !== def) problems.add(`${name}: the same plan gave two different entries`);
     for (let w = 0; w < walks; w += 1) {
@@ -323,6 +335,26 @@ try {
     const saved = JSON.parse(readFileSync(dir + file, 'utf8'));
     if (saved.plan?.kind === 'log' && saved.strict) whole(saved.plan, `tests/plans/${file}`);
     else if (saved.plan?.kind === 'log' && !tryPlan(saved.plan, `tests/plans/${file}`, 60)) problems.add(`tests/plans/${file}: nothing usable was left after cleaning`);
+  }
+  {
+    // The AI rewrites a tool that already has entries. It rewords the answers of one field and
+    // turns another into a different kind. What is logged must still read right afterwards.
+    const saved = JSON.parse(readFileSync(dir + 'matches.json', 'utf8'));
+    const old = cleanPlan(saved.plan, 'match results');
+    const raw = rawOf(old);
+    raw.fields = raw.fields.map((f) => (f.id === 'result' ? { ...f, opts: ['Won', 'Drew', 'Lost'] } : f.id === 'goals' ? { t: 'rate', id: 'goals', label: 'How many goals, roughly?', max: 5, low: 'none', high: 'lots', skip: false } : f));
+    raw.fields.push({ t: 'num', id: 'assists', label: 'Assists', unit: 'assists', quick: [0, 1, 2], skip: false });
+    raw.base = [...raw.base, 'assists'];
+    const next = cleanPlan(carry(old, raw), 'match results');
+    const field = (id) => next?.fields.find((f) => f.id === id);
+    if (!next) problems.add('a rewritten plan did not survive cleaning');
+    else {
+      if (!['Win', 'Draw', 'Loss'].every((o) => field('result')?.opts.includes(o))) problems.add(`a rewritten pick field lost its old answers: ${JSON.stringify(field('result')?.opts)}`);
+      if (field('goals')) problems.add('a field that changed kind kept its id, so old answers would be read as the new kind');
+      if (field('goals2')?.t !== 'rate') problems.add('a field that changed kind should come back under a new id');
+      if (!field('assists') || !next.base.includes('assists')) problems.add('the new field of a rewritten plan was lost');
+      if (next.views.some((x) => JSON.stringify(x.view).includes('"goals"'))) problems.add('a view of a rewritten plan still reads the old id of a field that changed kind');
+    }
   }
   {
     // The label is the promise: this one says "this month" and arrives with the span "week".

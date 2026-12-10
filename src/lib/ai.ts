@@ -5,7 +5,7 @@
 // cleanPlan() before anything is built from it.
 import { AI_BUILDER, AI_URL } from '../config';
 import { defById } from '../recipe/catalog';
-import { cleanPlan } from '../recipe/plan';
+import { carry, cleanPlan, rawOf } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
 import { read, write } from './store';
 import { getSettings } from './track';
@@ -76,3 +76,43 @@ export async function askPlan(wish: string): Promise<PlanReply> {
   const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';
   return plan ? { kind: 'log', plan, quiet: raw.private === true, gap } : { kind: 'fail', why: 'unusable' };
 }
+
+/* ---------- changing a tool the AI built ---------- */
+
+export type FixReply =
+  | { kind: 'log'; plan: Plan; quiet: boolean; gap: string }
+  | { kind: 'refuse'; care: boolean }
+  | { kind: 'fail'; why: string };
+
+/** A tool's plan and what the person wants changed in, the plan again out. Never throws.
+ *  What is already logged stays readable: see carry(). */
+export async function askFix(wish: string, plan: Plan, change: string): Promise<FixReply> {
+  const r = await post({ kind: 'fix', wish, change, plan: rawOf(plan) }, 20000);
+  if (!r || r.ok !== true) {
+    const why = typeof r?.why === 'string' ? r.why : 'network';
+    if (['code_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
+    return { kind: 'fail', why };
+  }
+  const raw = r.plan && typeof r.plan === 'object' ? (r.plan as Json) : {};
+  if (raw.kind === 'refuse') {
+    if (raw.why === 'self_harm' || raw.why === 'eating') return { kind: 'refuse', care: true };
+    if (raw.why === 'harm_others' || raw.why === 'adult' || raw.why === 'illegal') return { kind: 'refuse', care: false };
+    return { kind: 'fail', why: 'unsure' };
+  }
+  if (raw.kind !== 'log') return { kind: 'fail', why: 'unusable' };
+  const next = cleanPlan(carry(plan, raw), wish);
+  const gap = typeof raw.gap === 'string' && /^[a-z]{3,12}$/.test(raw.gap) ? raw.gap : '';
+  return next ? { kind: 'log', plan: next, quiet: raw.private === true, gap } : { kind: 'fail', why: 'unusable' };
+}
+
+// What the person asked to be changed, handed from the tool's screen to the builder. It is kept
+// here and not in the address, because an address can end up in a record of visits.
+let pending: { id: string; change: string } | null = null;
+export const holdFix = (id: string, change: string): void => {
+  pending = { id, change };
+};
+export const takeFix = (id: string): string => {
+  const change = pending && pending.id === id ? pending.change : '';
+  pending = null;
+  return change;
+};

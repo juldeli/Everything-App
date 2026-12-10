@@ -826,6 +826,17 @@ def stress_plan():
         'emojis': ['🧪', '📏', '🛣️', '🏁', '📈', '🎯'],
     }
 
+def matches_with_assists():
+    """What the AI sends back when asked to add assists to the match log: the same plan, one more question and one more number."""
+    p = plan_file('matches.json')
+    p['say'] = 'Added assists to each match.'
+    p['fields'].insert(2, {'t': 'num', 'id': 'assists', 'label': 'How many assists?', 'unit': 'assists', 'quick': [0, 1, 2, 3], 'skip': False})
+    p['views'] = [v for v in p['views'] if v['id'] != 'avgrating'] + [{'v': 'tile', 'id': 'assistsall', 'label': 'Assists so far', 'fn': 'sum', 'f': 'assists', 'span': 'all'}]
+    for q in p['questions']:
+        for o in q['opts']: o['add'] = [i for i in o['add'] if i != 'avgrating']
+    p['base'] = [i for i in p['base'] if i != 'inarow'] + ['assists', 'assistsall']
+    return p
+
 def fake_ai(route, script, held):
     """Stands in for the server function: `script` says what comes back for each wish."""
     try: body = json.loads(route.request.post_data or '{}')
@@ -833,6 +844,10 @@ def fake_ai(route, script, held):
     def js(obj, status=200):
         route.fulfill(status=status, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(obj))
     if body.get('kind') == 'ping': return js({'ok': True, 'key': True, 'ai': True})
+    if body.get('kind') == 'fix':  # a tool to change: the script says what comes back for those words
+        assert isinstance(body.get('plan'), dict) and body['plan'].get('fields'), 'a change must come with the tool as it is now'
+        say = script.get('fix:' + body.get('change', ''))
+        return js({'ok': True, 'plan': say, 'ms': 4000}) if say is not None else js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
     say = script.get(body.get('wish', ''))
     if say is None: return js({'ok': False, 'why': 'claude_529_overloaded_error'}, 502)
     if say == 'hold': return held.append(route)  # answered later, by the test
@@ -850,6 +865,8 @@ def ai_builder(browser, tag, width, height, dark):
         'reading list': plan_file('reading.json'),
         'match results': plan_file('matches.json'),
         'trading journal': plan_file('trades.json'),
+        'fix:also record assists': matches_with_assists(),
+        'fix:track where my ex is': {'kind': 'refuse', 'why': 'harm_others'},
         STRESS_WISH: stress_plan(),
         'calorie counter': {'kind': 'known', 'def': 'calories'},
         'times I cut myself': {'kind': 'refuse', 'why': 'self_harm'},
@@ -1062,6 +1079,46 @@ def ai_builder(browser, tag, width, height, dark):
         seen += r.text()
     assert 'Win rate against each side' in seen and '100%' in seen and 'Most goals in a match' in seen, 'the tables of rates and bests should be there: ' + seen[:600]
     assert 'Last played each side' in seen and 'today' in seen, 'the table of how long ago each side was last played should be there: ' + seen[:600]
+
+    # 7d. Ask the AI to change a tool it built. It is asked in a few words, its questions come
+    #     back changed, what was logged is kept, and the new question is asked from then on.
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
+    page.get_by_role('button', name='Change or remove').click(); page.wait_for_timeout(250)
+    r.check('ai matches menu', shot=True)
+    page.locator('.k-sheet .k-slab', has_text='Ask for a change').click(); page.wait_for_timeout(350)
+    assert 'What you have logged is kept' in page.locator('.k-sheet').last.inner_text(), 'the box should say where the words go and that entries are kept'
+    page.locator('.k-sheet input').last.fill('track where my ex is')
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    sheet = page.locator('.k-sheet').last.inner_text()
+    assert 'This app cannot make that one' in sheet, 'a change that must be declined is declined: ' + sheet[:300]
+    r.check('ai matches change declined', shot=True)
+    page.get_by_role('button', name='OK').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(400)
+    page.get_by_role('button', name='Change or remove').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-slab', has_text='Ask for a change').click(); page.wait_for_timeout(350)
+    page.locator('.k-sheet input').last.fill('also record assists')
+    r.check('ai matches ask for a change', shot=True)
+    page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
+    assert 'Added assists to each match' in r.text(), 'the first question should say what changed: ' + r.text()[:300]
+    r.check('ai matches changed first question', shot=True)
+    page.locator('.b-grid > button', has_text='Who I played').click()
+    page.locator('.scr-foot .k-slab.sz-lg').click(); page.wait_for_timeout(450)
+    page.locator('.b-grid > button', has_text='My win rate').first.click(); page.wait_for_timeout(600)
+    r.check('ai matches changed review', shot=True)
+    page.get_by_role('button', name='Save changes').click(); page.wait_for_timeout(600)
+    t = r.text()
+    assert 'Assists so far' in t and '100' in t, 'the changed tool shows the new number and still knows its three wins: ' + t[:300]
+    page.locator('.k-tab', has_text='History').click(); page.wait_for_timeout(250)
+    assert page.locator('.scr-body .r-row').count() == 3, 'the three matches should survive the change'
+    page.locator('.k-tab', has_text='Overview').click(); page.wait_for_timeout(200)
+    page.get_by_role('button', name='Log a match').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .lg-opt', has_text='Win').first.click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .lg-opt', has_text='City').first.click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .tr-quick .k-slab').nth(1).click(); page.wait_for_timeout(300)
+    assert 'How many assists?' in page.locator('.k-sheet').last.inner_text(), 'after the change, logging should ask for assists'
+    r.check('ai matches assists step', shot=True)
+    page.locator('.k-sheet .tr-quick .k-slab').nth(2).click(); page.wait_for_timeout(500)
+    assert tile(page, 'Assists so far').startswith('2'), 'two assists logged: ' + r.text()[:300]
     r.home()
 
     # 7c. A number that can go below zero, an exact time, one total divided by another, and an answer filled in later.

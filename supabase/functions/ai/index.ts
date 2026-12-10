@@ -14,7 +14,7 @@
 //
 // Deployed with verify_jwt off: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { GAPS, KNOWN, SCHEMA, SYSTEM } from './prompt.ts';
+import { GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Haiku 5.5, US dollars per token, for prompts up to 100,000 tokens (checked 9 Dec 2026).
@@ -153,13 +153,19 @@ Deno.serve(async (req: Request) => {
   const g = await gate(code);
   if (!g.ok) return reply(req, { ok: false, why: g.why }, g.status);
 
-  // A typed wish in, a plan for a tool out.
-  if (kind === 'plan') {
-    const wish = str(body.wish, 80)
-      .replace(/[\x00-\x1f\x7f<>{}]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  // A typed wish in, a plan for a tool out. Or ("fix") a tool they already have, and what they
+  // want changed about it, in, and the whole plan again out.
+  if (kind === 'plan' || kind === 'fix') {
+    const tidy = (v: unknown, max: number) =>
+      str(v, max)
+        .replace(/[\x00-\x1f\x7f<>{}]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const wish = tidy(body.wish, 80);
     if (wish.length < 2) return reply(req, { ok: false, why: 'bad_wish' }, 400);
+    const change = kind === 'fix' ? tidy(body.change, 140) : '';
+    const had = kind === 'fix' && body.plan && typeof body.plan === 'object' ? JSON.stringify(body.plan) : '';
+    if (kind === 'fix' && (change.length < 2 || had.length < 40 || had.length > 14000)) return reply(req, { ok: false, why: 'bad_fix' }, 400);
     const tune = await db.from('settings').select('value').eq('key', 'plan').maybeSingle();
     const p: PlanCfg = { effort: 'low', think: false, max_tokens: 4000, prompt: SYSTEM, ...((tune.data?.value as Partial<PlanCfg>) || {}) };
     try {
@@ -171,7 +177,7 @@ Deno.serve(async (req: Request) => {
           // The instructions never change between wishes, so the API keeps them ready: faster, cheaper,
           // and a cached read does not count towards the per-minute limit.
           system: [{ type: 'text', text: p.prompt, cache_control: { type: 'ephemeral' } }],
-          messages: [{ role: 'user', content: `Wish: ${JSON.stringify(wish)}` }],
+          messages: [{ role: 'user', content: kind === 'fix' ? fixAsk(wish, change, had) : `Wish: ${JSON.stringify(wish)}` }],
         });
       let c = await ask();
       // Now and then Haiku loses its thread and closes a plan with nothing in it (no questions, or
@@ -211,7 +217,8 @@ Deno.serve(async (req: Request) => {
       const quiet = plan.private === true || plan.kind === 'refuse';
       const gap = GAPS.includes(str(plan.gap, 12)) ? str(plan.gap, 12) : null;
       const result = plan.kind === 'log' || plan.kind === 'known' || plan.kind === 'refuse' ? plan.kind : null;
-      await log({ ...base, wish: quiet ? null : wish, result, gap });
+      // For a change, what is kept is what they asked to be changed, under the same rule.
+      await log({ ...base, wish: quiet ? null : kind === 'fix' ? change : wish, result, gap });
       return reply(req, { ok: true, plan, ms: c.ms });
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 80) : 'error';

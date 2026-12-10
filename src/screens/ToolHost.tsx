@@ -1,6 +1,7 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
 import { useEffect, useState } from 'react';
 import { MAKER } from '../config';
+import { aiOn, holdFix } from '../lib/ai';
 import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
@@ -11,6 +12,7 @@ import { Habits } from '../pieces/Habits';
 import { Log } from '../pieces/Log';
 import { Tasks } from '../pieces/Tasks';
 import { Tracker } from '../pieces/Tracker';
+import { AI_DEF } from '../recipe/plan';
 import type { Tool } from '../recipe/types';
 import { Blob, I, IconBtn, Sheet, Slab, TextSheet, toast } from '../ui/kit';
 
@@ -25,6 +27,9 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   }, [tool.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = (scope: 'setup' | 'look') => go('new', { k: uid(), edit: tool.id, scope });
+  // A tool the AI built can be sent back to it with a few words on what to change. What has been
+  // logged is kept. Only offered while this link may use AI.
+  const canFix = tool.def === AI_DEF && !!tool.plan && aiOn();
   const askFit = tool.fit === undefined && Date.now() - tool.made < 2 * 86400000;
   const answerFit = (fit: 'yes' | 'no', how?: string) => {
     saveTool({ ...tool, fit });
@@ -86,6 +91,17 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
           <Slab size="lg" onClick={() => edit('look')}>
             🎨 Change its name and look
           </Slab>
+          {canFix && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                setMenu(false);
+                setWish(true);
+              }}
+            >
+              ✨ Ask for a change
+            </Slab>
+          )}
           <Slab
             size="lg"
             sound="back"
@@ -137,16 +153,21 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
         open={wish}
         onClose={() => setWish(false)}
         onSave={(text) => {
-          track('request', { text, at: 'fit:' + tool.def });
-          answerFit('no', 'missing');
+          if (askFit) answerFit('no', canFix ? 'ai' : 'missing');
           setWish(false);
+          if (canFix) {
+            // The builder waits for the AI and then asks the changed tool's questions.
+            holdFix(tool.id, text);
+            return go('new', { k: uid(), edit: tool.id, scope: 'setup', fix: 1 });
+          }
+          track('request', { text, at: 'fit:' + tool.def });
           toast('Sent. Thank you');
         }}
-        title="What is missing?"
-        placeholder="Say it in a few words"
-        maxLength={140}
-        cta="Send"
-        note={`This goes to ${MAKER}, who can add it.`}
+        title={canFix ? 'What should change?' : 'What is missing?'}
+        placeholder={canFix ? 'For example: also record assists' : 'Say it in a few words'}
+        maxLength={canFix ? 100 : 140}
+        cta={canFix ? 'Change it' : 'Send'}
+        note={canFix ? `This goes to our AI, which changes your tool, and to ${MAKER}. What you have logged is kept.` : `This goes to ${MAKER}, who can add it.`}
       />
     </div>
   );
