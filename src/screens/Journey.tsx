@@ -1,8 +1,9 @@
 // The journey: a person types one line, then builds their app by tapping. Nothing here waits for them to finish:
 // the AI starts drawing the look the moment one is picked, and starts writing the app the moment the questions about
-// what it must do are answered. The last questions (their name, their goal, what to load first) are answered while
-// the code is written, and are handed to the finished app as its settings. See supabase/functions/make.
-import { type ReactElement, useEffect, useReducer, useRef, useState } from 'react';
+// what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
+// its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
+// theirs, not waiting. See supabase/functions/make.
+import { type ReactElement, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   type Answer,
   type Look,
@@ -30,6 +31,9 @@ import {
   impText,
   saveAppBrought,
   saveAppFont,
+  saveAppAccent,
+  accentsFor,
+  renameApp,
 } from '../lib/make';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -179,14 +183,16 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const [look, setLook] = useState<Look | string | null>(null);
   const [ans, setAns] = useState<Record<string, Answer>>({});
   const [at, setAt] = useState(0); // 0 is the look, then the questions in order
-  const [typing, setTyping] = useState<'' | 'look' | 'q'>('');
+  const [typing, setTyping] = useState<'' | 'look' | 'q' | 'name'>('');
   const [thumb, setThumb] = useState('');
   const [openSub, setOpenSub] = useState<string | null>(null); // a broad option whose narrower choices are showing
   const [brought, setBrought] = useState<Brought[]>([]); // rows pasted in while the app is written
   const [impOpen, setImpOpen] = useState(false);
   const [impDone, setImpDone] = useState(false);
-  // The font they pick for their app, straight after the look (null: the app's own; undefined: not asked yet).
+  // Picked while the app is written, laid over it when it opens (null: the app's own; undefined: not asked yet).
   const [font, setFont] = useState<AppFont | null | undefined>(undefined);
+  const [accent, setAccent] = useState<string | null | undefined>(undefined);
+  const [named, setNamed] = useState<string | undefined>(undefined);
   const [secs, setSecs] = useState(0);
   const stop = useRef(new AbortController());
   const t0 = useRef(Date.now());
@@ -276,7 +282,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       setThumb(d.text);
     }
     // It opens only when they are done answering: never under their thumb while they are still choosing.
-    if (c.state === 'done' && allDone && at > qs.length && (!brief.imp || impDone) && !impOpen && (font !== undefined || !brief.looks.length)) {
+    if (c.state === 'done' && allDone && at > qs.length && (!brief.imp || impDone) && !impOpen && (font !== undefined || !brief.looks.length) && (accent !== undefined || !lookObj) && named !== undefined) {
       const made = joinApp(designOf(d.text).html, c.text);
       if (!made.ok) {
         if (made.why.startsWith('declined')) return fail(made.why, 'code');
@@ -291,14 +297,15 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         return tick();
       }
       const id = uid();
-      const accent = lookObj ? [lookObj.acc, lookObj.acc2] : conceptOf(made.html).colours.slice(1);
+      const html = named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
+      const hues = lookObj ? [accent || lookObj.acc, lookObj.acc2] : conceptOf(html).colours.slice(1);
       const tool = checkTool({
         v: 1,
         id,
         def: 'app',
-        name: nameOf(made.html) || brief.name || 'My app',
+        name: named || nameOf(html) || brief.name || 'My app',
         look: {
-          hue: nearestHue(accent),
+          hue: nearestHue(hues),
           mode: 'auto',
           emoji: '✨',
           shape: Math.floor(Math.random() * 8),
@@ -319,16 +326,17 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         stage: 'done',
         kind: 'journey',
         secs: Math.round((Date.now() - t0.current) / 1000),
-        chars: made.html.length,
+        chars: html.length,
         asked: qs.length,
         own,
         left: Object.values(ans).filter((x) => x.auto).length,
         brought: brought.reduce((n, x) => n + x.rows.length, 0),
       });
-      saveAppHtml(id, made.html);
+      saveAppHtml(id, html);
       saveAppSetup(id, setupValues(brief, ans));
       saveAppBrought(id, brought);
       saveAppFont(id, font ? font.id : '');
+      saveAppAccent(id, accent || '');
       saveTool(tool.tool);
       sfx('win');
       confetti();
@@ -404,7 +412,10 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
                 : 'Stopped';
   // An icon in the accent colour when it reads on the cards, otherwise in the text colour.
   const iconInk = lookObj && contrast(lookObj.acc, lookObj.card) < 2.4 ? 'var(--ink)' : 'var(--acc)';
-  useBuilderFrame(lookObj);
+  // The builder takes on the colour they pick too, so they see it at once.
+  const shown = useMemo(() => (lookObj && accent ? { ...lookObj, acc: accent } : lookObj), [lookObj, accent]);
+  useBuilderFrame(shown);
+  const appName = named || brief.name || 'Your app';
 
   let body: ReactElement;
   let foot: ReactElement | null = null;
@@ -460,36 +471,6 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           <LineIcon name="pencil" size={18} />
           <span className="clip">Or describe your own look</span>
         </button>
-      </div>
-    );
-  } else if (look !== null && font === undefined && brief.looks.length > 0) {
-    const kind = lookObj ? lookObj.font : 'grotesk';
-    const options = fontsFor(kind);
-    options.forEach(loadFont);
-    const title = brief.name || 'Your app';
-    body = (
-      <div className="jn-q">
-        <h2 className="jn-ask">Pick its font</h2>
-        <p className="small muted">It is your app: pick the one that feels right.</p>
-        <div className="jn-fonts">
-          {options.map((f) => (
-            <button key={f.id} type="button" className="jn-font" onClick={() => (sfx('pick'), track('app_journey', { step: 'font', font: f.id }), setFont(f))}>
-              <span className="jn-font-aa" style={{ fontFamily: `'${f.display}', serif` }}>
-                {title}
-              </span>
-              <span className="jn-font-line" style={{ fontFamily: `'${f.body}', sans-serif` }}>
-                {f.line}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-    foot = (
-      <div className="jn-foot">
-        <Slab size="lg" onClick={() => (track('app_journey', { step: 'font', font: 'own' }), setFont(null))}>
-          Keep its own
-        </Slab>
       </div>
     );
   } else if (q) {
@@ -584,6 +565,99 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </div>
       </div>
     );
+  } else if (font === undefined && brief.looks.length > 0) {
+    // Everything from here needs no AI and is laid over the app when it opens, so it can be chosen while it is written.
+    const kind = lookObj ? lookObj.font : 'grotesk';
+    const options = fontsFor(kind);
+    options.forEach(loadFont);
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">Pick its font</h2>
+        <p className="small muted">It is being written now. Make it yours while you wait.</p>
+        <div className="jn-fonts">
+          {options.map((f) => (
+            <button key={f.id} type="button" className="jn-font" onClick={() => (sfx('pick'), track('app_journey', { step: 'font', font: f.id }), setFont(f))}>
+              <span className="jn-font-aa" style={{ fontFamily: `'${f.display}', serif` }}>
+                {appName}
+              </span>
+              <span className="jn-font-line" style={{ fontFamily: `'${f.body}', sans-serif` }}>
+                {f.line}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+    foot = (
+      <div className="jn-foot bar">
+        <IconBtn label="Back" sound="back" disabled={at <= floor} onClick={() => setAt(qs.length)}>
+          <I.back />
+        </IconBtn>
+        <Slab size="lg" onClick={() => (track('app_journey', { step: 'font', font: 'own' }), setFont(null))}>
+          Keep its own
+        </Slab>
+      </div>
+    );
+  } else if (accent === undefined && lookObj) {
+    // Its colour: the look's own accent, or one of five more as bright, shown on the same little phone as the looks.
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">Pick its colour</h2>
+        <p className="small muted">For its buttons and highlights. You see it straight away.</p>
+        <div className="jn-looks six">
+          {accentsFor(lookObj.acc).map((x, i) => (
+            <LookCard
+              key={x.hex}
+              look={{ ...lookObj, name: x.name, line: '', acc: x.hex }}
+              on={false}
+              onPick={() => (sfx('pick'), track('app_journey', { step: 'colour', n: i }), setAccent(i === 0 ? null : x.hex))}
+            />
+          ))}
+        </div>
+      </div>
+    );
+    foot = (
+      <div className="jn-foot bar">
+        <IconBtn label="Back" sound="back" onClick={() => setFont(undefined)}>
+          <I.back />
+        </IconBtn>
+        <Slab size="lg" onClick={() => (track('app_journey', { step: 'colour', n: 0 }), setAccent(null))}>
+          Keep its own
+        </Slab>
+      </div>
+    );
+  } else if (named === undefined) {
+    // Its name: the AI's, three more, or their own. Set in the font they picked, in the colour they picked.
+    const names = [brief.name || 'My app', ...brief.alt].slice(0, 4);
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">What should it be called?</h2>
+        <p className="small muted">Tap one, or type your own.</p>
+        <div className="jn-fonts">
+          {names.map((n, i) => (
+            <button key={n} type="button" className="jn-font jn-name" onClick={() => (sfx('pick'), track('app_journey', { step: 'name', n: i }), setNamed(n))}>
+              <span className="jn-font-aa" style={{ fontFamily: font ? `'${font.display}', serif` : undefined, color: 'var(--acc)' }}>
+                {n}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+    foot = (
+      <div className="jn-foot bar">
+        <IconBtn label="Back" sound="back" onClick={() => (lookObj ? setAccent(undefined) : setFont(undefined))}>
+          <I.back />
+        </IconBtn>
+        <button type="button" className="jn-typebar" onClick={() => setTyping('name')}>
+          <LineIcon name="pencil" size={18} />
+          <span className="clip">Type your own</span>
+        </button>
+        <Slab size="lg" onClick={() => (track('app_journey', { step: 'name', n: 0 }), setNamed(names[0]))}>
+          Keep it
+        </Slab>
+      </div>
+    );
   } else if (brief.imp && !impDone) {
     // While the app is written: bring in what they already have elsewhere, so it opens with their own things in it.
     const n = brought.reduce((t, x) => t + x.rows.length, 0);
@@ -662,7 +736,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
-          {thumb && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(thumb, false, undefined, null, font || null)} />}
+          {thumb && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />}
         </span>
       </div>
       <div className="scr-body">{body}</div>
@@ -684,23 +758,28 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             track('app_journey', { step: 'look', own: true });
             setLook(text);
             setAt(1);
+          } else if (was === 'name') {
+            const n = text.replace(/\s+/g, ' ').trim().slice(0, 28);
+            if (n) (track('app_journey', { step: 'name', own: true }), setNamed(n));
           } else if (q) answer({ picks: q.pick === 'many' ? mine?.picks || [] : [], own: text }, q.pick !== 'many');
         }}
-        title={typing === 'look' ? 'Describe the look you want' : q?.ask || ''}
+        title={typing === 'look' ? 'Describe the look you want' : typing === 'name' ? 'Name your app' : q?.ask || ''}
         placeholder={
           typing === 'look'
             ? 'For example: pastel and soft, like a diary. Or: black and gold, very serious.'
-            : q?.pick === 'text'
+            : typing === 'name'
+              ? 'Its name'
+              : q?.pick === 'text'
               ? q.hint || 'Type it in'
               : 'Say exactly what you want here, in your own words.'
         }
         initial={typing === 'q' ? mine?.own || '' : ''}
-        maxLength={typing === 'look' ? 200 : q?.pick === 'text' ? 40 : 200}
-        multiline={!(typing === 'q' && q?.pick === 'text')}
-        dictate={!(typing === 'q' && q?.pick === 'text')}
+        maxLength={typing === 'look' ? 200 : typing === 'name' ? 28 : q?.pick === 'text' ? 40 : 200}
+        multiline={!(typing === 'name' || (typing === 'q' && q?.pick === 'text'))}
+        dictate={!(typing === 'name' || (typing === 'q' && q?.pick === 'text'))}
         cta="Use this"
         // The set-up answers are handed to the finished app on the phone; only the others go to the AI.
-        note={typing === 'q' && q?.when === 'build' ? 'Your answer stays on this phone. Your app reads it when it opens.' : 'This goes to our AI, which builds it into your app.'}
+        note={typing === 'name' ? 'It stays on this phone.' : typing === 'q' && q?.when === 'build' ? 'Your answer stays on this phone. Your app reads it when it opens.' : 'This goes to our AI, which builds it into your app.'}
       />
     </div>
   );

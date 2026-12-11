@@ -20,7 +20,7 @@ import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 
 export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
 // Ready ideas for the first screen: each one finishes the sentence "Make me a…".
-const STARTS = ['Quizlet for my French', 'gym log for my push, pull, legs split', 'revision timetable for my exams', 'scorecard for my golf rounds'];
+const STARTS = ['flashcards for my French', 'gym log for my push, pull, legs split', 'revision timetable for my exams', 'scorecard for my golf rounds'];
 // Real apps the builder made, photographed: a slowly moving wall on the first screen. Tap one to make your own version.
 // Each picture is in public/gallery/; the words go in the box, ready to change. Picked to be unexpected, so the wall
 // shows how far it goes: a film tier list, a sourdough starter, dreams, a DJ set. How they were made: CLAUDE.md.
@@ -332,9 +332,10 @@ function Wall({ onPick }: { onPick: (wish: string) => void }) {
 function AppTile({ tool }: { tool: Tool }) {
   const html = useStore<string>('app:' + tool.id, '');
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
+  const picked = useStore<string | null>('app-accent:' + tool.id, null);
   const c = conceptOf(html.slice(0, 1500)).colours;
   const bg = c[0] || '#1d1d1f';
-  const acc = c[1] && c[1] !== bg ? c[1] : inkOn(bg);
+  const acc = picked || (c[1] && c[1] !== bg ? c[1] : inkOn(bg));
   const font = fontById(fontId);
   if (font) loadFont(font);
   const mark = (tool.name.trim()[0] || '•').toUpperCase();

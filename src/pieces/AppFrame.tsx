@@ -17,6 +17,7 @@ const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than 
 export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   const html = useStore<string>('app:' + tool.id, '');
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
+  const accent = useStore<string | null>('app-accent:' + tool.id, null);
   const frame = useRef<HTMLIFrameElement>(null);
   const kv = useRef<Kv>(read<Kv>('d:' + tool.id, {}));
   const timer = useRef(0);
@@ -104,7 +105,7 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
     );
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId))} />
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent)} />
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {

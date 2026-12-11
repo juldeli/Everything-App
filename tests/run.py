@@ -1148,7 +1148,7 @@ def design_doc(name):
 
 # What the first step sends back: four looks, the questions (one of each kind), and the checklist. One JSON object per line.
 ASK_LINES = '\n'.join(json.dumps(o) for o in [
-    {'t': 'app', 'name': 'Tally', 'kind': 'tap counter', 'like': ''},
+    {'t': 'app', 'name': 'Tally', 'alt': ['Clicker', 'Rep Jar', 'Hundred'], 'kind': 'tap counter', 'like': ''},
     {'t': 'look', 'id': 'l1', 'name': 'Deep purple', 'line': 'Dark and loud', 'bg': '#110033', 'card': '#221155', 'ink': '#ffffff', 'acc': '#ffcc00', 'acc2': '#ff66aa', 'font': 'round', 'corner': 'pill'},
     {'t': 'look', 'id': 'l2', 'name': 'Chalk board', 'line': 'Green slate and white chalk, like a gym wall', 'bg': '#143326', 'card': '#1d4a37', 'ink': '#f4f4ea', 'acc': '#ffffff', 'acc2': '#ffd166', 'font': 'mono', 'corner': 'sharp'},
     {'t': 'look', 'id': 'l3', 'name': 'Paper', 'line': 'Calm and plain', 'bg': '#f7f3ea', 'card': '#ffffff', 'ink': '#1d1a16', 'acc': '#d1372c', 'acc2': '#1f4fa3', 'font': 'serif', 'corner': 'soft'},
@@ -1700,7 +1700,7 @@ def ai_builder(browser, tag, width, height, dark):
             if page.locator('.ap-frame').count() or page.get_by_role('button', name='Try again').count() or not page.locator('.jn').count(): break
             if page.locator('.jn-look:not(.jn-ghost)').count():
                 page.locator('.jn-look:not(.jn-ghost)').first.click(); continue
-            for name in ('Skip', 'Done', 'Keep its own'):
+            for name in ('Skip', 'Done', 'Keep its own', 'Keep it'):
                 b = page.get_by_role('button', name=name, exact=True)
                 if b.count() and b.first.is_enabled():
                     b.first.click(); break
@@ -1729,12 +1729,9 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.jn-mock').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'a look should be drawn in its own colours'
     assert not made('design'), 'nothing should be designed before a look is picked'
 
-    # A look is picked: the design starts at once, and the first question about what it does is already there.
+    # A look is picked: the design starts at once, and the first question about what it does comes straight after.
     page.locator('.jn-look').nth(1).click(); page.wait_for_timeout(700)
-    # Straight after the look: their app's font, its name set in six real fonts, while the look is drawn.
-    r.check('journey font', shot=True)
-    assert 'Pick its font' in r.text() and page.locator('.jn-font').count() == 6 and 'Tally' in page.locator('.jn-font').first.inner_text(), 'the font step should show the app name in six fonts'
-    page.locator('.jn-font').first.click(); page.wait_for_timeout(300)
+    assert 'Pick its font' not in r.text(), 'the questions that shape the app come first, so it can start being written sooner'
     assert len(made('design')) == 1 and 'Chalk board' in made('design')[0]['look'] and '#143326' in made('design')[0]['look'], 'picking a look should start the design with that look: ' + str(made('design'))[:200]
     r.check('journey question, pick one', shot=True)
     assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
@@ -1784,6 +1781,20 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
     r.check('journey set-up, pick one', shot=True)
     page.locator('.jn-opt').nth(1).click(); page.wait_for_timeout(400)
+    # While it is written, and with no AI: its font, its colour and its name, each seen at once.
+    r.check('journey font', shot=True)
+    assert 'Pick its font' in r.text() and page.locator('.jn-font').count() == 6 and 'Tally' in page.locator('.jn-font').first.inner_text(), 'the font step should show the app name in six fonts'
+    page.locator('.jn-font').first.click(); page.wait_for_timeout(300)
+    r.check('journey colour', shot=True)
+    assert 'Pick its colour' in r.text() and page.locator('.jn-looks.six .jn-look').count() == 6, 'the colour step should offer six colours on little phones'
+    page.locator('.jn-looks.six .jn-look').nth(1).click(); page.wait_for_timeout(300)
+    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--acc').trim()") == '#4255ff', 'the builder should take on the colour that was picked'
+    r.check('journey name', shot=True)
+    assert 'What should it be called?' in r.text() and [x.strip() for x in page.locator('.jn-name').all_inner_texts()] == ['Tally', 'Clicker', 'Rep Jar', 'Hundred'], 'the name step should offer the AI\'s name and its three others: ' + str(page.locator('.jn-name').all_inner_texts())
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    assert 'Pick its colour' in r.text(), 'Back on the name should go to the colour'
+    page.locator('.jn-looks.six .jn-look').nth(1).click(); page.wait_for_timeout(300)
+    page.locator('.jn-name').nth(2).click(); page.wait_for_timeout(400)
     r.check('journey, bring things in', shot=True)
     assert 'Bring in your Quizlet sets' in r.text() and not page.locator('.ap-frame').count(), 'while it is written, it should offer to bring their things in, and not open under their thumb'
     page.get_by_role('button', name='Bring them in').click(); page.wait_for_timeout(350)
@@ -1793,13 +1804,15 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Done', exact=True).click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
-    assert 'Tally' in page.locator('.ap-top').inner_text(), 'the app should take the name the AI gave it: ' + page.locator('.ap-top').inner_text()
+    assert 'Rep Jar' in page.locator('.ap-top').inner_text(), 'the app should take the name that was picked: ' + page.locator('.ap-top').inner_text()
     assert page.locator('.scr.ap').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the bar above a written app should take the app\'s own background'
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()") == '#110033', 'the frame around a written app should take the app\'s own colours, not the look picked while building'
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
     assert 'ea-plexmono' in inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--font')"), 'the font they picked should be laid over the app'
+    assert inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") == '#4255ff', 'the colour they picked should be laid over the app'
+    assert inner.locator('body').evaluate("() => document.title") == 'Rep Jar', 'the app itself should carry the name that was picked'
     assert inner.locator('#got').inner_text() == 'Set 1:2:la maison', 'the app should open with what was brought in while it was written: ' + inner.locator('#got').inner_text()
     assert inner.locator('body').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the written half must be joined to the designed style'
     inner.locator('#add').click(); inner.locator('#add').click(); page.wait_for_timeout(700)

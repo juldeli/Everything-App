@@ -787,6 +787,13 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 @media (prefers-reduced-motion: reduce) { .h-wall { overflow-x: auto; } .h-wall-track { animation: none; } }
 /* Picking the app's font: its own name, set in each font, in the look's colours. */
 .jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+/* Its colour: six little phones in three columns. Its name: the names as words, large, in the picked font and colour. */
+.jn-looks.six { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 210px)); align-content: start; gap: 8px; }
+.jn-looks.six .jn-look-line { display: none; }
+.jn-looks.six .jn-mock { padding: 9px 9px 8px; gap: 6px; }
+.jn-looks.six .jn-mock b { font-size: 14px; }
+.jn-name { padding: 20px 14px; }
+.jn-name .jn-font-aa { font-size: 25px; }
 .jn-font { appearance: none; border: 1px solid var(--line); border-radius: var(--jr, 14px); background: var(--card); color: var(--ink); min-height: 0; padding: 14px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; overflow: hidden; transition: transform 0.1s; }
 .jn-font:active { transform: scale(0.97); }
 .jn-font-aa { font-size: 23px; line-height: 1.1; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

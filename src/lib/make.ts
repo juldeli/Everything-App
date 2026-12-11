@@ -124,8 +124,12 @@ export type Q = {
 };
 export type Brief = {
   name: string;
+  /** Other names the person might like better, picked from while the app is written. */
+  alt: string[];
   kind: string;
   like: string;
+  /** Everything the app they named already does, so no question offers any of it (it is all in anyway). */
+  has: string[];
   looks: Look[];
   qs: Q[];
   must: string[];
@@ -146,8 +150,10 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[]): T => (list.inc
 export function readBrief(text: string, ended: boolean): Brief {
   const out: Brief = {
     name: '',
+    alt: [],
     kind: '',
     like: '',
+    has: [],
     looks: [],
     qs: [],
     must: [],
@@ -168,8 +174,17 @@ export function readBrief(text: string, ended: boolean): Brief {
     if (o.t === 'no') out.no = o.care === true ? 'declined_care' : 'declined';
     else if (o.t === 'app') {
       out.name = clip(o.name, 28);
+      out.alt = (Array.isArray(o.alt) ? o.alt : [])
+        .map((x) => clip(x, 28))
+        .filter((x, i, all) => x && x.toLowerCase() !== out.name.toLowerCase() && all.findIndex((y) => clip(y, 28).toLowerCase() === x.toLowerCase()) === i)
+        .slice(0, 3);
       out.kind = clip(o.kind, 60);
       out.like = clip(o.like, 80);
+    } else if (o.t === 'has' && Array.isArray(o.items)) {
+      out.has = o.items
+        .map((x) => clip(x, 40))
+        .filter(Boolean)
+        .slice(0, 16);
     } else if (o.t === 'look' && out.looks.length < 4) {
       const name = clip(o.name, 24);
       if (!name) continue;
@@ -341,7 +356,7 @@ const SHIM = `<script>(function(){var n=0,w={};addEventListener('message',functi
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
  * still being written) the page is shown as a picture of itself: its script, unfinished, is cut off and never runs.
  */
-export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null): string {
+export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
   let doc = pageOf(html);
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
@@ -355,7 +370,9 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
   // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
   const type = font ? `<style>${fontCss(font)}</style>` : '';
-  const head = csp() + BARS + type + (live ? SHIM + given : '');
+  // A colour they picked is laid over the app's own accent the same way (the AI is told to use only var(--accent)).
+  const colour = accent && /^#[0-9a-f]{6}$/i.test(accent) ? `<style>:root{--accent:${accent} !important}</style>` : '';
+  const head = csp() + BARS + type + colour + (live ? SHIM + given : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
@@ -492,6 +509,81 @@ export const appFontId = (id: string): string => {
   return typeof v === 'string' ? v : '';
 };
 export const saveAppFont = (id: string, font: string): void => write('app-font:' + id, font || null);
+/** The accent colour the person picked for this app ('' for the app's own). */
+export const appAccent = (id: string): string => {
+  const v = read<string | null>('app-accent:' + id, null);
+  return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '';
+};
+export const saveAppAccent = (id: string, accent: string): void => write('app-accent:' + id, accent || null);
+
+/**
+ * Gives an app the name the person picked while it was written: every place the AI's name appears as written, or in
+ * capitals, in its title, its opening note and its words. Not in lower case, which is where code keeps its own names.
+ */
+export function renameApp(html: string, from: string, to: string): string {
+  const a = from.trim();
+  const b = to.replace(/\s+/g, ' ').trim().slice(0, 28);
+  if (!a || !b || a === b) return html;
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const swap = (doc: string, x: string, y: string) => doc.replace(new RegExp('(^|[^A-Za-z0-9_-])' + esc(x) + '(?![A-Za-z0-9_])', 'g'), (_m, pre: string) => pre + y);
+  let out = swap(html, a, b);
+  if (a.toUpperCase() !== a && a.length > 2) out = swap(out, a.toUpperCase(), b.toUpperCase());
+  return out;
+}
+
+/** Colour names a person would use, by hue. */
+const HUE_NAMES: [number, string][] = [
+  [14, 'Red'],
+  [40, 'Orange'],
+  [64, 'Yellow'],
+  [88, 'Lime'],
+  [150, 'Green'],
+  [180, 'Teal'],
+  [200, 'Sky'],
+  [235, 'Blue'],
+  [258, 'Indigo'],
+  [288, 'Violet'],
+  [330, 'Pink'],
+  [360, 'Red'],
+];
+const toHsl = (hex: string): [number, number, number] => {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+};
+const fromHsl = (h: number, s: number, l: number): string => {
+  const f = (k: number) => {
+    const a = s * Math.min(l, 1 - l);
+    const x = (k + h / 30) % 12;
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(x - 3, 9 - x, 1))));
+  };
+  return '#' + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('');
+};
+export const hueName = (hex: string): string => {
+  const [h, s, l] = toHsl(hex);
+  if (s < 0.15) return l > 0.8 ? 'White' : l < 0.2 ? 'Black' : 'Grey';
+  return (HUE_NAMES.find(([top]) => h < top) || HUE_NAMES[0])[1];
+};
+/**
+ * Six accents for a look: its own first, then five more as bright and as light as it, round the colour wheel, so text
+ * on them reads as well as it did. A grey or white accent gets five ready colours instead.
+ */
+export function accentsFor(acc: string): { hex: string; name: string }[] {
+  const [h, s, l] = toHsl(acc);
+  const more = s < 0.2 ? ['#4255ff', '#16a34a', '#e11d48', '#f59e0b', '#7c3aed'] : [60, 120, 180, 240, 300].map((d) => fromHsl((h + d) % 360, Math.max(s, 0.55), Math.min(Math.max(l, 0.38), 0.62)));
+  const out = [{ hex: acc, name: 'Its own' }];
+  for (const x of more) if (!out.some((o) => hueName(o.hex) === hueName(x) && o.name !== 'Its own')) out.push({ hex: x, name: hueName(x) });
+  return out.slice(0, 6);
+}
 /** Rows brought in while the app was being written: handed to it until it has saved something of its own. */
 export const appBrought = (id: string): Brought[] => {
   const v = read<Brought[] | null>('app-import:' + id, null);

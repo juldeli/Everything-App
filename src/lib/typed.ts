@@ -2,9 +2,10 @@
 // first screen shows what can be made without a word to read. Stops the moment there is something in the box.
 import { useEffect, useState } from 'react';
 
-/** What an empty "Make me a…" box types out by itself, after Lovable's. Jack's first, then the unexpected. */
+/** What an empty "Make me a…" box types out by itself, after Lovable's. Jack's kind of app first, then the unexpected.
+ * Never another company's name in our own words: presenting ours as a copy of a named brand is the legal risk (CLAUDE.md). */
 export const HINTS = [
-  'Quizlet for my French',
+  'flashcards for my French',
   'tier list of every film I watch',
   'log for my sourdough starter',
   'game to drill my Spanish verbs',

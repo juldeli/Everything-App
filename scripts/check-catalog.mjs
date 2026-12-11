@@ -420,6 +420,23 @@ try {
       same('a half-written line waits', readBrief('{"t":"app","name":"Tal', false).name, '');
       same('the last line counts once the writing has ended', readBrief('{"t":"app","name":"Tally","kind":"k"}', true).name, 'Tally');
       same('a decline', [readBrief('{"t":"no","care":true}\n', true).no, readBrief('{"t":"no","care":false}\n', true).no], ['declined_care', 'declined']);
+      // Other names to pick from (never the first name again, never twice), and what a named app already does.
+      const named = readBrief('{"t":"app","name":"Deckhand","alt":["Recall","deckhand","Flipside","Recall","","Cram","Extra"],"kind":"k","like":"Quizlet"}\n{"t":"has","items":["Flashcards","","Learn","Test"]}\n', true);
+      same('other names', named.alt, ['Recall', 'Flipside', 'Cram']);
+      same('what the named app has', named.has, ['Flashcards', 'Learn', 'Test']);
+      same('no other names, none', readBrief('{"t":"app","name":"T","kind":"k"}\n', true).alt, []);
+      const { renameApp, accentsFor, hueName, frameDoc: frame } = await server.ssrLoadModule('/src/lib/make.ts');
+      same(
+        'a picked name replaces the AI\'s, in capitals too, but not inside words or code names',
+        renameApp('<title>Deckhand</title><h1>DECKHAND</h1><p>Deckhand, your sets.</p><script>let deckhandSets=1;host.get("Deckhands")</script>', 'Deckhand', 'Flipside'),
+        '<title>Flipside</title><h1>FLIPSIDE</h1><p>Flipside, your sets.</p><script>let deckhandSets=1;host.get("Deckhands")</script>',
+      );
+      same('a name with a dollar sign stays as typed', renameApp('<h1>Deckhand</h1>', 'Deckhand', 'Cash $1'), '<h1>Cash $1</h1>');
+      const six = accentsFor('#4255ff');
+      same('six colours, its own first, all different', [six.length, six[0].name, six[0].hex, new Set(six.map((x) => x.name)).size], [6, 'Its own', '#4255ff', 6]);
+      same('a white accent gets ready colours', accentsFor('#ffffff').map((x) => x.hex).slice(0, 3), ['#ffffff', '#4255ff', '#16a34a']);
+      same('colour names', ['#4255ff', '#e11d48', '#16a34a', '#ffffff'].map(hueName), ['Blue', 'Red', 'Green', 'White']);
+      same('a picked colour is laid over the accent', [frame('<!doctype html><html><head></head><body></body></html>', false, undefined, null, null, '#16a34a').includes(':root{--accent:#16a34a !important}'), frame('<!doctype html><html><head></head><body></body></html>', false, undefined, null, null, 'red;}body{x').includes('--accent')], [true, false]);
       const ans = { q1: { picks: ['Press-ups'], own: '' }, q2: { picks: ['1', '3'], own: 'and a cheer' }, q3: { picks: [], own: '', auto: true }, s1: { picks: [], own: 'Sam <b>' }, s2: { picks: ['History'], own: 'Latin' } };
       same('answers, in words', answersText(b, ans), 'What for?\n- Press-ups (Sets)\n\nSeven options?\n- 1\n- 3\n- In their own words: and a cheer\n\nOne option only?\n- (left to you: decide for them, generously)');
       same('the set-up questions, in words', setupText(b), 's1: Your name? [they type: First name]\ns2: Which sets? [any of: Spanish | History]');
