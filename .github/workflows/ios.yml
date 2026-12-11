@@ -14,9 +14,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -34,15 +34,19 @@ jobs:
         run: xcodebuild -version
 
       - name: Build for the iPhone simulator
+        timeout-minutes: 25
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           test -d build/Build/Products/Debug-iphonesimulator/App.app
 
+      # Booting a fresh simulator on a cloud Mac can stall for a long time, so nothing here waits without a limit.
       - name: Open it on a simulated iPhone and take pictures
+        timeout-minutes: 15
         run: |
+          xcrun simctl list runtimes
           DEV=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
           best = None
@@ -55,20 +59,24 @@ jobs:
           print(best[1])
           ")
           echo "Simulator: $DEV"
-          xcrun simctl boot "$DEV"
-          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl boot "$DEV" || true
+          for i in $(seq 1 60); do
+            if xcrun simctl list devices | grep "$DEV" | grep -q Booted; then echo "booted after $((i * 5))s"; break; fi
+            sleep 5
+          done
+          sleep 30
           xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p shots
           xcrun simctl launch "$DEV" com.juldeli.everything
-          sleep 15
+          sleep 20
           xcrun simctl io "$DEV" screenshot shots/1-first-open-light.png
-          xcrun simctl ui "$DEV" appearance dark
+          xcrun simctl ui "$DEV" appearance dark || true
           xcrun simctl terminate "$DEV" com.juldeli.everything || true
           xcrun simctl launch "$DEV" com.juldeli.everything
-          sleep 12
+          sleep 15
           xcrun simctl io "$DEV" screenshot shots/2-first-open-dark.png
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: iphone
