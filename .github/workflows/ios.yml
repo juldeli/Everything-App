@@ -1,0 +1,78 @@
+# The iPhone app (0.13): builds it for the iPhone simulator on a Mac in the cloud, opens it, and saves a picture of what
+# it shows, so every change can be seen running on an iPhone without a Mac of our own. Uploading to TestFlight and the
+# App Store needs the Apple developer account first; that step is added once there is one.
+name: iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'package.json', 'package-lock.json', '.github/workflows/ios.yml']
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the app's pages and copy them into the iPhone project
+        run: |
+          npx tsc --noEmit
+          VITE_NATIVE=1 npx vite build --outDir dist-ios
+          npx cap sync ios
+
+      - name: Which Xcode
+        run: xcodebuild -version
+
+      - name: Build for the iPhone simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+
+      - name: Open it on a simulated iPhone and take pictures
+        run: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          best = None
+          for rt, devs in json.load(sys.stdin)['devices'].items():
+              if 'iOS' not in rt: continue
+              ver = tuple(int(x) for x in rt.split('iOS-')[-1].split('-') if x.isdigit())
+              for d in devs:
+                  if d.get('isAvailable') and d['name'].startswith('iPhone') and 'Max' not in d['name'] and 'Plus' not in d['name']:
+                      if best is None or ver > best[0]: best = (ver, d['udid'], d['name'])
+          print(best[1])
+          ")
+          echo "Simulator: $DEV"
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p shots
+          xcrun simctl launch "$DEV" com.juldeli.everything
+          sleep 15
+          xcrun simctl io "$DEV" screenshot shots/1-first-open-light.png
+          xcrun simctl ui "$DEV" appearance dark
+          xcrun simctl terminate "$DEV" com.juldeli.everything || true
+          xcrun simctl launch "$DEV" com.juldeli.everything
+          sleep 12
+          xcrun simctl io "$DEV" screenshot shots/2-first-open-dark.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: |
+            shots
+            xcodebuild.log
+          if-no-files-found: ignore
