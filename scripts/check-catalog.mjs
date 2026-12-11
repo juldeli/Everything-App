@@ -433,6 +433,7 @@ try {
       same('a second half that is cut short is not an app', joinApp(design, code.slice(0, code.length - 30)).ok, false);
       same('a second half that is a whole page is the app', joinApp(design, design.replace('</body>', '<script>1</script></body>')).ok, true);
       same('a declined second half', joinApp(design, '<!--declined:care-->'), { ok: false, why: 'declined_care' });
+      same('a note written before the page is left out', [joinApp(design, 'I need to flag one thing first.\n\n' + design.replace('</body>', '<script>1</script></body>')).ok && joinApp(design, 'A note.\n' + design.replace('</body>', '<script>1</script></body>')).html.startsWith('<!doctype html>'), designOf('Note.\n' + design).html.startsWith('<!doctype html>')], [true, true]);
       same('a design with a style and a body can be used', [designOf(design).ok, designOf(design.slice(0, 300)).ok, designOf('<!--declined-->').no], [true, false, 'declined']);
       const handed = frameDoc(made.ok ? made.html : '', true, { s1: 'Sam </script><script>alert(1)' });
       if (handed.includes('</script><script>alert(1)') || !handed.includes('window.host.setup={"s1":"Sam \\u003c/script>')) problems.add('set-up answers must be written into the page so that nothing in them can end the script');

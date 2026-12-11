@@ -764,25 +764,27 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 /* The first screen (0.10, after Wabi): calm and premium. A serif line, the box to type in, a few ready starts. */
 .h-start { --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; font-family: var(--sys); }
 .h-start .k-slab, .h-start .k-input, .h-start textarea { font-family: var(--sys); }
-.h-start-in { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 8px 2px 0; }
+.h-start-in { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 14px 2px 0; }
 .h-make { margin: 0; font-family: 'Newsreader', 'New York', ui-serif, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); }
-.h-start .h-box { min-height: 132px; font-size: 19px; line-height: 1.4; padding: 16px 16px 48px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35); }
+.h-start .h-box { height: 116px; font-size: 19px; line-height: 1.4; padding: 16px 16px 48px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35); }
 .h-starts { display: flex; flex-wrap: wrap; gap: 8px; }
 .h-start-chip { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--ink); min-height: 38px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 14.5px; transition: background 0.15s, transform 0.1s; }
 .h-start-chip:active { transform: scale(0.97); background: var(--card); }
-@media (max-height: 700px) { .h-make { font-size: 40px; } .h-start .h-box { min-height: 108px; } }
-/* The wall of real apps (after Vibecode): phones drifting past, tap one to start from it. */
-.h-wall { margin: 0 -18px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-.h-wall-track { display: flex; gap: 14px; width: max-content; padding: 4px 18px 6px; animation: h-drift 46s linear infinite; }
+@media (max-height: 700px) { .h-make { font-size: 40px; } .h-start .h-box { height: 104px; } }
+/* The wall of real apps (after Vibecode): phones drifting past, tap one to start from it. It takes all the room left
+   under the box, and each phone is sized from that height (container units), so it is as big as the screen allows.
+   Each picture already has a phone's status bar and island drawn in (see CLAUDE.md); only the thin rim is drawn here.
+   The track is two copies with half a gap at each end, so moving it by half is a seamless loop. */
+.h-wall { --gap: 16px; flex: 1 1 0; min-height: 0; container-type: size; display: flex; align-items: center; margin: 0 -18px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.h-wall-track { display: flex; align-items: flex-start; gap: var(--gap); width: max-content; padding: 0 calc(var(--gap) / 2); animation: h-drift 70s linear infinite; }
 .h-wall:active .h-wall-track { animation-play-state: paused; }
-.h-phone { appearance: none; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--ink); font: inherit; }
-.h-phone-screen { display: block; width: 104px; height: 184px; border-radius: 20px; overflow: hidden; border: 3px solid #1b1b1d; background: #1b1b1d; box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.55); transition: transform 0.15s; }
-.h-phone:active .h-phone-screen { transform: scale(0.96); }
-.h-phone-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 17px; }
-.h-phone-name { font-size: 12.5px; font-weight: 600; max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-phone { appearance: none; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 9px; color: var(--ink2); font: inherit; -webkit-tap-highlight-color: transparent; }
+.h-phone-screen { display: block; height: 176px; height: clamp(110px, calc(100cqh - 30px), 290px); aspect-ratio: 360 / 746; padding: 3px; border-radius: 17% / 8.2%; background: #0c0c0f; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 22px 30px -24px rgba(16, 18, 40, 0.7), 0 3px 9px -6px rgba(16, 18, 40, 0.35); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.h-phone:active .h-phone-screen { transform: scale(0.965); }
+.h-phone-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 15.4% / 7.4%; user-select: none; -webkit-user-select: none; }
+.h-phone-name { font-size: 12.5px; font-weight: 500; letter-spacing: -0.005em; white-space: nowrap; }
 @keyframes h-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .h-wall { overflow-x: auto; } .h-wall-track { animation: none; } }
-@media (max-height: 700px) { .h-phone-screen { width: 92px; height: 162px; border-radius: 18px; } }
 /* Picking the app's font: its own name, set in each font, in the look's colours. */
 .jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
 .jn-font { appearance: none; border: 1px solid var(--line); border-radius: var(--jr, 14px); background: var(--card); color: var(--ink); min-height: 0; padding: 14px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; overflow: hidden; transition: transform 0.1s; }

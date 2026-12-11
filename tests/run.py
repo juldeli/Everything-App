@@ -1256,6 +1256,15 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.h-box').count() == 1 and 'Make me a' in r.text(), 'the first screen of a link with AI should be the Make me a box itself'
     assert page.get_by_role('button', name='Make it').is_disabled(), 'it should wait for some words'
     r.check('first screen with ai', shot=True)
+    # The empty box types out ideas by itself (after Lovable), and a tap on the moving wall puts that app's words in it.
+    hint0 = page.locator('.h-box').get_attribute('placeholder')
+    page.wait_for_timeout(3800)
+    assert page.locator('.h-box').get_attribute('placeholder') != hint0, f'an empty box should type out other ideas by itself: still "{hint0}"'
+    assert page.locator('.h-phone img').count() >= 12 and page.locator('.h-phone img').first.evaluate('i => i.complete && i.naturalWidth > 0'), 'the wall should show its pictures'
+    page.locator('.h-phone').nth(1).dispatch_event('click'); page.wait_for_timeout(200)
+    assert 'sourdough' in page.locator('.h-box').input_value(), 'tapping an app on the wall should put its words in the box'
+    assert not page.get_by_role('button', name='Make it').is_disabled(), 'words from the wall are enough to start'
+    page.locator('.h-box').fill(''); page.wait_for_timeout(100)
     # 1. The wait: it says what is happening, fits with the longest wish, and can be given up on.
     wish(slow_wish, first=True)
     r.check('wish sheet with ai', shot=True)

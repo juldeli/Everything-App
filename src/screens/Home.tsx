@@ -4,6 +4,7 @@ import { MAKER, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { conceptOf, holdWish, inkOn } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
+import { HINTS, useTyped } from '../lib/typed';
 import type { Tool } from '../recipe/types';
 import { DictField } from '../ui/kit';
 import { useCalmFrame } from './Journey';
@@ -21,17 +22,20 @@ export const startBuilder = (extra?: Record<string, string>) => go('new', { k: u
 // Ready ideas for the first screen: each one finishes the sentence "Make me a…".
 const STARTS = ['Quizlet for my French', 'gym log for my push, pull, legs split', 'revision timetable for my exams', 'scorecard for my golf rounds'];
 // Real apps the builder made, photographed: a slowly moving wall on the first screen. Tap one to make your own version.
-// Each picture is in public/gallery/; the words go in the box, ready to change.
-const G = (f: string) => import.meta.env.BASE_URL + 'gallery/' + f + '.jpg';
+// Each picture is in public/gallery/; the words go in the box, ready to change. Picked to be unexpected, so the wall
+// shows how far it goes: a film tier list, a sourdough starter, dreams, a DJ set. How they were made: CLAUDE.md.
+const G = (f: string) => import.meta.env.BASE_URL + 'gallery/' + f + '.webp';
 export const GALLERY: { img: string; name: string; wish: string }[] = [
-  { img: G('lexique'), name: 'French flashcards', wish: 'Quizlet for my A-level French' },
-  { img: G('ironbook'), name: 'Gym log', wish: 'gym log for my push, pull, legs split' },
-  { img: G('mock-season'), name: 'Revision plan', wish: 'revision timetable for my mocks, with a countdown to each exam' },
-  { img: G('card-pencil'), name: 'Golf scorecard', wish: 'scorecard for my golf rounds, with my handicap over time' },
-  { img: G('ledger'), name: 'Weekly budget', wish: 'budget for my part-time job, with what I can spend each week' },
-  { img: G('shelf-life'), name: 'Reading tracker', wish: 'reading tracker with a shelf of my books and a goal for the year' },
+  { img: G('tiers'), name: 'Film tier list', wish: 'tier list of every film I watch' },
+  { img: G('sourdough'), name: 'Sourdough log', wish: 'log for my sourdough starter, and when it will be ready to bake' },
+  { img: G('dreams'), name: 'Dream journal', wish: 'dream journal that shows who and what keeps coming back' },
+  { img: G('verbs'), name: 'Spanish verb game', wish: 'game to drill my Spanish verbs against the clock' },
+  { img: G('setlist'), name: 'DJ set planner', wish: 'DJ set planner that checks key and BPM between tracks' },
+  { img: G('chess'), name: 'Chess openings', wish: 'trainer for the chess openings I keep losing' },
+  { img: G('stubs'), name: 'Gig ticket wall', wish: 'wall of ticket stubs for every gig I go to' },
+  { img: G('fives'), name: 'Five-a-side stats', wish: 'stats for my five-a-side team, with player of the match votes' },
+  { img: G('cube'), name: 'Cube timer', wish: 'speedcubing timer with my best and my averages' },
 ];
-
 export function Home() {
   const tools = useTools();
   const settings = {
@@ -241,7 +245,7 @@ function Start() {
         <div className="scr-body">
           <div className="h-start-in">
             <h1 className="h-make">Make me a…</h1>
-            <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder="Quizlet for my French" label="Make me a" />
+            <WishBox wish={wish} setWish={setWish} />
             {GALLERY.length ? (
               <Wall onPick={(w) => (sfx('tap'), setWish(w))} />
             ) : (
@@ -300,6 +304,12 @@ function Start() {
     );
 }
 
+/** The box, finishing its own sentence while it is empty. On its own so the typing redraws nothing else. */
+function WishBox({ wish, setWish }: { wish: string; setWish: (w: string) => void }) {
+  const hint = useTyped(HINTS, !wish);
+  return <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder={hint} label="Make me a" />;
+}
+
 /** The wall: apps people have made, in phones, drifting past. Twice over, so the loop never shows a seam. */
 function Wall({ onPick }: { onPick: (wish: string) => void }) {
   return (
@@ -308,7 +318,7 @@ function Wall({ onPick }: { onPick: (wish: string) => void }) {
         {[...GALLERY, ...GALLERY].map((g, i) => (
           <button key={i} type="button" className="h-phone" tabIndex={i >= GALLERY.length ? -1 : 0} aria-hidden={i >= GALLERY.length} onClick={() => onPick(g.wish)}>
             <span className="h-phone-screen">
-              <img src={g.img} alt="" loading="lazy" decoding="async" />
+              <img src={g.img} alt="" decoding="async" draggable={false} />
             </span>
             <span className="h-phone-name">{g.name}</span>
           </button>

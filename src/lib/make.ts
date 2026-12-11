@@ -20,6 +20,16 @@ export const tidy = (t: string): string =>
     .replace(/^\s*```(?:html)?\s*/i, '')
     .replace(/```\s*$/, '')
     .trim();
+/**
+ * A page as written: fences stripped, and anything before its first line dropped. Asked for example content, the AI
+ * twice wrote a note to the reader before `<!doctype html>` on 11 December ("I need to flag one thing first..."),
+ * which would have shown as words at the top of the app.
+ */
+export const pageOf = (t: string): string => {
+  const c = tidy(t);
+  const at = c.search(/<!doctype html|<html[\s>]/i);
+  return at > 0 ? c.slice(at) : c;
+};
 
 type Sent = { ok: true; text: string } | { ok: false; why: string };
 // The long steps (writing the code, a change, a repair) each need most of the 150 seconds a server worker lives, so
@@ -80,7 +90,7 @@ const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.t
 export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
-  const html = tidy(r.text);
+  const html = pageOf(r.text);
   const no = declined(html);
   if (no) return { ok: false, why: no };
   return whole(html) ? { ok: true, html } : { ok: false, why: 'cut' };
@@ -276,7 +286,7 @@ export function designOf(text: string): {
   no: string;
   ok: boolean;
 } {
-  const html = tidy(text);
+  const html = pageOf(text);
   const no = declined(html);
   const body = html.search(/<body[\s>]/i);
   return {
@@ -290,11 +300,11 @@ export function designOf(text: string): {
  * script written afterwards. If the second half came back as a whole page of its own, that page is the app.
  */
 export function joinApp(design: string, code: string): Made {
-  const c = tidy(code);
+  const c = pageOf(code);
   const no = declined(c);
   if (no) return { ok: false, why: no };
   if (/^\s*<!doctype html/i.test(c) || /^\s*<html[\s>]/i.test(c)) return whole(c) ? { ok: true, html: c } : { ok: false, why: 'cut' };
-  const d = tidy(design);
+  const d = pageOf(design);
   const at = d.search(/<body[\s>]/i);
   const from = c.search(/<body[\s>]/i);
   if (at < 0 || from < 0) return { ok: false, why: 'cut' };
@@ -332,7 +342,7 @@ const SHIM = `<script>(function(){var n=0,w={};addEventListener('message',functi
  * still being written) the page is shown as a picture of itself: its script, unfinished, is cut off and never runs.
  */
 export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null): string {
-  let doc = tidy(html);
+  let doc = pageOf(html);
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
     if (at >= 0) doc = doc.slice(0, at);

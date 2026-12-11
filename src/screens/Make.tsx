@@ -11,9 +11,10 @@ import { getTools, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
+import { HINTS, useTyped } from '../lib/typed';
 import { DictField, I, IconBtn, Slab, confetti, toast } from '../ui/kit';
 
-const IDEAS = ['Quizlet for my French', 'gym log for my push, pull, legs split', 'calm morning routine with a streak', 'scorecard for my golf rounds'];
+const IDEAS = ['Quizlet for my French', 'tier list of every film I watch', 'log for my sourdough starter', 'stats for my five-a-side team'];
 const STAGES = ['Thinking about what you asked for', 'Choosing its look', 'Laying out the screens', 'Making it all work'];
 const FAIL: Record<string, string> = {
   cut: 'It ran out of time before it finished. Try again, or ask for a little less at first and add to it after.',
@@ -274,16 +275,7 @@ export function Make({ route }: { route: Route }) {
       </div>
       <div className="scr-body">
         <div className="mk-ask">
-          <DictField
-            className="mk-text"
-            multiline
-            autoFocus
-            value={text}
-            onChange={setText}
-            max={1200}
-            placeholder="Quizlet for my French"
-            label="Make me a"
-          />
+          <MakeBox text={text} setText={setText} />
           <p className="small muted">
             This goes to our AI to build it. {MAKER} does not see it.
           </p>
@@ -309,4 +301,10 @@ export function Make({ route }: { route: Route }) {
       </div>
     </div>
   );
+}
+
+/** The box, finishing its own sentence while it is empty (as on the first screen). On its own so the typing redraws nothing else. */
+function MakeBox({ text, setText }: { text: string; setText: (t: string) => void }) {
+  const hint = useTyped(HINTS, !text);
+  return <DictField className="mk-text" multiline autoFocus value={text} onChange={setText} max={1200} placeholder={hint} label="Make me a" />;
 }
