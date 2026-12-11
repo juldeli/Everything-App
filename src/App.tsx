@@ -1,17 +1,23 @@
 import { useEffect } from 'react';
+import { NATIVE } from './config';
 import { go, useRoute } from './lib/router';
+import { useStore } from './lib/store';
 import { applyTheme, useTools } from './lib/tools';
-import { trackScreen } from './lib/track';
+import { SETTINGS0, type Settings, trackScreen } from './lib/track';
+import { Age } from './screens/Age';
 import { Builder } from './screens/Builder';
 import { Home } from './screens/Home';
 import { Make } from './screens/Make';
 import { ToolHost } from './screens/ToolHost';
 import { You } from './screens/You';
+import { AiConsentHost } from './ui/consent';
 import { ConfettiHost, Slab, ToastHost } from './ui/kit';
 
 export function App() {
   const route = useRoute();
   const tools = useTools();
+  const settings = useStore<Partial<Settings>>('settings', SETTINGS0);
+  const askAge = NATIVE && !settings.age; // the iPhone app asks once, before anything else
   const [p0, p1] = route.parts;
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
   const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : 'home';
@@ -29,7 +35,9 @@ export function App() {
 
   return (
     <div className="app" id="app">
-      {name === 'builder' ? (
+      {askAge ? (
+        <Age />
+      ) : name === 'builder' ? (
         <Builder route={route} />
       ) : name === 'make' ? (
         <Make key={route.q.k || route.q.edit || 'make'} route={route} />
@@ -55,6 +63,7 @@ export function App() {
       ) : (
         <Home />
       )}
+      <AiConsentHost />
       <ToastHost />
       <ConfettiHost />
     </div>

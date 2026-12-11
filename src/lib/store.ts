@@ -4,6 +4,7 @@
 // (saved tools this version could not read, kept until one can: see cleanTools).
 import { entries, set, del, delMany, keys } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
+import { loadFiles, removeFile, removeFilesExcept, saveFile } from './files';
 
 type Listener = () => void;
 
@@ -13,26 +14,35 @@ const LS_PREFIX = 'ea:';
 let backend: 'idb' | 'ls' | 'mem' = 'mem';
 
 export async function boot(): Promise<void> {
+  // The iPhone app keeps a copy of everything in files of its own (see files.ts), which iOS never clears: that copy
+  // wins. Whatever only the web view has (from before the copy existed) is copied over to files on the way in.
+  const files = await loadFiles();
   try {
     const all = await entries();
     for (const [k, v] of all) if (typeof k === 'string') mem.set(k, v);
     backend = 'idb';
-    return;
   } catch {
     /* IndexedDB can be blocked (private tabs, some embeds): fall through */
   }
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(LS_PREFIX)) mem.set(k.slice(LS_PREFIX.length), JSON.parse(localStorage.getItem(k) || 'null'));
+  if (backend !== 'idb') {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(LS_PREFIX)) mem.set(k.slice(LS_PREFIX.length), JSON.parse(localStorage.getItem(k) || 'null'));
+      }
+      backend = 'ls';
+    } catch {
+      backend = 'mem';
     }
-    backend = 'ls';
-  } catch {
-    backend = 'mem';
+  }
+  if (files) {
+    for (const [k, v] of mem) if (!files.has(k)) saveFile(k, v);
+    for (const [k, v] of files) mem.set(k, v);
   }
 }
 
 function persist(key: string, value: unknown): void {
+  saveFile(key, value); // the iPhone app's safe copy; nothing on the web link
   try {
     if (backend === 'idb') void set(key, value).catch(() => undefined);
     else if (backend === 'ls') localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
@@ -59,6 +69,7 @@ export function write<T>(key: string, value: T): void {
 export async function wipe(keep: string[]): Promise<void> {
   const gone = [...mem.keys()].filter((k) => !keep.includes(k));
   for (const k of gone) mem.delete(k);
+  await removeFilesExcept(keep);
   try {
     if (backend === 'idb') await delMany((await keys()).filter((k) => typeof k !== 'string' || !keep.includes(k)));
     else if (backend === 'ls') for (const k of Object.keys(localStorage)) if (k.startsWith(LS_PREFIX) && !keep.includes(k.slice(LS_PREFIX.length))) localStorage.removeItem(k);
@@ -70,6 +81,7 @@ export async function wipe(keep: string[]): Promise<void> {
 
 export function remove(key: string): void {
   mem.delete(key);
+  removeFile(key);
   try {
     if (backend === 'idb') void del(key).catch(() => undefined);
     else if (backend === 'ls') localStorage.removeItem(LS_PREFIX + key);

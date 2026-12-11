@@ -1,4 +1,6 @@
 // Small synthesised sounds and (on Android) a short buzz. No audio files.
+import { NATIVE } from '../config';
+import { haptic } from './native';
 import { getSettings } from './track';
 
 type Ctx = AudioContext;
@@ -35,6 +37,8 @@ function tone(freq: number, dur: number, at = 0, type: OscillatorType = 'sine', 
 }
 
 const buzz = (ms: number | number[]) => {
+  // The iPhone app has a real buzz (a web page on an iPhone has none): light for a tap, firmer for a step done.
+  if (NATIVE) return void haptic(Array.isArray(ms) ? (ms[0] === 10 ? 'error' : 'success') : ms >= 12 ? 'medium' : 'light');
   try {
     navigator.vibrate?.(ms);
   } catch {

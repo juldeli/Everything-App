@@ -115,6 +115,7 @@ const WHY: Record<string, string> = {
   ai: 'The AI could not write it this time. Your answers are kept: try again.',
   budget: 'The AI has done all it can for today. It is back tomorrow.',
   code_limit: 'You have used today’s builds. It is back tomorrow.',
+  device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
 };
 
 /** A look, drawn as a little phone screen in its own colours, type and corners: what they are choosing is what they see. */
@@ -427,7 +428,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     );
     foot = (
       <>
-        {!['budget', 'code_limit'].includes(c.why) && (
+        {!['budget', 'code_limit', 'device_limit'].includes(c.why) && (
           <Slab
             tone="acc"
             size="lg"

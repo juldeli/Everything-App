@@ -2,11 +2,20 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.12.0';
+export const VERSION = '0.13.0';
 
 // The private preview build runs inside a Claude page, which blocks other sites:
 // tracking and live data are switched off there.
 export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
+// The iPhone app from the App Store (npm run build:ios): the same app inside a native shell. It asks a person's age
+// first, keeps everything in the phone's own app storage, can remind and buzz, and uses one shared code for the AI,
+// limited per phone by the server.
+export const NATIVE = import.meta.env.VITE_NATIVE === '1';
+export const PUBLIC_CODE = 'app-ios';
+// The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
+export const SITE = 'https://juldeli.github.io/Everything-App/';
+export const PRIVACY_URL = SITE + 'privacy.html';
+export const SUPPORT_URL = SITE + 'support.html';
 
 // PostHog: this key is public by design (it can only send events).
 export const POSTHOG_KEY = 'phc_saGr3a3hVfJEQv8KbpXLVmPPGeXpgFvSbMjpAdoF85tr';
@@ -17,6 +26,8 @@ export const POSTHOG_HOST = 'https://eu.i.posthog.com';
 export const AI_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/ai';
 // The app writer (supabase/functions/make): a description in, a whole mini app out, written by a stronger model.
 export const MAKE_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/make';
+// Reports from the Report button (supabase/functions/report). Sent whether or not someone shares how they use the app.
+export const REPORT_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/report';
 
 // What needs AI, one switch each. The app never offers anything whose switch is off.
 // The builder for typed wishes: on, but a device only gets it when the server says its

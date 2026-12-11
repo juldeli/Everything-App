@@ -5,6 +5,7 @@
 // reach this app's data, the tools a person has made, or the network.
 import { MAKE_URL } from '../config';
 import { deviceId } from './ai';
+import { agreeToAi } from './consent';
 import { read, write } from './store';
 import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
@@ -40,6 +41,8 @@ const COPIES = ['a', 'b', 'c', 'd'];
 let turn = Math.floor(Math.random() * COPIES.length);
 /** One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. */
 export async function send(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
+  // Nothing goes to the AI before they have said that is all right (see consent.ts).
+  if (!(await agreeToAi())) return { ok: false, why: 'consent' };
   try {
     // Sent as plain text, so the browser does not ask the server's permission first: one trip, not two.
     const long = LONG.includes(String(body.kind));

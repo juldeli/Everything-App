@@ -801,3 +801,12 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 @media (max-height: 700px) { .jn-font { padding: 11px 11px; } .jn-font-aa { font-size: 21px; } }
 /* A written app's tile: an icon in its own colours and font, like an app on a phone's home screen. */
 .h-tile { width: 62px; height: 62px; flex: none; display: grid; place-items: center; border-radius: 16px; font-family: 'Newsreader', ui-serif, Georgia, serif; font-size: 34px; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.22), 0 6px 14px -10px rgba(0, 0, 0, 0.6); }
+
+/* ---------- App Store build (0.13): the age question, the one-time AI question, Privacy and Help links ---------- */
+.age-in { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 4px 24px; }
+.age-in p { margin: 0; font-size: 16px; line-height: 1.4; }
+.age .scr-foot { gap: 10px; }
+.k-consent { display: flex; flex-direction: column; gap: 10px; }
+.k-consent p { margin: 0 0 4px; font-size: 15.5px; line-height: 1.45; }
+.k-consent a, .y-links a { color: var(--ink); font-weight: 680; text-decoration: underline; text-underline-offset: 2px; }
+.y-links { display: flex; justify-content: center; gap: 22px; margin: 4px 0 0; font-size: 14px; }

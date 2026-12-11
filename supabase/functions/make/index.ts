@@ -20,7 +20,8 @@
 // Deployed with verify_jwt off: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const ORIGINS = ['https://juldeli.github.io', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
+// capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
+const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Sonnet 5.5, US dollars per token (checked 10 Dec 2026). Julian chose it over Haiku for writing apps:
 // about fourteen times the price, and the only one of the two whose apps all ran.
 const MODEL = 'claude-sonnet-5-5';
@@ -37,7 +38,8 @@ type Json = Record<string, unknown>;
 const BORN = Date.now();
 const LIFE = 146000;
 const LONG = ['code', 'build', 'change', 'repair'];
-type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number };
+// device_calls: a daily cap per phone as well, for a code everyone shares (the App Store build's). Null for a tester's own code.
+type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number; device_calls: number | null };
 
 function secretKey(): string {
   try {
@@ -64,20 +66,21 @@ const no = (req: Request, why: string, status: number) => new Response(JSON.stri
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : '').slice(0, max);
 
 /** May this link code use AI right now? The same test as functions/ai. */
-async function gate(code: string): Promise<{ ok: true } | { ok: false; status: number; why: string }> {
+async function gate(code: string, device: string): Promise<{ ok: true } | { ok: false; status: number; why: string }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
-    db.from('link_codes').select('code, owner, ai, daily_calls').eq('code', code).maybeSingle(),
+    db.from('link_codes').select('code, owner, ai, daily_calls, device_calls').eq('code', code).maybeSingle(),
     db.from('settings').select('value').eq('key', 'ai').maybeSingle(),
-    db.rpc('ai_today', { p_code: code }),
+    db.rpc('ai_today_dev', { p_code: code, p_device: device }),
   ]);
   if (codes.error || settings.error || today.error) return { ok: false, status: 500, why: 'server' };
   const row = codes.data as CodeRow | null;
   const cfg = { on: true, daily_usd: 2, ...((settings.data?.value as { on?: boolean; daily_usd?: number }) || {}) };
   if (!row || !row.ai) return { ok: false, status: 403, why: 'no_code' };
   if (!cfg.on) return { ok: false, status: 503, why: 'off' };
-  const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number } | null;
+  const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
   if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit' };
+  if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit' };
   if (Number(used?.spent || 0) >= cfg.daily_usd) return { ok: false, status: 429, why: 'budget' };
   return { ok: true };
 }
@@ -314,12 +317,12 @@ Deno.serve(async (req: Request) => {
   }
   const kind = str(b.kind, 12);
   const code = str(b.code, 24);
-  const device = str(b.device, 40);
+  const device = str(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
   if (!['ask', 'design', 'code', 'build', 'change', 'repair'].includes(kind)) return no(req, 'bad_request', 400);
   if (LONG.includes(kind) && Date.now() - BORN > 15000) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return no(req, 'no_key', 503);
-  const g = await gate(code);
+  const g = await gate(code, device);
   if (!g.ok) return no(req, g.why, g.status);
 
   const wish = str(b.wish, 1500).trim();

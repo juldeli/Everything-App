@@ -1,7 +1,8 @@
 // You: the few settings there are, and the plain truth about what the app shares.
 import { useState } from 'react';
-import { MAKER, PREVIEW, VERSION } from '../config';
+import { MAKER, NATIVE, PREVIEW, PRIVACY_URL, PUBLIC_CODE, SUPPORT_URL, VERSION } from '../config';
 import { aiOn } from '../lib/ai';
+import { clearReminders } from '../lib/native';
 import { go } from '../lib/router';
 import { read, useStore, wipe } from '../lib/store';
 import { SETTINGS0, type Settings, patchSettings, setRecording, setTracking, track } from '../lib/track';
@@ -20,7 +21,8 @@ export function You() {
     setWiping(true);
     const tools = read<unknown[]>('tools', []);
     track('app_reset', { tools: Array.isArray(tools) ? tools.length : 0 });
-    patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner });
+    patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner, age: s.age });
+    await clearReminders();
     await wipe(['settings', 'device']);
     go('');
     location.reload();
@@ -69,12 +71,20 @@ export function You() {
           <Slab wide tone="dashed" onClick={() => setSheet('reset')}>
             Reset the app
           </Slab>
+          <p className="y-links">
+            <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+              Privacy
+            </a>
+            <a href={SUPPORT_URL} target="_blank" rel="noreferrer">
+              Help and contact
+            </a>
+          </p>
         </div>
       </div>
       <div className="scr-foot">
         <p className="h-notice">
           Version {VERSION}
-          {s.invite ? `. Link code ${s.invite}` : ''}. Everything you make is stored on this device.
+          {s.invite && s.invite !== PUBLIC_CODE ? `. Link code ${s.invite}` : ''}. Everything you make is stored on this device.
         </p>
       </div>
 
@@ -109,7 +119,7 @@ export function You() {
           <b>Real:</b> every tool you build, your data, the questions and the logic. The daily brief pulls live data.
         </p>
         <p>
-          <b>Not yet:</b> reading calories from a photo, reminders sent by the app itself (it uses your phone calendar for now), and moving your tools to another phone.
+          <b>Not yet:</b> reading calories from a photo, {NATIVE ? '' : 'reminders sent by the app itself (the iPhone app has them), '}and moving your tools to another phone.
         </p>
         {aiOn() ? (
           <p className="muted small">

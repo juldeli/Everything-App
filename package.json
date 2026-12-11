@@ -1,7 +1,7 @@
 {
   "name": "everything-app",
   "private": true,
-  "version": "0.12.0",
+  "version": "0.13.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,9 +12,17 @@
     "old:keep": "KEEP=1 WALKS=150 PLANS=700 node scripts/check-catalog.mjs",
     "test": "bash tests/all.sh",
     "deploy": "bash scripts/deploy.sh",
-    "lab:bundle": "npm exec --yes --package=esbuild -- esbuild tests/lab/lab.ts --bundle --format=esm --platform=browser --target=es2022 --minify-whitespace --minify-syntax \"--define:import.meta.env={}\" --outfile=tests/lab/lab.bundle.js --log-level=warning"
+    "lab:bundle": "npm exec --yes --package=esbuild -- esbuild tests/lab/lab.ts --bundle --format=esm --platform=browser --target=es2022 --minify-whitespace --minify-syntax \"--define:import.meta.env={}\" --outfile=tests/lab/lab.bundle.js --log-level=warning",
+    "build:ios": "tsc --noEmit && VITE_NATIVE=1 vite build --outDir dist-ios && npm run cap -- sync ios",
+    "cap": "npx -y -p node@24 node node_modules/@capacitor/cli/bin/capacitor"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/local-notifications": "^9.0.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
     "@fontsource/newsreader": "^5.3.1",
     "fflate": "^0.8.2",
@@ -25,6 +33,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

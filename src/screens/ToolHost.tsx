@@ -1,7 +1,9 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
 import { useEffect, useMemo, useState } from 'react';
-import { MAKER } from '../config';
+import { MAKER, NATIVE } from '../config';
 import { aiOn, holdFix, useAi } from '../lib/ai';
+import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
+import { type Reason, sendReport } from '../lib/report';
 import { appHtml, conceptOf, holdAsk, inkOn, lookOfPalette, prevHtml, undoApp } from '../lib/make';
 import { useStore } from '../lib/store';
 import { go, type Route } from '../lib/router';
@@ -26,6 +28,9 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   const [sure, setSure] = useState(false);
   const [fix, setFix] = useState(false);
   const [wish, setWish] = useState(false);
+  const [report, setReport] = useState(false);
+  const [remind, setRemind] = useState(false);
+  const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
 
   useEffect(() => {
     track('tool_open', {
@@ -114,6 +119,28 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
               ✨ Ask for a change
             </Slab>
           )}
+          {NATIVE && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                setMenu(false);
+                setRemind(true);
+              }}
+            >
+              🔔 Daily reminder{rem ? `: ${timeText(rem)}` : ''}
+            </Slab>
+          )}
+          {tool.def === AI_DEF && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                setMenu(false);
+                setReport(true);
+              }}
+            >
+              🚩 Report this tool
+            </Slab>
+          )}
           <Slab
             size="lg"
             sound="back"
@@ -123,6 +150,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
                 def: tool.def,
                 age_days: Math.floor((Date.now() - tool.made) / 86400000),
               });
+              if (rem) void setReminder(tool, null);
               removeTool(tool.id);
               go('', undefined, true);
               toast('Removed');
@@ -190,7 +218,87 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
         dictate={canFix}
         note={canFix ? `This goes to our AI, which changes your tool, and to ${MAKER}. What you have logged is kept.` : `This goes to ${MAKER}, who can add it.`}
       />
+      <ReportFlow open={report} onClose={() => setReport(false)} what="tool" name={tool.name} body={() => JSON.stringify(tool.plan || tool.cfg)} />
+      {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
+  );
+}
+
+const NO_REMINDERS: Record<string, Reminder> = {};
+
+/** The Report button's questions: what is wrong, then it is sent. "Something else" asks for a few words first. */
+function ReportFlow({ open, onClose, what, name, body }: { open: boolean; onClose: () => void; what: 'app' | 'tool'; name: string; body: () => string }) {
+  const [words, setWords] = useState(false);
+  const send = async (reason: Reason, note = '') => {
+    onClose();
+    setWords(false);
+    const ok = await sendReport({ what, reason, name, body: body(), note });
+    toast(ok ? `Sent. ${MAKER} reads every report` : 'It could not send. Check your connection and try again');
+  };
+  return (
+    <>
+      <Sheet open={open} onClose={onClose} title="What is wrong with it?">
+        <div className="t-menu">
+          <Slab size="lg" onClick={() => void send('harm')}>
+            Something harmful or upsetting
+          </Slab>
+          <Slab size="lg" onClick={() => void send('broken')}>
+            It does not work properly
+          </Slab>
+          <Slab
+            size="lg"
+            onClick={() => {
+              onClose();
+              setWords(true);
+            }}
+          >
+            Something else
+          </Slab>
+          <p className="small muted">
+            This sends the {what} itself to {MAKER}, who reads every report. Not what you saved in it.
+          </p>
+        </div>
+      </Sheet>
+      <TextSheet
+        open={words}
+        onClose={() => setWords(false)}
+        onSave={(t) => void send('other', t)}
+        title="What is wrong with it?"
+        placeholder="Say it in a few words"
+        maxLength={300}
+        multiline
+        cta="Send report"
+        note={`This sends the ${what} itself and your words to ${MAKER}. Not what you saved in it.`}
+      />
+    </>
+  );
+}
+
+/** A daily reminder for any tool, from the iPhone app itself (an app the AI wrote cannot reach notifications). */
+function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => void; tool: Tool }) {
+  const now = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
+  const set = async (at: Reminder | null) => {
+    onClose();
+    const ok = await setReminder(tool, at);
+    if (!ok) return toast('Notifications are off for this app. You can turn them on in your phone’s Settings');
+    track('reminder_set', { def: tool.def, on: !!at, h: at ? at.h : null });
+    toast(at ? `Every day at ${timeText(at)}` : 'No reminder');
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Daily reminder">
+      <div className="t-menu">
+        {REMINDER_TIMES.map((x) => (
+          <Slab key={x.label} size="lg" tone={now && now.h === x.at.h && now.m === x.at.m ? 'acc' : 'card'} onClick={() => void set(x.at)}>
+            {x.label}
+          </Slab>
+        ))}
+        {now && (
+          <Slab size="lg" sound="back" onClick={() => void set(null)}>
+            No reminder
+          </Slab>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
@@ -199,6 +307,9 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [change, setChange] = useState(false);
+  const [report, setReport] = useState(false);
+  const [remind, setRemind] = useState(false);
+  const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
   const canChange = useAi();
   // The bar above takes the app's own background, so the frame and the app read as one thing.
   const html = useStore<string>('app:' + tool.id, appHtml(tool.id));
@@ -263,6 +374,26 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
               ↩️ Undo the last change
             </Slab>
           )}
+          {NATIVE && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                setMenu(false);
+                setRemind(true);
+              }}
+            >
+              🔔 Daily reminder{rem ? `: ${timeText(rem)}` : ''}
+            </Slab>
+          )}
+          <Slab
+            size="lg"
+            onClick={() => {
+              setMenu(false);
+              setReport(true);
+            }}
+          >
+            🚩 Report this app
+          </Slab>
           <Slab
             size="lg"
             sound="back"
@@ -272,6 +403,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
                 def: tool.def,
                 age_days: Math.floor((Date.now() - tool.made) / 86400000),
               });
+              if (rem) void setReminder(tool, null);
               removeTool(tool.id);
               go('', undefined, true);
               toast('Removed');
@@ -297,6 +429,8 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         dictate
         note="This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change."
       />
+      <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={tool.name} body={() => appHtml(tool.id)} />
+      {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );
 }

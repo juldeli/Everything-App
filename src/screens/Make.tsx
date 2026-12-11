@@ -23,6 +23,7 @@ const FAIL: Record<string, string> = {
   ai: 'The AI could not write it this time. Try again.',
   budget: 'The AI has done all it can for today. It is back tomorrow.',
   code_limit: 'You have used today’s builds. It is back tomorrow.',
+  device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
   no_code: 'This link cannot use the AI builder.',
   off: 'The AI builder is switched off at the moment.',
   declined: 'That is not something this app will build.',
@@ -75,7 +76,7 @@ export function Make({ route }: { route: Route }) {
       const took = Math.round((Date.now() - t0) / 1000);
       if (!r.ok) {
         track('app_make', { stage: 'fail', kind, why: r.why, secs: took });
-        if (old && r.why === 'stopped') return go('t/' + old.id, undefined, true);
+        if (old && (r.why === 'stopped' || r.why === 'consent')) return go('t/' + old.id, undefined, true);
         setWhy(r.why);
         return setPhase('fail');
       }
@@ -155,6 +156,8 @@ export function Make({ route }: { route: Route }) {
         wish={text.trim()}
         onBack={() => setPhase('ask')}
         onFail={(w) => {
+          // "Not now" to sending it to the AI: back to their words, nothing lost.
+          if (w === 'consent') return setPhase('ask');
           setWhy(w);
           setPhase('fail');
         }}
@@ -248,7 +251,7 @@ export function Make({ route }: { route: Route }) {
           </div>
         </div>
         <div className="scr-foot">
-          {!care && why !== 'declined' && !['no_code', 'off', 'budget', 'code_limit'].includes(why) && (
+          {!care && why !== 'declined' && !['no_code', 'off', 'budget', 'code_limit', 'device_limit'].includes(why) && (
             <Slab tone="acc" size="lg" onClick={() => run(old ? ask : text.trim())}>
               Try again
             </Slab>

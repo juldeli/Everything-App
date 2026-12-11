@@ -1,0 +1,43 @@
+// Asking once, before anything is first sent to the AI, whether that is all right.
+//
+// Apple asks for this (App Review Guidelines 5.1.2(i): an app must say where personal data goes, an AI run by another
+// company included, and get permission first), and Anthropic asks apps that young people use to say plainly that they
+// are dealing with an AI. The question is put the first time a step needs the AI (see post() in ai.ts and send() in
+// make.ts), so nobody is asked about something they never use. The answer is kept on the phone.
+import { useSyncExternalStore } from 'react';
+import { read, write } from './store';
+import { track } from './track';
+
+const KEY = 'ai-ok';
+let waiting: ((ok: boolean) => void)[] = [];
+const subs = new Set<() => void>();
+const tell = (): void => subs.forEach((f) => f());
+
+export const aiAgreed = (): boolean => read<boolean>(KEY, false) === true;
+
+/** True straight away if they have agreed before; otherwise asks, and waits for the answer. Never throws. */
+export function agreeToAi(): Promise<boolean> {
+  if (aiAgreed()) return Promise.resolve(true);
+  return new Promise((res) => {
+    waiting.push(res);
+    if (waiting.length === 1) tell();
+  });
+}
+
+/** The answer from the sheet. A no is not kept: they are asked again the next time they try. */
+export function answerAi(ok: boolean): void {
+  if (ok) write(KEY, true);
+  track('ai_consent', { ok });
+  const all = waiting;
+  waiting = [];
+  tell();
+  all.forEach((f) => f(ok));
+}
+
+/** Whether the question is showing now. */
+export function useAskingAi(): boolean {
+  return useSyncExternalStore(
+    (f) => (subs.add(f), () => void subs.delete(f)),
+    () => waiting.length > 0,
+  );
+}

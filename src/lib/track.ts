@@ -5,7 +5,7 @@
 //    their own tools. The one exception is a request typed into "Something
 //    else", which says on screen that it is sent to the maker.
 //  - Screen recordings stay off unless the person turns them on.
-import { POSTHOG_HOST, POSTHOG_KEY, PREVIEW, VERSION } from '../config';
+import { NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
 import { read, write } from './store';
 import { isStandalone } from './util';
 
@@ -16,9 +16,10 @@ export type Settings = {
   invite: string; // code from the link (?i=CODE), tells the maker whose visits these are
   owner: boolean; // the maker's own device (?owner=1), so his testing can be filtered out
   seen: boolean; // has seen the notice
+  age: '' | 'u13' | 'teen' | 'adult'; // asked once by the iPhone app; '' on the web link, which does not ask
 };
 
-export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false };
+export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false, age: '' };
 
 export const getSettings = (): Settings => ({ ...SETTINGS0, ...read<Partial<Settings>>('settings', SETTINGS0) });
 
@@ -42,7 +43,8 @@ let ph: PH | null = null;
 let loading = false;
 const queue: [string, Props][] = [];
 
-const canTrack = (): boolean => !PREVIEW && !!POSTHOG_KEY && getSettings().track;
+// The iPhone app sends nothing until it knows the person's age: under 18, sharing starts off (see Age.tsx).
+const canTrack = (): boolean => !PREVIEW && !!POSTHOG_KEY && getSettings().track && (!NATIVE || !!getSettings().age);
 
 /** Read the link's code once at start-up, then start tracking if it is allowed. */
 export function bootTracking(): void {
@@ -86,7 +88,9 @@ async function load(): Promise<void> {
       session_recording: { maskAllInputs: true },
     });
     const s = getSettings();
-    if (s.invite) p.identify('inv_' + s.invite, { invite: s.invite });
+    // A tester's link code names one person. The App Store build's code is shared by everyone who installs it, so it
+    // must never be used as a person (it would make all of them one).
+    if (s.invite && s.invite !== PUBLIC_CODE) p.identify('inv_' + s.invite, { invite: s.invite });
     p.register({ app_v: VERSION, invite: s.invite || null, owner: s.owner, standalone: isStandalone() });
     ph = p;
     for (const [e, pr] of queue.splice(0)) p.capture(e, pr);

@@ -16,7 +16,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CHECK, CHECK_SCHEMA, GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
 
-const ORIGINS = ['https://juldeli.github.io', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
+// capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
+const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Haiku 5.5, US dollars per token, for prompts up to 100,000 tokens (checked 9 Dec 2026).
 // The long instructions are cached by the API for five minutes: writing them to the cache is billed
 // at 1.25 times the input price and reading them back at a tenth or less (counted here as a tenth).
@@ -27,7 +28,8 @@ type Cfg = { on: boolean; daily_usd: number; model: string };
 // How plans are asked for. Any of these can be changed without a new deploy by a row in the
 // settings table with the key "plan" (handy when tuning the wording).
 type PlanCfg = { effort: 'low' | 'medium' | 'high'; think: boolean; max_tokens: number; prompt: string };
-type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number };
+// device_calls: a daily cap per phone as well, for a code everyone shares (the App Store build's). Null for a tester's own code.
+type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number; device_calls: number | null };
 
 function secretKey(): string {
   try {
@@ -55,20 +57,21 @@ const reply = (req: Request, body: Json, status = 200) => new Response(JSON.stri
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : '').slice(0, max);
 
 /** May this link code use AI right now? */
-async function gate(code: string): Promise<{ ok: true; row: CodeRow; cfg: Cfg } | { ok: false; status: number; why: string }> {
+async function gate(code: string, device: string): Promise<{ ok: true; row: CodeRow; cfg: Cfg } | { ok: false; status: number; why: string }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
-    db.from('link_codes').select('code, owner, ai, daily_calls').eq('code', code).maybeSingle(),
+    db.from('link_codes').select('code, owner, ai, daily_calls, device_calls').eq('code', code).maybeSingle(),
     db.from('settings').select('value').eq('key', 'ai').maybeSingle(),
-    db.rpc('ai_today', { p_code: code }),
+    db.rpc('ai_today_dev', { p_code: code, p_device: device }),
   ]);
   if (codes.error || settings.error || today.error) return { ok: false, status: 500, why: 'server' };
   const row = codes.data as CodeRow | null;
   const cfg: Cfg = { on: true, daily_usd: 2, model: 'claude-haiku-5-5', ...((settings.data?.value as Partial<Cfg>) || {}) };
   if (!row || !row.ai) return { ok: false, status: 403, why: 'no_code' };
   if (!cfg.on) return { ok: false, status: 503, why: 'off' };
-  const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number } | null;
+  const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
   if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit' };
+  if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit' };
   if (Number(used?.spent || 0) >= cfg.daily_usd) return { ok: false, status: 429, why: 'budget' };
   return { ok: true, row, cfg };
 }
@@ -146,11 +149,11 @@ Deno.serve(async (req: Request) => {
   const code = str(body.code, 24);
   const hasKey = !!Deno.env.get('ANTHROPIC_API_KEY');
 
-  // Is the server up, is the key in, and may this link use AI? Costs nothing and counts against no limit.
-  if (kind === 'ping') return reply(req, { ok: true, key: hasKey, ai: hasKey && !!code && (await gate(code)).ok });
-
   const device = str(body.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
-  const g = await gate(code);
+  // Is the server up, is the key in, and may this link use AI? Costs nothing and counts against no limit.
+  if (kind === 'ping') return reply(req, { ok: true, key: hasKey, ai: hasKey && !!code && (await gate(code, device)).ok });
+
+  const g = await gate(code, device);
   if (!g.ok) return reply(req, { ok: false, why: g.why }, g.status);
 
   // A typed wish in, a plan for a tool out. Or ("fix") a tool they already have, and what they

@@ -1,0 +1,91 @@
+// The iPhone app's safe copy of everything stored. iOS can clear a web view's own storage when the phone is short of
+// space, so in the iPhone build every key is also written to a file in the app's own storage (backed up with the phone),
+// and read back from there first when the app starts. On the web link this does nothing.
+//
+// One file per key, named after the key. Writes are gathered for a moment and then done together, and done at once when
+// the app goes into the background, so a burst of changes is one write each and nothing waits on the disk.
+import { NATIVE } from '../config';
+
+type Fs = typeof import('@capacitor/filesystem');
+let fs: Fs | null = null;
+const DIR = 'ea';
+const GONE = Symbol('gone');
+const pending = new Map<string, unknown>();
+let timer = 0;
+const fileOf = (key: string): string => `${DIR}/${encodeURIComponent(key)}.json`;
+const keyOf = (name: string): string => decodeURIComponent(name.replace(/\.json$/, ''));
+
+/** Everything kept in files, or null on the web link (or if files cannot be used, when the web view's storage is all there is). */
+export async function loadFiles(): Promise<Map<string, unknown> | null> {
+  if (!NATIVE) return null;
+  try {
+    fs = await import('@capacitor/filesystem');
+    const { Filesystem, Directory, Encoding } = fs;
+    const out = new Map<string, unknown>();
+    const list = await Filesystem.readdir({ path: DIR, directory: Directory.Data }).catch(() => null);
+    for (const f of list?.files || []) {
+      if (f.type !== 'file' || !f.name.endsWith('.json')) continue;
+      try {
+        const r = await Filesystem.readFile({ path: `${DIR}/${f.name}`, directory: Directory.Data, encoding: Encoding.UTF8 });
+        out.set(keyOf(f.name), JSON.parse(String(r.data)));
+      } catch {
+        /* a damaged file is left out; the web view's copy (if any) fills in */
+      }
+    }
+    try {
+      const { App } = await import('@capacitor/app');
+      void App.addListener('pause', () => void flushFiles());
+    } catch {
+      /* the writes still happen a moment after each change */
+    }
+    return out;
+  } catch {
+    fs = null;
+    return null;
+  }
+}
+
+export function saveFile(key: string, value: unknown): void {
+  if (!fs) return;
+  pending.set(key, value === undefined ? GONE : value);
+  soon();
+}
+
+export function removeFile(key: string): void {
+  if (!fs) return;
+  pending.set(key, GONE);
+  soon();
+}
+
+function soon(): void {
+  if (timer) return;
+  timer = window.setTimeout(() => {
+    timer = 0;
+    void flushFiles();
+  }, 300);
+}
+
+export async function flushFiles(): Promise<void> {
+  if (!fs || !pending.size) return;
+  const { Filesystem, Directory, Encoding } = fs;
+  const batch = [...pending.entries()];
+  pending.clear();
+  await Promise.all(
+    batch.map(([key, value]) =>
+      value === GONE
+        ? Filesystem.deleteFile({ path: fileOf(key), directory: Directory.Data }).catch(() => undefined)
+        : Filesystem.writeFile({ path: fileOf(key), directory: Directory.Data, encoding: Encoding.UTF8, data: JSON.stringify(value), recursive: true }).catch(() => undefined),
+    ),
+  );
+}
+
+/** For "Reset the app": every file goes but the ones named. */
+export async function removeFilesExcept(keep: string[]): Promise<void> {
+  if (!fs) return;
+  pending.clear();
+  const { Filesystem, Directory } = fs;
+  const list = await Filesystem.readdir({ path: DIR, directory: Directory.Data }).catch(() => null);
+  await Promise.all(
+    (list?.files || []).filter((f) => !keep.includes(keyOf(f.name))).map((f) => Filesystem.deleteFile({ path: `${DIR}/${f.name}`, directory: Directory.Data }).catch(() => undefined)),
+  );
+}

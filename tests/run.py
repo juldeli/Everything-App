@@ -613,6 +613,12 @@ def scenario(browser, tag, width, height, dark):
     before = len(page.locator('.h-item-name').all_inner_texts())
     page.get_by_role('button', name='You and settings').click(); page.wait_for_timeout(250)
     r.check('you with reset', shot=True)
+    # The privacy and help pages Apple asks for, linked from the app and served with it.
+    links = {a.inner_text(): a.get_attribute('href') or '' for a in page.locator('.y-links a').all()}
+    assert links.get('Privacy', '').endswith('/privacy.html') and links.get('Help and contact', '').endswith('/support.html'), 'You should link to the privacy and help pages: ' + str(links)
+    for doc, words in (('privacy.html', 'Anthropic'), ('support.html', 'Report this app')):
+        got = page.request.get(f'http://127.0.0.1:{PORT}/{doc}')
+        assert got.ok and words in got.text(), f'{doc} should be served with the app and say "{words}"'
     page.get_by_role('button', name='Reset the app').click(); page.wait_for_timeout(250)
     assert 'every tool you have made' in page.locator('.k-sheet').last.inner_text(), 'the reset should say what it removes before doing it'
     r.check('you reset sheet', shot=True)
@@ -1241,6 +1247,8 @@ def ai_builder(browser, tag, width, height, dark):
     page.route('**/functions/v1/ai', lambda route: fake_ai(route, script, held))
     made_seen, made_held = [], []
     page.route('**/functions/v1/make*', lambda route: fake_make(route, made_seen, made_held))
+    reports = []
+    page.route('**/functions/v1/report', lambda route: (reports.append(json.loads(route.request.post_data or '{}')), route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{"ok":true}')))
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
     page.wait_for_selector('#app .scr'); page.wait_for_timeout(600)  # by now the server has said this link may use AI
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
@@ -1271,6 +1279,12 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the wish box must say the wish goes to the AI'
     assert page.locator('.k-sheet input').first.get_attribute('maxlength') == '60', 'with AI a wish can be 60 letters'
     page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(500)
+    # The first time anything would go to the AI, it asks first, naming the AI and who makes it (Apple 5.1.2(i)).
+    consent = page.locator('.k-sheet', has_text='Anthropic')
+    assert consent.count() == 1 and 'Claude' in consent.inner_text() and 'stays on this phone' in consent.inner_text(), 'before anything first goes to the AI it should ask, naming Claude and Anthropic'
+    r.check('ai consent', shot=True)
+    page.get_by_role('button', name='Agree and carry on').click(); page.wait_for_timeout(300)
+    assert page.locator('.k-sheet', has_text='Anthropic').count() == 0, 'after agreeing the question should go'
     assert page.locator('.b-wait').count() == 1, 'a typed wish should show the wait screen while the AI works'
     r.check('ai wait, longest wish', shot=True)
     page.wait_for_timeout(2600)
@@ -1837,6 +1851,14 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('written app menu', shot=True)
     page.locator('.k-sheet .k-slab', has_text='Undo the last change').click(); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1', 'undo should put the version before back'
+    # Report it (Apple 1.2): the reason picked and the app itself go to the report function, never what was saved in it.
+    page.get_by_role('button', name='Undo or remove').click(); page.wait_for_timeout(250)
+    page.locator('.k-sheet .k-slab', has_text='Report this app').click(); page.wait_for_timeout(300)
+    r.check('report a written app', shot=True)
+    assert 'reads every report' in page.locator('.k-sheet').inner_text(), 'the report sheet should say who reads it'
+    page.locator('.k-sheet .k-slab', has_text='It does not work properly').click(); page.wait_for_timeout(600)
+    assert reports and reports[-1].get('what') == 'app' and reports[-1].get('reason') == 'broken' and '<html' in reports[-1].get('body', '').lower() and reports[-1].get('device'), 'a report should send the app, the reason and the phone\'s random name: ' + str(reports[-1:])[:200]
+    assert 'Sent' in page.locator('.k-toast').inner_text(), 'sending a report should say it was sent'
 
     # Bringing rows in. The app asks; the phone shows its own sheet outside the sealed app; the person pastes or picks
     # a file and checks which column goes where; the app gets clean rows. Nothing typed again.

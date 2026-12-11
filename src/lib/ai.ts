@@ -8,6 +8,7 @@ import { AI_BUILDER, AI_URL } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
+import { agreeToAi } from './consent';
 import { read, write } from './store';
 import { getSettings } from './track';
 import { uid } from './util';
@@ -26,6 +27,8 @@ export function deviceId(): string {
 }
 
 async function post(body: Json, ms: number): Promise<Json | null> {
+  // Asking whether this link may use AI sends nothing of theirs. Anything else needs their yes first (see consent.ts).
+  if (body.kind !== 'ping' && !(await agreeToAi())) return { ok: false, why: 'consent' };
   const ctl = new AbortController();
   const timer = window.setTimeout(() => ctl.abort(), ms);
   try {
@@ -43,18 +46,23 @@ async function post(body: Json, ms: number): Promise<Json | null> {
 /** Asked once at start-up: may this link use AI? */
 export function bootAi(): void {
   const code = getSettings().invite;
-  if (!AI_BUILDER || !code) return;
+  if (!AI_BUILDER || !code || getSettings().age === 'u13') return; // the iPhone app: no AI under 13
   // Start from the last answer for this link, so the first screen does not show the old buttons for a second and then
   // change under the person's thumb. The server's answer, a moment later, settles it.
   const last = read<{ code: string; ok: boolean } | null>('ai-last', null);
   allowed = last && last.code === code ? last.ok : true;
   void post({ kind: 'ping' }, 8000).then((r) => {
-    allowed = !!r && r.ok === true && r.ai === true;
+    allowed = getSettings().age !== 'u13' && !!r && r.ok === true && r.ai === true;
     if (r) write('ai-last', { code, ok: allowed });
     heard.forEach((f) => f());
   });
 }
 export const aiOn = (): boolean => allowed;
+/** No AI on this device from now on (the iPhone app, for someone under 13). */
+export function blockAi(): void {
+  allowed = false;
+  heard.forEach((f) => f());
+}
 // The answer comes a moment after the app opens, so a screen that offers AI is told when it arrives.
 const heard = new Set<() => void>();
 export function useAi(): boolean {
@@ -80,7 +88,7 @@ export async function askPlan(wish: string, not = ''): Promise<PlanReply> {
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
     // Over today's limit, or switched off: stop offering AI on this device until the next start.
-    if (['code_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
+    if (['code_limit', 'device_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
     return { kind: 'fail', why };
   }
   const raw = r.plan && typeof r.plan === 'object' ? (r.plan as Json) : {};
@@ -116,7 +124,7 @@ export async function askFix(wish: string, had: Had, change: string): Promise<Fi
   const r = await post({ kind: 'fix', wish, change, plan: had.raw }, 20000);
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
-    if (['code_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
+    if (['code_limit', 'device_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
     return { kind: 'fail', why };
   }
   const raw = r.plan && typeof r.plan === 'object' ? (r.plan as Json) : {};

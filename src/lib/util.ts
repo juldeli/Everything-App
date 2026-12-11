@@ -1,3 +1,4 @@
+import { NATIVE } from '../config';
 export const uid = (): string => Math.random().toString(36).slice(2, 10);
 
 export const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
@@ -86,8 +87,9 @@ export function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
+/** Opened like an app: from the home screen, or as the iPhone app itself (which never needs "add to home screen"). */
 export const isStandalone = (): boolean =>
-  window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  NATIVE || window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 export const isIOS = (): boolean =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

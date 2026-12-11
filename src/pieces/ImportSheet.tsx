@@ -136,6 +136,8 @@ export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone:
           <input
             ref={file}
             type="file"
+            // Files only: with no list here, an iPhone also offers the camera, which this never needs.
+            accept=".csv,.tsv,.txt,.json,.xlsx,.xls,.htm,.html,text/csv,text/plain,application/json,text/html"
             hidden
             aria-label="Choose a file"
             onChange={(e) => {
