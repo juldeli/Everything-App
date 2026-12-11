@@ -9,6 +9,8 @@
 // The "kind" in the request:
 //  - ping: {}                         is the function there?
 //  - web:  { src, q }                 one lookup from SOURCES, tidied into a small fixed shape (described to the app writer).
+//                                     Live scores and league tables are read on the phone instead (src/lib/net.ts): ESPN
+//                                     turns servers away. Stock prices are not offered: the free source stopped answering.
 //  - ai:   { ask, image?, json? }     a short answer from Claude Haiku for the app: text, or JSON when json is true.
 //  - food: { text? , image? }         what is in a meal, or on a label, from words or a photo: items and totals.
 // The answer is JSON: { ok: true, data } or { ok: false, why }.
@@ -196,24 +198,6 @@ async function places(q: string): Promise<Json[]> {
   return out;
 }
 
-const US_LEAGUES: Record<string, string> = {
-  nba: 'basketball/nba',
-  wnba: 'basketball/wnba',
-  nfl: 'football/nfl',
-  mlb: 'baseball/mlb',
-  nhl: 'hockey/nhl',
-  'college-football': 'football/college-football',
-  'mens-college-basketball': 'basketball/mens-college-basketball',
-};
-const leagueOf = (q: Json): string | null => {
-  const lg = s(q.league || 'eng.1', 40).toLowerCase();
-  return /^[a-z0-9._-]{2,40}$/.test(lg) ? lg : null;
-};
-const sideOf = (v: unknown): Json => {
-  const c = obj(v);
-  const t = obj(c.team);
-  return { name: s(t.displayName, 60), short: s(t.shortDisplayName || t.abbreviation, 30), score: num(c.score), winner: c.winner === true };
-};
 const today = () => {
   const d = new Date();
   return `${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}`;
@@ -361,78 +345,6 @@ const SOURCES: Record<string, Source> = {
         prices[id] = { price: num(o[vs]), change24h: ch === null ? null : round(ch, 2) };
       }
       return { vs, prices, source: 'CoinGecko' };
-    },
-  },
-  stock: {
-    ttl: 300,
-    key: (q) => {
-      const list = s(q.symbols || q.symbol, 80).toLowerCase().replace(/[^a-z0-9.,^-]/g, '').split(',').filter(Boolean).slice(0, 5);
-      return list.length ? `st:${list.join(',')}` : null;
-    },
-    run: async (q) => {
-      const list = s(q.symbols || q.symbol, 80).toLowerCase().replace(/[^a-z0-9.,^-]/g, '').split(',').filter(Boolean).slice(0, 5);
-      const quotes = await Promise.all(
-        list.map(async (raw) => {
-          const sym = raw.includes('.') || raw.startsWith('^') ? raw : raw + '.us';
-          const rows = (await getText(`https://stooq.com/q/l/?s=${enc(sym)}&f=sd2t2ohlcv&h&e=csv`)).trim().split(/\r?\n/);
-          const v = (rows[1] || '').split(',');
-          if (v.length < 8 || v[1] === 'N/D') return { symbol: sym.toUpperCase(), price: null };
-          return { symbol: sym.toUpperCase(), date: v[1], time: v[2], open: num(v[3]), high: num(v[4]), low: num(v[5]), price: num(v[6]), volume: num(v[7]) };
-        }),
-      );
-      return { quotes, note: 'Prices can be delayed by 15 minutes or more.', source: 'Stooq' };
-    },
-  },
-  sports: {
-    ttl: 60,
-    key: (q) => {
-      const lg = leagueOf(q);
-      const d = s(q.date, 10).replace(/\D/g, '');
-      return lg ? `sp:${lg}:${d}` : null;
-    },
-    run: async (q) => {
-      const lg = leagueOf(q)!;
-      const d = s(q.date, 10).replace(/\D/g, '');
-      const j = obj(await getJson(`https://site.api.espn.com/apis/site/v2/sports/${US_LEAGUES[lg] || 'soccer/' + lg}/scoreboard${d.length === 8 ? '?dates=' + d : ''}`));
-      const games = arr(j.events).slice(0, 40).map((x) => {
-        const e = obj(x);
-        const comp = obj(arr(e.competitions)[0]);
-        const sides = arr(comp.competitors).map(obj);
-        const st = obj(obj(e.status).type);
-        return {
-          when: s(e.date, 30),
-          state: s(st.state, 10),
-          clock: s(st.shortDetail, 40),
-          home: sideOf(sides.find((c) => c.homeAway === 'home') || sides[0]),
-          away: sideOf(sides.find((c) => c.homeAway === 'away') || sides[1]),
-          venue: s(obj(comp.venue).fullName, 80),
-        };
-      });
-      return { league: s(obj(arr(j.leagues)[0]).name, 60), games, source: 'ESPN' };
-    },
-  },
-  table: {
-    ttl: 600,
-    key: (q) => {
-      const lg = leagueOf(q);
-      return lg ? `tb:${lg}` : null;
-    },
-    run: async (q) => {
-      const lg = leagueOf(q)!;
-      const j = obj(await getJson(`https://site.api.espn.com/apis/v2/sports/${US_LEAGUES[lg] || 'soccer/' + lg}/standings`));
-      const groups = [obj(j), ...arr(j.children).map(obj)].filter((g) => arr(obj(g.standings).entries).length);
-      const g = groups[0] || {};
-      const rows = arr(obj(g.standings).entries).map((x, i) => {
-        const e = obj(x);
-        const st: Json = {};
-        for (const v of arr(e.stats)) {
-          const o = obj(v);
-          st[s(o.name, 30)] = num(o.value);
-        }
-        return { rank: num(st.rank) ?? i + 1, team: s(obj(e.team).displayName, 60), short: s(obj(e.team).abbreviation, 10), played: st.gamesPlayed ?? null, won: st.wins ?? null, drawn: st.ties ?? null, lost: st.losses ?? null, diff: st.pointDifferential ?? null, points: st.points ?? null };
-      });
-      rows.sort((a, b) => Number(a.rank) - Number(b.rank));
-      return { league: s(g.name || j.name, 80), rows, source: 'ESPN' };
     },
   },
   news: {

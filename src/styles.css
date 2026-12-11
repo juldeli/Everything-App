@@ -810,3 +810,7 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .k-consent p { margin: 0 0 4px; font-size: 15.5px; line-height: 1.45; }
 .k-consent a, .y-links a { color: var(--ink); font-weight: 680; text-decoration: underline; text-underline-offset: 2px; }
 .y-links { display: flex; justify-content: center; gap: 22px; margin: 4px 0 0; font-size: 14px; }
+
+/* The photo sheet a written app opens with host.photo() (PhotoSheet.tsx). */
+.ph-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
+.ph-err { color: var(--bad); margin: 0; }

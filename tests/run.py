@@ -7,7 +7,7 @@
 
 It serves dist/ on a local port, then drives Chrome with Playwright.
 """
-import datetime, http.server, json, os, re, socketserver, sys, threading, time, functools, pathlib
+import datetime, http.server, json, os, re, socketserver, sys, tempfile, threading, time, functools, pathlib
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -1114,7 +1114,14 @@ def app_body(version, broken=False):
     bad = 'oops();' if broken else ''
     return f"""<body><h1 id="v">{version}</h1><p id="hi"></p><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
 <button id="imp-cards">Import cards</button><button id="imp-trades">Import trades</button><p id="imp">none</p><p id="got">none</p>
+<button id="net-wx">Weather</button><button id="net-score">Scores</button><button id="net-food">Food</button><button id="net-ai">Ask</button><button id="net-photo">Photo</button><p id="net">none</p>
 <script>{bad}
+const say=t=>document.getElementById('net').textContent=t;
+document.getElementById('net-wx').onclick=async()=>{{const w=await host.web('weather',{{place:'Leeds'}});say(w?'wx '+w.place.name+' '+w.now.temp:'wx null')}};
+document.getElementById('net-score').onclick=async()=>{{const g=await host.web('sports',{{league:'eng.1'}});say(g?'score '+g.games[0].home.name+' '+g.games[0].home.score:'score null')}};
+document.getElementById('net-food').onclick=async()=>{{const f=await host.food({{text:'two eggs on toast'}});say(f?'food '+f.total.kcal:'food null')}};
+document.getElementById('net-ai').onclick=async()=>{{const a=await host.ai('Say hi as JSON: {{"hi": string}}',{{json:true}});say(a?'ai '+a.hi:'ai null')}};
+document.getElementById('net-photo').onclick=async()=>{{const p=await host.photo();if(!p){{say('photo cancelled');return}}const f=await host.food({{photo:p}});say('photo '+p.thumb.slice(0,15)+' '+(f?f.items[0].name:'null'))}};
 document.getElementById('imp-cards').onclick=async()=>{{const r=await host.importRows({{what:'your Quizlet sets',from:'In Quizlet, open a set, then Export, and copy the text.',fields:[{{id:'term',label:'Term',type:'text',need:true,hints:['term','front']}},{{id:'def',label:'Definition',type:'text',need:true,hints:['definition','back']}}]}});document.getElementById('imp').textContent=r?r.rows.length+': '+r.rows[0].term+' = '+r.rows[0].def+' from '+r.name:'cancelled'}};
 document.getElementById('imp-trades').onclick=async()=>{{const r=await host.importRows({{what:'your trades',from:'Export your history as a CSV file.',fields:[{{id:'date',label:'Date',type:'date',need:true,hints:['close time','date']}},{{id:'symbol',label:'Symbol',type:'text',need:false,hints:['symbol','ticker']}},{{id:'pnl',label:'Profit or loss',type:'number',need:true,hints:['profit','pnl','p/l']}}]}});document.getElementById('imp').textContent=r?JSON.stringify(r.rows):'cancelled'}};
 (async()=>{{let n=(await host.get('n'))||0;const s=host.setup||{{}};const im=host.imported||[];document.getElementById('got').textContent=im.length?im.map(x=>x.name+':'+x.rows.length+':'+x.rows[0].term).join(','):'none';document.getElementById('hi').textContent='Hello '+(s.s1||'you')+', '+(s.s2||'no pace');
@@ -1187,6 +1194,31 @@ DICT_STUB = '''(() => {
   window.SpeechRecognition = FakeRec; window.webkitSpeechRecognition = FakeRec;
 })();'''
 
+def fake_net(route, seen):
+    """Our server's lookups and AI answers for written apps (functions/net), as it answers them."""
+    b = json.loads(route.request.post_data or '{}')
+    seen.append(b)
+    js = lambda body, status=200: route.fulfill(status=status, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(body))
+    if b.get('kind') == 'web' and b.get('src') == 'weather':
+        return js({'ok': True, 'data': {'place': {'name': 'Leeds', 'region': 'England', 'country': 'United Kingdom'}, 'now': {'temp': 3.5, 'feels': 1, 'text': 'Clear', 'kind': 'clear', 'wind': 7, 'rain': 0, 'day': True}, 'hours': [], 'days': [], 'units': {'temp': '°C'}, 'source': 'Open-Meteo'}})
+    if b.get('kind') == 'food':
+        return js({'ok': True, 'data': {'items': [{'name': 'Fried egg', 'grams': 100, 'kcal': 196, 'protein': 13.6, 'carbs': 0.8, 'fat': 15}], 'total': {'kcal': 196, 'protein': 13.6, 'carbs': 0.8, 'fat': 15}, 'sure': 'medium', 'barcode': '', 'note': ''}})
+    if b.get('kind') == 'ai':
+        return js({'ok': True, 'data': {'hi': 'hello'}})
+    return js({'ok': False, 'why': 'no_source'}, 400)
+
+ESPN = {'leagues': [{'name': 'Premier League'}], 'events': [{'date': '2026-12-11T20:00Z', 'status': {'type': {'state': 'post', 'shortDetail': 'FT'}}, 'competitions': [{'venue': {'fullName': 'Emirates Stadium'}, 'competitors': [
+    {'homeAway': 'home', 'score': '2', 'winner': True, 'team': {'displayName': 'Arsenal', 'shortDisplayName': 'Arsenal'}},
+    {'homeAway': 'away', 'score': '1', 'winner': False, 'team': {'displayName': 'Chelsea', 'shortDisplayName': 'Chelsea'}}]}]}]}
+def make_png(path, w=8, h=8):
+    """A small orange picture, standing in for a photo of a meal."""
+    import struct, zlib
+    raw = b''.join(b'\x00' + bytes([200, 120, 40] * w) for _ in range(h))
+    def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    with open(path, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+    return path
+
 def fake_make(route, seen, held):
     """Stands in for the app writer: what comes back depends on the step and on the words sent."""
     try: body = json.loads(route.request.post_data or '{}')
@@ -1250,6 +1282,9 @@ def ai_builder(browser, tag, width, height, dark):
     page.route('**/functions/v1/make*', lambda route: fake_make(route, made_seen, made_held))
     reports = []
     page.route('**/functions/v1/report', lambda route: (reports.append(json.loads(route.request.post_data or '{}')), route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{"ok":true}')))
+    net_seen = []
+    page.route('**/functions/v1/net', lambda route: fake_net(route, net_seen))
+    page.route('https://site.api.espn.com/**', lambda route: route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(ESPN)))
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
     page.wait_for_selector('#app .scr'); page.wait_for_timeout(600)  # by now the server has said this link may use AI
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
@@ -1834,6 +1869,28 @@ def ai_builder(browser, tag, width, height, dark):
     assert inner.locator('#n').inner_text() == '2', 'taps inside the written app should work'
     # Sealed: no reaching the page around it, no network, no storage of its own.
     assert inner.locator('#sealed').inner_text() == 'sealed', 'a written app must not be able to reach the app around it or the network: ' + inner.locator('#sealed').inner_text()
+    # The internet and the AI, through the phone (0.14.0): lookups and AI answers go through our server, scores come
+    # straight to the phone, and a photo exists only after the person takes or chooses one in the phone's own sheet.
+    inner.locator('#net-wx').click(); page.wait_for_timeout(500)
+    assert inner.locator('#net').inner_text() == 'wx Leeds 3.5', 'an app should get the weather through the phone: ' + inner.locator('#net').inner_text()
+    assert net_seen and net_seen[-1].get('kind') == 'web' and net_seen[-1].get('src') == 'weather' and net_seen[-1].get('q') == {'place': 'Leeds'} and net_seen[-1].get('code') == 'test5' and net_seen[-1].get('device'), 'a lookup should send only what it needs, with the link code and the phone\'s random name: ' + str(net_seen[-1:])
+    inner.locator('#net-score').click(); page.wait_for_timeout(500)
+    assert inner.locator('#net').inner_text() == 'score Arsenal 2', 'an app should get scores, read on the phone: ' + inner.locator('#net').inner_text()
+    inner.locator('#net-food').click(); page.wait_for_timeout(500)
+    assert inner.locator('#net').inner_text() == 'food 196' and net_seen[-1].get('kind') == 'food' and net_seen[-1].get('text') == 'two eggs on toast' and not net_seen[-1].get('image'), 'an app should be able to read a meal from words: ' + inner.locator('#net').inner_text()
+    inner.locator('#net-ai').click(); page.wait_for_timeout(500)
+    assert inner.locator('#net').inner_text() == 'ai hello' and net_seen[-1].get('kind') == 'ai' and net_seen[-1].get('json') is True, 'an app should be able to ask the AI for JSON: ' + inner.locator('#net').inner_text()
+    inner.locator('#net-photo').click(); page.wait_for_timeout(400)
+    assert page.locator('.k-sheet', has_text='Add a photo').count() == 1, 'a photo should be asked for in the phone\'s own sheet, outside the app'
+    r.check('photo sheet', shot=True)
+    tiny = make_png(os.path.join(tempfile.gettempdir(), 'meal.png'))
+    page.locator('input[aria-label="Choose a photo"]').set_input_files(tiny); page.wait_for_timeout(1200)
+    got = inner.locator('#net').inner_text()
+    assert got.startswith('photo data:image/jpeg') and got.endswith('Fried egg'), 'the app should get a small copy of the photo, and its reading: ' + got
+    assert net_seen[-1].get('kind') == 'food' and str(net_seen[-1].get('image', '')).startswith('data:image/jpeg;base64,'), 'the photo itself should go to the server only to be read'
+    inner.locator('#net-photo').click(); page.wait_for_timeout(400)
+    page.locator('.k-sheet', has_text='Add a photo').get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
+    assert inner.locator('#net').inner_text() == 'photo cancelled', 'closing the photo sheet should tell the app there is no photo'
     page.reload(); page.wait_for_selector('.ap-frame'); page.wait_for_timeout(700)
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#n').inner_text() == '2' and inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'what is saved inside a written app, and its set-up, should still be there after a reload'

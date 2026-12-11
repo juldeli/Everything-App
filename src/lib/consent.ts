@@ -3,12 +3,14 @@
 // Apple asks for this (App Review Guidelines 5.1.2(i): an app must say where personal data goes, an AI run by another
 // company included, and get permission first), and Anthropic asks apps that young people use to say plainly that they
 // are dealing with an AI. The question is put the first time a step needs the AI (see post() in ai.ts and send() in
-// make.ts), so nobody is asked about something they never use. The answer is kept on the phone.
+// make.ts), or the first time an app made with it looks something up or asks the AI (net.ts), so nobody is asked
+// about something they never use. The answer is kept on the phone.
 import { useSyncExternalStore } from 'react';
 import { read, write } from './store';
 import { track } from './track';
 
-const KEY = 'ai-ok';
+// 0.14.0 asks again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
+const KEY = 'ai-ok-2';
 let waiting: ((ok: boolean) => void)[] = [];
 const subs = new Set<() => void>();
 const tell = (): void => subs.forEach((f) => f());

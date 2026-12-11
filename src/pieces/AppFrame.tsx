@@ -1,7 +1,10 @@
 // Runs an app the AI wrote, inside a sealed frame. The frame cannot reach this app's own data or the network. Its one
-// way out is window.host (see lib/make.ts), which this piece answers: values are kept on the device under this tool.
+// way out is window.host (see lib/make.ts), which this piece answers: values are kept on the device under this tool;
+// rows the person brings in come through ImportSheet; and since 0.14.0, lookups, AI answers and photos come through
+// here too (lib/net.ts and PhotoSheet), each with a limit per minute so a faulty app cannot run up a bill in a loop.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aiOn } from '../lib/ai';
+import { netCall, netWeb } from '../lib/net';
 import { appBrought, appSetup, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
 import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
@@ -9,10 +12,15 @@ import { track } from '../lib/track';
 import { cleanFields } from '../lib/table';
 import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
+import { PhotoSheet } from './PhotoSheet';
 import { toast } from '../ui/kit';
 
 type Kv = Record<string, unknown>;
 const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than a personal tool needs
+// How often one app may ask for things from outside, per minute. A real app needs a handful; a fault that asks in a loop
+// is stopped here, and the server has a daily limit for each phone as well.
+const PER_MIN = { web: 40, ai: 10 };
+const LIMIT_SAID = { done: false };
 
 export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   const html = useStore<string>('app:' + tool.id, '');
@@ -26,6 +34,11 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   const [mending, setMending] = useState(false);
   // An import the app asked for: the sheet is open until the person brings rows in or closes it.
   const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
+  // A photo the app asked for: the sheet is open until the person takes or chooses one, or closes it.
+  const [shot, setShot] = useState<{ id: number } | null>(null);
+  // Photos taken for this app, kept here (never in the app) until it asks for one to be read. A few, for a short while.
+  const photos = useRef(new Map<string, { full: string; at: number }>());
+  const used = useRef<{ web: number[]; ai: number[] }>({ web: [], ai: [] });
   const reply = (id: number, v: unknown) => frame.current?.contentWindow?.postMessage({ __host: 1, id, v }, '*');
 
   useEffect(() => {
@@ -41,6 +54,43 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
       timer.current = 0;
       write('d:' + tool.id, kv.current);
       if (appBrought(tool.id).length) saveAppBrought(tool.id, []);
+    };
+    const allow = (k: 'web' | 'ai'): boolean => {
+      const now = Date.now();
+      const recent = used.current[k].filter((t) => now - t < 60000);
+      const ok = recent.length < PER_MIN[k];
+      if (ok) recent.push(now);
+      used.current[k] = recent;
+      return ok;
+    };
+    // A lookup or an AI answer for the app. The answer, or null for anything that did not work: the app shows its own message.
+    const outside = async (op: string, v: Kv): Promise<unknown> => {
+      if (op === 'web') {
+        const src = typeof v.src === 'string' ? v.src.slice(0, 20) : '';
+        const q = v.q && typeof v.q === 'object' && !Array.isArray(v.q) ? (v.q as Kv) : {};
+        let size = Infinity;
+        try {
+          size = JSON.stringify(q).length;
+        } catch {
+          /* not something that can be sent */
+        }
+        if (!src || size > 2000 || !allow('web')) return null;
+        const r = await netWeb(src, q);
+        track('app_net', { op, src, ok: r.ok, why: r.ok ? null : r.why });
+        return r.ok ? r.data : null;
+      }
+      const ph = v.photo && typeof v.photo === 'object' ? (v.photo as Kv).id : v.photo;
+      const pid = typeof ph === 'string' ? ph : '';
+      const image = pid ? photos.current.get(pid)?.full || '' : '';
+      const words = String((op === 'ai' ? v.ask : v.text) || '').slice(0, op === 'ai' ? 6000 : 1500);
+      if ((pid && !image) || (!image && !words.trim()) || !allow('ai')) return null;
+      const r = await netCall(op === 'ai' ? { kind: 'ai', ask: words, json: v.json === true, max: typeof v.max === 'number' ? v.max : undefined, image: image || undefined } : { kind: 'food', text: words, image: image || undefined });
+      track('app_net', { op, photo: !!image, ok: r.ok, why: r.ok ? null : r.why });
+      if (!r.ok && (r.why === 'device_limit' || r.why === 'budget') && !LIMIT_SAID.done) {
+        LIMIT_SAID.done = true;
+        toast('Your apps have used today’s AI. It is back tomorrow.');
+      }
+      return r.ok ? r.data : null;
     };
     const mend = (err: string) => {
       // Only a fault as the app starts is sent for repair by itself. Later ones are left for the person to describe.
@@ -86,6 +136,20 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
           }
           return { id: d.id as number, spec: { what: String(spec.what || 'your data').slice(0, 60), from: String(spec.from || '').slice(0, 240), fields } };
         });
+      } else if ((d.op === 'web' || d.op === 'ai' || d.op === 'food') && typeof d.id === 'number') {
+        const id = d.id;
+        const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
+        void outside(d.op, v).then((out) => win.postMessage({ __host: 1, id, v: out }, '*'));
+      } else if (d.op === 'photo' && typeof d.id === 'number') {
+        const id = d.id;
+        // One at a time: a second ask while the sheet is open is answered with nothing.
+        setShot((was) => {
+          if (was) {
+            win.postMessage({ __host: 1, id, v: null }, '*');
+            return was;
+          }
+          return { id };
+        });
       } else if (d.op === 'err') mend(String(d.m || 'error'));
     };
     window.addEventListener('message', on);
@@ -111,6 +175,22 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
         onDone={(r: Imported) => {
           if (imp) reply(imp.id, r);
           setImp(null);
+        }}
+      />
+      <PhotoSheet
+        open={!!shot}
+        onDone={(p) => {
+          if (shot) {
+            if (p) {
+              const now = Date.now();
+              for (const [k, x] of photos.current) if (now - x.at > 30 * 60000) photos.current.delete(k);
+              while (photos.current.size >= 6) photos.current.delete(photos.current.keys().next().value as string);
+              const pid = 'p' + now.toString(36) + Math.random().toString(36).slice(2, 8);
+              photos.current.set(pid, { full: p.full, at: now });
+              reply(shot.id, { id: pid, thumb: p.thumb, w: p.w, h: p.h });
+            } else reply(shot.id, null);
+          }
+          setShot(null);
         }}
       />
       {mending && (

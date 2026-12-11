@@ -2,7 +2,7 @@
 export const APP_NAME = 'Bespo';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.13.1';
+export const VERSION = '0.14.0';
 
 // The private preview build runs inside a Claude page, which blocks other sites:
 // tracking and live data are switched off there.
@@ -28,6 +28,8 @@ export const AI_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/ai'
 export const MAKE_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/make';
 // Reports from the Report button (supabase/functions/report). Sent whether or not someone shares how they use the app.
 export const REPORT_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/report';
+// The internet and the AI for apps the AI wrote (lookups from approved sources, and AI answers): see src/lib/net.ts.
+export const NET_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/net';
 
 // What needs AI, one switch each. The app never offers anything whose switch is off.
 // The builder for typed wishes: on, but a device only gets it when the server says its
