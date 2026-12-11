@@ -692,14 +692,21 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     );
   } else {
     // Everything is answered and the code is being written: what is going into it, line by line as it is written.
+    // Only the newest five lines are shown, so a long checklist never runs off the screen.
     const shown = Math.min(brief.must.length, 2 + Math.floor(c.text.length / 2600));
+    const from = Math.max(0, shown - 5);
     body = (
       <div className="jn-q">
         <h2 className="jn-ask">{c.state === 'done' ? 'Opening your app' : 'Writing your app'}</h2>
         <p className="small muted">It opens by itself. It is being built to do all of this:</p>
         <ul className="jn-going">
-          {brief.must.slice(0, shown).map((m, i) => (
-            <li key={i}>{m}</li>
+          {from > 0 && (
+            <li key="more" className="jn-more">
+              And {from} more above
+            </li>
+          )}
+          {brief.must.slice(from, shown).map((m, i) => (
+            <li key={from + i}>{m}</li>
           ))}
         </ul>
       </div>

@@ -2,7 +2,7 @@
 export const APP_NAME = 'Bespo';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.14.0';
+export const VERSION = '0.14.1';
 
 // The private preview build runs inside a Claude page, which blocks other sites:
 // tracking and live data are switched off there.
