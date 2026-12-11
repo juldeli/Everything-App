@@ -9,6 +9,9 @@ on:
     branches: [main]
     paths: ['src/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'package.json', 'package-lock.json', '.github/workflows/ios.yml']
 
+permissions:
+  contents: write # only to put the latest pictures on the iphone-shots branch
+
 jobs:
   simulator:
     runs-on: macos-latest
@@ -75,6 +78,20 @@ jobs:
           xcrun simctl launch "$DEV" com.juldeli.everything
           sleep 15
           xcrun simctl io "$DEV" screenshot shots/2-first-open-dark.png
+
+      # The latest pictures, on a branch of their own that is replaced each time (it never grows), so they can be looked
+      # at on GitHub or fetched with git: git fetch origin iphone-shots.
+      - name: Keep the latest pictures on the iphone-shots branch
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/out && cp shots/*.png /tmp/out/
+          cd /tmp/out
+          git init -q -b iphone-shots
+          git config user.name "iPhone build"
+          git config user.email "actions@users.noreply.github.com"
+          printf '# The iPhone app on a simulated iPhone\n\nFrom commit %s, built %s.\n\n![Light](1-first-open-light.png) ![Dark](2-first-open-dark.png)\n' "${GITHUB_SHA::7}" "$(date -u +'%d %b %Y %H:%M UTC')" > README.md
+          git add -A && git commit -q -m "Pictures from ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:iphone-shots
 
       - uses: actions/upload-artifact@v5
         if: always()
