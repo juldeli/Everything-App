@@ -616,7 +616,8 @@ def scenario(browser, tag, width, height, dark):
     # The privacy and help pages Apple asks for, linked from the app and served with it.
     links = {a.inner_text(): a.get_attribute('href') or '' for a in page.locator('.y-links a').all()}
     assert links.get('Privacy', '').endswith('/privacy.html') and links.get('Help and contact', '').endswith('/support.html'), 'You should link to the privacy and help pages: ' + str(links)
-    for doc, words in (('privacy.html', 'Anthropic'), ('support.html', 'Report this app')):
+    # Both give an email to write to (Apple asks for a way to reach us; the privacy page needs one for deleting records).
+    for doc, words in (('privacy.html', 'Anthropic'), ('support.html', 'Report this app'), ('privacy.html', 'mailto:'), ('support.html', 'mailto:')):
         got = page.request.get(f'http://127.0.0.1:{PORT}/{doc}')
         assert got.ok and words in got.text(), f'{doc} should be served with the app and say "{words}"'
     page.get_by_role('button', name='Reset the app').click(); page.wait_for_timeout(250)

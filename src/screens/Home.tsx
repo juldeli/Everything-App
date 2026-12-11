@@ -1,6 +1,6 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
 import { useState } from 'react';
-import { MAKER, PREVIEW } from '../config';
+import { APP_NAME, MAKER, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { conceptOf, holdWish, inkOn } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
@@ -143,7 +143,7 @@ export function Home() {
   return (
     <div className="scr">
       <div className="scr-top">
-        <span className="h-word">Everything</span>
+        <span className="h-word">{APP_NAME}</span>
         <IconBtn label="You and settings" onClick={() => go('you')}>
           <I.user />
         </IconBtn>

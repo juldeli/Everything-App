@@ -5,7 +5,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.juldeli.everything',
-  appName: 'Everything',
+  appName: 'Bespo',
   webDir: 'dist-ios',
   ios: {
     // The app draws under the status bar itself (viewport-fit=cover and safe-area padding), as it does from the home screen.
