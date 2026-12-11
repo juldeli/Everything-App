@@ -1,0 +1,725 @@
+// The internet and the AI, for the apps the AI writes.
+//
+// A written app runs sealed: it cannot reach the network itself (see src/pieces/AppFrame.tsx). It asks the phone through
+// window.host.web, host.ai and host.food; the phone asks this function; and this function either fetches from a short list
+// of approved public sources (SOURCES below) or asks Claude. So the keys stay here, every phone has a daily limit, and
+// only short lookups leave the phone (a city, a food's name, a barcode, a team), never what the person saved, unless they
+// tapped something that says it asks the AI.
+//
+// The "kind" in the request:
+//  - ping: {}                         is the function there?
+//  - web:  { src, q }                 one lookup from SOURCES, tidied into a small fixed shape (described to the app writer).
+//  - ai:   { ask, image?, json? }     a short answer from Claude Haiku for the app: text, or JSON when json is true.
+//  - food: { text? , image? }         what is in a meal, or on a label, from words or a photo: items and totals.
+// The answer is JSON: { ok: true, data } or { ok: false, why }.
+//
+// Nothing the person sent is kept with anything that points to them: not the question, not the photo. AI calls are written
+// to ai_calls (kinds net_ai and net_food) with their cost, so the daily spend cap covers them; calls and lookups are
+// counted per phone per day in net_use. A lookup's answer is kept in net_cache for a short while (keyed by the lookup
+// alone), so the same weather or food is not fetched again and again.
+//
+// Deployed with verify_jwt off, like the others: the app carries no login, so this function does its own checks.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
+// Claude Haiku 5.5, US dollars per token, as in functions/ai.
+const MODEL = 'claude-haiku-5-5';
+const PRICE = { in: 0.1 / 1e6, out: 0.5 / 1e6, write: 1.25, read: 0.1 };
+// Open Food Facts and Wikipedia ask every app to say who it is, with a way to reach its maker.
+const UA = 'Bespo/0.14 (juliandelorenzo1@gmail.com)';
+
+type Json = Record<string, unknown>;
+
+function secretKey(): string {
+  try {
+    const all = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+    if (typeof all.default === 'string') return all.default;
+  } catch {
+    /* fall through to the older key */
+  }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+}
+const db = createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+
+function cors(req: Request): Record<string, string> {
+  const o = req.headers.get('origin') || '';
+  return {
+    'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0],
+    'Access-Control-Allow-Headers': 'apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+const reply = (req: Request, body: Json, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const no = (req: Request, why: string, status: number) => reply(req, { ok: false, why }, status);
+
+const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+/** Text, tidied: one line, at most max letters. */
+const s = (v: unknown, max = 200): string =>
+  (typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '').replace(/\s+/g, ' ').trim().slice(0, max);
+const num = (v: unknown): number | null => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+const round = (n: number, d = 1): number => Math.round(n * 10 ** d) / 10 ** d;
+const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
+const enc = encodeURIComponent;
+const pad = (n: number) => String(n).padStart(2, '0');
+const hhmm = (iso: string): string => (/T(\d\d:\d\d)/.exec(iso) || [])[1] || '';
+const plain = (html: string): string =>
+  html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+// ---- who may ask, and how often ----
+
+type Gate = { ok: true } | { ok: false; status: number; why: string };
+/** A known link code with AI, within today's limits for this phone; for AI, within everyone's spend for the day too. */
+async function gate(code: string, device: string, what: 'web' | 'ai'): Promise<Gate> {
+  if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
+  if (!/^[A-Za-z0-9_-]{4,40}$/.test(device)) return { ok: false, status: 400, why: 'no_device' };
+  const [c, set] = await Promise.all([db.from('link_codes').select('ai').eq('code', code).maybeSingle(), db.from('settings').select('key, value').in('key', ['ai', 'net'])]);
+  if (c.error || set.error) return { ok: false, status: 500, why: 'server' };
+  if (!c.data || !(c.data as { ai: boolean }).ai) return { ok: false, status: 403, why: 'no_code' };
+  const rows = (set.data || []) as { key: string; value: Json }[];
+  const ai = { on: true, daily_usd: 2, ...obj(rows.find((r) => r.key === 'ai')?.value) } as { on: boolean; daily_usd: number };
+  const net = { on: true, web_per_device: 600, ai_per_device: 60, ...obj(rows.find((r) => r.key === 'net')?.value) } as { on: boolean; web_per_device: number; ai_per_device: number };
+  if (!net.on || (what === 'ai' && !ai.on)) return { ok: false, status: 503, why: 'off' };
+  if (what === 'ai') {
+    const t = await db.rpc('ai_today_dev', { p_code: code, p_device: device });
+    if (t.error) return { ok: false, status: 500, why: 'server' };
+    const used = (Array.isArray(t.data) ? t.data[0] : t.data) as { spent: number } | null;
+    if (Number(used?.spent || 0) >= ai.daily_usd) return { ok: false, status: 429, why: 'budget' };
+  }
+  const b = await db.rpc('net_bump', { p_device: device, p_kind: what });
+  if (b.error) return { ok: false, status: 500, why: 'server' };
+  if ((Number(b.data) || 0) > (what === 'ai' ? net.ai_per_device : net.web_per_device)) return { ok: false, status: 429, why: 'device_limit' };
+  return { ok: true };
+}
+
+// ---- the approved sources ----
+
+async function fetchUp(url: string, ms: number): Promise<Response> {
+  const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json, text/csv, */*' }, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error('up_' + r.status);
+  return r;
+}
+const getJson = async (url: string, ms = 9000): Promise<unknown> => (await fetchUp(url, ms)).json();
+const getText = async (url: string, ms = 9000): Promise<string> => (await fetchUp(url, ms)).text();
+const missing = (e: unknown) => String(e).includes('up_404');
+
+/** Kept a while, keyed by the lookup alone. If the source is down, the last answer is better than none. */
+async function cached(key: string, ttl: number, make: () => Promise<unknown>): Promise<unknown> {
+  const hit = await db.from('net_cache').select('at, body').eq('key', key).maybeSingle();
+  const fresh = !hit.error && hit.data && Date.now() - Date.parse(String((hit.data as Json).at)) < ttl * 1000;
+  if (fresh) return (hit.data as Json).body;
+  try {
+    const body = await make();
+    await db.from('net_cache').upsert({ key, at: new Date().toISOString(), body });
+    if (Math.random() < 0.01) await db.from('net_cache').delete().lt('at', new Date(Date.now() - 7 * 864e5).toISOString());
+    return body;
+  } catch (e) {
+    if (!hit.error && hit.data) return (hit.data as Json).body;
+    throw e;
+  }
+}
+
+/** A product's first brand, tidied (as in src/pieces/Tracker.tsx). */
+function brandOf(b: unknown): string {
+  const all = (Array.isArray(b) ? b : String(b ?? '').split(','))
+    .map((x) => String(x ?? '').replace(/^[a-z]{2,3}:/, '').trim())
+    .filter(Boolean);
+  const best = all.find((x) => /[A-Z]/.test(x)) || all[0] || '';
+  return (/[A-Z]/.test(best) ? best : best.replace(/-/g, ' ').replace(/(^|\s)\p{Ll}/gu, (ch) => ch.toUpperCase())).slice(0, 40);
+}
+const FOOD_FIELDS = 'code,product_name,brands,nutriments,serving_size,serving_quantity,quantity';
+function product(v: unknown): Json | null {
+  const p = obj(v);
+  const nut = obj(p.nutriments);
+  const name = s(p.product_name, 80);
+  const kj = num(nut['energy_100g']);
+  const kcal = num(nut['energy-kcal_100g']) ?? (kj !== null ? kj / 4.184 : null);
+  if (!name || kcal === null || kcal < 0 || kcal > 950) return null;
+  const g = (k: string) => {
+    const x = num(nut[k]);
+    return x === null || x < 0 || x > 100 ? null : round(x, 1);
+  };
+  const sq = num(p.serving_quantity);
+  return {
+    name,
+    brand: brandOf(p.brands),
+    code: s(p.code, 20),
+    per100: { kcal: Math.round(kcal), protein: g('proteins_100g'), carbs: g('carbohydrates_100g'), fat: g('fat_100g'), sugar: g('sugars_100g'), fibre: g('fiber_100g'), salt: g('salt_100g') },
+    serving: sq && sq > 0 && sq < 2000 ? { grams: round(sq, 1), label: s(p.serving_size, 40) } : null,
+    pack: s(p.quantity, 40),
+  };
+}
+
+const WMO: Record<number, string> = { 0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Fog', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains', 80: 'Light showers', 81: 'Showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Snow showers', 95: 'Thunderstorms', 96: 'Thunderstorms with hail', 99: 'Thunderstorms with hail' };
+function kindOf(c: number): string {
+  if (c <= 1) return 'clear';
+  if (c === 2) return 'partly';
+  if (c === 3) return 'cloud';
+  if (c === 45 || c === 48) return 'fog';
+  if (c >= 51 && c <= 57) return 'drizzle';
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return 'rain';
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+  return 'storm';
+}
+
+/** Places by name. People here are mostly in the UK, so UK places come first, unless the UK one is a hamlet and the world's is a city. */
+async function places(q: string): Promise<Json[]> {
+  const base = `https://geocoding-api.open-meteo.com/v1/search?name=${enc(q)}&count=5&language=en&format=json`;
+  const [uk, world] = await Promise.all([getJson(base + '&countryCode=GB').catch(() => ({})), getJson(base).catch(() => ({}))]);
+  const u = arr(obj(uk).results).map(obj);
+  const w = arr(obj(world).results).map(obj);
+  const all = u.length && w.length && w[0].country_code !== 'GB' && (num(u[0].population) || 0) < 5000 && (num(w[0].population) || 0) > 100000 ? [...w.slice(0, 1), ...u, ...w] : [...u, ...w];
+  const seen = new Set<string>();
+  const out: Json[] = [];
+  for (const p of all) {
+    const id = String(p.id ?? `${p.latitude},${p.longitude}`);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ name: s(p.name, 60), region: s(p.admin1, 60), country: s(p.country, 60), lat: num(p.latitude), lon: num(p.longitude) });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+const US_LEAGUES: Record<string, string> = {
+  nba: 'basketball/nba',
+  wnba: 'basketball/wnba',
+  nfl: 'football/nfl',
+  mlb: 'baseball/mlb',
+  nhl: 'hockey/nhl',
+  'college-football': 'football/college-football',
+  'mens-college-basketball': 'basketball/mens-college-basketball',
+};
+const leagueOf = (q: Json): string | null => {
+  const lg = s(q.league || 'eng.1', 40).toLowerCase();
+  return /^[a-z0-9._-]{2,40}$/.test(lg) ? lg : null;
+};
+const sideOf = (v: unknown): Json => {
+  const c = obj(v);
+  const t = obj(c.team);
+  return { name: s(t.displayName, 60), short: s(t.shortDisplayName || t.abbreviation, 30), score: num(c.score), winner: c.winner === true };
+};
+const today = () => {
+  const d = new Date();
+  return `${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}`;
+};
+
+type Source = { ttl: number; key: (q: Json) => string | null; run: (q: Json) => Promise<unknown> };
+const SOURCES: Record<string, Source> = {
+  // Packaged food from Open Food Facts: per 100 g, and a serving when the pack gives one.
+  food: {
+    ttl: 86400,
+    key: (q) => {
+      const t = s(q.q, 80).toLowerCase();
+      return t.length >= 2 ? `food:${t}:${clamp(Math.round(num(q.n) ?? 12), 1, 24)}` : null;
+    },
+    run: async (q) => {
+      const t = enc(s(q.q, 80));
+      const n = clamp(Math.round(num(q.n) ?? 12), 1, 24);
+      let rows: unknown[];
+      try {
+        rows = arr(obj(await getJson(`https://search.openfoodfacts.org/search?q=${t}&page_size=${n * 2}&fields=${FOOD_FIELDS}`)).hits);
+      } catch {
+        rows = arr(obj(await getJson(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${t}&search_simple=1&action=process&json=1&page_size=${n * 2}&fields=${FOOD_FIELDS}`)).products);
+      }
+      const items: Json[] = [];
+      const seen = new Set<string>();
+      for (const r of rows) {
+        const p = product(r);
+        if (!p) continue;
+        const k = `${p.name}|${p.brand}|${obj(p.per100).kcal}`.toLowerCase();
+        if (seen.has(k)) continue; // the same product is often listed several times
+        seen.add(k);
+        items.push(p);
+        if (items.length >= n) break;
+      }
+      return { items, source: 'Open Food Facts' };
+    },
+  },
+  barcode: {
+    ttl: 7 * 86400,
+    key: (q) => {
+      const c = s(q.code, 20).replace(/\D/g, '');
+      return c.length >= 6 && c.length <= 14 ? `bar:${c}` : null;
+    },
+    run: async (q) => {
+      const c = s(q.code, 20).replace(/\D/g, '');
+      try {
+        const j = obj(await getJson(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=${FOOD_FIELDS}`));
+        return { item: num(j.status) === 1 ? product(j.product) : null, source: 'Open Food Facts' };
+      } catch (e) {
+        if (missing(e)) return { item: null, source: 'Open Food Facts' };
+        throw e;
+      }
+    },
+  },
+  place: {
+    ttl: 30 * 86400,
+    key: (q) => {
+      const t = s(q.q, 60).toLowerCase();
+      return t.length >= 2 ? `place:${t}` : null;
+    },
+    run: async (q) => ({ places: await places(s(q.q, 60)), source: 'Open-Meteo' }),
+  },
+  weather: {
+    ttl: 900,
+    key: (q) => {
+      const lat = num(q.lat);
+      const lon = num(q.lon);
+      if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return `wx:${lat.toFixed(2)},${lon.toFixed(2)}`;
+      const p = s(q.place, 60).toLowerCase();
+      return p.length >= 2 ? `wx:${p}` : null;
+    },
+    run: async (q) => {
+      let lat = num(q.lat);
+      let lon = num(q.lon);
+      let place: Json | null = null;
+      if (lat === null || lon === null) {
+        place = (await places(s(q.place, 60)))[0] || null;
+        if (!place) return { place: null, now: null, hours: [], days: [], source: 'Open-Meteo' };
+        lat = num(place.lat);
+        lon = num(place.lon);
+      }
+      const j = obj(
+        await getJson(
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=7`,
+        ),
+      );
+      const cur = obj(j.current);
+      const h = obj(j.hourly);
+      const d = obj(j.daily);
+      const code = num(cur.weather_code) ?? 0;
+      const ht = arr(h.time).map((x) => String(x));
+      const from = Math.max(0, ht.findIndex((t) => t >= String(cur.time || '')));
+      const hours = ht.slice(from, from + 24).map((t, i) => {
+        const c = num(arr(h.weather_code)[from + i]) ?? 0;
+        return { time: hhmm(t), temp: num(arr(h.temperature_2m)[from + i]), rain: num(arr(h.precipitation_probability)[from + i]), code: c, kind: kindOf(c) };
+      });
+      const days = arr(d.time).map((t, i) => {
+        const c = num(arr(d.weather_code)[i]) ?? 0;
+        return { date: String(t), hi: num(arr(d.temperature_2m_max)[i]), lo: num(arr(d.temperature_2m_min)[i]), rain: num(arr(d.precipitation_probability_max)[i]), code: c, text: WMO[c] || '', kind: kindOf(c), sunrise: hhmm(String(arr(d.sunrise)[i] || '')), sunset: hhmm(String(arr(d.sunset)[i] || '')) };
+      });
+      return {
+        place: place ? { name: place.name, region: place.region, country: place.country } : null,
+        now: { temp: num(cur.temperature_2m), feels: num(cur.apparent_temperature), code, text: WMO[code] || '', kind: kindOf(code), wind: num(cur.wind_speed_10m), rain: num(cur.precipitation), day: num(cur.is_day) === 1 },
+        hours,
+        days,
+        units: { temp: '°C', wind: 'km/h', rain: 'mm' },
+        source: 'Open-Meteo',
+      };
+    },
+  },
+  fx: {
+    ttl: 3600,
+    key: (q) => {
+      const from = s(q.from || 'GBP', 3).toUpperCase();
+      const to = s(q.to, 80).toUpperCase().replace(/[^A-Z,]/g, '');
+      const date = s(q.date, 10);
+      if (!/^[A-Z]{3}$/.test(from) || (date && !/^\d{4}-\d\d-\d\d$/.test(date))) return null;
+      return `fx:${from}:${to}:${date}`;
+    },
+    run: async (q) => {
+      const from = s(q.from || 'GBP', 3).toUpperCase();
+      const to = s(q.to, 80).toUpperCase().replace(/[^A-Z,]/g, '');
+      const date = s(q.date, 10);
+      const j = obj(await getJson(`https://api.frankfurter.dev/v1/${date || 'latest'}?base=${from}${to ? '&symbols=' + to : ''}`));
+      const rates: Json = {};
+      for (const [k, v] of Object.entries(obj(j.rates))) if (num(v) !== null) rates[k] = num(v);
+      return { base: s(j.base, 3), date: s(j.date, 10), rates, source: 'Frankfurter (European Central Bank)' };
+    },
+  },
+  crypto: {
+    ttl: 120,
+    key: (q) => {
+      const ids = s(q.ids || q.id, 200).toLowerCase().replace(/[^a-z0-9,-]/g, '').split(',').filter(Boolean).slice(0, 10).join(',');
+      const vs = s(q.vs || 'gbp', 4).toLowerCase();
+      return ids && /^[a-z]{3,4}$/.test(vs) ? `cg:${ids}:${vs}` : null;
+    },
+    run: async (q) => {
+      const ids = s(q.ids || q.id, 200).toLowerCase().replace(/[^a-z0-9,-]/g, '').split(',').filter(Boolean).slice(0, 10).join(',');
+      const vs = s(q.vs || 'gbp', 4).toLowerCase();
+      const j = obj(await getJson(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=${vs}&include_24hr_change=true`));
+      const prices: Json = {};
+      for (const [id, v] of Object.entries(j)) {
+        const o = obj(v);
+        const ch = num(o[`${vs}_24h_change`]);
+        prices[id] = { price: num(o[vs]), change24h: ch === null ? null : round(ch, 2) };
+      }
+      return { vs, prices, source: 'CoinGecko' };
+    },
+  },
+  stock: {
+    ttl: 300,
+    key: (q) => {
+      const list = s(q.symbols || q.symbol, 80).toLowerCase().replace(/[^a-z0-9.,^-]/g, '').split(',').filter(Boolean).slice(0, 5);
+      return list.length ? `st:${list.join(',')}` : null;
+    },
+    run: async (q) => {
+      const list = s(q.symbols || q.symbol, 80).toLowerCase().replace(/[^a-z0-9.,^-]/g, '').split(',').filter(Boolean).slice(0, 5);
+      const quotes = await Promise.all(
+        list.map(async (raw) => {
+          const sym = raw.includes('.') || raw.startsWith('^') ? raw : raw + '.us';
+          const rows = (await getText(`https://stooq.com/q/l/?s=${enc(sym)}&f=sd2t2ohlcv&h&e=csv`)).trim().split(/\r?\n/);
+          const v = (rows[1] || '').split(',');
+          if (v.length < 8 || v[1] === 'N/D') return { symbol: sym.toUpperCase(), price: null };
+          return { symbol: sym.toUpperCase(), date: v[1], time: v[2], open: num(v[3]), high: num(v[4]), low: num(v[5]), price: num(v[6]), volume: num(v[7]) };
+        }),
+      );
+      return { quotes, note: 'Prices can be delayed by 15 minutes or more.', source: 'Stooq' };
+    },
+  },
+  sports: {
+    ttl: 60,
+    key: (q) => {
+      const lg = leagueOf(q);
+      const d = s(q.date, 10).replace(/\D/g, '');
+      return lg ? `sp:${lg}:${d}` : null;
+    },
+    run: async (q) => {
+      const lg = leagueOf(q)!;
+      const d = s(q.date, 10).replace(/\D/g, '');
+      const j = obj(await getJson(`https://site.api.espn.com/apis/site/v2/sports/${US_LEAGUES[lg] || 'soccer/' + lg}/scoreboard${d.length === 8 ? '?dates=' + d : ''}`));
+      const games = arr(j.events).slice(0, 40).map((x) => {
+        const e = obj(x);
+        const comp = obj(arr(e.competitions)[0]);
+        const sides = arr(comp.competitors).map(obj);
+        const st = obj(obj(e.status).type);
+        return {
+          when: s(e.date, 30),
+          state: s(st.state, 10),
+          clock: s(st.shortDetail, 40),
+          home: sideOf(sides.find((c) => c.homeAway === 'home') || sides[0]),
+          away: sideOf(sides.find((c) => c.homeAway === 'away') || sides[1]),
+          venue: s(obj(comp.venue).fullName, 80),
+        };
+      });
+      return { league: s(obj(arr(j.leagues)[0]).name, 60), games, source: 'ESPN' };
+    },
+  },
+  table: {
+    ttl: 600,
+    key: (q) => {
+      const lg = leagueOf(q);
+      return lg ? `tb:${lg}` : null;
+    },
+    run: async (q) => {
+      const lg = leagueOf(q)!;
+      const j = obj(await getJson(`https://site.api.espn.com/apis/v2/sports/${US_LEAGUES[lg] || 'soccer/' + lg}/standings`));
+      const groups = [obj(j), ...arr(j.children).map(obj)].filter((g) => arr(obj(g.standings).entries).length);
+      const g = groups[0] || {};
+      const rows = arr(obj(g.standings).entries).map((x, i) => {
+        const e = obj(x);
+        const st: Json = {};
+        for (const v of arr(e.stats)) {
+          const o = obj(v);
+          st[s(o.name, 30)] = num(o.value);
+        }
+        return { rank: num(st.rank) ?? i + 1, team: s(obj(e.team).displayName, 60), short: s(obj(e.team).abbreviation, 10), played: st.gamesPlayed ?? null, won: st.wins ?? null, drawn: st.ties ?? null, lost: st.losses ?? null, diff: st.pointDifferential ?? null, points: st.points ?? null };
+      });
+      rows.sort((a, b) => Number(a.rank) - Number(b.rank));
+      return { league: s(g.name || j.name, 80), rows, source: 'ESPN' };
+    },
+  },
+  news: {
+    ttl: 1800,
+    key: () => `news:${today()}`,
+    run: async () => {
+      let j: Json;
+      try {
+        j = obj(await getJson(`https://en.wikipedia.org/api/rest_v1/feed/featured/${today()}`));
+      } catch {
+        const y = new Date(Date.now() - 864e5);
+        j = obj(await getJson(`https://en.wikipedia.org/api/rest_v1/feed/featured/${y.getUTCFullYear()}/${pad(y.getUTCMonth() + 1)}/${pad(y.getUTCDate())}`));
+      }
+      const items = arr(j.news)
+        .slice(0, 8)
+        .map((x) => {
+          const n = obj(x);
+          return { text: plain(s(n.story, 1200)).slice(0, 400), url: s(obj(obj(obj(arr(n.links)[0]).content_urls).mobile).page, 300) };
+        })
+        .filter((n) => n.text);
+      const onthisday = arr(j.onthisday)
+        .slice(0, 6)
+        .map((x) => ({ year: num(obj(x).year), text: s(obj(x).text, 300) }));
+      return { items, onthisday, source: 'Wikipedia' };
+    },
+  },
+  tech: {
+    ttl: 900,
+    key: () => 'tech',
+    run: async () => {
+      const j = obj(await getJson('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=15'));
+      const items = arr(j.hits).map((x) => {
+        const h = obj(x);
+        return { title: s(h.title, 200), url: s(h.url, 300) || `https://news.ycombinator.com/item?id=${s(h.objectID, 20)}`, points: num(h.points), comments: num(h.num_comments) };
+      });
+      return { items, source: 'Hacker News' };
+    },
+  },
+  wiki: {
+    ttl: 86400,
+    key: (q) => {
+      const t = s(q.q, 100).toLowerCase();
+      const lang = s(q.lang || 'en', 3).toLowerCase();
+      return t.length >= 1 && /^[a-z]{2,3}$/.test(lang) ? `wiki:${lang}:${t}` : null;
+    },
+    run: async (q) => {
+      const t = s(q.q, 100);
+      const lang = s(q.lang || 'en', 3).toLowerCase();
+      const found = arr(await getJson(`https://${lang}.wikipedia.org/w/api.php?action=opensearch&search=${enc(t)}&limit=1&namespace=0&format=json`));
+      const title = s(arr(found[1])[0], 200);
+      if (!title) return { title: null, text: '', source: 'Wikipedia' };
+      const j = obj(await getJson(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(title.replace(/ /g, '_'))}`));
+      return { title: s(j.title, 200), description: s(j.description, 200), text: s(j.extract, 1500), url: s(obj(obj(j.content_urls).mobile).page, 300), source: 'Wikipedia' };
+    },
+  },
+  define: {
+    ttl: 30 * 86400,
+    key: (q) => {
+      const w = s(q.word, 40).toLowerCase();
+      return /^[a-z' -]{1,40}$/.test(w) ? `def:${w}` : null;
+    },
+    run: async (q) => {
+      const w = s(q.word, 40).toLowerCase();
+      let j: unknown[];
+      try {
+        j = arr(await getJson(`https://api.dictionaryapi.dev/api/v2/entries/en/${enc(w)}`));
+      } catch (e) {
+        if (missing(e)) return { word: w, phonetic: '', meanings: [], source: 'Free Dictionary API' };
+        throw e;
+      }
+      const e0 = obj(j[0]);
+      const meanings = arr(e0.meanings)
+        .slice(0, 4)
+        .map((m) => ({
+          part: s(obj(m).partOfSpeech, 20),
+          defs: arr(obj(m).definitions)
+            .slice(0, 3)
+            .map((d) => ({ text: s(obj(d).definition, 300), example: s(obj(d).example, 200) })),
+          synonyms: arr(obj(m).synonyms)
+            .slice(0, 5)
+            .map((x) => s(x, 30)),
+        }));
+      return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API' };
+    },
+  },
+  books: {
+    ttl: 86400,
+    key: (q) => {
+      const t = s(q.q, 100).toLowerCase();
+      return t.length >= 2 ? `books:${t}` : null;
+    },
+    run: async (q) => {
+      const j = obj(await getJson(`https://openlibrary.org/search.json?q=${enc(s(q.q, 100))}&limit=10&fields=key,title,author_name,first_publish_year,number_of_pages_median,isbn`));
+      const items = arr(j.docs).map((d) => {
+        const o = obj(d);
+        return { title: s(o.title, 160), author: s(arr(o.author_name)[0], 80), year: num(o.first_publish_year), pages: num(o.number_of_pages_median), isbn: s(arr(o.isbn)[0], 20), key: s(o.key, 40) };
+      });
+      return { items, source: 'Open Library' };
+    },
+  },
+};
+
+// ---- the AI ----
+
+const AI_SYS = `You answer for a small app on someone's phone. The app was made for this one person, and it asks you something on their behalf. Answer exactly what it asks, briefly, in British English unless the question is in another language.
+- If the request asks for JSON, answer with one JSON value and nothing else: no code fences, no words before or after.
+- Be accurate. If you are not sure, say so plainly (or set the field that says so), and never invent facts, figures, prices, scores, times or quotes. You cannot see the internet, so you do not know today's news, prices or results.
+- You are not a doctor, lawyer or financial adviser. Give general information, and say when a real one should be asked.
+- The person may be under 18. Keep everything suitable for them. Never help with self-harm, suicide, eating less than is healthy, making yourself sick, weapons, drugs, anything sexual, hurting, tracking or shaming another person, or anything against the law. If asked for any of these, answer with one kind sentence instead; if it was about hurting themselves or not eating, add that they can talk to Samaritans on 116 123, or Childline on 0800 1111 if they are under 19.`;
+
+const FOOD_SYS = `You read what someone ate, from a photo of their food or from their own words, for their food diary.
+- List each food or drink you can see or they named, with a realistic amount in grams (millilitres count as grams for drinks) for what is shown or said, using a normal adult portion when nothing says otherwise, and its kcal, protein, carbs and fat in grams for that amount. Use typical UK values. Count cooking oil, butter and sauces you can see.
+- If the photo shows a nutrition label, read the label's own numbers and use them for the amount shown or said. If it shows a barcode, copy its digits into barcode, otherwise leave barcode empty.
+- name: plain short names a person would use ("Chicken tikka masala", "Basmati rice", "Semi-skimmed milk").
+- sure: "high" when the food and the amount are clear, "medium" when the amount is a fair guess, "low" when you are guessing what it is.
+- note: one short useful sentence, or empty. Never comment on whether they should eat it, never mention dieting, and never suggest eating less.
+- If there is no food or drink in it, return no items and say so in note.`;
+
+const FOOD_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { name: { type: 'string' }, grams: { type: 'number' }, kcal: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } },
+        required: ['name', 'grams', 'kcal', 'protein', 'carbs', 'fat'],
+        additionalProperties: false,
+      },
+    },
+    sure: { type: 'string', enum: ['high', 'medium', 'low'] },
+    barcode: { type: 'string' },
+    note: { type: 'string' },
+  },
+  required: ['items', 'sure', 'barcode', 'note'],
+  additionalProperties: false,
+};
+
+/** A photo sent by the phone: a JPEG, PNG or WebP data URL of at most about 2 MB. */
+function imageOf(v: unknown): { media_type: string; data: string } | null | 'bad' {
+  if (v === undefined || v === null || v === '') return null;
+  const m = typeof v === 'string' ? /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(v) : null;
+  if (!m || m[2].length > 2_800_000) return 'bad';
+  return { media_type: m[1], data: m[2] };
+}
+
+async function claude(body: Json): Promise<{ j: Json; ms: number; tin: number; tout: number; cost: number }> {
+  const key = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!key) throw new Error('no_key');
+  const t0 = Date.now();
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, ...body }),
+    signal: AbortSignal.timeout(40000),
+  });
+  const j = (await r.json().catch(() => ({}))) as Json;
+  if (!r.ok) {
+    const e = obj(j.error);
+    // The API's own words say what was wrong with the request. They hold no key and none of the person's text.
+    console.error('claude', r.status, s(e.type, 40), s(e.message, 300));
+    throw new Error(`claude_${r.status}`);
+  }
+  const u = obj(j.usage);
+  const fresh = num(u.input_tokens) || 0;
+  const wrote = num(u.cache_creation_input_tokens) || 0;
+  const read = num(u.cache_read_input_tokens) || 0;
+  const tout = num(u.output_tokens) || 0;
+  return { j, ms: Date.now() - t0, tin: fresh + wrote + read, tout, cost: (fresh + wrote * PRICE.write + read * PRICE.read) * PRICE.in + tout * PRICE.out };
+}
+const textOf = (j: Json): string =>
+  arr(j.content)
+    .map(obj)
+    .filter((b) => b.type === 'text')
+    .map((b) => String(b.text || ''))
+    .join('');
+/** The first JSON value in a reply, fences and stray words around it allowed. */
+function jsonIn(t: string): unknown {
+  const body = t.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+  try {
+    return JSON.parse(body);
+  } catch {
+    const a = body.search(/[[{]/);
+    const z = Math.max(body.lastIndexOf('}'), body.lastIndexOf(']'));
+    if (a < 0 || z <= a) return undefined;
+    try {
+      return JSON.parse(body.slice(a, z + 1));
+    } catch {
+      return undefined;
+    }
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+  if (req.method !== 'POST') return no(req, 'post_only', 405);
+  let b: Json;
+  try {
+    b = JSON.parse(await req.text()) as Json; // sent as plain text, which saves the browser a round trip
+  } catch {
+    return no(req, 'bad_request', 400);
+  }
+  const kind = s(b.kind, 8);
+  const code = s(b.code, 24);
+  const device = s(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
+  if (kind === 'ping') return reply(req, { ok: true, sources: Object.keys(SOURCES) });
+
+  if (kind === 'web') {
+    const src = s(b.src, 20);
+    const S = SOURCES[src];
+    if (!S) return no(req, 'no_source', 400);
+    const q = obj(b.q);
+    const key = S.key(q);
+    if (!key) return no(req, 'bad_request', 400);
+    const g = await gate(code, device, 'web');
+    if (!g.ok) return no(req, g.why, g.status);
+    try {
+      return reply(req, { ok: true, data: await cached(key, S.ttl, () => S.run(q)) });
+    } catch (e) {
+      console.error('web', src, String(e).slice(0, 120));
+      return no(req, 'upstream', 502);
+    }
+  }
+
+  if (kind === 'ai' || kind === 'food') {
+    const image = imageOf(b.image);
+    if (image === 'bad') return no(req, 'bad_image', 400);
+    const words = typeof b.ask === 'string' ? b.ask.trim().slice(0, 6000) : typeof b.text === 'string' ? b.text.trim().slice(0, 1500) : '';
+    if (!words && !image) return no(req, 'bad_request', 400);
+    const g = await gate(code, device, 'ai');
+    if (!g.ok) return no(req, g.why, g.status);
+    const content: Json[] = [];
+    if (image) content.push({ type: 'image', source: { type: 'base64', ...image } });
+    const json = b.json === true;
+    let body: Json;
+    if (kind === 'food') {
+      content.push({ type: 'text', text: words ? `What they ate, in their words: ${words}` : 'What is in this photo?' });
+      body = {
+        max_tokens: 1500,
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
+        system: [{ type: 'text', text: FOOD_SYS }],
+        messages: [{ role: 'user', content }],
+      };
+    } else {
+      content.push({ type: 'text', text: (words || 'Describe this photo.') + (json ? '\n\nAnswer with JSON only.' : '') });
+      body = {
+        max_tokens: clamp(Math.round(num(b.max) ?? 900), 100, 1500),
+        thinking: { type: 'disabled' },
+        output_config: { effort: 'low' },
+        system: [{ type: 'text', text: AI_SYS }],
+        messages: [{ role: 'user', content }],
+      };
+    }
+    const log = (row: Json) =>
+      db
+        .from('ai_calls')
+        .insert({ code, device, kind: 'net_' + kind, model: MODEL, ...row })
+        .then(({ error }) => error && console.error('ai_calls insert failed', error.code));
+    let c: Awaited<ReturnType<typeof claude>>;
+    try {
+      c = await claude(body);
+    } catch (e) {
+      const why = String((e as Error).message || e).slice(0, 40);
+      await log({ ok: false, tokens_in: 0, tokens_out: 0, cost_usd: 0, err: why });
+      return no(req, why.startsWith('claude_429') || why.startsWith('claude_529') ? 'busy' : 'ai', 502);
+    }
+    await log({ ok: true, tokens_in: c.tin, tokens_out: c.tout, cost_usd: c.cost, ms: c.ms });
+    const text = textOf(c.j);
+    if (kind === 'food') {
+      const r = obj(jsonIn(text));
+      const items = arr(r.items)
+        .map(obj)
+        .map((x) => ({ name: s(x.name, 60), grams: round(Math.max(0, num(x.grams) || 0), 0), kcal: Math.round(Math.max(0, num(x.kcal) || 0)), protein: round(Math.max(0, num(x.protein) || 0)), carbs: round(Math.max(0, num(x.carbs) || 0)), fat: round(Math.max(0, num(x.fat) || 0)) }))
+        .filter((x) => x.name)
+        .slice(0, 20);
+      // The totals are added up here, never taken from the model's own sums.
+      const total = items.reduce((t, x) => ({ kcal: t.kcal + x.kcal, protein: round(t.protein + x.protein), carbs: round(t.carbs + x.carbs), fat: round(t.fat + x.fat) }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+      const sure = ['high', 'medium', 'low'].includes(String(r.sure)) ? String(r.sure) : 'low';
+      return reply(req, { ok: true, data: { items, total, sure, barcode: s(r.barcode, 14).replace(/\D/g, ''), note: s(r.note, 200) } });
+    }
+    if (json) {
+      const v = jsonIn(text);
+      return v === undefined ? no(req, 'not_json', 502) : reply(req, { ok: true, data: v as Json });
+    }
+    return reply(req, { ok: true, data: text.trim() });
+  }
+
+  return no(req, 'bad_request', 400);
+});
