@@ -413,7 +413,7 @@ Deno.serve(async (req) => {
       let after = '';
       let how = '';
       if (b.method === 'edit') {
-        if (/^\s*<!--\s*rewrite/i.test(raw)) return J({ ok: true, rewrite: true });
+        if (/<!--\s*rewrite\s*-->/i.test(raw.slice(0, 600))) return J({ ok: true, rewrite: true });
         const e = applyEdits(before, raw);
         if (!e.ok) return J({ ok: true, applied: false, why: e.why, edits: e.n });
         after = e.html;

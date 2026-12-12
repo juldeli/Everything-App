@@ -351,7 +351,7 @@ OUTPUT
 - Your body replaces the designed body, so anything you use from it must be in yours: copy every <svg> sprite, <symbol> and <defs> you reference with <use href="#...">. In testing one app's illustration and every sticker came out blank because the symbols stayed behind in the draft.
 - Then, only if you need classes the designed style lacks, one small <style> with the additions, written with the same tokens. Never restyle what exists and never drift from the look: same colours, same type, same shapes, same spirit on every screen.
 - Then ONE <script> with the whole app.
-- Straight after the opening <body> tag, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and the app does not have, that this one person would love, taken from their words and answers, at most seven words, written as what they would tap to get it ("Add stones and pounds", "Pre-pick the next side", "Paste all the names at once"). They are shown as buttons when the app opens, and one tap adds it.
+- Last of all, just before </body>, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and that the app you have just written does not have (check: never something already in it), that this one person would love, taken from their exact situation in their words and answers (their trouble, their date, who it is for, when they use it), at most seven words, starting with a verb, written as what they would tap to get it. Never a generic extra that any app could have. They are shown as buttons when the app opens, and one tap adds it.
 - Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details (a French app has accent keys and reads aloud in a French voice). Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of. For example: a dark screen that comes on by itself at night for a baby tracker; the race date as a countdown with the long runs ticking towards it; pasting all eight names at once, separated by commas, for a group holiday; a "same as yesterday" button for meals; the starter's own name on every screen.
 - If it is something you do not build (below), output exactly <!--declined--> and nothing else.
@@ -367,7 +367,7 @@ const EDIT_SYS = `${WHO}
 You are changing an app you wrote earlier for this person. You do not write the page again: you write only the edits that make the change, so it is done in seconds and nothing else in the app moves.
 
 OUTPUT
-- Only edits, one after another, each in exactly this form, and nothing else: no commentary, no markdown fences.
+- Only edits, one after another, each in exactly this form, and nothing else: no explanation before or after, no markdown fences. If what they ask for is already in the app, make it easier to find instead (bigger, nearer the top, its own button).
 <<<<<<< SEARCH
 (text copied exactly from the page)
 =======
