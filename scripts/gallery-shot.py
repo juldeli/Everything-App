@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Usage: python3 scripts/gallery-shot.py <screenshot.png> public/gallery/<name>.webp   (see CLAUDE.md, "The wall")
+# Usage: python3 scripts/gallery-shot.py <screenshot.png> public/gallery/<name>.webp [--bare]   (see CLAUDE.md, "The wall")
 # Turns a 500x992 screenshot of a written app into a gallery picture: a phone's status bar (time, island, signal,
-# wifi, battery) drawn on top in the app's own top colour, then scaled to 360 wide as WebP.
+# wifi, battery) drawn on top in the app's own top colour, then scaled to 360 wide as WebP. --bare leaves the status
+# bar off (Julian, 12 December: no time, wifi, battery or signal in the previews).
 import sys
 from collections import Counter
 from PIL import Image, ImageDraw, ImageFont
@@ -9,6 +10,12 @@ FONT = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf', 
 def bar_colour(im):
     px = [im.getpixel((x, y)) for y in range(0, 5) for x in range(0, im.width, 4)]
     return Counter(px).most_common(1)[0][0]
+def bare(src, out):
+    im = Image.open(src).convert('RGB')
+    w = 360
+    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    im.save(out, 'WEBP', quality=84, method=6)
+    print(out, im.size)
 def make(src, out, crop_top=0):
     im = Image.open(src).convert('RGB')
     if crop_top: im = im.crop((0, crop_top, im.width, im.height))
@@ -50,4 +57,4 @@ def make(src, out, crop_top=0):
     can.save(out, 'WEBP', quality=82, method=6)
     print(out, can.size)
 if __name__ == '__main__':
-    make(sys.argv[1], sys.argv[2])
+    (bare if '--bare' in sys.argv[3:] else make)(sys.argv[1], sys.argv[2])
