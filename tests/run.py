@@ -1848,7 +1848,10 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey, bring things in', shot=True)
     assert 'Bring in your Quizlet sets' in r.text() and not page.locator('.ap-frame').count(), 'while it is written, it should offer to bring their things in, and not open under their thumb'
     page.get_by_role('button', name='Bring them in').click(); page.wait_for_timeout(350)
-    page.locator('.im-paste').fill('la maison\tthe house\nle chien\tthe dog'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(400)
+    page.locator('.im-paste').fill('la maison\tthe house\nle chien\tthe dog'); page.wait_for_timeout(1300)
+    # The journey redraws every second while the app is written: what was pasted must still be there to use.
+    assert page.locator('.im-paste').input_value() == 'la maison\tthe house\nle chien\tthe dog', 'a paste must survive the journey redrawing the screen'
+    page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(400)
     r.check('journey, brought in', shot=True)
     assert 'Set 1' in r.text() and 'Ready' in r.text(), 'what was pasted should be listed as ready: ' + r.text()[:300]
     page.get_by_role('button', name='Done', exact=True).click()

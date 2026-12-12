@@ -29,6 +29,10 @@ export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone:
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
+  // Start clean each time the sheet opens or closes, and only then. The journey hands in a new copy of the same spec
+  // every time its clock redraws the screen (each second while the app is written), and resetting on that wiped
+  // whatever had just been pasted before "Use this" could be tapped.
+  const open = spec !== null;
   useEffect(() => {
     setStep('source');
     setPaste('');
@@ -36,7 +40,7 @@ export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone:
     setErr('');
     setBusy(false);
     if (spec) track('app_import', { stage: 'open', fields: spec.fields.length });
-  }, [spec]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fields = spec?.fields || [];
   const rows = useMemo(() => (table && spec ? applyMap(table, fields, map) : []), [table, map, spec]); // eslint-disable-line react-hooks/exhaustive-deps
