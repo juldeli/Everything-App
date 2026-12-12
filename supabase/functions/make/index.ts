@@ -37,7 +37,7 @@ type Json = Record<string, unknown>;
 // HEAVY in src/lib/make.ts), and every step stops reading in time to be written down.
 const BORN = Date.now();
 const LIFE = 146000;
-const LONG = ['code', 'build', 'change', 'repair'];
+const LONG = ['code', 'build', 'change', 'repair', 'edit'];
 // device_calls: a daily cap per phone as well, for a code everyone shares (the App Store build's). Null for a tester's own code.
 type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number; device_calls: number | null };
 
@@ -162,7 +162,7 @@ DEPTH: A REAL APP, NOT A DEMO
 SAVING
 - Keep everything the person does, with window.host, which always exists: await host.get(key) gives the saved value or null, and await host.set(key, value) saves any JSON value. Load once when the app starts, keep the state in memory, save after every change.
 - window.host.setup is a plain object that is already there when your script runs. It holds the person's own answers to the set-up questions (listed for you when there are any): each key is a question's id, each value is a string, or a list of strings when they could pick several, or is missing when they left it to you. Use it on the very first run, when nothing is saved yet. It is often empty. An answer may be the person's own words and not one of the options: handle that sensibly.
-- window.host.imported may exist on the very first run: a list of {rows, name} the person brought in while you were writing (pasted from Quizlet, a spreadsheet, a file). The rows are objects keyed by the field ids in the import spec you are given, cleaned the same way as host.importRows returns them. When nothing is saved yet and it is there, load each one at once (each its own set, list or batch, named by name), save, and open on them: their own things are the first thing they see. Ignore it once anything is saved.
+- window.host.imported may exist on the very first run: a list of {rows, name} the person brought in while you were writing (pasted from Quizlet, a spreadsheet, a file, or typed in one by one). The rows are objects keyed by the field ids in the import spec you are given, cleaned the same way as host.importRows returns them. When nothing is saved yet and it is there, load each one at once (each its own set, list or batch, named by name), save, and open on them: their own things are the first thing they see. Ignore it once anything is saved.
 - localStorage, sessionStorage, cookies and indexedDB do not exist here and throw. Use only window.host.
 
 BRINGING THINGS IN: NOBODY RETYPES WHAT THEY ALREADY HAVE
@@ -251,6 +251,8 @@ One JSON object per line, in this order, and nothing else. No markdown, no blank
 (two to five of these; "sub" only on an option that has narrower choices inside it)
 {"t":"imp","what":"...","from":"...","fields":[{"id":"...","label":"...","type":"text","need":true,"hints":["...","..."]}]}
 (only when people usually keep this kind of thing somewhere already)
+{"t":"first","what":"...","fields":[{"id":"...","label":"...","type":"text","need":true,"eg":"..."}]}
+(only when there is no imp line, and the app keeps a short list of the person's own things worth typing in before it opens)
 {"t":"must","items":["...","..."]}
 
 If it is something this app does not build (below), output only {"t":"no","care":false}, or {"t":"no","care":true} if it was about hurting themselves or not eating.
@@ -291,6 +293,11 @@ BRINGING THINGS IN
 - If people usually keep this kind of thing somewhere already (cards in Quizlet or Anki, trades at a broker, spending at a bank, runs in Strava, books in Goodreads, anything in a spreadsheet), write the imp line: while the app is written, the phone asks them to paste or choose it, and the app opens with it in. Do not also ask where it is now.
 - what: a few words, "your Quizlet sets". from: one or two sentences on exactly where to get it (for Quizlet: "In Quizlet, open a set, tap the three dots, then Export, then Copy text. Paste it here."). fields: up to eight, each with an id, a label, a type ('text', 'number' or 'date'), need (true or false) and hints: the column names it often has in exports. For Quizlet exactly two text fields, term then definition, both needed.
 - The must list then includes bringing it in, and an Import button for more later.
+
+THEIR FIRST THINGS
+- If the app keeps a short list of the person's own things that they know by heart (nan's tablets, the plants on the windowsill, the pub's quiz teams, their GCSE subjects and exam dates, the people on the trip, the bills, the pets), write the first line: while the app is written, the phone lets them type their first few in, and the app opens already holding them.
+- what: a few words, "your nan's tablets". fields: two to four, the ones a person knows without looking anything up, the name first, each with an id, a label, a type ('text', 'number' or 'date'), need (true or false) and eg (an example, a few words).
+- Never for things logged as they happen (a feed, a meal, a walk, a bet, a run): logging those is the app's main action. Never when there is an imp line.
 
 THE MUST LIST
 - items: ten to fourteen short lines, each one thing the best paid app of this kind does that a person would miss if it were absent, most important first: the first two or three are what the home screen leads with. This is the checklist the app will be built against, whatever the person answers. Be specific ("a test mode with typed answers and a score", not "testing").
@@ -344,6 +351,7 @@ OUTPUT
 - Your body replaces the designed body, so anything you use from it must be in yours: copy every <svg> sprite, <symbol> and <defs> you reference with <use href="#...">. In testing one app's illustration and every sticker came out blank because the symbols stayed behind in the draft.
 - Then, only if you need classes the designed style lacks, one small <style> with the additions, written with the same tokens. Never restyle what exists and never drift from the look: same colours, same type, same shapes, same spirit on every screen.
 - Then ONE <script> with the whole app.
+- Straight after the opening <body> tag, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and the app does not have, that this one person would love, taken from their words and answers, at most seven words, written as what they would tap to get it ("Add stones and pounds", "Pre-pick the next side", "Paste all the names at once"). They are shown as buttons when the app opens, and one tap adds it.
 - Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details (a French app has accent keys and reads aloud in a French voice). Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of. For example: a dark screen that comes on by itself at night for a baby tracker; the race date as a countdown with the long runs ticking towards it; pasting all eight names at once, separated by commas, for a group holiday; a "same as yesterday" button for meals; the starter's own name on every screen.
 - If it is something you do not build (below), output exactly <!--declined--> and nothing else.
@@ -351,8 +359,34 @@ OUTPUT
 
 ${CRAFT}`;
 
+// A change made as edits rather than a whole new page (12 December, night): the person waits seconds, not two minutes,
+// and nothing they did not ask about can move. The phone applies the edits (applyEdits in src/lib/make.ts) and falls
+// back to the whole-page change if any edit does not fit or the answer is <!--rewrite-->.
+const EDIT_SYS = `${WHO}
+
+You are changing an app you wrote earlier for this person. You do not write the page again: you write only the edits that make the change, so it is done in seconds and nothing else in the app moves.
+
+OUTPUT
+- Only edits, one after another, each in exactly this form, and nothing else: no commentary, no markdown fences.
+<<<<<<< SEARCH
+(text copied exactly from the page)
+=======
+(the text that replaces it)
+>>>>>>> REPLACE
+- SEARCH is copied character for character from the page as it is now, spaces and line breaks included, and is long enough to occur only once in the whole page (a whole line, or two or three lines). Edits never overlap, and they are applied in the order written.
+- To add something new, SEARCH for the line just before where it goes, and repeat that line at the start of the replacement.
+- Make every edit the change needs: the markup, the style and the script. Change the opening note too if the name or the look changes.
+- Keep the same host keys and the same shape of saved data, so nothing they saved is lost. If a shape must change, read the old shape and convert it when the app starts.
+- Keep the rules the app was written with (below): the six text sizes as variables, the one accent, sheets from the bottom, one button per action, UK words, every control working.
+- If the change needs most of the page written again (a whole new look everywhere, a different kind of app), output exactly <!--rewrite--> and nothing else.
+- If it is something you do not build (below), output exactly <!--declined--> and nothing else, or <!--declined:care--> if it was about hurting themselves or not eating.
+
+${CRAFT}`;
+
 const changeAsk = (wish: string, html: string, ask: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY FIRST ASKED FOR\n${wish}\n\nWHAT THEY NOW WANT CHANGED\n${ask}\n\nWrite the complete new document. Do what they ask, fully, and let it show: if they ask for a different look, change the look everywhere. Keep everything else they already have. Keep the same host keys and the same shape of saved data, so nothing they saved is lost; if a shape must change, read the old shape and convert it when the app starts. Keep reading window.host.setup the way it is read now. Write a new opening note if the name or the look changes.`;
+const editAsk = (wish: string, html: string, ask: string) =>
+  `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY FIRST ASKED FOR\n${wish}\n\nWHAT THEY NOW WANT CHANGED\n${ask}\n\nWrite only the edits that make this change.`;
 const repairAsk = (wish: string, html: string, err: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY ASKED FOR\n${wish}\n\nIT FAILS WHEN IT RUNS. THE ERROR\n${err}\n\nFind the cause and fix it. Read the whole script for the same kind of mistake elsewhere. Write the complete corrected document, changing nothing the person would notice except that it now works. Keep the same host keys and the same shape of saved data.`;
 const designAsk = (wish: string, app: string, look: string) => `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(they left it to you: choose the one that fits them best)'}`;
@@ -371,7 +405,7 @@ Deno.serve(async (req: Request) => {
   const kind = str(b.kind, 12);
   const code = str(b.code, 24);
   const device = str(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
-  if (!['ask', 'design', 'code', 'build', 'change', 'repair'].includes(kind)) return no(req, 'bad_request', 400);
+  if (!['ask', 'design', 'code', 'build', 'change', 'repair', 'edit'].includes(kind)) return no(req, 'bad_request', 400);
   if (LONG.includes(kind) && Date.now() - BORN > 15000) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return no(req, 'no_key', 503);
@@ -389,14 +423,15 @@ Deno.serve(async (req: Request) => {
   const setup = str(b.setup, 3000).trim();
   const must = str(b.must, 3500).trim();
   const imp = str(b.imp, 1200).trim();
-  const needsPage = kind === 'code' || kind === 'change' || kind === 'repair';
-  if (!wish || (needsPage && html.length < 200) || (kind === 'change' && !ask)) return no(req, 'bad_request', 400);
+  const needsPage = kind === 'code' || kind === 'change' || kind === 'repair' || kind === 'edit';
+  if (!wish || (needsPage && html.length < 200) || ((kind === 'change' || kind === 'edit') && !ask)) return no(req, 'bad_request', 400);
   const plan: Record<string, { system: string; user: string; max: number }> = {
     ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}`, max: 4000 },
     design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 11000 },
     code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp), max: 23500 },
     build: { system: SYSTEM, user: wish, max: 30000 },
     change: { system: SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
+    edit: { system: EDIT_SYS, user: editAsk(wish, html, ask), max: 12000 },
     repair: { system: SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 30000 },
   };
   const { system, user, max } = plan[kind];

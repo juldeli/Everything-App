@@ -61,10 +61,10 @@ async function ask(model: string, system: string, user: string, schema: unknown,
 type Look = { name: string; line: string; bg: string; card: string; ink: string; acc: string; acc2: string; font: string; corner: string };
 type Opt = { l: string; eg: string; sub: string[] };
 type Q = { id: string; when: 'design' | 'build'; ask: string; pick: 'one' | 'many' | 'text'; opts: Opt[]; hint: string };
-type Brief = { name: string; kind: string; like: string; has: string[]; looks: Look[]; qs: Q[]; must: string[]; imp: { what: string; fields: Json[] } | null; no: string };
+type Brief = { name: string; kind: string; like: string; has: string[]; looks: Look[]; qs: Q[]; must: string[]; imp: { what: string; fields: Json[] } | null; first: { what: string; fields: Json[] } | null; no: string };
 const hex = (v: unknown, or: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : or);
 function readBrief(text: string): Brief {
-  const out: Brief = { name: '', kind: '', like: '', has: [], looks: [], qs: [], must: [], imp: null, no: '' };
+  const out: Brief = { name: '', kind: '', like: '', has: [], looks: [], qs: [], must: [], imp: null, first: null, no: '' };
   const seen = new Set<string>();
   for (const line of text.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, '').split('\n')) {
     let o: Json;
@@ -97,6 +97,7 @@ function readBrief(text: string): Brief {
       seen.add(id);
       out.qs.push({ id, when, ask: q, pick, opts: pick === 'text' ? [] : opts, hint: clip(o.hint, 60) });
     } else if (o.t === 'imp' && !out.imp && Array.isArray(o.fields)) out.imp = { what: clip(o.what, 60) || 'your data', fields: (o.fields as Json[]).slice(0, 8) };
+    else if (o.t === 'first' && !out.first && Array.isArray(o.fields)) out.first = { what: clip(o.what, 60) || 'your things', fields: (o.fields as Json[]).slice(0, 4) };
     else if (o.t === 'must' && Array.isArray(o.items)) out.must = o.items.map((x) => clip(x, 160)).filter(Boolean).slice(0, 20);
   }
   return out;
@@ -124,9 +125,11 @@ const setupText = (b: Brief) =>
     .map((q) => `${q.id}: ${q.ask} [${q.pick === 'text' ? 'they type' + (q.hint ? ': ' + q.hint : '') : (q.pick === 'many' ? 'any of: ' : 'one of: ') + q.opts.map((o) => o.l + (o.eg ? ` (${o.eg})` : '')).join(' | ')}]`)
     .join('\n');
 const mustText = (b: Brief) => b.must.map((x) => '- ' + x).join('\n');
-const impText = (b: Brief) =>
-  b.imp
-    ? `${b.imp.what}. Fields: ${b.imp.fields
+// As the phone does from 0.17: their first things, typed in while the app is written, arrive the same way as rows brought in.
+const impText = (b: Brief) => impOf(b.imp || b.first);
+const impOf = (x: { what: string; fields: Json[] } | null) =>
+  x
+    ? `${x.what}. Fields: ${x.fields
         .map((f) => `${clip(f.id, 24)} (${clip(f.label, 40)}, ${clip(f.type, 12) || 'text'}${f.need ? ', always there' : ''})`)
         .join('; ')}`
     : '';
@@ -174,6 +177,40 @@ function parses(html: string): string {
   }
   return scripts.length ? '' : 'no script';
 }
+
+
+// ---- Changes as edits (as the phone applies them from 0.17) ----
+/** Applies SEARCH/REPLACE edits in order. Every SEARCH must be found exactly once in the page as it stands. */
+function applyEdits(html: string, raw: string): { ok: boolean; html: string; n: number; why: string } {
+  const text = raw.replace(/^\s*```[a-z]*\s*/i, '').replace(/```\s*$/, '');
+  const re = /<{7} SEARCH\r?\n([\s\S]*?)\r?\n={7}\r?\n([\s\S]*?)\r?\n?>{7} REPLACE/g;
+  let out = html;
+  let n = 0;
+  for (const m of text.matchAll(re)) {
+    const find = m[1];
+    const put = m[2];
+    if (!find) return { ok: false, html, n, why: 'empty search' };
+    const at = out.indexOf(find);
+    if (at < 0) return { ok: false, html, n, why: 'not found: ' + find.slice(0, 80) };
+    if (out.indexOf(find, at + 1) >= 0) return { ok: false, html, n, why: 'found twice: ' + find.slice(0, 80) };
+    out = out.slice(0, at) + put + out.slice(at + find.length);
+    n++;
+  }
+  if (!n) return { ok: false, html, n, why: 'no edits' };
+  return { ok: true, html: out, n, why: '' };
+}
+const CHANGE_SYS = `You check a change made to a small phone app. You are given what the person asked for, the app before, and the app after. You cannot run it: read the markup, style and script, and trace whether the change really works. Be strict and specific, and quote evidence.`;
+const CHANGE_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['did_it', 'evidence', 'lost_or_broken', 'score'],
+  properties: {
+    did_it: { type: 'string', enum: ['yes', 'partly', 'no'] },
+    evidence: { type: 'string' },
+    lost_or_broken: { type: 'array', items: { type: 'string' }, description: 'Anything that worked before and no longer does, or anything the change broke. Empty if nothing.' },
+    score: { type: 'integer', description: '0 to 10: how well the change was made, with nothing else lost' },
+  },
+};
 
 // ---- The person ----
 type Persona = { key?: string; who: string; typed: string; wants: string[]; types_own: boolean; taste: string };
@@ -337,6 +374,8 @@ Deno.serve(async (req) => {
         bad_questions: Array.isArray(a.bad_questions) ? a.bad_questions : [],
         has: brief.has,
         must: brief.must,
+        first: brief.first,
+        imp: brief.imp,
         app_line: appLine(brief),
         look_line: lookLine(brief.looks[li]),
         answers_text: answersText(brief, ans),
@@ -357,6 +396,38 @@ Deno.serve(async (req) => {
       if (error) return J({ ok: false, error: 'store_' + error.code });
       const r = await review(p, made.html, str(b.note, 4000) || noteOf((b.ans || {}) as Json));
       return J({ ok: true, app_id: data.id, joined: made.ok, why: made.why, syntax, size: made.html.length, review: r });
+    }
+    if (b.action === 'join') {
+      const made = joinApp(str(b.design, 400000), str(b.code, 400000));
+      if (!made.html) return J({ ok: false, error: made.why || 'cut' });
+      const { data, error } = await db.from('spike_apps').insert({ batch: clip(b.batch, 60) || 'sim', model: SONNET, wish: clip(p.typed, 500), html: made.html, ms: 0 }).select('id').single();
+      if (error) return J({ ok: false, error: 'store_' + error.code });
+      const ideas = (made.html.match(/<!--\s*IDEAS:([\s\S]*?)-->/i)?.[1] || '').split('|').map((x) => x.trim()).filter(Boolean);
+      return J({ ok: true, app_id: data.id, joined: made.ok, syntax: parses(made.html), size: made.html.length, ideas });
+    }
+    if (b.action === 'change_judge') {
+      const { data } = await db.from('spike_apps').select('html').eq('id', str(b.app_id, 40)).maybeSingle();
+      const before = String(data?.html || '');
+      if (!before) return J({ ok: false, error: 'no_app' });
+      const raw = str(b.raw, 400000);
+      let after = '';
+      let how = '';
+      if (b.method === 'edit') {
+        if (/^\s*<!--\s*rewrite/i.test(raw)) return J({ ok: true, rewrite: true });
+        const e = applyEdits(before, raw);
+        if (!e.ok) return J({ ok: true, applied: false, why: e.why, edits: e.n });
+        after = e.html;
+        how = `${e.n} edits`;
+      } else {
+        after = pageOf(raw);
+        if (!whole(after)) return J({ ok: true, applied: false, why: 'cut' });
+        how = 'whole page';
+      }
+      const syntax = parses(after);
+      const { data: row } = await db.from('spike_apps').insert({ batch: clip(b.batch, 60) || 'cmp', model: SONNET, wish: clip(str(b.ask, 300), 500), html: after, ms: 0 }).select('id').single();
+      const user = `What they asked for: ${clip(b.ask, 400)}\n\nTHE APP BEFORE\n${before.slice(0, 70000)}\n\nTHE APP AFTER\n${after.slice(0, 70000)}`;
+      const r = await ask(SONNET, CHANGE_SYS, user, CHANGE_SCHEMA, 1500, 'sim_change');
+      return J({ ok: true, applied: true, how, syntax, size: after.length, app_id: row?.id || null, judge: r });
     }
     if (b.action === 'judge') {
       const { data } = await db.from('spike_apps').select('html').eq('id', str(b.app_id, 40)).maybeSingle();
