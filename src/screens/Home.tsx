@@ -30,9 +30,7 @@ export const GALLERY: { img: string; name: string; wish: string }[] = [
   { img: G('sourdough'), name: 'Sourdough log', wish: 'log for my sourdough starter, and when it will be ready to bake' },
   { img: G('dreams'), name: 'Dream journal', wish: 'dream journal that shows who and what keeps coming back' },
   { img: G('verbs'), name: 'Spanish verb game', wish: 'game to drill my Spanish verbs against the clock' },
-  { img: G('setlist'), name: 'DJ set planner', wish: 'DJ set planner that checks key and BPM between tracks' },
   { img: G('chess'), name: 'Chess openings', wish: 'trainer for the chess openings I keep losing' },
-  { img: G('stubs'), name: 'Gig ticket wall', wish: 'wall of ticket stubs for every gig I go to' },
   { img: G('fives'), name: 'Five-a-side stats', wish: 'stats for my five-a-side team, with player of the match votes' },
   { img: G('cube'), name: 'Cube timer', wish: 'speedcubing timer with my best and my averages' },
 ];
