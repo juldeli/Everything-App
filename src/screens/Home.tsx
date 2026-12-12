@@ -145,7 +145,7 @@ function AppCard({ tool, big }: { tool: Tool; big?: boolean }) {
   return (
     <button
       type="button"
-      className={cx('h-card2', big && 'is-big', !look.app && 'is-tool')}
+      className={cx('h-item h-card2', big && 'is-big', !look.app && 'is-tool')}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
       style={look.app ? { background: look.bg, color: look.ink, ['--acc2' as string]: look.acc } : undefined}
       onClick={open}
@@ -153,7 +153,7 @@ function AppCard({ tool, big }: { tool: Tool; big?: boolean }) {
     >
       <span className="h-card2-in">
         {big && <span className="h-card2-kick">Last opened</span>}
-        <span className="h-card2-name" style={{ fontFamily: look.face }}>
+        <span className="h-card2-name h-item-name" style={{ fontFamily: look.face }}>
           {tool.name}
         </span>
         {big && look.idea && <span className="h-card2-idea">{look.idea}</span>}
@@ -172,19 +172,44 @@ function AppCard({ tool, big }: { tool: Tool; big?: boolean }) {
   );
 }
 
+/** One app in the library's grid: an icon in its own colours with its mark, its name under it, like a phone's home screen. */
+function AppIcon({ tool }: { tool: Tool }) {
+  const look = useLook(tool);
+  const open = () => {
+    sfx('tap');
+    write('last-open', tool.id);
+    go('t/' + tool.id);
+  };
+  return (
+    <button type="button" className="h-item h-icon2" onClick={open} aria-label={'Open ' + tool.name}>
+      {look.app ? (
+        <span className="h-icon2-tile" style={{ background: look.bg, color: look.acc }} aria-hidden="true">
+          <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
+            {look.mark}
+            <i />
+          </span>
+        </span>
+      ) : (
+        <span className="h-icon2-tile is-tool" aria-hidden="true">
+          <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={tool.look.shape} size={60} />
+        </span>
+      )}
+      <span className="h-item-name">{tool.name}</span>
+    </button>
+  );
+}
+
 /**
  * The library (0.16, after round 4's L8): the same smooth page as the first screen, tinted by the app opened last.
- * A large title, that app as a big card, every other app as a card in its own colours (six to a page, four on a small
- * phone), and the "Make me a…" bar with its light at the bottom, in reach of the thumb.
+ * A large title, that app as a big card, every other app as an icon in its own colours (sixteen to a page), and the
+ * "Make me a…" bar with its light at the bottom, in reach of the thumb.
  */
 function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const [page, setPage] = useState(0);
   const lastId = useStore<string>('last-open', '');
-  const [wish, setWish] = useState('');
   const hero = tools.find((t) => t.id === lastId) || tools[tools.length - 1];
   const rest = tools.filter((t) => t !== hero).reverse();
-  const tall = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const per = tall < 760 ? 4 : tall < 900 ? 6 : 8;
+  const per = 16;
   const pages = Math.max(1, Math.ceil(rest.length / per));
   const p = Math.min(page, pages - 1);
   const shown = rest.slice(p * per, p * per + per);
@@ -196,11 +221,6 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
     if (f) loadFont(f);
   }, []);
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  const begin = () => {
-    if (!wish.trim()) return;
-    holdWish(wish.trim().slice(0, 1200));
-    go('make', { k: uid() });
-  };
   return (
     <div className="scr h-v2 h-lib2">
       <div className="h-amb is-lib" aria-hidden="true">
@@ -225,7 +245,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
         {rest.length > 0 && <p className="h-libsub">Everything else</p>}
         <div className="h-grid2">
           {shown.map((t) => (
-            <AppCard key={t.id} tool={t} />
+            <AppIcon key={t.id} tool={t} />
           ))}
         </div>
         {pages > 1 && (
@@ -244,7 +264,14 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
       </div>
       <div className="scr-foot h-foot">
         {ai ? (
-          <MakeBar wish={wish} setWish={setWish} onGo={begin} />
+          <div className="h-footrow">
+            <MakeBar />
+            <button type="button" className="h-lib h-tapbuild" aria-label="Make a tool" title="Make a tool by tapping" onClick={() => startBuilder()}>
+              <span>
+                <LineIcon name="layers" size={20} />
+              </span>
+            </button>
+          </div>
         ) : (
           <Slab tone="acc" size="lg" sound="pick" onClick={() => startBuilder()}>
             Make a tool
@@ -255,25 +282,35 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   );
 }
 
-/** The library's "Make me a…" bar: one line, the light going round it, the microphone and the arrow. */
-function MakeBar({ wish, setWish, onGo }: { wish: string; setWish: (w: string) => void; onGo: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
+/** The library's "Make me a…" bar: it looks like the box, with the light going round it, and opens the describe screen. */
+function MakeBar() {
+  const ref = useRef<HTMLButtonElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   useBeam(
     () => ref.current?.querySelector('.k-dict-box') as HTMLElement | null,
     () => cv.current,
   );
-  const ready = wish.trim().length > 0;
   return (
-    <div className={cx('h-ask h-bar', ready && 'is-ready')} ref={ref}>
-      <DictField className="h-box" value={wish} onChange={setWish} max={1200} placeholder="Make me a…" label="Make me a" onEnter={onGo} />
+    <button
+      type="button"
+      className="h-ask h-bar h-barbtn"
+      ref={ref}
+      aria-label="Make me a…"
+      onClick={() => {
+        sfx('pick');
+        go('make', { k: uid() });
+      }}
+    >
+      <span className="k-dict-box">
+        <span className="h-box">Make me a…</span>
+      </span>
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
-      <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={onGo}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <span className="h-send" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
         </svg>
-      </button>
-    </div>
+      </span>
+    </button>
   );
 }
 
@@ -478,7 +515,7 @@ function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasElement 
       cv.style.width = w + BLEED * 2 + 'px';
       cv.style.height = h + BLEED * 2 + 'px';
       const i = 0.8; // on the middle of the 1px border
-      const field = (el.querySelector('input, textarea') as HTMLElement | null) || el; // the corner of the field itself
+      const field = (el.querySelector('input, textarea, .h-box') as HTMLElement | null) || el; // the corner of the field itself
       const r = Math.min(parseFloat(getComputedStyle(field).borderTopLeftRadius) || 22, h / 2);
       const R = r - i;
       const arc = (cx: number, cy: number, a0: number) => (u: number): [number, number] => {
