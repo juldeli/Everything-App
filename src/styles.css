@@ -756,6 +756,11 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .jn-got { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .jn-got li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--jr, 12px); background: var(--card); border: 1px solid var(--line); animation: jn-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .jn-got .k-line { color: var(--acc); }
+/* Their first things, typed in while the app is written (0.17.2): a box per field, then Done and Add side by side. */
+.jn-first { display: flex; flex-direction: column; gap: 10px; }
+.jn-field { display: flex; flex-direction: column; gap: 5px; font-size: 15px; font-weight: 600; }
+.jn-field .muted { font-weight: 400; }
+.jn-firstbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .jn-going { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
 .jn-going li { position: relative; padding: 9px 0 9px 26px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.3; animation: jn-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .jn-going li::before { content: ''; position: absolute; left: 4px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }

@@ -28,6 +28,7 @@ import {
   setupText,
   setupValues,
   type Brought,
+  type FirstSpec,
   impText,
   saveAppBrought,
   saveAppFont,
@@ -42,7 +43,7 @@ import { track } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
-import { I, IconBtn, Slab, TextSheet, appEl, confetti } from '../ui/kit';
+import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
 import { type AppFont, fontsFor, loadFont } from '../lib/fonts';
 
@@ -176,6 +177,93 @@ function LookCard({ look, on, onPick }: { look: Look; on: boolean; onPick: () =>
   );
 }
 
+/** The name of the list their first things go into: "your nan's tablets" becomes "Nan's tablets". */
+const listName = (what: string): string => {
+  const w = what.replace(/^(your|my)\s+/i, '').trim() || 'My list';
+  return w[0].toUpperCase() + w.slice(1);
+};
+
+/** One of their first things in a line: its values in order, a date as a short day. */
+function rowLine(f: FirstSpec, row: Record<string, string | number | null>): string {
+  return f.fields
+    .map((x) => {
+      const v = row[x.id];
+      if (v === null || v === undefined || v === '') return '';
+      if (x.type === 'date' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      return String(v);
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * One of their first things, typed in while the app is written (0.17.2): a box for each field, opening at the top of the
+ * screen so the keyboard never covers it. Add keeps the sheet open, cleared for the next; Done adds what is filled in and
+ * closes. Nothing typed here is sent anywhere: the rows go to the app when it opens.
+ */
+function FirstSheet({ spec, open, added, onAdd, onClose }: { spec: FirstSpec | null; open: boolean; added: number; onAdd: (row: Record<string, string | number | null>) => void; onClose: () => void }) {
+  const [v, setV] = useState<Record<string, string>>({});
+  const [n, setN] = useState(0); // a new key each time, so the first box takes the cursor again
+  useEffect(() => {
+    if (open) setV({});
+  }, [open]);
+  if (!spec) return null;
+  const has = (id: string) => (v[id] || '').trim().length > 0;
+  const ok = spec.fields.some((f) => has(f.id)) && spec.fields.every((f) => !f.need || has(f.id));
+  const row = () => {
+    const out: Record<string, string | number | null> = {};
+    for (const f of spec.fields) {
+      const t = (v[f.id] || '').trim();
+      const num = parseFloat(t.replace(/,/g, '.').replace(/[^\d.-]/g, ''));
+      out[f.id] = !t ? null : f.type === 'number' ? (Number.isFinite(num) ? num : null) : t.slice(0, 200);
+    }
+    return out;
+  };
+  const add = () => {
+    if (!ok) return;
+    onAdd(row());
+    setV({});
+    setN((x) => x + 1);
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title={`Add ${spec.what}`} top>
+      <div className="jn-first" key={n}>
+        {spec.fields.map((f, i) => (
+          <label key={f.id} className="jn-field">
+            <span>
+              {f.label}
+              {!f.need && <span className="muted"> (if you know it)</span>}
+            </span>
+            <input
+              className="k-input"
+              autoFocus={i === 0}
+              type={f.type === 'date' ? 'date' : 'text'}
+              inputMode={f.type === 'number' ? 'decimal' : undefined}
+              value={v[f.id] || ''}
+              maxLength={80}
+              placeholder={f.eg && f.type !== 'date' ? `e.g. ${f.eg}` : undefined}
+              enterKeyHint={i === spec.fields.length - 1 ? 'done' : 'next'}
+              onChange={(e) => setV((was) => ({ ...was, [f.id]: e.target.value }))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && i === spec.fields.length - 1) add();
+              }}
+            />
+          </label>
+        ))}
+      </div>
+      {added > 0 && <p className="small muted">{added === 1 ? '1 added. Add the next, or tap Done.' : `${added} added. Add the next, or tap Done.`}</p>}
+      <div className="jn-firstbar">
+        <Slab size="lg" tone="card" onClick={() => (ok && onAdd(row()), onClose())}>
+          Done
+        </Slab>
+        <Slab size="lg" tone="acc" sound="pick" disabled={!ok} onClick={add}>
+          Add
+        </Slab>
+      </div>
+    </Sheet>
+  );
+}
+
 export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => void; onFail: (why: string) => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const ask = useRef<Run>(fresh());
@@ -189,7 +277,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const [openSub, setOpenSub] = useState<string | null>(null); // a broad option whose narrower choices are showing
   const [brought, setBrought] = useState<Brought[]>([]); // rows pasted in while the app is written
   const [impOpen, setImpOpen] = useState(false);
-  const [impDone, setImpDone] = useState(false);
+  const [impDone, setImpDone] = useState(false); // the step for bringing things in, or typing their first few, is over
+  const [firstOpen, setFirstOpen] = useState(false);
+  const [firstAdded, setFirstAdded] = useState(0); // added since the sheet opened, for its line of thanks
   // Picked while the app is written, laid over it when it opens (null: the app's own; undefined: not asked yet).
   const [font, setFont] = useState<AppFont | null | undefined>(undefined);
   const [accent, setAccent] = useState<string | null | undefined>(undefined);
@@ -283,7 +373,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       setThumb(d.text);
     }
     // It opens only when they are done answering: never under their thumb while they are still choosing.
-    if (c.state === 'done' && allDone && at > qs.length && (!brief.imp || impDone) && !impOpen && (font !== undefined || !brief.looks.length) && (accent !== undefined || !lookObj) && named !== undefined) {
+    if (c.state === 'done' && allDone && at > qs.length && (!(brief.imp || brief.first) || impDone) && !impOpen && !firstOpen && (font !== undefined || !brief.looks.length) && (accent !== undefined || !lookObj) && named !== undefined) {
       const made = joinApp(designOf(d.text).html, c.text);
       if (!made.ok) {
         if (made.why.startsWith('declined')) return fail(made.why, 'code');
@@ -407,7 +497,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             : c.state === 'run'
               ? `Writing your app · ${c.text.split('\n').length.toLocaleString()} lines`
               : c.state === 'done'
-                ? brief.imp && !impDone && at > qs.length
+                ? (brief.imp || brief.first) && !impDone && at > qs.length
                   ? 'Built. Finish here and it opens'
                   : 'Built. Finish these and it opens'
                 : 'Stopped';
@@ -659,6 +749,37 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </Slab>
       </div>
     );
+  } else if (brief.first && !impDone) {
+    // While the app is written: their own first few things (nan's tablets, the quiz teams), so it opens holding them.
+    const f = brief.first;
+    const rows = brought[0]?.rows || [];
+    body = (
+      <div className="jn-q">
+        <h2 className="jn-ask">Add {f.what}</h2>
+        <p className="small muted">{rows.length ? 'They will be in your app when it opens.' : 'Type in the first few now, while your app is written, and it opens with them in.'}</p>
+        {rows.length > 0 && (
+          <ul className="jn-got">
+            {rows.length > 4 && <li className="muted">And {rows.length - 4} more</li>}
+            {rows.slice(-4).map((x, i) => (
+              <li key={rows.length - 4 + i}>
+                <LineIcon name="check" size={18} />
+                <span className="clip">{rowLine(f, x)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+    foot = (
+      <div className="jn-foot">
+        <Slab size="lg" tone={rows.length ? 'card' : 'acc'} onClick={() => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true))}>
+          {rows.length ? 'Add another' : 'Add one'}
+        </Slab>
+        <Slab size="lg" tone={rows.length ? 'acc' : 'card'} sound="pick" onClick={() => (track('app_journey', { step: 'first', rows: rows.length }), setImpDone(true))}>
+          {rows.length ? 'Done' : 'Skip'}
+        </Slab>
+      </div>
+    );
   } else if (brief.imp && !impDone) {
     // While the app is written: bring in what they already have elsewhere, so it opens with their own things in it.
     const n = brought.reduce((t, x) => t + x.rows.length, 0);
@@ -749,6 +870,16 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       </div>
       <div className="scr-body">{body}</div>
       {foot && <div className="scr-foot">{foot}</div>}
+      <FirstSheet
+        spec={brief.first}
+        open={firstOpen && !impDone}
+        added={firstAdded}
+        onAdd={(row) => {
+          setFirstAdded((x) => x + 1);
+          setBrought((was) => [{ name: listName(brief.first?.what || ''), rows: [...(was[0]?.rows || []), row].slice(0, 200) }]);
+        }}
+        onClose={() => (setFirstOpen(false), setFirstAdded(0))}
+      />
       <ImportSheet
         spec={impOpen && brief.imp ? brief.imp : null}
         onDone={(r) => {

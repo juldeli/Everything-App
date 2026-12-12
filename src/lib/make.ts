@@ -89,6 +89,26 @@ const declined = (html: string): string => (/^<!--\s*declined/i.test(html) ? (/d
 /** A whole page is only taken if it is whole: it has a script and reaches its last line. */
 const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
 
+const reEsc = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Where one SEARCH is in the page: exactly as written first; if it is not there, the same lines with the spaces at the
+ * start and end of each ignored (the AI's copy of indented code is sometimes off by a space or a tab: one of six idea
+ * taps failed on just that, 12 December). Either way it must be found exactly once, and a loose match needs at least
+ * twelve letters, so nothing short is ever guessed at.
+ */
+function locate(text: string, find: string): { at: number; end: number; loose: boolean } | 'missing' | 'twice' {
+  const at = text.indexOf(find);
+  if (at >= 0) return text.indexOf(find, at + 1) >= 0 ? 'twice' : { at, end: at + find.length, loose: false };
+  const lines = find.split(/\r?\n/).map((l) => l.trim());
+  while (lines.length && !lines[0]) lines.shift();
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  if (lines.join('').length < 12) return 'missing';
+  const hits = [...text.matchAll(new RegExp(lines.map(reEsc).join('[ \\t]*\\r?\\n[ \\t]*'), 'g'))].slice(0, 2);
+  if (hits.length !== 1) return hits.length ? 'twice' : 'missing';
+  const i = hits[0].index ?? 0;
+  return { at: i, end: i + hits[0][0].length, loose: true };
+}
+
 /**
  * Applies a change written as edits: SEARCH and REPLACE blocks, in order. Each SEARCH must be found exactly once in the
  * page as it stands, or nothing is applied (the change is then written as a whole page instead).
@@ -101,10 +121,11 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
   for (const m of text.matchAll(re)) {
     const find = m[1];
     if (!find) return { ok: false, why: 'empty' };
-    const at = out.indexOf(find);
-    if (at < 0) return { ok: false, why: 'missing' };
-    if (out.indexOf(find, at + 1) >= 0) return { ok: false, why: 'twice' };
-    out = out.slice(0, at) + m[2] + out.slice(at + find.length);
+    const hit = locate(out, find);
+    if (hit === 'missing' || hit === 'twice') return { ok: false, why: hit };
+    // A loose match leaves the spaces around it in the page, so the new text goes in without its own.
+    const put = hit.loose ? m[2].replace(/^\s+/, '').replace(/\s+$/, '') : m[2];
+    out = out.slice(0, hit.at) + put + out.slice(hit.end);
     n += 1;
   }
   return n ? { ok: true, html: out, n } : { ok: false, why: 'none' };
@@ -161,6 +182,12 @@ export type Look = {
 export type Opt = { i: string; l: string; eg: string; sub: string[] };
 /** What the app will bring in while it is being written: the person pastes it then, and the app opens with it. */
 export type ImpSpec = { what: string; from: string; fields: Field[] };
+/**
+ * Their own first few things, typed in while the app is written (0.17.2): nan's tablets, the quiz teams, the GCSE
+ * subjects and exam dates. Asked for only when the app keeps a short list of things they know by heart and there is
+ * nothing to bring in from elsewhere. The fields describe one thing; they add as many as they like.
+ */
+export type FirstSpec = { what: string; fields: (Field & { eg: string })[] };
 export type Q = {
   id: string;
   when: 'design' | 'build';
@@ -181,6 +208,7 @@ export type Brief = {
   qs: Q[];
   must: string[];
   imp: ImpSpec | null;
+  first: FirstSpec | null;
   no: '' | 'declined' | 'declined_care';
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
@@ -205,6 +233,7 @@ export function readBrief(text: string, ended: boolean): Brief {
     qs: [],
     must: [],
     imp: null,
+    first: null,
     no: '',
   };
   const lines = tidy(text).split('\n');
@@ -280,6 +309,12 @@ export function readBrief(text: string, ended: boolean): Brief {
     } else if (o.t === 'imp' && !out.imp) {
       const fields = cleanFields(o.fields);
       if (fields.length) out.imp = { what: clip(o.what, 60) || 'your data', from: clip(o.from, 240), fields };
+    } else if (o.t === 'first' && !out.first) {
+      const raw = (Array.isArray(o.fields) ? o.fields : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object');
+      const fields = cleanFields(raw)
+        .slice(0, 4)
+        .map((f) => ({ ...f, eg: clip(raw.find((x) => String(x.id ?? '').replace(/[^\w-]/g, '').slice(0, 30) === f.id)?.eg, 40) }));
+      if (fields.length) out.first = { what: clip(o.what, 60) || 'your things', fields };
     } else if (o.t === 'must' && Array.isArray(o.items)) {
       out.must = o.items
         .map((x) => clip(x, 160))
@@ -287,6 +322,8 @@ export function readBrief(text: string, ended: boolean): Brief {
         .slice(0, 20);
     }
   }
+  // Bringing things in from elsewhere does more than typing them in: when both come, it wins.
+  if (out.imp) out.first = null;
   return out;
 }
 
@@ -326,8 +363,13 @@ export function setupText(b: Brief): string {
 }
 export const mustText = (b: Brief): string => b.must.map((x) => '- ' + x).join('\n');
 /** For the writing step: what the person may bring in while it is written, and the field ids the rows will use. */
+const fieldsText = (fields: Field[]): string => fields.map((f) => `${f.id} (${f.label}, ${f.type}${f.need ? ', always there' : ''})`).join('; ');
 export const impText = (b: Brief): string =>
-  b.imp ? `${b.imp.what}. Fields: ${b.imp.fields.map((f) => `${f.id} (${f.label}, ${f.type}${f.need ? ', always there' : ''})`).join('; ')}` : '';
+  b.imp
+    ? `${b.imp.what}. Fields: ${fieldsText(b.imp.fields)}`
+    : b.first
+      ? `${b.first.what}, typed in by the person one at a time while you write (they keep these nowhere else, so no Import button is needed for them; one list named by name, one row each). Fields: ${fieldsText(b.first.fields)}`
+      : '';
 export type Brought = { rows: Record<string, string | number | null>[]; name: string };
 /** What the finished app is handed as window.host.setup: the answers to the set-up questions, by question id. */
 export function setupValues(b: Brief, ans: Record<string, Answer>): Record<string, string | string[]> {

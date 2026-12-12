@@ -382,7 +382,7 @@ try {
     if (frameDoc(top + '<body><h1>Hi</h1><p cla', false).includes('<p cla')) problems.add('a tag cut off half-way must be left out of the picture');
     // The journey: what the first step sends is read line by line and trusted for nothing.
     {
-      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits } = await server.ssrLoadModule('/src/lib/make.ts');
+      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText } = await server.ssrLoadModule('/src/lib/make.ts');
       const lines = [
         '{"t":"app","name":"Tally","kind":"tap counter","like":""}',
         '{"t":"look","id":"x","name":"Deep purple","line":"Dark","bg":"#110033","card":"#221155","ink":"#FFFFFF","acc":"#ffcc00","acc2":"oops","font":"comic","corner":"pill"}',
@@ -416,6 +416,14 @@ try {
         same('an option without narrower choices has none', b.qs[0].opts[1].sub, []);
         same('what may be brought in is read, its fields cleaned', [b.imp && b.imp.what, b.imp && b.imp.fields.map((f) => f.id + ':' + f.type + ':' + f.need).join(',')], ['your Quizlet sets', 'term:text:true,def:text:false']);
         same('no import line, no import', readBrief('{"t":"app","name":"T","kind":"k"}\n', true).imp, null);
+      }
+      {
+        // Their first things, typed in while it is written (0.17.2): read with an example per field, four fields at most.
+        const b = readBrief('{"t":"first","what":"your nan\'s tablets","fields":[{"id":"name","label":"Tablet","type":"text","need":true,"eg":"Amlodipine"},{"id":"dose","label":"Dose","type":"words","eg":"5mg"},{"id":"when","label":"Taken at","type":"date"},{"id":"a","label":"A"},{"id":"b","label":"B"}]}\n', true);
+        same('first things are read, four fields at most, each with its example', [b.first && b.first.what, b.first && b.first.fields.map((f) => [f.id, f.type, f.need, f.eg].join(':')).join(',')], ["your nan's tablets", 'name:text:true:Amlodipine,dose:text:false:5mg,when:date:false:,a:text:false:']);
+        same('the writing is told they are typed in, with the field ids', impText(b).startsWith("your nan's tablets, typed in by the person") && impText(b).includes('name (Tablet, text, always there)'), true);
+        same('bringing things in wins over typing them in', readBrief('{"t":"first","what":"x","fields":[{"id":"n","label":"N"}]}\n{"t":"imp","what":"y","fields":[{"id":"t","label":"T"}]}\n', true).first, null);
+        same('first things with no fields are dropped', readBrief('{"t":"first","what":"x","fields":[]}\n', true).first, null);
       }
       same('a half-written line waits', readBrief('{"t":"app","name":"Tal', false).name, '');
       same('the last line counts once the writing has ended', readBrief('{"t":"app","name":"Tally","kind":"k"}', true).name, 'Tally');
@@ -456,6 +464,11 @@ try {
       const pg = '<h1>A</h1>\n<p>one</p>\n<p>two</p>\n<p>two</p>';
       same('edits apply in order, each found once', applyEdits(pg, ed('<h1>A</h1>', '<h1>B</h1>') + '\n' + ed('<p>one</p>', '<p>1</p>')), { ok: true, html: '<h1>B</h1>\n<p>1</p>\n<p>two</p>\n<p>two</p>', n: 2 });
       same('an edit that is not in the page, or is there twice, applies nothing', [applyEdits(pg, ed('<h2>', 'x')).ok, applyEdits(pg, ed('<p>two</p>', 'x')).ok, applyEdits(pg, 'no edits at all').ok], [false, false, false]);
+      // Indented code copied with the wrong spaces still fits (0.17.2), but only when found exactly once and long enough.
+      const fn = 'function f() {\n\tlet total = 0;\n\treturn total;\n}\nS.cur={id:1,fin:false};S.next=2;';
+      same('lines copied with other spaces at their ends still fit', applyEdits(fn, ed('  let total = 0;\n  return total;', '  let total = 1;\n  return total;')), { ok: true, html: 'function f() {\n\tlet total = 1;\n  return total;\n}\nS.cur={id:1,fin:false};S.next=2;', n: 1 });
+      same('a line copied with a space in front still fits', applyEdits(fn, ed(' S.cur={id:1,fin:false};', ' S.cur={id:1,fin:false,music:0};')).ok && applyEdits(fn, ed(' S.cur={id:1,fin:false};', ' S.cur={id:1,fin:false,music:0};')).html.endsWith('S.cur={id:1,fin:false,music:0};S.next=2;'), true);
+      same('a loose match found twice, too short, or with other words applies nothing', [applyEdits('\tlet total = 0;\n  let total = 0;', ed('    let total = 0;', 'x')).ok, applyEdits('\t<p>a</p>', ed('  <p>a</p>', 'x')).ok, applyEdits(fn, ed('let sum = 0;\nreturn sum;', 'x')).ok], [false, false, false]);
       same('an edit can delete, and fences around the answer are ignored', applyEdits(pg, '```\n' + ed('\n<p>one</p>', '') + '\n```'), { ok: true, html: '<h1>A</h1>\n<p>two</p>\n<p>two</p>', n: 1 });
       same('a second half that is cut short is not an app', joinApp(design, code.slice(0, code.length - 30)).ok, false);
       same('a second half that is a whole page is the app', joinApp(design, design.replace('</body>', '<script>1</script></body>')).ok, true);

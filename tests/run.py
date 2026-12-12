@@ -1125,7 +1125,7 @@ document.getElementById('net-ai').onclick=async()=>{{const a=await host.ai('Say 
 document.getElementById('net-photo').onclick=async()=>{{const p=await host.photo();if(!p){{say('photo cancelled');return}}const f=await host.food({{photo:p}});say('photo '+p.thumb.slice(0,15)+' '+(f?f.items[0].name:'null'))}};
 document.getElementById('imp-cards').onclick=async()=>{{const r=await host.importRows({{what:'your Quizlet sets',from:'In Quizlet, open a set, then Export, and copy the text.',fields:[{{id:'term',label:'Term',type:'text',need:true,hints:['term','front']}},{{id:'def',label:'Definition',type:'text',need:true,hints:['definition','back']}}]}});document.getElementById('imp').textContent=r?r.rows.length+': '+r.rows[0].term+' = '+r.rows[0].def+' from '+r.name:'cancelled'}};
 document.getElementById('imp-trades').onclick=async()=>{{const r=await host.importRows({{what:'your trades',from:'Export your history as a CSV file.',fields:[{{id:'date',label:'Date',type:'date',need:true,hints:['close time','date']}},{{id:'symbol',label:'Symbol',type:'text',need:false,hints:['symbol','ticker']}},{{id:'pnl',label:'Profit or loss',type:'number',need:true,hints:['profit','pnl','p/l']}}]}});document.getElementById('imp').textContent=r?JSON.stringify(r.rows):'cancelled'}};
-(async()=>{{let n=(await host.get('n'))||0;const s=host.setup||{{}};const im=host.imported||[];document.getElementById('got').textContent=im.length?im.map(x=>x.name+':'+x.rows.length+':'+x.rows[0].term).join(','):'none';document.getElementById('hi').textContent='Hello '+(s.s1||'you')+', '+(s.s2||'no pace');
+(async()=>{{let n=(await host.get('n'))||0;const s=host.setup||{{}};const im=host.imported||[];document.getElementById('got').textContent=im.length?im.map(x=>x.name+':'+x.rows.length+':'+(x.rows[0].term||x.rows[0].name)).join(','):'none';document.getElementById('hi').textContent='Hello '+(s.s1||'you')+', '+(s.s2||'no pace');
 const show=()=>document.getElementById('n').textContent=n;show();
 document.getElementById('add').onclick=async()=>{{n++;show();await host.set('n',n)}};
 let open=[];try{{parent.document.title;open.push('parent')}}catch(e){{}}
@@ -1175,6 +1175,12 @@ ASK_LINES = '\n'.join(json.dumps(o) for o in [
     {'t': 'imp', 'what': 'your Quizlet sets', 'from': 'In Quizlet, open a set, then Export, and copy the text.', 'fields': [{'id': 'term', 'label': 'Term', 'type': 'text', 'need': True, 'hints': ['term']}, {'id': 'def', 'label': 'Definition', 'type': 'text', 'need': True, 'hints': ['definition']}]},
     {'t': 'must', 'items': ['A big button to count one', 'A total for today', 'A history by day', 'Undo for a mistaken tap']},
 ]) + '\n'
+
+# An app that keeps a short list of the person's own things: their first few are typed in while it is written (0.17.2).
+FIRST_ASK_LINES = '\n'.join([json.dumps({'t': 'app', 'name': 'Pillbox', 'alt': ["Nan's Box", 'Doses', 'Tick'], 'kind': 'tablet checklist', 'like': ''})]
+    + [x for x in ASK_LINES.split('\n') if '"t": "look"' in x]
+    + [json.dumps({'t': 'first', 'what': "your nan's tablets", 'fields': [{'id': 'name', 'label': 'Tablet', 'type': 'text', 'need': True, 'eg': 'Amlodipine'}, {'id': 'dose', 'label': 'Dose', 'type': 'text', 'need': False, 'eg': '5mg'}, {'id': 'at', 'label': 'Taken at', 'type': 'text', 'need': False, 'eg': 'Morning'}]}),
+       json.dumps({'t': 'must', 'items': ['A tick for each dose', 'Missed doses in red']})]) + '\n'
 
 DICT_STUB = '''(() => {
   class FakeRec {
@@ -1245,6 +1251,7 @@ def fake_make(route, seen, held):
     if kind == 'ask':
         if 'declined' in wish: return text('{"t":"no","care":true}\n')
         if 'slow' in wish: return held.append(route)  # answered later, by the test
+        if 'first things' in wish: return text(FIRST_ASK_LINES)
         return text(ASK_LINES)
     if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
     if kind == 'code':
@@ -1948,13 +1955,13 @@ def ai_builder(browser, tag, width, height, dark):
     # Ideas the AI had while writing it: a bulb beside Change, a sheet of three, and one tap sends that change.
     assert page.locator('.ap-ideas').count() == 1, 'a written app with ideas should show the ideas button'
     page.locator('.ap-ideas').click(); page.wait_for_timeout(300)
-    assert page.locator('.k-sheet .k-slab', has_text='Add a weekly chart').count() == 1 and page.locator('.k-sheet .k-slab').count() == 3, 'the ideas sheet should offer the three ideas'
+    assert page.locator('.ap-idealist .k-slab', has_text='Add a weekly chart').count() == 1 and page.locator('.ap-idealist .k-slab').count() == 3, 'the ideas sheet should offer the three ideas: ' + str(page.locator('.ap-idealist .k-slab').all_inner_texts())
     r.check('ideas for a written app', shot=True)
-    page.locator('.k-sheet .k-slab', has_text='Count by hand too').click()
+    page.locator('.ap-idealist .k-slab', has_text='Count by hand too').click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     assert made('edit')[-1]['ask'] == 'Count by hand too', 'tapping an idea should send it as the change'
     page.locator('.ap-ideas').click(); page.wait_for_timeout(300)
-    assert page.locator('.k-sheet .k-slab').count() == 2 and page.locator('.k-sheet .k-slab', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
+    assert page.locator('.ap-idealist .k-slab').count() == 2 and page.locator('.ap-idealist .k-slab', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
     page.locator('.ap-ideas-off').click(); page.wait_for_timeout(300)
     assert page.locator('.ap-ideas').count() == 0, 'hidden ideas should stay hidden'
     # Report it (Apple 1.2): the reason picked and the app itself go to the report function, never what was saved in it.
@@ -2041,6 +2048,42 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.mk-text').input_value() == 'something that hurts me, declined', 'a refused dictation must not touch the words'
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from a wish that was declined'
+
+    # Their first things, typed in while it is written (0.17.2): an app that keeps a short list of their own things asks
+    # for the first few, nothing typed is sent anywhere, and the app opens holding them.
+    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+    page.locator('.mk-text').fill('my nans tablets, first things')
+    page.get_by_role('button', name='Start building').click()
+    for _ in range(24):
+        page.wait_for_timeout(350)
+        if page.get_by_role('button', name='Add one', exact=True).count() or page.locator('.ap-frame').count(): break
+        if page.locator('.jn-look:not(.jn-ghost)').count():
+            page.locator('.jn-look:not(.jn-ghost)').first.click(); continue
+        for name in ('Keep its own', 'Keep it'):
+            b = page.get_by_role('button', name=name, exact=True)
+            if b.count() and b.first.is_enabled():
+                b.first.click(); break
+    r.check('journey, first things', shot=True)
+    assert "Add your nan's tablets" in r.text() and page.get_by_role('button', name='Skip', exact=True).count() == 1 and not page.locator('.ap-frame').count(), 'an app that keeps a short list of their own things should ask for the first few, and wait: ' + r.text()[:300]
+    page.get_by_role('button', name='Add one', exact=True).click(); page.wait_for_timeout(350)
+    sheet = page.locator('.k-sheet')
+    assert sheet.get_by_label('Tablet').count() == 1 and sheet.get_by_role('button', name='Add', exact=True).is_disabled(), 'the sheet should have a box for each field and wait for the needed one'
+    sheet.get_by_label('Tablet').fill('Amlodipine'); sheet.get_by_label('Dose').fill('5mg')
+    sheet.get_by_role('button', name='Add', exact=True).click(); page.wait_for_timeout(300)
+    assert sheet.get_by_label('Tablet').input_value() == '' and '1 added' in sheet.inner_text(), 'adding one should clear the boxes for the next'
+    sheet.get_by_label('Tablet').fill('Ramipril'); page.wait_for_timeout(1300)
+    assert sheet.get_by_label('Tablet').input_value() == 'Ramipril', 'what is typed must survive the journey redrawing the screen'
+    r.check('journey, first things sheet', shot=True)
+    sheet.get_by_role('button', name='Done', exact=True).click(); page.wait_for_timeout(350)
+    r.check('journey, first things added', shot=True)
+    assert 'Amlodipine, 5mg' in r.text() and 'Ramipril' in r.text(), 'what was typed in should be listed: ' + r.text()[:300]
+    assert 'Amlodipine' not in json.dumps(made_seen) and 'Ramipril' not in json.dumps(made_seen), 'what they type in must never be sent anywhere'
+    assert "nan's tablets, typed in" in made('code')[-1].get('imp', '') and 'name (Tablet, text, always there)' in made('code')[-1].get('imp', ''), 'the writing should be told what they type in, with its field ids: ' + str(made('code')[-1].get('imp'))[:200]
+    page.get_by_role('button', name='Done', exact=True).click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    got = page.frame_locator('.ap-frame').locator('#got').inner_text()
+    assert got == "Nan's tablets:2:Amlodipine", 'the app should open holding what was typed in: ' + got
+    r.home()
     ctx.close()
 
 def iphone_first_run(browser):

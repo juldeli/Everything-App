@@ -181,6 +181,20 @@ function parses(html: string): string {
 
 // ---- Changes as edits (as the phone applies them from 0.17) ----
 /** Applies SEARCH/REPLACE edits in order. Every SEARCH must be found exactly once in the page as it stands. */
+const reEsc = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// As src/lib/make.ts: exactly as written, else the same lines with the spaces at the start and end of each ignored.
+function locate(text: string, find: string): { at: number; end: number; loose: boolean } | 'missing' | 'twice' {
+  const at = text.indexOf(find);
+  if (at >= 0) return text.indexOf(find, at + 1) >= 0 ? 'twice' : { at, end: at + find.length, loose: false };
+  const lines = find.split(/\r?\n/).map((l) => l.trim());
+  while (lines.length && !lines[0]) lines.shift();
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  if (lines.join('').length < 12) return 'missing';
+  const hits = [...text.matchAll(new RegExp(lines.map(reEsc).join('[ \\t]*\\r?\\n[ \\t]*'), 'g'))].slice(0, 2);
+  if (hits.length !== 1) return hits.length ? 'twice' : 'missing';
+  const i = hits[0].index ?? 0;
+  return { at: i, end: i + hits[0][0].length, loose: true };
+}
 function applyEdits(html: string, raw: string): { ok: boolean; html: string; n: number; why: string } {
   const text = raw.replace(/^\s*```[a-z]*\s*/i, '').replace(/```\s*$/, '');
   const re = /<{7} SEARCH\r?\n([\s\S]*?)\r?\n={7}\r?\n([\s\S]*?)\r?\n?>{7} REPLACE/g;
@@ -188,12 +202,12 @@ function applyEdits(html: string, raw: string): { ok: boolean; html: string; n: 
   let n = 0;
   for (const m of text.matchAll(re)) {
     const find = m[1];
-    const put = m[2];
     if (!find) return { ok: false, html, n, why: 'empty search' };
-    const at = out.indexOf(find);
-    if (at < 0) return { ok: false, html, n, why: 'not found: ' + find.slice(0, 80) };
-    if (out.indexOf(find, at + 1) >= 0) return { ok: false, html, n, why: 'found twice: ' + find.slice(0, 80) };
-    out = out.slice(0, at) + put + out.slice(at + find.length);
+    const hit = locate(out, find);
+    if (hit === 'missing') return { ok: false, html, n, why: 'not found: ' + find.slice(0, 80) };
+    if (hit === 'twice') return { ok: false, html, n, why: 'found twice: ' + find.slice(0, 80) };
+    const put = hit.loose ? m[2].replace(/^\s+/, '').replace(/\s+$/, '') : m[2];
+    out = out.slice(0, hit.at) + put + out.slice(hit.end);
     n++;
   }
   if (!n) return { ok: false, html, n, why: 'no edits' };
