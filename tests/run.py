@@ -1113,7 +1113,7 @@ def app_body(version, broken=False):
     """The body and script of a tiny app of the kind the AI writes: it counts taps, saves through window.host, greets by the
     name given at set-up, and reports whether it is sealed in."""
     bad = 'oops();' if broken else ''
-    return f"""<body><h1 id="v">{version}</h1><p id="hi"></p><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
+    return f"""<body><!--IDEAS: Add a weekly chart | Count by hand too | Dark at night--><h1 id="v">{version}</h1><p id="hi"></p><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
 <button id="imp-cards">Import cards</button><button id="imp-trades">Import trades</button><p id="imp">none</p><p id="got">none</p>
 <button id="net-wx">Weather</button><button id="net-score">Scores</button><button id="net-food">Food</button><button id="net-ai">Ask</button><button id="net-photo">Photo</button><p id="net">none</p>
 <script>{bad}
@@ -1945,6 +1945,18 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Rewrite it').click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('change')[-1]['ask'] == 'a misfit change', 'edits that do not fit should fall back to writing the whole page'
+    # Ideas the AI had while writing it: a bulb beside Change, a sheet of three, and one tap sends that change.
+    assert page.locator('.ap-ideas').count() == 1, 'a written app with ideas should show the ideas button'
+    page.locator('.ap-ideas').click(); page.wait_for_timeout(300)
+    assert page.locator('.k-sheet .k-slab', has_text='Add a weekly chart').count() == 1 and page.locator('.k-sheet .k-slab').count() == 3, 'the ideas sheet should offer the three ideas'
+    r.check('ideas for a written app', shot=True)
+    page.locator('.k-sheet .k-slab', has_text='Count by hand too').click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    assert made('edit')[-1]['ask'] == 'Count by hand too', 'tapping an idea should send it as the change'
+    page.locator('.ap-ideas').click(); page.wait_for_timeout(300)
+    assert page.locator('.k-sheet .k-slab').count() == 2 and page.locator('.k-sheet .k-slab', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
+    page.locator('.ap-ideas-off').click(); page.wait_for_timeout(300)
+    assert page.locator('.ap-ideas').count() == 0, 'hidden ideas should stay hidden'
     # Report it (Apple 1.2): the reason picked and the app itself go to the report function, never what was saved in it.
     page.get_by_role('button', name='Undo or remove').click(); page.wait_for_timeout(250)
     page.locator('.k-sheet .k-slab', has_text='Report this app').click(); page.wait_for_timeout(300)

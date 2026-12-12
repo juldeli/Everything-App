@@ -720,6 +720,11 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 
 /* The bar above a written app: in the app's own colours, with a quiet Change button. */
 .ap-change { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in oklab, currentColor 35%, transparent); background: transparent; color: inherit; font-size: 14px; font-weight: 620; }
+/* Ideas the AI had for this person (0.17): a bulb beside Change, and a sheet of one-tap additions. */
+.ap-ideas { flex: none; position: relative; color: inherit; }
+.ap-ideas::after { content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--acc, #ff5a3c); }
+.ap-idealist .k-slab { justify-content: flex-start; gap: 10px; text-align: left; }
+.ap-ideas-off { align-self: center; margin-top: 6px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink2); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
 .ap-change:active { transform: scale(0.97); }
 .ap .scr-top .k-icon { color: inherit; background: transparent; box-shadow: none; }
 

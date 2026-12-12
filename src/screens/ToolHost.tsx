@@ -4,8 +4,8 @@ import { MAKER, NATIVE } from '../config';
 import { aiOn, holdFix, useAi } from '../lib/ai';
 import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport } from '../lib/report';
-import { appHtml, conceptOf, holdAsk, inkOn, lookOfPalette, prevHtml, undoApp } from '../lib/make';
-import { useStore } from '../lib/store';
+import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, lookOfPalette, prevHtml, undoApp } from '../lib/make';
+import { useStore, write } from '../lib/store';
 import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
@@ -302,8 +302,10 @@ function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => 
   );
 }
 
-/** The frame around an app the AI wrote: the way home, its name, Change, and a short menu. The app fills the rest. */
+const NO_IDEAS: string[] = [];
+/** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
 function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
+  const [ideasOpen, setIdeasOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [change, setChange] = useState(false);
@@ -320,6 +322,17 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   useCalmFrame();
   useBuilderFrame(useMemo(() => lookOfPalette(palette ? palette.split(',') : []), [palette]));
   const ink = bg ? inkOn(bg) : '';
+  // Ideas the AI had for them, one tap each (made as a change, which is quick when it can be done as edits).
+  const used = useStore<string[]>('app-ideas-used:' + tool.id, NO_IDEAS);
+  const hidden = useStore<boolean>('app-ideas-off:' + tool.id, false);
+  const ideas = canChange && !hidden ? ideasOf(html).filter((x) => !used.includes(x)) : NO_IDEAS;
+  const addIdea = (idea: string, n: number) => {
+    track('app_idea', { n, how: 'add' });
+    write('app-ideas-used:' + tool.id, [...used, idea]);
+    setIdeasOpen(false);
+    holdAsk(tool.id, idea);
+    go('make', { edit: tool.id, k: uid() });
+  };
   return (
     <div
       className="scr ap"
@@ -342,6 +355,11 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         <div className="t-name">
           <span className="sr-only">{tool.name}</span>
         </div>
+        {ideas.length > 0 && (
+          <IconBtn label="Ideas for your app" className="ap-ideas" onClick={() => (track('app_idea', { how: 'open', left: ideas.length }), setIdeasOpen(true))}>
+            <LineIcon name="bulb" size={19} />
+          </IconBtn>
+        )}
         {canChange && (
           <button type="button" className="ap-change" onClick={() => setChange(true)}>
             <LineIcon name="pencil" size={17} />
@@ -359,6 +377,26 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         </IconBtn>
       </div>
       <AppFrame tool={tool} wish={wish} />
+      <Sheet open={ideasOpen && ideas.length > 0} onClose={() => setIdeasOpen(false)} title="Want these too?">
+        <div className="t-menu ap-idealist">
+          {ideas.map((x, i) => (
+            <Slab key={x} size="lg" onClick={() => addIdea(x, i)}>
+              <LineIcon name="plus" size={18} /> {x}
+            </Slab>
+          ))}
+          <button
+            type="button"
+            className="ap-ideas-off"
+            onClick={() => {
+              track('app_idea', { how: 'hide' });
+              write('app-ideas-off:' + tool.id, true);
+              setIdeasOpen(false);
+            }}
+          >
+            Hide these ideas
+          </button>
+        </div>
+      </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">
           {!!prevHtml(tool.id) && (

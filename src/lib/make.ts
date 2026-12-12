@@ -118,10 +118,12 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
 async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSignal): Promise<Made> {
   const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask }, () => undefined, signal);
   if (!r.ok) return r;
+  // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
-  const no = declined(t);
-  if (no) return { ok: false, why: no };
-  if (/^<!--\s*rewrite/i.test(t)) return { ok: false, why: 'rewrite' };
+  const lead = t.slice(0, 600);
+  const said = lead.match(/<!--\s*declined(:care)?\s*-->/i);
+  if (said) return { ok: false, why: said[1] ? 'declined_care' : 'declined' };
+  if (/<!--\s*rewrite\s*-->/i.test(lead)) return { ok: false, why: 'rewrite' };
   const e = applyEdits(ask.html, t);
   if (!e.ok || !whole(e.html)) return { ok: false, why: 'edits' };
   return { ok: true, html: e.html, how: 'edit' };
@@ -678,6 +680,21 @@ export const takeWish = (): string => {
   wishHeld = '';
   return w;
 };
+/**
+ * Three small ideas the AI had for this person once their app was written (12 December 2026, night): it writes them in a
+ * comment just before </body>, after the app, so they are things the app does not have yet. The app's frame offers them
+ * as one-tap changes, which are made as edits (seconds). Nothing else reads the comment.
+ */
+export function ideasOf(html: string): string[] {
+  const m = html.match(/<!--\s*IDEAS:([\s\S]{0,600}?)-->/i);
+  return m
+    ? m[1]
+        .split('|')
+        .map((x) => x.replace(/\s+/g, ' ').trim())
+        .filter((x) => x.length > 2 && x.length <= 80)
+        .slice(0, 3)
+    : [];
+}
 export const holdAsk = (id: string, ask: string): void => void (held = { id, ask });
 export const takeAsk = (id: string): string => {
   const a = held && held.id === id ? held.ask : '';
