@@ -168,7 +168,7 @@ function parses(html: string): string {
 type Persona = { key?: string; who: string; typed: string; wants: string[]; types_own: boolean; taste: string };
 const ANSWER_SYS = `You play one real person using a phone app that makes them their own small app. They typed a few words, and the app now shows them four looks (each drawn as a little phone) and a few questions with options to tap. Answer exactly as this person would, from what they want and their taste:
 - the look they would tap first (1 to 4);
-- for each question, the options they would tap (their exact labels; for a broad option with narrower choices, write "Broad: Narrow"). Pick only what fits them; it is fine to pick nothing on a question that is not about them;
+- for each question, the options they would tap, each written as the option's label exactly as shown (the words before the colon). Only when an option lists [narrower: ...] choices, write "Label: Narrower" with one of those narrower choices. Pick only what fits them; it is fine to pick nothing on a question that is not about them;
 - words of their own only if this person types (they are told whether they do), and only for something they really want that no option covers. Write it the way they would type on a phone: short, plain, sometimes lowercase.
 Then say honestly which questions this person would find pointless, confusing or annoying, and what they wanted that nothing on screen let them ask for. Never mention that you are simulating anyone.`;
 const ANSWER_SCHEMA = {
@@ -300,7 +300,17 @@ Deno.serve(async (req) => {
       for (const x of (Array.isArray(a.answers) ? a.answers : []) as Json[]) {
         const q = brief.qs.find((y) => y.id === x.id);
         if (!q) continue;
-        const picks = (Array.isArray(x.picks) ? x.picks : []).map((y) => clip(y, 64)).filter(Boolean);
+        // As the phone records them: an option's label, or "Label: Narrower" for a narrower choice inside it.
+        const picks = (Array.isArray(x.picks) ? x.picks : [])
+          .map((y) => clip(y, 120))
+          .map((y) => {
+            const o = q.opts.find((z) => z.l.toLowerCase() === y.toLowerCase()) || q.opts.find((z) => y.toLowerCase().startsWith(z.l.toLowerCase() + ':'));
+            if (!o) return '';
+            const rest = y.slice(o.l.length + 1).trim().toLowerCase();
+            const sub = o.sub.find((z) => z.toLowerCase() === rest);
+            return sub ? `${o.l}: ${sub}` : o.l;
+          })
+          .filter((y, i, all) => y && all.indexOf(y) === i);
         const own = p.types_own ? clip(x.own, 300) : '';
         if (picks.length || own) ans[q.id] = { picks: q.pick === 'one' ? picks.slice(0, 1) : picks, own };
       }
