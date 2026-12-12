@@ -32,6 +32,14 @@
     f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals');
     f.setAttribute('title', 'Test app');
     f.srcdoc = html;
+    // ?w=390 lays the app out at a phone's width and scales it up to fill the window, so a wide browser window can
+    // still take a picture of it the way a phone shows it (for the gallery pictures, CLAUDE.md "The wall").
+    const w = +(new URLSearchParams(location.search).get('w') || 0);
+    if (w >= 320 && w < innerWidth) {
+      const k = innerWidth / w;
+      Object.assign(f.style, { width: w + 'px', height: Math.round(innerHeight / k) + 'px', transform: 'scale(' + k + ')', transformOrigin: '0 0' });
+      document.body.style.overflow = 'hidden';
+    }
     note.remove();
     document.body.appendChild(f);
     document.title = (String(j.html).match(/<title>([^<]{1,60})<\/title>/i) || [0, 'A test app'])[1];
