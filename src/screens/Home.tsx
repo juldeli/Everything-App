@@ -215,7 +215,6 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const shown = rest.slice(p * per, p * per + per);
   const heroLook = useLook(hero);
   const glow = heroLook.app ? heroLook.acc : '#ff8d28';
-  useCalmFrame();
   useEffect(() => {
     const f = fontById('schibsted');
     if (f) loadFont(f);
@@ -485,7 +484,7 @@ function Showcase({ at }: { at: number }) {
  * brighter than the one behind it, moving at an even speed all the way round. (0.15 drew it as twelve overlapping
  * dashes, and on a phone the steps between them showed as blocks.) With less motion asked for, a faint still ring.
  */
-function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasElement | null) {
+export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasElement | null) {
   useEffect(() => {
     const el = box();
     const cv = canvas();

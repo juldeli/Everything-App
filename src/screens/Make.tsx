@@ -13,8 +13,10 @@ import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
 import { HINTS, useTyped } from '../lib/typed';
 import { DictField, I, IconBtn, Slab, confetti, toast } from '../ui/kit';
+import { useBeam } from './Home';
 
-const IDEAS = ['flashcards for my French', 'tier list of every film I watch', 'log for my sourdough starter', 'stats for my five-a-side team'];
+// Two everyday ideas, then two surprises, from the first screen's examples (0.16).
+const IDEAS = ['flashcards for my French', 'period tracker that predicts my next', 'study timer with a cat beside me', 'running log where zombies chase me'];
 const STAGES = ['Thinking about what you asked for', 'Choosing its look', 'Laying out the screens', 'Making it all work'];
 const FAIL: Record<string, string> = {
   cut: 'It ran out of time before it finished. Try again, or ask for a little less at first and add to it after.',
@@ -266,7 +268,10 @@ export function Make({ route }: { route: Route }) {
 
   const ok = text.trim().length >= 4 && ai;
   return (
-    <div className="scr mk">
+    <div className="scr mk h-v2 mk2">
+      <div className="h-amb is-lib" aria-hidden="true">
+        <span className="on" style={{ ['--g' as string]: '#ff9a85' }} />
+      </div>
       <div className="scr-top">
         <IconBtn label="Back" sound="back" onClick={back}>
           <I.back />
@@ -306,8 +311,20 @@ export function Make({ route }: { route: Route }) {
   );
 }
 
-/** The box, finishing its own sentence while it is empty (as on the first screen). On its own so the typing redraws nothing else. */
+/** The box, finishing its own sentence while it is empty (as on the first screen), with the same light going round it.
+ *  On its own so the typing redraws nothing else. */
 function MakeBox({ text, setText }: { text: string; setText: (t: string) => void }) {
   const hint = useTyped(HINTS, !text);
-  return <DictField className="mk-text" multiline autoFocus value={text} onChange={setText} max={1200} placeholder={hint} label="Make me a" />;
+  const ref = useRef<HTMLDivElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+  useBeam(
+    () => ref.current?.querySelector('.k-dict-box') as HTMLElement | null,
+    () => cv.current,
+  );
+  return (
+    <div className="h-ask mk-box" ref={ref}>
+      <DictField className="mk-text" multiline autoFocus value={text} onChange={setText} max={1200} placeholder={hint} label="Make me a" />
+      <canvas className="h-beam" ref={cv} aria-hidden="true" />
+    </div>
+  );
 }
