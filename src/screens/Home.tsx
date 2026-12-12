@@ -12,7 +12,7 @@ import { useCalmFrame } from './Journey';
 import { LineIcon } from '../ui/icons';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { useStore } from '../lib/store';
+import { useStore, write } from '../lib/store';
 import { useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, patchSettings, setTracking, track } from '../lib/track';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
@@ -115,55 +115,121 @@ export function Home() {
     );
   }
 
-  // Suggest one next tool: the one that pairs with the latest thing they made.
-  const last = tools[tools.length - 1];
-  const nextId = defById(last.def)?.next;
-  const next = nextId && !tools.some((t) => t.def === nextId) ? defById(nextId) : undefined;
-  const per = next ? 11 : 15;
-  const pages = Math.max(1, Math.ceil(tools.length / per));
-  const p = Math.min(page, pages - 1);
-  const shown = tools.slice(p * per, p * per + per);
+  return <Library tools={tools} ai={ai} />;
+}
 
+/** What a tool looks like in the library: its colours, its font and its mark (its first letter and a dot, like ours). */
+function useLook(tool: Tool) {
+  const html = useStore<string>('app:' + tool.id, '');
+  const fontId = useStore<string | null>('app-font:' + tool.id, null);
+  const picked = useStore<string | null>('app-accent:' + tool.id, null);
+  if (tool.def !== 'app') return { app: false, bg: '', ink: '', acc: '', face: undefined as string | undefined, idea: defById(tool.def)?.label || '', mark: (tool.name.trim()[0] || '•').toUpperCase() };
+  const c = conceptOf(html.slice(0, 1500));
+  const bg = c.colours[0] || '#1d1d1f';
+  const ink = inkOn(bg);
+  const acc = picked || (c.colours[1] && c.colours[1] !== bg ? c.colours[1] : ink);
+  const font = fontById(fontId);
+  if (font) loadFont(font);
+  const face = font ? `'${font.display}', ${font.kind === 'serif' ? 'ui-serif, Georgia, serif' : font.kind === 'mono' ? 'ui-monospace, Menlo, monospace' : 'system-ui, sans-serif'}` : undefined;
+  return { app: true, bg, ink, acc, face, idea: (c.idea.match(/^[^.!?]*[.!?]?/) || [''])[0], mark: (tool.name.trim()[0] || '•').toUpperCase() };
+}
+
+/** One app in the library: a card in the app's own colours with its name in its own font and its mark in the corner. */
+function AppCard({ tool, big }: { tool: Tool; big?: boolean }) {
+  const look = useLook(tool);
+  const open = () => {
+    sfx('tap');
+    write('last-open', tool.id);
+    go('t/' + tool.id);
+  };
   return (
-    <div className="scr">
-      <div className="scr-top">
-        <span className="h-word">{APP_NAME}</span>
-        <IconBtn label="You and settings" onClick={() => go('you')}>
-          <I.user />
-        </IconBtn>
+    <button
+      type="button"
+      className={cx('h-card2', big && 'is-big', !look.app && 'is-tool')}
+      data-hue={look.app ? undefined : tool.look.hue || undefined}
+      style={look.app ? { background: look.bg, color: look.ink, ['--acc2' as string]: look.acc } : undefined}
+      onClick={open}
+      aria-label={'Open ' + tool.name}
+    >
+      <span className="h-card2-in">
+        {big && <span className="h-card2-kick">Last opened</span>}
+        <span className="h-card2-name" style={{ fontFamily: look.face }}>
+          {tool.name}
+        </span>
+        {big && look.idea && <span className="h-card2-idea">{look.idea}</span>}
+      </span>
+      {look.app ? (
+        <span className="h-card2-mark" style={{ fontFamily: look.face }} aria-hidden="true">
+          {look.mark}
+          <i />
+        </span>
+      ) : (
+        <span className="h-card2-blob" aria-hidden="true">
+          <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={tool.look.shape} size={big ? 84 : 52} />
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * The library (0.16, after round 4's L8): the same smooth page as the first screen, tinted by the app opened last.
+ * A large title, that app as a big card, every other app as a card in its own colours (six to a page, four on a small
+ * phone), and the "Make me a…" bar with its light at the bottom, in reach of the thumb.
+ */
+function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
+  const [page, setPage] = useState(0);
+  const lastId = useStore<string>('last-open', '');
+  const [wish, setWish] = useState('');
+  const hero = tools.find((t) => t.id === lastId) || tools[tools.length - 1];
+  const rest = tools.filter((t) => t !== hero).reverse();
+  const tall = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const per = tall < 760 ? 4 : tall < 900 ? 6 : 8;
+  const pages = Math.max(1, Math.ceil(rest.length / per));
+  const p = Math.min(page, pages - 1);
+  const shown = rest.slice(p * per, p * per + per);
+  const heroLook = useLook(hero);
+  const glow = heroLook.app ? heroLook.acc : '#ff8d28';
+  useCalmFrame();
+  useEffect(() => {
+    const f = fontById('schibsted');
+    if (f) loadFont(f);
+  }, []);
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const begin = () => {
+    if (!wish.trim()) return;
+    holdWish(wish.trim().slice(0, 1200));
+    go('make', { k: uid() });
+  };
+  return (
+    <div className="scr h-v2 h-lib2">
+      <div className="h-amb is-lib" aria-hidden="true">
+        <span className="on" style={{ ['--g' as string]: glow }} />
       </div>
       <div className="scr-body">
-        <div className="h-grid grow">
-          {shown.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className="h-item"
-              onClick={() => {
-                sfx('tap');
-                go('t/' + t.id);
-              }}
-            >
-              {t.def === 'app' ? <AppTile tool={t} /> : <Blob emoji={t.look.emoji} hue={t.look.hue} shape={t.look.shape} size={62} />}
-              <span className="h-item-name">{t.name}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className="h-item"
-            onClick={() => {
-              sfx('pick');
-              startBuilder();
-            }}
-          >
-            <span className="k-blob sh1 h-plus" style={{ ['--sz' as string]: '62px' }} aria-hidden="true">
-              +
+        <div className="h-top">
+          <span className="h-brand">
+            Everything<i aria-hidden="true" />
+          </span>
+          <button type="button" className="h-lib" aria-label="You and settings" title="You and settings" onClick={() => go('you')}>
+            <span>
+              <I.user />
             </span>
-            <span className="h-item-name">Make a tool</span>
           </button>
         </div>
+        <div className="h-libhead">
+          <h1>Your apps</h1>
+          <span>{today}</span>
+        </div>
+        <AppCard tool={hero} big />
+        {rest.length > 0 && <p className="h-libsub">Everything else</p>}
+        <div className="h-grid2">
+          {shown.map((t) => (
+            <AppCard key={t.id} tool={t} />
+          ))}
+        </div>
         {pages > 1 && (
-          <div className="k-pager">
+          <div className="k-pager h-pager">
             <button type="button" aria-label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)}>
               <I.back />
             </button>
@@ -175,36 +241,38 @@ export function Home() {
             </button>
           </div>
         )}
-        {next && (
-          <button
-            type="button"
-            className="h-sugg"
-            onClick={() => {
-              sfx('pick');
-              track('suggestion_tapped', { def: next.id, after: last.def });
-              startBuilder({ def: next.id });
-            }}
-          >
-            <Blob emoji={next.emoji} hue={null} blank shape={4} size={44} />
-            <span className="r-main">
-              <span className="r-title">Next idea: {next.label.toLowerCase()}</span>
-              <span className="r-sub">{next.eg}</span>
-            </span>
-            <I.next />
-          </button>
-        )}
       </div>
-      <div className={cx('scr-foot', ai && 'h-foot2')}>
-        {ai && (
-          <Slab tone="acc" size="lg" sound="pick" onClick={() => go('make', { k: uid() })}>
-            <LineIcon name="sparkle" size={20} />
-            Make me a…
+      <div className="scr-foot h-foot">
+        {ai ? (
+          <MakeBar wish={wish} setWish={setWish} onGo={begin} />
+        ) : (
+          <Slab tone="acc" size="lg" sound="pick" onClick={() => startBuilder()}>
+            Make a tool
           </Slab>
         )}
-        <Slab tone={ai ? 'card' : 'acc'} size="lg" sound="pick" onClick={() => startBuilder()}>
-          Make a tool
-        </Slab>
       </div>
+    </div>
+  );
+}
+
+/** The library's "Make me a…" bar: one line, the light going round it, the microphone and the arrow. */
+function MakeBar({ wish, setWish, onGo }: { wish: string; setWish: (w: string) => void; onGo: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+  useBeam(
+    () => ref.current?.querySelector('.k-dict-box') as HTMLElement | null,
+    () => cv.current,
+  );
+  const ready = wish.trim().length > 0;
+  return (
+    <div className={cx('h-ask h-bar', ready && 'is-ready')} ref={ref}>
+      <DictField className="h-box" value={wish} onChange={setWish} max={1200} placeholder="Make me a…" label="Make me a" onEnter={onGo} />
+      <canvas className="h-beam" ref={cv} aria-hidden="true" />
+      <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={onGo}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+        </svg>
+      </button>
     </div>
   );
 }
@@ -410,7 +478,8 @@ function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasElement 
       cv.style.width = w + BLEED * 2 + 'px';
       cv.style.height = h + BLEED * 2 + 'px';
       const i = 0.8; // on the middle of the 1px border
-      const r = Math.min(22, h / 2);
+      const field = (el.querySelector('input, textarea') as HTMLElement | null) || el; // the corner of the field itself
+      const r = Math.min(parseFloat(getComputedStyle(field).borderTopLeftRadius) || 22, h / 2);
       const R = r - i;
       const arc = (cx: number, cy: number, a0: number) => (u: number): [number, number] => {
         const a = a0 + (u * Math.PI) / 2;
