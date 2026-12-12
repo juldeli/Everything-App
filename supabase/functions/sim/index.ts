@@ -1,0 +1,329 @@
+// Test tooling for simulating people making apps. The app never calls this.
+//
+// It plays the person and the reviewer around the real app writer (the `make` functions), which SQL calls directly:
+//   answer: reads what the ask step sent (looks and questions, one JSON line each, as the phone reads them), and has
+//           Haiku answer as the person would: the look they would tap, the options they would tap, and their own
+//           words only where this person would type. Returns the request texts the phone would send next.
+//   review: joins the designed head and the written body the way the phone does, keeps the app in spike_apps, checks
+//           its script parses, and has Sonnet pick it apart as that person and against the design checklist.
+//   judge:  the same review for an app already in spike_apps (a one-call build).
+// Only a caller who knows the secret kept in the settings table (key "lab") gets an answer. Costs go to ai_calls.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+type Json = Record<string, unknown>;
+const J = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const HAIKU = 'claude-haiku-5-5';
+const SONNET = 'claude-sonnet-5-5';
+const PRICE: Record<string, [number, number]> = { [HAIKU]: [0.1, 0.5], [SONNET]: [2, 10] }; // dollars per million tokens in, out
+
+function dbKey(): string {
+  try {
+    const all = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+    if (typeof all.default === 'string') return all.default;
+  } catch {
+    /* fall through to the older key */
+  }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+}
+const db = createClient(Deno.env.get('SUPABASE_URL')!, dbKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+
+async function allowed(given: unknown): Promise<boolean> {
+  if (typeof given !== 'string' || given.length < 20) return false;
+  const { data } = await db.from('settings').select('value').eq('key', 'lab').maybeSingle();
+  const v = (data?.value || {}) as { secret?: string };
+  return typeof v.secret === 'string' && v.secret === given;
+}
+
+async function ask(model: string, system: string, user: string, schema: unknown, max_tokens: number, kind: string): Promise<Json> {
+  const key = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!key) throw new Error('no_key');
+  const t0 = Date.now();
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model, max_tokens, thinking: { type: 'disabled' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system, messages: [{ role: 'user', content: user }] }),
+    signal: AbortSignal.timeout(110000),
+  });
+  const j = (await r.json().catch(() => ({}))) as Json;
+  const u = (j.usage || {}) as Record<string, number>;
+  const tin = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+  const tout = u.output_tokens || 0;
+  const [pin, pout] = PRICE[model];
+  await db.from('ai_calls').insert({ code: 'chk-7067cc02', device: 'claude-sim', kind, model, ok: r.ok, tokens_in: tin, tokens_out: tout, cost_usd: (tin * pin + tout * pout) / 1e6, ms: Date.now() - t0, err: r.ok ? null : `claude_${r.status}` });
+  if (!r.ok) throw new Error(`claude_${r.status}_${str((j.error as Json)?.type, 40)}`);
+  const text = ((j.content as Json[]) || []).find((b) => b.type === 'text')?.text;
+  return JSON.parse(String(text || '{}'));
+}
+
+// ---- The phone's own reading of the ask step and its request texts (src/lib/make.ts), kept in step by hand. ----
+type Look = { name: string; line: string; bg: string; card: string; ink: string; acc: string; acc2: string; font: string; corner: string };
+type Opt = { l: string; eg: string; sub: string[] };
+type Q = { id: string; when: 'design' | 'build'; ask: string; pick: 'one' | 'many' | 'text'; opts: Opt[]; hint: string };
+type Brief = { name: string; kind: string; like: string; has: string[]; looks: Look[]; qs: Q[]; must: string[]; imp: { what: string; fields: Json[] } | null; no: string };
+const hex = (v: unknown, or: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : or);
+function readBrief(text: string): Brief {
+  const out: Brief = { name: '', kind: '', like: '', has: [], looks: [], qs: [], must: [], imp: null, no: '' };
+  const seen = new Set<string>();
+  for (const line of text.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, '').split('\n')) {
+    let o: Json;
+    try {
+      o = JSON.parse(line.trim());
+    } catch {
+      continue;
+    }
+    if (!o || typeof o !== 'object') continue;
+    if (o.t === 'no') out.no = o.care === true ? 'declined_care' : 'declined';
+    else if (o.t === 'app') {
+      out.name = clip(o.name, 28);
+      out.kind = clip(o.kind, 60);
+      out.like = clip(o.like, 80);
+    } else if (o.t === 'has' && Array.isArray(o.items)) out.has = o.items.map((x) => clip(x, 40)).filter(Boolean).slice(0, 16);
+    else if (o.t === 'look' && out.looks.length < 4 && clip(o.name, 24)) {
+      const bg = hex(o.bg, '#ffffff');
+      out.looks.push({ name: clip(o.name, 24), line: clip(o.line, 60), bg, card: hex(o.card, bg), ink: hex(o.ink, '#111111'), acc: hex(o.acc, '#ff5a3c'), acc2: hex(o.acc2, hex(o.acc, '#ff5a3c')), font: clip(o.font, 10) || 'grotesk', corner: clip(o.corner, 10) || 'soft' });
+    } else if (o.t === 'q') {
+      const q = clip(o.ask, 90);
+      const when = o.when === 'build' ? 'build' : 'design';
+      const id = clip(o.id, 12).replace(/[^a-z0-9_]/gi, '') || 'q';
+      if (!q || seen.has(id) || out.qs.filter((x) => x.when === when).length >= (when === 'build' ? 4 : 5)) continue;
+      const opts = (Array.isArray(o.opts) ? o.opts : [])
+        .map((x) => (x && typeof x === 'object' ? (x as Json) : {}))
+        .map((x) => ({ l: clip(x.l, 32), eg: clip(x.eg, 70), sub: (Array.isArray(x.sub) ? x.sub : []).map((y) => clip(y, 28)).filter(Boolean).slice(0, 6) }))
+        .filter((x) => x.l)
+        .slice(0, 6);
+      const pick = o.pick === 'text' || opts.length < 2 ? 'text' : o.pick === 'many' ? 'many' : 'one';
+      seen.add(id);
+      out.qs.push({ id, when, ask: q, pick, opts: pick === 'text' ? [] : opts, hint: clip(o.hint, 60) });
+    } else if (o.t === 'imp' && !out.imp && Array.isArray(o.fields)) out.imp = { what: clip(o.what, 60) || 'your data', fields: (o.fields as Json[]).slice(0, 8) };
+    else if (o.t === 'must' && Array.isArray(o.items)) out.must = o.items.map((x) => clip(x, 160)).filter(Boolean).slice(0, 20);
+  }
+  return out;
+}
+const appLine = (b: Brief) => (b.name ? `${b.name}: ${b.kind}${b.like ? ` (like ${b.like})` : ''}` : '');
+const lookLine = (l: Look) => `${l.name}: ${l.line}. Colours: background ${l.bg}, raised surfaces ${l.card}, text ${l.ink}, main accent ${l.acc}, second accent ${l.acc2}. Type: ${l.font}. Corners: ${l.corner}.`;
+type Ans = { picks: string[]; own: string };
+function answersText(b: Brief, ans: Record<string, Ans>): string {
+  return b.qs
+    .filter((q) => q.when === 'design')
+    .map((q) => {
+      const a = ans[q.id];
+      const eg = (l: string) => {
+        const o = q.opts.find((x) => x.l === l);
+        return o && o.eg ? `${l} (${o.eg})` : l;
+      };
+      const lines = a ? [...a.picks.map(eg), ...(a.own ? [`In their own words: ${a.own}`] : [])] : [];
+      return `${q.ask}\n${lines.length ? lines.map((x) => '- ' + x).join('\n') : '- (left to you: decide for them, generously)'}`;
+    })
+    .join('\n\n');
+}
+const setupText = (b: Brief) =>
+  b.qs
+    .filter((q) => q.when === 'build')
+    .map((q) => `${q.id}: ${q.ask} [${q.pick === 'text' ? 'they type' : (q.pick === 'many' ? 'any of: ' : 'one of: ') + q.opts.map((o) => o.l + (o.eg ? ` (${o.eg})` : '')).join(' | ')}]`)
+    .join('\n');
+const mustText = (b: Brief) => b.must.map((x) => '- ' + x).join('\n');
+const impText = (b: Brief) =>
+  b.imp
+    ? `${b.imp.what}. Fields: ${b.imp.fields
+        .map((f) => `${clip(f.id, 24)} (${clip(f.label, 40)}, ${clip(f.type, 12) || 'text'}${f.need ? ', always there' : ''})`)
+        .join('; ')}`
+    : '';
+const pageOf = (t: string) => {
+  const c = t.replace(/^\s*```(?:html)?\s*/i, '').replace(/```\s*$/, '').trim();
+  const at = c.search(/<!doctype html|<html[\s>]/i);
+  return at > 0 ? c.slice(at) : c;
+};
+const whole = (html: string) => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
+function joinApp(design: string, code: string): { ok: boolean; html: string; why: string } {
+  const c = pageOf(code);
+  if (/^<!--\s*declined/i.test(c)) return { ok: false, html: '', why: 'declined' };
+  if (/^\s*<!doctype html/i.test(c) || /^\s*<html[\s>]/i.test(c)) return whole(c) ? { ok: true, html: c, why: '' } : { ok: false, html: c, why: 'cut' };
+  const d = pageOf(design);
+  const at = d.search(/<body[\s>]/i);
+  const from = c.search(/<body[\s>]/i);
+  if (at < 0 || from < 0) return { ok: false, html: '', why: 'cut' };
+  let head = d.slice(0, at);
+  if (!/<\/head>\s*$/i.test(head)) head = head.replace(/\s*$/, '') + (/<\/style>\s*$/i.test(head) || !/<style[\s>]/i.test(head) ? '' : '</style>') + '</head>';
+  const html = head + '\n' + c.slice(from);
+  return whole(html) ? { ok: true, html, why: '' } : { ok: false, html, why: 'cut' };
+}
+/** Whether every inline script at least parses (a script that does not parse is a blank app). Nothing is run. */
+function parses(html: string): string {
+  const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  for (const s of scripts) {
+    try {
+      new Function(s);
+    } catch (e) {
+      const m = String((e as Error).message || e);
+      if (/code generation|not allowed|EvalError/i.test(m)) return 'unchecked'; // the runtime forbids compiling text: say so, never guess
+      return m.slice(0, 160);
+    }
+  }
+  return scripts.length ? '' : 'no script';
+}
+
+// ---- The person ----
+type Persona = { key?: string; who: string; typed: string; wants: string[]; types_own: boolean; taste: string };
+const ANSWER_SYS = `You play one real person using a phone app that makes them their own small app. They typed a few words, and the app now shows them four looks (each drawn as a little phone) and a few questions with options to tap. Answer exactly as this person would, from what they want and their taste:
+- the look they would tap first (1 to 4);
+- for each question, the options they would tap (their exact labels; for a broad option with narrower choices, write "Broad: Narrow"). Pick only what fits them; it is fine to pick nothing on a question that is not about them;
+- words of their own only if this person types (they are told whether they do), and only for something they really want that no option covers. Write it the way they would type on a phone: short, plain, sometimes lowercase.
+Never mention that you are simulating anyone.`;
+const ANSWER_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['look', 'answers', 'missing'],
+  properties: {
+    look: { type: 'integer' },
+    answers: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'picks', 'own'], properties: { id: { type: 'string' }, picks: { type: 'array', items: { type: 'string' } }, own: { type: 'string' } } } },
+    missing: { type: 'string', description: 'What this person wanted that no look, question or option let them ask for, in a few words. Empty if nothing.' },
+  },
+};
+
+// ---- The reviewer ----
+const CHECKLIST = `1 First open looks finished: the real home screen with nothing saved yet, illustration large, at most a fifth of the screen blank.
+2 One sentence on how to begin, inside the layout, with one main button in thumb reach.
+3 One-tap starts from the app's own library where the subject has one; never starter sets of the person's own things.
+4 One main action per screen, never the same action twice.
+5 One big thing per screen; everything else quieter.
+6 Same side margins, spacing from a scale, related things close and groups apart.
+7 Nothing wider than the screen.
+8 Every tap target at least 44 by 44.
+9 Apple's iPhone text sizes, at most six on a screen, nothing under 12px.
+10 Body text contrast at least 4.5 to 1.
+11 At most two typefaces.
+12 One accent, for what can be tapped and the one thing that matters; never one colour for two meanings.
+13 Red only for deleting and losses, green only for done and gains.
+14 Never colour alone to carry meaning.
+15 A bottom tab bar of three to five tabs, icon and label, current one marked, used only to move between sections.
+16 Familiar patterns: sheets from the bottom, swipe to delete, trash icon only for delete.
+17 Undo instead of "are you sure".
+18 One illustration that is this app's own, drawn accurately; icons as one family; no emoji as icons.
+19 Every tap answers at once; short ease-out animations; reduced motion respected.
+20 Plain words, sentence case, buttons that say what happens.
+21 The feeling fits the subject; one real moment of reward, not confetti everywhere.
+22 The home screen has the core structure people know from the best paid app of its kind.`;
+const REVIEW_SYS = `You are two people at once: the person below, opening the app they just made on their phone, and a demanding senior designer from Apple's App Store editorial team. The app is one HTML file that runs inside a phone frame about 390 by 700 points; it saves through window.host.get and window.host.set, and may use window.host.web, host.ai, host.food, host.photo and host.importRows when they exist. You cannot run it: read the markup, the style and the script, and trace what each visible control really does, as a careful engineer would. Quote button labels, element text or function names as evidence. Be specific, honest and unsentimental: say what is wrong even when the app is good overall.
+
+Judge it on:
+- what this person wanted (their wants are listed, written before the app existed): is each one there and usable, partly there, or missing;
+- whether it works: controls that do nothing, flows that cannot be finished, data that would not be saved or shown, likely errors;
+- the design checklist below;
+- how exactly it fits this person: their words, their situation, their taste;
+- weirdly specific little features this exact person would love that the app does not have (things a very attentive app maker would think of for them).
+
+The design checklist:
+${CHECKLIST}`;
+const REVIEW_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['app_name', 'first_screen_finished', 'first_screen_note', 'wants', 'broken', 'checklist_fails', 'would_love', 'usability', 'looks', 'fit', 'keep', 'top_fixes'],
+  properties: {
+    app_name: { type: 'string' },
+    first_screen_finished: { type: 'boolean' },
+    first_screen_note: { type: 'string' },
+    wants: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['want', 'met', 'evidence'], properties: { want: { type: 'string' }, met: { type: 'string', enum: ['yes', 'partly', 'no'] }, evidence: { type: 'string' } } } },
+    broken: { type: 'array', items: { type: 'string' }, description: 'Controls that do nothing, flows that cannot finish, likely errors. Empty if none.' },
+    checklist_fails: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['rule', 'issue'], properties: { rule: { type: 'integer' }, issue: { type: 'string' } } } },
+    would_love: { type: 'array', items: { type: 'string' } },
+    usability: { type: 'integer', description: '0 to 10' },
+    looks: { type: 'integer', description: '0 to 10: would it pass for a top paid App Store app' },
+    fit: { type: 'integer', description: '0 to 10: how exactly it gives this person what they wanted' },
+    keep: { type: 'boolean', description: 'Would this person keep it over the paid app they would otherwise use' },
+    top_fixes: { type: 'array', items: { type: 'string' } },
+  },
+};
+async function review(p: Persona, html: string, note: string): Promise<Json> {
+  const user = `The person: ${clip(p.who, 400)}
+What they typed: ${clip(p.typed, 300)}
+What they want (written before the app existed):
+${(p.wants || []).map((w) => '- ' + clip(w, 200)).join('\n') || '- (not written: judge from what they typed)'}
+Their taste: ${clip(p.taste, 120) || 'not said'}
+${note ? `What they tapped and typed while it was made:\n${clip(note, 2500)}\n` : ''}
+The app:
+${html.slice(0, 90000)}`;
+  return await ask(SONNET, REVIEW_SYS, user, REVIEW_SCHEMA, 3000, 'sim_review');
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return J({ ok: false, error: 'post' }, 405);
+  let b: Json;
+  try {
+    b = await req.json();
+  } catch {
+    return J({ ok: false, error: 'json' }, 400);
+  }
+  if (!(await allowed(b.secret))) return J({ ok: false, error: 'no' }, 403);
+  const p = (b.persona || {}) as Persona;
+  try {
+    if (b.action === 'answer') {
+      const brief = readBrief(str(b.raw, 200000));
+      if (brief.no) return J({ ok: true, no: brief.no });
+      if (!brief.looks.length || !brief.qs.length) return J({ ok: false, error: 'thin_brief', looks: brief.looks.length, qs: brief.qs.length });
+      const shown = [
+        `The app it is making: ${appLine(brief)}`,
+        brief.has.length ? `It already does (no need to ask): ${brief.has.join(', ')}` : '',
+        'The four looks:',
+        ...brief.looks.map((l, i) => `${i + 1}. ${l.name}: ${l.line} (background ${l.bg}, accent ${l.acc}, ${l.font} type, ${l.corner} corners)`),
+        'The questions:',
+        ...brief.qs.map((q) => `[${q.id}] ${q.ask} (${q.pick === 'many' ? 'pick any' : q.pick === 'one' ? 'pick one' : 'type'})${q.opts.length ? '\n' + q.opts.map((o) => `  - ${o.l}${o.eg ? ': ' + o.eg : ''}${o.sub.length ? ` [narrower: ${o.sub.join(', ')}]` : ''}`).join('\n') : ''}`),
+      ]
+        .filter(Boolean)
+        .join('\n');
+      const user = `This person: ${clip(p.who, 400)}\nThey typed: ${clip(p.typed, 300)}\nWhat they really want: ${(p.wants || []).join('; ')}\nTheir taste: ${clip(p.taste, 120)}\nDo they type words of their own in apps? ${p.types_own ? 'yes, when something they want is missing' : 'no, they only tap'}\n\nWhat the app shows them:\n${shown}`;
+      const a = await ask(HAIKU, ANSWER_SYS, user, ANSWER_SCHEMA, 1200, 'sim_answer');
+      const li = Math.min(brief.looks.length, Math.max(1, Math.round(Number(a.look) || 1))) - 1;
+      const ans: Record<string, Ans> = {};
+      for (const x of (Array.isArray(a.answers) ? a.answers : []) as Json[]) {
+        const q = brief.qs.find((y) => y.id === x.id);
+        if (!q) continue;
+        const picks = (Array.isArray(x.picks) ? x.picks : []).map((y) => clip(y, 64)).filter(Boolean);
+        const own = p.types_own ? clip(x.own, 300) : '';
+        if (picks.length || own) ans[q.id] = { picks: q.pick === 'one' ? picks.slice(0, 1) : picks, own };
+      }
+      return J({
+        ok: true,
+        no: '',
+        name: brief.name,
+        look_name: brief.looks[li].name,
+        looks: brief.looks.map((l) => l.name),
+        qs: brief.qs.map((q) => ({ id: q.id, ask: q.ask, opts: q.opts.map((o) => o.l) })),
+        answers: ans,
+        missing: clip(a.missing, 300),
+        has: brief.has,
+        must: brief.must,
+        app_line: appLine(brief),
+        look_line: lookLine(brief.looks[li]),
+        answers_text: answersText(brief, ans),
+        setup_text: setupText(brief),
+        must_text: mustText(brief),
+        imp_text: impText(brief),
+      });
+    }
+    if (b.action === 'review') {
+      const made = joinApp(str(b.design, 400000), str(b.code, 400000));
+      if (!made.html) return J({ ok: false, error: made.why || 'cut' });
+      const syntax = parses(made.html);
+      const { data, error } = await db
+        .from('spike_apps')
+        .insert({ batch: clip(b.batch, 60) || 'sim', model: SONNET, wish: clip(p.typed, 500), html: made.html, ms: 0 })
+        .select('id')
+        .single();
+      if (error) return J({ ok: false, error: 'store_' + error.code });
+      const r = await review(p, made.html, str(b.note, 4000));
+      return J({ ok: true, app_id: data.id, joined: made.ok, why: made.why, syntax, size: made.html.length, review: r });
+    }
+    if (b.action === 'judge') {
+      const { data } = await db.from('spike_apps').select('html').eq('id', str(b.app_id, 40)).maybeSingle();
+      const html = String(data?.html || '');
+      if (!html) return J({ ok: false, error: 'no_app' });
+      const r = await review(p, html, str(b.note, 4000));
+      return J({ ok: true, app_id: b.app_id, syntax: parses(html), size: html.length, review: r });
+    }
+    return J({ ok: false, error: 'action' }, 400);
+  } catch (e) {
+    return J({ ok: false, error: String((e as Error).message || e).slice(0, 200) });
+  }
+});
