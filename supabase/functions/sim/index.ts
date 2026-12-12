@@ -146,8 +146,19 @@ function joinApp(design: string, code: string): { ok: boolean; html: string; why
   if (at < 0 || from < 0) return { ok: false, html: '', why: 'cut' };
   let head = d.slice(0, at);
   if (!/<\/head>\s*$/i.test(head)) head = head.replace(/\s*$/, '') + (/<\/style>\s*$/i.test(head) || !/<style[\s>]/i.test(head) ? '' : '</style>') + '</head>';
-  const html = head + '\n' + c.slice(from);
+  const html = head + '\n' + carrySymbols(d.slice(at), c.slice(from));
   return whole(html) ? { ok: true, html, why: '' } : { ok: false, html, why: 'cut' };
+}
+// As the phone does since 0.16.2: drawings the written body uses but left in the designed body are carried across.
+function carrySymbols(designBody: string, body: string): string {
+  const used = new Set([...body.matchAll(/<use\b[^>]*?(?:xlink:)?href=["']#([\w-]+)["']/gi)].map((m) => m[1]));
+  const found: string[] = [];
+  for (const id of used) {
+    if (new RegExp(`\\bid=["']${id}["']`).test(body)) continue;
+    const m = designBody.match(new RegExp(`<symbol\\b[^>]*\\bid=["']${id}["'][^>]*>[\\s\\S]*?</symbol>`, 'i'));
+    if (m) found.push(m[0]);
+  }
+  return found.length ? body.replace(/<body\b[^>]*>/i, (open) => open + `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${found.join('')}</svg>`) : body;
 }
 /** Whether every inline script at least parses (a script that does not parse is a blank app). Nothing is run. */
 function parses(html: string): string {

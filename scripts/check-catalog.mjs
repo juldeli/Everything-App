@@ -447,6 +447,11 @@ try {
       const code = '<body><h1 id="v">v1</h1>' + '<p>x</p>'.repeat(60) + '<script>window.x=1</script></body></html>';
       const made = joinApp(design, code);
       if (!made.ok || !made.html.startsWith('<!doctype html>') || !made.html.includes('a{color:red}') || !made.html.includes('window.x=1') || made.html.includes('Draft home') || (made.html.match(/<body/g) || []).length !== 1) problems.add('joining a designed head to a written body must give one whole page with the style, the script and one body');
+      const spriteDesign = design.replace('<body><h1>Draft home</h1>', '<body><svg style="display:none"><symbol id="star" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z"/></symbol><symbol id="face"><circle r="9"/></symbol></svg><h1>Draft home</h1>');
+      const usesStar = '<body class="app"><svg><use href="#star"/></svg><svg><use xlink:href="#own"/></svg><svg style="display:none"><symbol id="own"><rect/></symbol></svg>' + '<p>x</p>'.repeat(60) + '<script>window.x=1</script></body></html>';
+      const carried = joinApp(spriteDesign, usesStar);
+      same('drawings the written body uses but left in the design are carried across, once, and nothing else', [carried.ok, (carried.ok ? carried.html.match(/<symbol id="star"/g) || [] : []).length, carried.ok && carried.html.includes('<symbol id="face"'), carried.ok && carried.html.indexOf('<symbol id="star"') > carried.html.indexOf('<body class="app">')], [true, 1, false, true]);
+      same('a written body that defines its own drawings is left as it is', joinApp(spriteDesign, code).ok && !joinApp(spriteDesign, code).html.includes('<symbol'), true);
       same('a second half that is cut short is not an app', joinApp(design, code.slice(0, code.length - 30)).ok, false);
       same('a second half that is a whole page is the app', joinApp(design, design.replace('</body>', '<script>1</script></body>')).ok, true);
       same('a declined second half', joinApp(design, '<!--declined:care-->'), { ok: false, why: 'declined_care' });

@@ -328,8 +328,28 @@ export function joinApp(design: string, code: string): Made {
   if (at < 0 || from < 0) return { ok: false, why: 'cut' };
   let head = d.slice(0, at);
   if (!/<\/head>\s*$/i.test(head)) head = head.replace(/\s*$/, '') + (/<\/style>\s*$/i.test(head) || !/<style[\s>]/i.test(head) ? '' : '</style>') + '</head>';
-  const html = head + '\n' + c.slice(from);
+  const body = carrySymbols(d.slice(at), c.slice(from));
+  const html = head + '\n' + body;
   return whole(html) ? { ok: true, html } : { ok: false, why: 'cut' };
+}
+
+/**
+ * The written body replaces the designed one, and drawings defined only in the designed body (an SVG sprite of
+ * <symbol>s used with <use href="#star">) would stay behind: on 12 December one app's illustration and every sticker
+ * came out blank that way. So any symbol the written body uses but does not define is carried across from the design.
+ */
+function carrySymbols(designBody: string, body: string): string {
+  const used = new Set([...body.matchAll(/<use\b[^>]*?(?:xlink:)?href=["']#([\w-]+)["']/gi)].map((m) => m[1]));
+  const has = (html: string, id: string) => new RegExp(`\\bid=["']${id}["']`).test(html);
+  const found: string[] = [];
+  for (const id of used) {
+    if (has(body, id)) continue;
+    const m = designBody.match(new RegExp(`<symbol\\b[^>]*\\bid=["']${id}["'][^>]*>[\\s\\S]*?</symbol>`, 'i'));
+    if (m) found.push(m[0]);
+  }
+  if (!found.length) return body;
+  const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${found.join('')}</svg>`;
+  return body.replace(/<body\b[^>]*>/i, (open) => open + sprite);
 }
 
 /** The name the AI gave the app: its <title>, or failing that the name in its opening comment. */
