@@ -43,7 +43,7 @@ async function ask(model: string, system: string, user: string, schema: unknown,
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model, max_tokens, thinking: { type: 'disabled' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system, messages: [{ role: 'user', content: user }] }),
+    body: JSON.stringify({ model, max_tokens, thinking: { type: model === SONNET ? 'between_tools' : 'disabled' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system, messages: [{ role: 'user', content: user }] }),
     signal: AbortSignal.timeout(110000),
   });
   const j = (await r.json().catch(() => ({}))) as Json;
@@ -121,7 +121,7 @@ function answersText(b: Brief, ans: Record<string, Ans>): string {
 const setupText = (b: Brief) =>
   b.qs
     .filter((q) => q.when === 'build')
-    .map((q) => `${q.id}: ${q.ask} [${q.pick === 'text' ? 'they type' : (q.pick === 'many' ? 'any of: ' : 'one of: ') + q.opts.map((o) => o.l + (o.eg ? ` (${o.eg})` : '')).join(' | ')}]`)
+    .map((q) => `${q.id}: ${q.ask} [${q.pick === 'text' ? 'they type' + (q.hint ? ': ' + q.hint : '') : (q.pick === 'many' ? 'any of: ' : 'one of: ') + q.opts.map((o) => o.l + (o.eg ? ` (${o.eg})` : '')).join(' | ')}]`)
     .join('\n');
 const mustText = (b: Brief) => b.must.map((x) => '- ' + x).join('\n');
 const impText = (b: Brief) =>
@@ -170,15 +170,20 @@ const ANSWER_SYS = `You play one real person using a phone app that makes them t
 - the look they would tap first (1 to 4);
 - for each question, the options they would tap (their exact labels; for a broad option with narrower choices, write "Broad: Narrow"). Pick only what fits them; it is fine to pick nothing on a question that is not about them;
 - words of their own only if this person types (they are told whether they do), and only for something they really want that no option covers. Write it the way they would type on a phone: short, plain, sometimes lowercase.
-Never mention that you are simulating anyone.`;
+Then say honestly which questions this person would find pointless, confusing or annoying, and what they wanted that nothing on screen let them ask for. Never mention that you are simulating anyone.`;
 const ANSWER_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['look', 'answers', 'missing'],
+  required: ['look', 'answers', 'missing', 'bad_questions'],
   properties: {
     look: { type: 'integer' },
     answers: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'picks', 'own'], properties: { id: { type: 'string' }, picks: { type: 'array', items: { type: 'string' } }, own: { type: 'string' } } } },
     missing: { type: 'string', description: 'What this person wanted that no look, question or option let them ask for, in a few words. Empty if nothing.' },
+    bad_questions: {
+      type: 'array',
+      description: 'Questions this person would find pointless, confusing or annoying, each with why in their own plain words. Empty if none.',
+      items: { type: 'object', additionalProperties: false, required: ['id', 'why'], properties: { id: { type: 'string' }, why: { type: 'string' } } },
+    },
   },
 };
 
@@ -205,7 +210,7 @@ const CHECKLIST = `1 First open looks finished: the real home screen with nothin
 20 Plain words, sentence case, buttons that say what happens.
 21 The feeling fits the subject; one real moment of reward, not confetti everywhere.
 22 The home screen has the core structure people know from the best paid app of its kind.`;
-const REVIEW_SYS = `You are two people at once: the person below, opening the app they just made on their phone, and a demanding senior designer from Apple's App Store editorial team. The app is one HTML file that runs inside a phone frame about 390 by 700 points; it saves through window.host.get and window.host.set, and may use window.host.web, host.ai, host.food, host.photo and host.importRows when they exist. You cannot run it: read the markup, the style and the script, and trace what each visible control really does, as a careful engineer would. Quote button labels, element text or function names as evidence. Be specific, honest and unsentimental: say what is wrong even when the app is good overall.
+const REVIEW_SYS = `You are two people at once: the person below, opening the app they just made on their phone, and a demanding senior designer from Apple's App Store editorial team. The app is one HTML file that runs inside a phone frame about 390 by 700 points; it saves through window.host.get and window.host.set, and may use window.host.web, host.ai, host.food, host.photo and host.importRows when they exist. It opens with nothing saved: by design there is no sample content (no example sets, entries or history), so judge the first screen as a real first open, where only material that belongs to the app itself (a library of plants, a deck of tarot cards, a list of birds) may be filled in. The phone lays the person's chosen font and accent colour over var(--display), var(--font) and var(--accent). You cannot run it: read the markup, the style and the script, and trace what each visible control really does, as a careful engineer would. Quote button labels, element text or function names as evidence. Be specific, honest and unsentimental: say what is wrong even when the app is good overall.
 
 Judge it on:
 - what this person wanted (their wants are listed, written before the app existed): is each one there and usable, partly there, or missing;
@@ -219,11 +224,12 @@ ${CHECKLIST}`;
 const REVIEW_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['app_name', 'first_screen_finished', 'first_screen_note', 'wants', 'broken', 'checklist_fails', 'would_love', 'usability', 'looks', 'fit', 'keep', 'top_fixes'],
+  required: ['app_name', 'first_screen_finished', 'first_screen_note', 'core_taps', 'wants', 'broken', 'checklist_fails', 'would_love', 'usability', 'looks', 'fit', 'keep', 'top_fixes'],
   properties: {
     app_name: { type: 'string' },
     first_screen_finished: { type: 'boolean' },
     first_screen_note: { type: 'string' },
+    core_taps: { type: 'string', description: 'The main thing this person does every time (log a feed, add a card, record a bet) and how many taps it takes from opening the app, with the path.' },
     wants: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['want', 'met', 'evidence'], properties: { want: { type: 'string' }, met: { type: 'string', enum: ['yes', 'partly', 'no'] }, evidence: { type: 'string' } } } },
     broken: { type: 'array', items: { type: 'string' }, description: 'Controls that do nothing, flows that cannot finish, likely errors. Empty if none.' },
     checklist_fails: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['rule', 'issue'], properties: { rule: { type: 'integer' }, issue: { type: 'string' } } } },
@@ -244,7 +250,22 @@ Their taste: ${clip(p.taste, 120) || 'not said'}
 ${note ? `What they tapped and typed while it was made:\n${clip(note, 2500)}\n` : ''}
 The app:
 ${html.slice(0, 90000)}`;
-  return await ask(SONNET, REVIEW_SYS, user, REVIEW_SCHEMA, 3000, 'sim_review');
+  return await ask(SONNET, REVIEW_SYS, user, REVIEW_SCHEMA, 4500, 'sim_review');
+}
+
+/** What the person tapped and typed on the journey, in plain words, from the answer step's result. */
+function noteOf(a: Json): string {
+  if (!a || typeof a !== 'object') return '';
+  const qs = (Array.isArray(a.qs) ? a.qs : []) as Json[];
+  const ans = (a.answers || {}) as Record<string, Ans>;
+  const lines = [`Look tapped: ${clip(a.look_name, 40)}`];
+  for (const q of qs) {
+    const x = ans[String(q.id)];
+    const got = x ? [...(x.picks || []), ...(x.own ? [`typed: "${x.own}"`] : [])].join('; ') : '';
+    lines.push(`${clip(q.ask, 90)} -> ${got || 'skipped'}`);
+  }
+  if (clip(a.missing, 300)) lines.push(`What they wanted that nothing on screen offered: ${clip(a.missing, 300)}`);
+  return lines.join('\n');
 }
 
 Deno.serve(async (req) => {
@@ -292,6 +313,7 @@ Deno.serve(async (req) => {
         qs: brief.qs.map((q) => ({ id: q.id, ask: q.ask, opts: q.opts.map((o) => o.l) })),
         answers: ans,
         missing: clip(a.missing, 300),
+        bad_questions: Array.isArray(a.bad_questions) ? a.bad_questions : [],
         has: brief.has,
         must: brief.must,
         app_line: appLine(brief),
@@ -312,7 +334,7 @@ Deno.serve(async (req) => {
         .select('id')
         .single();
       if (error) return J({ ok: false, error: 'store_' + error.code });
-      const r = await review(p, made.html, str(b.note, 4000));
+      const r = await review(p, made.html, str(b.note, 4000) || noteOf((b.ans || {}) as Json));
       return J({ ok: true, app_id: data.id, joined: made.ok, why: made.why, syntax, size: made.html.length, review: r });
     }
     if (b.action === 'judge') {
