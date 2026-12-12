@@ -1,10 +1,11 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { APP_NAME, MAKER, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { conceptOf, holdWish, inkOn } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
-import { HINTS, useTyped } from '../lib/typed';
+import { EXAMPLES, exampleImg, matchExample } from '../lib/examples';
+import { STARTERS, suggest } from '../lib/suggest';
 import type { Tool } from '../recipe/types';
 import { DictField } from '../ui/kit';
 import { useCalmFrame } from './Journey';
@@ -19,21 +20,6 @@ import { defById } from '../recipe/catalog';
 import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 
 export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
-// Ready ideas for the first screen: each one finishes the sentence "Make me a…".
-const STARTS = ['flashcards for my French', 'gym log for my push, pull, legs split', 'revision timetable for my exams', 'scorecard for my golf rounds'];
-// Real apps the builder made, photographed: a slowly moving wall on the first screen. Tap one to make your own version.
-// Each picture is in public/gallery/; the words go in the box, ready to change. Picked to be unexpected, so the wall
-// shows how far it goes: a film tier list, a sourdough starter, dreams, a DJ set. How they were made: CLAUDE.md.
-const G = (f: string) => import.meta.env.BASE_URL + 'gallery/' + f + '.webp';
-export const GALLERY: { img: string; name: string; wish: string }[] = [
-  { img: G('tiers'), name: 'Film tier list', wish: 'tier list of every film I watch' },
-  { img: G('sourdough'), name: 'Sourdough log', wish: 'log for my sourdough starter, and when it will be ready to bake' },
-  { img: G('dreams'), name: 'Dream journal', wish: 'dream journal that shows who and what keeps coming back' },
-  { img: G('verbs'), name: 'Spanish verb game', wish: 'game to drill my Spanish verbs against the clock' },
-  { img: G('chess'), name: 'Chess openings', wish: 'trainer for the chess openings I keep losing' },
-  { img: G('fives'), name: 'Five-a-side stats', wish: 'stats for my five-a-side team, with player of the match votes' },
-  { img: G('cube'), name: 'Cube timer', wish: 'speedcubing timer with my best and my averages' },
-];
 export function Home() {
   const tools = useTools();
   const settings = {
@@ -223,105 +209,175 @@ export function Home() {
   );
 }
 
-/** The first screen of a link with AI: the box itself, a few ready starts, nothing to read first. */
-function Start() {
+/**
+ * The first screen of a link with AI (also at #/start, to look at it on a phone that has apps). Real apps the
+ * builder made slide past, two everyday ones then a surprise; under them the box, and buttons that help finish the
+ * sentence: four very general starts, then new ones after every word, ending in twists nobody would think to ask for.
+ */
+export function Start({ preview = false }: { preview?: boolean }) {
   const settings = {
     ...SETTINGS0,
     ...useStore<Partial<Settings>>('settings', SETTINGS0),
   };
+  const tools = useTools();
   const [wish, setWish] = useState('');
+  const [cur, setCur] = useState(0);
   const [install, setInstall] = useState(false);
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
+  const hit = matchExample(wish);
+  const at = hit >= 0 ? hit : cur;
   useCalmFrame();
+  useEffect(() => {
+    const f = fontById('schibsted');
+    if (f) loadFont(f);
+  }, []);
+  // A new example every 3 seconds, unless the words in the box match one: then it stays on that one.
+  useEffect(() => {
+    if (hit >= 0) {
+      setCur(hit);
+      return;
+    }
+    const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const id = window.setInterval(() => setCur((c) => (c + 1) % EXAMPLES.length), slow ? 4500 : 3000);
+    return () => window.clearInterval(id);
+  }, [hit]);
   const begin = (text: string) => {
+    if (!text.trim()) return;
     if (!settings.seen) patchSettings({ seen: true });
     holdWish(text.trim().slice(0, 1200));
     go('make', { k: uid() });
   };
+  const chips = suggest(wish);
   return (
-      <div className="scr h-start">
-        <div className="scr-body">
-          <div className="h-start-in">
-            <h1 className="h-make">Make me a…</h1>
-            <WishBox wish={wish} setWish={setWish} />
-            {GALLERY.length ? (
-              <Wall onPick={(w) => (sfx('tap'), setWish(w))} />
-            ) : (
-              <div className="h-starts">
-                {STARTS.map((x) => (
-                  <button key={x} type="button" className="h-start-chip" onClick={() => (sfx('tap'), setWish(x))}>
-                    {x}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="scr-foot">
-          <Slab tone="acc" size="lg" sound="pick" disabled={!wish.trim()} onClick={() => begin(wish)}>
-            Make it
-          </Slab>
-          <Slab
-            tone="card"
-            size="sm"
-            onClick={() => {
-              if (!settings.seen) patchSettings({ seen: true });
-              startBuilder();
-            }}
-          >
-            Or start from a ready-made tool
-          </Slab>
-          {installFirst && (
-            <Slab tone="dashed" size="sm" onClick={() => setInstall(true)}>
-              On an iPhone? Home screen first
-            </Slab>
+    <div className="scr h-start h-v2">
+      <div className="scr-body">
+        <div className="h-top">
+          <span className="h-brand">
+            Everything<i aria-hidden="true" />
+          </span>
+          {preview && tools.length > 0 && (
+            <button type="button" className="h-mine" onClick={() => go('', undefined, true)}>
+              Your apps
+            </button>
           )}
-          {!PREVIEW && settings.track && (
-            <p className="h-notice">
-              {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setTracking(false);
-                  toast('Sharing is off');
-                }}
-              >
-                Turn off
-              </button>
-            </p>
-          )}
-          {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
-          {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
         </div>
-        <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
-          <p>
-            Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your tools there.
-          </p>
-        </Sheet>
+        <Showcase at={at} />
+        <h1 className="h-make">Make me a…</h1>
+        <AskBox wish={wish} setWish={setWish} hint={EXAMPLES[at].words} onGo={() => begin(wish)} />
+        <div className="h-chips" role="group" aria-label="Ideas to finish the sentence">
+          {chips.map((c, i) => (
+            <button
+              key={c.label + i}
+              type="button"
+              className={cx('h-chip', c.wild && 'is-wild')}
+              onClick={() => {
+                sfx('tap');
+                track('start_chip', { label: c.label.slice(0, 40), wild: !!c.wild, step: wish.trim() ? 'next' : 'start' });
+                setWish(c.next);
+              }}
+            >
+              {c.wild ? <LineIcon name="sparkle" size={18} /> : !wish.trim() ? <LineIcon name={START_ICON[i] || 'plus'} size={18} /> : null}
+              <span>{c.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
-    );
-}
-
-/** The box, finishing its own sentence while it is empty. On its own so the typing redraws nothing else. */
-function WishBox({ wish, setWish }: { wish: string; setWish: (w: string) => void }) {
-  const hint = useTyped(HINTS, !wish);
-  return <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder={hint} label="Make me a" />;
-}
-
-/** The wall: apps people have made, in phones, drifting past. Twice over, so the loop never shows a seam. */
-function Wall({ onPick }: { onPick: (wish: string) => void }) {
-  return (
-    <div className="h-wall" data-drift aria-label="Apps people have made">
-      <div className="h-wall-track">
-        {[...GALLERY, ...GALLERY].map((g, i) => (
-          <button key={i} type="button" className="h-phone" tabIndex={i >= GALLERY.length ? -1 : 0} aria-hidden={i >= GALLERY.length} onClick={() => onPick(g.wish)}>
-            <span className="h-phone-screen">
-              <img src={g.img} alt="" decoding="async" draggable={false} />
-            </span>
-            <span className="h-phone-name">{g.name}</span>
+      <div className="scr-foot h-foot">
+        {installFirst && (
+          <button type="button" className="linkish h-install" onClick={() => setInstall(true)}>
+            On an iPhone? Home screen first
           </button>
-        ))}
+        )}
+        {!PREVIEW && settings.track && (
+          <p className="h-notice">
+            {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setTracking(false);
+                toast('Sharing is off');
+              }}
+            >
+              Turn off
+            </button>
+          </p>
+        )}
+        {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
+        {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
       </div>
+      <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
+        <p>
+          Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your apps there.
+        </p>
+      </Sheet>
+    </div>
+  );
+}
+// The starts' icons, in the order of STARTERS: tracker, planner, timer, game.
+const START_ICON = ['chart', 'calendar', 'timer', 'game'];
+if (START_ICON.length !== STARTERS.length) throw new Error('every start needs an icon');
+
+/** The examples: the one on show big in the middle, its neighbours peeking in at the sides, each cut off half way down. */
+function Showcase({ at }: { at: number }) {
+  const n = EXAMPLES.length;
+  const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
+  return (
+    <div className="h-show" aria-hidden="true">
+      {EXAMPLES.map((e, i) => (
+        <span key={'g-' + e.key} className={cx('h-glow', i === at && 'on')} style={{ ['--g' as string]: e.glow }} />
+      ))}
+      {EXAMPLES.map((e, i) => {
+        let d = (i - at + n) % n;
+        if (d > n / 2) d -= n;
+        if (Math.abs(d) <= 2) seen.current.add(i);
+        return (
+          <div key={e.key} className="h-card" data-d={Math.max(-3, Math.min(3, d))} data-key={e.key}>
+            {seen.current.has(i) && <img src={exampleImg(e.key)} alt="" decoding="async" draggable={false} />}
+          </div>
+        );
+      })}
+      <span className="h-fade" />
+    </div>
+  );
+}
+
+// The light that goes round the box: twelve overlapping dashes of growing length, so it has a fading tail.
+const LENS = Array.from({ length: 12 }, (_, i) => Math.round(((26 * (i + 1)) / 12) * 1000) / 1000);
+
+/** The box, with the light going round it, the microphone and the arrow. */
+function AskBox({ wish, setWish, hint, onGo }: { wish: string; setWish: (w: string) => void; hint: string; onGo: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current?.querySelector('.k-dict-box');
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setSize({ w: Math.round((el as HTMLElement).offsetWidth), h: Math.round((el as HTMLElement).offsetHeight) }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const ready = wish.trim().length > 0;
+  const { w, h } = size;
+  const r = Math.min(22, h / 2);
+  const i = 0.75;
+  const d = `M${r},${i} H${w - r} A${r - i},${r - i} 0 0 1 ${w - i},${r} V${h - r} A${r - i},${r - i} 0 0 1 ${w - r},${h - i} H${r} A${r - i},${r - i} 0 0 1 ${i},${h - r} V${r} A${r - i},${r - i} 0 0 1 ${r},${i} Z`;
+  return (
+    <div className={cx('h-ask', ready && 'is-ready')} ref={ref}>
+      <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder={hint} label="Make me a" />
+      {w > 0 && (
+        <svg className="h-beam" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+          <path className="h-beam-still" d={d} pathLength={100} />
+          <g className="h-beam-run">
+            {LENS.map((L, k) => (
+              <path key={k} d={d} pathLength={100} strokeDasharray={`${L} ${Math.round((100 - L) * 1000) / 1000}`} />
+            ))}
+          </g>
+        </svg>
+      )}
+      <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={onGo}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+        </svg>
+      </button>
     </div>
   );
 }

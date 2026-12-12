@@ -764,29 +764,86 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* The first screen (0.10, after Wabi): calm and premium. A serif line, the box to type in, a few ready starts. */
+/* The first screen (0.15): white or black, one coral accent, real apps sliding past half way out of their phones,
+   the box with a light going round it, and buttons that finish the sentence. */
 .h-start { --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; font-family: var(--sys); }
 .h-start .k-slab, .h-start .k-input, .h-start textarea { font-family: var(--sys); }
-.h-start-in { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 14px 2px 0; }
 .h-make { margin: 0; font-family: 'Newsreader', 'New York', ui-serif, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); }
-.h-start .h-box { height: 116px; font-size: 19px; line-height: 1.4; padding: 16px 16px 48px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35); }
-.h-starts { display: flex; flex-wrap: wrap; gap: 8px; }
-.h-start-chip { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--ink); min-height: 38px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 14.5px; transition: background 0.15s, transform 0.1s; }
-.h-start-chip:active { transform: scale(0.97); background: var(--card); }
-@media (max-height: 700px) { .h-make { font-size: 40px; } .h-start .h-box { height: 104px; } }
-/* The wall of real apps (after Vibecode): phones drifting past, tap one to start from it. It takes all the room left
-   under the box, and each phone is sized from that height (container units), so it is as big as the screen allows.
-   Each picture already has a phone's status bar and island drawn in (see CLAUDE.md); only the thin rim is drawn here.
-   The track is two copies with half a gap at each end, so moving it by half is a seamless loop. */
-.h-wall { --gap: 16px; flex: 1 1 0; min-height: 0; container-type: size; display: flex; align-items: center; margin: 0 -18px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.h-wall-track { display: flex; align-items: flex-start; gap: var(--gap); width: max-content; padding: 0 calc(var(--gap) / 2); animation: h-drift 70s linear infinite; }
-.h-wall:active .h-wall-track { animation-play-state: paused; }
-.h-phone { appearance: none; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 9px; color: var(--ink2); font: inherit; -webkit-tap-highlight-color: transparent; }
-.h-phone-screen { display: block; height: 176px; height: clamp(110px, calc(100cqh - 30px), 290px); aspect-ratio: 360 / 746; padding: 3px; border-radius: 17% / 8.2%; background: #0c0c0f; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 22px 30px -24px rgba(16, 18, 40, 0.7), 0 3px 9px -6px rgba(16, 18, 40, 0.35); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.h-phone:active .h-phone-screen { transform: scale(0.965); }
-.h-phone-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 15.4% / 7.4%; user-select: none; -webkit-user-select: none; }
-.h-phone-name { font-size: 12.5px; font-weight: 500; letter-spacing: -0.005em; white-space: nowrap; }
-@keyframes h-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .h-wall { overflow-x: auto; } .h-wall-track { animation: none; } }
+.h-v2 { --h-bg: #ffffff; --h-ink: #0d0d10; --h-ink2: #6c6c75; --h-line: #e4e4e9; --h-stage: #f3f3f6; --h-chip: #ffffff; --h-rim: #0b0b0d; --h-coral: #ff5a3c; --h-glow: 0.6;
+  --h-brandf: 'ea-schibsted', var(--sys); background: var(--h-bg); color: var(--h-ink); }
+html[data-dark='1'] .h-v2 { --h-bg: #0b0b0c; --h-ink: #f4f4f6; --h-ink2: #9b9ba4; --h-line: #27272c; --h-stage: #151518; --h-chip: #131315; --h-rim: #000000; --h-coral: #ff6a4d; --h-glow: 0.34; }
+.h-v2 .scr-body { container-type: inline-size; padding-top: 4px; }
+.h-top { flex: none; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.h-brand { font-family: var(--h-brandf); font-size: 22px; font-weight: 700; letter-spacing: -0.025em; display: inline-flex; align-items: flex-end; }
+.h-brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--h-coral); margin: 0 0 6px 2px; }
+.h-mine { appearance: none; border: 1px solid var(--h-line); background: none; color: var(--h-ink); height: 34px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; }
+.h-show { --w: min(272px, 76cqw); position: relative; flex: 1 1 auto; min-height: 170px; max-height: calc(var(--w) * 1.2 + 20px); margin-top: 6px; border-radius: 30px; overflow: hidden; background: var(--h-stage); isolation: isolate; }
+.h-glow { position: absolute; inset: 0; background: radial-gradient(75% 62% at 50% 40%, var(--g), transparent 74%); opacity: 0; transition: opacity 0.8s ease; z-index: 0; }
+.h-glow.on { opacity: var(--h-glow); }
+.h-card { position: absolute; left: 50%; top: 18px; width: var(--w); padding: 5px; border-radius: calc(var(--w) * 0.135); background: var(--h-rim); transform-origin: 50% 0; opacity: 0; z-index: 1;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); }
+html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09); }
+.h-card img { display: block; width: 100%; height: auto; aspect-ratio: 500 / 620; border-radius: calc(var(--w) * 0.115); user-select: none; -webkit-user-select: none; background: var(--h-stage); }
+.h-card[data-d='0'] { transform: translateX(-50%); opacity: 1; z-index: 3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 30px 60px -24px rgba(0, 0, 0, 0.4); }
+.h-card[data-d='1'] { transform: translateX(calc(-50% + var(--w) * 0.92 + 12px)) scale(0.84); opacity: 0.55; z-index: 2; }
+.h-card[data-d='-1'] { transform: translateX(calc(-50% - var(--w) * 0.92 - 12px)) scale(0.84); opacity: 0.55; z-index: 2; }
+.h-card[data-d='2'] { transform: translateX(calc(-50% + var(--w) * 1.72 + 24px)) scale(0.7); }
+.h-card[data-d='-2'] { transform: translateX(calc(-50% - var(--w) * 1.72 - 24px)) scale(0.7); }
+.h-card[data-d='3'] { transform: translateX(calc(-50% + var(--w) * 2.4 + 36px)) scale(0.6); }
+.h-card[data-d='-3'] { transform: translateX(calc(-50% - var(--w) * 2.4 - 36px)) scale(0.6); }
+.h-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(to bottom, transparent, var(--h-stage) 92%); z-index: 4; pointer-events: none; }
+.h-v2 .h-make { margin: 16px 0 10px; font-family: var(--h-brandf); font-weight: 700; font-size: 30px; line-height: 1.1; letter-spacing: -0.03em; color: var(--h-ink); flex: none; }
+.h-ask { position: relative; flex: none; }
+.h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 13px 100px 13px 16px; border-radius: 22px; border: 1px solid var(--h-line); background: var(--h-chip); color: var(--h-ink); box-shadow: 0 10px 30px -20px rgba(0, 0, 0, 0.3); }
+.h-ask .h-box::placeholder { color: var(--h-ink2); opacity: 1; }
+.app[data-jn] .h-ask .h-box:focus { border-color: var(--h-line); box-shadow: 0 10px 30px -20px rgba(0, 0, 0, 0.3); }
+.h-ask .k-dict.is-multi .k-mic { top: 24px; bottom: auto; right: 54px; background: transparent; color: var(--h-ink2); }
+.h-send { position: absolute; top: 24px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--h-line); color: var(--h-ink2); transition: background-color 0.2s, color 0.2s, transform 0.1s; z-index: 2; }
+.h-send:not(:disabled) { background: var(--h-coral); color: #fff; }
+.h-send:active:not(:disabled) { transform: scale(0.94); }
+.h-beam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; }
+.h-beam path { fill: none; stroke: var(--h-coral); stroke-width: 1.6; }
+.h-beam-run path { stroke-opacity: 0.17; }
+.h-beam-still { display: none; stroke-opacity: 0.35; }
+.h-chips { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; min-height: 100px; align-content: start; }
+.h-chip { appearance: none; min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--h-line); border-radius: 14px; background: var(--h-chip); color: var(--h-ink); font: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; text-align: left; transition: background-color 0.15s, transform 0.1s; -webkit-tap-highlight-color: transparent; }
+.h-chip .k-line { flex: none; color: var(--h-ink2); }
+.h-chip.is-wild .k-line { color: var(--h-coral); }
+.h-chip:active { transform: scale(0.97); background: var(--h-stage); }
+.h-foot { gap: 6px; padding-top: 8px; }
+.h-v2 .h-notice { color: var(--h-ink2); font-size: 12px; }
+.h-v2 .h-notice button { color: var(--h-ink); }
+.h-install { align-self: center; font-size: 13px; color: var(--h-ink); }
+@media (max-height: 700px) { .h-v2 .h-make { font-size: 28px; margin: 12px 0 8px; } .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { height: 80px; } .h-ask .k-dict.is-multi .k-mic, .h-send { top: 20px; } .h-chip { min-height: 44px; } .h-chips { min-height: 96px; } }
+@keyframes h-b0 { from { stroke-dashoffset: 2.167; } to { stroke-dashoffset: -97.833; } }
+.h-beam-run path:nth-child(1) { animation: h-b0 9s linear infinite; }
+@keyframes h-b1 { from { stroke-dashoffset: 4.333; } to { stroke-dashoffset: -95.667; } }
+.h-beam-run path:nth-child(2) { animation: h-b1 9s linear infinite; }
+@keyframes h-b2 { from { stroke-dashoffset: 6.5; } to { stroke-dashoffset: -93.5; } }
+.h-beam-run path:nth-child(3) { animation: h-b2 9s linear infinite; }
+@keyframes h-b3 { from { stroke-dashoffset: 8.667; } to { stroke-dashoffset: -91.333; } }
+.h-beam-run path:nth-child(4) { animation: h-b3 9s linear infinite; }
+@keyframes h-b4 { from { stroke-dashoffset: 10.833; } to { stroke-dashoffset: -89.167; } }
+.h-beam-run path:nth-child(5) { animation: h-b4 9s linear infinite; }
+@keyframes h-b5 { from { stroke-dashoffset: 13.0; } to { stroke-dashoffset: -87.0; } }
+.h-beam-run path:nth-child(6) { animation: h-b5 9s linear infinite; }
+@keyframes h-b6 { from { stroke-dashoffset: 15.167; } to { stroke-dashoffset: -84.833; } }
+.h-beam-run path:nth-child(7) { animation: h-b6 9s linear infinite; }
+@keyframes h-b7 { from { stroke-dashoffset: 17.333; } to { stroke-dashoffset: -82.667; } }
+.h-beam-run path:nth-child(8) { animation: h-b7 9s linear infinite; }
+@keyframes h-b8 { from { stroke-dashoffset: 19.5; } to { stroke-dashoffset: -80.5; } }
+.h-beam-run path:nth-child(9) { animation: h-b8 9s linear infinite; }
+@keyframes h-b9 { from { stroke-dashoffset: 21.667; } to { stroke-dashoffset: -78.333; } }
+.h-beam-run path:nth-child(10) { animation: h-b9 9s linear infinite; }
+@keyframes h-b10 { from { stroke-dashoffset: 23.833; } to { stroke-dashoffset: -76.167; } }
+.h-beam-run path:nth-child(11) { animation: h-b10 9s linear infinite; }
+@keyframes h-b11 { from { stroke-dashoffset: 26.0; } to { stroke-dashoffset: -74.0; } }
+.h-beam-run path:nth-child(12) { animation: h-b11 9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .h-beam-run { display: none; }
+  .h-beam-still { display: inline; }
+  .h-card, .h-glow { transition: none; }
+}
 /* Picking the app's font: its own name, set in each font, in the look's colours. */
 .jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
 /* Its colour: six little phones in three columns. Its name: the names as words, large, in the picked font and colour. */

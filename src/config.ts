@@ -1,8 +1,8 @@
 // One place for the things that change between a test build and the real app.
-export const APP_NAME = 'Bespo';
+export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.14.3';
+export const VERSION = '0.15.0';
 
 // The private preview build runs inside a Claude page, which blocks other sites:
 // tracking and live data are switched off there.

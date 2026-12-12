@@ -113,7 +113,8 @@ class Run:
     def build(self, plan, label, typed=None, shots=()):
         """plan: {question substring: choice}. choice = option text, list of option texts, or ('other', text)."""
         p = self.page
-        self.tap('Make my first tool') if p.get_by_role('button', name='Make my first tool').count() else self.tap('Or start from a ready-made tool') if p.get_by_role('button', name='Or start from a ready-made tool').count() else self.tap('Make a tool', nth=0) if p.locator('.scr-foot').get_by_role('button', name='Make a tool').count() else None
+        # The first screen of a link with AI has no way into the tap builder any more (0.15.0): open it by its address.
+        self.tap('Make my first tool') if p.get_by_role('button', name='Make my first tool').count() else self.tap('Make a tool', nth=0) if p.locator('.scr-foot').get_by_role('button', name='Make a tool').count() else p.evaluate("location.hash = '#/new?k=' + Date.now()") if p.locator('.h-v2').count() else None
         steps = 0
         seen_q = []
         while True:
@@ -1291,7 +1292,7 @@ def ai_builder(browser, tag, width, height, dark):
 
     def wish(text, first=False):
         """Open the builder and type a wish on the first screen."""
-        page.get_by_role('button', name='start from a ready-made tool').click() if first else page.locator('.scr-foot').get_by_role('button', name='Make a tool').click()
+        page.evaluate("location.hash = '#/new?k=first'") if first else page.locator('.scr-foot').get_by_role('button', name='Make a tool').click()
         page.wait_for_timeout(350)
         page.locator('.b-grid > button').last.click(); page.wait_for_timeout(250)
         page.locator('.k-sheet input').first.fill(text)
@@ -1300,14 +1301,26 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.h-box').count() == 1 and 'Make me a' in r.text(), 'the first screen of a link with AI should be the Make me a box itself'
     assert page.get_by_role('button', name='Make it').is_disabled(), 'it should wait for some words'
     r.check('first screen with ai', shot=True)
-    # The empty box types out ideas by itself (after Lovable), and a tap on the moving wall puts that app's words in it.
+    # Real apps slide past, two everyday ones then a surprise, and the empty box shows the words for each one.
     hint0 = page.locator('.h-box').get_attribute('placeholder')
-    page.wait_for_timeout(3800)
-    assert page.locator('.h-box').get_attribute('placeholder') != hint0, f'an empty box should type out other ideas by itself: still "{hint0}"'
-    assert page.locator('.h-phone img').count() >= 12 and page.locator('.h-phone img').first.evaluate('i => i.complete && i.naturalWidth > 0'), 'the wall should show its pictures'
-    page.locator('.h-phone').nth(1).dispatch_event('click'); page.wait_for_timeout(200)
-    assert 'sourdough' in page.locator('.h-box').input_value(), 'tapping an app on the wall should put its words in the box'
-    assert not page.get_by_role('button', name='Make it').is_disabled(), 'words from the wall are enough to start'
+    page.wait_for_timeout(3400)
+    assert page.locator('.h-box').get_attribute('placeholder') != hint0, f'the examples should move on by themselves, the box showing the words for each: still "{hint0}"'
+    assert page.locator('.h-card').count() == 24 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
+    assert page.locator('.h-card[data-d="0"] img').evaluate('i => i.complete && i.naturalWidth > 0'), 'the example at the front should show its picture'
+    # Four general starts, then buttons that carry on the sentence after every word, ending in a surprise.
+    assert [c.inner_text().strip() for c in page.locator('.h-chip').all()] == ['Tracker', 'Planner', 'Timer', 'Game'], 'an empty box should offer the four starts'
+    page.locator('.h-chip', has_text='Timer').click(); page.wait_for_timeout(150)
+    assert page.locator('.h-box').input_value() == 'timer ', 'a start should begin the sentence'
+    assert not page.get_by_role('button', name='Make it').is_disabled(), 'one word is enough to start'
+    assert 'for studying' in page.locator('.h-chips').inner_text(), 'then the buttons should say what it could be for'
+    page.locator('.h-chip', has_text='for studying').click(); page.wait_for_timeout(150)
+    assert page.locator('.h-chip.is-wild', has_text='with a cat beside me').count() == 1, 'then a surprise among the twists: ' + page.locator('.h-chips').inner_text()
+    page.locator('.h-chip', has_text='with a cat beside me').click(); page.wait_for_timeout(250)
+    assert page.locator('.h-box').input_value() == 'timer for studying with a cat beside me', 'a twist should finish the sentence'
+    assert page.locator('.h-card[data-d="0"]').get_attribute('data-key') == 'cat1', 'the example that matches the words should come to the front and stay'
+    r.check('first screen with words and twists', shot=True)
+    page.locator('.h-box').fill('tim'); page.wait_for_timeout(120)
+    assert page.locator('.h-chip').first.inner_text().strip() == 'Timer', 'a word being typed should be finished by a button'
     page.locator('.h-box').fill(''); page.wait_for_timeout(100)
     # 1. The wait: it says what is happening, fits with the longest wish, and can be given up on.
     wish(slow_wish, first=True)

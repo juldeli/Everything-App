@@ -6,7 +6,7 @@ import { applyTheme, useTools } from './lib/tools';
 import { SETTINGS0, type Settings, trackScreen } from './lib/track';
 import { Age } from './screens/Age';
 import { Builder } from './screens/Builder';
-import { Home } from './screens/Home';
+import { Home, Start } from './screens/Home';
 import { Make } from './screens/Make';
 import { ToolHost } from './screens/ToolHost';
 import { You } from './screens/You';
@@ -20,7 +20,7 @@ export function App() {
   const askAge = NATIVE && !settings.age; // the iPhone app asks once, before anything else
   const [p0, p1] = route.parts;
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
-  const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : 'home';
+  const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : 'home';
 
   // A tool floods the screen with its own colour. The builder sets its own theme as you answer.
   useEffect(() => {
@@ -60,6 +60,8 @@ export function App() {
         )
       ) : name === 'you' ? (
         <You />
+      ) : name === 'start' ? (
+        <Start preview />
       ) : (
         <Home />
       )}
