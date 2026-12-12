@@ -85,6 +85,7 @@ export function Make({ route }: { route: Route }) {
       track('app_make', {
         stage: 'done',
         kind,
+        how: r.how || 'page',
         secs: took,
         chars: r.html.length,
       });

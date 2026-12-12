@@ -1236,6 +1236,12 @@ def fake_make(route, seen, held):
     def text(doc): route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=doc)
     if kind == 'repair': return text(app_doc('Mender', 'mended'))
     if kind == 'change': return text(app_doc('Tally', 'v2'))
+    if kind == 'edit':
+        # A small change comes back as edits; anything else is "write the whole page again", as the real AI says.
+        m = re.search(r'<h1 id="v">[^<]*</h1>', body.get('html', ''))
+        if 'quick' in body.get('ask', '') and m: return text(f'<<<<<<< SEARCH\n{m.group(0)}\n=======\n<h1 id="v">quick</h1>\n>>>>>>> REPLACE\n')
+        if 'misfit' in body.get('ask', ''): return text('<<<<<<< SEARCH\nnot in the page at all\n=======\nx\n>>>>>>> REPLACE\n')
+        return text('<!--rewrite-->')
     if kind == 'ask':
         if 'declined' in wish: return text('{"t":"no","care":true}\n')
         if 'slow' in wish: return held.append(route)  # answered later, by the test
@@ -1925,6 +1931,20 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('written app menu', shot=True)
     page.locator('.k-sheet .k-slab', has_text='Undo the last change').click(); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1', 'undo should put the version before back'
+    # A small change is made as edits: only the edits come back, nothing is rewritten, and what was saved is kept.
+    page.locator('.ap-change').click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet textarea').fill('a quick change to the title')
+    page.get_by_role('button', name='Rewrite it').click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    inner = page.frame_locator('.ap-frame')
+    assert inner.locator('#v').inner_text() == 'quick' and inner.locator('#n').inner_text() == '2', 'a small change should be made as edits and keep what was saved'
+    assert made('edit')[-1]['ask'] == 'a quick change to the title' and not any(m.get('ask') == 'a quick change to the title' for m in made('change')), 'a change made as edits must not also be written as a whole page'
+    # Edits that do not fit the page are never half applied: the whole page is written instead.
+    page.locator('.ap-change').click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet textarea').fill('a misfit change')
+    page.get_by_role('button', name='Rewrite it').click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('change')[-1]['ask'] == 'a misfit change', 'edits that do not fit should fall back to writing the whole page'
     # Report it (Apple 1.2): the reason picked and the app itself go to the report function, never what was saved in it.
     page.get_by_role('button', name='Undo or remove').click(); page.wait_for_timeout(250)
     page.locator('.k-sheet .k-slab', has_text='Report this app').click(); page.wait_for_timeout(300)

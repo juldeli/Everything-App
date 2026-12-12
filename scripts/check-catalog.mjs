@@ -382,7 +382,7 @@ try {
     if (frameDoc(top + '<body><h1>Hi</h1><p cla', false).includes('<p cla')) problems.add('a tag cut off half-way must be left out of the picture');
     // The journey: what the first step sends is read line by line and trusted for nothing.
     {
-      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf } = await server.ssrLoadModule('/src/lib/make.ts');
+      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits } = await server.ssrLoadModule('/src/lib/make.ts');
       const lines = [
         '{"t":"app","name":"Tally","kind":"tap counter","like":""}',
         '{"t":"look","id":"x","name":"Deep purple","line":"Dark","bg":"#110033","card":"#221155","ink":"#FFFFFF","acc":"#ffcc00","acc2":"oops","font":"comic","corner":"pill"}',
@@ -452,6 +452,11 @@ try {
       const carried = joinApp(spriteDesign, usesStar);
       same('drawings the written body uses but left in the design are carried across, once, and nothing else', [carried.ok, (carried.ok ? carried.html.match(/<symbol id="star"/g) || [] : []).length, carried.ok && carried.html.includes('<symbol id="face"'), carried.ok && carried.html.indexOf('<symbol id="star"') > carried.html.indexOf('<body class="app">')], [true, 1, false, true]);
       same('a written body that defines its own drawings is left as it is', joinApp(spriteDesign, code).ok && !joinApp(spriteDesign, code).html.includes('<symbol'), true);
+      const ed = (f, t) => `<<<<<<< SEARCH\n${f}\n=======\n${t}\n>>>>>>> REPLACE`;
+      const pg = '<h1>A</h1>\n<p>one</p>\n<p>two</p>\n<p>two</p>';
+      same('edits apply in order, each found once', applyEdits(pg, ed('<h1>A</h1>', '<h1>B</h1>') + '\n' + ed('<p>one</p>', '<p>1</p>')), { ok: true, html: '<h1>B</h1>\n<p>1</p>\n<p>two</p>\n<p>two</p>', n: 2 });
+      same('an edit that is not in the page, or is there twice, applies nothing', [applyEdits(pg, ed('<h2>', 'x')).ok, applyEdits(pg, ed('<p>two</p>', 'x')).ok, applyEdits(pg, 'no edits at all').ok], [false, false, false]);
+      same('an edit can delete, and fences around the answer are ignored', applyEdits(pg, '```\n' + ed('\n<p>one</p>', '') + '\n```'), { ok: true, html: '<h1>A</h1>\n<p>two</p>\n<p>two</p>', n: 1 });
       same('a second half that is cut short is not an app', joinApp(design, code.slice(0, code.length - 30)).ok, false);
       same('a second half that is a whole page is the app', joinApp(design, design.replace('</body>', '<script>1</script></body>')).ok, true);
       same('a declined second half', joinApp(design, '<!--declined:care-->'), { ok: false, why: 'declined_care' });

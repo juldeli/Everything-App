@@ -13,7 +13,7 @@ import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings } from './track';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
-export type Made = { ok: true; html: string } | { ok: false; why: string };
+export type Made = { ok: true; html: string; how?: 'edit' | 'page' } | { ok: false; why: string };
 
 /** Strips the code fences a model sometimes wraps its answer in. */
 export const tidy = (t: string): string =>
@@ -36,7 +36,7 @@ type Sent = { ok: true; text: string } | { ok: false; why: string };
 // The long steps (writing the code, a change, a repair) each need most of the 150 seconds a server worker lives, so
 // they go to copies of the function that have just started: make-a to make-d, taken in turn. The short steps (the
 // looks and questions, the design) go to the plain one. See BORN in supabase/functions/make/index.ts.
-const LONG = ['code', 'build', 'change', 'repair'];
+const LONG = ['code', 'build', 'change', 'repair', 'edit'];
 const COPIES = ['a', 'b', 'c', 'd'];
 let turn = Math.floor(Math.random() * COPIES.length);
 /** One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. */
@@ -89,14 +89,56 @@ const declined = (html: string): string => (/^<!--\s*declined/i.test(html) ? (/d
 /** A whole page is only taken if it is whole: it has a script and reaches its last line. */
 const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
 
-/** A whole app in one call: a change, a repair, or the older one-call build. Never throws. */
+/**
+ * Applies a change written as edits: SEARCH and REPLACE blocks, in order. Each SEARCH must be found exactly once in the
+ * page as it stands, or nothing is applied (the change is then written as a whole page instead).
+ */
+export function applyEdits(html: string, raw: string): { ok: true; html: string; n: number } | { ok: false; why: string } {
+  const text = raw.replace(/^\s*```[a-z]*\s*/i, '').replace(/```\s*$/, '');
+  const re = /<{7} SEARCH\r?\n([\s\S]*?)\r?\n={7}\r?\n([\s\S]*?)\r?\n?>{7} REPLACE/g;
+  let out = html;
+  let n = 0;
+  for (const m of text.matchAll(re)) {
+    const find = m[1];
+    if (!find) return { ok: false, why: 'empty' };
+    const at = out.indexOf(find);
+    if (at < 0) return { ok: false, why: 'missing' };
+    if (out.indexOf(find, at + 1) >= 0) return { ok: false, why: 'twice' };
+    out = out.slice(0, at) + m[2] + out.slice(at + find.length);
+    n += 1;
+  }
+  return n ? { ok: true, html: out, n } : { ok: false, why: 'none' };
+}
+
+/**
+ * A change, tried first as edits (12 December 2026, night): in the fair test a change came back as edits in a fraction
+ * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
+ * or the AI says the change needs the page written again, the whole page is written as before.
+ */
+async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSignal): Promise<Made> {
+  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask }, () => undefined, signal);
+  if (!r.ok) return r;
+  const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
+  const no = declined(t);
+  if (no) return { ok: false, why: no };
+  if (/^<!--\s*rewrite/i.test(t)) return { ok: false, why: 'rewrite' };
+  const e = applyEdits(ask.html, t);
+  if (!e.ok || !whole(e.html)) return { ok: false, why: 'edits' };
+  return { ok: true, html: e.html, how: 'edit' };
+}
+
+/** A whole app in one call: a change (tried as edits first), a repair, or the older one-call build. Never throws. */
 export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
+  if (ask.kind === 'change') {
+    const quick = await editApp(ask, signal);
+    if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why.startsWith('declined')) return quick;
+  }
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
   const html = pageOf(r.text);
   const no = declined(html);
   if (no) return { ok: false, why: no };
-  return whole(html) ? { ok: true, html } : { ok: false, why: 'cut' };
+  return whole(html) ? { ok: true, html, how: 'page' } : { ok: false, why: 'cut' };
 }
 
 // ---- The journey: four looks and a set of questions, then the look is designed and the app is written while the

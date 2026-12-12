@@ -296,7 +296,7 @@ BRINGING THINGS IN
 
 THEIR FIRST THINGS
 - If the app keeps a short list of the person's own things that they know by heart (nan's tablets, the plants on the windowsill, the pub's quiz teams, their GCSE subjects and exam dates, the people on the trip, the bills, the pets), write the first line: while the app is written, the phone lets them type their first few in, and the app opens already holding them.
-- what: a few words, "your nan's tablets". fields: two to four, the ones a person knows without looking anything up, the name first, each with an id, a label, a type ('text', 'number' or 'date'), need (true or false) and eg (an example, a few words).
+- what: a few words, "your nan's tablets". fields describe ONE of the things (they add as many as they like, one at a time): two to four, the ones a person knows without looking anything up, the name first, each with an id, a label, a type ('text', 'number' or 'date'), need (true or false) and eg (an example, a few words). Never name2, name3: one name field, many rows.
 - Never for things logged as they happen (a feed, a meal, a walk, a bet, a run): logging those is the app's main action. Never when there is an imp line.
 
 THE MUST LIST
