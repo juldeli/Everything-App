@@ -1,5 +1,5 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { APP_NAME, MAKER, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { conceptOf, holdWish, inkOn } from '../lib/make';
@@ -250,14 +250,17 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const chips = suggest(wish);
   return (
     <div className="scr h-start h-v2">
+      <Ambient at={at} />
       <div className="scr-body">
         <div className="h-top">
           <span className="h-brand">
             Everything<i aria-hidden="true" />
           </span>
-          {preview && tools.length > 0 && (
-            <button type="button" className="h-mine" onClick={() => go('', undefined, true)}>
-              Your apps
+          {tools.length > 0 && (
+            <button type="button" className="h-lib" aria-label="Your apps" title="Your apps" onClick={() => go('', undefined, true)}>
+              <span>
+                <LibIcon />
+              </span>
             </button>
           )}
         </div>
@@ -276,7 +279,13 @@ export function Start({ preview = false }: { preview?: boolean }) {
                 setWish(c.next);
               }}
             >
-              {c.wild ? <LineIcon name="sparkle" size={18} /> : !wish.trim() ? <LineIcon name={START_ICON[i] || 'plus'} size={18} /> : null}
+              {c.wild ? (
+                <LineIcon name="sparkle" size={18} />
+              ) : !wish.trim() ? (
+                <span className="h-tint" style={{ background: START_TINT[i] || START_TINT[0] }}>
+                  <LineIcon name={START_ICON[i] || 'plus'} size={17} />
+                </span>
+              ) : null}
               <span>{c.label}</span>
             </button>
           ))}
@@ -313,19 +322,45 @@ export function Start({ preview = false }: { preview?: boolean }) {
     </div>
   );
 }
-// The starts' icons, in the order of STARTERS: tracker, planner, timer, game.
+// The starts' icons, in the order of STARTERS: tracker, planner, timer, game, each on a tile in one of Apple's
+// system colours (green, orange, indigo, pink; HIG "Color", light values), the way iOS Settings marks its rows.
 const START_ICON = ['chart', 'calendar', 'timer', 'game'];
-if (START_ICON.length !== STARTERS.length) throw new Error('every start needs an icon');
+const START_TINT = ['#34c759', '#ff8d28', '#6155f5', '#ff2d55'];
+if (START_ICON.length !== STARTERS.length || START_TINT.length !== STARTERS.length) throw new Error('every start needs an icon and a colour');
 
-/** The examples: the one on show big in the middle, its neighbours peeking in at the sides, each cut off half way down. */
+/** Your apps: four rounded squares, like the App Library's icon. */
+function LibIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2.2" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2.2" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2.2" />
+    </svg>
+  );
+}
+
+/**
+ * The whole page takes on the colour of the app on show, the way Apple Music and the App Store tint a page from its
+ * artwork: a wash from the top that fades down the page, and a softer one at the bottom, crossfading as the apps change.
+ */
+function Ambient({ at }: { at: number }) {
+  return (
+    <div className="h-amb" aria-hidden="true">
+      {EXAMPLES.map((e, i) => (
+        <span key={e.key} className={cx(i === at && 'on')} style={{ ['--g' as string]: e.glow }} />
+      ))}
+    </div>
+  );
+}
+
+/** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
+ *  from the edges of the screen, all melting into the page half way down. */
 function Showcase({ at }: { at: number }) {
   const n = EXAMPLES.length;
   const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
   return (
     <div className="h-show" aria-hidden="true">
-      {EXAMPLES.map((e, i) => (
-        <span key={'g-' + e.key} className={cx('h-glow', i === at && 'on')} style={{ ['--g' as string]: e.glow }} />
-      ))}
       {EXAMPLES.map((e, i) => {
         let d = (i - at + n) % n;
         if (d > n / 2) d -= n;
@@ -336,43 +371,140 @@ function Showcase({ at }: { at: number }) {
           </div>
         );
       })}
-      <span className="h-fade" />
     </div>
   );
 }
 
-// The light that goes round the box: twelve overlapping dashes of growing length, so it has a fading tail.
-const LENS = Array.from({ length: 12 }, (_, i) => Math.round(((26 * (i + 1)) / 12) * 1000) / 1000);
+/**
+ * The light that goes round the box, drawn on a canvas so its tail fades smoothly: 90 short pieces, each a little
+ * brighter than the one behind it, moving at an even speed all the way round. (0.15 drew it as twelve overlapping
+ * dashes, and on a phone the steps between them showed as blocks.) With less motion asked for, a faint still ring.
+ */
+function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasElement | null) {
+  useEffect(() => {
+    const el = box();
+    const cv = canvas();
+    const ctx = cv?.getContext('2d');
+    if (!el || !cv || !ctx) return;
+    const BLEED = 3; // the canvas reaches a little past the box so the line is never clipped
+    const LAP = 9000; // one lap, in milliseconds
+    const TAIL = 0.32; // the share of the way round that the tail covers
+    const N = 90;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    let colour = '#ff5a3c';
+    let raf = 0;
+    let t0 = 0;
+    let painted = 0;
+    // The outline of the box's border, walked by distance: four straight sides and four quarter circles.
+    let segs: { len: number; at: (u: number) => [number, number] }[] = [];
+    let total = 1;
+    const shape = () => {
+      w = el.offsetWidth;
+      h = el.offsetHeight;
+      dpr = Math.min(3, window.devicePixelRatio || 1);
+      cv.width = Math.round((w + BLEED * 2) * dpr);
+      cv.height = Math.round((h + BLEED * 2) * dpr);
+      cv.style.width = w + BLEED * 2 + 'px';
+      cv.style.height = h + BLEED * 2 + 'px';
+      const i = 0.8; // on the middle of the 1px border
+      const r = Math.min(22, h / 2);
+      const R = r - i;
+      const arc = (cx: number, cy: number, a0: number) => (u: number): [number, number] => {
+        const a = a0 + (u * Math.PI) / 2;
+        return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+      };
+      const line = (x0: number, y0: number, x1: number, y1: number) => (u: number): [number, number] => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
+      const q = (Math.PI * R) / 2;
+      segs = [
+        { len: w - 2 * r, at: line(r, i, w - r, i) },
+        { len: q, at: arc(w - r, r, -Math.PI / 2) },
+        { len: h - 2 * r, at: line(w - i, r, w - i, h - r) },
+        { len: q, at: arc(w - r, h - r, 0) },
+        { len: w - 2 * r, at: line(w - r, h - i, r, h - i) },
+        { len: q, at: arc(r, h - r, Math.PI / 2) },
+        { len: h - 2 * r, at: line(i, h - r, i, r) },
+        { len: q, at: arc(r, r, Math.PI) },
+      ];
+      total = segs.reduce((s, g) => s + Math.max(0, g.len), 0) || 1;
+      colour = getComputedStyle(cv).color || colour;
+    };
+    const point = (s: number): [number, number] => {
+      let d = ((s % total) + total) % total;
+      for (const g of segs) {
+        if (g.len <= 0) continue;
+        if (d <= g.len) return g.at(d / g.len);
+        d -= g.len;
+      }
+      return segs[0].at(0);
+    };
+    const paint = (now: number) => {
+      if (!t0) t0 = now;
+      if (now - painted > 1000) {
+        colour = getComputedStyle(cv).color || colour; // follows a switch to dark mode
+        painted = now;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, BLEED * dpr, BLEED * dpr);
+      ctx.clearRect(-BLEED, -BLEED, w + BLEED * 2, h + BLEED * 2);
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'round';
+      if (still) {
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        for (let k = 0; k <= 160; k++) {
+          const [x, y] = point((total * k) / 160);
+          if (k) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+        return;
+      }
+      const head = (((now - t0) % LAP) / LAP) * total;
+      const tail = total * TAIL;
+      const step = tail / N;
+      for (let k = 0; k < N; k++) {
+        const a = head - tail + k * step;
+        const f = (k + 1) / N;
+        ctx.globalAlpha = 0.95 * f * f; // fades in smoothly from nothing to the bright head
+        const [x0, y0] = point(a);
+        const [x1, y1] = point(a + step / 2);
+        const [x2, y2] = point(a + step + 0.15); // a hair of overlap, so no seam shows between pieces
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+      raf = requestAnimationFrame(paint);
+    };
+    shape();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => shape()) : null;
+    ro?.observe(el);
+    raf = requestAnimationFrame(paint);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 /** The box, with the light going round it, the microphone and the arrow. */
 function AskBox({ wish, setWish, hint, onGo }: { wish: string; setWish: (w: string) => void; hint: string; onGo: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current?.querySelector('.k-dict-box');
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setSize({ w: Math.round((el as HTMLElement).offsetWidth), h: Math.round((el as HTMLElement).offsetHeight) }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const cv = useRef<HTMLCanvasElement>(null);
+  useBeam(
+    () => ref.current?.querySelector('.k-dict-box') as HTMLElement | null,
+    () => cv.current,
+  );
   const ready = wish.trim().length > 0;
-  const { w, h } = size;
-  const r = Math.min(22, h / 2);
-  const i = 0.75;
-  const d = `M${r},${i} H${w - r} A${r - i},${r - i} 0 0 1 ${w - i},${r} V${h - r} A${r - i},${r - i} 0 0 1 ${w - r},${h - i} H${r} A${r - i},${r - i} 0 0 1 ${i},${h - r} V${r} A${r - i},${r - i} 0 0 1 ${r},${i} Z`;
   return (
     <div className={cx('h-ask', ready && 'is-ready')} ref={ref}>
       <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder={hint} label="Make me a" />
-      {w > 0 && (
-        <svg className="h-beam" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-          <path className="h-beam-still" d={d} pathLength={100} />
-          <g className="h-beam-run">
-            {LENS.map((L, k) => (
-              <path key={k} d={d} pathLength={100} strokeDasharray={`${L} ${Math.round((100 - L) * 1000) / 1000}`} />
-            ))}
-          </g>
-        </svg>
-      )}
+      <canvas className="h-beam" ref={cv} aria-hidden="true" />
       <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={onGo}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />

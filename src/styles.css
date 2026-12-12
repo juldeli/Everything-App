@@ -769,81 +769,73 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .h-start { --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; font-family: var(--sys); }
 .h-start .k-slab, .h-start .k-input, .h-start textarea { font-family: var(--sys); }
 .h-make { margin: 0; font-family: 'Newsreader', 'New York', ui-serif, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); }
-.h-v2 { --h-bg: #ffffff; --h-ink: #0d0d10; --h-ink2: #6c6c75; --h-line: #e4e4e9; --h-stage: #f3f3f6; --h-chip: #ffffff; --h-rim: #0b0b0d; --h-coral: #ff5a3c; --h-glow: 0.6;
-  --h-brandf: 'ea-schibsted', var(--sys); background: var(--h-bg); color: var(--h-ink); }
-html[data-dark='1'] .h-v2 { --h-bg: #0b0b0c; --h-ink: #f4f4f6; --h-ink2: #9b9ba4; --h-line: #27272c; --h-stage: #151518; --h-chip: #131315; --h-rim: #000000; --h-coral: #ff6a4d; --h-glow: 0.34; }
-.h-v2 .scr-body { container-type: inline-size; padding-top: 4px; }
+.h-v2 { --h-bg: #ffffff; --h-ink: #0b0b0f; --h-ink2: #6e6e76; --h-line: rgba(0, 0, 0, 0.08); --h-glass: rgba(255, 255, 255, 0.7); --h-glass2: rgba(255, 255, 255, 0.84);
+  --h-rim: #0b0b0d; --h-coral: #ff5a3c; --h-amb: 0.6; --h-brandf: 'ea-schibsted', var(--sys);
+  position: relative; isolation: isolate; overflow: hidden; background: var(--h-bg); color: var(--h-ink); }
+/* Dark: Apple's own black for the background (HIG "Color": systemBackground in dark is black), the same wash, dimmer. */
+html[data-dark='1'] .h-v2 { --h-bg: #000000; --h-ink: #f5f5f7; --h-ink2: #98989f; --h-line: rgba(255, 255, 255, 0.11); --h-glass: rgba(30, 30, 33, 0.6); --h-glass2: rgba(30, 30, 33, 0.8);
+  --h-rim: #000000; --h-coral: #ff6a4d; --h-amb: 0.36; }
+/* (0.16) One smooth surface. The page takes on the colour of the app on show, the way Apple Music and the App Store tint a
+   page from its artwork: a wash from the top that fades down the page, and a softer one along the bottom. */
+.h-amb { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.h-amb span { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease;
+  background: radial-gradient(140% 58% at 50% 12%, var(--g), transparent 74%), radial-gradient(80% 40% at 0% 100%, color-mix(in srgb, var(--g) 62%, transparent), transparent 76%),
+    radial-gradient(70% 34% at 100% 96%, color-mix(in srgb, var(--g) 40%, transparent), transparent 76%); }
+.h-amb span.on { opacity: var(--h-amb); }
+.h-v2 .scr-body { container-type: inline-size; padding: 0 20px; }
+.h-v2 .scr-foot { padding-left: 20px; padding-right: 20px; }
 .h-top { flex: none; height: 44px; display: flex; align-items: center; justify-content: space-between; }
 .h-brand { font-family: var(--h-brandf); font-size: 22px; font-weight: 700; letter-spacing: -0.025em; display: inline-flex; align-items: flex-end; }
 .h-brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--h-coral); margin: 0 0 6px 2px; }
-.h-mine { appearance: none; border: 1px solid var(--h-line); background: none; color: var(--h-ink); height: 34px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; }
-.h-show { --w: min(272px, 76cqw); position: relative; flex: 1 1 auto; min-height: 170px; max-height: calc(var(--w) * 1.2 + 20px); margin-top: 6px; border-radius: 30px; overflow: hidden; background: var(--h-stage); isolation: isolate; }
-.h-glow { position: absolute; inset: 0; background: radial-gradient(75% 62% at 50% 40%, var(--g), transparent 74%); opacity: 0; transition: opacity 0.8s ease; z-index: 0; }
-.h-glow.on { opacity: var(--h-glow); }
-.h-card { position: absolute; left: 50%; top: 18px; width: var(--w); padding: 5px; border-radius: calc(var(--w) * 0.135); background: var(--h-rim); transform-origin: 50% 0; opacity: 0; z-index: 1;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); }
-html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09); }
-.h-card img { display: block; width: 100%; height: auto; aspect-ratio: 500 / 620; border-radius: calc(var(--w) * 0.115); user-select: none; -webkit-user-select: none; background: var(--h-stage); }
-.h-card[data-d='0'] { transform: translateX(-50%); opacity: 1; z-index: 3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 30px 60px -24px rgba(0, 0, 0, 0.4); }
-.h-card[data-d='1'] { transform: translateX(calc(-50% + var(--w) * 0.92 + 12px)) scale(0.84); opacity: 0.55; z-index: 2; }
-.h-card[data-d='-1'] { transform: translateX(calc(-50% - var(--w) * 0.92 - 12px)) scale(0.84); opacity: 0.55; z-index: 2; }
-.h-card[data-d='2'] { transform: translateX(calc(-50% + var(--w) * 1.72 + 24px)) scale(0.7); }
-.h-card[data-d='-2'] { transform: translateX(calc(-50% - var(--w) * 1.72 - 24px)) scale(0.7); }
-.h-card[data-d='3'] { transform: translateX(calc(-50% + var(--w) * 2.4 + 36px)) scale(0.6); }
-.h-card[data-d='-3'] { transform: translateX(calc(-50% - var(--w) * 2.4 - 36px)) scale(0.6); }
-.h-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(to bottom, transparent, var(--h-stage) 92%); z-index: 4; pointer-events: none; }
-.h-v2 .h-make { margin: 16px 0 10px; font-family: var(--h-brandf); font-weight: 700; font-size: 30px; line-height: 1.1; letter-spacing: -0.03em; color: var(--h-ink); flex: none; }
+/* Your apps: an icon in a 44-point target (HIG "Layout"), drawn on a small glass circle. */
+.h-lib { appearance: none; width: 44px; height: 44px; margin-right: -6px; border: 0; padding: 0; display: grid; place-items: center; background: none; color: var(--h-ink); -webkit-tap-highlight-color: transparent; transition: transform 0.1s; }
+.h-lib span { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--h-glass); box-shadow: inset 0 0 0 0.5px var(--h-line), 0 4px 14px -8px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+.h-lib:active { transform: scale(0.92); }
+/* The phones float on the page, reaching from edge to edge of the screen, and melt into it near the bottom. */
+.h-show { --w: min(310px, 76cqw, calc((100cqh - 10px) * 0.8)); position: relative; flex: 1 1 0; min-height: 180px; margin: auto -20px 0; container-type: size;
+  max-height: calc(min(310px, 85cqw) * 1.488 - 30px); /* never taller than the phone: on a tall screen the spare room goes above it, as air under the name */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 86px), transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 86px), transparent 100%); }
+.h-card { position: absolute; left: 50%; top: max(8px, calc((100cqh - var(--w) * 1.488 - 10px) / 2)); width: var(--w); padding: 5px; border-radius: calc(var(--w) * 0.135); background: var(--h-rim); transform-origin: 50% 0; opacity: 0; z-index: 1;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3); }
+html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.h-card img { display: block; width: 100%; height: auto; aspect-ratio: 500 / 744; border-radius: calc(var(--w) * 0.115); user-select: none; -webkit-user-select: none; background: rgba(127, 127, 127, 0.15); }
+.h-card[data-d='0'] { transform: translateX(-50%); opacity: 1; z-index: 3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 28px 56px -26px rgba(0, 0, 0, 0.5); }
+.h-card[data-d='1'] { transform: translateX(calc(-50% + var(--w) * 0.93 + 14px)) scale(0.86); opacity: 0.82; z-index: 2; }
+.h-card[data-d='-1'] { transform: translateX(calc(-50% - var(--w) * 0.93 - 14px)) scale(0.86); opacity: 0.82; z-index: 2; }
+.h-card[data-d='2'] { transform: translateX(calc(-50% + var(--w) * 1.74 + 28px)) scale(0.72); }
+.h-card[data-d='-2'] { transform: translateX(calc(-50% - var(--w) * 1.74 - 28px)) scale(0.72); }
+.h-card[data-d='3'] { transform: translateX(calc(-50% + var(--w) * 2.42 + 40px)) scale(0.6); }
+.h-card[data-d='-3'] { transform: translateX(calc(-50% - var(--w) * 2.42 - 40px)) scale(0.6); }
+.h-v2 .h-make { margin: 6px 0 12px; font-family: var(--h-brandf); font-weight: 700; font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; color: var(--h-ink); flex: none; }
 .h-ask { position: relative; flex: none; }
-.h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 13px 100px 13px 16px; border-radius: 22px; border: 1px solid var(--h-line); background: var(--h-chip); color: var(--h-ink); box-shadow: 0 10px 30px -20px rgba(0, 0, 0, 0.3); }
+.h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 13px 100px 13px 16px; border-radius: 22px; border: 1px solid var(--h-line);
+  background: var(--h-glass2); color: var(--h-ink); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.38); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
 .h-ask .h-box::placeholder { color: var(--h-ink2); opacity: 1; }
-.app[data-jn] .h-ask .h-box:focus { border-color: var(--h-line); box-shadow: 0 10px 30px -20px rgba(0, 0, 0, 0.3); }
+.app[data-jn] .h-ask .h-box:focus { border-color: var(--h-line); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.38); }
 .h-ask .k-dict.is-multi .k-mic { top: 24px; bottom: auto; right: 54px; background: transparent; color: var(--h-ink2); }
-.h-send { position: absolute; top: 24px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--h-line); color: var(--h-ink2); transition: background-color 0.2s, color 0.2s, transform 0.1s; z-index: 2; }
+.h-send { position: absolute; top: 24px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: rgba(127, 127, 127, 0.16); color: var(--h-ink2); transition: background-color 0.2s, color 0.2s, transform 0.1s; z-index: 2; }
 .h-send:not(:disabled) { background: var(--h-coral); color: #fff; }
 .h-send:active:not(:disabled) { transform: scale(0.94); }
-.h-beam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; }
-.h-beam path { fill: none; stroke: var(--h-coral); stroke-width: 1.6; }
-.h-beam-run path { stroke-opacity: 0.17; }
-.h-beam-still { display: none; stroke-opacity: 0.35; }
-.h-chips { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; min-height: 100px; align-content: start; }
-.h-chip { appearance: none; min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--h-line); border-radius: 14px; background: var(--h-chip); color: var(--h-ink); font: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; text-align: left; transition: background-color 0.15s, transform 0.1s; -webkit-tap-highlight-color: transparent; }
+/* The light round the box: a canvas over the border (useBeam in Home.tsx), in the coral named here. */
+.h-beam { position: absolute; left: -3px; top: -3px; pointer-events: none; z-index: 1; color: var(--h-coral); }
+.h-chips { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; min-height: 104px; align-content: start; }
+.h-chip { appearance: none; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--h-line); border-radius: 16px; background: var(--h-glass); color: var(--h-ink);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; text-align: left; transition: transform 0.1s, background-color 0.15s; -webkit-tap-highlight-color: transparent; }
 .h-chip .k-line { flex: none; color: var(--h-ink2); }
 .h-chip.is-wild .k-line { color: var(--h-coral); }
-.h-chip:active { transform: scale(0.97); background: var(--h-stage); }
+.h-chip:active { transform: scale(0.97); }
+.h-chip:has(.h-tint) { padding-left: 9px; }
+/* A start's icon on a tile in one of Apple's system colours, like a row in iOS Settings. */
+.h-tint { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08); }
+.h-chip .h-tint .k-line { color: #fff; }
 .h-foot { gap: 6px; padding-top: 8px; }
 .h-v2 .h-notice { color: var(--h-ink2); font-size: 12px; }
 .h-v2 .h-notice button { color: var(--h-ink); }
 .h-install { align-self: center; font-size: 13px; color: var(--h-ink); }
-@media (max-height: 700px) { .h-v2 .h-make { font-size: 28px; margin: 12px 0 8px; } .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { height: 80px; } .h-ask .k-dict.is-multi .k-mic, .h-send { top: 20px; } .h-chip { min-height: 44px; } .h-chips { min-height: 96px; } }
-@keyframes h-b0 { from { stroke-dashoffset: 2.167; } to { stroke-dashoffset: -97.833; } }
-.h-beam-run path:nth-child(1) { animation: h-b0 9s linear infinite; }
-@keyframes h-b1 { from { stroke-dashoffset: 4.333; } to { stroke-dashoffset: -95.667; } }
-.h-beam-run path:nth-child(2) { animation: h-b1 9s linear infinite; }
-@keyframes h-b2 { from { stroke-dashoffset: 6.5; } to { stroke-dashoffset: -93.5; } }
-.h-beam-run path:nth-child(3) { animation: h-b2 9s linear infinite; }
-@keyframes h-b3 { from { stroke-dashoffset: 8.667; } to { stroke-dashoffset: -91.333; } }
-.h-beam-run path:nth-child(4) { animation: h-b3 9s linear infinite; }
-@keyframes h-b4 { from { stroke-dashoffset: 10.833; } to { stroke-dashoffset: -89.167; } }
-.h-beam-run path:nth-child(5) { animation: h-b4 9s linear infinite; }
-@keyframes h-b5 { from { stroke-dashoffset: 13.0; } to { stroke-dashoffset: -87.0; } }
-.h-beam-run path:nth-child(6) { animation: h-b5 9s linear infinite; }
-@keyframes h-b6 { from { stroke-dashoffset: 15.167; } to { stroke-dashoffset: -84.833; } }
-.h-beam-run path:nth-child(7) { animation: h-b6 9s linear infinite; }
-@keyframes h-b7 { from { stroke-dashoffset: 17.333; } to { stroke-dashoffset: -82.667; } }
-.h-beam-run path:nth-child(8) { animation: h-b7 9s linear infinite; }
-@keyframes h-b8 { from { stroke-dashoffset: 19.5; } to { stroke-dashoffset: -80.5; } }
-.h-beam-run path:nth-child(9) { animation: h-b8 9s linear infinite; }
-@keyframes h-b9 { from { stroke-dashoffset: 21.667; } to { stroke-dashoffset: -78.333; } }
-.h-beam-run path:nth-child(10) { animation: h-b9 9s linear infinite; }
-@keyframes h-b10 { from { stroke-dashoffset: 23.833; } to { stroke-dashoffset: -76.167; } }
-.h-beam-run path:nth-child(11) { animation: h-b10 9s linear infinite; }
-@keyframes h-b11 { from { stroke-dashoffset: 26.0; } to { stroke-dashoffset: -74.0; } }
-.h-beam-run path:nth-child(12) { animation: h-b11 9s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .h-beam-run { display: none; }
-  .h-beam-still { display: inline; }
-  .h-card, .h-glow { transition: none; }
-}
+@media (max-height: 700px) { .h-v2 .h-make { font-size: 28px; margin: 4px 0 10px; } .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { height: 80px; } .h-ask .k-dict.is-multi .k-mic, .h-send { top: 20px; } .h-chip { min-height: 44px; } .h-chips { min-height: 96px; margin-top: 10px; } }
+@media (prefers-reduced-motion: reduce) { .h-card, .h-amb span { transition: none; } }
 /* Picking the app's font: its own name, set in each font, in the look's colours. */
 .jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
 /* Its colour: six little phones in three columns. Its name: the names as words, large, in the picked font and colour. */
