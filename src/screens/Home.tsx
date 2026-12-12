@@ -145,7 +145,7 @@ function AppCard({ tool, big }: { tool: Tool; big?: boolean }) {
   return (
     <button
       type="button"
-      className={cx('h-item h-card2', big && 'is-big', !look.app && 'is-tool')}
+      className={cx('h-item h-card2', big && 'is-big', look.app ? 'h-apptile' : 'is-tool')}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
       style={look.app ? { background: look.bg, color: look.ink, ['--acc2' as string]: look.acc } : undefined}
       onClick={open}
@@ -183,7 +183,7 @@ function AppIcon({ tool }: { tool: Tool }) {
   return (
     <button type="button" className="h-item h-icon2" onClick={open} aria-label={'Open ' + tool.name}>
       {look.app ? (
-        <span className="h-icon2-tile" style={{ background: look.bg, color: look.acc }} aria-hidden="true">
+        <span className="h-icon2-tile h-apptile" style={{ background: look.bg, color: look.acc }} aria-hidden="true">
           <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
             {look.mark}
             <i />
