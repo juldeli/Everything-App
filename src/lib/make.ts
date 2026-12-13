@@ -536,6 +536,30 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
 }
 
+/**
+ * A written app as the library shows it (0.21, Julian, 13 December: "half of a phone showing what the app looks like
+ * inside, with all the user data inside it"). Its own page, run in a sealed frame like the real one, but with a host that
+ * only reads: it is handed what the app has saved, so it draws itself as it is now (the days since, today's total),
+ * while saving nothing, asking nothing from outside, and standing still (motion done at once, frames stopped after a few
+ * seconds). The data and set-up answers are written in as JSON with every < escaped, so nothing in them can end the script.
+ */
+export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
+  const doc = pageOf(html);
+  const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
+  const host =
+    `<script>(function(){var D=${json(data)},none=function(){return Promise.resolve(null)};` +
+    `window.host={get:function(k){k=String(k);return Promise.resolve(Object.prototype.hasOwnProperty.call(D,k)?D[k]:null)},set:function(){return Promise.resolve(true)},importRows:none,web:none,ai:none,food:none,photo:none,setup:${json(setup || {})},imported:${brought && brought.length ? json(brought) : 'null'}};` +
+    `var n=0;window.requestAnimationFrame=function(cb){if(++n>360)return 0;return setTimeout(function(){cb(performance.now())},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};` +
+    `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a}})();<\/script>`;
+  const still = `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;
+  const type = font ? `<style>${fontCss(font)}</style>` : '';
+  const colour = accent && /^#[0-9a-f]{6}$/i.test(accent) ? `<style>:root{--accent:${accent} !important}</style>` : '';
+  const head = csp() + BARS + type + colour + still + host;
+  if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
+  if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
+  return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
+}
+
 export type Concept = { name: string; idea: string; colours: string[] };
 /**
  * The note the AI opens with: the app's name, the idea behind it, and its colours. It arrives in the first second or

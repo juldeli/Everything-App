@@ -1920,7 +1920,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
     assert 'Rep Jar' in page.locator('.ap-top').inner_text(), 'the app should take the name that was picked: ' + page.locator('.ap-top').inner_text()
-    assert page.locator('.scr.ap').evaluate("e => getComputedStyle(e).backgroundColor") == ('rgb(0, 0, 0)' if dark else 'rgb(255, 255, 255)'), 'the bar above a written app should be Everything\'s own, not the app\'s colours'
+    assert page.locator('.ap-top').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the bar above a written app should wear the app\'s own background (0.21)'
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()").lower() in paper, 'the frame around a written app should be Everything\'s own, not the look picked while building'
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'

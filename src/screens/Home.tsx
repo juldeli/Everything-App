@@ -1,8 +1,8 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
-import { conceptOf, holdWish, inkOn } from '../lib/make';
+import { appBrought, appSetup, conceptOf, frameDoc, holdWish, inkOn, peekDoc } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample } from '../lib/examples';
 import { STARTERS, suggest } from '../lib/suggest';
@@ -156,6 +156,94 @@ function useLook(tool: Tool) {
   return { app: true, bg, ink, acc, face, idea: (c.idea.match(/^[^.!?]*[.!?]?/) || [''])[0], mark: (tool.name.trim()[0] || '•').toUpperCase() };
 }
 
+/** Up to this many apps, the library shows each as a banner with a peek inside it; past it, icons. */
+const BANNERS = 4;
+
+/**
+ * One app in the library when there are only a few (0.21, Julian, 13 December): a wide banner in the app's own colours,
+ * its icon, name and idea on the left, and on the right the top half of a phone showing the app as it is now, with what
+ * they have saved in it. A tool made by tapping shows its face instead of a phone.
+ */
+function AppBanner({ tool }: { tool: Tool }) {
+  const look = useLook(tool);
+  const open = () => {
+    sfx('tap');
+    write('last-open', tool.id);
+    go('t/' + tool.id);
+  };
+  return (
+    <button
+      type="button"
+      className={cx('h-item h-ban', !look.app && 'is-tool')}
+      data-hue={look.app ? undefined : tool.look.hue || undefined}
+      style={look.app ? { background: look.bg, color: look.ink, ['--acc2' as string]: look.acc, ['--bg2' as string]: look.bg } : undefined}
+      onClick={open}
+      aria-label={'Open ' + tool.name}
+    >
+      <span className="h-ban-in">
+        <span className="h-ban-icon" style={look.app ? { background: look.bg, color: look.acc } : undefined} aria-hidden="true">
+          {look.app ? (
+            <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
+              {look.mark}
+              <i />
+            </span>
+          ) : (
+            <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={tool.look.shape} size={40} />
+          )}
+        </span>
+        <span className="h-ban-name h-item-name" style={{ fontFamily: look.face }}>
+          {tool.name}
+        </span>
+        {look.idea && <span className="h-ban-idea">{look.idea}</span>}
+      </span>
+      {look.app && <AppPeek tool={tool} />}
+    </button>
+  );
+}
+
+/** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
+function AppPeek({ tool }: { tool: Tool }) {
+  const html = useStore<string>('app:' + tool.id, '');
+  const data = useStore<Record<string, unknown>>('d:' + tool.id, {});
+  const fontId = useStore<string | null>('app-font:' + tool.id, null);
+  const accent = useStore<string | null>('app-accent:' + tool.id, null);
+  const screen = useRef<HTMLSpanElement>(null);
+  const [k, setK] = useState(0);
+  // The app is laid out on a 390-point phone, then shrunk to fit the screen of the drawn phone.
+  useLayoutEffect(() => {
+    const el = screen.current;
+    if (!el) return;
+    const fit = () => setK(el.clientWidth / 390);
+    fit();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  const doc = useMemo(() => {
+    if (!html) return '';
+    const kv = data && typeof data === 'object' ? data : {};
+    let size = 0;
+    try {
+      size = JSON.stringify(kv).length;
+    } catch {
+      size = Infinity;
+    }
+    const font = fontById(fontId);
+    // A very large store is not copied into the picture: then it shows the app as it first opens, without its scripts.
+    if (size > 400_000) return frameDoc(html, false, undefined, null, font, accent);
+    return peekDoc(html, kv, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent);
+  }, [html, data, fontId, accent, tool.id]);
+  return (
+    <span className="h-peek" aria-hidden="true">
+      <span className="h-peek-screen" ref={screen}>
+        {doc && k > 0 && (
+          <iframe className="h-peek-frame" title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} style={{ transform: `scale(${k})` }} />
+        )}
+      </span>
+    </span>
+  );
+}
+
 /** One app in the library's grid: an icon in its own colours with its mark, its name under it, like a phone's home screen. */
 function AppIcon({ tool }: { tool: Tool }) {
   const look = useLook(tool);
@@ -213,11 +301,20 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
             </span>
           </button>
         </div>
-        <div className="h-grid2">
-          {shown.map((t) => (
-            <AppIcon key={t.id} tool={t} />
-          ))}
-        </div>
+        {/* A few apps: each as a wide banner with a live peek inside it. More than that: icons, like a phone's home screen. */}
+        {all.length <= BANNERS ? (
+          <div className={cx('h-bans', 'n' + all.length)}>
+            {all.map((t) => (
+              <AppBanner key={t.id} tool={t} />
+            ))}
+          </div>
+        ) : (
+          <div className="h-grid2">
+            {shown.map((t) => (
+              <AppIcon key={t.id} tool={t} />
+            ))}
+          </div>
+        )}
         {pages > 1 && (
           <div className="k-pager h-pager">
             <button type="button" aria-label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)}>

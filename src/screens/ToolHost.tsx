@@ -4,13 +4,13 @@ import { MAKER, NATIVE } from '../config';
 import { aiOn, holdFix, useAi } from '../lib/ai';
 import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport } from '../lib/report';
-import { appHtml, holdAsk, ideasOf, prevHtml, undoApp } from '../lib/make';
+import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, undoApp } from '../lib/make';
 import { useStore, write } from '../lib/store';
 import { keep } from '../lib/keep';
 import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
-import { uid } from '../lib/util';
+import { cx, uid } from '../lib/util';
 import { AppFrame } from '../pieces/AppFrame';
 import { useCalmFrame } from './Journey';
 import { Brief } from '../pieces/Brief';
@@ -304,6 +304,16 @@ function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => 
 }
 
 const NO_IDEAS: string[] = [];
+/** While a written app is open, the phone's own top bar (theme-color) takes the app's background; put back on leaving. */
+function useThemeColour(colour: string) {
+  useEffect(() => {
+    if (!/^#[0-9a-f]{3,8}$/i.test(colour)) return;
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')] as HTMLMetaElement[];
+    const was = metas.map((m) => m.content);
+    metas.forEach((m) => (m.content = colour));
+    return () => metas.forEach((m, i) => (m.content = was[i]));
+  }, [colour]);
+}
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
 function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const [ideasOpen, setIdeasOpen] = useState(false);
@@ -314,9 +324,14 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const [remind, setRemind] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
   const canChange = useAi();
-  // The bar above and the sheets around the app (change, the menu, ideas, report) are Everything's own, in black and
-  // white, so it is always clear which part is their app and which part is Everything (0.19).
+  // The sheets around the app (change, the menu, ideas, report) are Everything's own, in black and white (0.19). The bar
+  // above it wears the app's own background and text colour, so it reads as the top of their app rather than a strip laid
+  // over it, while its buttons keep Everything's shapes and places (0.21, Julian, 13 December: the black or white bar
+  // "stands out kind of weirdly"). The phone's own top bar takes the app's colour too while it is open.
   const html = useStore<string>('app:' + tool.id, appHtml(tool.id));
+  const apBg = conceptOf(html.slice(0, 1500)).colours[0] || '';
+  const apInk = apBg ? inkOn(apBg) : '';
+  useThemeColour(apBg);
   useCalmFrame();
   // Ideas the AI had for them, one tap each (made as a change, which is quick when it can be done as edits).
   const used = useStore<string[]>('app-ideas-used:' + tool.id, NO_IDEAS);
@@ -331,8 +346,8 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
     go('make', { edit: tool.id, k: uid() });
   };
   return (
-    <div className="scr ap">
-      <div className="scr-top ap-top">
+    <div className="scr ap" style={apBg ? { background: apBg } : undefined}>
+      <div className={cx('scr-top ap-top', apBg && 'is-tinted')} style={apBg ? { ['--apbg' as string]: apBg, ['--apink' as string]: apInk } : undefined}>
         <IconBtn label="Home" sound="back" onClick={() => go('')}>
           <I.home />
         </IconBtn>

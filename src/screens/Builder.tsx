@@ -42,6 +42,18 @@ function OptIcon({ emoji }: { emoji: string }) {
   ) : null;
 }
 
+/** The tool being made, shaped like an app's icon: blank until its kind is known, then that kind's line icon, in its own
+ *  colour once one is picked. A picture, not a button (Julian, 13 December: the "?" that sat here looked like something to
+ *  press for help, when it stood for the app being made). */
+function MakingTile({ emoji, hue }: { emoji: string; hue: Hue | null }) {
+  const name = EMOJI_ICON[emoji];
+  return (
+    <span className={cx('b-making', hue && 'has-hue')} data-hue={hue || undefined} role="img" aria-label="Your tool so far">
+      {name && <LineIcon name={name} size={20} />}
+    </span>
+  );
+}
+
 // The opener is up to three screens: the kind of thing (area), what it is for (group), and which tool.
 type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
 /** Tools made from a typed wish: written by the AI, tapped together ('mylog'), or 'custom' from before the blocks existed. */
@@ -565,7 +577,7 @@ export function Builder({ route }: { route: Route }) {
           <i key={'p' + i} className={cx('b-seg', i === 0 && 'is-gap')} />
         ))}
       </div>
-      <Blob emoji={blobEmoji || '?'} hue={blobHue} blank={!blobEmoji} shape={Object.keys(draft.c.a).length + (draft.defId ? 2 : draft.area ? 1 : 0)} size={40} />
+      <MakingTile emoji={blobEmoji} hue={blobHue} />
     </div>
   );
 
