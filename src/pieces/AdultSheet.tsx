@@ -9,7 +9,7 @@ export function AdultSheet({ open, onDone }: { open: boolean; onDone: (adult: bo
   return (
     <Sheet open={open} onClose={() => onDone(null)} title="Are you 18 or over?">
       <div className="ad-body">
-        <p className="small muted">Some parts of this app, like a score for how someone looks, are only for adults. You are asked once.</p>
+        <p className="small muted">Some parts of this app are only for adults. You are asked once.</p>
         <Slab size="lg" wide onClick={() => onDone(true)}>
           Yes, 18 or over
         </Slab>

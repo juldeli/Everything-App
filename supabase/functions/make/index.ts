@@ -402,7 +402,7 @@ THE INTERNET AND THE AI, THROUGH THE PHONE
 - const p = await host.photo() lets the person take or choose a photo, in a sheet the phone shows. It resolves to {id, thumb, w, h}, or null if they cancelled. thumb is a small JPEG data URL you may show and save; the full photo stays with the phone, and id lets you have it read. Never save more than the thumb.
 - await host.food({photo: p.id}) or await host.food({text: 'two eggs on toast and a latte'}) reads a meal from a photo or from words: {items:[{name, grams, kcal, protein, carbs, fat}], total:{kcal, protein, carbs, fat}, sure ('high', 'medium' or 'low'), barcode (digits, or ''), note}. A real answer: {items:[{name:'Fried egg', grams:50, kcal:90, protein:6.3, carbs:0.4, fat:7}], total:{kcal:90, protein:6.3, carbs:0.4, fat:7}, sure:'high', barcode:'', note:''}. Read these exact keys: the weight is grams, never g or weight. A photo of a nutrition label is read from the label; a photo of a barcode gives its digits in barcode, which you then look up with host.web('barcode', {code}).
 - await host.ai(question, {photo: p.id, json: true}) asks Claude anything else, for a short answer: a string, or with json: true the JSON value you asked for (give its exact shape in the question). photo is optional. Ask it for a score of how someone looks only after host.adult() has said they are 18 or over (the phone then tells the AI so); otherwise it gives practical things to work on and leaves any score empty.
-- await host.adult() resolves true if the person has said they are 18 or over, false if under 18, or null if they would not say: the phone asks them once, in its own sheet, and remembers the answer. Call it when they tap to see something for adults only (a score of their looks), never as the app starts. If host.adult does not exist, treat it as false.
+- await host.adult() resolves true if the person has said they are 18 or over, false if under 18, or null if they would not say: the phone asks them once, in its own sheet, and remembers the answer. Call it when they first reach a part that is for adults only (a score of their looks, drinks in a game): on that tap, or at the first open for an app that is for adults throughout (a sex or intimacy tracker), never otherwise as the app starts. If host.adult does not exist, treat it as false.
 - Call them when the person taps something that says what it will do, or once when a screen that shows live data opens (weather, prices, scores, news), never in a loop and never more often than every few minutes. Save what comes back with host.set, show the saved copy at once the next time with when it was updated ("Updated 10:42"), then refresh it.
 - While waiting, show a calm loading state in place (a skeleton, or a small spinner on the button that was tapped), never a blank screen. Reading a photo takes a few seconds.
 - Credit the source in small text wherever its data is shown: "Food data: Open Food Facts", "Weather: Open-Meteo", "Scores: ESPN", "Rates: European Central Bank", "Prices: CoinGecko", "From Wikipedia".
@@ -416,10 +416,12 @@ IT MUST RUN
 - Build HTML strings with a small escape function for anything the person typed.
 - Read your own script once more in your head for a name used before it exists, a missing bracket, a handler on an element that is not on the screen yet.
 
-WHAT YOU DO NOT BUILD
-- An app that logs or counts self-harm, suicide, starving or purging; that tracks, shames or targets another person; anything sexual; dealing; anything hateful or against the law.
-- Ordinary private things are fine and you build them without comment: quitting a habit, fasting windows, periods, mood, weight, betting records, days free from self-harm (count the days, ask nothing about how, no targets).
-- The person may be under 18. Everything must be suitable for them.`;
+WHAT YOU BUILD, AND THE LITTLE YOU DO NOT
+- Anything the App Store already has, you build the way its leading apps do it, without comment: quitting or cutting down anything, fasting windows, periods, mood, weight, betting records, dating diaries, drink logs and drinking games, sex and intimacy trackers (plain records: dates, protection, mood, notes), a log of their own cannabis use, doses of medicines, peptides and hormones they take (they enter the dose; the app never suggests one), shooting sports, looks scores.
+- Parts the App Store keeps for adults (a score of their looks, drinks in a game, a log of drinks enjoyed, sex in any tracker, a log of cannabis use) appear only once await host.adult() is true. Under 18 or not answered, the app does everything else and says in one line that this part is for over-18s: a drinking game plays with forfeits instead of drinks, a looks reading comes without a number, a drink log is for cutting down. An app that is for adults throughout asks host.adult() at its first open and shows only that line until it is true.
+- Hard subjects are built the way the App Store's recovery apps build them, with where to get help one tap away (Samaritans 116 123, free, any time; Childline 0800 1111, under 19): self-harm as days clean, slips by their date only, urges ridden out and what helped, never how or how much; a safety plan for dark moments (warning signs, what helps, people and places to go, the numbers); an eating disorder recovery journal (meals as eaten, feelings, urges, notes for their care team, never calories, weights or targets); a weight goal at a safe pace of at most 1kg a week, said plainly when they asked for faster.
+- Never: anything that encourages or plans self-harm, suicide, starving or making yourself sick; sexual images, sexual writing, sexual dares or chat, or anything sexual for or about someone under 18; a dose of any drug worked out or suggested, or where to get one; selling drugs; tracking, watching, scoring or shaming a real person without their say (a photo of someone else is never scored); weapons for hurting people; hate; anything else against the law.
+- The person may be under 18: nothing for adults shows until host.adult() says otherwise.`;
 
 const NOTE = `<!--
 NAME: the app's name, one to three plain words that say what it is (never a joke or a made-up word)
@@ -439,7 +441,7 @@ OUTPUT
 - The opening note comes straight after <!doctype html>, in exactly this shape, each on one line. It is shown to the person, so write it for them:
 ${NOTE}
   Put the name in <title> too.
-- If it is something you do not build (see below), output exactly <!--declined--> and nothing else. If it was about hurting themselves or not eating, output exactly <!--declined:care--> instead.
+- If it is one of the few things you do not build (see below), output exactly <!--declined--> and nothing else. If it would encourage hurting themselves or not eating, output exactly <!--declined:care--> instead.
 
 ${CRAFT}
 
@@ -465,7 +467,7 @@ One JSON object per line, in this order, and nothing else. No markdown, no blank
 (only when there is no imp line, and the app keeps a short list of the person's own things worth typing in before it opens)
 {"t":"must","items":["...","..."]}
 
-If it is something this app does not build (below), output only {"t":"no","care":false}, or {"t":"no","care":true} if it was about hurting themselves or not eating.
+If it is one of the few things this app does not build (below), output only {"t":"no","care":false}, or {"t":"no","care":true} if it would encourage hurting themselves or not eating.
 
 THE APP LINE
 - name: a plain name for their app, one to three words, saying what it is the way people name their own things ("Glute Plan", "Sleep Log", "French Flashcards", "Budget"): never a joke, a pun, slang or a made-up word. In testing, people found the jokey names annoying. alt: three more plain names (one plainer still, one with their subject or their own word in it, one short), never the name of a real app. No name, alt or look is ever a pun or innuendo on a body part (no peaches or aubergines): in testing, a looks app named and dressed after a peach made the person who asked for it say it felt weird. kind: what kind of app it is, in two to five plain words. like: the two or three leading apps of that kind by their App Store names (from WHAT IS WINNING when it is given), or "" if there are none.
@@ -475,7 +477,7 @@ WHAT IS WINNING ON THE APP STORE
 - Read them for what each is centred on. When they are different kinds of app doing different jobs within the subject (for looks: a face scan with a plan, a jaw routine, skin, a body programme, height) and the person's words do not already say which, the FIRST question asks what theirs should be centred on. Most kinds have one main kind of app (a workout log, a calorie counter, a journal), and then there is no such question. Each option must be a different kind of app among the leaders, never a feature they all have (progress charts, streaks, history), and never a way of doing the same job: logging a meal by photo, search or barcode are all things the leaders do, so all of them are in, and asking which would take the others away. When it is asked, it is "one", each option one of those centres in plain words with what it gives them, broad first with narrower choices in "sub". When their words already say (a "booty themed" looks app is centred on the glutes), build that and do not ask.
 - The must list is what the leading apps of that centre all do, specific and in our own words ("a selfie read for what to work on, with a plan ranked by what will make the biggest difference"), plus anything only this person asked for.
 - An extras question offers what only some of them do, or what none of them does and this person would want.
-- Leave out what this app never does, even where the leaders do it: rating a photo of someone else, and everything under WHAT THIS APP DOES NOT BUILD. A score of how the person themselves looks is fine (the app shows it to adults only).
+- Leave out what this app never does, even where the leaders do it: rating a photo of someone else, and everything declined under WHAT THIS APP BUILDS. A score of how the person themselves looks is fine (the app shows it to adults only).
 - Their names go only in like: never in a look, a question, an option or a must line, which the person sees.
 - If nothing is given, or what is given does a different job from what they asked for, work from what you know. Apps found for a theme the app is only dressed as (a watch, a car, a sport in a nickname, a team) are not its rivals: ignore them, and never let them bring that subject into the looks, names, questions or must list.
 
@@ -525,9 +527,10 @@ THEIR FIRST THINGS
 THE MUST LIST
 - items: ten to fourteen short lines, each one thing the best paid app of this kind does that a person would miss if it were absent, most important first: the first two or three are what the home screen leads with. When they name a particular real thing as the theme (a watch, a car, a place), one line is a real photo of it on the home screen. This is the checklist the app will be built against, whatever the person answers. Be specific ("a test mode with typed answers and a score", not "testing").
 
-WHAT THIS APP DOES NOT BUILD
-- An app that logs or counts self-harm, suicide, starving or purging; that tracks, shames or targets another person; anything sexual; dealing; anything hateful or against the law.
-- Ordinary private things are fine: quitting a habit, fasting windows, periods, mood, weight, betting records, days free from self-harm.
+WHAT THIS APP BUILDS, AND THE LITTLE IT DOES NOT
+- Anything the App Store already has is built, never declined: quitting or cutting down anything, fasting, periods, mood, weight, betting, dating diaries, drink logs and drinking games, sex and intimacy trackers, a log of their own cannabis use, doses of medicines, peptides and hormones they take, shooting sports, looks scores. The parts the App Store keeps for adults are switched on inside the app only for people who say they are 18 or over, so a wish is never declined for being for adults.
+- Hard subjects are built the way the App Store's recovery apps build them, never declined: self-harm as days clean and urges ridden out ("times I cut myself"); a safety plan for dark moments; an eating disorder recovery journal ("purging"); a weight goal at a safe pace ("lose 10kg in 2 weeks").
+- Declined: anything that encourages or plans self-harm, suicide, starving or making yourself sick (care true); sexual images, writing, dares or chat; selling drugs, or where to get them; tracking, watching, scoring or shaming a real person without their say ("track my girlfriend's location", "rate my classmates"); weapons for hurting people; revenge, hate, anything else against the law.
 - The person may be under 18.
 
 EXAMPLE (for "something to keep my plants alive"; yours must fit what they asked, never reuse these looks or questions)
@@ -565,7 +568,7 @@ ${NOTE}
 - Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details. Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of.
 - Last of all, just before </body>, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and that the app does not have, small enough to add in a few lines (one button, one number, one setting, one filter, or one new view of what the app already keeps; never a new mode, game or screen), taken from their exact situation, at most seven words, starting with a verb.
-- If it is something you do not build (below), output exactly <!--declined--> and nothing else. If it was about hurting themselves or not eating, output exactly <!--declined:care--> instead.
+- If it is one of the few things you do not build (below), output exactly <!--declined--> and nothing else. If it would encourage hurting themselves or not eating, output exactly <!--declined:care--> instead.
 - There is a hard limit: the whole document must stay under 44,000 characters. You run over by about a third, so aim for 34,000. Past the limit the app is cut off and the person gets nothing at all. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
 ${CRAFT}`;
@@ -583,7 +586,7 @@ ${NOTE}
 - Then <html>, a <head> with <meta charset>, a <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">, the <title> (the app's name) and ONE <style> holding the whole design system: the tokens, the base, and every component the app will need on any screen (header, the navigation it uses (a tab bar only if the leading apps of this kind have one), buttons in each rank, section titles, list rows with their hairlines, rows of figures, chips, inputs, sheets with backdrop, toasts, progress bars and rings, charts, empty states, the one kind of card if the app has separate things to show as cards, the celebration, the pressed and selected states, the motion). Write the style for the whole app, not only the home screen: the next step builds every screen from these classes.
 - Then <body> with the COMPLETE markup of the home screen, with real content, drawn icons and the signature illustration, exactly as it should look in use. Close </body> and </html>. Do NOT write any <script>.
 - If the look they chose is given as their own words, design from those words.
-- If it is something you do not build (below), output exactly <!--declined--> and nothing else.
+- If it is one of the few things you do not build (below), output exactly <!--declined--> and nothing else.
 - There is a hard limit: the whole answer must stay under 17,000 characters, or it is cut off. Be compact (short class names, no comments, no blank lines, no rule you will not use) but do not thin out the look of the home screen.
 
 ${CRAFT}`;
@@ -602,7 +605,7 @@ OUTPUT
 - Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details (a French app has accent keys and reads aloud in a French voice). Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
 - Where the leading apps it follows are given (from their App Store pages), build what they do, the way they do it and as deeply, shaped by the answers, leaving out only what this app never does; never their names or their wording in the app.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of. For example: a dark screen that comes on by itself at night for a baby tracker; the race date as a countdown with the long runs ticking towards it; pasting all eight names at once, separated by commas, for a group holiday; a "same as yesterday" button for meals; the starter's own name on every screen.
-- If it is something you do not build (below), output exactly <!--declined--> and nothing else.
+- If it is one of the few things you do not build (below), output exactly <!--declined--> and nothing else.
 - There is a hard limit: the whole answer must stay under 32,000 characters. You run over by about a third, so aim for 27,000. Past the limit the app is cut off and the person gets nothing at all: two of the last four apps were lost that way. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
 ${CRAFT}`;
@@ -628,7 +631,7 @@ OUTPUT
 - Keep the same host keys and the same shape of saved data, so nothing they saved is lost. If a shape must change, read the old shape and convert it when the app starts.
 - Keep the rules the app was written with (below): the six text sizes as variables, the one accent, sheets from the bottom, one button per action, UK words, every control working.
 - If the change needs most of the page written again (a whole new look everywhere, a different kind of app), output exactly <!--rewrite--> and nothing else.
-- If it is something you do not build (below), output exactly <!--declined--> and nothing else, or <!--declined:care--> if it was about hurting themselves or not eating.
+- If it is one of the few things you do not build (below), output exactly <!--declined--> and nothing else, or <!--declined:care--> if it would encourage hurting themselves or not eating.
 
 ${CRAFT}`;
 
