@@ -200,26 +200,89 @@ async function winning(wish: string, key: string, code: string, device: string):
   return out;
 }
 
-/** What the apps it follows say they do, from their App Store pages, for the code step: '' when none is found. */
-async function models(app: string): Promise<string> {
+/** The App Store apps named as its models (the "like" in THE APP line), found by name: none when nothing matches. */
+async function leaders(app: string): Promise<StoreApp[]> {
   const like = /\(like ([^)]+)\)\s*$/.exec(app)?.[1] || '';
   const names = like.split(/,|\band\b/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
-  if (!names.length) return '';
-  const work = (async () => {
-    const found = await Promise.all(
-      names.map(async (n) => {
-        const list = await storeSearch(n, 5).catch(() => [] as StoreApp[]);
-        const first = n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0] || '';
-        return (first && list.find((a) => a.name.toLowerCase().includes(first))) || null;
-      }),
-    );
-    const seen = new Set<number>();
-    return found
-      .filter((a): a is StoreApp => !!a && !seen.has(a.id) && !!seen.add(a.id))
-      .map((a) => `- ${a.name} (${a.ratings.toLocaleString('en-GB')} ratings): ${a.about.slice(0, 1400)}`)
-      .join('\n');
-  })();
+  if (!names.length) return [];
+  const found = await Promise.all(
+    names.map(async (n) => {
+      const list = await storeSearch(n, 5).catch(() => [] as StoreApp[]);
+      const first = n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0] || '';
+      return (first && list.find((a) => a.name.toLowerCase().includes(first))) || null;
+    }),
+  );
+  const seen = new Set<number>();
+  return found.filter((a): a is StoreApp => !!a && !seen.has(a.id) && !!seen.add(a.id));
+}
+
+/** What the apps it follows say they do, from their App Store pages, for the code step: '' when none is found. */
+async function models(app: string): Promise<string> {
+  const work = leaders(app).then((found) => found.map((a) => `- ${a.name} (${a.ratings.toLocaleString('en-GB')} ratings): ${a.about.slice(0, 1400)}`).join('\n'));
   return await within(4000, work, '');
+}
+
+// How the leading apps' screens are built, from their App Store pictures (Julian, 13 December 2026: "look at like the
+// visuals and the navigation systems. And the UI"). Haiku looks at a few of each leader's App Store screenshots and says,
+// in words only, how its screens are built: what the main screen leads with, how people move around, where the main
+// button is, how entries and charts are shown, the overall feel. The design and code steps get those words, never the
+// pictures, so the app follows a structure people already know without copying anyone's screens, art or wording.
+// Kept two weeks per app in net_cache (shots:gb:<app id>); each look is written to ai_calls as net_shots, which counts
+// towards the day's spend and costs a small fraction of a penny. Anything slow or broken leaves it out.
+const LAYOUT_SYS = `You are shown App Store pictures of one phone app. A designer is making a different app of the same kind and needs to know how this one's screens are built. In 60 to 110 words of plain sentences, say what its main screen leads with and how big that is, what sits under it, how people move around (a bottom tab bar and what its tabs are, or none; buttons, sheets, going back), where the main button is and what it looks like, how lists, entries and charts are shown, and the overall feel (light or dark, dense or airy, calm or playful). Ignore marketing captions, phone frames and logos. Never repeat the app's name, its wording or its brand colours.`;
+
+async function layoutOf(a: StoreApp, key: string, code: string, device: string): Promise<string> {
+  const ck = `shots:gb:${a.id}`;
+  const hit = await db.from('net_cache').select('at, body').eq('key', ck).maybeSingle();
+  if (!hit.error && hit.data && Date.now() - Date.parse(String((hit.data as Json).at)) < 14 * 864e5) return String(((hit.data as Json).body as Json)?.text || '');
+  const t0 = Date.now();
+  const look = await fetch(`https://itunes.apple.com/lookup?id=${a.id}&country=gb`, { signal: AbortSignal.timeout(2500) });
+  if (!look.ok) return '';
+  const res = ((await look.json()) as { results?: Json[] }).results?.[0];
+  const urls = (Array.isArray(res?.screenshotUrls) ? (res?.screenshotUrls as unknown[]) : [])
+    .map(String)
+    .filter((u) => /^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//.test(u))
+    .slice(0, 3);
+  if (!urls.length) return '';
+  let tin = 0;
+  let tout = 0;
+  let text = '';
+  let err: string | null = null;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: HAIKU,
+        max_tokens: 260,
+        thinking: { type: 'disabled' },
+        system: LAYOUT_SYS,
+        messages: [{ role: 'user', content: [...urls.map((url) => ({ type: 'image', source: { type: 'url', url } })), { type: 'text', text: 'How are these screens built?' }] }],
+      }),
+      signal: AbortSignal.timeout(7000),
+    });
+    const j = (await r.json()) as { content?: { text?: string }[]; usage?: Record<string, number> };
+    if (!r.ok) throw new Error('api_' + r.status);
+    tin = j.usage?.input_tokens || 0;
+    tout = j.usage?.output_tokens || 0;
+    text = (j.content || []).map((c) => c.text || '').join('').replace(/\s+/g, ' ').trim().slice(0, 900);
+  } catch (e) {
+    err = String((e as Error).message || e).slice(0, 40);
+  }
+  await db
+    .from('ai_calls')
+    .insert({ code, device, kind: 'net_shots', model: HAIKU, ms: Date.now() - t0, ok: !err && !!text, tokens_in: tin, tokens_out: tout, cost_usd: tin * HAIKU_PRICE.in + tout * HAIKU_PRICE.out, err })
+    .then(({ error }) => error && console.error('ai_calls insert failed', error.code));
+  if (text) await db.from('net_cache').upsert({ key: ck, at: new Date().toISOString(), body: { text } });
+  return text;
+}
+
+/** How the apps it follows are laid out, in words, for the design and code steps: '' when none is found. */
+async function layouts(app: string, key: string, code: string, device: string): Promise<string> {
+  const work = leaders(app).then((found) =>
+    Promise.all(found.map((a) => layoutOf(a, key, code, device).then((t) => (t ? `- ${a.name}: ${t}` : ''), () => ''))).then((parts) => parts.filter(Boolean).join('\n')),
+  );
+  return await within(8000, work, '');
 }
 
 // What the AI is told. One person, one app, made in three steps so the person is never left waiting with nothing to do:
@@ -255,6 +318,7 @@ WHAT THEY MEANT
 BUILT LIKE THE BEST OF ITS KIND
 - Apps of different kinds must not look alike. On the App Store a quitting tracker and a gratitude journal share nothing but the phone they run on. In testing, every app made here had the same frame (a large title, a hero card, two stat tiles, a wide button, a tab bar), and the person who made them said they all looked the same and home-made.
 - So before anything else, take the two or three apps people pay for that do this job best (when the App Store's leading apps for it are given to you, looked up a moment ago, those are the ones: build what their pages say they do, not what you remember), and build this one the way they are built: what their first screen leads with and how big it is, what the main button does, how people move around (tabs, one long screen, a library of things, one big control), the controls particular to the kind, and the feel of their look. Name them in the opening note's MODEL line, and never anywhere in the app. Where their way and the general advice below differ (a large title, at most four parts, a tab bar), their way wins. Familiar in structure, never a copy: our own name, words, drawings and colours.
+- When HOW THE LEADING APPS ARE LAID OUT is given (their App Store pictures, described in words), that is how people already expect this kind of app to work: follow its structure (what the first screen leads with and how big, what sits under it, how people move around, where the main button is, how entries and charts are shown) wherever it fits this person, in this app's own look and words. Never a copy of anyone's screens, art or wording.
 - How the leaders of some kinds are built (follow these, and work out any other kind the same way):
   - Quitting a habit (I Am Sober, QUITTR, Smoke Free): a huge live counter of time free (days, then hours, minutes and seconds ticking), the next milestone with how close it is, a daily pledge or check-in, an always-visible button for a moment of temptation that opens a calming exercise straight away, reasons for quitting, money or time saved. No large title over the counter. Discreet words, so nothing embarrasses them if someone glances at the screen.
   - Gratitude and journals (Five Minute Journal, Presently, Day One): today's entry first, as prompts with writing lines (three things I am grateful for), morning and evening; a strip of the week or month showing which days have entries; past entries as a dated timeline of rows; quiet, light, lots of air.
@@ -330,11 +394,18 @@ THE FIRST OPEN: IT MUST LOOK FINISHED BEFORE ANYTHING IS SAVED
 
 HOW IT MOVES AND FEELS UNDER A THUMB
 - How people move around copies the leading apps of this kind, and it differs from kind to kind. Many of the best apps have no tab bar: a timer or a counter is one screen with one big control; a journal is today's page with past entries a tap away; a habit app is one grid with settings behind a gear; a flashcards app is a library where each set opens its own page. Use a bottom tab bar only when the leading apps of this kind have one, with no more places than they have (often three), icon and label, the current one clearly marked. Otherwise one main screen, with everything else opened from it (a button in the header, a row, a sheet) and a back button to return. Never add a tab just to have one: in testing, every app made here had the same four tabs at the bottom, and testers noticed they all looked alike. The one main action of each screen sits low, in reach of the thumb, and is the most obvious thing on the screen. Adding and editing happen in sheets that slide up from the bottom over a dimmed backdrop, with a grab handle, closing on a tap outside. A sheet with a text box opens tall, its top near the top of the screen, with the box in its top half and its own header holding Cancel on the left and Save on the right, as on iPhone, so the keyboard covers neither.
-- Every tap answers at once: a pressed state (transform: scale(.97), 80ms) on everything tappable. Tap targets are at least 44px. Controls set touch-action:manipulation, -webkit-tap-highlight-color:transparent and user-select:none. Nothing relies on hover.
+- Every tap answers the instant the finger lands: a pressed state on everything tappable (buttons and rows scale to .97 and darken a touch, small icons dim), on with no delay and off over about 150ms. The iPhone only shows :active when the page listens for touches, so the script starts with document.addEventListener('touchstart',()=>{},{passive:true}). Tap targets are at least 44px. Controls set touch-action:manipulation, -webkit-tap-highlight-color:transparent and user-select:none. Nothing relies on hover.
 - Typing: every input uses var(--fs-body), never smaller (under 16px the phone zooms), with the right inputmode (numeric, decimal, search) and autocomplete off.
-- Motion has a job: it shows where something came from or what just changed. Screens and sheets enter in 220 to 300ms with ease-out, cubic-bezier(.2,.8,.2,1), and leave faster, in about 160ms. Never ease-in on something that is entering. Animate only transform and opacity. Bars and rings fill, numbers count up, a finished card flies away, a list item settles into place.
+- Motion has a job, the way Apple describes it: it shows where something came from, what just changed, or that a tap worked. It is never decoration and never something to wait for: taps keep working while anything moves.
+- Timing follows size: a tick, a chip or a switch 120 to 200ms; a row, a card or a panel 200 to 300ms; a screen or a sheet 320 to 420ms. Leaving takes about two thirds as long as entering. Entering eases out, cubic-bezier(.2,.8,.2,1), or cubic-bezier(.32,.72,0,1) for screens and sheets, which settles the way iPhone's do; never ease-in on something that is entering. Animate only transform and opacity.
+- The feel follows the register: a serious app never bounces and keeps every move short and exact; an app in between settles gently; a playful app pops in with a small overshoot (cubic-bezier(.34,1.56,.64,1)) and gets a bigger reward.
+- Things move the way they would in the hand. A screen opened from a row slides in from the right while the list slides a little left and dims, and Back reverses it exactly. A sheet rises from the bottom over a dimmed backdrop, follows the finger when dragged down, closes if pulled past a third of its height or flicked, and springs back if not. Something opened from a card grows out of where the card was and shrinks back into it. Anything that can be undone halfway (a sheet, a switch, an open row) is a CSS transition on a class, so a second tap reverses it from wherever it has got to.
+- The everyday action stays light: logging a glass or ticking a habit answers in under 250ms (the number rolls, a tick draws itself, the ring eases on) with nothing bigger; the big moment is kept for real achievements (below).
+- Never redraw a whole screen on every tap. Build each screen's markup once and change only what changed: a number's text, a class, a width. A new row grows in from nothing over about 200ms and a deleted row folds away; rebuilding with innerHTML replays every entrance, flickers, loses the scroll position and is the commonest thing that makes apps like this feel cheap.
+- Numbers that change roll to the new value over 300 to 600ms in tabular figures, so the digits never jump; bars and rings ease to theirs over 500 to 700ms.
+- Waiting shows nothing for the first 300ms, then the shape of what is coming with a soft shimmer, never a spinner that flashes up and away.
 - One real moment of reward when the person achieves something (finishes a session, hits a target, keeps a streak), in the register: a quiet tick and a highlight for a serious app, a stamp or a drawn flourish in between, confetti or a mascot only for a playful one. Once, then out of the way.
-- Wrap all motion in @media (prefers-reduced-motion: no-preference).
+- Reduce Motion: inside @media (prefers-reduced-motion: reduce), moves become quick fades of about 150ms, and nothing slides, bounces, rolls or flies.
 - Undo, not "are you sure": deleting shows a toast with Undo for five seconds.
 - Every thing they made (a set, a card, an entry) opens its own sheet when tapped, with Rename or Edit, and Delete at the bottom (then the Undo toast). Lists also swipe like a native list: swipe a row left to reveal a red Delete under it. Gestures fought taps and scrolling in half the apps tested, so build it exactly this way: touch-action:pan-y on the row; it only moves once the finger has gone more than 10px and more sideways than down; a tap counts only if the finger moved less than 6px; an open row closes on any tap elsewhere or any scroll; reset on pointercancel and pointerleave, so a row can never get stuck half open.
 - A toast is small, sits just above the bottom of the screen (above the tab bar if there is one), never covers what they are using, and leaves after about 2.5 seconds.
@@ -641,9 +712,10 @@ const editAsk = (wish: string, html: string, ask: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY FIRST ASKED FOR\n${wish}\n\nWHAT THEY NOW WANT CHANGED\n${ask}\n\nWrite only the edits that make this change.`;
 const repairAsk = (wish: string, html: string, err: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY ASKED FOR\n${wish}\n\nIT FAILS WHEN IT RUNS. THE ERROR\n${err}\n\nFind the cause and fix it. Read the whole script for the same kind of mistake elsewhere. Write the complete corrected document, changing nothing the person would notice except that it now works. Keep the same host keys and the same shape of saved data.`;
-const designAsk = (wish: string, app: string, look: string) => `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(they left it to you: choose the one that fits them best)'}`;
-const codeAsk = (wish: string, app: string, look: string, answers: string, setup: string, must: string, html: string, imp: string, market: string) =>
-  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(left to you)'}\n\nTHEIR ANSWERS\n${answers || '(none: decide for them, generously)'}\n\nTHE CHECKLIST: WHAT THE BEST APP OF THIS KIND DOES\n${must || '(work it out yourself, and be thorough)'}\n\nSET-UP QUESTIONS THEY ARE ANSWERING NOW (their answers will be in window.host.setup under these ids)\n${setup || '(none)'}\n\nWHAT THEY MAY BRING IN WHILE YOU WRITE (window.host.imported on the first run, and the fields for your own Import button)\n${imp || '(nothing)'}\n\n${market ? `THE LEADING APPS IT FOLLOWS (what their App Store pages say they do, looked up a moment ago)\n${market}\n\n` : ''}THE PAGE AS DESIGNED SO FAR\n${html}`;
+const designAsk = (wish: string, app: string, look: string, lay: string) =>
+  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(they left it to you: choose the one that fits them best)'}${lay ? `\n\nHOW THE LEADING APPS ARE LAID OUT (from their App Store pictures, in words)\n${lay}` : ''}`;
+const codeAsk = (wish: string, app: string, look: string, answers: string, setup: string, must: string, html: string, imp: string, market: string, lay: string) =>
+  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(left to you)'}\n\nTHEIR ANSWERS\n${answers || '(none: decide for them, generously)'}\n\nTHE CHECKLIST: WHAT THE BEST APP OF THIS KIND DOES\n${must || '(work it out yourself, and be thorough)'}\n\nSET-UP QUESTIONS THEY ARE ANSWERING NOW (their answers will be in window.host.setup under these ids)\n${setup || '(none)'}\n\nWHAT THEY MAY BRING IN WHILE YOU WRITE (window.host.imported on the first run, and the fields for your own Import button)\n${imp || '(nothing)'}\n\n${market ? `THE LEADING APPS IT FOLLOWS (what their App Store pages say they do, looked up a moment ago)\n${market}\n\n` : ''}${lay ? `HOW THE LEADING APPS ARE LAID OUT (from their App Store pictures, in words)\n${lay}\n\n` : ''}THE PAGE AS DESIGNED SO FAR\n${html}`;
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
@@ -682,12 +754,14 @@ Deno.serve(async (req: Request) => {
   // Claude's own checks (device claude-check) can switch the lookup off (nomarket) and see what was found (a "scan" line
   // before the ask step's answer, which the phone ignores), to tell what the lookup changes.
   const check = device === 'claude-check';
-  const market =
-    kind === 'ask' ? (check && b.nomarket === true ? '' : await winning(wish, key, code, device)) : kind === 'code' ? await models(app) : '';
+  const [market, lay] = await Promise.all([
+    kind === 'ask' ? (check && b.nomarket === true ? '' : winning(wish, key, code, device)) : kind === 'code' ? models(app) : '',
+    kind === 'design' || kind === 'code' ? (check && b.nolayout === true ? '' : layouts(app, key, code, device)) : '',
+  ]);
   const plan: Record<string, { system: string; user: string; max: number }> = {
     ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}${market ? `\n\nWHAT IS WINNING ON THE APP STORE (the UK store, looked up a moment ago)\n${market}` : ''}`, max: 4000 },
-    design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 11000 },
-    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp, market), max: 23500 },
+    design: { system: DESIGN_SYS, user: designAsk(wish, app, look, lay), max: 11000 },
+    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp, market, lay), max: 23500 },
     build: { system: SYSTEM, user: wish, max: 30000 },
     whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 30000 },
     change: { system: SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
