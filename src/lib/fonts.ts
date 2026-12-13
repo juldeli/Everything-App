@@ -96,10 +96,12 @@ export function loadFont(font: AppFont): void {
 
 /** Six to show for a look, the ones that suit it first. */
 export function fontsFor(kind: 'round' | 'serif' | 'mono' | 'grotesk' | string): AppFont[] {
+  // Schibsted is not offered (0.20): it is Everything's logo, and Julian wants it nowhere else. An app that picked it
+  // before keeps it.
   const order: Record<string, string[]> = {
-    grotesk: ['schibsted', 'instrument', 'archivo', 'plex', 'newsreader', 'plexmono'],
-    serif: ['newsreader', 'sourceserif', 'youngserif', 'instrument', 'schibsted', 'plexmono'],
-    mono: ['plexmono', 'jetbrains', 'plex', 'schibsted', 'instrument', 'newsreader'],
+    grotesk: ['onest', 'instrument', 'archivo', 'plex', 'newsreader', 'plexmono'],
+    serif: ['newsreader', 'sourceserif', 'youngserif', 'instrument', 'archivo', 'plexmono'],
+    mono: ['plexmono', 'jetbrains', 'plex', 'archivo', 'instrument', 'newsreader'],
     round: ['fredoka', 'youngserif', 'onest', 'caveat', 'instrument', 'newsreader'],
   };
   return (order[kind] || order.grotesk).map((id) => fontById(id)).filter((f): f is AppFont => !!f);

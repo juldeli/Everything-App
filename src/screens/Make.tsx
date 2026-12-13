@@ -310,6 +310,12 @@ export function Make({ route }: { route: Route }) {
         <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => run(text.trim())}>
           {ai ? 'Start building' : 'The AI builder is not on for this link'}
         </Slab>
+        {/* The older builder, where a tool is put together by tapping: here since 0.20, not as a button in the library. */}
+        {!text.trim() && (
+          <button type="button" className="linkish mk-tap" onClick={() => (sfx('tap'), go('new', { k: uid() }))}>
+            Or make one by tapping
+          </button>
+        )}
       </div>
     </div>
   );

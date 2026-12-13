@@ -7,11 +7,11 @@
 <style>
   @font-face { font-family: 'ea-schibsted'; src: url(fonts/schibsted-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
   :root { color-scheme: light dark; --paper: #ffffff; --ink: #000000; --ink2: #6e6e73; --sep: #d8d8dc; --coral: #ff5a3c;
-    --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; --display: 'ea-schibsted', var(--sys); }
+    --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; --brand: 'ea-schibsted', var(--sys); }
   @media (prefers-color-scheme: dark) { :root { --paper: #000000; --ink: #ffffff; --ink2: #98989f; --sep: #38383a; --coral: #ff6a4d; } }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--sys); -webkit-text-size-adjust: 100%; }
   main { max-width: 620px; margin: 0 auto; padding: 28px 20px 64px; }
-  .brand { font: 700 22px/1 var(--display); letter-spacing: -0.025em; display: inline-flex; align-items: flex-end; margin: 0 0 36px; }
+  .brand { font: 700 22px/1 var(--brand); letter-spacing: -0.025em; display: inline-flex; align-items: flex-end; margin: 0 0 36px; }
   .brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--coral); margin: 0 0 4px 2px; }
   h1 { font: 700 34px/1.1 var(--display); letter-spacing: -0.03em; margin: 0 0 8px; }
   h2 { font: 700 20px/1.25 var(--display); letter-spacing: -0.015em; margin: 36px 0 6px; }

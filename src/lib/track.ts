@@ -55,8 +55,10 @@ export function bootTracking(): void {
     const inv = (u.get('i') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
     const s = getSettings();
     if (inv && inv !== s.invite) patchSettings({ invite: inv });
-    // The maker's own device helps test it without being asked: it is his own data.
-    if (u.get('owner') === '1' && !s.owner) patchSettings({ owner: true, ...(s.help ? {} : { help: 'yes', rec: true }) });
+    // The maker's own device helps test it without being asked: it is his own data. A device marked his before the
+    // question existed (0.18) never got the yes, so its switch under You showed off (Julian, 13 December): it gets it now.
+    const mine = u.get('owner') === '1' || s.owner;
+    if (mine && (!s.owner || !s.help)) patchSettings({ owner: true, ...(s.help ? {} : { help: 'yes', rec: true }) });
   } catch {
     /* no link code */
   }

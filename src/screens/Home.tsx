@@ -1,6 +1,6 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
 import { useEffect, useRef, useState } from 'react';
-import { APP_NAME, MAKER, PREVIEW } from '../config';
+import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { conceptOf, holdWish, inkOn } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
@@ -42,6 +42,8 @@ function Empty({ ai }: { ai: boolean }) {
   const [install, setInstall] = useState(false);
   // An iPhone's home-screen icon has its own storage: tools made in Safari do not follow it there.
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
+  // An icon added without the link's code has no AI (Julian's own phone, 13 December): say how to get it back.
+  const lost = !NATIVE && !PREVIEW && !ai && isStandalone() && !settings.invite;
   useCalmFrame();
   return (
     <div className="scr h-v2 h-empty">
@@ -54,9 +56,11 @@ function Empty({ ai }: { ai: boolean }) {
         <div className="h-hero">
           <h1 className="h-make">Make your own tools</h1>
           <p className="h-lede">
-            {ai
-              ? 'A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you.'
-              : 'A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.'}
+            {lost
+              ? 'This icon was added without your link, so it can’t make apps. Open the link you were sent, then add it to your Home Screen again.'
+              : ai
+                ? 'A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you.'
+                : 'A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.'}
           </p>
         </div>
       </div>
@@ -152,44 +156,6 @@ function useLook(tool: Tool) {
   return { app: true, bg, ink, acc, face, idea: (c.idea.match(/^[^.!?]*[.!?]?/) || [''])[0], mark: (tool.name.trim()[0] || '•').toUpperCase() };
 }
 
-/** One app in the library: a card in the app's own colours with its name in its own font and its mark in the corner. */
-function AppCard({ tool, big }: { tool: Tool; big?: boolean }) {
-  const look = useLook(tool);
-  const open = () => {
-    sfx('tap');
-    write('last-open', tool.id);
-    go('t/' + tool.id);
-  };
-  return (
-    <button
-      type="button"
-      className={cx('h-item h-card2', big && 'is-big', look.app ? 'h-apptile' : 'is-tool')}
-      data-hue={look.app ? undefined : tool.look.hue || undefined}
-      style={look.app ? { background: look.bg, color: look.ink, ['--acc2' as string]: look.acc } : undefined}
-      onClick={open}
-      aria-label={'Open ' + tool.name}
-    >
-      <span className="h-card2-in">
-        {big && <span className="h-card2-kick">Last opened</span>}
-        <span className="h-card2-name h-item-name" style={{ fontFamily: look.face }}>
-          {tool.name}
-        </span>
-        {big && look.idea && <span className="h-card2-idea">{look.idea}</span>}
-      </span>
-      {look.app ? (
-        <span className="h-card2-mark" style={{ fontFamily: look.face }} aria-hidden="true">
-          {look.mark}
-          <i />
-        </span>
-      ) : (
-        <span className="h-card2-blob" aria-hidden="true">
-          <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={tool.look.shape} size={big ? 84 : 52} />
-        </span>
-      )}
-    </button>
-  );
-}
-
 /** One app in the library's grid: an icon in its own colours with its mark, its name under it, like a phone's home screen. */
 function AppIcon({ tool }: { tool: Tool }) {
   const look = useLook(tool);
@@ -218,21 +184,22 @@ function AppIcon({ tool }: { tool: Tool }) {
 }
 
 /**
- * The library (0.16, after round 4's L8): the same smooth page as the first screen, tinted by the app opened last.
- * A large title, that app as a big card, every other app as an icon in its own colours (sixteen to a page), and the
- * "Make me a…" bar with its light at the bottom, in reach of the thumb.
+ * The library (0.20, Julian, 13 December: "not clean", "not super minimalist", the date "just extra text"): the name at
+ * the top with a plain button for You, then every app as an icon in its own colours with its name under it, the one
+ * opened last first, like a phone's home screen; the "Make me a…" bar at the bottom, in reach of the thumb. No second
+ * title, no date, no big card. The only colour on the page is the apps'.
  */
 function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const [page, setPage] = useState(0);
   const lastId = useStore<string>('last-open', '');
-  const hero = tools.find((t) => t.id === lastId) || tools[tools.length - 1];
-  const rest = tools.filter((t) => t !== hero).reverse();
+  const newest = tools.slice().reverse();
+  const last = newest.find((t) => t.id === lastId);
+  const all = last ? [last, ...newest.filter((t) => t !== last)] : newest;
   const per = 16;
-  const pages = Math.max(1, Math.ceil(rest.length / per));
+  const pages = Math.max(1, Math.ceil(all.length / per));
   const p = Math.min(page, pages - 1);
-  const shown = rest.slice(p * per, p * per + per);
+  const shown = all.slice(p * per, p * per + per);
   useCalmFrame();
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div className="scr h-v2 h-lib2">
       <div className="scr-body">
@@ -242,16 +209,10 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
           </span>
           <button type="button" className="h-lib" aria-label="You and settings" title="You and settings" onClick={() => go('you')}>
             <span>
-              <I.user />
+              <ProfileIcon />
             </span>
           </button>
         </div>
-        <div className="h-libhead">
-          <h1>Your apps</h1>
-          <span>{today}</span>
-        </div>
-        <AppCard tool={hero} big />
-        {rest.length > 0 && <p className="h-libsub">Everything else</p>}
         <div className="h-grid2">
           {shown.map((t) => (
             <AppIcon key={t.id} tool={t} />
@@ -272,15 +233,9 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
         )}
       </div>
       <div className="scr-foot h-foot">
+        {/* Making one by tapping (the older builder) is on the describe screen this bar opens, not a second button here. */}
         {ai ? (
-          <div className="h-footrow">
-            <MakeBar />
-            <button type="button" className="h-lib h-tapbuild" aria-label="Make a tool" title="Make a tool by tapping" onClick={() => startBuilder()}>
-              <span>
-                <LineIcon name="layers" size={20} />
-              </span>
-            </button>
-          </div>
+          <MakeBar />
         ) : (
           <Slab tone="acc" size="lg" sound="pick" onClick={() => startBuilder()}>
             Make a tool
@@ -443,6 +398,18 @@ export function Start({ preview = false }: { preview?: boolean }) {
 // colour on this screen belongs to the apps sliding past (Julian, 13 December: "should be black and white").
 const START_ICON = ['chart', 'calendar', 'timer', 'game'];
 if (START_ICON.length !== STARTERS.length) throw new Error('every start needs an icon');
+
+/** You and settings: a head and shoulders inside a thin circle, drawn in the text colour with nothing behind it (Julian,
+ *  13 December: the grey circle it sat on "looks really not clean"). */
+function ProfileIcon() {
+  return (
+    <svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <circle cx="14" cy="14" r="11.2" />
+      <circle cx="14" cy="11.6" r="3.7" />
+      <path d="M7.2 21.6c1.6-2.6 4-3.9 6.8-3.9s5.2 1.3 6.8 3.9" />
+    </svg>
+  );
+}
 
 /** Your apps: four rounded squares, like the App Library's icon. */
 function LibIcon() {

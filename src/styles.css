@@ -756,19 +756,23 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .h-start .k-slab, .h-start .k-input, .h-start textarea { font-family: var(--sys); }
 .h-make { margin: 0; font-family: 'Newsreader', 'New York', ui-serif, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); }
 .h-v2 { --sys: var(--font, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif); --h-bg: var(--paper); --h-ink: var(--ink); --h-ink2: var(--ink2); --h-line: var(--line);
-  --h-glass: var(--card); --h-glass2: var(--card); --h-rim: #000000; --h-coral: var(--coral, #ff5a3c); --h-brandf: 'ea-schibsted', var(--sys);
+  --h-glass: var(--card); --h-glass2: var(--card); --h-rim: #000000; --h-coral: var(--coral, #ff5a3c);
+  /* Titles in the phone's own face. Schibsted Grotesk is the logo's alone and appears nowhere else (Julian, 13 December). */
+  --h-brandf: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Segoe UI', Roboto, sans-serif;
   position: relative; isolation: isolate; overflow: hidden; background: var(--h-bg); color: var(--h-ink); }
 /* Dark: Apple's own black for the background (HIG "Color": systemBackground in dark is black), the same wash, dimmer. */
 
 .h-v2 .scr-body { container-type: inline-size; padding: 0 20px; }
 .h-v2 .scr-foot { padding-left: 20px; padding-right: 20px; }
 .h-top { flex: none; height: 44px; display: flex; align-items: center; justify-content: space-between; }
-.h-brand { font-family: var(--h-brandf); font-size: 22px; font-weight: 700; letter-spacing: -0.025em; display: inline-flex; align-items: flex-end; }
+.h-brand { font-family: 'ea-schibsted', var(--sys); font-size: 22px; font-weight: 700; letter-spacing: -0.025em; display: inline-flex; align-items: flex-end; }
 .h-brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--h-coral); margin: 0 0 6px 2px; }
-/* Your apps: an icon in a 44-point target (HIG "Layout"), drawn on a small glass circle. */
-.h-lib { appearance: none; width: 44px; height: 44px; margin-right: -6px; border: 0; padding: 0; display: grid; place-items: center; background: none; color: var(--h-ink); -webkit-tap-highlight-color: transparent; transition: transform 0.1s; }
-.h-lib span { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--h-glass); }
-.h-lib:active { transform: scale(0.92); }
+/* Your apps, and You: the icon alone in a 44-point target (HIG "Layout"), in the text colour with nothing behind it, so it
+   sits on the page's own white or black (0.20; a grey circle behind it looked "really not clean"). */
+.h-lib { appearance: none; width: 44px; height: 44px; margin-right: -9px; border: 0; padding: 0; display: grid; place-items: center; background: none; color: var(--h-ink); -webkit-tap-highlight-color: transparent; transition: transform 0.1s, opacity 0.1s; }
+.h-lib span { width: 40px; height: 40px; display: grid; place-items: center; }
+.h-lib svg { width: 26px; height: 26px; }
+.h-lib:active { transform: scale(0.92); opacity: 0.6; }
 /* The phones float on the page, reaching from edge to edge of the screen, and melt into it near the bottom. */
 .h-show { --w: min(310px, 76cqw, calc((100cqh - 10px) * 0.8)); position: relative; flex: 1 1 0; min-height: 180px; margin: auto -20px 0; container-type: size; overflow: hidden; /* the phones off to the sides never widen the page */
   max-height: calc(min(310px, 85cqw) * 1.488 - 30px); /* never taller than the phone: on a tall screen the spare room goes above it, as air under the name */
@@ -842,52 +846,26 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .ph-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
 .ph-err { color: var(--bad); margin: 0; }
 
-/* ---------- The library (0.16, after round 4's L8) ----------
-   The same smooth page as the first screen on a faint dotted canvas, tinted by the app opened last. A large title,
-   that app as a big card, the rest as cards in their own colours, and the "Make me a…" bar with its light at the bottom. */
-.h-libhead { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
-.h-libhead h1 { margin: 0; font-family: var(--h-brandf); font-weight: 700; font-size: 34px; line-height: 1.1; letter-spacing: -0.03em; }
-.h-libhead span { font-size: 13px; font-weight: 600; color: var(--h-ink2); white-space: nowrap; }
-.h-card2 { appearance: none; position: relative; flex: none; display: flex; align-items: stretch; width: 100%; height: 96px; padding: 14px 16px; border: 0; border-radius: 22px; overflow: hidden; text-align: left; font: inherit; color: var(--h-ink);
-  background: var(--h-glass2); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18); transition: transform 0.12s; -webkit-tap-highlight-color: transparent; }
-.h-card2:active { transform: scale(0.97); }
-.h-card2.h-item { flex-direction: row; align-items: stretch; gap: 0; }
-.h-card2 .h-item-name { text-align: left; }
-.h-card2.is-big { height: 168px; padding: 18px 20px; border-radius: 28px; }
-.h-card2-in { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; max-width: 64%; min-width: 0; }
-.h-card2-kick { font-size: 13px; font-weight: 600; opacity: 0.72; }
-.h-card2-name { font-family: var(--h-brandf); font-weight: 700; font-size: 18px; line-height: 1.15; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.h-card2.is-big .h-card2-in { max-width: 62%; }
-.h-card2.is-big .h-card2-name { font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; -webkit-line-clamp: 1; }
-.h-card2-idea { margin-top: auto; font-size: 15px; line-height: 1.3; opacity: 0.84; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-/* Each app's mark: its first letter and a dot in its own accent, cut off by the card's corner, the way ours is E and a dot. */
-.h-card2-mark { position: absolute; right: 12px; bottom: -14px; z-index: 0; font-family: var(--h-brandf); font-weight: 700; font-size: 76px; line-height: 1; letter-spacing: -0.04em; color: var(--acc2, currentColor); display: flex; align-items: flex-end; pointer-events: none; }
-.h-card2-mark i { width: 0.15em; height: 0.15em; border-radius: 50%; background: currentColor; margin: 0 0 0.22em 0.03em; }
-.h-card2.is-big .h-card2-mark { font-size: 156px; right: 16px; bottom: -30px; }
-.h-card2-blob { position: absolute; right: 12px; bottom: 12px; }
-.h-card2.is-big .h-card2-blob { right: 20px; bottom: 20px; }
-.h-libsub { flex: none; margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--h-ink2); }
-.h-grid2 { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; }
+/* ---------- The library (0.16; made plain in 0.20) ----------
+   The name at the top, every app as an icon in its own colours with its name under it, and the "Make me a…" bar with its
+   light at the bottom. (The big card of the app opened last, the second title and the date went in 0.20.) */
+.h-grid2 { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 8px; margin-top: 18px; }
 /* An app in the grid: its icon in its own colours with its mark, and its name under it, like a phone's home screen. */
 .h-icon2 { appearance: none; border: 0; padding: 0; background: none; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--h-ink); font: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.12s; }
 .h-icon2:active { transform: scale(0.94); }
-.h-icon2-tile { position: relative; width: 60px; height: 60px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18); }
+.h-icon2-tile { position: relative; width: 64px; height: 64px; border-radius: 15px; overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18); }
 .h-icon2-tile.is-tool { background: var(--h-glass2); }
 .h-icon2-tile.is-tool .k-blob { transform: scale(0.82); }
-.h-icon2-mark { font-family: var(--h-brandf); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -0.04em; display: flex; align-items: flex-end; }
+.h-icon2-mark { font-family: var(--h-brandf); font-weight: 700; font-size: 36px; line-height: 1; letter-spacing: -0.04em; display: flex; align-items: flex-end; }
 .h-icon2-mark i { width: 0.16em; height: 0.16em; border-radius: 50%; background: currentColor; margin: 0 0 0.12em 0.03em; }
 .h-icon2.h-item { height: auto; }
-.h-icon2 .h-item-name { display: block; max-width: 100%; font-size: 12px; font-weight: 600; line-height: 1.25; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The bottom of the library: the make bar (a button that looks like the box), and the older tap builder beside it. */
-.h-footrow { display: flex; align-items: center; gap: 8px; }
-.h-footrow .h-bar { flex: 1; min-width: 0; }
+.h-icon2 .h-item-name { display: block; max-width: 100%; font-size: 12px; font-weight: 500; line-height: 1.25; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The bottom of the library: the make bar, a button that looks like the box. */
 .h-barbtn { appearance: none; border: 0; padding: 0; background: none; display: block; width: 100%; text-align: left; font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 .h-barbtn .k-dict-box { display: block; position: relative; }
 .h-v2 .h-barbtn.h-bar .h-box { display: flex; align-items: center; padding: 0 60px 0 20px; color: var(--h-ink2); }
 .h-barbtn .h-send { background: var(--h-coral); color: #fff; }
 .h-barbtn:active .h-box { transform: scale(0.99); }
-.h-tapbuild { width: 56px; height: 56px; margin: 0; }
-.h-tapbuild span { width: 52px; height: 52px; }
 .h-v2 .k-pager { margin-top: 12px; color: var(--h-ink2); }
 .h-v2 .k-pager button { width: 40px; height: 36px; border-radius: 999px; background: var(--h-glass2); color: var(--h-ink); box-shadow: none; }
 .h-v2 .k-pager button:active:not(:disabled) { transform: scale(0.95); box-shadow: none; }
@@ -895,7 +873,7 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-bar .h-box::placeholder { color: var(--h-ink2); opacity: 1; }
 .h-bar .k-dict .k-mic { top: 6px; bottom: auto; right: 54px; background: transparent; color: var(--h-ink2); }
 .h-bar .h-send { top: 8px; right: 8px; }
-@media (max-height: 700px) { .h-card2.is-big { height: 132px; padding: 14px 18px; } .h-card2.is-big .h-card2-mark { font-size: 120px; bottom: -24px; } .h-card2.is-big .h-card2-name { font-size: 28px; } .h-libsub { margin: 12px 0 6px; } .h-icon2-tile { width: 54px; height: 54px; border-radius: 14px; } .h-icon2-mark { font-size: 30px; } .h-grid2 { gap: 8px 6px; } .h-libhead { margin: 0 0 8px; } .h-libhead h1 { font-size: 30px; } }
+@media (max-height: 700px) { .h-icon2-tile { width: 58px; height: 58px; border-radius: 14px; } .h-icon2-mark { font-size: 32px; } .h-grid2 { gap: 12px 6px; margin-top: 10px; } }
 
 /* The describe screen (0.16): the same page as the first screen, the box with its light, ideas as glass rows. */
 .mk2 .scr-top .t-name .clip { font-family: var(--h-brandf); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; color: var(--h-ink); }
@@ -917,7 +895,7 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
    Every screen that is Everything itself wears the same look: the first screen, the library, You, describing an app,
    the journey that builds it, the bar and sheets around a mini app, the older tap builder, the age and helping
    questions. Only the apps people make have colours of their own, so it is always clear which is theirs and which is
-   Everything. Black and white with Apple's own greys; the system font to read, Schibsted Grotesk for titles; flat fills,
+   Everything. Black and white with Apple's own greys; the system font everywhere, Schibsted Grotesk for the logo alone; flat fills,
    no glows, no glass, no emoji. Coral belongs to the "Make me a…" box only: its light, its arrow, the Start building
    button, and the dot in the name. Set on the app element by useCalmFrame (screens/Journey.tsx). */
 .app[data-jn] {
@@ -926,7 +904,7 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
   --acc: #000000; --acc-ink: #ffffff; --acc-deep: #000000; --tint: #e9e9ee; --coral: #ff5a3c; --danger: #ff3b30;
   --jr: 16px; --jb: 999px;
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --display: 'ea-schibsted', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; /* the logo's face is its own */
   background: var(--paper); color: var(--ink); font-family: var(--font); font-weight: 400; color-scheme: light;
   transition: background-color 0.2s, color 0.2s;
 }
@@ -940,7 +918,7 @@ html[data-dark='1'] .app[data-jn] {
 .app[data-jn] button, .app[data-jn] input, .app[data-jn] textarea, .app[data-jn] select { font-family: inherit; }
 .app[data-jn] :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* Type: titles in the brand's face, everything read in the phone's own. */
+/* Type: the phone's own face for titles and reading alike (0.20: the logo's face is the logo's alone). */
 .app[data-jn] .h1, .app[data-jn] .h2, .app[data-jn] .jn-ask, .app[data-jn] .scr-top .t-name, .app[data-jn] .k-sheet-head .h2, .app[data-jn] .b-q {
   font-family: var(--display); font-weight: 700; font-stretch: normal; letter-spacing: -0.02em; }
 .app[data-jn] .h1 { font-size: 30px; line-height: 1.08; letter-spacing: -0.03em; }
@@ -1125,3 +1103,8 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 .app[data-jn] .b-em.is-sel { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
 .app[data-jn] .b-note i { background: var(--ink); }
 .app[data-jn] .b-rev-row { border-bottom: 1px solid var(--line); }
+
+/* The describe screen's way to the older builder (0.20): a quiet line under Start building. */
+.mk-tap { align-self: center; margin-top: 2px; padding: 8px 12px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--ink2); }
+.app[data-jn] .mk-tap { color: var(--ink2); font-weight: 500; }
+.mk-tap:active { opacity: 0.6; }

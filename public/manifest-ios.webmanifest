@@ -1,7 +1,7 @@
 {
   "name": "Everything",
   "short_name": "Everything",
-  "description": "Make your own tools by tapping buttons.",
+  "description": "Make your own apps.",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",

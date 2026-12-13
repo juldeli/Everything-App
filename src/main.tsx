@@ -14,16 +14,32 @@ import { isIOS, isStandalone } from './lib/util';
 
 function setUpInstall(): void {
   if (PREVIEW || NATIVE) return; // the iPhone app is installed already, and its pages come from inside it
-  // On an iPhone the home-screen icon keeps its own storage, so it must open the
-  // same link the person was sent (with its code). Dropping start_url does that.
+  // On an iPhone the home-screen icon keeps its own storage, so it must open the same link the person was sent (with
+  // its code). Neither manifest has a start_url, so the icon opens the address it was added from. (Until 0.20 only the
+  // iPhone one lacked it, swapped in here; an icon Julian added from Chrome on his iPhone still opened the bare
+  // address, with no code and so no AI.)
   if (isIOS()) document.getElementById('manifest')?.setAttribute('href', 'manifest-ios.webmanifest');
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => undefined));
   }
 }
 
+/** A home-screen icon opens the address it was added from (the manifest has no start_url, so the link's code comes
+ *  with it), and that address can end in whatever screen was open then. A fresh start from the icon begins at home. */
+function startAtHome(): void {
+  if (NATIVE || !isStandalone() || !location.hash || location.hash === '#/' || location.hash === '#') return;
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (nav && nav.type !== 'navigate') return; // a reload keeps its place
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch {
+    /* keep the address as it is */
+  }
+}
+
 async function start(): Promise<void> {
   setUpInstall();
+  startAtHome();
   await boot();
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
   if (NATIVE && !getSettings().invite) patchSettings({ invite: PUBLIC_CODE });
