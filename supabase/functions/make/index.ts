@@ -227,12 +227,12 @@ async function models(app: string): Promise<string> {
 // in words only, how its screens are built: what the main screen leads with, how people move around, where the main
 // button is, how entries and charts are shown, the overall feel. The design and code steps get those words, never the
 // pictures, so the app follows a structure people already know without copying anyone's screens, art or wording.
-// Kept two weeks per app in net_cache (shots:gb:<app id>); each look is written to ai_calls as net_shots, which counts
+// Kept two weeks per app in net_cache (shots2:gb:<app id>); each look is written to ai_calls as net_shots, which counts
 // towards the day's spend and costs a small fraction of a penny. Anything slow or broken leaves it out.
-const LAYOUT_SYS = `You are shown App Store pictures of one phone app. A designer is making a different app of the same kind and needs to know how this one's screens are built. In 60 to 110 words of plain sentences, say what its main screen leads with and how big that is, what sits under it, how people move around (a bottom tab bar and what its tabs are, or none; buttons, sheets, going back), where the main button is and what it looks like, how lists, entries and charts are shown, and the overall feel (light or dark, dense or airy, calm or playful). Ignore marketing captions, phone frames and logos. Never repeat the app's name, its wording or its brand colours.`;
+const LAYOUT_SYS = `You are shown App Store pictures of one phone app. Most of them put a marketing headline and a coloured background around a phone showing a real screen of the app: look only at the real screens inside the phones, and ignore the headlines, backgrounds, phone frames and logos around them. A designer is making a different app of the same kind and needs to know how this one's screens are built. In 60 to 110 words of plain sentences, say what its main screen leads with and how big that is, what sits under it, how people move around (a bottom tab bar and what its tabs are for, or none; buttons, sheets, going back), where the main button is and what it does, how lists, entries and charts are shown, and whether it is light or dark, dense or airy, calm or playful. Never name a colour, and never repeat the app's name or its wording.`;
 
 async function layoutOf(a: StoreApp, key: string, code: string, device: string): Promise<string> {
-  const ck = `shots:gb:${a.id}`;
+  const ck = `shots2:gb:${a.id}`; // shots2: since the marketing around each picture is left out
   const hit = await db.from('net_cache').select('at, body').eq('key', ck).maybeSingle();
   if (!hit.error && hit.data && Date.now() - Date.parse(String((hit.data as Json).at)) < 14 * 864e5) return String(((hit.data as Json).body as Json)?.text || '');
   const t0 = Date.now();
@@ -758,6 +758,8 @@ Deno.serve(async (req: Request) => {
     kind === 'ask' ? (check && b.nomarket === true ? '' : winning(wish, key, code, device)) : kind === 'code' ? models(app) : '',
     kind === 'design' || kind === 'code' ? (check && b.nolayout === true ? '' : layouts(app, key, code, device)) : '',
   ]);
+  // Claude's own checks can ask for the leaders' layouts alone (layoutonly), to read what the design and code steps get.
+  if (check && b.layoutonly === true) return new Response(lay || '(none found)', { headers: { ...cors(req), 'Content-Type': 'text/plain; charset=utf-8' } });
   const plan: Record<string, { system: string; user: string; max: number }> = {
     ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}${market ? `\n\nWHAT IS WINNING ON THE APP STORE (the UK store, looked up a moment ago)\n${market}` : ''}`, max: 4000 },
     design: { system: DESIGN_SYS, user: designAsk(wish, app, look, lay), max: 11000 },
