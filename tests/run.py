@@ -1345,6 +1345,7 @@ def ai_builder(browser, tag, width, height, dark):
     # 0. A new device with AI is offered describing an app first, and tapping one together second.
     assert page.locator('.h-box').count() == 1 and 'Make me a' in r.text(), 'the first screen of a link with AI should be the Make me a box itself'
     assert page.get_by_role('button', name='Make it').is_disabled(), 'it should wait for some words'
+    assert page.locator('.h-amb, .h-tint').count() == 0 and page.locator('.app[data-jn]').count() == 1, 'the first screen should be Everything\'s own black and white: no colour wash, no coloured tiles'
     r.check('first screen with ai', shot=True)
     # Real apps slide past, two everyday ones then a surprise, and the empty box shows the words for each one.
     hint0 = page.locator('.h-box').get_attribute('placeholder')
@@ -1844,7 +1845,9 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey question, pick one', shot=True)
     assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
     assert page.locator('.jn-opt .jn-i svg').count() == 3 and page.locator('.jn-opt').first.inner_text().find('💪') < 0, 'options should carry line icons, not emoji'
-    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()") == '#143326', 'the builder should take on the look that was picked'
+    # Everything's own screens stay black and white whatever look is picked: the look shows only in previews of their app (0.19).
+    paper = ('#000', '#000000') if dark else ('#fff', '#ffffff')  # the built style sheet may shorten a colour
+    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()").lower() in paper and not page.evaluate("document.querySelector('.app').style.getPropertyValue('--paper')"), 'the builder should keep Everything\'s own look after a look is picked'
     assert page.locator('.jn-thumb iframe').count() == 1, 'the corner should show the designed screen once there is one'
     page.locator('.jn-opt').nth(1).click(); page.wait_for_timeout(250)
     r.check('journey narrower choices', shot=True)
@@ -1896,7 +1899,8 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey colour', shot=True)
     assert 'Pick its colour' in r.text() and page.locator('.jn-looks.six .jn-look').count() == 6, 'the colour step should offer six colours on little phones'
     page.locator('.jn-looks.six .jn-look').nth(1).click(); page.wait_for_timeout(300)
-    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--acc').trim()") == '#4255ff', 'the builder should take on the colour that was picked'
+    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--acc').trim()").lower() in (('#fff', '#ffffff') if dark else ('#000', '#000000')), 'Everything should stay black and white when a colour is picked for the app'
+    assert page.locator('.jn-name').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(20, 51, 38)', 'the names should be shown on their app\'s own colours'
     r.check('journey name', shot=True)
     assert 'What should it be called?' in r.text() and [x.strip() for x in page.locator('.jn-name').all_inner_texts()] == ['Tally', 'Clicker', 'Rep Jar', 'Hundred'], 'the name step should offer the AI\'s name and its three others: ' + str(page.locator('.jn-name').all_inner_texts())
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
@@ -1916,8 +1920,8 @@ def ai_builder(browser, tag, width, height, dark):
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
     assert 'Rep Jar' in page.locator('.ap-top').inner_text(), 'the app should take the name that was picked: ' + page.locator('.ap-top').inner_text()
-    assert page.locator('.scr.ap').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the bar above a written app should take the app\'s own background'
-    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()") == '#110033', 'the frame around a written app should take the app\'s own colours, not the look picked while building'
+    assert page.locator('.scr.ap').evaluate("e => getComputedStyle(e).backgroundColor") == ('rgb(0, 0, 0)' if dark else 'rgb(255, 255, 255)'), 'the bar above a written app should be Everything\'s own, not the app\'s colours'
+    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()").lower() in paper, 'the frame around a written app should be Everything\'s own, not the look picked while building'
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
@@ -2049,7 +2053,7 @@ def ai_builder(browser, tag, width, height, dark):
 
     # Every choice left to the AI: it still builds, and a build that comes out broken is sent back once, by itself.
     r.home()
-    assert not page.evaluate("document.querySelector('.app').hasAttribute('data-jn') || document.querySelector('.app').style.getPropertyValue('--paper')"), 'home should be back to its own look after leaving a written app'
+    assert page.evaluate("document.querySelector('.app').hasAttribute('data-jn') && !document.querySelector('.app').style.getPropertyValue('--paper')"), 'home should be in Everything\'s own look, with nothing left over from a written app'
     assert page.locator('.h-apptile').count() >= 1 and page.locator('.h-apptile').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'a written app should sit on the home screen as a card or icon in its own colours'
     rush('a broken one, to be mended')
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)

@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
   ios: {
     // The app draws under the status bar itself (viewport-fit=cover and safe-area padding), as it does from the home screen.
     contentInset: 'never',
-    backgroundColor: '#F2F3F8',
+    backgroundColor: '#FFFFFF',
     // Links that leave the app (privacy, support, a phone number) open in Safari, not inside the app.
     limitsNavigationsToAppBoundDomains: false,
   },

@@ -470,7 +470,9 @@ export function nameOf(html: string): string {
 
 // What the sealed frame may do: draw itself and run its own script. Nothing from outside may load and nothing may be
 // sent out, so an AI-written app cannot fetch a thing or pass on what a person types into it.
-const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}</style>`;
+// No scroll bars, and no broken pictures: an <img> pointing at the internet can never load in the sealed frame (only inline
+// drawings and pictures handed over by the phone can), so it is hidden rather than shown as a broken box (0.19).
+const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"],img[src^="https:"],img[src^="//"]{display:none!important}</style>`;
 // Fonts may come from this app's own fonts folder (a picked font), and nothing else may load from anywhere.
 const csp = () => {
   let fonts = '';

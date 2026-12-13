@@ -3,7 +3,7 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
-import { type ReactElement, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import {
   type Answer,
   type Look,
@@ -15,7 +15,6 @@ import {
   designOf,
   frameDoc,
   hasScreen,
-  inkOn,
   joinApp,
   lookLine,
   mustText,
@@ -46,7 +45,7 @@ import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
 import { keep } from '../lib/keep';
-import { type AppFont, fontsFor, loadFont } from '../lib/fonts';
+import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 
 type Run = {
   text: string;
@@ -64,51 +63,25 @@ const FONTS: Record<Look['font'], string> = {
 const RADIUS: Record<Look['corner'], number> = { sharp: 2, soft: 8, pill: 14 };
 
 /**
- * The builder takes on the look they picked: its colours, its type and its corners, on every screen and sheet of
- * the journey. So a sober look gives a sober builder, and the app they are making is what they see while they make it.
+ * Everything's own frame (0.19, Julian, 13 December 2026): every screen that is Everything itself (the first screen,
+ * the library, You, making an app, the bar and sheets around a mini app) wears the same black and white look, so
+ * people can tell their own apps from the app that holds them. A look they pick for their app shows in that app's
+ * previews and never recolours Everything. Styles: "Everything's own look" in styles.css (.app[data-jn]).
+ * Set before the first paint, so moving between two of these screens never flashes the old colours.
  */
-const THEMED = ['--paper', '--card', '--ink', '--ink2', '--line', '--line0', '--edge', '--acc', '--acc-ink', '--acc-deep', '--tint', '--jr', '--jb', 'font-family', 'color-scheme'];
-export function themeOf(l: Look): Record<string, string> {
-  const mix = (a: string, pct: number, b: string) => `color-mix(in oklab, ${a} ${pct}%, ${b})`;
-  return {
-    '--paper': l.bg,
-    '--card': l.card,
-    '--ink': l.ink,
-    '--ink2': mix(l.ink, 64, l.bg),
-    '--line': mix(l.ink, 14, l.bg),
-    '--line0': mix(l.ink, 14, l.bg),
-    '--edge': mix(l.ink, 22, l.bg),
-    '--acc': l.acc,
-    '--acc-ink': inkOn(l.acc),
-    '--acc-deep': mix(l.acc, 72, '#000'),
-    '--tint': mix(l.acc, 12, l.card),
-    '--jr': { sharp: '3px', soft: '10px', pill: '16px' }[l.corner],
-    '--jb': { sharp: '3px', soft: '10px', pill: '999px' }[l.corner],
-    'font-family': FONTS[l.font],
-    'color-scheme': inkOn(l.bg) === '#ffffff' ? 'dark' : 'light',
-  };
-}
-/** Marks the app as being in the calm builder frame while the describe screen (and the journey inside it) is up. */
+let calmFrames = 0;
 export function useCalmFrame() {
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const brand = fontById('schibsted');
+    if (brand) loadFont(brand);
     const el = appEl();
+    calmFrames += 1;
     el.setAttribute('data-jn', '');
-    return () => el.removeAttribute('data-jn');
-  }, []);
-}
-/** Paints the app in the look they picked, for as long as the journey is on screen. */
-export function useBuilderFrame(look: Look | null) {
-  useEffect(() => {
-    const el = appEl();
-    if (!look) return;
-    const t = themeOf(look);
-    for (const k of THEMED) el.style.setProperty(k, t[k]);
-    el.setAttribute('data-jn-look', '');
     return () => {
-      for (const k of THEMED) el.style.removeProperty(k);
-      el.removeAttribute('data-jn-look');
+      calmFrames = Math.max(0, calmFrames - 1);
+      if (!calmFrames) el.removeAttribute('data-jn');
     };
-  }, [look]);
+  }, []);
 }
 const WHY: Record<string, string> = {
   cut: 'It ran out of time before the last line. Your answers are kept: try again and it writes it afresh.',
@@ -524,11 +497,11 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
                   ? 'Built. Finish here and it opens'
                   : 'Built. Finish these and it opens'
                 : 'Stopped';
-  // An icon in the accent colour when it reads on the cards, otherwise in the text colour.
-  const iconInk = lookObj && contrast(lookObj.acc, lookObj.card) < 2.4 ? 'var(--ink)' : 'var(--acc)';
-  // The builder takes on the colour they pick too, so they see it at once.
-  const shown = useMemo(() => (lookObj && accent ? { ...lookObj, acc: accent } : lookObj), [lookObj, accent]);
-  useBuilderFrame(shown);
+  // Their app's own colours, for the previews of it (fonts, names): Everything around them stays black and white.
+  const appBg = lookObj?.bg || '';
+  const appInk = lookObj ? lookObj.ink : '';
+  const appAcc = lookObj ? accent || lookObj.acc : '';
+  const nameInk = lookObj && contrast(appAcc, appBg) >= 3 ? appAcc : appInk;
   const appName = named || brief.name || 'Your app';
 
   let body: ReactElement;
@@ -627,7 +600,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
                   onClick={() => (o.sub.length ? (sfx('tap'), setOpenSub(o.l)) : toggle(o.l))}
                 >
                   {o.i && (
-                    <span className="jn-i" style={{ color: iconInk }}>
+                    <span className="jn-i">
                       <LineIcon name={o.i} />
                     </span>
                   )}
@@ -690,7 +663,13 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <p className="small muted">It is being written now. Make it yours while you wait.</p>
         <div className="jn-fonts">
           {options.map((f) => (
-            <button key={f.id} type="button" className="jn-font" onClick={() => (sfx('pick'), track('app_journey', { step: 'font', font: f.id }), setFont(f))}>
+            <button
+              key={f.id}
+              type="button"
+              className="jn-font"
+              style={appBg ? { background: appBg, color: appInk } : undefined}
+              onClick={() => (sfx('pick'), track('app_journey', { step: 'font', font: f.id }), setFont(f))}
+            >
               <span className="jn-font-aa" style={{ fontFamily: `'${f.display}', serif` }}>
                 {appName}
               </span>
@@ -749,8 +728,14 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <p className="small muted">Tap one, or type your own.</p>
         <div className="jn-fonts">
           {names.map((n, i) => (
-            <button key={n} type="button" className="jn-font jn-name" onClick={() => (sfx('pick'), track('app_journey', { step: 'name', n: i }), setNamed(n))}>
-              <span className="jn-font-aa" style={{ fontFamily: font ? `'${font.display}', serif` : undefined, color: 'var(--acc)' }}>
+            <button
+              key={n}
+              type="button"
+              className="jn-font jn-name"
+              style={appBg ? { background: appBg } : undefined}
+              onClick={() => (sfx('pick'), track('app_journey', { step: 'name', n: i }), setNamed(n))}
+            >
+              <span className="jn-font-aa" style={{ fontFamily: font ? `'${font.display}', serif` : undefined, color: nameInk || undefined }}>
                 {n}
               </span>
             </button>
@@ -882,7 +867,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <span className="jn-prog">
           <b>{status}</b>
           <span className="mk-bar" aria-hidden="true">
-            <i style={{ width: pct + '%', background: lookObj?.acc }} />
+            <i style={{ width: pct + '%' }} />
           </span>
           <span className="small muted">Stay on this screen. It is being built while you choose.</span>
         </span>

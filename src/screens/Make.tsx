@@ -276,9 +276,6 @@ export function Make({ route }: { route: Route }) {
   const ok = text.trim().length >= 4 && ai;
   return (
     <div className="scr mk h-v2 mk2">
-      <div className="h-amb is-lib" aria-hidden="true">
-        <span className="on" style={{ ['--g' as string]: '#ff9a85' }} />
-      </div>
       <div className="scr-top">
         <IconBtn label="Back" sound="back" onClick={back}>
           <I.back />

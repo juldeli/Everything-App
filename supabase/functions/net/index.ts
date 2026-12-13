@@ -9,6 +9,7 @@
 // The "kind" in the request:
 //  - ping: {}                         is the function there?
 //  - web:  { src, q }                 one lookup from SOURCES, tidied into a small fixed shape (described to the app writer).
+//                                     image: a photo of a thing from Wikimedia Commons, with its credit (never people).
 //                                     Live scores and league tables are read on the phone instead (src/lib/net.ts): ESPN
 //                                     turns servers away. Stock prices are not offered: the free source stopped answering.
 //  - ai:   { ask, image?, json? }     a short answer from Claude Haiku for the app: text, or JSON when json is true.
@@ -204,6 +205,19 @@ const today = () => {
 };
 
 type Source = { ttl: number; key: (q: Json) => string | null; run: (q: Json) => Promise<unknown> };
+// Photos are for things, never people or anything unsuitable for a 13-year-old. IMG_NO words in the request, the file's name or
+// its description get nothing; IMG_PEOPLE words in the request or the file's name get nothing (a watch's description may well
+// say "men's watch", which is fine).
+const IMG_NO =
+  /\b(nude|nudes|naked|nudity|nsfw|sex|sexy|sexual|porn|erotic|erotica|fetish|lingerie|bikini|underwear|topless|breast|breasts|nipple|penis|vagina|genital|genitals|buttocks|corpse|corpses|gore|blood|bloody|wound|wounds|injury|autopsy|execution|beheading|torture|massacre|nazi|swastika|gun|guns|rifle|pistol|weapon|weapons|knife|knives|bomb|drug|drugs|cocaine|heroin|cannabis|marijuana|suicide|self harm|selfharm|anorexia)\b/i;
+const IMG_PEOPLE =
+  /\b(portrait|selfie|man|woman|men|women|boy|girl|boys|girls|child|children|kid|kids|person|people|actor|actress|singer|footballer|celebrity|model|wedding|kiss|kissing|dead|death|war)\b/i;
+/** Bytes as base64, in slices, so a large picture does not overflow the call stack. */
+function base64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
+}
 const SOURCES: Record<string, Source> = {
   // Packaged food from Open Food Facts: per 100 g, and a serving when the pack gives one.
   food: {
@@ -428,6 +442,48 @@ const SOURCES: Record<string, Source> = {
             .map((x) => s(x, 30)),
         }));
       return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API' };
+    },
+  },
+  // A photo of a thing (a watch, a building, a dog's breed, a dish, a car), from Wikimedia Commons, where every file is free to
+  // use with its credit. It comes back as a small picture the sealed app can show (a data: URL, which its frame allows), with
+  // who made it and the licence, which the app must show under it. Never people: the app writer is told so, and a request
+  // or a file that names bodies, sex, violence, weapons or drugs gets nothing (0.19, after Julian asked for a real photo of
+  // his watch in his own app and got a drawing that looked nothing like it).
+  image: {
+    ttl: 30 * 86400,
+    key: (q) => {
+      const t = s(q.q, 80).toLowerCase();
+      return t.length >= 2 && !IMG_NO.test(t) && !IMG_PEOPLE.test(t) ? `img:${t}` : null;
+    },
+    run: async (q) => {
+      const t = s(q.q, 80);
+      const j = obj(
+        await getJson(
+          `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${enc(t + ' filetype:bitmap')}` +
+            '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640&iiextmetadatafilter=Artist|LicenseShortName|ImageDescription',
+        ),
+      );
+      const pages = Object.values(obj(obj(j.query).pages))
+        .map(obj)
+        .sort((a, b) => (num(a.index) ?? 99) - (num(b.index) ?? 99));
+      for (const pg of pages) {
+        const ii = obj(arr(pg.imageinfo)[0]);
+        if (!/^image\/(jpeg|png|webp)$/.test(s(ii.mime, 40))) continue;
+        const meta = obj(ii.extmetadata);
+        const title = s(pg.title, 200).replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
+        const about = plain(s(obj(meta.ImageDescription).value, 800));
+        if (IMG_NO.test(title) || IMG_PEOPLE.test(title) || IMG_NO.test(about)) continue;
+        const thumb = s(ii.thumburl, 600);
+        if (!/^https:\/\/upload\.wikimedia\.org\//.test(thumb)) continue;
+        const r = await fetchUp(thumb, 9000);
+        const type = (r.headers.get('content-type') || '').split(';')[0];
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        if (!/^image\/(jpeg|png|webp)$/.test(type) || bytes.length > 350000) continue;
+        const by = plain(s(obj(meta.Artist).value, 400)).slice(0, 60) || 'Unknown';
+        const licence = s(obj(meta.LicenseShortName).value, 40) || 'free licence';
+        return { found: true, title: title.slice(0, 100), image: `data:${type};base64,${base64(bytes)}`, w: num(ii.thumbwidth), h: num(ii.thumbheight), credit: `${by}, ${licence}, Wikimedia Commons`, page: s(ii.descriptionurl, 300), source: 'Wikimedia Commons' };
+      }
+      return { found: false, title: '', image: '', w: null, h: null, credit: '', page: '', source: 'Wikimedia Commons' };
     },
   },
   books: {

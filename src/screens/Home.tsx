@@ -22,114 +22,118 @@ import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
 export function Home() {
   const tools = useTools();
+  const ai = useAi(); // known a moment after the app opens
+
+  if (tools.length === 0 && ai) return <Start />;
+
+  if (tools.length === 0) return <Empty ai={ai} />;
+
+  return <Library tools={tools} ai={ai} />;
+}
+
+
+/** No apps yet and no AI for this link (or an under-13 on the iPhone): the tools made by tapping. Everything's own
+ *  black and white frame, its mark at the top, one line and one button. */
+function Empty({ ai }: { ai: boolean }) {
   const settings = {
     ...SETTINGS0,
     ...useStore<Partial<Settings>>('settings', SETTINGS0),
   };
-  const [page, setPage] = useState(0);
   const [install, setInstall] = useState(false);
-  const ai = useAi(); // known a moment after the app opens
   // An iPhone's home-screen icon has its own storage: tools made in Safari do not follow it there.
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
-
-  if (tools.length === 0 && ai) return <Start />;
-
-  if (tools.length === 0) {
-    return (
-      <div className="scr">
-        <div className="scr-body">
-          <div className="h-hero">
-            <div className="h-hero-blobs" aria-hidden="true">
-              <Blob emoji="🍽️" hue="tomato" shape={0} size={72} />
-              <Blob emoji="🃏" hue="iris" shape={3} size={58} />
-              <Blob emoji="🗞️" hue="sunflower" shape={5} size={80} />
-              <Blob emoji="✅" hue="leaf" shape={2} size={62} />
-            </div>
-            <h1 className="h1">Make your own tools</h1>
-            <p className="muted" style={{ fontSize: 17, lineHeight: 1.35, fontWeight: 500 }}>
-              {ai
-                ? 'A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you.'
-                : 'A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.'}
-            </p>
-          </div>
+  useCalmFrame();
+  return (
+    <div className="scr h-v2 h-empty">
+      <div className="scr-body">
+        <div className="h-top">
+          <span className="h-brand">
+            Everything<i aria-hidden="true" />
+          </span>
         </div>
-        <div className="scr-foot">
-          {/* With AI, describing it comes first: the app is written for them. Tapping one together is the other way in. */}
-          {ai && (
-            <Slab
-              tone="acc"
-              size="lg"
-              sound="pick"
-              onClick={() => {
-                if (!settings.seen) patchSettings({ seen: true });
-                go('make', { k: uid() });
-              }}
-            >
-              <LineIcon name="sparkle" size={20} />
-              Describe my first app
-            </Slab>
-          )}
+        <div className="h-hero">
+          <h1 className="h-make">Make your own tools</h1>
+          <p className="h-lede">
+            {ai
+              ? 'A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you.'
+              : 'A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.'}
+          </p>
+        </div>
+      </div>
+      <div className="scr-foot">
+        {/* With AI, describing it comes first: the app is written for them. Tapping one together is the other way in. */}
+        {ai && (
           <Slab
-            tone={ai ? 'card' : 'acc'}
-            size={ai ? 'sm' : 'lg'}
+            tone="acc"
+            size="lg"
             sound="pick"
+            className="h-makebtn"
             onClick={() => {
               if (!settings.seen) patchSettings({ seen: true });
-              startBuilder();
+              go('make', { k: uid() });
             }}
           >
-            {ai ? 'Or make my first tool by tapping' : 'Make my first tool'}
+            Describe my first app
           </Slab>
-          {installFirst && (
-            <Slab tone="dashed" size="sm" onClick={() => setInstall(true)}>
-              On an iPhone? Home screen first
-            </Slab>
-          )}
-          {!PREVIEW && settings.track && settings.help === 'yes' && (
-            <p className="h-notice">
-              You are helping test this: {MAKER} sees what you ask for, the apps it makes and how you use them.{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setHelp(false);
-                  toast('Helping is off');
-                }}
-              >
-                Stop
-              </button>
-            </p>
-          )}
-          {!PREVIEW && settings.track && settings.help !== 'yes' && (
-            <p className="h-notice">
-              {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setTracking(false);
-                  toast('Sharing is off');
-                }}
-              >
-                Turn off
-              </button>
-            </p>
-          )}
-          {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
-          {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
-        </div>
-        <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
-          <p>
-            Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your tools there.
+        )}
+        <Slab
+          tone={ai ? 'card' : 'acc'}
+          size={ai ? 'sm' : 'lg'}
+          sound="pick"
+          onClick={() => {
+            if (!settings.seen) patchSettings({ seen: true });
+            startBuilder();
+          }}
+        >
+          {ai ? 'Or make my first tool by tapping' : 'Make my first tool'}
+        </Slab>
+        {installFirst && (
+          <Slab tone="flat" size="sm" onClick={() => setInstall(true)}>
+            On an iPhone? Home screen first
+          </Slab>
+        )}
+        {!PREVIEW && settings.track && settings.help === 'yes' && (
+          <p className="h-notice">
+            You are helping test this: {MAKER} sees what you ask for, the apps it makes and how you use them.{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setHelp(false);
+                toast('Helping is off');
+              }}
+            >
+              Stop
+            </button>
           </p>
-          <p className="muted small">Why first: the icon keeps its own storage, so tools made here in Safari would not show up in it.</p>
-          <Slab tone="acc" size="lg" onClick={() => setInstall(false)}>
-            Got it
-          </Slab>
-        </Sheet>
+        )}
+        {!PREVIEW && settings.track && settings.help !== 'yes' && (
+          <p className="h-notice">
+            {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setTracking(false);
+                toast('Sharing is off');
+              }}
+            >
+              Turn off
+            </button>
+          </p>
+        )}
+        {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
+        {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
       </div>
-    );
-  }
-
-  return <Library tools={tools} ai={ai} />;
+      <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
+        <p>
+          Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your tools there.
+        </p>
+        <p className="muted small">Why first: the icon keeps its own storage, so tools made here in Safari would not show up in it.</p>
+        <Slab tone="acc" size="lg" onClick={() => setInstall(false)}>
+          Got it
+        </Slab>
+      </Sheet>
+    </div>
+  );
 }
 
 /** What a tool looks like in the library: its colours, its font and its mark (its first letter and a dot, like ours). */
@@ -227,18 +231,10 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const pages = Math.max(1, Math.ceil(rest.length / per));
   const p = Math.min(page, pages - 1);
   const shown = rest.slice(p * per, p * per + per);
-  const heroLook = useLook(hero);
-  const glow = heroLook.app ? heroLook.acc : '#ff8d28';
-  useEffect(() => {
-    const f = fontById('schibsted');
-    if (f) loadFont(f);
-  }, []);
+  useCalmFrame();
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div className="scr h-v2 h-lib2">
-      <div className="h-amb is-lib" aria-hidden="true">
-        <span className="on" style={{ ['--g' as string]: glow }} />
-      </div>
       <div className="scr-body">
         <div className="h-top">
           <span className="h-brand">
@@ -344,11 +340,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
   const hit = matchExample(wish);
   const at = hit >= 0 ? hit : cur;
-  useCalmFrame();
-  useEffect(() => {
-    const f = fontById('schibsted');
-    if (f) loadFont(f);
-  }, []);
+  useCalmFrame(); // also loads the brand font
   // A new example every 3 seconds, unless the words in the box match one: then it stays on that one.
   useEffect(() => {
     if (hit >= 0) {
@@ -368,7 +360,6 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const chips = suggest(wish);
   return (
     <div className="scr h-start h-v2">
-      <Ambient at={at} />
       <div className="scr-body">
         <div className="h-top">
           <span className="h-brand">
@@ -397,13 +388,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
                 setWish(c.next);
               }}
             >
-              {c.wild ? (
-                <LineIcon name="sparkle" size={18} />
-              ) : !wish.trim() ? (
-                <span className="h-tint" style={{ background: START_TINT[i] || START_TINT[0] }}>
-                  <LineIcon name={START_ICON[i] || 'plus'} size={17} />
-                </span>
-              ) : null}
+              {!wish.trim() && !c.wild && <LineIcon name={START_ICON[i] || 'plus'} size={20} />}
               <span>{c.label}</span>
             </button>
           ))}
@@ -454,11 +439,10 @@ export function Start({ preview = false }: { preview?: boolean }) {
     </div>
   );
 }
-// The starts' icons, in the order of STARTERS: tracker, planner, timer, game, each on a tile in one of Apple's
-// system colours (green, orange, indigo, pink; HIG "Color", light values), the way iOS Settings marks its rows.
+// The starts' icons, in the order of STARTERS: tracker, planner, timer, game. Line icons in the text colour: the only
+// colour on this screen belongs to the apps sliding past (Julian, 13 December: "should be black and white").
 const START_ICON = ['chart', 'calendar', 'timer', 'game'];
-const START_TINT = ['#34c759', '#ff8d28', '#6155f5', '#ff2d55'];
-if (START_ICON.length !== STARTERS.length || START_TINT.length !== STARTERS.length) throw new Error('every start needs an icon and a colour');
+if (START_ICON.length !== STARTERS.length) throw new Error('every start needs an icon');
 
 /** Your apps: four rounded squares, like the App Library's icon. */
 function LibIcon() {
@@ -476,16 +460,6 @@ function LibIcon() {
  * The whole page takes on the colour of the app on show, the way Apple Music and the App Store tint a page from its
  * artwork: a wash from the top that fades down the page, and a softer one at the bottom, crossfading as the apps change.
  */
-function Ambient({ at }: { at: number }) {
-  return (
-    <div className="h-amb" aria-hidden="true">
-      {EXAMPLES.map((e, i) => (
-        <span key={e.key} className={cx(i === at && 'on')} style={{ ['--g' as string]: e.glow }} />
-      ))}
-    </div>
-  );
-}
-
 /** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
  *  from the edges of the screen, all melting into the page half way down. */
 function Showcase({ at }: { at: number }) {

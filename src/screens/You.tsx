@@ -9,6 +9,7 @@ import { forgetKept } from '../lib/keep';
 import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
+import { useCalmFrame } from './Journey';
 
 export function You() {
   const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
@@ -29,8 +30,9 @@ export function You() {
     location.reload();
   };
   const standalone = isStandalone();
+  useCalmFrame();
   return (
-    <div className="scr">
+    <div className="scr you">
       <div className="scr-top">
         <IconBtn label="Back" sound="back" onClick={() => go('')}>
           <I.back />
@@ -38,56 +40,63 @@ export function You() {
         <h1 className="h2">You</h1>
       </div>
       <div className="scr-body">
-        {!PREVIEW && s.age !== 'u13' && (
+        {/* The settings, grouped the way an iPhone's own Settings are: switches, then pages, then the one that wipes. */}
+        <div className="y-group">
+          {!PREVIEW && s.age !== 'u13' && (
+            <div className="y-row">
+              <div className="r-main">
+                <span className="r-title">Help test it</span>
+                <span className="r-sub">
+                  {MAKER} sees what you ask for, the apps it makes you and how you use them, with a screen recording. Never what you put in your apps.{' '}
+                  <button type="button" className="linkish y-forget" onClick={() => setSheet('forget')}>
+                    Delete what I sent
+                  </button>
+                </span>
+              </div>
+              <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => setHelp(on)} />
+            </div>
+          )}
           <div className="y-row">
             <div className="r-main">
-              <span className="r-title">Help test it</span>
-              <span className="r-sub">
-                {MAKER} sees what you ask for, the apps it makes you and how you use them, with a screen recording. Never what you put in your apps.{' '}
-                <button type="button" className="linkish y-forget" onClick={() => setSheet('forget')}>
-                  Delete what I sent
-                </button>
-              </span>
+              <span className="r-title">Share how I use it</span>
+              <span className="r-sub">{PREVIEW ? 'Off in this preview.' : `${MAKER} sees which screens and buttons get used. Never what you type.`}</span>
             </div>
-            <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => setHelp(on)} />
+            <Switch label="Share how I use it" on={!PREVIEW && s.track} onChange={(on) => !PREVIEW && setTracking(on)} />
           </div>
-        )}
-        <div className="y-row">
-          <div className="r-main">
-            <span className="r-title">Share how I use it</span>
-            <span className="r-sub">{PREVIEW ? 'Off in this preview.' : `${MAKER} sees which screens and buttons get used. Never what you type.`}</span>
+          <div className="y-row">
+            <div className="r-main">
+              <span className="r-title">Sounds</span>
+              <span className="r-sub">Little taps and a tune when something is built.</span>
+            </div>
+            <Switch label="Sounds" on={s.sound} onChange={(on) => patchSettings({ sound: on })} />
           </div>
-          <Switch label="Share how I use it" on={!PREVIEW && s.track} onChange={(on) => !PREVIEW && setTracking(on)} />
         </div>
-        <div className="y-row">
-          <div className="r-main">
-            <span className="r-title">Sounds</span>
-            <span className="r-sub">Little taps and a tune when something is built.</span>
-          </div>
-          <Switch label="Sounds" on={s.sound} onChange={(on) => patchSettings({ sound: on })} />
-        </div>
-        <div className="grow" />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 4 }}>
+        <div className="y-group">
           {!standalone && (
-            <Slab wide onClick={() => setSheet('install')}>
-              Put it on my home screen
-            </Slab>
+            <button type="button" className="y-link" onClick={() => setSheet('install')}>
+              <span>Put it on my home screen</span>
+              <I.next />
+            </button>
           )}
-          <Slab wide onClick={() => setSheet('real')}>
-            What is real in this early version
-          </Slab>
-          <Slab wide tone="dashed" onClick={() => setSheet('reset')}>
-            Reset the app
-          </Slab>
-          <p className="y-links">
-            <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-              Privacy
-            </a>
-            <a href={SUPPORT_URL} target="_blank" rel="noreferrer">
-              Help and contact
-            </a>
-          </p>
+          <button type="button" className="y-link" onClick={() => setSheet('real')}>
+            <span>What is real in this early version</span>
+            <I.next />
+          </button>
         </div>
+        <div className="y-group">
+          <button type="button" className="y-link y-danger" onClick={() => setSheet('reset')}>
+            <span>Reset the app</span>
+          </button>
+        </div>
+        <p className="y-links">
+          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+            Privacy
+          </a>
+          <a href={SUPPORT_URL} target="_blank" rel="noreferrer">
+            Help and contact
+          </a>
+        </p>
+        <div className="grow" />
       </div>
       <div className="scr-foot">
         <p className="h-notice">
@@ -116,7 +125,7 @@ export function You() {
         </p>
         <p className="muted small">It cannot be undone. Nothing is kept anywhere else.</p>
         <Slab size="lg" className="y-danger" disabled={wiping} onClick={() => void reset()}>
-          🗑️ Remove everything
+          Remove everything
         </Slab>
         <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>
           Keep my tools
@@ -144,14 +153,14 @@ export function You() {
       </Sheet>
       <Sheet open={sheet === 'real'} onClose={() => setSheet(null)} title="What is real">
         <p>
-          <b>Real:</b> every tool you build, your data, the questions and the logic. The daily brief pulls live data.
+          <b>Real:</b> every app you make, everything you save in it, and the things apps can look up for you: the weather, foods, a photo of your meal.
         </p>
         <p>
-          <b>Not yet:</b> reading calories from a photo, {NATIVE ? '' : 'reminders sent by the app itself (the iPhone app has them), '}and moving your tools to another phone.
+          <b>Not yet:</b> {NATIVE ? '' : 'reminders on this web version (the iPhone app has them), '}and moving your apps to another phone.
         </p>
         {aiOn() ? (
           <p className="muted small">
-            Want something that is not on the list? Pick “something else” while building and say what. An AI (Claude) reads those few words and writes the questions and the tool. Nothing you type inside your tools is sent anywhere. {MAKER} sees what people ask for, unless the wish is a personal one.
+            What you ask for goes to an AI (Claude), which writes your app. Nothing you put inside your apps is sent anywhere.
           </p>
         ) : (
           <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what. It goes straight to {MAKER}.</p>

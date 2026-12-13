@@ -13,6 +13,34 @@ import { type Branch, type Ctx, type Def, type Opt, type Step, TOP, answerText, 
 import { AI_DEF, planDef, rawOf, rawOfCfg } from '../recipe/plan';
 import { HUES, type Hue, type Plan, type Tool } from '../recipe/types';
 import { Blob, I, IconBtn, NumberSheet, PagedList, Sheet, Slab, TextSheet, confetti, toast } from '../ui/kit';
+import { LineIcon } from '../ui/icons';
+import { useCalmFrame } from './Journey';
+
+// Everything's own screens carry line icons, never emoji (0.19). The catalog still names each option by an emoji, which
+// is also a tool's face: here each one is drawn as the nearest line icon, and one with no near icon shows none.
+const EMOJI_ICON: Record<string, string> = {
+  '📊': 'chart', '🍎': 'food', '😴': 'bed', '🏃': 'dumbbell', '💷': 'coin', '✅': 'check', '📚': 'book', '🗞️': 'note', '🔥': 'flame',
+  '⭕': 'grid', '🌱': 'leaf', '📝': 'note', '📅': 'calendar', '🧘': 'leaf', '📵': 'lock', '🗓️': 'calendar', '🔢': 'grid', '📦': 'layers',
+  '📖': 'book', '💪': 'dumbbell', '💧': 'drop', '🏋️': 'dumbbell', '🌙': 'moon', '⭐': 'star', '⏳': 'timer', '🧾': 'list', '🧩': 'game',
+  '🧑': 'person', '🤝': 'people', '🗒️': 'note', '📸': 'camera', '📉': 'trend', '📈': 'trend', '📆': 'calendar', '💼': 'folder', '💶': 'coin',
+  '💵': 'coin', '👀': 'eye', '🍗': 'food', '🌡️': 'sun', '🌍': 'globe', '🌅': 'sun', '🃏': 'cards', '⛳': 'flag', '⚖️': 'scale', '⏱️': 'timer',
+  '🫙': 'cup', '🫀': 'heart', '🪜': 'trend', '🧴': 'drop', '🧠': 'bulb', '🧑‍🤝‍🧑': 'people', '🦵': 'dumbbell', '🥵': 'flame', '🥫': 'food',
+  '🥦': 'leaf', '🥛': 'cup', '🥑': 'food', '🤷': 'question', '🤩': 'star', '🛏️': 'bed', '🛍️': 'tag', '🛌': 'bed', '🚆': 'pin', '😤': 'bolt',
+  '🗺️': 'pin', '🗣️': 'chat', '🗂️': 'folder', '🕘': 'clock', '🕒': 'clock', '🔬': 'search', '🔙': 'repeat', '🔕': 'bell', '🔎': 'search',
+  '🔋': 'bolt', '🔀': 'shuffle', '📶': 'chart', '📰': 'note', '📥': 'download', '📣': 'speaker', '📜': 'note', '📓': 'book', '📒': 'book',
+  '📋': 'list', '💻': 'keyboard', '💸': 'coin', '💬': 'chat', '👟': 'dumbbell', '👆': 'check', '🐖': 'coin', '🏷️': 'tag', '🎯': 'target',
+  '🎟️': 'tag', '🎉': 'star', '🍽️': 'food', '🍶': 'cup', '🍳': 'food', '🍞': 'food', '🍔': 'food', '🍌': 'food', '🌳': 'leaf', '🌦️': 'sun',
+  '🌤️': 'sun', '🌚': 'moon', '⬇️': 'download', '⬆️': 'upload', '➕': 'plus', '✔️': 'check', '✏️': 'pencil', '✈️': 'globe', '⚽': 'game',
+  '⚡': 'bolt', '♦️': 'cards', '☕': 'cup', '☑️': 'check', '☀️': 'sun', '⌨️': 'keyboard', '₿': 'coin',
+};
+function OptIcon({ emoji }: { emoji: string }) {
+  const name = EMOJI_ICON[emoji];
+  return name ? (
+    <span className="b-opt-em" aria-hidden="true">
+      <LineIcon name={name} size={22} />
+    </span>
+  ) : null;
+}
 
 // The opener is up to three screens: the kind of thing (area), what it is for (group), and which tool.
 type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 'step'; step: Step } | { kind: 'review' };
@@ -98,6 +126,7 @@ export function Builder({ route }: { route: Route }) {
   const [building, setBuilding] = useState<null | { tool: Tool; parts: string[]; done: number }>(null);
   // While the AI works out a typed wish: the wish, and how many of the waiting lines are ticked.
   const [thinking, setThinking] = useState<null | { wish: string; done: number }>(null);
+  useCalmFrame(); // Everything's own black and white frame, like every screen that is not one of their apps
   const thinkRun = useRef(0); // goes up when a wait is cancelled, so a late answer is ignored
   const [declined, setDeclined] = useState<null | 'care' | 'plain'>(null);
   const finished = useRef(false);
@@ -657,11 +686,7 @@ export function Builder({ route }: { route: Route }) {
             return (
               <button key={o.id} type="button" className={cx('k-slab b-opt', sel && 'is-sel')} aria-pressed={sel} onClick={() => pick(o.id)}>
                 <span className="b-opt-in">
-                  {o.emoji && (
-                    <span className="b-opt-em" aria-hidden="true">
-                      {o.emoji}
-                    </span>
-                  )}
+                  {o.emoji && <OptIcon emoji={o.emoji} />}
                   <span className="b-opt-tx">
                     <span className="b-opt-label">{o.label}</span>
                     {o.eg && <span className="b-opt-eg">{o.eg}</span>}
@@ -691,9 +716,7 @@ export function Builder({ route }: { route: Route }) {
               }}
             >
               <span className="b-opt-in">
-                <span className="b-opt-em" aria-hidden="true">
-                  {other.kind === 'number' ? '🔢' : other.kind === 'date' ? '📅' : '✏️'}
-                </span>
+                <OptIcon emoji={other.kind === 'number' ? '🔢' : other.kind === 'date' ? '📅' : '✏️'} />
                 <span className="b-opt-tx">
                   <span className="b-opt-label">{otherPicked && otherText ? (item.kind === 'step' ? answerTextOther(item.step, draft.c) : otherText) : other.label}</span>
                 </span>

@@ -1,10 +1,10 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MAKER, NATIVE } from '../config';
 import { aiOn, holdFix, useAi } from '../lib/ai';
 import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport } from '../lib/report';
-import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, lookOfPalette, prevHtml, undoApp } from '../lib/make';
+import { appHtml, holdAsk, ideasOf, prevHtml, undoApp } from '../lib/make';
 import { useStore, write } from '../lib/store';
 import { keep } from '../lib/keep';
 import { go, type Route } from '../lib/router';
@@ -12,7 +12,7 @@ import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { uid } from '../lib/util';
 import { AppFrame } from '../pieces/AppFrame';
-import { useBuilderFrame, useCalmFrame } from './Journey';
+import { useCalmFrame } from './Journey';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
 import { Habits } from '../pieces/Habits';
@@ -104,10 +104,10 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">
           <Slab size="lg" onClick={() => edit('setup')}>
-            ⚙️ Change how it works
+            <LineIcon name="sliders" size={22} /> Change how it works
           </Slab>
           <Slab size="lg" onClick={() => edit('look')}>
-            🎨 Change its name and look
+            <LineIcon name="pencil" size={22} /> Change its name and look
           </Slab>
           {canFix && (
             <Slab
@@ -117,7 +117,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
                 setWish(true);
               }}
             >
-              ✨ Ask for a change
+              <LineIcon name="chat" size={22} /> Ask for a change
             </Slab>
           )}
           {NATIVE && (
@@ -128,7 +128,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
                 setRemind(true);
               }}
             >
-              🔔 Daily reminder{rem ? `: ${timeText(rem)}` : ''}
+              <LineIcon name="bell" size={22} /> Daily reminder{rem ? `: ${timeText(rem)}` : ''}
             </Slab>
           )}
           {tool.def === AI_DEF && (
@@ -139,7 +139,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
                 setReport(true);
               }}
             >
-              🚩 Report this tool
+              <LineIcon name="flag" size={22} /> Report this tool
             </Slab>
           )}
           <Slab
@@ -157,7 +157,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
               toast('Removed');
             }}
           >
-            {sure ? 'Tap again to remove it and its data' : '🗑️ Remove this tool'}
+            <I.trash /> {sure ? 'Tap again to remove it and its data' : 'Remove this tool'}
           </Slab>
         </div>
       </Sheet>
@@ -171,7 +171,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
               edit('setup');
             }}
           >
-            ⚙️ It works the wrong way
+            <LineIcon name="sliders" size={22} /> It works the wrong way
           </Slab>
           <Slab
             size="lg"
@@ -180,7 +180,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
               edit('look');
             }}
           >
-            🎨 It does not look right
+            <LineIcon name="eye" size={22} /> It does not look right
           </Slab>
           <Slab
             size="lg"
@@ -189,7 +189,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
               setWish(true);
             }}
           >
-            ➕ Something is missing
+            <LineIcon name="plus" size={22} /> Something is missing
           </Slab>
         </div>
       </Sheet>
@@ -314,15 +314,10 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const [remind, setRemind] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
   const canChange = useAi();
-  // The bar above takes the app's own background, so the frame and the app read as one thing.
+  // The bar above and the sheets around the app (change, the menu, ideas, report) are Everything's own, in black and
+  // white, so it is always clear which part is their app and which part is Everything (0.19).
   const html = useStore<string>('app:' + tool.id, appHtml(tool.id));
-  const colours = conceptOf(html).colours;
-  const bg = colours[0] || '';
-  // The sheets around the app (change, import, the menu) are calm and in the app's own colours.
-  const palette = colours.join();
   useCalmFrame();
-  useBuilderFrame(useMemo(() => lookOfPalette(palette ? palette.split(',') : []), [palette]));
-  const ink = bg ? inkOn(bg) : '';
   // Ideas the AI had for them, one tap each (made as a change, which is quick when it can be done as edits).
   const used = useStore<string[]>('app-ideas-used:' + tool.id, NO_IDEAS);
   const hidden = useStore<boolean>('app-ideas-off:' + tool.id, false);
@@ -336,19 +331,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
     go('make', { edit: tool.id, k: uid() });
   };
   return (
-    <div
-      className="scr ap"
-      style={
-        bg
-          ? ({
-              background: bg,
-              color: ink,
-              '--ink': ink,
-              '--ink2': ink,
-            } as React.CSSProperties)
-          : undefined
-      }
-    >
+    <div className="scr ap">
       <div className="scr-top ap-top">
         <IconBtn label="Home" sound="back" onClick={() => go('')}>
           <I.home />
@@ -411,7 +394,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
                 toast('Put back. Undo again to return');
               }}
             >
-              ↩️ Undo the last change
+              <I.undo /> Undo the last change
             </Slab>
           )}
           {NATIVE && (
@@ -422,7 +405,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
                 setRemind(true);
               }}
             >
-              🔔 Daily reminder{rem ? `: ${timeText(rem)}` : ''}
+              <LineIcon name="bell" size={22} /> Daily reminder{rem ? `: ${timeText(rem)}` : ''}
             </Slab>
           )}
           <Slab
@@ -432,11 +415,12 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
               setReport(true);
             }}
           >
-            🚩 Report this app
+            <LineIcon name="flag" size={22} /> Report this app
           </Slab>
           <Slab
             size="lg"
             sound="back"
+            className="t-danger"
             onClick={() => {
               if (!sure) return setSure(true);
               track('tool_removed', {
@@ -449,7 +433,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
               toast('Removed');
             }}
           >
-            {sure ? 'Tap again to remove it and everything in it' : '🗑️ Remove this app'}
+            <I.trash /> {sure ? 'Tap again to remove it and everything in it' : 'Remove this app'}
           </Slab>
         </div>
       </Sheet>

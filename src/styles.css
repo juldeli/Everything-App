@@ -325,6 +325,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .t-fit span { flex: 1; min-width: 0; }
 .t-menu { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
 .t-menu .k-slab { justify-content: flex-start; }
+.t-menu .k-slab > svg { width: 22px; height: 22px; flex: none; }
 
 /* ---------- shared rows ---------- */
 .r-row { flex: none; height: var(--rowh, 54px); display: flex; align-items: center; gap: 11px; width: 100%; appearance: none; border: 0; background: transparent; text-align: left; padding: 0 2px; border-bottom: 1.5px solid var(--line); }
@@ -684,31 +685,6 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 @media (prefers-reduced-motion: reduce) { .k-mic.on { animation: none; } }
 
 
-/* ===== the calm builder frame (Journey and the describe screen; screens/Journey.tsx useBuilderFrame) =====
-   Flat, hairline, no chunky edges: the builder should read as a serious tool. Once a look is picked, the app
-   element carries that look's colours, type and corners (--jr for surfaces, --jb for buttons). */
-.app[data-jn] { transition: background-color 0.35s, color 0.35s; }
-.app[data-jn] .k-slab { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jb, 12px); font-weight: 620; }
-.app[data-jn] .k-slab.is-acc { border-color: transparent; }
-.app[data-jn] .k-slab.is-flat { border-color: transparent; }
-.app[data-jn] .k-slab:active:not(:disabled) { transform: scale(0.98); box-shadow: none; }
-.app[data-jn] .k-slab.sz-lg { font-size: 16.5px; }
-.app[data-jn] .k-slab .k-line { flex: none; }
-.app[data-jn] .k-icon { border-color: transparent; }
-.app[data-jn] .k-input { border-width: 1px; border-color: var(--line); border-radius: var(--jr, 12px); font-weight: 480; }
-.app[data-jn] .k-input:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in oklab, var(--acc) 20%, transparent); }
-.app[data-jn] .k-sheet { border-radius: 0 0 calc(var(--jr, 12px) + 8px) calc(var(--jr, 12px) + 8px); }
-.app[data-jn] .k-sheet-wrap:not(.is-top) .k-sheet { border-radius: calc(var(--jr, 12px) + 8px) calc(var(--jr, 12px) + 8px) 0 0; }
-.app[data-jn] .mk-idea { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jr, 12px); }
-.app[data-jn] .mk-stage { box-shadow: none; border: 1px solid var(--line); border-radius: calc(var(--jr, 12px) + 6px); }
-.app[data-jn] .jn-opt { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jr, 14px); }
-.app[data-jn] .jn-opt.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); background: var(--tint); }
-.app[data-jn] .jn-type { box-shadow: none; border: 1px solid var(--line); border-radius: var(--jr, 14px); }
-.app[data-jn] .jn-type.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
-.app[data-jn] .jn-own { box-shadow: inset 0 0 0 1px var(--acc); border-radius: var(--jr, 12px); background: var(--tint); }
-.app[data-jn] .jn-thumb { box-shadow: 0 0 0 1px var(--line); border-radius: 7px; }
-.app[data-jn] .jn-ask { font-weight: 700; letter-spacing: -0.015em; }
-.app[data-jn] .mk-bar i { background: var(--acc); }
 .jn-i { display: block; line-height: 0; }
 .jn-i .k-line { width: 24px; height: 24px; }
 .jn-opts.tight .jn-i .k-line { width: 21px; height: 21px; }
@@ -779,19 +755,11 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .h-start { --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; font-family: var(--sys); }
 .h-start .k-slab, .h-start .k-input, .h-start textarea { font-family: var(--sys); }
 .h-make { margin: 0; font-family: 'Newsreader', 'New York', ui-serif, Georgia, serif; font-weight: 600; font-size: 46px; line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); }
-.h-v2 { --h-bg: #ffffff; --h-ink: #0b0b0f; --h-ink2: #6e6e76; --h-line: rgba(0, 0, 0, 0.08); --h-glass: rgba(255, 255, 255, 0.7); --h-glass2: rgba(255, 255, 255, 0.84);
-  --h-rim: #0b0b0d; --h-coral: #ff5a3c; --h-amb: 0.6; --h-brandf: 'ea-schibsted', var(--sys);
+.h-v2 { --sys: var(--font, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif); --h-bg: var(--paper); --h-ink: var(--ink); --h-ink2: var(--ink2); --h-line: var(--line);
+  --h-glass: var(--card); --h-glass2: var(--card); --h-rim: #000000; --h-coral: var(--coral, #ff5a3c); --h-brandf: 'ea-schibsted', var(--sys);
   position: relative; isolation: isolate; overflow: hidden; background: var(--h-bg); color: var(--h-ink); }
 /* Dark: Apple's own black for the background (HIG "Color": systemBackground in dark is black), the same wash, dimmer. */
-html[data-dark='1'] .h-v2 { --h-bg: #000000; --h-ink: #f5f5f7; --h-ink2: #98989f; --h-line: rgba(255, 255, 255, 0.11); --h-glass: rgba(30, 30, 33, 0.6); --h-glass2: rgba(30, 30, 33, 0.8);
-  --h-rim: #000000; --h-coral: #ff6a4d; --h-amb: 0.36; }
-/* (0.16) One smooth surface. The page takes on the colour of the app on show, the way Apple Music and the App Store tint a
-   page from its artwork: a wash from the top that fades down the page, and a softer one along the bottom. */
-.h-amb { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.h-amb span { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease;
-  background: radial-gradient(140% 58% at 50% 12%, var(--g), transparent 74%), radial-gradient(80% 40% at 0% 100%, color-mix(in srgb, var(--g) 62%, transparent), transparent 76%),
-    radial-gradient(70% 34% at 100% 96%, color-mix(in srgb, var(--g) 40%, transparent), transparent 76%); }
-.h-amb span.on { opacity: var(--h-amb); }
+
 .h-v2 .scr-body { container-type: inline-size; padding: 0 20px; }
 .h-v2 .scr-foot { padding-left: 20px; padding-right: 20px; }
 .h-top { flex: none; height: 44px; display: flex; align-items: center; justify-content: space-between; }
@@ -799,8 +767,7 @@ html[data-dark='1'] .h-v2 { --h-bg: #000000; --h-ink: #f5f5f7; --h-ink2: #98989f
 .h-brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--h-coral); margin: 0 0 6px 2px; }
 /* Your apps: an icon in a 44-point target (HIG "Layout"), drawn on a small glass circle. */
 .h-lib { appearance: none; width: 44px; height: 44px; margin-right: -6px; border: 0; padding: 0; display: grid; place-items: center; background: none; color: var(--h-ink); -webkit-tap-highlight-color: transparent; transition: transform 0.1s; }
-.h-lib span { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--h-glass); box-shadow: inset 0 0 0 0.5px var(--h-line), 0 4px 14px -8px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+.h-lib span { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--h-glass); }
 .h-lib:active { transform: scale(0.92); }
 /* The phones float on the page, reaching from edge to edge of the screen, and melt into it near the bottom. */
 .h-show { --w: min(310px, 76cqw, calc((100cqh - 10px) * 0.8)); position: relative; flex: 1 1 0; min-height: 180px; margin: auto -20px 0; container-type: size; overflow: hidden; /* the phones off to the sides never widen the page */
@@ -810,7 +777,7 @@ html[data-dark='1'] .h-v2 { --h-bg: #000000; --h-ink: #f5f5f7; --h-ink2: #98989f
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3); }
 html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-card img { display: block; width: 100%; height: auto; aspect-ratio: 500 / 744; border-radius: calc(var(--w) * 0.115); user-select: none; -webkit-user-select: none; background: rgba(127, 127, 127, 0.15); }
-.h-card[data-d='0'] { transform: translateX(-50%); opacity: 1; z-index: 3; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 28px 56px -26px rgba(0, 0, 0, 0.5); }
+.h-card[data-d='0'] { transform: translateX(-50%); opacity: 1; z-index: 3; }
 .h-card[data-d='1'] { transform: translateX(calc(-50% + var(--w) * 0.93 + 14px)) scale(0.86); opacity: 0.82; z-index: 2; }
 .h-card[data-d='-1'] { transform: translateX(calc(-50% - var(--w) * 0.93 - 14px)) scale(0.86); opacity: 0.82; z-index: 2; }
 .h-card[data-d='2'] { transform: translateX(calc(-50% + var(--w) * 1.74 + 28px)) scale(0.72); }
@@ -819,10 +786,10 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-card[data-d='-3'] { transform: translateX(calc(-50% - var(--w) * 2.42 - 40px)) scale(0.6); }
 .h-v2 .h-make { margin: 6px 0 12px; font-family: var(--h-brandf); font-weight: 700; font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; color: var(--h-ink); flex: none; }
 .h-ask { position: relative; flex: none; }
-.h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 13px 100px 13px 16px; border-radius: 22px; border: 1px solid var(--h-line);
-  background: var(--h-glass2); color: var(--h-ink); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.38); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
+.h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 13px 100px 13px 16px; border-radius: 22px; border: 0;
+  background: var(--h-glass2); color: var(--h-ink); box-shadow: none; }
 .h-ask .h-box::placeholder { color: var(--h-ink2); opacity: 1; }
-.app[data-jn] .h-ask .h-box:focus { border-color: var(--h-line); box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.38); }
+.app[data-jn] .h-ask .h-box:focus { box-shadow: none; }
 .h-ask .k-dict.is-multi .k-mic { top: 24px; bottom: auto; right: 54px; background: transparent; color: var(--h-ink2); }
 .h-send { position: absolute; top: 24px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: rgba(127, 127, 127, 0.16); color: var(--h-ink2); transition: background-color 0.2s, color 0.2s, transform 0.1s; z-index: 2; }
 .h-send:not(:disabled) { background: var(--h-coral); color: #fff; }
@@ -830,22 +797,16 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 /* The light round the box: a canvas over the border (useBeam in Home.tsx), in the coral named here. */
 .h-beam { position: absolute; left: -3px; top: -3px; pointer-events: none; z-index: 1; color: var(--h-coral); }
 .h-chips { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; min-height: 104px; align-content: start; }
-.h-chip { appearance: none; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--h-line); border-radius: 16px; background: var(--h-glass); color: var(--h-ink);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
-  font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; text-align: left; transition: transform 0.1s, background-color 0.15s; -webkit-tap-highlight-color: transparent; }
-.h-chip .k-line { flex: none; color: var(--h-ink2); }
-.h-chip.is-wild .k-line { color: var(--h-coral); }
-.h-chip:active { transform: scale(0.97); }
-.h-chip:has(.h-tint) { padding-left: 9px; }
-/* A start's icon on a tile in one of Apple's system colours, like a row in iOS Settings. */
-.h-tint { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08); }
-.h-chip .h-tint .k-line { color: #fff; }
+.h-chip { appearance: none; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 0; border-radius: 16px; background: var(--h-glass); color: var(--h-ink);
+  font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-align: left; transition: transform 0.1s, background-color 0.15s; -webkit-tap-highlight-color: transparent; }
+.h-chip .k-line { flex: none; color: var(--h-ink); }
+.h-chip:active { transform: scale(0.97); background: var(--card2, var(--h-glass)); }
 .h-foot { gap: 6px; padding-top: 8px; }
 .h-v2 .h-notice { color: var(--h-ink2); font-size: 12px; }
 .h-v2 .h-notice button { color: var(--h-ink); }
 .h-install { align-self: center; font-size: 13px; color: var(--h-ink); }
 @media (max-height: 700px) { .h-v2 .h-make { font-size: 28px; margin: 4px 0 10px; } .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { height: 80px; } .h-ask .k-dict.is-multi .k-mic, .h-send { top: 20px; } .h-chip { min-height: 44px; } .h-chips { min-height: 96px; margin-top: 10px; } }
-@media (prefers-reduced-motion: reduce) { .h-card, .h-amb span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .h-card { transition: none; } }
 /* Picking the app's font: its own name, set in each font, in the look's colours. */
 .jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
 /* Its colour: six little phones in three columns. Its name: the names as words, large, in the picked font and colour. */
@@ -884,19 +845,15 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 /* ---------- The library (0.16, after round 4's L8) ----------
    The same smooth page as the first screen on a faint dotted canvas, tinted by the app opened last. A large title,
    that app as a big card, the rest as cards in their own colours, and the "Make me a…" bar with its light at the bottom. */
-.h-lib2 { background-image: radial-gradient(circle, rgba(17, 17, 19, 0.085) 1px, transparent 1.45px); background-size: 22px 22px; background-position: 4px 4px; }
-html[data-dark='1'] .h-lib2 { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.075) 1px, transparent 1.45px); }
-.h-amb.is-lib span.on { opacity: calc(var(--h-amb) * 0.6); }
 .h-libhead { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
 .h-libhead h1 { margin: 0; font-family: var(--h-brandf); font-weight: 700; font-size: 34px; line-height: 1.1; letter-spacing: -0.03em; }
 .h-libhead span { font-size: 13px; font-weight: 600; color: var(--h-ink2); white-space: nowrap; }
 .h-card2 { appearance: none; position: relative; flex: none; display: flex; align-items: stretch; width: 100%; height: 96px; padding: 14px 16px; border: 0; border-radius: 22px; overflow: hidden; text-align: left; font: inherit; color: var(--h-ink);
-  background: var(--h-glass2); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 16px 30px -24px rgba(0, 0, 0, 0.5); transition: transform 0.12s; -webkit-tap-highlight-color: transparent; }
+  background: var(--h-glass2); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18); transition: transform 0.12s; -webkit-tap-highlight-color: transparent; }
 .h-card2:active { transform: scale(0.97); }
 .h-card2.h-item { flex-direction: row; align-items: stretch; gap: 0; }
 .h-card2 .h-item-name { text-align: left; }
-.h-card2.is-big { height: 168px; padding: 18px 20px; border-radius: 28px; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 24px 44px -28px rgba(0, 0, 0, 0.55); }
-.h-card2.is-tool { -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+.h-card2.is-big { height: 168px; padding: 18px 20px; border-radius: 28px; }
 .h-card2-in { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; max-width: 64%; min-width: 0; }
 .h-card2-kick { font-size: 13px; font-weight: 600; opacity: 0.72; }
 .h-card2-name { font-family: var(--h-brandf); font-weight: 700; font-size: 18px; line-height: 1.15; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -914,8 +871,8 @@ html[data-dark='1'] .h-lib2 { background-image: radial-gradient(circle, rgba(255
 /* An app in the grid: its icon in its own colours with its mark, and its name under it, like a phone's home screen. */
 .h-icon2 { appearance: none; border: 0; padding: 0; background: none; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--h-ink); font: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.12s; }
 .h-icon2:active { transform: scale(0.94); }
-.h-icon2-tile { position: relative; width: 60px; height: 60px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 10px 18px -12px rgba(0, 0, 0, 0.55); }
-.h-icon2-tile.is-tool { background: var(--h-glass2); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+.h-icon2-tile { position: relative; width: 60px; height: 60px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18); }
+.h-icon2-tile.is-tool { background: var(--h-glass2); }
 .h-icon2-tile.is-tool .k-blob { transform: scale(0.82); }
 .h-icon2-mark { font-family: var(--h-brandf); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -0.04em; display: flex; align-items: flex-end; }
 .h-icon2-mark i { width: 0.16em; height: 0.16em; border-radius: 50%; background: currentColor; margin: 0 0 0.12em 0.03em; }
@@ -932,10 +889,9 @@ html[data-dark='1'] .h-lib2 { background-image: radial-gradient(circle, rgba(255
 .h-tapbuild { width: 56px; height: 56px; margin: 0; }
 .h-tapbuild span { width: 52px; height: 52px; }
 .h-v2 .k-pager { margin-top: 12px; color: var(--h-ink2); }
-.h-v2 .k-pager button { width: 40px; height: 36px; border-radius: 12px; background: var(--h-glass2); color: var(--h-ink); box-shadow: inset 0 0 0 0.5px var(--h-line); }
-.h-v2 .k-pager button:active:not(:disabled) { transform: scale(0.95); box-shadow: inset 0 0 0 0.5px var(--h-line); }
-.h-bar .k-dict-box > .h-box, .h-v2 .h-bar .h-box { display: block; width: 100%; height: 56px; border-radius: 28px; padding: 0 104px 0 20px; font-size: 17px; border: 1px solid var(--h-line); background: var(--h-glass2); color: var(--h-ink);
-  box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
+.h-v2 .k-pager button { width: 40px; height: 36px; border-radius: 999px; background: var(--h-glass2); color: var(--h-ink); box-shadow: none; }
+.h-v2 .k-pager button:active:not(:disabled) { transform: scale(0.95); box-shadow: none; }
+.h-bar .k-dict-box > .h-box, .h-v2 .h-bar .h-box { display: block; width: 100%; height: 56px; border-radius: 28px; padding: 0 104px 0 20px; font-size: 17px; border: 0; background: var(--h-glass2); color: var(--h-ink); box-shadow: none; }
 .h-bar .h-box::placeholder { color: var(--h-ink2); opacity: 1; }
 .h-bar .k-dict .k-mic { top: 6px; bottom: auto; right: 54px; background: transparent; color: var(--h-ink2); }
 .h-bar .h-send { top: 8px; right: 8px; }
@@ -945,15 +901,227 @@ html[data-dark='1'] .h-lib2 { background-image: radial-gradient(circle, rgba(255
 .mk2 .scr-top .t-name .clip { font-family: var(--h-brandf); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; color: var(--h-ink); }
 .mk2 .scr-top .k-iconbtn, .mk2 .scr-top button { color: var(--h-ink); }
 .mk2 .mk-box { margin-top: 4px; }
-.mk2 .mk-box .mk-text { display: block; width: 100%; height: 132px; padding: 14px 16px 44px; border-radius: 22px; border: 1px solid var(--h-line); background: var(--h-glass2); color: var(--h-ink); font-size: 17px; line-height: 1.38;
-  box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.38); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
-.mk2 .mk-box .mk-text:focus { border-color: var(--h-line); outline: none; box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.38); }
+.mk2 .mk-box .mk-text { display: block; width: 100%; height: 132px; padding: 14px 16px 44px; border-radius: 22px; border: 0; background: var(--h-glass2); color: var(--h-ink); font-size: 17px; line-height: 1.38; box-shadow: none; }
+.mk2 .mk-box .mk-text:focus { outline: none; box-shadow: none; }
 .mk2 .mk-box .mk-text::placeholder { color: var(--h-ink2); opacity: 1; }
 .mk2 .mk-box .k-mic { background: transparent; color: var(--h-ink2); }
 .mk2 .small.muted { color: var(--h-ink2); font-size: 13px; }
 .mk2 .fc-side { font-size: 13px; font-weight: 600; color: var(--h-ink2); text-transform: none; letter-spacing: 0; }
-.mk2 .mk-idea { min-height: 48px; display: flex; align-items: center; padding: 12px 16px; border: 1px solid var(--h-line); border-radius: 16px; background: var(--h-glass); color: var(--h-ink); font-size: 16px; font-weight: 600; letter-spacing: -0.01em; box-shadow: none;
-  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); transition: transform 0.1s; }
+.mk2 .mk-idea { min-height: 50px; display: flex; align-items: center; padding: 12px 16px; border: 0; border-radius: 16px; background: var(--h-glass); color: var(--h-ink); font-size: 16px; font-weight: 500; letter-spacing: -0.01em; box-shadow: none; transition: transform 0.1s; }
 .mk2 .mk-idea:active { transform: scale(0.98); }
-.mk2 .scr-foot .k-slab.is-acc { background: var(--h-coral); color: #ffffff; border-radius: 16px; box-shadow: none; }
+.mk2 .scr-foot .k-slab.is-acc { background: var(--h-coral); color: #ffffff; box-shadow: none; }
 .mk2 .scr-foot .k-slab.is-acc:disabled { background: rgba(127, 127, 127, 0.18); color: var(--h-ink2); }
+
+
+/* ===================== Everything's own look (0.19, Julian, 13 December 2026) =====================
+   Every screen that is Everything itself wears the same look: the first screen, the library, You, describing an app,
+   the journey that builds it, the bar and sheets around a mini app, the older tap builder, the age and helping
+   questions. Only the apps people make have colours of their own, so it is always clear which is theirs and which is
+   Everything. Black and white with Apple's own greys; the system font to read, Schibsted Grotesk for titles; flat fills,
+   no glows, no glass, no emoji. Coral belongs to the "Make me a…" box only: its light, its arrow, the Start building
+   button, and the dot in the name. Set on the app element by useCalmFrame (screens/Journey.tsx). */
+.app[data-jn] {
+  --paper: #ffffff; --paper0: #ffffff; --card: #f2f2f7; --card2: #e5e5ea; --sep: #d8d8dc;
+  --ink: #000000; --ink2: #6e6e73; --ink3: #aeaeb2; --line: #e5e5ea; --line0: #e5e5ea; --edge: transparent; --edge0: transparent;
+  --acc: #000000; --acc-ink: #ffffff; --acc-deep: #000000; --tint: #e9e9ee; --coral: #ff5a3c; --danger: #ff3b30;
+  --jr: 16px; --jb: 999px;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --display: 'ea-schibsted', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  background: var(--paper); color: var(--ink); font-family: var(--font); font-weight: 400; color-scheme: light;
+  transition: background-color 0.2s, color 0.2s;
+}
+html[data-dark='1'] .app[data-jn] {
+  --paper: #000000; --paper0: #000000; --card: #1c1c1e; --card2: #2c2c2e; --sep: #38383a;
+  --ink: #ffffff; --ink2: #98989f; --ink3: #636366; --line: #2c2c2e; --line0: #2c2c2e;
+  --acc: #ffffff; --acc-ink: #000000; --acc-deep: #ffffff; --tint: #2c2c2e; --coral: #ff6a4d; --danger: #ff453a;
+  color-scheme: dark;
+}
+@media (min-width: 520px) and (min-height: 820px) { .app[data-jn] { border-color: var(--line); } }
+.app[data-jn] button, .app[data-jn] input, .app[data-jn] textarea, .app[data-jn] select { font-family: inherit; }
+.app[data-jn] :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Type: titles in the brand's face, everything read in the phone's own. */
+.app[data-jn] .h1, .app[data-jn] .h2, .app[data-jn] .jn-ask, .app[data-jn] .scr-top .t-name, .app[data-jn] .k-sheet-head .h2, .app[data-jn] .b-q {
+  font-family: var(--display); font-weight: 700; font-stretch: normal; letter-spacing: -0.02em; }
+.app[data-jn] .h1 { font-size: 30px; line-height: 1.08; letter-spacing: -0.03em; }
+.app[data-jn] .scr-top .t-name, .app[data-jn] .scr-top .h2 { font-size: 19px; line-height: 1.2; }
+.app[data-jn] .k-sheet-head .h2 { font-size: 22px; line-height: 1.15; }
+.app[data-jn] .small { font-size: 13px; font-weight: 400; line-height: 1.35; }
+.app[data-jn] .muted { color: var(--ink2); }
+.app[data-jn] .h-notice { font-weight: 400; color: var(--ink2); }
+.app[data-jn] .h-notice button, .app[data-jn] .linkish { color: var(--ink); font-weight: 600; }
+.app[data-jn] p { line-height: 1.4; }
+
+/* The frame of a screen: Apple's 20-point margins, a top bar with round buttons. */
+.app[data-jn] .scr-top { height: 52px; padding: 0 16px; gap: 12px; }
+.app[data-jn] .scr-body { padding-left: 20px; padding-right: 20px; }
+.app[data-jn] .scr-foot { padding-left: 20px; padding-right: 20px; }
+
+/* Buttons: capsules. Filled grey by default, black (white in dark) for the one thing to do next. */
+.app[data-jn] .k-slab { height: 50px; padding: 0 20px; border: 0; border-radius: var(--jb); background: var(--card); color: var(--ink); box-shadow: none; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.app[data-jn] .k-slab.sz-lg { height: 52px; font-size: 17px; border-radius: var(--jb); }
+.app[data-jn] .k-slab.sz-sm { height: 38px; padding: 0 16px; font-size: 15px; border-radius: var(--jb); box-shadow: none; }
+.app[data-jn] .k-slab:active:not(:disabled) { transform: scale(0.97); box-shadow: none; background: var(--card2); }
+.app[data-jn] .k-slab.is-acc { background: var(--acc); color: var(--acc-ink); box-shadow: none; }
+.app[data-jn] .k-slab.is-acc:active:not(:disabled) { background: var(--acc); opacity: 0.82; }
+.app[data-jn] .k-slab.is-flat { background: transparent; color: var(--ink2); }
+.app[data-jn] .k-slab.is-flat:active:not(:disabled) { background: transparent; }
+.app[data-jn] .k-slab.is-dashed { background: transparent; border: 0; color: var(--ink2); box-shadow: none; }
+.app[data-jn] .k-slab:disabled { opacity: 0.35; }
+.app[data-jn] .k-slab.is-acc:disabled { opacity: 1; background: var(--card); color: var(--ink3); }
+.app[data-jn] .k-slab .k-line { flex: none; }
+.app[data-jn] .k-slab.y-danger, .app[data-jn] .y-danger { color: var(--danger); }
+/* Round icon buttons (IconBtn): a grey circle with the icon in the text colour. */
+.app[data-jn] .k-slab.k-icon { width: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--card); color: var(--ink); box-shadow: none; border: 0; }
+.app[data-jn] .k-slab.k-icon svg { width: 20px; height: 20px; }
+.app[data-jn] .k-slab.k-icon:active:not(:disabled) { transform: scale(0.94); background: var(--card2); }
+.app[data-jn] .k-slab.k-icon:disabled { opacity: 0.3; }
+
+/* Fields: filled grey, no outline until they are typed in. */
+.app[data-jn] .k-input { border: 0; border-radius: 14px; background: var(--card); font-size: 17px; font-weight: 400; color: var(--ink); }
+.app[data-jn] .k-input::placeholder { color: var(--ink2); opacity: 1; }
+.app[data-jn] .k-input:focus, .app[data-jn] .k-input:focus-visible { border: 0; outline: none; box-shadow: inset 0 0 0 1px var(--ink3); }
+.app[data-jn] .h-ask .k-input:focus, .app[data-jn] .h-ask .k-input:focus-visible { box-shadow: none; }
+.app[data-jn] .k-mic { background: transparent; color: var(--ink2); }
+.app[data-jn] .k-mic.on { background: var(--danger); color: #ffffff; }
+
+/* Sheets: paper, rising from the bottom (or dropping from the top for typing), the title in the brand's face.
+   In dark, a sheet sits a step above the page, as on an iPhone. */
+.app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.36); }
+.app[data-jn] .k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; }
+.app[data-jn] .k-sheet-wrap.is-top .k-sheet { border-radius: 0 0 28px 28px; }
+html[data-dark='1'] .app[data-jn] .k-sheet { --paper: #1c1c1e; --card: #2c2c2e; --card2: #3a3a3c; --sep: #48484a; --line: #38383a; --tint: #3a3a3c; }
+.app[data-jn] .k-sheet-head .k-slab.k-icon { width: 34px; height: 34px; }
+.app[data-jn] .k-sheet-head .k-slab.k-icon svg { width: 16px; height: 16px; }
+.app[data-jn] .k-toast { background: var(--ink); color: var(--paper); font-weight: 600; font-size: 15px; }
+
+/* Switches: black when on (white in dark), the shape of an iPhone's. */
+.app[data-jn] .k-switch { width: 51px; height: 31px; background: var(--card2); }
+.app[data-jn] .k-switch::after { top: 2px; left: 2px; width: 27px; height: 27px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16); }
+.app[data-jn] .k-switch[aria-checked='true'] { background: var(--ink); }
+html[data-dark='1'] .app[data-jn] .k-switch { background: #39393d; }
+html[data-dark='1'] .app[data-jn] .k-switch[aria-checked='true'] { background: #ffffff; }
+html[data-dark='1'] .app[data-jn] .k-switch[aria-checked='true']::after { background: #000000; }
+.app[data-jn] .k-pager button { background: var(--card); box-shadow: none; border-radius: var(--jb); }
+
+/* Lists of things to do in a sheet (the menu around an app, its ideas): rows with a line icon. */
+.app[data-jn] .t-menu { gap: 8px; }
+.app[data-jn] .t-menu .k-slab { justify-content: flex-start; gap: 14px; height: auto; min-height: 54px; padding: 12px 18px; border-radius: 16px; font-weight: 500; text-align: left; line-height: 1.25; }
+.app[data-jn] .t-menu .k-slab > svg, .app[data-jn] .t-menu .k-slab .k-line { width: 22px; height: 22px; flex: none; }
+.app[data-jn] .t-menu .k-slab.t-danger { color: var(--danger); }
+
+/* You: grouped like an iPhone's Settings. */
+.y-group { flex: none; display: flex; flex-direction: column; background: var(--card); border-radius: 16px; padding: 0 16px; margin-top: 16px; }
+.y-group:first-child { margin-top: 4px; }
+.app[data-jn] .y-row { min-height: 52px; padding: 12px 0; gap: 14px; border-bottom: 1px solid var(--sep); }
+.y-group > :last-child { border-bottom: 0; }
+.app[data-jn] .y-row .r-title { font-size: 17px; font-weight: 400; }
+.app[data-jn] .y-row .r-sub { font-size: 13px; line-height: 1.35; color: var(--ink2); }
+.y-link { appearance: none; border: 0; border-bottom: 1px solid var(--sep); background: none; width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; font: inherit; font-size: 17px; color: var(--ink); text-align: left; }
+.y-link svg { width: 16px; height: 16px; color: var(--ink3); flex: none; }
+.y-link:active { opacity: 0.6; }
+.app[data-jn] .y-forget { color: var(--ink2); font-weight: 600; }
+.app[data-jn] .y-links { margin: 16px 0 0; font-size: 15px; }
+.app[data-jn] .y-links a { font-weight: 500; color: var(--ink2); text-decoration: none; }
+
+/* The age and helping questions: a large title, plain words, two or three equal buttons. */
+.app[data-jn] .age .h-make { font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1.06; letter-spacing: -0.03em; color: var(--ink); }
+.app[data-jn] .age-in p { font-size: 17px; line-height: 1.4; }
+.app[data-jn] .help-list { font-size: 17px; gap: 8px; padding-left: 22px; }
+.app[data-jn] .help-in .small { font-size: 13px; color: var(--ink2); }
+.app[data-jn] .help-in a { font-weight: 600; color: var(--ink); }
+.app[data-jn] .k-consent p { font-size: 16px; }
+
+/* The empty first screen without AI. */
+.h-empty .h-hero { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding-bottom: 32px; }
+.h-empty .h-make { margin: 0; font-family: var(--h-brandf); font-weight: 700; font-size: 34px; line-height: 1.06; letter-spacing: -0.03em; color: var(--ink); }
+.h-lede { margin: 0; font-size: 17px; line-height: 1.4; color: var(--ink2); }
+.app[data-jn] .h-makebtn { background: var(--coral); color: #ffffff; }
+
+/* Describing an app, the change being written (Make.tsx). */
+.app[data-jn] .mk-stage { box-shadow: none; border: 1px solid var(--line); border-radius: 22px; }
+.app[data-jn] .mk-idea-card { box-shadow: none; }
+.app[data-jn] .mk-idea-card.blank, .app[data-jn] .mk-wait, .app[data-jn] .jn-ghost { background: linear-gradient(110deg, var(--card) 30%, var(--card2) 50%, var(--card) 70%) 0 0 / 220% 100%; }
+.app[data-jn] .mk-bar { height: 4px; border-radius: 2px; background: var(--card2); }
+.app[data-jn] .mk-bar i { border-radius: 2px; background: var(--ink); }
+.app[data-jn] .mk2 .fc-side { color: var(--ink2); }
+.app[data-jn] .ap-spin { border-color: var(--card2); border-top-color: var(--ink); }
+
+/* The journey: Everything stays black and white; their app shows in its own colours only in the previews of it. */
+.app[data-jn] .jn-strip { padding: 2px 20px 12px; gap: 14px; }
+.app[data-jn] .jn-prog { gap: 6px; }
+.app[data-jn] .jn-prog b { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.app[data-jn] .jn-prog .small { font-size: 12px; color: var(--ink2); }
+.app[data-jn] .jn-thumb { border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.app[data-jn] .jn .scr-top .small { color: var(--ink2); font-size: 15px; }
+.app[data-jn] .jn-ask { font-size: 27px; line-height: 1.12; letter-spacing: -0.025em; }
+.app[data-jn] .jn-q { gap: 8px; }
+.app[data-jn] .jn-q > .small { margin: 0 0 6px; font-size: 15px; color: var(--ink2); }
+.app[data-jn] .jn-opts { gap: 10px; }
+.app[data-jn] .jn-opt { background: var(--card); border: 0; box-shadow: none; border-radius: 18px; padding: 14px 14px 13px; gap: 4px; }
+.app[data-jn] .jn-opt:active { transform: scale(0.97); background: var(--card2); }
+.app[data-jn] .jn-opt b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.app[data-jn] .jn-eg { font-size: 13px; line-height: 1.3; color: var(--ink2); opacity: 1; }
+.app[data-jn] .jn-opt .jn-i { color: var(--ink); margin-bottom: 2px; }
+.app[data-jn] .jn-opt.on { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
+.app[data-jn] .jn-opt.on::after { content: ''; right: 10px; top: 10px; width: 22px; height: 22px; font-size: 0; line-height: normal; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 14px no-repeat; }
+html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E"); }
+.app[data-jn] .jn-opts.tight .jn-opt { padding: 10px 12px; }
+.app[data-jn] .jn-chip { border: 0; background: var(--card); min-height: 50px; font-weight: 500; }
+.app[data-jn] .jn-chip.on { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
+.app[data-jn] .jn-type { border: 0; background: var(--card); box-shadow: none; border-radius: 18px; color: var(--ink2); font-size: 17px; }
+.app[data-jn] .jn-type.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 2px var(--ink); }
+.app[data-jn] .jn-foot { gap: 10px; }
+.app[data-jn] .jn-foot.bar { grid-template-columns: 50px minmax(0, 1fr) auto; }
+.app[data-jn] .jn-foot.two { grid-template-columns: 50px 1fr; }
+.app[data-jn] .jn-foot .k-slab.k-icon { width: 50px; min-width: 0; height: 50px; padding: 0; }
+.app[data-jn] .jn-foot .k-slab { font-size: 17px; padding: 0 22px; }
+.app[data-jn] .jn-typebar { border: 0; height: 50px; border-radius: var(--jb); background: var(--card); color: var(--ink2); font-size: 16px; padding: 0 18px; }
+.app[data-jn] .jn-typebar .k-line { opacity: 1; color: var(--ink2); }
+.app[data-jn] .jn-typebar.on { color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--ink); }
+.app[data-jn] .jn-look { gap: 7px; }
+.app[data-jn] .jn-mock { box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.22); }
+.app[data-jn] .jn-look.on .jn-mock { box-shadow: 0 0 0 2.5px var(--ink); }
+.app[data-jn] .jn-look-line { color: var(--ink2); opacity: 1; font-size: 13px; }
+.app[data-jn] .jn-font { border: 0; background: var(--card); border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.2); }
+.app[data-jn] .jn-font-line { opacity: 0.72; }
+.app[data-jn] .jn-from, .app[data-jn] .jn-got li { border: 0; background: var(--card); border-radius: 14px; }
+.app[data-jn] .jn-got .k-line, .app[data-jn] .jn-own .k-line { color: var(--ink); }
+.app[data-jn] .jn-own { box-shadow: inset 0 0 0 2px var(--ink); background: var(--card); }
+.app[data-jn] .jn-going li { border-bottom-color: var(--line); font-size: 15px; }
+.app[data-jn] .jn-going li::before { background: var(--ink); }
+
+/* The bar above a mini app is Everything's: its round buttons, Change, ideas and the menu, over a hairline. The app
+   below it keeps its own look. */
+.app[data-jn] .scr.ap { background: var(--paper); color: var(--ink); }
+.app[data-jn] .ap-top { height: 52px; padding: 0 12px; gap: 8px; border-bottom: 1px solid var(--line); }
+.app[data-jn] .ap .scr-top .k-slab.k-icon { background: var(--card); color: var(--ink); }
+.app[data-jn] .ap-change { height: 40px; padding: 0 16px; border: 0; background: var(--card); color: var(--ink); font-size: 15px; font-weight: 600; gap: 7px; }
+.app[data-jn] .ap-change:active { background: var(--card2); }
+.app[data-jn] .ap-ideas::after { background: var(--coral); top: 8px; right: 8px; }
+.app[data-jn] .ap-ideas-off { color: var(--ink2); }
+
+/* The older tap builder: the same frame. Its options as filled rows with line icons; the tool's face still picked from
+   faces, because that is the tool's own look. */
+.app[data-jn] .b-top { height: 52px; padding: 0 16px; }
+.app[data-jn] .b-seg { height: 4px; background: var(--card2); }
+.app[data-jn] .b-seg.is-done { background: var(--ink); }
+.app[data-jn] .b-q { font-size: 28px; line-height: 1.1; letter-spacing: -0.025em; }
+.app[data-jn] .k-slab.b-opt, .app[data-jn] .k-slab.b-sw, .app[data-jn] .k-slab.b-em { height: auto; padding: 0; }
+.app[data-jn] .k-slab.b-opt { border-radius: 18px; }
+.app[data-jn] .k-slab.b-sw, .app[data-jn] .k-slab.b-em { border-radius: 22px; }
+.app[data-jn] .k-slab.k-key { height: 52px; padding: 0; border-radius: 14px; font-size: 24px; font-weight: 500; }
+.app[data-jn] .b-opt-em { color: var(--ink); display: grid; place-items: center; }
+.app[data-jn] .b-opt-label { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.app[data-jn] .b-opt-eg { font-size: 13px; font-weight: 400; }
+.app[data-jn] .b-opt.is-sel { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.app[data-jn] .b-opt.is-sel .b-opt-eg, .app[data-jn] .b-opt.is-sel .b-opt-like { color: var(--ink2); opacity: 1; }
+.app[data-jn] .b-tick { border: 2px solid var(--ink3); }
+.app[data-jn] .b-opt.is-sel .b-tick { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.app[data-jn] .b-opt.is-dashed { background: transparent; box-shadow: inset 0 0 0 1.5px var(--card2); }
+.app[data-jn] .b-sw { box-shadow: none; }
+.app[data-jn] .b-sw:active:not(:disabled) { box-shadow: none; }
+.app[data-jn] .b-em { border-radius: 18px; }
+.app[data-jn] .b-em.is-sel { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
+.app[data-jn] .b-note i { background: var(--ink); }
+.app[data-jn] .b-rev-row { border-bottom: 1px solid var(--line); }

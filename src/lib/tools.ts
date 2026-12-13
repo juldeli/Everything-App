@@ -89,6 +89,6 @@ export function applyTheme(hue: Hue | null = null, mode: 'auto' | 'light' | 'dar
   else delete el.dataset.dark;
   if (hue) el.dataset.hue = hue;
   else delete el.dataset.hue;
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#0f1124' : '#f2f3f8'));
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#000000' : '#ffffff'));
 }
 mq?.addEventListener?.('change', () => applyTheme(lastTheme.hue, lastTheme.mode));
