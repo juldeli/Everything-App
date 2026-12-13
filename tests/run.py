@@ -1205,6 +1205,8 @@ ASK_LINES = '\n'.join(json.dumps(o) for o in [
 ]) + '\n'
 
 # An app that keeps a short list of the person's own things: their first few are typed in while it is written (0.17.2).
+# A kind of app the App Store keeps for adults: the same lines, with the app line marked (13 December 2026).
+ADULT_ASK_LINES = ASK_LINES.replace('"t": "app", ', '"t": "app", "adult": true, ', 1)
 FIRST_ASK_LINES = '\n'.join([json.dumps({'t': 'app', 'name': 'Pillbox', 'alt': ["Nan's Box", 'Doses', 'Tick'], 'kind': 'tablet checklist', 'like': ''})]
     + [x for x in ASK_LINES.split('\n') if '"t": "look"' in x]
     + [json.dumps({'t': 'first', 'what': "your nan's tablets", 'fields': [{'id': 'name', 'label': 'Tablet', 'type': 'text', 'need': True, 'eg': 'Amlodipine'}, {'id': 'dose', 'label': 'Dose', 'type': 'text', 'need': False, 'eg': '5mg'}, {'id': 'at', 'label': 'Taken at', 'type': 'text', 'need': False, 'eg': 'Morning'}]}),
@@ -1281,6 +1283,7 @@ def fake_make(route, seen, held):
         if 'declined' in wish: return text('{"t":"no","care":true}\n')
         if 'slow' in wish: return held.append(route)  # answered later, by the test
         if 'first things' in wish: return text(FIRST_ASK_LINES)
+        if 'for adults' in wish: return text(ADULT_ASK_LINES)
         return text(ASK_LINES)
     if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
     if kind == 'code':
@@ -2105,6 +2108,45 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.mk-text').input_value() == 'something that hurts me, declined', 'a refused dictation must not touch the words'
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from a wish that was declined'
+
+    # For adults only (13 December): a kind of app the App Store keeps for adults is made only for someone who says they
+    # are 18 or over. Asked once, in the phone's own sheet, before anything goes on; a no stops it there with nothing
+    # made and no retry, and once they have said they are under 18 it stops without asking again. A yes carries on.
+    def set_age(v):
+        page.evaluate("""(v) => new Promise((ok, no) => { const q = indexedDB.open('keyval-store'); q.onerror = () => no(q.error);
+          q.onsuccess = () => { const t = q.result.transaction('keyval', 'readwrite'); const st = t.objectStore('keyval'); const g = st.get('settings');
+            g.onsuccess = () => st.put(Object.assign({}, g.result || {}, { age: v }), 'settings'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }; })""", v)
+        page.reload(); page.wait_for_timeout(1200)
+    def adult_wish():
+        page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+        page.locator('.mk-text').fill('a party game, for adults')
+        page.get_by_role('button', name='Start building').click()
+        for _ in range(12):
+            page.wait_for_timeout(300)
+            if page.locator('.k-sheet', has_text='Are you 18 or over?').count() or 'over-18s' in r.text(): break
+    asked = page.locator('.k-sheet', has_text='Are you 18 or over?')
+    set_age('')
+    adult_wish()
+    r.check('adults-only app, asked', shot=True)
+    assert asked.count() == 1, 'a kind of app kept for adults should ask whether they are 18 or over first: ' + r.text()[:200]
+    assert not [m for m in made('design') if 'for adults' in m.get('wish', '')], 'nothing should be designed before they have answered'
+    asked.locator('.k-slab', has_text='No, under 18').click(); page.wait_for_timeout(500)
+    r.check('adults-only app, under 18', shot=True)
+    assert 'over-18s' in r.text() and page.get_by_role('button', name='Try again').count() == 0, 'under 18, it should say this kind of app is for over-18s, with no retry: ' + r.text()[:200]
+    page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
+    assert asked.count() == 0 and 'over-18s' in r.text(), 'once they have said they are under 18, it should stop without asking again: ' + r.text()[:200]
+    page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
+    set_age('')
+    adult_wish()
+    asked.locator('.k-slab', has_text='Yes, 18 or over').click()
+    for _ in range(12):
+        page.wait_for_timeout(300)
+        if page.locator('.jn-look:not(.jn-ghost)').count(): break
+    assert asked.count() == 0 and page.locator('.jn-look:not(.jn-ghost)').count() and 'over-18s' not in r.text(), 'after a yes, it should carry on to the looks: ' + r.text()[:200]
+    page.get_by_role('button', name='Stop').first.click(); page.wait_for_timeout(300)
+    r.home()
+    assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from an adults-only wish that was stopped or left'
 
     # Their first things, typed in while it is written (0.17.2): an app that keeps a short list of their own things asks
     # for the first few, nothing typed is sent anywhere, and the app opens holding them.

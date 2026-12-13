@@ -254,6 +254,8 @@ export type Brief = {
   must: string[];
   imp: ImpSpec | null;
   first: FirstSpec | null;
+  /** A kind of app the App Store keeps for adults (a drinking game, a sex tracker): made only for someone who says they are 18 or over. */
+  adult: boolean;
   no: '' | 'declined' | 'declined_care';
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
@@ -279,6 +281,7 @@ export function readBrief(text: string, ended: boolean): Brief {
     must: [],
     imp: null,
     first: null,
+    adult: false,
     no: '',
   };
   const lines = tidy(text).split('\n');
@@ -301,6 +304,7 @@ export function readBrief(text: string, ended: boolean): Brief {
         .slice(0, 3);
       out.kind = clip(o.kind, 60);
       out.like = clip(o.like, 80);
+      out.adult = o.adult === true;
     } else if (o.t === 'has' && Array.isArray(o.items)) {
       out.has = o.items
         .map((x) => clip(x, 40))

@@ -30,6 +30,7 @@ const FAIL: Record<string, string> = {
   no_code: 'This link cannot use the AI builder.',
   off: 'The AI builder is switched off at the moment.',
   declined: 'That is not something this app will build.',
+  adult: 'This kind of app is for over-18s.',
   stopped: 'Stopped.',
 };
 
@@ -241,7 +242,7 @@ export function Make({ route }: { route: Route }) {
             <I.back />
           </IconBtn>
           <div className="t-name">
-            <span className="clip">{care || why === 'declined' ? 'Not this one' : 'It did not finish'}</span>
+            <span className="clip">{care || why === 'declined' || why === 'adult' ? 'Not this one' : 'It did not finish'}</span>
           </div>
           <span style={{ width: 44 }} />
         </div>
@@ -260,7 +261,7 @@ export function Make({ route }: { route: Route }) {
           </div>
         </div>
         <div className="scr-foot">
-          {!care && why !== 'declined' && !['no_code', 'off', 'budget', 'code_limit', 'device_limit'].includes(why) && (
+          {!care && why !== 'declined' && !['no_code', 'off', 'budget', 'code_limit', 'device_limit', 'adult'].includes(why) && (
             <Slab tone="acc" size="lg" onClick={() => run(old ? ask : text.trim())}>
               Try again
             </Slab>

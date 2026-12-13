@@ -38,12 +38,13 @@ import {
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
-import { track } from '../lib/track';
+import { getSettings, patchSettings, track } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
+import { AdultSheet } from '../pieces/AdultSheet';
 import { keep } from '../lib/keep';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 
@@ -251,6 +252,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const [openSub, setOpenSub] = useState<string | null>(null); // a broad option whose narrower choices are showing
   const [brought, setBrought] = useState<Brought[]>([]); // rows pasted in while the app is written
   const [impOpen, setImpOpen] = useState(false);
+  const [ask18, setAsk18] = useState(false); // asking whether they are 18 or over, for an app kept for adults
   const [impDone, setImpDone] = useState(false); // the step for bringing things in, or typing their first few, is over
   const [firstOpen, setFirstOpen] = useState(false);
   const [firstAdded, setFirstAdded] = useState(0); // added since the sheet opened, for its line of thanks
@@ -319,6 +321,13 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     if (ended.current) return;
     if (brief.no) return fail(brief.no, 'ask');
     if (a.state === 'fail') return fail(a.why, 'ask');
+    // A kind of app the App Store keeps for adults (a drinking game, a sex tracker) is made only for someone who says
+    // they are 18 or over (13 December 2026). Asked once, in the phone's own sheet; nothing goes on until it is answered.
+    if (brief.adult) {
+      const age = getSettings().age;
+      if (age === 'teen' || age === 'u13') return fail('adult', 'ask');
+      if (age !== 'adult') return void (ask18 || setAsk18(true));
+    }
     // Kept once the AI has taken the wish on (its first look is in), never for a wish it turned down.
     if (!keptWish.current && (brief.looks.length || a.state === 'done')) {
       keptWish.current = true;
@@ -434,7 +443,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     ended.current = true;
     stop.current.abort();
     // A wish turned down after it was taken on (rare: at the design or code step) is taken back off the server, never kept.
-    if (keptWish.current) keep('stop', why.startsWith('declined') ? { data: { declined: true } } : { words: wish, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
+    if (keptWish.current) keep('stop', why.startsWith('declined') || why === 'adult' ? { data: { declined: true } } : { words: wish, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
     track('app_make', { stage: 'fail', kind: 'journey', at, why });
     onFail(why);
   }
@@ -893,6 +902,18 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         onDone={(r) => {
           setImpOpen(false);
           if (r && r.rows.length) setBrought((was) => [...was, { rows: r.rows, name: r.name === 'Pasted' ? `Set ${was.length + 1}` : r.name.replace(/\.[a-z0-9]{2,5}$/i, '') }]);
+        }}
+      />
+      <AdultSheet
+        open={ask18}
+        onDone={(ok) => {
+          setAsk18(false);
+          if (ok !== null) {
+            patchSettings({ age: ok ? 'adult' : 'teen' });
+            track('age_set', { age: ok ? 'adult' : 'teen', from: 'journey' });
+          }
+          if (ok) tick();
+          else fail('adult', 'ask');
         }}
       />
       <TextSheet
