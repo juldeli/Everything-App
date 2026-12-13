@@ -459,6 +459,29 @@ try {
       same('a white accent gets ready colours', accentsFor('#ffffff').map((x) => x.hex).slice(0, 3), ['#ffffff', '#4255ff', '#16a34a']);
       same('colour names', ['#4255ff', '#e11d48', '#16a34a', '#ffffff'].map(hueName), ['Blue', 'Red', 'Green', 'White']);
       same('a picked colour is laid over the accent', [frame('<!doctype html><html><head></head><body></body></html>', false, undefined, null, null, '#16a34a').includes(':root{--accent:#16a34a !important}'), frame('<!doctype html><html><head></head><body></body></html>', false, undefined, null, null, 'red;}body{x').includes('--accent')], [true, false]);
+      // Colours that read (13 December, night): a neon lime picked for an app on a cream page could hardly be seen.
+      {
+        const { readable, contrast, shownAccent, readBrief: rb } = await server.ssrLoadModule('/src/lib/make.ts');
+        const cream = '#fff6e8';
+        const lime = readable('#9fff1a', cream);
+        same('a neon lime on cream is made to read, and stays a green', [contrast(lime, cream) >= 3, ['Lime', 'Green'].includes(hueName(lime))], [true, true]);
+        same('a colour that already reads is left exactly as it is', [readable('#4255ff', '#f6f7fb'), readable('#ffd166', '#103b2c'), readable('#ffffff', '#110033', 7)], ['#4255ff', '#ffd166', '#ffffff']);
+        same('a pale colour on a dark page is made lighter, not darker', contrast(readable('#2a3a2a', '#0b1020'), '#0b1020') >= 3, true);
+        same('anything that is not a colour is left alone', [readable('red', cream), readable('#9fff1a', 'cream')], ['red', '#9fff1a']);
+        const offered = accentsFor('#ff7a1a', cream);
+        same('every colour offered for a cream look reads on it, all different', [offered.length, offered.every((x) => contrast(x.hex, cream) >= 3), new Set(offered.map((x) => x.hex)).size], [6, true, 6]);
+        same('every colour offered for a dark look reads on it', accentsFor('#7c5cff', '#0d1b2a').every((x) => contrast(x.hex, '#0d1b2a') >= 3), true);
+        const lk = rb('{"t":"look","id":"l1","name":"Level up","line":"Bright","bg":"#fff6e8","card":"#ffffff","ink":"#c9b8a6","acc":"#ff7a1a","acc2":"#ffcd1f","font":"round","corner":"pill"}\n', true).looks[0];
+        same('a look always reads: text at 7 to 1, the accent at 3 to 1, the second accent left as it is', [contrast(lk.ink, lk.bg) >= 7, contrast(lk.acc, lk.bg) >= 3, lk.acc2, lk.bg, lk.card], [true, true, '#ffcd1f', '#fff6e8', '#ffffff']);
+        const page = '<!doctype html>\n<!--\nNAME: Urge Log\nIDEA: x\nPALETTE: #fff6e8, #ff7a1a, #ffffff\n-->\n<html><head></head><body></body></html>';
+        same('a lime picked before is shown made to read on the app\'s own page', [contrast(shownAccent('#9fff1a', page), cream) >= 3, shownAccent('#9fff1a', '<html></html>'), shownAccent('nope', page)], [true, '#9fff1a', null]);
+        same('and the frame lays the readable one over the app', frame(page, true, undefined, null, null, '#9fff1a').includes('--accent:#9fff1a'), false);
+      }
+      {
+        const { FONTS, fontById, fontsFor } = await server.ssrLoadModule('/src/lib/fonts.ts');
+        same('no handwriting font is offered or known, and an app that picked one keeps its own font', [FONTS.some((f) => !['sans', 'serif', 'mono', 'round'].includes(f.kind)), fontById('caveat')], [false, null]);
+        same('every look is offered six fonts that exist', ['grotesk', 'serif', 'mono', 'round', 'anything'].map((k) => fontsFor(k).length), [6, 6, 6, 6, 6]);
+      }
       const ans = { q1: { picks: ['Press-ups'], own: '' }, q2: { picks: ['1', '3'], own: 'and a cheer' }, q3: { picks: [], own: '', auto: true }, s1: { picks: [], own: 'Sam <b>' }, s2: { picks: ['History'], own: 'Latin' } };
       same('answers, in words', answersText(b, ans), 'What for?\n- Press-ups (Sets)\n\nSeven options?\n- 1\n- 3\n- In their own words: and a cheer\n\nOne option only?\n- (left to you: decide for them, generously)');
       same('the set-up questions, in words', setupText(b), 's1: Your name? [they type: First name]\ns2: Which sets? [any of: Spanish | History]');

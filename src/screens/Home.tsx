@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
-import { appBrought, appSetup, conceptOf, frameDoc, holdWish, inkOn, peekDoc } from '../lib/make';
+import { appBrought, appSetup, conceptOf, frameDoc, holdWish, inkOn, peekDoc, shownAccent } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample } from '../lib/examples';
 import { STARTERS, suggest } from '../lib/suggest';
@@ -149,7 +149,7 @@ function useLook(tool: Tool) {
   const c = conceptOf(html.slice(0, 1500));
   const bg = c.colours[0] || '#1d1d1f';
   const ink = inkOn(bg);
-  const acc = picked || (c.colours[1] && c.colours[1] !== bg ? c.colours[1] : ink);
+  const acc = shownAccent(picked, html) || (c.colours[1] && c.colours[1] !== bg ? c.colours[1] : ink);
   const font = fontById(fontId);
   if (font) loadFont(font);
   const face = font ? `'${font.display}', ${font.kind === 'serif' ? 'ui-serif, Georgia, serif' : font.kind === 'mono' ? 'ui-monospace, Menlo, monospace' : 'system-ui, sans-serif'}` : undefined;
@@ -692,7 +692,7 @@ function AppTile({ tool }: { tool: Tool }) {
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
   const c = conceptOf(html.slice(0, 1500)).colours;
   const bg = c[0] || '#1d1d1f';
-  const acc = picked || (c[1] && c[1] !== bg ? c[1] : inkOn(bg));
+  const acc = shownAccent(picked, html) || (c[1] && c[1] !== bg ? c[1] : inkOn(bg));
   const font = fontById(fontId);
   if (font) loadFont(font);
   const mark = (tool.name.trim()[0] || '•').toUpperCase();

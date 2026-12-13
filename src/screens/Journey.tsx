@@ -707,7 +707,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <h2 className="jn-ask">Pick its colour</h2>
         <p className="small muted">For its buttons and highlights. You see it straight away.</p>
         <div className="jn-looks six">
-          {accentsFor(lookObj.acc).map((x, i) => (
+          {accentsFor(lookObj.acc, lookObj.bg).map((x, i) => (
             <LookCard
               key={x.hex}
               look={{ ...lookObj, name: x.name, line: '', acc: x.hex }}

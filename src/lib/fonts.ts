@@ -9,9 +9,13 @@ export type AppFont = {
   line: string; // what it feels like, a few words
   display: string; // the family for headings
   body: string; // the family for text
-  kind: 'sans' | 'serif' | 'mono' | 'round' | 'hand';
+  kind: 'sans' | 'serif' | 'mono' | 'round';
   weights: number[]; // files that exist, for the display family
 };
+
+// No handwriting, script, brush or comic fonts, ever (Julian, 13 December 2026, night). Caveat, a handwriting font, was
+// offered for round looks; a tester picked it for a tracker, and the title and the big number came out looking childish.
+// An app that picked it is shown in its own font instead (fontById knows it no more).
 
 // The family names are ours (prefixed), so they never clash with a font the app or the phone already has.
 export const FONTS: AppFont[] = [
@@ -25,8 +29,8 @@ export const FONTS: AppFont[] = [
   { id: 'youngserif', name: 'Young Serif', line: 'Big, friendly headings', display: 'ea-youngserif', body: 'ea-instrument', kind: 'serif', weights: [400] },
   { id: 'plexmono', name: 'Plex Mono', line: 'Typewriter, precise', display: 'ea-plexmono', body: 'ea-plexmono', kind: 'mono', weights: [400, 700] },
   { id: 'jetbrains', name: 'JetBrains Mono', line: 'Code and terminals', display: 'ea-jetbrains', body: 'ea-jetbrains', kind: 'mono', weights: [400, 700] },
+  { id: 'nunito', name: 'Nunito', line: 'Soft and clean', display: 'ea-nunito', body: 'ea-nunito', kind: 'round', weights: [400, 700] },
   { id: 'fredoka', name: 'Fredoka', line: 'Round and playful', display: 'ea-fredoka', body: 'ea-fredoka', kind: 'round', weights: [400, 700] },
-  { id: 'caveat', name: 'Caveat', line: 'Handwritten headings', display: 'ea-caveat', body: 'ea-onest', kind: 'hand', weights: [400, 700] },
 ];
 
 const FILE: Record<string, string> = {
@@ -41,7 +45,7 @@ const FILE: Record<string, string> = {
   'ea-plexmono': 'plexmono',
   'ea-jetbrains': 'jetbrains',
   'ea-fredoka': 'fredoka',
-  'ea-caveat': 'caveat',
+  'ea-nunito': 'nunito',
 };
 const ONE_WEIGHT = new Set(['youngserif']);
 
@@ -70,13 +74,12 @@ const STACK: Record<AppFont['kind'], string> = {
   serif: "ui-serif,Georgia,serif",
   mono: "ui-monospace,'SF Mono',Menlo,monospace",
   round: "ui-rounded,system-ui,sans-serif",
-  hand: "system-ui,sans-serif",
 };
 
 /** The style laid over a written app for a picked font: the faces, then the two variables, winning over the app's own. */
 export function fontCss(font: AppFont | null, base = fontBase()): string {
   if (!font) return '';
-  const bodyKind = font.kind === 'hand' || font.kind === 'serif' ? (font.body === font.display ? font.kind : 'sans') : font.kind;
+  const bodyKind = font.kind === 'serif' ? (font.body === font.display ? font.kind : 'sans') : font.kind;
   const faceCss = faces(font.display, base) + (font.body !== font.display ? faces(font.body, base) : '');
   return `${faceCss}:root{--display:'${font.display}',${STACK[font.kind]} !important;--font:'${font.body}',${STACK[bodyKind]} !important}`;
 }
@@ -102,7 +105,7 @@ export function fontsFor(kind: 'round' | 'serif' | 'mono' | 'grotesk' | string):
     grotesk: ['onest', 'instrument', 'archivo', 'plex', 'newsreader', 'plexmono'],
     serif: ['newsreader', 'sourceserif', 'youngserif', 'instrument', 'archivo', 'plexmono'],
     mono: ['plexmono', 'jetbrains', 'plex', 'archivo', 'instrument', 'newsreader'],
-    round: ['fredoka', 'youngserif', 'onest', 'caveat', 'instrument', 'newsreader'],
+    round: ['nunito', 'onest', 'instrument', 'youngserif', 'archivo', 'fredoka'],
   };
   return (order[kind] || order.grotesk).map((id) => fontById(id)).filter((f): f is AppFont => !!f);
 }

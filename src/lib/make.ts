@@ -314,14 +314,16 @@ export function readBrief(text: string, ended: boolean): Brief {
       const name = clip(o.name, 24);
       if (!name) continue;
       const bg = hex(o.bg, '#ffffff');
+      // Every look reads, whatever the AI wrote (13 December, night): text at 7 to 1 on its page, the accent at 3 to 1
+      // (a bright orange on cream was 2.4). The second accent is left alone: it is for fills and highlights.
       out.looks.push({
         id: 'l' + (out.looks.length + 1),
         name,
         line: clip(o.line, 60),
         bg,
         card: hex(o.card, bg),
-        ink: hex(o.ink, inkOn(bg)),
-        acc: hex(o.acc, '#ff5a3c'),
+        ink: readable(hex(o.ink, inkOn(bg)), bg, 7),
+        acc: readable(hex(o.acc, '#ff5a3c'), bg),
         acc2: hex(o.acc2, hex(o.acc, '#ff5a3c')),
         font: oneOf(o.font, ['round', 'serif', 'mono', 'grotesk'] as const),
         corner: oneOf(o.corner, ['soft', 'sharp', 'pill'] as const),
@@ -504,7 +506,8 @@ export function nameOf(html: string): string {
 // sent out, so an AI-written app cannot fetch a thing or pass on what a person types into it.
 // No scroll bars, and no broken pictures: an <img> pointing at the internet can never load in the sealed frame (only inline
 // drawings and pictures handed over by the phone can), so it is hidden rather than shown as a broken box (0.19).
-const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"],img[src^="https:"],img[src^="//"]{display:none!important}</style>`;
+// Also the finish every good app has, whatever the AI wrote (13 December, night): smooth type and balanced headings.
+const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"],img[src^="https:"],img[src^="//"]{display:none!important}html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}h1,h2,h3{text-wrap:balance}</style>`;
 // Fonts may come from this app's own fonts folder (a picked font), and nothing else may load from anywhere.
 const csp = () => {
   let fonts = '';
@@ -539,8 +542,10 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
   // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
   const type = font ? `<style>${fontCss(font)}</style>` : '';
-  // A colour they picked is laid over the app's own accent the same way (the AI is told to use only var(--accent)).
-  const colour = accent && /^#[0-9a-f]{6}$/i.test(accent) ? `<style>:root{--accent:${accent} !important}</style>` : '';
+  // A colour they picked is laid over the app's own accent the same way (the AI is told to use only var(--accent)),
+  // made to read on the app's own page colour.
+  const shown = shownAccent(accent, doc);
+  const colour = shown ? `<style>:root{--accent:${shown} !important}</style>` : '';
   const head = csp() + BARS + type + colour + (live ? SHIM + given : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
@@ -564,7 +569,8 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
     `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a}})();<\/script>`;
   const still = `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;
   const type = font ? `<style>${fontCss(font)}</style>` : '';
-  const colour = accent && /^#[0-9a-f]{6}$/i.test(accent) ? `<style>:root{--accent:${accent} !important}</style>` : '';
+  const shown = shownAccent(accent, doc);
+  const colour = shown ? `<style>:root{--accent:${shown} !important}</style>` : '';
   const head = csp() + BARS + type + colour + still + host;
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
@@ -770,13 +776,47 @@ export const hueName = (hex: string): string => {
  * Six accents for a look: its own first, then five more as bright and as light as it, round the colour wheel, so text
  * on them reads as well as it did. A grey or white accent gets five ready colours instead.
  */
-export function accentsFor(acc: string): { hex: string; name: string }[] {
+export function accentsFor(acc: string, bg?: string): { hex: string; name: string }[] {
   const [h, s, l] = toHsl(acc);
-  const more = s < 0.2 ? ['#4255ff', '#16a34a', '#e11d48', '#f59e0b', '#7c3aed'] : [60, 120, 180, 240, 300].map((d) => fromHsl((h + d) % 360, Math.max(s, 0.55), Math.min(Math.max(l, 0.38), 0.62)));
-  const out = [{ hex: acc, name: 'Its own' }];
-  for (const x of more) if (!out.some((o) => hueName(o.hex) === hueName(x) && o.name !== 'Its own')) out.push({ hex: x, name: hueName(x) });
+  const more = s < 0.2 ? ['#4255ff', '#16a34a', '#e11d48', '#f59e0b', '#7c3aed'] : [60, 120, 180, 240, 300].map((d) => fromHsl((h + d) % 360, Math.min(Math.max(s, 0.55), 0.75), Math.min(Math.max(l, 0.38), 0.6)));
+  // On the look's own background, every colour offered must read (13 December, night: a neon lime was offered for an app
+  // on a cream page, picked, and could hardly be seen). Each keeps its hue and is made darker or lighter until it reads.
+  const fit = (x: string) => (bg ? readable(x, bg) : x);
+  const out = [{ hex: fit(acc), name: 'Its own' }];
+  for (const x of more.map(fit)) if (!out.some((o) => hueName(o.hex) === hueName(x) && o.name !== 'Its own') && !out.some((o) => o.hex === x)) out.push({ hex: x, name: hueName(x) });
   return out.slice(0, 6);
 }
+
+/**
+ * A colour made to read on a background (13 December 2026, night). A tester picked a neon lime for an app on a cream page:
+ * it could hardly be seen, and Julian called the screen "the plainest thing ever". The colour keeps its hue; its
+ * saturation is kept below neon, and it is made darker on a light page (lighter on a dark one) until it reaches the
+ * contrast asked for: 3 to 1 for an accent (rings, icons, buttons, large text), 7 to 1 for text. A colour that already
+ * reads is left exactly as it is, and so is anything that is not a six-digit colour.
+ */
+export function readable(hex: string, bg: string, min = 3): string {
+  const ok = (x: string) => /^#[0-9a-f]{6}$/i.test(x);
+  if (!ok(hex) || !ok(bg) || contrast(hex, bg) >= min) return hex;
+  const [h, s0, l0] = toHsl(hex);
+  const s = Math.min(s0, 0.85);
+  const light = lum(bg) > 0.179; // where black and white read equally well
+  for (let i = 1; i <= 60; i++) {
+    const l = light ? l0 * (1 - i / 60) : l0 + (1 - l0) * (i / 60);
+    const x = fromHsl(h, s, l);
+    if (contrast(x, bg) >= min) return x;
+  }
+  return light ? '#000000' : '#ffffff';
+}
+
+/** The app's own page colour, from its opening note, or '' when it has none. */
+export const pageColour = (html: string): string => conceptOf(String(html || '').slice(0, 1500)).colours[0] || '';
+
+/** A picked accent as it is shown: made to read on the app's own page colour (a pick made before 13 December may not). */
+export const shownAccent = (accent: string | null | undefined, html: string): string | null => {
+  if (!accent || !/^#[0-9a-f]{6}$/i.test(accent)) return null;
+  const bg = pageColour(html);
+  return bg ? readable(accent, bg) : accent;
+};
 /** Rows brought in while the app was being written: handed to it until it has saved something of its own. */
 export const appBrought = (id: string): Brought[] => {
   const v = read<Brought[] | null>('app-import:' + id, null);
