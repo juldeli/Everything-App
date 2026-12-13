@@ -32,6 +32,27 @@ export const pageOf = (t: string): string => {
   return at > 0 ? c.slice(at) : c;
 };
 
+/**
+ * The end of a page as written (0.19.1): anything after its last </html> dropped (an IDEAS note written after it is moved
+ * inside, before </body>), and a page that stops right after its closing </script> or </body> is closed off. On 13
+ * December the phone threw Julian's whole app away as cut off when the server had sent all of it, and he waited for it
+ * to be written a second time. A page that really was cut off ends mid-script and is still caught.
+ */
+export function closeOf(t: string): string {
+  let s = t.replace(/\s+$/, '');
+  const end = s.search(/<\/html>(?![\s\S]*<\/html>)/i);
+  if (end >= 0) {
+    const after = s.slice(end + 7);
+    s = s.slice(0, end + 7);
+    const idea = (after.match(/<!--\s*IDEAS:[\s\S]*?-->/i) || [''])[0];
+    if (idea && !/<!--\s*IDEAS:/i.test(s)) s = s.replace(/<\/body>(?![\s\S]*<\/body>)/i, idea + '</body>');
+    return s;
+  }
+  if (/<\/body>$/i.test(s)) return s + '</html>';
+  if (/<\/script>$/i.test(s)) return s + '</body></html>';
+  return s;
+}
+
 type Sent = { ok: true; text: string } | { ok: false; why: string };
 // The long steps (writing the code, a change, a repair) each need most of the 150 seconds a server worker lives, so
 // they go to copies of the function that have just started: make-a to make-d, taken in turn. The short steps (the
@@ -182,7 +203,7 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
   }
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
-  const html = pageOf(r.text);
+  const html = closeOf(pageOf(r.text));
   const no = declined(html);
   if (no) return { ok: false, why: no };
   return whole(html) ? { ok: true, html, how: 'page' } : { ok: false, why: 'cut' };
@@ -428,7 +449,7 @@ export function designOf(text: string): {
  * script written afterwards. If the second half came back as a whole page of its own, that page is the app.
  */
 export function joinApp(design: string, code: string): Made {
-  const c = pageOf(code);
+  const c = closeOf(pageOf(code));
   const no = declined(c);
   if (no) return { ok: false, why: no };
   if (/^\s*<!doctype html/i.test(c) || /^\s*<html[\s>]/i.test(c)) return whole(c) ? { ok: true, html: c } : { ok: false, why: 'cut' };

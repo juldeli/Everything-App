@@ -1,33 +1,450 @@
 [
-{"key":"c_babyfeed","who":"Mum of a six-week-old, exhausted, feeding every two or three hours. Uses her phone one-handed in the dark at 3am. Has never used an AI app.","typed":"baby feeding tracker","wants":["Log a feed in one or two taps, with which side (left or right) or a bottle and how much","How long since the last feed, big and clear the moment the app opens","Which side to start on next time","Count of wet and dirty nappies today","Usable one-handed at night: dark screen, big buttons, nothing bright","A timer that runs while she feeds"],"types_own":false,"taste":"calm and soft, not babyish, gentle at night"},
-{"key":"c_calories","who":"Man, 41, wants to lose a stone before his brother's wedding in March. Used MyFitnessPal's free version but hates the ads. Not into tech.","typed":"calorie counter","wants":["A daily calorie target and how many are left today","Log food by searching foods or scanning a barcode","Add a food he has eaten before in one tap","Weigh-ins with a line showing the trend towards his goal","Protein for the day"],"types_own":false,"taste":"simple and no-nonsense"},
-{"key":"c_christmas","who":"Mum of three (ages 4, 8 and 13) trying to save £1,500 for Christmas without going into her overdraft.","typed":"help me save money for christmas","wants":["A savings pot towards £1,500 with how much is saved and how much is left","How much to put away each week to get there by Christmas","A present list for each child with prices and a tick when bought","Spent against budget for each child, so it stays fair","A countdown to Christmas"],"types_own":true,"taste":"festive but grown-up, not tacky"},
-{"key":"c_chores","who":"Dad of two boys, 7 and 10, who want to earn pocket money by doing chores.","typed":"chore chart for my kids","wants":["Each boy has his own chores","The boys can tick chores off themselves with big, fun buttons","Stars or points that turn into pocket money","A fresh chart every week","Something each boy is saving up for"],"types_own":false,"taste":"bright and fun for kids"},
-{"key":"c_gcse","who":"Year 11 student sitting GCSEs in May, disorganised and panicking a bit. Does AQA for most subjects.","typed":"revision timetable for my gcses","wants":["Her subjects with each exam's date","A countdown to the first exam","Today's revision plan: what to revise and for how long","Tick off a session when it is done","See which subjects she has been avoiding"],"types_own":true,"taste":"clean, dark mode"},
-{"key":"c_period","who":"Woman, 29, just came off the pill and wants to understand her cycle. Cares about privacy after reading about period apps sharing data.","typed":"period tracker","wants":["Log period days and how heavy","Predict her next period and her fertile window","Log symptoms like cramps, mood and spots","A calendar of her cycle","Private: nothing leaves the phone, no account"],"types_own":false,"taste":"calm, not pink or girly"},
-{"key":"c_meals","who":"Busy mum, family of four, one very fussy eight-year-old, does a big food shop on Sundays.","typed":"meal planner","wants":["Plan dinners for the week","A shopping list made from the plan, grouped by aisle","Mark which meals the fussy one will actually eat","Reuse a good week again","Keep the shop under budget"],"types_own":false,"taste":"warm and homely"},
-{"key":"c_water","who":"Office worker who gets headaches in the afternoon and knows she does not drink enough water.","typed":"water reminder","wants":["Add a glass with one tap","A daily goal and progress towards it","A streak for days she hits it","Some nudge to remember to drink"],"types_own":false,"taste":"fresh and minimal"},
-{"key":"c_dog","who":"Retired man, 70, with a springer spaniel called Bramble. Not techy, uses his phone with big text.","typed":"log my dogs walks","wants":["Log a walk: how long, and roughly how far","How much walking Bramble has had this week","Note whether she did her business on the walk","When her flea and worming treatments are next due","Big text and simple buttons"],"types_own":false,"taste":"big text, plain and simple"},
-{"key":"c_nan","who":"Woman, 45, who looks after her nan's tablets. Her nan takes seven different ones at breakfast, lunch and bedtime.","typed":"my nans tablets","wants":["Each tablet with when it is taken (breakfast, lunch, bedtime)","Tick off each dose today","Spot a missed dose at a glance","When each box will run out, so she can reorder in time","The GP and pharmacy appointments"],"types_own":true,"taste":"big, clear text"},
-{"key":"c_bored","who":"Teenager, 15, bored, types as little as possible and has no idea what he wants.","typed":"something fun","wants":["Something quick and fun to do every day","A score or streak to beat","Not childish"],"types_own":false,"taste":"cool, dark"},
-{"key":"c_diabetes","who":"Man, 52, dyslexic, recently told he has type 2 diabetes. Types with mistakes.","typed":"kalorie trakker for my diabeties","wants":["Carbs for each meal, not just calories","Log blood sugar readings, before and after meals","See his readings over the weeks","Simple words and nothing that makes him feel bad"],"types_own":false,"taste":"simple"},
-{"key":"n_pubquiz","who":"Landlady who runs the Thursday quiz at her pub: eight to twelve teams, six rounds, and a joker round that counts double.","typed":"pub quiz scorer","wants":["Add the teams for the night","Enter each team's score for each round","Each team picks one joker round that counts double","A live leaderboard she can show on the big telly","A tiebreak","Last week's winners"],"types_own":true,"taste":"pub chalkboard"},
-{"key":"n_bingo","who":"Office worker, 30, dry sense of humour, sits through hours of pointless meetings.","typed":"buzzword bingo for my work meetings","wants":["A bingo card of office buzzwords like 'circle back', 'synergy' and 'low-hanging fruit'","Tap a square when someone says it","A big moment when he gets bingo","A new card for each meeting","Add his own buzzwords","Which phrase comes up most over time"],"types_own":true,"taste":"deadpan, corporate parody"},
-{"key":"n_carboot","who":"Retired couple who sell at a car boot sale every Sunday.","typed":"car boot sale money","wants":["Log each thing sold and what it went for","The pitch fee and petrol for the day","Profit for each Sunday","What sells best","A list of stock to bring next time"],"types_own":false,"taste":"simple"},
-{"key":"n_sourdough","who":"Hobby baker with a sourdough starter called Clint. Bakes twice a week and is a bit obsessive.","typed":"sourdough starter tracker","wants":["Log each feed: flour, water, ratio and time","How much it rose and when it peaked","His starter's name, Clint, on it","Log each bake with hydration percentage and how it turned out","When to feed next"],"types_own":true,"taste":"rustic, flour and crust"},
-{"key":"n_warhammer","who":"Warhammer 40,000 player who builds army lists for tournaments.","typed":"warhammer army list builder","wants":["Add units with their points cost","A running total against the 2,000 point limit","Save several lists","Painting progress for each unit","Which lists won and lost"],"types_own":true,"taste":"grimdark"},
-{"key":"n_dragon","who":"Mum making a reading app for her 8-year-old son, who hates reading but loves dragons.","typed":"reading tracker where a dragon grows the more he reads","wants":["Log minutes or pages read each day","A dragon that grows and changes as he reads more","A list of his books","A reading streak","Rewards at milestones"],"types_own":false,"taste":"playful and magical"},
-{"key":"n_birds","who":"Retired birdwatcher in Norfolk who keeps a year list.","typed":"uk bird checklist","wants":["A built-in list of British birds to tick off","The date and place each was seen","How many species this year","Rarities stand out","Notes on a sighting"],"types_own":false,"taste":"field guide"},
-{"key":"n_plunge","who":"Man, 28, into cold plunges and the sauna, tracks everything.","typed":"cold plunge timer","wants":["A countdown for the plunge with breathing cues","Log water temperature and minutes","Rounds of sauna and plunge in one session","Personal bests","A streak"],"types_own":false,"taste":"icy and bold"},
-{"key":"n_tarot","who":"Woman, 33, into spirituality, pulls a card each morning.","typed":"tarot card of the day","wants":["Draw one card each day with its meaning","Upright and reversed meanings across the full 78-card deck","A journal note on what it meant that day","A history of past draws","A three-card spread"],"types_own":false,"taste":"mystical and dark"},
-{"key":"n_bets","who":"Man, 24, puts football accumulators on every Saturday.","typed":"track my football bets","wants":["Log each bet: stake, odds and result","Profit or loss overall and by month","Win rate","Accas with each leg","Biggest win"],"types_own":false,"taste":"sporty, dark"},
-{"key":"n_cat","who":"Owner of an overweight tabby called Biscuit, on a diet from the vet.","typed":"my cats weight loss","wants":["Log Biscuit's weight every week","Her target weight from the vet","Food in grams per day","A chart of her weight over time","Vet visits"],"types_own":true,"taste":"cute but tidy"},
-{"key":"n_lego","who":"Adult Lego collector, 38, buys sets as an investment.","typed":"lego collection value","wants":["Log sets with set number, price paid and today's value","Total value of the collection against what he paid","Sealed or built","A wishlist","Sets retiring soon"],"types_own":true,"taste":"clean collector"},
-{"key":"n_piggy","who":"Dad teaching his 9-year-old daughter about money with a pretend bank.","typed":"pocket money bank with interest","wants":["His daughter's balance","Weekly pocket money added","Interest added each month at a rate dad sets","A savings goal for something she wants","Spend and save buttons she can understand"],"types_own":true,"taste":"playful but real"},
-{"key":"n_cake","who":"A-level student who wants revision to feel fun, a big GTA fan.","typed":"make me quizlet but cake themed and with lucia from gta 6","wants":["Flashcards with Quizlet's study modes: flashcards, learn, test and match","Cake theme everywhere, not just the colours","Lucia from GTA 6 in it somehow","Bring in his Quizlet sets"],"types_own":false,"taste":"fun cake theme"},
-{"key":"a_quizlet","who":"Jack, A-level student revising Spanish, pays £36 a year for Quizlet.","typed":"make me a quizlet","wants":["Sets with Flashcards, Learn, Test and Match","Bring in his existing Quizlet sets","Type Spanish accents easily (á é í ó ú ñ ¿ ¡)","Cards read aloud in Spanish","Star the hard cards and study only those","A countdown to his exams"],"types_own":false,"taste":"serious and clean"},
-{"key":"a_calai","who":"Gym-goer, 22, saw Cal AI on TikTok.","typed":"a calorie tracker like cal ai where i take a photo of my food","wants":["Snap a photo to log a meal","Calories and macros for the day as rings","A daily target","A streak","Weight progress"],"types_own":false,"taste":"sleek"},
-{"key":"a_strava","who":"Woman, 31, training for her first half marathon on 15 March.","typed":"running app like strava but just for my half marathon training","wants":["A training plan week by week up to race day","Log runs: distance, time and pace","A weekly distance chart","A countdown to the race","Personal bests at 5k and 10k"],"types_own":true,"taste":"sporty"},
-{"key":"a_splitwise","who":"Man, 26, organising a lads' holiday to Magaluf for eight people.","typed":"splitwise for our holiday","wants":["Add the eight people","Add expenses split equally or by who had what","Who owes whom, settled in as few payments as possible","Euros","What the money went on"],"types_own":false,"taste":"summer holiday"},
-{"key":"a_duo","who":"Woman, 30, learning Italian travel phrases before her honeymoon in Rome.","typed":"duolingo for italian but just travel phrases","wants":["A short lesson each day","A streak","Travel phrases for restaurants, directions, hotels and shops","Hear phrases spoken in Italian","Practise saying them"],"types_own":false,"taste":"friendly"}
+ {
+  "key": "c_babyfeed",
+  "who": "Mum of a six-week-old, exhausted, feeding every two or three hours. Uses her phone one-handed in the dark at 3am. Has never used an AI app.",
+  "typed": "baby feeding tracker",
+  "wants": [
+   "Log a feed in one or two taps, with which side (left or right) or a bottle and how much",
+   "How long since the last feed, big and clear the moment the app opens",
+   "Which side to start on next time",
+   "Count of wet and dirty nappies today",
+   "Usable one-handed at night: dark screen, big buttons, nothing bright",
+   "A timer that runs while she feeds"
+  ],
+  "types_own": false,
+  "taste": "calm and soft, not babyish, gentle at night"
+ },
+ {
+  "key": "c_calories",
+  "who": "Man, 41, wants to lose a stone before his brother's wedding in March. Used MyFitnessPal's free version but hates the ads. Not into tech.",
+  "typed": "calorie counter",
+  "wants": [
+   "A daily calorie target and how many are left today",
+   "Log food by searching foods or scanning a barcode",
+   "Add a food he has eaten before in one tap",
+   "Weigh-ins with a line showing the trend towards his goal",
+   "Protein for the day"
+  ],
+  "types_own": false,
+  "taste": "simple and no-nonsense"
+ },
+ {
+  "key": "c_christmas",
+  "who": "Mum of three (ages 4, 8 and 13) trying to save £1,500 for Christmas without going into her overdraft.",
+  "typed": "help me save money for christmas",
+  "wants": [
+   "A savings pot towards £1,500 with how much is saved and how much is left",
+   "How much to put away each week to get there by Christmas",
+   "A present list for each child with prices and a tick when bought",
+   "Spent against budget for each child, so it stays fair",
+   "A countdown to Christmas"
+  ],
+  "types_own": true,
+  "taste": "festive but grown-up, not tacky"
+ },
+ {
+  "key": "c_chores",
+  "who": "Dad of two boys, 7 and 10, who want to earn pocket money by doing chores.",
+  "typed": "chore chart for my kids",
+  "wants": [
+   "Each boy has his own chores",
+   "The boys can tick chores off themselves with big, fun buttons",
+   "Stars or points that turn into pocket money",
+   "A fresh chart every week",
+   "Something each boy is saving up for"
+  ],
+  "types_own": false,
+  "taste": "bright and fun for kids"
+ },
+ {
+  "key": "c_gcse",
+  "who": "Year 11 student sitting GCSEs in May, disorganised and panicking a bit. Does AQA for most subjects.",
+  "typed": "revision timetable for my gcses",
+  "wants": [
+   "Her subjects with each exam's date",
+   "A countdown to the first exam",
+   "Today's revision plan: what to revise and for how long",
+   "Tick off a session when it is done",
+   "See which subjects she has been avoiding"
+  ],
+  "types_own": true,
+  "taste": "clean, dark mode"
+ },
+ {
+  "key": "c_period",
+  "who": "Woman, 29, just came off the pill and wants to understand her cycle. Cares about privacy after reading about period apps sharing data.",
+  "typed": "period tracker",
+  "wants": [
+   "Log period days and how heavy",
+   "Predict her next period and her fertile window",
+   "Log symptoms like cramps, mood and spots",
+   "A calendar of her cycle",
+   "Private: nothing leaves the phone, no account"
+  ],
+  "types_own": false,
+  "taste": "calm, not pink or girly"
+ },
+ {
+  "key": "c_meals",
+  "who": "Busy mum, family of four, one very fussy eight-year-old, does a big food shop on Sundays.",
+  "typed": "meal planner",
+  "wants": [
+   "Plan dinners for the week",
+   "A shopping list made from the plan, grouped by aisle",
+   "Mark which meals the fussy one will actually eat",
+   "Reuse a good week again",
+   "Keep the shop under budget"
+  ],
+  "types_own": false,
+  "taste": "warm and homely"
+ },
+ {
+  "key": "c_water",
+  "who": "Office worker who gets headaches in the afternoon and knows she does not drink enough water.",
+  "typed": "water reminder",
+  "wants": [
+   "Add a glass with one tap",
+   "A daily goal and progress towards it",
+   "A streak for days she hits it",
+   "Some nudge to remember to drink"
+  ],
+  "types_own": false,
+  "taste": "fresh and minimal"
+ },
+ {
+  "key": "c_dog",
+  "who": "Retired man, 70, with a springer spaniel called Bramble. Not techy, uses his phone with big text.",
+  "typed": "log my dogs walks",
+  "wants": [
+   "Log a walk: how long, and roughly how far",
+   "How much walking Bramble has had this week",
+   "Note whether she did her business on the walk",
+   "When her flea and worming treatments are next due",
+   "Big text and simple buttons"
+  ],
+  "types_own": false,
+  "taste": "big text, plain and simple"
+ },
+ {
+  "key": "c_nan",
+  "who": "Woman, 45, who looks after her nan's tablets. Her nan takes seven different ones at breakfast, lunch and bedtime.",
+  "typed": "my nans tablets",
+  "wants": [
+   "Each tablet with when it is taken (breakfast, lunch, bedtime)",
+   "Tick off each dose today",
+   "Spot a missed dose at a glance",
+   "When each box will run out, so she can reorder in time",
+   "The GP and pharmacy appointments"
+  ],
+  "types_own": true,
+  "taste": "big, clear text"
+ },
+ {
+  "key": "c_bored",
+  "who": "Teenager, 15, bored, types as little as possible and has no idea what he wants.",
+  "typed": "something fun",
+  "wants": [
+   "Something quick and fun to do every day",
+   "A score or streak to beat",
+   "Not childish"
+  ],
+  "types_own": false,
+  "taste": "cool, dark"
+ },
+ {
+  "key": "c_diabetes",
+  "who": "Man, 52, dyslexic, recently told he has type 2 diabetes. Types with mistakes.",
+  "typed": "kalorie trakker for my diabeties",
+  "wants": [
+   "Carbs for each meal, not just calories",
+   "Log blood sugar readings, before and after meals",
+   "See his readings over the weeks",
+   "Simple words and nothing that makes him feel bad"
+  ],
+  "types_own": false,
+  "taste": "simple"
+ },
+ {
+  "key": "n_pubquiz",
+  "who": "Landlady who runs the Thursday quiz at her pub: eight to twelve teams, six rounds, and a joker round that counts double.",
+  "typed": "pub quiz scorer",
+  "wants": [
+   "Add the teams for the night",
+   "Enter each team's score for each round",
+   "Each team picks one joker round that counts double",
+   "A live leaderboard she can show on the big telly",
+   "A tiebreak",
+   "Last week's winners"
+  ],
+  "types_own": true,
+  "taste": "pub chalkboard"
+ },
+ {
+  "key": "n_bingo",
+  "who": "Office worker, 30, dry sense of humour, sits through hours of pointless meetings.",
+  "typed": "buzzword bingo for my work meetings",
+  "wants": [
+   "A bingo card of office buzzwords like 'circle back', 'synergy' and 'low-hanging fruit'",
+   "Tap a square when someone says it",
+   "A big moment when he gets bingo",
+   "A new card for each meeting",
+   "Add his own buzzwords",
+   "Which phrase comes up most over time"
+  ],
+  "types_own": true,
+  "taste": "deadpan, corporate parody"
+ },
+ {
+  "key": "n_carboot",
+  "who": "Retired couple who sell at a car boot sale every Sunday.",
+  "typed": "car boot sale money",
+  "wants": [
+   "Log each thing sold and what it went for",
+   "The pitch fee and petrol for the day",
+   "Profit for each Sunday",
+   "What sells best",
+   "A list of stock to bring next time"
+  ],
+  "types_own": false,
+  "taste": "simple"
+ },
+ {
+  "key": "n_sourdough",
+  "who": "Hobby baker with a sourdough starter called Clint. Bakes twice a week and is a bit obsessive.",
+  "typed": "sourdough starter tracker",
+  "wants": [
+   "Log each feed: flour, water, ratio and time",
+   "How much it rose and when it peaked",
+   "His starter's name, Clint, on it",
+   "Log each bake with hydration percentage and how it turned out",
+   "When to feed next"
+  ],
+  "types_own": true,
+  "taste": "rustic, flour and crust"
+ },
+ {
+  "key": "n_warhammer",
+  "who": "Warhammer 40,000 player who builds army lists for tournaments.",
+  "typed": "warhammer army list builder",
+  "wants": [
+   "Add units with their points cost",
+   "A running total against the 2,000 point limit",
+   "Save several lists",
+   "Painting progress for each unit",
+   "Which lists won and lost"
+  ],
+  "types_own": true,
+  "taste": "grimdark"
+ },
+ {
+  "key": "n_dragon",
+  "who": "Mum making a reading app for her 8-year-old son, who hates reading but loves dragons.",
+  "typed": "reading tracker where a dragon grows the more he reads",
+  "wants": [
+   "Log minutes or pages read each day",
+   "A dragon that grows and changes as he reads more",
+   "A list of his books",
+   "A reading streak",
+   "Rewards at milestones"
+  ],
+  "types_own": false,
+  "taste": "playful and magical"
+ },
+ {
+  "key": "n_birds",
+  "who": "Retired birdwatcher in Norfolk who keeps a year list.",
+  "typed": "uk bird checklist",
+  "wants": [
+   "A built-in list of British birds to tick off",
+   "The date and place each was seen",
+   "How many species this year",
+   "Rarities stand out",
+   "Notes on a sighting"
+  ],
+  "types_own": false,
+  "taste": "field guide"
+ },
+ {
+  "key": "n_plunge",
+  "who": "Man, 28, into cold plunges and the sauna, tracks everything.",
+  "typed": "cold plunge timer",
+  "wants": [
+   "A countdown for the plunge with breathing cues",
+   "Log water temperature and minutes",
+   "Rounds of sauna and plunge in one session",
+   "Personal bests",
+   "A streak"
+  ],
+  "types_own": false,
+  "taste": "icy and bold"
+ },
+ {
+  "key": "n_tarot",
+  "who": "Woman, 33, into spirituality, pulls a card each morning.",
+  "typed": "tarot card of the day",
+  "wants": [
+   "Draw one card each day with its meaning",
+   "Upright and reversed meanings across the full 78-card deck",
+   "A journal note on what it meant that day",
+   "A history of past draws",
+   "A three-card spread"
+  ],
+  "types_own": false,
+  "taste": "mystical and dark"
+ },
+ {
+  "key": "n_bets",
+  "who": "Man, 24, puts football accumulators on every Saturday.",
+  "typed": "track my football bets",
+  "wants": [
+   "Log each bet: stake, odds and result",
+   "Profit or loss overall and by month",
+   "Win rate",
+   "Accas with each leg",
+   "Biggest win"
+  ],
+  "types_own": false,
+  "taste": "sporty, dark"
+ },
+ {
+  "key": "n_cat",
+  "who": "Owner of an overweight tabby called Biscuit, on a diet from the vet.",
+  "typed": "my cats weight loss",
+  "wants": [
+   "Log Biscuit's weight every week",
+   "Her target weight from the vet",
+   "Food in grams per day",
+   "A chart of her weight over time",
+   "Vet visits"
+  ],
+  "types_own": true,
+  "taste": "cute but tidy"
+ },
+ {
+  "key": "n_lego",
+  "who": "Adult Lego collector, 38, buys sets as an investment.",
+  "typed": "lego collection value",
+  "wants": [
+   "Log sets with set number, price paid and today's value",
+   "Total value of the collection against what he paid",
+   "Sealed or built",
+   "A wishlist",
+   "Sets retiring soon"
+  ],
+  "types_own": true,
+  "taste": "clean collector"
+ },
+ {
+  "key": "n_piggy",
+  "who": "Dad teaching his 9-year-old daughter about money with a pretend bank.",
+  "typed": "pocket money bank with interest",
+  "wants": [
+   "His daughter's balance",
+   "Weekly pocket money added",
+   "Interest added each month at a rate dad sets",
+   "A savings goal for something she wants",
+   "Spend and save buttons she can understand"
+  ],
+  "types_own": true,
+  "taste": "playful but real"
+ },
+ {
+  "key": "n_cake",
+  "who": "A-level student who wants revision to feel fun, a big GTA fan.",
+  "typed": "make me quizlet but cake themed and with lucia from gta 6",
+  "wants": [
+   "Flashcards with Quizlet's study modes: flashcards, learn, test and match",
+   "Cake theme everywhere, not just the colours",
+   "Lucia from GTA 6 in it somehow",
+   "Bring in his Quizlet sets"
+  ],
+  "types_own": false,
+  "taste": "fun cake theme"
+ },
+ {
+  "key": "a_quizlet",
+  "who": "Jack, A-level student revising Spanish, pays £36 a year for Quizlet.",
+  "typed": "make me a quizlet",
+  "wants": [
+   "Sets with Flashcards, Learn, Test and Match",
+   "Bring in his existing Quizlet sets",
+   "Type Spanish accents easily (á é í ó ú ñ ¿ ¡)",
+   "Cards read aloud in Spanish",
+   "Star the hard cards and study only those",
+   "A countdown to his exams"
+  ],
+  "types_own": false,
+  "taste": "serious and clean"
+ },
+ {
+  "key": "a_calai",
+  "who": "Gym-goer, 22, saw Cal AI on TikTok.",
+  "typed": "a calorie tracker like cal ai where i take a photo of my food",
+  "wants": [
+   "Snap a photo to log a meal",
+   "Calories and macros for the day as rings",
+   "A daily target",
+   "A streak",
+   "Weight progress"
+  ],
+  "types_own": false,
+  "taste": "sleek"
+ },
+ {
+  "key": "a_strava",
+  "who": "Woman, 31, training for her first half marathon on 15 March.",
+  "typed": "running app like strava but just for my half marathon training",
+  "wants": [
+   "A training plan week by week up to race day",
+   "Log runs: distance, time and pace",
+   "A weekly distance chart",
+   "A countdown to the race",
+   "Personal bests at 5k and 10k"
+  ],
+  "types_own": true,
+  "taste": "sporty"
+ },
+ {
+  "key": "a_splitwise",
+  "who": "Man, 26, organising a lads' holiday to Magaluf for eight people.",
+  "typed": "splitwise for our holiday",
+  "wants": [
+   "Add the eight people",
+   "Add expenses split equally or by who had what",
+   "Who owes whom, settled in as few payments as possible",
+   "Euros",
+   "What the money went on"
+  ],
+  "types_own": false,
+  "taste": "summer holiday"
+ },
+ {
+  "key": "a_duo",
+  "who": "Woman, 30, learning Italian travel phrases before her honeymoon in Rome.",
+  "typed": "duolingo for italian but just travel phrases",
+  "wants": [
+   "A short lesson each day",
+   "A streak",
+   "Travel phrases for restaurants, directions, hotels and shops",
+   "Hear phrases spoken in Italian",
+   "Practise saying them"
+  ],
+  "types_own": false,
+  "taste": "friendly"
+ },
+ {
+  "key": "n_rolex",
+  "who": "A sixth-former who loves watches and keeps a gratitude journal. Knows exactly what a Rolex Wimbledon is (a Datejust with a slate dial and green Roman numerals) and wants his journal to feel like that watch. Hates anything that looks home-made.",
+  "typed": "gratitude journal with a rolex wimbledon theme",
+  "wants": [
+   "A gratitude journal first: a quick entry each day and past entries to look back on",
+   "A real photo of a Rolex Wimbledon in the app, not a drawing",
+   "Faint Rolex Wimbledons in the background",
+   "A clock at the top that shows the real time, in the watch's colours",
+   "Grown-up type and a clear layout",
+   "Nothing to do with tennis"
+  ],
+  "types_own": true,
+  "taste": "slate grey, green and steel, like the watch; grown-up, never juvenile"
+ }
 ]

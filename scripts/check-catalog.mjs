@@ -472,6 +472,12 @@ try {
       same('code that parses, code that does not, and scripts that are not plain code', [scriptsParse('<p>x</p><script>let a = 1;</script>'), scriptsParse("<script>let x = 'it's';</script>"), scriptsParse('<script type="module">import x from "y";</script><script type="application/json">{"a":</script><script src="x.js"></script>')], [true, false, true]);
       same('an edit can delete, and fences around the answer are ignored', applyEdits(pg, '```\n' + ed('\n<p>one</p>', '') + '\n```'), { ok: true, html: '<h1>A</h1>\n<p>two</p>\n<p>two</p>', n: 1 });
       same('a second half that is cut short is not an app', joinApp(design, code.slice(0, code.length - 30)).ok, false);
+      // 0.19.1: a whole answer with something after </html>, or one that stops after its last </script> or </body>, is an app.
+      same('words after </html> are dropped, and the app kept', [joinApp(design, code + '\n\nHope you love it!').ok, joinApp(design, code + '\n\nHope you love it!').html.endsWith('</html>')], [true, true]);
+      same('an IDEAS note written after </html> moves inside', joinApp(design, code.replace(/<!--IDEAS:[^>]*-->/, '') + '\n<!--IDEAS: Add a chart | Count by hand | Dark at night-->').html.includes('<!--IDEAS: Add a chart | Count by hand | Dark at night--></body>'), true);
+      same('a second half that ends after its </script> is closed off', joinApp(design, code.replace(/<\/body>\s*<\/html>\s*$/i, '')).ok, true);
+      same('a second half that ends after its </body> is closed off', joinApp(design, code.replace(/<\/html>\s*$/i, '')).ok, true);
+      same('a second half cut off in the middle of its script is still not an app', joinApp(design, code.slice(0, code.indexOf('<script>') + 30)).ok, false);
       same('a second half that is a whole page is the app', joinApp(design, design.replace('</body>', '<script>1</script></body>')).ok, true);
       same('a declined second half', joinApp(design, '<!--declined:care-->'), { ok: false, why: 'declined_care' });
       same('a note written before the page is left out', [joinApp(design, 'I need to flag one thing first.\n\n' + design.replace('</body>', '<script>1</script></body>')).ok && joinApp(design, 'A note.\n' + design.replace('</body>', '<script>1</script></body>')).html.startsWith('<!doctype html>'), designOf('Note.\n' + design).html.startsWith('<!doctype html>')], [true, true]);
