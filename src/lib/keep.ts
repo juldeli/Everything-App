@@ -5,7 +5,7 @@
 // Never what they save inside their apps: entries, notes, numbers, rows brought in or typed in while an app is
 // written. Of those only counts and sizes are sent. Never a wish the AI turned down. Nothing at all for anyone who said
 // no, anyone under 13, or the private preview. Sending never gets in the way: it is fire and forget.
-import { KEEP_URL, PREVIEW } from '../config';
+import { KEEP_URL, LOOK, PREVIEW } from '../config';
 import { deviceId } from './ai';
 import { getSettings } from './track';
 
@@ -13,7 +13,7 @@ export type KeepKind = 'wish' | 'journey' | 'app' | 'change' | 'idea' | 'usage' 
 
 export const helping = (): boolean => {
   const s = getSettings();
-  return !PREVIEW && s.help === 'yes' && s.age !== 'u13';
+  return !PREVIEW && !LOOK && s.help === 'yes' && s.age !== 'u13';
 };
 
 function post(body: Record<string, unknown>): Promise<boolean> {

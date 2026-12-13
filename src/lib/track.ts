@@ -6,7 +6,7 @@
 //    else", which says on screen that it is sent to the maker.
 //  - Screen recordings stay off unless the person turns them on, or says yes to helping test it (Help.tsx), which
 //    turns them on. Recordings hide what is typed into any box either way.
-import { NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
+import { LOOK, NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
 import { read, write } from './store';
 import { isStandalone } from './util';
 
@@ -46,7 +46,7 @@ let loading = false;
 const queue: [string, Props][] = [];
 
 // The iPhone app sends nothing until it knows the person's age: under 18, sharing starts off (see Age.tsx).
-const canTrack = (): boolean => !PREVIEW && !!POSTHOG_KEY && getSettings().track && (!NATIVE || !!getSettings().age);
+const canTrack = (): boolean => !PREVIEW && !LOOK && !!POSTHOG_KEY && getSettings().track && (!NATIVE || !!getSettings().age);
 
 /** Read the link's code once at start-up, then start tracking if it is allowed. */
 export function bootTracking(): void {

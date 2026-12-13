@@ -5,6 +5,7 @@
 import { entries, set, del, delMany, keys } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
 import { loadFiles, removeFile, removeFilesExcept, saveFile } from './files';
+import { LOOK } from '../config';
 
 type Listener = () => void;
 
@@ -39,6 +40,9 @@ export async function boot(): Promise<void> {
     for (const [k, v] of mem) if (!files.has(k)) saveFile(k, v);
     for (const [k, v] of files) mem.set(k, v);
   }
+  // A look link (config.ts) reads what is on the device, so its settings carry over (the AI question already answered,
+  // the maker's mark), but keeps nothing on it: from here on everything stays in memory, for this visit only.
+  if (LOOK) backend = 'mem';
 }
 
 function persist(key: string, value: unknown): void {

@@ -2213,6 +2213,73 @@ def ai_builder(browser, tag, width, height, dark):
         assert any(e.get('t') == 'close' for e in evs), 'closing an app should send how long it was open'
     ctx.close()
 
+LOOK1, LOOK2, LOOK_GONE = '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'
+
+def look_link(browser, tag, width, height, dark):
+    """A look link (?look=…, 0.22.6): the real app on a library of test apps from the server, first named at the top. It
+    reads the device's settings but keeps nothing on it: nothing is tracked or sent, no question about helping is asked,
+    and the person's own library is never touched."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-look')
+    ok = lambda route, body='{"ok":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    def spike(route):
+        doc = {LOOK1: app_doc('Look One', 'v1'), LOOK2: app_doc('Look Two', 'v2')}.get(route.request.url.split('id=')[-1][:36])
+        route.fulfill(status=200 if doc else 404, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'wish': 'a test app', 'html': doc} if doc else {'ok': False}))
+    page.route('**/functions/v1/app-spike*', spike)
+    page.route('**/functions/v1/ai', lambda route: ok(route, json.dumps({'ok': True, 'key': True, 'ai': True})))
+    net_seen, sent = [], []
+    page.route('**/functions/v1/net', lambda route: fake_net(route, net_seen))
+    page.route('**/functions/v1/keep', lambda route: (sent.append('keep'), ok(route)))
+    page.route('**/*posthog.com/**', lambda route: (sent.append('posthog'), ok(route, '{}')))
+    look_url = f'http://127.0.0.1:{PORT}/index.html?i=test7&look={LOOK1},{LOOK2},{LOOK_GONE}'
+    # A fresh device: no question, only the test apps, in the order named (one that is not there is left out).
+    page.goto(look_url)
+    page.wait_for_selector('.h-bans', timeout=6000)
+    r.check('look link library', shot=True)
+    names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
+    assert names == ['Look One', 'Look Two'], 'a look link should show the test apps it names, first at the top: ' + str(names)
+    assert not page.locator('.scr.help').count(), 'a look link asks nothing about helping test it'
+    page.locator('.h-ban').first.click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    r.check('look link app open', shot=True)
+    assert 'Look One' in page.locator('.ap-top').inner_text(), 'the test app should open in the real frame, with its name above it'
+    inner = page.frame_locator('.ap-frame')
+    assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the test app should run in its frame'
+    inner.locator('#add').click(); page.wait_for_timeout(250)
+    assert inner.locator('#n').inner_text() == '1', 'saving inside a test app should work while the page is open'
+    assert inner.locator('#sealed').inner_text() == 'sealed', 'a test app is sealed like any other'
+    inner.locator('#net-wx').click(); page.wait_for_timeout(400)
+    page.get_by_role('button', name='Agree and carry on').click(); page.wait_for_timeout(500)
+    assert inner.locator('#net').inner_text().startswith('wx '), 'lookups should work in a test app: ' + inner.locator('#net').inner_text()
+    assert not sent, 'a look link sends nothing to tracking or keep: ' + str(sent)
+    # Their own link: nothing of that visit was kept, not even the answer to the AI question.
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7')
+    page.wait_for_selector('#app .scr')
+    assert answer_help(page), 'the visit by a look link should keep nothing: the helping question is still to come'
+    left = page.evaluate(STORE_JS + "return { look: await get('app:lk1111111111'), data: await get('d:lk1111111111'), settings: await get('settings'), ls: Object.keys(localStorage).filter((k) => k.startsWith('ea:')) }; }")
+    assert left['look'] is None and left['data'] is None and not left['ls'] and 'ai-ok-2' not in json.dumps(left['settings'] or {}), 'a look link must keep nothing on the device: ' + str(left)
+    # With an app of their own: a look link shows only the test apps, and leaves theirs as it was.
+    mine = {'v': 1, 'id': 'mine1', 'def': 'app', 'name': 'My Own', 'look': {'hue': 'leaf', 'mode': 'auto', 'emoji': '✨', 'shape': 1}, 'made': 1765600000000, 'a': {}, 'o': {}, 'cfg': {'kind': 'app', 'wish': 'my own app'}}
+    page.evaluate(STORE_JS.replace('async () =>', 'async (v) =>', 1) + "await put('tools', [v[0]]); await put('app:mine1', v[1]); }", [mine, app_doc('My Own', 'v9')])
+    page.reload(); page.wait_for_selector('.h-bans')
+    assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['My Own'], 'their own app should be in their library'
+    page.goto(look_url)
+    page.wait_for_selector('.h-bans', timeout=6000)
+    page.wait_for_timeout(800); sent.clear()  # what their own page sent as it closed is not the look link's (the fresh visit above sent nothing at all)
+    assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['Look One', 'Look Two'], 'a look link shows only the test apps'
+    page.locator('.h-ban').nth(1).click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.frame_locator('.ap-frame').locator('#add').click(); page.wait_for_timeout(300)
+    left = page.evaluate(STORE_JS + "return { tools: await get('tools'), data: await get('d:lk2222222222') }; }")
+    assert [t['id'] for t in (left['tools'] or [])] == ['mine1'] and left['data'] is None, 'a look link must leave their own library as it was: ' + str(left)
+    assert not sent, 'a look link sends nothing to tracking or keep: ' + str(sent)
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7')
+    page.wait_for_selector('.h-bans')
+    assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['My Own'], 'the test apps should be gone, and their own app still there'
+    r.check('own library after a look link', shot=False)
+    ctx.close()
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -2257,6 +2324,10 @@ def main():
                     if not only or '--only-ai' in only: ai_builder(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-ai] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: look_link(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-look] STOPPED: {type(e).__name__}: {str(e)[:500]}')
         try:
             iphone_first_run(browser)
         except Exception as e:

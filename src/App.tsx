@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { NATIVE, PREVIEW } from './config';
+import { LOOK, NATIVE, PREVIEW } from './config';
 import { go, useRoute } from './lib/router';
 import { useStore } from './lib/store';
 import { applyTheme, useTools } from './lib/tools';
@@ -19,8 +19,9 @@ export function App() {
   const tools = useTools();
   const settings = useStore<Partial<Settings>>('settings', SETTINGS0);
   const askAge = NATIVE && !settings.age; // the iPhone app asks once, before anything else
-  // Then, once: will they help test it (Help.tsx)? Never under 13, never the maker's own device, never the preview.
-  const askHelp = !askAge && !PREVIEW && !settings.help && !settings.owner && settings.age !== 'u13';
+  // Then, once: will they help test it (Help.tsx)? Never under 13, never the maker's own device, never the preview, never
+  // a look link (config.ts), which sends nothing.
+  const askHelp = !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13';
   const [p0, p1] = route.parts;
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
   const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : 'home';

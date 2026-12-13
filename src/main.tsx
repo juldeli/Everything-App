@@ -7,7 +7,8 @@ import { App } from './App';
 import { boot } from './lib/store';
 import { cleanTools } from './lib/tools';
 import { bootAi } from './lib/ai';
-import { NATIVE, PREVIEW, PUBLIC_CODE } from './config';
+import { LOOK, NATIVE, PREVIEW, PUBLIC_CODE } from './config';
+import { bootLook } from './lib/look';
 import { nativeBoot } from './lib/native';
 import { bootTracking, getSettings, patchSettings, track } from './lib/track';
 import { isIOS, isStandalone } from './lib/util';
@@ -41,6 +42,7 @@ async function start(): Promise<void> {
   setUpInstall();
   startAtHome();
   await boot();
+  if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
   if (NATIVE && !getSettings().invite) patchSettings({ invite: PUBLIC_CODE });
   void nativeBoot();
