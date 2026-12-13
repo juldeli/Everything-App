@@ -9,11 +9,12 @@ import { appBrought, appSetup, frameDoc, saveAppBrought, saveAppHtml, writeApp }
 import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
 import { helping, keep } from '../lib/keep';
-import { track } from '../lib/track';
+import { getSettings, patchSettings, track } from '../lib/track';
 import { cleanFields } from '../lib/table';
 import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
 import { PhotoSheet } from './PhotoSheet';
+import { AdultSheet } from './AdultSheet';
 import { toast } from '../ui/kit';
 
 type Kv = Record<string, unknown>;
@@ -37,6 +38,8 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
   // A photo the app asked for: the sheet is open until the person takes or chooses one, or closes it.
   const [shot, setShot] = useState<{ id: number } | null>(null);
+  // Whether the person is 18 or over, asked for by the app (host.adult) when nobody has said yet: the sheet is open until they answer.
+  const [ask18, setAsk18] = useState<{ id: number } | null>(null);
   // Photos taken for this app, kept here (never in the app) until it asks for one to be read. A few, for a short while.
   const photos = useRef(new Map<string, { full: string; at: number }>());
   const used = useRef<{ web: number[]; ai: number[] }>({ web: [], ai: [] });
@@ -122,7 +125,10 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
       const image = pid ? photos.current.get(pid)?.full || '' : '';
       const words = String((op === 'ai' ? v.ask : v.text) || '').slice(0, op === 'ai' ? 6000 : 1500);
       if ((pid && !image) || (!image && !words.trim()) || !allow('ai')) return null;
-      const r = await netCall(op === 'ai' ? { kind: 'ai', ask: words, json: v.json === true, max: typeof v.max === 'number' ? v.max : undefined, image: image || undefined } : { kind: 'food', text: words, image: image || undefined });
+      // adult: the person has said they are 18 or over (here or in the iPhone app's age question), so the AI may score how
+      // they look. Set by the phone from its own settings, never by the written app.
+      const adult = getSettings().age === 'adult' || undefined;
+      const r = await netCall(op === 'ai' ? { kind: 'ai', ask: words, json: v.json === true, max: typeof v.max === 'number' ? v.max : undefined, image: image || undefined, adult } : { kind: 'food', text: words, image: image || undefined });
       track('app_net', { op, photo: !!image, ok: r.ok, why: r.ok ? null : r.why });
       note({ t: op, photo: !!image, ok: r.ok });
       if (!r.ok && (r.why === 'device_limit' || r.why === 'budget') && !LIMIT_SAID.done) {
@@ -206,6 +212,19 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
           }
           return { id };
         });
+      } else if (d.op === 'adult' && typeof d.id === 'number') {
+        const id = d.id;
+        const age = getSettings().age;
+        if (age === 'adult' || age === 'teen' || age === 'u13') return win.postMessage({ __host: 1, id, v: age === 'adult' }, '*');
+        note({ t: 'adult' });
+        // One at a time: a second ask while the sheet is open is answered with nothing.
+        setAsk18((was) => {
+          if (was) {
+            win.postMessage({ __host: 1, id, v: null }, '*');
+            return was;
+          }
+          return { id };
+        });
       } else if (d.op === 'err') {
         note({ t: 'err', m: String(d.m || 'error').slice(0, 120) });
         mend(String(d.m || 'error'));
@@ -250,6 +269,19 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
             } else reply(shot.id, null);
           }
           setShot(null);
+        }}
+      />
+      <AdultSheet
+        open={!!ask18}
+        onDone={(ok) => {
+          if (ask18) {
+            if (ok !== null) {
+              patchSettings({ age: ok ? 'adult' : 'teen' });
+              track('age_set', { age: ok ? 'adult' : 'teen', from: 'app' });
+            }
+            reply(ask18.id, ok);
+          }
+          setAsk18(null);
         }}
       />
       {mending && (

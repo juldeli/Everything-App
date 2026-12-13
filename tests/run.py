@@ -1131,13 +1131,14 @@ def app_body(version, broken=False):
     bad = 'oops();' if broken else ''
     return f"""<body><!--IDEAS: Add a weekly chart | Count by hand too | Dark at night--><h1 id="v">{version}</h1><p id="hi"></p><p>Taps: <b id="n">-</b></p><button id="add">Add one</button><p id="sealed">checking</p>
 <button id="imp-cards">Import cards</button><button id="imp-trades">Import trades</button><p id="imp">none</p><p id="got">none</p>
-<button id="net-wx">Weather</button><button id="net-score">Scores</button><button id="net-food">Food</button><button id="net-ai">Ask</button><button id="net-photo">Photo</button><p id="net">none</p>
+<button id="net-wx">Weather</button><button id="net-score">Scores</button><button id="net-food">Food</button><button id="net-ai">Ask</button><button id="net-photo">Photo</button><button id="net-adult">Adult</button><p id="net">none</p>
 <script>{bad}
 const say=t=>document.getElementById('net').textContent=t;
 document.getElementById('net-wx').onclick=async()=>{{const w=await host.web('weather',{{place:'Leeds'}});say(w?'wx '+w.place.name+' '+w.now.temp:'wx null')}};
 document.getElementById('net-score').onclick=async()=>{{const g=await host.web('sports',{{league:'eng.1'}});say(g?'score '+g.games[0].home.name+' '+g.games[0].home.score:'score null')}};
 document.getElementById('net-food').onclick=async()=>{{const f=await host.food({{text:'two eggs on toast'}});say(f?'food '+f.total.kcal:'food null')}};
 document.getElementById('net-ai').onclick=async()=>{{const a=await host.ai('Say hi as JSON: {{"hi": string}}',{{json:true}});say(a?'ai '+a.hi:'ai null')}};
+document.getElementById('net-adult').onclick=async()=>{{const a=await host.adult();say('adult '+a)}};
 document.getElementById('net-photo').onclick=async()=>{{const p=await host.photo();if(!p){{say('photo cancelled');return}}const f=await host.food({{photo:p}});say('photo '+p.thumb.slice(0,15)+' '+(f?f.items[0].name:'null'))}};
 document.getElementById('imp-cards').onclick=async()=>{{const r=await host.importRows({{what:'your Quizlet sets',from:'In Quizlet, open a set, then Export, and copy the text.',fields:[{{id:'term',label:'Term',type:'text',need:true,hints:['term','front']}},{{id:'def',label:'Definition',type:'text',need:true,hints:['definition','back']}}]}});document.getElementById('imp').textContent=r?r.rows.length+': '+r.rows[0].term+' = '+r.rows[0].def+' from '+r.name:'cancelled'}};
 document.getElementById('imp-trades').onclick=async()=>{{const r=await host.importRows({{what:'your trades',from:'Export your history as a CSV file.',fields:[{{id:'date',label:'Date',type:'date',need:true,hints:['close time','date']}},{{id:'symbol',label:'Symbol',type:'text',need:false,hints:['symbol','ticker']}},{{id:'pnl',label:'Profit or loss',type:'number',need:true,hints:['profit','pnl','p/l']}}]}});document.getElementById('imp').textContent=r?JSON.stringify(r.rows):'cancelled'}};
@@ -1945,6 +1946,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert inner.locator('#net').inner_text() == 'food 196' and net_seen[-1].get('kind') == 'food' and net_seen[-1].get('text') == 'two eggs on toast' and not net_seen[-1].get('image'), 'an app should be able to read a meal from words: ' + inner.locator('#net').inner_text()
     inner.locator('#net-ai').click(); page.wait_for_timeout(500)
     assert inner.locator('#net').inner_text() == 'ai hello' and net_seen[-1].get('kind') == 'ai' and net_seen[-1].get('json') is True, 'an app should be able to ask the AI for JSON: ' + inner.locator('#net').inner_text()
+    assert net_seen[-1].get('adult') is not True, 'before anyone has said they are 18 or over, the AI must not be told they are'
     inner.locator('#net-photo').click(); page.wait_for_timeout(400)
     assert page.locator('.k-sheet', has_text='Add a photo').count() == 1, 'a photo should be asked for in the phone\'s own sheet, outside the app'
     r.check('photo sheet', shot=True)
@@ -1956,6 +1958,19 @@ def ai_builder(browser, tag, width, height, dark):
     inner.locator('#net-photo').click(); page.wait_for_timeout(400)
     page.locator('.k-sheet', has_text='Add a photo').get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
     assert inner.locator('#net').inner_text() == 'photo cancelled', 'closing the photo sheet should tell the app there is no photo'
+    # 18 or over (13 December): a looks score is for adults only. The phone asks once, in its own sheet, with two answers
+    # that look the same; after a yes the app is told at once, and the AI is told too (set by the phone, never by the app).
+    inner.locator('#net-adult').click(); page.wait_for_timeout(400)
+    assert page.locator('.k-sheet', has_text='Are you 18 or over?').count() == 1, 'whether they are 18 or over should be asked in the phone\'s own sheet'
+    r.check('18 or over', shot=True)
+    yes = page.locator('.k-sheet .k-slab', has_text='Yes, 18 or over'); no = page.locator('.k-sheet .k-slab', has_text='No, under 18')
+    assert yes.evaluate("e => getComputedStyle(e).backgroundColor") == no.evaluate("e => getComputedStyle(e).backgroundColor"), 'the two answers must look the same: no nudge'
+    yes.click(); page.wait_for_timeout(400)
+    assert inner.locator('#net').inner_text() == 'adult true', 'the app should be told they said yes: ' + inner.locator('#net').inner_text()
+    inner.locator('#net-adult').click(); page.wait_for_timeout(400)
+    assert inner.locator('#net').inner_text() == 'adult true' and not page.locator('.k-sheet', has_text='Are you 18 or over?').count(), 'once answered, it should never be asked again'
+    inner.locator('#net-ai').click(); page.wait_for_timeout(500)
+    assert net_seen[-1].get('kind') == 'ai' and net_seen[-1].get('adult') is True, 'after a yes, the AI should be told they are 18 or over'
     page.reload(); page.wait_for_selector('.ap-frame'); page.wait_for_timeout(700)
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#n').inner_text() == '2' and inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'what is saved inside a written app, and its set-up, should still be there after a reload'

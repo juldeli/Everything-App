@@ -845,6 +845,7 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 /* The photo sheet a written app opens with host.photo() (PhotoSheet.tsx). */
 .ph-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
 .ph-err { color: var(--bad); margin: 0; }
+.ad-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
 
 /* ---------- The library (0.16; made plain in 0.20) ----------
    The name at the top, every app as an icon in its own colours with its name under it, and the "Make me a…" bar with its
