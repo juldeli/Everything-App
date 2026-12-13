@@ -341,7 +341,14 @@ export function readBrief(text: string, ended: boolean): Brief {
         }))
         .filter((x) => x.l)
         .slice(0, 6);
-      const pick = o.pick === 'text' || opts.length < 2 ? 'text' : o.pick === 'many' ? 'many' : 'one';
+      // A question whose own words ask for several answers takes several, whatever it was marked (13 December:
+      // "Which indicators do you want to watch?" came marked one-answer, so the first tap moved on and the
+      // person had to type the rest): "all that apply" and the like, or "Which" followed by a plural.
+      const plural = /^which\s+([a-z]+)/i.exec(ask)?.[1] || '';
+      const several =
+        /\b(all that apply|any that apply|as many as|select all|choose all|pick all|tick all|tap all|every one that)\b/i.test(ask) ||
+        (/s$/i.test(plural) && !/(ss|us|is)$/i.test(plural));
+      const pick = o.pick === 'text' || opts.length < 2 ? 'text' : o.pick === 'many' || several ? 'many' : 'one';
       seen.add(id);
       out.qs.push({
         id,

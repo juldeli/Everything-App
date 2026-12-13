@@ -425,6 +425,20 @@ try {
         same('bringing things in wins over typing them in', readBrief('{"t":"first","what":"x","fields":[{"id":"n","label":"N"}]}\n{"t":"imp","what":"y","fields":[{"id":"t","label":"T"}]}\n', true).first, null);
         same('first things with no fields are dropped', readBrief('{"t":"first","what":"x","fields":[]}\n', true).first, null);
       }
+      {
+        // A question whose words ask for several answers takes several, whatever it was marked (13 December).
+        const q = (ask, pick) => readBrief(`{"t":"q","id":"q1","when":"design","ask":${JSON.stringify(ask)},"pick":"${pick}","opts":[{"l":"A","eg":"a"},{"l":"B","eg":"b"},{"l":"C","eg":"c"}]}\n`, true).qs[0].pick;
+        same('several answers by its words', [
+          q('Which indicators do you want to watch?', 'one'),
+          q('What gets in the way? Pick all that apply', 'one'),
+          q('Which kinds of plant do you keep?', 'one'),
+          q('Which class are you in?', 'one'),
+          q('Which bus do you take?', 'one'),
+          q('How much do you know about macro?', 'one'),
+          q('Which is your main goal?', 'one'),
+          q('What do you wish it did?', 'many'),
+        ], ['many', 'many', 'many', 'one', 'one', 'one', 'one', 'many']);
+      }
       same('a half-written line waits', readBrief('{"t":"app","name":"Tal', false).name, '');
       same('the last line counts once the writing has ended', readBrief('{"t":"app","name":"Tally","kind":"k"}', true).name, 'Tally');
       same('a decline', [readBrief('{"t":"no","care":true}\n', true).no, readBrief('{"t":"no","care":false}\n', true).no], ['declined_care', 'declined']);
