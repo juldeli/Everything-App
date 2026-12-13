@@ -1934,7 +1934,9 @@ def ai_builder(browser, tag, width, height, dark):
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
     assert 'ea-plexmono' in inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--font')"), 'the font they picked should be laid over the app'
-    assert inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") == '#4255ff', 'the colour they picked should be laid over the app'
+    # The colours offered read on the look's own page (0.22.4): on Chalk board's dark green, the blue #4255ff (2.6 to 1) is
+    # offered lighter, as #5968f2, and that is what is laid over the app.
+    assert inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") == '#5968f2', 'the colour they picked should be laid over the app'
     assert inner.locator('body').evaluate("() => document.title") == 'Rep Jar', 'the app itself should carry the name that was picked'
     assert inner.locator('#got').inner_text() == 'Set 1:2:la maison', 'the app should open with what was brought in while it was written: ' + inner.locator('#got').inner_text()
     assert inner.locator('body').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the written half must be joined to the designed style'
