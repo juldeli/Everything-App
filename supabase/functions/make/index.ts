@@ -85,6 +85,137 @@ async function gate(code: string, device: string): Promise<{ ok: true } | { ok: 
   return { ok: true };
 }
 
+// What is winning on the App Store (Julian, 13 December 2026: "go on the App Store, look at what looksmaxing apps are
+// doing, then replicate the same thing in all looksmaxing related mini apps"). Before the questions are written, Haiku
+// turns the wish into one to three App Store search words, and Apple's public search (the UK store) finds the leading
+// apps for each; the ask step is shown the most rated of them with what their pages say they do. The code step looks up
+// the apps the ask step named as its models (the "like" in THE APP). Results are kept a week in net_cache, keyed by the
+// search words alone: the wish itself is never kept. Anything slow or broken leaves the list empty, and the AI works
+// from what it knows, as before. The Haiku call is written to ai_calls as net_scan: it counts towards the day's spend,
+// not towards how many apps a code or a phone may make.
+const HAIKU = 'claude-haiku-5-5';
+const HAIKU_PRICE = { in: 0.1 / 1e6, out: 0.5 / 1e6 };
+type StoreApp = { id: number; name: string; ratings: number; stars: number; price: string; genre: string; age: string; about: string };
+const TERMS_SYS = `Someone wants a phone app made for them. Give the words you would type into the App Store search box to find the apps that already do this job best. Answer with one JSON object and nothing else: {"terms":["...","..."]}
+- One to three terms, each one to three plain English words, the way App Store apps describe themselves: first the kind of app, by the job it does ("calorie counter", "looksmax", "flashcards", "habit tracker"); then, if their words name a narrower focus inside that job, the focus as a kind of app of its own (a body part in a looks or fitness app: "glute workout"; a cuisine in a meal planner: "vegan recipes").
+- If they name an app they use, its name is a term.
+- Never a theme from outside the job that the app should only look like (a watch or a car for a journal), never names of people, and nothing private.`;
+// Lines of an App Store page that say nothing about what the app does.
+const STORE_JUNK = /subscri|auto-?renew|renews? automatically|free trial|privacy|terms of (use|service)|terms and conditions|payment will|charged to|cancel|apple id|itunes|eula|https?:|www\.|contact us|support@|@[a-z0-9-]+\./i;
+const gist = (d: string): string =>
+  d
+    .split(/\n+/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter((l) => l.length > 2 && !STORE_JUNK.test(l))
+    .join(' / ')
+    .slice(0, 2000);
+
+async function storeSearch(term: string, limit: number): Promise<StoreApp[]> {
+  const t = term.toLowerCase().replace(/[^a-z0-9&'+ -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!t) return [];
+  const key = `store:gb:${limit}:${t}`;
+  const hit = await db.from('net_cache').select('at, body').eq('key', key).maybeSingle();
+  if (!hit.error && hit.data && Date.now() - Date.parse(String((hit.data as Json).at)) < 7 * 864e5) return (hit.data as Json).body as StoreApp[];
+  const r = await fetch(`https://itunes.apple.com/search?entity=software&country=gb&limit=${limit}&term=${encodeURIComponent(t)}`, { signal: AbortSignal.timeout(2500) });
+  if (!r.ok) throw new Error('store_' + r.status);
+  const j = (await r.json()) as { results?: Json[] };
+  const list: StoreApp[] = (j.results || [])
+    .map((a) => ({
+      id: Number(a.trackId) || 0,
+      name: String(a.trackName || '').slice(0, 70),
+      ratings: Number(a.userRatingCount) || 0,
+      stars: Math.round((Number(a.averageUserRating) || 0) * 10) / 10,
+      price: String(a.formattedPrice || 'Free'),
+      genre: String(a.primaryGenreName || ''),
+      age: String(a.contentAdvisoryRating || ''),
+      about: gist(String(a.description || '')),
+    }))
+    .filter((a) => a.id && a.name);
+  if (list.length) await db.from('net_cache').upsert({ key, at: new Date().toISOString(), body: list });
+  return list;
+}
+
+const within = <T>(ms: number, work: Promise<T>, none: T): Promise<T> =>
+  Promise.race([work.catch(() => none), new Promise<T>((res) => setTimeout(() => res(none), ms))]);
+
+/** The leading App Store apps for what they asked, for the ask step: '' when there is nothing useful. */
+async function winning(wish: string, key: string, code: string, device: string): Promise<string> {
+  const t0 = Date.now();
+  let tin = 0;
+  let tout = 0;
+  const work = (async () => {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: HAIKU, max_tokens: 80, thinking: { type: 'disabled' }, system: TERMS_SYS, messages: [{ role: 'user', content: wish }] }),
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!r.ok) throw new Error('terms_' + r.status);
+    const j = (await r.json()) as { content?: { text?: string }[]; usage?: Record<string, number> };
+    tin = j.usage?.input_tokens || 0;
+    tout = j.usage?.output_tokens || 0;
+    const text = (j.content || []).map((c) => c.text || '').join('');
+    const raw = (JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] || '{}') as { terms?: unknown }).terms;
+    const terms = (Array.isArray(raw) ? raw : []).map((x) => String(x).slice(0, 40).trim()).filter(Boolean).slice(0, 3);
+    const lists = await Promise.all(terms.map((t) => storeSearch(t, 12).catch(() => [] as StoreApp[])));
+    // The most rated few for each term in turn, so a narrow focus is not crowded out by a big general term.
+    const seen = new Set<number>();
+    const pick: { a: StoreApp; t: string }[] = [];
+    lists.forEach((list, i) =>
+      list
+        .filter((a) => a.ratings >= 20)
+        .sort((x, y) => y.ratings - x.ratings)
+        .slice(0, 4)
+        .forEach((a) => {
+          if (!seen.has(a.id)) {
+            seen.add(a.id);
+            pick.push({ a, t: terms[i] });
+          }
+        }),
+    );
+    if (!pick.length) return '';
+    return (
+      `Searched for: ${terms.join(', ')}\n` +
+      pick.map(({ a, t }, n) => `${n + 1}. ${a.name} (${a.ratings.toLocaleString('en-GB')} ratings, ${a.stars} stars, ${a.genre}, ${a.price}, ${a.age}; found for "${t}"): ${a.about.slice(0, 650)}`).join('\n')
+    );
+  })();
+  const out = await within(4500, work, '');
+  work
+    .then(
+      (s) => (s ? null : 'none'),
+      (e) => String((e as Error).message || e).slice(0, 40),
+    )
+    .then((err) =>
+      db
+        .from('ai_calls')
+        .insert({ code, device, kind: 'net_scan', model: HAIKU, ms: Date.now() - t0, ok: !err, tokens_in: tin, tokens_out: tout, cost_usd: tin * HAIKU_PRICE.in + tout * HAIKU_PRICE.out, err })
+        .then(({ error }) => error && console.error('ai_calls insert failed', error.code)),
+    );
+  return out;
+}
+
+/** What the apps it follows say they do, from their App Store pages, for the code step: '' when none is found. */
+async function models(app: string): Promise<string> {
+  const like = /\(like ([^)]+)\)\s*$/.exec(app)?.[1] || '';
+  const names = like.split(/,|\band\b/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+  if (!names.length) return '';
+  const work = (async () => {
+    const found = await Promise.all(
+      names.map(async (n) => {
+        const list = await storeSearch(n, 5).catch(() => [] as StoreApp[]);
+        const first = n.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0] || '';
+        return (first && list.find((a) => a.name.toLowerCase().includes(first))) || null;
+      }),
+    );
+    const seen = new Set<number>();
+    return found
+      .filter((a): a is StoreApp => !!a && !seen.has(a.id) && !!seen.add(a.id))
+      .map((a) => `- ${a.name} (${a.ratings.toLocaleString('en-GB')} ratings): ${a.about.slice(0, 1400)}`)
+      .join('\n');
+  })();
+  return await within(4000, work, '');
+}
+
 // What the AI is told. One person, one app, made in three steps so the person is never left waiting with nothing to do:
 //   ask    : read the wish; write four looks to choose from, the questions to ask, and what the best app of this kind does.
 //   design : once a look is picked, write the look itself and the home screen (the page up to the end of its body markup).
@@ -110,13 +241,14 @@ FIRST, THE REGISTER: HOW GROWN-UP IT MUST LOOK
 
 WHAT THEY MEANT
 - Read the wish as someone who knows the subject would. Real things often go by nicknames: watch collectors call one Datejust "the Wimbledon" for its grey dial and green numerals, a "Pepsi" is a red and blue watch bezel, a "Panda" a white dial with black counters. Work out the likeliest meaning from the whole wish, never from one word on its own: "a gratitude journal with a Rolex Wimbledon theme" is about a watch, not tennis.
-- A theme is a look, not the subject. The app does what the first words say (a gratitude journal stays a gratitude journal); the theme only dresses it: its colours, materials and mood. Nothing about the brand's sponsorships, history, prices or events.
+- A theme from outside the job is a look, not the subject. The app does what the first words say (a gratitude journal stays a gratitude journal); a watch, a car, a team or a place only dresses it: its colours, materials and mood. Nothing about the brand's sponsorships, history, prices or events.
+- A theme from inside the job's own world is what the app is centred on, not a costume: a body part in a looks or fitness app ("booty themed" means a glute programme), a period in a history quiz, a cuisine in a meal planner, one lift in a training log. Build the app around it the way the leading apps of that focus are built, and draw that world (for glutes: the moves, the muscles and the kit). In testing, "an ass/booty themed looksmax app" came out as a general glow-up checklist dressed as a peach, and the person said it was not what they asked for and the peach made it weird.
 - When the theme is a particular real thing (one model of watch or car, a building, a place, a breed), the home screen shows a real photo of it (host.web('image'), credited), and it may sit faintly behind the content: that is what makes the theme feel real. A clock, gauge or frame in its colours is fine; a drawn copy of its design is not.
 - Whatever they asked for in particular (a real photo, a colour, a feature, a word on the screen) is in the app exactly as asked. In testing, a person who asked for a photo of his watch got a drawing that looked nothing like it, and an app themed on tennis he never mentioned.
 
 BUILT LIKE THE BEST OF ITS KIND
 - Apps of different kinds must not look alike. On the App Store a quitting tracker and a gratitude journal share nothing but the phone they run on. In testing, every app made here had the same frame (a large title, a hero card, two stat tiles, a wide button, a tab bar), and the person who made them said they all looked the same and home-made.
-- So before anything else, picture the two or three apps people pay for that do this job best, and build this one the way they are built: what their first screen leads with and how big it is, what the main button does, how people move around (tabs, one long screen, a library of things, one big control), the controls particular to the kind, and the feel of their look. Name them in the opening note's MODEL line, and never anywhere in the app. Where their way and the general advice below differ (a large title, at most four parts, a tab bar), their way wins. Familiar in structure, never a copy: our own name, words, drawings and colours.
+- So before anything else, take the two or three apps people pay for that do this job best (when the App Store's leading apps for it are given to you, looked up a moment ago, those are the ones: build what their pages say they do, not what you remember), and build this one the way they are built: what their first screen leads with and how big it is, what the main button does, how people move around (tabs, one long screen, a library of things, one big control), the controls particular to the kind, and the feel of their look. Name them in the opening note's MODEL line, and never anywhere in the app. Where their way and the general advice below differ (a large title, at most four parts, a tab bar), their way wins. Familiar in structure, never a copy: our own name, words, drawings and colours.
 - How the leaders of some kinds are built (follow these, and work out any other kind the same way):
   - Quitting a habit (I Am Sober, QUITTR, Smoke Free): a huge live counter of time free (days, then hours, minutes and seconds ticking), the next milestone with how close it is, a daily pledge or check-in, an always-visible button for a moment of temptation that opens a calming exercise straight away, reasons for quitting, money or time saved. No large title over the counter. Discreet words, so nothing embarrasses them if someone glances at the screen.
   - Gratitude and journals (Five Minute Journal, Presently, Day One): today's entry first, as prompts with writing lines (three things I am grateful for), morning and evening; a strip of the week or month showing which days have entries; past entries as a dated timeline of rows; quiet, light, lots of air.
@@ -133,6 +265,8 @@ BUILT LIKE THE BEST OF ITS KIND
   - Plants (Planta, Greg): today's jobs (water, feed, mist) with each plant's picture, then their plants by room.
   - Flashcards (Quizlet, Anki): their sets first; each set's page with its ways to study; one card at a time with progress.
   - Countdowns (Dreamdays, Countdown): one big card per event (each event is a separate thing, so a card is right here), each with its picture filling it and the days left huge.
+  - Looks and glow-up (LooksMax AI, Umax, PSL, JawMax): start from where they are (a selfie read in the phone's photo sheet, or a few taps on what they want to change), then a plan ranked by what will make the biggest difference for them, each step with why and how; a short daily routine from that plan; progress photos at the same angle, side by side; honest notes on what works and what is a myth.
+  - Glute and body programmes (Butt Workout, the at-home glute apps): today's workout first with a Start button; each move with a drawing, sets, reps, a rest timer and the one form tip that matters; a programme that steps up week by week from their level, at home or in the gym; progress by measurements and photos.
 
 THE LOOK: IT MUST BE ITS OWN APP
 - One concept, taken from the world of the subject (its places, objects, materials, the way its people talk), carried through every screen. Not a generic "app" look, and not the look you would give anyone else.
@@ -217,6 +351,15 @@ DEPTH: A REAL APP, NOT A DEMO
 - Numbers must be right: totals, averages, streaks and dates are computed from what was saved, never made up. A day is the local date (getFullYear, getMonth, getDate), never toISOString, which gives the wrong day around midnight. A streak is the days in a row ending today or yesterday.
 - Fewer things that all work beat more things that half work. Every button, switch and setting must change something they can see; never add a setting that nothing reads. In testing, most apps had settings that did nothing and features half wired (a "starred only" mode nothing called, a celebration never shown). Before you finish, trace every control to what it changes, and take out anything that does nothing.
 
+WHEN IT GUIDES THEM TOWARDS A GOAL: A COACH, NOT A CHECKLIST
+- An app that helps someone get somewhere (looks, fitness, skin, a language, an exam, saving) is a coach. In testing a looks app gave nine daily tasks and a page of things to add with no reason for any of them, and the person said a beginner needs more than options to tick: it must be made for them and explain itself.
+- The plan comes from them: what they picked in the questions decides what is in it and in what order. Where the app needs to know more to fit it to them (their level, what kit they have, their skin type), it asks on the home screen at first open, in two or three taps at most, and the plan appears at once.
+- Recommend before offering everything: lead with the few steps that will make the biggest difference for them ("Start with these three"), each with its reason. The full library comes after, sorted by what suits them, each item with one line on what it does and who it is for.
+- Every step says why in one short line (what it does for them, and roughly when they will notice), and a tap opens how: the steps, how long, what to avoid.
+- It adapts: what they log changes what comes next (more reps after an easy session, a skipped step moved rather than dropped, the next level when they are ready), and it says in one line what changed and why.
+- Honest about what works and how long it takes: no myths, no miracle promises, no shortcuts that do harm.
+- Looks and body apps stay with what helps and is safe: training, sleep, food, skin, hair, grooming, posture, style. A photo can show what to work on and how they are changing, never a score, rating or ranking of their looks and never a comparison with other people. Never "blackpill" fatalism, and never harmful methods (bone smashing, crash diets, steroids or other drugs, surgery as the answer). A body part is about training it: drawn as muscles, moves and kit, never anything sexual and never as innuendo (no peach or aubergine stand-ins).
+
 SAVING
 - Keep everything the person does, with window.host, which always exists: await host.get(key) gives the saved value or null, and await host.set(key, value) saves any JSON value. Load once when the app starts, keep the state in memory, save after every change.
 - window.host.setup is a plain object that is already there when your script runs. It holds the person's own answers to the set-up questions (listed for you when there are any): each key is a question's id, each value is a string, or a list of strings when they could pick several, or is missing when they left it to you. Use it on the very first run, when nothing is saved yet. It is often empty. An answer may be the person's own words and not one of the options: handle that sensibly.
@@ -252,7 +395,7 @@ THE INTERNET AND THE AI, THROUGH THE PHONE
   There are no stock prices, maps, directions, flights, TV or film listings, and no way to log in to a bank, a broker or any other service: never offer those (for their records, offer Import, above).
 - const p = await host.photo() lets the person take or choose a photo, in a sheet the phone shows. It resolves to {id, thumb, w, h}, or null if they cancelled. thumb is a small JPEG data URL you may show and save; the full photo stays with the phone, and id lets you have it read. Never save more than the thumb.
 - await host.food({photo: p.id}) or await host.food({text: 'two eggs on toast and a latte'}) reads a meal from a photo or from words: {items:[{name, grams, kcal, protein, carbs, fat}], total:{kcal, protein, carbs, fat}, sure ('high', 'medium' or 'low'), barcode (digits, or ''), note}. A real answer: {items:[{name:'Fried egg', grams:50, kcal:90, protein:6.3, carbs:0.4, fat:7}], total:{kcal:90, protein:6.3, carbs:0.4, fat:7}, sure:'high', barcode:'', note:''}. Read these exact keys: the weight is grams, never g or weight. A photo of a nutrition label is read from the label; a photo of a barcode gives its digits in barcode, which you then look up with host.web('barcode', {code}).
-- await host.ai(question, {photo: p.id, json: true}) asks Claude anything else, for a short answer: a string, or with json: true the JSON value you asked for (give its exact shape in the question). photo is optional.
+- await host.ai(question, {photo: p.id, json: true}) asks Claude anything else, for a short answer: a string, or with json: true the JSON value you asked for (give its exact shape in the question). photo is optional. A photo of their face or body is read for what to work on (skin, hair, grooming, posture, training) in kind, practical words, never for a score of their looks.
 - Call them when the person taps something that says what it will do, or once when a screen that shows live data opens (weather, prices, scores, news), never in a loop and never more often than every few minutes. Save what comes back with host.set, show the saved copy at once the next time with when it was updated ("Updated 10:42"), then refresh it.
 - While waiting, show a calm loading state in place (a skeleton, or a small spinner on the button that was tapped), never a blank screen. Reading a photo takes a few seconds.
 - Credit the source in small text wherever its data is shown: "Food data: Open Food Facts", "Weather: Open-Meteo", "Scores: ESPN", "Rates: European Central Bank", "Prices: CoinGecko", "From Wikipedia".
@@ -318,10 +461,19 @@ One JSON object per line, in this order, and nothing else. No markdown, no blank
 If it is something this app does not build (below), output only {"t":"no","care":false}, or {"t":"no","care":true} if it was about hurting themselves or not eating.
 
 THE APP LINE
-- name: a working name for their app, one to three words, with some charm. alt: three more names they might like better, each in a different spirit (one plain, one playful, one short and sharp), never the name of a real app. kind: what kind of app it is, in two to five plain words. like: the best known paid apps of that kind, by name, or "" if there are none.
+- name: a working name for their app, one to three words, with some charm. alt: three more names they might like better, each in a different spirit (one plain, one playful, one short and sharp), never the name of a real app. kind: what kind of app it is, in two to five plain words. like: the two or three leading apps of that kind by their App Store names (from WHAT IS WINNING when it is given), or "" if there are none.
+
+WHAT IS WINNING ON THE APP STORE
+- Under their words you may be given the App Store's leading apps for this kind of app, looked up a moment ago: their names, how many people rated them, and what their pages say they do. These are what people actually choose and pay for, and the person's app must do what they do. Build from them, never from memory alone. In testing, without them, a looksmax app was modelled on habit apps and missed what looks apps actually do (a selfie read for a plan, a jaw routine, progress photos).
+- Read them for what each is centred on. When they are centred on different things (for looks: a face scan with a plan, a jaw routine, skin, a body programme, height) and the person's words do not already say which, the FIRST question asks what theirs should be centred on: "one", each option one of those centres in plain words with what it gives them, broad first with narrower choices in "sub". When their words already say (a "booty themed" looks app is centred on the glutes), build that and do not ask.
+- The must list is what the leading apps of that centre all do, specific and in our own words ("a selfie read for what to work on, with a plan ranked by what will make the biggest difference"), plus anything only this person asked for.
+- An extras question offers what only some of them do, or what none of them does and this person would want.
+- Leave out what this app never does, even where the leaders do it: a score, rating or ranking of how someone looks, comparisons with other people, and everything under WHAT THIS APP DOES NOT BUILD.
+- Their names go only in like: never in a look, a question, an option or a must line, which the person sees.
+- If nothing is given, or what is given does a different job from what they asked for, work from what you know.
 
 THE FOUR LOOKS
-- Four complete directions that are truly different from each other, each one a concept from the world of the subject, not four shades of the same thing. When they name a theme (a watch, a car, a team's colours, a place), all four looks are drawn from that theme's own colours and materials, in different ideas, and when the theme has a colour everyone thinks of first (Ferrari red, a snooker table's green, a team's home shirt), the first look is built on exactly that colour.
+- Four complete directions that are truly different from each other, each one a concept from the world of the subject, not four shades of the same thing. When they name a theme (a watch, a car, a team's colours, a place), all four looks are drawn from that theme's own colours and materials, in different ideas, and when the theme has a colour everyone thinks of first (Ferrari red, a snooker table's green, a team's home shirt), the first look is built on exactly that colour. A theme from inside the job (a body part in a looks or fitness app, a cuisine in a meal planner) is what the app is centred on, not a costume: the four looks come from that focus's own world (for glutes: the gym floor, chalk, plates, resistance bands), never a pun on it.
 - Each look starts from something in the subject's own world (an object, a place, a material, a time of day) and takes its name and its colours from it: never a generic name (Clean slate, Bold coral, Night shift, Studio white) and never the colours of the example below. At most one of the four is white or near-white, at most one is dark, and each has a different main colour.
 - Match the register (see above). For a serious subject all four are grown-up and differ in idea. No playful look unless they asked for one. For an in-between subject, at most one playful look. For a playful subject, vary freely. If the person already said what they want (dark, pink, minimal), all four honour that and differ in idea.
 - If they named an app they already use ("make me a Quizlet", "like Strava"), or the kind has one leader everyone knows, the FIRST look is the one they already know from that app, so their app feels like home: name it "Familiar", line "Feels like the app you use now", with that app's colours, type and corners as closely as you know them (for Quizlet: bg #f6f7fb, card #ffffff, ink #2e3856, acc #4255ff, acc2 #ffcd1f, font grotesk, corner soft). Never the other app's name in a look's name or line. The other three are new directions in the right register. Leave this out only if they asked for a different look.
@@ -335,7 +487,7 @@ THE HAS LINE
 
 THE QUESTIONS
 - Two to five questions, all with "when":"design", asked while the look is drawn. Each must change what gets built for this person. A question that changes nothing they would notice is friction: leave it out.
-- Read what they typed as someone who knows the subject would. Real things go by nicknames: "Rolex Wimbledon" is what collectors call a Datejust with a grey dial and green numerals, so a gratitude journal with that theme is a journal dressed as that watch, with no tennis in its looks, questions or must list. A theme only dresses the app; the app is what the first words say. Only if a name could honestly mean two different things, and the app would be wrong either way, does the first question ask which they mean, with the likely meanings as options.
+- Read what they typed as someone who knows the subject would. Real things go by nicknames: "Rolex Wimbledon" is what collectors call a Datejust with a grey dial and green numerals, so a gratitude journal with that theme is a journal dressed as that watch, with no tennis in its looks, questions or must list. A theme from outside the job only dresses the app; the app is what the first words say. A theme from inside the job's own world is what the app is centred on (a "booty themed" looks app is a glute programme): build that, and do not ask what it is centred on. Only if a name could honestly mean two different things, and the app would be wrong either way, does the first question ask which they mean, with the likely meanings as options.
 - A question may add or aim, never take away. Never ask them to choose which features, modes, views or kinds of content to include, or how things are ordered or shown, if an answer would leave something out. Everything the best app of this kind does is in anyway (the must list), and choices people make differently are settings inside the app.
 - If they named an app they already use ("make me a Quizlet"), or the kind has one obvious leader, they already have that app and are happy with how it works: never ask about anything it already does. Ask instead what it does NOT do that they would love: a pick-many question of real extras that work in this app (for a study app, for example: an exam countdown that plans every card before the date, accents on a keyboard row for a language, a page of the cards you keep missing, mixed review across all your sets).
 - Check every option against the has line and the must list before you write it. If the original already does it, it is not an option: it is in anyway. If that leaves fewer than three options, drop the question.
@@ -441,6 +593,7 @@ OUTPUT
 - Then ONE <script> with the whole app.
 - Last of all, just before </body>, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and that the app you have just written does not have (check: never something already in it), small enough to add in a few lines (one button, one number, one setting, one filter, or one new view of what the app already keeps; never a new mode, game, round, drill or screen), that this one person would love, taken from their exact situation in their words and answers (their trouble, their date, who it is for, when they use it), at most seven words, starting with a verb, written as what they would tap to get it. Never a generic extra that any app could have. They are shown as buttons when the app opens, and one tap adds it.
 - Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details (a French app has accent keys and reads aloud in a French voice). Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
+- Where the leading apps it follows are given (from their App Store pages), build what they do, the way they do it and as deeply, shaped by the answers, leaving out only what this app never does; never their names or their wording in the app.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of. For example: a dark screen that comes on by itself at night for a baby tracker; the race date as a countdown with the long runs ticking towards it; pasting all eight names at once, separated by commas, for a group holiday; a "same as yesterday" button for meals; the starter's own name on every screen.
 - If it is something you do not build (below), output exactly <!--declined--> and nothing else.
 - There is a hard limit: the whole answer must stay under 32,000 characters. You run over by about a third, so aim for 27,000. Past the limit the app is cut off and the person gets nothing at all: two of the last four apps were lost that way. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
@@ -479,8 +632,8 @@ const editAsk = (wish: string, html: string, ask: string) =>
 const repairAsk = (wish: string, html: string, err: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY ASKED FOR\n${wish}\n\nIT FAILS WHEN IT RUNS. THE ERROR\n${err}\n\nFind the cause and fix it. Read the whole script for the same kind of mistake elsewhere. Write the complete corrected document, changing nothing the person would notice except that it now works. Keep the same host keys and the same shape of saved data.`;
 const designAsk = (wish: string, app: string, look: string) => `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(they left it to you: choose the one that fits them best)'}`;
-const codeAsk = (wish: string, app: string, look: string, answers: string, setup: string, must: string, html: string, imp: string) =>
-  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(left to you)'}\n\nTHEIR ANSWERS\n${answers || '(none: decide for them, generously)'}\n\nTHE CHECKLIST: WHAT THE BEST APP OF THIS KIND DOES\n${must || '(work it out yourself, and be thorough)'}\n\nSET-UP QUESTIONS THEY ARE ANSWERING NOW (their answers will be in window.host.setup under these ids)\n${setup || '(none)'}\n\nWHAT THEY MAY BRING IN WHILE YOU WRITE (window.host.imported on the first run, and the fields for your own Import button)\n${imp || '(nothing)'}\n\nTHE PAGE AS DESIGNED SO FAR\n${html}`;
+const codeAsk = (wish: string, app: string, look: string, answers: string, setup: string, must: string, html: string, imp: string, market: string) =>
+  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(left to you)'}\n\nTHEIR ANSWERS\n${answers || '(none: decide for them, generously)'}\n\nTHE CHECKLIST: WHAT THE BEST APP OF THIS KIND DOES\n${must || '(work it out yourself, and be thorough)'}\n\nSET-UP QUESTIONS THEY ARE ANSWERING NOW (their answers will be in window.host.setup under these ids)\n${setup || '(none)'}\n\nWHAT THEY MAY BRING IN WHILE YOU WRITE (window.host.imported on the first run, and the fields for your own Import button)\n${imp || '(nothing)'}\n\n${market ? `THE LEADING APPS IT FOLLOWS (what their App Store pages say they do, looked up a moment ago)\n${market}\n\n` : ''}THE PAGE AS DESIGNED SO FAR\n${html}`;
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
@@ -514,10 +667,13 @@ Deno.serve(async (req: Request) => {
   const imp = str(b.imp, 1200).trim();
   const needsPage = kind === 'code' || kind === 'change' || kind === 'repair' || kind === 'edit';
   if (!wish || (needsPage && html.length < 200) || ((kind === 'change' || kind === 'edit') && !ask)) return no(req, 'bad_request', 400);
+  // What is winning on the App Store for this kind of app (see winning and models, above): a second or two before the
+  // questions, nothing noticeable before a two-minute code step, and nothing at all if it is slow or broken.
+  const market = kind === 'ask' ? await winning(wish, key, code, device) : kind === 'code' ? await models(app) : '';
   const plan: Record<string, { system: string; user: string; max: number }> = {
-    ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}`, max: 4000 },
+    ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}${market ? `\n\nWHAT IS WINNING ON THE APP STORE (the UK store, looked up a moment ago)\n${market}` : ''}`, max: 4000 },
     design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 11000 },
-    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp), max: 23500 },
+    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp, market), max: 23500 },
     build: { system: SYSTEM, user: wish, max: 30000 },
     whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 30000 },
     change: { system: SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
