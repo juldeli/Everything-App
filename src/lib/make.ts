@@ -782,8 +782,18 @@ export function accentsFor(acc: string, bg?: string): { hex: string; name: strin
   // On the look's own background, every colour offered must read (13 December, night: a neon lime was offered for an app
   // on a cream page, picked, and could hardly be seen). Each keeps its hue and is made darker or lighter until it reads.
   const fit = (x: string) => (bg ? readable(x, bg) : x);
+  // The colours that suit the page come first: the ones across the colour wheel from it, so a warm page is offered cool
+  // accents first and a cool page warm ones (Julian's learning videos, 13 December: "warm page, cool accent; cool page,
+  // warm accent", "go straight across the colour wheel"). A white, grey or black page keeps the order round the wheel.
+  const [ph, ps, pl] = bg && /^#[0-9a-f]{6}$/i.test(bg) ? toHsl(bg) : [0, 0, 0];
+  const far = (x: string) => {
+    const d = Math.abs(((toHsl(x)[0] - (ph + 180)) % 360 + 540) % 360 - 180);
+    return d;
+  };
+  const tinted = ps >= 0.12 && pl > 0.04 && pl < 0.97;
+  const order = tinted ? [...more].sort((a, b) => far(a) - far(b)) : more;
   const out = [{ hex: fit(acc), name: 'Its own' }];
-  for (const x of more.map(fit)) if (!out.some((o) => hueName(o.hex) === hueName(x) && o.name !== 'Its own') && !out.some((o) => o.hex === x)) out.push({ hex: x, name: hueName(x) });
+  for (const x of order.map(fit)) if (!out.some((o) => hueName(o.hex) === hueName(x) && o.name !== 'Its own') && !out.some((o) => o.hex === x)) out.push({ hex: x, name: hueName(x) });
   return out.slice(0, 6);
 }
 

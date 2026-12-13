@@ -31,6 +31,11 @@ export const FONTS: AppFont[] = [
   { id: 'jetbrains', name: 'JetBrains Mono', line: 'Code and terminals', display: 'ea-jetbrains', body: 'ea-jetbrains', kind: 'mono', weights: [400, 700] },
   { id: 'nunito', name: 'Nunito', line: 'Soft and clean', display: 'ea-nunito', body: 'ea-nunito', kind: 'round', weights: [400, 700] },
   { id: 'fredoka', name: 'Fredoka', line: 'Round and playful', display: 'ea-fredoka', body: 'ea-fredoka', kind: 'round', weights: [400, 700] },
+  // From the type lists in Julian's learning videos (13 December 2026, night: "fonts that don't look AI-made"), the free ones.
+  { id: 'familjen', name: 'Familjen', line: 'A bit of personality', display: 'ea-familjen', body: 'ea-familjen', kind: 'sans', weights: [400, 700] },
+  { id: 'ebgaramond', name: 'Garamond', line: 'Classic and soft, like a good book', display: 'ea-ebgaramond', body: 'ea-ebgaramond', kind: 'serif', weights: [400, 700] },
+  { id: 'commit', name: 'Commit Mono', line: 'Neat and technical', display: 'ea-commit', body: 'ea-commit', kind: 'mono', weights: [400, 700] },
+  { id: 'departure', name: 'Departure', line: 'Pixel, like an old screen', display: 'ea-departure', body: 'ea-plexmono', kind: 'mono', weights: [400] },
 ];
 
 const FILE: Record<string, string> = {
@@ -46,8 +51,12 @@ const FILE: Record<string, string> = {
   'ea-jetbrains': 'jetbrains',
   'ea-fredoka': 'fredoka',
   'ea-nunito': 'nunito',
+  'ea-familjen': 'familjen',
+  'ea-ebgaramond': 'ebgaramond',
+  'ea-commit': 'commit',
+  'ea-departure': 'departure',
 };
-const ONE_WEIGHT = new Set(['youngserif']);
+const ONE_WEIGHT = new Set(['youngserif', 'departure']);
 
 export const fontById = (id: unknown): AppFont | null => FONTS.find((f) => f.id === id) || null;
 
@@ -99,13 +108,14 @@ export function loadFont(font: AppFont): void {
 
 /** Six to show for a look, the ones that suit it first. */
 export function fontsFor(kind: 'round' | 'serif' | 'mono' | 'grotesk' | string): AppFont[] {
-  // Schibsted is not offered (0.20): it is Everything's logo, and Julian wants it nowhere else. An app that picked it
-  // before keeps it.
+  // Schibsted is not offered (0.20): it is Everything's logo, and Julian wants it nowhere else. Instrument Sans and
+  // JetBrains Mono are not offered either (0.22.5): Julian's learning videos list both among the fonts that make a page
+  // look AI-made. An app that picked any of them before keeps it.
   const order: Record<string, string[]> = {
-    grotesk: ['onest', 'instrument', 'archivo', 'plex', 'newsreader', 'plexmono'],
-    serif: ['newsreader', 'sourceserif', 'youngserif', 'instrument', 'archivo', 'plexmono'],
-    mono: ['plexmono', 'jetbrains', 'plex', 'archivo', 'instrument', 'newsreader'],
-    round: ['nunito', 'onest', 'instrument', 'youngserif', 'archivo', 'fredoka'],
+    grotesk: ['onest', 'familjen', 'archivo', 'plex', 'newsreader', 'commit'],
+    serif: ['newsreader', 'ebgaramond', 'sourceserif', 'youngserif', 'familjen', 'plexmono'],
+    mono: ['plexmono', 'commit', 'departure', 'plex', 'archivo', 'newsreader'],
+    round: ['nunito', 'onest', 'familjen', 'youngserif', 'archivo', 'fredoka'],
   };
   return (order[kind] || order.grotesk).map((id) => fontById(id)).filter((f): f is AppFont => !!f);
 }

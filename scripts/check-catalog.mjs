@@ -471,6 +471,7 @@ try {
         const offered = accentsFor('#ff7a1a', cream);
         same('every colour offered for a cream look reads on it, all different', [offered.length, offered.every((x) => contrast(x.hex, cream) >= 3), new Set(offered.map((x) => x.hex)).size], [6, true, 6]);
         same('every colour offered for a dark look reads on it', accentsFor('#7c5cff', '#0d1b2a').every((x) => contrast(x.hex, '#0d1b2a') >= 3), true);
+        same('a warm page is offered a cool colour first, a green page a pink one', [['Blue', 'Sky', 'Teal', 'Indigo'].includes(accentsFor('#ff7a1a', cream)[1].name), ['Pink', 'Violet', 'Red'].includes(accentsFor('#2d6a4a', '#e9efe9')[1].name)], [true, true]);
         const lk = rb('{"t":"look","id":"l1","name":"Level up","line":"Bright","bg":"#fff6e8","card":"#ffffff","ink":"#c9b8a6","acc":"#ff7a1a","acc2":"#ffcd1f","font":"round","corner":"pill"}\n', true).looks[0];
         same('a look always reads: text at 7 to 1, the accent at 3 to 1, the second accent left as it is', [contrast(lk.ink, lk.bg) >= 7, contrast(lk.acc, lk.bg) >= 3, lk.acc2, lk.bg, lk.card], [true, true, '#ffcd1f', '#fff6e8', '#ffffff']);
         const page = '<!doctype html>\n<!--\nNAME: Urge Log\nIDEA: x\nPALETTE: #fff6e8, #ff7a1a, #ffffff\n-->\n<html><head></head><body></body></html>';
@@ -481,6 +482,12 @@ try {
         const { FONTS, fontById, fontsFor } = await server.ssrLoadModule('/src/lib/fonts.ts');
         same('no handwriting font is offered or known, and an app that picked one keeps its own font', [FONTS.some((f) => !['sans', 'serif', 'mono', 'round'].includes(f.kind)), fontById('caveat')], [false, null]);
         same('every look is offered six fonts that exist', ['grotesk', 'serif', 'mono', 'round', 'anything'].map((k) => fontsFor(k).length), [6, 6, 6, 6, 6]);
+        const offered = new Set(['grotesk', 'serif', 'mono', 'round'].flatMap((k) => fontsFor(k).map((f) => f.id)));
+        same('never offered: the logo\'s font, or the fonts that make a page look AI-made', ['schibsted', 'instrument', 'jetbrains'].filter((id) => offered.has(id)), []);
+        same('but an app that picked one before keeps it', ['schibsted', 'instrument', 'jetbrains'].map((id) => !!fontById(id)), [true, true, true]);
+        const fs = await import('node:fs');
+        const missing = FONTS.flatMap((f) => [...new Set([f.display, f.body])].map((fam) => fam.replace(/^ea-/, ''))).filter((n) => !fs.existsSync(`public/fonts/${n}-400.woff2`));
+        same('every font has its file', missing, []);
       }
       const ans = { q1: { picks: ['Press-ups'], own: '' }, q2: { picks: ['1', '3'], own: 'and a cheer' }, q3: { picks: [], own: '', auto: true }, s1: { picks: [], own: 'Sam <b>' }, s2: { picks: ['History'], own: 'Latin' } };
       same('answers, in words', answersText(b, ans), 'What for?\n- Press-ups (Sets)\n\nSeven options?\n- 1\n- 3\n- In their own words: and a cheer\n\nOne option only?\n- (left to you: decide for them, generously)');
