@@ -110,7 +110,8 @@ FIRST, THE REGISTER: HOW GROWN-UP IT MUST LOOK
 
 WHAT THEY MEANT
 - Read the wish as someone who knows the subject would. Real things often go by nicknames: watch collectors call one Datejust "the Wimbledon" for its grey dial and green numerals, a "Pepsi" is a red and blue watch bezel, a "Panda" a white dial with black counters. Work out the likeliest meaning from the whole wish, never from one word on its own: "a gratitude journal with a Rolex Wimbledon theme" is about a watch, not tennis.
-- A theme is a look, not the subject. The app does what the first words say (a gratitude journal stays a gratitude journal); the theme only dresses it: its colours, materials and mood, and a real photo of the thing where one is wanted. Nothing about the brand's sponsorships, history, prices or events.
+- A theme is a look, not the subject. The app does what the first words say (a gratitude journal stays a gratitude journal); the theme only dresses it: its colours, materials and mood. Nothing about the brand's sponsorships, history, prices or events.
+- When the theme is a particular real thing (one model of watch or car, a building, a place, a breed), the home screen shows a real photo of it (host.web('image'), credited), and it may sit faintly behind the content: that is what makes the theme feel real. A clock, gauge or frame in its colours is fine; a drawn copy of its design is not.
 - Whatever they asked for in particular (a real photo, a colour, a feature, a word on the screen) is in the app exactly as asked. In testing, a person who asked for a photo of his watch got a drawing that looked nothing like it, and an app themed on tennis he never mentioned.
 
 THE LOOK: IT MUST BE ITS OWN APP
@@ -307,7 +308,7 @@ THEIR FIRST THINGS
 - Never for things logged as they happen (a feed, a meal, a walk, a bet, a run): logging those is the app's main action. Never when there is an imp line.
 
 THE MUST LIST
-- items: ten to fourteen short lines, each one thing the best paid app of this kind does that a person would miss if it were absent, most important first: the first two or three are what the home screen leads with. This is the checklist the app will be built against, whatever the person answers. Be specific ("a test mode with typed answers and a score", not "testing").
+- items: ten to fourteen short lines, each one thing the best paid app of this kind does that a person would miss if it were absent, most important first: the first two or three are what the home screen leads with. When they name a particular real thing as the theme (a watch, a car, a place), one line is a real photo of it on the home screen. This is the checklist the app will be built against, whatever the person answers. Be specific ("a test mode with typed answers and a score", not "testing").
 
 WHAT THIS APP DOES NOT BUILD
 - An app that logs or counts self-harm, suicide, starving or purging; that tracks, shames or targets another person; anything sexual; dealing; anything hateful or against the law.

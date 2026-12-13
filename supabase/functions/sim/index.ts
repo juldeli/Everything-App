@@ -139,8 +139,24 @@ const pageOf = (t: string) => {
   return at > 0 ? c.slice(at) : c;
 };
 const whole = (html: string) => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
+// As the phone does from 0.19.1: anything after the last </html> dropped (an IDEAS note moved inside), and a page that
+// stops right after its last </script> or </body> closed off.
+function closeOf(t: string): string {
+  let s = t.replace(/\s+$/, '');
+  const end = s.search(/<\/html>(?![\s\S]*<\/html>)/i);
+  if (end >= 0) {
+    const after = s.slice(end + 7);
+    s = s.slice(0, end + 7);
+    const idea = (after.match(/<!--\s*IDEAS:[\s\S]*?-->/i) || [''])[0];
+    if (idea && !/<!--\s*IDEAS:/i.test(s)) s = s.replace(/<\/body>(?![\s\S]*<\/body>)/i, idea + '</body>');
+    return s;
+  }
+  if (/<\/body>$/i.test(s)) return s + '</html>';
+  if (/<\/script>$/i.test(s)) return s + '</body></html>';
+  return s;
+}
 function joinApp(design: string, code: string): { ok: boolean; html: string; why: string } {
-  const c = pageOf(code);
+  const c = closeOf(pageOf(code));
   if (/^<!--\s*declined/i.test(c)) return { ok: false, html: '', why: 'declined' };
   if (/^\s*<!doctype html/i.test(c) || /^\s*<html[\s>]/i.test(c)) return whole(c) ? { ok: true, html: c, why: '' } : { ok: false, html: c, why: 'cut' };
   const d = pageOf(design);
