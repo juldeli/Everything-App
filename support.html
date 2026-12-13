@@ -5,19 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Help and contact · Everything</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f2f3f8; --ink: #14162b; --ink2: #545772; --line: #dfe1ea; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0f1124; --ink: #f2f3f8; --ink2: #aeb1c8; --line: #2a2d47; } }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 56px; }
-  h1 { font-family: 'New York', ui-serif, Georgia, serif; font-size: 34px; line-height: 1.1; margin: 0 0 6px; }
-  h2 { font-size: 18px; margin: 30px 0 6px; }
-  .muted { color: var(--ink2); font-size: 14px; }
-  ul { padding-left: 20px; }
-  a { color: inherit; font-weight: 600; }
+  @font-face { font-family: 'ea-schibsted'; src: url(fonts/schibsted-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+  :root { color-scheme: light dark; --paper: #ffffff; --ink: #000000; --ink2: #6e6e73; --sep: #d8d8dc; --coral: #ff5a3c;
+    --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif; --display: 'ea-schibsted', var(--sys); }
+  @media (prefers-color-scheme: dark) { :root { --paper: #000000; --ink: #ffffff; --ink2: #98989f; --sep: #38383a; --coral: #ff6a4d; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--sys); -webkit-text-size-adjust: 100%; }
+  main { max-width: 620px; margin: 0 auto; padding: 28px 20px 64px; }
+  .brand { font: 700 22px/1 var(--display); letter-spacing: -0.025em; display: inline-flex; align-items: flex-end; margin: 0 0 36px; }
+  .brand i { width: 7px; height: 7px; border-radius: 50%; background: var(--coral); margin: 0 0 4px 2px; }
+  h1 { font: 700 34px/1.1 var(--display); letter-spacing: -0.03em; margin: 0 0 8px; }
+  h2 { font: 700 20px/1.25 var(--display); letter-spacing: -0.015em; margin: 36px 0 6px; }
+  p, li { color: var(--ink); }
+  .muted { color: var(--ink2); font-size: 15px; }
+  ul { padding-left: 20px; } li { margin: 6px 0; }
+  b { font-weight: 600; }
+  a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  hr { border: 0; border-top: 1px solid var(--sep); margin: 36px 0 16px; }
 </style>
 </head>
 <body>
 <main>
+  <div class="brand" aria-hidden="true">Everything<i></i></div>
   <h1>Help and contact</h1>
   <p class="muted">Everything: your own small apps, made to fit you.</p>
 

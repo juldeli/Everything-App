@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#14162b"/>
-  <g transform="translate(256 256)">
-    <path d="M-150 -40 C-150 -130 -70 -170 10 -160 C100 -150 165 -95 160 0 C155 95 95 160 0 160 C-95 160 -150 60 -150 -40Z" fill="#f2f3f8"/>
-    <circle cx="-62" cy="-28" r="34" fill="#ef4438"/>
-    <circle cx="48" cy="-52" r="34" fill="#f5c21b"/>
-    <circle cx="66" cy="54" r="34" fill="#2a86f0"/>
-    <circle cx="-40" cy="66" r="34" fill="#27ae55"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><style>.p{fill:#FFFFFF}.e{fill:#000000}.d{fill:#FF5A3C}@media (prefers-color-scheme:dark){.p{fill:#000000}.e{fill:#FFFFFF}.d{fill:#FF6A4D}}</style><rect class="p" width="1024" height="1024" rx="229"/><path class="e" d="M256.1194666666667 737.28V286.71999999999997H582.7754666666667V382.7768888888889H369.0723555555556V455.99288888888884H547.7319111111112V547.0435555555555H369.0723555555556V641.223111111111H587.1559111111112V737.28Z"/><circle class="d" cx="701.2" cy="670.6" r="66.6"/></svg>
