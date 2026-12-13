@@ -89,6 +89,28 @@ const declined = (html: string): string => (/^<!--\s*declined/i.test(html) ? (/d
 /** A whole page is only taken if it is whole: it has a script and reaches its last line. */
 const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
 
+/**
+ * Whether every plain script in a page still parses (0.17.3): edits can fit the page and still break its code (one of
+ * five idea taps did, 12 December, most likely an apostrophe in "tonight's" inside a quoted string). null when this
+ * browser cannot check.
+ */
+export function scriptsParse(html: string): boolean | null {
+  try {
+    new Function('');
+  } catch {
+    return null;
+  }
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc\s*=|\btype\s*=\s*["']?(?!text\/javascript|application\/javascript)/i.test(m[1])) continue;
+    try {
+      new Function(m[2]);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 const reEsc = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /**
  * Where one SEARCH is in the page: exactly as written first; if it is not there, the same lines with the spaces at the
@@ -147,6 +169,8 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSign
   if (/<!--\s*rewrite\s*-->/i.test(lead)) return { ok: false, why: 'rewrite' };
   const e = applyEdits(ask.html, t);
   if (!e.ok || !whole(e.html)) return { ok: false, why: 'edits' };
+  // Edits that fit can still break the code: then the whole page is written instead, as for edits that do not fit.
+  if (scriptsParse(e.html) === false && scriptsParse(ask.html) !== false) return { ok: false, why: 'edits_broke' };
   return { ok: true, html: e.html, how: 'edit' };
 }
 

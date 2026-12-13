@@ -1247,6 +1247,7 @@ def fake_make(route, seen, held):
         m = re.search(r'<h1 id="v">[^<]*</h1>', body.get('html', ''))
         if 'quick' in body.get('ask', '') and m: return text(f'<<<<<<< SEARCH\n{m.group(0)}\n=======\n<h1 id="v">quick</h1>\n>>>>>>> REPLACE\n')
         if 'misfit' in body.get('ask', ''): return text('<<<<<<< SEARCH\nnot in the page at all\n=======\nx\n>>>>>>> REPLACE\n')
+        if 'breaks' in body.get('ask', '') and m: return text(f"<<<<<<< SEARCH\n{m.group(0)}\n=======\n<h1 id=\"v\">broken</h1><script>let x = 'it's';</script>\n>>>>>>> REPLACE\n")
         return text('<!--rewrite-->')
     if kind == 'ask':
         if 'declined' in wish: return text('{"t":"no","care":true}\n')
@@ -1952,6 +1953,12 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Rewrite it').click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('change')[-1]['ask'] == 'a misfit change', 'edits that do not fit should fall back to writing the whole page'
+    # Edits that fit but break the app's code are never kept either (0.17.3): the whole page is written instead.
+    page.locator('.ap-change').click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet textarea').fill('a change that breaks it')
+    page.get_by_role('button', name='Rewrite it').click()
+    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('edit')[-1]['ask'] == 'a change that breaks it' and made('change')[-1]['ask'] == 'a change that breaks it', 'edits that break the code should fall back to writing the whole page'
     # Ideas the AI had while writing it: a bulb beside Change, a sheet of three, and one tap sends that change.
     assert page.locator('.ap-ideas').count() == 1, 'a written app with ideas should show the ideas button'
     page.locator('.ap-ideas').click(); page.wait_for_timeout(300)

@@ -382,7 +382,7 @@ try {
     if (frameDoc(top + '<body><h1>Hi</h1><p cla', false).includes('<p cla')) problems.add('a tag cut off half-way must be left out of the picture');
     // The journey: what the first step sends is read line by line and trusted for nothing.
     {
-      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText } = await server.ssrLoadModule('/src/lib/make.ts');
+      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText, scriptsParse } = await server.ssrLoadModule('/src/lib/make.ts');
       const lines = [
         '{"t":"app","name":"Tally","kind":"tap counter","like":""}',
         '{"t":"look","id":"x","name":"Deep purple","line":"Dark","bg":"#110033","card":"#221155","ink":"#FFFFFF","acc":"#ffcc00","acc2":"oops","font":"comic","corner":"pill"}',
@@ -469,6 +469,7 @@ try {
       same('lines copied with other spaces at their ends still fit', applyEdits(fn, ed('  let total = 0;\n  return total;', '  let total = 1;\n  return total;')), { ok: true, html: 'function f() {\n\tlet total = 1;\n  return total;\n}\nS.cur={id:1,fin:false};S.next=2;', n: 1 });
       same('a line copied with a space in front still fits', applyEdits(fn, ed(' S.cur={id:1,fin:false};', ' S.cur={id:1,fin:false,music:0};')).ok && applyEdits(fn, ed(' S.cur={id:1,fin:false};', ' S.cur={id:1,fin:false,music:0};')).html.endsWith('S.cur={id:1,fin:false,music:0};S.next=2;'), true);
       same('a loose match found twice, too short, or with other words applies nothing', [applyEdits('\tlet total = 0;\n  let total = 0;', ed('    let total = 0;', 'x')).ok, applyEdits('\t<p>a</p>', ed('  <p>a</p>', 'x')).ok, applyEdits(fn, ed('let sum = 0;\nreturn sum;', 'x')).ok], [false, false, false]);
+      same('code that parses, code that does not, and scripts that are not plain code', [scriptsParse('<p>x</p><script>let a = 1;</script>'), scriptsParse("<script>let x = 'it's';</script>"), scriptsParse('<script type="module">import x from "y";</script><script type="application/json">{"a":</script><script src="x.js"></script>')], [true, false, true]);
       same('an edit can delete, and fences around the answer are ignored', applyEdits(pg, '```\n' + ed('\n<p>one</p>', '') + '\n```'), { ok: true, html: '<h1>A</h1>\n<p>two</p>\n<p>two</p>', n: 1 });
       same('a second half that is cut short is not an app', joinApp(design, code.slice(0, code.length - 30)).ok, false);
       same('a second half that is a whole page is the app', joinApp(design, design.replace('</body>', '<script>1</script></body>')).ok, true);

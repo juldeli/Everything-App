@@ -373,7 +373,8 @@ OUTPUT
 =======
 (the text that replaces it)
 >>>>>>> REPLACE
-- SEARCH is copied character for character from the page as it is now, spaces and line breaks included, and is long enough to occur only once in the whole page (a whole line, or two or three lines). Edits never overlap, and they are applied in the order written.
+- SEARCH is copied character for character from the page as it is now, spaces and line breaks included, and is long enough to occur only once in the whole page (a whole line, or two or three lines). Edits never overlap, and they are applied in the order written: a later SEARCH never quotes text an earlier edit has already changed.
+- The code must still run after the edits: an apostrophe inside a quoted string is escaped or the string uses the other kind of quote (it\\'s, "it's" or \`it's\`), and every bracket opened is closed. If it would not, the change is thrown away.
 - To add something new, SEARCH for the line just before where it goes, and repeat that line at the start of the replacement.
 - Make every edit the change needs: the markup, the style and the script. Change the opening note too if the name or the look changes.
 - Keep the same host keys and the same shape of saved data, so nothing they saved is lost. If a shape must change, read the old shape and convert it when the app starts.
