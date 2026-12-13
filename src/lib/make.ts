@@ -90,9 +90,9 @@ const declined = (html: string): string => (/^<!--\s*declined/i.test(html) ? (/d
 const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
 
 /**
- * Whether every plain script in a page still parses (0.17.3): edits can fit the page and still break its code (one of
- * five idea taps did, 12 December, most likely an apostrophe in "tonight's" inside a quoted string). null when this
- * browser cannot check.
+ * Whether every plain script in a page still parses (0.17.3): a safety net, so edits that fit the page can never turn
+ * working code into broken code (an apostrophe in "tonight's" inside a quoted string would). null when this browser
+ * cannot check.
  */
 export function scriptsParse(html: string): boolean | null {
   try {
