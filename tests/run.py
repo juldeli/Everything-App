@@ -14,6 +14,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / ('dist-preview' if '--preview' in sys.argv else 'dist')
 SHOTS = ROOT / 'tests' / 'shots'
 WANT_SHOTS = '--shots' in sys.argv
+# Public sources the app reads straight from the phone (the brief, food search); the walk cannot reach them.
+OUTSIDE = ('wikipedia.org', 'espn.com', 'coingecko.com', 'frankfurter', 'open-meteo.com', 'algolia.com', 'openfoodfacts.org')
 PORT = int(os.environ.get('PORT', '8791'))  # set PORT to run parts side by side
 problems = []
 shot_n = [0]
@@ -80,7 +82,9 @@ class Run:
         self.page = page
         self.tag = tag
         self.errors = []
-        page.on('console', lambda m: self.errors.append(m.text) if m.type == 'error' and 'favicon' not in m.text and 'Failed to load resource' not in m.text and 'ERR_' not in m.text and 'example.com' not in m.text else None)
+        # The brief's public sources cannot be reached from here: the network either refuses them (ERR_) or answers with a
+        # page of its own, which the browser reports as a CORS refusal. Either way it is the network, not the app.
+        page.on('console', lambda m: self.errors.append(m.text) if m.type == 'error' and 'favicon' not in m.text and 'Failed to load resource' not in m.text and 'ERR_' not in m.text and 'example.com' not in m.text and not ('blocked by CORS policy' in m.text and any(h in m.text for h in OUTSIDE)) else None)
         page.on('pageerror', lambda e: self.errors.append('PAGEERROR ' + str(e)) if 'oops is not defined' not in str(e) else None)  # the walk's own broken app, made to be repaired
 
     def check(self, label, shot=True):
