@@ -1,16 +1,28 @@
-"""Everything's icon: a black E in Schibsted Grotesk 800 with a coral dot at its foot, on white.
+"""Everything's icon: an E in Schibsted Grotesk 800 with a coral dot at its foot.
 
-Julian's pick (12 December): logo 1, "E." in font C. The dot is the brand's coral, the same as
-the dot after "Everything" on the first screen. Drawn from the real font's outline, so the SVG
-favicon is crisp, and every PNG is rendered from that one drawing.
+Julian's pick (12 December): logo 1, "E." in font C, black on white. The dot is the brand's coral,
+the same as the dot after "Everything" on the first screen. Drawn from the real font's outline, so
+every file below comes from that one drawing.
+
+An iPhone lets people show every icon as Default, Dark, Clear (light or dark) or Tinted (light or
+dark). Julian, 13 December: the icon looked weird with a tint or in dark mode. So:
+
+- The iPhone app gets an Icon Composer file (ios/App/App/AppIcon.icon): the E and the dot as their
+  own layers over a background, with a dark version (white E on Apple's dark background) and a mono
+  version (white E and dot) that iOS uses for Clear and Tinted. iOS 26 and later draw it in Liquid
+  Glass; Xcode makes flat pictures from it for older iPhones. No asset-catalog icon: Apple says an
+  Icon Composer file replaces it.
+- The web link gets one picture for all of them, because a web app cannot give iOS more than one.
+  iOS keeps the mark's colours and swaps the background in dark mode, and reads brightness for
+  Clear and Tinted, so a black E on white turns black on black. A light E on a dark tile survives
+  every mode: public/icon-180.png (Home Screen), icon-192.png and icon-512.png (the manifest).
 
     python3 scripts/make-icons.py
 
-Writes public/icon.svg (with a dark version for dark browser tabs), public/icon-180.png,
-icon-192.png, icon-512.png, and the iPhone app's 1024 icon (no transparency, as Apple requires).
+Also writes public/icon.svg (the browser tab's icon, with a dark version for dark tabs).
 Needs: pip install fonttools brotli, and Playwright's Chromium.
 """
-import io, pathlib, asyncio
+import io, json, pathlib, asyncio
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -22,7 +34,7 @@ FONT = ROOT / ".canvas/fonts/schibsted-800.woff2"
 if not FONT.exists():  # the same file the app serves
     FONT = ROOT / "public/fonts/schibsted-800.woff2"
 
-S = 1024            # drawing size
+S = 1024            # drawing size (Icon Composer's canvas is 1024 points too)
 CAP = 0.44          # the E's height, as a share of the icon (as on the design canvas)
 INK, DOT, PAPER = "#000000", "#FF5A3C", "#FFFFFF"
 INK_D, DOT_D, PAPER_D = "#FFFFFF", "#FF6A4D", "#000000"
@@ -60,6 +72,44 @@ def svg(paper, ink, dot, rounded=False, dark=False):
             f'<rect width="{S}" height="{S}" fill="{paper}"{rx}/><path d="{path}" fill="{ink}"/>'
             f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{dot}"/></svg>\n')
 
+def colour(hex_):
+    """'#FF5A3C' as Icon Composer writes colours: extended-srgb:1.00000,0.35294,0.23529,1.00000"""
+    c = [int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return "extended-srgb:" + ",".join(f"{v:.5f}" for v in c + [1])
+
+def fills(base, dark):
+    """A layer's colour: base for Default, dark for Dark, white for the mono mode (Clear and Tinted).
+    In mono, iOS reads brightness: white is the part drawn strongest, so the whole mark is white."""
+    return [{"value": {"solid": colour(base)}},
+            {"appearance": "dark", "value": {"solid": colour(dark)}},
+            {"appearance": "tinted", "value": {"solid": "extended-gray:1.00000,1.00000"}}]
+
+def write_icon_composer():
+    """ios/App/App/AppIcon.icon: the same package Icon Composer saves (icon.json plus Assets/).
+    Layers are listed top first. Each asset fills the 1024-point canvas, so nothing needs moving."""
+    out = ROOT / "ios/App/App/AppIcon.icon"
+    (out / "Assets").mkdir(parents=True, exist_ok=True)
+    frame = f'xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}"'
+    (out / "Assets/E.svg").write_text(f'<svg {frame}><path d="{path}" fill="{INK}"/></svg>\n')
+    (out / "Assets/Dot.svg").write_text(
+        f'<svg {frame}><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{DOT}"/></svg>\n')
+    doc = {
+        # white behind the mark; in Dark, the system's own dark background, as Apple's apps have
+        "fill-specializations": [{"value": {"solid": colour(PAPER)}},
+                                 {"appearance": "dark", "value": "system-dark"}],
+        "groups": [{
+            "layers": [
+                {"name": "Dot", "image-name": "Dot.svg", "glass": True, "fill-specializations": fills(DOT, DOT_D)},
+                {"name": "E", "image-name": "E.svg", "glass": True, "fill-specializations": fills(INK, INK_D)},
+            ],
+            "shadow": {"kind": "neutral", "opacity": 0.5},
+            # no see-through glass: a black E would turn grey on white
+            "translucency": {"enabled": False, "value": 0.5},
+        }],
+        "supported-platforms": {"squares": "shared"},
+    }
+    (out / "icon.json").write_text(json.dumps(doc, indent=2, sort_keys=True, separators=(",", " : ")) + "\n")
+
 async def render(markup, size):
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
@@ -68,16 +118,18 @@ async def render(markup, size):
         await pg.set_content(f'<html><body style="margin:0">{markup.replace("<svg ", f"<svg width={size} height={size} ", 1)}</body></html>')
         png = await pg.screenshot(clip={"x": 0, "y": 0, "width": size, "height": size})
         await b.close()
-    return Image.open(io.BytesIO(png)).convert("RGB")   # no transparency: Apple refuses icons with it
+    return Image.open(io.BytesIO(png)).convert("RGB")   # no transparency: iOS fills it with black
 
 async def main():
     (ROOT / "public/icon.svg").write_text(svg(PAPER, INK, DOT, rounded=True, dark=True))
-    big = await render(svg(PAPER, INK, DOT), S)
-    big.save(ROOT / "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png")
+    tile = await render(svg(PAPER_D, INK_D, DOT_D), S)          # the web link's one picture
     for n in (512, 192, 180):
-        big.resize((n, n), Image.LANCZOS).save(ROOT / f"public/icon-{n}.png")
-    dark = await render(svg(PAPER_D, INK_D, DOT_D), S)
-    dark.resize((512, 512), Image.LANCZOS).save(ROOT / ".canvas/icons/everything-dark-512.png")
+        tile.resize((n, n), Image.LANCZOS).save(ROOT / f"public/icon-{n}.png")
+    write_icon_composer()
+    canvas = ROOT / ".canvas/icons"
+    if canvas.exists():                                         # flat pictures for the design canvas
+        (await render(svg(PAPER, INK, DOT), S)).save(canvas / "everything-light-1024.png")
+        tile.save(canvas / "everything-dark-1024.png")
     print(f"E {x1 - x0:.0f}x{y1 - y0:.0f} units, stem {stem}, mark {w:.0f}x{h:.0f} of {S}")
 
 asyncio.run(main())

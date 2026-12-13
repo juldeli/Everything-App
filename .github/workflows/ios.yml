@@ -45,6 +45,27 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           test -d build/Build/Products/Debug-iphonesimulator/App.app
 
+      # The app icon as Apple draws it in each Home Screen look (Default, Dark, Clear and Tinted, light and dark), with
+      # ictool, the renderer inside Icon Composer. Also what the build put in the app: the icon's entries in its
+      # Info.plist and the icon pictures in its asset file. Never fails the run: it only adds pictures and notes.
+      - name: Draw the app icon in every Home Screen look
+        timeout-minutes: 5
+        run: |
+          mkdir -p shots
+          ICTOOL="$(dirname "$(xcode-select -p)")/Applications/Icon Composer.app/Contents/Executables/ictool"
+          { echo "ictool: $ICTOOL"; "$ICTOOL" --version 2>&1; } > shots/icon-notes.txt || true
+          for R in Default Dark ClearLight ClearDark TintedLight TintedDark; do
+            "$ICTOOL" ios/App/App/AppIcon.icon --export-image --output-file "shots/icon-$R.png" \
+              --platform iOS --rendition "$R" --width 256 --height 256 --scale 1 >> shots/icon-notes.txt 2>&1 \
+              || echo "ictool failed for $R" >> shots/icon-notes.txt
+          done
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          { echo; echo "Info.plist icon entries:"; plutil -p "$APP/Info.plist" | grep -A12 -i "icon" | head -40; } >> shots/icon-notes.txt 2>&1 || true
+          { echo; echo "Icon pictures in Assets.car:"; xcrun --sdk iphonesimulator assetutil --info "$APP/Assets.car" \
+            | python3 -c "import json,sys; [print(r.get('Name'), r.get('Appearance',''), r.get('PixelWidth',''), r.get('Idiom',''), r.get('AssetType','')) for r in json.load(sys.stdin)[1:] if 'Icon' in str(r.get('Name',''))]"; } >> shots/icon-notes.txt 2>&1 || true
+          ls -la shots
+          cat shots/icon-notes.txt
+
       # Booting a fresh simulator on a cloud Mac can stall for a long time, so nothing here waits without a limit.
       - name: Open it on a simulated iPhone and take pictures
         timeout-minutes: 15
@@ -84,12 +105,12 @@ jobs:
       - name: Keep the latest pictures on the iphone-shots branch
         if: success() && github.ref == 'refs/heads/main'
         run: |
-          mkdir -p /tmp/out && cp shots/*.png /tmp/out/
+          mkdir -p /tmp/out && cp shots/*.png /tmp/out/ && cp shots/*.txt /tmp/out/ 2>/dev/null || true
           cd /tmp/out
           git init -q -b iphone-shots
           git config user.name "iPhone build"
           git config user.email "actions@users.noreply.github.com"
-          printf '# The iPhone app on a simulated iPhone\n\nFrom commit %s, built %s.\n\n![Light](1-first-open-light.png) ![Dark](2-first-open-dark.png)\n' "${GITHUB_SHA::7}" "$(date -u +'%d %b %Y %H:%M UTC')" > README.md
+          printf '# The iPhone app on a simulated iPhone\n\nFrom commit %s, built %s.\n\n![Light](1-first-open-light.png) ![Dark](2-first-open-dark.png)\n\n## The app icon in each Home Screen look\n\n![Default](icon-Default.png) ![Dark](icon-Dark.png) ![Clear light](icon-ClearLight.png) ![Clear dark](icon-ClearDark.png) ![Tinted light](icon-TintedLight.png) ![Tinted dark](icon-TintedDark.png)\n' "${GITHUB_SHA::7}" "$(date -u +'%d %b %Y %H:%M UTC')" > README.md
           git add -A && git commit -q -m "Pictures from ${GITHUB_SHA::7}"
           git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:iphone-shots
 
