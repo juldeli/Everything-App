@@ -2137,6 +2137,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
     assert asked.count() == 0 and 'over-18s' in r.text(), 'once they have said they are under 18, it should stop without asking again: ' + r.text()[:200]
     page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     set_age('')
     adult_wish()
     asked.locator('.k-slab', has_text='Yes, 18 or over').click()
@@ -2145,7 +2146,7 @@ def ai_builder(browser, tag, width, height, dark):
         if page.locator('.jn-look:not(.jn-ghost)').count(): break
     assert asked.count() == 0 and page.locator('.jn-look:not(.jn-ghost)').count() and 'over-18s' not in r.text(), 'after a yes, it should carry on to the looks: ' + r.text()[:200]
     page.get_by_role('button', name='Stop').first.click(); page.wait_for_timeout(300)
-    r.home()
+    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
     assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from an adults-only wish that was stopped or left'
 
     # Their first things, typed in while it is written (0.17.2): an app that keeps a short list of their own things asks
