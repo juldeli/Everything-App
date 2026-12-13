@@ -17,7 +17,7 @@ import { useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, patchSettings, setTracking, track, setHelp } from '../lib/track';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
-import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
+import { I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 
 export const startBuilder = (extra?: Record<string, string>) => go('new', { k: uid(), ...extra });
 export function Home() {
@@ -182,14 +182,11 @@ function AppBanner({ tool }: { tool: Tool }) {
     >
       <span className="h-ban-in">
         <span className="h-ban-icon" style={look.app ? { background: look.bg, color: look.acc } : undefined} aria-hidden="true">
-          {look.app ? (
-            <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
-              {look.mark}
-              <i />
-            </span>
-          ) : (
-            <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={tool.look.shape} size={40} />
-          )}
+          {/* Every app's mark is its first letter and a dot, the way ours is E and a dot (Julian, 13 December). */}
+          <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
+            {look.mark}
+            <i />
+          </span>
         </span>
         <span className="h-ban-name h-item-name" style={{ fontFamily: look.face }}>
           {tool.name}
@@ -262,8 +259,11 @@ function AppIcon({ tool }: { tool: Tool }) {
           </span>
         </span>
       ) : (
-        <span className="h-icon2-tile is-tool" aria-hidden="true">
-          <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={tool.look.shape} size={60} />
+        <span className="h-icon2-tile is-tool" data-hue={tool.look.hue || undefined} aria-hidden="true">
+          <span className="h-icon2-mark">
+            {look.mark}
+            <i />
+          </span>
         </span>
       )}
       <span className="h-item-name">{tool.name}</span>

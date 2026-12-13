@@ -1148,3 +1148,36 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 .app[data-jn] .ap-top.is-tinted .ap-change { height: 36px; padding: 0 14px; background: color-mix(in srgb, var(--apink) 12%, transparent); color: var(--apink); font-size: 15px; }
 .app[data-jn] .ap-top.is-tinted .k-slab.k-icon:active:not(:disabled), .app[data-jn] .ap-top.is-tinted .ap-change:active { background: color-mix(in srgb, var(--apink) 22%, transparent); }
 .app[data-jn] .ap-top.is-tinted .ap-ideas::after { top: 6px; right: 6px; }
+
+/* ---------- Clean edges and even spacing (0.22.3, 13 December 2026) ----------
+   Julian, 20:25: white lines at the top corners of the Change sheet on a computer, the round buttons above an app
+   closer to the top than to the side, the same at the logo and the profile button, and banners that grew with
+   fewer apps. Sheets now float a little inside the screen with their own corners all round, the way iPhone's do
+   (so their edge never lies on the frame's curved edge, where whatever is behind showed through), and the round
+   buttons sit as far from the top as from the side. */
+.app[data-jn] .k-sheet-wrap { padding: 8px 8px calc(8px + var(--sb)); }
+.app[data-jn] .k-sheet-wrap.is-top { padding: calc(8px + var(--st)) 8px 8px; }
+.app[data-jn] .k-sheet, .app[data-jn] .k-sheet-wrap.is-top .k-sheet { border-radius: 28px; }
+.app[data-jn] .k-sheet { padding-bottom: 18px; }
+.app[data-jn] .k-sheet-wrap.is-top .k-sheet { padding-top: 6px; }
+.app[data-jn] .k-sheet-wrap.is-full .k-sheet { height: 100%; }
+@media (min-width: 520px) and (min-height: 820px) {
+  /* The frame's inner corner is 34.5; a sheet 8 inside it is concentric at about 26. */
+  .app[data-jn] .k-sheet, .app[data-jn] .k-sheet-wrap.is-top .k-sheet { border-radius: 26px; }
+}
+/* The bar above a written app: 36-point buttons with 12 above and 12 beside, so a corner button is as far from the
+   top as from the side. */
+.app[data-jn] .ap-top.is-tinted { height: 60px; padding: 0 12px; }
+/* The library's top row: the profile button's circle 20 from the top and 20 from the side, the name level with it. */
+.h-lib2 .h-top { margin-top: 11px; }
+/* A few apps: every banner the same wide rectangle, top to bottom, with the top half of its phone showing. */
+.h-bans { flex: 1 1 auto; justify-content: flex-start; gap: 12px; }
+.h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 1 172px; height: 172px; min-height: 112px; max-height: 172px; }
+.h-peek { top: 20px; bottom: auto; right: 20px; width: min(128px, 36%); height: auto; aspect-ratio: 9 / 19.5; }
+/* A tool made by tapping: its first letter and the dot in its own colour, like every other app. */
+.h-icon2-tile.is-tool { background: var(--acc); color: var(--acc-ink); }
+.h-ban.is-tool .h-ban-icon { background: var(--acc); color: var(--acc-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent); }
+/* A banner's own icon shows whenever there is room for it beside the name (the 0.21 rule hid it below 150). */
+@container (min-height: 124px) { .h-ban-icon { display: grid; } .h-ban-idea { -webkit-line-clamp: 2; } .h-ban-name { font-size: 22px; } }
+/* Behind a floating sheet in the dark, the app is dimmed more, so a light app does not glare round its edge. */
+html[data-dark='1'] .app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.56); }
