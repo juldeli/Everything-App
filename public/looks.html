@@ -65,6 +65,13 @@ const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month:
 const day = (t) => new Date(t).toISOString().slice(0, 10);
 let KEY = '';
 try { KEY = localStorage.getItem('looks-key') || ''; } catch (e) { /* private mode */ }
+// A link can carry the key after # (never sent to any server): it is remembered in this browser and taken out of the address.
+const fromLink = (location.hash.match(/[#&]k=([A-Za-z0-9]{16,80})/) || [])[1];
+if (fromLink) {
+  KEY = fromLink;
+  try { localStorage.setItem('looks-key', KEY); } catch (e) { /* fine */ }
+  history.replaceState(null, '', location.pathname + location.search);
+}
 $('key').value = KEY;
 
 async function call(body) {

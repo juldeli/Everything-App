@@ -67,10 +67,13 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
     const hide = () => {
       if (document.visibilityState === 'hidden') flush(false);
     };
+    const gone = () => flush(true); // the page is closing or reloading: what is waiting goes now (a keepalive request)
     document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', gone);
     return () => {
       window.clearInterval(every);
       document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', gone);
       flush(true);
     };
   }, [tool.id]); // eslint-disable-line react-hooks/exhaustive-deps

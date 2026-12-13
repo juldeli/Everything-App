@@ -2121,6 +2121,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     got = page.frame_locator('.ap-frame').locator('#got').inner_text()
     assert got == "Nan's tablets:2:Amlodipine", 'the app should open holding what was typed in: ' + got
+    page.frame_locator('.ap-frame').locator('#add').click(); page.wait_for_timeout(500)  # a tap and a save, sent when the app is closed
     r.home(); page.wait_for_timeout(600)
 
     # Helping test it (0.18): what was kept for this person, who said yes at the start. What they asked for, their answers,
