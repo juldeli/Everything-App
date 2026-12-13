@@ -99,7 +99,13 @@ type StoreApp = { id: number; name: string; ratings: number; stars: number; pric
 const TERMS_SYS = `Someone wants a phone app made for them. Give the words you would type into the App Store search box to find the apps that already do this job best. Answer with one JSON object and nothing else: {"terms":["...","..."]}
 - One to three terms, each one to three plain English words, the way App Store apps describe themselves: first the kind of app, by the job it does ("calorie counter", "looksmax", "flashcards", "habit tracker"); then, if their words name a narrower focus inside that job, the focus as a kind of app of its own (a body part in a looks or fitness app: "glute workout"; a cuisine in a meal planner: "vegan recipes").
 - If they name an app they use, its name is a term.
-- Never a theme from outside the job that the app should only look like (a watch or a car for a journal), never names of people, and nothing private.`;
+- Never a theme from outside the job that the app should only look like: a watch, a car, a team, a sport, a place or a brand it is dressed as is not what it does, and apps about those are not its rivals. Never names of people, and nothing private.
+Examples:
+"gratitude journal with a rolex wimbledon theme" -> {"terms":["gratitude journal"]}
+"workout tracker ferrari themed" -> {"terms":["workout tracker"]}
+"an ass/booty themed looksmax app with a daily plan" -> {"terms":["looksmax","glute workout"]}
+"a meal planner, italian themed" -> {"terms":["meal planner","italian recipes"]}
+"make me a quizlet for french" -> {"terms":["quizlet","flashcards"]}`;
 // Lines of an App Store page that say nothing about what the app does.
 const STORE_JUNK = /subscri|auto-?renew|renews? automatically|free trial|privacy|terms of (use|service)|terms and conditions|payment will|charged to|cancel|apple id|itunes|eula|https?:|www\.|contact us|support@|@[a-z0-9-]+\./i;
 const gist = (d: string): string =>
@@ -470,7 +476,7 @@ WHAT IS WINNING ON THE APP STORE
 - An extras question offers what only some of them do, or what none of them does and this person would want.
 - Leave out what this app never does, even where the leaders do it: a score, rating or ranking of how someone looks, comparisons with other people, and everything under WHAT THIS APP DOES NOT BUILD.
 - Their names go only in like: never in a look, a question, an option or a must line, which the person sees.
-- If nothing is given, or what is given does a different job from what they asked for, work from what you know.
+- If nothing is given, or what is given does a different job from what they asked for, work from what you know. Apps found for a theme the app is only dressed as (a watch, a car, a sport in a nickname, a team) are not its rivals: ignore them, and never let them bring that subject into the looks, names, questions or must list.
 
 THE FOUR LOOKS
 - Four complete directions that are truly different from each other, each one a concept from the world of the subject, not four shades of the same thing. When they name a theme (a watch, a car, a team's colours, a place), all four looks are drawn from that theme's own colours and materials, in different ideas, and when the theme has a colour everyone thinks of first (Ferrari red, a snooker table's green, a team's home shirt), the first look is built on exactly that colour. A theme from inside the job (a body part in a looks or fitness app, a cuisine in a meal planner) is what the app is centred on, not a costume: the four looks come from that focus's own world (for glutes: the gym floor, chalk, plates, resistance bands), never a pun on it.
