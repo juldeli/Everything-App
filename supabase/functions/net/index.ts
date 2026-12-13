@@ -128,7 +128,8 @@ async function cached(key: string, ttl: number, make: () => Promise<unknown>): P
   if (fresh) return (hit.data as Json).body;
   try {
     const body = await make();
-    await db.from('net_cache').upsert({ key, at: new Date().toISOString(), body });
+    // Nothing found is not kept: the next ask may find it (a photo search can come back empty for a moment).
+    if (obj(body).found !== false) await db.from('net_cache').upsert({ key, at: new Date().toISOString(), body });
     if (Math.random() < 0.01) await db.from('net_cache').delete().lt('at', new Date(Date.now() - 7 * 864e5).toISOString());
     return body;
   } catch (e) {
@@ -218,6 +219,38 @@ function base64(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(out);
 }
+/** The first suitable photo on Wikimedia Commons for these words, as a data: URL with its credit, or null. */
+async function commonsPhoto(t: string): Promise<Json | null> {
+  if (t.length < 2) return null;
+  const j = obj(
+    await getJson(
+      `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${enc(t + ' filetype:bitmap')}` +
+        '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=500&iiextmetadatafilter=Artist|LicenseShortName|ImageDescription',
+    ),
+  );
+  const pages = Object.values(obj(obj(j.query).pages))
+    .map(obj)
+    .sort((a, b) => (num(a.index) ?? 99) - (num(b.index) ?? 99));
+  for (const pg of pages) {
+    const ii = obj(arr(pg.imageinfo)[0]);
+    if (!/^image\/(jpeg|png|webp)$/.test(s(ii.mime, 40))) continue;
+    const meta = obj(ii.extmetadata);
+    const title = s(pg.title, 200).replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
+    const about = plain(s(obj(meta.ImageDescription).value, 800));
+    if (IMG_NO.test(title) || IMG_PEOPLE.test(title) || IMG_NO.test(about)) continue;
+    const thumb = s(ii.thumburl, 600);
+    if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(thumb)) continue;
+    const r = await fetchUp(thumb, 9000);
+    const type = (r.headers.get('content-type') || '').split(';')[0];
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (!/^image\/(jpeg|png|webp)$/.test(type) || bytes.length > 350000) continue;
+    const by = plain(s(obj(meta.Artist).value, 400)).slice(0, 60) || 'Unknown';
+    const licence = s(obj(meta.LicenseShortName).value, 40) || 'free licence';
+    return { found: true, title: title.slice(0, 100), image: `data:${type};base64,${base64(bytes)}`, w: num(ii.thumbwidth), h: num(ii.thumbheight), credit: `${by}, ${licence}, Wikimedia Commons`, page: s(ii.descriptionurl, 300), source: 'Wikimedia Commons' };
+  }
+  return null;
+}
+
 const SOURCES: Record<string, Source> = {
   // Packaged food from Open Food Facts: per 100 g, and a serving when the pack gives one.
   food: {
@@ -453,35 +486,15 @@ const SOURCES: Record<string, Source> = {
     ttl: 30 * 86400,
     key: (q) => {
       const t = s(q.q, 80).toLowerCase();
-      return t.length >= 2 && !IMG_NO.test(t) && !IMG_PEOPLE.test(t) ? `img:${t}` : null;
+      return t.length >= 2 && !IMG_NO.test(t) && !IMG_PEOPLE.test(t) ? `img2:${t}` : null;
     },
     run: async (q) => {
-      const t = s(q.q, 80);
-      const j = obj(
-        await getJson(
-          `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${enc(t + ' filetype:bitmap')}` +
-            '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640&iiextmetadatafilter=Artist|LicenseShortName|ImageDescription',
-        ),
-      );
-      const pages = Object.values(obj(obj(j.query).pages))
-        .map(obj)
-        .sort((a, b) => (num(a.index) ?? 99) - (num(b.index) ?? 99));
-      for (const pg of pages) {
-        const ii = obj(arr(pg.imageinfo)[0]);
-        if (!/^image\/(jpeg|png|webp)$/.test(s(ii.mime, 40))) continue;
-        const meta = obj(ii.extmetadata);
-        const title = s(pg.title, 200).replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
-        const about = plain(s(obj(meta.ImageDescription).value, 800));
-        if (IMG_NO.test(title) || IMG_PEOPLE.test(title) || IMG_NO.test(about)) continue;
-        const thumb = s(ii.thumburl, 600);
-        if (!/^https:\/\/upload\.wikimedia\.org\//.test(thumb)) continue;
-        const r = await fetchUp(thumb, 9000);
-        const type = (r.headers.get('content-type') || '').split(';')[0];
-        const bytes = new Uint8Array(await r.arrayBuffer());
-        if (!/^image\/(jpeg|png|webp)$/.test(type) || bytes.length > 350000) continue;
-        const by = plain(s(obj(meta.Artist).value, 400)).slice(0, 60) || 'Unknown';
-        const licence = s(obj(meta.LicenseShortName).value, 40) || 'free licence';
-        return { found: true, title: title.slice(0, 100), image: `data:${type};base64,${base64(bytes)}`, w: num(ii.thumbwidth), h: num(ii.thumbheight), credit: `${by}, ${licence}, Wikimedia Commons`, page: s(ii.descriptionurl, 300), source: 'Wikimedia Commons' };
+      // The exact words first, then with the last word or two dropped ("Rolex Datejust 41 Wimbledon", then "Rolex Datejust
+      // 41", then "Rolex Datejust"), so a very particular name still finds a photo of the thing.
+      const words = s(q.q, 80).split(' ').filter(Boolean);
+      for (let keep = words.length; keep >= Math.max(1, words.length - 2); keep--) {
+        const found = await commonsPhoto(words.slice(0, keep).join(' '));
+        if (found) return found;
       }
       return { found: false, title: '', image: '', w: null, h: null, credit: '', page: '', source: 'Wikimedia Commons' };
     },

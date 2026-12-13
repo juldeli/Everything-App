@@ -37,7 +37,7 @@ type Json = Record<string, unknown>;
 // HEAVY in src/lib/make.ts), and every step stops reading in time to be written down.
 const BORN = Date.now();
 const LIFE = 146000;
-const LONG = ['code', 'build', 'change', 'repair', 'edit'];
+const LONG = ['code', 'build', 'change', 'repair', 'edit', 'whole'];
 // device_calls: a daily cap per phone as well, for a code everyone shares (the App Store build's). Null for a tester's own code.
 type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number; device_calls: number | null };
 
@@ -332,6 +332,30 @@ THE FIRST LINES FOR A NAMED APP (for "make me a Quizlet"; the other three looks,
 {"t":"q","id":"q1","when":"design","ask":"What are you studying?","pick":"one","opts":[{"i":"globe","l":"Languages","eg":"Accents, sounds and both directions","sub":["French","Spanish","German","Italian","Mandarin","Latin"]},{"i":"leaf","l":"Sciences","eg":"Terms, diagrams and formulas","sub":["Biology","Chemistry","Physics","Medicine"]},{"i":"book","l":"Humanities","eg":"Dates, people and key words","sub":["History","Geography","Economics","Politics","Law"]},{"i":"chart","l":"Maths and computing","eg":"Formulas, rules and methods"}]}
 {"t":"q","id":"q2","when":"design","ask":"What do you wish Quizlet did?","pick":"many","opts":[{"i":"calendar","l":"Exam countdown","eg":"Plans every card before the date"},{"i":"flame","l":"Cards I keep missing","eg":"A page of your weakest cards"},{"i":"shuffle","l":"Mixed review","eg":"One session across all your sets"},{"i":"keyboard","l":"Accents row","eg":"é, ñ and ü above the keyboard"}]}`;
 
+// One call for the whole app, from everything the journey gathered (a test, 13 December 2026): the design and the code
+// together, started the moment the questions are answered, instead of a design step and then a code step. A one-call
+// build writes about half as many tokens as the two steps (13,600 against 25,700 on average), because the code step
+// writes the body again; this asks for the code step's depth in one page.
+const WHOLE_SYS = `${WHO}
+
+The person has picked a look and answered the questions, and the phone is waiting for their app. You are given: what they asked for, the look they chose, their answers, the checklist of what the best app of this kind does, any set-up questions they are answering now, and what they may bring in while you write. You write ONE complete, self-contained HTML document: the whole design and the whole app.
+
+OUTPUT
+- Only the HTML document, starting with <!doctype html>. No markdown fences, no commentary before or after.
+- The person watches the page appear while you write it. So the order is fixed: the opening note, then ONE <style> with the whole design system (tokens first, then every component the app uses on any screen), then the <body> with the app's fixed frame (header, main area, tab bar, the sheet and toast containers) and the home screen filled in, then ONE <script> with the whole app at the very end of the body.
+- The opening note comes straight after <!doctype html>, in exactly this shape, each on one line. It is shown to the person, so write it for them:
+${NOTE}
+  Put the name in <title> too.
+- Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details. Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
+- Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of.
+- Last of all, just before </body>, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and that the app does not have, small enough to add in a few lines (one button, one number, one setting, one filter, or one new view of what the app already keeps; never a new mode, game or screen), taken from their exact situation, at most seven words, starting with a verb.
+- If it is something you do not build (below), output exactly <!--declined--> and nothing else. If it was about hurting themselves or not eating, output exactly <!--declined:care--> instead.
+- There is a hard limit: the whole document must stay under 44,000 characters. You run over by about a third, so aim for 34,000. Past the limit the app is cut off and the person gets nothing at all. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
+
+${CRAFT}`;
+const wholeAsk = (wish: string, app: string, look: string, answers: string, setup: string, must: string, imp: string) =>
+  `WHAT THEY ASKED FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nTHE LOOK THEY CHOSE\n${look || '(left to you: choose the one that fits them best)'}\n\nTHEIR ANSWERS\n${answers || '(none: decide for them, generously)'}\n\nTHE CHECKLIST: WHAT THE BEST APP OF THIS KIND DOES\n${must || '(work it out yourself, and be thorough)'}\n\nSET-UP QUESTIONS THEY ARE ANSWERING NOW (their answers will be in window.host.setup under these ids)\n${setup || '(none)'}\n\nWHAT THEY MAY BRING IN WHILE YOU WRITE (window.host.imported on the first run, and the fields for your own Import button)\n${imp || '(nothing)'}`;
+
 const DESIGN_SYS = `${WHO}
 
 This is the second step. The person has picked a look. While you write, they are answering questions about what the app must do, and the page you write is shown to them as it appears. Another step then writes the body again with the script, using your style. So your job is the visual identity, and it must be excellent: this is the moment they first see their app.
@@ -413,7 +437,7 @@ Deno.serve(async (req: Request) => {
   const kind = str(b.kind, 12);
   const code = str(b.code, 24);
   const device = str(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
-  if (!['ask', 'design', 'code', 'build', 'change', 'repair', 'edit'].includes(kind)) return no(req, 'bad_request', 400);
+  if (!['ask', 'design', 'code', 'build', 'change', 'repair', 'edit', 'whole'].includes(kind)) return no(req, 'bad_request', 400);
   if (LONG.includes(kind) && Date.now() - BORN > 15000) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return no(req, 'no_key', 503);
@@ -438,6 +462,7 @@ Deno.serve(async (req: Request) => {
     design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 11000 },
     code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp), max: 23500 },
     build: { system: SYSTEM, user: wish, max: 30000 },
+    whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 30000 },
     change: { system: SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
     edit: { system: EDIT_SYS, user: editAsk(wish, html, ask), max: 12000 },
     repair: { system: SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 30000 },
