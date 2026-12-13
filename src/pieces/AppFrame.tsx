@@ -8,6 +8,7 @@ import { netCall, netWeb } from '../lib/net';
 import { appBrought, appSetup, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
 import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
+import { helping, keep } from '../lib/keep';
 import { track } from '../lib/track';
 import { cleanFields } from '../lib/table';
 import type { Tool } from '../recipe/types';
@@ -40,6 +41,39 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
   const photos = useRef(new Map<string, { full: string; at: number }>());
   const used = useRef<{ web: number[]; ai: number[] }>({ web: [], ai: [] });
   const reply = (id: number, v: unknown) => frame.current?.contentWindow?.postMessage({ __host: 1, id, v }, '*');
+  // How the app is used, for people helping test it (lib/keep.ts): which controls are tapped, what is saved (only the key's
+  // first part, the size and how many items: never the value), lookups, faults, and how long it is open. Sent every 30
+  // seconds while there is something new, when the app is hidden, and when it is closed.
+  const use = useRef<{ t0: number; ev: Kv[] }>({ t0: Date.now(), ev: [] });
+  const note = (e: Kv) => {
+    if (!helping()) return;
+    const u = use.current;
+    if (u.ev.length < 400) u.ev.push({ ...e, s: Math.round((Date.now() - u.t0) / 1000) });
+  };
+  useEffect(() => {
+    if (!helping()) return;
+    use.current = { t0: Date.now(), ev: [] };
+    const flush = (closing: boolean) => {
+      const u = use.current;
+      if (closing) u.ev.push({ t: 'close', s: Math.round((Date.now() - u.t0) / 1000) });
+      if (!u.ev.length) return;
+      const ev = u.ev.splice(0);
+      const taps = ev.filter((x) => x.t === 'tap').length;
+      const saves = ev.filter((x) => x.t === 'save').length;
+      keep('usage', { tool: tool.id, words: `${taps} taps, ${saves} saves, ${Math.round((Date.now() - u.t0) / 1000)}s open`, data: { ev } });
+    };
+    note({ t: 'open' });
+    const every = window.setInterval(() => flush(false), 30000);
+    const hide = () => {
+      if (document.visibilityState === 'hidden') flush(false);
+    };
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.clearInterval(every);
+      document.removeEventListener('visibilitychange', hide);
+      flush(true);
+    };
+  }, [tool.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     born.current = Date.now();
@@ -77,6 +111,7 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
         if (!src || size > 2000 || !allow('web')) return null;
         const r = await netWeb(src, q);
         track('app_net', { op, src, ok: r.ok, why: r.ok ? null : r.why });
+        note({ t: 'web', src, ok: r.ok });
         return r.ok ? r.data : null;
       }
       const ph = v.photo && typeof v.photo === 'object' ? (v.photo as Kv).id : v.photo;
@@ -86,6 +121,7 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
       if ((pid && !image) || (!image && !words.trim()) || !allow('ai')) return null;
       const r = await netCall(op === 'ai' ? { kind: 'ai', ask: words, json: v.json === true, max: typeof v.max === 'number' ? v.max : undefined, image: image || undefined } : { kind: 'food', text: words, image: image || undefined });
       track('app_net', { op, photo: !!image, ok: r.ok, why: r.ok ? null : r.why });
+      note({ t: op, photo: !!image, ok: r.ok });
       if (!r.ok && (r.why === 'device_limit' || r.why === 'budget') && !LIMIT_SAID.done) {
         LIMIT_SAID.done = true;
         toast('Your apps have used today’s AI. It is back tomorrow.');
@@ -101,8 +137,10 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
       void writeApp({ kind: 'repair', wish, html, err }, () => {}).then((r) => {
         setMending(false);
         track('app_repair', { stage: r.ok ? 'done' : 'fail', why: r.ok ? null : r.why });
-        if (r.ok) saveAppHtml(tool.id, r.html);
-        else toast('This app has a fault. Use Change to say what is wrong.');
+        if (r.ok) {
+          keep('app', { tool: tool.id, html: r.html, data: { after: 'repair', err: err.slice(0, 200) } });
+          saveAppHtml(tool.id, r.html);
+        } else toast('This app has a fault. Use Change to say what is wrong.');
       });
     };
     const on = (e: MessageEvent) => {
@@ -122,9 +160,23 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
         if (fits) {
           kv.current = next;
           if (!timer.current) timer.current = window.setTimeout(flush, 400);
+          if (helping()) {
+            let n = 0;
+            try {
+              n = JSON.stringify(d.v ?? null).length;
+            } catch {
+              /* not measurable */
+            }
+            note({ t: 'save', k: d.k.split(/[:/#|]/)[0].slice(0, 24), n, i: Array.isArray(d.v) ? d.v.length : null });
+          }
         }
         win.postMessage({ __host: 1, id: d.id, v: fits }, '*');
+      } else if (d.op === 'use') {
+        const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
+        const cut = (x: unknown, n: number) => (typeof x === 'string' ? x.slice(0, n) : '');
+        note({ t: 'tap', tag: cut(v.tag, 12), id: cut(v.id, 30), c: cut(v.c, 40), r: cut(v.r, 12), l: cut(v.l, 24) });
       } else if (d.op === 'import' && typeof d.id === 'number') {
+        note({ t: 'import' });
         const spec = (d.v || {}) as { what?: unknown; from?: unknown; fields?: unknown };
         const fields = cleanFields(spec.fields);
         // One at a time, and only with fields to fill. Anything else is answered with nothing.
@@ -142,6 +194,7 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
         void outside(d.op, v).then((out) => win.postMessage({ __host: 1, id, v: out }, '*'));
       } else if (d.op === 'photo' && typeof d.id === 'number') {
         const id = d.id;
+        note({ t: 'photo' });
         // One at a time: a second ask while the sheet is open is answered with nothing.
         setShot((was) => {
           if (was) {
@@ -150,7 +203,10 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
           }
           return { id };
         });
-      } else if (d.op === 'err') mend(String(d.m || 'error'));
+      } else if (d.op === 'err') {
+        note({ t: 'err', m: String(d.m || 'error').slice(0, 120) });
+        mend(String(d.m || 'error'));
+      }
     };
     window.addEventListener('message', on);
     window.addEventListener('pagehide', flush);

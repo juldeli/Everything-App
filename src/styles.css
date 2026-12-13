@@ -867,6 +867,11 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .age-in { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 4px 24px; }
 .age-in p { margin: 0; font-size: 16px; line-height: 1.4; }
 .age .scr-foot { gap: 10px; }
+/* Helping test it (Help.tsx, 0.18): the age screen's calm frame, with a short list of what is seen. */
+.help-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.35; }
+.help-in .small { font-size: 14px; }
+.help-in a { color: inherit; font-weight: 650; }
+.y-forget { font-size: inherit; color: var(--ink2); font-weight: 600; }
 .k-consent { display: flex; flex-direction: column; gap: 10px; }
 .k-consent p { margin: 0 0 4px; font-size: 15.5px; line-height: 1.45; }
 .k-consent a, .y-links a { color: var(--ink); font-weight: 680; text-decoration: underline; text-underline-offset: 2px; }

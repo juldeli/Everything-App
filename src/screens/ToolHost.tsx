@@ -6,6 +6,7 @@ import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/nat
 import { type Reason, sendReport } from '../lib/report';
 import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, lookOfPalette, prevHtml, undoApp } from '../lib/make';
 import { useStore, write } from '../lib/store';
+import { keep } from '../lib/keep';
 import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
@@ -328,6 +329,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const ideas = canChange && !hidden ? ideasOf(html).filter((x) => !used.includes(x)) : NO_IDEAS;
   const addIdea = (idea: string, n: number) => {
     track('app_idea', { n, how: 'add' });
+    keep('idea', { tool: tool.id, words: idea, data: { n } });
     write('app-ideas-used:' + tool.id, [...used, idea]);
     setIdeasOpen(false);
     holdAsk(tool.id, idea);

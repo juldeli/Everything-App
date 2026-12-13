@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Testers · Everything</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f4f4f6; --card: #fff; --ink: #16161d; --ink2: #64657a; --line: #e2e2ea; --acc: #ff5a3c; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d0d12; --card: #17171f; --ink: #f2f2f6; --ink2: #9a9bb0; --line: #2a2a36; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--ink2); margin: 0 0 18px; }
+  .key { display: flex; gap: 8px; margin: 18px 0; }
+  .key input { flex: 1; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  button { font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  button.acc { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 0 0 22px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--ink2); font-size: 13px; }
+  .tester { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 14px; overflow: hidden; }
+  .tester > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .tester > header h2 { font-size: 17px; margin: 0; }
+  .meta { color: var(--ink2); font-size: 13px; }
+  .row { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); align-items: start; }
+  .row:first-of-type { border-top: 0; }
+  .row time { color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 99px; background: var(--line); margin-right: 6px; vertical-align: 1px; }
+  .tag.app { background: var(--acc); color: #fff; }
+  .tag.stop { background: #8a8aa0; color: #fff; }
+  .row p { margin: 0; overflow-wrap: anywhere; }
+  .row pre { margin: 6px 0 0; white-space: pre-wrap; font: 12.5px/1.45 ui-monospace, Menlo, monospace; color: var(--ink2); max-height: 260px; overflow: auto; }
+  .row button { padding: 5px 10px; font-size: 13px; }
+  .use { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink2); }
+  .use b { color: var(--ink); }
+  .empty, .msg { color: var(--ink2); padding: 16px 0; }
+  #over { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 9; }
+  #over.on { display: flex; }
+  #over .phone { width: min(390px, 94vw); height: min(780px, 88vh); border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  #over iframe { border: 0; width: 100%; height: 100%; display: block; }
+  #over .close { position: fixed; top: 14px; right: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Testers</h1>
+  <p class="sub">Everyone who said yes to helping test Everything: what they asked for, the apps they got, and how they use them. Private: only for Julian.</p>
+  <form class="key" id="keyform">
+    <input id="key" type="password" autocomplete="off" placeholder="Your key" aria-label="Your key">
+    <button class="acc" type="submit">Open</button>
+  </form>
+  <div id="out"></div>
+</main>
+<div id="over" role="dialog" aria-modal="true"><button class="close" type="button" id="close">Close</button><div class="phone"><iframe id="frame" title="A tester's app" sandbox="allow-scripts allow-forms"></iframe></div></div>
+<script>
+// Julian's private page (CLAUDE.md "Helping test it"). Reads the keep function with the key kept in the server's
+// settings, and shows each tester's story in time order. Apps open sealed, as on the phone: no network, nothing kept.
+const URL_ = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/keep';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const day = (t) => new Date(t).toISOString().slice(0, 10);
+let KEY = '';
+try { KEY = localStorage.getItem('looks-key') || ''; } catch (e) { /* private mode */ }
+$('key').value = KEY;
+
+async function call(body) {
+  const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, key: KEY }) });
+  return r.json();
+}
+
+$('keyform').onsubmit = (e) => {
+  e.preventDefault();
+  KEY = $('key').value.trim();
+  try { localStorage.setItem('looks-key', KEY); } catch (x) { /* fine */ }
+  load();
+};
+$('close').onclick = () => { $('over').classList.remove('on'); $('frame').srcdoc = ''; };
+
+async function openApp(id) {
+  const j = await call({ op: 'app', id });
+  if (!j.ok || !j.html) return alert('That app could not be loaded.');
+  const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:">';
+  const host = '<script>window.host=(function(){var m={};function n(){return Promise.resolve(null)}return{setup:{},get:function(k){return Promise.resolve(k in m?JSON.parse(m[k]):null)},set:function(k,v){m[k]=JSON.stringify(v===undefined?null:v);return Promise.resolve(true)},importRows:n,web:n,ai:n,food:n,photo:n}})();<\/script>';
+  let html = String(j.html);
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + csp + host) : csp + host + html;
+  $('frame').srcdoc = html;
+  $('over').classList.add('on');
+}
+
+function usageLine(rows) {
+  let taps = 0, saves = 0, secs = 0;
+  const days = new Set();
+  for (const u of rows) {
+    const m = /(\d+) taps, (\d+) saves, (\d+)s open/.exec(u.words || '');
+    if (m) { taps += +m[1]; saves += +m[2]; secs = Math.max(secs, +m[3]); }
+    days.add(day(u.at));
+  }
+  return { taps, saves, days: days.size, last: rows.length ? rows[0].at : null };
+}
+
+async function details(device, el) {
+  el.textContent = 'Loading…';
+  const j = await call({ op: 'device', device });
+  if (!j.ok) return (el.textContent = 'Could not load.');
+  const byTool = {};
+  for (const u of j.usage) for (const e of (u.data && u.data.ev) || []) (byTool[u.tool] = byTool[u.tool] || []).push(e);
+  el.innerHTML = Object.entries(byTool).map(([tool, ev]) => {
+    const labels = {};
+    for (const e of ev) if (e.t === 'tap') { const k = e.l || e.id || e.c || e.tag; labels[k] = (labels[k] || 0) + 1; }
+    const top = Object.entries(labels).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => esc(k) + ' ×' + n).join(', ');
+    const saves = {};
+    for (const e of ev) if (e.t === 'save') saves[e.k] = (saves[e.k] || 0) + 1;
+    const opens = ev.filter((e) => e.t === 'open').length;
+    const errs = ev.filter((e) => e.t === 'err').map((e) => esc(e.m));
+    return '<p><b>' + esc(nameOf[tool] || tool) + '</b>: opened ' + opens + ' times. Taps: ' + (top || 'none') + '. Saves: ' + (Object.entries(saves).map(([k, n]) => esc(k) + ' ×' + n).join(', ') || 'none') + (errs.length ? '. Faults: ' + errs.slice(0, 3).join(' | ') : '') + '.</p>';
+  }).join('') || 'No taps yet.';
+}
+
+const nameOf = {};
+async function load() {
+  const out = $('out');
+  if (!KEY) return (out.innerHTML = '<p class="msg">Type your key above.</p>');
+  out.innerHTML = '<p class="msg">Loading…</p>';
+  let j;
+  try { j = await call({ op: 'list', days: 120 }); } catch (e) { return (out.innerHTML = '<p class="msg">Could not reach the server.</p>'); }
+  if (!j.ok) return (out.innerHTML = '<p class="msg">' + (j.why === 'no' ? 'That key is not right.' : 'Something went wrong.') + '</p>');
+  const people = {};
+  for (const r of j.rows) {
+    const p = (people[r.device] = people[r.device] || { device: r.device, code: r.code, rows: [], use: [] });
+    p.rows.push(r);
+    if (r.kind === 'app' && r.data && r.data.name) nameOf[r.tool] = nameOf[r.tool] || r.data.name;
+  }
+  for (const u of j.usage) (people[u.device] = people[u.device] || { device: u.device, code: u.code, rows: [], use: [] }).use.push(u);
+  const list = Object.values(people).map((p) => ({ ...p, last: [...p.rows, ...p.use].reduce((m, x) => (x.at > m ? x.at : m), ''), first: [...p.rows, ...p.use].reduce((m, x) => (!m || x.at < m ? x.at : m), '') })).sort((a, b) => (a.last < b.last ? 1 : -1));
+  const all = j.rows;
+  const count = (k) => all.filter((r) => r.kind === k).length;
+  const back = list.filter((p) => new Set([...p.rows, ...p.use].map((x) => day(x.at))).size >= 2).length;
+  out.innerHTML = '<div class="stats">' + [
+    [list.length, 'testers'], [count('wish'), 'asked for an app'], [all.filter((r) => r.kind === 'app' && !(r.data && r.data.after && r.data.after !== 'build')).length, 'apps made'],
+    [count('stop'), 'stopped part way'], [count('change'), 'changes'], [count('idea'), 'ideas tapped'], [back, 'came back another day'],
+  ].map(([n, l]) => '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>').join('') + '</div>' + (list.length ? list.map((p) => {
+    const u = usageLine(p.use);
+    const note = (j.notes && j.notes[p.code]) || '';
+    const rows = [...p.rows].sort((a, b) => (a.at < b.at ? -1 : 1)).map((r) => {
+      const d = r.data || {};
+      let body = '';
+      if (r.kind === 'wish') body = '<span class="tag">asked</span>' + esc(r.words);
+      else if (r.kind === 'journey') body = '<span class="tag">answers</span><details><summary>' + esc(d.app || 'their answers') + '</summary><pre>' + esc(['Look: ' + (d.look || ''), d.answers || '', d.imp ? 'Typed or brought in: ' + d.imp : ''].filter(Boolean).join('\n\n')) + '</pre></details>';
+      else if (r.kind === 'app') body = '<span class="tag app">' + esc(d.after && d.after !== 'build' ? 'app after ' + d.after : 'app made') + '</span><b>' + esc(d.name || nameOf[r.tool] || 'An app') + '</b>' + (d.secs ? ' in ' + d.secs + 's' : '') + (d.after === 'change' && d.how ? ' (' + esc(d.how) + ')' : '') + (d.first != null ? ', ' + d.first + ' first things typed in' : '') + (d.brought != null ? ', ' + d.brought + ' rows brought in' : '');
+      else if (r.kind === 'change') body = '<span class="tag">change</span>' + esc(r.words) + ' <span class="meta">' + (d.ok === false ? 'did not work (' + esc(d.why) + ')' : esc(d.how || '') + (d.secs ? ', ' + d.secs + 's' : '')) + '</span>';
+      else if (r.kind === 'idea') body = '<span class="tag">idea tapped</span>' + esc(r.words);
+      else if (r.kind === 'stop') body = '<span class="tag stop">stopped</span>' + esc(r.words) + ' <span class="meta">at ' + esc(d.at || '?') + (d.secs ? ' after ' + d.secs + 's' : '') + '</span>';
+      return '<div class="row"><time>' + when(r.at) + '</time><div>' + body + '</div><div>' + (r.kind === 'app' ? '<button type="button" data-open="' + r.id + '">Open</button>' : '') + '</div></div>';
+    }).join('');
+    return '<section class="tester"><header><h2>' + esc(note || p.code || 'No code') + '</h2><span class="meta">' + esc(p.code) + ' · phone ' + esc(p.device.slice(0, 6)) + ' · first ' + when(p.first) + ' · last ' + when(p.last) + '</span></header>' + rows +
+      '<div class="use">Using their apps: <b>' + u.taps + '</b> taps, <b>' + u.saves + '</b> saves, on <b>' + u.days + '</b> different days' + (u.last ? ', last ' + when(u.last) : '') + '. <button type="button" data-more="' + esc(p.device) + '">Details</button><div class="more"></div></div></section>';
+  }).join('') : '<p class="empty">Nobody has said yes yet.</p>');
+  out.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openApp(+b.dataset.open)));
+  out.querySelectorAll('[data-more]').forEach((b) => (b.onclick = () => details(b.dataset.more, b.nextElementSibling)));
+}
+if (KEY) load();
+</script>
+</body>
+</html>

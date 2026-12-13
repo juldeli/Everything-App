@@ -14,7 +14,7 @@ import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useStore, write } from '../lib/store';
 import { useTools } from '../lib/tools';
-import { SETTINGS0, type Settings, patchSettings, setTracking, track } from '../lib/track';
+import { SETTINGS0, type Settings, patchSettings, setTracking, track, setHelp } from '../lib/track';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
 import { Blob, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
@@ -85,7 +85,21 @@ export function Home() {
               On an iPhone? Home screen first
             </Slab>
           )}
-          {!PREVIEW && settings.track && (
+          {!PREVIEW && settings.track && settings.help === 'yes' && (
+            <p className="h-notice">
+              You are helping test this: {MAKER} sees what you ask for, the apps it makes and how you use them.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setHelp(false);
+                  toast('Helping is off');
+                }}
+              >
+                Stop
+              </button>
+            </p>
+          )}
+          {!PREVIEW && settings.track && settings.help !== 'yes' && (
             <p className="h-notice">
               {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
               <button
@@ -401,7 +415,21 @@ export function Start({ preview = false }: { preview?: boolean }) {
             On an iPhone? Home screen first
           </button>
         )}
-        {!PREVIEW && settings.track && (
+        {!PREVIEW && settings.track && settings.help === 'yes' && (
+          <p className="h-notice">
+            You are helping test this: {MAKER} sees what you ask for, the apps it makes and how you use them.{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setHelp(false);
+                toast('Helping is off');
+              }}
+            >
+              Stop
+            </button>
+          </p>
+        )}
+        {!PREVIEW && settings.track && settings.help !== 'yes' && (
           <p className="h-notice">
             {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
             <button

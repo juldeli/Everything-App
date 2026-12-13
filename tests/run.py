@@ -223,8 +223,20 @@ def scenario(browser, tag, width, height, dark):
     cdp = ctx.new_cdp_session(page)
     r = Run(page, tag)
     ctx.route('**/functions/v1/ai', no_ai)
+    kept1 = []
+    ctx.route('**/functions/v1/keep', lambda route: (kept1.append(route.request.post_data or ''), route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{"ok":true}')))
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test1')
     page.wait_for_selector('#app .scr')
+    if '--preview' not in sys.argv:
+        # The one question at the start (0.18): what is seen, what never is, the age, and a yes and a no that look the same.
+        page.wait_for_selector('.scr.help', timeout=4000)
+        r.check('help question', shot=True)
+        t = r.text()
+        assert 'Help make Everything better?' in t and 'never sees what you put in your apps' in t and '13 or over' in t, 'the question at the start should say what is seen, what never is, and the age: ' + t[:300]
+        yes_b, no_b = page.get_by_role('button', name='Yes, I’ll help'), page.get_by_role('button', name='No thanks')
+        assert yes_b.get_attribute('class') == no_b.get_attribute('class'), 'yes and no must look the same, so neither is pushed'
+        no_b.click(); page.wait_for_timeout(300)
+        assert not page.locator('.scr.help').count(), 'after an answer the question should not come back'
     r.check('home first run')
 
     # 1. Calorie tracker, every food path.
@@ -641,6 +653,8 @@ def scenario(browser, tag, width, height, dark):
     r.check('home after reset', shot=True)
     page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(300)
     assert page.get_by_role('button', name='Make my first tool').count() == 1, 'after a reset and a reload the app should still be at its first screen'
+    assert not page.locator('.scr.help').count(), 'a reset must not ask the question at the start again'
+    assert not kept1, f'nothing may be kept for someone who said no to helping test it: {kept1[:1]}'
     ctx.close()
 
 # ---- stand-ins for the outside sources ----
@@ -713,6 +727,7 @@ def live_data(browser, tag, width, height, dark):
     ctx.route('**/functions/v1/ai', no_ai)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test3')
     page.wait_for_selector('#app .scr')
+    answer_help(page)
 
     # The brief. The town is typed, which is the path that has to look the place up.
     r.build({**BRIEF, 'be in it': ['Weather', 'Top headlines', 'Tech', 'Football', 'Markets', 'On this day'], 'weather for': ('other', 'Windsor'), 'league': 'Premier',
@@ -791,6 +806,7 @@ def logs(browser, tag, width, height, dark):
     ctx.route('**/functions/v1/ai', no_ai)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test4')
     page.wait_for_selector('#app .scr')
+    answer_help(page)
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
 
     # A typed wish, the way Julian first tried it: who, how bad, a few words, and "days since the last one".
@@ -1162,6 +1178,17 @@ def design_doc(name):
     return f"<!doctype html>\n{APP_NOTE.format(name=name)}\n<html><head><meta charset=\"utf-8\"><title>{name}</title><style>{APP_STYLE}</style></head>\n<body><h1>{name}</h1><p>Your press-ups, counted one tap at a time, with today's total on top.</p></body></html>"
 
 # What the first step sends back: four looks, the questions (one of each kind), and the checklist. One JSON object per line.
+def answer_help(page, yes=False):
+    """The one question at the start (Help.tsx, 0.18): will they help test it? Never asked in the private preview."""
+    try:
+        page.wait_for_selector('.scr.help', timeout=2500)
+    except Exception:
+        return False
+    page.get_by_role('button', name='Yes, I’ll help' if yes else 'No thanks').click()
+    page.wait_for_timeout(300)
+    return True
+
+
 ASK_LINES = '\n'.join(json.dumps(o) for o in [
     {'t': 'app', 'name': 'Tally', 'alt': ['Clicker', 'Rep Jar', 'Hundred'], 'kind': 'tap counter', 'like': ''},
     {'t': 'look', 'id': 'l1', 'name': 'Deep purple', 'line': 'Dark and loud', 'bg': '#110033', 'card': '#221155', 'ink': '#ffffff', 'acc': '#ffcc00', 'acc2': '#ff66aa', 'font': 'round', 'corner': 'pill'},
@@ -1300,8 +1327,12 @@ def ai_builder(browser, tag, width, height, dark):
     net_seen = []
     page.route('**/functions/v1/net', lambda route: fake_net(route, net_seen))
     page.route('https://site.api.espn.com/**', lambda route: route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(ESPN)))
+    kept = []
+    page.route('**/functions/v1/keep', lambda route: (kept.append(json.loads(route.request.post_data or '{}')), route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body='{"ok":true}')))
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
-    page.wait_for_selector('#app .scr'); page.wait_for_timeout(600)  # by now the server has said this link may use AI
+    page.wait_for_selector('#app .scr')
+    answer_help(page, yes=True)  # this one helps test it: what is kept is checked at the end
+    page.wait_for_timeout(600)  # by now the server has said this link may use AI
     look = {'called': 0, 'face': 0, 'colour': 0, 'Light or dark': 'Match'}
 
     def wish(text, first=False):
@@ -2090,7 +2121,26 @@ def ai_builder(browser, tag, width, height, dark):
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     got = page.frame_locator('.ap-frame').locator('#got').inner_text()
     assert got == "Nan's tablets:2:Amlodipine", 'the app should open holding what was typed in: ' + got
-    r.home()
+    r.home(); page.wait_for_timeout(600)
+
+    # Helping test it (0.18): what was kept for this person, who said yes at the start. What they asked for, their answers,
+    # every version of the apps, changes, ideas and how they used the apps; never what they put in the apps, never a wish
+    # that was turned down.
+    if '--preview' not in sys.argv:
+        kinds = sorted(set(k.get('kind') for k in kept))
+        for kind in ('wish', 'journey', 'app', 'change', 'idea', 'usage'):
+            assert kind in kinds, f'someone helping test it should have their {kind} kept: {kinds}'
+        assert all(k.get('op') == 'put' and k.get('code') == 'test5' and len(k.get('device', '')) >= 6 for k in kept), 'every kept thing should carry the link code and the phone\'s random name'
+        blob = json.dumps(kept)
+        assert 'Amlodipine' not in blob and 'Ramipril' not in blob, 'what they type into their apps must never be kept'
+        assert 'something that hurts me' not in blob, 'a wish the AI turned down must never be kept'
+        assert any('</html>' in (k.get('html') or '') for k in kept if k.get('kind') == 'app'), 'the apps made should be kept whole'
+        assert any('Count by hand too' == k.get('words') for k in kept if k.get('kind') == 'idea'), 'a tapped idea should be kept in its words'
+        evs = [e for k in kept if k.get('kind') == 'usage' for e in (k.get('data') or {}).get('ev', [])]
+        assert any(e.get('t') == 'tap' and e.get('id') == 'add' for e in evs), 'taps inside an app should be kept, by which control was tapped: ' + str([e for e in evs if e.get('t') == 'tap'][:3])
+        saves = [e for e in evs if e.get('t') == 'save']
+        assert saves and all('v' not in e for e in saves) and any(e.get('k') == 'n' for e in saves), 'saves should be kept as a key and a size, never the value: ' + str(saves[:3])
+        assert any(e.get('t') == 'close' for e in evs), 'closing an app should send how long it was open'
     ctx.close()
 
 def iphone_first_run(browser):
@@ -2102,6 +2152,7 @@ def iphone_first_run(browser):
     ctx.route('**/functions/v1/ai', no_ai)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test2')
     page.wait_for_selector('#app .scr')
+    answer_help(page)
     r.check('home first run on an iPhone')
     if '--preview' not in sys.argv:
         page.get_by_role('button', name='On an iPhone').click(); page.wait_for_timeout(250)

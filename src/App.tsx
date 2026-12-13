@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { NATIVE } from './config';
+import { NATIVE, PREVIEW } from './config';
 import { go, useRoute } from './lib/router';
 import { useStore } from './lib/store';
 import { applyTheme, useTools } from './lib/tools';
 import { SETTINGS0, type Settings, trackScreen } from './lib/track';
 import { Age } from './screens/Age';
 import { Builder } from './screens/Builder';
+import { Help } from './screens/Help';
 import { Home, Start } from './screens/Home';
 import { Make } from './screens/Make';
 import { ToolHost } from './screens/ToolHost';
@@ -18,6 +19,8 @@ export function App() {
   const tools = useTools();
   const settings = useStore<Partial<Settings>>('settings', SETTINGS0);
   const askAge = NATIVE && !settings.age; // the iPhone app asks once, before anything else
+  // Then, once: will they help test it (Help.tsx)? Never under 13, never the maker's own device, never the preview.
+  const askHelp = !askAge && !PREVIEW && !settings.help && !settings.owner && settings.age !== 'u13';
   const [p0, p1] = route.parts;
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
   const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : 'home';
@@ -37,6 +40,8 @@ export function App() {
     <div className="app" id="app">
       {askAge ? (
         <Age />
+      ) : askHelp ? (
+        <Help />
       ) : name === 'builder' ? (
         <Builder route={route} />
       ) : name === 'make' ? (

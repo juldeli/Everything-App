@@ -4,7 +4,8 @@
 //  - Only screens, taps and choices are sent. Never what someone types into
 //    their own tools. The one exception is a request typed into "Something
 //    else", which says on screen that it is sent to the maker.
-//  - Screen recordings stay off unless the person turns them on.
+//  - Screen recordings stay off unless the person turns them on, or says yes to helping test it (Help.tsx), which
+//    turns them on. Recordings hide what is typed into any box either way.
 import { NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
 import { read, write } from './store';
 import { isStandalone } from './util';
@@ -17,9 +18,10 @@ export type Settings = {
   owner: boolean; // the maker's own device (?owner=1), so his testing can be filtered out
   seen: boolean; // has seen the notice
   age: '' | 'u13' | 'teen' | 'adult'; // asked once by the iPhone app; '' on the web link, which does not ask
+  help: '' | 'yes' | 'no'; // helping test it (Help.tsx): '' until asked; the maker's own device is a yes
 };
 
-export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false, age: '' };
+export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false, age: '', help: '' };
 
 export const getSettings = (): Settings => ({ ...SETTINGS0, ...read<Partial<Settings>>('settings', SETTINGS0) });
 
@@ -53,7 +55,8 @@ export function bootTracking(): void {
     const inv = (u.get('i') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
     const s = getSettings();
     if (inv && inv !== s.invite) patchSettings({ invite: inv });
-    if (u.get('owner') === '1' && !s.owner) patchSettings({ owner: true });
+    // The maker's own device helps test it without being asked: it is his own data.
+    if (u.get('owner') === '1' && !s.owner) patchSettings({ owner: true, ...(s.help ? {} : { help: 'yes', rec: true }) });
   } catch {
     /* no link code */
   }
@@ -91,7 +94,7 @@ async function load(): Promise<void> {
     // A tester's link code names one person. The App Store build's code is shared by everyone who installs it, so it
     // must never be used as a person (it would make all of them one).
     if (s.invite && s.invite !== PUBLIC_CODE) p.identify('inv_' + s.invite, { invite: s.invite });
-    p.register({ app_v: VERSION, invite: s.invite || null, owner: s.owner, standalone: isStandalone() });
+    p.register({ app_v: VERSION, invite: s.invite || null, owner: s.owner, standalone: isStandalone(), helping: s.help === 'yes' });
     ph = p;
     for (const [e, pr] of queue.splice(0)) p.capture(e, pr);
     if (s.rec) p.startSessionRecording();
@@ -125,7 +128,7 @@ export function setTracking(on: boolean): void {
     } catch {
       /* ignore */
     }
-    patchSettings({ track: false, rec: false, seen: true });
+    patchSettings({ track: false, rec: false, seen: true, ...(getSettings().help === 'yes' ? { help: 'no' } : {}) });
     return;
   }
   patchSettings({ track: true, seen: true });
@@ -135,6 +138,35 @@ export function setTracking(on: boolean): void {
     /* ignore */
   }
   track('sharing_on');
+}
+
+/**
+ * The answer to "Help make Everything better?" (Help.tsx). A yes turns on sharing and screen recordings, and lets
+ * src/lib/keep.ts send what they ask for, the apps made and how they use them; a no leaves everything as it was.
+ */
+export function setHelp(yes: boolean): void {
+  if (yes) {
+    patchSettings({ help: 'yes', track: true, rec: true, seen: true });
+    try {
+      ph?.opt_in_capturing();
+      ph?.register({ helping: true });
+    } catch {
+      /* ignore */
+    }
+    track('help', { yes: true });
+    if (ph) ph.startSessionRecording();
+    else void load();
+    return;
+  }
+  const was = getSettings().help === 'yes';
+  patchSettings({ help: 'no', seen: true, ...(was ? { rec: false } : {}) });
+  try {
+    ph?.register({ helping: false });
+    if (was) ph?.stopSessionRecording();
+  } catch {
+    /* ignore */
+  }
+  track('help', { yes: false });
 }
 
 export function setRecording(on: boolean): void {

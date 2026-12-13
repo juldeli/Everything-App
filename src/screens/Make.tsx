@@ -5,6 +5,7 @@ import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
 import { Journey, useCalmFrame } from './Journey';
 import { appHtml, conceptOf, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp } from '../lib/make';
+import { keep } from '../lib/keep';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { getTools, saveTool } from '../lib/tools';
@@ -78,6 +79,8 @@ export function Make({ route }: { route: Route }) {
       const took = Math.round((Date.now() - t0) / 1000);
       if (!r.ok) {
         track('app_make', { stage: 'fail', kind, why: r.why, secs: took });
+        // For people helping test it (lib/keep.ts): a change that did not happen, and why. Never one the AI turned down.
+        if (old && !r.why.startsWith('declined') && r.why !== 'consent') keep('change', { tool: old.id, words: wish, data: { ok: false, why: r.why, secs: took } });
         if (old && (r.why === 'stopped' || r.why === 'consent')) return go('t/' + old.id, undefined, true);
         setWhy(r.why);
         return setPhase('fail');
@@ -92,6 +95,8 @@ export function Make({ route }: { route: Route }) {
       sfx('win');
       confetti();
       if (old) {
+        keep('change', { tool: old.id, words: wish, data: { ok: true, how: r.how || 'page', secs: took } });
+        keep('app', { tool: old.id, html: r.html, data: { after: 'change', how: r.how || 'page' } });
         saveAppHtml(old.id, r.html);
         toast('Changed. Undo is in the menu');
         return go('t/' + old.id, undefined, true);
@@ -117,6 +122,7 @@ export function Make({ route }: { route: Route }) {
         setWhy('ai');
         return setPhase('fail');
       }
+      keep('app', { tool: id, words: wish, html: r.html, data: { name: made.tool.name, secs: took, after: 'build' } });
       saveAppHtml(id, r.html);
       saveTool(made.tool);
       go('t/' + id, { fresh: '1' }, true);

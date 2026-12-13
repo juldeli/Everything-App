@@ -21,23 +21,34 @@
 <body>
 <main>
   <h1>Privacy</h1>
-  <p class="muted">Everything: your own small apps, made to fit you. Last updated 11 December 2026.</p>
+  <p class="muted">Everything: your own small apps, made to fit you. Last updated 13 December 2026.</p>
 
-  <p>In short: what you make and what you save in it stays on your phone. What you type to make an app is sent to an AI to write it. You can turn off sharing how you use the app at any time.</p>
+  <p>In short: what you save in your apps stays on your phone. What you type to make an app is sent to an AI to write it. If you say yes to helping test Everything, Julian also sees what you ask for, the apps made for you and how you use them. You can stop that, or turn off sharing how you use the app, at any time.</p>
 
   <h2>What stays on your phone</h2>
   <p>Every app and tool you make, and everything you log or save in them. There is no account, and none of it is sent to us, unless you use something in an app that looks things up or asks the AI (below). On the iPhone app it is kept in the app’s own storage, which is backed up with your phone. <b>Reset the app</b> (under You) removes all of it.</p>
 
   <h2>What is sent to make your apps</h2>
   <p>When you ask for an app, or a change to one, what you type and the choices you tap are sent to our server and on to <b>Claude</b>, an AI made by <b>Anthropic</b>, which writes it. For a change, the app as it is now is sent too, but never what you saved in it. Anthropic handles this under its own <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">privacy policy</a>. You are asked before anything is sent the first time.</p>
-  <p>Our server keeps a short record of each request: when it was made, what kind it was, and what it cost, so that the daily limits work. For the quick tool maker it also keeps the words of your wish, so we can see what people want, unless the wish is personal (about health, body, feelings, family or relationships), when the words are not kept. For full apps it keeps none of your words and none of the app.</p>
+  <p>Our server keeps a short record of each request: when it was made, what kind it was, and what it cost, so that the daily limits work. For the quick tool maker it also keeps the words of your wish, so we can see what people want, unless the wish is personal (about health, body, feelings, family or relationships), when the words are not kept. For full apps it keeps none of your words and none of the app, unless you are helping test it (below).</p>
+
+  <h2>If you help test it</h2>
+  <p>When you first open Everything, it asks whether you will help test it. If you say yes, Julian can see:</p>
+  <ul>
+    <li><b>What you ask for:</b> what you type or say to make an app, your answers to its questions (in words), and the changes and ideas you ask for.</li>
+    <li><b>The apps made for you:</b> each version of each app, as it was made.</li>
+    <li><b>How you use them:</b> which buttons and controls you tap in your apps, how often and for how long you use them, and how much you save (a count and a size), with the time of each.</li>
+    <li><b>A screen recording</b> of Everything, made with PostHog (stored in the EU). Anything you type into a box is hidden in it. Apps the AI made for you show as a blank space in it, as they run sealed off.</li>
+  </ul>
+  <p><b>Never</b> what you put in your apps: your entries, notes, numbers, or the things you type or bring in while an app is being made. Never a wish the AI turned down. This may still include something personal, like what you ask a health app to do, which is why it is only with your yes. It is for 13 and over, and it is never asked of under 13s in the iPhone app.</p>
+  <p>It is kept on our server (Supabase) for up to a year, then deleted, and only Julian looks at it, to make Everything better. It is not sold or shared. Stop any time with <b>Stop</b> on the first screen, or under You, where <b>Delete what I sent</b> deletes everything your phone has sent. Saying no changes nothing else: the app works the same.</p>
 
   <h2>When your apps look things up or ask the AI</h2>
   <p>Apps you make can look things up for you: the weather, a food or a barcode, exchange rates, crypto prices, news, a word or a book. Only what the lookup needs is sent (for example a city or a food’s name), through our server, to the public source it comes from: Open-Meteo, Open Food Facts, Frankfurter, CoinGecko, Wikipedia, Hacker News, the Free Dictionary API or Open Library. Live scores and league tables come from ESPN straight to your phone. We keep each answer for a short while, with nothing that says who asked, so the same lookup is not fetched again.</p>
   <p>Apps can also ask <b>Claude</b>, for example to read a photo of your meal. A photo is only taken or chosen when you tap to do it. It is sent to Claude to be read, under Anthropic’s privacy policy, and we do not keep it; the app may keep a small copy to show you. We record that an app asked, and what it cost, never the question or the photo. Each phone has a daily limit.</p>
 
   <h2>Usage statistics (you can turn these off)</h2>
-  <p>If sharing is on, the app sends which screens and buttons get used, using <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer">PostHog</a>, stored in the EU. Never what you type into your apps. The one exception is a request you type under “Something else” or “Something is missing”, which the screen says goes to us. Screen recordings only happen if you switch them on, and they include what you type. Turn sharing off on the first screen or under You. In the iPhone app, sharing starts off for anyone under 18.</p>
+  <p>If sharing is on, the app sends which screens and buttons get used, using <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer">PostHog</a>, stored in the EU. Never what you type into your apps. The one exception is a request you type under “Something else” or “Something is missing”, which the screen says goes to us. Screen recordings only happen if you say yes to helping test it, and hide what you type. Turn sharing off on the first screen or under You. In the iPhone app, sharing starts off for anyone under 18 unless they say yes to helping test it.</p>
 
   <h2>Reports</h2>
   <p>If you use the Report button, the app or tool you report (not what you saved in it), the reason you picked and any words you add are sent to us so we can look at it.</p>
@@ -53,7 +64,8 @@
 
   <h2>Your choices</h2>
   <ul>
-    <li>Turn sharing and recordings on or off under You.</li>
+    <li>Turn helping test it, and sharing, on or off under You.</li>
+    <li>Delete everything your phone sent while helping test it, with Delete what I sent under You.</li>
     <li>Remove everything on your phone with Reset the app.</li>
     <li>Ask us to delete the server’s record of your requests, or for a copy of it, using the contact below.</li>
   </ul>

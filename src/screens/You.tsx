@@ -5,13 +5,14 @@ import { aiOn } from '../lib/ai';
 import { clearReminders } from '../lib/native';
 import { go } from '../lib/router';
 import { read, useStore, wipe } from '../lib/store';
-import { SETTINGS0, type Settings, patchSettings, setRecording, setTracking, track } from '../lib/track';
+import { forgetKept } from '../lib/keep';
+import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
-import { I, IconBtn, Sheet, Slab, Switch } from '../ui/kit';
+import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
 
 export function You() {
   const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
-  const [sheet, setSheet] = useState<null | 'install' | 'real' | 'reset'>(null);
+  const [sheet, setSheet] = useState<null | 'install' | 'real' | 'reset' | 'forget'>(null);
   const [wiping, setWiping] = useState(false);
   // Reset the app: every tool and everything logged in them goes, and the app starts again from its
   // first screen. What stays is what the link gave this device (its code, and whether it is the
@@ -21,7 +22,7 @@ export function You() {
     setWiping(true);
     const tools = read<unknown[]>('tools', []);
     track('app_reset', { tools: Array.isArray(tools) ? tools.length : 0 });
-    patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner, age: s.age });
+    patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner, age: s.age, help: s.help });
     await clearReminders();
     await wipe(['settings', 'device']);
     go('');
@@ -37,19 +38,26 @@ export function You() {
         <h1 className="h2">You</h1>
       </div>
       <div className="scr-body">
+        {!PREVIEW && s.age !== 'u13' && (
+          <div className="y-row">
+            <div className="r-main">
+              <span className="r-title">Help test it</span>
+              <span className="r-sub">
+                {MAKER} sees what you ask for, the apps it makes you and how you use them, with a screen recording. Never what you put in your apps.{' '}
+                <button type="button" className="linkish y-forget" onClick={() => setSheet('forget')}>
+                  Delete what I sent
+                </button>
+              </span>
+            </div>
+            <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => setHelp(on)} />
+          </div>
+        )}
         <div className="y-row">
           <div className="r-main">
             <span className="r-title">Share how I use it</span>
             <span className="r-sub">{PREVIEW ? 'Off in this preview.' : `${MAKER} sees which screens and buttons get used. Never what you type.`}</span>
           </div>
           <Switch label="Share how I use it" on={!PREVIEW && s.track} onChange={(on) => !PREVIEW && setTracking(on)} />
-        </div>
-        <div className="y-row">
-          <div className="r-main">
-            <span className="r-title">Record my visits</span>
-            <span className="r-sub">{PREVIEW ? 'Off in this preview.' : `Lets ${MAKER} replay your screen in this app to fix problems. That includes what you typed.`}</span>
-          </div>
-          <Switch label="Record my visits" on={!PREVIEW && s.track && s.rec} onChange={(on) => !PREVIEW && s.track && setRecording(on)} />
         </div>
         <div className="y-row">
           <div className="r-main">
@@ -112,6 +120,26 @@ export function You() {
         </Slab>
         <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>
           Keep my tools
+        </Slab>
+      </Sheet>
+      <Sheet open={sheet === 'forget'} onClose={() => setSheet(null)} title="Delete what you sent?">
+        <p>
+          This deletes everything this phone has sent to {MAKER} while helping test it: what you asked for, the apps made for you and how you used them. Your apps stay on
+          this phone.
+        </p>
+        <Slab
+          size="lg"
+          className="y-danger"
+          onClick={() => {
+            setHelp(false);
+            setSheet(null);
+            void forgetKept().then((ok) => toast(ok ? 'Deleted. Helping is off' : 'Could not reach the server. Try again later'));
+          }}
+        >
+          Delete it and stop helping
+        </Slab>
+        <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>
+          Keep it
         </Slab>
       </Sheet>
       <Sheet open={sheet === 'real'} onClose={() => setSheet(null)} title="What is real">

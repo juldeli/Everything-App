@@ -45,6 +45,7 @@ import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
+import { keep } from '../lib/keep';
 import { type AppFont, fontsFor, loadFont } from '../lib/fonts';
 
 type Run = {
@@ -289,6 +290,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const t0 = useRef(Date.now());
   const thumbAt = useRef(0);
   const ended = useRef(false);
+  // For people helping test it (lib/keep.ts): the wish once the AI has taken it on, and where they were if they leave.
+  const keptWish = useRef(false);
+  const where = useRef('reading');
 
   const lookObj = look && typeof look !== 'string' ? look : null;
   const brief = readBrief(ask.current.text, ask.current.state === 'done');
@@ -297,6 +301,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
   const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
   const allDone = ask.current.state === 'done' && look !== null && qs.every((x) => ans[x.id]);
+  where.current = look === null ? (brief.looks.length ? 'look' : 'reading') : at <= qs.length ? `question ${at} of ${qs.length}` : font === undefined && brief.looks.length ? 'font' : accent === undefined && lookObj ? 'colour' : named === undefined ? 'name' : (brief.imp || brief.first) && !impDone ? (brief.first ? 'first things' : 'bring in') : 'waiting';
 
   const run = (which: 'ask' | 'design' | 'code', r: Run, body: Record<string, unknown>) => {
     r.state = 'run';
@@ -326,6 +331,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       tick();
     }, 400);
     return () => {
+      if (!ended.current && keptWish.current) keep('stop', { words: wish, data: { at: where.current, secs: Math.round((Date.now() - t0.current) / 1000) } });
       ended.current = true;
       window.clearInterval(clock);
       stop.current.abort();
@@ -340,6 +346,11 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     if (ended.current) return;
     if (brief.no) return fail(brief.no, 'ask');
     if (a.state === 'fail') return fail(a.why, 'ask');
+    // Kept once the AI has taken the wish on (its first look is in), never for a wish it turned down.
+    if (!keptWish.current && (brief.looks.length || a.state === 'done')) {
+      keptWish.current = true;
+      keep('wish', { words: wish, data: { name: brief.name, kind: brief.kind, like: brief.like } });
+    }
     // The first step came back with nothing usable: carry on without questions, so nobody is left stuck.
     if (a.state === 'done' && !brief.looks.length && look === null) return setLook('');
     if (look !== null && d.state === 'idle') run('design', d, { app: appLine(brief), look: lookLine(look) });
@@ -357,15 +368,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     }
     // The code starts once they have moved past the questions that shape it (not while they are back changing one).
     if (d.state === 'done' && allDesign && at >= firstBuild && c.state === 'idle') {
-      run('code', c, {
-        app: appLine(brief),
-        look: lookLine(look),
-        answers: answersText(brief, ans),
-        setup: setupText(brief),
-        must: mustText(brief),
-        imp: impText(brief),
-        html: designOf(d.text).html,
-      });
+      const plan = { app: appLine(brief), look: lookLine(look), answers: answersText(brief, ans), setup: setupText(brief), must: mustText(brief), imp: impText(brief) };
+      run('code', c, { ...plan, html: designOf(d.text).html });
+      keep('journey', { words: wish, data: { ...plan, secs: Math.round((Date.now() - t0.current) / 1000) } });
     }
     // A picture of the designed screen for the corner of the strip, refreshed now and then while it is being drawn.
     if ((d.state === 'run' || d.state === 'done') && hasScreen(d.text) && (Date.now() - thumbAt.current > 3000 || d.state === 'done') && thumb.length !== d.text.length) {
@@ -423,6 +428,22 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         left: Object.values(ans).filter((x) => x.auto).length,
         brought: brought.reduce((n, x) => n + x.rows.length, 0),
       });
+      keep('app', {
+        tool: id,
+        words: wish,
+        html,
+        data: {
+          name: tool.tool.name,
+          font: font ? font.id : null,
+          accent: accent || null,
+          secs: Math.round((Date.now() - t0.current) / 1000),
+          asked: qs.length,
+          own,
+          left: Object.values(ans).filter((x) => x.auto).length,
+          first: brief.first ? brought.reduce((n, x) => n + x.rows.length, 0) : null,
+          brought: brief.imp ? brought.reduce((n, x) => n + x.rows.length, 0) : null,
+        },
+      });
       saveAppHtml(id, html);
       saveAppSetup(id, setupValues(brief, ans));
       saveAppBrought(id, brought);
@@ -435,11 +456,13 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     }
   });
 
-  function fail(why: string, where: string) {
+  function fail(why: string, at: string) {
     if (ended.current) return;
     ended.current = true;
     stop.current.abort();
-    track('app_make', { stage: 'fail', kind: 'journey', at: where, why });
+    // A wish turned down after it was taken on (rare: at the design or code step) is taken back off the server, never kept.
+    if (keptWish.current) keep('stop', why.startsWith('declined') ? { data: { declined: true } } : { words: wish, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
+    track('app_make', { stage: 'fail', kind: 'journey', at, why });
     onFail(why);
   }
 
