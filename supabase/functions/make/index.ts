@@ -675,7 +675,11 @@ Deno.serve(async (req: Request) => {
   if (!wish || (needsPage && html.length < 200) || ((kind === 'change' || kind === 'edit') && !ask)) return no(req, 'bad_request', 400);
   // What is winning on the App Store for this kind of app (see winning and models, above): a second or two before the
   // questions, nothing noticeable before a two-minute code step, and nothing at all if it is slow or broken.
-  const market = kind === 'ask' ? await winning(wish, key, code, device) : kind === 'code' ? await models(app) : '';
+  // Claude's own checks (device claude-check) can switch the lookup off (nomarket) and see what was found (a "scan" line
+  // before the ask step's answer, which the phone ignores), to tell what the lookup changes.
+  const check = device === 'claude-check';
+  const market =
+    kind === 'ask' ? (check && b.nomarket === true ? '' : await winning(wish, key, code, device)) : kind === 'code' ? await models(app) : '';
   const plan: Record<string, { system: string; user: string; max: number }> = {
     ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}${market ? `\n\nWHAT IS WINNING ON THE APP STORE (the UK store, looked up a moment ago)\n${market}` : ''}`, max: 4000 },
     design: { system: DESIGN_SYS, user: designAsk(wish, app, look), max: 11000 },
@@ -736,6 +740,7 @@ Deno.serve(async (req: Request) => {
       let tout = 0;
       let chars = 0;
       let stop = '';
+      if (kind === 'ask' && check) ctl.enqueue(enc.encode(JSON.stringify({ t: 'scan', market }) + '\n'));
       try {
         for (;;) {
           const { value, done } = await reader.read();
