@@ -355,11 +355,14 @@ try {
   // Reading a page the AI is writing: its opening note, whether there is a screen to show yet, and what the sealed
   // frame is handed. Cases worked out by hand.
   {
-    const { conceptOf, hasScreen, frameDoc, nameOf, tidy, stageOf, inkOn } = await server.ssrLoadModule('/src/lib/make.ts');
+    const { conceptOf, hasScreen, frameDoc, nameOf, tidy, stageOf, inkOn, shortOf } = await server.ssrLoadModule('/src/lib/make.ts');
     const same = (what, got, want) => JSON.stringify(got) === JSON.stringify(want) || problems.add(`${what} gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     const top = '<!doctype html>\n<!--\nNAME: Autobús\nIDEA: Night-bus revision, one stop at a time.\nPALETTE: #0B1020, #b6ff3c, #ff4d8d (wrong)\n-->\n<html><head><title>Autobús</title><style>body{margin:0}</style></head>';
     same('the note', conceptOf(top), { name: 'Autobús', idea: 'Night-bus revision, one stop at a time.', colours: ['#0b1020', '#b6ff3c', '#ff4d8d'] });
     same('a half-written note', conceptOf('<!doctype html>\n<!--\nNAME: Auto'), { name: 'Auto', idea: '', colours: [] });
+    same('a SHORT line is the library words', shortOf(conceptOf('<!doctype html>\n<!--\nNAME: X\nIDEA: A long idea, with more.\nSHORT: Plan the week\n-->')), 'Plan the week');
+    same('an old ready-made idea gets its short line', shortOf(conceptOf('<!--\nNAME: Meal Plan\nIDEA: Your recipes, your week of meals and the shopping list, all in one place.\n-->')), 'Plan the week, shop the list');
+    same('a long first clause shows nothing, never dots', shortOf(conceptOf('<!--\nNAME: X\nIDEA: A very long first clause that goes on far too long to fit\n-->')), '');
     same('the older note', conceptOf('<!doctype html>\n<!--\nAPP: Autobús — A-level Spanish\nPALETTE: navy #0b1020, lime #b6ff3c\nIDEA: Revising on the bus.\n-->').name, 'Autobús');
     same('no note', conceptOf('<!doctype html><html><head>'), { name: '', idea: '', colours: [] });
     same('a note that is not at the top', conceptOf('<!doctype html><html><head><style>' + 'a{}'.repeat(200) + '</style><!-- NAME: Late -->').name, '');

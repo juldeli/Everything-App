@@ -629,7 +629,33 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
 }
 
-export type Concept = { name: string; idea: string; colours: string[] };
+/** What the ready-made apps said about themselves before they had a SHORT line, and their short lines (0.37.1). */
+const OLD_SHORT: Record<string, string> = {
+  "Give every pound a job, log spending in a tap, and see what's left.": "Give every pound a job",
+  "Snap, say or search what you eat, and see what's left for today.": "See what's left to eat today",
+  "Your sets, each with Flashcards, Learn, Test and Match.": "Flip, learn, test and match",
+  "Tick off today's habits in one tap, and count the days since you quit.": "Tick off your habits each day",
+  "How you feel, what you did and what you're grateful for, in a few taps.": "How you feel, in a few taps",
+  "Your recipes, your week of meals and the shopping list, all in one place.": "Plan the week, shop the list",
+  "When your next period is due, your fertile days, and how you feel through your cycle.": "Know when your period's due",
+  "Your day as a timeline: tap a task to start, tick it off, see the free time between.": "Your day as a timeline",
+  "Your night in one score, the sleep you owe, and when your energy will peak today.": "Score your sleep each night",
+  "Everything you need to do, sorted into today, upcoming and your own lists.": "Today's tasks and what's next",
+  "See the trend behind the daily ups and downs, and when you'll reach your goal.": "Your trend towards your goal",
+  "Log every set, see last time's numbers, and beat them.": "Log every set, beat last time",
+};
+/**
+ * The few words under an app's name in the library (Julian, 14 December: never cut off with dots). The note's SHORT
+ * line, or a ready-made app's, or the idea's first clause when that is short enough; otherwise nothing.
+ */
+export function shortOf(c: Concept): string {
+  if (c.short && c.short.length <= 34) return c.short;
+  if (OLD_SHORT[c.idea]) return OLD_SHORT[c.idea];
+  const first = (c.idea.split(/[,:;.!?]|\s[—–-]\s/)[0] || '').trim();
+  return first.length <= 34 ? first : '';
+}
+
+export type Concept = { name: string; idea: string; colours: string[]; short?: string };
 /**
  * The note the AI opens with: the app's name, the idea behind it, and its colours. It arrives in the first second or
  * two, long before there is a screen to show, so it is the first thing the person sees. Read as it is written, so a
@@ -646,9 +672,10 @@ export function conceptOf(soFar: string): Concept {
     .trim()
     .slice(0, 28);
   const idea = line(/(?:^|\n)\s*(?:IDEA|CONCEPT)\s*[:=]\s*([^\n]*)/i).slice(0, 220);
+  const short = line(/(?:^|\n)\s*SHORT\s*[:=]\s*([^\n]*)/i);
   const pal = note.match(/(?:^|\n)\s*PALETTE\s*[:=]\s*([^\n]*)/i)?.[1] || '';
   const colours = [...new Set((pal.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) || []).map((c) => c.toLowerCase()))].slice(0, 6);
-  return { name, idea, colours };
+  return { name, idea, colours, ...(short ? { short } : {}) };
 }
 
 const lum = (hex: string): number => {

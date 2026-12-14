@@ -620,6 +620,7 @@ WHAT YOU BUILD, AND THE LITTLE YOU DO NOT
 const NOTE = `<!--
 NAME: the app's name, one to three plain words that say what it is (never a joke or a made-up word)
 IDEA: one sentence, at most 25 words, said to the person, on what you are making for them and the idea behind its look
+SHORT: at most 30 letters, what it does, shown under its name in their library, whole, never cut ("Plan the week, shop the list")
 PALETTE: #hex, #hex, #hex, #hex, #hex (the background first, then the main accent, then the rest)
 MODEL: the two or three App Store apps people pay for that do this job best, then in one sentence how their first screen is built (what leads and how big, what the main button does, how you move around), which this app follows
 STYLE: the five choices from NEVER THE DEFAULT APP (nav, action, header, list, settings) and the art style of its drawing

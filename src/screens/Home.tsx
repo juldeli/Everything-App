@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
-import { appBrought, appSetup, conceptOf, frameDoc, holdWish, inkOn, peekDoc, shownAccent } from '../lib/make';
+import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample } from '../lib/examples';
 import { STARTERS, suggest } from '../lib/suggest';
@@ -153,7 +153,7 @@ function useLook(tool: Tool) {
   const font = fontById(fontId);
   if (font) loadFont(font);
   const face = font ? `'${font.display}', ${font.kind === 'serif' ? 'ui-serif, Georgia, serif' : font.kind === 'mono' ? 'ui-monospace, Menlo, monospace' : 'system-ui, sans-serif'}` : undefined;
-  return { app: true, bg, ink, acc, face, idea: (c.idea.match(/^[^.!?]*[.!?]?/) || [''])[0], mark: (tool.name.trim()[0] || '•').toUpperCase() };
+  return { app: true, bg, ink, acc, face, idea: shortOf(c), mark: (tool.name.trim()[0] || '•').toUpperCase() };
 }
 
 /** One app's colour as a soft light behind the library, from its own corner. */
@@ -227,16 +227,23 @@ function AppPeek({ tool }: { tool: Tool }) {
   const doc = useMemo(() => {
     if (!html) return '';
     const kv = data && typeof data === 'object' ? data : {};
-    let size = 0;
-    try {
-      size = JSON.stringify(kv).length;
-    } catch {
-      size = Infinity;
-    }
     const font = fontById(fontId);
-    // A very large store is not copied into the picture: then it shows the app as it first opens, without its scripts.
-    if (size > 400_000) return frameDoc(html, false, undefined, null, font, accent);
-    return peekDoc(html, kv, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent);
+    // A very large store (saved photos, say) is not copied whole into the picture: its biggest values are left out,
+    // smallest kept first, so the app still runs and draws itself (0.37.1: a page shown without its scripts was blank).
+    const sized = Object.entries(kv).map(([k, v]) => {
+      let n = 0;
+      try {
+        n = JSON.stringify(v ?? null).length;
+      } catch {
+        n = Infinity;
+      }
+      return [k, v, n] as const;
+    });
+    sized.sort((a, b) => a[2] - b[2]);
+    const kept: Record<string, unknown> = {};
+    let room = 400_000;
+    for (const [k, v, n] of sized) if (n <= room) (kept[k] = v), (room -= n);
+    return peekDoc(html, kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent);
   }, [html, data, fontId, accent, tool.id]);
   return (
     <span className="h-peek" aria-hidden="true">

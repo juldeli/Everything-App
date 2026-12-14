@@ -1132,7 +1132,7 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 .h-peek { position: absolute; z-index: 0; right: 18px; top: 16px; bottom: -48px; width: min(170px, 44%, calc(100cqh * 0.92)); padding: 5px 5px 0; border-radius: 26px 26px 0 0; background: #0b0b0c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-peek-screen { position: relative; display: block; width: 100%; height: 100%; border-radius: 21px 21px 0 0; overflow: hidden; background: var(--bg2, #ffffff); }
 .h-peek-frame { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
-@container (max-height: 150px) { .h-ban-icon { display: none; } .h-ban-idea { -webkit-line-clamp: 1; } .h-ban-name { font-size: 20px; } }
+@container (max-height: 150px) { .h-ban-icon { display: none; } .h-ban-idea { -webkit-line-clamp: 2; } .h-ban-name { font-size: 20px; } }
 @media (max-height: 700px) { .h-bans { margin-top: 10px; gap: 8px; } .h-ban { padding: 14px 16px; border-radius: 22px; } .h-peek { right: 16px; top: 14px; } }
 
 /* The tap builder's top right: the tool being made, shaped like an app icon (0.21; it was a "?" that looked pressable). */
