@@ -102,7 +102,7 @@ export function You() {
           )}
           <button type="button" className="y-row y-link" onClick={() => setSheet('real')}>
             <span className="y-ico"><LineIcon name="shield" size={22} /></span>
-            <span className="r-main"><span className="r-title">What works so far</span></span>
+            <span className="r-main"><span className="r-title">What is real so far</span></span>
             <I.next />
           </button>
         </div>
