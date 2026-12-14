@@ -1217,3 +1217,17 @@ html[data-dark='1'] .app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.56
 }
 .app[data-jn] .you .y-row .y-ico, .app[data-jn] .you .y-row .y-ico svg { color: var(--ink); width: 22px; height: 22px; }
 .app[data-jn] .you .y-row .y-ico { width: 24px; }
+/* Library banners (0.34): the name sits right under the icon, nothing floats at the bottom, and the banner is only as
+   tall as what is in it, so there is no empty band between the top and the title. */
+.h-ban-in { justify-content: flex-start; gap: 3px; }
+.h-ban-icon { margin-bottom: 10px; }
+.h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 1 148px; height: 148px; min-height: 112px; max-height: 148px; }
+.h-ban .h-ban-icon { display: grid; }
+.h-ban .h-ban-idea { -webkit-line-clamp: 2; }
+.h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 1 160px; height: 160px; max-height: 160px; }
+@media (max-height: 700px) {
+  .h-ban .h-ban-icon { width: 32px; height: 32px; border-radius: 9px; margin-bottom: 6px; }
+  .h-ban .h-ban-icon .h-icon2-mark { font-size: 18px; }
+  .h-ban .h-ban-name { font-size: 20px; -webkit-line-clamp: 1; }
+  .h-ban .h-ban-idea { -webkit-line-clamp: 1; }
+}
