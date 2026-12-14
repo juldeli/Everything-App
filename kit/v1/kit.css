@@ -283,6 +283,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-cal-d.on.today span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
 .ui-cal-d.fut span { color: var(--ink3); opacity: .45; }
 .ui-cal-d[disabled] { cursor: default; }
+.ui-cal-d.sel span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
 
 /* ---------- the week along the top (UI.week) ---------- */
 .ui-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 calc(var(--side) - 6px); touch-action: pan-y; }

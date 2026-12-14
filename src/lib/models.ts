@@ -1,14 +1,15 @@
 // Ready-made apps (14 December 2026). Julian: an app must look and go as deep as the winners on the App Store, "it should
 // look extremely similar with the same amount of depth". Kinds built by hand from the leaders' own screens (kit/models):
 // flashcards, as Quizlet does them; a habit tracker, as Habit Tracker and HabitKit do it; a calorie counter, as Cal AI,
-// Lose It! and MyFitnessPal do it (14 December, from "How the winning apps are built" in the project). When someone
+// Lose It! and MyFitnessPal do it; a period tracker, as Flo and Clue do it (14 December, from "How the winning apps are
+// built" in the project). When someone
 // asks for one of these kinds, their app starts from it instead of being written from nothing: in the look and colour
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
 import { setAttr, htmlAttr } from './kit';
 
-export type ModelId = 'flashcards' | 'habits' | 'calories';
-export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories'];
+export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods';
+export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods'];
 export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (MODEL_IDS as readonly string[]).includes(v);
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
@@ -16,6 +17,7 @@ const LOAD: Record<ModelId, () => Promise<string>> = {
   flashcards: () => import('../../kit/models/flashcards.html?raw').then((m) => m.default),
   habits: () => import('../../kit/models/habits.html?raw').then((m) => m.default),
   calories: () => import('../../kit/models/calories.html?raw').then((m) => m.default),
+  periods: () => import('../../kit/models/periods.html?raw').then((m) => m.default),
 };
 const got = new Map<ModelId, Promise<string>>();
 /** The ready-made app's page, kept once loaded. Resolves to '' if it could not be loaded (then the app is written as usual). */
