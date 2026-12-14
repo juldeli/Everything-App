@@ -2,15 +2,15 @@
 // look extremely similar with the same amount of depth". Kinds built by hand from the leaders' own screens (kit/models):
 // flashcards, as Quizlet does them; a habit tracker, as Habit Tracker and HabitKit do it; a calorie counter, as Cal AI,
 // Lose It! and MyFitnessPal do it; a period tracker, as Flo and Clue do it; a workout log, as Hevy and Strong do it; a
-// mood journal, as Daylio and Five Minute Journal do it (14 December, from "How the winning apps are built" in the
-// project). When someone
+// mood journal, as Daylio and Five Minute Journal do it; a sleep log, as Sleep Cycle and Rise do it (14 December, from
+// "How the winning apps are built" in the project). When someone
 // asks for one of these kinds, their app starts from it instead of being written from nothing: in the look and colour
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
 import { setAttr, htmlAttr } from './kit';
 
-export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal';
-export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal'];
+export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep';
+export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep'];
 export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (MODEL_IDS as readonly string[]).includes(v);
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
@@ -21,6 +21,7 @@ const LOAD: Record<ModelId, () => Promise<string>> = {
   periods: () => import('../../kit/models/periods.html?raw').then((m) => m.default),
   workouts: () => import('../../kit/models/workouts.html?raw').then((m) => m.default),
   journal: () => import('../../kit/models/journal.html?raw').then((m) => m.default),
+  sleep: () => import('../../kit/models/sleep.html?raw').then((m) => m.default),
 };
 const got = new Map<ModelId, Promise<string>>();
 /** The ready-made app's page, kept once loaded. Resolves to '' if it could not be loaded (then the app is written as usual). */
@@ -54,7 +55,8 @@ const near = (a: string, b: string) => ok(a) && ok(b) && [1, 3, 5].every((i) => 
 export function themeModel(html: string, look: Look | null): string {
   if (!look || !ok(look.bg) || !ok(look.acc)) return html;
   const tag = /<html\b[^>]*>/i.exec(html)?.[0] || '';
-  const ownPins = htmlAttr(html, 'data-pin');
+  // The kit reads data-pin on a light page and data-pin-dark on a dark one (14 December: the sleep app is dark of its own).
+  const ownPins = htmlAttr(html, htmlAttr(html, 'data-mood') === 'dark' ? 'data-pin-dark' : 'data-pin') || htmlAttr(html, 'data-pin');
   const ownBg = /(?:^|;)\s*bg\s*:\s*(#[0-9a-f]{6})/i.exec(ownPins)?.[1] || '';
   const own = near(look.bg, ownBg || '#ffffff') && near(look.acc, htmlAttr(html, 'data-seed'));
   if (own || !tag) return html;
@@ -66,7 +68,7 @@ export function themeModel(html: string, look: Look | null): string {
   let t = setAttr(tag, 'data-seed', look.acc.toLowerCase());
   t = setAttr(t, 'data-mood', dark ? 'dark' : 'light');
   t = setAttr(t, 'data-corners', look.corner === 'pill' ? 'round' : look.corner === 'sharp' ? 'sharp' : 'soft');
-  t = setAttr(t, 'data-pin', pins.join(';'));
+  t = setAttr(t, dark ? 'data-pin-dark' : 'data-pin', pins.join(';'));
   let out = html.replace(tag, () => t);
   // The opening note's colours (the library's banner and the bar above the app read them) and the phone's own top bar.
   out = out.replace(/(\n\s*PALETTE\s*:\s*)[^\n]*/i, (_m, pre: string) => pre + [look.bg, look.acc, ok(look.card) ? look.card : look.bg, look.ink, ok(look.acc2) ? look.acc2 : look.acc].join(', '));

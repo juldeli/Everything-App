@@ -521,6 +521,15 @@ From the screenshots of Flo, Clue, Period Tracker My Cycle, Period & Cycle Track
 - **Routed** with `"model":"periods"` (not a pregnancy tracker, fertility treatment log or pill reminder).
 - **Walk:** `/home/claude/kit-shots/shoot_per.py OUT [WxH] [dark]`.
 
+## The sleep log, the seventh hand-made app, and dark looks (0.28.0, 14 December 2026)
+
+From the screenshots of Sleep Cycle, Rise and ShutEye (`/home/claude/niche/big/`). Their sensing (microphone sleep stages, snoring, smart alarms) cannot work in a sealed app, and sounds stop when an iPhone locks, so neither is offered: it works from what is logged.
+
+- **`kit/models/sleep.html`** (prefix `sl-`, key `sleep:v1`, about 67,000 characters), dark of its own (deep navy, a warm amber, a violet dusk), light in a light look. Sleep: the night to each morning, with the night before and after; "How did you sleep?" on a night sky (our own drawing) until it is logged; then a sleep score out of 100 in a ring (time asleep against the goal 50, a regular bedtime 20, how rested 20, asleep while in bed 10; "How it's worked out" shows each part), asleep, in bed and sleep debt, the night as a bar with falling asleep and awake time, its notes. Your energy today (Rise's way): a curve from the wake-up (waking up, morning peak, afternoon dip, evening peak, wind down) with now on it and the bedtime for tomorrow's wake-up; peaks lower with more debt; said to be a guide. Sleep debt over 14 nights, recent nights counting more, with a bar for each night. Logging a night: bedtime and wake-up, how rested (five faces), fell asleep after, awake in the night, twelve sleep notes, a note. Trends for a week, a month or three months: average asleep, score and nights logged, time asleep against the goal, when you slept as bars on a clock from 8pm to midday, what changes your sleep (each note against nights without it), every night with its score. Wind down: breathing (4-7-8, box, slow; 4 or 8 rounds) with a circle that grows and shrinks, and tonight's times (last caffeine, last meal, lights down, wind down, bedtime, wake up). Settings: goal, usual wake-up, copy, delete with Undo. Brings in a spreadsheet of nights (date, bedtime, wake-up).
+- **Dark looks were never pinned (fixed here):** the kit reads `data-pin` on a light page and `data-pin-dark` on a dark one, but `themeModel` always wrote `data-pin`, so a dark look's own colours were ignored and the kit worked dark colours out from the seed. It now writes the pins where the kit reads them, and `kitAccent` drops a pinned accent from both. `npm run check` has cases for both.
+- **Routed** with `"model":"sleep"` (not sleep sounds, baby sleep, dreams, alarms or meditation).
+- **Walk:** `/home/claude/kit-shots/shoot_sl.py OUT [WxH] [light]`.
+
 ## The mood journal, the sixth hand-made app (0.27.0, 14 December 2026)
 
 From the screenshots of Daylio, DailyBean, Five Minute Journal, Day One and Gratitude (`/home/claude/niche/big/`).

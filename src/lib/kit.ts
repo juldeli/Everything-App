@@ -48,16 +48,18 @@ export function kitAccent(html: string, accent: string | null): string {
   if (!accent || !/^#[0-9a-f]{6}$/i.test(accent)) return html;
   return html.replace(/<html\b[^>]*>/i, (tag) => {
     let t = setAttr(tag, 'data-seed', accent.toLowerCase());
-    const pin = attr(tag, 'data-pin');
-    if (pin)
-      t = setAttr(
-        t,
-        'data-pin',
-        pin
-          .split(';')
-          .filter((kv) => kv.trim() && !/^\s*accent(-soft|-ink)?\s*:/i.test(kv))
-          .join(';') || null,
-      );
+    for (const name of ['data-pin', 'data-pin-dark']) {
+      const pin = attr(tag, name);
+      if (pin)
+        t = setAttr(
+          t,
+          name,
+          pin
+            .split(';')
+            .filter((kv) => kv.trim() && !/^\s*accent(-soft|-ink)?\s*:/i.test(kv))
+            .join(';') || null,
+        );
+    }
     return t;
   });
 }

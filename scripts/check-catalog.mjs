@@ -427,6 +427,14 @@ try {
           same(`the ready-made ${id} app runs on the kit and opens with its note`, [/^<!doctype html>\s*<!--/i.test(page), /<html[^>]*data-kit="1"/.test(page), page.includes('<!--KIT-->'), /NAME:/.test(page.slice(0, 400)), /PALETTE:/.test(page.slice(0, 600))], [true, true, true, true, true]);
           same(`the AI is told the ready-made ${id} app's name`, new RegExp(`"model":"${id}"`).test(readFileSync(root + 'supabase/functions/make/index.ts', 'utf8')), true);
         }
+        // A dark look pins its colours where the kit reads them on a dark page (data-pin-dark), a light look on a light one.
+        const { themeModel } = await server.ssrLoadModule('/src/lib/models.ts');
+        const { kitAccent } = await server.ssrLoadModule('/src/lib/kit.ts');
+        const base = '<!doctype html>\n<!-- NAME: X\nPALETTE: #ffffff, #1f7aec -->\n<html lang="en" data-seed="#1f7aec" data-mood="light" data-kit="1" data-pin="bg:#ffffff;accent:#1f7aec">\n<head></head></html>';
+        const lk = (bg, acc) => ({ id: 'l', name: 'L', line: '', bg, card: bg, ink: bg === '#0d1022' ? '#eeeeee' : '#111111', acc, acc2: acc, font: 'grotesk', corner: 'soft' });
+        const darkOut = themeModel(base, lk('#0d1022', '#f2a85b')), lightOut = themeModel(base, lk('#fdf6ec', '#c2410c'));
+        same('a dark look pins its colours for a dark page', [/data-mood="dark"/.test(darkOut), /data-pin-dark="bg:#0d1022/.test(darkOut), /data-mood="light"/.test(lightOut), /data-pin="bg:#fdf6ec/.test(lightOut)], [true, true, true, true]);
+        same('a picked colour drops the pinned accent from both pins', kitAccent('<html data-seed="#111111" data-pin="bg:#fff;accent:#111111" data-pin-dark="bg:#000;accent:#222222">', '#3355ee').includes('accent:'), false);
       }
       {
         // Their first things, typed in while it is written (0.17.2): read with an example per field, four fields at most.
