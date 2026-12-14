@@ -149,8 +149,9 @@ MODEL: Structured, Tiimo, Things -->
         <div style="height:110px"></div>
       </div>
     </div>
-    <button class="ui-fab" type="button" data-add aria-label="Add a task"></button>
-    <nav class="ui-tabbar">
+    
+    <button class="ui-tabadd fill" type="button" data-add aria-label="Add a task"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
       <button class="ui-tab on" type="button" data-tab="tl"><span data-ti="list"></span>Timeline</button>
       <button class="ui-tab" type="button" data-tab="ai" data-aitab><span data-ti="chat"></span>Plan with AI</button>
@@ -169,8 +170,9 @@ MODEL: Structured, Tiimo, Things -->
         <div style="height:110px"></div>
       </div>
     </div>
-    <button class="ui-fab" type="button" data-add aria-label="Add a task"></button>
-    <nav class="ui-tabbar">
+    
+    <button class="ui-tabadd fill" type="button" data-add aria-label="Add a task"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab on" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
       <button class="ui-tab" type="button" data-tab="tl"><span data-ti="list"></span>Timeline</button>
       <button class="ui-tab" type="button" data-tab="ai" data-aitab><span data-ti="chat"></span>Plan with AI</button>
@@ -193,7 +195,8 @@ MODEL: Structured, Tiimo, Things -->
         <div style="height:40px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd fill" type="button" data-add aria-label="Add a task"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
       <button class="ui-tab" type="button" data-tab="tl"><span data-ti="list"></span>Timeline</button>
       <button class="ui-tab on" type="button" data-tab="ai" data-aitab><span data-ti="chat"></span>Plan with AI</button>
@@ -211,7 +214,8 @@ MODEL: Structured, Tiimo, Things -->
         <div style="height:40px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd fill" type="button" data-add aria-label="Add a task"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
       <button class="ui-tab" type="button" data-tab="tl"><span data-ti="list"></span>Timeline</button>
       <button class="ui-tab" type="button" data-tab="ai" data-aitab><span data-ti="chat"></span>Plan with AI</button>
