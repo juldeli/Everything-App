@@ -34,7 +34,13 @@ import {
   saveAppAccent,
   accentsFor,
   renameApp,
+  applyEdits,
+  extrasPicked,
+  extrasText,
+  peekDoc,
+  scriptsParse,
 } from '../lib/make';
+import { type ModelId, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
@@ -53,8 +59,12 @@ type Run = {
   state: 'idle' | 'run' | 'done' | 'fail';
   why: string;
   tries: number;
+  /** When it started (for a bar that moves by time, where the text that comes back is short). */
+  t0: number;
+  /** The design is a ready-made app in their look (lib/models.ts), not one drawn by the AI. */
+  model?: ModelId;
 };
-const fresh = (): Run => ({ text: '', state: 'idle', why: '', tries: 0 });
+const fresh = (): Run => ({ text: '', state: 'idle', why: '', tries: 0, t0: 0 });
 const FONTS: Record<Look['font'], string> = {
   round: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
   serif: 'ui-serif, "New York", Georgia, serif',
@@ -268,6 +278,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   // For people helping test it (lib/keep.ts): the wish once the AI has taken it on, and where they were if they leave.
   const keptWish = useRef(false);
   const where = useRef('reading');
+  // A ready-made app this one starts from (lib/models.ts): loading, ready, or not to be had (then it is written as usual).
+  const model = useRef<{ id: ModelId | ''; state: 'idle' | 'loading' | 'ready' | 'none'; html: string }>({ id: '', state: 'idle', html: '' });
 
   const lookObj = look && typeof look !== 'string' ? look : null;
   const brief = readBrief(ask.current.text, ask.current.state === 'done');
@@ -278,10 +290,11 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const allDone = ask.current.state === 'done' && look !== null && qs.every((x) => ans[x.id]);
   where.current = look === null ? (brief.looks.length ? 'look' : 'reading') : at <= qs.length ? `question ${at} of ${qs.length}` : font === undefined && brief.looks.length ? 'font' : accent === undefined && lookObj ? 'colour' : named === undefined ? 'name' : (brief.imp || brief.first) && !impDone ? (brief.first ? 'first things' : 'bring in') : 'waiting';
 
-  const run = (which: 'ask' | 'design' | 'code', r: Run, body: Record<string, unknown>) => {
+  const run = (which: 'ask' | 'design' | 'code' | 'edit', r: Run, body: Record<string, unknown>) => {
     r.state = 'run';
     r.text = '';
     r.tries += 1;
+    r.t0 = Date.now();
     void send({ kind: which, wish, ...body }, (t) => void (r.text = t), stop.current.signal).then((res) => {
       if (ended.current) return;
       if (!res.ok) {
@@ -335,8 +348,31 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     }
     // The first step came back with nothing usable: carry on without questions, so nobody is left stuck.
     if (a.state === 'done' && !brief.looks.length && look === null) return setLook('');
-    if (look !== null && d.state === 'idle') run('design', d, { app: appLine(brief), look: lookLine(look) });
-    if (d.state === 'done') {
+    // A kind of app made by hand already (flashcards, a habit tracker): loaded as soon as the first step says so.
+    const m = model.current;
+    if (brief.model && m.state === 'idle') {
+      m.id = brief.model;
+      m.state = 'loading';
+      void loadModel(brief.model).then((html) => {
+        if (ended.current) return;
+        m.html = html;
+        m.state = html ? 'ready' : 'none';
+        tick();
+      });
+    }
+    if (look !== null && d.state === 'idle') {
+      if (brief.model && m.state === 'loading') {
+        // wait the moment it takes to load
+      } else if (brief.model && m.state === 'ready' && m.id) {
+        // Their app starts from the ready-made one, in the look they picked: nothing to draw.
+        d.text = themeModel(m.html, lookObj);
+        d.model = m.id;
+        d.state = 'done';
+        d.t0 = Date.now();
+        track('app_journey', { step: 'model', model: m.id });
+      } else run('design', d, { app: appLine(brief), look: lookLine(look) });
+    }
+    if (d.state === 'done' && !d.model) {
       const got = designOf(d.text);
       if (got.no) return fail(got.no, 'design');
       if (!got.ok) {
@@ -351,8 +387,17 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     // The code starts once they have moved past the questions that shape it (not while they are back changing one).
     if (d.state === 'done' && allDesign && at >= firstBuild && c.state === 'idle') {
       const plan = { app: appLine(brief), look: lookLine(look), answers: answersText(brief, ans), setup: setupText(brief), must: mustText(brief), imp: impText(brief) };
-      run('code', c, { ...plan, html: designOf(d.text).html });
-      keep('journey', { words: wish, data: { ...plan, secs: Math.round((Date.now() - t0.current) / 1000) } });
+      if (d.model) {
+        // A ready-made app needs only what they asked for on the way, added as a few quick edits; nothing, if they asked for nothing.
+        const extras = extrasText(brief, ans);
+        if (extras) run('edit', c, { html: d.text, ask: extras });
+        else {
+          c.state = 'done';
+          c.text = '';
+          c.t0 = Date.now();
+        }
+      } else run('code', c, { ...plan, html: designOf(d.text).html });
+      keep('journey', { words: wish, data: { ...plan, model: d.model || null, secs: Math.round((Date.now() - t0.current) / 1000) } });
     }
     // A picture of the designed screen for the corner of the strip, refreshed now and then while it is being drawn.
     if ((d.state === 'run' || d.state === 'done') && hasScreen(d.text) && (Date.now() - thumbAt.current > 3000 || d.state === 'done') && thumb.length !== d.text.length) {
@@ -360,8 +405,14 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       setThumb(d.text);
     }
     // It opens only when they are done answering: never under their thumb while they are still choosing.
+    // A ready-made app's extras that did not fit as edits are offered as ideas to tap inside it, never lost.
+    if (d.model && c.state === 'fail') {
+      c.state = 'done';
+      c.text = '';
+      c.why = 'extras';
+    }
     if (c.state === 'done' && allDone && at > qs.length && (!(brief.imp || brief.first) || impDone) && !impOpen && !firstOpen && (font !== undefined || !brief.looks.length) && (accent !== undefined || !lookObj) && named !== undefined) {
-      const made = joinApp(designOf(d.text).html, c.text);
+      const made = d.model ? fromModel(d.text, c.text) : joinApp(designOf(d.text).html, c.text);
       if (!made.ok) {
         if (made.why.startsWith('declined')) return fail(made.why, 'code');
         c.state = 'fail';
@@ -375,7 +426,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         return tick();
       }
       const id = uid();
-      const html = named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
+      const html = d.model ? retitle(made.html, named || brief.name) : named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
       const hues = lookObj ? [accent || lookObj.acc, lookObj.acc2] : conceptOf(html).colours.slice(1);
       const tool = checkTool({
         v: 1,
@@ -409,6 +460,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         own,
         left: Object.values(ans).filter((x) => x.auto).length,
         brought: brought.reduce((n, x) => n + x.rows.length, 0),
+        model: d.model || null,
+        extras: d.model ? (c.why === 'extras' ? 'ideas' : c.text ? 'edits' : 'none') : null,
       });
       keep('app', {
         tool: id,
@@ -437,6 +490,15 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       go('t/' + id, { fresh: '1' }, true);
     }
   });
+
+  /** A ready-made app with the extras they asked for: added as edits, or, if those do not fit, offered as ideas to tap in it. */
+  function fromModel(page: string, edits: string): { ok: true; html: string } {
+    if (!edits) return { ok: true, html: code.current.why === 'extras' ? withIdeas(page, extrasPicked(brief, ans)) : page };
+    const e = applyEdits(page, edits);
+    if (e.ok && /<\/html>\s*$/i.test(e.html.trim()) && scriptsParse(e.html) !== false) return { ok: true, html: e.html };
+    code.current.why = 'extras';
+    return { ok: true, html: withIdeas(page, extrasPicked(brief, ans)) };
+  }
 
   function fail(why: string, at: string) {
     if (ended.current) return;
@@ -489,7 +551,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
 
   const d = design.current;
   const c = code.current;
-  const pct = Math.round((brief.looks.length ? 4 : 0) + 26 * (d.state === 'done' ? 1 : Math.min(0.95, d.text.length / 15000)) + 70 * (c.state === 'done' ? 1 : Math.min(0.97, c.text.length / 38000)));
+  const pct = d.model
+    ? Math.round(30 + 70 * (c.state === 'done' ? 1 : c.state === 'run' ? Math.min(0.95, (Date.now() - c.t0) / 30000) : 0))
+    : Math.round((brief.looks.length ? 4 : 0) + 26 * (d.state === 'done' ? 1 : Math.min(0.95, d.text.length / 15000)) + 70 * (c.state === 'done' ? 1 : Math.min(0.97, c.text.length / 38000)));
   const status =
     !brief.looks.length && look === null
       ? 'Reading what you asked for'
@@ -498,9 +562,13 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         : d.state !== 'done'
           ? 'Drawing your look'
           : c.state === 'idle'
-            ? 'Look drawn. Now, what it does'
+            ? d.model
+              ? 'Your app is ready. Now, what to add'
+              : 'Look drawn. Now, what it does'
             : c.state === 'run'
-              ? `Writing your app · ${c.text.split('\n').length.toLocaleString()} lines`
+              ? d.model
+                ? 'Adding what you asked for'
+                : `Writing your app · ${c.text.split('\n').length.toLocaleString()} lines`
               : c.state === 'done'
                 ? (brief.imp || brief.first) && !impDone && at > qs.length
                   ? 'Built. Finish here and it opens'
@@ -515,7 +583,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
 
   let body: ReactElement;
   let foot: ReactElement | null = null;
-  if (c.state === 'fail') {
+  if (c.state === 'fail' && !d.model) {
     body = (
       <div className="k-empty">
         <p>{WHY[c.why] || WHY.ai}</p>
@@ -831,19 +899,20 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   } else {
     // Everything is answered and the code is being written: what is going into it, line by line as it is written.
     // Only the newest five lines are shown, so a long checklist never runs off the screen.
-    const shown = Math.min(brief.must.length, 2 + Math.floor(c.text.length / 2600));
+    const going = d.model && brief.has.length ? brief.has : brief.must;
+    const shown = Math.min(going.length, 2 + (d.model ? Math.floor((Date.now() - c.t0) / 1500) : Math.floor(c.text.length / 2600)));
     const from = Math.max(0, shown - 5);
     body = (
       <div className="jn-q">
         <h2 className="jn-ask">{c.state === 'done' ? 'Opening your app' : 'Writing your app'}</h2>
-        <p className="small muted">It opens by itself. It is being built to do all of this:</p>
+        <p className="small muted">{d.model ? 'It opens by itself. It already does all of this:' : 'It opens by itself. It is being built to do all of this:'}</p>
         <ul className="jn-going">
           {from > 0 && (
             <li key="more" className="jn-more">
               And {from} more above
             </li>
           )}
-          {brief.must.slice(from, shown).map((m, i) => (
+          {going.slice(from, shown).map((m, i) => (
             <li key={from + i}>{m}</li>
           ))}
         </ul>
@@ -882,7 +951,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
-          {thumb && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />}
+          {thumb && !d.model && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />}
+          {d.model && d.state === 'done' && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(retitle(d.text, appName), {}, undefined, null, font || null, accent)} />}
         </span>
       </div>
       <div className="scr-body">{body}</div>

@@ -1216,6 +1216,12 @@ FIRST_ASK_LINES = '\n'.join([json.dumps({'t': 'app', 'name': 'Pillbox', 'alt': [
     + [json.dumps({'t': 'first', 'what': "your nan's tablets", 'fields': [{'id': 'name', 'label': 'Tablet', 'type': 'text', 'need': True, 'eg': 'Amlodipine'}, {'id': 'dose', 'label': 'Dose', 'type': 'text', 'need': False, 'eg': '5mg'}, {'id': 'at', 'label': 'Taken at', 'type': 'text', 'need': False, 'eg': 'Morning'}]}),
        json.dumps({'t': 'must', 'items': ['A tick for each dose', 'Missed doses in red']})]) + '\n'
 
+# A wish for a kind of app made by hand already (14 December 2026): the first step marks it, and it starts from the
+# ready-made app (kit/models) in the look they pick, with what they ask for on the way added as quick edits.
+MODEL_ASK_LINES = '\n'.join([json.dumps({'t': 'app', 'name': 'French Flashcards', 'alt': ['Cards', 'French Cards', 'Study Sets'], 'kind': 'flashcards and study', 'like': 'Quizlet', 'model': 'flashcards'}),
+    json.dumps({'t': 'has', 'items': ['Sets', 'Flashcards with swipe', 'Learn', 'Test', 'Match']})] + ASK_LINES.strip().split('\n')[1:]) + '\n'
+MODEL_HINT = '<p class="fc-hint" id="fl-hint">Tap the card to flip it. Swipe right if you know it, left if not.</p>'
+
 DICT_STUB = '''(() => {
   class FakeRec {
     constructor() { this.onresult = null; this.onerror = null; this.onend = null; this.t = []; }
@@ -1277,6 +1283,9 @@ def fake_make(route, seen, held):
     if kind == 'repair': return text(app_doc('Mender', 'mended'))
     if kind == 'change': return text(app_doc('Tally', 'v2'))
     if kind == 'edit':
+        # The extras for a ready-made app (14 December): one edit that fits its page.
+        if 'data-kit="1"' in body.get('html', ''):
+            return text(f'<<<<<<< SEARCH\n{MODEL_HINT}\n=======\n{MODEL_HINT}<span id="extra" hidden>added</span>\n>>>>>>> REPLACE\n')
         # A small change comes back as edits; anything else is "write the whole page again", as the real AI says.
         m = re.search(r'<h1 id="v">[^<]*</h1>', body.get('html', ''))
         if 'quick' in body.get('ask', '') and m: return text(f'<<<<<<< SEARCH\n{m.group(0)}\n=======\n<h1 id="v">quick</h1>\n>>>>>>> REPLACE\n')
@@ -1288,6 +1297,7 @@ def fake_make(route, seen, held):
         if 'slow' in wish: return held.append(route)  # answered later, by the test
         if 'first things' in wish: return text(FIRST_ASK_LINES)
         if 'for adults' in wish: return text(ADULT_ASK_LINES)
+        if 'ready-made' in wish: return text(MODEL_ASK_LINES)
         return text(ASK_LINES)
     if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
     if kind == 'code':
@@ -2191,6 +2201,42 @@ def ai_builder(browser, tag, width, height, dark):
     got = page.frame_locator('.ap-frame').locator('#got').inner_text()
     assert got == "Nan's tablets:2:Amlodipine", 'the app should open holding what was typed in: ' + got
     page.frame_locator('.ap-frame').locator('#add').click(); page.wait_for_timeout(500)  # a tap and a save, sent when the app is closed
+    r.home(); page.wait_for_timeout(600)
+
+    # A ready-made app (14 December): a kind made by hand already (flashcards, from the leaders' own screens). The first
+    # step marks the wish, nothing is drawn or written by the AI, the app starts from the ready-made one in the look they
+    # picked, and what they asked for on the way is added to it as quick edits.
+    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+    page.locator('.mk-text').fill('a ready-made flashcards app for my French')
+    page.get_by_role('button', name='Start building').click()
+    picked = False
+    for _ in range(50):
+        page.wait_for_timeout(350)
+        if page.locator('.ap-frame').count(): break
+        t = r.text()
+        if 'Pick its look' in t and page.locator('.jn-look:not(.jn-ghost)').count() >= 4:
+            page.locator('.jn-look:not(.jn-ghost)').nth(2).click(); continue
+        if 'What are you counting' in t and page.locator('.jn-opt').count():
+            page.locator('.jn-opt').nth(0).click(); continue
+        if 'What keeps you coming back' in t and page.locator('.jn-opt').count() and not picked:
+            page.locator('.jn-opt').nth(1).click(); picked = True; page.wait_for_timeout(200)
+        for name in ('Next', 'Skip', 'Done', 'Keep its own', 'Keep it'):
+            b = page.get_by_role('button', name=name, exact=True)
+            if b.count() and b.first.is_enabled():
+                b.first.click(); break
+    page.wait_for_timeout(900)
+    r.check('ready-made app opened', shot=True)
+    assert page.locator('.ap-frame').count(), 'the ready-made app should open: ' + r.text()[:300]
+    mine = lambda kind: [m for m in made(kind) if 'ready-made' in m.get('wish', '')]
+    assert not mine('design') and not mine('code'), 'a ready-made app is never drawn or written by the AI'
+    ed = mine('edit')
+    assert ed and 'data-kit="1"' in ed[-1].get('html', '') and '<style data-kit>' not in ed[-1].get('html', '') and 'Personal bests' in ed[-1].get('ask', ''), 'what they asked for should go as edits to the ready-made page, without the kit in it: ' + str([m.get('ask', '')[:120] for m in ed])
+    fr = page.frame_locator('.ap-frame')
+    assert fr.locator('style[data-kit]').count() == 1 and fr.locator('#extra').count() == 1, 'the app should run on the kit, with the extras added'
+    assert fr.locator('.fc-brand').inner_text().strip() == 'French Flashcards', 'the app should show its name: ' + fr.locator('.fc-brand').inner_text()
+    seed = page.evaluate("() => (document.querySelector('.ap-frame').getAttribute('srcdoc') || '').match(/data-seed=\"(#[0-9a-f]{6})\"/)[1]")
+    assert seed == '#d1372c', 'the app should wear the look they picked: ' + seed
+    assert fr.locator('.fc-band').count() == 1 and 'No sets yet' in fr.locator('body').inner_text(), 'it should open on its own first screen'
     r.home(); page.wait_for_timeout(600)
 
     # Helping test it (0.18): what was kept for this person, who said yes at the start. What they asked for, their answers,

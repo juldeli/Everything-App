@@ -781,7 +781,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .hb-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .hb-top .ui-largetitle { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
-.hb-rbtn { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px rgba(30, 122, 90, .28); transition: transform var(--t-tick) var(--ease); }
+.hb-rbtn { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); transition: transform var(--t-tick) var(--ease); }
 .hb-rbtn:active { transform: scale(.9); transition-duration: 60ms; }
 .hb-rbtn svg.ui-i { width: 24px; height: 24px; }
 
@@ -801,17 +801,17 @@ svg.hb-r .t { stroke: var(--fill); }
 svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 520ms var(--ease); }
 
 /* today's summary */
-.hb-sum { position: relative; display: flex; align-items: center; gap: 18px; margin: 18px var(--side) 0; padding: 18px 18px 18px 20px; border-radius: var(--r-card); background: var(--accent); color: #fff; overflow: hidden; }
+.hb-sum { position: relative; display: flex; align-items: center; gap: 18px; margin: 18px var(--side) 0; padding: 18px 18px 18px 20px; border-radius: var(--r-card); background: var(--accent); color: var(--accent-ink); overflow: hidden; }
 .hb-sum .rg { position: relative; width: 78px; height: 78px; flex: none; display: grid; place-items: center; }
-.hb-sum .rg svg.hb-r .t { stroke: rgba(255, 255, 255, .22); }
-.hb-sum .rg svg.hb-r .b { stroke: #fff; }
+.hb-sum .rg svg.hb-r .t { stroke: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
+.hb-sum .rg svg.hb-r .b { stroke: var(--accent-ink); }
 .hb-sum .rg b { position: relative; font: 800 21px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .hb-sum .rg b small { font: 700 13px/1 var(--ui-font); opacity: .7; }
-.hb-sum h2 { font: 800 21px/26px var(--ui-display); letter-spacing: -0.015em; margin: 0; color: #fff; }
-.hb-sum p { font: 500 14px/19px var(--ui-font); margin: 4px 0 0; color: rgba(255, 255, 255, .84); }
+.hb-sum h2 { font: 800 21px/26px var(--ui-display); letter-spacing: -0.015em; margin: 0; color: var(--accent-ink); }
+.hb-sum p { font: 500 14px/19px var(--ui-font); margin: 4px 0 0; color: color-mix(in srgb, var(--accent-ink) 84%, transparent); }
 .hb-sum .art { position: absolute; right: -18px; bottom: -22px; width: 132px; height: 112px; pointer-events: none; opacity: .95; }
 .hb-sum .txt { position: relative; z-index: 1; min-width: 0; padding-right: 58px; }
-.hb-sum p.run { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-weight: 700; color: #fff; }
+.hb-sum p.run { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-weight: 700; color: var(--accent-ink); }
 .hb-sum p.run span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-sum p.run svg.ui-i { width: 16px; height: 16px; flex: none; color: #ffd56b; }
 
@@ -1097,6 +1097,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'habits:v2', DAY = 864e5;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
+  var host = window.host || null;
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
   var parse = function (k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
   var add = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
@@ -1125,7 +1126,22 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   if (fresh) S = { habits: [], done: {}, slips: {}, urges: {}, ach: {} };
   ['done', 'slips', 'urges', 'ach'].forEach(function (k) { S[k] = S[k] || {}; });
   var save = function () { UI.store.set(KEY, S); };
-  if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
+  // Their habits, if they typed some in while the app was being made (window.host.imported): one each, every day.
+  if (fresh) {
+    try {
+      var guess = function (n) { n = n.toLowerCase(); return /water|drink|hydrat/.test(n) ? 'drop' : /read|book/.test(n) ? 'book' : /walk|step|run|jog/.test(n) ? 'walk' : /gym|lift|workout|train|exercise|push|press/.test(n) ? 'dumbbell' : /sleep|bed/.test(n) ? 'bed' : /meditat|breath|calm|yoga/.test(n) ? 'leaf' : /journal|write|diary/.test(n) ? 'pen' : /pill|vitamin|medic|tablet/.test(n) ? 'pill' : /phone|screen|social/.test(n) ? 'phone' : /sun|outside|morning/.test(n) ? 'sun' : 'target'; };
+      (host && Array.isArray(host.imported) ? host.imported : []).forEach(function (list) {
+        (list.rows || []).slice(0, 30).forEach(function (r) {
+          var name = Object.keys(r).map(function (k) { return r[k]; }).filter(function (v) { return typeof v === 'string' && v.trim(); })[0];
+          if (!name) return;
+          var h = { id: uid(), name: String(name).trim().slice(0, 40), icon: guess(String(name)), color: COLORS[S.habits.length % COLORS.length], kind: 'build', freq: 'daily', days: [1, 2, 3, 4, 5], n: 3, start: today(), made: Date.now() };
+          S.habits.push(h); S.done[h.id] = {};
+        });
+      });
+      if (S.habits.length) save();
+    } catch (e) { /* nothing brought */ }
+  }
+  if (fresh && !S.habits.length && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
     var t = today(), now = Date.now(), seed = 7;
     var rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -1529,6 +1545,6 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   renderHome(); UI.show('home');
 })();
 </script>
-<!--IDEAS: Remind me at a time I choose | Add a note to a day | Show which weekday I miss most-->
+<!--IDEAS: Add a note to a day | Show which weekday I miss most | Group my habits into morning and evening-->
 </body>
 </html>

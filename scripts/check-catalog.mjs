@@ -418,6 +418,17 @@ try {
         same('no import line, no import', readBrief('{"t":"app","name":"T","kind":"k"}\n', true).imp, null);
       }
       {
+        // A kind made by hand already (14 December): the first step names it, anything else is ignored.
+        const m = (line) => readBrief(line + '\n', true).model;
+        same('a ready-made app is read from the app line', [m('{"t":"app","name":"F","kind":"k","model":"flashcards"}'), m('{"t":"app","name":"H","kind":"k","model":"habits"}'), m('{"t":"app","name":"X","kind":"k","model":"golf"}'), m('{"t":"app","name":"Y","kind":"k"}')], ['flashcards', 'habits', '', '']);
+        const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
+        for (const id of MODEL_IDS) {
+          const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
+          same(`the ready-made ${id} app runs on the kit and opens with its note`, [/^<!doctype html>\s*<!--/i.test(page), /<html[^>]*data-kit="1"/.test(page), page.includes('<!--KIT-->'), /NAME:/.test(page.slice(0, 400)), /PALETTE:/.test(page.slice(0, 600))], [true, true, true, true, true]);
+          same(`the AI is told the ready-made ${id} app's name`, new RegExp(`"model":"${id}"`).test(readFileSync(root + 'supabase/functions/make/index.ts', 'utf8')), true);
+        }
+      }
+      {
         // Their first things, typed in while it is written (0.17.2): read with an example per field, four fields at most.
         const b = readBrief('{"t":"first","what":"your nan\'s tablets","fields":[{"id":"name","label":"Tablet","type":"text","need":true,"eg":"Amlodipine"},{"id":"dose","label":"Dose","type":"words","eg":"5mg"},{"id":"when","label":"Taken at","type":"date"},{"id":"a","label":"A"},{"id":"b","label":"B"}]}\n', true);
         same('first things are read, four fields at most, each with its example', [b.first && b.first.what, b.first && b.first.fields.map((f) => [f.id, f.type, f.need, f.eg].join(':')).join(',')], ["your nan's tablets", 'name:text:true:Amlodipine,dose:text:false:5mg,when:date:false:,a:text:false:']);

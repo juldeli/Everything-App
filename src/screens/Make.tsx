@@ -32,6 +32,10 @@ const FAIL: Record<string, string> = {
   declined: 'That is not something this app will build.',
   adult: 'This kind of app is for over-18s.',
   stopped: 'Stopped.',
+  // A change to an app built on the design kit that did not fit as quick edits (it is never written again whole).
+  edits: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
+  rewrite: 'That is too big a change for this app in one go. Ask for it a piece at a time.',
+  edits_broke: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
 };
 
 export function Make({ route }: { route: Route }) {

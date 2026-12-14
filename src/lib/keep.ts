@@ -8,6 +8,7 @@
 import { KEEP_URL, LOOK, PREVIEW } from '../config';
 import { deviceId } from './ai';
 import { getSettings } from './track';
+import { withKit } from './kit';
 
 export type KeepKind = 'wish' | 'journey' | 'app' | 'change' | 'idea' | 'usage' | 'stop';
 
@@ -28,7 +29,7 @@ function post(body: Record<string, unknown>): Promise<boolean> {
 export function keep(kind: KeepKind, p: { tool?: string; words?: string; data?: Record<string, unknown>; html?: string } = {}): void {
   if (!helping()) return;
   try {
-    void post({ op: 'put', kind, tool: p.tool || '', words: (p.words || '').slice(0, 4000), data: p.data || null, html: p.html || '' });
+    void post({ op: 'put', kind, tool: p.tool || '', words: (p.words || '').slice(0, 4000), data: p.data || null, html: p.html ? withKit(p.html) : '' }); // a page built on the kit goes whole, so Julian's page can show it
   } catch {
     /* offline or blocked: the app works the same without it */
   }

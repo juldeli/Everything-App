@@ -1,0 +1,63 @@
+// The design kit (14 December 2026): hand-made parts and moves that a written app can be built from, kept by the phone
+// rather than written out by the AI every time. A page built on the kit says which version it was made with
+// (<html data-kit="1">) and keeps <!--KIT--> in its head; the phone puts that version of the kit there when the page is
+// shown (frameDoc, peekDoc), sent to Julian's private page (keep) or reported. Every version stays here for good, so an
+// app made with one keeps looking the way it did when a newer one comes.
+import css1 from '../../kit/v1/kit.css?raw';
+import js1 from '../../kit/v1/kit.js?raw';
+
+const KITS: Record<string, { css: string; js: string }> = {
+  '1': { css: css1, js: js1 },
+};
+
+/** The kit version a page was made with ('' when it was not made with the kit). */
+export function kitOf(html: string): string {
+  const tag = /<html\b[^>]*>/i.exec(String(html || '').slice(0, 4000))?.[0] || '';
+  return /\sdata-kit\s*=\s*"(\d+)"/i.exec(tag)?.[1] || '';
+}
+
+/**
+ * The page with its kit written in where it says <!--KIT-->. A page without the mark, or of a version not known here, is
+ * left as it is. Without scripts (a picture of a page still being written), only the kit's look goes in.
+ */
+export function withKit(html: string, scripts = true): string {
+  const k = KITS[kitOf(html)];
+  if (!k || !html.includes('<!--KIT-->')) return html;
+  // A function, so nothing in the kit is read as a replacement pattern ($& and the like).
+  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : ''));
+}
+
+const attr = (tag: string, name: string): string => {
+  const m = new RegExp('\\s' + name + '\\s*=\\s*"([^"]*)"', 'i').exec(tag);
+  return m ? m[1] : '';
+};
+/** Sets (or, with null, removes) one attribute on an opening tag. */
+export function setAttr(tag: string, name: string, value: string | null): string {
+  const re = new RegExp('\\s' + name + '\\s*=\\s*"[^"]*"', 'i');
+  const v = value === null ? '' : ` ${name}="${value.replace(/"/g, '&quot;')}"`;
+  if (re.test(tag)) return tag.replace(re, () => v);
+  return value === null ? tag : tag.replace(/\s*\/?>$/, (end) => v + end);
+}
+export const htmlAttr = (html: string, name: string): string => attr(/<html\b[^>]*>/i.exec(html)?.[0] || '', name);
+
+/**
+ * A colour the person picked, on a page built on the kit: it becomes the colour every other colour of the app is worked
+ * out from (its seed), so the soft tint and the text on buttons follow it too. A pinned accent gives way to it.
+ */
+export function kitAccent(html: string, accent: string | null): string {
+  if (!accent || !/^#[0-9a-f]{6}$/i.test(accent)) return html;
+  return html.replace(/<html\b[^>]*>/i, (tag) => {
+    let t = setAttr(tag, 'data-seed', accent.toLowerCase());
+    const pin = attr(tag, 'data-pin');
+    if (pin)
+      t = setAttr(
+        t,
+        'data-pin',
+        pin
+          .split(';')
+          .filter((kv) => kv.trim() && !/^\s*accent(-soft|-ink)?\s*:/i.test(kv))
+          .join(';') || null,
+      );
+    return t;
+  });
+}

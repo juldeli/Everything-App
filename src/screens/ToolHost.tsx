@@ -7,6 +7,7 @@ import { type Reason, sendReport } from '../lib/report';
 import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, undoApp } from '../lib/make';
 import { useStore, write } from '../lib/store';
 import { keep } from '../lib/keep';
+import { withKit } from '../lib/kit';
 import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
@@ -468,7 +469,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         dictate
         note="This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change."
       />
-      <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={tool.name} body={() => appHtml(tool.id)} />
+      <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={tool.name} body={() => withKit(appHtml(tool.id))} />
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );

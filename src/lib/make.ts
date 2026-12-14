@@ -11,6 +11,8 @@ import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
 import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings } from './track';
+import { kitOf, kitAccent, withKit } from './kit';
+import { type ModelId, isModel } from './models';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
 export type Made = { ok: true; html: string; how?: 'edit' | 'page' } | { ok: false; why: string };
@@ -200,7 +202,12 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
   if (ask.kind === 'change') {
     const quick = await editApp(ask, signal);
     if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why.startsWith('declined')) return quick;
+    // An app built on the design kit is too long to write again in one go (a ready-made one is over 100,000 letters):
+    // a change that does not fit as edits is said so, never started again as a whole page that could not finish.
+    if (kitOf(ask.html)) return quick;
   }
+  // The same for a repair: a hand-made app is not written again by the AI.
+  if (ask.kind === 'repair' && kitOf(ask.html)) return { ok: false, why: 'kit' };
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
   const html = closeOf(pageOf(r.text));
@@ -256,6 +263,8 @@ export type Brief = {
   first: FirstSpec | null;
   /** A kind of app the App Store keeps for adults (a drinking game, a sex tracker): made only for someone who says they are 18 or over. */
   adult: boolean;
+  /** A ready-made app this one starts from (lib/models.ts), or '' when it is written from nothing. */
+  model: ModelId | '';
   no: '' | 'declined' | 'declined_care';
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
@@ -282,6 +291,7 @@ export function readBrief(text: string, ended: boolean): Brief {
     imp: null,
     first: null,
     adult: false,
+    model: '',
     no: '',
   };
   const lines = tidy(text).split('\n');
@@ -305,6 +315,7 @@ export function readBrief(text: string, ended: boolean): Brief {
       out.kind = clip(o.kind, 60);
       out.like = clip(o.like, 80);
       out.adult = o.adult === true;
+      out.model = isModel(o.model) ? o.model : '';
     } else if (o.t === 'has' && Array.isArray(o.items)) {
       out.has = o.items
         .map((x) => clip(x, 40))
@@ -409,6 +420,34 @@ export function answersText(b: Brief, ans: Record<string, Answer>): string {
       return `${q.ask}\n${lines.length ? lines.map((x) => '- ' + x).join('\n') : '- (left to you: decide for them, generously)'}`;
     })
     .join('\n\n');
+}
+/**
+ * For an app that starts from a ready-made one: what they told us on the way, as the change the AI makes to it (a few
+ * quick edits). '' when they asked for nothing it can add (every question left to the AI).
+ */
+export function extrasText(b: Brief, ans: Record<string, Answer>): string {
+  const parts = b.qs
+    .filter((q) => q.when === 'design')
+    .map((q) => {
+      const lines = said(q, ans[q.id]);
+      return lines.length ? `${q.ask}\n${lines.map((x) => '- ' + x).join('\n')}` : '';
+    })
+    .filter(Boolean);
+  if (!parts.length) return '';
+  const lead =
+    'While their app was being made they told us this. Make it fit them: add each thing they asked for that the app does not do yet, built the way the rest of the app is built, and set sensible defaults from the rest (their subject, their level). Change nothing else.\n\n';
+  return (lead + parts.join('\n\n')).slice(0, 990);
+}
+/** The things they picked from the questions that ask for several (what they wish it did), as short ideas to tap later. */
+export function extrasPicked(b: Brief, ans: Record<string, Answer>): string[] {
+  return b.qs
+    .filter((q) => q.when === 'design' && q.pick === 'many')
+    .flatMap((q) => {
+      const a = ans[q.id];
+      return a && !a.auto ? [...a.picks, ...(a.own ? [a.own] : [])] : [];
+    })
+    .map((x) => x.replace(/:\s*/, ': ').slice(0, 70))
+    .slice(0, 3);
 }
 export function setupText(b: Brief): string {
   return b.qs
@@ -529,7 +568,10 @@ const SHIM = `<script>(function(){var n=0,w={};addEventListener('message',functi
  * still being written) the page is shown as a picture of itself: its script, unfinished, is cut off and never runs.
  */
 export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
+  // A page built on the design kit gets its kit here, and a picked colour becomes the colour all its others come from.
+  const kit = !!kitOf(html);
   let doc = pageOf(html);
+  if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)), live);
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
     if (at >= 0) doc = doc.slice(0, at);
@@ -544,7 +586,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   const type = font ? `<style>${fontCss(font)}</style>` : '';
   // A colour they picked is laid over the app's own accent the same way (the AI is told to use only var(--accent)),
   // made to read on the app's own page colour.
-  const shown = shownAccent(accent, doc);
+  const shown = kit ? null : shownAccent(accent, doc);
   const colour = shown ? `<style>:root{--accent:${shown} !important}</style>` : '';
   const head = csp() + BARS + type + colour + (live ? SHIM + given : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
@@ -560,7 +602,9 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
  * seconds). The data and set-up answers are written in as JSON with every < escaped, so nothing in them can end the script.
  */
 export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
-  const doc = pageOf(html);
+  const kit = !!kitOf(html);
+  let doc = pageOf(html);
+  if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)));
   const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
   const host =
     `<script>(function(){var D=${json(data)},none=function(){return Promise.resolve(null)};` +
@@ -569,7 +613,7 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
     `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a}})();<\/script>`;
   const still = `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;
   const type = font ? `<style>${fontCss(font)}</style>` : '';
-  const shown = shownAccent(accent, doc);
+  const shown = kit ? null : shownAccent(accent, doc);
   const colour = shown ? `<style>:root{--accent:${shown} !important}</style>` : '';
   const head = csp() + BARS + type + colour + still + host;
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
