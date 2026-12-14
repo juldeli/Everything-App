@@ -448,6 +448,15 @@ Julian, 23:32: his Chrome had gone off, so he asked for a free link with the thr
 - To show an app from `kept` (someone's own build), copy it into `spike_apps` first: `insert into spike_apps (batch, model, wish, html) select 'look-before-kept' || id, 'kept', words, html from kept where id = ...`.
 - The first links (13 December), each after `https://juldeli.github.io/Everything-App/?owner=1&i=own-b868d8&`: after, round rev1: `look=b607051e-944b-4a2e-90fe-c1b20947914c,b95c27a6-509a-4a52-a0f6-67e747fc6b9d,25878697-fd3e-47d2-b522-90d0ee3b90a3`; before (his own Quizlet, kept 41; his own Urge Log, kept 65; the Rolex journal of round box1a): `look=3d8af46e-4889-45f9-8e13-6867375e8ece,f347cb07-08e7-41ea-8380-f188accae108,272f5f66-60e5-45fa-9862-7e6b7ee0483e`.
 
+## The design kit plan (14 December 2026, 00:12)
+
+Julian, by voice, after the three test apps of the look link: the after Quizlet was cut off (its code step hit `max_tokens`, 23,500 tokens, at 126 seconds; the simulator joined and kept it anyway, so it showed as finished), and the Urge Log and Rolex journal "look super ass". More written rules have stopped moving the looks (the reviewer gave 5.5 to 7 across five rounds on 13 December), so the AI is to build from a ready-made kit of hand-designed parts instead of drawing every screen.
+
+- **The whole plan is a doc:** "Plan for the ready-made design kit", https://claude.ai/artifact/LDvBkyujmAY2FWSFjVFcPr. What the kit holds (foundations from the look, about 40 parts, number displays, parts per kind, about 200 icons, 10 model apps), how it fits (the kit inside each new app's page; the AI picks a model app and parts, fills them, writes the logic and one special visual; old apps untouched, kit saved by version), the pass marks written before anything is built (9 of 9 work, 0 cut off, wait under 75 s, under $0.25 an app, Julian's blind pick: new wins 8 of 9, no two look like one template), 8 steps with 4 gates (targets: prove it on 2 apps by Tue 15, gallery Wed 16, model apps Fri 18 with flashcards first, blind test Sat 19, ship Sun 20), what Julian decides, cost (about $6 to $10 of AI), risks.
+- **The 9 test wishes, with the same answers as earlier rounds:** the Quizlet, Urge Log and Rolex journal, plus calories, period, water, NoFap, Ferrari and the glute plan. Their old versions are kept from earlier rounds.
+- **Step 0:** the simulator must never keep a cut-off app as finished.
+- **Parked:** Supabase's paid plan ($25 a month, 400-second steps), unless Gate 4 shows apps still do not fit; the library's banner colours in dark mode (the banner shows the app's light colours while its preview shows the app's dark side; Julian, 14 December: later).
+
 ## The internet and the AI for written apps (0.14.0, 11 December 2026)
 
 Julian: "idc how u do it, just make sure that the app can use the internet so all the calorie tracking and other stuff is instantly viable." The written apps stay sealed (no network of their own) and get the internet through us.
