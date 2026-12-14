@@ -155,12 +155,13 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Weight</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle"><span data-appname>Weight</span></h1><div class="acts"><button class="ui-roundbtn" type="button" data-log aria-label="Log your weight"></button></div></div>
+        <div class="wt-top"><h1 class="ui-largetitle"><span data-appname>Weight</span></h1><div class="acts"></div></div>
         <div id="su-body"></div>
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab on" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>
@@ -173,13 +174,14 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Reports</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle">Reports</h1><div class="acts"><button class="ui-roundbtn" type="button" data-log aria-label="Log your weight"></button></div></div>
+        <div class="wt-top"><h1 class="ui-largetitle">Reports</h1><div class="acts"></div></div>
         <div class="ui-seg wt-rng" id="rng"><button type="button" data-v="30" class="on">Month</button><button type="button" data-v="91">3 months</button><button type="button" data-v="182">6 months</button><button type="button" data-v="365">Year</button><button type="button" data-v="0">All</button></div>
         <div id="rp-body"></div>
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab on" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>
@@ -192,12 +194,13 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Logbook</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle">Logbook</h1><div class="acts"><button class="ui-roundbtn" type="button" data-log aria-label="Log your weight"></button></div></div>
+        <div class="wt-top"><h1 class="ui-largetitle">Logbook</h1><div class="acts"></div></div>
         <div id="lb-body"></div>
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab on" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>
@@ -215,7 +218,8 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>

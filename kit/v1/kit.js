@@ -325,6 +325,7 @@
     var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
     if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar')) && !sh);
+    toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
     toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
     if (!on) { void toastEl.offsetWidth; toastEl.style.transition = ''; }

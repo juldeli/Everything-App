@@ -268,6 +268,19 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
+/* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
+   pill, and the main action as its own circle beside it (.ui-tabadd; .fill for a solid accent one). */
+.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
+.ui-tabbar.float::before { display: none; }
+.ui-tabbar.float.with-add { right: calc(var(--side) + 70px); }
+.ui-tabbar.float .ui-tab { height: 52px; padding-top: 5px; border-radius: 999px; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
+.ui-tabbar.float .ui-tab svg.ui-i { width: 24px; height: 24px; }
+.ui-tabbar.float .ui-tab.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.ui-tabadd { position: absolute; z-index: 5; right: var(--side); bottom: calc(10px + var(--safe-bottom)); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); transition: transform var(--t-tick) var(--ease), translate var(--t-screen) var(--ease-sheet); }
+.ui-tabadd.fill { color: var(--accent-ink); background: var(--accent); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent); }
+.ui-tabadd svg.ui-i { width: 26px; height: 26px; }
+.ui-tabadd:active { transform: scale(.92); }
+.ui-toast.up.over-float { bottom: calc(82px + var(--safe-bottom)); }
 
 /* ---------- a month of days ---------- */
 .ui-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) - 8px) 6px; }

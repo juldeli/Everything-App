@@ -25,6 +25,16 @@ import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { Blob, I, IconBtn, Sheet, Slab, TextSheet, toast } from '../ui/kit';
 
+// The app's own side margin, so Home lines up with the left edge of the app's name: a kit page says it by its density
+// (airy is 20), and a written page usually sets --side or a 20px edge itself; 16 otherwise.
+const sideOf = (html: string) => {
+  const head = html.slice(0, 20000);
+  if (/data-density="airy"/.test(head)) return 20;
+  const m = /--side\s*:\s*(\d{2})px/.exec(head);
+  const n = m ? +m[1] : 16;
+  return n >= 12 && n <= 24 ? n : 16;
+};
+
 export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
@@ -348,7 +358,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   };
   return (
     <div className="scr ap" style={apBg ? { background: apBg } : undefined}>
-      <div className={cx('scr-top ap-top', apBg && 'is-tinted')} style={apBg ? { ['--apbg' as string]: apBg, ['--apink' as string]: apInk } : undefined}>
+      <div className={cx('scr-top ap-top', apBg && 'is-tinted')} style={{ ['--apside' as string]: sideOf(html) + 'px', ...(apBg ? { ['--apbg' as string]: apBg, ['--apink' as string]: apInk } : {}) }}>
         <IconBtn label="Home" sound="back" onClick={() => go('')}>
           <I.home />
         </IconBtn>

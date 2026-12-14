@@ -521,6 +521,16 @@ From the screenshots of Flo, Clue, Period Tracker My Cycle, Period & Cycle Track
 - **Routed** with `"model":"periods"` (not a pregnancy tracker, fertility treatment log or pill reminder).
 - **Walk:** `/home/claude/kit-shots/shoot_per.py OUT [WxH] [dark]`.
 
+## Julian's afternoon fixes (0.33.0, 14 December 2026)
+
+Julian, 14:41 to 14:50, by voice: every ready-made app had the same four-tab bar; Home above an app did not line up with the app's name; the library previews' phone corner cut into the app's title; every library card had the same colour; the You page looked vibe coded.
+
+- **Each kind's own bar, from its leader's screenshots:** the kit has iOS 26's floating tab bar (`.ui-tabbar.float`: a glass capsule inset from the edges, the current tab on a soft pill) and the main action as its own circle beside it (`.ui-tabadd`, `.fill` for a solid accent one); a toast sits above both (`over-float`). Weight uses it as Happy Scale does (a glass +, and the + gone from the headers); the planner as Structured does (a solid accent +). The to-do list keeps Todoist's flat bar and red floating +; budget, workouts, journal and sleep keep the flat bar their leaders have.
+- **Home lines up with the app's name:** the bar above a written app takes the app's own side margin (`sideOf` in ToolHost: 20 for a kit page marked airy, else a `--side` the page sets, else 16).
+- **Library previews:** the app starts 54 points down inside the drawn phone, under a drawn island, as on an iPhone (`.h-peek-island`), so the corner never cuts into it. Each card is tinted with its own app's colour (17% of its accent into its page colour); the phone inside shows the app itself.
+- **You** is an iPhone Settings page in Everything's look: Everything's icon and name (the brand font) with the number of apps and the version, then grouped rows with line icons (help test it, share how I use it, delete what I sent; sounds, home screen, what works so far; privacy, help and contact; reset in red alone), fitting 375 by 667.
+- **Four outlandish apps** (one-call builds, about $0.13 each; `lab.post` waits only 50 seconds, so long builds must use `net.http_post` with `timeout_milliseconds := 149000`, or the finished app is lost): a basketball flap game, an axolotl focus garden, a snail racing log and a roller coaster log, kept in `spike_apps` batch `odd1-…`.
+
 ## The to-do list, the eleventh hand-made app (0.32.0, 14 December 2026)
 
 From the screenshots of Todoist, Microsoft To Do and TickTick (`/home/claude/niche/big/todoist_*`, `mstodo_*`, `ticktick_*`).

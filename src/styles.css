@@ -1167,7 +1167,8 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 }
 /* The bar above a written app: 36-point buttons with 12 above and 12 beside, so a corner button is as far from the
    top as from the side. */
-.app[data-jn] .ap-top.is-tinted { height: 60px; padding: 0 12px; }
+.app[data-jn] .ap-top.is-tinted { height: 60px; padding: 0 var(--apside, 16px); }
+.app[data-jn] .ap-top { padding-left: var(--apside, 16px); padding-right: var(--apside, 16px); }
 /* The library's top row: the profile button's circle 20 from the top and 20 from the side, the name level with it. */
 .h-lib2 .h-top { margin-top: 11px; }
 /* A few apps: every banner the same wide rectangle, top to bottom, with the top half of its phone showing. */
@@ -1181,3 +1182,38 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 @container (min-height: 124px) { .h-ban-icon { display: grid; } .h-ban-idea { -webkit-line-clamp: 2; } .h-ban-name { font-size: 22px; } }
 /* Behind a floating sheet in the dark, the app is dimmed more, so a light app does not glare round its edge. */
 html[data-dark='1'] .app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.56); }
+
+/* The library's peek (0.33): the app starts 54 points down, under a drawn island, as on an iPhone, so the phone's
+   rounded top corner never cuts into the app's title. */
+.h-peek-island { position: absolute; z-index: 1; left: 50%; top: 0; margin-top: 3.4%; width: 30%; aspect-ratio: 3.3; transform: translateX(-50%); border-radius: 999px; background: #000; }
+
+/* You (0.33): an iPhone Settings page in Everything's own look. Its name and icon at the top, then grouped rows,
+   each with a line icon in the text colour, the value or switch on the right, one red row alone at the end. */
+.app[data-jn] .you .scr-body { gap: 0; padding-bottom: 12px; }
+.y-me { flex: none; display: flex; align-items: center; gap: 14px; padding: 6px 2px 4px; }
+.y-me-icon { width: 56px; height: 56px; border-radius: 13px; box-shadow: inset 0 0 0 1px var(--sep), 0 0 0 0.5px var(--sep); }
+.y-me-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.y-me-name { font-family: 'ea-schibsted', var(--sys); font-weight: 700; font-size: 24px; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); }
+.y-me-name i { display: inline-block; width: 0.2em; height: 0.2em; margin-left: 0.06em; border-radius: 50%; background: var(--coral, #ff5a3c); }
+.y-me-sub { font-size: 14px; color: var(--ink2); }
+.app[data-jn] .you .y-group { margin-top: 18px; padding: 0 0 0 14px; border-radius: 14px; }
+.app[data-jn] .you .y-row { min-height: 48px; padding: 9px 14px 9px 0; gap: 12px; border-bottom: 0; position: relative; text-decoration: none; color: var(--ink); width: 100%; background: none; text-align: left; font: inherit; }
+.app[data-jn] .you .y-row + .y-row::before { content: ''; position: absolute; top: 0; left: 36px; right: 0; border-top: 1px solid var(--sep); }
+.app[data-jn] .you .y-row.y-danger + .y-row::before, .app[data-jn] .you .y-group > .y-row.y-danger:only-child::before { left: 0; }
+.app[data-jn] .you .y-danger .r-title { color: var(--danger); }
+.y-ico { flex: none; width: 24px; display: grid; place-items: center; color: var(--ink); }
+.y-ico svg { width: 22px; height: 22px; }
+.app[data-jn] .you .y-row > svg { flex: none; width: 16px; height: 16px; color: var(--ink3, #c7c7cc); }
+.app[data-jn] .you .r-title { font-size: 17px; font-weight: 400; }
+.app[data-jn] .you .r-sub { font-size: 13px; color: var(--ink2); }
+.y-foot { margin: 14px 0 0; text-align: center; font-size: 13px; color: var(--ink2); }
+.y-code { white-space: nowrap; }
+@media (max-height: 700px) {
+  .app[data-jn] .you .y-group { margin-top: 12px; }
+  .app[data-jn] .you .y-row { min-height: 44px; padding-top: 7px; padding-bottom: 7px; }
+  .y-me-icon { width: 48px; height: 48px; border-radius: 11px; }
+  .y-me-name { font-size: 22px; }
+  .y-foot { margin-top: 10px; }
+}
+.app[data-jn] .you .y-row .y-ico, .app[data-jn] .you .y-row .y-ico svg { color: var(--ink); width: 22px; height: 22px; }
+.app[data-jn] .you .y-row .y-ico { width: 24px; }

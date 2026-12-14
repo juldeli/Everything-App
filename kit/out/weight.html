@@ -281,6 +281,19 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
+/* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
+   pill, and the main action as its own circle beside it (.ui-tabadd; .fill for a solid accent one). */
+.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
+.ui-tabbar.float::before { display: none; }
+.ui-tabbar.float.with-add { right: calc(var(--side) + 70px); }
+.ui-tabbar.float .ui-tab { height: 52px; padding-top: 5px; border-radius: 999px; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
+.ui-tabbar.float .ui-tab svg.ui-i { width: 24px; height: 24px; }
+.ui-tabbar.float .ui-tab.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.ui-tabadd { position: absolute; z-index: 5; right: var(--side); bottom: calc(10px + var(--safe-bottom)); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); transition: transform var(--t-tick) var(--ease), translate var(--t-screen) var(--ease-sheet); }
+.ui-tabadd.fill { color: var(--accent-ink); background: var(--accent); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent); }
+.ui-tabadd svg.ui-i { width: 26px; height: 26px; }
+.ui-tabadd:active { transform: scale(.92); }
+.ui-toast.up.over-float { bottom: calc(82px + var(--safe-bottom)); }
 
 /* ---------- a month of days ---------- */
 .ui-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) - 8px) 6px; }
@@ -764,6 +777,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
     if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar')) && !sh);
+    toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
     toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
     if (!on) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
@@ -1131,12 +1145,13 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Weight</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle"><span data-appname>Weight</span></h1><div class="acts"><button class="ui-roundbtn" type="button" data-log aria-label="Log your weight"></button></div></div>
+        <div class="wt-top"><h1 class="ui-largetitle"><span data-appname>Weight</span></h1><div class="acts"></div></div>
         <div id="su-body"></div>
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab on" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>
@@ -1149,13 +1164,14 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Reports</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle">Reports</h1><div class="acts"><button class="ui-roundbtn" type="button" data-log aria-label="Log your weight"></button></div></div>
+        <div class="wt-top"><h1 class="ui-largetitle">Reports</h1><div class="acts"></div></div>
         <div class="ui-seg wt-rng" id="rng"><button type="button" data-v="30" class="on">Month</button><button type="button" data-v="91">3 months</button><button type="button" data-v="182">6 months</button><button type="button" data-v="365">Year</button><button type="button" data-v="0">All</button></div>
         <div id="rp-body"></div>
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab on" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>
@@ -1168,12 +1184,13 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Logbook</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle">Logbook</h1><div class="acts"><button class="ui-roundbtn" type="button" data-log aria-label="Log your weight"></button></div></div>
+        <div class="wt-top"><h1 class="ui-largetitle">Logbook</h1><div class="acts"></div></div>
         <div id="lb-body"></div>
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab on" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>
@@ -1191,7 +1208,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <button class="ui-tabadd" type="button" data-log aria-label="Log your weight"></button>
+    <nav class="ui-tabbar float with-add">
       <button class="ui-tab" type="button" data-tab="su"><span data-ti="person"></span>Summary</button>
       <button class="ui-tab" type="button" data-tab="rp"><span data-ti="chart"></span>Reports</button>
       <button class="ui-tab" type="button" data-tab="lb"><span data-ti="book"></span>Logbook</button>

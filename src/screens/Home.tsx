@@ -176,7 +176,7 @@ function AppBanner({ tool }: { tool: Tool }) {
       type="button"
       className={cx('h-item h-ban', !look.app && 'is-tool')}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
-      style={look.app ? { background: look.bg, color: look.ink, ['--acc2' as string]: look.acc, ['--bg2' as string]: look.bg } : undefined}
+      style={look.app ? { background: `color-mix(in srgb, ${look.acc} 17%, ${look.bg})`, color: look.ink, ['--acc2' as string]: look.acc, ['--bg2' as string]: look.bg } : undefined}
       onClick={open}
       aria-label={'Open ' + tool.name}
     >
@@ -234,8 +234,11 @@ function AppPeek({ tool }: { tool: Tool }) {
     <span className="h-peek" aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
         {doc && k > 0 && (
-          <iframe className="h-peek-frame" title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} style={{ transform: `scale(${k})` }} />
+          <iframe className="h-peek-frame" title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} style={{ transform: `scale(${k}) translateY(54px)` }} />
         )}
+        {/* A phone's own top: the island, and the app starting below it as it does on an iPhone, so the rounded corner
+            never cuts into the app's title. */}
+        <span className="h-peek-island" />
       </span>
     </span>
   );

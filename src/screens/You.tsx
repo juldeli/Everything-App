@@ -10,6 +10,9 @@ import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } 
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
+import { LineIcon } from '../ui/icons';
+
+const ICON = import.meta.env.BASE_URL + 'icon-192.png';
 
 export function You() {
   const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
@@ -30,6 +33,8 @@ export function You() {
     location.reload();
   };
   const standalone = isStandalone();
+  const tools = useStore<unknown[]>('tools', []);
+  const apps = Array.isArray(tools) ? tools.length : 0;
   useCalmFrame();
   return (
     <div className="scr you">
@@ -37,71 +42,89 @@ export function You() {
         <IconBtn label="Back" sound="back" onClick={() => go('')}>
           <I.back />
         </IconBtn>
-        <h1 className="h2">You</h1>
+        <h1 className="h2 y-title">You</h1>
       </div>
       <div className="scr-body">
-        {/* The settings, grouped the way an iPhone's own Settings are: switches, then pages, then the one that wipes. */}
+        {/* Everything itself first, the way an iPhone's Settings open on who you are: its icon, its name, this phone. */}
+        <div className="y-me">
+          <img className="y-me-icon" src={ICON} alt="" />
+          <div className="y-me-text">
+            <span className="h-brand y-me-name">
+              Everything<i />
+            </span>
+            <span className="y-me-sub">
+              {apps === 1 ? '1 app' : `${apps} apps`} on this phone. Version {VERSION}
+            </span>
+          </div>
+        </div>
+        {/* Then the settings, grouped as Settings groups them: what is shared, this app, help, and the one that wipes. */}
         <div className="y-group">
           {!PREVIEW && s.age !== 'u13' && (
             <div className="y-row">
+              <span className="y-ico"><LineIcon name="eye" size={22} /></span>
               <div className="r-main">
                 <span className="r-title">Help test it</span>
-                <span className="r-sub">
-                  {MAKER} sees what you ask for, the apps it makes you and how you use them, with a screen recording. Never what you put in your apps.{' '}
-                  <button type="button" className="linkish y-forget" onClick={() => setSheet('forget')}>
-                    Delete what I sent
-                  </button>
-                </span>
+                <span className="r-sub">{MAKER} sees your apps, never what is in them.</span>
               </div>
               <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => setHelp(on)} />
             </div>
           )}
           <div className="y-row">
+            <span className="y-ico"><LineIcon name="chart" size={22} /></span>
             <div className="r-main">
               <span className="r-title">Share how I use it</span>
-              <span className="r-sub">{PREVIEW ? 'Off in this preview.' : `${MAKER} sees which screens and buttons get used. Never what you type.`}</span>
+              <span className="r-sub">{PREVIEW ? 'Off in this preview.' : 'Screens and buttons, never your words.'}</span>
             </div>
             <Switch label="Share how I use it" on={!PREVIEW && s.track} onChange={(on) => !PREVIEW && setTracking(on)} />
           </div>
-          <div className="y-row">
-            <div className="r-main">
-              <span className="r-title">Sounds</span>
-              <span className="r-sub">Little taps and a tune when something is built.</span>
-            </div>
-            <Switch label="Sounds" on={s.sound} onChange={(on) => patchSettings({ sound: on })} />
-          </div>
-        </div>
-        <div className="y-group">
-          {!standalone && (
-            <button type="button" className="y-link" onClick={() => setSheet('install')}>
-              <span>Put it on my home screen</span>
+          {!PREVIEW && s.age !== 'u13' && (
+            <button type="button" className="y-row y-link y-forget" onClick={() => setSheet('forget')}>
+              <span className="y-ico"><I.trash /></span>
+              <span className="r-main"><span className="r-title">Delete what I sent</span></span>
               <I.next />
             </button>
           )}
-          <button type="button" className="y-link" onClick={() => setSheet('real')}>
-            <span>What is real in this early version</span>
+        </div>
+        <div className="y-group">
+          <div className="y-row">
+            <span className="y-ico"><LineIcon name="speaker" size={22} /></span>
+            <div className="r-main">
+              <span className="r-title">Sounds</span>
+            </div>
+            <Switch label="Sounds" on={s.sound} onChange={(on) => patchSettings({ sound: on })} />
+          </div>
+          {!standalone && (
+            <button type="button" className="y-row y-link" onClick={() => setSheet('install')}>
+              <span className="y-ico"><LineIcon name="home" size={22} /></span>
+              <span className="r-main"><span className="r-title">Put it on my home screen</span></span>
+              <I.next />
+            </button>
+          )}
+          <button type="button" className="y-row y-link" onClick={() => setSheet('real')}>
+            <span className="y-ico"><LineIcon name="shield" size={22} /></span>
+            <span className="r-main"><span className="r-title">What works so far</span></span>
             <I.next />
           </button>
         </div>
         <div className="y-group">
-          <button type="button" className="y-link y-danger" onClick={() => setSheet('reset')}>
-            <span>Reset the app</span>
+          <a className="y-row y-link" href={PRIVACY_URL} target="_blank" rel="noreferrer">
+            <span className="y-ico"><LineIcon name="lock" size={22} /></span>
+            <span className="r-main"><span className="r-title">Privacy</span></span>
+            <I.next />
+          </a>
+          <a className="y-row y-link" href={SUPPORT_URL} target="_blank" rel="noreferrer">
+            <span className="y-ico"><LineIcon name="chat" size={22} /></span>
+            <span className="r-main"><span className="r-title">Help and contact</span></span>
+            <I.next />
+          </a>
+        </div>
+        <div className="y-group">
+          <button type="button" className="y-row y-link y-danger" onClick={() => setSheet('reset')}>
+            <span className="r-main"><span className="r-title">Reset the app</span></span>
           </button>
         </div>
-        <p className="y-links">
-          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-            Privacy
-          </a>
-          <a href={SUPPORT_URL} target="_blank" rel="noreferrer">
-            Help and contact
-          </a>
-        </p>
-        <div className="grow" />
-      </div>
-      <div className="scr-foot">
-        <p className="h-notice">
-          Version {VERSION}
-          {s.invite && s.invite !== PUBLIC_CODE ? `. Link code ${s.invite}` : ''}. Everything you make is stored on this device.
+        <p className="y-foot">
+          Everything you make stays on this phone.{s.invite && s.invite !== PUBLIC_CODE && <span className="y-code"> Link code {s.invite}</span>}
         </p>
       </div>
 
