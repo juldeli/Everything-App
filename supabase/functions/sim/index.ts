@@ -418,19 +418,23 @@ Deno.serve(async (req) => {
       const made = joinApp(str(b.design, 400000), str(b.code, 400000));
       if (!made.html) return J({ ok: false, error: made.why || 'cut' });
       const syntax = parses(made.html);
+      // An app cut off for length is kept only for a look, marked as cut (its batch ends -cut and stop is 'cut'), and
+      // never reviewed: on the phone it would be thrown away and written again (14 December: a cut-off Quizlet was kept
+      // and reviewed as if finished, and Julian was shown it).
       const { data, error } = await db
         .from('spike_apps')
-        .insert({ batch: clip(b.batch, 60) || 'sim', model: SONNET, wish: clip(p.typed, 500), html: made.html, ms: 0 })
+        .insert({ batch: (clip(b.batch, 56) || 'sim') + (made.ok ? '' : '-cut'), model: SONNET, wish: clip(p.typed, 500), html: made.html, ms: 0, stop: made.ok ? null : 'cut' })
         .select('id')
         .single();
       if (error) return J({ ok: false, error: 'store_' + error.code });
+      if (!made.ok) return J({ ok: true, app_id: data.id, joined: false, why: made.why, cut: true, syntax, size: made.html.length, review: null });
       const r = await review(p, made.html, str(b.note, 4000) || noteOf((b.ans || {}) as Json));
       return J({ ok: true, app_id: data.id, joined: made.ok, why: made.why, syntax, size: made.html.length, review: r });
     }
     if (b.action === 'join') {
       const made = joinApp(str(b.design, 400000), str(b.code, 400000));
       if (!made.html) return J({ ok: false, error: made.why || 'cut' });
-      const { data, error } = await db.from('spike_apps').insert({ batch: clip(b.batch, 60) || 'sim', model: SONNET, wish: clip(p.typed, 500), html: made.html, ms: 0 }).select('id').single();
+      const { data, error } = await db.from('spike_apps').insert({ batch: (clip(b.batch, 56) || 'sim') + (made.ok ? '' : '-cut'), model: SONNET, wish: clip(p.typed, 500), html: made.html, ms: 0, stop: made.ok ? null : 'cut' }).select('id').single();
       if (error) return J({ ok: false, error: 'store_' + error.code });
       const ideas = (made.html.match(/<!--\s*IDEAS:([\s\S]*?)-->/i)?.[1] || '').split('|').map((x) => x.trim()).filter(Boolean);
       return J({ ok: true, app_id: data.id, joined: made.ok, syntax: parses(made.html), size: made.html.length, ideas });
