@@ -1,0 +1,96 @@
+{
+  "about": "The 9 test wishes for the design kit (plan: https://claude.ai/artifact/LDvBkyujmAY2FWSFjVFcPr), frozen on 14 December 2026 before anything was built. Each is a simulated person from tests/sim/people.json. A kit build reuses the ask step and the person's answers from the round named here (lab.jsim ask_raw and ans), and runs only the design and code steps again, so old and new differ only in how the app is written. 'old' is that round's app in spike_apps (a whole page, not cut off).",
+  "pass_marks": {
+    "works": "9 of 9 open and do their main job (tapped through by hand)",
+    "cut": "0 of 9 cut off for length",
+    "wait": "code step under 75 seconds on average",
+    "cost": "under $0.25 an app for the design and code steps",
+    "blind": "Julian picks the new one in at least 8 of 9 pairs shown without labels",
+    "distinct": "no two of the 9 look like one template (Julian's call)"
+  },
+  "wishes": [
+    {
+      "key": "a_quizlet",
+      "round": "qz1",
+      "old": "ac102b4d-3123-4382-95f0-bd63262ed3d5",
+      "note": "Flashcards, copied exactly from Quizlet"
+    },
+    {
+      "key": "n_urge",
+      "round": "rev1",
+      "old": "b95c27a6-509a-4a52-a0f6-67e747fc6b9d",
+      "note": "Counting a habit to cut down (Julian's Urge Log)"
+    },
+    {
+      "key": "n_rolex",
+      "round": "rev1",
+      "old": "25878697-fd3e-47d2-b522-90d0ee3b90a3",
+      "note": "Gratitude journal with a Rolex Wimbledon theme"
+    },
+    {
+      "key": "c_calories",
+      "round": "pch1",
+      "old": "cd2d8732-2cd8-45f4-bea3-0c90a8fda22c",
+      "note": "Calorie counter; 5 of its 11 earlier builds were cut off for length"
+    },
+    {
+      "key": "c_period",
+      "round": "box1a",
+      "old": "0ceaeb0d-494d-4a35-a291-b5746f22e61c",
+      "note": "Period tracker"
+    },
+    {
+      "key": "c_water",
+      "round": "box1a",
+      "old": "755137eb-1d44-4663-87b7-7210f8ee9d88",
+      "note": "Water tracker"
+    },
+    {
+      "key": "n_nofap",
+      "round": "box2a",
+      "old": "00d4e34d-b339-488c-9e31-abf0f1c4bb9d",
+      "note": "Quitting tracker"
+    },
+    {
+      "key": "n_ferrari",
+      "round": "box1a",
+      "old": "702dace3-6887-460d-bb55-2917cffabd49",
+      "note": "F1 or Ferrari themed app"
+    },
+    {
+      "key": "n_booty",
+      "round": "pch2",
+      "old": "71b432d5-9ab7-4cd6-bdeb-19335a8fec15",
+      "note": "Glute plan (the tester's booty wish)"
+    }
+  ],
+  "no_model": {
+    "about": "Six real wishes that no model app covers, picked on 14 December before anything was built, so the test measures the kit and not only the model apps (the design audit). Each gets a simulated person written before it runs; its ask step and answers are run once, then the design and code steps run twice, today's way on make-t4..t6 and with the kit on make-t1..t3.",
+    "wishes": [
+      {
+        "wish": "Bitcoin macroeconomic indicator tracker",
+        "from": "Julian, 13 December"
+      },
+      {
+        "wish": "A trading calendar with my profit and loss for each day",
+        "from": "Daniel, 10 December"
+      },
+      {
+        "wish": "A sleep tracker with how many hours in bed",
+        "from": "Julian, 13 December"
+      },
+      {
+        "wish": "Track my golf rounds like a real scorecard",
+        "from": "the golf tester, 10 December"
+      },
+      {
+        "wish": "looksmaxing app",
+        "from": "the looks tester, 13 December (person n_looks)"
+      },
+      {
+        "wish": "my nans tablets",
+        "from": "Julian's test, 12 December"
+      }
+    ]
+  }
+}
