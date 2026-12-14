@@ -745,7 +745,7 @@ THE QUESTIONS
 - ask: the question, at most ten words, as a friend would ask it. Plain words a child would understand, no jargon, in the app's register (no cheerleading for a serious app).
 - When a drawn character, animal, creature or scene is at the heart of the app (a pet that keeps you company, a themed timer, a toy, a game), one question is "How should it be drawn?" (pick "one"), with art styles that suit it, for example Soft and detailed, Pixel art, Crayon, Clay 3D, Mosaic, Flat and bold.
 - When the wish is a small, one-job thing (a themed timer, a toy, a simple game, one charming screen), one question is "How much should it do?" (pick "one"): Just the one screen (does the one job, beautifully), A bit more (adds a history and a streak), The full app (stats, a library, settings). Ask it before the extras question, and offer no extras if they would only make sense for the full app.
-- When they name a real person as the hero (a footballer, a singer), offer as an option of the most important question "Use my own photo" (their face on the player, from a photo they pick): never the person's name in any option.
+- When they name a real person as the hero (a basketball star, a footballer, a singer): the FIRST question is "Who's the player?" (pick "one") with "Use my own photo" first (eg: any face you pick, kept on your phone) and two or three original drawn characters in the same spirit. The person's name never appears anywhere you write: not in name, alt, any question, option, has or must line ("Flappy LeBron" and "What do you love about LeBron?" are wrong; "Flappy Dunk" and "What do you love about the game?" are right).
 - Order them so the most important decision comes first.
 
 BRINGING THINGS IN
