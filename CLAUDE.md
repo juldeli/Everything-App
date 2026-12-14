@@ -521,6 +521,15 @@ From the screenshots of Flo, Clue, Period Tracker My Cycle, Period & Cycle Track
 - **Routed** with `"model":"periods"` (not a pregnancy tracker, fertility treatment log or pill reminder).
 - **Walk:** `/home/claude/kit-shots/shoot_per.py OUT [WxH] [dark]`.
 
+## Never the default app, and drawings that are the product (0.34.0 and the server, 14 December 2026)
+
+Julian, 15:34, by voice, on the four outlandish apps: the snail app's tab bar was a rectangle with gaps at both sides; stray outlines in the coaster app's bottom corners; a "Done" in an outlined box; every app the same nav, + menu and settings ("nothing should ever be like the default vibe code"); the drawings (pixel player, blob axolotl, doodle snail) low effort next to Cat On Chair; a themed study timer should be one simple screen, not a garden and stats; "Flappy Bird but LeBron" should have LeBron, not a made-up player; empty space between the top of each library banner and its title.
+
+- **Library banners (0.34.0):** the icon, then the name right under it, then the idea, from the top; 160 tall (one line each and a 32 icon below 700 high), so no empty band.
+- **Server, `make` (CRAFT):** NEVER THE DEFAULT APP (each app picks its own navigation, main action, header, list and settings from its subject, written as a `STYLE` line in the opening note; a bottom bar touches both edges and the bottom, or is clearly a floating capsule; the page never has its own border or corners; header text buttons are plain accent text, never in an outlined box; adding things the way the real thing is added, never a generic form; settings in the app's own style). HOW MUCH APP (a small charming wish is one beautiful screen; "How much should it do?" followed exactly). THE DRAWING IS THE PRODUCT (real proportions, forty shapes or more, shading, light, two or three living states, in the picked art style: pixel art, crayon, clay 3D, mosaic, flat and bold; games on a 60fps canvas with juicy feedback). REAL PEOPLE IN THEIR APP (never drawn or named; "Use your own photo" puts a face they pick into a circle on the character, kept on the phone; an original stand-in until then).
+- **Server, `make` (ASK_SYS):** "How should it be drawn?" for apps with a character or scene at their heart; "How much should it do?" (just the one screen, a bit more, the full app) for small one-job wishes; a real-person hero gets "Who's the player?" first with "Use my own photo", and the person's name appears nowhere (name, alt, questions, options).
+- **Why not LeBron himself:** his face and name are his to sell (image rights; Apple 5.2.1 rejects apps using a real person's likeness without permission). The person's own photo, kept on their phone, is theirs to use.
+
 ## Julian's afternoon fixes (0.33.0, 14 December 2026)
 
 Julian, 14:41 to 14:50, by voice: every ready-made app had the same four-tab bar; Home above an app did not line up with the app's name; the library previews' phone corner cut into the app's title; every library card had the same colour; the You page looked vibe coded.
