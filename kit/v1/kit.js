@@ -78,6 +78,11 @@
     if (dark) root.setAttribute('data-dark', ''); else root.removeAttribute('data-dark');
     var p = palette(root.getAttribute('data-seed') || '#3a5bdc', dark);
     for (var k in VARS) root.style.setProperty('--' + VARS[k], p[k]);
+    // a look that copies a known app's own colours pins them exactly: data-pin="ink:#282e3e;bg:#f6f7fb" (data-pin-dark for dark)
+    String(root.getAttribute(dark ? 'data-pin-dark' : 'data-pin') || '').split(';').forEach(function (kv) {
+      var m = kv.match(/^\s*([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,8})\s*$/i);
+      if (m) { root.style.setProperty('--' + m[1], m[2]); if (m[1] === 'bg') p.bg = m[2]; }
+    });
     var meta = doc.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.bg);
     return p;

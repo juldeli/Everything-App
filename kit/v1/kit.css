@@ -88,6 +88,20 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-navbtn svg.ui-i { width: 24px; height: 24px; }
 .ui-navbtn.back { padding-left: 2px; }
 .ui-head { padding: 2px var(--side) 0; }
+/* a top screen: the large title and its buttons share one row; a slim bar fades in once it scrolls away */
+.ui-nav.float { position: absolute; top: 0; left: 0; right: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity var(--t-tick) linear; }
+.ui-nav.float.is-scrolled { opacity: 1; pointer-events: auto; }
+.ui-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 14px) var(--side) 2px; }
+.ui-titlebar .ui-largetitle { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-titlebar .acts { display: flex; align-items: center; gap: 10px; flex: none; }
+.ui-roundbtn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; flex: none; }
+.ui-roundbtn:active { transform: scale(.9); transition-duration: 60ms; }
+.ui-roundbtn.fill { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.ui-roundbtn svg.ui-i { width: 22px; height: 22px; }
+.ui-tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; font: 600 13px/1 var(--ui-font); background: var(--accent-soft); color: var(--accent); }
+.ui-tag.good { background: var(--good-soft); color: var(--good); }
+.ui-tag.warn { background: var(--warn-soft); color: var(--warn); }
+.ui-tag.bad { background: var(--bad-soft); color: var(--bad); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
 
 /* ---------- sections, lists, rows ---------- */
