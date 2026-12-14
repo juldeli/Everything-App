@@ -156,6 +156,14 @@ function useLook(tool: Tool) {
   return { app: true, bg, ink, acc, face, idea: (c.idea.match(/^[^.!?]*[.!?]?/) || [''])[0], mark: (tool.name.trim()[0] || '•').toUpperCase() };
 }
 
+/** One app's colour as a soft light behind the library, from its own corner. */
+function GlowSpot({ tool, at }: { tool: Tool; at: number }) {
+  const look = useLook(tool);
+  if (!look.app) return <span className={'h-glow-' + at} data-hue={tool.look.hue || undefined} style={{ ['--g' as string]: 'var(--acc)' }} />;
+  if (!look.acc) return null;
+  return <span className={'h-glow-' + at} style={{ ['--g' as string]: look.acc }} />;
+}
+
 /** Up to this many apps, the library shows each as a banner with a peek inside it; past it, icons. */
 const BANNERS = 4;
 
@@ -293,6 +301,15 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   useCalmFrame();
   return (
     <div className="scr h-v2 h-lib2">
+      {/* The page behind the apps takes their colours (Julian, 14 December: "number 3"): a soft light from each of the
+          first four, from different corners, on Everything's own black or white. */}
+      <div className="h-glow" aria-hidden="true">
+        {all.length > 0 &&
+          [0, 1, 2, 3].map((i) => {
+            const t = all[i % all.length];
+            return <GlowSpot key={i + t.id} tool={t} at={i} />;
+          })}
+      </div>
       <div className="scr-body">
         <div className="h-top">
           <span className="h-brand">

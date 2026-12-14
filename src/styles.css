@@ -1231,3 +1231,15 @@ html[data-dark='1'] .app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.56
   .h-ban .h-ban-name { font-size: 20px; -webkit-line-clamp: 1; }
   .h-ban .h-ban-idea { -webkit-line-clamp: 1; }
 }
+
+/* The library's background (0.36, Julian, 14 December: "number 3"): a soft light from each of the first four apps,
+   each from its own corner, over Everything's black or white. Nothing moves, nothing can be tapped. */
+.h-lib2 { position: relative; overflow: hidden; isolation: isolate; }
+.h-lib2 > .scr-body, .h-lib2 > .scr-foot { position: relative; z-index: 1; }
+.h-glow { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.h-glow > span { position: absolute; width: 150%; height: 80%; --s: 55%; background: radial-gradient(closest-side, color-mix(in srgb, var(--g) var(--s), transparent) 0%, transparent 100%); }
+html:not([data-dark='1']) .h-glow > span { --s: 34%; }
+.h-glow-0 { left: -75%; top: -40%; }
+.h-glow-1 { right: -75%; top: -15%; }
+.h-glow-2 { left: -75%; top: 20%; }
+.h-glow-3 { right: -75%; top: 50%; }
