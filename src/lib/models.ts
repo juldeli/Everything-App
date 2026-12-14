@@ -11,8 +11,8 @@
 import type { Look } from './make';
 import { setAttr, htmlAttr } from './kit';
 
-export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals';
-export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals'];
+export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals' | 'quit' | 'focus' | 'books';
+export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books'];
 export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (MODEL_IDS as readonly string[]).includes(v);
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
@@ -29,6 +29,9 @@ const LOAD: Record<ModelId, () => Promise<string>> = {
   planner: () => import('../../kit/models/planner.html?raw').then((m) => m.default),
   todo: () => import('../../kit/models/todo.html?raw').then((m) => m.default),
   meals: () => import('../../kit/models/meals.html?raw').then((m) => m.default),
+  quit: () => import('../../kit/models/quit.html?raw').then((m) => m.default),
+  focus: () => import('../../kit/models/focus.html?raw').then((m) => m.default),
+  books: () => import('../../kit/models/books.html?raw').then((m) => m.default),
 };
 const got = new Map<ModelId, Promise<string>>();
 /** The ready-made app's page, kept once loaded. Resolves to '' if it could not be loaded (then the app is written as usual). */
