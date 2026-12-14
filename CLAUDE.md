@@ -521,6 +521,15 @@ From the screenshots of Flo, Clue, Period Tracker My Cycle, Period & Cycle Track
 - **Routed** with `"model":"periods"` (not a pregnancy tracker, fertility treatment log or pill reminder).
 - **Walk:** `/home/claude/kit-shots/shoot_per.py OUT [WxH] [dark]`.
 
+## The day planner, the tenth hand-made app (0.31.0, 14 December 2026)
+
+From the screenshots of Structured (30,415 ratings, an Apple Design Award finalist; `/home/claude/niche/sheets/planner.jpg`, `/home/claude/niche/big/struct_*.jpg`).
+
+- **`kit/models/planner.html`** (prefix `pl-`, key `planner:v1`, about 66,000 characters), white with a salmon accent and eight task colours. **Timeline**, Structured's way: the date large with the year in the accent (tap for a month to jump to any day, days with tasks dotted), a week strip with a dot per task in its colour (swipe for the week before or after), all-day tasks as circles across the top (tap to tick, hold to open), the day's progress, then each task as a coloured capsule as long as it lasts with its icon, its time and length, its steps and how it repeats, and a circle to tick it off; the free time between tasks; where they are now ("1 h 40 min until Finish the essay", or "now" on the task under way, refreshed each minute). **A task:** its words (the icon is guessed from them until they pick one: gym, lunch, call, read...), eight colours and 36 icons, today, tomorrow, another day or the inbox, a time or all day, how long (15 min to 2 h, or 5 minutes at a time), once, daily, weekly on chosen days or monthly, every so many, steps ticked per day, notes, overlaps named; deleting a repeating task asks whether just that day or every time (undo). **Inbox:** things with no day yet, added in a line, "Plan it" gives one the next free slot. **Plan with AI** (only where `host.ai` exists): a sentence and today or tomorrow, the AI answers tasks that fit around what is already planned, between their wake-up and bedtime; each can be left out before "Add 4 tasks to today". **Settings:** when they get up and go to bed, the week starting Monday or Sunday, showing free time, copying the plan as text, deleting everything (undo). A first open asks when they get up and go to bed and adds those two as daily tasks (or skip): never made-up tasks.
+- **Element ids with "+" are not valid selectors:** `querySelector('#tk-m+')` throws, which stopped the task sheet opening in the first walk.
+- **Routed** with `"model":"planner"` (not a shared calendar, a revision timetable from exam dates, a team board, a habit tracker, a shopping list or a plain to-do list); an imp line for tasks kept elsewhere (title, date, time, minutes).
+- **Walk:** `/home/claude/kit-shots/shoot_pl.py OUT [WxH] [dark]` (a stand-in `host.ai`, and the clock held at 13:20).
+
 ## The weight tracker, the ninth hand-made app (0.30.0, 14 December 2026)
 
 From the screenshots of Happy Scale (8,140 ratings, 4.9 stars) and Monitor Your Weight (`/home/claude/niche/sheets/weight.jpg`, `/home/claude/niche/big/happy_*.jpg`).
