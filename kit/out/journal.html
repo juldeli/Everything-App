@@ -1014,6 +1014,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .jn-list { display: grid; gap: 10px; padding: 0 var(--side); }
 .jn-entry { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; padding: 14px 14px 14px 12px; text-align: left; width: 100%; }
 .jn-entry .f { width: 46px; height: 46px; }
+.jn-noface { display: grid; place-items: center; border-radius: 50%; background: var(--fill); color: var(--ink2); }
+.jn-noface svg.ui-i { width: 22px; height: 22px; }
 .jn-entry .hd { display: flex; align-items: baseline; gap: 8px; padding-right: 30px; }
 .jn-entry .hd b { font: 700 18px/23px var(--ui-display); text-transform: capitalize; }
 .jn-entry .hd time { font: 500 13px/17px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
@@ -1437,7 +1439,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     }
     var acts = (e.acts || []).map(function (id) { var a = actOf(id); return '<span>' + icon(a.ic) + esc(a.name.toLowerCase()) + '</span>'; }).join('');
     var feels = (e.feels || []).map(function (f) { return '<span>' + esc(FEEL[f] || f) + '</span>'; }).join('');
-    return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '"><span class="f">' + face(e.mood) + '</span><div><div class="hd"><b style="color:' + mcol(e.mood) + '">' + MOODS[e.mood] + '</b><time>' + clock(e.at) + '</time></div>' +
+    return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b style="color:' + (e.mood ? mcol(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
       (acts ? '<div class="jn-tags">' + acts + '</div>' : '') + (feels ? '<div class="jn-feels">' + feels + '</div>' : '') +
       (e.note ? '<p class="jn-note">' + esc(e.note) + '</p>' : '') + (e.photo ? '<img class="jn-photo" src="' + esc(e.photo) + '" alt="">' : '') +
       '</div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button></div>';
@@ -1678,7 +1680,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
       $('#tx-text').value = sorted().map(function (e) {
         var h = nice(e.at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + clock(e.at);
         if (e.kind === 'guided') { var G = GUIDE[e.part] || GUIDE.am; return h + ' · ' + G.t + '\n' + G.q.map(function (q) { var v = (e.a && e.a[q[0]] || []).filter(Boolean); return v.length ? q[1] + ': ' + v.join('; ') : ''; }).filter(Boolean).join('\n'); }
-        return h + ' · ' + MOODS[e.mood] + ((e.acts || []).length ? '\n' + e.acts.map(function (id) { return actOf(id).name; }).join(', ') : '') + ((e.feels || []).length ? '\nFelt: ' + e.feels.map(function (f) { return FEEL[f] || f; }).join(', ') : '') + (e.note ? '\n' + e.note : '');
+        return h + ' · ' + (MOODS[e.mood] || 'Note') + ((e.acts || []).length ? '\n' + e.acts.map(function (id) { return actOf(id).name; }).join(', ') : '') + ((e.feels || []).length ? '\nFelt: ' + e.feels.map(function (f) { return FEEL[f] || f; }).join(', ') : '') + (e.note ? '\n' + e.note : '');
       }).join('\n\n');
       UI.sheet('sh-text');
     };
@@ -1687,6 +1689,18 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied' : 'Select the text and copy it'); };
 
   /* ---------- entries brought in (a Daylio export, or a spreadsheet) ---------- */
+  // a day and maybe a time, read as local time; a day with no time is taken as midday
+  function stamp(when, time) {
+    var s = String(when == null ? '' : when).trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+    var tm = String(time == null ? '' : time).match(/(\d{1,2}):(\d{2})\s*([ap]\.?m)?/i);
+    if (m) {
+      var h = 12, mi = 0;
+      if (m[4] != null) { h = +m[4]; mi = +m[5]; }
+      else if (tm) { h = tm[3] ? +tm[1] % 12 + (/p/i.test(tm[3]) ? 12 : 0) : +tm[1]; mi = +tm[2]; }
+      return new Date(+m[1], +m[2] - 1, +m[3], h, mi).getTime();
+    }
+    var t = Date.parse(s); return isFinite(t) ? t : NaN;
+  }
   function bringIn() {
     var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0;
     var words = { 5: /rad|great|amazing|awesome|excellent|fantastic/i, 4: /good|happy|nice/i, 3: /meh|okay|ok|fine|neutral|alright|average/i, 2: /bad|sad|down|low|poor/i, 1: /awful|terrible|horrible|worst|very bad/i };
@@ -1694,17 +1708,17 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     lists.forEach(function (list) {
       (list.rows || []).slice(0, 20000).forEach(function (r) {
         var keys = Object.keys(r), pick = function (re) { var k = keys.filter(function (x) { return re.test(x); })[0]; return k == null ? null : r[k]; };
-        var when = pick(/date|day|when/i), time = pick(/time/i), t = when ? Date.parse(String(when).replace(' ', 'T') + (time && !/T|:/.test(String(when)) ? 'T' + String(time).slice(0, 5) : '')) : NaN; if (!isFinite(t)) return;
+        var t = stamp(pick(/date|day|when/i), pick(/time/i)); if (!isFinite(t)) return;
         var mv = pick(/mood|feel|rating|score/i), mood = 0, nm = parseFloat(mv);
         if (isFinite(nm) && nm >= 1 && nm <= 5) mood = Math.round(nm); else if (mv) [1, 2, 3, 4, 5].forEach(function (k) { if (!mood && words[k].test(String(mv))) mood = k; });
-        if (!mood) return;
+        var note = [pick(/title/i), pick(/note|text|entry|journal/i)].filter(Boolean).join('\n').trim().slice(0, 5000);
+        if (!mood && !note) return;
         var acts = String(pick(/activit|tag/i) || '').split(/[|,;]/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (name) {
           var id = nameMap[name.toLowerCase()]; if (id) return id;
           var mine = S.mine.filter(function (a) { return a.name.toLowerCase() === name.toLowerCase(); })[0];
           if (!mine) { mine = { id: 'my_' + uid(), name: name.slice(0, 24), ic: 'star', g: 'mine' }; S.mine.push(mine); nameMap[name.toLowerCase()] = mine.id; }
           return mine.id;
         });
-        var note = [pick(/title/i), pick(/note|text|entry|journal/i)].filter(Boolean).join('\n').trim().slice(0, 5000);
         S.entries.push({ id: uid(), at: t, mood: mood, acts: acts.slice(0, 30), feels: [], note: note, photo: null }); n++;
       });
     });

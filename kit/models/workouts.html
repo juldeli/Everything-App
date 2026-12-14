@@ -889,16 +889,15 @@ MODEL: Hevy, Strong -->
       if (!bests[it.e]) {
         var had = false, b = { kg: 0, rm: 0, vol: 0, reps: 0, sec: 0, km: 0 };
         before.forEach(function (o) { o.ex.forEach(function (oi) { if (oi.e !== it.e) return; oi.sets.forEach(function (s) { if (s.done === false || s.t === 'w') return; had = true; if (x.k === 'w' && s.kg > 0 && s.reps > 0) { b.kg = Math.max(b.kg, s.kg); b.rm = Math.max(b.rm, e1rm(s.kg, s.reps)); b.vol = Math.max(b.vol, s.kg * s.reps); } b.reps = Math.max(b.reps, s.reps || 0); b.sec = Math.max(b.sec, s.sec || 0); b.km = Math.max(b.km, s.km || 0); }); }); });
-        bests[it.e] = { had: had, b: b };
+        bests[it.e] = { prior: had, b: b };
       }
       var B = bests[it.e];
       it.sets.forEach(function (s) {
         delete s.pr;
         if (s.done === false || s.t === 'w') return;
-        if (B.had) { var p = beats(x, s, B.b); if (p.length) s.pr = p; }
+        if (B.prior) { var p = beats(x, s, B.b); if (p.length) s.pr = p; }
         if (x.k === 'w' && s.kg > 0 && s.reps > 0) { B.b.kg = Math.max(B.b.kg, s.kg); B.b.rm = Math.max(B.b.rm, e1rm(s.kg, s.reps)); B.b.vol = Math.max(B.b.vol, s.kg * s.reps); }
         B.b.reps = Math.max(B.b.reps, s.reps || 0); B.b.sec = Math.max(B.b.sec, s.sec || 0); B.b.km = Math.max(B.b.km, s.km || 0);
-        B.had = true;
       });
     });
   }
@@ -1782,6 +1781,18 @@ MODEL: Hevy, Strong -->
   $('#csv-copy').onclick = async function () { var t = $('#csv-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet.' : 'Select the text and copy it'); };
 
   /* ---------- workouts brought in (a Strong or Hevy export, or a spreadsheet) ---------- */
+  // a day and maybe a time, read as local time; a day with no time is taken as midday
+  function stamp(when, time) {
+    var s = String(when == null ? '' : when).trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+    var tm = String(time == null ? '' : time).match(/(\d{1,2}):(\d{2})\s*([ap]\.?m)?/i);
+    if (m) {
+      var h = 12, mi = 0;
+      if (m[4] != null) { h = +m[4]; mi = +m[5]; }
+      else if (tm) { h = tm[3] ? +tm[1] % 12 + (/p/i.test(tm[3]) ? 12 : 0) : +tm[1]; mi = +tm[2]; }
+      return new Date(+m[1], +m[2] - 1, +m[3], h, mi).getTime();
+    }
+    var t = Date.parse(s); return isFinite(t) ? t : NaN;
+  }
   function bringIn() {
     var lists = host && Array.isArray(host.imported) ? host.imported : [], made = {}, n = 0;
     var byName = {}; allEx().forEach(function (x) { byName[x.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = x.id; });
@@ -1789,7 +1800,7 @@ MODEL: Hevy, Strong -->
       (list.rows || []).slice(0, 20000).forEach(function (r) {
         var keys = Object.keys(r), pick = function (re, not) { var k = keys.filter(function (x) { return re.test(x) && !(not && not.test(x)); })[0]; return k == null ? null : r[k]; };
         var name = pick(/exercise|movement|lift/i); if (!name) return;
-        var when = pick(/date|start|day|when/i), t = when ? Date.parse(String(when).replace(' ', 'T')) : NaN; if (!isFinite(t)) return;
+        var t = stamp(pick(/date|start|day|when/i), pick(/^time$|clock/i)); if (!isFinite(t)) return;
         var wname = String(pick(/workout|title|session|routine/i, /note|exercise/i) || timeName(t)).slice(0, 40);
         var kg = num(pick(/weight|kg|load/i)), lbs = keys.some(function (k) { return /lb/i.test(k); }); if (kg != null && lbs) kg = kg / LB;
         var reps = num(pick(/rep/i)), sec = num(pick(/second|duration/i, /workout/i)), km = num(pick(/distance|km/i)), type = String(pick(/set.?type/i) || '').toLowerCase();
