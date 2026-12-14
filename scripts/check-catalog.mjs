@@ -434,6 +434,9 @@ try {
         const lk = (bg, acc) => ({ id: 'l', name: 'L', line: '', bg, card: bg, ink: bg === '#0d1022' ? '#eeeeee' : '#111111', acc, acc2: acc, font: 'grotesk', corner: 'soft' });
         const darkOut = themeModel(base, lk('#0d1022', '#f2a85b')), lightOut = themeModel(base, lk('#fdf6ec', '#c2410c'));
         same('a dark look pins its colours for a dark page', [/data-mood="dark"/.test(darkOut), /data-pin-dark="bg:#0d1022/.test(darkOut), /data-mood="light"/.test(lightOut), /data-pin="bg:#fdf6ec/.test(lightOut)], [true, true, true, true]);
+        // A toast that has gone must not catch taps: lifted above a tab bar (0.29.0), a hidden one sat over the tabs and swallowed them (fixed 0.31.1).
+        const kitCss = readFileSync(root + 'kit/v1/kit.css', 'utf8');
+        same('a hidden toast lets taps through, a shown one takes them', [/\.ui-toast \{[^}]*pointer-events: none/.test(kitCss), /\.ui-toast\.is-open \{[^}]*pointer-events: auto/.test(kitCss)], [true, true]);
         same('a picked colour drops the pinned accent from both pins', kitAccent('<html data-seed="#111111" data-pin="bg:#fff;accent:#111111" data-pin-dark="bg:#000;accent:#222222">', '#3355ee').includes('accent:'), false);
       }
       {
