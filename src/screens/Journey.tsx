@@ -26,6 +26,7 @@ import {
   send,
   setupText,
   setupValues,
+  fixLook,
   type Brought,
   type FirstSpec,
   impText,
@@ -52,6 +53,7 @@ import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
 import { AdultSheet } from '../pieces/AdultSheet';
 import { keep } from '../lib/keep';
+import { lintApp, lintAsk } from '../lib/lint';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 
 type Run = {
@@ -272,6 +274,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const [named, setNamed] = useState<string | undefined>(undefined);
   const [secs, setSecs] = useState(0);
   const stop = useRef(new AbortController());
+  const polish = useRef<{ state: 'idle' | 'run' | 'done'; t0: number; html: string; found: string[]; left: string[] }>({ state: 'idle', t0: 0, html: '', found: [], left: [] });
   const t0 = useRef(Date.now());
   const thumbAt = useRef(0);
   const ended = useRef(false);
@@ -425,8 +428,32 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         });
         return tick();
       }
+      const built = d.model ? retitle(made.html, named || brief.name) : named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
+      // The look check (0.35): an app the AI wrote is measured unseen for the faults that make it look generated, and
+      // anything found is fixed as one edit before it opens. A ready-made app is hand-made and skips it.
+      const pol = polish.current;
+      if (!d.model && pol.state === 'idle') {
+        pol.state = 'run';
+        pol.t0 = Date.now();
+        const sig = stop.current.signal;
+        void (async () => {
+          const faults = await lintApp(built, setupValues(brief, ans), brought, font || null, accent || null);
+          pol.found = faults.map((f) => f.id);
+          if (faults.length) {
+            const fixed = await fixLook(wish, built, lintAsk(faults), sig);
+            if (fixed.ok) {
+              pol.html = fixed.html;
+              pol.left = (await lintApp(fixed.html, setupValues(brief, ans), brought, font || null, accent || null)).map((f) => f.id);
+            }
+          }
+          track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
+          pol.state = 'done';
+          tick();
+        })();
+      }
+      if (!d.model && pol.state !== 'done') return;
       const id = uid();
-      const html = d.model ? retitle(made.html, named || brief.name) : named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
+      const html = pol.html || built;
       const hues = lookObj ? [accent || lookObj.acc, lookObj.acc2] : conceptOf(html).colours.slice(1);
       const tool = checkTool({
         v: 1,
@@ -570,7 +597,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
                 ? 'Adding what you asked for'
                 : `Writing your app · ${c.text.split('\n').length.toLocaleString()} lines`
               : c.state === 'done'
-                ? (brief.imp || brief.first) && !impDone && at > qs.length
+                ? polish.current.state === 'run'
+                  ? 'Checking every detail before it opens'
+                  : (brief.imp || brief.first) && !impDone && at > qs.length
                   ? 'Built. Finish here and it opens'
                   : 'Built. Finish these and it opens'
                 : 'Stopped';

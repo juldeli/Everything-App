@@ -197,6 +197,14 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSign
   return { ok: true, html: e.html, how: 'edit' };
 }
 
+/**
+ * The look check's fixes (0.35): the faults found, sent as one edit. Never written again as a whole page: if the edits do
+ * not fit, the app opens as it was.
+ */
+export function fixLook(wish: string, html: string, ask: string, signal?: AbortSignal): Promise<Made> {
+  return editApp({ kind: 'change', wish, html, ask }, signal);
+}
+
 /** A whole app in one call: a change (tried as edits first), a repair, or the older one-call build. Never throws. */
 export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
   if (ask.kind === 'change') {
