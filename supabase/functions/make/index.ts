@@ -37,7 +37,7 @@ type Json = Record<string, unknown>;
 // HEAVY in src/lib/make.ts), and every step stops reading in time to be written down.
 const BORN = Date.now();
 const LIFE = 146000;
-const LONG = ['code', 'build', 'change', 'repair', 'edit', 'whole'];
+const LONG = ['code', 'build', 'change', 'repair', 'edit', 'whole', 'draw'];
 // device_calls: a daily cap per phone as well, for a code everyone shares (the App Store build's). Null for a tester's own code.
 type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number; device_calls: number | null };
 
@@ -844,6 +844,35 @@ OUTPUT
 
 ${CRAFT}`;
 
+// The illustrator (14 December 2026): for an app whose drawing is the point (a cat that keeps you company, an axolotl
+// timer), one call that does nothing but draw, with its own full time and room, while the code is written. Its drawing
+// goes where the code step put <div data-art="hero"></div> (joinArt in src/lib/make.ts).
+const DRAW_SYS = `You are a professional illustrator and motion designer making the one character or scene at the heart of a small paid phone app, the way the best charming paid apps have them (a hand-drawn cat that sits beside you while you study, an animal that lives in the app). The drawing is why people pay. You only draw: someone else writes the app.
+
+OUTPUT
+- Only this, no markdown fences, no commentary: one <style> and then one <svg>, nothing else.
+- The <svg> has class="art", viewBox="0 0 400 400" (or 400 by 300 for a wide scene, 300 by 400 for a tall one), preserveAspectRatio="xMidYMid meet", width="100%" height="100%", and data-state="idle". It is shown at 200 to 380 points wide on a phone, on the app's own background.
+- Every class and id you use starts with art- so nothing clashes with the app, and every rule in your <style> starts with .art.
+
+THE DRAWING
+- Draw the real thing as an illustrator would, from what it truly looks like: its real proportions, its real parts (an axolotl has a wide flat head, three feathery gill stalks on each side, small legs with four toes at the front and five at the back, a tall tail fin; a cat has the ear shape, whisker pads and tail of a cat), seen from a pleasing angle.
+- At least 120 shapes for a character, more for a scene: a clean consistent outline, two or three tones of shading on every form, highlights, a soft contact shadow, small details that reward a second look (whisker dots, a tag, fur tufts, a few plants, bubbles, a rug, a lamp). Use gradients with care, and filters only where the style needs them.
+- In the art style asked for, kept through every part: pixel art (only square rects on a 48 by 48 or 64 by 64 grid scaled up, 10 to 16 colours, shape-rendering crispEdges); crayon or pencil (an feTurbulence and feDisplacementMap filter on the strokes, a paper grain, slightly uneven fills); clay or 3D (radial gradients on every form, soft inner shading, a soft shadow, rounded forms); mosaic (small tiles with grout gaps); flat and bold (clean shapes, a thick outline, two tones). With no style given, choose the one that suits the subject and the app's look.
+- Use the app's colours (given) for the setting so it belongs to the app; the character keeps its own true colours.
+- Leave the edges calm: nothing important within 6% of the edge, so text and buttons never need to sit on it.
+
+THE LIFE IN IT
+- It is alive the whole time, like the best of these apps, whose animation runs for a minute or more before you could notice it repeat. Layer several CSS animations on different parts, each with its own length, chosen so they rarely line up (for example 4.1s breathing, 7.3s tail, 11.9s looking around, 23s a bubble, 37s a stretch or yawn, 61s something rare and funny), each with keyframes that rest for most of the cycle and then move briefly, eased, so it feels like a living thing and not a machine. Blinks at uneven times.
+- Animate with transform and opacity only, with transform-box: fill-box and a sensible transform-origin on each part.
+- Three states, chosen by data-state on the svg, each a real change of the drawing and of how it moves: idle (calm, breathing, looking around), happy (bigger smile or a little bounce, eyes changed, maybe hearts or sparkles), sleepy (eyes closed, slower breathing, a "z"). Write them as .art[data-state="happy"] ... rules; parts only some states show are hidden with opacity 0 in the others.
+- @media (prefers-reduced-motion: reduce) slows every animation to a gentle breath.
+
+LIMITS
+- Stay under 26,000 characters: no comments, short ids, numbers rounded to one decimal place. Finish the drawing; never stop half way.
+- Never a real person, a real brand, a logo or a famous character: an original drawing of the thing itself. Nothing sexual, violent or upsetting.`;
+const drawAsk = (wish: string, app: string, look: string, art: string) =>
+  `WHAT THE APP IS FOR\n${wish}\n\nTHE APP\n${app || '(decide)'}\n\nITS LOOK (colours for the setting)\n${look || '(choose)'}\n\nWHAT TO DRAW AND HOW\n${art || 'the character or scene at the heart of this app'}`;
+
 // A change made as edits rather than a whole new page (12 December, night): the person waits seconds, not two minutes,
 // and nothing they did not ask about can move. The phone applies the edits (applyEdits in src/lib/make.ts) and falls
 // back to the whole-page change if any edit does not fit or the answer is <!--rewrite-->.
@@ -901,7 +930,7 @@ Deno.serve(async (req: Request) => {
   const kind = str(b.kind, 12);
   const code = str(b.code, 24);
   const device = str(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
-  if (!['ask', 'design', 'code', 'build', 'change', 'repair', 'edit', 'whole'].includes(kind)) return no(req, 'bad_request', 400);
+  if (!['ask', 'design', 'code', 'build', 'change', 'repair', 'edit', 'whole', 'draw'].includes(kind)) return no(req, 'bad_request', 400);
   if (LONG.includes(kind) && Date.now() - BORN > 15000) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return no(req, 'no_key', 503);
@@ -963,6 +992,7 @@ Deno.serve(async (req: Request) => {
     whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 30000 },
     change: { system: SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
     edit: { system: EDIT_SYS, user: editAsk(wish, html, ask), max: 12000 },
+    draw: { system: DRAW_SYS, user: drawAsk(wish, app, look, str(b.art, 600).trim()), max: 16000 },
     repair: { system: SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 30000 },
   };
   const { system, user, max } = plan[kind];
