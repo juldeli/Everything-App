@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en" data-seed="#4255ff" data-mood="auto" data-corners="soft" data-density="regular" data-kit="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f7">
+<title>Flashcards</title>
+<!-- NAME: Flashcards
+IDEA: Your sets first; each set opens Flashcards, Learn, Test and Match, the way the leading flashcard app works.
+PALETTE: #f3f6fe, #ffffff, #121620, #4255ff
+MODEL: Quizlet, Brainscape, Anki -->
+<!--KIT-->
+<style>
+/* Only what is this app's own; everything else is the kit. */
+.fc-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 var(--side); }
+.fc-mode { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow); text-align: left; transition: transform var(--t-tick) var(--ease); min-width: 0; }
+.fc-mode > span:last-child { min-width: 0; }
+.fc-mode span span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-mode:active { transform: scale(.97); transition-duration: 60ms; }
+.fc-mode .ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.fc-peek { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); padding: 18px var(--side) 6px; scrollbar-width: none; }
+.fc-peek::-webkit-scrollbar { display: none; }
+.fc-pk { position: relative; flex: none; width: 82%; height: 196px; scroll-snap-align: start; perspective: 1200px; }
+.fc-pk .ui-face { box-shadow: var(--shadow); padding: 22px; border-radius: var(--r-card); }
+.fc-pk .ui-face .say { font-size: 26px; line-height: 32px; }
+.fc-pk .ui-face .say.long { font-size: 19px; line-height: 26px; }
+.fc-pk .ui-face .say.xlong { font-size: 16px; line-height: 22px; }
+.fc-pk .ui-face .side { top: 14px; }
+#home .ui-scroll { display: flex; flex-direction: column; }
+#home-empty { flex: 1; justify-content: center; padding-bottom: 72px; }
+.fc-sum { padding: 6px var(--side) 0; }
+.fc-fb-line { margin-top: 3px; }
+.fc-fb-line span { color: var(--ink2); margin-right: 6px; }
+.fc-mode b { font: 600 17px/22px var(--ui-font); display: block; }
+.fc-mode span { font: 400 13px/17px var(--ui-font); color: var(--ink2); display: block; margin-top: 1px; }
+.fc-jump { margin: 0 var(--side); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.fc-jump-top { display: flex; align-items: center; gap: 16px; }
+.fc-jump-top .ui-title3 { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fc-streak { display: inline-flex; align-items: center; gap: 5px; color: var(--warn); font: 600 15px/20px var(--ui-font); }
+.fc-streak svg.ui-i { width: 18px; height: 18px; }
+.fc-setrow .ui-ring { margin-right: 2px; }
+.fc-term { font-weight: 600; }
+.fc-star { color: var(--ink3); width: 40px; height: 40px; display: grid; place-items: center; margin: -8px -10px -8px 0; border-radius: 50%; }
+.fc-star.on { color: #f2a91e; }
+.fc-star:active { background: var(--fill); }
+.fc-cardtools { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) + 4px) calc(14px + var(--safe-bottom)); }
+.fc-cardtools .r { display: flex; gap: 12px; }
+.fc-hint { text-align: center; font: 400 13px/18px var(--ui-font); color: var(--ink3); height: 18px; margin-bottom: 4px; transition: opacity var(--t-row) linear; }
+.fc-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 24px var(--side); }
+.fc-done .acts { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 22px; }
+.fc-ask { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 8px var(--side) 0; min-height: 120px; }
+.fc-ask .say { font: 700 34px/40px var(--ui-display); letter-spacing: -0.025em; margin: 6px 0 0; overflow-wrap: anywhere; text-wrap: balance; }
+.fc-ask .say.long { font: 500 22px/30px var(--ui-font); letter-spacing: -0.01em; }
+.fc-answers { padding: 0 var(--side); display: flex; flex-direction: column; gap: 10px; }
+.fc-learnbody { flex: 1; display: flex; flex-direction: column; gap: 18px; padding-bottom: calc(14px + var(--safe-bottom)); min-height: 0; overflow-y: auto; }
+.fc-q { margin: 0 var(--side) 14px; padding: 16px; }
+.fc-q .qn { font: 600 13px/18px var(--ui-font); color: var(--ink3); margin-bottom: 6px; }
+.fc-q .qt { font: 600 19px/25px var(--ui-display); letter-spacing: -0.012em; margin-bottom: 14px; overflow-wrap: anywhere; }
+.fc-q .tf { display: flex; gap: 10px; }
+.fc-q .tf .ui-choice { justify-content: center; }
+.fc-q .verdict { margin-top: 12px; font: 400 15px/20px var(--ui-font); }
+.fc-q .verdict b { font-weight: 600; }
+.fc-q.is-right { box-shadow: var(--shadow), inset 0 0 0 2px var(--good); }
+.fc-q.is-wrong { box-shadow: var(--shadow), inset 0 0 0 2px var(--bad); }
+.fc-timer { font: 700 34px/40px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; }
+.fc-editcard { margin-top: 14px; }
+.fc-editcard .ui-section-head { margin-bottom: 6px; }
+.fc-num { font: 600 13px/18px var(--ui-font); color: var(--ink3); }
+.fc-edit-del { color: var(--ink3); width: 36px; height: 36px; display: grid; place-items: center; margin: -8px -8px -8px 0; border-radius: 50%; }
+.fc-edit-del:active { background: var(--fill); color: var(--bad); }
+.fc-roundlist .ui-row-sub { white-space: nowrap; }
+.fc-legend-n { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="ui-app" id="app">
+
+  <!-- Your sets -->
+  <section class="ui-screen" id="home">
+    <header class="ui-nav">
+      <div class="ui-nav-l"></div>
+      <div class="ui-nav-title">Flashcards</div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" id="home-add" aria-label="New set"></button></div>
+    </header>
+    <div class="ui-scroll">
+      <div class="ui-head">
+        <h1 class="ui-largetitle">Flashcards</h1>
+        <p class="ui-subhead" id="home-sub"></p>
+      </div>
+      <div id="home-empty" class="ui-empty" hidden>
+        <div class="mark" id="empty-mark"></div>
+        <h2 class="ui-title2">Make your first set</h2>
+        <p class="ui-subhead">Bring your sets over from Quizlet in one go, or type a new one card by card.</p>
+        <div class="acts">
+          <button class="ui-btn block" type="button" id="empty-import">Import from Quizlet</button>
+          <button class="ui-btn block tinted" type="button" id="empty-new">Create a set</button>
+        </div>
+      </div>
+      <div id="home-body" hidden>
+        <div class="ui-section" id="jump-sec">
+          <div class="ui-section-head"><h2 class="ui-title3">Jump back in</h2></div>
+          <div class="ui-card fc-jump" id="jump"></div>
+        </div>
+        <div class="ui-section">
+          <div class="ui-section-head"><h2 class="ui-title3">Your sets</h2><button class="ui-btnlink" type="button" id="home-import">Import</button></div>
+          <div class="ui-list" id="sets"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- One set -->
+  <section class="ui-screen" id="set" hidden>
+    <header class="ui-nav">
+      <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
+      <div class="ui-nav-title" id="set-navtitle"></div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" id="set-edit">Edit</button></div>
+    </header>
+    <div class="ui-scroll">
+      <div class="ui-head">
+        <h1 class="ui-title1" id="set-title"></h1>
+        <p class="ui-subhead" id="set-count"></p>
+      </div>
+      <div class="fc-peek" id="set-peek"></div>
+      <div class="ui-pad" style="margin-top:18px">
+        <div class="ui-progress split" id="set-bar" style="height:8px;border-radius:4px"></div>
+        <div class="ui-legend" style="margin-top:10px" id="set-legend"></div>
+      </div>
+      <div class="ui-section" style="margin-top:28px">
+        <div class="fc-modes" id="modes"></div>
+      </div>
+      <div class="ui-section">
+        <div class="ui-section-head"><h2 class="ui-title3">Cards</h2></div>
+        <div class="ui-pad" style="margin-bottom:12px"><div class="ui-seg" id="set-filter"><button type="button" class="on" data-f="all">All</button><button type="button" data-f="star">Starred</button></div></div>
+        <div class="ui-list" id="set-cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Make or change a set -->
+  <section class="ui-screen" id="edit" hidden>
+    <header class="ui-nav show-title">
+      <div class="ui-nav-l"><button class="ui-navbtn" type="button" id="edit-cancel">Cancel</button></div>
+      <div class="ui-nav-title" id="edit-navtitle">New set</div>
+      <div class="ui-nav-r"><button class="ui-navbtn strong" type="button" id="edit-done">Done</button></div>
+    </header>
+    <div class="ui-scroll">
+      <div class="ui-section">
+        <div class="ui-list"><label class="ui-row"><input id="edit-title" type="text" placeholder="Title, like Spanish verbs" autocomplete="off" maxlength="80"></label></div>
+      </div>
+      <div class="ui-section">
+        <div class="ui-section-head"><h2 class="ui-title3">Cards</h2><button class="ui-btnlink" type="button" id="edit-import">Import</button></div>
+        <div id="edit-cards"></div>
+        <div class="ui-pad" style="margin-top:14px"><button class="ui-btn tinted block md" type="button" id="edit-add"></button></div>
+      </div>
+      <div class="ui-section" id="edit-del-sec">
+        <div class="ui-list"><button class="ui-row danger center" type="button" id="edit-delete"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete this set</span></span></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Flashcards -->
+  <section class="ui-screen" id="flash" hidden>
+    <header class="ui-nav show-title">
+      <div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back aria-label="Close"></button></div>
+      <div class="ui-nav-title ui-num" id="flash-pos"></div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" data-opts="flash" aria-label="Options"></button></div>
+    </header>
+    <div class="ui-pad" style="padding-bottom:6px"><div class="ui-progress" id="flash-bar"><i></i></div></div>
+    <div id="flash-play" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div class="ui-tally"><b class="learn" id="flash-learn" aria-label="Still learning">0</b><b class="know" id="flash-know" aria-label="Know">0</b></div>
+      <div class="ui-stage">
+        <div class="ui-face-wrap" id="flash-wrap">
+          <div class="ui-face-card" id="flash-card">
+            <div class="ui-face front"><span class="side" id="flash-side-f"></span><div class="say" id="flash-front"></div><div class="tint know">Know</div><div class="tint learn">Still learning</div></div>
+            <div class="ui-face back"><span class="side" id="flash-side-b"></span><div class="say" id="flash-back"></div><div class="tint know">Know</div><div class="tint learn">Still learning</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="fc-hint" id="flash-hint">Tap to flip. Swipe right if you know it, left if not.</p>
+      <div class="fc-cardtools">
+        <button class="ui-iconbtn" type="button" id="flash-undo" aria-label="Undo"></button>
+        <div class="r">
+          <button class="ui-iconbtn" type="button" id="flash-say" aria-label="Read aloud"></button>
+          <button class="ui-iconbtn" type="button" id="flash-star" aria-label="Star"></button>
+        </div>
+      </div>
+    </div>
+    <div class="fc-done" id="flash-done" hidden></div>
+  </section>
+
+  <!-- Learn -->
+  <section class="ui-screen" id="learn" hidden>
+    <header class="ui-nav show-title">
+      <div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back aria-label="Close"></button></div>
+      <div class="ui-nav-title" id="learn-title">Learn</div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" data-opts="learn" aria-label="Options"></button></div>
+    </header>
+    <div class="ui-pad" style="padding-bottom:10px"><div class="ui-progress" id="learn-bar"><i></i></div></div>
+    <div class="fc-learnbody" id="learn-body"></div>
+  </section>
+
+  <!-- Test -->
+  <section class="ui-screen" id="test" hidden>
+    <header class="ui-nav show-title">
+      <div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back aria-label="Close"></button></div>
+      <div class="ui-nav-title" id="test-title">Test</div>
+      <div class="ui-nav-r"></div>
+    </header>
+    <div class="ui-scroll" id="test-body"></div>
+  </section>
+
+  <!-- Match -->
+  <section class="ui-screen" id="match" hidden>
+    <header class="ui-nav show-title">
+      <div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back aria-label="Close"></button></div>
+      <div class="ui-nav-title">Match</div>
+      <div class="ui-nav-r"></div>
+    </header>
+    <div class="fc-timer" id="match-time">0:00.0</div>
+    <p class="fc-hint" id="match-hint" style="margin:2px 0 14px">Tap a term, then its definition. A wrong pair adds a second.</p>
+    <div class="ui-tiles" id="match-grid"></div>
+    <div class="fc-done" id="match-done" hidden></div>
+  </section>
+</div>
+
+<!-- Study options -->
+<div class="ui-sheet" id="opts" hidden role="dialog" aria-label="Options">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Options</h2><button class="ui-navbtn strong" type="button" id="opts-done">Done</button></div>
+  <div class="ui-sheet-body">
+    <div class="ui-section" style="margin-top:8px">
+      <div class="ui-section-head"><h3 class="ui-headline">Show first</h3></div>
+      <div class="ui-pad"><div class="ui-seg" id="opt-front"><button type="button" data-v="term">Term</button><button type="button" data-v="def">Definition</button></div></div>
+    </div>
+    <div class="ui-section" style="margin-top:24px">
+      <div class="ui-list">
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Shuffle</span></span><button class="ui-switch" type="button" role="switch" id="opt-shuffle" aria-label="Shuffle"></button></div>
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Starred cards only</span><span class="ui-row-sub" id="opt-starred-sub"></span></span><button class="ui-switch" type="button" role="switch" id="opt-starred" aria-label="Starred cards only"></button></div>
+        <div class="ui-row" id="opt-say-row"><span class="ui-row-main"><span class="ui-row-title">Read cards aloud</span></span><button class="ui-switch" type="button" role="switch" id="opt-say" aria-label="Read cards aloud"></button></div>
+      </div>
+    </div>
+    <div class="ui-section" style="margin-top:24px" id="opt-learn">
+      <div class="ui-section-head"><h3 class="ui-headline">Learn</h3></div>
+      <div class="ui-list">
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Pick the answer</span></span><button class="ui-switch" type="button" role="switch" id="opt-mc" aria-label="Pick the answer"></button></div>
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Type the answer</span></span><button class="ui-switch" type="button" role="switch" id="opt-written" aria-label="Type the answer"></button></div>
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Cards in a round</span></span><div class="ui-stepper"><button type="button" id="opt-round-dn" aria-label="Fewer"></button><span id="opt-round">7</span><button type="button" id="opt-round-up" aria-label="More"></button></div></div>
+      </div>
+    </div>
+    <div class="ui-section" style="margin-top:24px">
+      <div class="ui-list"><button class="ui-row center" type="button" id="opt-reset"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Start this set again from scratch</span></span></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Paste from Quizlet -->
+<div class="ui-sheet full" id="import" hidden role="dialog" aria-label="Import">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="imp-cancel">Cancel</button><h2>Import</h2><button class="ui-navbtn strong" type="button" id="imp-add" disabled>Add</button></div>
+  <div class="ui-sheet-body">
+    <div class="ui-pad">
+      <p class="ui-subhead" style="margin:4px 0 12px">In Quizlet, open a set, tap the three dots, then Export, and copy. Paste it here: one card a line, with a tab between the term and its definition.</p>
+      <input class="ui-input" id="imp-title" type="text" placeholder="Title, like Spanish verbs" autocomplete="off" maxlength="80" style="margin-bottom:10px">
+      <textarea class="ui-input" id="imp-text" placeholder="hablar&#9;to speak&#10;comer&#9;to eat" rows="8"></textarea>
+      <p class="ui-footnote" id="imp-count" style="margin-top:10px"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Test set-up -->
+<div class="ui-sheet" id="testsetup" hidden role="dialog" aria-label="Set up the test">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="ts-cancel">Cancel</button><h2>Practice test</h2><button class="ui-navbtn strong" type="button" id="ts-go">Start</button></div>
+  <div class="ui-sheet-body">
+    <div class="ui-section" style="margin-top:8px">
+      <div class="ui-section-head"><h3 class="ui-headline">Questions</h3></div>
+      <div class="ui-pad"><div class="ui-chips" id="ts-count"></div></div>
+    </div>
+    <div class="ui-section" style="margin-top:24px">
+      <div class="ui-section-head"><h3 class="ui-headline">Answer with</h3></div>
+      <div class="ui-pad"><div class="ui-seg" id="ts-with"><button type="button" data-v="def">Definition</button><button type="button" data-v="term">Term</button></div></div>
+    </div>
+    <div class="ui-section" style="margin-top:24px">
+      <div class="ui-list">
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">True or false</span></span><button class="ui-switch" type="button" role="switch" data-k="tf" aria-label="True or false"></button></div>
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Pick the answer</span></span><button class="ui-switch" type="button" role="switch" data-k="mc" aria-label="Pick the answer"></button></div>
+        <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Type the answer</span></span><button class="ui-switch" type="button" role="switch" data-k="wr" aria-label="Type the answer"></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(async function () {
+  'use strict';
+  var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var esc = UI.esc, icon = UI.icon, KEY = 'cards:v1';
+  var uid = function () { return Math.random().toString(36).slice(2, 10); };
+  var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  var today = function (d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+
+  /* ---------- what is kept ---------- */
+  var S = null;
+  try { S = await UI.store.get(KEY); } catch (e) { S = null; }
+  var fresh = !S || !Array.isArray(S.sets);
+  if (fresh) S = { sets: [], prog: {}, opt: { front: 'term', shuffle: false, starred: false, say: false, mc: true, written: true, round: 7, test: { n: 20, with: 'def', tf: true, mc: true, wr: true } }, streak: { last: '', n: 0 }, last: '' };
+  S.opt = Object.assign({ front: 'term', shuffle: false, starred: false, say: false, mc: true, written: true, round: 7 }, S.opt || {});
+  S.opt.test = Object.assign({ n: 20, with: 'def', tf: true, mc: true, wr: true }, S.opt.test || {});
+  var save = function () { UI.store.set(KEY, S); };
+
+  // Things brought in while the app was being made (their own sets), and, for a demo only, two example sets.
+  if (fresh) {
+    try {
+      var brought = window.host && Array.isArray(host.imported) ? host.imported : [];
+      brought.forEach(function (list) { var cards = rowsToCards(list.rows || []); if (cards.length) S.sets.push({ id: uid(), title: String(list.name || 'My set').slice(0, 80), cards: cards, made: Date.now() }); });
+    } catch (e) { /* nothing brought */ }
+    if (!S.sets.length && root.getAttribute('data-demo') === '1') demo();
+    if (S.sets.length) save();
+  }
+  function rowsToCards(rows) {
+    return rows.map(function (r) {
+      var vals = Object.keys(r).map(function (k) { return r[k]; }).filter(function (v) { return typeof v === 'string' && v.trim(); });
+      var t = r.term || r.front || vals[0], d = r.def || r.definition || r.back || vals[1];
+      return t && d ? { id: uid(), t: String(t).trim().slice(0, 400), d: String(d).trim().slice(0, 800), star: false } : null;
+    }).filter(Boolean);
+  }
+  function demo() {
+    var mk = function (title, pairs, studied) { return { id: uid(), title: title, made: Date.now() - 864e5 * 3, studied: studied, cards: pairs.map(function (p) { return { id: uid(), t: p[0], d: p[1], star: !!p[2] }; }) }; };
+    var a = mk('Spanish verbs for the A-level', [['hablar', 'to speak'], ['comer', 'to eat'], ['vivir', 'to live'], ['tener', 'to have', 1], ['hacer', 'to do, to make'], ['poder', 'to be able to', 1], ['decir', 'to say, to tell'], ['ir', 'to go'], ['ver', 'to see'], ['dar', 'to give'], ['saber', 'to know (a fact)', 1], ['conocer', 'to know (a person or place)', 1], ['querer', 'to want, to love'], ['llegar', 'to arrive'], ['pasar', 'to pass, to spend (time)'], ['deber', 'to owe, must'], ['poner', 'to put'], ['parecer', 'to seem'], ['quedar', 'to stay, to remain'], ['creer', 'to believe']], Date.now() - 36e5 * 5);
+    var b = mk('Cell biology', [['Mitochondria', 'Where aerobic respiration releases energy as ATP'], ['Ribosome', 'Makes proteins by joining amino acids'], ['Nucleus', 'Holds the DNA and controls the cell'], ['Cell membrane', 'Controls what enters and leaves the cell'], ['Chloroplast', 'Where photosynthesis happens'], ['Cell wall', 'Cellulose layer that strengthens plant cells'], ['Vacuole', 'Stores cell sap and keeps the cell firm'], ['Osmosis', 'Water moving across a partially permeable membrane from dilute to concentrated']], Date.now() - 864e5 * 2);
+    var c = mk('French irregular verbs', [['être', 'to be'], ['avoir', 'to have'], ['aller', 'to go'], ['faire', 'to do, to make'], ['venir', 'to come'], ['prendre', 'to take'], ['voir', 'to see'], ['vouloir', 'to want'], ['pouvoir', 'to be able to'], ['devoir', 'to have to']], 0);
+    S.sets.push(a, b, c);
+    a.cards.forEach(function (x, i) { S.prog[x.id] = i < 9 ? { k: 1, m: 2 } : i < 13 ? { k: 0, m: 1 } : {}; });
+    b.cards.forEach(function (x, i) { S.prog[x.id] = i < 2 ? { k: 1, m: 2 } : i < 4 ? { k: 0, m: 1 } : {}; });
+    a.best = 31400; a.lastMode = 'learn'; S.last = a.id;
+    S.streak = { last: today(new Date(Date.now() - 864e5)), n: 4 };
+  }
+
+  /* ---------- small helpers ---------- */
+  var setById = function (id) { return S.sets.find(function (s) { return s.id === id; }); };
+  var prog = function (c) { return S.prog[c.id] || (S.prog[c.id] = {}); };
+  var stateOf = function (c) { var p = S.prog[c.id] || {}; return p.m === 2 || (p.k === 1 && p.m !== 1) ? 'known' : (p.k === 0 || p.m === 1) ? 'learning' : 'new'; };
+  var stats = function (set) { var o = { known: 0, learning: 0, new: 0, total: set.cards.length }; set.cards.forEach(function (c) { o[stateOf(c)]++; }); return o; };
+  var studied = function () {
+    var t = today(), y = today(new Date(Date.now() - 864e5));
+    if (S.streak.last === t) return; S.streak.n = S.streak.last === y ? S.streak.n + 1 : 1; S.streak.last = t;
+  };
+  var streakNow = function () { var t = today(), y = today(new Date(Date.now() - 864e5)); return S.streak.last === t || S.streak.last === y ? S.streak.n : 0; };
+  var sizeOf = function (s) { s = String(s || ''); return s.length > 140 ? 'xlong' : s.length > 46 ? 'long' : ''; };
+  var norm = function (s) { return String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); };
+  var answersOf = function (s) { return String(s).split(/[,;/]| or /).map(norm).filter(Boolean); };
+  var marks = function (typed, right) { var a = norm(typed); if (!a) return false; if (a === norm(right)) return true; return answersOf(right).indexOf(a) >= 0; };
+  var fmtTime = function (ms) { var s = ms / 1000, m = Math.floor(s / 60); return m + ':' + ('0' + (s - m * 60).toFixed(1)).slice(-4); };
+  var cur = null; // the set open now
+
+  /* ---------- icons into place ---------- */
+  $('#home-add').innerHTML = icon('add');
+  $('#empty-mark').innerHTML = icon('cards');
+  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', b.closest('#set') ? icon('back') + '<span>Sets</span>' : icon('close')); b.addEventListener('click', function () { if (b.closest('#match')) stopMatch(); UI.pop(); if (b.closest('#flash,#learn,#test,#match')) renderSet(); }); });
+  $$('[data-opts]').forEach(function (b) { b.innerHTML = icon('sliders'); b.addEventListener('click', function () { openOpts(b.getAttribute('data-opts')); }); });
+  $('#flash-undo').innerHTML = icon('undo'); $('#flash-say').innerHTML = icon('speaker');
+  $('#edit-add').innerHTML = icon('add', 'sm') + 'Add a card';
+  $('#opt-round-dn').innerHTML = '<svg class="ui-i sm" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>';
+  $('#opt-round-up').innerHTML = icon('add', 'sm');
+  if (!UI.canSay()) { $('#flash-say').hidden = true; $('#opt-say-row').hidden = true; }
+
+  /* ---------- your sets ---------- */
+  function renderHome() {
+    var has = S.sets.length > 0;
+    $('#home-empty').hidden = has; $('#home-body').hidden = !has;
+    var cards = S.sets.reduce(function (n, s) { return n + s.cards.length; }, 0), st = streakNow();
+    $('#home-sub').innerHTML = has ? esc(plural(S.sets.length, 'set') + ', ' + plural(cards, 'card')) + (st >= 2 ? '<span style="margin-left:12px" class="fc-streak">' + icon('flame') + st + ' days in a row</span>' : '') : '';
+    if (!has) return;
+    var last = setById(S.last) || S.sets.slice().sort(function (a, b) { return (b.studied || 0) - (a.studied || 0); })[0];
+    var s = stats(last), pct = s.total ? s.known / s.total : 0;
+    var mode = { flash: 'Flashcards', learn: 'Learn', test: 'Test', match: 'Match' }[last.lastMode] || 'Learn';
+    $('#jump').innerHTML = '<div class="fc-jump-top"><div style="flex:1;min-width:0"><h3 class="ui-title3">' + esc(last.title) + '</h3><p class="ui-subhead" style="margin-top:4px">' + esc(s.known + ' of ' + plural(s.total, 'card') + ' known') + '</p></div><div class="ui-ring" id="jump-ring"><div><b class="ui-num" style="font:700 17px/1 var(--ui-display)">' + Math.round(pct * 100) + '%</b></div></div></div><button class="ui-btn block" type="button" id="jump-go">Keep going with ' + mode + '</button>';
+    UI.ring($('#jump-ring'), pct, 64, 7);
+    $('#jump-go').onclick = function () { cur = last; startMode(last.lastMode || 'learn'); };
+    $('#sets').innerHTML = S.sets.slice().sort(function (a, b) { return (b.studied || b.made || 0) - (a.studied || a.made || 0); }).map(function (set) {
+      var t = stats(set);
+      return '<button class="ui-row fc-setrow" type="button" data-set="' + set.id + '"><span class="ui-row-main"><span class="ui-row-title strong">' + esc(set.title) + '</span><span class="ui-row-sub">' + esc(plural(t.total, 'card') + (t.known ? ', ' + t.known + ' known' : '')) + '</span></span><span class="ui-ring" data-ring="' + (t.total ? t.known / t.total : 0) + '"></span>' + icon('forward', 'ui-chev') + '</button>';
+    }).join('');
+    $$('#sets [data-ring]').forEach(function (r) { UI.ring(r, +r.getAttribute('data-ring'), 26, 3.5); });
+    $$('#sets [data-set]').forEach(function (b) { b.onclick = function () { openSet(b.getAttribute('data-set')); }; });
+  }
+  $('#home-add').onclick = function () { openEdit(null); };
+  $('#empty-new').onclick = function () { openEdit(null); };
+  $('#empty-import').onclick = function () { importInto(null); };
+  $('#home-import').onclick = function () { importInto(null); };
+
+  /* ---------- one set ---------- */
+  var filter = 'all';
+  function openSet(id) { cur = setById(id); if (!cur) return; filter = 'all'; renderSet(); UI.push('set'); }
+  function renderSet() {
+    if (!cur) return; renderHome();
+    var s = stats(cur), stars = cur.cards.filter(function (c) { return c.star; }).length;
+    $('#set-title').textContent = cur.title; $('#set-navtitle').textContent = cur.title;
+    $('#set-peek').innerHTML = cur.cards.slice(0, 60).map(function (c) {
+      return '<button class="fc-pk" type="button" aria-label="Flip"><div class="ui-face-card"><div class="ui-face front"><span class="side">Term</span><div class="say ' + sizeOf(c.t) + '">' + esc(c.t) + '</div></div><div class="ui-face back"><span class="side">Definition</span><div class="say ' + sizeOf(c.d) + '">' + esc(c.d) + '</div></div></div></button>';
+    }).join('');
+    $$('#set-peek .fc-pk').forEach(function (b) { b.onclick = function () { b.firstChild.classList.toggle('is-flipped'); }; });
+    $('#set-peek').scrollLeft = 0;
+    $('#set-count').textContent = plural(s.total, 'card');
+    var w = function (n) { return s.total ? (n / s.total * 100) + '%' : '0'; };
+    $('#set-bar').innerHTML = '<i style="width:' + w(s.known) + ';background:var(--good)"></i><i style="width:' + w(s.learning) + ';background:var(--warn)"></i>';
+    $('#set-legend').innerHTML = '<span><i class="ui-dot" style="background:var(--good)"></i><b class="fc-legend-n">' + s.known + '</b> Know</span><span><i class="ui-dot" style="background:var(--warn)"></i><b class="fc-legend-n">' + s.learning + '</b> Still learning</span><span><i class="ui-dot" style="background:var(--fill2)"></i><b class="fc-legend-n">' + s.new + '</b> Not studied</span>';
+    var testCap = cur.test != null ? 'Last score ' + cur.test + '%' : 'Practice test';
+    $('#modes').innerHTML = [['flash', 'cards', 'Flashcards', 'Swipe to sort'], ['learn', 'learn', 'Learn', 'Short rounds'], ['test', 'test', 'Test', testCap], ['match', 'match', 'Match', cur.best ? 'Best ' + fmtTime(cur.best) : 'Race the clock']].map(function (m) {
+      return '<button class="fc-mode" type="button" data-mode="' + m[0] + '"><span class="ic">' + icon(m[1]) + '</span><span><b>' + m[2] + '</b><span>' + esc(m[3]) + '</span></span></button>';
+    }).join('');
+    $$('#modes [data-mode]').forEach(function (b) { b.onclick = function () { startMode(b.getAttribute('data-mode')); }; });
+    var segBtns = $$('#set-filter button');
+    segBtns[1].textContent = stars ? 'Starred (' + stars + ')' : 'Starred';
+    segBtns.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-f') === filter); b.onclick = function () { filter = b.getAttribute('data-f'); renderSet(); }; });
+    var list = cur.cards.filter(function (c) { return filter === 'all' || c.star; });
+    $('#set-cards').innerHTML = list.length ? list.map(function (c) {
+      return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title fc-term">' + esc(c.t) + '</span><span class="ui-row-sub" style="white-space:normal">' + esc(c.d) + '</span></span><button class="fc-star' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button></div>';
+    }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">Star a card here or while you study, and it shows up in this list.</span></span></div>';
+    $$('#set-cards [data-star]').forEach(function (b) { b.onclick = function () { var c = cur.cards.find(function (x) { return x.id === b.getAttribute('data-star'); }); c.star = !c.star; save(); b.classList.toggle('on', c.star); b.innerHTML = icon(c.star ? 'starfill' : 'star'); var n = cur.cards.filter(function (x) { return x.star; }).length; segBtns[1].textContent = n ? 'Starred (' + n + ')' : 'Starred'; if (filter === 'star') renderSet(); }; });
+  }
+  $('#set-edit').onclick = function () { openEdit(cur); };
+  function startMode(m) {
+    if (!cur || !cur.cards.length) { UI.toast('Add a few cards to this set first.'); return; }
+    if (UI.top() !== 'set' && UI.stack().indexOf('set') < 0) { renderSet(); UI.push('set', { quiet: true }); }
+    cur.lastMode = m; S.last = cur.id; save();
+    if (m === 'flash') startFlash(); else if (m === 'learn') startLearn(); else if (m === 'test') openTestSetup(); else startMatch();
+  }
+  var pool = function () { var c = cur.cards; if (S.opt.starred) { var st = c.filter(function (x) { return x.star; }); if (st.length) c = st; } return S.opt.shuffle ? shuffle(c) : c.slice(); };
+  var front = function (c) { return S.opt.front === 'def' ? c.d : c.t; }, back = function (c) { return S.opt.front === 'def' ? c.t : c.d; };
+
+  /* ---------- flashcards ---------- */
+  var F = null, deck = UI.deck($('#flash-wrap'), {
+    onTap: function () { if (!F || F.i >= F.cards.length) return; deck.flip(); $('#flash-hint').style.opacity = 0; if (S.opt.say && deck.flipped()) UI.say(back(F.cards[F.i])); },
+    onSwipe: function (dir) { if (!F) return; var c = F.cards[F.i]; F.hist.push({ c: c, dir: dir, p: Object.assign({}, prog(c)) }); prog(c).k = dir === 'know' ? 1 : 0; F[dir]++; bump(dir); F.i++; studied(); cur.studied = Date.now(); save(); showFlash(); }
+  });
+  function bump(dir) { var el = $(dir === 'know' ? '#flash-know' : '#flash-learn'); el.classList.add('bump'); setTimeout(function () { el.classList.remove('bump'); }, 180); }
+  function startFlash(ids) {
+    var cards = pool(); if (ids) cards = cards.filter(function (c) { return ids.indexOf(c.id) >= 0; });
+    F = { cards: cards, i: 0, know: 0, learn: 0, hist: [] };
+    $('#flash-hint').style.opacity = 1; showFlash(); if (UI.top() !== 'flash') UI.push('flash');
+  }
+  function showFlash() {
+    var n = F.cards.length, done = F.i >= n;
+    $('#flash-play').hidden = done; $('#flash-done').hidden = !done;
+    $('#flash-pos').textContent = done ? 'Done' : (F.i + 1) + ' / ' + n;
+    $('#flash-bar i').style.width = (F.i / n * 100) + '%';
+    $('#flash-learn').textContent = F.learn; $('#flash-know').textContent = F.know;
+    $('#flash-undo').disabled = !F.hist.length; $('#flash-undo').style.opacity = F.hist.length ? 1 : .4;
+    if (done) return flashDone();
+    var c = F.cards[F.i];
+    deck.reset();
+    $('#flash-side-f').textContent = S.opt.front === 'def' ? 'Definition' : 'Term'; $('#flash-side-b').textContent = S.opt.front === 'def' ? 'Term' : 'Definition';
+    var f = $('#flash-front'), b = $('#flash-back');
+    f.textContent = front(c); f.className = 'say ' + sizeOf(front(c));
+    b.textContent = back(c); b.className = 'say ' + sizeOf(back(c));
+    var st = $('#flash-star'); st.classList.toggle('on', !!c.star); st.innerHTML = icon(c.star ? 'starfill' : 'star'); st.style.color = c.star ? '#f2a91e' : '';
+    if (S.opt.say) UI.say(front(c));
+  }
+  function flashDone() {
+    var n = F.cards.length, left = F.cards.filter(function (c) { return prog(c).k === 0; });
+    $('#flash-done').innerHTML = '<div class="ui-ring" id="flash-ring"><div><div><b class="ui-num" style="font:700 34px/1 var(--ui-display);letter-spacing:-.02em">' + F.know + '</b><div class="ui-footnote">of ' + n + '</div></div></div></div><h2 class="ui-title2" style="margin-top:14px">' + (left.length ? 'You know ' + F.know + ' of ' + plural(n, 'card') : 'You know every card') + '</h2><p class="ui-subhead">' + (left.length ? 'Go through the ' + left.length + ' you are still learning again, while they are fresh.' : 'Learn will keep them there, or try a test.') + '</p><div class="acts">' + (left.length ? '<button class="ui-btn block" type="button" id="fd-left">Study the ' + left.length + ' still learning</button>' : '<button class="ui-btn block" type="button" id="fd-test">Take a practice test</button>') + '<button class="ui-btn block gray" type="button" id="fd-again">Go through all ' + n + ' again</button></div>';
+    UI.ring($('#flash-ring'), n ? F.know / n : 0, 132, 10, 'var(--good)');
+    var l = $('#fd-left'); if (l) l.onclick = function () { startFlash(left.map(function (c) { return c.id; })); };
+    var t = $('#fd-test'); if (t) t.onclick = function () { UI.pop(); setTimeout(openTestSetup, 30); };
+    $('#fd-again').onclick = function () { F = { cards: pool(), i: 0, know: 0, learn: 0, hist: [] }; showFlash(); };
+  }
+  $('#flash-undo').onclick = function () { if (!F || !F.hist.length) return; var h = F.hist.pop(); S.prog[h.c.id] = h.p; F[h.dir]--; F.i--; save(); showFlash(); };
+  $('#flash-say').onclick = function () { if (!F || F.i >= F.cards.length) return; var c = F.cards[F.i]; UI.say(deck.flipped() ? back(c) : front(c)); };
+  $('#flash-star').onclick = function () { if (!F || F.i >= F.cards.length) return; var c = F.cards[F.i]; c.star = !c.star; save(); var st = $('#flash-star'); st.innerHTML = icon(c.star ? 'starfill' : 'star'); st.style.color = c.star ? '#f2a91e' : ''; };
+
+  /* ---------- learn: short rounds, picking first, then typing ---------- */
+  var L = null;
+  function startLearn() {
+    var all = pool(), left = all.filter(function (c) { return (prog(c).m || 0) < 2; });
+    L = { all: all, round: 0 };
+    UI.push('learn');
+    if (!left.length) return learnFinished();
+    nextRound();
+  }
+  function nextRound() {
+    var left = L.all.filter(function (c) { return (prog(c).m || 0) < 2; });
+    if (!left.length) return learnFinished();
+    left.sort(function (a, b) { return (prog(b).m || 0) - (prog(a).m || 0); });
+    L.round++; L.items = left.slice(0, Math.max(3, Math.min(20, S.opt.round))); L.queue = L.items.slice(); L.done = 0; L.missed = {};
+    $('#learn-title').textContent = 'Round ' + L.round;
+    askLearn();
+  }
+  function kindFor(c) { var m = prog(c).m || 0; if (!S.opt.written) return 'mc'; if (!S.opt.mc) return 'wr'; return m >= 1 ? 'wr' : 'mc'; }
+  function askLearn() {
+    L.tok = (L.tok || 0) + 1;
+    if (!L.queue.length) return roundDone();
+    var c = L.queue[0], kind = kindFor(c), body = $('#learn-body');
+    $('#learn-bar i').style.width = (L.done / (L.done + L.queue.length) * 100) + '%';
+    var q = front(c), label = S.opt.front === 'def' ? 'Definition' : 'Term';
+    var top = '<div class="fc-ask ui-rise"><p class="ui-caption">' + label + '</p><p class="say ' + (q.length > 46 ? 'long' : '') + '">' + esc(q) + '</p></div>';
+    if (kind === 'mc') {
+      var others = shuffle(cur.cards.filter(function (x) { return x.id !== c.id && back(x) !== back(c); })).slice(0, 3);
+      var opts = shuffle([c].concat(others));
+      body.innerHTML = top + '<div class="fc-answers ui-rise"><p class="ui-subhead" style="margin-bottom:2px">Choose the answer</p><div class="ui-choices">' + opts.map(function (o, i) { return '<button class="ui-choice" type="button" data-id="' + o.id + '"><span class="n">' + (i + 1) + '</span><span>' + esc(back(o)) + '</span></button>'; }).join('') + '</div><div id="learn-fb"></div></div>';
+      $$('#learn-body .ui-choice').forEach(function (b) { b.onclick = function () { if (L.locked) return; L.locked = true; var right = b.getAttribute('data-id') === c.id; $$('#learn-body .ui-choice').forEach(function (x) { var isC = x.getAttribute('data-id') === c.id; x.classList.add(isC ? 'right' : x === b ? 'wrong' : 'dim'); if (isC) x.querySelector('.n').innerHTML = icon('check', 'sm'); if (x === b && !right) x.querySelector('.n').innerHTML = icon('x', 'sm'); }); answered(c, right, 'mc'); }; });
+    } else {
+      body.innerHTML = top + '<div class="fc-answers ui-rise"><p class="ui-subhead" style="margin-bottom:2px">Type the answer</p><input class="ui-input" id="learn-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer"><div style="display:flex;gap:10px"><button class="ui-btn gray md" type="button" id="learn-idk" style="flex:1">I don’t know</button><button class="ui-btn md" type="button" id="learn-check" style="flex:1">Check</button></div><div id="learn-fb"></div></div>';
+      var inp = $('#learn-in'); setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 350);
+      var check = function (give) { if (L.locked) return; var v = inp.value; if (!give && !v.trim()) { inp.focus(); return; } L.locked = true; inp.disabled = true; answered(c, !give && marks(v, back(c)), 'wr', v); };
+      $('#learn-check').onclick = function () { check(false); }; $('#learn-idk').onclick = function () { check(true); };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(false); });
+    }
+    L.locked = false;
+  }
+  function answered(c, right, kind, typed) {
+    var p = prog(c);
+    if (right) { p.m = kind === 'wr' ? 2 : Math.max(p.m || 0, 1); L.queue.shift(); L.done++; }
+    else { p.m = Math.min(p.m || 0, kind === 'wr' ? 1 : 0); L.missed[c.id] = 1; var it = L.queue.shift(); L.queue.splice(Math.min(2, L.queue.length), 0, it); }
+    studied(); cur.studied = Date.now(); save();
+    var fb = $('#learn-fb');
+    var said = typed && typed.trim(), over = !right && kind === 'wr' && said ? '<button class="ui-btn plain sm" type="button" id="learn-override" style="padding:0;margin-top:4px">I was right</button>' : '';
+    var lines = right ? '' : '<p class="fc-fb-line"><span>Answer</span>' + esc(back(c)) + '</p>' + (kind === 'wr' && said ? '<p class="fc-fb-line"><span>You said</span>' + esc(said) + '</p>' : '');
+    var cheer = ['Nice', 'Got it', 'Exactly', 'That’s it'][Math.floor(Math.random() * 4)];
+    fb.innerHTML = '<div class="ui-feedback ' + (right ? 'good' : 'bad') + ' ui-rise" style="margin-top:4px">' + icon(right ? 'check' : 'x') + '<div style="flex:1"><p style="font-weight:600;color:inherit">' + (right ? cheer : 'Not quite') + '</p>' + lines + over + '</div></div><button class="ui-btn block" type="button" id="learn-next" style="margin-top:10px">Continue</button>';
+    var go = function () { askLearn(); };
+    $('#learn-next').onclick = go;
+    var ov = $('#learn-override'); if (ov) ov.onclick = function () { var i = L.queue.indexOf(c); if (i >= 0) L.queue.splice(i, 1); p.m = 2; delete L.missed[c.id]; L.done++; save(); go(); };
+    var tok = L.tok; if (right && kind === 'mc') setTimeout(function () { if (L && L.tok === tok && $('#learn-next')) go(); }, 900);
+  }
+  function roundDone() {
+    var all = L.all, mastered = all.filter(function (c) { return prog(c).m === 2; }).length;
+    $('#learn-bar i').style.width = '100%';
+    if (mastered === all.length) return learnFinished();
+    $('#learn-body').innerHTML = '<div class="fc-sum ui-rise"><h2 class="ui-title1">Round ' + L.round + ' done</h2><p class="ui-subhead" style="margin-top:4px">' + mastered + ' of ' + all.length + ' learned so far.</p><div class="ui-progress" style="height:8px;border-radius:4px;margin-top:16px"><i style="width:' + (mastered / all.length * 100) + '%;background:var(--good)"></i></div></div><div class="ui-list fc-roundlist ui-rise">' + L.items.map(function (c) { var m = prog(c).m || 0; return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title fc-term">' + esc(front(c)) + '</span></span><span class="ui-row-sub">' + (m === 2 ? '<span style="color:var(--good)">Learned</span>' : L.missed[c.id] ? '<span style="color:var(--warn)">Coming back</span>' : '<span style="color:var(--ink2)">Typing next</span>') + '</span></div>'; }).join('') + '</div><div class="ui-pad" style="margin-top:auto"><button class="ui-btn block" type="button" id="learn-more">Next round</button></div>';
+    $('#learn-more').onclick = nextRound;
+  }
+  function learnFinished() {
+    $('#learn-title').textContent = 'Learn';
+    $('#learn-bar i').style.width = '100%';
+    $('#learn-body').innerHTML = '<div class="fc-done"><div class="ui-ring" id="learn-ring"><div style="color:var(--good)"><svg class="ui-i" viewBox="0 0 24 24" style="width:46px;height:46px;stroke-width:2.2"><use href="#ui-check"/></svg></div></div><h2 class="ui-title2" style="margin-top:14px">You have learned all ' + plural(L.all.length, 'card') + '</h2><p class="ui-subhead">Test yourself to see what has stuck, or start Learn again from the beginning.</p><div class="acts"><button class="ui-btn block" type="button" id="lf-test">Take a practice test</button><button class="ui-btn block gray" type="button" id="lf-again">Learn it all again</button></div></div>';
+    UI.ring($('#learn-ring'), 1, 120, 9, 'var(--good)');
+    $('#lf-test').onclick = function () { UI.pop(); setTimeout(openTestSetup, 30); };
+    $('#lf-again').onclick = function () { L.all.forEach(function (c) { prog(c).m = 0; }); save(); nextRound(); };
+  }
+
+  /* ---------- test ---------- */
+  function openTestSetup() {
+    var n = cur.cards.length, t = S.opt.test;
+    var counts = [10, 20, 40].filter(function (x) { return x < n; }).concat([n]);
+    if (counts.indexOf(t.n) < 0) t.n = Math.min(20, n);
+    $('#ts-count').innerHTML = counts.map(function (x) { return '<button class="ui-chip' + (x === t.n ? ' on' : '') + '" type="button" data-n="' + x + '">' + (x === n ? 'All ' + n : x) + '</button>'; }).join('');
+    $$('#ts-count .ui-chip').forEach(function (b) { b.onclick = function () { t.n = +b.getAttribute('data-n'); $$('#ts-count .ui-chip').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    $$('#ts-with button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === t.with); b.onclick = function () { t.with = b.getAttribute('data-v'); $$('#ts-with button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    $$('#testsetup .ui-switch').forEach(function (b) { var k = b.getAttribute('data-k'); UI.sw(b, t[k]); b.onclick = function () { t[k] = !t[k]; if (!t.tf && !t.mc && !t.wr) t[k] = true; UI.sw(b, t[k]); }; });
+    UI.sheet('testsetup');
+  }
+  $('#ts-cancel').onclick = function () { UI.close('testsetup'); };
+  $('#ts-go').onclick = function () { save(); UI.close('testsetup'); buildTest(); };
+  var T = null;
+  function buildTest() {
+    var t = S.opt.test, kinds = ['tf', 'mc', 'wr'].filter(function (k) { return t[k]; });
+    var cards = shuffle(cur.cards).slice(0, t.n);
+    var ask = function (c) { return t.with === 'def' ? c.t : c.d; }, ans = function (c) { return t.with === 'def' ? c.d : c.t; };
+    T = { t0: Date.now(), done: false, qs: cards.map(function (c, i) {
+      var k = kinds[i % kinds.length], q = { c: c, k: k, ask: ask(c), right: ans(c) };
+      if (k === 'tf') { var other = shuffle(cur.cards.filter(function (x) { return x.id !== c.id; }))[0]; q.truth = !other || Math.random() < 0.5; q.shown = q.truth ? ans(c) : ans(other); }
+      if (k === 'mc') { q.opts = shuffle([c].concat(shuffle(cur.cards.filter(function (x) { return x.id !== c.id && ans(x) !== ans(c); })).slice(0, 3))).map(ans); }
+      return q;
+    }) };
+    T.qs.sort(function (a, b) { return ['tf', 'mc', 'wr'].indexOf(a.k) - ['tf', 'mc', 'wr'].indexOf(b.k); });
+    renderTest(); UI.push('test');
+  }
+  function renderTest() {
+    var head = '<div class="ui-head"><h1 class="ui-title1">' + esc(cur.title) + '</h1><p class="ui-subhead" id="test-sub">' + plural(T.qs.length, 'question') + '</p></div><div id="test-score"></div>';
+    var sec = { tf: 'True or false', mc: 'Pick the answer', wr: 'Type the answer' }, last = '';
+    var html = T.qs.map(function (q, i) {
+      var h = q.k !== last ? '<div class="ui-section-head" style="margin-top:24px"><h2 class="ui-title3">' + sec[q.k] + '</h2></div>' : ''; last = q.k;
+      var inner = '';
+      if (q.k === 'tf') inner = '<p class="ui-body" style="margin:-6px 0 12px">' + esc(q.shown) + '</p><div class="tf"><button class="ui-choice" type="button" data-v="1">True</button><button class="ui-choice" type="button" data-v="0">False</button></div>';
+      if (q.k === 'mc') inner = '<div class="ui-choices">' + q.opts.map(function (o, j) { return '<button class="ui-choice" type="button" data-v="' + j + '"><span class="n">' + (j + 1) + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '</div>';
+      if (q.k === 'wr') inner = '<input class="ui-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" data-in>';
+      return h + '<div class="ui-card fc-q" data-q="' + i + '"><div class="qn">' + (i + 1) + ' of ' + T.qs.length + '</div><div class="qt">' + esc(q.ask) + '</div>' + inner + '<div class="verdict" hidden></div></div>';
+    }).join('');
+    $('#test-body').innerHTML = head + html + '<div class="ui-pad" style="margin-top:22px"><button class="ui-btn block" type="button" id="test-submit">Check my answers</button></div>';
+    $$('#test-body .fc-q').forEach(function (el) {
+      var q = T.qs[+el.getAttribute('data-q')];
+      el.querySelectorAll('.ui-choice').forEach(function (b) { b.onclick = function () { if (T.done) return; q.pick = b.getAttribute('data-v'); el.querySelectorAll('.ui-choice').forEach(function (x) { x.style.boxShadow = x === b ? 'inset 0 0 0 2px var(--accent)' : ''; x.style.background = x === b ? 'var(--accent-soft)' : ''; }); }; });
+      var inp = el.querySelector('[data-in]'); if (inp) inp.oninput = function () { q.pick = inp.value; };
+    });
+    $('#test-submit').onclick = gradeTest;
+  }
+  function gradeTest() {
+    if (T.done) return; T.done = true; var right = 0;
+    T.qs.forEach(function (q, i) {
+      var ok = q.k === 'tf' ? (q.pick != null && (q.pick === '1') === q.truth) : q.k === 'mc' ? (q.pick != null && q.opts[+q.pick] === q.right) : marks(q.pick, q.right);
+      if (ok) right++; q.ok = ok;
+      var el = $('#test-body [data-q="' + i + '"]'); el.classList.add(ok ? 'is-right' : 'is-wrong');
+      var v = el.querySelector('.verdict'); v.hidden = false;
+      v.innerHTML = ok ? '<span style="color:var(--good)">' + icon('check', 'sm') + ' Right</span>' : '<span style="color:var(--bad)">' + icon('x', 'sm') + ' Not quite.</span> The answer is <b>' + esc(q.k === 'tf' ? (q.truth ? 'True' : 'False') + (q.truth ? '' : ': ' + q.right) : q.right) + '</b>';
+      el.querySelectorAll('button, input').forEach(function (x) { x.disabled = true; });
+    });
+    var pct = Math.round(right / T.qs.length * 100), secs = Math.round((Date.now() - T.t0) / 1000);
+    cur.test = pct; studied(); cur.studied = Date.now(); save();
+    var missed = T.qs.filter(function (q) { return !q.ok; }).length;
+    $('#test-score').innerHTML = '<div class="ui-section" style="margin-top:20px"><div class="ui-card ui-rise" style="margin:0 var(--side);padding:18px;display:flex;align-items:center;gap:18px"><div class="ui-ring" id="test-ring"><div><b class="ui-num" style="font:700 22px/1 var(--ui-display)">' + pct + '%</b></div></div><div style="flex:1"><h2 class="ui-title3">' + right + ' of ' + T.qs.length + ' right</h2><p class="ui-subhead" style="margin-top:3px">In ' + Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s</p></div></div><div class="ui-pad" style="display:flex;gap:10px;margin-top:12px">' + (missed ? '<button class="ui-btn md" type="button" id="test-retake" style="flex:1">Retake the ' + missed + ' missed</button>' : '') + '<button class="ui-btn md gray" type="button" id="test-new" style="flex:1">New test</button></div></div>';
+    UI.ring($('#test-ring'), right / T.qs.length, 84, 8, pct >= 80 ? 'var(--good)' : pct >= 50 ? 'var(--warn)' : 'var(--bad)');
+    $('#test-body').scrollTo({ top: 0, behavior: 'smooth' });
+    var rt = $('#test-retake'); if (rt) rt.onclick = function () { var miss = T.qs.filter(function (q) { return !q.ok; }); T = { t0: Date.now(), done: false, qs: miss.map(function (q) { return Object.assign({}, q, { pick: null, ok: null }); }) }; renderTest(); $('#test-body').scrollTop = 0; };
+    $('#test-new').onclick = function () { UI.pop(); setTimeout(openTestSetup, 30); };
+  }
+
+  /* ---------- match ---------- */
+  var M = null, mTimer = 0;
+  function startMatch() {
+    var cards = shuffle(cur.cards).slice(0, 6), tiles = [];
+    cards.forEach(function (c) { tiles.push({ id: c.id, s: c.t }, { id: c.id, s: c.d }); });
+    M = { tiles: shuffle(tiles), sel: null, left: cards.length, t0: 0, pen: 0 };
+    $('#match-done').hidden = true; $('#match-grid').hidden = false; $('#match-hint').style.opacity = 1; $('#match-time').style.visibility = '';
+    $('#match-time').textContent = '0:00.0';
+    $('#match-grid').innerHTML = M.tiles.map(function (t, i) { return '<button class="ui-tile' + (t.s.length > 34 ? ' long' : '') + '" type="button" data-i="' + i + '"><span>' + esc(t.s) + '</span></button>'; }).join('');
+    $$('#match-grid .ui-tile').forEach(function (b) { b.onclick = function () { tapTile(b); }; });
+    if (UI.top() !== 'match') UI.push('match');
+  }
+  function tick() { if (!M || !M.t0) return; $('#match-time').textContent = fmtTime(Date.now() - M.t0 + M.pen); mTimer = requestAnimationFrame(tick); }
+  function stopMatch() { cancelAnimationFrame(mTimer); if (M) M.t0 = 0; }
+  function tapTile(b) {
+    if (!M.t0) { M.t0 = Date.now(); $('#match-hint').style.opacity = 0; tick(); }
+    var t = M.tiles[+b.getAttribute('data-i')];
+    if (!M.sel) { M.sel = b; b.classList.add('on'); return; }
+    if (M.sel === b) { b.classList.remove('on'); M.sel = null; return; }
+    var a = M.sel, ta = M.tiles[+a.getAttribute('data-i')]; M.sel = null;
+    if (ta.id === t.id) { a.classList.remove('on'); a.classList.add('gone'); b.classList.add('gone'); if (--M.left === 0) matchDone(); }
+    else { a.classList.remove('on'); [a, b].forEach(function (x) { x.classList.remove('miss'); void x.offsetWidth; x.classList.add('miss'); setTimeout(function () { x.classList.remove('miss'); }, 380); }); M.pen += 1000; }
+  }
+  function matchDone() {
+    var ms = Date.now() - M.t0 + M.pen; stopMatch();
+    var best = !cur.best || ms < cur.best; if (best) cur.best = ms; studied(); cur.studied = Date.now(); save();
+    $('#match-time').textContent = fmtTime(ms);
+    setTimeout(function () {
+      $('#match-grid').hidden = true; $('#match-done').hidden = false; $('#match-time').style.visibility = 'hidden';
+      $('#match-done').innerHTML = '<p class="ui-bignum ui-num">' + fmtTime(ms) + '</p><h2 class="ui-title3" style="margin-top:10px">' + (best ? 'Your best time yet' : 'Your best is ' + fmtTime(cur.best)) + '</h2><p class="ui-subhead">Six pairs, with a second added for each wrong pair.</p><div class="acts"><button class="ui-btn block" type="button" id="md-again">Play again</button></div>';
+      $('#match-done').classList.add('ui-rise');
+      $('#md-again').onclick = function () { startMatch(); };
+    }, 260);
+  }
+
+  /* ---------- options ---------- */
+  var optsFor = 'flash', optsWas = '', optsReset = false;
+  function openOpts(kind) {
+    optsFor = kind; var o = S.opt; optsWas = JSON.stringify(o); optsReset = false;
+    $('#opt-learn').hidden = kind !== 'learn';
+    $$('#opt-front button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === o.front); b.onclick = function () { o.front = b.getAttribute('data-v'); $$('#opt-front button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    var stars = cur.cards.filter(function (c) { return c.star; }).length;
+    $('#opt-starred-sub').textContent = stars ? stars + ' starred in this set' : 'Star cards while you study';
+    [['#opt-shuffle', 'shuffle'], ['#opt-starred', 'starred'], ['#opt-say', 'say'], ['#opt-mc', 'mc'], ['#opt-written', 'written']].forEach(function (p) {
+      var b = $(p[0]); UI.sw(b, o[p[1]]);
+      b.onclick = function () { o[p[1]] = !o[p[1]]; if (!o.mc && !o.written) { o[p[1] === 'mc' ? 'written' : 'mc'] = true; UI.sw($(p[1] === 'mc' ? '#opt-written' : '#opt-mc'), true); } UI.sw(b, o[p[1]]); };
+    });
+    $('#opt-round').textContent = o.round;
+    $('#opt-round-dn').onclick = function () { o.round = Math.max(3, o.round - 1); $('#opt-round').textContent = o.round; };
+    $('#opt-round-up').onclick = function () { o.round = Math.min(20, o.round + 1); $('#opt-round').textContent = o.round; };
+    UI.sheet('opts', { onClose: applyOpts });
+  }
+  function applyOpts() {
+    save();
+    var was = JSON.parse(optsWas || '{}'), o = S.opt, deal = optsReset || was.shuffle !== o.shuffle || was.starred !== o.starred;
+    var shown = was.front !== o.front || was.mc !== o.mc || was.written !== o.written || was.round !== o.round;
+    if (optsFor === 'flash' && F && UI.top() === 'flash') { if (deal) F = { cards: pool(), i: 0, know: 0, learn: 0, hist: [] }; if (deal || shown) showFlash(); }
+    else if (optsFor === 'learn' && L && UI.top() === 'learn') { if (deal) { L = { all: pool(), round: 0 }; nextRound(); } else if (shown && L.queue && L.queue.length) askLearn(); }
+  }
+  $('#opts-done').onclick = function () { UI.close('opts'); };
+  $('#opt-reset').onclick = function () {
+    var before = cur.cards.map(function (c) { return [c.id, S.prog[c.id]]; });
+    cur.cards.forEach(function (c) { delete S.prog[c.id]; }); save(); optsReset = true; UI.close('opts');
+    UI.toast('Progress on this set cleared', { undo: function () { before.forEach(function (p) { if (p[1]) S.prog[p[0]] = p[1]; }); save(); optsReset = true; applyOpts(); } });
+  };
+
+  /* ---------- make or change a set ---------- */
+  var E = null;
+  function openEdit(set) {
+    E = { set: set, title: set ? set.title : '', cards: set ? set.cards.map(function (c) { return Object.assign({}, c); }) : [{ id: uid(), t: '', d: '' }, { id: uid(), t: '', d: '' }, { id: uid(), t: '', d: '' }] };
+    $('#edit-navtitle').textContent = set ? 'Edit set' : 'New set';
+    $('#edit-title').value = E.title; $('#edit-del-sec').hidden = !set;
+    renderEditCards(); UI.push('edit');
+    if (!set) setTimeout(function () { try { $('#edit-title').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
+  }
+  function renderEditCards() {
+    $('#edit-cards').innerHTML = E.cards.map(function (c, i) {
+      return '<div class="fc-editcard" data-c="' + c.id + '"><div class="ui-section-head"><span class="fc-num">' + (i + 1) + '</span><button class="fc-edit-del" type="button" data-del="' + c.id + '" aria-label="Delete card">' + icon('delete', 'sm') + '</button></div><div class="ui-list"><label class="ui-row"><input type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Term" autocomplete="off"></label><label class="ui-row"><input type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Definition" autocomplete="off"></label></div></div>';
+    }).join('');
+    $$('#edit-cards input').forEach(function (inp) { inp.oninput = function () { var c = E.cards.find(function (x) { return x.id === inp.closest('[data-c]').getAttribute('data-c'); }); c[inp.getAttribute('data-f')] = inp.value; }; });
+    $$('#edit-cards [data-del]').forEach(function (b) { b.onclick = function () { var i = E.cards.findIndex(function (x) { return x.id === b.getAttribute('data-del'); }); var gone = E.cards.splice(i, 1)[0]; renderEditCards(); UI.toast('Card deleted', { undo: function () { E.cards.splice(i, 0, gone); renderEditCards(); } }); }; });
+  }
+  $('#edit-title').oninput = function () { E.title = this.value; };
+  $('#edit-add').onclick = function () { E.cards.push({ id: uid(), t: '', d: '' }); renderEditCards(); var all = $$('#edit-cards [data-f="t"]'); var last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { last.focus({ preventScroll: true }); }, 250); } };
+  $('#edit-cancel').onclick = function () { E = null; UI.pop(); };
+  $('#edit-done').onclick = function () {
+    var cards = E.cards.filter(function (c) { return c.t.trim() && c.d.trim(); }).map(function (c) { return { id: c.id, t: c.t.trim(), d: c.d.trim(), star: !!c.star }; });
+    if (!cards.length) { UI.toast('Add at least one card with a term and a definition.'); return; }
+    var title = (E.title || '').trim() || 'Untitled set';
+    if (E.set) { E.set.title = title; E.set.cards = cards; cur = E.set; save(); E = null; UI.pop(); renderSet(); return; }
+    var set = { id: uid(), title: title, cards: cards, made: Date.now() }; S.sets.push(set); S.last = set.id; save(); E = null; cur = set;
+    UI.pop(); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
+  };
+  $('#edit-delete').onclick = function () {
+    var set = E.set, i = S.sets.indexOf(set); S.sets.splice(i, 1); save(); E = null;
+    UI.show('home'); renderHome();
+    UI.toast('Deleted ' + set.title, { undo: function () { S.sets.splice(i, 0, set); save(); renderHome(); } });
+  };
+
+  /* ---------- bring cards in ---------- */
+  var impTarget = null;
+  function parse(text) {
+    return String(text || '').split(/\r?\n/).map(function (line) {
+      var l = line.trim(); if (!l) return null; var p;
+      if (line.indexOf('\t') >= 0) p = line.split('\t'); else if (/ [-=–] /.test(l)) p = l.split(/ [-=–] /); else if (l.indexOf(':') > 0) p = l.split(':'); else return null;
+      var t = p[0].trim(), d = p.slice(1).join(' ').trim(); return t && d ? { id: uid(), t: t, d: d, star: false } : null;
+    }).filter(Boolean);
+  }
+  async function importInto(target) {
+    impTarget = target;
+    if (window.host && typeof host.importRows === 'function') {
+      try {
+        var r = await host.importRows({ what: 'your Quizlet sets', from: 'In Quizlet, open a set, tap the three dots, then Export, and copy the text.', fields: [{ id: 'term', label: 'Term', type: 'text', need: true, hints: ['term', 'front', 'word'] }, { id: 'def', label: 'Definition', type: 'text', need: true, hints: ['definition', 'back', 'meaning'] }] });
+        if (r && r.rows && r.rows.length) { addCards(rowsToCards(r.rows), r.name); }
+        return;
+      } catch (e) { /* use the paste sheet below */ }
+    }
+    $('#imp-text').value = ''; $('#imp-title').value = ''; $('#imp-title').hidden = target === 'edit'; $('#imp-count').textContent = ''; $('#imp-add').disabled = true; $('#imp-add').textContent = 'Add';
+    UI.sheet('import'); setTimeout(function () { try { $(target === 'edit' ? '#imp-text' : '#imp-title').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
+  }
+  function addCards(cards, name) {
+    if (!cards.length) return;
+    if (impTarget === 'edit' && E) { E.cards = E.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).concat(cards); renderEditCards(); UI.toast('Added ' + plural(cards.length, 'card')); return; }
+    var set = { id: uid(), title: String(name || 'Imported set').replace(/\.(csv|txt|tsv)$/i, '').slice(0, 80), cards: cards, made: Date.now() };
+    S.sets.push(set); S.last = set.id; save(); cur = set; renderHome();
+    UI.toast('Added ' + plural(cards.length, 'card')); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
+  }
+  $('#edit-import').onclick = function () { importInto('edit'); };
+  $('#imp-text').oninput = function () { var n = parse(this.value).length; $('#imp-count').textContent = this.value.trim() ? (n ? plural(n, 'card') + ' found' : 'No cards found yet. Put a tab, or " - ", between each term and its definition.') : ''; $('#imp-add').disabled = !n; $('#imp-add').textContent = n ? 'Add ' + n : 'Add'; };
+  $('#imp-cancel').onclick = function () { UI.close('import'); };
+  $('#imp-add').onclick = function () { var cards = parse($('#imp-text').value), title = $('#imp-title').value.trim(); UI.close('import'); setTimeout(function () { addCards(cards, impTarget === 'edit' ? null : (title || 'Imported set')); }, 250); };
+
+  renderHome(); UI.show('home');
+})();
+</script>
+<!--IDEAS: Make cards from my notes with one tap | Remind me when cards are due for review | Show which cards I miss most-->
+</body>
+</html>
