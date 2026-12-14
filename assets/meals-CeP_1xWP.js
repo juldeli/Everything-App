@@ -1,6 +1,7 @@
 var e=`<!doctype html>
 <!-- NAME: Meal Plan
 IDEA: Your recipes, your week of meals and the shopping list, all in one place.
+SHORT: Plan the week, shop the list
 PALETTE: #fafaf7, #2b8a3e, #ffffff, #1d2420, #f08c00
 MODEL: ReciMe, MealPrepPro, Mealime -->
 <html lang="en" data-seed="#2b8a3e" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"

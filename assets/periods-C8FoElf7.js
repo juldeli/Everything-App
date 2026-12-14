@@ -1,6 +1,7 @@
 var e=`<!doctype html>
 <!-- NAME: Period Tracker
 IDEA: When your next period is due, your fertile days, and how you feel through your cycle.
+SHORT: Know when your period's due
 PALETTE: #fff4f6, #e5446d, #ffffff, #2b1520, #7c5cf0
 MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 <html lang="en" data-seed="#e5446d" data-mood="light" data-corners="round" data-density="regular" data-kit="1"

@@ -1,6 +1,7 @@
 var e=`<!doctype html>
 <!-- NAME: Flashcards
 IDEA: Your sets, each with Flashcards, Learn, Test and Match.
+SHORT: Flip, learn, test and match
 PALETTE: #f6f7fb, #4255ff, #ffffff, #282e3e, #ffcd1f
 MODEL: Quizlet, Brainscape, Anki -->
 <html lang="en" data-seed="#4255ff" data-mood="light" data-corners="round" data-density="regular" data-kit="1"

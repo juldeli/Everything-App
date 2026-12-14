@@ -1,6 +1,7 @@
 var e=`<!doctype html>
 <!-- NAME: Planner
 IDEA: Your day as a timeline: tap a task to start, tick it off, see the free time between.
+SHORT: Your day as a timeline
 PALETTE: #ffffff, #ef6f6c, #f6f4f4, #1f1a1c, #4f7cac
 MODEL: Structured, Tiimo, Things -->
 <html lang="en" data-seed="#ef6f6c" data-mood="light" data-corners="round" data-density="regular" data-kit="1"

@@ -1,6 +1,7 @@
 var e=`<!doctype html>
 <!-- NAME: Sleep
 IDEA: Your night in one score, the sleep you owe, and when your energy will peak today.
+SHORT: Score your sleep each night
 PALETTE: #0c1124, #f2a85b, #161d38, #eef0fb, #8b7cf6
 MODEL: Sleep Cycle, Rise, ShutEye -->
 <html lang="en" data-seed="#f2a85b" data-mood="dark" data-corners="round" data-density="regular" data-kit="1"
