@@ -291,6 +291,8 @@
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
     openSheets.push(el); dragSheet(el);
     var body = el.querySelector('.ui-sheet-body'); if (body && !(opts && opts.keepScroll)) body.scrollTop = 0;
+    // a toast about what happened before the sheet would sit over its buttons: let it go; one just shown moves above the sheet
+    if (toastEl && toastEl.classList.contains('is-open')) { if (Date.now() - toastAt > 400) hideToast(); else placeToast(); }
     return el;
   }
   function closeSheet(id) {
@@ -299,6 +301,7 @@
     el.classList.remove('is-open'); el.style.transform = '';
     var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open');
     var a = doc.activeElement; if (a && el.contains(a)) a.blur();
+    if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     after(el, msOf('--t-screen'), function () { el.hidden = true; if (!openSheets.length) b.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
   }
   function dragSheet(el) {
@@ -315,17 +318,34 @@
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
   /* ---------------- toast with Undo ---------------- */
-  var toastEl = null, toastTimer = 0;
+  var toastEl = null, toastTimer = 0, toastAt = 0;
+  // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
+  function placeToast() {
+    if (!toastEl) return;
+    var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
+    if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
+    toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar')) && !sh);
+    var top = sh ? window.innerHeight - sh.offsetHeight : 0;
+    toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
+    if (!on) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
+    var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
+    doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
+  }
+  function hideToast() {
+    if (!toastEl) return;
+    clearTimeout(toastTimer); toastEl.classList.remove('is-open');
+    doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = ''; });
+  }
   function toast(text, opts) {
     opts = opts || {};
     if (!toastEl) { toastEl = doc.createElement('div'); toastEl.className = 'ui-toast'; toastEl.setAttribute('role', 'status'); doc.body.appendChild(toastEl); }
-    var onTop = $(stack[stack.length - 1]); toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar')) && !openSheets.length);
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">Undo</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
-    if (btn) btn.addEventListener('click', function () { clearTimeout(toastTimer); toastEl.classList.remove('is-open'); opts.undo(); });
-    clearTimeout(toastTimer); void toastEl.offsetWidth; toastEl.classList.add('is-open');
-    toastTimer = setTimeout(function () { toastEl.classList.remove('is-open'); }, opts.ms || 3800);
+    if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
+    clearTimeout(toastTimer); toastAt = Date.now();
+    placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
+    toastTimer = setTimeout(hideToast, opts.ms || 3800);
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */

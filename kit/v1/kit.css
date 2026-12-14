@@ -253,7 +253,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
   min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
-  transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear; pointer-events: none;
+  transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
 .has-tabbar .ui-toast { bottom: calc(66px + var(--safe-bottom)); }
 .ui-toast.up { bottom: calc(66px + var(--safe-bottom)); }
@@ -314,7 +314,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-mini > span { font: 500 13px/16px var(--ui-font); color: var(--ink2); }
 
 /* ---------- the main action, floating (above a tab bar when there is one) ---------- */
-.ui-fab { position: absolute; right: var(--side); bottom: calc(20px + var(--safe-bottom)); z-index: 6; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent), 0 2px 6px rgba(0, 0, 0, .12); transition: transform var(--t-tick) var(--ease); }
+.ui-fab { position: absolute; right: var(--side); bottom: calc(20px + var(--safe-bottom)); z-index: 6; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent), 0 2px 6px rgba(0, 0, 0, .12); transition: transform var(--t-tick) var(--ease), translate var(--t-screen) var(--ease-sheet); }
 .has-tabbar .ui-fab { bottom: calc(74px + var(--safe-bottom)); }
 .ui-fab:active { transform: scale(.9); transition-duration: 60ms; }
 .ui-fab svg.ui-i { width: 28px; height: 28px; stroke-width: 2.3; }
