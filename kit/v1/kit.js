@@ -172,7 +172,13 @@
     luggage: '<path d="M7 7.5h10a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2zM9.5 7.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2.5M9.5 11v5.5M14.5 11v5.5M8 20v1.5M16 20v1.5"/>',
     cart: '<path d="M3 4h2.2l2.3 11h10.8l2-8H6.3M9 20a1.2 1.2 0 1 0 0-2.4A1.2 1.2 0 0 0 9 20zM17 20a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/>',
     umbrella: '<path d="M3 12.5a9 9 0 0 1 18 0zM12 12.5v6a2 2 0 0 1-4 0M12 2.5v1"/>',
-    tree: '<path d="M12 21.5V14M12 14c3.6 0 6-2.4 6-5.5S15.3 2.5 12 2.5 6 5 6 8.5 8.4 14 12 14zM9 17.5l3 2 3-2"/>'
+    tree: '<path d="M12 21.5V14M12 14c3.6 0 6-2.4 6-5.5S15.3 2.5 12 2.5 6 5 6 8.5 8.4 14 12 14zM9 17.5l3 2 3-2"/>',
+    wallet: '<path d="M6 7h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM6 7l9.2-2.7a1.5 1.5 0 0 1 1.8 1.4V7M20 11h-3.5a2 2 0 0 0 0 4H20M16.5 13h.01"/>',
+    receipt: '<path d="M6.5 3.5h11v17l-1.85-1.2-1.85 1.2-1.85-1.2-1.85 1.2-1.85-1.2-1.75 1.2zM9.5 8h5M9.5 11.5h5M9.5 15h3"/>',
+    car: '<path d="M6.5 11l1.3-4a2 2 0 0 1 1.9-1.4h4.6a2 2 0 0 1 1.9 1.4l1.3 4M4.5 11h15a1 1 0 0 1 1 1v4.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1zM6.5 17.5V20M17.5 17.5V20M7 14.2h1.5M15.5 14.2H17"/>',
+    gift: '<path d="M4 8.5h16V12H4zM5.5 12v7.5h13V12M12 8.5v11M12 8.5C10.8 6 9.5 4.5 8 4.5a2 2 0 0 0 0 4zM12 8.5c1.2-2.5 2.5-4 4-4a2 2 0 0 1 0 4z"/>',
+    shirt: '<path d="M9 4.5 4.5 7l1.6 3.6 2.4-1.1v10h7v-10l2.4 1.1L19.5 7 15 4.5c-.4 1.3-1.6 2.1-3 2.1S9.4 5.8 9 4.5z"/>',
+    swap: '<path d="M7.5 4.5 4.5 7.5l3 3M4.5 7.5h13M16.5 13.5l3 3-3 3M19.5 16.5h-13"/>'
   };
   function icon(name, cls) { return '<svg class="ui-i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true"><use href="#ui-' + name + '"/></svg>'; }
   function sprite() {
@@ -313,6 +319,7 @@
   function toast(text, opts) {
     opts = opts || {};
     if (!toastEl) { toastEl = doc.createElement('div'); toastEl.className = 'ui-toast'; toastEl.setAttribute('role', 'status'); doc.body.appendChild(toastEl); }
+    var onTop = $(stack[stack.length - 1]); toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar')) && !openSheets.length);
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">Undo</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
