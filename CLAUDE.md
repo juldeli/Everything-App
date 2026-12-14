@@ -521,6 +521,15 @@ From the screenshots of Flo, Clue, Period Tracker My Cycle, Period & Cycle Track
 - **Routed** with `"model":"periods"` (not a pregnancy tracker, fertility treatment log or pill reminder).
 - **Walk:** `/home/claude/kit-shots/shoot_per.py OUT [WxH] [dark]`.
 
+## The mood journal, the sixth hand-made app (0.27.0, 14 December 2026)
+
+From the screenshots of Daylio, DailyBean, Five Minute Journal, Day One and Gratitude (`/home/claude/niche/big/`).
+
+- **`kit/models/journal.html`** (prefix `jn-`, key `journal:v1`, about 76,000 characters). Entries: "How are you?" with five faces (our own drawing: rad, good, meh, bad, awful, in teal, green, blue, orange and red), one tap starts an entry; morning and evening pages as two cards (Five Minute Journal's prompts: grateful for, what would make today great, today I am; good things today, what would have made it better, something learned; a short line for the day, our own words, never a quote with a name); entries by day with the face, the mood in its colour, the time, activities with their icons, feelings, the note and a photo. Writing an entry (Daylio's two steps): the mood first, with the day and time changeable, then feelings, activities in groups (social, health, sleep, hobbies, work and study, out and about, weather, and their own), a note under a line for the day, a photo (`host.photo`, the thumbnail kept), Save. The tab bar has a raised + in the middle. Calendar: a face on every day, counts for the month, the chosen day's entries and Add. Stats by month: average mood, days written, best run, a mood chart on a scale of faces, mood count as half a ring, what lifts your mood (each activity used three times or more against their average, up and down), how you felt, a year in pixels. More: totals, morning and evening pages on or off, hiding activities, adding their own, copying everything as text, delete everything with Undo. Brings in a Daylio export (moods read from words or 1 to 5, activities split on bars, unknown ones become their own).
+- **Kit:** twelve icons added (people, game, tv, music, briefcase, cloud, snow, cup, luggage, cart, umbrella, tree), listed in `KIT_NOTE`.
+- **Routed** with `"model":"journal"` (not dream, travel, recovery, therapy, eating disorder recovery or bullet journals, or a food diary); the ask step writes an imp line for Daylio when they say they use it.
+- **Walk:** `/home/claude/kit-shots/shoot_jn.py OUT [WxH] [dark]` (with a stand-in `host.photo`).
+
 ## The workout log, the fifth hand-made app (0.26.0, 14 December 2026)
 
 From the screenshots of Hevy and Strong (`/home/claude/niche/big/`, 600 wide). Julian, 10:39: "continue finding other app types".
