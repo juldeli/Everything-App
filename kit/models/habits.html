@@ -1,0 +1,437 @@
+<!doctype html>
+<!-- NAME: Habits
+IDEA: Tick off today's habits in one tap, and count the days since you quit.
+PALETTE: #f0f8f4, #1e7a5a, #ffffff, #111815
+MODEL: Streaks, I Am Sober, Habitify -->
+<html lang="en" data-seed="#1e7a5a" data-mood="light" data-corners="round" data-density="airy" data-kit="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f0f8f4">
+<title>Habits</title>
+<!--KIT-->
+<style>
+/* Only what is this app's own; everything else is the kit. */
+.hb-week { display: grid; grid-template-columns: repeat(7, 1fr); padding: 14px calc(var(--side) - 6px) 0; }
+.hb-day { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; }
+.hb-day > b { font: 500 12px/16px var(--ui-font); color: var(--ink3); }
+.hb-day .hb-dr { position: relative; width: 38px; height: 38px; display: grid; place-items: center; transition: transform var(--t-tick) var(--ease); }
+.hb-day:active .hb-dr { transform: scale(.9); transition-duration: 60ms; }
+.hb-day .hb-dr span { position: relative; font: 600 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink); }
+.hb-day.sel > b { color: var(--accent); font-weight: 700; }
+.hb-day.sel .hb-dr::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--accent); }
+.hb-day.sel .hb-dr span { color: var(--accent-ink); }
+.hb-day.fut { opacity: .38; pointer-events: none; }
+svg.hb-r { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+svg.hb-r circle { fill: none; }
+svg.hb-r .t { stroke: var(--fill); }
+svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 520ms var(--ease); }
+.hb-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 var(--side); }
+.hb-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 16px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow); text-align: left; cursor: pointer; transition: transform var(--t-tick) var(--ease), opacity var(--t-row) linear; }
+.hb-tile:active { transform: scale(.98); transition-duration: 60ms; }
+.hb-tile.off { opacity: .55; }
+.hb-ring { position: relative; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.hb-ring .hb-in { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); transition: background var(--t-row) var(--ease), color var(--t-row) var(--ease), transform var(--t-row) var(--ease); }
+.hb-ring:active .hb-in { transform: scale(.88); transition-duration: 80ms; }
+.hb-tile.done .hb-in { background: var(--accent); color: var(--accent-ink); }
+.hb-tile.pop .hb-in { animation: hb-pop 420ms var(--ease); }
+@keyframes hb-pop { 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.hb-tname { font: 600 17px/22px var(--ui-font); display: block; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hb-tsub { font: 400 13px/18px var(--ui-font); color: var(--ink2); display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.hb-tile.done .hb-tsub { color: var(--accent); font-weight: 600; }
+.hb-quits { display: grid; gap: 12px; padding: 0 var(--side); }
+.hb-quit { display: block; width: 100%; padding: 18px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow); text-align: left; transition: transform var(--t-tick) var(--ease); }
+.hb-quit:active { transform: scale(.985); transition-duration: 60ms; }
+.hb-quit-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.hb-quit-n { font: 700 44px/1 var(--ui-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.hb-quit-n small { font: 500 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); margin-left: 6px; }
+.hb-quit .ui-progress { margin-top: 14px; }
+.hb-hero { display: flex; align-items: center; gap: 14px; padding: 2px var(--side) 0; }
+.hb-hero .ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.hb-big { padding: 26px var(--side) 0; }
+.hb-big .ui-bignum { font-size: 76px; }
+.hb-big p { margin-top: 6px; }
+.hb-ms { padding: 22px var(--side) 0; }
+.hb-ms p { margin-top: 8px; }
+.hb-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 26px var(--side) 0; }
+.hb-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 0 var(--side); }
+.hb-icons button { aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; background: var(--fill); color: var(--ink2); transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.hb-icons button:active { transform: scale(.92); }
+.hb-icons button.on { background: var(--accent); color: var(--accent-ink); }
+.hb-days { display: flex; gap: 6px; padding: 12px var(--side) 0; }
+.hb-days .ui-chip { flex: 1; justify-content: center; padding: 0; height: 40px; }
+.hb-field { padding: 0 var(--side); }
+.hb-empty .mark { border-radius: 50%; }
+.hb-hint { text-align: center; padding: 14px var(--side) 0; }
+#home .ui-scroll { display: flex; flex-direction: column; }
+#empty { flex: 1; justify-content: center; padding-bottom: 72px; }
+</style>
+</head>
+<body>
+<div class="ui-app" id="app">
+
+  <section class="ui-screen" id="home">
+    <header class="ui-nav">
+      <div class="ui-nav-l"></div>
+      <div class="ui-nav-title" id="home-nav">Today</div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" id="add" aria-label="New habit"></button></div>
+    </header>
+    <div class="ui-scroll">
+      <div class="ui-head">
+        <h1 class="ui-largetitle" id="home-title">Today</h1>
+        <p class="ui-subhead" id="home-date"></p>
+      </div>
+      <div id="home-body">
+        <div class="hb-week" id="week"></div>
+        <div class="ui-section" id="build-sec">
+          <div class="ui-section-head"><h2 class="ui-title3">Habits</h2><span class="ui-subhead ui-num" id="build-count"></span></div>
+          <div class="hb-tiles" id="tiles"></div>
+          <p class="ui-footnote hb-hint" id="tap-hint">Tap a ring when it's done. Tap the habit to see its history.</p>
+        </div>
+        <div class="ui-section" id="quit-sec">
+          <div class="ui-section-head"><h2 class="ui-title3">Quitting</h2></div>
+          <div class="hb-quits" id="quits"></div>
+        </div>
+      </div>
+      <div class="ui-empty hb-empty" id="empty" hidden>
+        <div class="mark" id="empty-mark"></div>
+        <h2 class="ui-title2">Start a habit</h2>
+        <p class="ui-subhead">Build something up a little every day, or count the days since you stopped something.</p>
+        <div class="acts">
+          <button class="ui-btn block" type="button" id="empty-build">Build a habit</button>
+          <button class="ui-btn block tinted" type="button" id="empty-quit">Quit a habit</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- a habit being built -->
+  <section class="ui-screen" id="habit" hidden>
+    <header class="ui-nav">
+      <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
+      <div class="ui-nav-title" id="h-nav"></div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" id="h-edit">Edit</button></div>
+    </header>
+    <div class="ui-scroll">
+      <div class="hb-hero"><span class="ic" id="h-ic"></span><div style="min-width:0"><h1 class="ui-title1" id="h-name"></h1><p class="ui-subhead" id="h-freq"></p></div></div>
+      <div class="hb-big"><p class="ui-bignum" id="h-streak">0</p><p class="ui-subhead" id="h-streak-l"></p></div>
+      <div class="ui-section" style="margin-top:28px"><div class="ui-figures" id="h-figs"></div></div>
+      <div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">History</h2><span class="ui-subhead">Tap a day to change it</span></div><div id="h-cal"></div></div>
+    </div>
+    <div class="ui-bar clear"><button class="ui-btn block" type="button" id="h-done"></button></div>
+  </section>
+
+  <!-- a habit being quit -->
+  <section class="ui-screen" id="quit" hidden>
+    <header class="ui-nav">
+      <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
+      <div class="ui-nav-title" id="q-nav"></div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" id="q-edit">Edit</button></div>
+    </header>
+    <div class="ui-scroll">
+      <div class="hb-hero"><span class="ic" id="q-ic"></span><div style="min-width:0"><h1 class="ui-title1" id="q-name"></h1><p class="ui-subhead" id="q-since"></p></div></div>
+      <div class="hb-big"><p class="ui-bignum" id="q-days">0</p><p class="ui-subhead" id="q-days-l"></p></div>
+      <div class="hb-ms"><div class="ui-progress" id="q-bar" style="height:8px;border-radius:4px"><i></i></div><p class="ui-footnote" id="q-ms"></p></div>
+      <div class="hb-acts"><button class="ui-btn tinted" type="button" id="q-urge">I rode out an urge</button><button class="ui-btn gray" type="button" id="q-slip">I slipped</button></div>
+      <div class="ui-section" style="margin-top:32px"><div class="ui-figures" id="q-figs"></div></div>
+      <div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Days free</h2></div><div id="q-cal"></div></div>
+      <div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Slips</h2></div><div class="ui-list" id="q-slips"></div></div>
+    </div>
+  </section>
+</div>
+
+<!-- make or change a habit -->
+<div class="ui-sheet full" id="edit" hidden role="dialog" aria-label="Habit">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="e-cancel">Cancel</button><h2 id="e-title">New habit</h2><button class="ui-navbtn strong" type="button" id="e-save">Add</button></div>
+  <div class="ui-sheet-body">
+    <div class="ui-pad" id="e-kind-wrap" style="margin-top:6px"><div class="ui-seg" id="e-kind"><button type="button" data-v="build">Build a habit</button><button type="button" data-v="quit">Quit a habit</button></div></div>
+    <div class="ui-section" style="margin-top:20px"><div class="ui-list"><label class="ui-row"><input id="e-name" type="text" maxlength="40" autocomplete="off"></label></div></div>
+    <div class="ui-section" style="margin-top:28px"><div class="ui-section-head"><h3 class="ui-headline">Icon</h3></div><div class="hb-icons" id="e-icons"></div></div>
+    <div class="ui-section" style="margin-top:28px" id="e-build">
+      <div class="ui-section-head"><h3 class="ui-headline">How often</h3></div>
+      <div class="ui-pad"><div class="ui-seg" id="e-freq"><button type="button" data-v="daily">Every day</button><button type="button" data-v="days">Some days</button><button type="button" data-v="weekly">Times a week</button></div></div>
+      <div class="hb-days" id="e-days"></div>
+      <div class="ui-section" style="margin-top:14px" id="e-times"><div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Times a week</span></span><div class="ui-stepper"><button type="button" id="e-n-dn" aria-label="Fewer"></button><span id="e-n">3</span><button type="button" id="e-n-up" aria-label="More"></button></div></div></div></div>
+    </div>
+    <div class="ui-section" style="margin-top:28px" id="e-quit">
+      <div class="ui-section-head"><h3 class="ui-headline">When was the last time?</h3></div>
+      <div class="ui-pad"><div class="ui-chips" id="e-when"><button class="ui-chip" type="button" data-v="now">Today</button><button class="ui-chip" type="button" data-v="y">Yesterday</button><button class="ui-chip" type="button" data-v="pick">Pick a day</button></div></div>
+      <div class="hb-field" style="margin-top:12px" id="e-date-wrap"><input class="ui-input" id="e-date" type="date"></div>
+    </div>
+    <div class="ui-section" style="margin-top:36px" id="e-del-sec"><div class="ui-list"><button class="ui-row center" type="button" id="e-del"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete habit</span></span></button></div></div>
+  </div>
+</div>
+
+<script>
+(async function () {
+  'use strict';
+  var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'habits:v1', DAY = 864e5;
+  var uid = function () { return Math.random().toString(36).slice(2, 10); };
+  var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  var parse = function (k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  var add = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
+  var wd = function (k) { return (parse(k).getDay() + 6) % 7 + 1; }; // Monday 1 to Sunday 7
+  var monday = function (k) { return add(k, 1 - wd(k)); };
+  var nice = function (k, o) { return parse(k).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
+  var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  var today = function () { return ymd(new Date()); };
+  var ICONS = ['book', 'walk', 'dumbbell', 'leaf', 'drop', 'bed', 'pen', 'pill', 'heart', 'sun', 'nosmoke', 'glass', 'phone', 'target', 'moon', 'flame', 'clock', 'timer'];
+  var WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+  /* ---------- what is kept ---------- */
+  var S = null;
+  try { S = await UI.store.get(KEY); } catch (e) { S = null; }
+  var fresh = !S || !Array.isArray(S.habits);
+  if (fresh) S = { habits: [], done: {}, slips: {}, urges: {} };
+  ['done', 'slips', 'urges'].forEach(function (k) { S[k] = S[k] || {}; });
+  var save = function () { UI.store.set(KEY, S); };
+  if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
+  function demo() {
+    var t = today(), now = Date.now();
+    var mk = function (name, ic, kind, f) { var h = Object.assign({ id: uid(), name: name, icon: ic, kind: kind, start: add(t, -70), made: now - 70 * DAY }, f || {}); S.habits.push(h); S.done[h.id] = {}; return h; };
+    var read = mk('Read 20 pages', 'book', 'build', { freq: 'daily' });
+    for (var i = 1; i <= 11; i++) S.done[read.id][add(t, -i)] = 1;
+    for (i = 13; i <= 70; i++) if ((i * 7) % 10 < 7) S.done[read.id][add(t, -i)] = 1;
+    var walk = mk('Walk 8,000 steps', 'walk', 'build', { freq: 'daily' });
+    for (i = 0; i <= 4; i++) S.done[walk.id][add(t, -i)] = 1;
+    for (i = 6; i <= 70; i++) if ((i * 3) % 7 !== 2) S.done[walk.id][add(t, -i)] = 1;
+    var gym = mk('Gym', 'dumbbell', 'build', { freq: 'weekly', n: 3 });
+    var mon = monday(t);
+    [0, 2].forEach(function (d) { if (add(mon, d) <= t) S.done[gym.id][add(mon, d)] = 1; });
+    for (var w = 1; w <= 9; w++) [0, 2, 4].forEach(function (d) { if (!(w === 4 && d === 4)) S.done[gym.id][add(mon, d - 7 * w)] = 1; });
+    var med = mk('Meditate 10 minutes', 'leaf', 'build', { freq: 'days', days: [1, 2, 3, 4, 5] });
+    for (i = 1; i <= 60; i++) { var k = add(t, -i); if (wd(k) <= 5 && i % 11 !== 3) S.done[med.id][k] = 1; }
+    var vape = mk('Vaping', 'nosmoke', 'quit', { since: now - 62 * DAY });
+    S.slips[vape.id] = [now - 41 * DAY - 3 * 36e5, now - 26 * DAY + 2 * 36e5, now - 12 * DAY - 5.5 * 36e5];
+    S.urges[vape.id] = []; for (i = 0; i < 18; i++) S.urges[vape.id].push(now - (i * 3.3 + 0.4) * DAY);
+    S.urges[vape.id].sort();
+  }
+
+  /* ---------- the sums ---------- */
+  var hById = function (id) { return S.habits.find(function (h) { return h.id === id; }); };
+  var done = function (h, k) { return !!(S.done[h.id] && S.done[h.id][k]); };
+  var due = function (h, k) { return h.freq === 'days' ? (h.days || []).indexOf(wd(k)) >= 0 : true; };
+  var weekCount = function (h, k) { var m = monday(k), n = 0; for (var i = 0; i < 7; i++) if (done(h, add(m, i))) n++; return n; };
+  function streak(h) {
+    var t = today(), n = 0, k;
+    if (h.freq === 'weekly') {
+      k = monday(t); if (weekCount(h, k) >= h.n) n++;
+      for (k = add(k, -7); k >= monday(h.start); k = add(k, -7)) { if (weekCount(h, k) >= h.n) n++; else break; }
+      return n;
+    }
+    k = due(h, t) && !done(h, t) ? add(t, -1) : t;
+    for (var i = 0; i < 1500 && k >= h.start; i++, k = add(k, -1)) { if (!due(h, k)) continue; if (done(h, k)) n++; else break; }
+    return n;
+  }
+  function best(h) {
+    var t = today(), run = 0, top = 0, k;
+    if (h.freq === 'weekly') { for (k = monday(h.start); k <= t; k = add(k, 7)) { if (weekCount(h, k) >= h.n) { run++; top = Math.max(top, run); } else if (k !== monday(t)) run = 0; } return top; }
+    for (k = h.start; k <= t; k = add(k, 1)) { if (!due(h, k)) continue; if (done(h, k)) { run++; top = Math.max(top, run); } else if (k !== t) run = 0; }
+    return top;
+  }
+  function monthPct(h) {
+    var t = today(), k = t.slice(0, 8) + '01', dueN = 0, n = 0;
+    if (k < h.start) k = h.start;
+    if (h.freq === 'weekly') { for (; k <= t; k = add(k, 1)) if (done(h, k)) n++; var weeks = Math.max(1, Math.ceil(+t.slice(8) / 7)); return Math.min(100, Math.round(n / (h.n * weeks) * 100)); }
+    for (; k <= t; k = add(k, 1)) { if (!due(h, k) || (k === t && !done(h, k))) continue; dueN++; if (done(h, k)) n++; }
+    return dueN ? Math.round(n / dueN * 100) : 0;
+  }
+  var total = function (h) { return Object.keys(S.done[h.id] || {}).length; };
+  var freqText = function (h) { return h.freq === 'weekly' ? plural(h.n, 'time') + ' a week' : h.freq === 'days' ? (h.days || []).length === 5 && (h.days || []).every(function (d) { return d <= 5; }) ? 'Weekdays' : (h.days || []).map(function (d) { return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1]; }).join(', ') : 'Every day'; };
+  // quitting
+  var lastStart = function (h) { var s = S.slips[h.id] || []; return s.length ? Math.max(h.since, s[s.length - 1]) : h.since; };
+  var daysFree = function (h) { return Math.max(0, Math.round((parse(today()) - parse(ymd(new Date(lastStart(h))))) / DAY)); };
+  function bestRun(h) {
+    var pts = [h.since].concat(S.slips[h.id] || []).concat([Date.now()]), top = 0;
+    for (var i = 1; i < pts.length; i++) top = Math.max(top, Math.round((parse(ymd(new Date(pts[i]))) - parse(ymd(new Date(pts[i - 1])))) / DAY));
+    return top;
+  }
+  var MS = [1, 3, 7, 14, 30, 60, 90, 180, 365, 730, 1095];
+  var msName = function (n) { return n === 1 ? '1 day' : n < 7 ? n + ' days' : n === 7 ? '1 week' : n === 14 ? '2 weeks' : n === 30 ? '1 month' : n === 60 ? '2 months' : n === 90 ? '3 months' : n === 180 ? '6 months' : n === 365 ? '1 year' : (n / 365) + ' years'; };
+  function milestone(days) { var next = MS.find(function (m) { return m > days; }) || days + 365, prev = MS.filter(function (m) { return m <= days; }).pop() || 0; return { next: next, frac: (days - prev) / (next - prev), left: next - days }; }
+  var nextText = function (m) { return msName(m.next) + ' free ' + (m.left === 1 ? 'tomorrow' : 'on ' + nice(add(today(), m.left))); };
+
+  /* ---------- today ---------- */
+  var sel = today();
+  var ring = function (cls, size, w, f) { var r = (size - w) / 2, c = 2 * Math.PI * r; return '<svg class="hb-r ' + cls + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="t" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '"/><circle class="b" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2) + '"/></svg>'; };
+  var setRing = function (svg, f) { var b = svg.querySelector('.b'), c = parseFloat(b.getAttribute('stroke-dasharray')); b.setAttribute('stroke-dashoffset', (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2)); };
+  var builds = function () { return S.habits.filter(function (h) { return h.kind === 'build'; }); };
+  var quits = function () { return S.habits.filter(function (h) { return h.kind === 'quit'; }); };
+  var tileFrac = function (h, k) { return h.freq === 'weekly' ? Math.min(1, weekCount(h, k) / h.n) : done(h, k) ? 1 : 0; };
+  var tileSub = function (h, k) {
+    if (h.freq === 'weekly') return weekCount(h, k) + ' of ' + h.n + ' this week';
+    if (!due(h, k)) return 'Not today';
+    var st = streak(h);
+    if (k === today()) return done(h, k) ? (st > 1 ? st + ' days in a row' : 'Done') : st ? plural(st, 'day') + ' in a row' : 'Not done yet';
+    return done(h, k) ? 'Done' : 'Not done';
+  };
+  var dayFrac = function (k) { var hs = builds().filter(function (h) { return h.freq !== 'weekly' && due(h, k) && k >= h.start; }); return hs.length ? hs.filter(function (h) { return done(h, k); }).length / hs.length : 0; };
+
+  function renderHome() {
+    var has = S.habits.length > 0, t = today();
+    $('#home-body').hidden = !has; $('#empty').hidden = has;
+    var title = sel === t ? 'Today' : sel === add(t, -1) ? 'Yesterday' : nice(sel, { weekday: 'long' });
+    $('#home-title').textContent = title; $('#home-nav').textContent = title;
+    $('#home-date').textContent = nice(sel, { weekday: 'long', day: 'numeric', month: 'long' });
+    if (!has) return;
+    // the last seven days, ending today: tap one to fill in or change that day
+    $('#week').innerHTML = [6, 5, 4, 3, 2, 1, 0].map(function (back) {
+      var k = add(t, -back);
+      return '<button type="button" class="hb-day' + (k === sel ? ' sel' : '') + '" data-k="' + k + '" aria-label="' + esc(nice(k, { weekday: 'long', day: 'numeric', month: 'long' })) + '"><b>' + WD[wd(k) - 1] + '</b><span class="hb-dr">' + ring('', 38, 3.5, dayFrac(k)) + '<span>' + parse(k).getDate() + '</span></span></button>';
+    }).join('');
+    $$('#week .hb-day').forEach(function (b) { b.onclick = function () { sel = b.getAttribute('data-k'); renderHome(); }; });
+    var bs = builds().slice().sort(function (a, b) { return (due(b, sel) ? 1 : 0) - (due(a, sel) ? 1 : 0); });
+    $('#build-sec').hidden = !bs.length;
+    $('#tiles').innerHTML = bs.map(function (h) {
+      var d = h.freq === 'weekly' ? done(h, sel) : done(h, sel);
+      return '<div class="hb-tile' + (d ? ' done' : '') + (!due(h, sel) ? ' off' : '') + '" data-h="' + h.id + '" role="button" tabindex="0"><button type="button" class="hb-ring" data-tick="' + h.id + '" aria-label="Done: ' + esc(h.name) + '">' + ring('', 64, 6, tileFrac(h, sel)) + '<span class="hb-in">' + icon(h.icon) + '</span></button><span style="min-width:0;width:100%"><span class="hb-tname">' + esc(h.name) + '</span><span class="hb-tsub">' + esc(tileSub(h, sel)) + '</span></span></div>';
+    }).join('');
+    $$('#tiles [data-tick]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); tick(b.getAttribute('data-tick')); }; });
+    $$('#tiles .hb-tile').forEach(function (el) { el.onclick = function () { openHabit(el.getAttribute('data-h')); }; });
+    countLine();
+    $('#tap-hint').hidden = !!S.hintSeen;
+    var qs = quits();
+    $('#quit-sec').hidden = !qs.length;
+    $('#quits').innerHTML = qs.map(function (h) {
+      var n = daysFree(h), m2 = milestone(n);
+      return '<button type="button" class="hb-quit" data-q="' + h.id + '"><span class="hb-quit-top"><span style="min-width:0"><span class="ui-headline" style="display:block">' + esc(h.name) + '</span><span class="ui-footnote" style="display:block;margin-top:3px">' + esc(nextText(m2)) + '</span></span><span class="hb-quit-n">' + n + '<small>' + (n === 1 ? 'day' : 'days') + ' free</small></span></span><span class="ui-progress"><i style="width:' + Math.round(m2.frac * 100) + '%"></i></span></button>';
+    }).join('');
+    $$('#quits [data-q]').forEach(function (b) { b.onclick = function () { openQuit(b.getAttribute('data-q')); }; });
+  }
+  function countLine() {
+    var dueHs = builds().filter(function (h) { return h.freq === 'weekly' ? weekCount(h, sel) < h.n || done(h, sel) : due(h, sel); });
+    var n = dueHs.filter(function (h) { return done(h, sel); }).length;
+    $('#build-count').textContent = dueHs.length ? n + ' of ' + dueHs.length + ' done' : '';
+  }
+  function tick(id) {
+    var h = hById(id), k = sel; if (!h) return;
+    var log = S.done[h.id] || (S.done[h.id] = {});
+    if (log[k]) delete log[k]; else log[k] = 1;
+    if (!S.hintSeen) S.hintSeen = 1;
+    save();
+    var el = $('#tiles [data-h="' + id + '"]');
+    if (el) {
+      el.classList.toggle('done', !!log[k]);
+      setRing(el.querySelector('.hb-ring svg'), tileFrac(h, k));
+      el.querySelector('.hb-tsub').textContent = tileSub(h, k);
+      if (log[k]) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    }
+    var day = $('#week [data-k="' + k + '"] svg'); if (day) setRing(day, dayFrac(k));
+    countLine();
+  }
+
+  /* ---------- one habit being built ---------- */
+  var curH = null;
+  function openHabit(id) { curH = hById(id); if (!curH) return; renderHabit(); UI.push('habit'); }
+  function renderHabit() {
+    var h = curH, t = today(), st = streak(h), weekly = h.freq === 'weekly';
+    $('#h-ic').innerHTML = icon(h.icon); $('#h-name').textContent = h.name; $('#h-nav').textContent = h.name; $('#h-freq').textContent = freqText(h);
+    $('#h-streak').textContent = st; $('#h-streak-l').textContent = weekly ? (st === 1 ? 'week in a row' : 'weeks in a row') : (st === 1 ? 'day in a row' : 'days in a row');
+    var figs = [[best(h), 'Best run'], [monthPct(h) + '%', 'This month'], [total(h), 'Times in all']];
+    $('#h-figs').innerHTML = figs.map(function (f) { return '<div class="ui-figure"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
+    UI.calendar($('#h-cal'), { month: curH._month || new Date(), mark: function (k) { return k < h.start ? '' : done(h, k) ? 'on' : ''; }, onTap: function (k) { if (k < h.start) { h.start = k; } var log = S.done[h.id] || (S.done[h.id] = {}); var was = !!log[k]; if (was) delete log[k]; else log[k] = 1; save(); keepMonth(); renderHabit(); UI.toast((was ? 'Unmarked ' : 'Marked ') + nice(k), { undo: function () { if (was) log[k] = 1; else delete log[k]; save(); keepMonth(); renderHabit(); } }); } });
+    var d = done(h, t);
+    var btn = $('#h-done'); btn.className = 'ui-btn block' + (d ? ' tinted' : ''); btn.innerHTML = d ? icon('check', 'sm') + 'Done today' : 'Mark today done';
+  }
+  function keepMonth() { var b = $('#h-cal .ui-cal-head b'); if (b) curH._month = new Date(b.textContent + ' 1'); }
+  $('#h-done').onclick = function () { var h = curH, k = today(), log = S.done[h.id] || (S.done[h.id] = {}); if (log[k]) delete log[k]; else log[k] = 1; save(); renderHabit(); renderHome(); };
+  $('#h-edit').onclick = function () { openEdit(curH); };
+
+  /* ---------- one habit being quit ---------- */
+  var curQ = null, qTimer = 0;
+  function openQuit(id) { curQ = hById(id); if (!curQ) return; renderQuit(); UI.push('quit'); }
+  function renderQuit() {
+    var h = curQ, n = daysFree(h), ls = lastStart(h), m = milestone(n), slips = S.slips[h.id] || [], urges = S.urges[h.id] || [];
+    $('#q-ic').innerHTML = icon(h.icon); $('#q-name').textContent = h.name; $('#q-nav').textContent = h.name;
+    var lsk = ymd(new Date(ls));
+    $('#q-since').textContent = 'Since ' + nice(lsk, { weekday: 'long', day: 'numeric', month: 'long' }) + (h.exact !== false || slips.length ? ' at ' + clock(ls) : '');
+    $('#q-days').textContent = n;
+    var hrs = Math.floor((Date.now() - ls) / 36e5);
+    $('#q-days-l').textContent = (n === 1 ? 'day' : 'days') + ' free' + (n === 0 ? (hrs < 1 ? ', started just now' : ', ' + plural(hrs, 'hour') + ' so far') : '');
+    $('#q-bar i').style.width = Math.round(m.frac * 100) + '%';
+    $('#q-ms').textContent = 'Next: ' + nextText(m);
+    $('#q-figs').innerHTML = [[bestRun(h), 'Best run'], [urges.length, 'Urges beaten'], [slips.length, slips.length === 1 ? 'Slip' : 'Slips']].map(function (f) { return '<div class="ui-figure"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
+    var slipDays = {}; slips.forEach(function (s) { slipDays[ymd(new Date(s))] = 1; });
+    var startK = ymd(new Date(h.since)), t = today();
+    UI.calendar($('#q-cal'), { month: curQ._month || new Date(), mark: function (k) { return slipDays[k] ? 'miss' : k >= startK && k <= t ? 'part' : ''; } });
+    $('#q-slips').innerHTML = slips.length ? slips.slice().reverse().map(function (s) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(nice(ymd(new Date(s)), { weekday: 'long', day: 'numeric', month: 'long' })) + '</span></span><span class="ui-row-value">' + clock(s) + '</span></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">No slips. Every one you log is kept here, so you can see when they happen.</span></span></div>';
+    clearInterval(qTimer); qTimer = setInterval(function () { if (UI.top() === 'quit') { var nn = daysFree(curQ); if (String(nn) !== $('#q-days').textContent) renderQuit(); } else clearInterval(qTimer); }, 30000);
+  }
+  $('#q-urge').onclick = function () {
+    var a = S.urges[curQ.id] || (S.urges[curQ.id] = []); a.push(Date.now()); save(); renderQuit(); renderHome();
+    UI.toast('Well done. ' + plural(a.length, 'urge') + ' ridden out.', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); } });
+  };
+  $('#q-slip').onclick = function () {
+    var a = S.slips[curQ.id] || (S.slips[curQ.id] = []), before = daysFree(curQ); a.push(Date.now()); save(); renderQuit(); renderHome();
+    UI.toast(before ? 'Logged. Your ' + plural(before, 'day') + ' still count: starting again.' : 'Logged. Starting again.', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); }, ms: 5000 });
+  };
+  $('#q-edit').onclick = function () { openEdit(curQ); };
+
+  /* ---------- make or change a habit ---------- */
+  var E = null;
+  function openEdit(h, kind) {
+    E = h ? { h: h, kind: h.kind, name: h.name, icon: h.icon, freq: h.freq || 'daily', days: (h.days || [1, 2, 3, 4, 5]).slice(), n: h.n || 3, when: 'keep' }
+          : { kind: kind || 'build', name: '', icon: kind === 'quit' ? 'nosmoke' : 'book', freq: 'daily', days: [1, 2, 3, 4, 5], n: 3, when: 'now' };
+    $('#e-title').textContent = h ? 'Edit habit' : 'New habit'; $('#e-save').textContent = h ? 'Save' : 'Add';
+    $('#e-kind-wrap').hidden = !!h; $('#e-del-sec').hidden = !h;
+    $('#e-name').value = E.name;
+    $('#e-date').max = today(); $('#e-date').value = '';
+    renderEdit(); UI.sheet('edit');
+    if (!h) setTimeout(function () { try { $('#e-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
+  }
+  function renderEdit() {
+    var q = E.kind === 'quit';
+    $$('#e-kind button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === E.kind); });
+    $('#e-name').placeholder = q ? 'What you are quitting, like Vaping' : 'Name, like Read 20 pages';
+    $('#e-icons').innerHTML = ICONS.map(function (n) { return '<button type="button" data-i="' + n + '" class="' + (n === E.icon ? 'on' : '') + '" aria-label="' + n + '">' + icon(n) + '</button>'; }).join('');
+    $$('#e-icons button').forEach(function (b) { b.onclick = function () { E.icon = b.getAttribute('data-i'); renderEdit(); }; });
+    $('#e-build').hidden = q; $('#e-quit').hidden = !q || (!!E.h);
+    $$('#e-freq button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === E.freq); b.onclick = function () { E.freq = b.getAttribute('data-v'); renderEdit(); }; });
+    $('#e-days').hidden = E.freq !== 'days'; $('#e-times').hidden = E.freq !== 'weekly';
+    $('#e-days').innerHTML = WD.map(function (w, i) { return '<button type="button" class="ui-chip' + (E.days.indexOf(i + 1) >= 0 ? ' on' : '') + '" data-d="' + (i + 1) + '">' + w + '</button>'; }).join('');
+    $$('#e-days .ui-chip').forEach(function (b) { b.onclick = function () { var d = +b.getAttribute('data-d'), i = E.days.indexOf(d); if (i >= 0) { if (E.days.length > 1) E.days.splice(i, 1); } else E.days.push(d); E.days.sort(); renderEdit(); }; });
+    $('#e-n').textContent = E.n;
+    $$('#e-when .ui-chip').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === E.when); b.onclick = function () { E.when = b.getAttribute('data-v'); renderEdit(); if (E.when === 'pick') setTimeout(function () { try { $('#e-date').showPicker(); } catch (e) { $('#e-date').focus(); } }, 50); }; });
+    $('#e-date-wrap').hidden = E.when !== 'pick';
+  }
+  $$('#e-kind button').forEach(function (b) { b.onclick = function () { E.kind = b.getAttribute('data-v'); if (E.kind === 'quit' && E.icon === 'book') E.icon = 'nosmoke'; if (E.kind === 'build' && E.icon === 'nosmoke') E.icon = 'book'; renderEdit(); }; });
+  $('#e-name').oninput = function () { E.name = this.value; };
+  $('#e-n-dn').innerHTML = '<svg class="ui-i sm" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; $('#e-n-up').innerHTML = icon('add', 'sm');
+  $('#e-n-dn').onclick = function () { E.n = Math.max(1, E.n - 1); $('#e-n').textContent = E.n; };
+  $('#e-n-up').onclick = function () { E.n = Math.min(7, E.n + 1); $('#e-n').textContent = E.n; };
+  $('#e-cancel').onclick = function () { UI.close('edit'); };
+  $('#e-save').onclick = function () {
+    var name = (E.name || '').trim();
+    if (!name) { $('#e-name').focus(); UI.toast(E.kind === 'quit' ? 'Say what you are quitting first.' : 'Give the habit a name first.'); return; }
+    var since = Date.now(), exact = true;
+    if (E.kind === 'quit' && !E.h) {
+      if (E.when === 'y') { since = parse(add(today(), -1)).getTime(); exact = false; }
+      if (E.when === 'pick') { var v = $('#e-date').value; if (!v) { UI.toast('Pick the day it last happened.'); return; } since = parse(v).getTime(); exact = false; }
+    }
+    if (E.h) { Object.assign(E.h, { name: name, icon: E.icon, freq: E.freq, days: E.days.slice(), n: E.n }); }
+    else { var h = { id: uid(), name: name, icon: E.icon, kind: E.kind, start: today(), made: Date.now() }; if (E.kind === 'build') Object.assign(h, { freq: E.freq, days: E.days.slice(), n: E.n }); else Object.assign(h, { since: since, exact: exact }); S.habits.push(h); S.done[h.id] = {}; }
+    save(); UI.close('edit'); renderHome();
+    if (UI.top() === 'habit') renderHabit(); if (UI.top() === 'quit') renderQuit();
+  };
+  $('#e-del').onclick = function () {
+    var h = E.h, i = S.habits.indexOf(h); S.habits.splice(i, 1); save(); UI.close('edit');
+    if (UI.top() !== 'home') UI.pop();
+    renderHome();
+    UI.toast('Deleted ' + h.name, { undo: function () { S.habits.splice(i, 0, h); save(); renderHome(); } });
+  };
+
+  /* ---------- wiring ---------- */
+  $('#add').innerHTML = icon('add'); $('#empty-mark').innerHTML = icon('target');
+  $('#add').onclick = function () { openEdit(null, 'build'); };
+  $('#empty-build').onclick = function () { openEdit(null, 'build'); };
+  $('#empty-quit').onclick = function () { openEdit(null, 'quit'); };
+  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Today</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && sel !== today() && !document.querySelector('.hb-day.sel')) { sel = today(); renderHome(); } });
+  renderHome(); UI.show('home');
+})();
+</script>
+<!--IDEAS: Remind me at a time I choose | Add a note to a day | Show which weekday I miss most-->
+</body>
+</html>
