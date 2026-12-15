@@ -1,6 +1,7 @@
 // A tiny hash router: '#/t/abc?tab=history'. The browser's Back button and the
 // phone's back gesture walk through screens (and builder steps) for free.
 import { useMemo, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 
 export type Route = { parts: string[]; q: Record<string, string> };
 
@@ -37,9 +38,38 @@ export function back(fallback = ''): void {
   else go(fallback, undefined, true);
 }
 
+// Moving between Everything's screens animates (Julian, 15 December: "no smooth transitions between pages"): a screen
+// further in slides in from the right and the one behind slides a little left, back is the reverse, and an app opens
+// from the library by growing into place and shrinks back into it. Steps inside one screen (builder steps, the
+// journey) are left alone. Uses the browser's view transitions, so nothing in the screens themselves has to change.
+const RANK: Record<string, number> = { '': 0, x: 0, start: 1, you: 1, make: 2, new: 2 };
+let shown = typeof location !== 'undefined' ? parseHash(location.hash).parts : [];
+function kindOf(from: string[], to: string[]): string | null {
+  const a = from[0] || '', b = to[0] || '';
+  if (a === b && (from[1] || '') === (to[1] || '')) return null;
+  if (b === 't') return a === 'make' ? 'fade' : 'open';
+  if (a === 't') return (RANK[b] ?? 1) === 0 ? 'close' : 'fade';
+  const ra = RANK[a] ?? 1, rb = RANK[b] ?? 1;
+  return rb > ra ? 'push' : rb < ra ? 'pop' : 'fade';
+}
 const listen = (fn: () => void) => {
-  window.addEventListener('hashchange', fn);
-  return () => window.removeEventListener('hashchange', fn);
+  const on = () => {
+    const to = parseHash(location.hash).parts;
+    const kind = kindOf(shown, to);
+    shown = to;
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+    const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!kind || !doc.startViewTransition || (navigator as Navigator & { webdriver?: boolean }).webdriver || document.hidden) return fn();
+    document.documentElement.dataset.vt = slow ? 'fade' : kind;
+    try {
+      const t = doc.startViewTransition(() => flushSync(fn));
+      t.finished.finally(() => delete document.documentElement.dataset.vt);
+    } catch {
+      fn();
+    }
+  };
+  window.addEventListener('hashchange', on);
+  return () => window.removeEventListener('hashchange', on);
 };
 
 export function useRoute(): Route {

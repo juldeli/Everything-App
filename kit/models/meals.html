@@ -938,7 +938,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
     b.disabled = false; b.innerHTML = icon('bolt', 'sm') + ' Work it out';
   }
   function saveEditor() {
-    var t = $('#ed-n').value.trim(); if (!t) { shake($('#ed-n')); $('#ed-n').focus(); return; }
+    var t = $('#ed-n').value.trim(); if (!t) { shake($('#ed-n')); UI.need('#ed-n'); return; }
     var ing = $('#ed-i').value.split('\n').map(function (x) { return x.replace(/^[-•*\d.)\s]+(?=\D)/, function (m) { return /\d/.test(m) && !/[.)]\s*$/.test(m) ? m : ''; }).trim(); }).filter(Boolean).map(parseIng);
     var steps = $('#ed-st').value.split('\n').map(function (x) { return x.replace(/^\s*(\d+[.)]|step \d+:?)\s*/i, '').trim(); }).filter(Boolean);
     var tags = $$('#ed-slots .on').map(function (b) { return b.getAttribute('data-v'); });

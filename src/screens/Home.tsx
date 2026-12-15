@@ -12,6 +12,7 @@ import { useCalmFrame } from './Journey';
 import { LineIcon } from '../ui/icons';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
+import { haptic } from '../lib/native';
 import { useStore, write } from '../lib/store';
 import { useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, patchSettings, setTracking, track, setHelp } from '../lib/track';
@@ -184,7 +185,18 @@ function AppBanner({ tool }: { tool: Tool }) {
       type="button"
       className={cx('h-item h-ban', !look.app && 'is-tool')}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
-      style={look.app ? { background: `color-mix(in srgb, ${look.acc} 17%, ${look.bg})`, color: look.ink, ['--acc2' as string]: look.acc, ['--bg2' as string]: look.bg } : undefined}
+      style={
+        look.app
+          ? {
+              // Richer than a flat tint (a tester, 15 December: "too bland, something is missing"): the app's own colour
+              // runs corner to corner and glows behind its phone.
+              background: `radial-gradient(120% 90% at 92% 8%, color-mix(in srgb, ${look.acc} 46%, transparent) 0%, transparent 62%), linear-gradient(160deg, color-mix(in srgb, ${look.acc} 12%, ${look.bg}) 0%, color-mix(in srgb, ${look.acc} 30%, ${look.bg}) 100%)`,
+              color: look.ink,
+              ['--acc2' as string]: look.acc,
+              ['--bg2' as string]: look.bg,
+            }
+          : undefined
+      }
       onClick={open}
       aria-label={'Open ' + tool.name}
     >
@@ -319,9 +331,10 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
       </div>
       <div className="scr-body">
         <div className="h-top">
-          <span className="h-brand">
+          {/* Everything's name is its home: it opens the page where a new app is made (Julian, 15 December). */}
+          <button type="button" className="h-brand h-brandbtn" aria-label="Make a new app" onClick={() => (sfx('tap'), go('start'))}>
             Everything<i aria-hidden="true" />
-          </span>
+          </button>
           <button type="button" className="h-lib" aria-label="You and settings" title="You and settings" onClick={() => go('you')}>
             <span>
               <ProfileIcon />
@@ -386,7 +399,8 @@ function MakeBar() {
       aria-label="Make me a…"
       onClick={() => {
         sfx('pick');
-        go('make', { k: uid() });
+        // The branded make page with the examples (Julian, 15 December: the bare describe page felt cut off from the app).
+        launch(ref.current?.querySelector('.h-send'), () => go('start'));
       }}
     >
       <span className="k-dict-box">
@@ -394,9 +408,7 @@ function MakeBar() {
       </span>
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
       <span className="h-send" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
-        </svg>
+        <SendArrow size={20} />
       </span>
     </button>
   );
@@ -474,6 +486,11 @@ export function Start({ preview = false }: { preview?: boolean }) {
         </div>
       </div>
       <div className="scr-foot h-foot">
+        {tools.length > 0 && (
+          <button type="button" className="linkish mk-tap" onClick={() => (sfx('tap'), go('new', { k: uid() }))}>
+            Or make one by tapping
+          </button>
+        )}
         {installFirst && (
           <button type="button" className="linkish h-install" onClick={() => setInstall(true)}>
             On an iPhone? Home screen first
@@ -703,13 +720,42 @@ function AskBox({ wish, setWish, hint, onGo }: { wish: string; setWish: (w: stri
     <div className={cx('h-ask', ready && 'is-ready')} ref={ref}>
       <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder={hint} label="Make me a" />
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
-      <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={onGo}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
-        </svg>
+      <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={(e) => launch(e.currentTarget, onGo)}>
+        <SendArrow size={22} />
       </button>
     </div>
   );
+}
+
+/** The coral arrow: one that flies away when tapped, a trail behind it, and one that rises back into its place. */
+function SendArrow({ size }: { size: number }) {
+  const a = (cls: string) => (
+    <svg className={cls} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+    </svg>
+  );
+  return (
+    <span className="h-arrows">
+      {a('h-ar h-ar-t3')}
+      {a('h-ar h-ar-t2')}
+      {a('h-ar h-ar-t1')}
+      {a('h-ar h-ar-go')}
+      {a('h-ar h-ar-back')}
+    </span>
+  );
+}
+
+/** The start of the journey (Julian, 15 December: "the arrow flying away"): the button dips, the arrow launches with a
+ *  trail and a ring of light, a fresh arrow rises into its place, then the next screen. From the videos: anticipation,
+ *  a motion trail, follow through and overshoot. Where motion is reduced, it goes at once. */
+export function launch(btn: Element | null | undefined, then: () => void) {
+  const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!btn || slow || (navigator as Navigator & { webdriver?: boolean }).webdriver) return then();
+  if (btn.classList.contains('is-launch')) return;
+  btn.classList.add('is-launch');
+  if (NATIVE) void haptic('light');
+  window.setTimeout(then, 430);
+  window.setTimeout(() => btn.classList.remove('is-launch'), 900);
 }
 
 /** A written app's tile, after Wabi: an icon in the app's own colours and font, its first letter as the mark. */

@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- NAME: Flashcards
 IDEA: Your sets, each with Flashcards, Learn, Test and Match.
+SHORT: Flip, learn, test and match
 PALETTE: #f6f7fb, #4255ff, #ffffff, #282e3e, #ffcd1f
 MODEL: Quizlet, Brainscape, Anki -->
 <html lang="en" data-seed="#4255ff" data-mood="light" data-corners="round" data-density="regular" data-kit="1"
@@ -281,6 +282,19 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
+/* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
+   pill, and the main action as its own circle beside it (.ui-tabadd; .fill for a solid accent one). */
+.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
+.ui-tabbar.float::before { display: none; }
+.ui-tabbar.float.with-add { right: calc(var(--side) + 70px); }
+.ui-tabbar.float .ui-tab { height: 52px; padding-top: 5px; border-radius: 999px; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
+.ui-tabbar.float .ui-tab svg.ui-i { width: 24px; height: 24px; }
+.ui-tabbar.float .ui-tab.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.ui-tabadd { position: absolute; z-index: 5; right: var(--side); bottom: calc(10px + var(--safe-bottom)); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); transition: transform var(--t-tick) var(--ease), translate var(--t-screen) var(--ease-sheet); }
+.ui-tabadd.fill { color: var(--accent-ink); background: var(--accent); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent); }
+.ui-tabadd svg.ui-i { width: 26px; height: 26px; }
+.ui-tabadd:active { transform: scale(.92); }
+.ui-toast.up.over-float { bottom: calc(82px + var(--safe-bottom)); }
 
 /* ---------- a month of days ---------- */
 .ui-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) - 8px) 6px; }
@@ -427,6 +441,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tile.on { box-shadow: inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
 .ui-tile.gone { opacity: 0; transform: scale(.8); pointer-events: none; }
 .ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 360ms var(--ease); }
+.ui-shake { animation: ui-shake 360ms var(--ease); }
 @keyframes ui-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ui-rise { animation: ui-rise var(--t-row) var(--ease) both; }
@@ -726,6 +741,9 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function openSheet(id, opts) {
     var el = $(id); if (!el) return;
     var b = backdrop(); b.hidden = false; el.hidden = false; el.style.transform = '';
+    // a sheet opened over another sits on top of it, whatever their order in the page
+    openSheets = openSheets.filter(function (x) { return x !== el; });
+    el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
     openSheets.push(el); dragSheet(el);
@@ -738,7 +756,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var el = id ? $(id) : openSheets[openSheets.length - 1]; if (!el || !el.classList.contains('is-open')) return;
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.classList.remove('is-open'); el.style.transform = '';
-    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open');
+    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open'); else b.style.zIndex = String(40 + (openSheets.length - 1) * 2);
     var a = doc.activeElement; if (a && el.contains(a)) a.blur();
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     after(el, msOf('--t-screen'), function () { el.hidden = true; if (!openSheets.length) b.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
@@ -764,6 +782,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
     if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar')) && !sh);
+    toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
     toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
     if (!on) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
@@ -981,7 +1000,13 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function sw(btn, on) { btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
   doc.addEventListener('touchstart', function () { }, { passive: true }); // lets :active show on iPhone
 
-  window.UI = { ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A field that still needs filling: it shakes, takes the focus, and says what is missing. Never a silent Save.
+  function need(el, text) {
+    if (typeof el === 'string') el = doc.querySelector(el);
+    if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    if (text) toast(text);
+  }
+  window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();
@@ -1221,6 +1246,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-streakhead .flame svg.ui-i { width: 40px; height: 40px; }
 .fc-streakhead b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
 .fc-streakhead p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px 0 0; }
+.fc-nudge { animation: ui-shake 360ms var(--ease); }
 </style>
 </head>
 <body>
@@ -1865,7 +1891,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     } else {
       $('#ln-body').innerHTML = top + '<div class="fc-ans ui-rise"><p class="fc-anslabel" id="ln-label">Type the answer</p><input class="ui-input" id="ln-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" lang="' + esc(backLang() || 'en') + '"><p class="fc-hintline" id="ln-hint" hidden></p><div class="fc-wrrow" id="ln-row"><button class="ui-btn gray md" type="button" id="ln-hintbtn" style="flex:1">Hint</button><button class="ui-btn md" type="button" id="ln-check" style="flex:1">Answer</button></div><button class="fc-dk" type="button" id="ln-dk">Don’t know?</button></div>';
       var inp = $('#ln-in'); setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 360);
-      var check = function (give) { if (L.locked) return; var v = inp.value; if (!give && !v.trim()) { inp.focus(); return; } L.locked = true; inp.disabled = true; var m = give ? false : marks(v, back(c)); answered(c, !!m, 'wr', v, m === 'close'); };
+      var check = function (give) { if (L.locked) return; var v = inp.value; if (!give && !v.trim()) { inp.placeholder = 'Type an answer, or tap Don’t know'; inp.classList.remove('fc-nudge'); void inp.offsetWidth; inp.classList.add('fc-nudge'); inp.focus(); return; } L.locked = true; inp.disabled = true; var m = give ? false : marks(v, back(c)); answered(c, !!m, 'wr', v, m === 'close'); };
       $('#ln-check').onclick = function () { check(false); }; $('#ln-dk').onclick = function () { check(true); };
       $('#ln-hintbtn').onclick = function () { var h = $('#ln-hint'); h.hidden = false; h.textContent = hintOf(back(c)); inp.focus(); };
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(false); });
@@ -2132,7 +2158,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       '<button class="ui-btn block" type="button" id="nt-go" style="margin-top:20px">Make cards</button>';
     if (N.text) $('#nt-text').value = N.text;
     $('#nt-text').oninput = function () { N.text = this.value; };
-    $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; $('#nt-own-n').focus(); return; } N.n = +v; renderNotes(); }; });
+    $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; UI.need('#nt-own-n'); return; } N.n = +v; renderNotes(); }; });
     $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(200, x); };
     var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo(); if (p) N.photo = p; renderNotes(); };
     $('#nt-go').onclick = makeFromNotes;

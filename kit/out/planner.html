@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- NAME: Planner
 IDEA: Your day as a timeline: tap a task to start, tick it off, see the free time between.
+SHORT: Your day as a timeline
 PALETTE: #ffffff, #ef6f6c, #f6f4f4, #1f1a1c, #4f7cac
 MODEL: Structured, Tiimo, Things -->
 <html lang="en" data-seed="#ef6f6c" data-mood="light" data-corners="round" data-density="regular" data-kit="1"
@@ -440,6 +441,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tile.on { box-shadow: inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
 .ui-tile.gone { opacity: 0; transform: scale(.8); pointer-events: none; }
 .ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 360ms var(--ease); }
+.ui-shake { animation: ui-shake 360ms var(--ease); }
 @keyframes ui-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ui-rise { animation: ui-rise var(--t-row) var(--ease) both; }
@@ -739,6 +741,9 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function openSheet(id, opts) {
     var el = $(id); if (!el) return;
     var b = backdrop(); b.hidden = false; el.hidden = false; el.style.transform = '';
+    // a sheet opened over another sits on top of it, whatever their order in the page
+    openSheets = openSheets.filter(function (x) { return x !== el; });
+    el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
     openSheets.push(el); dragSheet(el);
@@ -751,7 +756,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var el = id ? $(id) : openSheets[openSheets.length - 1]; if (!el || !el.classList.contains('is-open')) return;
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.classList.remove('is-open'); el.style.transform = '';
-    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open');
+    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open'); else b.style.zIndex = String(40 + (openSheets.length - 1) * 2);
     var a = doc.activeElement; if (a && el.contains(a)) a.blur();
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     after(el, msOf('--t-screen'), function () { el.hidden = true; if (!openSheets.length) b.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
@@ -995,7 +1000,13 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function sw(btn, on) { btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
   doc.addEventListener('touchstart', function () { }, { passive: true }); // lets :active show on iPhone
 
-  window.UI = { ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A field that still needs filling: it shakes, takes the focus, and says what is missing. Never a silent Save.
+  function need(el, text) {
+    if (typeof el === 'string') el = doc.querySelector(el);
+    if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    if (text) toast(text);
+  }
+  window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();
@@ -1457,7 +1468,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function saveTask() {
     TK.keep();
     var title = (TK.title || '').trim().slice(0, 60);
-    if (!title) { shake($('.pl-tt')); $('#tk-n').focus(); return; }
+    if (!title) { shake($('.pl-tt')); UI.need('#tk-n'); return; }
     var t = TK.id ? taskOf(TK.id) : null, isNew = !t;
     if (!t) { t = { id: uid(), done: {} }; S.tasks.push(t); }
     t.title = title; t.ic = TK.ic === 'check' && !TK.picked ? guessIcon(title) : TK.ic; t.col = TK.col;
@@ -1490,7 +1501,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
       w.querySelector('.pl-it').onclick = function () { var t = taskOf(id); if (!t) return; openTask(t); TK.inbox = false; TK.date = V.day; TK.start = nextSlot(V.day); renderTask(); };
     });
   }
-  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { i.focus(); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; save(); renderInbox(); UI.toast('In your inbox'); };
+  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { UI.need(i); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; save(); renderInbox(); UI.toast('In your inbox'); };
   $('#ib-add').onclick = quickAdd;
   $('#ib-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') quickAdd(); });
 
@@ -1513,7 +1524,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     };
   }
   $('#ai-go').onclick = async function () {
-    var q = ($('#ai-q').value || '').trim(); if (!q) { $('#ai-q').focus(); return; }
+    var q = ($('#ai-q').value || '').trim(); if (!q) { UI.need('#ai-q'); return; }
     if (!canAI() || AI.busy) return;
     var day = AI.day === 'today' ? today() : addDays(today(), 1), have = timed(dayTasks(day)).map(function (t) { return clock(mins(t.start)) + '–' + clock(mins(t.start) + (t.mins || 15)) + ' ' + t.title; });
     var from = day === today() ? hm(Math.max(mins(S.set.wake), Math.ceil((nowMins() + 5) / 15) * 15)) : S.set.wake;

@@ -15,7 +15,11 @@ wait "$a" || fail=1
 wait "$b" || fail=1
 wait "$c" || fail=1
 wait "$d" || fail=1
-for part in main logs live ai; do
+# Then every hand-made app (kit/models): every control tapped two levels deep, and no words out of their box. Apps that
+# passed and have not changed since are skipped (tests/apps-pass.json).
+bash scripts/kit-build.sh
+python3 tests/apps.py > "$out/apps.txt" 2>&1 || fail=1
+for part in main logs live ai apps; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
 rm -rf "$out"

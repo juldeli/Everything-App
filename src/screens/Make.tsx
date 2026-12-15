@@ -285,13 +285,14 @@ export function Make({ route }: { route: Route }) {
         <IconBtn label="Back" sound="back" onClick={back}>
           <I.back />
         </IconBtn>
-        <div className="t-name">
-          <span className="clip">Make me a…</span>
-        </div>
+        <span className="h-brand mk-brand" aria-hidden="true">
+          Everything<i />
+        </span>
         <span style={{ width: 44 }} />
       </div>
       <div className="scr-body">
         <div className="mk-ask">
+          <h1 className="h-make mk-make">Make me a…</h1>
           <MakeBox text={text} setText={setText} />
           <p className="small muted">
             This goes to our AI to build it. {MAKER} does not see it.

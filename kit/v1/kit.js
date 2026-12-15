@@ -287,6 +287,9 @@
   function openSheet(id, opts) {
     var el = $(id); if (!el) return;
     var b = backdrop(); b.hidden = false; el.hidden = false; el.style.transform = '';
+    // a sheet opened over another sits on top of it, whatever their order in the page
+    openSheets = openSheets.filter(function (x) { return x !== el; });
+    el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
     openSheets.push(el); dragSheet(el);
@@ -299,7 +302,7 @@
     var el = id ? $(id) : openSheets[openSheets.length - 1]; if (!el || !el.classList.contains('is-open')) return;
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.classList.remove('is-open'); el.style.transform = '';
-    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open');
+    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open'); else b.style.zIndex = String(40 + (openSheets.length - 1) * 2);
     var a = doc.activeElement; if (a && el.contains(a)) a.blur();
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     after(el, msOf('--t-screen'), function () { el.hidden = true; if (!openSheets.length) b.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
@@ -543,7 +546,13 @@
   function sw(btn, on) { btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
   doc.addEventListener('touchstart', function () { }, { passive: true }); // lets :active show on iPhone
 
-  window.UI = { ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A field that still needs filling: it shakes, takes the focus, and says what is missing. Never a silent Save.
+  function need(el, text) {
+    if (typeof el === 'string') el = doc.querySelector(el);
+    if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    if (text) toast(text);
+  }
+  window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();

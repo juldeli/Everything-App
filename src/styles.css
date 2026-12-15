@@ -1243,3 +1243,67 @@ html:not([data-dark='1']) .h-glow > span { --s: 34%; }
 .h-glow-1 { right: -75%; top: -15%; }
 .h-glow-2 { left: -75%; top: 20%; }
 .h-glow-3 { right: -75%; top: 50%; }
+
+/* 0.39 (15 December). Library: a bigger icon, name and line under it, to fill the banner; the name nudged right a point. */
+.h-brandbtn { appearance: none; border: 0; background: none; padding: 0 0 0 1px; margin: 0; color: inherit; cursor: pointer; }
+.h-brandbtn:active { opacity: 0.6; }
+.h-ban .h-ban-icon { width: 50px; height: 50px; border-radius: 13px; margin-bottom: 12px; }
+.h-ban .h-ban-icon .h-icon2-mark { font-size: 28px; }
+.h-ban .h-ban-name { font-size: 25px; line-height: 1.1; }
+.h-ban .h-ban-idea { font-size: 15.5px; line-height: 1.3; opacity: 0.8; }
+.h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 1 178px; height: 178px; max-height: 178px; }
+.h-ban { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--acc2, transparent) 40%, transparent); }
+.h-ban .h-ban-icon { box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--acc2, #000) 55%, transparent), inset 0 0 0 1px rgba(127, 127, 127, 0.22); }
+.h-ban .h-peek { filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--acc2, #000) 35%, transparent)); }
+@container (min-height: 124px) { .h-ban .h-ban-name { font-size: 25px; } }
+@media (max-height: 700px) {
+  .h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 1 160px; height: 160px; max-height: 160px; }
+  .h-ban .h-ban-icon { width: 40px; height: 40px; border-radius: 11px; margin-bottom: 8px; }
+  .h-ban .h-ban-icon .h-icon2-mark { font-size: 22px; }
+  .h-ban .h-ban-name { font-size: 22px; }
+  .h-ban .h-ban-idea { font-size: 14px; }
+}
+
+/* The coral arrow's launch: a dip, the arrow flies up with a trail, a ring of light, a fresh arrow rises with a small overshoot. */
+.h-send { overflow: visible; }
+.h-arrows { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.h-ar { grid-area: 1 / 1; }
+.h-ar-t1, .h-ar-t2, .h-ar-t3, .h-ar-back { opacity: 0; }
+.h-send.is-launch { animation: h-dip 0.42s cubic-bezier(0.3, 0, 0.2, 1); }
+.h-send.is-launch::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--h-coral); animation: h-ring 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.08s both; pointer-events: none; }
+.h-send.is-launch .h-ar-go { animation: h-fly 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) both; }
+.h-send.is-launch .h-ar-t1 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.04s both; --o: 0.45; }
+.h-send.is-launch .h-ar-t2 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.08s both; --o: 0.28; }
+.h-send.is-launch .h-ar-t3 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.12s both; --o: 0.14; }
+.h-send.is-launch .h-ar-back { animation: h-back 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.36s both; }
+@keyframes h-dip { 0% { transform: scale(1); } 20% { transform: scale(0.88) translateY(2px); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes h-fly { 0% { transform: translateY(0); opacity: 1; } 18% { transform: translateY(4px); opacity: 1; } 100% { transform: translateY(-84px) scaleY(1.25); opacity: 0; } }
+@keyframes h-trail { 0% { transform: translateY(0); opacity: 0; } 18% { transform: translateY(4px); opacity: var(--o); } 100% { transform: translateY(-70px); opacity: 0; } }
+@keyframes h-ring { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes h-back { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.h-send.is-launch .h-ar-go ~ .h-ar-back { }
+@media (prefers-reduced-motion: reduce) { .h-send.is-launch, .h-send.is-launch * { animation: none !important; } }
+
+/* Moving between screens (0.39): view transitions set by the router (lib/router.ts). iPhone's settle curve. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.38s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); mix-blend-mode: normal; }
+html[data-vt='push']::view-transition-new(root) { animation-name: vt-in-right; }
+html[data-vt='push']::view-transition-old(root) { animation-name: vt-out-left; }
+html[data-vt='pop']::view-transition-new(root) { animation-name: vt-in-left; z-index: 0; }
+html[data-vt='pop']::view-transition-old(root) { animation-name: vt-out-right; z-index: 1; animation-duration: 0.32s; }
+html[data-vt='open']::view-transition-new(root) { animation-name: vt-grow; }
+html[data-vt='open']::view-transition-old(root) { animation-name: vt-sink; }
+html[data-vt='close']::view-transition-new(root) { animation-name: vt-rise; z-index: 0; }
+html[data-vt='close']::view-transition-old(root) { animation-name: vt-shrink; z-index: 1; animation-duration: 0.32s; }
+html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-transition-new(root) { animation-duration: 0.2s; }
+@keyframes vt-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes vt-out-left { from { transform: none; } to { transform: translateX(-28%); filter: brightness(0.82); } }
+@keyframes vt-in-left { from { transform: translateX(-28%); filter: brightness(0.82); } to { transform: none; } }
+@keyframes vt-out-right { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes vt-grow { from { transform: scale(0.9); opacity: 0; border-radius: 28px; } to { transform: none; opacity: 1; } }
+@keyframes vt-sink { from { transform: none; opacity: 1; } to { transform: scale(0.96); opacity: 0.4; } }
+@keyframes vt-shrink { from { transform: none; opacity: 1; } to { transform: scale(0.9); opacity: 0; } }
+@keyframes vt-rise { from { transform: scale(0.96); opacity: 0.5; } to { transform: none; opacity: 1; } }
+/* The describe page (0.39) wears the make page's look: Everything's name at the top and the big "Make me a…". */
+.mk2 .mk-brand { font-size: 20px; }
+.mk2 .mk-make { margin: 2px 0 6px; font-family: var(--h-brandf); font-weight: 700; font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; color: var(--ink); }
+@media (max-height: 700px) { .mk2 .mk-make { font-size: 28px; } }

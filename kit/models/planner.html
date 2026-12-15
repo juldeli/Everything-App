@@ -468,7 +468,7 @@ MODEL: Structured, Tiimo, Things -->
   function saveTask() {
     TK.keep();
     var title = (TK.title || '').trim().slice(0, 60);
-    if (!title) { shake($('.pl-tt')); $('#tk-n').focus(); return; }
+    if (!title) { shake($('.pl-tt')); UI.need('#tk-n'); return; }
     var t = TK.id ? taskOf(TK.id) : null, isNew = !t;
     if (!t) { t = { id: uid(), done: {} }; S.tasks.push(t); }
     t.title = title; t.ic = TK.ic === 'check' && !TK.picked ? guessIcon(title) : TK.ic; t.col = TK.col;
@@ -501,7 +501,7 @@ MODEL: Structured, Tiimo, Things -->
       w.querySelector('.pl-it').onclick = function () { var t = taskOf(id); if (!t) return; openTask(t); TK.inbox = false; TK.date = V.day; TK.start = nextSlot(V.day); renderTask(); };
     });
   }
-  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { i.focus(); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; save(); renderInbox(); UI.toast('In your inbox'); };
+  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { UI.need(i); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; save(); renderInbox(); UI.toast('In your inbox'); };
   $('#ib-add').onclick = quickAdd;
   $('#ib-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') quickAdd(); });
 
@@ -524,7 +524,7 @@ MODEL: Structured, Tiimo, Things -->
     };
   }
   $('#ai-go').onclick = async function () {
-    var q = ($('#ai-q').value || '').trim(); if (!q) { $('#ai-q').focus(); return; }
+    var q = ($('#ai-q').value || '').trim(); if (!q) { UI.need('#ai-q'); return; }
     if (!canAI() || AI.busy) return;
     var day = AI.day === 'today' ? today() : addDays(today(), 1), have = timed(dayTasks(day)).map(function (t) { return clock(mins(t.start)) + '–' + clock(mins(t.start) + (t.mins || 15)) + ' ' + t.title; });
     var from = day === today() ? hm(Math.max(mins(S.set.wake), Math.ceil((nowMins() + 5) / 15) * 15)) : S.set.wake;

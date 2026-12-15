@@ -169,7 +169,7 @@ MODEL: Bookly, Goodreads, StoryGraph -->
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <nav class="ui-tabbar float">
       <button class="ui-tab on" type="button" data-tab="lib"><span data-ti="book"></span>Books</button>
       <button class="ui-tab" type="button" data-tab="st"><span data-ti="chart"></span>Stats</button>
     </nav>
@@ -190,7 +190,7 @@ MODEL: Bookly, Goodreads, StoryGraph -->
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <nav class="ui-tabbar float">
       <button class="ui-tab" type="button" data-tab="lib"><span data-ti="book"></span>Books</button>
       <button class="ui-tab on" type="button" data-tab="st"><span data-ti="chart"></span>Stats</button>
     </nav>
@@ -364,7 +364,9 @@ MODEL: Bookly, Goodreads, StoryGraph -->
     var h = hash(b.title + '|' + b.author), p = PAL[h % PAL.length], bg = p[0], fg = p[1], lay = (h >> 8) % 4, t = esc(b.title), a = esc(b.author || '');
     var words = b.title.split(/\s+/), lines = [], cur = '';
     words.forEach(function (w) { if ((cur + ' ' + w).trim().length > 11 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) lines.push(cur); lines = lines.slice(0, 4);
-    var fs = lines.length > 3 ? 17 : lines.length > 2 ? 19 : 22, txt = function (y0, anchor, x) { return lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y0 + i * (fs + 3)) + '" text-anchor="' + anchor + '" font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="' + fs + '" fill="' + fg + '">' + esc(l) + '</text>'; }).join(''); };
+    // the title always fits the cover: the longest line sets the size (Georgia bold is about 0.6 of its size a letter)
+    var longest = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+    var fs = Math.min(lines.length > 3 ? 17 : lines.length > 2 ? 19 : 22, Math.floor((lay === 2 ? 98 : 100) / (longest * 0.6))), txt = function (y0, anchor, x) { return lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y0 + i * (fs + 3)) + '" text-anchor="' + anchor + '" font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="' + fs + '" fill="' + fg + '">' + esc(l) + '</text>'; }).join(''); };
     var au = '<text x="60" y="166" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="600" font-size="8.5" letter-spacing=".6" fill="' + fg + '" opacity=".85">' + a.toUpperCase().slice(0, 26) + '</text>';
     var art = '';
     if (lay === 0) art = '<circle cx="60" cy="112" r="26" fill="' + fg + '" opacity=".9"/><path d="M0 128 C30 118 50 134 120 120 V180 H0Z" fill="' + bg + '" opacity=".55"/>' + txt(40, 'middle', 60);

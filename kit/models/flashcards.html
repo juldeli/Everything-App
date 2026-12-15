@@ -246,6 +246,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-streakhead .flame svg.ui-i { width: 40px; height: 40px; }
 .fc-streakhead b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
 .fc-streakhead p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px 0 0; }
+.fc-nudge { animation: ui-shake 360ms var(--ease); }
 </style>
 </head>
 <body>
@@ -890,7 +891,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     } else {
       $('#ln-body').innerHTML = top + '<div class="fc-ans ui-rise"><p class="fc-anslabel" id="ln-label">Type the answer</p><input class="ui-input" id="ln-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" lang="' + esc(backLang() || 'en') + '"><p class="fc-hintline" id="ln-hint" hidden></p><div class="fc-wrrow" id="ln-row"><button class="ui-btn gray md" type="button" id="ln-hintbtn" style="flex:1">Hint</button><button class="ui-btn md" type="button" id="ln-check" style="flex:1">Answer</button></div><button class="fc-dk" type="button" id="ln-dk">Don’t know?</button></div>';
       var inp = $('#ln-in'); setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 360);
-      var check = function (give) { if (L.locked) return; var v = inp.value; if (!give && !v.trim()) { inp.focus(); return; } L.locked = true; inp.disabled = true; var m = give ? false : marks(v, back(c)); answered(c, !!m, 'wr', v, m === 'close'); };
+      var check = function (give) { if (L.locked) return; var v = inp.value; if (!give && !v.trim()) { inp.placeholder = 'Type an answer, or tap Don’t know'; inp.classList.remove('fc-nudge'); void inp.offsetWidth; inp.classList.add('fc-nudge'); inp.focus(); return; } L.locked = true; inp.disabled = true; var m = give ? false : marks(v, back(c)); answered(c, !!m, 'wr', v, m === 'close'); };
       $('#ln-check').onclick = function () { check(false); }; $('#ln-dk').onclick = function () { check(true); };
       $('#ln-hintbtn').onclick = function () { var h = $('#ln-hint'); h.hidden = false; h.textContent = hintOf(back(c)); inp.focus(); };
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(false); });
@@ -1157,7 +1158,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       '<button class="ui-btn block" type="button" id="nt-go" style="margin-top:20px">Make cards</button>';
     if (N.text) $('#nt-text').value = N.text;
     $('#nt-text').oninput = function () { N.text = this.value; };
-    $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; $('#nt-own-n').focus(); return; } N.n = +v; renderNotes(); }; });
+    $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; UI.need('#nt-own-n'); return; } N.n = +v; renderNotes(); }; });
     $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(200, x); };
     var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo(); if (p) N.photo = p; renderNotes(); };
     $('#nt-go').onclick = makeFromNotes;

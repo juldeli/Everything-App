@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- NAME: Meal Plan
 IDEA: Your recipes, your week of meals and the shopping list, all in one place.
+SHORT: Plan the week, shop the list
 PALETTE: #fafaf7, #2b8a3e, #ffffff, #1d2420, #f08c00
 MODEL: ReciMe, MealPrepPro, Mealime -->
 <html lang="en" data-seed="#2b8a3e" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"
@@ -440,6 +441,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tile.on { box-shadow: inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
 .ui-tile.gone { opacity: 0; transform: scale(.8); pointer-events: none; }
 .ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 360ms var(--ease); }
+.ui-shake { animation: ui-shake 360ms var(--ease); }
 @keyframes ui-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ui-rise { animation: ui-rise var(--t-row) var(--ease) both; }
@@ -739,6 +741,9 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function openSheet(id, opts) {
     var el = $(id); if (!el) return;
     var b = backdrop(); b.hidden = false; el.hidden = false; el.style.transform = '';
+    // a sheet opened over another sits on top of it, whatever their order in the page
+    openSheets = openSheets.filter(function (x) { return x !== el; });
+    el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
     openSheets.push(el); dragSheet(el);
@@ -751,7 +756,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var el = id ? $(id) : openSheets[openSheets.length - 1]; if (!el || !el.classList.contains('is-open')) return;
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.classList.remove('is-open'); el.style.transform = '';
-    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open');
+    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open'); else b.style.zIndex = String(40 + (openSheets.length - 1) * 2);
     var a = doc.activeElement; if (a && el.contains(a)) a.blur();
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     after(el, msOf('--t-screen'), function () { el.hidden = true; if (!openSheets.length) b.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
@@ -995,7 +1000,13 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function sw(btn, on) { btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
   doc.addEventListener('touchstart', function () { }, { passive: true }); // lets :active show on iPhone
 
-  window.UI = { ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A field that still needs filling: it shakes, takes the focus, and says what is missing. Never a silent Save.
+  function need(el, text) {
+    if (typeof el === 'string') el = doc.querySelector(el);
+    if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    if (text) toast(text);
+  }
+  window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();
@@ -1927,7 +1938,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     b.disabled = false; b.innerHTML = icon('bolt', 'sm') + ' Work it out';
   }
   function saveEditor() {
-    var t = $('#ed-n').value.trim(); if (!t) { shake($('#ed-n')); $('#ed-n').focus(); return; }
+    var t = $('#ed-n').value.trim(); if (!t) { shake($('#ed-n')); UI.need('#ed-n'); return; }
     var ing = $('#ed-i').value.split('\n').map(function (x) { return x.replace(/^[-•*\d.)\s]+(?=\D)/, function (m) { return /\d/.test(m) && !/[.)]\s*$/.test(m) ? m : ''; }).trim(); }).filter(Boolean).map(parseIng);
     var steps = $('#ed-st').value.split('\n').map(function (x) { return x.replace(/^\s*(\d+[.)]|step \d+:?)\s*/i, '').trim(); }).filter(Boolean);
     var tags = $$('#ed-slots .on').map(function (b) { return b.getAttribute('data-v'); });

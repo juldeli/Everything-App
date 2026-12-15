@@ -440,6 +440,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tile.on { box-shadow: inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
 .ui-tile.gone { opacity: 0; transform: scale(.8); pointer-events: none; }
 .ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 360ms var(--ease); }
+.ui-shake { animation: ui-shake 360ms var(--ease); }
 @keyframes ui-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ui-rise { animation: ui-rise var(--t-row) var(--ease) both; }
@@ -739,6 +740,9 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function openSheet(id, opts) {
     var el = $(id); if (!el) return;
     var b = backdrop(); b.hidden = false; el.hidden = false; el.style.transform = '';
+    // a sheet opened over another sits on top of it, whatever their order in the page
+    openSheets = openSheets.filter(function (x) { return x !== el; });
+    el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
     openSheets.push(el); dragSheet(el);
@@ -751,7 +755,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var el = id ? $(id) : openSheets[openSheets.length - 1]; if (!el || !el.classList.contains('is-open')) return;
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.classList.remove('is-open'); el.style.transform = '';
-    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open');
+    var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open'); else b.style.zIndex = String(40 + (openSheets.length - 1) * 2);
     var a = doc.activeElement; if (a && el.contains(a)) a.blur();
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     after(el, msOf('--t-screen'), function () { el.hidden = true; if (!openSheets.length) b.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
@@ -995,7 +999,13 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   function sw(btn, on) { btn.setAttribute('aria-checked', on ? 'true' : 'false'); }
   doc.addEventListener('touchstart', function () { }, { passive: true }); // lets :active show on iPhone
 
-  window.UI = { ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A field that still needs filling: it shakes, takes the focus, and says what is missing. Never a silent Save.
+  function need(el, text) {
+    if (typeof el === 'string') el = doc.querySelector(el);
+    if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    if (text) toast(text);
+  }
+  window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();
@@ -1159,7 +1169,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <nav class="ui-tabbar float">
       <button class="ui-tab on" type="button" data-tab="lib"><span data-ti="book"></span>Books</button>
       <button class="ui-tab" type="button" data-tab="st"><span data-ti="chart"></span>Stats</button>
     </nav>
@@ -1180,7 +1190,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
+    <nav class="ui-tabbar float">
       <button class="ui-tab" type="button" data-tab="lib"><span data-ti="book"></span>Books</button>
       <button class="ui-tab on" type="button" data-tab="st"><span data-ti="chart"></span>Stats</button>
     </nav>
@@ -1354,7 +1364,9 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var h = hash(b.title + '|' + b.author), p = PAL[h % PAL.length], bg = p[0], fg = p[1], lay = (h >> 8) % 4, t = esc(b.title), a = esc(b.author || '');
     var words = b.title.split(/\s+/), lines = [], cur = '';
     words.forEach(function (w) { if ((cur + ' ' + w).trim().length > 11 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) lines.push(cur); lines = lines.slice(0, 4);
-    var fs = lines.length > 3 ? 17 : lines.length > 2 ? 19 : 22, txt = function (y0, anchor, x) { return lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y0 + i * (fs + 3)) + '" text-anchor="' + anchor + '" font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="' + fs + '" fill="' + fg + '">' + esc(l) + '</text>'; }).join(''); };
+    // the title always fits the cover: the longest line sets the size (Georgia bold is about 0.6 of its size a letter)
+    var longest = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+    var fs = Math.min(lines.length > 3 ? 17 : lines.length > 2 ? 19 : 22, Math.floor((lay === 2 ? 98 : 100) / (longest * 0.6))), txt = function (y0, anchor, x) { return lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y0 + i * (fs + 3)) + '" text-anchor="' + anchor + '" font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="' + fs + '" fill="' + fg + '">' + esc(l) + '</text>'; }).join(''); };
     var au = '<text x="60" y="166" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="600" font-size="8.5" letter-spacing=".6" fill="' + fg + '" opacity=".85">' + a.toUpperCase().slice(0, 26) + '</text>';
     var art = '';
     if (lay === 0) art = '<circle cx="60" cy="112" r="26" fill="' + fg + '" opacity=".9"/><path d="M0 128 C30 118 50 134 120 120 V180 H0Z" fill="' + bg + '" opacity=".55"/>' + txt(40, 'middle', 60);

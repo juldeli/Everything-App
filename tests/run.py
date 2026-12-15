@@ -23,6 +23,14 @@ shot_n = [0]
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
+
+def to_describe(page):
+    """The library's Make me a bar opens the make page (0.39); the describe page is one step on from there."""
+    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(350)
+    assert page.locator('.h-start').count() == 1, 'the library bar should open the make page with the examples'
+    page.evaluate("location.hash = '#/make?k=' + Math.random().toString(36).slice(2)"); page.wait_for_timeout(350)
+
+
 def serve():
     handler = functools.partial(Quiet, directory=str(DIST))
     socketserver.TCPServer.allow_reuse_address = True
@@ -1819,7 +1827,7 @@ def ai_builder(browser, tag, width, height, dark):
 
     def rush(wish_text):
         """Describe an app and leave every choice to the AI, as fast as the buttons allow."""
-        page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+        to_describe(page)
         page.locator('.mk-text').fill(wish_text)
         page.get_by_role('button', name='Start building').click()
         for _ in range(12):
@@ -1832,7 +1840,7 @@ def ai_builder(browser, tag, width, height, dark):
                 if b.count() and b.first.is_enabled():
                     b.first.click(); break
 
-    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(350)
+    to_describe(page)
     r.check('describe your app', shot=True)
     assert 'our AI' in r.text() and page.get_by_role('button', name='Start building').is_disabled(), 'the describe screen must say where the words go, and wait for some words'
     page.locator('.mk-idea').first.click(); page.wait_for_timeout(150)
@@ -2111,7 +2119,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.h-item').count() == before + 1, 'a build that was cut short and then finished should leave exactly one app'
 
     # Turned down: the kind message, nothing built, nothing kept, and the words still there to change.
-    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+    to_describe(page)
     page.locator('.mk-text').fill('something that hurts me, declined')
     page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
     r.check('app declined with care', shot=True)
@@ -2135,7 +2143,7 @@ def ai_builder(browser, tag, width, height, dark):
             g.onsuccess = () => st.put(Object.assign({}, g.result || {}, { age: v }), 'settings'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }; })""", v)
         page.reload(); page.wait_for_timeout(1200)
     def adult_wish():
-        page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+        to_describe(page)
         page.locator('.mk-text').fill('a party game, for adults')
         page.get_by_role('button', name='Start building').click()
         for _ in range(12):
@@ -2168,7 +2176,7 @@ def ai_builder(browser, tag, width, height, dark):
 
     # Their first things, typed in while it is written (0.17.2): an app that keeps a short list of their own things asks
     # for the first few, nothing typed is sent anywhere, and the app opens holding them.
-    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+    to_describe(page)
     page.locator('.mk-text').fill('my nans tablets, first things')
     page.get_by_role('button', name='Start building').click()
     for _ in range(24):
@@ -2206,7 +2214,7 @@ def ai_builder(browser, tag, width, height, dark):
     # A ready-made app (14 December): a kind made by hand already (flashcards, from the leaders' own screens). The first
     # step marks the wish, nothing is drawn or written by the AI, the app starts from the ready-made one in the look they
     # picked, and what they asked for on the way is added to it as quick edits.
-    page.get_by_role('button', name='Make me a').click(); page.wait_for_timeout(300)
+    to_describe(page)
     page.locator('.mk-text').fill('a ready-made flashcards app for my French')
     page.get_by_role('button', name='Start building').click()
     picked = False

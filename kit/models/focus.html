@@ -90,6 +90,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 .fo-plant.on { box-shadow: 0 0 0 2.5px var(--accent), var(--lift); }
 
 /* the end of a session */
+.fo-rbs { display: flex; gap: 10px; flex: none; }
 .fo-done { text-align: center; padding: 4px var(--side) 0; }
 .fo-done .art { width: 200px; height: 200px; margin: 0 auto; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #fff 0%, #e3f1e4 70%); }
 .fo-done h1 { font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; margin: 16px 0 4px; }
@@ -108,10 +109,10 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 <div class="ui-app" id="app">
 
   <!-- Focus -->
-  <section class="ui-screen has-tabbar" id="home">
+  <section class="ui-screen" id="home">
     <div class="ui-scroll">
       <div class="fo-in">
-        <div class="fo-top"><div><h1 class="ui-largetitle" id="home-title">Focus</h1><p id="home-sub"></p></div><button class="fo-rb" type="button" data-settings aria-label="Settings"></button></div>
+        <div class="fo-top"><div><h1 class="ui-largetitle" id="home-title">Focus</h1><p id="home-sub"></p></div><div class="fo-rbs"><button class="fo-rb" type="button" data-garden aria-label="Your garden"></button><button class="fo-rb" type="button" data-settings aria-label="Settings"></button></div></div>
         <div class="fo-modes"><div class="ui-seg" id="mode"><button type="button" data-v="timer">Timer</button><button type="button" data-v="pomo">Pomodoro</button><button type="button" data-v="watch">Stopwatch</button></div></div>
         <div class="fo-stage">
           <button class="fo-tag" type="button" id="tagbtn"><i id="tag-dot"></i><span id="tag-name"></span><span data-ti="down"></span></button>
@@ -126,18 +127,14 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
-      <button class="ui-tab on" type="button" data-tab="home"><span data-ti="timer"></span>Focus</button>
-      <button class="ui-tab" type="button" data-tab="gdn"><span data-ti="tree"></span>Garden</button>
-    </nav>
   </section>
 
   <!-- Garden -->
-  <section class="ui-screen has-tabbar" id="gdn" hidden>
-    <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Garden</div><div class="ui-nav-r"></div></header>
+  <section class="ui-screen" id="gdn" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Garden</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="fo-in">
-        <div class="fo-top"><div><h1 class="ui-largetitle">Garden</h1><p id="g-sub"></p></div></div>
+        <div class="fo-top" style="padding-top:4px"><div><h1 class="ui-largetitle">Garden</h1><p id="g-sub"></p></div></div>
         <div class="fo-seg"><div class="ui-seg" id="g-per"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button><button type="button" data-v="year">Year</button></div></div>
         <div class="fo-head"><b id="g-total">0m</b><span id="g-range"></span></div>
         <div class="fo-garden" id="g-garden"></div>
@@ -149,10 +146,6 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
-      <button class="ui-tab" type="button" data-tab="home"><span data-ti="timer"></span>Focus</button>
-      <button class="ui-tab on" type="button" data-tab="gdn"><span data-ti="tree"></span>Garden</button>
-    </nav>
   </section>
 
   <!-- Settings -->
@@ -418,7 +411,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
   });
   $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Leaving the app will wilt your plant.' : 'Your plant keeps growing if you leave.'); };
   $$('#mode [data-v]').forEach(function (b) { b.onclick = function () { if (R()) return; S.mode = b.getAttribute('data-v'); save(); renderHome(); }; });
-  $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.show('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
+  $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
   $('#n-cancel').onclick = function () { UI.close('len'); };
   $('#n-save').onclick = function () { var v = parseInt($('#n-min').value, 10); if (!(v >= 1 && v <= 240)) { UI.toast('Pick 1 to 240 minutes.'); return; } S.len = v; save(); UI.close('len'); renderHome(); };
 
@@ -527,6 +520,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
+  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8M12 13c0-3.5-2.6-6-6.5-6 0 3.6 2.6 6 6.5 6zM12 11c0-3.2 2.3-5.5 5.8-5.5 0 3.3-2.3 5.5-5.8 5.5zM7 21h10"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Your garden opens when this session ends.'); return; } renderGarden(); UI.push('gdn'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'gdn') renderGarden(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (S.run) { if (S.run.phase === 'focus' && S.mode !== 'watch' && Date.now() > S.run.end) { /* finished while the app was closed */ } startTick(); }

@@ -1738,7 +1738,7 @@ MODEL: Hevy, Strong -->
     draw();
     $('#bw-save').onclick = function () {
       var kg = wfrom($('#bw-in').value);
-      if (!(kg > 20 && kg < 400)) { var i = $('#bw-in'); i.focus(); return; }
+      if (!(kg > 20 && kg < 400)) { var i = $('#bw-in'); UI.need(i); return; }
       S.body = S.body.filter(function (p) { return p.d !== day; }); S.body.push({ d: day, kg: Math.round(kg * 100) / 100 }); save();
       UI.close('sh-weight'); renderWeight(); UI.toast('Weight saved');
     };

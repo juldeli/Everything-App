@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""The check for every hand-made app (kit/models). For each app, with its example content, on a phone of 390 by 784:
+
+  1. Every control on the first screen is tapped, and so is every control on each screen or sheet that a tap opens
+     (two taps deep). A tap that changes nothing at all (the page, what is saved, a call to the phone) is a fault:
+     a button that does nothing.
+  2. On every screen and sheet reached, words that run out of the box they sit in (a cover, a card, a pill, a ring)
+     are a fault, unless the words end in an ellipsis on purpose.
+  3. The faults Julian has reported before are listed in tests/faults.md with the check that now catches each.
+
+python3 tests/apps.py [app ...] [--quick]   (needs kit/out built: bash kit is built by tests/all.sh)
+Exits 1 when any app has a fault. --quick taps only the first screen.
+"""
+import datetime, functools, hashlib, http.server, json, os, sys, threading, time
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', 'kit', 'out')
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+QUICK = '--quick' in sys.argv
+FORCE = '--all' in sys.argv
+CHECK = 'c1'  # bump when the check gets stricter, so every app is walked again
+PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
+APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
+W, H = 390, 784
+T0 = datetime.datetime(2026, 12, 15, 12, 40)  # a fixed clock, so every run sees the same days
+
+# A stand-in for the phone: every helper is answered and counted, so a tap that asks the phone for something counts as doing something.
+HOST = """
+window.__calls = 0;
+window.host = {
+  photo: async () => { __calls++; return { id: 'p1', thumb: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', w: 1, h: 1 }; },
+  food: async () => { __calls++; return { items: [{ name: 'Toast', grams: 40, kcal: 110, protein: 4, carbs: 20, fat: 1 }], totals: { kcal: 110, protein: 4, carbs: 20, fat: 1 }, sure: 'medium' }; },
+  ai: async () => { __calls++; return null; },
+  web: async () => { __calls++; return null; },
+  importRows: async () => { __calls++; return null; },
+  adult: async () => { __calls++; return true; },
+};
+"""
+
+# What a control is: buttons and links, and anything drawn with a pointer that is the outermost such thing. Only what is on top at its centre.
+FIND = r"""
+() => {
+  const out = [], seen = new Set();
+  const vis = (el) => { const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return null;
+    if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') return null; return r; };
+  const path = (el) => { const p = []; while (el && el.nodeType === 1 && el !== document.body) { let i = 1, s = el; while ((s = s.previousElementSibling)) if (s.tagName === el.tagName) i++;
+    p.unshift(el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (el.id) break; el = el.parentElement; } return p.join(' > '); };
+  const all = document.querySelectorAll('button, a[href], [role=button], [onclick], label, summary, *');
+  for (const el of all) {
+    if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
+    const tag = el.tagName.toLowerCase();
+    if (['input', 'textarea', 'select', 'option', 'html', 'body'].includes(tag)) continue;
+    const btn = tag === 'button' || tag === 'a' || el.getAttribute('role') === 'button';
+    const ptr = getComputedStyle(el).cursor === 'pointer';
+    if (!btn && !ptr) continue;
+    if (!btn && el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer') continue;
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('[hidden]')) continue;
+    // already the chosen one: tapping it again rightly changes nothing
+    if (['aria-pressed', 'aria-selected', 'aria-checked', 'aria-current'].some(a => ['true', 'page'].includes(el.getAttribute(a)))) continue;
+    if (/(^|[\s-])(on|sel|selected|active|is-on|cur|current|is-active)($|\s)/.test(el.className && el.className.baseVal === undefined ? el.className : '')) continue;
+    { let o = 1; for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
+    if (el.closest('.ui-backdrop') || el.classList.contains('ui-backdrop')) continue;
+    if (btn && el.parentElement && el.parentElement.closest('button, a[href], [role=button]')) continue;
+    if (el.querySelector('input, textarea, select') && !btn) continue;
+    const r = vis(el); if (!r) continue;
+    const x = Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), y = Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2));
+    const top = document.elementFromPoint(x, y); if (!top || !(top === el || el.contains(top))) continue;
+    const p = path(el); if (seen.has(p)) continue; seen.add(p);
+    const label = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || tag).replace(/\s+/g, ' ').trim().slice(0, 40);
+    out.push({ path: p, label, x, y });
+  }
+  return out;
+}
+"""
+
+SIG = r"""
+() => {
+  const keep = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); keep[k] = localStorage.getItem(k); } } catch (e) {}
+  return document.body.innerHTML.length + ':' + document.body.innerHTML + '|' + JSON.stringify(keep) + '|' + window.__calls + '|' + (document.activeElement && document.activeElement.tagName) + '|' + location.hash;
+}
+"""
+
+# Words that run out of their box. The box is the nearest thing around them that clips, or has its own fill, border or round corners.
+SPILL = r"""
+() => {
+  const bad = [], seen = new Set();
+  const boxOf = (el) => { for (let a = el; a && a !== document.body; a = a.parentElement) { const cs = getComputedStyle(a);
+      if (/auto|scroll/.test(cs.overflowX)) return null;
+      const fill = (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none';
+      const edge = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderLeftWidth) > 0;
+      if (/hidden|clip/.test(cs.overflowX) || ((fill || edge) && a.getBoundingClientRect().width < innerWidth - 4)) return a; } return null; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n; while ((n = walker.nextNode())) {
+    if (!n.nodeValue.trim()) continue;
+    const el = n.parentElement; if (!el || el.closest('script,style,[hidden],[aria-hidden=true]')) continue;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.textOverflow === 'ellipsis') continue;
+    { let o = 1; for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
+    if (el.closest('svg') && !el.closest('text')) continue;
+    let rs;
+    if (el.closest('svg')) rs = [el.closest('text').getBoundingClientRect()];
+    else { const range = document.createRange(); range.selectNodeContents(n); rs = [...range.getClientRects()]; }
+    rs = rs.filter(r => r.width > 0); if (!rs.length) continue;
+    const t = { left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)), top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)) };
+    if (t.bottom < 0 || t.top > innerHeight) continue;
+    // words under something else (a screen pushed over them, a sheet) are not seen: judge only what shows
+    { const mx = Math.min(innerWidth - 1, Math.max(0, (Math.max(t.left, 0) + Math.min(t.right, innerWidth)) / 2)), my = Math.min(innerHeight - 1, Math.max(0, (t.top + t.bottom) / 2));
+      const hit = document.elementFromPoint(mx, my); if (!hit || !(hit === el || el.contains(hit) || hit.contains(el) || (el.closest('svg') && el.closest('svg').contains(hit)))) continue; }
+    let box = el.closest('svg') ? el.closest('svg') : boxOf(el); if (!box) continue;
+    // words cut on purpose after a line or two (line clamp) end in an ellipsis: fine
+    { let clamp = false; for (let a = el; a && a !== box.parentElement; a = a.parentElement) { const c = getComputedStyle(a); if ((c.webkitLineClamp && c.webkitLineClamp !== 'none') || c.textOverflow === 'ellipsis') { clamp = true; break; } } if (clamp) continue; }
+    const b = box.getBoundingClientRect(); if (b.width < 8) continue;
+    // a box that is itself partly off screen (a carousel, a sliding sheet) is judged only on what shows
+    if (b.left < -2 || b.right > innerWidth + 2) continue;
+    // a box that scrolls up and down holds more below the fold: only words out of its sides count there
+    const scrollsY = /auto|scroll/.test(getComputedStyle(box).overflowY);
+    const over = Math.max(b.left - t.left, t.right - b.right, scrollsY ? 0 : b.top - t.top - 2, scrollsY ? 0 : t.bottom - b.bottom - 2);
+    if (over > 1.5) { const w = n.nodeValue.trim().slice(0, 30); if (seen.has(w)) continue; seen.add(w); bad.push(w + ' (' + Math.round(over) + 'px out of its box)'); }
+  }
+  return bad;
+}
+"""
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+
+def main():
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=OUT))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f'http://127.0.0.1:{srv.server_address[1]}'
+    total, report = 0, []
+    allow = json.load(open(os.path.join(HERE, 'apps-allow.json'))) if os.path.exists(os.path.join(HERE, 'apps-allow.json')) else {}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        passed = json.load(open(PASS)) if os.path.exists(PASS) else {}
+        me = CHECK
+        for app in APPS:
+            t = time.time()
+            sha = hashlib.sha1(open(os.path.join(OUT, app + '-demo.html'), 'rb').read()).hexdigest()[:12] + me
+            if not FORCE and not QUICK and passed.get(app) == sha:
+                print(f'{app}: unchanged since it passed', flush=True); continue
+            faults, errors, taps = [], [], 0
+            ctx = browser.new_context(viewport={'width': W, 'height': H}, device_scale_factor=1, has_touch=True, permissions=['clipboard-read', 'clipboard-write'])
+            ctx.add_init_script(HOST)
+            page = ctx.new_page()
+            page.on('pageerror', lambda e: errors.append(str(e)[:160]))
+            page.on('dialog', lambda d: d.dismiss())
+            page.clock.install(time=T0)
+
+            def fresh(steps=()):
+                page.evaluate('() => { try { localStorage.clear(); } catch (e) {} }') if page.url.startswith('http') else None
+                page.goto(f'{base}/{app}-demo.html'); page.clock.run_for(1500); page.wait_for_timeout(300)
+                for s in steps:
+                    loc = page.locator(s).first
+                    if not loc.count(): return False
+                    try: loc.click(timeout=1500, force=True)
+                    except Exception: return False
+                    page.clock.run_for(700); page.wait_for_timeout(380)
+                return True
+
+            def settle(): page.clock.run_for(700); page.wait_for_timeout(380)
+            def spill(where):
+                for w in page.evaluate(SPILL):
+                    key = f'{where}: words run out of their box: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+
+            fresh(); spill('first screen')
+            first = page.evaluate(FIND)
+            layers = [((), first)]
+            visited, kinds = set(), set()
+            for path, controls in layers:
+                for c in controls:
+                    if c['path'] in visited and path: continue
+                    if not fresh(path): continue
+                    before = page.evaluate(SIG)
+                    loc = page.locator(c['path']).first
+                    if not loc.count(): continue
+                    try: loc.click(timeout=1500, force=True)
+                    except Exception: continue
+                    taps += 1; settle()
+                    after = page.evaluate(SIG)
+                    where = ' > '.join([*(p.split(' > ')[-1] for p in path), c['label'] or c['path']])
+                    if after == before:
+                        key = f'{where}: tapping it does nothing'
+                        if not any(a in key for a in allow.get(app, [])): faults.append(key)
+                        continue
+                    if not path and not QUICK:
+                        spill(c['label'] or c['path'])
+                        new = [x for x in page.evaluate(FIND) if x['path'] not in {f['path'] for f in first}]
+                        visited.add(c['path'])
+                        # a screen like one already explored (another book's page, another day) is not explored again
+                        kind = '|'.join(sorted(set(''.join(ch for ch in x['label'] if not ch.isdigit()) for x in new)))
+                        if new and kind not in kinds: kinds.add(kind); layers.append(((c['path'],), new[:25]))
+                    if taps >= 110: break
+                if taps >= 110: break
+            ctx.close()
+            errs = sorted(set(errors))
+            faults += [f'error on the page: {e}' for e in errs[:5]]
+            total += len(faults)
+            if not faults and not QUICK: passed[app] = sha
+            elif app in passed: del passed[app]
+            json.dump(passed, open(PASS, 'w'), indent=1, sort_keys=True)
+            report.append(f'{app}: {taps} taps, {len(faults)} faults, {time.time() - t:.0f}s' + ''.join('\n  - ' + f for f in faults[:40]))
+            print(report[-1], flush=True)
+        browser.close()
+    print(f'\nApps: {len(APPS)}, faults: {total}')
+    sys.exit(1 if total else 0)
+
+
+if __name__ == '__main__':
+    main()
