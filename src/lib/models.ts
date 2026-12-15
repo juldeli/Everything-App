@@ -11,8 +11,8 @@
 import type { Look } from './make';
 import { setAttr, htmlAttr } from './kit';
 
-export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals' | 'quit' | 'focus' | 'books' | 'baby' | 'fasting' | 'water';
-export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books', 'baby', 'fasting', 'water'];
+export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals' | 'quit' | 'focus' | 'books' | 'baby' | 'fasting' | 'water' | 'running' | 'countdown';
+export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books', 'baby', 'fasting', 'water', 'running', 'countdown'];
 export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (MODEL_IDS as readonly string[]).includes(v);
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
@@ -33,6 +33,8 @@ const LOAD: Record<ModelId, () => Promise<string>> = {
   baby: () => import('../../kit/models/baby.html?raw').then((m) => m.default),
   fasting: () => import('../../kit/models/fasting.html?raw').then((m) => m.default),
   water: () => import('../../kit/models/water.html?raw').then((m) => m.default),
+  countdown: () => import('../../kit/models/countdown.html?raw').then((m) => m.default),
+  running: () => import('../../kit/models/running.html?raw').then((m) => m.default),
   focus: () => import('../../kit/models/focus.html?raw').then((m) => m.default),
   books: () => import('../../kit/models/books.html?raw').then((m) => m.default),
 };

@@ -15,3 +15,7 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 15 Dec | Focus: after Give up, "Change tag" did nothing until Done (a sheet opened behind another) | kit.js stacks a new sheet on top; tests/apps.py taps every control two levels deep |
 | 15 Dec | Books: a cover's title ran off both edges | books.html sizes the title by its longest line; tests/apps.py fails words that run out of their box |
 | 15 Dec | Every app had the same bottom bar | Each hand-made app follows its leader's navigation (quit and focus have none, books floats) |
+| 15 Dec | Quit's sky square at the top and round at the bottom; flashcards' band the same | Both square; tests/apps.py and the AI apps' look check (lint.ts `mixed_corners`) fail a box whose corners do not match |
+| 15 Dec | Focus gave a little when dragged | The kit trims bottom padding so a page fits (`snug` in kit.js); tests/apps.py and lint.ts (`tiny_scroll`) fail a page that scrolls under 60 points |
+| 15 Dec | The bar above every app bland, and two flat bars once scrolled | ToolHost: the app's real top colour reported by the frame, raised buttons, a line only when scrolled and the app has no bar of its own |
+| 15 Dec | Settings pages bland | The kit dresses every #set screen: a card with the app's icon, coloured tiles on rows, lists with depth |

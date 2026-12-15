@@ -7,14 +7,19 @@ import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample } from '../lib/examples';
 import { STARTERS, suggest } from '../lib/suggest';
 import type { Tool } from '../recipe/types';
-import { DictField } from '../ui/kit';
+import { DictField, TextSheet } from '../ui/kit';
+import { createPortal } from 'react-dom';
+import { appHtml, renameApp } from '../lib/make';
+import { retitle } from '../lib/models';
+import { kitOf } from '../lib/kit';
+import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
 import { LineIcon } from '../ui/icons';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/native';
 import { useStore, write } from '../lib/store';
-import { useTools } from '../lib/tools';
+import { removeTool, saveTool, useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, patchSettings, setTracking, track, setHelp } from '../lib/track';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
@@ -165,6 +170,199 @@ function GlowSpot({ tool, at }: { tool: Tool; at: number }) {
   return <span className={'h-glow-' + at} style={{ ['--g' as string]: look.acc }} />;
 }
 
+
+/**
+ * Holding an app in the library (0.41, Julian, 15 December: "small little buttons like circles that pop out ... put effort
+ * into it"). A press held for 420 ms (or a right click) lifts the app off a dimmed, blurred page and round buttons spring
+ * out under it, one after another: Open, Rename, and Remove (which asks for a second tap, in red). Letting go early is an
+ * ordinary tap; moving the finger is a scroll.
+ */
+type Held = { tool: Tool; rect: DOMRect; kind: 'ban' | 'icon' };
+let holdOpen: ((h: Held) => void) | null = null;
+function useHold(tool: Tool, kind: Held['kind']) {
+  const t = useRef(0);
+  const at = useRef<{ x: number; y: number } | null>(null);
+  const fired = useRef(false);
+  const stop = () => {
+    window.clearTimeout(t.current);
+    at.current = null;
+  };
+  const fire = (el: HTMLElement) => {
+    fired.current = true;
+    stop();
+    sfx('pick');
+    if (NATIVE) void haptic('medium');
+    else if (navigator.vibrate) navigator.vibrate(12);
+    holdOpen?.({ tool, rect: el.getBoundingClientRect(), kind });
+  };
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button !== 0) return;
+      fired.current = false;
+      at.current = { x: e.clientX, y: e.clientY };
+      const el = e.currentTarget;
+      el.classList.add('is-pressing');
+      t.current = window.setTimeout(() => (el.classList.remove('is-pressing'), fire(el)), 420);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (at.current && Math.hypot(e.clientX - at.current.x, e.clientY - at.current.y) > 8) (e.currentTarget.classList.remove('is-pressing'), stop());
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => (e.currentTarget.classList.remove('is-pressing'), stop()),
+    onPointerCancel: (e: React.PointerEvent<HTMLElement>) => (e.currentTarget.classList.remove('is-pressing'), stop()),
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => (e.currentTarget.classList.remove('is-pressing'), stop()),
+    onContextMenu: (e: React.MouseEvent<HTMLElement>) => {
+      e.preventDefault();
+      fire(e.currentTarget);
+    },
+    // the tap that ends a long press opens nothing
+    onClickCapture: (e: React.MouseEvent) => {
+      if (fired.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        fired.current = false;
+      }
+    },
+  };
+}
+
+function HoldMenu() {
+  const [h, setH] = useState<Held | null>(null);
+  const [out, setOut] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [naming, setNaming] = useState<Tool | null>(null);
+  useEffect(() => {
+    holdOpen = (x) => {
+      setSure(false);
+      setOut(false);
+      setH(x);
+    };
+    return () => {
+      holdOpen = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (!h) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  });
+  const close = () => {
+    setOut(true);
+    window.setTimeout(() => setH(null), 200);
+  };
+  if (!h && !naming) return null;
+  const root = document.querySelector('.app') || document.body;
+  const tool = h?.tool;
+  const r = h?.rect;
+  const vh = window.innerHeight;
+  // the buttons go under the app, or over it when there is no room below
+  const below = r ? vh - r.bottom > 128 : true;
+  const top = r ? (below ? r.bottom + 18 : Math.max(16, r.top - 106)) : 0;
+  const acts: { id: string; label: string; icon: React.ReactNode; danger?: boolean; go: () => void }[] = tool
+    ? [
+        {
+          id: 'open',
+          label: 'Open',
+          icon: <I.next />,
+          go: () => {
+            close();
+            write('last-open', tool.id);
+            window.setTimeout(() => go('t/' + tool.id), 120);
+          },
+        },
+        {
+          id: 'name',
+          label: 'Rename',
+          icon: <LineIcon name="pencil" size={22} />,
+          go: () => {
+            setNaming(tool);
+            close();
+          },
+        },
+        {
+          id: 'rm',
+          label: sure ? 'Tap again' : 'Remove',
+          icon: <I.trash />,
+          danger: true,
+          go: () => {
+            if (!sure) {
+              setSure(true);
+              sfx('pick');
+              return;
+            }
+            track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hold' });
+            close();
+            window.setTimeout(() => {
+              removeTool(tool.id);
+              toast('Removed ' + tool.name);
+            }, 180);
+          },
+        },
+      ]
+    : [];
+  return createPortal(
+    <>
+      {h && r && (
+        <div className={cx('h-hold', out && 'is-out')} onClick={close} role="dialog" aria-label={'Options for ' + h.tool.name}>
+          <div
+            className={cx('h-hold-lift', h.kind === 'icon' && 'is-icon')}
+            style={{ left: r.left, top: r.top, width: r.width, height: r.height }}
+            aria-hidden="true"
+          >
+            {h.kind === 'icon' ? <AppIcon tool={h.tool} still /> : <AppBanner tool={h.tool} still />}
+          </div>
+          <div className="h-hold-acts" style={{ top }} onClick={(e) => e.stopPropagation()}>
+            {acts.map((a, i) => (
+              <button
+                key={a.id}
+                type="button"
+                className={cx('h-hold-act', a.danger && 'is-danger', a.danger && sure && 'is-sure')}
+                style={{ ['--i' as string]: i }}
+                onClick={a.go}
+              >
+                <span className="h-hold-dot">{a.icon}</span>
+                <span className="h-hold-lab">{a.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <NameSheet tool={naming} onDone={() => setNaming(null)} />
+    </>,
+    root,
+  );
+}
+
+/** Renaming an app: its name in the library, and inside it where it shows its own name. */
+function NameSheet({ tool, onDone }: { tool: Tool | null; onDone: () => void }) {
+  const [keep, setKeep] = useState<Tool | null>(tool);
+  useEffect(() => {
+    if (tool) setKeep(tool);
+  }, [tool]);
+  const t = keep;
+  return (
+    <TextSheet
+      open={!!tool}
+      onClose={onDone}
+      title="Rename"
+      placeholder="Its name"
+      initial={t?.name || ''}
+      cta="Save"
+      maxLength={28}
+      onSave={(text) => {
+        const name = text.replace(/\s+/g, ' ').trim().slice(0, 28);
+        if (!t || !name || name === t.name) return onDone();
+        const html = appHtml(t.id);
+        if (html) write('app:' + t.id, kitOf(html) ? retitle(html, name) : renameApp(html, t.name, name));
+        saveTool({ ...t, name });
+        track('tool_renamed', { def: t.def });
+        toast('Renamed');
+        onDone();
+      }}
+    />
+  );
+}
+
 /** Up to this many apps, the library shows each as a banner with a peek inside it; past it, icons. */
 const BANNERS = 4;
 
@@ -173,8 +371,9 @@ const BANNERS = 4;
  * its icon, name and idea on the left, and on the right the top half of a phone showing the app as it is now, with what
  * they have saved in it. A tool made by tapping shows its face instead of a phone.
  */
-function AppBanner({ tool }: { tool: Tool }) {
+function AppBanner({ tool, still }: { tool: Tool; still?: boolean }) {
   const look = useLook(tool);
+  const hold = useHold(tool, 'ban');
   const open = () => {
     sfx('tap');
     write('last-open', tool.id);
@@ -197,7 +396,8 @@ function AppBanner({ tool }: { tool: Tool }) {
             }
           : undefined
       }
-      onClick={open}
+      onClick={still ? undefined : open}
+      {...(still ? { tabIndex: -1 } : hold)}
       aria-label={'Open ' + tool.name}
     >
       <span className="h-ban-in">
@@ -272,15 +472,16 @@ function AppPeek({ tool }: { tool: Tool }) {
 }
 
 /** One app in the library's grid: an icon in its own colours with its mark, its name under it, like a phone's home screen. */
-function AppIcon({ tool }: { tool: Tool }) {
+function AppIcon({ tool, still }: { tool: Tool; still?: boolean }) {
   const look = useLook(tool);
+  const hold = useHold(tool, 'icon');
   const open = () => {
     sfx('tap');
     write('last-open', tool.id);
     go('t/' + tool.id);
   };
   return (
-    <button type="button" className="h-item h-icon2" onClick={open} aria-label={'Open ' + tool.name}>
+    <button type="button" className="h-item h-icon2" onClick={still ? undefined : open} {...(still ? { tabIndex: -1 } : hold)} aria-label={'Open ' + tool.name}>
       {look.app ? (
         <span className="h-icon2-tile h-apptile" style={{ background: look.bg, color: look.acc }} aria-hidden="true">
           <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
@@ -369,6 +570,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
           </div>
         )}
       </div>
+      <HoldMenu />
       <div className="scr-foot h-foot">
         {/* Making one by tapping (the older builder) is on the describe screen this bar opens, not a second button here. */}
         {ai ? (

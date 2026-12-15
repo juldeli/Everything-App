@@ -19,7 +19,7 @@ OUT = os.path.join(HERE, '..', 'kit', 'out')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
-CHECK = 'c1'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c2'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -122,6 +122,44 @@ SPILL = r"""
 }
 """
 
+# Corners that do not match (Julian, 15 December: the quit sky was square at the top and round at the bottom). A filled
+# box of some size has all four corners the same kind, round or square. Sheets, bars and joined button groups are left out.
+CORNERS = r"""
+() => {
+  const bad = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('svg,[hidden],.ui-sheet,.ui-tabbar,.ui-tabadd,.ui-toast,.ui-seg,[role=dialog]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 120 || r.height < 60 || r.top < -1 || r.bottom > innerHeight + 1 || r.left < -2 || r.right > innerWidth + 2) continue; // all four corners on show
+    const cs = getComputedStyle(el); if (cs.position === 'fixed' || cs.visibility === 'hidden') continue;
+    const fill = (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0;
+    if (!fill) continue;
+    { let o = 1; for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
+    const rad = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => Math.min(parseFloat(cs[k]) || 0, r.height / 2));
+    if (Math.max(...rad) >= 8 && Math.min(...rad) < 2) bad.push((el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName.toLowerCase()) + ' ' + rad.map(Math.round).join('/'));
+  }
+  return [...new Set(bad)];
+}
+"""
+
+# A page either fits or scrolls by a real amount (Julian, 15 December: focus gave a little when dragged). A scroll area
+# on show that moves by less than 60 points is a fault.
+TINY = r"""
+() => {
+  const bad = [];
+  for (const el of [document.scrollingElement, ...document.querySelectorAll('body *')]) {
+    if (!el || (el !== document.scrollingElement && el.closest('[hidden]'))) continue;
+    const cs = getComputedStyle(el);
+    if (el !== document.scrollingElement && !/auto|scroll/.test(cs.overflowY)) continue;
+    const r = el.getBoundingClientRect(); if (el !== document.scrollingElement && (r.height < 200 || r.width < innerWidth * 0.6 || r.left < -2 || r.right > innerWidth + 2 || r.bottom < 0 || r.top > innerHeight)) continue;
+    { let o = 1; for (let a = el; a && a.nodeType === 1; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
+    const extra = el.scrollHeight - el.clientHeight;
+    if (extra > 1 && extra < 60) bad.push((el.id || (typeof el.className === 'string' && el.className.split(' ')[0]) || el.tagName.toLowerCase()) + ' scrolls only ' + extra + 'px');
+  }
+  return bad;
+}
+"""
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -164,6 +202,12 @@ def main():
             def spill(where):
                 for w in page.evaluate(SPILL):
                     key = f'{where}: words run out of their box: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+                for w in page.evaluate(CORNERS):
+                    key = f'{where}: corners do not match: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+                for w in page.evaluate(TINY):
+                    key = f'{where}: {w}'
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
 
             fresh(); spill('first screen')

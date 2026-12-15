@@ -552,6 +552,103 @@
     if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
     if (text) toast(text);
   }
+  // A page either fits or scrolls by a real amount (Julian, 15 December: a page that gives by a few points when dragged
+  // feels broken). A scroll area whose content would only move a little because of its bottom padding loses that much
+  // padding, down to what the tab bar needs, so it fits instead.
+  function snug() {
+    snugQ = 0;
+    var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
+    for (var i = 0; i < all.length; i++) {
+      var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
+      sc.style.paddingBottom = '';
+      var gaps = sc.querySelectorAll('[data-snug]');
+      for (var g = 0; g < gaps.length; g++) { gaps[g].style.height = gaps[g].getAttribute('data-snug'); gaps[g].removeAttribute('data-snug'); }
+      var extra = sc.scrollHeight - sc.clientHeight; if (extra <= 0 || extra >= 60) continue;
+      var pad = parseFloat(getComputedStyle(sc).paddingBottom) || 0;
+      var scr = sc.closest('.ui-screen') || doc, tb = scr.querySelector('.ui-tabbar'), tr = tb && tb.getBoundingClientRect();
+      var least = tr && tr.height ? Math.max(12, sc.getBoundingClientRect().bottom - tr.top + 10) : 12, to = Math.max(least, pad - extra);
+      if (to < pad) { sc.style.paddingBottom = to + 'px'; extra -= pad - to; }
+      // still a little over: an empty spacer at the very end gives the rest
+      if (extra > 0) {
+        var sp = sc.querySelectorAll('div[style*="height"]'), last = null;
+        for (var j2 = sp.length - 1; j2 >= 0 && !last; j2--) if (!sp[j2].children.length && !sp[j2].textContent.trim() && !sp[j2].nextElementSibling) last = sp[j2];
+        if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - to); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; } }
+      }
+    }
+  }
+  // Settings with depth: see kit.css. Rows get a coloured tile picked from their words; the page gets a card at the top.
+  var TILES = [
+    [/delete|erase|wipe|start again|reset|remove all/, 'delete', '#ff3b30'],
+    [/^\s*(add|new|quit something|another)|something else/, 'add', '#34c759'],
+    [/copy|export|csv|spreadsheet|share/, 'copy', '#30b0c7'],
+    [/bring in|import|statement/, 'import', '#007aff'],
+    [/remind|notif|alert|nudge/, 'bell', '#ff3b30'],
+    [/sound|chime|read aloud|voice|speak/, 'speaker', '#ff2d55'],
+    [/goal|target|aim|pace/, 'target', '#34c759'],
+    [/week start|starts on|monday|sunday|calendar/, 'calendar', '#ff3b30'],
+    [/temperature|°c|°f/, 'sun', '#ff9500'],
+    [/wake|bed|sleep|night/, 'moon', '#5856d6'],
+    [/calorie|energy/, 'flame', '#ff9500'],
+    [/protein|carb|fat|macro/, 'chart', '#af52de'],
+    [/kg|lb|stone|unit|ml\b|fl oz|kj|kcal|km|mile|height|weight|bar weight|plates/, 'scale', '#5856d6'],
+    [/break|focus|round|session/, 'timer', '#ff9500'],
+    [/time|hour|rest|minute|timer|length|how long|cycle|period/, 'clock', '#ff9500'],
+    [/name|born|birthday|about you|profile|baby/, 'profile', '#007aff'],
+    [/currency|pounds|money|cost|budget|£|\$|€/, 'wallet', '#34c759'],
+    [/water|drink|cup|glass/, 'drop', '#007aff'],
+    [/fast|plan|calorie|energy|streak/, 'flame', '#ff9500'],
+    [/diet|eat|meal|allerg|leave out|food|recipe/, 'fork', '#34c759'],
+    [/people|serving|family/, 'people', '#af52de'],
+    [/book|read/, 'book', '#a2845e'],
+    [/habit|tag|list|categor|group/, 'list', '#5856d6'],
+    [/show|hide|finished|completed|view|look/, 'sliders', '#8e8e93']
+  ];
+  function tileFor(words) { words = words.toLowerCase(); for (var i = 0; i < TILES.length; i++) if (TILES[i][0].test(words)) return TILES[i]; return [null, 'sliders', '#8e8e93']; }
+  function dressSettings() {
+    var scr = doc.querySelectorAll('section.ui-screen#set, .ui-settings');
+    for (var i = 0; i < scr.length; i++) {
+      var s = scr[i]; s.classList.add('ui-settings');
+      var sc = s.querySelector('.ui-scroll'); if (!sc) continue;
+      if (!s.querySelector('.ui-sethead') && sc.querySelector('.ui-section, .ui-list')) {
+        var name = String(doc.title || '').trim() || 'This app', head = doc.createElement('div');
+        head.className = 'ui-sethead';
+        head.innerHTML = '<div class="ui-sethead-ic" aria-hidden="true"><span>' + esc(name.charAt(0).toUpperCase()) + '<i></i></span></div><div><p class="ui-sethead-t">' + esc(name) + '</p><p class="ui-sethead-s">' + icon('check') + 'Kept on this phone</p></div>';
+        // just before the first group of settings, so it sits under the large title wherever the app put that
+        var big = sc.querySelector('.ui-largetitle, h1'), cands = sc.querySelectorAll('.ui-section, .ui-list'), first = null;
+        for (var c = 0; c < cands.length && !first; c++) if (!big || (!cands[c].contains(big) && (big.compareDocumentPosition(cands[c]) & 4))) first = cands[c];
+        if (!first) first = cands[0] || null;
+        if (big && first && (big.compareDocumentPosition(first) & 4) && !first.contains(big)) {
+          var t = big; while (t.parentElement && !t.parentElement.contains(first)) t = t.parentElement;
+          t.parentElement.insertBefore(head, t.nextSibling);
+        } else {
+          var box = first ? first.parentElement : sc, at = first;
+          while (at && at.parentElement !== box) at = at.parentElement;
+          box.insertBefore(head, at || box.firstChild);
+        }
+      }
+      var rows = s.querySelectorAll('.ui-list .ui-row');
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j]; if (r.getAttribute('data-tiled')) continue; r.setAttribute('data-tiled', '1');
+        var have = r.querySelector('.ui-row-icon');
+        var words = (r.textContent || '') + ' ' + (r.id || '');
+        var t = tileFor(r.classList.contains('danger') || /var\(--bad\)/.test(r.innerHTML) ? 'delete' : words);
+        if (have) { have.classList.add('ui-tile'); have.style.setProperty('--tile', t[0] ? t[2] : 'var(--accent)'); continue; }
+        var lead = r.firstElementChild; if (lead && !lead.classList.contains('ui-row-main') && lead.querySelector && lead.querySelector('svg,img')) continue; // its own picture already
+        if (r.querySelector('input[type=text], input[type=search], input[type=email], input:not([type]), textarea')) continue; // a field to type in keeps its room
+        var el = doc.createElement('span'); el.className = 'ui-row-icon ui-tile'; el.setAttribute('aria-hidden', 'true');
+        el.style.setProperty('--tile', t[2]); el.innerHTML = icon(t[1]);
+        r.insertBefore(el, r.firstChild); r.classList.add('has-icon');
+      }
+    }
+  }
+  var snugQ = 0;
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { dressSettings(); } catch (e) { /* fine */ } snug(); }, 60); }
+  function snugWatch() {
+    try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
+    window.addEventListener('resize', snugSoon); snugSoon();
+  }
+  if (doc.body) snugWatch(); else doc.addEventListener('DOMContentLoaded', snugWatch);
+
   window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);

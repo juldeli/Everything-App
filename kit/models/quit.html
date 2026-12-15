@@ -31,7 +31,7 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
 .qt-pick button.on { background: var(--ink); color: var(--bg); }
 
 /* the counter: a band that runs edge to edge, with a dawn that rises towards their goal */
-.qt-band { position: relative; margin: 16px var(--side) 0; border-radius: 28px; overflow: hidden; color: #fff; background: #2a2160; min-height: 236px; isolation: isolate; }
+.qt-band { position: relative; margin: 16px var(--side) 0; border-radius: 28px; overflow: hidden; color: #fff; background: #211a52; min-height: 236px; isolation: isolate; }
 .qt-band svg.sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .qt-band .tx { padding: 20px 22px 0; max-width: 62%; }
 .qt-band .lab { font: 600 15px/20px var(--ui-font); color: rgba(255, 255, 255, .78); margin: 0; }
@@ -51,7 +51,7 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
 #home .qt-in:has(#home-body:not([hidden])) .qt-top p { color: rgba(255, 255, 255, .78); }
 #home .qt-in:has(#home-body:not([hidden])) .qt-rb { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .qt-rbs { display: flex; gap: 10px; flex: none; }
-#home .qt-band { margin: 0; border-radius: 0 0 34px 34px; min-height: calc(var(--safe-top) + 388px); box-shadow: 0 18px 40px -22px #2a2160; }
+#home .qt-band { margin: 0; border-radius: 0; min-height: calc(var(--safe-top) + 388px); box-shadow: 0 18px 40px -22px #2a2160; }
 #home .qt-band .tx { padding-top: calc(var(--safe-top) + 112px); max-width: 64%; }
 #home .qt-band .big b { font-size: 76px; }
 #home .qt-band .goal { bottom: 22px; }

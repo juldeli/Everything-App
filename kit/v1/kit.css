@@ -435,3 +435,24 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
+
+/* Settings with depth (0.41, Julian, 15 December: "the settings tabs are just bland ... we need visual depth"). Any screen
+   with id="set" (or class ui-settings) is dressed by the kit: a card at the top with the app's own icon, name and where its
+   data lives; every row with a coloured tile for its icon, the way a phone's own Settings reads at a glance; lists that sit
+   up off the page with a soft shadow. */
+.ui-settings .ui-list { box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 8px 20px -12px rgba(0, 0, 0, .16); }
+:root[data-dark] .ui-settings .ui-list { box-shadow: 0 0 0 .5px var(--line); }
+.ui-settings .ui-row { min-height: 52px; }
+.ui-settings .ui-row-icon.ui-tile { width: 30px; height: 30px; flex: none; border-radius: 8px; color: #fff; background: var(--tile, var(--accent)); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 19px; height: 19px; stroke-width: 2; }
+.ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
+.ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
+:root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
+.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
+.ui-sethead > * { position: relative; }
+.ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
+.ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
+.ui-sethead-ic span { display: flex; align-items: baseline; }
+.ui-sethead-t { font: 600 20px/25px var(--ui-display); letter-spacing: -0.01em; margin: 0; }
+.ui-sethead-s { display: flex; align-items: center; gap: 5px; font: 400 15px/20px var(--ui-font); color: var(--ink2); margin: 2px 0 0; }
+.ui-sethead-s svg.ui-i { width: 15px; height: 15px; color: var(--good); }

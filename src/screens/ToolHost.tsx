@@ -12,7 +12,7 @@ import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { cx, uid } from '../lib/util';
-import { AppFrame } from '../pieces/AppFrame';
+import { AppFrame, type AppLook } from '../pieces/AppFrame';
 import { useCalmFrame } from './Journey';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
@@ -69,7 +69,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   return (
     <div className="scr">
       <div className="scr-top">
-        <IconBtn label="Home" sound="back" onClick={() => go('')}>
+        <IconBtn label="Home" sound="back" className="ap-home" onClick={() => go('')}>
           <I.home />
         </IconBtn>
         <div className="t-name">
@@ -316,6 +316,14 @@ function ReminderSheet({ open, onClose, tool }: { open: boolean; onClose: () => 
 
 const NO_IDEAS: string[] = [];
 /** While a written app is open, the phone's own top bar (theme-color) takes the app's background; put back on leaving. */
+/** rgb(…) or #hex as #rrggbb, or '' (a see-through colour is no colour). */
+function hexOf(c: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+  const m = c.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?/i);
+  if (!m) return '';
+  if (m[4] !== undefined && parseFloat(m[4]) < (m[4].endsWith('%') ? 99 : 0.99)) return '';
+  return '#' + [m[1], m[2], m[3]].map((x) => Math.max(0, Math.min(255, Math.round(+x))).toString(16).padStart(2, '0')).join('');
+}
 function useThemeColour(colour: string) {
   useEffect(() => {
     if (!/^#[0-9a-f]{3,8}$/i.test(colour)) return;
@@ -340,7 +348,9 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   // over it, while its buttons keep Everything's shapes and places (0.21, Julian, 13 December: the black or white bar
   // "stands out kind of weirdly"). The phone's own top bar takes the app's colour too while it is open.
   const html = useStore<string>('app:' + tool.id, appHtml(tool.id));
-  const apBg = conceptOf(html.slice(0, 1500)).colours[0] || '';
+  // What the app really shows at its top (reported by the frame: its own page colour, dark mode included), else its note.
+  const [look, setLook] = useState<AppLook>({ bg: '', s: false, n: false });
+  const apBg = hexOf(look.bg) || conceptOf(html.slice(0, 1500)).colours[0] || '';
   const apInk = apBg ? inkOn(apBg) : '';
   useThemeColour(apBg);
   useCalmFrame();
@@ -358,8 +368,8 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   };
   return (
     <div className="scr ap" style={apBg ? { background: apBg } : undefined}>
-      <div className={cx('scr-top ap-top', apBg && 'is-tinted')} style={{ ['--apside' as string]: sideOf(html) + 'px', ...(apBg ? { ['--apbg' as string]: apBg, ['--apink' as string]: apInk } : {}) }}>
-        <IconBtn label="Home" sound="back" onClick={() => go('')}>
+      <div className={cx('scr-top ap-top', apBg && 'is-tinted', look.s && !look.n && 'is-scrolled', look.n && 'is-joined')} style={{ ['--apside' as string]: sideOf(html) + 'px', ...(apBg ? { ['--apbg' as string]: apBg, ['--apink' as string]: apInk } : {}) }}>
+        <IconBtn label="Home" sound="back" className="ap-home" onClick={() => go('')}>
           <I.home />
         </IconBtn>
         {/* The app shows its own name in its own header, so here it is only for screen readers: never shown twice. */}
@@ -371,23 +381,27 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
             <LineIcon name="bulb" size={19} />
           </IconBtn>
         )}
-        {canChange && (
-          <button type="button" className="ap-change" onClick={() => setChange(true)}>
-            <LineIcon name="pencil" size={17} />
-            Change
+        <div className="ap-cap">
+          {canChange && (
+            <button type="button" className="ap-change" onClick={() => setChange(true)}>
+              <LineIcon name="pencil" size={16} />
+              Change
+            </button>
+          )}
+          <button
+            type="button"
+            className="ap-more"
+            aria-label="Undo or remove"
+            onClick={() => {
+              setSure(false);
+              setMenu(true);
+            }}
+          >
+            <I.dots />
           </button>
-        )}
-        <IconBtn
-          label="Undo or remove"
-          onClick={() => {
-            setSure(false);
-            setMenu(true);
-          }}
-        >
-          <I.dots />
-        </IconBtn>
+        </div>
       </div>
-      <AppFrame tool={tool} wish={wish} />
+      <AppFrame tool={tool} wish={wish} onLook={setLook} />
       <Sheet open={ideasOpen && ideas.length > 0} onClose={() => setIdeasOpen(false)} title="Want these too?">
         <div className="t-menu ap-idealist">
           {ideas.map((x, i) => (

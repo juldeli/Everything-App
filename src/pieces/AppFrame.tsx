@@ -24,7 +24,10 @@ const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than 
 const PER_MIN = { web: 40, ai: 10 };
 const LIMIT_SAID = { done: false };
 
-export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
+export type AppLook = { bg: string; s: boolean; n: boolean };
+export function AppFrame({ tool, wish, onLook }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void }) {
+  const lookRef = useRef(onLook);
+  lookRef.current = onLook;
   const html = useStore<string>('app:' + tool.id, '');
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
@@ -225,6 +228,10 @@ export function AppFrame({ tool, wish }: { tool: Tool; wish: string }) {
           }
           return { id };
         });
+      } else if (d.op === 'look') {
+        const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
+        const bg = typeof v.bg === 'string' && /^(rgba?\([\d.,\s%]+\)|#[0-9a-f]{3,8})$/i.test(v.bg) ? v.bg : '';
+        lookRef.current?.({ bg, s: v.s === true, n: v.n === true });
       } else if (d.op === 'err') {
         note({ t: 'err', m: String(d.m || 'error').slice(0, 120) });
         mend(String(d.m || 'error'));
