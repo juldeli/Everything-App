@@ -4,7 +4,7 @@ IDEA: Your shelf of books read, reading and next, with a timer for reading sessi
 SHORT: Track every book you read
 PALETTE: #f7f4ee, #b3412e, #ffffff, #1f1a17, #2f6f6a
 MODEL: Bookly, Goodreads, StoryGraph -->
-<html lang="en" data-seed="#b3412e" data-mood="light" data-corners="soft" data-density="regular" data-kit="1">
+<html lang="en" data-seed="#b3412e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -215,7 +215,7 @@ MODEL: Bookly, Goodreads, StoryGraph -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your shelves, on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="bk-in">
@@ -226,7 +226,7 @@ MODEL: Bookly, Goodreads, StoryGraph -->
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-import"><span class="ui-row-main"><span class="ui-row-title">Bring in your books</span><span class="ui-row-sub">From a Goodreads or StoryGraph export</span></span></button>
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my books</span></span></button>
-          <button class="ui-row" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every book, quote, note and reading session. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <div style="height:28px"></div>
       </div>

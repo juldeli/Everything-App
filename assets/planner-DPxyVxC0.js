@@ -4,7 +4,7 @@ IDEA: Your day as a timeline: tap a task to start, tick it off, see the free tim
 SHORT: Your day as a timeline
 PALETTE: #ffffff, #ef6f6c, #f6f4f4, #1f1a1c, #4f7cac
 MODEL: Structured, Tiimo, Things -->
-<html lang="en" data-seed="#ef6f6c" data-mood="light" data-corners="round" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#ef6f6c" data-mood="light" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1"
   data-pin="bg:#ffffff;surface:#f7f5f5;surface2:#ffffff;ink:#1f1a1c;ink2:#6e6669;ink3:#a8a0a3;line:#ece7e8;fill:#f2eeef;fill2:#e6e0e1;accent:#e8615e;accent-soft:#fde9e8;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -26,7 +26,7 @@ MODEL: Structured, Tiimo, Things -->
 .pl-date button { display: inline-flex; align-items: center; gap: 2px; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; color: var(--accent); }
 .pl-date button svg.ui-i { width: 20px; height: 20px; }
 .pl-date .sp { flex: 1; }
-.pl-date .ui-roundbtn { width: 36px; height: 36px; align-self: center; }
+.pl-date .ui-roundbtn { width: 36px; height: 36px; align-self: center; justify-content: center; }
 .pl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 10px; touch-action: pan-y; }
 .pl-wd { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0 6px; border-radius: 14px; }
 .pl-wd small { font: 500 12px/15px var(--ui-font); color: var(--ink3); }
@@ -206,7 +206,7 @@ MODEL: Structured, Tiimo, Things -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen has-tabbar" id="set" hidden>
+  <section class="ui-screen has-tabbar" id="set" data-sub="Your days, on this phone" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="pl-in">
@@ -375,7 +375,7 @@ MODEL: Structured, Tiimo, Things -->
       var subs = (t.subs || []).length ? (t.subs.filter(function (x) { return x.done && x.done[V.day]; }).length) + ' of ' + t.subs.length + ' steps' : '';
       html += '<div class="pl-row' + (done ? ' done' : '') + '" style="color:' + col(t.col) + '">' +
         '<span class="tm" style="' + (inNow ? 'color:var(--accent);font-weight:700' : '') + '">' + (inNow ? clock(nm) : clock(s)) + '</span>' +
-        '<button type="button" class="cap" data-open="' + t.id + '" style="height:' + Math.round(h) + 'px;background:' + col(t.col) + '" aria-label="Open ' + esc(t.title) + '">' + icon(t.ic || 'check') + '</button>' +
+        '<button type="button" class="cap" data-open="' + t.id + '" style="height:' + Math.round(h) + 'px;padding-top:' + (h <= 76 ? Math.max(0, Math.round((h - 24) / 2)) : 12) + 'px;background:' + col(t.col) + '" aria-label="Open ' + esc(t.title) + '">' + icon(t.ic || 'check') + '</button>' +
         '<button type="button" class="bd" data-open="' + t.id + '" style="min-height:' + Math.round(h) + 'px;color:var(--ink)"><small>' + clock(s) + (m > 1 ? '–' + clock(e) + ' (' + dur(m) + ')' : '') + (inNow ? ', now' : '') + '</small><b>' + esc(t.title) + '</b>' + (subs || t.rep && t.rep.kind !== 'once' ? '<em>' + esc([subs, repTxt(t.rep)].filter(Boolean).join(', ')) + '</em>' : '') + '</button>' +
         '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>';
       prevEnd = Math.max(prevEnd || 0, e);

@@ -4,7 +4,7 @@ IDEA: Snap, say or search what you eat, and see what's left for today.
 SHORT: See what's left to eat today
 PALETTE: #f6f6f3, #111111, #ffffff, #111111, #e5484d
 MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
-<html lang="en" data-seed="#111111" data-mood="light" data-corners="round" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#111111" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
   data-pin="bg:#f6f6f3;surface:#ffffff;surface2:#ffffff;ink:#111111;ink2:#6b6b6f;ink3:#a1a1a6;line:#e6e6e2;fill:#efefeb;fill2:#e2e2dd;accent:#111111;accent-soft:#ececea;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -394,7 +394,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your food log stays on this phone" hidden>
     <header class="ui-nav" id="set-nav">
       <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
       <div class="ui-nav-title">Settings</div>
@@ -996,7 +996,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Water a day</span></span><div class="ui-stepper"><button type="button" id="s-w-dn" aria-label="Less water">' + icon('minus', 'sm') + '</button><span id="s-w" style="min-width:64px">' + lS(S.water.goal) + '</span><button type="button" id="s-w-up" aria-label="More water">' + icon('add', 'sm') + '</button></div></div>';
     $('#s-units').innerHTML = segRow('Energy', 'e', [['kcal', 'kcal'], ['kj', 'kJ']]) + segRow('Weight', 'w', [['kg', 'kg'], ['st', 'st, lb'], ['lb', 'lb']]) + segRow('Height', 'h', [['cm', 'cm'], ['ft', 'ft, in']]);
     $('#s-count').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Add exercise to what\\'s left</span></span><button class="ui-switch" type="button" role="switch" id="s-burn" aria-label="Add exercise to what\\'s left" aria-checked="' + (S.opt.burn ? 'true' : 'false') + '"></button></div>';
-    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + '<button class="ui-row center" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
+    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + '<button class="ui-row center" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-act]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'); if (a === 'out') openOut(); else openGoal(a); }; });
     $('#s-w-dn').onclick = function () { S.water.goal = Math.max(500, S.water.goal - 250); save(); renderSet(); renderHome(); };
     $('#s-w-up').onclick = function () { S.water.goal = Math.min(5000, S.water.goal + 250); save(); renderSet(); renderHome(); };

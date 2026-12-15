@@ -4,7 +4,7 @@ IDEA: Tick off today's habits in one tap, and count the days since you quit.
 SHORT: Tick off your habits each day
 PALETTE: #f0f8f4, #1e7a5a, #ffffff, #111815, #f27a2b
 MODEL: Habit Tracker, HabitKit, Streaks, I Am Sober -->
-<html lang="en" data-seed="#1e7a5a" data-mood="light" data-corners="round" data-density="airy" data-kit="1">
+<html lang="en" data-seed="#1e7a5a" data-mood="light" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

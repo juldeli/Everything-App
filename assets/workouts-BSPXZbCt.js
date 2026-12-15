@@ -4,7 +4,7 @@ IDEA: Log every set, see last time's numbers, and beat them.
 SHORT: Log every set, beat last time
 PALETTE: #f4f5f7, #1f7aec, #ffffff, #111318, #22a559
 MODEL: Hevy, Strong -->
-<html lang="en" data-seed="#1f7aec" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#1f7aec" data-mood="light" data-corners="soft" data-density="regular" data-setlook="cards" data-kit="1"
   data-pin="bg:#f4f5f7;surface:#ffffff;surface2:#ffffff;ink:#111318;ink2:#666c77;ink3:#a2a7b1;line:#e3e5ea;fill:#eceef2;fill2:#dfe2e8;accent:#1f7aec;accent-soft:#e6effd;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -534,7 +534,7 @@ MODEL: Hevy, Strong -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your training, on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wo-in">

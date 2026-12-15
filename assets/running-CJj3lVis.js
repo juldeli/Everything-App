@@ -2,18 +2,19 @@ var e=`<!doctype html>
 <!-- NAME: Running
 IDEA: Running plans that coach you out loud: from your first run to a half marathon, one guided run at a time, with every run you do and how far you have come.
 SHORT: Guided runs, couch to half
-PALETTE: #f4f6fb, #2a54e0, #ffffff, #12162a, #f5b301
+PALETTE: #0e1226, #ffc83d, #181d38, #ffffff, #7aa2ff
 MODEL: NHS Couch to 5K, Runna, Strava -->
-<html lang="en" data-seed="#2a54e0" data-mood="light" data-corners="round" data-density="regular" data-kit="1">
+<html lang="en" data-seed="#ffc83d" data-mood="dark" data-pin-dark="bg:#0e1226;surface:#181d38;surface2:#1f2546;fill:#232a4d;fill2:#2c345c;line:rgba(255,255,255,.1);ink:#ffffff;ink2:#a9b0d2;ink3:#727aa3;accent:#ffc83d;accent-soft:rgba(255,200,61,.16);accent-ink:#1a1400" data-corners="round" data-density="regular" data-setlook="band" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f6fb">
+<meta name="theme-color" content="#0e1226">
 <title>Running</title>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
-:root { --run: var(--accent); --walk: #f5b301; --warm: #26b4cf; --fast: #ef4b3c; --night: #12162a; }
+:root { --run: #ffc83d; --walk: #7aa2ff; --warm: #2fd0c4; --fast: #ff5a4e; --night: #151a35; }
+/* A night-time running look (0.42, Julian: "too much white"): deep blue page, yellow for running, blue for walking. */
 .rn-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle { font-weight: 800; }
 .rn-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 14px) var(--side) 0; }
@@ -28,9 +29,9 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 .rn-sh span { font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 
 /* the next run, on the night-blue band with its run drawn as a strip */
-.rn-next { margin: 16px var(--side) 0; border-radius: 26px; background: var(--night); color: #fff; padding: 20px; position: relative; overflow: hidden; isolation: isolate; }
+.rn-next { margin: 16px var(--side) 0; border-radius: 26px; background: linear-gradient(160deg, #262f63, #141a3a); box-shadow: 0 0 0 .5px rgba(255, 255, 255, .08), 0 20px 40px -24px #000; color: #fff; padding: 20px; position: relative; overflow: hidden; isolation: isolate; }
 .rn-next .road { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
-.rn-next .wk { display: flex; align-items: center; gap: 8px; font: 700 15px/20px var(--ui-font); color: var(--walk); }
+.rn-next .wk { display: flex; align-items: center; gap: 8px; font: 700 15px/20px var(--ui-font); color: var(--run); }
 .rn-next .wk i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .7; }
 .rn-next h3 { margin: 6px 0 0; font: 800 28px/33px var(--ui-display); letter-spacing: -.02em; max-width: 92%; }
 .rn-next p { margin: 6px 0 0; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .78); max-width: 92%; }
@@ -40,7 +41,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 .rn-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .rn-legend span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .rn-go { margin-top: 18px; display: flex; gap: 10px; }
-.rn-go .ui-btn { flex: 1; background: var(--walk); color: #1a1400; }
+.rn-go .ui-btn { flex: 1; background: var(--run); color: #1a1400; }
 .rn-go .ui-btn.ghost { flex: none; background: rgba(255, 255, 255, .14); color: #fff; padding: 0 16px; }
 .t-white { color: #fff; }
 
@@ -60,12 +61,12 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 .rn-path::before { content: ""; position: absolute; left: 21px; top: 22px; bottom: 22px; width: 3px; border-radius: 2px; background: var(--fill); }
 .rn-pw { position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 0; }
 .rn-pw .dot { width: 45px; height: 45px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--surface); color: var(--ink3); font: 800 15px/1 var(--ui-display); box-shadow: 0 0 0 .5px var(--line); z-index: 1; }
-.rn-pw.done .dot { background: var(--walk); color: #3d2e00; box-shadow: none; }
+.rn-pw.done .dot { background: var(--run); color: #3d2e00; box-shadow: none; }
 .rn-pw.now .dot { background: var(--accent); color: #fff; box-shadow: 0 0 0 5px var(--accent-soft); }
 .rn-pw .dot svg.ui-i { width: 22px; height: 22px; stroke-width: 2.6; }
 .rn-pw .tx b { display: block; font: 700 17px/22px var(--ui-font); }
 .rn-pw .tx small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
-.rn-flag { margin: 6px 0 6px 52px; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; border-radius: 8px; background: var(--walk); color: #3d2e00; font: 800 13px/1 var(--ui-font); letter-spacing: .02em; position: relative; }
+.rn-flag { margin: 6px 0 6px 52px; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; border-radius: 8px; background: var(--run); color: #3d2e00; font: 800 13px/1 var(--ui-font); letter-spacing: .02em; position: relative; }
 .rn-flag.off { background: var(--fill); color: var(--ink3); }
 .rn-pips { display: flex; gap: 4px; margin-top: 5px; }
 .rn-pips i { width: 18px; height: 5px; border-radius: 3px; background: var(--fill); }
@@ -80,7 +81,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 .rn-plan small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .rn-badge { width: 54px; height: 60px; flex: none; }
 .rn-plan.on { box-shadow: 0 0 0 2px var(--accent); }
-.rn-hero-pick { margin: 16px var(--side) 18px; border-radius: 26px; background: var(--night); color: #fff; padding: 22px 20px; position: relative; overflow: hidden; isolation: isolate; min-height: 150px; }
+.rn-hero-pick { margin: 16px var(--side) 18px; border-radius: 26px; background: linear-gradient(160deg, #262f63, #141a3a); color: #fff; padding: 22px 20px; position: relative; overflow: hidden; isolation: isolate; min-height: 150px; }
 .rn-hero-pick .road { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .rn-hero-pick h3 { margin: 0; font: 800 26px/31px var(--ui-display); letter-spacing: -.02em; max-width: 78%; }
 .rn-hero-pick p { margin: 8px 0 0; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .78); max-width: 72%; }
@@ -91,7 +92,18 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 #go { background: var(--night); color: #fff; }
 #go .ui-scroll { display: flex; flex-direction: column; }
 .rn-gtop { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
-.rn-gtop b { font: 700 17px/22px var(--ui-font); color: var(--walk); }
+.rn-gtop b { font: 700 17px/22px var(--ui-font); color: var(--run); display: inline-flex; align-items: center; gap: 8px; }
+.rn-live { width: 8px; height: 8px; border-radius: 50%; background: #34d27b; box-shadow: 0 0 0 0 rgba(52, 210, 123, .6); animation: rn-live 1.6s ease-out infinite; }
+.rn-live.off { background: #8b93b8; animation: none; }
+@keyframes rn-live { 70% { box-shadow: 0 0 0 9px rgba(52, 210, 123, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 210, 123, 0); } }
+.rn-figs3 { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px var(--side) 0; border-radius: 20px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .08); }
+.rn-figs3 div { padding: 12px 6px; text-align: center; }
+.rn-figs3 div + div { box-shadow: inset .5px 0 0 rgba(255, 255, 255, .1); }
+.rn-figs3 b { display: block; font: 800 24px/28px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rn-figs3 small { display: block; font: 500 12px/16px var(--ui-font); color: rgba(255, 255, 255, .6); margin-top: 2px; }
+.rn-route { display: block; width: 100%; height: 150px; border-radius: 18px; background: #11163a; margin-top: 6px; }
+.rn-route.small { height: 40px; width: 40px; border-radius: 12px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .rn-live { animation: none; } }
 .rn-gtop button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
 .rn-dial { position: relative; width: min(330px, 84vw, 46vh); aspect-ratio: 1; margin: 14px auto 0; }
 .rn-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -100,11 +112,12 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 .rn-dial .big { font: 800 64px/1 var(--ui-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin-top: 6px; }
 .rn-dial .left { font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .7); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .rn-dial .marker { transition: transform 1s linear; transform-origin: 50% 50%; }
+.rn-dial .sweep { transition: stroke-dashoffset 250ms linear; }
 .rn-nextup { text-align: center; margin-top: 14px; font: 500 16px/21px var(--ui-font); color: rgba(255, 255, 255, .75); min-height: 21px; }
 .rn-nextup b { color: #fff; }
 .rn-ctl { display: flex; align-items: center; justify-content: center; gap: 28px; margin: auto 0 0; padding: 22px var(--side) calc(var(--safe-bottom) + 26px); }
 .rn-ctl button { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
-.rn-ctl button.main { width: 84px; height: 84px; background: var(--walk); color: #1a1400; }
+.rn-ctl button.main { width: 84px; height: 84px; background: var(--run); color: #1a1400; box-shadow: 0 10px 30px -8px rgba(255, 200, 61, .55); }
 .rn-ctl button svg.ui-i { width: 26px; height: 26px; }
 .rn-ctl button.main svg.ui-i { width: 34px; height: 34px; }
 .rn-ctl button:active { transform: scale(.92); transition-duration: 60ms; }
@@ -228,7 +241,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
   </section>
 
   <!-- settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your runs and routes stay on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="rn-in">
@@ -236,6 +249,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
         <div class="ui-section" style="margin-top:18px"><div class="ui-section-head"><h3 class="ui-headline">While you run</h3></div><div class="ui-list">
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Voice coach</span><span class="ui-row-sub">Says when to run and when to walk</span></span><button class="ui-switch" type="button" role="switch" id="s-voice" aria-label="Voice coach"></button></div>
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sound at each change</span></span><button class="ui-switch" type="button" role="switch" id="s-sound" aria-label="Sound at each change"></button></div>
+          <div class="ui-row" id="s-gps-row"><span class="ui-row-main"><span class="ui-row-title">Track distance with GPS</span><span class="ui-row-sub">Where you are stays on your phone. Keep the app open while you run.</span></span><button class="ui-switch" type="button" role="switch" id="s-gps" aria-label="Track distance with GPS"></button></div>
         </div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-section-head"><h3 class="ui-headline">Distance in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-unit"><button type="button" data-v="km">Kilometres</button><button type="button" data-v="mi">Miles</button></div></div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-section-head"><h3 class="ui-headline">Your plan</h3></div><div class="ui-list">
@@ -244,7 +258,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
         </div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy every run</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
-          <button class="ui-row" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every run and your plan. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <p class="ui-footnote" style="padding:14px var(--side) 0">Start gently and repeat any week you need to. If you have a heart or lung condition, are pregnant, or have not been active for a long time, talk to your GP before you start. Stop if you feel pain, dizziness or chest tightness.</p>
         <div style="height:30px"></div>
@@ -255,8 +269,9 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
   <!-- the guided run -->
   <section class="ui-screen" id="go" hidden>
     <div class="ui-scroll">
-      <div class="rn-gtop"><button type="button" id="g-min" aria-label="Back"></button><b id="g-title"></b><button type="button" id="g-voice" aria-label="Voice coach"></button></div>
+      <div class="rn-gtop"><button type="button" id="g-min" aria-label="Back"></button><b><i class="rn-live" id="g-live"></i><span id="g-title"></span></b><button type="button" id="g-voice" aria-label="Voice coach"></button></div>
       <div class="rn-dial" id="dial"></div>
+      <div class="rn-figs3" id="g-live-figs"></div>
       <div class="rn-nextup" id="nextup"></div>
       <p class="rn-tip" id="g-tip"></p>
       <div class="rn-ctl">
@@ -288,6 +303,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="sv-cancel">Cancel</button><h2 id="sv-t">Your run</h2><button class="ui-navbtn strong" type="button" id="sv-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <span id="sv-art"></span>
+    <div id="sv-route"></div>
     <div class="rn-donebig" id="sv-big"></div>
     <p class="rn-donecap" id="sv-cap"></p>
     <div id="sv-when-w"><span class="rn-lab">When</span><input class="ui-input" id="sv-when" type="datetime-local"></div>
@@ -324,7 +340,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
     fast: { name: 'Run fast', say: 'Pick up the pace, run hard', c: 'var(--fast)' },
     cool: { name: 'Cool down', say: 'Cool down with a walk', c: 'var(--warm)' }
   };
-  var KIND_HEX = { warm: '#26b4cf', walk: '#f5b301', run: '#6f97ff', easy: '#6f97ff', fast: '#ef4b3c', cool: '#26b4cf' };
+  var KIND_HEX = { warm: '#2fd0c4', walk: '#7aa2ff', run: '#ffc83d', easy: '#ffc83d', fast: '#ff5a4e', cool: '#2fd0c4' };
 
   /* ---------- the plans: every run is timed, so the voice coach can take you through it ---------- */
   function W(s) { return [['warm', 300]].concat(s, [['cool', 300]]); }
@@ -430,7 +446,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.plan = S.plan || null; S.runs = Array.isArray(S.runs) ? S.runs : []; S.unit = S.unit || 'km'; S.voice = S.voice !== false; S.sound = S.sound !== false; S.noplan = !!S.noplan;
+  S.plan = S.plan || null; S.runs = Array.isArray(S.runs) ? S.runs : []; S.unit = S.unit || 'km'; S.gps = S.gps !== false; S.voice = S.voice !== false; S.sound = S.sound !== false; S.noplan = !!S.noplan;
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
@@ -444,7 +460,8 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
       S.plan.done[w + '-' + r] = id; d -= r === 2 ? 3 : 2;
     }
     var sat = new Date(now - 8 * DAY); sat.setHours(9, 30, 0, 0);
-    S.runs.push({ id: uid(), t: sat.getTime(), s: 1260, km: 2.1, feel: 'good', note: 'Park with Sam' });
+    var rt = [], a0 = 51.5226, o0 = -0.1546; for (var q = 0; q <= 60; q++) { var ang = q / 60 * Math.PI * 2; rt.push([+(a0 + .0035 * Math.sin(ang) + .0012 * Math.sin(ang * 2) + .0006 * Math.cos(ang * 5)).toFixed(5), +(o0 + .0062 * Math.cos(ang) + .0018 * Math.cos(ang * 3) - .0062).toFixed(5)]); }
+    S.runs.push({ id: uid(), t: sat.getTime(), s: 1260, km: 2.1, feel: 'good', note: 'Park with Sam', route: rt });
   }
 
   /* ---------- plan helpers ---------- */
@@ -566,33 +583,83 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
   function speak(t) { if (S.voice && UI.canSay()) UI.say(t, 'en-GB'); }
   function startGuided(n) {
     var segs = n ? n.segs : null;
-    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs };
+    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '' };
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { /* fine */ }
     $('#g-title').textContent = n ? 'Week ' + (n.w + 1) + ' · Run ' + (n.r + 1) : 'Free run';
     $('#g-tip').textContent = n ? 'Start your music now if you like. Keep this screen open to hear the coach.' : 'Run as long as you like, then tap End.';
+    trackStart();
     UI.push('go'); tick(); clearInterval(tickT); tickT = setInterval(tick, 250);
-    if (n) { speak('Week ' + (n.w + 1) + ', run ' + (n.r + 1) + '. ' + KIND[segs[0][0]].say); }
+    if (n) { speak('Week ' + (n.w + 1) + ', run ' + (n.r + 1) + '. ' + KIND[segs[0][0]].say); } else speak('Run started');
   }
+
+  /* ---------- how far: the phone's GPS, handed in by Everything, never sent anywhere ---------- */
+  var canGps = !!(window.host && window.host.location);
+  function hav(a, b) { var R = 6371, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+  function trackStart() {
+    if (!canGps || !S.gps) { G.gps = 'off'; return; }
+    G.gps = 'wait';
+    try { window.host.location.start(onLoc); } catch (e) { G.gps = 'off'; }
+  }
+  function onLoc(v) {
+    if (!G) return;
+    if (!v || v.error) { G.gps = v && v.error === 'denied' ? 'denied' : 'lost'; return; }
+    if (v.acc > 40) { if (G.gps !== 'ok') G.gps = 'wait'; return; }
+    G.gps = 'ok';
+    var p = [+v.lat.toFixed(5), +v.lon.toFixed(5)];
+    if (G.pauseAt) { G.last = p; return; }
+    if (G.last) { var d = hav(G.last, p), dt = G.lastT ? (v.t - G.lastT) / 1000 : 1; if (d < .004) return; if (dt > 0 && d * 1000 / dt > 10) { G.last = p; G.lastT = v.t; return; } G.km += d; }
+    G.last = p; G.lastT = v.t; G.pts.push(p); if (G.pts.length > 4000) G.pts = G.pts.filter(function (x, i) { return i % 2 === 0; });
+  }
+  function trackStop() { try { if (canGps) window.host.location.stop(); } catch (e) { /* fine */ } }
+  function simplify(pts) { if (pts.length <= 300) return pts; var step = pts.length / 300, o = []; for (var i = 0; i < pts.length; i += step) o.push(pts[Math.floor(i)]); o.push(pts[pts.length - 1]); return o; }
+  function routeSvg(pts, small) { // the shape of the route, drawn: no map leaves the phone
+    if (!pts || pts.length < 2) return '';
+    var la = pts.map(function (q) { return q[0]; }), lo = pts.map(function (q) { return q[1]; }), k = Math.cos((Math.min.apply(null, la) + Math.max.apply(null, la)) / 2 * Math.PI / 180);
+    var x0 = Math.min.apply(null, lo) * k, x1 = Math.max.apply(null, lo) * k, y0 = Math.min.apply(null, la), y1 = Math.max.apply(null, la), W = 300, H = small ? 300 : 150, pad = small ? 40 : 18;
+    var sc = Math.min((W - pad * 2) / Math.max(1e-9, x1 - x0), (H - pad * 2) / Math.max(1e-9, y1 - y0)), ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+    var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + ((q[1] * k - x0) * sc + ox).toFixed(1) + ' ' + ((y1 - q[0]) * sc + oy).toFixed(1); }).join(' ');
+    var e = pts[pts.length - 1], s0 = pts[0];
+    var grid = small ? '' : '<path d="M0 50H300M0 100H300M75 0V150M150 0V150M225 0V150" stroke="#fff" stroke-opacity=".05"/>';
+    return '<svg class="rn-route' + (small ? ' small' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + grid + '<path d="' + d + '" fill="none" stroke="#ffc83d" stroke-width="' + (small ? 22 : 5) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+      (small ? '' : '<circle cx="' + ((s0[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - s0[0]) * sc + oy).toFixed(1) + '" r="6" fill="#34d27b" stroke="#11163a" stroke-width="2"/><circle cx="' + ((e[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - e[0]) * sc + oy).toFixed(1) + '" r="6" fill="#fff" stroke="#11163a" stroke-width="2"/>') + '</svg>';
+  }
+
   function elapsed() { return ((G.pauseAt || Date.now()) - G.start - G.paused) / 1000; }
   function where(t) { var a = 0; for (var i = 0; i < G.segs.length; i++) { if (t < a + G.segs[i][1]) return { i: i, from: a, left: a + G.segs[i][1] - t }; a += G.segs[i][1]; } return null; }
   function arc(cx, cy, r, a0, a1) { var p = function (a) { return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; }, s = p(a0), e = p(a1); return 'M' + s[0].toFixed(2) + ' ' + s[1].toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + e[0].toFixed(2) + ' ' + e[1].toFixed(2); }
+  function ticks(C, R, n) { var h = ''; for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2, big = i % 5 === 0, r0 = R - (big ? 9 : 5); h += '<line x1="' + (C + r0 * Math.sin(a)).toFixed(1) + '" y1="' + (C - r0 * Math.cos(a)).toFixed(1) + '" x2="' + (C + R * Math.sin(a)).toFixed(1) + '" y2="' + (C - R * Math.cos(a)).toFixed(1) + '" stroke="#fff" stroke-opacity="' + (big ? .35 : .15) + '" stroke-width="' + (big ? 2 : 1.2) + '"/>'; } return h; }
   function dial(t) {
-    var T = G.free ? Math.max(1800, Math.ceil(t / 600) * 600) : total(G.segs), R = 120, C = 150, gap = .012, h = '';
-    var segs = G.free ? [['run', T]] : G.segs, a = 0;
-    segs.forEach(function (s) { var a0 = a / T * Math.PI * 2 + gap, a1 = (a + s[1]) / T * Math.PI * 2 - gap; a += s[1]; if (a1 > a0) h += '<path d="' + arc(C, C, R, a0, a1) + '" stroke="' + (KIND_HEX[s[0]] || getComputedStyle(root).getPropertyValue('--accent').trim()) + '" stroke-width="22" fill="none" opacity=".28"/>'; });
-    var f = Math.min(t, T) / T * Math.PI * 2; a = 0;
-    segs.forEach(function (s) { var a0 = a / T * Math.PI * 2 + gap, a1 = Math.min((a + s[1]) / T * Math.PI * 2 - gap, f); a += s[1]; if (a1 > a0) h += '<path d="' + arc(C, C, R, a0, a1) + '" stroke="' + (KIND_HEX[s[0]] || getComputedStyle(root).getPropertyValue('--accent').trim()) + '" stroke-width="22" fill="none" stroke-linecap="butt"/>'; });
-    var mx = C + R * Math.sin(f), my = C - R * Math.cos(f);
-    h += '<circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="15" fill="#fff"/><circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="6" fill="#12162a"/>';
+    var C = 150, h = '';
+    if (G.free) { // a stopwatch: the ring fills once a minute, the dot sweeps with the seconds, a mark for every minute done
+      var sec = t % 60, f = sec / 60 * Math.PI * 2, R = 118, mins0 = Math.floor(t / 60);
+      h += ticks(C, 142, 60) + '<circle cx="150" cy="150" r="' + R + '" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="18"/>';
+      if (f > .01) h += '<path d="' + arc(C, C, R, 0, f) + '" stroke="#ffc83d" stroke-width="18" fill="none" stroke-linecap="round"/>';
+      for (var m = 0; m < Math.min(mins0, 30); m++) { var am = (m + 1) / 30 * Math.PI * 2; h += '<circle cx="' + (C + 98 * Math.sin(am)).toFixed(1) + '" cy="' + (C - 98 * Math.cos(am)).toFixed(1) + '" r="2.6" fill="#ffc83d" opacity=".7"/>'; }
+      var mx = C + R * Math.sin(f), my = C - R * Math.cos(f);
+      h += '<circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="14" fill="#fff"/><circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="5" fill="#0e1226"/>';
+      return '<svg viewBox="0 0 300 300" aria-hidden="true">' + h + '</svg>';
+    }
+    var T = total(G.segs), R2 = 120, gap = .012, a = 0;
+    h += ticks(C, 145, 60);
+    G.segs.forEach(function (s) { var a0 = a / T * Math.PI * 2 + gap, a1 = (a + s[1]) / T * Math.PI * 2 - gap; a += s[1]; if (a1 > a0) h += '<path d="' + arc(C, C, R2, a0, a1) + '" stroke="' + KIND_HEX[s[0]] + '" stroke-width="22" fill="none" opacity=".24"/>'; });
+    var f2 = Math.min(t, T) / T * Math.PI * 2; a = 0;
+    G.segs.forEach(function (s) { var a0 = a / T * Math.PI * 2 + gap, a1 = Math.min((a + s[1]) / T * Math.PI * 2 - gap, f2); a += s[1]; if (a1 > a0) h += '<path d="' + arc(C, C, R2, a0, a1) + '" stroke="' + KIND_HEX[s[0]] + '" stroke-width="22" fill="none"/>'; });
+    var x = C + R2 * Math.sin(f2), y = C - R2 * Math.cos(f2);
+    h += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="15" fill="#fff"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="#0e1226"/>';
     return '<svg viewBox="0 0 300 300" aria-hidden="true">' + h + '</svg>';
+  }
+  function figs(t) {
+    var km = G.km, gps = G.gps;
+    var d = gps === 'ok' || km > 0 ? dist(km) : gps === 'wait' ? 'Finding' : '–', p = km > .05 ? pace(t, km).replace(/ \\/(km|mi)$/, '') : '–';
+    var gl = { ok: 'GPS on', wait: 'Finding GPS', off: 'No GPS', denied: 'GPS not allowed', lost: 'GPS lost' }[gps] || 'GPS';
+    return '<div><b>' + d + '</b><small>' + (S.unit === 'mi' ? 'miles' : 'distance') + '</small></div><div><b>' + p + '</b><small>pace /' + (S.unit === 'mi' ? 'mi' : 'km') + '</small></div><div><b>' + clock(t) + '</b><small>' + gl + '</small></div>';
   }
   var lastSay = -1;
   function tick() {
-    if (!G || UI.top() !== 'go') { if (!G) clearInterval(tickT); }
-    if (!G) return;
+    if (!G) { clearInterval(tickT); return; }
     var t = elapsed(), mid = '';
     if (G.free) {
-      mid = '<div class="ph">Running</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.pauseAt ? 'Paused' : 'Tap End when you finish') + '</div>';
+      mid = '<div class="ph">' + (G.pauseAt ? 'Paused' : 'Running') + '</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.km > .05 ? dist(G.km) : Math.floor(t / 60) + (Math.floor(t / 60) === 1 ? ' minute' : ' minutes')) + '</div>';
       $('#nextup').innerHTML = '';
     } else {
       var w = where(t);
@@ -603,23 +670,28 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
       }
       var k = KIND[G.segs[w.i][0]], nx = G.segs[w.i + 1];
       if (Math.ceil(w.left) === 10 && lastSay !== w.i && nx) { lastSay = w.i; speak('Ten seconds, then ' + KIND[nx[0]].name.toLowerCase()); }
-      mid = '<div class="ph" style="color:' + (KIND_HEX[G.segs[w.i][0]] || '#fff') + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
+      mid = '<div class="ph" style="color:' + KIND_HEX[G.segs[w.i][0]] + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
       $('#nextup').innerHTML = nx ? 'Next: <b>' + KIND[nx[0]].name + '</b> for ' + len(nx[1]) : '<b>Last part. Nearly there.</b>';
     }
     $('#dial').innerHTML = dial(t) + '<div class="mid">' + mid + '</div>';
-    $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', G.pauseAt ? 'Carry on' : 'Pause'); $('#g-play-l').textContent = G.pauseAt ? 'Carry on' : 'Pause';
-    $('#g-voice').innerHTML = icon('speaker'); $('#g-voice').style.opacity = S.voice ? 1 : .45;
+    $('#g-live-figs').innerHTML = figs(t);
+    $('#g-live').className = 'rn-live' + (G.pauseAt ? ' off' : '');
+    // the buttons are only touched when what they show changes, so a tap never lands on a button being rebuilt
+    var pl = G.pauseAt ? 'p' : 'r';
+    if (G.play !== pl) { G.play = pl; $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', G.pauseAt ? 'Carry on' : 'Pause'); $('#g-play-l').textContent = G.pauseAt ? 'Carry on' : 'Pause'; }
+    var vo = S.voice ? '1' : '.45';
+    if ($('#g-voice').style.opacity !== vo) { $('#g-voice').innerHTML = icon('speaker'); $('#g-voice').style.opacity = vo; }
   }
-  $('#g-play').onclick = function () { if (!G) return; if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); } tick(); };
+  $('#g-play').onclick = function () { if (!G) return; if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
   $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
   $('#g-voice').onclick = function () { S.voice = !S.voice; save(); tick(); UI.toast(S.voice ? 'Voice coach on' : 'Voice coach off'); };
-  $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 20) { stopGuided(); UI.pop(); UI.toast('Run stopped'); return; } finishGuided(false); };
-  $('#g-min').onclick = function () { if (G && elapsed() > 20) { finishGuided(false); return; } stopGuided(); UI.pop(); };
-  function stopGuided() { clearInterval(tickT); G = null; try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
+  $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 3) { stopGuided(); UI.pop(); UI.toast('Run stopped before it began'); return; } finishGuided(false); };
+  $('#g-min').onclick = $('#g-end').onclick;
+  function stopGuided() { clearInterval(tickT); trackStop(); G = null; try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
   function finishGuided(all) {
-    var secs = Math.round(elapsed()), n = G.n; stopGuided();
+    var secs = Math.round(elapsed()), n = G.n, km = G.km, route = G.pts.length > 1 ? simplify(G.pts) : null; stopGuided();
     if (all) { beep(true); speak('Well done. That is the run finished.'); }
-    UI.pop(); setTimeout(function () { openSave({ plan: all || (n && secs >= total(n.segs) * .75) ? n : null, secs: secs, guided: true, partOf: n }); }, 260);
+    UI.pop(); setTimeout(function () { openSave({ plan: all || (n && secs >= total(n.segs) * .75) ? n : null, secs: secs, guided: true, partOf: n, km: km > .02 ? km : 0, route: route }); }, 260);
   }
 
   /* ---------- saving a run ---------- */
@@ -635,7 +707,9 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
     $('#sv-time-w').hidden = !!SV.guided && !r; var s = r ? r.s : SV.secs || 0;
     $('#sv-min').value = s ? Math.floor(s / 60) : ''; $('#sv-sec').value = s ? s % 60 : '';
     $('#sv-dist-l').textContent = 'How far? In ' + (S.unit === 'mi' ? 'miles' : 'km') + ', if you know';
-    $('#sv-dist').value = r && r.km ? +(S.unit === 'mi' ? r.km / KM : r.km).toFixed(2) : '';
+    var kmv = r ? r.km : SV.km; $('#sv-dist').value = kmv ? +(S.unit === 'mi' ? kmv / KM : kmv).toFixed(2) : '';
+    $('#sv-dist-l').textContent = SV.km ? 'How far (from GPS; change it if it is off)' : $('#sv-dist-l').textContent;
+    $('#sv-route').innerHTML = routeSvg(r ? r.route : SV.route, false);
     $('#sv-note').value = r && r.note || ''; feel = r && r.feel || '';
     $('#sv-feel').innerHTML = FEEL.map(function (f) { return '<button type="button" data-f="' + f[0] + '" class="' + (feel === f[0] ? 'on' : '') + '">' + faces(f[0]) + f[1] + '</button>'; }).join('');
     $$('#sv-feel [data-f]').forEach(function (b) { b.onclick = function () { feel = b.getAttribute('data-f'); $$('#sv-feel [data-f]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
@@ -656,7 +730,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
     var s = secsIn(); if (!s) { UI.need('#sv-min', 'How long did you run for?'); return; }
     var t = SV.guided && !SV.edit ? Date.now() - s * 1000 : new Date($('#sv-when').value).getTime(); if (!isFinite(t)) t = Date.now();
     var run = SV.edit || { id: uid() };
-    run.t = t; run.s = s; run.km = +kmIn().toFixed(3) || 0; run.feel = feel; run.note = $('#sv-note').value.trim();
+    run.t = t; run.s = s; run.km = +kmIn().toFixed(3) || 0; if (SV.route && !SV.edit) run.route = SV.route; run.feel = feel; run.note = $('#sv-note').value.trim();
     if (SV.plan && !SV.edit) { run.plan = S.plan && S.plan.id; run.w = SV.plan.w; run.r = SV.plan.r; if (S.plan) S.plan.done[SV.plan.w + '-' + SV.plan.r] = run.id; }
     if (!SV.edit) S.runs.push(run);
     save(); UI.close('sh-save'); renderAll();
@@ -681,7 +755,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
       var m = new Date(r.t).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
       if (m !== month) { if (month) h += '</div>'; month = m; h += '<div class="rn-month">' + m + '</div><div class="rn-rows">'; }
       var label = r.plan && PLANS[r.plan] ? 'Week ' + (r.w + 1) + ', run ' + (r.r + 1) : r.note || 'Run';
-      h += '<div class="ui-swipe rn-sw" data-id="' + r.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row rn-row" type="button" data-run="' + r.id + '"><span class="ic">' + icon(r.plan ? 'repeat' : 'walk') + '</span><span class="m"><b>' + esc(label) + '</b><small>' + dayName(r.t) + (r.feel ? ' · ' + FEEL.filter(function (f) { return f[0] === r.feel; })[0][1] : '') + '</small></span><span class="v">' + clock(r.s) + '<small>' + (r.km ? dist(r.km) + ' · ' + pace(r.s, r.km) : '&nbsp;') + '</small></span></button></div>';
+      h += '<div class="ui-swipe rn-sw" data-id="' + r.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row rn-row" type="button" data-run="' + r.id + '">' + (r.route && r.route.length > 1 ? routeSvg(r.route, true) : '<span class="ic">' + icon(r.plan ? 'repeat' : 'walk') + '</span>') + '<span class="m"><b>' + esc(label) + '</b><small>' + dayName(r.t) + (r.feel ? ' · ' + FEEL.filter(function (f) { return f[0] === r.feel; })[0][1] : '') + '</small></span><span class="v">' + clock(r.s) + '<small>' + (r.km ? dist(r.km) + ' · ' + pace(r.s, r.km) : '&nbsp;') + '</small></span></button></div>';
     });
     $('#r-list').innerHTML = h + '</div>';
     $$('#r-list .ui-swipe').forEach(function (w) { var r = byId(w.getAttribute('data-id')); UI.swipeRow(w, function () { remove(r); }); });
@@ -712,13 +786,14 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 
   /* ---------- settings ---------- */
   function renderSet() {
-    UI.sw($('#s-voice'), S.voice); UI.sw($('#s-sound'), S.sound);
+    UI.sw($('#s-voice'), S.voice); UI.sw($('#s-sound'), S.sound); UI.sw($('#s-gps'), S.gps); $('#s-gps-row').hidden = !canGps;
     $$('#s-unit button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.unit); });
     var p = S.plan && PLANS[S.plan.id], n = nextRun();
     $('#s-plan-s').textContent = p ? p.name + (n ? ', week ' + (n.w + 1) : ', finished') : 'No plan';
     $('#s-week').hidden = !p || !n || n.w === 0;
   }
   $('#s-voice').onclick = function () { S.voice = !S.voice; save(); renderSet(); if (S.voice) speak('Voice coach on'); };
+  $('#s-gps').onclick = function () { S.gps = !S.gps; save(); renderSet(); };
   $('#s-sound').onclick = function () { S.sound = !S.sound; save(); renderSet(); if (S.sound) beep(true); };
   $$('#s-unit button').forEach(function (b) { b.onclick = function () { S.unit = b.getAttribute('data-v'); save(); renderSet(); }; });
   $('#s-plan').onclick = function () {

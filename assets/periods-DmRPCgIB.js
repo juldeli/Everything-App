@@ -4,7 +4,7 @@ IDEA: When your next period is due, your fertile days, and how you feel through 
 SHORT: Know when your period's due
 PALETTE: #fff4f6, #e5446d, #ffffff, #2b1520, #7c5cf0
 MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
-<html lang="en" data-seed="#e5446d" data-mood="light" data-corners="round" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#e5446d" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
   data-pin="bg:#fff4f6;surface:#ffffff;surface2:#ffffff;ink:#2b1520">
 <head>
 <meta charset="utf-8">
@@ -258,7 +258,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Private, on this phone only" hidden>
     <header class="ui-nav">
       <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
       <div class="ui-nav-title">Settings</div>
@@ -738,7 +738,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var sw = function (title, id, sub) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + title + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><button class="ui-switch" type="button" role="switch" data-sw="' + id + '" aria-label="' + title + '" aria-checked="' + (S.set[id] ? 'true' : 'false') + '"></button></div>'; };
     $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 21, 45) + step('Period length', 'len', S.set.len, 2, 10) + step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'Usually 14. Change it only if a doctor told you yours.');
     $('#s-show').innerHTML = sw('Fertile window and ovulation', 'fert') + sw('Temperature', 'bbt', 'For tracking your basal body temperature') + (S.set.bbt ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Temperature in</span></span><div class="ui-seg" id="s-temp"><button type="button" data-v="c"' + (S.set.temp === 'c' ? ' class="on"' : '') + '>°C</button><button type="button" data-v="f"' + (S.set.temp === 'f' ? ' class="on"' : '') + '>°F</button></div></div>' : '');
-    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
+    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe" data-confirm="Every period and every day you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'), lo = { cycle: 21, len: 2, luteal: 10 }[id], hi = { cycle: 45, len: 10, luteal: 16 }[id]; S.set[id] = Math.max(lo, Math.min(hi, S.set[id] + d)); save(); refresh(); renderSet(); renderAll(); }; });
     $$('#set [data-sw]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-sw'); S.set[id] = !S.set[id]; save(); refresh(); renderSet(); renderAll(); }; });
     $$('#s-temp [data-v]').forEach(function (b) { b.onclick = function () { S.set.temp = b.getAttribute('data-v'); save(); renderSet(); }; });

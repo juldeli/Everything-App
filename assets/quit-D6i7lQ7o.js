@@ -4,7 +4,7 @@ IDEA: Count every second since you stopped, ride out urges with one tap, and see
 SHORT: Count the days since you quit
 PALETTE: #f3f2fa, #5b4bdb, #ffffff, #15132b, #ff9b54
 MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
-<html lang="en" data-seed="#5b4bdb" data-mood="light" data-corners="round" data-density="airy" data-kit="1">
+<html lang="en" data-seed="#5b4bdb" data-mood="light" data-corners="round" data-density="airy" data-setlook="band" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -237,7 +237,7 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Private to this phone" hidden>
     <header class="ui-nav">
       <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
       <div class="ui-nav-title">Settings</div>
@@ -250,7 +250,7 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
         <div class="ui-section" style="margin-top:28px"><div class="ui-section-head"><h3 class="ui-headline">Your goal</h3></div><div class="ui-pad"><div class="ui-seg" id="set-goal"><button type="button" data-v="30">30 days</button><button type="button" data-v="90">90 days</button><button type="button" data-v="180">6 months</button><button type="button" data-v="365">A year</button></div></div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="set-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my history</span></span></button>
-          <button class="ui-row" type="button" id="set-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="set-wipe" data-confirm="Your counters, slips, urges, pledges and reasons. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <p class="qt-note" style="margin-top:22px">Struggling? Talk to Samaritans for free, day or night, on <a href="tel:116123" style="color:var(--accent);font-weight:600">116 123</a>. Under 19? Childline is on <a href="tel:08001111" style="color:var(--accent);font-weight:600">0800 1111</a>.</p>
         <div style="height:28px"></div>

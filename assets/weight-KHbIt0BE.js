@@ -4,7 +4,7 @@ IDEA: See the trend behind the daily ups and downs, and when you'll reach your g
 SHORT: Your trend towards your goal
 PALETTE: #f6f4ef, #0f8b7d, #ffffff, #1d1b16, #e8a33d
 MODEL: Happy Scale, Monitor Your Weight, Libra -->
-<html lang="en" data-seed="#0f8b7d" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#0f8b7d" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
   data-pin="bg:#f6f4ef;surface:#ffffff;surface2:#ffffff;ink:#1d1b16;ink2:#6b665c;ink3:#a39d92;line:#e7e3da;fill:#efece5;fill2:#e3dfd5;accent:#0f8b7d;accent-soft:#dcf0ec;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -210,7 +210,7 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen has-tabbar" id="set" hidden>
+  <section class="ui-screen has-tabbar" id="set" data-sub="Your weigh-ins stay on this phone" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">

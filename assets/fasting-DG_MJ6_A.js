@@ -4,7 +4,7 @@ IDEA: A fasting timer: pick your window, start in one tap, watch the ring fill, 
 SHORT: Your fasting window, timed
 PALETTE: #14161c, #ff6b3d, #1e2129, #f3f1ec, #ffb347
 MODEL: Zero, BodyFast, Fastic -->
-<html lang="en" data-seed="#ff6b3d" data-mood="dark" data-corners="round" data-density="regular" data-kit="1">
+<html lang="en" data-seed="#ff6b3d" data-mood="dark" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -137,7 +137,7 @@ MODEL: Zero, BodyFast, Fastic -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your fasts, on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="fs-in">
@@ -149,7 +149,7 @@ MODEL: Zero, BodyFast, Fastic -->
         </div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy every fast</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
-          <button class="ui-row" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every fast, and the one running now. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <p class="ui-footnote" style="padding:14px var(--side) 0">Fasting is not for everyone. Talk to your GP first if you are under 18, pregnant or breastfeeding, have diabetes or take medicine, or have had an eating disorder. Stop if you feel unwell. If food is becoming hard to think about, Beat's helpline is 0808 801 0677.</p>
         <div style="height:30px"></div>

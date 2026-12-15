@@ -4,7 +4,7 @@ IDEA: How you feel, what you did and what you're grateful for, in a few taps.
 SHORT: How you feel, in a few taps
 PALETTE: #f4f6f5, #1f9e6e, #ffffff, #15211c, #f2933a
 MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
-<html lang="en" data-seed="#1f9e6e" data-mood="light" data-corners="round" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#1f9e6e" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
   data-pin="bg:#f4f6f5;surface:#ffffff;surface2:#ffffff;ink:#15211c;ink2:#5f6b66;ink3:#9aa5a0;line:#e2e7e4;fill:#ebefed;fill2:#dde3e0;accent:#1f9e6e;accent-soft:#e1f3ea;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -292,7 +292,7 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
   </section>
 
   <!-- More -->
-  <section class="ui-screen has-tabbar" id="set" hidden>
+  <section class="ui-screen has-tabbar" id="set" data-sub="Private to you, on this phone" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">More</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="jn-in">

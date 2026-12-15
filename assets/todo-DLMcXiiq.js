@@ -4,7 +4,7 @@ IDEA: Everything you need to do, sorted into today, upcoming and your own lists.
 SHORT: Today's tasks and what's next
 PALETTE: #fbfaf9, #dc4c3e, #ffffff, #202020, #246fe0
 MODEL: Todoist, Microsoft To Do, TickTick -->
-<html lang="en" data-seed="#dc4c3e" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#dc4c3e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
   data-pin="bg:#fbfaf9;surface:#ffffff;surface2:#ffffff;ink:#202020;ink2:#666666;ink3:#a3a3a3;line:#ededed;fill:#f3f2f1;fill2:#e7e5e3;accent:#dc4c3e;accent-soft:#fcebe9;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -210,7 +210,7 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your tasks, on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="td-in"><div id="set-body"></div><div style="height:40px"></div></div></div>
   </section>

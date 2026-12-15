@@ -4,7 +4,7 @@ IDEA: Your recipes, your week of meals and the shopping list, all in one place.
 SHORT: Plan the week, shop the list
 PALETTE: #fafaf7, #2b8a3e, #ffffff, #1d2420, #f08c00
 MODEL: ReciMe, MealPrepPro, Mealime -->
-<html lang="en" data-seed="#2b8a3e" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#2b8a3e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1"
   data-pin="bg:#fafaf7;surface:#ffffff;surface2:#ffffff;ink:#1d2420;ink2:#5f6a63;ink3:#9aa39d;line:#e8ebe7;fill:#f1f3ef;fill2:#e3e7e1;accent:#2b8a3e;accent-soft:#e6f4e9;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -272,7 +272,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your recipes and plan, on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="ml-in"><div id="set-body"></div><div style="height:40px"></div></div></div>
   </section>
