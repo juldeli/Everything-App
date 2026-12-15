@@ -4,7 +4,7 @@ IDEA: Your sets, each with Flashcards, Learn, Test and Match.
 SHORT: Flip, learn, test and match
 PALETTE: #f6f7fb, #4255ff, #ffffff, #282e3e, #ffcd1f
 MODEL: Quizlet, Brainscape, Anki -->
-<html lang="en" data-seed="#4255ff" data-mood="light" data-corners="round" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#4255ff" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
   data-pin="bg:#f6f7fb;surface:#ffffff;surface2:#ffffff;ink:#282e3e;ink2:#586380;ink3:#939bb4;line:#e3e6ef;fill:#edeff5;fill2:#dfe3ee;accent:#4255ff;accent-soft:#e8ebff;good:#18ae79;good-soft:#e1f6ee;warn:#f2732b;warn-soft:#fff0e6;bad:#e0475b;bad-soft:#fde8eb">
 <head>
 <meta charset="utf-8">
@@ -287,7 +287,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   </section>
 
   <!-- A set -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your sets, on this phone" hidden>
     <header class="ui-nav">
       <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
       <div class="ui-nav-title" id="set-nav"></div>

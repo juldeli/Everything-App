@@ -10,6 +10,8 @@ import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } 
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
+import { markStyle, useLook } from './Home';
+import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 
 const ICON = import.meta.env.BASE_URL + 'icon-192.png';
@@ -35,6 +37,8 @@ export function You() {
   const standalone = isStandalone();
   const tools = useStore<unknown[]>('tools', []);
   const apps = Array.isArray(tools) ? tools.length : 0;
+  const list = (Array.isArray(tools) ? (tools as Tool[]) : []).slice().reverse();
+  const made7 = list.filter((t) => Date.now() - t.made < 7 * 86400000).length;
   useCalmFrame();
   return (
     <div className="scr you">
@@ -46,22 +50,48 @@ export function You() {
       </div>
       <div className="scr-body">
         {/* Everything itself first, the way an iPhone's Settings open on who you are: its icon, its name, this phone. */}
-        <div className="y-me">
-          <img className="y-me-icon" src={ICON} alt="" />
-          <div className="y-me-text">
-            <span className="h-brand y-me-name">
-              Everything<i />
-            </span>
-            <span className="y-me-sub">
-              {apps === 1 ? '1 app' : `${apps} apps`} on this phone. Version {VERSION}
-            </span>
+        {/* Everything's own page (0.42, Julian: "the best one", never like a mini app's): a card with its icon and name, what
+            you have made, and your apps in a row, then the settings with the phone's own coloured tiles. */}
+        <div className="y-hero">
+          <div className="y-me">
+            <img className="y-me-icon" src={ICON} alt="" />
+            <div className="y-me-text">
+              <span className="h-brand y-me-name">
+                Everything<i />
+              </span>
+              <span className="y-me-sub">Version {VERSION}</span>
+            </div>
           </div>
+          <div className="y-stats">
+            <div>
+              <b>{apps}</b>
+              <span>{apps === 1 ? 'app made' : 'apps made'}</span>
+            </div>
+            <div>
+              <b>{made7}</b>
+              <span>this week</span>
+            </div>
+            <div>
+              <b>
+                <LineIcon name="lock" size={18} />
+              </b>
+              <span>on this phone</span>
+            </div>
+          </div>
+          {list.length > 0 && (
+            <button type="button" className="y-apps" onClick={() => go('')} aria-label="Your apps">
+              {list.slice(0, 7).map((t) => (
+                <MiniMark key={t.id} tool={t} />
+              ))}
+              {list.length > 7 && <span className="y-more">+{list.length - 7}</span>}
+            </button>
+          )}
         </div>
         {/* Then the settings, grouped as Settings groups them: what is shared, this app, help, and the one that wipes. */}
         <div className="y-group">
           {!PREVIEW && s.age !== 'u13' && (
             <div className="y-row">
-              <span className="y-ico"><LineIcon name="eye" size={22} /></span>
+              <span className="y-ico" style={{ ['--t' as string]: '#af52de' }}><LineIcon name="eye" size={18} /></span>
               <div className="r-main">
                 <span className="r-title">Help test it</span>
                 <span className="r-sub">{MAKER} sees your apps, never what is in them.</span>
@@ -70,7 +100,7 @@ export function You() {
             </div>
           )}
           <div className="y-row">
-            <span className="y-ico"><LineIcon name="chart" size={22} /></span>
+            <span className="y-ico" style={{ ['--t' as string]: '#007aff' }}><LineIcon name="chart" size={18} /></span>
             <div className="r-main">
               <span className="r-title">Share how I use it</span>
               <span className="r-sub">{PREVIEW ? 'Off in this preview.' : 'Screens and buttons, never your words.'}</span>
@@ -79,7 +109,7 @@ export function You() {
           </div>
           {!PREVIEW && s.age !== 'u13' && (
             <button type="button" className="y-row y-link y-forget" onClick={() => setSheet('forget')}>
-              <span className="y-ico"><I.trash /></span>
+              <span className="y-ico" style={{ ['--t' as string]: '#8e8e93' }}><I.trash /></span>
               <span className="r-main"><span className="r-title">Delete what I sent</span></span>
               <I.next />
             </button>
@@ -87,7 +117,7 @@ export function You() {
         </div>
         <div className="y-group">
           <div className="y-row">
-            <span className="y-ico"><LineIcon name="speaker" size={22} /></span>
+            <span className="y-ico" style={{ ['--t' as string]: '#ff2d55' }}><LineIcon name="speaker" size={18} /></span>
             <div className="r-main">
               <span className="r-title">Sounds</span>
             </div>
@@ -95,31 +125,32 @@ export function You() {
           </div>
           {!standalone && (
             <button type="button" className="y-row y-link" onClick={() => setSheet('install')}>
-              <span className="y-ico"><LineIcon name="home" size={22} /></span>
+              <span className="y-ico" style={{ ['--t' as string]: '#5856d6' }}><LineIcon name="home" size={18} /></span>
               <span className="r-main"><span className="r-title">Put it on my home screen</span></span>
               <I.next />
             </button>
           )}
           <button type="button" className="y-row y-link" onClick={() => setSheet('real')}>
-            <span className="y-ico"><LineIcon name="shield" size={22} /></span>
+            <span className="y-ico" style={{ ['--t' as string]: '#34c759' }}><LineIcon name="shield" size={18} /></span>
             <span className="r-main"><span className="r-title">What is real so far</span></span>
             <I.next />
           </button>
         </div>
         <div className="y-group">
           <a className="y-row y-link" href={PRIVACY_URL} target="_blank" rel="noreferrer">
-            <span className="y-ico"><LineIcon name="lock" size={22} /></span>
+            <span className="y-ico" style={{ ['--t' as string]: '#0a84ff' }}><LineIcon name="lock" size={18} /></span>
             <span className="r-main"><span className="r-title">Privacy</span></span>
             <I.next />
           </a>
           <a className="y-row y-link" href={SUPPORT_URL} target="_blank" rel="noreferrer">
-            <span className="y-ico"><LineIcon name="chat" size={22} /></span>
+            <span className="y-ico" style={{ ['--t' as string]: '#30b0c7' }}><LineIcon name="chat" size={18} /></span>
             <span className="r-main"><span className="r-title">Help and contact</span></span>
             <I.next />
           </a>
         </div>
         <div className="y-group">
           <button type="button" className="y-row y-link y-danger" onClick={() => setSheet('reset')}>
+            <span className="y-ico" style={{ ['--t' as string]: '#ff3b30' }}><I.undo /></span>
             <span className="r-main"><span className="r-title">Reset the app</span></span>
           </button>
         </div>
@@ -193,5 +224,18 @@ export function You() {
         </Slab>
       </Sheet>
     </div>
+  );
+}
+
+/** One of their apps, small, in its own colours. */
+function MiniMark({ tool }: { tool: Tool }) {
+  const look = useLook(tool);
+  return (
+    <span className="y-mini h-mk" style={look.app ? markStyle(look.acc) : markStyle('#8e8e93')} aria-hidden="true">
+      <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
+        {look.mark}
+        <i />
+      </span>
+    </span>
   );
 }

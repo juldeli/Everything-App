@@ -19,3 +19,9 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 15 Dec | Focus gave a little when dragged | The kit trims bottom padding so a page fits (`snug` in kit.js); tests/apps.py and lint.ts (`tiny_scroll`) fail a page that scrolls under 60 points |
 | 15 Dec | The bar above every app bland, and two flat bars once scrolled | ToolHost: the app's real top colour reported by the frame, raised buttons, a line only when scrolled and the app has no bar of its own |
 | 15 Dec | Settings pages bland | The kit dresses every #set screen: a card with the app's icon, coloured tiles on rows, lists with depth |
+| 15 Dec | Opening an app jumped it to the top of the library for a frame first | Home.tsx writes last-open only after the app has opened |
+| 15 Dec | Run: Pause sometimes ignored taps | running.html only rebuilds a button when what it shows changes |
+| 15 Dec | Run: an ended run was not saved | End always opens the save sheet after 3 seconds |
+| 15 Dec | Delete everything went at the first tap | kit `data-confirm` asks in a sheet first, in every app |
+| 15 Dec | Settings icons off centre | kit tile padding; tests/apps.py fails an icon more than 1.5 points off centre in its shape |
+| 15 Dec | Every app's settings looked the same | kit `data-setlook` (band, soft, mono, cards) in each app's own colour; Everything's own uses the phone's coloured tiles |

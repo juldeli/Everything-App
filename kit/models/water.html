@@ -4,7 +4,7 @@ IDEA: Tap a cup to log a drink and watch the glass fill towards today's goal; se
 SHORT: Drink enough, one tap a cup
 PALETTE: #eef7fc, #1e8fd6, #ffffff, #0e2a3d, #5fd0f0
 MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
-<html lang="en" data-seed="#1e8fd6" data-mood="light" data-corners="round" data-density="regular" data-kit="1">
+<html lang="en" data-seed="#1e8fd6" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -104,7 +104,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
     <div class="ui-scroll">
       <div class="wa-in">
         <div class="wa-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div><span class="wa-streak" id="streak"></span></div>
-        <div class="wa-hero"><div class="wa-num" id="num"></div><div class="wa-glass" id="glass"></div></div>
+        <div class="wa-hero"><div class="wa-num" id="num" data-roll></div><div class="wa-glass" id="glass"></div></div>
         <div class="wa-cups" id="cups"></div>
         <div class="wa-sec"><div class="wa-sh"><h2>Drinks today</h2><span id="d-s"></span></div><div class="wa-list" id="list"></div></div>
         <div style="height:110px"></div>
@@ -137,7 +137,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen has-tabbar" id="set" hidden>
+  <section class="ui-screen has-tabbar" id="set" data-sub="Every drink, on this phone" hidden>
     <div class="ui-scroll">
       <div class="wa-in">
         <div class="wa-top"><h1 class="ui-largetitle">Settings</h1></div>
@@ -148,7 +148,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Units</h3></div><div class="ui-pad"><div class="ui-seg" id="s-unit"><button type="button" data-v="ml">ml</button><button type="button" data-v="oz">fl oz</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy every drink</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
-          <button class="ui-row" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every drink you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <p class="ui-footnote" style="padding:14px var(--side) 0">The NHS suggests 6 to 8 glasses of fluid a day, more when it is hot or you are active. Tea, coffee, milk and squash all count; drinks with alcohol do not count here.</p>
         <div style="height:110px"></div>

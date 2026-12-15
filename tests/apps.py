@@ -19,7 +19,7 @@ OUT = os.path.join(HERE, '..', 'kit', 'out')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
-CHECK = 'c2'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c3'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -160,6 +160,25 @@ TINY = r"""
 }
 """
 
+# An icon in a small filled shape sits dead centre (Julian, 15 December: the settings icons were off centre in every app).
+CENTRE = r"""
+() => {
+  const bad = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('[hidden]')) continue;
+    const kids = [...el.children]; if (kids.length !== 1 || kids[0].tagName.toLowerCase() !== 'svg' || (el.textContent || '').trim()) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 20 || r.width > 72 || r.height < 20 || r.height > 72 || r.bottom < 0 || r.top > innerHeight) continue;
+    const cs = getComputedStyle(el); const fill = (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none';
+    if (!fill || cs.visibility === 'hidden') continue;
+    { let o = 1; for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
+    const q = kids[0].getBoundingClientRect(); if (q.width < 6) continue;
+    const dx = Math.abs((q.left + q.width / 2) - (r.left + r.width / 2)), dy = Math.abs((q.top + q.height / 2) - (r.top + r.height / 2));
+    if (dx > 1.5 || dy > 1.5) bad.push(((typeof el.className === 'string' && el.className.split(' ')[0]) || el.tagName.toLowerCase()) + ' ' + Math.round(Math.max(dx, dy)) + 'px off');
+  }
+  return [...new Set(bad)];
+}
+"""
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -205,6 +224,9 @@ def main():
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
                 for w in page.evaluate(CORNERS):
                     key = f'{where}: corners do not match: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+                for w in page.evaluate(CENTRE):
+                    key = f'{where}: icon not centred: {w}'
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
                 for w in page.evaluate(TINY):
                     key = f'{where}: {w}'

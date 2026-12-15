@@ -162,6 +162,14 @@ function useLook(tool: Tool) {
   return { app: true, bg, ink, acc, face, idea: shortOf(c), mark: (tool.name.trim()[0] || '•').toUpperCase() };
 }
 
+/** An app's icon (0.42, a friend of Julian's: the letter-and-dot icons looked boring): the app's own colour as a glossy tile,
+ *  the letter and dot in white (or black where white would not read), like a real App Store icon. */
+export function markStyle(acc: string): React.CSSProperties {
+  const a = /^#[0-9a-f]{6}$/i.test(acc) ? acc : '#5856d6';
+  return { ['--acc' as string]: a, ['--on' as string]: inkOn(a) === '#111111' ? '#1b1b1f' : '#ffffff' };
+}
+export { useLook };
+
 /** One app's colour as a soft light behind the library, from its own corner. */
 function GlowSpot({ tool, at }: { tool: Tool; at: number }) {
   const look = useLook(tool);
@@ -266,8 +274,8 @@ function HoldMenu() {
           icon: <I.next />,
           go: () => {
             close();
-            write('last-open', tool.id);
             window.setTimeout(() => go('t/' + tool.id), 120);
+            window.setTimeout(() => write('last-open', tool.id), 800);
           },
         },
         {
@@ -376,8 +384,9 @@ function AppBanner({ tool, still }: { tool: Tool; still?: boolean }) {
   const hold = useHold(tool, 'ban');
   const open = () => {
     sfx('tap');
-    write('last-open', tool.id);
     go('t/' + tool.id);
+    // Reorder the library only once the app is open, so the tap never shows it jumping to the top first (Julian, 15 December).
+    window.setTimeout(() => write('last-open', tool.id), 700);
   };
   return (
     <button
@@ -401,7 +410,7 @@ function AppBanner({ tool, still }: { tool: Tool; still?: boolean }) {
       aria-label={'Open ' + tool.name}
     >
       <span className="h-ban-in">
-        <span className="h-ban-icon" style={look.app ? { background: look.bg, color: look.acc } : undefined} aria-hidden="true">
+        <span className={cx('h-ban-icon', look.app && 'h-mk')} style={look.app ? markStyle(look.acc) : undefined} aria-hidden="true">
           {/* Every app's mark is its first letter and a dot, the way ours is E and a dot (Julian, 13 December). */}
           <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
             {look.mark}
@@ -477,13 +486,14 @@ function AppIcon({ tool, still }: { tool: Tool; still?: boolean }) {
   const hold = useHold(tool, 'icon');
   const open = () => {
     sfx('tap');
-    write('last-open', tool.id);
     go('t/' + tool.id);
+    // Reorder the library only once the app is open, so the tap never shows it jumping to the top first (Julian, 15 December).
+    window.setTimeout(() => write('last-open', tool.id), 700);
   };
   return (
     <button type="button" className="h-item h-icon2" onClick={still ? undefined : open} {...(still ? { tabIndex: -1 } : hold)} aria-label={'Open ' + tool.name}>
       {look.app ? (
-        <span className="h-icon2-tile h-apptile" style={{ background: look.bg, color: look.acc }} aria-hidden="true">
+        <span className="h-icon2-tile h-apptile h-mk" style={markStyle(look.acc)} aria-hidden="true">
           <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
             {look.mark}
             <i />

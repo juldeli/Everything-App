@@ -443,7 +443,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-settings .ui-list { box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 8px 20px -12px rgba(0, 0, 0, .16); }
 :root[data-dark] .ui-settings .ui-list { box-shadow: 0 0 0 .5px var(--line); }
 .ui-settings .ui-row { min-height: 52px; }
-.ui-settings .ui-row-icon.ui-tile { width: 30px; height: 30px; flex: none; border-radius: 8px; color: #fff; background: var(--tile, var(--accent)); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.ui-settings .ui-row-icon.ui-tile { width: 30px; height: 30px; padding: 0; box-sizing: border-box; flex: none; border-radius: 8px; color: #fff; background: var(--tile, var(--accent)); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .22); }
 .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 19px; height: 19px; stroke-width: 2; }
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
@@ -456,3 +456,65 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sethead-t { font: 600 20px/25px var(--ui-display); letter-spacing: -0.01em; margin: 0; }
 .ui-sethead-s { display: flex; align-items: center; gap: 5px; font: 400 15px/20px var(--ui-font); color: var(--ink2); margin: 2px 0 0; }
 .ui-sethead-s svg.ui-i { width: 15px; height: 15px; color: var(--good); }
+
+/* asking before a wipe (0.42) */
+.ui-confirm .ui-pad { text-align: center; padding-top: 6px; padding-bottom: calc(var(--safe-bottom) + 18px); }
+.ui-confirm-ic { width: 58px; height: 58px; margin: 4px auto 0; border-radius: 50%; display: grid; place-items: center; background: var(--bad-soft); color: var(--bad); }
+.ui-confirm-ic svg.ui-i { width: 28px; height: 28px; }
+.ui-confirm-t { font: 700 22px/28px var(--ui-display); margin: 14px 0 0; }
+.ui-confirm-p { font: 400 16px/22px var(--ui-font); color: var(--ink2); margin: 8px auto 20px; max-width: 320px; }
+.ui-confirm-ok { background: var(--bad); color: #fff; }
+.ui-confirm-no { margin-top: 10px; }
+
+/* Each app's settings in its own style (0.42, Julian: every app's settings looked the same, and they must never look like
+   Everything's own, which has the phone's coloured tiles). A mini app's tiles use its own colour, in one of four styles
+   picked per app (data-setlook on <html>, else from its name). */
+html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
+/* band: the top is a band of the app's colour */
+html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 14px 30px -18px var(--accent); padding: 20px 18px; }
+html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
+html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
+html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
+html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+/* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
+html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
+html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
+html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
+html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
+html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
+html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; color: var(--accent); box-shadow: none; }
+html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
+/* mono: a quiet line with the name large; glyphs in rings of the app's colour */
+html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 2px 0; gap: 12px; }
+html[data-setlook=mono] .ui-sethead::before { display: none; }
+html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
+html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
+html[data-setlook=mono] .ui-sethead-t { font-size: 24px; line-height: 29px; font-weight: 800; letter-spacing: -.02em; }
+html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile { background: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); }
+html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 17px; height: 17px; }
+/* cards: solid tiles in the app's colour, deeper lists */
+html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile { background: linear-gradient(160deg, color-mix(in srgb, #fff 16%, var(--accent)), var(--accent)); color: var(--accent-ink); }
+html[data-setlook=cards] .ui-settings .ui-list { border-radius: calc(var(--r-list) + 4px); }
+/* the deleting row keeps red whatever the style */
+html[data-setlook] .ui-settings .ui-row-icon.ui-tile.is-bad { --tile: var(--bad); }
+html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile.is-bad, html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile.is-bad, html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile.is-bad { color: var(--bad); }
+html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile.is-bad { background: var(--bad-soft); }
+html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile.is-bad { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bad) 55%, transparent); }
+html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: var(--bad); color: #fff; }
+
+/* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
+.ui-seg { isolation: isolate; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+:root[data-dark] .ui-seg-thumb { background: var(--fill2); }
+.ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
+.ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
+.ui-chip.on { animation: ui-pop 280ms cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes ui-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+.ui-rolled-up { animation: ui-roll-up 300ms cubic-bezier(.2, .9, .25, 1); }
+.ui-rolled-down { animation: ui-roll-down 300ms cubic-bezier(.2, .9, .25, 1); }
+@keyframes ui-roll-up { from { transform: translateY(35%); opacity: .15; filter: blur(2px); } }
+@keyframes ui-roll-down { from { transform: translateY(-35%); opacity: .15; filter: blur(2px); } }
+.ui-switch { transition: background-color 220ms ease; }
+.ui-row-value, .ui-figure b { transition: color 200ms ease; }
+button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on, .ui-rolled-up, .ui-rolled-down { animation: none; } }

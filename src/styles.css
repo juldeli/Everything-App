@@ -1385,3 +1385,63 @@ html[data-dark='1'] .h-hold-dot { background: #2c2c2e; box-shadow: 0 0 0 .5px rg
   .h-item.is-pressing { transform: none; }
 }
 .h-item { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+
+/* The bar above an app, again (0.42, Julian: still not clean, and Home sat oddly against the screen's rounded corner).
+   One quiet capsule at the top right, like a phone's mini programs: Change, the menu, and home (a ring with Everything's
+   coral dot, the way back to Everything). Flat, in the app's own ink at low strength, a hairline round it; nothing at the
+   left, so the corner is clear. 44 high. */
+.app[data-jn] .ap-top.is-tinted { height: 44px; padding-top: 0; padding-bottom: 0; }
+.app[data-jn] .ap-top .ap-cap, .app[data-jn] .ap-top.is-tinted .ap-cap {
+  height: 32px; border-radius: 16px; overflow: visible; display: flex; align-items: center; padding: 0 3px;
+  background: color-mix(in srgb, var(--apink, #000) 7%, transparent);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--apink, #000) 16%, transparent); color: var(--apink, var(--ink));
+}
+.app[data-jn] .ap-top .ap-cap > button { height: 32px; min-width: 34px; padding: 0 8px; border: 0; border-radius: 13px; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font: 600 14px/1 -apple-system, system-ui, sans-serif; letter-spacing: -.01em; transition: background-color 120ms linear, transform 160ms cubic-bezier(.2, .8, .2, 1); }
+.app[data-jn] .ap-top .ap-cap > button:active { background: color-mix(in srgb, var(--apink, #000) 12%, transparent); transform: scale(.94); }
+.app[data-jn] .ap-top .ap-cap .ap-change { padding: 0 10px 0 11px; }
+.app[data-jn] .ap-top .ap-cap .ap-more svg { width: 18px; height: 18px; }
+.app[data-jn] .ap-top .ap-cap .ap-change + .ap-more, .app[data-jn] .ap-top.is-tinted .ap-cap .ap-change + .ap-more { box-shadow: none; width: auto; }
+.ap-cap-sep { width: .5px; height: 16px; background: color-mix(in srgb, var(--apink, #000) 22%, transparent); margin: 0 3px; flex: none; }
+.ap-home-ring { width: 17px; height: 17px; border-radius: 50%; box-shadow: inset 0 0 0 1.7px currentColor; display: grid; place-items: center; }
+.ap-home-ring::after { content: ''; width: 5.5px; height: 5.5px; border-radius: 50%; background: var(--coral, #ff5a3c); }
+.app[data-jn] .ap-top .ap-cap .ap-ideas { position: relative; }
+.app[data-jn] .ap-top .ap-cap .ap-ideas::after { top: 6px; right: 5px; width: 6px; height: 6px; box-shadow: none; }
+.app[data-jn] .ap-top.is-tinted .k-slab.k-icon { display: none; }
+
+/* App icons with depth (0.42): the app's colour as a glossy tile, the letter and dot on it. */
+.h-mk { background: radial-gradient(100% 80% at 20% 0%, rgba(255, 255, 255, .34), transparent 55%), linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--acc)), color-mix(in srgb, #000 12%, var(--acc))) !important; color: var(--on) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 .5px rgba(0, 0, 0, .06), 0 8px 18px -10px var(--acc) !important; }
+.h-mk .h-icon2-mark { text-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
+
+/* You, Everything's own settings (0.42): the phone's grouped Settings with its coloured tiles, a hero card with what you
+   have made and your apps in a row. The page is the phone's grouped grey, the groups white cards (black and dark grey
+   at night), so it never looks like a mini app's settings. */
+.app[data-jn] .scr.you { background: #f2f2f7; }
+html[data-dark='1'] .app[data-jn] .scr.you { background: #000; }
+.app[data-jn] .you .scr-top { background: transparent; }
+.y-hero { margin-top: 4px; padding: 16px; border-radius: 22px; background: var(--paper); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 30px -18px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
+html[data-dark='1'] .y-hero { background: #1c1c1e; box-shadow: none; }
+.y-hero::before { content: ''; position: absolute; width: 220px; height: 220px; right: -70px; top: -90px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--coral, #ff5a3c) 16%, transparent), transparent); pointer-events: none; }
+.y-hero > * { position: relative; }
+.y-hero .y-me { padding: 0; }
+.y-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; padding-top: 12px; border-top: .5px solid var(--sep); }
+.y-stats div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.y-stats div + div { padding-left: 12px; border-left: .5px solid var(--sep); }
+.y-stats b { font: 700 22px/26px var(--sys, -apple-system, system-ui); letter-spacing: -.02em; color: var(--ink); height: 26px; display: flex; align-items: center; }
+.y-stats span { font-size: 13px; color: var(--ink2); }
+.y-apps { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 0; border: 0; background: none; width: 100%; }
+.y-mini { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+.y-mini .h-icon2-mark { font-size: 18px; }
+.y-more { font-size: 14px; font-weight: 600; color: var(--ink2); margin-left: 2px; }
+.app[data-jn] .you .y-group { background: var(--paper); padding-left: 14px; }
+html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
+.app[data-jn] .you .y-row .y-ico { width: 29px; height: 29px; border-radius: 7px; background: var(--t, #8e8e93); color: #fff; display: grid; place-items: center; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .1), inset 0 1px 0 rgba(255, 255, 255, .2); flex: none; }
+.app[data-jn] .you .y-row .y-ico svg { color: #fff; width: 18px; height: 18px; }
+.app[data-jn] .you .y-row + .y-row::before { left: 43px; }
+@media (max-height: 700px) { .y-hero { padding: 12px 14px; } .y-stats { margin-top: 10px; padding-top: 8px; } .y-apps { margin-top: 10px; } .y-mini { width: 30px; height: 30px; } .y-stats b { font-size: 19px; } }
+.y-hero { flex: none; }
+@media (max-height: 760px) { .y-stats { display: none; } }
+@media (max-height: 700px) { .app[data-jn] .you .y-row .r-sub { display: none; } .y-hero { padding: 10px 12px; } .y-apps { margin-top: 8px; } .y-me-icon { width: 44px; height: 44px; } }
+.app[data-jn] .you .y-group { margin-top: 14px; }
+.app[data-jn] .you .y-row { min-height: 46px; }
+.y-foot { margin-top: 10px; }
+@media (max-height: 700px) { .app[data-jn] .you .y-group { margin-top: 10px; } .app[data-jn] .you .y-row { min-height: 42px; } }

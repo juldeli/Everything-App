@@ -4,7 +4,7 @@ IDEA: Give every pound a job, log spending in a tap, and see what's left.
 SHORT: Give every pound a job
 PALETTE: #f5f6f8, #3d4fd6, #ffffff, #121826, #21a35a
 MODEL: YNAB, Emma, Spending Tracker -->
-<html lang="en" data-seed="#3d4fd6" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#3d4fd6" data-mood="light" data-corners="soft" data-density="regular" data-setlook="band" data-kit="1"
   data-pin="bg:#f5f6f8;surface:#ffffff;surface2:#ffffff;ink:#121826;ink2:#5f6675;ink3:#a0a6b3;line:#e4e6eb;fill:#edeff3;fill2:#e0e3e9;accent:#3d4fd6;accent-soft:#e8ebfb;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
@@ -298,7 +298,7 @@ MODEL: YNAB, Emma, Spending Tracker -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Nothing is connected to your bank" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="bg-in">

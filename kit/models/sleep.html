@@ -4,7 +4,7 @@ IDEA: Your night in one score, the sleep you owe, and when your energy will peak
 SHORT: Score your sleep each night
 PALETTE: #0c1124, #f2a85b, #161d38, #eef0fb, #8b7cf6
 MODEL: Sleep Cycle, Rise, ShutEye -->
-<html lang="en" data-seed="#f2a85b" data-mood="dark" data-corners="round" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#f2a85b" data-mood="dark" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1"
   data-pin-dark="bg:#0c1124;surface:#161d38;surface2:#1b2342;ink:#eef0fb;ink2:#a7aecb;ink3:#6f7799;line:#262f52;fill:#1f2747;fill2:#2a3358;accent:#f2a85b;accent-soft:#3a2f2c;accent-ink:#1a1206">
 <head>
 <meta charset="utf-8">
@@ -248,7 +248,7 @@ MODEL: Sleep Cycle, Rise, ShutEye -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your nights, on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="sl-in">

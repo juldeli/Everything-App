@@ -4,7 +4,7 @@ IDEA: Count down to everything coming up, from holidays and birthdays to exams, 
 SHORT: Days until what is next
 PALETTE: #f6f6f8, #ff3b6b, #ffffff, #111114, #2a9df4
 MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
-<html lang="en" data-seed="#ff3b6b" data-mood="light" data-corners="round" data-density="regular" data-kit="1">
+<html lang="en" data-seed="#ff3b6b" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -164,7 +164,7 @@ MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
   </section>
 
   <!-- settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Kept on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="cd-in">
@@ -176,7 +176,7 @@ MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
         <div class="ui-section" style="margin-top:28px"><div class="ui-section-head"><h3 class="ui-headline">Groups</h3></div><div class="ui-list" id="s-tags"></div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy every countdown</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
-          <button class="ui-row" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every countdown and group. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <div style="height:30px"></div>
       </div>

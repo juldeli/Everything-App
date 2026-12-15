@@ -618,6 +618,20 @@ Julian's run-through of 0.39 and 0.40 (by voice, 10:57 to 11:38). His rule from 
 - **Countdowns** (`kit/models/countdown.html`, prefix `cd-`, key `countdown:v1`), the twentieth, from Countdown: Event Countdown (95,547 ratings), Countdown and Exam Countdown. Full-width bars in their own colours with the days (or hours and minutes) to go, coming and gone, groups, search, one opened full screen in its colour ticking to the second with how much of the wait is done, every year, month or week (birthdays with the age), a month calendar, quick starts, twelve colours and 36 pictures. Routed with `"model":"countdown"`.
 - A written app's frame has no `allow-modals`: `prompt`, `alert` and `confirm` do nothing in it. Use a sheet.
 
+## Julian's afternoon run-through (0.42.0, 15 December 2026)
+
+Julian, 14:06 to 14:56, by voice, on 0.41 in the test library.
+
+- **Opening an app no longer jumps it to the top of the library first** (Home.tsx writes `last-open` 700 ms after opening).
+- **The bar above an app is one capsule at the top right** (`.ap-cap` in ToolHost.tsx, styles under "The bar above an app, again (0.42)"), the way a phone's mini programs have it: ideas (when there are some), Change, the menu, a hairline, and home (a ring with Everything's coral dot). Nothing at the left, so the screen's rounded corner stays clear. 44 high, in the app's real top colour.
+- **App icons** are the app's colour as a glossy tile with the letter and dot in white, or near-black where white would not read (`markStyle` and `.h-mk`; picked from five tried side by side).
+- **You, Everything's own settings,** is the best page and never like a mini app's: the phone's grouped grey, a card with Everything's icon, what you have made (apps made, this week, on this phone) and your apps in a row, then groups with the phone's own coloured tiles. Fits 393 by 852 and 375 by 667 with no scroll.
+- **Each mini app's settings in its own style** (`data-setlook` on `<html>`: band, soft, mono or cards, all in the app's own colour; `data-sub` on its settings screen for the line under its name). Never `data-settings`: five apps use that attribute for their settings buttons, and the clash wiped the quit app's page.
+- **Asking before a wipe** (`data-confirm` on a control: the kit opens a sheet first, Undo still follows), in every app.
+- **Motion in every hand-made app** (kit): a segmented control's choice slides, a chip pops when chosen, numbers marked `ui-roll`, `ui-bignum` or `data-roll` roll to their new value (not a clock ticking each second).
+- **The run app:** a night look (deep blue, yellow for running, blue for walking, pinned with `data-pin-dark`); distance from the phone's GPS (`host.location.start(fn)` and `stop()` in the SHIM; Everything watches the position and hands each fix to that app's frame only, nothing sent anywhere; iPhone purpose string added); live distance, pace and GPS state under the dial; the route drawn as a shape (no map: the frame cannot load one) on the save sheet and in the list; a stopwatch dial for a free run that visibly sweeps each minute; Pause rebuilt only when it changes (it ignored taps); End saves after 3 seconds; a GPS switch in its settings.
+- **New checks** (tests/apps.py, CHECK c3): an icon more than 1.5 points off centre in a small filled shape.
+
 ## The internet and the AI for written apps (0.14.0, 11 December 2026)
 
 Julian: "idc how u do it, just make sure that the app can use the internet so all the calorie tracking and other stuff is instantly viable." The written apps stay sealed (no network of their own) and get the internet through us.

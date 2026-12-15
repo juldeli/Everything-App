@@ -4,7 +4,7 @@ IDEA: Put your phone down and grow a plant while you focus; leave early and it w
 SHORT: Grow a garden as you focus
 PALETTE: #eef6ee, #2f8f5b, #ffffff, #13201a, #f2a93b
 MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
-<html lang="en" data-seed="#2f8f5b" data-mood="light" data-corners="round" data-density="airy" data-kit="1">
+<html lang="en" data-seed="#2f8f5b" data-mood="light" data-corners="round" data-density="airy" data-setlook="soft" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -117,7 +117,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
         <div class="fo-stage">
           <button class="fo-tag" type="button" id="tagbtn"><i id="tag-dot"></i><span id="tag-name"></span><span data-ti="down"></span></button>
           <div class="fo-dial" id="dial"><svg class="ring" viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="46"/><circle class="b" id="ringb" cx="50" cy="50" r="46" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg><div class="pl" id="plant"></div></div>
-          <div class="fo-time" id="time">25:00</div>
+          <div class="fo-time" id="time" data-roll>25:00</div>
           <div class="fo-sub" id="sub"></div>
           <div class="fo-pomo" id="pomo" hidden></div>
           <div class="fo-lens" id="lens"></div>
@@ -149,7 +149,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your garden grows on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="fo-in">
@@ -168,7 +168,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
         <div class="ui-section" style="margin-top:28px"><div class="ui-section-head"><h3 class="ui-headline">Tags</h3></div><div class="ui-list" id="st-tags"></div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my sessions</span></span></button>
-          <button class="ui-row" type="button" id="st-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="st-wipe" data-confirm="Every focus session and the plants they grew. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <div style="height:28px"></div>
       </div>

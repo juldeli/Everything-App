@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your apps use where you are only while you track a run or a walk, to work out how far you went. It stays on your phone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>So an app you made can read a photo you take, like your meal or a page of notes. Only when you tap Take a photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

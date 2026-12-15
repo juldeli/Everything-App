@@ -4,7 +4,7 @@ IDEA: One tap logs a feed, a sleep or a nappy; it times the breast side and the 
 SHORT: Feeds, sleeps and nappies
 PALETTE: #fbf7f2, #e8673a, #ffffff, #22252e, #5b6cd8
 MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
-<html lang="en" data-seed="#e8673a" data-mood="light" data-corners="round" data-density="regular" data-kit="1">
+<html lang="en" data-seed="#e8673a" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -186,7 +186,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Your baby’s log stays on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="bb-in">
@@ -197,7 +197,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Weight in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-wt"><button type="button" data-v="kg">kg</button><button type="button" data-v="lb">lb and oz</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy the log</span><span class="ui-row-sub">As a spreadsheet, for the health visitor or a partner</span></span></button>
-          <button class="ui-row" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="s-wipe" data-confirm="Every feed, sleep, nappy and note, and your baby’s details. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <p class="ui-footnote" style="padding:14px var(--side) 0">Predictions are a rough guide from what you have logged; every baby is different. If you are worried, call your GP or NHS 111. In an emergency, call 999.</p>
         <div style="height:30px"></div>

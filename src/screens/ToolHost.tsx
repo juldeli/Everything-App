@@ -69,7 +69,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   return (
     <div className="scr">
       <div className="scr-top">
-        <IconBtn label="Home" sound="back" className="ap-home" onClick={() => go('')}>
+        <IconBtn label="Home" sound="back" onClick={() => go('')}>
           <I.home />
         </IconBtn>
         <div className="t-name">
@@ -369,22 +369,20 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   return (
     <div className="scr ap" style={apBg ? { background: apBg } : undefined}>
       <div className={cx('scr-top ap-top', apBg && 'is-tinted', look.s && !look.n && 'is-scrolled', look.n && 'is-joined')} style={{ ['--apside' as string]: sideOf(html) + 'px', ...(apBg ? { ['--apbg' as string]: apBg, ['--apink' as string]: apInk } : {}) }}>
-        <IconBtn label="Home" sound="back" className="ap-home" onClick={() => go('')}>
-          <I.home />
-        </IconBtn>
-        {/* The app shows its own name in its own header, so here it is only for screen readers: never shown twice. */}
+        {/* One capsule at the top right, as a phone's mini programs have it (0.42, Julian: the Home button sat oddly against
+            the screen's rounded corner and the bar never looked clean): ideas, Change and the menu act on the app; the last
+            part takes you home. Nothing at the left, so the corner stays clear and the app's own title leads. */}
         <div className="t-name">
           <span className="sr-only">{tool.name}</span>
         </div>
-        {ideas.length > 0 && (
-          <IconBtn label="Ideas for your app" className="ap-ideas" onClick={() => (track('app_idea', { how: 'open', left: ideas.length }), setIdeasOpen(true))}>
-            <LineIcon name="bulb" size={19} />
-          </IconBtn>
-        )}
-        <div className="ap-cap">
+        <div className="ap-cap" role="group" aria-label="This app">
+          {ideas.length > 0 && (
+            <button type="button" className="ap-ideas" aria-label="Ideas for your app" onClick={() => (track('app_idea', { how: 'open', left: ideas.length }), setIdeasOpen(true))}>
+              <LineIcon name="bulb" size={17} />
+            </button>
+          )}
           {canChange && (
             <button type="button" className="ap-change" onClick={() => setChange(true)}>
-              <LineIcon name="pencil" size={16} />
               Change
             </button>
           )}
@@ -398,6 +396,10 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
             }}
           >
             <I.dots />
+          </button>
+          <span className="ap-cap-sep" aria-hidden="true" />
+          <button type="button" className="ap-home" aria-label="Home" onClick={() => go('')}>
+            <span className="ap-home-ring" aria-hidden="true" />
           </button>
         </div>
       </div>

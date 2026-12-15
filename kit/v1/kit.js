@@ -608,11 +608,13 @@
     var scr = doc.querySelectorAll('section.ui-screen#set, .ui-settings');
     for (var i = 0; i < scr.length; i++) {
       var s = scr[i]; s.classList.add('ui-settings');
+      if (!root.getAttribute('data-setlook')) { var st = ['band', 'soft', 'mono', 'cards'], h = 0, nm = String(doc.title || ''); for (var c0 = 0; c0 < nm.length; c0++) h = (h * 31 + nm.charCodeAt(c0)) % 997; root.setAttribute('data-setlook', st[h % 4]); }
       var sc = s.querySelector('.ui-scroll'); if (!sc) continue;
       if (!s.querySelector('.ui-sethead') && sc.querySelector('.ui-section, .ui-list')) {
         var name = String(doc.title || '').trim() || 'This app', head = doc.createElement('div');
         head.className = 'ui-sethead';
-        head.innerHTML = '<div class="ui-sethead-ic" aria-hidden="true"><span>' + esc(name.charAt(0).toUpperCase()) + '<i></i></span></div><div><p class="ui-sethead-t">' + esc(name) + '</p><p class="ui-sethead-s">' + icon('check') + 'Kept on this phone</p></div>';
+        var sub = s.getAttribute('data-sub') || 'Kept on this phone';
+        head.innerHTML = '<div class="ui-sethead-ic" aria-hidden="true"><span>' + esc(name.charAt(0).toUpperCase()) + '<i></i></span></div><div class="ui-sethead-tx"><p class="ui-sethead-t">' + esc(name) + '</p><p class="ui-sethead-s">' + icon('check') + esc(sub) + '</p></div>';
         // just before the first group of settings, so it sits under the large title wherever the app put that
         var big = sc.querySelector('.ui-largetitle, h1'), cands = sc.querySelectorAll('.ui-section, .ui-list'), first = null;
         for (var c = 0; c < cands.length && !first; c++) if (!big || (!cands[c].contains(big) && (big.compareDocumentPosition(cands[c]) & 4))) first = cands[c];
@@ -636,7 +638,7 @@
         var lead = r.firstElementChild; if (lead && !lead.classList.contains('ui-row-main') && lead.querySelector && lead.querySelector('svg,img')) continue; // its own picture already
         if (r.querySelector('input[type=text], input[type=search], input[type=email], input:not([type]), textarea')) continue; // a field to type in keeps its room
         var el = doc.createElement('span'); el.className = 'ui-row-icon ui-tile'; el.setAttribute('aria-hidden', 'true');
-        el.style.setProperty('--tile', t[2]); el.innerHTML = icon(t[1]);
+        el.style.setProperty('--tile', t[2]); el.innerHTML = icon(t[1]); if (t[1] === 'delete') el.classList.add('is-bad');
         r.insertBefore(el, r.firstChild); r.classList.add('has-icon');
       }
     }
@@ -649,7 +651,69 @@
   }
   if (doc.body) snugWatch(); else doc.addEventListener('DOMContentLoaded', snugWatch);
 
-  window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // Asking before anything that wipes their data (Julian, 15 December: "Delete everything" went at the first tap). A control
+  // with data-confirm="What will go" asks in a sheet first; Undo still follows.
+  var confirmEl = null, confirmGo = null;
+  function confirmSheet(o, onOk) {
+    if (!confirmEl) {
+      confirmEl = doc.createElement('div'); confirmEl.className = 'ui-sheet ui-confirm'; confirmEl.hidden = true; confirmEl.setAttribute('role', 'dialog');
+      confirmEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-body"><div class="ui-pad"><div class="ui-confirm-ic">' + icon('delete') + '</div><h2 class="ui-confirm-t"></h2><p class="ui-confirm-p"></p><button class="ui-btn block ui-confirm-ok" type="button"></button><button class="ui-btn gray block ui-confirm-no" type="button">Cancel</button></div></div>';
+      doc.body.appendChild(confirmEl);
+      confirmEl.querySelector('.ui-confirm-no').onclick = function () { closeSheet(); };
+      confirmEl.querySelector('.ui-confirm-ok').onclick = function () { var go = confirmGo; confirmGo = null; closeSheet(); if (go) setTimeout(go, 220); };
+    }
+    confirmEl.querySelector('.ui-confirm-t').textContent = o.title || 'Delete everything?';
+    confirmEl.querySelector('.ui-confirm-p').textContent = o.text || 'This clears everything in this app on this phone. You can undo it straight after.';
+    confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
+    confirmGo = onOk; openSheet(confirmEl);
+  }
+  doc.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
+    if (el._confirmed) { el._confirmed = false; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    confirmSheet({ title: el.getAttribute('data-confirm-title') || '', text: el.getAttribute('data-confirm'), ok: el.getAttribute('data-confirm-ok') || '' }, function () { el._confirmed = true; el.click(); });
+  }, true);
+
+  // Motion: a segmented control's choice slides to where it is tapped, and a number that changes rolls to its new value
+  // (anything with class ui-roll or ui-bignum, or data-roll).
+  function segThumbs() {
+    var segs = doc.querySelectorAll('.ui-seg');
+    for (var i = 0; i < segs.length; i++) {
+      var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
+      var th = sg.querySelector(':scope > .ui-seg-thumb');
+      if (!on) { if (th) th.style.opacity = '0'; continue; }
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.insertBefore(th, sg.firstChild); sg.classList.add('has-thumb'); th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth;
+      if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
+    }
+  }
+  var rollWas = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function rolls(muts) {
+    if (!rollWas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var seen = [];
+    for (var i = 0; i < muts.length; i++) {
+      var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
+      el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
+      if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
+      if (was === undefined || was === txt) continue;
+      el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
+      var a = parseFloat(String(was).replace(/[^\d.\-]/g, '')), b = parseFloat(String(txt).replace(/[^\d.\-]/g, ''));
+      var cls = isFinite(a) && isFinite(b) && b < a ? 'ui-rolled-down' : 'ui-rolled-up';
+      el.classList.remove('ui-rolled-up', 'ui-rolled-down'); void el.offsetWidth; el.classList.add(cls);
+    }
+  }
+  function motionWatch() {
+    try {
+      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(segThumbs); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    } catch (e) { /* old browser: no motion */ }
+    window.addEventListener('resize', segThumbs); setTimeout(segThumbs, 50);
+    $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
+  }
+  function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
+  if (doc.body) motionWatch(); else doc.addEventListener('DOMContentLoaded', motionWatch);
+
+  window.UI = { confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();

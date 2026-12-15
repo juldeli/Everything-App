@@ -28,6 +28,13 @@ export type AppLook = { bg: string; s: boolean; n: boolean };
 export function AppFrame({ tool, wish, onLook }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void }) {
   const lookRef = useRef(onLook);
   lookRef.current = onLook;
+  // Where the phone is, for apps that track a run or a walk (0.42). Only ever handed to this app's frame: never sent anywhere.
+  const watch = useRef<number | null>(null);
+  const stopWatch = () => {
+    if (watch.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watch.current);
+    watch.current = null;
+  };
+  useEffect(() => stopWatch, []);
   const html = useStore<string>('app:' + tool.id, '');
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
@@ -228,6 +235,19 @@ export function AppFrame({ tool, wish, onLook }: { tool: Tool; wish: string; onL
           }
           return { id };
         });
+      } else if (d.op === 'loc') {
+        if (d.v === 'stop' || !navigator.geolocation) {
+          stopWatch();
+          if (!navigator.geolocation) win.postMessage({ __host: 1, op: 'loc', v: { error: 'none' } }, '*');
+          return;
+        }
+        if (watch.current !== null) return;
+        note({ t: 'loc' });
+        watch.current = navigator.geolocation.watchPosition(
+          (p) => win.postMessage({ __host: 1, op: 'loc', v: { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, spd: p.coords.speed, t: p.timestamp } }, '*'),
+          (err) => win.postMessage({ __host: 1, op: 'loc', v: { error: err.code === 1 ? 'denied' : 'unavailable' } }, '*'),
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
+        );
       } else if (d.op === 'look') {
         const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
         const bg = typeof v.bg === 'string' && /^(rgba?\([\d.,\s%]+\)|#[0-9a-f]{3,8})$/i.test(v.bg) ? v.bg : '';

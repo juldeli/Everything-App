@@ -4,7 +4,7 @@ IDEA: Give every pound a job, log spending in a tap, and see what's left.
 SHORT: Give every pound a job
 PALETTE: #f5f6f8, #3d4fd6, #ffffff, #121826, #21a35a
 MODEL: YNAB, Emma, Spending Tracker -->
-<html lang="en" data-seed="#3d4fd6" data-mood="light" data-corners="soft" data-density="regular" data-kit="1"
+<html lang="en" data-seed="#3d4fd6" data-mood="light" data-corners="soft" data-density="regular" data-setlook="band" data-kit="1"
   data-pin="bg:#f5f6f8;surface:#ffffff;surface2:#ffffff;ink:#121826;ink2:#5f6675;ink3:#a0a6b3;line:#e4e6eb;fill:#edeff3;fill2:#e0e3e9;accent:#3d4fd6;accent-soft:#e8ebfb;accent-ink:#ffffff" data-demo="1">
 <head>
 <meta charset="utf-8">
@@ -457,7 +457,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-settings .ui-list { box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 8px 20px -12px rgba(0, 0, 0, .16); }
 :root[data-dark] .ui-settings .ui-list { box-shadow: 0 0 0 .5px var(--line); }
 .ui-settings .ui-row { min-height: 52px; }
-.ui-settings .ui-row-icon.ui-tile { width: 30px; height: 30px; flex: none; border-radius: 8px; color: #fff; background: var(--tile, var(--accent)); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.ui-settings .ui-row-icon.ui-tile { width: 30px; height: 30px; padding: 0; box-sizing: border-box; flex: none; border-radius: 8px; color: #fff; background: var(--tile, var(--accent)); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .22); }
 .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 19px; height: 19px; stroke-width: 2; }
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
@@ -470,6 +470,68 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sethead-t { font: 600 20px/25px var(--ui-display); letter-spacing: -0.01em; margin: 0; }
 .ui-sethead-s { display: flex; align-items: center; gap: 5px; font: 400 15px/20px var(--ui-font); color: var(--ink2); margin: 2px 0 0; }
 .ui-sethead-s svg.ui-i { width: 15px; height: 15px; color: var(--good); }
+
+/* asking before a wipe (0.42) */
+.ui-confirm .ui-pad { text-align: center; padding-top: 6px; padding-bottom: calc(var(--safe-bottom) + 18px); }
+.ui-confirm-ic { width: 58px; height: 58px; margin: 4px auto 0; border-radius: 50%; display: grid; place-items: center; background: var(--bad-soft); color: var(--bad); }
+.ui-confirm-ic svg.ui-i { width: 28px; height: 28px; }
+.ui-confirm-t { font: 700 22px/28px var(--ui-display); margin: 14px 0 0; }
+.ui-confirm-p { font: 400 16px/22px var(--ui-font); color: var(--ink2); margin: 8px auto 20px; max-width: 320px; }
+.ui-confirm-ok { background: var(--bad); color: #fff; }
+.ui-confirm-no { margin-top: 10px; }
+
+/* Each app's settings in its own style (0.42, Julian: every app's settings looked the same, and they must never look like
+   Everything's own, which has the phone's coloured tiles). A mini app's tiles use its own colour, in one of four styles
+   picked per app (data-setlook on <html>, else from its name). */
+html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
+/* band: the top is a band of the app's colour */
+html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 14px 30px -18px var(--accent); padding: 20px 18px; }
+html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
+html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
+html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
+html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+/* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
+html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
+html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
+html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
+html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
+html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
+html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; color: var(--accent); box-shadow: none; }
+html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
+/* mono: a quiet line with the name large; glyphs in rings of the app's colour */
+html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 2px 0; gap: 12px; }
+html[data-setlook=mono] .ui-sethead::before { display: none; }
+html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
+html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
+html[data-setlook=mono] .ui-sethead-t { font-size: 24px; line-height: 29px; font-weight: 800; letter-spacing: -.02em; }
+html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile { background: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); }
+html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 17px; height: 17px; }
+/* cards: solid tiles in the app's colour, deeper lists */
+html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile { background: linear-gradient(160deg, color-mix(in srgb, #fff 16%, var(--accent)), var(--accent)); color: var(--accent-ink); }
+html[data-setlook=cards] .ui-settings .ui-list { border-radius: calc(var(--r-list) + 4px); }
+/* the deleting row keeps red whatever the style */
+html[data-setlook] .ui-settings .ui-row-icon.ui-tile.is-bad { --tile: var(--bad); }
+html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile.is-bad, html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile.is-bad, html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile.is-bad { color: var(--bad); }
+html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile.is-bad { background: var(--bad-soft); }
+html[data-setlook=mono] .ui-settings .ui-row-icon.ui-tile.is-bad { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bad) 55%, transparent); }
+html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: var(--bad); color: #fff; }
+
+/* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
+.ui-seg { isolation: isolate; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+:root[data-dark] .ui-seg-thumb { background: var(--fill2); }
+.ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
+.ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
+.ui-chip.on { animation: ui-pop 280ms cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes ui-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+.ui-rolled-up { animation: ui-roll-up 300ms cubic-bezier(.2, .9, .25, 1); }
+.ui-rolled-down { animation: ui-roll-down 300ms cubic-bezier(.2, .9, .25, 1); }
+@keyframes ui-roll-up { from { transform: translateY(35%); opacity: .15; filter: blur(2px); } }
+@keyframes ui-roll-down { from { transform: translateY(-35%); opacity: .15; filter: blur(2px); } }
+.ui-switch { transition: background-color 220ms ease; }
+.ui-row-value, .ui-figure b { transition: color 200ms ease; }
+button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 </style>
 <script data-kit>
@@ -1083,11 +1145,13 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
     var scr = doc.querySelectorAll('section.ui-screen#set, .ui-settings');
     for (var i = 0; i < scr.length; i++) {
       var s = scr[i]; s.classList.add('ui-settings');
+      if (!root.getAttribute('data-setlook')) { var st = ['band', 'soft', 'mono', 'cards'], h = 0, nm = String(doc.title || ''); for (var c0 = 0; c0 < nm.length; c0++) h = (h * 31 + nm.charCodeAt(c0)) % 997; root.setAttribute('data-setlook', st[h % 4]); }
       var sc = s.querySelector('.ui-scroll'); if (!sc) continue;
       if (!s.querySelector('.ui-sethead') && sc.querySelector('.ui-section, .ui-list')) {
         var name = String(doc.title || '').trim() || 'This app', head = doc.createElement('div');
         head.className = 'ui-sethead';
-        head.innerHTML = '<div class="ui-sethead-ic" aria-hidden="true"><span>' + esc(name.charAt(0).toUpperCase()) + '<i></i></span></div><div><p class="ui-sethead-t">' + esc(name) + '</p><p class="ui-sethead-s">' + icon('check') + 'Kept on this phone</p></div>';
+        var sub = s.getAttribute('data-sub') || 'Kept on this phone';
+        head.innerHTML = '<div class="ui-sethead-ic" aria-hidden="true"><span>' + esc(name.charAt(0).toUpperCase()) + '<i></i></span></div><div class="ui-sethead-tx"><p class="ui-sethead-t">' + esc(name) + '</p><p class="ui-sethead-s">' + icon('check') + esc(sub) + '</p></div>';
         // just before the first group of settings, so it sits under the large title wherever the app put that
         var big = sc.querySelector('.ui-largetitle, h1'), cands = sc.querySelectorAll('.ui-section, .ui-list'), first = null;
         for (var c = 0; c < cands.length && !first; c++) if (!big || (!cands[c].contains(big) && (big.compareDocumentPosition(cands[c]) & 4))) first = cands[c];
@@ -1111,7 +1175,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
         var lead = r.firstElementChild; if (lead && !lead.classList.contains('ui-row-main') && lead.querySelector && lead.querySelector('svg,img')) continue; // its own picture already
         if (r.querySelector('input[type=text], input[type=search], input[type=email], input:not([type]), textarea')) continue; // a field to type in keeps its room
         var el = doc.createElement('span'); el.className = 'ui-row-icon ui-tile'; el.setAttribute('aria-hidden', 'true');
-        el.style.setProperty('--tile', t[2]); el.innerHTML = icon(t[1]);
+        el.style.setProperty('--tile', t[2]); el.innerHTML = icon(t[1]); if (t[1] === 'delete') el.classList.add('is-bad');
         r.insertBefore(el, r.firstChild); r.classList.add('has-icon');
       }
     }
@@ -1124,7 +1188,69 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   }
   if (doc.body) snugWatch(); else doc.addEventListener('DOMContentLoaded', snugWatch);
 
-  window.UI = { need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // Asking before anything that wipes their data (Julian, 15 December: "Delete everything" went at the first tap). A control
+  // with data-confirm="What will go" asks in a sheet first; Undo still follows.
+  var confirmEl = null, confirmGo = null;
+  function confirmSheet(o, onOk) {
+    if (!confirmEl) {
+      confirmEl = doc.createElement('div'); confirmEl.className = 'ui-sheet ui-confirm'; confirmEl.hidden = true; confirmEl.setAttribute('role', 'dialog');
+      confirmEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-body"><div class="ui-pad"><div class="ui-confirm-ic">' + icon('delete') + '</div><h2 class="ui-confirm-t"></h2><p class="ui-confirm-p"></p><button class="ui-btn block ui-confirm-ok" type="button"></button><button class="ui-btn gray block ui-confirm-no" type="button">Cancel</button></div></div>';
+      doc.body.appendChild(confirmEl);
+      confirmEl.querySelector('.ui-confirm-no').onclick = function () { closeSheet(); };
+      confirmEl.querySelector('.ui-confirm-ok').onclick = function () { var go = confirmGo; confirmGo = null; closeSheet(); if (go) setTimeout(go, 220); };
+    }
+    confirmEl.querySelector('.ui-confirm-t').textContent = o.title || 'Delete everything?';
+    confirmEl.querySelector('.ui-confirm-p').textContent = o.text || 'This clears everything in this app on this phone. You can undo it straight after.';
+    confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
+    confirmGo = onOk; openSheet(confirmEl);
+  }
+  doc.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
+    if (el._confirmed) { el._confirmed = false; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    confirmSheet({ title: el.getAttribute('data-confirm-title') || '', text: el.getAttribute('data-confirm'), ok: el.getAttribute('data-confirm-ok') || '' }, function () { el._confirmed = true; el.click(); });
+  }, true);
+
+  // Motion: a segmented control's choice slides to where it is tapped, and a number that changes rolls to its new value
+  // (anything with class ui-roll or ui-bignum, or data-roll).
+  function segThumbs() {
+    var segs = doc.querySelectorAll('.ui-seg');
+    for (var i = 0; i < segs.length; i++) {
+      var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
+      var th = sg.querySelector(':scope > .ui-seg-thumb');
+      if (!on) { if (th) th.style.opacity = '0'; continue; }
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.insertBefore(th, sg.firstChild); sg.classList.add('has-thumb'); th.style.transition = 'none'; }
+      var x = on.offsetLeft, w = on.offsetWidth;
+      if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
+    }
+  }
+  var rollWas = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function rolls(muts) {
+    if (!rollWas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var seen = [];
+    for (var i = 0; i < muts.length; i++) {
+      var n = muts[i].target, el = n.nodeType === 1 ? n : n.parentElement;
+      el = el && el.closest ? el.closest('.ui-roll, .ui-bignum, [data-roll]') : null;
+      if (!el || seen.indexOf(el) >= 0) continue; seen.push(el);
+      var txt = el.textContent, was = rollWas.get(el), now = Date.now(), last = el._rollAt || 0; rollWas.set(el, txt);
+      if (was === undefined || was === txt) continue;
+      el._rollAt = now; if (now - last < 1500) continue; // a clock ticking: no roll every second
+      var a = parseFloat(String(was).replace(/[^\d.\-]/g, '')), b = parseFloat(String(txt).replace(/[^\d.\-]/g, ''));
+      var cls = isFinite(a) && isFinite(b) && b < a ? 'ui-rolled-down' : 'ui-rolled-up';
+      el.classList.remove('ui-rolled-up', 'ui-rolled-down'); void el.offsetWidth; el.classList.add(cls);
+    }
+  }
+  function motionWatch() {
+    try {
+      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(segThumbs); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    } catch (e) { /* old browser: no motion */ }
+    window.addEventListener('resize', segThumbs); setTimeout(segThumbs, 50);
+    $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
+  }
+  function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
+  if (doc.body) motionWatch(); else doc.addEventListener('DOMContentLoaded', motionWatch);
+
+  window.UI = { confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();
@@ -1416,7 +1542,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" hidden>
+  <section class="ui-screen" id="set" data-sub="Nothing is connected to your bank" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="bg-in">
