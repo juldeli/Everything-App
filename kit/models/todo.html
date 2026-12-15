@@ -146,6 +146,13 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
 .td-cols { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .td-cols button { width: 34px; height: 34px; border-radius: 50%; outline: 2.5px solid transparent; outline-offset: 2px; }
 .td-cols button.on { outline-color: var(--ink); }
+.td-sugg { padding: 26px var(--side) 0; }
+.td-sugg .ui-title3 { margin: 0 0 10px; }
+.td-sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.td-stile { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); color: var(--ink); font: 600 15px/19px var(--ui-font); text-align: left; transition: transform var(--t-tick) var(--ease); }
+.td-stile:active { transform: scale(.97); }
+.td-stile .c { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); flex: none; }
+.td-stile .c svg.ui-i { width: 18px; height: 18px; }
 </style>
 </head>
 <body>
@@ -451,8 +458,12 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
     var list = S.tasks.filter(function (t) { return open(t) && !t.list; }).sort(sortTasks), html = '<div class="td-top"><div><h1>Inbox</h1><small>' + (list.length ? plural(list.length, 'task') : 'Empty') + '</small></div></div>';
     html += list.length ? '<div class="td-list" style="margin-top:14px">' + list.map(function (t) { return row(t, { noList: true }); }).join('') + addRow({}) + '</div>'
       : '<div class="td-empty">' + ART + '<h3>Your inbox is clear</h3><p>Anything you add without a list lands here. Try typing “Call the dentist tomorrow at 10am”.</p></div><div class="td-list" style="margin-top:18px">' + addRow({}) + '</div>';
+    // A short inbox never leaves half the screen empty (Julian, 15 December): everyday things, one tap each.
+    if (list.length < 7) html += '<div class="td-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="td-sgrid">' + SUGG.map(function (x, i) { return '<button class="td-stile" type="button" data-sg="' + i + '"><span class="c">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + '</div></div>';
     $('#ib-body').innerHTML = html; wire('#ib-body');
+    $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), t: x[0], notes: '', due: null, time: null, pri: 4, list: null, rep: null, subs: [], done: null, star: false, at: Date.now() }); save(); renderAll(); UI.toast('Added to your inbox'); }; });
   }
+  var SUGG = [['Do the laundry', 'shirt'], ['Food shop', 'cart'], ['Call someone', 'chat'], ['Tidy up', 'home'], ['Pay a bill', 'wallet'], ['Book an appointment', 'calendar']];
 
   /* ---------- Upcoming: a week strip, then the days ahead ---------- */
   var UP = { from: null };

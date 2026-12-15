@@ -19,7 +19,7 @@ OUT = os.path.join(HERE, '..', 'kit', 'out')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
-CHECK = 'c3'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c4'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -179,6 +179,71 @@ CENTRE = r"""
 }
 """
 
+# No big empty stretch on a screen (Julian, 15 December: "there always needs to be checks for too much empty space, and
+# find a way to deal with it, always"). Rows down the screen are read at five points across: a row is empty when nothing
+# there has words, a picture, a control, or a fill or line of its own. An empty run taller than a fifth of the screen is a
+# fault, at the top of the page and at its end.
+EMPTY = r"""
+() => {
+  const W = innerWidth, H = innerHeight, xs = [18, W * 0.3, W / 2, W * 0.7, W - 18];
+  const solid = (a) => { const cs = getComputedStyle(a); return (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0 || cs.boxShadow !== 'none'; };
+  const content = (x, y) => {
+    const e = document.elementFromPoint(x, y); if (!e) return false;
+    for (let a = e; a && a.nodeType === 1 && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      if (a.matches('img,svg,canvas,input,textarea,select,button,video,hr') || (a.closest && a.closest('svg'))) return true;
+      for (const n of a.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
+      const r = a.getBoundingClientRect();
+      if (r.width >= W - 2 && r.height >= H * 0.5) continue; // the page itself, or a screen
+      if (solid(a)) return true;
+    }
+    return false;
+  };
+  // A sheet or dialog open on top is its own small page: not measured here.
+  if (document.querySelector('.ui-sheet.is-open, .ui-confirm.is-open, dialog[open]')) return [];
+  // A box being typed in: the space below it is where the phone's keyboard comes up.
+  const ae = document.activeElement; if (ae && ae.matches && ae.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable]')) return [];
+  // An empty run between things, or at the top, may be at most a fifth of the screen; the space after the last thing on a
+  // short page at most 45% (a list filtered to one item says something there instead).
+  // A bar fixed along the bottom (tabs, a dock, the main button) is where the page ends.
+  let floor = H; for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (!/fixed|sticky|absolute/.test(cs.position)) continue; const r = el.getBoundingClientRect(); if (r.width > W * 0.5 && r.height > 0 && r.height < 220 && r.bottom >= H - 40 && r.top > H * 0.5 && cs.visibility !== 'hidden' && +cs.opacity > 0.05) floor = Math.min(floor, r.top); }
+  const scan = () => { let run = 0, best = 0, at = 0; const close = (end) => { const over = end ? run > H * 0.45 : run > H * 0.2; if (over && run > best) { best = run; at = end ? H - run : 0; } }; let y0 = 0; for (let y = 2; y < floor - 2; y += 4) { if (xs.some((x) => content(x, y))) { if (run) { close(false); if (best === run) at = y0; } run = 0; } else { if (!run) y0 = y; run += 4; } } if (run) { close(true); if (best === run) at = y0; } return [best, at]; };
+  const out = [];
+  let [b, at] = scan(); if (b) out.push(`an empty stretch ${b}px tall at ${at}px`);
+  const sc = [document.scrollingElement, ...document.querySelectorAll('.ui-scroll')].filter((el) => el && el.scrollHeight - el.clientHeight > 60 && (el === document.scrollingElement || el.offsetParent));
+  if (sc.length) {
+    const was = sc.map((el) => el.scrollTop); sc.forEach((el) => { el.scrollTop = el.scrollHeight; });
+    [b, at] = scan(); if (b) out.push(`an empty stretch ${b}px tall at ${at}px once scrolled to the end`);
+    sc.forEach((el, i) => { el.scrollTop = was[i]; });
+  }
+  return out;
+}
+"""
+
+# Inside Everything the home bar floats at the top right (0.43): nothing of the app may sit under it. Everything says
+# where it is (--host-top, --host-cap) and the kit moves things out of its way; this fails whatever is left there.
+HOSTED = r"""
+([cap, top]) => {
+  const W = innerWidth, x0 = W - cap, bad = [];
+  for (const e of document.querySelectorAll('body *')) {
+    if (e.closest('[hidden], .ui-host-hide') || e.closest('.ui-nav.float:not(.is-scrolled)')) continue;
+    const scr = e.closest('.ui-screen'); if (scr && getComputedStyle(scr).display === 'none') continue;
+    const sh = e.closest('.ui-sheet'); if (sh && !sh.classList.contains('is-open')) continue;
+    const st = getComputedStyle(e); if (st.visibility === 'hidden') continue;
+    { let o = 1; for (let a = e; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
+    let r = e.getBoundingClientRect();
+    const tap = e.matches('button,a,input,select,[role=button]');
+    const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!tap && !text) continue;
+    if (!tap && e.closest('button,a,[role=button]')) continue;
+    if (text && !tap) { const rg = document.createRange(); rg.selectNodeContents(e); r = rg.getBoundingClientRect(); }
+    if (r.width < 4 || r.height < 4 || r.width > W * 0.8) continue;
+    if (r.right <= x0 + 1 || r.left >= W || r.bottom <= 1 || r.top >= top - 1) continue;
+    bad.push(((e.getAttribute('aria-label') || e.textContent || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 30)));
+  }
+  return [...new Set(bad)];
+}
+"""
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -231,7 +296,21 @@ def main():
                 for w in page.evaluate(TINY):
                     key = f'{where}: {w}'
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+                for w in page.evaluate(EMPTY):
+                    key = f'{where}: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
 
+            def hosted(where):
+                page.evaluate("([c, t]) => { const R = document.documentElement; R.style.setProperty('--host-top', t + 'px'); R.style.setProperty('--host-cap', c + 'px'); R.classList.add('in-host'); dispatchEvent(new Event('host-inset')); }", [186, 50])
+                settle()
+                for w in page.evaluate(HOSTED, [186, 50]):
+                    key = f'{where} (inside Everything): under the home bar: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+                for w in page.evaluate(EMPTY):
+                    key = f'{where} (inside Everything): {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+
+            fresh(); hosted('first screen')
             fresh(); spill('first screen')
             first = page.evaluate(FIND)
             layers = [((), first)]

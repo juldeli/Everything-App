@@ -435,6 +435,16 @@ function AppPeek({ tool }: { tool: Tool }) {
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
   const screen = useRef<HTMLSpanElement>(null);
   const [k, setK] = useState(0);
+  // A long library runs only the previews near the screen (each is a whole app running).
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = screen.current;
+    if (!el || near) return;
+    if (typeof IntersectionObserver !== 'function') return setNear(true);
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setNear(true), { rootMargin: '400px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
   // The app is laid out on a 390-point phone, then shrunk to fit the screen of the drawn phone.
   useLayoutEffect(() => {
     const el = screen.current;
@@ -469,7 +479,7 @@ function AppPeek({ tool }: { tool: Tool }) {
   return (
     <span className="h-peek" aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
-        {doc && k > 0 && (
+        {doc && k > 0 && near && (
           <iframe className="h-peek-frame" title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} style={{ transform: `scale(${k}) translateY(54px)` }} />
         )}
         {/* A phone's own top: the island, and the app starting below it as it does on an iPhone, so the rounded corner
@@ -519,15 +529,10 @@ function AppIcon({ tool, still }: { tool: Tool; still?: boolean }) {
  * title, no date, no big card. The only colour on the page is the apps'.
  */
 function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
-  const [page, setPage] = useState(0);
   const lastId = useStore<string>('last-open', '');
   const newest = tools.slice().reverse();
   const last = newest.find((t) => t.id === lastId);
   const all = last ? [last, ...newest.filter((t) => t !== last)] : newest;
-  const per = 16;
-  const pages = Math.max(1, Math.ceil(all.length / per));
-  const p = Math.min(page, pages - 1);
-  const shown = all.slice(p * per, p * per + per);
   useCalmFrame();
   return (
     <div className="scr h-v2 h-lib2">
@@ -552,33 +557,14 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
             </span>
           </button>
         </div>
-        {/* A few apps: each as a wide banner with a live peek inside it. More than that: icons, like a phone's home screen. */}
-        {all.length <= BANNERS ? (
-          <div className={cx('h-bans', 'n' + all.length)}>
-            {all.map((t) => (
-              <AppBanner key={t.id} tool={t} />
-            ))}
-          </div>
-        ) : (
-          <div className="h-grid2">
-            {shown.map((t) => (
-              <AppIcon key={t.id} tool={t} />
-            ))}
-          </div>
-        )}
-        {pages > 1 && (
-          <div className="k-pager h-pager">
-            <button type="button" aria-label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)}>
-              <I.back />
-            </button>
-            <span className="num">
-              {p + 1} of {pages}
-            </span>
-            <button type="button" aria-label="Next page" disabled={p >= pages - 1} onClick={() => setPage(p + 1)}>
-              <I.next />
-            </button>
-          </div>
-        )}
+        {/* Every app as a wide card with a live peek inside it, the list scrolling when there are more than fit. Never a
+            grid of icons with names under them: that reads as a second home screen inside the iPhone, which Apple's review
+            guideline 2.5.8 turns away ("apps that create alternate desktop/home screen environments"; Julian, 15 December). */}
+        <div className={cx('h-bans', 'n' + Math.min(all.length, 5))}>
+          {all.map((t) => (
+            <AppBanner key={t.id} tool={t} />
+          ))}
+        </div>
       </div>
       <HoldMenu />
       <div className="scr-foot h-foot">

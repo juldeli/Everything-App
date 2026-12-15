@@ -25,3 +25,6 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 15 Dec | Delete everything went at the first tap | kit `data-confirm` asks in a sheet first, in every app |
 | 15 Dec | Settings icons off centre | kit tile padding; tests/apps.py fails an icon more than 1.5 points off centre in its shape |
 | 15 Dec | Every app's settings looked the same | kit `data-setlook` (band, soft, mono, cards) in each app's own colour; Everything's own uses the phone's coloured tiles |
+| 15 Dec, 17:31 | The bar above every app left empty space beside its buttons and changed colour over the app's colour | The home bar floats as glass over the app (0.43); `tests/apps.py` fails anything of a ready-made app under it (HOSTED), `lint.ts` asks AI apps to leave room (`host_room`, `host_corner`) |
+| 15 Dec, 17:31 | Too much empty space (the double bar when scrolled in quit, a near-empty library with one app) | `tests/apps.py` EMPTY on every screen it reaches, inside Everything too; `tests/run.py` checks the library (EMPTY_JS) |
+| 15 Dec, 17:31 | Home looked like a recording button | Home is Everything's E with its coral dot; the walk checks it |

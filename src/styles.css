@@ -1445,3 +1445,50 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 .app[data-jn] .you .y-row { min-height: 46px; }
 .y-foot { margin-top: 10px; }
 @media (max-height: 700px) { .app[data-jn] .you .y-group { margin-top: 10px; } .app[data-jn] .you .y-row { min-height: 42px; } }
+
+/* The home bar (0.43, Julian, 15 December): one capsule of glass floating over the app at the top right. No strip of its
+   own (there was always empty space beside the buttons, and it changed colour as the app scrolled under it). Home is
+   Everything's own mark, the E and its coral dot. Ready-made apps and AI apps that say so leave room for it; an older
+   page starts just below it, on a strip of its own top colour. */
+.app .scr.ap.ap-hosted { position: relative; }
+.app .ap-hosted.is-strip .ap-wrap { margin-top: 52px; }
+.app .ap-hb { position: absolute; z-index: 6; top: calc(var(--st) + 6px); right: 8px; color: var(--apink, #111); pointer-events: none; }
+.app .hb-cap {
+  pointer-events: auto; display: flex; align-items: center; height: 40px; padding: 0 4px; border-radius: 20px;
+  background: rgba(255, 255, 255, .58); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .7), 0 0 0 .5px rgba(0, 0, 0, .1), 0 6px 18px -6px rgba(0, 0, 0, .22);
+  color: #111;
+}
+.app .ap-hb.is-dark .hb-cap {
+  background: rgba(34, 34, 38, .5); color: #fff;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18), 0 0 0 .5px rgba(0, 0, 0, .3), 0 6px 18px -6px rgba(0, 0, 0, .5);
+}
+.app .hb-cap > button {
+  height: 32px; min-width: 36px; padding: 0 9px; border: 0; border-radius: 16px; background: transparent; color: inherit;
+  display: inline-flex; align-items: center; justify-content: center; font: 600 15px/1 -apple-system, system-ui, sans-serif; letter-spacing: -.01em;
+  transition: background-color 120ms linear, transform 160ms cubic-bezier(.2, .8, .2, 1);
+}
+.app .hb-cap > button:active { background: color-mix(in srgb, currentColor 14%, transparent); transform: scale(.94); }
+.app .hb-cap .hb-change { padding: 0 10px 0 12px; }
+.app .hb-cap .hb-more svg { width: 24px; height: 24px; fill: currentColor; }
+.app .hb-cap .hb-home { padding: 0 9px 0 8px; }
+.app .hb-cap .hb-home svg { display: block; width: 22px; height: 20px; }
+.app .hb-dot { fill: #ff5a3c; }
+.app .ap-hb.is-dark .hb-dot { fill: #ff6a4d; }
+.app .hb-more { position: relative; }
+.app .hb-more.has-ideas::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #ff5a3c; }
+.app .hb-sep { width: .5px; height: 18px; margin: 0 2px; background: currentColor; opacity: .25; flex: none; }
+@media (prefers-reduced-motion: reduce) { .app .hb-cap > button:active { transform: none; } }
+
+/* The library fills its page (0.43, Julian, 15 December: "there always needs to be checks for too much empty space").
+   One to three apps share the room between the name and the make bar, and their phones grow with them; four or more
+   keep their size and the list scrolls. */
+.h-bans.n1 .h-ban, .h-bans.n2 .h-ban, .h-bans.n3 .h-ban { flex: 1 1 0; height: auto; max-height: none; min-height: 160px; }
+.h-bans.n2 .h-peek, .h-bans.n3 .h-peek { width: min(42%, calc(100cqh * 0.52)); }
+.h-bans.n2 .h-ban-in, .h-bans.n3 .h-ban-in { width: calc(54% - 14px); }
+.h-bans.n1 .h-ban { flex-direction: column; }
+.h-bans.n1 .h-ban-in { width: 100%; }
+.h-bans.n1 .h-peek { top: 150px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: min(72%, calc((100cqh - 130px) * 0.46)); }
+.h-bans.n1 .h-ban .h-ban-name { font-size: 30px; }
+/* The describe page fills its height: on a tall phone the box itself grows, so no empty stretch sits above the button (0.43). */
+.mk2 .mk-box .mk-text { height: clamp(132px, calc(100dvh - 600px), 280px); }

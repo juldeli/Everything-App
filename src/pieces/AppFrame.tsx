@@ -25,9 +25,22 @@ const PER_MIN = { web: 40, ai: 10 };
 const LIMIT_SAID = { done: false };
 
 export type AppLook = { bg: string; s: boolean; n: boolean };
-export function AppFrame({ tool, wish, onLook }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void }) {
+export type HostInset = { top: number; cap: number };
+export type HostItem = { id: string; label: string };
+export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null } }) {
   const lookRef = useRef(onLook);
   lookRef.current = onLook;
+  const menuRef = useRef(onMenu);
+  menuRef.current = onMenu;
+  // The home bar floats over a page that leaves room for it (0.43): the app is told where it sits, first in the page itself
+  // (so nothing jumps as it opens) and then exactly, once the bar has been measured.
+  const [firstInset] = useState<HostInset | null>(() => inset || null);
+  const insetRef = useRef(inset);
+  insetRef.current = inset;
+  const sendInset = () => {
+    const v = insetRef.current;
+    if (v) frame.current?.contentWindow?.postMessage({ __host: 1, op: 'inset', v }, '*');
+  };
   // Where the phone is, for apps that track a run or a walk (0.42). Only ever handed to this app's frame: never sent anywhere.
   const watch = useRef<number | null>(null);
   const stopWatch = () => {
@@ -54,6 +67,10 @@ export function AppFrame({ tool, wish, onLook }: { tool: Tool; wish: string; onL
   const photos = useRef(new Map<string, { full: string; at: number }>());
   const used = useRef<{ web: number[]; ai: number[] }>({ web: [], ai: [] });
   const reply = (id: number, v: unknown) => frame.current?.contentWindow?.postMessage({ __host: 1, id, v }, '*');
+  useEffect(() => {
+    if (cmd) cmd.current = (op, v) => frame.current?.contentWindow?.postMessage({ __host: 1, op, v }, '*');
+  });
+  useEffect(sendInset, [inset?.top, inset?.cap]);
   // How the app is used, for people helping test it (lib/keep.ts): which controls are tapped, what is saved (only the key's
   // first part, the size and how many items: never the value), lookups, faults, and how long it is open. Sent every 30
   // seconds while there is something new, when the app is hidden, and when it is closed.
@@ -252,6 +269,14 @@ export function AppFrame({ tool, wish, onLook }: { tool: Tool; wish: string; onL
         const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
         const bg = typeof v.bg === 'string' && /^(rgba?\([\d.,\s%]+\)|#[0-9a-f]{3,8})$/i.test(v.bg) ? v.bg : '';
         lookRef.current?.({ bg, s: v.s === true, n: v.n === true });
+      } else if (d.op === 'menu') {
+        const list = Array.isArray(d.v) ? (d.v as unknown[]) : [];
+        const items = list
+          .filter((x): x is Kv => !!x && typeof x === 'object')
+          .map((x) => ({ id: String(x.id || '').slice(0, 24), label: String(x.label || '').replace(/\s+/g, ' ').trim().slice(0, 24) }))
+          .filter((x) => x.id && x.label)
+          .slice(0, 4);
+        menuRef.current?.(items);
       } else if (d.op === 'err') {
         note({ t: 'err', m: String(d.m || 'error').slice(0, 120) });
         mend(String(d.m || 'error'));
@@ -274,7 +299,7 @@ export function AppFrame({ tool, wish, onLook }: { tool: Tool; wish: string; onL
     );
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent)} />
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" onLoad={sendInset} srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset)} />
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {

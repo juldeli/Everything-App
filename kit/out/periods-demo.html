@@ -533,6 +533,17 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
 @media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
+/* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
+   left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
+html.in-host .ui-nav { grid-template-columns: auto 1fr auto; padding-right: var(--host-cap); min-height: max(calc(48px + var(--safe-top)), var(--host-top)); }
+html.in-host .ui-nav-title { text-align: left; max-width: none; }
+html.in-host .ui-host-hide { display: none !important; }
+html.in-host .ui-sheet { max-height: calc(100% - var(--host-top) - 6px); }
+html.in-host .ui-sheet.full { height: calc(100% - var(--host-top) - 6px); }
+html.in-host .ui-hosttitle { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: nowrap; }
+html.in-host .ui-hosttitle > h1, html.in-host .ui-hosttitle > .ui-largetitle { flex: none; min-width: 0; }
+html.in-host .ui-hostjoined { flex: none; margin: 0 !important; display: inline-flex; align-items: center; gap: 6px; }
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -1181,11 +1192,115 @@ button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
     }
   }
   var snugQ = 0;
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { dressSettings(); } catch (e) { /* fine */ } snug(); }, 60); }
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } }, 60); }
   function snugWatch() {
     try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
   }
+
+  // The home bar (0.43). Inside Everything a capsule of glass floats at the top right of the app (Change, the menu,
+  // home). Everything says where (--host-top, --host-cap) and puts in-host on <html>. Nothing of the app may sit under
+  // it: a Settings button there moves into the capsule's menu (one tap away, as a phone's mini programs have it), and
+  // anything else there moves left, its row padded or itself shifted, measured as if nothing were scrolled.
+  var hostN = 0, hostSent = '';
+  function hostVar(n) { return parseFloat(getComputedStyle(root).getPropertyValue(n)) || 0; }
+  function hostShown(el) {
+    if (el.closest('[hidden]')) return false;
+    var scr = el.closest('.ui-screen'); if (scr && getComputedStyle(scr).display === 'none') return false;
+    var sh = el.closest('.ui-sheet'); if (sh && !sh.classList.contains('is-open')) return false;
+    return true;
+  }
+  function hostRect(el) {
+    var r = el.getBoundingClientRect(), dy = 0, p = el.parentElement;
+    while (p && p !== doc.body) { if (p.scrollTop && p.scrollHeight > p.clientHeight) dy += p.scrollTop; p = p.parentElement; }
+    return { left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy, width: r.width, height: r.height };
+  }
+  function hostHits(x0, top, W) {
+    var out = [], all = doc.querySelectorAll('button,a,[role=button],input,select,.ui-nav-title,h1,h2,[data-act],[data-tab],[class*="streak"],[class*="pill"],.ui-tag');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.classList.contains('ui-host-hide') || el.closest('.ui-nav.float') || !hostShown(el)) continue;
+      if (el.parentElement && el.parentElement.closest('button,a,[role=button]')) continue;
+      var r = hostRect(el);
+      if (el.matches('h1,h2,.ui-largetitle,.ui-nav-title') && el.firstChild) { try { var rg = doc.createRange(); rg.selectNodeContents(el); var tr = rg.getBoundingClientRect(); if (tr.width) { r.right = tr.right; r.left = tr.left; r.width = tr.width; } } catch (e) { /* fine */ } }
+      if (r.width < 4 || r.height < 4 || r.width > W * 0.8) continue;
+      if (r.right <= x0 + 1 || r.left >= W || r.bottom <= 1 || r.top >= top - 1) continue;
+      var st = getComputedStyle(el); if (st.visibility === 'hidden' || +st.opacity < 0.05) continue;
+      out.push({ el: el, r: r });
+    }
+    return out;
+  }
+  function hostFree(self, x1, y1, x2, y2) {
+    var xs = [x1 + 3, (x1 + x2) / 2, x2 - 3], ys = [y1 + 3, (y1 + y2) / 2, y2 - 3];
+    if (y2 > innerHeight) return false;
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
+      var e = doc.elementFromPoint(xs[i], ys[j]); if (!e || self.contains(e)) continue;
+      if (e.matches('button,a,input,select,textarea,img,svg,canvas,[role=button]') || e.closest('button,a,svg,[role=button]')) return false;
+      for (var k = 0; k < e.childNodes.length; k++) { var c = e.childNodes[k]; if (c.nodeType === 3 && c.textContent.trim()) return false; }
+    }
+    return true;
+  }
+  function hostTitleOf(row) {
+    var h = row.querySelector('h1, .ui-largetitle'); return h && !h.closest('.ui-hosttitle') ? h : (row.querySelector('.ui-hosttitle') ? null : h);
+  }
+  function hostJoin(el) {
+    var g = el.parentElement, only = g && g.children.length > 0;
+    if (g) for (var i = 0; i < g.children.length; i++) if (!g.children[i].matches('button,a,[role=button],[data-act],.ui-host-hide')) only = false;
+    if (!only) g = el;
+    var row = g.parentElement; while (row && row !== doc.body && row.getBoundingClientRect().width < innerWidth * 0.6) row = row.parentElement;
+    if (!row || row === doc.body) return false;
+    var h = row.querySelector('h1, .ui-largetitle'); if (!h || h.contains(g) || g.contains(h)) return false;
+    if (!(h.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+    var w = h.parentElement && h.parentElement.classList.contains('ui-hosttitle') ? h.parentElement : null;
+    if (!w) { w = doc.createElement('div'); w.className = 'ui-hosttitle'; h.parentNode.insertBefore(w, h); w.appendChild(h); }
+    g.classList.add('ui-hostjoined'); w.appendChild(g);
+    return true;
+  }
+  function hostFit() {
+    if (!root.classList.contains('in-host')) return;
+    var cap = hostVar('--host-cap'), top = hostVar('--host-top'), W = innerWidth, x0 = W - cap;
+    if (!cap || !top) return;
+    for (var pass = 0; pass < 3; pass++) {
+      var hits = hostHits(x0, top, W); if (!hits.length) break;
+      hits.forEach(function (h) {
+        var el = h.el, label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^(settings|options)$/i.test(label) && el.matches('button,a,[role=button]')) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = 'Settings'; return; }
+        var need = h.r.right - (x0 - 6); if (need <= 0) return;
+        // A big title that runs under it gets a little smaller, never below 24 points.
+        var fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+        if (fs >= 22 && !el.matches('input,select') && h.r.width > 90) {
+          var ext = function () { var rr = hostRect(el); return rr.right; }, f = fs; while (f > 22 && hostHits(x0, top, W).some(function (q) { return q.el === el; })) { f -= 1; el.style.fontSize = f + 'px'; }
+          if (!hostHits(x0, top, W).some(function (q) { return q.el === el; })) return;
+        }
+        // A button beside the title moves in right after the title's words ("Books +", "Today" with its chart), so the
+        // top row is full on the left, never squeezed and never empty.
+        if (!el.matches('h1,h2,.ui-largetitle,.ui-nav-title,input,select') && !el.closest('.ui-hostjoined') && hostJoin(el)) return;
+        if (el.classList.contains('ui-hostjoined') || (el.parentElement && el.parentElement.classList.contains('ui-hostjoined'))) {
+          // Still under the bar: the title gets a little smaller (never below 24 points); then a button that is not the
+          // app's main action (add, new, log) moves into the bar's menu, by its own name.
+          var w = el.closest('.ui-hosttitle'), t = w && w.querySelector('h1, .ui-largetitle'), still = function () { return hostHits(x0, top, W).some(function (q) { return q.el === el; }); };
+          var shrink = function (min) { if (!t) return; var f2 = parseFloat(getComputedStyle(t).fontSize) || 0; while (f2 > min && still()) { f2 -= 1; t.style.fontSize = f2 + 'px'; } };
+          shrink(28); if (!still()) return;
+          if (!/\b(add|new|log|start)\b|\d/i.test(label) && label.length <= 24) { el.classList.add('ui-host-hide'); if (!el.dataset.hostid) el.dataset.hostid = 'h' + (++hostN); el.dataset.hostlabel = label.charAt(0).toUpperCase() + label.slice(1); if (t) { var keep = t.style.fontSize; t.style.fontSize = ''; if (hostHits(x0, top, W).some(function (q) { return q.el === t || (q.el.closest && q.el.closest('.ui-hosttitle') === w); })) t.style.fontSize = keep; } return; }
+          shrink(22);
+          return;
+        }
+        // Anything else there is the app's own to place; tests/apps.py fails anything left under the bar.
+      });
+    }
+    var items = [], seen = {}, hid = doc.querySelectorAll('.ui-host-hide[data-hostid]');
+    for (var i = 0; i < hid.length; i++) { var e = hid[i], l = e.dataset.hostlabel || 'Settings'; if (!hostShownIgnoringHide(e)) continue; if (seen[l]) continue; var scr = e.closest('.ui-screen'); if (scr && scr !== top_() && !scr.contains(top_())) continue; seen[l] = 1; items.push({ id: e.dataset.hostid, label: l }); }
+    items.sort(function (a, b) { return (a.label === 'Settings') - (b.label === 'Settings'); });
+    var msg = JSON.stringify(items);
+    if (msg !== hostSent) { hostSent = msg; try { parent.postMessage({ __host: 1, op: 'menu', v: items }, '*'); } catch (e2) { /* fine */ } }
+  }
+  function hostShownIgnoringHide(e) { var scr = e.closest('.ui-screen'); return !(scr && (scr.hidden || scr.closest('[hidden]'))) && !e.closest('.ui-sheet:not(.is-open)'); }
+  function top_() { var all = doc.querySelectorAll('.ui-screen'), best = null; for (var i = 0; i < all.length; i++) if (getComputedStyle(all[i]).display !== 'none' && !all[i].hidden) best = all[i]; return best || doc.body; }
+  window.addEventListener('host-inset', function () { hostSent = ''; snugSoon(); });
+  window.addEventListener('message', function (e) {
+    var d = e.data; if (!d || d.__host !== 1 || d.op !== 'tap') return;
+    var el = doc.querySelector('[data-hostid="' + String(d.v).replace(/[^a-z0-9]/gi, '') + '"]'); if (el) el.click();
+  });
   if (doc.body) snugWatch(); else doc.addEventListener('DOMContentLoaded', snugWatch);
 
   // Asking before anything that wipes their data (Julian, 15 December: "Delete everything" went at the first tap). A control

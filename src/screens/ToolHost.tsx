@@ -1,5 +1,5 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MAKER, NATIVE } from '../config';
 import { aiOn, holdFix, useAi } from '../lib/ai';
 import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
@@ -7,12 +7,12 @@ import { type Reason, sendReport } from '../lib/report';
 import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, undoApp } from '../lib/make';
 import { useStore, write } from '../lib/store';
 import { keep } from '../lib/keep';
-import { withKit } from '../lib/kit';
+import { kitOf, withKit } from '../lib/kit';
 import { go, type Route } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { cx, uid } from '../lib/util';
-import { AppFrame, type AppLook } from '../pieces/AppFrame';
+import { AppFrame, type AppLook, type HostInset, type HostItem } from '../pieces/AppFrame';
 import { useCalmFrame } from './Journey';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
@@ -366,44 +366,61 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
     holdAsk(tool.id, idea);
     go('make', { edit: tool.id, k: uid() });
   };
+  // The home bar (0.43, Julian, 15 December): one capsule of glass floating at the top right, over the app itself, so
+  // there is no strip of its own with empty space beside it, and nothing changes colour as the app scrolls under it.
+  // A page that leaves room for it (every ready-made app, and AI apps that say so) runs from the top; an older page
+  // starts just below it, on a strip of its own top colour.
+  const roomy = !!kitOf(html) || /<html[^>]*\sdata-host=/i.test(html.slice(0, 4000));
+  const capRef = useRef<HTMLDivElement>(null);
+  const scrRef = useRef<HTMLDivElement>(null);
+  const [inset, setInset] = useState<HostInset | null>(() => ({ top: 56, cap: canChange ? 170 : 104 }));
+  useLayoutEffect(() => {
+    const c = capRef.current;
+    const w = scrRef.current;
+    if (!c || !w) return;
+    const fit = () => {
+      const r = c.getBoundingClientRect();
+      const f = w.querySelector('.ap-frame')?.getBoundingClientRect() || w.getBoundingClientRect();
+      const next = { top: Math.round(r.bottom - f.top + 4), cap: Math.round(f.right - r.left + 8) };
+      setInset((o) => (o && o.top === next.top && o.cap === next.cap ? o : next));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(c);
+    ro.observe(w);
+    return () => ro.disconnect();
+  }, [roomy, canChange]);
+  const [items, setItems] = useState<HostItem[]>([]);
+  const cmd = useRef<((op: string, v: unknown) => void) | null>(null);
+  const glassDark = apBg ? apInk !== '#111111' : false;
   return (
-    <div className="scr ap" style={apBg ? { background: apBg } : undefined}>
-      <div className={cx('scr-top ap-top', apBg && 'is-tinted', look.s && !look.n && 'is-scrolled', look.n && 'is-joined')} style={{ ['--apside' as string]: sideOf(html) + 'px', ...(apBg ? { ['--apbg' as string]: apBg, ['--apink' as string]: apInk } : {}) }}>
-        {/* One capsule at the top right, as a phone's mini programs have it (0.42, Julian: the Home button sat oddly against
-            the screen's rounded corner and the bar never looked clean): ideas, Change and the menu act on the app; the last
-            part takes you home. Nothing at the left, so the corner stays clear and the app's own title leads. */}
-        <div className="t-name">
-          <span className="sr-only">{tool.name}</span>
-        </div>
-        <div className="ap-cap" role="group" aria-label="This app">
-          {ideas.length > 0 && (
-            <button type="button" className="ap-ideas" aria-label="Ideas for your app" onClick={() => (track('app_idea', { how: 'open', left: ideas.length }), setIdeasOpen(true))}>
-              <LineIcon name="bulb" size={17} />
-            </button>
-          )}
+    <div ref={scrRef} className={cx('scr ap ap-hosted', roomy ? 'is-roomy' : 'is-strip')} style={apBg ? { background: apBg, ['--apbg' as string]: apBg } : undefined}>
+      <div className={cx('ap-hb', glassDark && 'is-dark')} style={apBg ? { ['--apink' as string]: apInk } : undefined}>
+        <span className="sr-only">{tool.name}</span>
+        <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
           {canChange && (
-            <button type="button" className="ap-change" onClick={() => setChange(true)}>
+            <button type="button" className="hb-change" onClick={() => setChange(true)}>
               Change
             </button>
           )}
           <button
             type="button"
-            className="ap-more"
-            aria-label="Undo or remove"
+            className={cx('hb-more', ideas.length > 0 && 'has-ideas')}
+            aria-label={ideas.length ? 'More, with ideas for your app' : 'More'}
             onClick={() => {
               setSure(false);
               setMenu(true);
             }}
           >
-            <I.dots />
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="12" r="2.1" /><circle cx="12" cy="12" r="2.1" /><circle cx="19" cy="12" r="2.1" /></svg>
           </button>
-          <span className="ap-cap-sep" aria-hidden="true" />
-          <button type="button" className="ap-home" aria-label="Home" onClick={() => go('')}>
-            <span className="ap-home-ring" aria-hidden="true" />
+          <span className="hb-sep" aria-hidden="true" />
+          <button type="button" className="hb-home" aria-label="Home" onClick={() => go('')}>
+            <svg viewBox="236 270 548 484" width="22" height="20" aria-hidden="true"><path fill="currentColor" d="M256.12 737.28V286.72H582.78V382.78H369.07V455.99H547.73V547.04H369.07V641.22H587.16V737.28Z" /><circle className="hb-dot" cx="701.2" cy="670.6" r="66.6" /></svg>
           </button>
         </div>
       </div>
-      <AppFrame tool={tool} wish={wish} onLook={setLook} />
+      <AppFrame tool={tool} wish={wish} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} />
       <Sheet open={ideasOpen && ideas.length > 0} onClose={() => setIdeasOpen(false)} title="Want these too?">
         <div className="t-menu ap-idealist">
           {ideas.map((x, i) => (
@@ -426,6 +443,31 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
       </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">
+          {ideas.length > 0 && (
+            <Slab
+              size="lg"
+              className="hb-ideas"
+              onClick={() => {
+                setMenu(false);
+                track('app_idea', { how: 'open', left: ideas.length });
+                setIdeasOpen(true);
+              }}
+            >
+              <LineIcon name="bulb" size={22} /> Ideas for your app
+            </Slab>
+          )}
+          {items.map((it) => (
+            <Slab
+              key={it.id}
+              size="lg"
+              onClick={() => {
+                setMenu(false);
+                cmd.current?.('tap', it.id);
+              }}
+            >
+              <LineIcon name={/setting/i.test(it.label) ? 'sliders' : 'list'} size={22} /> {it.label}
+            </Slab>
+          ))}
           {!!prevHtml(tool.id) && (
             <Slab
               size="lg"

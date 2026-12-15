@@ -111,6 +111,13 @@ MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
 .cd-icons button.on { background: var(--c, var(--accent)); color: #fff; }
 .cd-two { display: flex; gap: 10px; }
 .cd-two > * { flex: 1; min-width: 0; }
+.cd-more { padding: 22px var(--side) 0; }
+.cd-more .ui-title3 { margin: 0 0 10px; }
+.cd-qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cd-qtile { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 14px; border-radius: 16px; background: color-mix(in srgb, var(--qc) 12%, var(--surface)); color: var(--ink); font: 600 16px/20px var(--ui-font); text-align: left; transition: transform var(--t-tick) var(--ease); }
+.cd-qtile:active { transform: scale(.97); }
+.cd-qtile .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--qc); color: #fff; flex: none; }
+.cd-qtile .ic svg.ui-i { width: 19px; height: 19px; }
 .cd-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 </style>
 </head>
@@ -318,7 +325,10 @@ MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
       $('#list').innerHTML = '<div class="cd-empty">' + calArt() + 'Nothing to count down to yet. Add a holiday, a birthday or an exam.<br><button class="ui-btn" type="button" id="e-first">' + icon('add') + 'Add a countdown</button></div>';
       $('#e-first').onclick = function () { openEd(null); }; return;
     }
-    $('#list').innerHTML = list.length ? list.map(row).join('') : '<div class="cd-empty">' + (q ? 'Nothing called that.' : mode === 'past' ? 'Nothing has gone by yet.' : 'Nothing coming up here.') + '</div>';
+    // A short list never leaves half the screen empty (Julian, 15 December): something new to count down to, one tap each.
+    var few = !q && list.length < 4, more = few ? '<div class="cd-more"><h2 class="ui-title3">' + (list.length ? 'Something else to look forward to?' : 'Something to look forward to?') + '</h2><div class="cd-qgrid">' + QUICK.map(function (x, i) { return '<button class="cd-qtile" type="button" data-qq="' + i + '" style="--qc:' + x[2] + '"><span class="ic">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + '</div></div>' : '';
+    $('#list').innerHTML = (list.length ? list.map(row).join('') : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'Nothing called that.' : mode === 'past' ? 'Nothing has gone by yet.' : 'Nothing coming up here.') + '</div>') + more;
+    $$('#list [data-qq]').forEach(function (b) { b.onclick = function () { openEd(null); var c = $('#e-quick [data-q="' + b.getAttribute('data-qq') + '"]'); if (c) c.click(); }; });
     wire('#list');
   }
   function byId(id) { return S.items.filter(function (i) { return i.id === id; })[0]; }

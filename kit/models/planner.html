@@ -26,6 +26,16 @@ MODEL: Structured, Tiimo, Things -->
 .pl-date button { display: inline-flex; align-items: center; gap: 2px; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; color: var(--accent); }
 .pl-date button svg.ui-i { width: 20px; height: 20px; }
 .pl-date .sp { flex: 1; }
+html.in-host #d-mon { font-size: 0 !important; gap: 0; padding: 0; margin-left: -4px; }
+html.in-host #d-day { font-size: 26px; }
+html.in-host #d-mon svg { width: 22px; height: 22px; }
+.pl-sugg { padding: 26px var(--side) 0; }
+.pl-sugg .ui-title3 { margin: 0 0 10px; }
+.pl-sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pl-stile { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); color: var(--ink); font: 600 15px/19px var(--ui-font); text-align: left; transition: transform var(--t-tick) var(--ease); }
+.pl-stile:active { transform: scale(.97); }
+.pl-stile .c { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+.pl-stile .c svg.ui-i { width: 18px; height: 18px; }
 .pl-date .ui-roundbtn { width: 36px; height: 36px; align-self: center; justify-content: center; }
 .pl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 10px; touch-action: pan-y; }
 .pl-wd { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0 6px; border-radius: 14px; }
@@ -490,11 +500,15 @@ MODEL: Structured, Tiimo, Things -->
   }
 
   /* ---------- the inbox: things to do some time ---------- */
+  var SUGG = [['Do the laundry', 'shirt', 2, 45], ['Food shop', 'cart', 4, 60], ['Call someone', 'chat', 6, 15], ['Tidy up', 'home', 1, 30], ['Pay a bill', 'wallet', 5, 15], ['Go for a walk', 'person', 3, 30]];
   function renderInbox() {
     var list = S.tasks.filter(function (t) { return !t.date; });
     $('#ib-body').innerHTML = list.length ? '<div class="pl-list">' + list.map(function (t) {
       return '<div class="ui-swipe pl-sw" data-ib="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pl-it" role="button" tabindex="0"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic || 'check') + '</span><span style="min-width:0"><b>' + esc(t.title) + '</b><small>' + esc(dur(t.mins || 30) + ((t.subs || []).length ? ', ' + plural(t.subs.length, 'step') : '')) + '</small></span><span class="go">Plan it</span></div></div>';
     }).join('') + '</div>' : '<div class="pl-empty"><p>Your inbox is empty. Put anything here that needs doing but has no day yet.</p></div>';
+    // A short inbox never leaves half the screen empty (Julian, 15 December): everyday things, one tap each.
+    if (list.length < 4) $('#ib-body').innerHTML += '<div class="pl-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="pl-sgrid">' + SUGG.map(function (x, i) { return '<button class="pl-stile" type="button" data-sg="' + i + '"><span class="c" style="background:' + col(x[2]) + '">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + '</div></div>';
+    $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); save(); renderInbox(); UI.toast('In your inbox'); }; });
     $$('#ib-body [data-ib]').forEach(function (w) {
       var id = w.getAttribute('data-ib');
       UI.swipeRow(w, function () { delTask(id); });

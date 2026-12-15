@@ -518,3 +518,14 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
 @media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+
+/* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
+   left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
+html.in-host .ui-nav { grid-template-columns: auto 1fr auto; padding-right: var(--host-cap); min-height: max(calc(48px + var(--safe-top)), var(--host-top)); }
+html.in-host .ui-nav-title { text-align: left; max-width: none; }
+html.in-host .ui-host-hide { display: none !important; }
+html.in-host .ui-sheet { max-height: calc(100% - var(--host-top) - 6px); }
+html.in-host .ui-sheet.full { height: calc(100% - var(--host-top) - 6px); }
+html.in-host .ui-hosttitle { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: nowrap; }
+html.in-host .ui-hosttitle > h1, html.in-host .ui-hosttitle > .ui-largetitle { flex: none; min-width: 0; }
+html.in-host .ui-hostjoined { flex: none; margin: 0 !important; display: inline-flex; align-items: center; gap: 6px; }
