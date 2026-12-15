@@ -557,7 +557,7 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
     draw(); UI.sheet('sh-list'); if (!l) setTimeout(function () { $('#li-n').focus(); }, 380);
   }
   $('#li-save').onclick = function () {
-    var n = ($('#li-n').value || '').trim().slice(0, 30); if (!n) { $('#li-n').focus(); return; }
+    var n = ($('#li-n').value || '').trim().slice(0, 30); if (!n) { UI.need('#li-n'); return; }
     if (LS.id) { var l = listOf(LS.id); if (l) { l.name = n; l.col = LS.col; l.ic = LS.ic; } } else S.lists.push({ id: uid(), name: n, col: LS.col, ic: LS.ic });
     save(); UI.close('sh-list'); renderAll(); if (UI.top() === 'ls') renderList();
   };

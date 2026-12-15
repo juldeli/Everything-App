@@ -550,8 +550,8 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
   }
   function saveLog() {
     var inputs = $$('#lg-body .val input');
-    if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st == null || lb == null) { inputs[0].focus(); return; } LG.kg = (st * 14 + lb) / LB; }
-    else { var v = num($('#lg-w').value); if (v == null) { inputs[0].focus(); return; } LG.kg = U() === 'kg' ? v : v / LB; }
+    if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st == null || lb == null) { UI.need(inputs[0]); return; } LG.kg = (st * 14 + lb) / LB; }
+    else { var v = num($('#lg-w').value); if (v == null) { UI.need(inputs[0]); return; } LG.kg = U() === 'kg' ? v : v / LB; }
     if (!(LG.kg >= 20 && LG.kg <= 400)) { var b = $('.wt-big'); b.classList.remove('ui-shake'); void b.offsetWidth; b.classList.add('ui-shake'); UI.toast('That weight looks wrong'); return; }
     var trendWas = T.length ? T[T.length - 1].t : null;
     S.log = S.log.filter(function (x) { return x.d !== LG.d; });
@@ -641,7 +641,7 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
   }
   $('#ev-save').onclick = function () {
     var n = ($('#ev-n').value || '').trim().slice(0, 32), d = $('#ev-d').value;
-    if (!n) { $('#ev-n').focus(); return; }
+    if (!n) { UI.need('#ev-n'); return; }
     if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(d) || d <= today()) { $('#ev-d').focus(); UI.toast('Pick a day after today'); return; }
     if (EV) { EV.name = n; EV.d = d; } else S.events.push({ id: uid(), name: n, d: d });
     save(); UI.close('sh-event'); renderAll(); UI.toast(n + ' saved');

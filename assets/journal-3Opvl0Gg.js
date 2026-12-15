@@ -592,7 +592,7 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
   var NA = null;
   function newActivity(done) { NA = done; $('#nm-in').value = ''; UI.sheet('sh-name'); setTimeout(function () { $('#nm-in').focus(); }, 380); }
   $('#nm-save').onclick = function () {
-    var name = ($('#nm-in').value || '').trim().slice(0, 24); if (!name) { $('#nm-in').focus(); return; }
+    var name = ($('#nm-in').value || '').trim().slice(0, 24); if (!name) { UI.need('#nm-in'); return; }
     var hit = S.mine.concat(Object.keys(ACT).map(function (k) { return ACT[k]; })).filter(function (a) { return a.name.toLowerCase() === name.toLowerCase(); })[0];
     var id = hit ? hit.id : 'my_' + uid();
     if (!hit) { S.mine.push({ id: id, name: name, ic: 'star', g: 'mine' }); save(); }

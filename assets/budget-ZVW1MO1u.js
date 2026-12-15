@@ -472,7 +472,7 @@ MODEL: YNAB, Emma, Spending Tracker -->
     $('#rta').innerHTML = top;
     var hr = $('#hero-ring'); if (hr) UI.ring(hr, (left + spent) > 0 ? Math.max(0, spent) / (left + spent) : 0, 86, 9, left < 0 ? 'var(--over)' : null);
     var si = $('#start-in'); if (si) { fitAmt(si); si.addEventListener('input', function () { fitAmt(si); }); }
-    var sg = $('#start-go'); if (sg) sg.onclick = function () { var v = num($('#start-in').value); if (!(v > 0)) { $('#start-in').focus(); return; } S.tx.push({ id: uid(), at: Date.now(), d: today(), amt: r2(v), cat: 'income', payee: 'Starting balance', note: '', start: 1 }); save(); renderAll(); UI.toast('Now give it jobs: tap a category'); };
+    var sg = $('#start-go'); if (sg) sg.onclick = function () { var v = num($('#start-in').value); if (!(v > 0)) { UI.need('#start-in'); return; } S.tx.push({ id: uid(), at: Date.now(), d: today(), amt: r2(v), cat: 'income', payee: 'Starting balance', note: '', start: 1 }); save(); renderAll(); UI.toast('Now give it jobs: tap a category'); };
     var a = $('#auto'); if (a) a.onclick = autoAssign;
     $$('#rta [data-add-in]').forEach(function (b) { b.onclick = function () { openAdd(null, 'in'); }; });
     $$('#rta [data-import]').forEach(function (b) { b.onclick = importStatement; });
@@ -537,7 +537,7 @@ MODEL: YNAB, Emma, Spending Tracker -->
     UI.sheet('sh-name'); setTimeout(function () { $('#nm-in').focus(); }, 380);
   }
   $('#nm-save').onclick = function () {
-    var v = ($('#nm-in').value || '').trim().slice(0, 32); if (!v) { $('#nm-in').focus(); return; }
+    var v = ($('#nm-in').value || '').trim().slice(0, 32); if (!v) { UI.need('#nm-in', 'Give it a name'); return; }
     if (NM.newGroup) S.groups.push({ id: uid(), name: v, cats: [] });
     else if (NM.rename) { var g = S.groups.filter(function (x) { return x.id === NM.group; })[0]; if (g) g.name = v; }
     else if (NM.cat) { NM.cat.name = v; NM.cat.ic = NM.ic; }
@@ -656,7 +656,7 @@ MODEL: YNAB, Emma, Spending Tracker -->
     var go = $('#tg-go'); if (!go) return;
     go.onclick = function () {
       var v = num($('#tg-amt').value), by = $('#tg-by') ? $('#tg-by').value : '';
-      if (!(v > 0)) { $('#tg-amt').focus(); return; }
+      if (!(v > 0)) { UI.need('#tg-amt'); return; }
       if (CV.editT.kind === 'by' && !/^\\d{4}-\\d{2}$/.test(by)) by = mAdd(m, 6);
       c.target = CV.editT.kind === 'by' ? { kind: 'by', amt: r2(v), by: by < m ? m : by } : { kind: 'month', amt: r2(v) };
       CV.editT = null; save(); renderAll(); UI.toast('Target saved');
@@ -683,7 +683,7 @@ MODEL: YNAB, Emma, Spending Tracker -->
     $$('#mv-cats [data-o]').forEach(function (b) { b.onclick = function () { keepAmt(); CV.move.other = b.getAttribute('data-o'); $$('#mv-cats [data-o]').forEach(function (z) { z.classList.toggle('on', z === b); }); }; });
     $('#mv-go').onclick = function () {
       var v = num($('#mv-amt').value), o = catOf(CV.move.other);
-      if (!(v > 0)) { $('#mv-amt').focus(); return; }
+      if (!(v > 0)) { UI.need('#mv-amt'); return; }
       if (!o) { var cs = $('#mv-cats'); cs.classList.remove('ui-shake'); void cs.offsetWidth; cs.classList.add('ui-shake'); UI.toast('Pick a category'); return; }
       var from = CV.move.dir === 'to' ? c : o, to = CV.move.dir === 'to' ? o : c;
       putAssign(m, from.id, assigned(m, from.id) - v); putAssign(m, to.id, assigned(m, to.id) + v);
@@ -745,7 +745,7 @@ MODEL: YNAB, Emma, Spending Tracker -->
   }
   function saveAdd() {
     var v = num($('#ad-amt').value);
-    if (!(v > 0)) { var a = $('.bg-amount'); a.classList.remove('ui-shake'); void a.offsetWidth; a.classList.add('ui-shake'); $('#ad-amt').focus(); return; }
+    if (!(v > 0)) { var a = $('.bg-amount'); a.classList.remove('ui-shake'); void a.offsetWidth; a.classList.add('ui-shake'); UI.need('#ad-amt'); return; }
     if (AD.kind === 'out' && !AD.cat) { var g = $('#ad-cats'); g.classList.remove('ui-shake'); void g.offsetWidth; g.classList.add('ui-shake'); UI.toast('Pick a category'); return; }
     var t = AD.id ? txOf(AD.id) : null, wasLoose = t && !t.cat;
     if (!t) { t = { id: uid(), at: Date.now() }; S.tx.push(t); }
@@ -884,8 +884,8 @@ MODEL: YNAB, Emma, Spending Tracker -->
   }
   $('#bi-save').onclick = function () {
     var n = ($('#bi-n').value || '').trim().slice(0, 32), a = num($('#bi-a').value), d = $('#bi-d').value;
-    if (!n) { $('#bi-n').focus(); return; }
-    if (!(a > 0)) { $('#bi-a').focus(); return; }
+    if (!n) { UI.need('#bi-n', 'Give the bill a name'); return; }
+    if (!(a > 0)) { UI.need('#bi-a', 'Add how much it is'); return; }
     if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(d)) d = today();
     var b = BV.id ? S.bills.filter(function (x) { return x.id === BV.id; })[0] : null;
     if (!b) { b = { id: uid() }; S.bills.push(b); }

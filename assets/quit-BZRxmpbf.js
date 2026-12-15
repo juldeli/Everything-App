@@ -44,6 +44,25 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
 .qt-band .goal .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
 .qt-band .goal .bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--dawn2), var(--dawn)); transition: width 700ms var(--ease); }
 
+/* 0.39: the sky runs edge to edge, from the top of the screen, with the title and buttons on it; the page under it
+   carries its colour down. Fewer empty stretches, more depth (Julian, 15 December). */
+.qt-in { position: relative; }
+#home .qt-in:has(#home-body:not([hidden])) .qt-top { position: absolute; z-index: 2; left: 0; right: 0; top: 0; color: #fff; padding-top: calc(var(--safe-top) + 14px); }
+#home .qt-in:has(#home-body:not([hidden])) .qt-top p { color: rgba(255, 255, 255, .78); }
+#home .qt-in:has(#home-body:not([hidden])) .qt-rb { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.qt-rbs { display: flex; gap: 10px; flex: none; }
+#home .qt-band { margin: 0; border-radius: 0 0 34px 34px; min-height: calc(var(--safe-top) + 388px); box-shadow: 0 18px 40px -22px #2a2160; }
+#home .qt-band .tx { padding-top: calc(var(--safe-top) + 112px); max-width: 64%; }
+#home .qt-band .big b { font-size: 76px; }
+#home .qt-band .goal { bottom: 22px; }
+#home .qt-in:has(#pick:not([hidden])) .qt-band .tx { padding-top: calc(var(--safe-top) + 150px); }
+#home .qt-pick { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--safe-top) + 86px); padding-top: 0; }
+#home .qt-pick button { background: rgba(255, 255, 255, .16); color: #fff; }
+#home .qt-pick button.on { background: #fff; color: #2a2160; }
+.qt-fig.has-ic { position: relative; padding-left: 50px; min-height: 40px; }
+.qt-fig .fi { position: absolute; left: 0; top: 2px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--fc); background: color-mix(in srgb, var(--fc) 15%, transparent); }
+.qt-fig .fi svg.ui-i { width: 21px; height: 21px; }
+.qt-sec { margin-top: 30px; }
 /* the main things to do today */
 .qt-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px var(--side) 0; }
 .qt-act { display: flex; align-items: center; gap: 12px; padding: 14px 14px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); min-width: 0; }
@@ -67,7 +86,7 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
 .qt-sh button { color: var(--accent); font-weight: 600; }
 
 .qt-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 16px; padding: 0 var(--side); }
-.qt-fig b { display: block; font: 800 28px/1.05 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.qt-fig b { display: block; font: 800 25px/1.05 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .qt-fig span { display: block; margin-top: 4px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
 .qt-fig.add b { color: var(--accent); font-size: 17px; font-weight: 700; letter-spacing: 0; }
 
@@ -155,15 +174,15 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
 <div class="ui-app" id="app">
 
   <!-- Today -->
-  <section class="ui-screen has-tabbar" id="home">
+  <section class="ui-screen" id="home">
     <header class="ui-nav float">
       <div class="ui-nav-l"></div>
       <div class="ui-nav-title" id="home-navt">Today</div>
-      <div class="ui-nav-r"><button class="ui-navbtn" type="button" data-settings aria-label="Settings"></button></div>
+      <div class="ui-nav-r"><button class="ui-navbtn" type="button" data-prog aria-label="Progress"></button><button class="ui-navbtn" type="button" data-settings aria-label="Settings"></button></div>
     </header>
     <div class="ui-scroll">
       <div class="qt-in">
-        <div class="qt-top"><div style="min-width:0"><h1 class="ui-largetitle" id="home-title">Today</h1><p id="home-date"></p></div><button class="qt-rb" type="button" data-settings aria-label="Settings"></button></div>
+        <div class="qt-top"><div style="min-width:0"><h1 class="ui-largetitle" id="home-title">Today</h1><p id="home-date"></p></div><div class="qt-rbs"><button class="qt-rb" type="button" data-prog aria-label="Progress"></button><button class="qt-rb" type="button" data-settings aria-label="Settings"></button></div></div>
         <div id="home-body">
           <div class="qt-pick" id="pick" hidden></div>
           <div class="qt-band" id="band"></div>
@@ -190,22 +209,18 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
         </div>
       </div>
     </div>
-    <nav class="ui-tabbar">
-      <button class="ui-tab on" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
-      <button class="ui-tab" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
-    </nav>
   </section>
 
   <!-- Progress -->
-  <section class="ui-screen has-tabbar" id="prog" hidden>
-    <header class="ui-nav float">
-      <div class="ui-nav-l"></div>
+  <section class="ui-screen" id="prog" hidden>
+    <header class="ui-nav">
+      <div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div>
       <div class="ui-nav-title">Progress</div>
       <div class="ui-nav-r"></div>
     </header>
     <div class="ui-scroll">
       <div class="qt-in">
-        <div class="qt-top"><div style="min-width:0"><h1 class="ui-largetitle">Progress</h1><p id="pg-sub"></p></div></div>
+        <div class="qt-top" style="padding-top:4px"><div style="min-width:0"><h1 class="ui-largetitle">Progress</h1><p id="pg-sub"></p></div></div>
         <div class="qt-pick" id="pick2" hidden></div>
         <div id="pg-body">
           <div class="qt-sec" style="margin-top:22px"><div class="qt-figs" id="pg-figs"></div></div>
@@ -219,10 +234,6 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar">
-      <button class="ui-tab" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
-      <button class="ui-tab on" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
-    </nav>
   </section>
 
   <!-- Settings -->
@@ -406,10 +417,10 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
     var f = Math.max(0, Math.min(1, frac)), sy = 150 - f * 95, glow = .35 + f * .5;
     return '<svg class="sky" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
       '<linearGradient id="qs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#211a52"/><stop offset=".55" stop-color="#4a2f86"/><stop offset="1" stop-color="#c2577a"/></linearGradient>' +
-      '<radialGradient id="qg" cx="290" cy="' + sy + '" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffcf70" stop-opacity="' + glow + '"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>' +
+      '<radialGradient id="qg" cx="252" cy="' + sy + '" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffcf70" stop-opacity="' + glow + '"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>' +
       '<rect width="360" height="240" fill="url(#qs)"/><rect width="360" height="240" fill="url(#qg)"/>' +
       [[28, 30, 1.1], [70, 62, .8], [118, 22, 1], [210, 40, .9], [250, 16, .7], [330, 54, 1], [176, 70, .6], [300, 92, .7]].map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff" opacity="' + (.75 - f * .5) + '"/>'; }).join('') +
-      '<circle cx="290" cy="' + sy + '" r="30" fill="#ffcf70"/><circle cx="290" cy="' + sy + '" r="22" fill="#ffe3a3"/>' +
+      '<circle cx="252" cy="' + sy + '" r="30" fill="#ffcf70"/><circle cx="252" cy="' + sy + '" r="22" fill="#ffe3a3"/>' +
       '<path d="M0 196 C60 176 110 186 160 194 S260 180 360 168 V240 H0Z" fill="#2c1f5c" opacity=".92"/>' +
       '<path d="M0 214 C80 198 140 210 210 214 S300 204 360 198 V240 H0Z" fill="#1c1442"/>' +
       '<path d="M228 192l10-16 10 16zM246 194l8-12 8 12zM44 202l9-14 9 14z" fill="#160f38"/></svg>';
@@ -468,15 +479,15 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
   clearInterval(tick); tick = setInterval(function () { if (UI.top() === 'home' && !document.hidden) paintClock(); }, 1000);
   function renderFigs(it) {
     var days = (Date.now() - it.since) / DAY, html = '';
-    if (it.cost) html += fig(money(it.cost * days), 'saved since your last time');
-    if (it.mins) { var h = it.mins * days / 60; html += fig(h >= 48 ? Math.floor(h / 24) + ' days' : Math.floor(h) + ' hours', 'of your time back'); }
-    html += fig(plural(urges(it).filter(function (u) { return u > it.since; }).length, 'urge'), 'ridden out this run');
-    html += fig(plural(Math.floor(best(it) / DAY), 'day'), 'your best run');
+    if (it.cost) html += fig(money(it.cost * days), 'saved since your last time', 'wallet', '#1f9d6b');
+    if (it.mins) { var h = it.mins * days / 60; html += fig(h >= 48 ? Math.floor(h / 24) + ' days' : Math.floor(h) + ' hours', 'of your time back', 'clock', '#2f7de1'); }
+    html += fig(plural(urges(it).filter(function (u) { return u > it.since; }).length, 'urge'), 'ridden out this run', 'heart', '#d6457a');
+    html += fig(plural(Math.floor(best(it) / DAY), 'day'), 'your best run', 'trophy', '#d99a1c');
     if (!it.cost && !it.mins) html += '<button class="qt-fig add" type="button" id="fig-add"><b>Add what it cost you</b><span>To see money and time saved</span></button>';
     $('#figs').innerHTML = html; $('#won-s').textContent = 'Since ' + nice(it.since, { day: 'numeric', month: 'short' });
     var fa = $('#fig-add'); if (fa) fa.onclick = function () { openEdit(it); };
   }
-  function fig(b, s) { return '<div class="qt-fig"><b>' + esc(b) + '</b><span>' + esc(s) + '</span></div>'; }
+  function fig(b, s, ic, c) { return '<div class="qt-fig' + (ic ? ' has-ic' : '') + '"' + (c ? ' style="--fc:' + c + '"' : '') + '>' + (ic ? '<i class="fi">' + icon(ic) + '</i>' : '') + '<b>' + esc(b) + '</b><span>' + esc(s) + '</span></div>'; }
   function renderWhy() {
     $('#why').innerHTML = S.reasons.map(function (r, i) {
       return '<button type="button" class="qt-rs ' + (r.photo ? 'ph' : 'c' + (i % 4)) + '" data-why="' + r.id + '"' + (r.photo ? ' style="background-image:url(' + r.photo + ')"' : '') + '><p>' + esc(r.text || '') + '</p></button>';
@@ -698,6 +709,7 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
 
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
+  $$('[data-prog]').forEach(function (b) { b.innerHTML = icon('chart'); b.onclick = function () { renderProg(); UI.push('prog'); }; });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (to === 'prog') renderProg(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
