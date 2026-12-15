@@ -1307,3 +1307,10 @@ html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-tran
 .mk2 .mk-brand { font-size: 20px; }
 .mk2 .mk-make { margin: 2px 0 6px; font-family: var(--h-brandf); font-weight: 700; font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; color: var(--ink); }
 @media (max-height: 700px) { .mk2 .mk-make { font-size: 28px; } }
+/* 0.39.1: a banner never squeezes its words. When four do not fit the room, the list scrolls instead of shrinking
+   each banner until its name is cut (Julian, 15 December, on a laptop window). */
+.h-bans { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; min-height: 0; }
+.h-bans::-webkit-scrollbar { display: none; }
+.h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 0 auto; height: auto; min-height: 160px; max-height: none; }
+.h-ban-in > * { flex: none; }
+.h-ban .h-ban-name { padding-bottom: 1px; }

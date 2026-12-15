@@ -3,6 +3,7 @@
  "books": "061a59dd12e1c1",
  "budget": "50df1c003424c1",
  "calories": "dbfa460779eac1",
+ "fasting": "591fce1b4f9ec1",
  "flashcards": "034443665cf7c1",
  "focus": "a7e4e556b4cdc1",
  "habits": "bceed3e55514c1",
@@ -13,6 +14,7 @@
  "quit": "59307f63ff9dc1",
  "sleep": "0ed89d1e32eec1",
  "todo": "cb50c5db3d69c1",
+ "water": "2338fbb92cf0c1",
  "weight": "442482bd3190c1",
  "workouts": "acafb3704abdc1"
 }
