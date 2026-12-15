@@ -55,6 +55,8 @@ MODEL: Zero, BodyFast, Fastic -->
 
 /* this week, straight on the page */
 .fs-sec { margin-top: 30px; }
+/* On the tallest phones the home screen only just runs over: tighten it so it fits instead of giving a little (0.41). */
+@media (min-height: 880px) and (max-height: 960px) { .fs-dial { margin-top: 2px; } .fs-sec { margin-top: 16px; } }
 .fs-sh { display: flex; align-items: baseline; justify-content: space-between; padding: 0 var(--side); margin-bottom: 12px; }
 .fs-sh h2 { margin: 0; font: 800 22px/28px var(--ui-display); letter-spacing: -0.015em; }
 .fs-sh span, .fs-sh button { font: 500 15px/20px var(--ui-font); color: var(--ink2); }

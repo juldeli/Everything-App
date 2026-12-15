@@ -19,7 +19,7 @@ MODEL: Quizlet, Brainscape, Anki -->
 .fc-in { max-width: 720px; margin: 0 auto; }
 
 /* home: the band, with the search lying across its edge */
-.fc-band { position: relative; background: var(--accent); color: var(--on-band); border-radius: 0 0 30px 30px; padding: calc(var(--safe-top) + 10px) 0 58px; overflow: hidden; }
+.fc-band { position: relative; background: var(--accent); color: var(--on-band); border-radius: 0; padding: calc(var(--safe-top) + 10px) 0 58px; overflow: hidden; }
 .fc-band-in { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 0 var(--side); }
 .fc-band-top { display: flex; align-items: center; justify-content: space-between; height: 48px; }
 .fc-brand { font: 800 27px/1 var(--ui-display); letter-spacing: -0.03em; margin: 0; color: var(--on-band); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
