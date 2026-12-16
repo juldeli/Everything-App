@@ -292,7 +292,23 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
     $('#add-other').onclick = function () { openDrink(null); };
     $$('#list [data-d]').forEach(function (b) { b.onclick = function () { openDrink(S.drinks.filter(function (x) { return x.id === b.getAttribute('data-d'); })[0]); }; });
     $$('#list .wa-sw').forEach(function (w) { UI.swipeRow(w, function () { removeDrink(w.getAttribute('data-id')); }); });
+    fitGlass();
   }
+  // A page fits or scrolls by a real amount, never a few points (16 December: a third drink made today's page give by
+  // 9 points). When it would only just spill over, the glass gives up those few points instead. Measured after the
+  // kit has trimmed the page's bottom padding, and worked out from the glass's full size, so it never jumps.
+  var fitT = 0;
+  function fitGlass() {
+    clearTimeout(fitT);
+    fitT = setTimeout(function () {
+      var sc = $('#home .ui-scroll'), g = $('#glass'); if (!sc || !g || !sc.offsetParent) return;
+      var full = Math.min(150, innerWidth * 0.38), now = g.getBoundingClientRect().width || full;
+      var over = sc.scrollHeight - sc.clientHeight + (full - now) * 1.4;
+      var w = over > 0 && over < 60 ? Math.max(96, Math.floor(full - over / 1.4 - 2)) : 0;
+      if (Math.abs((w || full) - now) > 0.5) g.style.width = w ? w + 'px' : '';
+    }, 120);
+  }
+  window.addEventListener('resize', fitGlass);
   function addDrink(ml, k, btn) {
     var before = dayTotal(ymd()), d = { id: uid(), t: Date.now(), ml: ml, k: k };
     S.drinks.push(d); save();

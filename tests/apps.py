@@ -46,7 +46,10 @@ FIND = r"""
     if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') return null; return r; };
   const path = (el) => { const p = []; while (el && el.nodeType === 1 && el !== document.body) { let i = 1, s = el; while ((s = s.previousElementSibling)) if (s.tagName === el.tagName) i++;
-    p.unshift(el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (el.id) break; el = el.parentElement; } return p.join(' > '); };
+    p.unshift(el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (el.id) break; el = el.parentElement; }
+    // anchored at the page when no id is met on the way up, or "div:nth-of-type(4) > button" matches the first such
+    // pair anywhere (16 December: a toast's Undo was found as the shopping list's Apples button, tapped twice)
+    return (el === document.body ? 'body > ' : '') + p.join(' > '); };
   const all = document.querySelectorAll('button, a[href], [role=button], [onclick], label, summary, *');
   for (const el of all) {
     if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
@@ -191,7 +194,8 @@ EMPTY = r"""
     const e = document.elementFromPoint(x, y); if (!e) return false;
     // A round button floating over the page (the main + at the bottom right) is not the page: the page under it can
     // still be empty.
-    { const f = e.closest('.ui-fab, .ui-tabadd'); if (f) return false; }
+    // Nor is a note passing along the bottom (a toast): the page's own end is judged without it.
+    { const f = e.closest('.ui-fab, .ui-tabadd, .ui-toast'); if (f) return false; }
     for (let a = e; a && a.nodeType === 1 && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       if (a.matches('img,svg,canvas,input,textarea,select,button,video,hr') || (a.closest && a.closest('svg'))) return true;
       for (const n of a.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
