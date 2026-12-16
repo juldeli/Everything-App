@@ -410,7 +410,13 @@ def main():
             total += len(faults)
             if not faults and not QUICK: passed[app] = sha
             elif app in passed: del passed[app]
-            json.dump(passed, open(PASS, 'w'), indent=1, sort_keys=True)
+            # Read the file again before writing, so two walks over different apps can run side by side without
+            # either losing the other's passes.
+            try: cur = json.load(open(PASS))
+            except Exception: cur = {}
+            if app in passed: cur[app] = passed[app]
+            else: cur.pop(app, None)
+            json.dump(cur, open(PASS, 'w'), indent=1, sort_keys=True)
             report.append(f'{app}: {taps} taps, {len(faults)} faults, {time.time() - t:.0f}s' + ''.join('\n  - ' + f for f in faults[:40]))
             print(report[-1], flush=True)
         browser.close()
