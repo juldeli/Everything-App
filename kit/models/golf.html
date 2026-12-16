@@ -183,17 +183,17 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19 -->
 /* the scorecard */
 .gf-card { margin: 0 var(--side); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
 .gf-card + .gf-card { margin-top: 12px; }
-.gf-cr { display: grid; align-items: center; min-height: 34px; font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; text-align: center; }
+.gf-cr { display: grid; align-items: center; min-height: calc(34px - var(--sq, 0px)); font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; text-align: center; }
 .gf-cr + .gf-cr { border-top: 1px solid var(--line); }
 .gf-cr .lab { text-align: left; padding-left: 8px; font: 600 11.5px/14px var(--ui-font); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gf-cr.head { background: var(--deep); color: #fff; min-height: 30px; font-size: 13px; }
+.gf-cr.head { background: var(--deep); color: #fff; min-height: calc(30px - var(--sq, 0px)); font-size: 13px; }
 .gf-cr.head .lab { color: rgba(255, 255, 255, .8); }
-.gf-cr.small { font: 500 11.5px/1 var(--ui-font); color: var(--ink2); min-height: 28px; }
+.gf-cr.small { font: 500 11.5px/1 var(--ui-font); color: var(--ink2); min-height: calc(28px - var(--sq, 0px)); }
 .gf-cr.par { background: var(--fill); }
 .gf-cr .tot { font-weight: 800; }
 .gf-cr.pl .lab { color: var(--ink); }
 .gf-cr.pts { font: 600 12px/1 var(--ui-font); color: var(--accent); min-height: 26px; }
-.gf-c { display: grid; place-items: center; height: 32px; padding: 0; color: inherit; font: inherit; }
+.gf-c { display: grid; place-items: center; height: calc(32px - var(--sq, 0px)); padding: 0; color: inherit; font: inherit; }
 .gf-c i { font-style: normal; width: 23px; height: 23px; display: grid; place-items: center; }
 .gf-c i.d-b { border-radius: 50%; box-shadow: inset 0 0 0 1.6px var(--birdie); color: var(--birdie); }
 .gf-c i.d-e { border-radius: 50%; box-shadow: inset 0 0 0 1.6px var(--gold), 0 0 0 2px var(--surface), 0 0 0 3.6px var(--gold); color: #8a6500; }
@@ -421,7 +421,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19 -->
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my rounds</span><span class="ui-row-sub">As a spreadsheet, every hole</span></span></button>
         <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Every round, course and shot you measured. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
-      <p class="gf-explain" style="margin-bottom:28px">The index here is an estimate, worked out the World Handicap System’s way from your full 18-hole rounds. Your official index comes from your club.</p>
+      <p class="gf-explain" data-f="hcp" style="margin-bottom:28px">The index here is an estimate, worked out the World Handicap System’s way from your full 18-hole rounds. Your official index comes from your club.</p>
     </div></div>
   </section>
 
@@ -797,6 +797,20 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19 -->
     var K = [['Eagles', 'var(--gold)'], ['Birdies', 'var(--birdie)'], ['Pars', 'var(--accent)'], ['Bogeys', 'var(--bogey)'], ['Doubles', 'var(--double)'], ['Worse', '#0b1d38']];
     return '<div class="gf-brk"><div class="gf-brk-bar">' + o.dist.map(function (n, i) { return n ? '<i style="flex:' + n + ';background:' + K[i][1] + '"></i>' : ''; }).join('') + '</div><div class="gf-brk-key">' + o.dist.map(function (n, i) { return (i === 0 && !n) ? '' : '<div><i style="background:' + K[i][1] + '"></i><b>' + n + '</b><span>' + K[i][0] + '</span></div>'; }).join('') + '</div></div>';
   }
+  // A page fits or scrolls by a real amount, never a few points (16 December: a round with its parts off scrolled by 33).
+  // Measured after the kit has trimmed the page's padding; worked out with the rows at full size, so it never creeps.
+  var fitR = 0;
+  function fitRound() {
+    clearTimeout(fitR);
+    fitR = setTimeout(function () {
+      var body = $('#rd-body'), sc = body && body.parentElement; if (!sc || !sc.offsetParent) return;
+      var rows = body.querySelectorAll('.gf-cr').length; if (!rows) return;
+      body.style.setProperty('--sq', '0px');
+      var over = sc.scrollHeight - sc.clientHeight, sq = over > 0 && over < 60 ? Math.min(6, Math.ceil(over / rows) + 1) : 0;
+      body.style.setProperty('--sq', sq + 'px');
+    }, 120);
+  }
+  window.addEventListener('resize', fitRound);
   function renderRound() {
     var r = rById(RD); if (!r) return;
     var me = r.players[0], t = tally(r, me), o = statsOf([r]), dff = diffOf(r);
@@ -819,6 +833,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19 -->
     if (o.dist.some(function (x) { return x; })) html += '<div class="gf-sec"><div class="gf-sh"><h2>Hole by hole</h2></div>' + brkHtml(o) + '</div>';
     html += '<div class="gf-act">' + (r.done ? '' : '<button class="ui-btn block" type="button" id="rd-go">Back to hole ' + r.holes[firstEmpty(r)].no + '</button>') + '<button class="ui-btn danger block" type="button" id="rd-del" data-confirm="This round and its scorecard. You can undo it straight after.">Delete this round</button></div><div style="height:28px"></div>';
     $('#rd-body').innerHTML = html;
+    fitRound();
     $$('[data-eh]', $('#rd-body')).forEach(function (b) { b.onclick = function () { openPlay(r, +b.getAttribute('data-eh')); }; });
     var go = $('#rd-go'); if (go) go.onclick = function () { if (P.rid === r.id && UI.top() === 'rd') { UI.pop(); renderPlay(); } else openPlay(r); };
     $('#rd-del').onclick = function () {
@@ -1255,7 +1270,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19 -->
   function renderSet() {
     $('#st-name').value = S.set.name || '';
     $('#st-idx').value = S.set.idx == null ? '' : hcpText(num(S.set.idx));
-    var c = calcIndex(); $('#st-idx-s').textContent = c != null ? 'Leave it empty to use ' + hcpText(c) + ', from your rounds' : 'If you have one from your club';
+    var c = UI.on('hcp') ? calcIndex() : null; $('#st-idx-s').textContent = c != null ? 'Leave it empty to use ' + hcpText(c) + ', from your rounds' : 'If you have one from your club';
     $$('[data-trk]').forEach(function (b) { UI.sw(b, !!S.set[b.getAttribute('data-trk')]); });
     $$('#st-fmt [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.fmt); });
     $$('#st-units [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.units); });

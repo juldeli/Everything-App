@@ -1584,8 +1584,6 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-sum { display: flex; align-items: center; gap: 10px; margin: 14px var(--side) 0; padding: 10px 14px; border-radius: 16px; background: var(--surface); }
 .pl-sum .ui-progress { flex: 1; }
 .pl-sum span { font: 600 14px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pl-addrow { display: flex; align-items: center; gap: 10px; margin: 10px var(--side) 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); width: calc(100% - 2 * var(--side)); text-align: left; font: 500 16px/21px var(--ui-font); color: var(--ink2); }
-.pl-addrow svg.ui-i { color: var(--accent); }
 
 /* inbox */
 .pl-quick { display: flex; gap: 8px; margin: 10px var(--side) 0; }
@@ -1875,7 +1873,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       else if (S.set.free && to - from >= 10) txt = dur(to - from) + ' free';
       return '<div class="pl-gap' + cls + '"><span class="tm">' + tm + '</span><span class="ln"></span><span>' + esc(txt) + '</span></div>';
     };
-    if (!list.length) html += '<div class="pl-empty" style="padding-top:18px"><p>Nothing planned' + (V.day === today() ? ' today' : '') + '. Tap + to add a task, or plan it with AI.</p></div>';
+    if (!list.length) html += '<div class="pl-empty" style="padding-top:18px"><p>Nothing planned' + (V.day === today() ? ' today' : '') + '. Tap + to add a task' + (canAI() && UI.on('ai') ? ', or plan it with AI' : '') + '.</p></div>';
     list.forEach(function (t, i) {
       var s = mins(t.start), m = Math.max(1, t.mins || 15), e = s + m, done = isDone(t, V.day);
       if (prevEnd != null) { if (s > prevEnd) html += gapRow(prevEnd, s, t); else html += '<div class="pl-row" style="min-height:12px"><span></span><span class="pl-link"></span></div>'; }
@@ -1891,11 +1889,10 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       prevEnd = Math.max(prevEnd || 0, e);
     });
     if (list.length && isToday && !nowShown && nm >= prevEnd) html += gapRow(prevEnd, 1440, null);
-    html += '</div><button type="button" class="pl-addrow" data-add2>' + icon('add') + 'Add a task</button>';
+    html += '</div>';
     $('#tl-body').innerHTML = html;
     $$('#tl-body [data-open]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t); }; });
     $$('#tl-body [data-done]').forEach(function (b) { b.onclick = function () { toggleDone(b.getAttribute('data-done'), V.day); }; });
-    $$('#tl-body [data-add2]').forEach(function (b) { b.onclick = function () { openTask(null, { date: V.day }); }; });
     // all-day circles: a long press opens, a tap ticks
     $$('#tl-body .pl-ad').forEach(function (b) { var tmr = null, long = false; b.onpointerdown = function () { long = false; tmr = setTimeout(function () { long = true; var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t); }, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = function () { clearTimeout(tmr); }; b.onclick = function (e) { e.stopImmediatePropagation(); if (!long) toggleDone(b.getAttribute('data-open'), V.day); }; });
   }

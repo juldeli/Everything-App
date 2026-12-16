@@ -1832,7 +1832,13 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     kidsRow(SEL, '#t-kids', true);
     var h = '';
     if (SEL === 'all') {
-      h += '<div class="ch-sec" style="margin-top:14px"><div class="ch-fam">' + S.kids.map(function (k) { var js = jobsFor(k.id, td), dn = js.filter(function (j) { return isDone(j, k.id, td); }).length, c = KCOLS[k.col || 0]; return '<button class="ch-frow" type="button" data-pick="' + k.id + '" style="--c:' + c + '"><span class="av" style="background:' + c + '22">' + (k.photo ? '<img class="ch-av-ph" alt="" src="' + k.photo + '">' : face(k.face, 92)) + '</span><span class="m"><b>' + esc(k.name) + '</b><small>' + (js.length ? dn + ' of ' + js.length + ' done today' : 'Nothing today') + '</small><span class="bar"><i style="width:' + (js.length ? dn / js.length * 100 : 0) + '%"></i></span></span><span class="stars">' + STAR + starsOf(k.id) + '</span></button>'; }).join('') + '</div></div>';
+      // everyone at a glance: each child with what is left for them today, ticked right here
+      h += S.kids.map(function (k) {
+        var js = jobsFor(k.id, td), dn = js.filter(function (j) { return isDone(j, k.id, td); }).length, c = KCOLS[k.col || 0];
+        var row = '<button class="ch-frow" type="button" data-pick="' + k.id + '" style="--c:' + c + '"><span class="av" style="background:' + c + '22">' + (k.photo ? '<img class="ch-av-ph" alt="" src="' + k.photo + '">' : face(k.face, 92)) + '</span><span class="m"><b>' + esc(k.name) + '</b><small>' + (js.length ? (dn === js.length ? 'All done today' : dn + ' of ' + js.length + ' done today') : 'Nothing today') + '</small><span class="bar"><i style="width:' + (js.length ? dn / js.length * 100 : 0) + '%"></i></span></span><span class="stars">' + STAR + starsOf(k.id) + '</span></button>';
+        var list = js.length ? '<div class="ch-list" style="margin-top:8px">' + js.map(function (j) { var on = isDone(j, k.id, td); return '<button class="ch-job' + (on ? ' done' : '') + '" type="button" data-j="' + j.id + '" data-kid="' + k.id + '" style="--c:' + c + '" aria-pressed="' + on + '"><span class="ic">' + (ICONS[j.ic] || ICONS.home) + '</span><span class="m"><b>' + esc(j.t) + '</b><small>' + new Array(j.stars + 1).join(STAR) + (S.money && j.m ? '<span style="margin-left:6px">' + money(j.m) + '</span>' : '') + '</small></span><span class="ch-tick">' + icon('check') + '</span></button>'; }).join('') + '</div>' : '';
+        return '<div class="ch-sec" style="margin-top:16px"><div class="ch-fam">' + row + '</div>' + list + '</div>';
+      }).join('');
     } else {
       var kid = kidOf(SEL), c = KCOLS[kid.col || 0], js = jobsFor(kid.id, td), dn = js.filter(function (j) { return isDone(j, kid.id, td); }).length;
       h += '<div class="ch-hero" style="--c:' + c + '"><span class="av">' + (kid.photo ? '<img class="ch-av-ph" alt="" src="' + kid.photo + '">' : face(kid.face, 92)) + '</span><span class="tx"><b>' + (js.length && dn === js.length ? 'All done, ' + esc(kid.name) + '!' : esc(kid.name) + '’s jobs') + '</b><span>' + (js.length ? dn + ' of ' + js.length + ' done today' : 'Nothing to do today') + '</span></span>' + (starsOf(kid.id) ? '<span class="st"><b>' + STAR + '<span id="t-stars">' + starsOf(kid.id) + '</span></b><small>stars</small></span>' : '') + '</div>';
@@ -1841,7 +1847,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
     $('#t-body').innerHTML = h;
     $$('#t-body [data-pick]').forEach(function (b) { b.onclick = function () { SEL = b.getAttribute('data-pick'); renderAll(); }; });
-    $$('#t-body [data-j]').forEach(function (b) { b.onclick = function () { tick(b.getAttribute('data-j'), SEL, today(), b); }; });
+    $$('#t-body [data-j]').forEach(function (b) { b.onclick = function () { tick(b.getAttribute('data-j'), b.getAttribute('data-kid') || SEL, today(), b); }; });
     if ($('#t-job')) $('#t-job').onclick = function () { openJob(null); };
   }
   function tick(jid, kid, k, el) {

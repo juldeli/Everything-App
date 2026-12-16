@@ -1389,7 +1389,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   function itemVals() { return { k: IT.base.k * IT.mult, p: IT.base.p * IT.mult, c: IT.base.c * IT.mult, f: IT.base.f * IT.mult }; }
   function renderItem() {
     var x = IT.x, v = itemVals(), fav = x.fid && S.foods[x.fid] && S.foods[x.fid].fav;
-    var h = x.thumb ? '<div class="cl-shot" style="height:170px"><img src="' + esc(x.thumb) + '" alt=""></div>' : '';
+    var h = x.thumb ? '<div class="cl-shot" style="height:150px"><img src="' + esc(x.thumb) + '" alt=""></div>' : '';
     h += '<div class="cl-namefield"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input id="i-name" maxlength="80" value="' + esc(IT.name) + '" aria-label="Name"></label></div></div>';
     h += '<div class="ui-section" style="margin-top:18px"><div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">How much</span><span class="ui-row-sub" id="i-amt"></span></span><div class="ui-stepper"><button type="button" id="i-dn" aria-label="Less">' + icon('minus', 'sm') + '</button><span id="i-mult" style="min-width:48px"></span><button type="button" id="i-up" aria-label="More">' + icon('add', 'sm') + '</button></div></div></div></div>';
     h += '<div class="cl-macin" style="grid-template-columns:repeat(2,minmax(0,1fr));padding-top:14px"><label style="--k:var(--ink)"><i>' + eWord() + '</i><input id="i-k" inputmode="numeric"></label><label style="--k:var(--pro)"><i>Protein g</i><input id="i-p" inputmode="decimal"></label><label style="--k:var(--carb)"><i>Carbs g</i><input id="i-c" inputmode="decimal"></label><label style="--k:var(--fat)"><i>Fat g</i><input id="i-f" inputmode="decimal"></label></div>';

@@ -1818,6 +1818,12 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .cl-set .ui-row-value { font-variant-numeric: tabular-nums; }
 .cl-set .ui-seg { width: auto; min-width: 150px; }
 .cl-foot { padding: 14px calc(var(--side) + 4px) 0; font: 400 13px/18px var(--ui-font); color: var(--ink3); }
+.cl-iacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 20px var(--side) 12px; }
+.cl-iacts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 74px; padding: 10px 6px; border-radius: 16px; background: var(--fill); color: var(--ink); font: 600 13px/16px var(--ui-font); text-align: center; }
+.cl-iacts button svg.ui-i { width: 22px; height: 22px; color: var(--accent); }
+.cl-iacts button.on svg.ui-i { color: #e9a400; }
+.cl-iacts button.bad, .cl-iacts button.bad svg.ui-i { color: var(--bad); }
+.cl-iacts button:active { transform: scale(.96); }
 </style>
 </head>
 <body>
@@ -2851,16 +2857,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   function itemVals() { return { k: IT.base.k * IT.mult, p: IT.base.p * IT.mult, c: IT.base.c * IT.mult, f: IT.base.f * IT.mult }; }
   function renderItem() {
     var x = IT.x, v = itemVals(), fav = x.fid && S.foods[x.fid] && S.foods[x.fid].fav;
-    var h = x.thumb ? '<div class="cl-shot" style="height:170px"><img src="' + esc(x.thumb) + '" alt=""></div>' : '';
+    var h = x.thumb ? '<div class="cl-shot" style="height:150px"><img src="' + esc(x.thumb) + '" alt=""></div>' : '';
     h += '<div class="cl-namefield"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input id="i-name" maxlength="80" value="' + esc(IT.name) + '" aria-label="Name"></label></div></div>';
     h += '<div class="ui-section" style="margin-top:18px"><div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">How much</span><span class="ui-row-sub" id="i-amt"></span></span><div class="ui-stepper"><button type="button" id="i-dn" aria-label="Less">' + icon('minus', 'sm') + '</button><span id="i-mult" style="min-width:48px"></span><button type="button" id="i-up" aria-label="More">' + icon('add', 'sm') + '</button></div></div></div></div>';
     h += '<div class="cl-macin" style="grid-template-columns:repeat(2,minmax(0,1fr));padding-top:14px"><label style="--k:var(--ink)"><i>' + eWord() + '</i><input id="i-k" inputmode="numeric"></label><label style="--k:var(--pro)"><i>Protein g</i><input id="i-p" inputmode="decimal"></label><label style="--k:var(--carb)"><i>Carbs g</i><input id="i-c" inputmode="decimal"></label><label style="--k:var(--fat)"><i>Fat g</i><input id="i-f" inputmode="decimal"></label></div>';
     if (x.parts && x.parts.length) h += '<div class="cl-sublabel">In it</div><div class="ui-list" style="margin:0 var(--side);border-radius:14px">' + x.parts.map(function (p) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(p.name) + '</span>' + (p.g ? '<span class="ui-row-sub">' + p.g + ' g</span>' : '') + '</span><span class="ui-row-value">' + eS(p.k) + ' ' + eU() + '</span></div>'; }).join('') + '</div>';
     h += '<div class="cl-mealpick"><div class="ui-chips" id="i-meal">' + mealChips(IT.meal) + '</div></div>';
-    h += '<div class="ui-section" style="margin-top:24px"><div class="ui-list">' +
-      '<button class="ui-row has-icon" type="button" id="i-again"><span class="ui-row-icon">' + icon('copy') + '</span><span class="ui-row-main"><span class="ui-row-title">Log it again today</span></span></button>' +
-      '<button class="ui-row has-icon" type="button" id="i-fav"><span class="ui-row-icon" style="' + (fav ? 'color:#e9a400' : '') + '">' + icon(fav ? 'starfill' : 'star') + '</span><span class="ui-row-main"><span class="ui-row-title">' + (fav ? 'Saved to your foods' : 'Save to your foods') + '</span></span></button>' +
-      '<button class="ui-row has-icon" type="button" id="i-del"><span class="ui-row-icon" style="color:var(--bad)">' + icon('delete') + '</span><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete</span></span></button></div></div>';
+    h += '<div class="cl-iacts"><button type="button" id="i-again">' + icon('copy') + '<span>Log it again today</span></button>' +
+      '<button type="button" id="i-fav" class="' + (fav ? 'on' : '') + '">' + icon(fav ? 'starfill' : 'star') + '<span>' + (fav ? 'Saved to your foods' : 'Save to your foods') + '</span></button>' +
+      '<button type="button" id="i-del" class="bad">' + icon('delete') + '<span>Delete</span></button></div>';
     $('#item-body').innerHTML = h;
     var showVals = function () { var vv = itemVals(); $('#i-k').value = Math.round(eN(vv.k)); $('#i-p').value = r1(vv.p); $('#i-c').value = r1(vv.c); $('#i-f').value = r1(vv.f); $('#i-mult').textContent = fmtN(IT.mult) + '×'; $('#i-amt').textContent = (IT.mult === 1 ? '' : fmtN(IT.mult) + ' × ') + (x.amt || 'what you logged'); };
     showVals();

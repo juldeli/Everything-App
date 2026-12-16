@@ -1822,15 +1822,17 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   }
   // Drag a step by its handle to put it somewhere else in the order.
   function grip(row) {
-    var g = row.querySelector('.iv-grip'), y0 = 0, on = false, h = 0;
-    g.addEventListener('pointerdown', function (e) { on = true; y0 = e.clientY; h = row.offsetHeight + 8; row.classList.add('is-drag'); try { g.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } e.preventDefault(); });
+    var g = row.querySelector('.iv-grip'), y0 = 0, on = false, h = 0, moved = false;
+    g.addEventListener('pointerdown', function (e) { on = true; moved = false; y0 = e.clientY; h = row.offsetHeight + 8; row.classList.add('is-drag'); try { g.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } e.preventDefault(); });
     g.addEventListener('pointermove', function (e) {
-      if (!on) return; var dy = e.clientY - y0, prev = row.previousElementSibling, next = row.nextElementSibling;
+      if (!on) return; var dy = e.clientY - y0, prev = row.previousElementSibling, next = row.nextElementSibling; if (Math.abs(dy) > 4) moved = true;
       if (dy > h / 2 && next) { next.after(row); y0 += h; dy -= h; } else if (dy < -h / 2 && prev) { prev.before(row); y0 -= h; dy += h; }
       row.style.transform = 'translateY(' + dy + 'px)';
     });
     var end = function () {
       if (!on) return; on = false; row.classList.remove('is-drag'); row.style.transform = '';
+      // a tap rather than a drag: say how it works, with a little lift of the step
+      if (!moved) { if (row.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) row.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }], { duration: 260, easing: 'ease-out' }); UI.toast('Hold the handle and drag to change the order'); return; }
       var ids = $$('#e-steps .iv-srow').map(function (r) { return r.getAttribute('data-id'); });
       EF.steps.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); }); paintTotals();
     };
