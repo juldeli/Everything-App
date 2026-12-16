@@ -15,6 +15,44 @@ export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workou
 export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books', 'baby', 'fasting', 'water', 'running', 'countdown', 'pregnancy', 'meditate', 'subs', 'revision', 'shopping', 'intervals', 'chores', 'split', 'brief', 'golf', 'skincare', 'savings'];
 export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (MODEL_IDS as readonly string[]).includes(v);
 
+// What each ready-made app always does, whichever of its parts are switched on (the parts are listed in the page itself).
+// The wait screen says "It already does all of this" over these lines and the parts that are on, so it promises only
+// what the app they get really does (16 December: the AI's own list named parts that were switched off, or nothing).
+export const MODEL_HAS: Record<ModelId, readonly string[]> = {
+  flashcards: ['Sets, each with how much you know', 'Flip cards, swipe to sort them', 'Add cards or paste a list', 'Edit any set'],
+  habits: ['Tick off today in one tap', 'Every day, some days or a few a week', 'Six months of each habit as squares', 'Streaks and best runs', 'Popular habits to add in a tap'],
+  calories: ['Calories left today in a big ring', 'Breakfast, lunch, dinner and snacks', 'Say what you ate, or search for it', 'A daily goal worked out for you', 'Same as yesterday in one tap'],
+  periods: ['When your next period is due', 'Your cycle as a ring of days', 'A calendar of past and coming periods', 'Log a period in one tap', 'Your average cycle and period'],
+  workouts: ['Routines and empty workouts', "Last time's numbers in every set", 'Records found as you lift', '90 exercises, or your own', 'Every workout by month'],
+  journal: ['How are you? in one tap', 'Feelings and what you did', 'A note for each day', 'Every entry by day'],
+  sleep: ['Log a night in seconds', 'A sleep score out of 100', 'Time asleep and how rested you felt', 'Notes on what changed your night'],
+  budget: ['Every pound given a job', "What's left to spend this month", 'Spending logged in a tap', 'A target for each category', 'Bring in a bank statement'],
+  weight: ['Weigh in with one big number', 'A trend line through the ups and downs', 'Your goal and milestones', 'A logbook by month', 'Kilos, stones or pounds'],
+  planner: ['Your day as a timeline', 'Tasks as coloured blocks with times', 'The free time between them', 'A week strip to plan ahead', 'Tick tasks off as you go'],
+  todo: ['Today, with anything overdue', 'Quick add that reads dates as you type', 'Your own lists in colours', 'Search every task', 'Finished tasks kept'],
+  meals: ['Your recipes in one place', 'Paste or snap a recipe to add it', "The week's meals planned", 'Fill your week in one tap', 'Servings that scale every amount'],
+  quit: ['Every second since the last time', 'A goal to work towards', 'Help through an urge, with breathing', 'Milestones as you go', 'Slips that never wipe your total'],
+  focus: ['A timer or a stopwatch', 'A plant that grows while you focus', 'It wilts if you give up', "A chime when time's up"],
+  books: ['Find any book', 'A cover for every book', "What you're reading, with your page", 'A timer for reading sessions', 'Ratings and notes'],
+  baby: ['A feed, sleep or nappy in one tap', 'A timer for each side', 'Bottles, solids and medicine', 'Temperature, with when to call', "Today's log to edit"],
+  fasting: ['One big ring for your fast', 'Plans from 13:11 to one meal a day', 'Start in one tap', 'A sound when you reach your goal', 'How each fast felt'],
+  water: ["Today's total in a glass that fills", 'Cups that log in one tap', 'Tea, coffee, juice and more', 'A daily goal'],
+  running: ['Plans from your first run to a half marathon', 'Guided runs with a voice coach', "Distance from your phone's GPS", 'Every run you do'],
+  countdown: ['A countdown for everything coming up', 'Days, or hours and minutes', 'Birthdays and anything every year', 'Each in its own colour and picture'],
+  pregnancy: ['Weeks and days, and your due date', "Your baby's size each week", 'This week for baby and you', "What's coming up, from the NHS"],
+  meditate: ['Three sessions for today, morning to night', 'Guided meditations read aloud', 'Breathing with a circle', 'How you feel afterwards'],
+  subs: ['What you pay a month and a year', "What's due this week and this month", 'Each one with its next payments', 'Cancel or start again', 'Pounds, dollars or euros'],
+  revision: ['Your subjects and exam dates', 'A timetable made for you', "Today's sessions, each with a timer", 'Every exam counted down'],
+  shopping: ['Your list as tiles by aisle', "Tap when it's in the basket", 'Aisles guessed as you type', 'Amounts and notes on anything'],
+  intervals: ['Timers made of named steps', 'Rounds, rests and a get-ready', "A big countdown in each step's colour", 'Beeps and a voice at each change'],
+  chores: ["Each child's jobs for today", 'A star for every job done', 'A face or a photo for each child', "Everyone's jobs on one screen"],
+  split: ['Groups for flats, friends or trips', 'Costs split equally', 'Who owes who', 'Settling up in the fewest payments'],
+  brief: ['The weather where you are, hour by hour', 'The week ahead', 'The few things to do today', "What's left from yesterday, carried over"],
+  golf: ['Every round scored hole by hole', 'A scorecard with birdies circled', 'Your courses and their tees', 'Every round to look back on'],
+  skincare: ['Morning and evening routines', 'Steps put in the right order', 'Every day, every other day or eased in', 'Ready-made routines to start from'],
+  savings: ['Each goal as a jar that fills', 'Put money in or take it out', 'Every payment, to edit or remove', 'Goals you have reached'],
+};
+
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
 const LOAD: Record<ModelId, () => Promise<string>> = {
   flashcards: () => import('../../kit/models/flashcards.html?raw').then((m) => m.default),

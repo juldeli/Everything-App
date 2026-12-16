@@ -41,7 +41,7 @@ import {
   peekDoc,
   scriptsParse,
 } from '../lib/make';
-import { type ModelId, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
+import { type ModelId, MODEL_HAS, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -291,7 +291,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
 
   const lookObj = look && typeof look !== 'string' ? look : null;
   const brief = readBrief(ask.current.text, ask.current.state === 'done');
-  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...brief.qs.filter((q) => q.when === 'design'), ...brief.qs.filter((q) => q.when === 'build')];
+  // After the parts question, at most two of the AI's own questions (16 December: a golf scorecard got the parts question,
+  // then four more, one of them the parts again in other words). The first two, so a question never changes under them.
+  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...brief.qs.filter((q) => q.when === 'design').slice(0, featQ.current ? 2 : undefined), ...brief.qs.filter((q) => q.when === 'build')];
   const firstBuild = 1 + qs.filter((q) => q.when === 'design').length;
   const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
   const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
@@ -952,7 +954,15 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   } else {
     // Everything is answered and the code is being written: what is going into it, line by line as it is written.
     // Only the newest five lines are shown, so a long checklist never runs off the screen.
-    const going = d.model && brief.has.length ? brief.has : brief.must;
+    // A ready-made app: what it always does, its parts that are on, then what is being added for them (16 December).
+    const fqw = featQ.current;
+    const going = d.model
+      ? [
+          ...MODEL_HAS[d.model],
+          ...(model.current.html ? featuresOf(model.current.html) : []).filter((f) => !fqw || (ans[fqw.id]?.picks || []).includes(f.label)).map((f) => f.label),
+          ...qs.filter((x) => x !== fqw && x.when === 'design').flatMap((x) => ans[x.id]?.picks || []).map((p) => `Adding: ${p}`),
+        ]
+      : brief.must;
     const shown = Math.min(going.length, 2 + (d.model ? Math.floor((Date.now() - c.t0) / 1500) : Math.floor(c.text.length / 2600)));
     const from = Math.max(0, shown - 5);
     body = (
