@@ -40,8 +40,8 @@ export const EXAMPLES: Example[] = [
   { key: 'kit-workouts', words: 'gym workout log', glow: '#89a5d2', tags: ['gym', 'workout', 'workouts', 'lifting', 'weights'] },
   { key: 'sleep', words: 'sleep sounds', glow: '#7f8fd8', tags: ['sounds', 'noise', 'lullaby'] },
   { key: 'walk', words: 'step goal that walks me across Britain', wild: true, glow: '#9fc4a0', tags: ['steps', 'walk', 'walking', 'britain', 'hike'] },
-  { key: 'spelling', words: 'spelling game', glow: '#e88f73', tags: ['spelling', 'spellings', 'phonics', 'words'] },
-  { key: 'kit-baby', words: 'baby feed tracker', glow: '#89a6d2', tags: ['baby', 'feeds', 'feeding', 'nappies', 'newborn'] },
+  { key: 'kit-meditate', words: 'meditation app', glow: '#9fb4ff', tags: ['meditate', 'meditation', 'mindfulness', 'breathing', 'calm', 'headspace'] },
+  { key: 'kit-pregnancy', words: 'pregnancy tracker', glow: '#f2a3b5', tags: ['pregnancy', 'pregnant', 'bump', 'due', 'kicks', 'contractions'] },
   { key: 'kit-habits', words: 'habit tracker', glow: '#89bdd2', tags: ['habit', 'habits', 'streak', 'streaks'] },
   { key: 'sleepy', words: 'sleep tracker with sleepy animals', wild: true, glow: '#8990d2', tags: ['animals', 'sleepy'] },
 ];
