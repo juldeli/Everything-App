@@ -396,7 +396,7 @@ MODEL: Sleep Cycle, Rise, ShutEye -->
   function sky(seed) {
     var s = '<svg class="sky" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">', r = seed || 3;
     var rnd = function () { r = (r * 16807) % 2147483647; return (r - 1) / 2147483646; };
-    for (var i = 0; i < 26; i++) { var x = rnd() * 360, y = rnd() * 170, z = rnd() * 1.4 + .4; s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + z.toFixed(2) + '" fill="#fff" opacity="' + (.25 + rnd() * .5).toFixed(2) + '"/>'; }
+    for (var i = 0; i < 26; i++) { var x = rnd() * 360, y = rnd() * 170, z = rnd() * 1.4 + .4; s += '<circle' + (i % 3 ? '' : ' class="ui-twinkle" style="animation-delay:-' + (i * .45).toFixed(2) + 's"') + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + z.toFixed(2) + '" fill="#fff" opacity="' + (.25 + rnd() * .5).toFixed(2) + '"/>'; }
     return s + '<path d="M0 270c60-26 120-30 180-14s120 18 180-8v52H0z" style="fill:var(--bg)" opacity=".35"/></svg>';
   }
   var MOON = '<svg class="moon" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="30" style="fill:var(--warmth)" opacity=".16"/><path d="M45 14a24 24 0 1 0 15 38A25 25 0 0 1 45 14z" style="fill:var(--warmth)"/><circle cx="31" cy="40" r="3.4" fill="#000" opacity=".12"/><circle cx="38" cy="52" r="2.2" fill="#000" opacity=".1"/></svg>';

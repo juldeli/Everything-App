@@ -19,7 +19,9 @@ wait "$d" || fail=1
 # passed and have not changed since are skipped (tests/apps-pass.json).
 bash scripts/kit-build.sh
 python3 tests/apps.py > "$out/apps.txt" 2>&1 || fail=1
-for part in main logs live ai apps; do
+# The look check finds every borrowed part on a page made of them, and none on the hand-made apps (16 December).
+python3 tests/lint.py > "$out/lint.txt" 2>&1 || fail=1
+for part in main logs live ai apps lint; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
 rm -rf "$out"

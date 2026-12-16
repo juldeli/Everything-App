@@ -4,6 +4,7 @@
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
 import { type ReactElement, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { EMark } from '../ui/mark';
 import {
   type Answer,
   type Look,
@@ -985,7 +986,10 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     const from = Math.max(0, shown - 5);
     body = (
       <div className="jn-q">
-        <h2 className="jn-ask">{c.state === 'done' ? 'Opening your app' : 'Writing your app'}</h2>
+        <div className="jn-head">
+          <EMark size={34} />
+          <h2 className="jn-ask">{c.state === 'done' ? 'Opening your app' : 'Writing your app'}</h2>
+        </div>
         <p className="small muted">{d.model ? 'It opens by itself. It already does all of this:' : 'It opens by itself. It is being built to do all of this:'}</p>
         <ul className="jn-going">
           {from > 0 && (

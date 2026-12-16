@@ -1624,7 +1624,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     var food = '<path d="M74 104c2-14 14-22 26-20 6-8 20-8 26 1 8 1 12 9 10 17-4 10-14 14-30 14s-30-3-32-12z" fill="#f2c46b"/><circle cx="86" cy="96" r="9" fill="var(--pro)"/><circle cx="104" cy="90" r="7" fill="#48b04f"/><circle cx="118" cy="100" r="8" fill="var(--fat)" opacity=".85"/><path d="M84 112c8 4 24 5 34 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>';
     var ring = '<circle cx="100" cy="100" r="86" fill="none" stroke="var(--fill2)" stroke-width="12"/><circle class="arc" cx="100" cy="100" r="86" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="34" transform="rotate(-90 100 100)"/>';
     var dots = '<circle cx="176" cy="60" r="7" fill="var(--carb)"/><circle cx="28" cy="132" r="6" fill="var(--pro)"/><circle cx="160" cy="168" r="5" fill="var(--fat)"/>';
-    return '<svg viewBox="0 0 200 200" aria-hidden="true">' + ring + plate + food + dots + '</svg>';
+    return '<svg viewBox="0 0 200 200" aria-hidden="true">' + ring + plate + food + '<g class="ui-orbit">' + dots + '</g></svg>';
   }
   function startOb() {
     if (S.goal || S.ob || Object.keys(S.days).length) return false;

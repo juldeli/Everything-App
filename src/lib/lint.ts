@@ -10,7 +10,7 @@ import type { AppFont } from './fonts';
 export type Fault = { id: string; say: string };
 
 // Runs inside the app's frame. Kept as plain old JavaScript: it is pasted into the page as it is.
-const SCRIPT = `<script>(function(){
+const BASE = `<script>(function(){
 function rgba(c){var m=String(c||'').match(/rgba?\\(([^)]+)\\)/);if(!m)return null;var p=m[1].split(/[ ,\\/]+/).filter(Boolean).map(parseFloat);return{r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}
 function seen(el){var s=getComputedStyle(el);if(s.display==='none'||s.visibility==='hidden'||parseFloat(s.opacity)<0.05)return false;var r=el.getBoundingClientRect();return r.width>1&&r.height>1&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
 function shown(el){for(var e=el;e&&e.nodeType===1;e=e.parentElement){var s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||parseFloat(s.opacity)<0.05)return false}return true}
@@ -62,10 +62,57 @@ if(mix)add('mixed_corners','A box ('+mix+') is rounded at one end and square at 
 // 12. A page that scrolls only a little.
 var tiny='';[document.scrollingElement].concat([].slice.call(all,0,600)).forEach(function(el){if(tiny||!el)return;var s=getComputedStyle(el);if(el!==document.scrollingElement){if(!/auto|scroll/.test(s.overflowY)||!seen(el)||!shown(el))return;var r=el.getBoundingClientRect();if(r.height<200||r.width<W*0.6)return}var x=el.scrollHeight-el.clientHeight;if(x>1&&x<60)tiny=String(x)});
 if(tiny)add('tiny_scroll','The first screen scrolls by only '+tiny+' points, so it gives a little when dragged. Make it fit exactly (less space at its bottom, or slightly tighter spacing), so it does not scroll at all.');
-return out}
+/*MORE*/return out}
 function send(){var f=[];try{f=check()}catch(e){f=[{id:'error',say:''}]}try{parent.postMessage({__lint:1,faults:f},'*')}catch(e){}}
 if(document.readyState==='complete')setTimeout(send,1400);else addEventListener('load',function(){setTimeout(send,1400)});
 })();<\/script>`;
+
+// 13 to 21. Borrowed parts (16 December 2026, from the unslop skills in a video Julian sent: Limora's unslop and
+// heydamir's unslop): gradient text, coloured glows and blobs, loops on things that are not live, a gradient hero with
+// nothing drawn in it, no picture at all, an empty part that is grey words alone, exclamation marks, a greeting for a
+// heading, sales talk, and labels in capitals. Written with String.raw, so the backslashes here are the script's own.
+// The peek stops every CSS animation (peekDoc), so loops are read from the style sheets, as check 10 reads growth.
+const MORE = String.raw`function q(t){return '"'+t+'"'}
+function hsl(c){var r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(!d)return{h:0,s:0,l:l};var s=d/(1-Math.abs(2*l-1)),h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return{h:h*60,s:s,l:l}}
+function cols(str){var o=[],re=/rgba?\([^)]*\)/g,m;while((m=re.exec(str||'')))o.push(rgba(m[0]));return o.filter(Boolean)}
+function nm(el){return el.id?'#'+el.id:el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'&&el.className.trim()?'.'+el.className.trim().split(/\s+/)[0]:'')}
+function art(el){return !!(el.closest&&el.closest('svg,canvas'))}
+function sat(c){return Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)}
+function own(el){return [].map.call(el.childNodes,function(x){return x.nodeType===3?x.nodeValue:''}).join('').replace(/\s+/g,' ').trim()}
+function texts(fn){var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),x;while((x=tw.nextNode())){var t=x.nodeValue.replace(/\s+/g,' ').trim();if(!t)continue;var pe=x.parentElement;if(!pe||pe.closest('script,style,noscript,textarea,svg')||!shown(pe))continue;var r=pe.getBoundingClientRect();if(r.width<1||r.height<1||r.bottom<0||r.top>H)continue;if(fn(t,pe,r)===false)return}}
+var gt=[];[].forEach.call(all,function(el){if(gt.length>=2||!seen(el)||!shown(el)||art(el))return;var s=getComputedStyle(el);if((s.webkitBackgroundClip==='text'||s.backgroundClip==='text')&&s.backgroundImage!=='none'){var t=label(el);if(t)gt.push(t)}});
+if(gt.length)add('gradient_text','Some words are filled with a gradient ('+gt.map(q).join(', ')+'). Give them one solid colour: the ink, or the accent where they must stand out.');
+function glows(str,min){if(!str||str==='none')return false;var ps=str.split(/,(?![^(]*\))/);for(var i=0;i<ps.length;i++){var p=ps[i];if(/inset/.test(p))continue;var c=cols(p)[0];if(!c||c.a<0.25||sat(c)<70)continue;var ns=p.replace(/rgba?\([^)]*\)/,'').match(/-?\d*\.?\d+px/g)||[];if(ns.length>=3&&parseFloat(ns[2])>=min)return true}return false}
+var gl=[];[].forEach.call(all,function(el){if(gl.length>=3||!seen(el)||!shown(el)||art(el))return;var s=getComputedStyle(el),b=el.getBoundingClientRect();if(glows(s.boxShadow,14)||glows(s.textShadow,6)){gl.push(nm(el));return}var f=s.filter||'',m=/drop-shadow\((.*)\)/.exec(f);if(m&&glows(m[1],10)){gl.push(nm(el));return}var bl=/blur\((\d*\.?\d+)px\)/.exec(f);if(bl&&parseFloat(bl[1])>=12&&b.width>=60&&b.height>=60){var bg=rgba(s.backgroundColor);if((bg&&bg.a>0.2&&sat(bg)>50)||/gradient/.test(s.backgroundImage))gl.push(nm(el)+' (a blurred blob)')}});
+if(gl.length)add('glow','Some parts glow with coloured light ('+gl.join(', ')+'): a coloured shadow, a coloured glow round text, or a blurred blob of colour, which is the look of a generated app. Take the glow off: depth from a lighter surface or a small soft neutral shadow, colour only from the drawing and the accent.');
+var lp=[];function keep(el){if(el&&el.nodeType===1&&lp.indexOf(el)<0)lp.push(el)}
+try{[].forEach.call(document.styleSheets,function(sh){var rs;try{rs=sh.cssRules}catch(e){return}(function walk(list){[].forEach.call(list||[],function(r){if(!r.selectorText){if(r.cssRules&&!(r.media&&!matchMedia(r.media.mediaText).matches))walk(r.cssRules);return}if(!r.style)return;var st=r.style,a=(st.animation||'')+' '+(st.animationIterationCount||'');if(!/infinite/.test(a)||/spin|rot|load|busy|progress/i.test(st.animationName||st.animation||''))return;var els;try{els=document.querySelectorAll(r.selectorText.replace(/::?[a-z-]+(\([^)]*\))?/gi,''))}catch(e){return}[].forEach.call(els,keep)})})(rs)})}catch(e){}
+[].forEach.call(all,function(el){var a=el.getAttribute('style');if(a&&/infinite/.test(a)&&!/spin|rot/i.test(a))keep(el)});
+try{(document.getAnimations?document.getAnimations():[]).forEach(function(an){try{if(an.effect.getTiming().iterations===Infinity)keep(an.effect.target)}catch(e){}})}catch(e){}
+var dots=[],moving=[];lp.forEach(function(el){if(!seen(el)||!shown(el)||el.closest('[role=progressbar],[role=status],[aria-busy=true]'))return;var tag=el.tagName.toLowerCase(),b=el.getBoundingClientRect(),s=getComputedStyle(el);if(art(el)&&tag!=='svg')return;if(b.width<=20&&b.height<=20&&b.width>=3&&(tag==='svg'||parseFloat(s.borderTopLeftRadius)>=Math.min(b.width,b.height)*0.4)){dots.push(nm(el));return}if(tag==='svg'||tag==='canvas'||tag==='img')return;var t=own(el);if(t.length>1||el.matches('button,a,[role=button],[role=tab],input,label')||el.closest('button,a,[role=button],[role=tab]')||el.querySelector('h1,h2,h3,p,button,input'))moving.push(nm(el)+(t.length>1?' '+q(t.slice(0,24)):''))});
+if(dots.length)add('pulse_dot','A small dot pulses or blinks on a loop ('+dots.slice(0,3).join(', ')+'), which says something is live or recording, but nothing is running yet. Keep it still, and let it move only while something really runs (a timer counting, a recording).');
+if(moving.length)add('loop_text','Words, buttons or a card move on a loop ('+moving.slice(0,3).join(', ')+'). Keep text, buttons and cards still: the one endless movement on the first screen is a small detail inside the main drawing.');
+var gh='';[document.body].concat([].slice.call(all,0,400)).forEach(function(el){if(gh||!el||!seen(el)||!shown(el)||art(el))return;var b=el.getBoundingClientRect();if(b.top>H*0.5||b.width<W*0.85||b.height<110)return;var s=getComputedStyle(el);if(!/gradient/.test(s.backgroundImage))return;var hs=cols(s.backgroundImage).filter(function(c){return c.a>0.5}).map(hsl).filter(function(h){return h.s>0.3&&h.l>0.12&&h.l<0.92}),multi=false;for(var i=0;i<hs.length&&!multi;i++)for(var j=i+1;j<hs.length;j++){var dh=Math.abs(hs[i].h-hs[j].h);if(Math.min(dh,360-dh)>=25){multi=true;break}}if(!multi)return;var drawn=[].some.call(el.querySelectorAll('svg,img,canvas'),function(d){if(d.parentElement&&d.parentElement.closest('svg'))return false;var r=d.getBoundingClientRect();return r.width>=64&&r.height>=64&&shown(d)});if(!drawn)gh=nm(el)});
+if(gh)add('gradient_hero','The top of the first screen ('+gh+') is a gradient from one colour to another with nothing drawn in it, the commonest generated hero. Draw a scene from the app\'s own world there (its WORLD and DRAW lines), edge to edge with a calm open part for the words, or use one deep colour from the look with the picture on it.');
+function pic(min){return [].filter.call(document.querySelectorAll('svg,img,canvas,video,picture,[style*="url("]'),function(d){if(d.parentElement&&d.parentElement.closest('svg'))return false;if(!shown(d))return false;var r=d.getBoundingClientRect();return r.width>=min&&r.height>=min&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W})}
+var big=pic(64);if(!big.length)add('no_picture','There is no picture on the first screen. Draw the app\'s main scene or object from its own world (its WORLD and DRAW lines) where people look first, large and in colour, the way the best apps of its kind have one.');
+var EMPTY=/^(no [a-z][^.]{0,40}(yet|here)\b|nothing (here|yet|logged|added|saved|to show)|you haven.?t [^.]{0,40}yet|your [^.]{1,30} will (appear|show) here)/i,small2=pic(36),bare=[];
+texts(function(t,pe,r){if(!EMPTY.test(t)||pe.closest('button,a,[role=button]')||parseFloat(getComputedStyle(pe).fontSize)<16)return;var near=small2.some(function(d){var x=d.getBoundingClientRect(),dy=x.bottom<r.top?r.top-x.bottom:x.top>r.bottom?x.top-r.bottom:0;return dy<=140&&Math.min(x.right,r.right)-Math.max(x.left,r.left)>-24});if(!near)bare.push(t.slice(0,40));if(bare.length>=2)return false});
+if(bare.length)add('bare_empty','An empty part says so in words alone ('+bare.map(q).join(', ')+'). Put a small drawing of what will go there beside the words, in the app\'s drawing style, with the button that adds the first one.');
+var sh=[],gr=[],hy=[],GREET=/^(welcome( back)?\b|let.?s (get started|go|begin|do this)|hey there|hi there|hello there|ready to (start|begin|go))/i,HYPE=/\b(supercharge|seamless(ly)?|unlock your|level up|next level|game[- ]chang|effortless(ly)?|skyrocket|unleash|revolutioni[sz]e|crush your goals)\b/i;
+texts(function(t,pe){if(sh.length<3&&/[a-z0-9]!(\s|$|["'”’)])/i.test(t))sh.push(t.slice(0,40));if(!gr.length&&GREET.test(t)&&parseFloat(getComputedStyle(pe).fontSize)>=20)gr.push(t.slice(0,40));if(hy.length<2&&HYPE.test(t))hy.push(t.slice(0,40))});
+if(sh.length)add('shouty','Some words end in an exclamation mark ('+sh.map(q).join(', ')+'). Say each thing calmly and plainly, with no exclamation marks anywhere in the app.');
+if(gr.length)add('greeting','The heading greets them ('+q(gr[0])+') instead of naming the screen. Make it say what the screen is (the app\'s name, the day, or what is on it), with no greeting.');
+if(hy.length)add('hype','Some words sell instead of saying what the app does ('+hy.map(q).join(', ')+'). Say plainly what each thing does for them.');
+var cp=[];[].forEach.call(all,function(el){if(cp.length>=4||!seen(el)||!shown(el)||art(el))return;if(getComputedStyle(el).textTransform!=='uppercase')return;var t=own(el);if(t.replace(/[^a-z]/gi,'').length<4)return;cp.push(t.slice(0,24))});
+if(cp.length>=2)add('caps_labels','Labels are set in capitals ('+cp.slice(0,3).map(q).join(', ')+'). Write them in sentence case at normal letter spacing, a little bolder or quieter in colour if they need to stand apart.');
+`;
+const SCRIPT = BASE.replace('/*MORE*/', () => MORE);
+
+/** The whole unseen copy of the app with the measuring script in it (also used by the look check's own tests). */
+export function lintDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
+  return peekDoc(html, {}, setup, brought, font, accent).replace(/<\/body>(?![\s\S]*<\/body>)/i, () => SCRIPT + '</body>');
+}
 
 /** The colours every generated app falls back to: a deep navy page with an orange or gold accent. */
 export function defaultPalette(html: string): Fault | null {
@@ -98,7 +145,7 @@ export function defaultPalette(html: string): Fault | null {
 export function lintApp(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): Promise<Fault[]> {
   return new Promise((done) => {
     if (typeof document === 'undefined') return done([]);
-    const doc = peekDoc(html, {}, setup, brought, font, accent).replace(/<\/body>(?![\s\S]*<\/body>)/i, SCRIPT + '</body>');
+    const doc = lintDoc(html, setup, brought, font, accent);
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts');
     f.setAttribute('aria-hidden', 'true');

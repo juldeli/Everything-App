@@ -501,12 +501,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       '<path d="M66 50c-10-3-16-11-16-22 11 2 16 10 16 22z" fill="#9be3c2"/>',
       '<path d="M66 42c8-5 12-13 11-23-10 3-13 12-11 23z" fill="#fff"/>'
     ].slice(0, leaves).join('');
-    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><circle cx="100" cy="24" r="16" fill="#ffd56b" opacity=".9"/><path d="M66 92V' + (leaves >= 4 ? 30 : leaves >= 3 ? 42 : leaves >= 2 ? 54 : 64) + '" stroke="#c9f2dd" stroke-width="4" stroke-linecap="round"/>' + L +
+    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><circle cx="100" cy="24" r="16" fill="#ffd56b" opacity=".9"/><g class="ui-sway"><path d="M66 92V' + (leaves >= 4 ? 30 : leaves >= 3 ? 42 : leaves >= 2 ? 54 : 64) + '" stroke="#c9f2dd" stroke-width="4" stroke-linecap="round"/>' + L + '</g>' +
       '<path d="M44 84h44l-6 28H50z" fill="#f27a2b"/><rect x="40" y="78" width="52" height="11" rx="4" fill="#ff9a52"/></svg>';
   };
   var potArt = function () {
     return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true"><circle cx="110" cy="92" r="72" fill="var(--accent-soft)"/><circle cx="160" cy="44" r="20" fill="#ffd56b"/>' +
-      '<path d="M110 132V64" stroke="#1f9d6b" stroke-width="5" stroke-linecap="round"/><path d="M110 104c-20-3-31-16-33-34 18 1 31 13 33 34z" fill="#1f9d6b"/><path d="M110 92c17-5 29-18 31-38-18 3-29 17-31 38z" fill="#4fc28e"/><path d="M110 74c-13-4-20-14-20-28 14 3 20 13 20 28z" fill="#8fdcb6"/>' +
+      '<g class="ui-sway"><path d="M110 132V64" stroke="#1f9d6b" stroke-width="5" stroke-linecap="round"/><path d="M110 104c-20-3-31-16-33-34 18 1 31 13 33 34z" fill="#1f9d6b"/><path d="M110 92c17-5 29-18 31-38-18 3-29 17-31 38z" fill="#4fc28e"/><path d="M110 74c-13-4-20-14-20-28 14 3 20 13 20 28z" fill="#8fdcb6"/></g>' +
       '<path d="M80 128h60l-8 34H88z" fill="#f27a2b"/><rect x="74" y="120" width="72" height="14" rx="6" fill="#ff9a52"/><path d="M52 150h116" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/></svg>';
   };
   // a medal for a milestone or an achievement

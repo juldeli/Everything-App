@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;
+  // Drawings keep still in automated tests, so every check measures a steady page (life in the drawing, kit.css).
+  try { if (navigator.webdriver) root.classList.add('ui-still'); } catch (e) { /* keep moving */ }
 
   /* ---------------- parts that can be switched on and off (0.49) ----------------
      A hand-made app lists its optional parts in <script type="application/json" id="ui-features"> as

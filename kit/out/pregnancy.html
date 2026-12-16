@@ -607,6 +607,34 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ui-screen.has-tabbar.no-tabs:has(> .ui-fab) > .ui-scroll, .ui-screen.has-tabbar.no-tabs:has(> .ui-tabadd) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
 .ui-screen.has-tabbar.no-tabs .ui-fab { bottom: calc(20px + var(--safe-bottom)); }
 
+/* Life in the drawing (16 December 2026, from the "animated app illustration" skill in the video Julian sent): a
+   still first screen is where people give up, so each hand-made app's main drawing has one small, slow, endless
+   movement taken from its own world: a plant swaying, stars twinkling, a sun's glow, a sleeping baby breathing, a
+   flag in the wind, a coin bobbing, eyes blinking. On parts of drawings only, never on words or buttons; still under
+   Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
+@layer kit {
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
+    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+  }
+  html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
+  html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
+  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
+  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
+  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
+  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
+  @keyframes ui-orbit { to { transform: rotate(360deg); } }
+}
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -616,6 +644,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;
+  // Drawings keep still in automated tests, so every check measures a steady page (life in the drawing, kit.css).
+  try { if (navigator.webdriver) root.classList.add('ui-still'); } catch (e) { /* keep moving */ }
 
   /* ---------------- parts that can be switched on and off (0.49) ----------------
      A hand-made app lists its optional parts in <script type="application/json" id="ui-features"> as
@@ -1964,7 +1994,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
   /* ---------- our own drawings of fruit and veg ---------- */
   var gid = 0;
-  function art(key) {
+  function art(key, live) {
     var n = ++gid, g = function (id, a, b) { return '<radialGradient id="' + id + n + '" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></radialGradient>'; };
     var L = function (id) { return 'url(#' + id + n + ')'; };
     var shadow = '<ellipse cx="60" cy="108" rx="34" ry="5" fill="#2d1b26" opacity=".08"/>';
@@ -2013,6 +2043,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       case 'pumpkin': defs = g('a', '#ffb35c', '#e0661c'); d = shadow + '<ellipse cx="40" cy="70" rx="20" ry="30" fill="' + L('a') + '"/><ellipse cx="80" cy="70" rx="20" ry="30" fill="' + L('a') + '"/><ellipse cx="60" cy="70" rx="22" ry="32" fill="' + L('a') + '"/><path d="M60 40c0-8 2-12 8-16" stroke="#5a7a2f" stroke-width="6" fill="none" stroke-linecap="round"/>' + hi(54, 56, 6, 10); break;
       default: d = '<circle cx="60" cy="64" r="30" fill="var(--accent)"/>';
     }
+    if (live && d.indexOf(shadow) === 0) d = shadow + '<g class="ui-bob">' + d.slice(shadow.length) + '</g>';
     return '<svg viewBox="0 0 120 120" aria-hidden="true"><defs>' + defs + '</defs>' + d + '</svg>';
   }
 
@@ -2065,7 +2096,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     if (!I) { b.innerHTML = firstHtml(); wireFirst(); return; }
     var sz = SIZE[I.cw], prog = Math.max(0, Math.min(1, I.days / 280));
     var h = '<div class="pg-hero"><span class="pg-tri">' + ['1st', '2nd', '3rd'][I.tri - 1] + ' trimester</span>' +
-      '<div class="pg-hero-art">' + art(sz[2]) + '</div>' +
+      '<div class="pg-hero-art">' + art(sz[2], true) + '</div>' +
       '<div class="pg-wk"><b>' + (I.w < 4 ? 'Early days' : I.w > 42 ? '42 weeks +' : 'Week ' + I.w) + '</b><span>' + esc(Name()) + ' is about the size of ' + sz[3] + '</span><small>' + (I.w >= 0 ? weekText(I) + ' pregnant' : '') + '</small></div>' +
       '<div class="pg-sizes"><div><b>' + len(sz[0]) + '</b><span>' + (I.cw < 20 ? 'head to bottom' : 'head to heel') + '</span></div><div><b>' + wt(sz[1]) + '</b><span>weight</span></div></div></div>';
     h += '<div class="pg-track"><div class="pg-track-bar"><i style="width:' + (prog * 100).toFixed(1) + '%"></i><em style="left:' + (13 / 40 * 100) + '%"></em><em style="left:' + (27 / 40 * 100) + '%"></em></div>' +
@@ -2115,7 +2146,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     paintCalc(pre);
   }
   function firstHtml() {
-    return '<div class="pg-first"><div class="art">' + art('peach') + '</div><h2>When is your baby due?</h2><p>Then you’ll see your baby grow, week by week.</p>' + dueForm('f') + '<button class="ui-btn block" type="button" id="f-go" style="margin-top:16px">Start</button></div>' +
+    return '<div class="pg-first"><div class="art">' + art('peach', true) + '</div><h2>When is your baby due?</h2><p>Then you’ll see your baby grow, week by week.</p>' + dueForm('f') + '<button class="ui-btn block" type="button" id="f-go" style="margin-top:16px">Start</button></div>' +
       '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
   }
   function wireFirst() {

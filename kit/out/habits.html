@@ -593,6 +593,34 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ui-screen.has-tabbar.no-tabs:has(> .ui-fab) > .ui-scroll, .ui-screen.has-tabbar.no-tabs:has(> .ui-tabadd) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
 .ui-screen.has-tabbar.no-tabs .ui-fab { bottom: calc(20px + var(--safe-bottom)); }
 
+/* Life in the drawing (16 December 2026, from the "animated app illustration" skill in the video Julian sent): a
+   still first screen is where people give up, so each hand-made app's main drawing has one small, slow, endless
+   movement taken from its own world: a plant swaying, stars twinkling, a sun's glow, a sleeping baby breathing, a
+   flag in the wind, a coin bobbing, eyes blinking. On parts of drawings only, never on words or buttons; still under
+   Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
+@layer kit {
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
+    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+  }
+  html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
+  html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
+  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
+  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
+  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
+  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
+  @keyframes ui-orbit { to { transform: rotate(360deg); } }
+}
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -602,6 +630,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;
+  // Drawings keep still in automated tests, so every check measures a steady page (life in the drawing, kit.css).
+  try { if (navigator.webdriver) root.classList.add('ui-still'); } catch (e) { /* keep moving */ }
 
   /* ---------------- parts that can be switched on and off (0.49) ----------------
      A hand-made app lists its optional parts in <script type="application/json" id="ui-features"> as
@@ -1969,12 +1999,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       '<path d="M66 50c-10-3-16-11-16-22 11 2 16 10 16 22z" fill="#9be3c2"/>',
       '<path d="M66 42c8-5 12-13 11-23-10 3-13 12-11 23z" fill="#fff"/>'
     ].slice(0, leaves).join('');
-    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><circle cx="100" cy="24" r="16" fill="#ffd56b" opacity=".9"/><path d="M66 92V' + (leaves >= 4 ? 30 : leaves >= 3 ? 42 : leaves >= 2 ? 54 : 64) + '" stroke="#c9f2dd" stroke-width="4" stroke-linecap="round"/>' + L +
+    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><circle cx="100" cy="24" r="16" fill="#ffd56b" opacity=".9"/><g class="ui-sway"><path d="M66 92V' + (leaves >= 4 ? 30 : leaves >= 3 ? 42 : leaves >= 2 ? 54 : 64) + '" stroke="#c9f2dd" stroke-width="4" stroke-linecap="round"/>' + L + '</g>' +
       '<path d="M44 84h44l-6 28H50z" fill="#f27a2b"/><rect x="40" y="78" width="52" height="11" rx="4" fill="#ff9a52"/></svg>';
   };
   var potArt = function () {
     return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true"><circle cx="110" cy="92" r="72" fill="var(--accent-soft)"/><circle cx="160" cy="44" r="20" fill="#ffd56b"/>' +
-      '<path d="M110 132V64" stroke="#1f9d6b" stroke-width="5" stroke-linecap="round"/><path d="M110 104c-20-3-31-16-33-34 18 1 31 13 33 34z" fill="#1f9d6b"/><path d="M110 92c17-5 29-18 31-38-18 3-29 17-31 38z" fill="#4fc28e"/><path d="M110 74c-13-4-20-14-20-28 14 3 20 13 20 28z" fill="#8fdcb6"/>' +
+      '<g class="ui-sway"><path d="M110 132V64" stroke="#1f9d6b" stroke-width="5" stroke-linecap="round"/><path d="M110 104c-20-3-31-16-33-34 18 1 31 13 33 34z" fill="#1f9d6b"/><path d="M110 92c17-5 29-18 31-38-18 3-29 17-31 38z" fill="#4fc28e"/><path d="M110 74c-13-4-20-14-20-28 14 3 20 13 20 28z" fill="#8fdcb6"/></g>' +
       '<path d="M80 128h60l-8 34H88z" fill="#f27a2b"/><rect x="74" y="120" width="72" height="14" rx="6" fill="#ff9a52"/><path d="M52 150h116" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/></svg>';
   };
   // a medal for a milestone or an achievement

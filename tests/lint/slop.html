@@ -1,0 +1,27 @@
+<!doctype html>
+<!--
+NAME: Leafy
+IDEA: test
+PALETTE: #ffffff, #7c3aed, #111111, #eeeeee, #f472b6
+-->
+<html><head><meta charset="utf-8"><title>Leafy</title><style>
+body{margin:0;font-family:system-ui;background:#fff;color:#111}
+.hero{height:200px;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center}
+h1{font-size:28px;margin:0;color:#fff}
+.gt{font-size:24px;background:linear-gradient(90deg,#f472b6,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:block;margin:12px auto;padding:12px 24px;border:0;border-radius:12px;background:#7c3aed;color:#fff;box-shadow:0 0 24px rgba(124,58,237,.6);animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-4px)}}
+.blob{position:absolute;right:10px;top:260px;width:120px;height:120px;border-radius:50%;background:#f472b6;filter:blur(30px)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;animation:pulse 1.5s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.lab{text-transform:uppercase;letter-spacing:.1em;font-size:12px;color:#666;margin:16px}
+.empty{font-size:17px;color:#888;text-align:center;margin-top:40px}
+</style></head><body>
+<div class="hero"><h1>Welcome back!</h1></div>
+<div class="gt">Supercharge your watering</div>
+<div class="lab">Your plants</div><div class="lab">Today's tasks</div>
+<p style="margin:16px"><span class="dot"></span> Live</p>
+<button class="btn">Start now!</button>
+<div class="blob"></div>
+<p class="empty">No plants yet</p>
+</body></html>

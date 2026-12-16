@@ -3,6 +3,7 @@
 // rows the person brings in come through ImportSheet; and since 0.14.0, lookups, AI answers and photos come through
 // here too (lib/net.ts and PhotoSheet), each with a limit per minute so a faulty app cannot run up a bill in a loop.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { EMark } from '../ui/mark';
 import { aiOn } from '../lib/ai';
 import { netCall, netWeb } from '../lib/net';
 import { appBrought, appSetup, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
@@ -380,7 +381,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp }: {
       />
       {mending && (
         <div className="ap-mend" role="status">
-          <span className="ap-spin" aria-hidden="true" />
+          <EMark size={44} />
           <b>Fixing a fault</b>
           <span className="small muted">It did not start properly, so it is being put right. About a minute.</span>
         </div>

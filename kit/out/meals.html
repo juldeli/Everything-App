@@ -594,6 +594,34 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ui-screen.has-tabbar.no-tabs:has(> .ui-fab) > .ui-scroll, .ui-screen.has-tabbar.no-tabs:has(> .ui-tabadd) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
 .ui-screen.has-tabbar.no-tabs .ui-fab { bottom: calc(20px + var(--safe-bottom)); }
 
+/* Life in the drawing (16 December 2026, from the "animated app illustration" skill in the video Julian sent): a
+   still first screen is where people give up, so each hand-made app's main drawing has one small, slow, endless
+   movement taken from its own world: a plant swaying, stars twinkling, a sun's glow, a sleeping baby breathing, a
+   flag in the wind, a coin bobbing, eyes blinking. On parts of drawings only, never on words or buttons; still under
+   Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
+@layer kit {
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
+    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+  }
+  html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
+  html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
+  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
+  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
+  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
+  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
+  @keyframes ui-orbit { to { transform: rotate(360deg); } }
+}
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -603,6 +631,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;
+  // Drawings keep still in automated tests, so every check measures a steady page (life in the drawing, kit.css).
+  try { if (navigator.webdriver) root.classList.add('ui-still'); } catch (e) { /* keep moving */ }
 
   /* ---------------- parts that can be switched on and off (0.49) ----------------
      A hand-made app lists its optional parts in <script type="application/json" id="ui-features"> as
@@ -1550,7 +1580,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ml-meal { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 8px; margin-bottom: 8px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); text-align: left; transition: transform var(--t-tick) var(--ease-out); }
 .ml-meal:active { transform: scale(.985); }
 .ml-meal .ph { width: 64px; height: 64px; border-radius: calc(var(--r-card) - 6px); overflow: hidden; }
-.ml-meal .slot { display: block; font: 700 11px/14px var(--ui-font); text-transform: uppercase; letter-spacing: .05em; }
+.ml-meal .slot { display: block; font: 600 12px/14px var(--ui-font); }
 .ml-meal .t { display: block; margin-top: 2px; font: 600 16px/21px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-meal .m { display: block; margin-top: 2px; font: 400 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .ml-meal.done .t { color: var(--ink2); }
@@ -1591,7 +1621,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ml-hero { position: relative; display: block; width: calc(100% - 2 * var(--side)); margin: 16px var(--side) 0; aspect-ratio: 16 / 10; border-radius: var(--r-card); overflow: hidden; text-align: left; box-shadow: var(--lift); }
 .ml-hero .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 20, 14, .78), rgba(10, 20, 14, 0) 62%); }
 .ml-hero .cap { position: absolute; left: 16px; right: 16px; bottom: 14px; color: #fff; }
-.ml-hero .cap i { font: 700 12px/16px var(--ui-font); font-style: normal; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
+.ml-hero .cap i { font: 600 13px/16px var(--ui-font); font-style: normal; opacity: .9; }
 .ml-hero .cap b { display: block; margin-top: 2px; font: 800 24px/29px var(--ui-display); letter-spacing: -0.02em; }
 .ml-hero .cap small { display: block; margin-top: 2px; font: 500 14px/18px var(--ui-font); opacity: .9; }
 .ml-filters { display: flex; gap: 8px; overflow-x: auto; padding: 14px var(--side) 0; scrollbar-width: none; }
@@ -1639,7 +1669,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ml-ck-prog { height: 4px; margin-top: 12px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .ml-ck-prog i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .32s var(--ease-out); }
 .ml-ck-step { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
-.ml-ck-step i { font: 700 13px/16px var(--ui-font); font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.ml-ck-step i { font: 600 15px/18px var(--ui-font); font-style: normal; color: var(--accent); }
 .ml-ck-step p { margin: 12px 0 0; font: 600 26px/35px var(--ui-display); letter-spacing: -0.015em; }
 .ml-ck-step .used { margin-top: 18px; font: 400 15px/22px var(--ui-font); color: var(--ink2); }
 .ml-timer { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: 600 16px/1 var(--ui-font); font-variant-numeric: tabular-nums; align-self: flex-start; }
@@ -1685,7 +1715,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
 /* sheets */
 .ml-f { padding: 0 var(--side); }
-.ml-f label.lab { display: block; margin: 18px 0 8px; font: 600 13px/16px var(--ui-font); color: var(--ink2); text-transform: uppercase; letter-spacing: .05em; }
+.ml-f label.lab { display: block; margin: 18px 0 8px; font: 600 15px/18px var(--ui-font); color: var(--ink2); }
 .ml-f textarea.ui-input { min-height: 120px; font: 400 16px/22px var(--ui-font); resize: vertical; }
 .ml-f .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ml-f .hint { margin-top: 6px; font: 400 13px/18px var(--ui-font); color: var(--ink3); }

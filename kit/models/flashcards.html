@@ -553,8 +553,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   var ART = {
     hero: function () {
       return '<svg class="fc-art" viewBox="0 0 214 188" aria-hidden="true"><circle cx="178" cy="34" r="58" style="fill:var(--tint)"/><circle cx="160" cy="186" r="76" style="fill:var(--yellow)"/>' +
-        '<g transform="rotate(-12 108 78)"><rect x="50" y="40" width="122" height="80" rx="14" fill="#fff"/><path d="M64 40h94a14 14 0 0 1 14 14v6H50v-6a14 14 0 0 1 14-14z" style="fill:var(--yellow)"/><rect x="66" y="78" width="76" height="9" rx="4.5" style="fill:var(--accent)"/><rect x="66" y="95" width="50" height="9" rx="4.5" style="fill:var(--sky)"/></g>' +
-        '<g transform="rotate(9 140 128)"><rect x="84" y="98" width="114" height="74" rx="14" style="fill:var(--wash)"/><rect x="104" y="126" width="66" height="10" rx="5" fill="#282e3e"/><rect x="104" y="144" width="42" height="8" rx="4" style="fill:var(--sky)"/></g></svg>';
+        '<g class="ui-bob"><g transform="rotate(-12 108 78)"><rect x="50" y="40" width="122" height="80" rx="14" fill="#fff"/><path d="M64 40h94a14 14 0 0 1 14 14v6H50v-6a14 14 0 0 1 14-14z" style="fill:var(--yellow)"/><rect x="66" y="78" width="76" height="9" rx="4.5" style="fill:var(--accent)"/><rect x="66" y="95" width="50" height="9" rx="4.5" style="fill:var(--sky)"/></g></g>' +
+        '<g class="ui-bob" style="animation-delay:-2.4s"><g transform="rotate(9 140 128)"><rect x="84" y="98" width="114" height="74" rx="14" style="fill:var(--wash)"/><rect x="104" y="126" width="66" height="10" rx="5" fill="#282e3e"/><rect x="104" y="144" width="42" height="8" rx="4" style="fill:var(--sky)"/></g></g></svg>';
     },
     empty: function () {
       return '<svg viewBox="0 0 190 144" aria-hidden="true"><circle cx="95" cy="76" r="62" style="fill:var(--accent-soft)"/><g transform="rotate(-11 95 70)"><rect x="46" y="40" width="102" height="66" rx="13" style="fill:var(--sky)"/></g>' +
@@ -710,7 +710,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $('#hero .fc-herobar i'); if (b) b.style.width = pct + '%'; }); });
       $('#hero-go').onclick = function () { cur = last; startMode(lm); };
     } else {
-      hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><p class="fc-kicker">Welcome</p><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from Quizlet, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';
+      hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from Quizlet, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';
       $('#hero-new').onclick = function () { openEdit(null); };
       $('#hero-imp').onclick = function () { importInto(null); };
     }
@@ -868,7 +868,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function flashDone() {
     var n = F.cards.length, left = F.cards.filter(function (c) { return prog(c).k === 0; }), seen = F.know + F.learn;
     $('#fl-line').style.width = '100%';
-    $('#fl-done').innerHTML = ART.cheer() + '<h2>' + (seen && F.know === seen ? 'You know every card!' : 'Nice work, keep going!') + '</h2><p>' + (left.length ? 'Go through the ' + plural(left.length, 'card') + ' you are still learning while they are fresh.' : 'Learn will keep them there, or try a practice test.') + '</p>' +
+    $('#fl-done').innerHTML = ART.cheer() + '<h2>' + (seen && F.know === seen ? 'You know every card' : 'Nice work, keep going') + '</h2><p>' + (left.length ? 'Go through the ' + plural(left.length, 'card') + ' you are still learning while they are fresh.' : 'Learn will keep them there, or try a practice test.') + '</p>' +
       '<div class="fc-sumrow">' + donut([{ v: F.know, c: 'var(--good)' }, { v: F.learn, c: 'var(--warn)' }, { v: Math.max(0, n - seen), c: 'var(--fill2)' }], 96, 12, '<b style="font:800 20px/1 var(--ui-display)">' + (seen ? Math.round(F.know / seen * 100) : 0) + '%</b>') +
       '<ul><li><span class="fc-dot" style="background:var(--good)"></span>Know<b>' + F.know + '</b></li><li><span class="fc-dot" style="background:var(--warn)"></span>Still learning<b>' + F.learn + '</b></li>' + (n - seen ? '<li><span class="fc-dot" style="background:var(--fill2)"></span>Played through<b>' + (n - seen) + '</b></li>' : '') + '</ul></div>' +
       '<div class="acts">' + (left.length ? '<button class="ui-btn block" type="button" id="fd-left">Keep reviewing ' + plural(left.length, 'card') + '</button>' : '') + '<button class="ui-btn block ' + (left.length ? 'tinted' : '') + '" type="button" id="fd-learn">Practise with questions</button><button class="ui-btn block gray" type="button" id="fd-again">Restart Flashcards</button></div>';
@@ -953,7 +953,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     studied(); cur.studied = Date.now(); save(); learnBar();
     var label = $('#ln-label');
     label.className = 'fc-anslabel ' + (right ? 'good' : 'bad');
-    label.textContent = right ? (close ? 'Close enough! Watch the spelling.' : ['Nice work!', 'You’ve got this!', 'Exactly right!', 'Brilliant!'][Math.floor(Math.random() * 4)]) : 'Not quite, you’re still learning!';
+    label.textContent = right ? (close ? 'Close enough. Watch the spelling' : ['Nice work', 'You’ve got this', 'Exactly right', 'Brilliant'][Math.floor(Math.random() * 4)]) : 'Not quite, you’re still learning';
     if (kind === 'wr') {
       var said = typed && typed.trim();
       var box = (!right && said ? '<div class="fc-box bad"><small>Your answer</small><div>' + esc(said) + '</div></div>' : '') + '<div class="fc-box good"><small>' + (right ? 'Answer' : 'Correct answer') + '</small><div>' + esc(back(c)) + '</div></div>' + (!right && said ? '<button class="fc-dk" type="button" id="ln-over">Override: I was right</button>' : '');
@@ -1039,7 +1039,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     });
     var pct = Math.round(right / T.qs.length * 100), secs = Math.round((Date.now() - T.t0) / 1000), missed = T.qs.length - right;
     cur.test = pct; studied(); cur.studied = Date.now(); save(); testLine();
-    $('#ts-score').innerHTML = '<div class="fc-result ui-rise">' + donut([{ v: right, c: 'var(--good)' }, { v: missed, c: 'var(--bad)' }], 92, 11, '<b style="font:800 21px/1 var(--ui-display)">' + pct + '%</b>') + '<div style="min-width:0"><h2>' + (pct === 100 ? 'Perfect score!' : pct >= 80 ? 'You’re doing great!' : pct >= 50 ? 'Good effort, keep going' : 'Keep practising, you’ll get there') + '</h2><p>Finished in ' + Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s</p><div class="fc-pills"><span style="background:var(--good-soft);color:var(--good)">Correct ' + right + '</span><span style="background:var(--bad-soft);color:var(--bad)">Incorrect ' + missed + '</span></div></div></div>' +
+    $('#ts-score').innerHTML = '<div class="fc-result ui-rise">' + donut([{ v: right, c: 'var(--good)' }, { v: missed, c: 'var(--bad)' }], 92, 11, '<b style="font:800 21px/1 var(--ui-display)">' + pct + '%</b>') + '<div style="min-width:0"><h2>' + (pct === 100 ? 'Perfect score' : pct >= 80 ? 'You’re doing great' : pct >= 50 ? 'Good effort, keep going' : 'Keep practising, you’ll get there') + '</h2><p>Finished in ' + Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s</p><div class="fc-pills"><span style="background:var(--good-soft);color:var(--good)">Correct ' + right + '</span><span style="background:var(--bad-soft);color:var(--bad)">Incorrect ' + missed + '</span></div></div></div>' +
       '<div class="ui-pad" style="display:flex;gap:10px;margin-top:12px">' + (missed ? '<button class="ui-btn md" type="button" id="ts-retake" style="flex:1">Retake the ' + missed + ' missed</button>' : '') + '<button class="ui-btn md gray" type="button" id="ts-new" style="flex:1">New test</button></div>';
     $('#ts-body').scrollTo({ top: 0, behavior: 'smooth' });
     var rt = $('#ts-retake'); if (rt) rt.onclick = function () { buildTest(T.qs.filter(function (q) { return !q.ok; }).map(function (q) { return Object.assign({}, q, { pick: null, ok: null }); })); $('#ts-body').scrollTop = 0; };
@@ -1081,7 +1081,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#mt-time').textContent = fmtTime(ms);
     setTimeout(function () {
       $('#mt-grid').hidden = true; $('#mt-hint').hidden = true; $('#mt-time').hidden = true; $('#mt-done').hidden = false;
-      $('#mt-done').innerHTML = ART.cheer() + (best ? '<span class="ui-tag good" style="margin-top:6px">New best time</span>' : '') + '<h2 style="font-size:44px;line-height:50px;font-variant-numeric:tabular-nums">' + fmtTime(ms) + '</h2><p>' + (best ? 'Your fastest yet. Can you beat it?' : 'Your best is ' + fmtTime(cur.best) + '. So close!') + '</p><div class="acts"><button class="fc-ybtn" type="button" id="md-again" style="justify-content:center">Play again</button></div>';
+      $('#mt-done').innerHTML = ART.cheer() + (best ? '<span class="ui-tag good" style="margin-top:6px">New best time</span>' : '') + '<h2 style="font-size:44px;line-height:50px;font-variant-numeric:tabular-nums">' + fmtTime(ms) + '</h2><p>' + (best ? 'Your fastest yet. Can you beat it?' : 'Your best is ' + fmtTime(cur.best) + '. So close.') + '</p><div class="acts"><button class="fc-ybtn" type="button" id="md-again" style="justify-content:center">Play again</button></div>';
       $('#md-again').onclick = startMatch;
       awards();
     }, 280);

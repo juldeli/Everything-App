@@ -496,7 +496,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
 
   /* ---------- our own drawings of fruit and veg ---------- */
   var gid = 0;
-  function art(key) {
+  function art(key, live) {
     var n = ++gid, g = function (id, a, b) { return '<radialGradient id="' + id + n + '" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></radialGradient>'; };
     var L = function (id) { return 'url(#' + id + n + ')'; };
     var shadow = '<ellipse cx="60" cy="108" rx="34" ry="5" fill="#2d1b26" opacity=".08"/>';
@@ -545,6 +545,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
       case 'pumpkin': defs = g('a', '#ffb35c', '#e0661c'); d = shadow + '<ellipse cx="40" cy="70" rx="20" ry="30" fill="' + L('a') + '"/><ellipse cx="80" cy="70" rx="20" ry="30" fill="' + L('a') + '"/><ellipse cx="60" cy="70" rx="22" ry="32" fill="' + L('a') + '"/><path d="M60 40c0-8 2-12 8-16" stroke="#5a7a2f" stroke-width="6" fill="none" stroke-linecap="round"/>' + hi(54, 56, 6, 10); break;
       default: d = '<circle cx="60" cy="64" r="30" fill="var(--accent)"/>';
     }
+    if (live && d.indexOf(shadow) === 0) d = shadow + '<g class="ui-bob">' + d.slice(shadow.length) + '</g>';
     return '<svg viewBox="0 0 120 120" aria-hidden="true"><defs>' + defs + '</defs>' + d + '</svg>';
   }
 
@@ -597,7 +598,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
     if (!I) { b.innerHTML = firstHtml(); wireFirst(); return; }
     var sz = SIZE[I.cw], prog = Math.max(0, Math.min(1, I.days / 280));
     var h = '<div class="pg-hero"><span class="pg-tri">' + ['1st', '2nd', '3rd'][I.tri - 1] + ' trimester</span>' +
-      '<div class="pg-hero-art">' + art(sz[2]) + '</div>' +
+      '<div class="pg-hero-art">' + art(sz[2], true) + '</div>' +
       '<div class="pg-wk"><b>' + (I.w < 4 ? 'Early days' : I.w > 42 ? '42 weeks +' : 'Week ' + I.w) + '</b><span>' + esc(Name()) + ' is about the size of ' + sz[3] + '</span><small>' + (I.w >= 0 ? weekText(I) + ' pregnant' : '') + '</small></div>' +
       '<div class="pg-sizes"><div><b>' + len(sz[0]) + '</b><span>' + (I.cw < 20 ? 'head to bottom' : 'head to heel') + '</span></div><div><b>' + wt(sz[1]) + '</b><span>weight</span></div></div></div>';
     h += '<div class="pg-track"><div class="pg-track-bar"><i style="width:' + (prog * 100).toFixed(1) + '%"></i><em style="left:' + (13 / 40 * 100) + '%"></em><em style="left:' + (27 / 40 * 100) + '%"></em></div>' +
@@ -647,7 +648,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
     paintCalc(pre);
   }
   function firstHtml() {
-    return '<div class="pg-first"><div class="art">' + art('peach') + '</div><h2>When is your baby due?</h2><p>Then you’ll see your baby grow, week by week.</p>' + dueForm('f') + '<button class="ui-btn block" type="button" id="f-go" style="margin-top:16px">Start</button></div>' +
+    return '<div class="pg-first"><div class="art">' + art('peach', true) + '</div><h2>When is your baby due?</h2><p>Then you’ll see your baby grow, week by week.</p>' + dueForm('f') + '<button class="ui-btn block" type="button" id="f-go" style="margin-top:16px">Start</button></div>' +
       '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
   }
   function wireFirst() {

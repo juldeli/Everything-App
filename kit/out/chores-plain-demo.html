@@ -586,6 +586,34 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ui-screen.has-tabbar.no-tabs:has(> .ui-fab) > .ui-scroll, .ui-screen.has-tabbar.no-tabs:has(> .ui-tabadd) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
 .ui-screen.has-tabbar.no-tabs .ui-fab { bottom: calc(20px + var(--safe-bottom)); }
 
+/* Life in the drawing (16 December 2026, from the "animated app illustration" skill in the video Julian sent): a
+   still first screen is where people give up, so each hand-made app's main drawing has one small, slow, endless
+   movement taken from its own world: a plant swaying, stars twinkling, a sun's glow, a sleeping baby breathing, a
+   flag in the wind, a coin bobbing, eyes blinking. On parts of drawings only, never on words or buttons; still under
+   Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
+@layer kit {
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
+    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+  }
+  html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
+  html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
+  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
+  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
+  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
+  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
+  @keyframes ui-orbit { to { transform: rotate(360deg); } }
+}
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -595,6 +623,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;
+  // Drawings keep still in automated tests, so every check measures a steady page (life in the drawing, kit.css).
+  try { if (navigator.webdriver) root.classList.add('ui-still'); } catch (e) { /* keep moving */ }
 
   /* ---------------- parts that can be switched on and off (0.49) ----------------
      A hand-made app lists its optional parts in <script type="application/json" id="ui-features"> as
@@ -1766,7 +1796,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     { id: 'lion', head: '#f2b84b', ears: 'mane', earIn: '#c97a24', muzzle: '#fbe3b1', nose: '#5a3a1f' },
     { id: 'owl', head: '#8a6bd1', ears: 'tufts', earIn: '#b9a6ea', muzzle: '#f4c95d', nose: '#f4a62a', owl: true }
   ];
-  function face(id, size) {
+  function face(id, size, live) {
     var f = FACES.filter(function (x) { return x.id === id; })[0] || FACES[0], e = '';
     if (f.ears === 'pointy') e = '<path d="M14 26 L20 6 L34 20 Z" fill="' + f.head + '"/><path d="M66 20 L80 6 L86 26 Z" fill="' + f.head + '"/><path d="M19 22 L21 12 L28 19 Z" fill="' + f.earIn + '"/><path d="M72 19 L79 12 L81 22 Z" fill="' + f.earIn + '"/>';
     else if (f.ears === 'round') e = '<circle cx="22" cy="22" r="11" fill="' + (f.patch ? '#2b2b2b' : f.head) + '"/><circle cx="78" cy="22" r="11" fill="' + (f.patch ? '#2b2b2b' : f.head) + '"/><circle cx="22" cy="22" r="5.5" fill="' + f.earIn + '"/><circle cx="78" cy="22" r="5.5" fill="' + f.earIn + '"/>';
@@ -1778,7 +1808,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         : (f.patch ? '<ellipse cx="36" cy="48" rx="9" ry="11" fill="#2b2b2b" transform="rotate(-20 36 48)"/><ellipse cx="64" cy="48" rx="9" ry="11" fill="#2b2b2b" transform="rotate(20 64 48)"/>' : '') + '<circle cx="37" cy="49" r="4.6" fill="' + (f.patch ? '#fff' : '#2b2118') + '"/><circle cx="63" cy="49" r="4.6" fill="' + (f.patch ? '#fff' : '#2b2118') + '"/><circle cx="38.4" cy="47.6" r="1.5" fill="#fff" opacity="' + (f.patch ? 0 : .9) + '"/><circle cx="64.4" cy="47.6" r="1.5" fill="#fff" opacity="' + (f.patch ? 0 : .9) + '"/>';
     var mouth = f.owl ? '<path d="M45 56 L55 56 L50 66 Z" fill="' + f.nose + '"/>' : '<ellipse cx="50" cy="66" rx="15" ry="11" fill="' + f.muzzle + '"/><ellipse cx="50" cy="61" rx="4.6" ry="3.4" fill="' + f.nose + '"/><path d="M50 64 v4 M44 70 q6 4 12 0" stroke="' + f.nose + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
     var cheeks = '<circle cx="27" cy="62" r="5" fill="#ff8fa3" opacity=".45"/><circle cx="73" cy="62" r="5" fill="#ff8fa3" opacity=".45"/>';
-    return '<svg class="ch-av" viewBox="0 0 100 100" style="width:' + (size || 100) + '%;height:' + (size || 100) + '%" aria-hidden="true">' + e + '<circle cx="50" cy="54" r="34" fill="' + f.head + '"' + (f.id === 'rabbit' || f.id === 'panda' ? ' stroke="#e6e0d8" stroke-width="1.5"' : '') + '/>' + (f.owl ? '<path d="M24 40 Q50 26 76 40 L76 70 Q50 92 24 70 Z" fill="' + f.earIn + '" opacity=".5"/>' : '') + eyes + mouth + (f.owl ? '' : cheeks) + '</svg>';
+    return '<svg class="ch-av" viewBox="0 0 100 100" style="width:' + (size || 100) + '%;height:' + (size || 100) + '%" aria-hidden="true">' + e + '<circle cx="50" cy="54" r="34" fill="' + f.head + '"' + (f.id === 'rabbit' || f.id === 'panda' ? ' stroke="#e6e0d8" stroke-width="1.5"' : '') + '/>' + (f.owl ? '<path d="M24 40 Q50 26 76 40 L76 70 Q50 92 24 70 Z" fill="' + f.earIn + '" opacity=".5"/>' : '') + (live ? '<g class="ui-blink" style="animation-delay:-' + live + 's">' + eyes + '</g>' : eyes) + mouth + (f.owl ? '' : cheeks) + '</svg>';
   }
 
   /* ---------- what is kept ---------- */
@@ -1824,7 +1854,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#t-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     if (!S.kids.length) {
       $('#t-kids').innerHTML = '';
-      $('#t-body').innerHTML = '<div class="ch-all" style="margin-top:16px;background:var(--surface);box-shadow:var(--lift)"><div style="display:flex;justify-content:center;gap:4px;margin-bottom:8px">' + ['fox', 'bear', 'rabbit', 'owl'].map(function (f) { return '<span style="width:58px;height:58px;display:block">' + face(f) + '</span>'; }).join('') + '</div><b>Who’s doing chores?</b><p>Add each child, then their jobs. They earn a star for every one done.</p><button class="ui-btn block" type="button" id="t-first" style="margin-top:14px">' + icon('add') + ' Add a child</button></div>';
+      $('#t-body').innerHTML = '<div class="ch-all" style="margin-top:16px;background:var(--surface);box-shadow:var(--lift)"><div style="display:flex;justify-content:center;gap:4px;margin-bottom:8px">' + ['fox', 'bear', 'rabbit', 'owl'].map(function (f, i) { return '<span style="width:58px;height:58px;display:block">' + face(f, 0, [1.2, 3.9, 2.4, 0.4][i]) + '</span>'; }).join('') + '</div><b>Who’s doing chores?</b><p>Add each child, then their jobs. They earn a star for every one done.</p><button class="ui-btn block" type="button" id="t-first" style="margin-top:14px">' + icon('add') + ' Add a child</button></div>';
       $('#t-first').onclick = function () { openKid(null); };
       return;
     }

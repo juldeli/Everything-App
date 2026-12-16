@@ -360,6 +360,8 @@ try {
     const top = '<!doctype html>\n<!--\nNAME: Autobús\nIDEA: Night-bus revision, one stop at a time.\nPALETTE: #0B1020, #b6ff3c, #ff4d8d (wrong)\n-->\n<html><head><title>Autobús</title><style>body{margin:0}</style></head>';
     same('the note', conceptOf(top), { name: 'Autobús', idea: 'Night-bus revision, one stop at a time.', colours: ['#0b1020', '#b6ff3c', '#ff4d8d'] });
     same('a half-written note', conceptOf('<!doctype html>\n<!--\nNAME: Auto'), { name: 'Auto', idea: '', colours: [] });
+    // The note's WORLD and DRAW lines (16 December): the people, places and objects the pictures come from, and how they are drawn.
+    same('a note with WORLD and DRAW lines', conceptOf('<!doctype html>\n<!--\nNAME: Plant Care\nIDEA: Your plants, watered on time.\nSHORT: Water each plant on time\nPALETTE: #f4f7f2, #2f7d4f, #1d2a22, #e3ebe0, #c86b3c\nMODEL: Planta, Greg. Today first.\nSTYLE: nav none, action tap the hero\nWORLD: a renter at home on a Sunday morning; a windowsill, a watering can, a pot, a leaf\nDRAW: flat shapes, a 2px ink outline, two tones of each colour, light from the top left\n-->'), { name: 'Plant Care', idea: 'Your plants, watered on time.', colours: ['#f4f7f2', '#2f7d4f', '#1d2a22', '#e3ebe0', '#c86b3c'], short: 'Water each plant on time' });
     same('a SHORT line is the library words', shortOf(conceptOf('<!doctype html>\n<!--\nNAME: X\nIDEA: A long idea, with more.\nSHORT: Plan the week\n-->')), 'Plan the week');
     same('an old ready-made idea gets its short line', shortOf(conceptOf('<!--\nNAME: Meal Plan\nIDEA: Your recipes, your week of meals and the shopping list, all in one place.\n-->')), 'Plan the week, shop the list');
     same('a long first clause shows nothing, never dots', shortOf(conceptOf('<!--\nNAME: X\nIDEA: A very long first clause that goes on far too long to fit\n-->')), '');
@@ -449,6 +451,16 @@ try {
         // A toast that has gone must not catch taps: lifted above a tab bar (0.29.0), a hidden one sat over the tabs and swallowed them (fixed 0.31.1).
         const kitCss = readFileSync(root + 'kit/v1/kit.css', 'utf8');
         same('a hidden toast lets taps through, a shown one takes them', [/\.ui-toast \{[^}]*pointer-events: none/.test(kitCss), /\.ui-toast\.is-open \{[^}]*pointer-events: auto/.test(kitCss)], [true, true]);
+        // Life in the drawing and calm words (16 December, from Julian's video of five "AI slop" skills): the fourteen apps
+        // given a small living movement keep it, and no ready-made app's words end in an exclamation mark.
+        for (const id of ['habits', 'focus', 'quit', 'sleep', 'running', 'baby', 'flashcards', 'golf', 'countdown', 'calories', 'budget', 'periods', 'pregnancy', 'chores'])
+          same(`the ready-made ${id} app keeps a drawing that moves`, /class="ui-(sway|wave|bob|twinkle|breathe|heave|blink|orbit)\b/.test(readFileSync(root + `kit/models/${id}.html`, 'utf8')), true);
+        same('the living movements are in the kit, and still under Reduce Motion and in tests', [/@media \(prefers-reduced-motion: no-preference\) \{\s*\.ui-sway/.test(kitCss), /html\.ui-still \.ui-sway/.test(kitCss)], [true, true]);
+        for (const id of MODEL_IDS) {
+          const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
+          const shout = [...page.matchAll(/(['"`>])([^'"`<>\n{}]{0,60}[A-Za-z0-9)]!)(\s*['"`<])/g)].map((m) => m[2]).filter((h) => !/[=&|]\s*!|!\s*=|\(!|\w!\w/.test(h) && !/^\s*(!|if\b|return\b)/.test(h));
+          same(`the ready-made ${id} app's words never end in an exclamation mark`, shout, []);
+        }
         same('a picked colour drops the pinned accent from both pins', kitAccent('<html data-seed="#111111" data-pin="bg:#fff;accent:#111111" data-pin-dark="bg:#000;accent:#222222">', '#3355ee').includes('accent:'), false);
       }
       {
