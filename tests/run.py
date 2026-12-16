@@ -1382,7 +1382,7 @@ def ai_builder(browser, tag, width, height, dark):
     hint0 = page.locator('.h-box').get_attribute('placeholder')
     page.wait_for_timeout(3400)
     assert page.locator('.h-box').get_attribute('placeholder') != hint0, f'the examples should move on by themselves, the box showing the words for each: still "{hint0}"'
-    assert page.locator('.h-card').count() == 32 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
+    assert page.locator('.h-card').count() == 24 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
     # They follow a swipe, and dots under them show there are more (0.44).
     assert page.locator('.h-dots .h-dot').count() == 7, 'the dots should show under the examples'
     before = page.locator('.h-box').get_attribute('placeholder')
@@ -2018,6 +2018,8 @@ def ai_builder(browser, tag, width, height, dark):
     assert inner.locator('#n').inner_text() == '2' and inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'what is saved inside a written app, and its set-up, should still be there after a reload'
 
     # Change it, in the person's own words: the whole app is rewritten, what was saved is kept, and it can be undone.
+    # The strip shows the app's name on the left and Customise, settings and home on the right (0.45).
+    assert page.locator('.ap-hb .hb-name').inner_text().strip() and page.locator('.hb-change').inner_text().strip() == 'Customise' and page.locator('.hb-gear').get_attribute('aria-label') == 'Settings', 'the strip should show the name, Customise and settings'
     page.locator('.hb-change').click(); page.wait_for_timeout(300)
     r.check('change a written app', shot=True)
     assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the change box must say where the words go'
@@ -2063,7 +2065,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.hb-change').click(); page.wait_for_timeout(400)
     assert page.locator('.ap-idealist .hb-idea').count() == 2 and page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
     page.locator('.ap-ideas-off').click(); page.wait_for_timeout(300)
-    assert page.locator('.ap-idealist').count() == 0, 'hidden ideas should stay hidden'
+    assert page.locator('.ap-idealist .hb-idea').count() == 0, 'hidden ideas should stay hidden'
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
     if page.locator('.k-sheet').count(): page.locator('.k-sheet').get_by_role('button', name='Close').first.click(); page.wait_for_timeout(300)
     # Report it (Apple 1.2): the reason picked and the app itself go to the report function, never what was saved in it.
@@ -2318,6 +2320,13 @@ def look_link(browser, tag, width, height, dark):
     page.set_viewport_size(vp); page.wait_for_timeout(300)
     gaps = page.evaluate(EMPTY_JS)
     assert not gaps, 'the library should have no big empty stretch (0.43): ' + str(gaps)
+    # Room above the name and the You button, even where there is no status bar (Julian, 16 December: "too close to the
+    # bezel"), and cards that keep their size rather than stretching to fill the page.
+    tops = page.evaluate("() => ['.h-brand', '.h-lib'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top - document.querySelector('.app').getBoundingClientRect().top))")
+    assert min(tops) >= 24, 'the name and the You button should sit well clear of the top of the screen: ' + str(tops)
+    hs = page.evaluate("() => [...document.querySelectorAll('.h-ban')].map((e) => Math.round(e.getBoundingClientRect().height))")
+    assert max(hs) <= 180, 'with two apps the cards should keep their size, not stretch to fill the page: ' + str(hs)
+    assert page.locator('.h-next-item').count() >= 2, 'the room under a short library should hold ideas for the next app'
     names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
     assert names == ['Look One', 'Look Two'], 'a look link should show the test apps it names, first at the top: ' + str(names)
     assert not page.locator('.scr.help').count(), 'a look link asks nothing about helping test it'

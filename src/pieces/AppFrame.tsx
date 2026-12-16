@@ -28,11 +28,13 @@ const LIMIT_SAID = { done: false };
 export type AppLook = { bg: string; s: boolean; n: boolean };
 export type HostInset = { top: number; cap: number };
 export type HostItem = { id: string; label: string };
-export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null } }) {
+export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null }; onHostOp?: (op: 'report' | 'remove' | 'remind') => void }) {
   const lookRef = useRef(onLook);
   lookRef.current = onLook;
   const menuRef = useRef(onMenu);
   menuRef.current = onMenu;
+  const opRef = useRef(onHostOp);
+  opRef.current = onHostOp;
   // The home bar floats over a page that leaves room for it (0.43): the app is told where it sits, first in the page itself
   // (so nothing jumps as it opens) and then exactly, once the bar has been measured.
   const [firstInset] = useState<HostInset | null>(() => inset || null);
@@ -180,7 +182,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd }: { tool: Too
         if (r.ok) {
           keep('app', { tool: tool.id, html: r.html, data: { after: 'repair', err: err.slice(0, 200) } });
           saveAppHtml(tool.id, r.html);
-        } else toast('This app has a fault. Use Change to say what is wrong.');
+        } else toast('This app has a fault. Tap Customise to say what is wrong.');
       });
     };
     const on = (e: MessageEvent) => {
@@ -293,6 +295,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd }: { tool: Too
           .filter((x) => x.id && x.label)
           .slice(0, 4);
         menuRef.current?.(items);
+      } else if (d.op === 'report' || d.op === 'remove' || d.op === 'remind') {
+        opRef.current?.(d.op);
       } else if (d.op === 'err') {
         note({ t: 'err', m: String(d.m || 'error').slice(0, 120) });
         mend(String(d.m || 'error'));

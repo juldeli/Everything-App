@@ -3,7 +3,7 @@
 // The answer arrives as it is written, so the screen can show the app taking shape. What comes back is a web page
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
-import { MAKE_URL } from '../config';
+import { MAKE_URL, NATIVE } from '../config';
 import { deviceId } from './ai';
 import { agreeToAi } from './consent';
 import { read, write } from './store';
@@ -597,7 +597,12 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   const shown = kit ? null : shownAccent(accent, doc);
   const colour = shown ? `<style>:root{--accent:${shown} !important}</style>` : '';
   // Where the home bar floats (0.43), for a page that leaves room for it: known before the first paint, so nothing jumps.
-  const room = live && inset ? `<style>:root{--host-top:${Math.round(inset.top)}px;--host-cap:${Math.round(inset.cap)}px}<\/style><script>document.documentElement.classList.add('in-host')<\/script>` : '';
+  // Otherwise a live app sits under the strip (0.45), which shows its name and the way to its settings.
+  const room = live && inset
+    ? `<style>:root{--host-top:${Math.round(inset.top)}px;--host-cap:${Math.round(inset.cap)}px}<\/style><script>document.documentElement.classList.add('in-host')<\/script>`
+    : live
+      ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
+      : '';
   const head = csp() + BARS + type + colour + room + (live ? SHIM + given : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');

@@ -398,34 +398,39 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   return (
     <div ref={scrRef} className={cx('scr ap ap-hosted', roomy ? 'is-roomy' : 'is-strip')} style={apBg ? { background: apBg, ['--apbg' as string]: apBg } : undefined}>
       <div className={cx('ap-hb', glassDark && 'is-dark')} style={apBg ? { ['--apink' as string]: apInk } : undefined}>
-        <span className="sr-only">{tool.name}</span>
+        {/* The app's name on the left, so that corner is never empty, and the app no longer repeats it (Julian, 16 December). */}
+        <span className="hb-name">{tool.name}</span>
         <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
           {canChange && (
+            // "Customise": the word for reshaping the app, chosen over Change and Improve (Julian, 16 December).
             <button type="button" className="hb-change" onClick={() => setChange(true)}>
-              Change
+              Customise
             </button>
           )}
           <button
             type="button"
-            className="hb-more"
-            aria-label="More"
+            className="hb-more hb-gear"
+            aria-label="Settings"
             onClick={() => {
+              // The app's own settings when it has them (they end with Report and Remove); otherwise Everything's.
+              const own = items.find((x) => x.label === 'Settings');
+              if (own) return cmd.current?.('tap', own.id);
               setSure(false);
               setMenu(true);
             }}
           >
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="12" r="2.1" /><circle cx="12" cy="12" r="2.1" /><circle cx="19" cy="12" r="2.1" /></svg>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z" /><circle cx="12" cy="12" r="3.2" /></svg>
           </button>
           <span className="hb-sep" aria-hidden="true" />
           <button type="button" className="hb-home" aria-label="Home" onClick={() => go('')}>
-            <svg viewBox="236 270 548 484" width="22" height="20" aria-hidden="true"><path fill="currentColor" d="M256.12 737.28V286.72H582.78V382.78H369.07V455.99H547.73V547.04H369.07V641.22H587.16V737.28Z" /><circle className="hb-dot" cx="701.2" cy="670.6" r="66.6" /></svg>
+            <svg viewBox="236 270 548 484" width="26" height="23" aria-hidden="true"><path fill="currentColor" d="M256.12 737.28V286.72H582.78V382.78H369.07V455.99H547.73V547.04H369.07V641.22H587.16V737.28Z" /><circle className="hb-dot" cx="701.2" cy="670.6" r="66.6" /></svg>
           </button>
         </div>
       </div>
-      <AppFrame tool={tool} wish={wish} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} />
+      <AppFrame tool={tool} wish={wish} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? setReport(true) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">
-          {items.map((it) => (
+          {items.filter((it) => it.label !== 'Settings').map((it) => (
             <Slab
               key={it.id}
               size="lg"
@@ -506,24 +511,41 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         dictate
         note="This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change."
         extra={
-          ideas.length > 0 ? (
+          ideas.length > 0 || prevHtml(tool.id) ? (
             <div className="ap-idealist">
-              <p className="ap-ideas-h">Or tap an idea</p>
+              {ideas.length > 0 && <p className="ap-ideas-h">Or tap an idea</p>}
               {ideas.map((x, i) => (
                 <Slab key={x} size="lg" className="hb-idea" onClick={() => (setChange(false), addIdea(x, i))}>
                   <LineIcon name="bulb" size={20} /> {x}
                 </Slab>
               ))}
-              <button
-                type="button"
-                className="ap-ideas-off"
-                onClick={() => {
-                  track('app_idea', { how: 'hide' });
-                  write('app-ideas-off:' + tool.id, true);
-                }}
-              >
-                Hide these ideas
-              </button>
+              {ideas.length > 0 && (
+                <button
+                  type="button"
+                  className="ap-ideas-off"
+                  onClick={() => {
+                    track('app_idea', { how: 'hide' });
+                    write('app-ideas-off:' + tool.id, true);
+                  }}
+                >
+                  Hide these ideas
+                </button>
+              )}
+              {/* Undo here only when there are no ideas, so the sheet always fits; the gear's sheet always has it. */}
+              {ideas.length === 0 && !!prevHtml(tool.id) && (
+                <Slab
+                  size="lg"
+                  className="hb-undo"
+                  onClick={() => {
+                    undoApp(tool.id);
+                    setChange(false);
+                    track('app_undo', {});
+                    toast('Put back. Undo again to return');
+                  }}
+                >
+                  <I.undo /> Undo the last change
+                </Slab>
+              )}
             </div>
           ) : undefined
         }

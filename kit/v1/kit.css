@@ -529,3 +529,9 @@ html.in-host .ui-sheet.full { height: calc(100% - var(--host-top) - 6px); }
 html.in-host .ui-hosttitle { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: nowrap; }
 html.in-host .ui-hosttitle > h1, html.in-host .ui-hosttitle > .ui-largetitle { flex: none; min-width: 0; }
 html.in-host .ui-hostjoined { flex: none; margin: 0 !important; display: inline-flex; align-items: center; gap: 6px; }
+
+/* The strip above the app inside Everything (0.45): it shows the app's name and the way to settings. */
+html.in-strip .ui-host-named { display: none !important; }
+html.in-strip .ui-host-hide { display: none !important; }
+.ui-hostrows { margin-top: 8px; }
+html.in-strip .ui-host-namedrow { justify-content: flex-end; }

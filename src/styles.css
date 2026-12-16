@@ -1543,3 +1543,82 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 @media (min-width: 520px) and (min-height: 820px) {
   .app, .app[data-jn] { border: 0; border-radius: 36px; clip-path: inset(0 round 36px); box-shadow: none; }
 }
+
+/* ---------- The library, sized by measuring (0.45, Julian, 16 December) ----------
+   Cards never stretch to fill the page; they keep their size, get a little smaller only when that lets every one fit,
+   and otherwise the list scrolls properly (useBanFit in Home.tsx). Spare room under a short library holds ideas. */
+.h-bans .h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban, .h-bans.n3 .h-ban { flex: 0 0 auto; height: var(--banh, 178px); min-height: 0; max-height: none; flex-direction: row; }
+.h-bans.n1 .h-ban-in, .h-bans.n2 .h-ban-in, .h-bans.n3 .h-ban-in { width: 52%; }
+.h-bans.n1 .h-peek, .h-bans.n2 .h-peek, .h-bans.n3 .h-peek { top: 20px; bottom: auto; left: auto; right: 20px; transform: none; width: min(128px, 36%); }
+.h-bans.n1 .h-ban .h-ban-name { font-size: 25px; }
+.h-bans.is-small .h-ban { padding: 14px 16px; }
+.h-bans.is-small .h-ban .h-ban-icon { width: 34px; height: 34px; border-radius: 10px; margin-bottom: 8px; }
+.h-bans.is-small .h-ban .h-ban-icon .h-icon2-mark { font-size: 19px; }
+.h-bans.is-small .h-ban .h-ban-name { font-size: 21px; -webkit-line-clamp: 1; }
+.h-bans.is-small .h-ban .h-ban-idea { font-size: 14px; -webkit-line-clamp: 1; }
+.h-bans.is-small .h-peek { width: min(112px, 34%); top: 16px; }
+
+/* Holding a card lifts the card itself over the blur (no copy of it). */
+.h-bans > .h-ban.is-held, .h-bans > .h-ban.is-landing { animation: none; position: relative; z-index: 61; transition: transform 300ms cubic-bezier(.34, 1.4, .64, 1), box-shadow 300ms ease; }
+.h-bans > .h-ban.is-held { transform: scale(1.035); box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .12); }
+.h-bans > .h-ban.is-landing { transition-duration: 220ms; transition-timing-function: ease-out; }
+
+/* Make another: things they could make next, under a short library. */
+.h-next { flex: none; margin-top: 8px; animation: h-card-in 520ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms + 80ms); }
+.h-next-head { font: 600 15px/20px -apple-system, system-ui, sans-serif; color: var(--ink2); margin: 0 2px 10px; }
+.h-next-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.h-next-item { appearance: none; border: 0; margin: 0; padding: 8px 12px 8px 8px; display: flex; align-items: center; gap: 10px; height: var(--ih, 64px); overflow: hidden; border-radius: 18px; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); color: var(--ink); font: 600 14px/18px -apple-system, system-ui, sans-serif; text-align: left; -webkit-tap-highlight-color: transparent; transition: transform 140ms ease; }
+.h-next-item:active { transform: scale(.96); }
+.h-next-pic { flex: none; width: 44px; height: 44px; border-radius: 11px; background-size: cover; background-position: top center; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); }
+.h-next-words { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .h-next { animation: none; } }
+.h-next-item { box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ink) 10%, transparent); }
+.h-next-pic { height: calc(var(--ih, 64px) - 16px); max-height: 64px; width: auto; aspect-ratio: 1; }
+.h-next.is-tall .h-next-item { flex-direction: column; align-items: stretch; padding: 0; gap: 0; }
+.h-next.is-tall .h-next-pic { flex: 1 1 auto; width: 100%; height: auto; max-height: none; aspect-ratio: auto; border-radius: 0; background-size: cover; background-position: top center; box-shadow: none; border-bottom: .5px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+.h-next.is-tall .h-next-words { flex: none; padding: 9px 12px 10px; font-size: 14px; line-height: 17px; -webkit-line-clamp: 2; }
+.h-next:not(.is-tall) .h-next-pic { max-height: 40px; }
+.h-next:not(.is-tall) .h-next-item { gap: 9px; padding-right: 10px; }
+.h-next:not(.is-tall) .h-next-words { font-size: 13.5px; line-height: 17px; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+/* When an app goes and the rest can be bigger, they grow into it smoothly rather than jumping. */
+.h-bans > .h-ban { transition: height 380ms cubic-bezier(.32, .72, 0, 1); }
+.h-bans > .h-ban.is-held, .h-bans > .h-ban.is-landing { transition: height 380ms cubic-bezier(.32, .72, 0, 1), transform 300ms cubic-bezier(.34, 1.4, .64, 1), box-shadow 300ms ease; }
+@media (prefers-reduced-motion: reduce) { .h-bans > .h-ban { transition: none; } }
+.h-bans .h-ban .h-ban-name, .h-bans .h-ban .h-ban-idea { transition: font-size 380ms cubic-bezier(.32, .72, 0, 1); }
+.h-bans .h-ban .h-ban-icon { transition: width 380ms cubic-bezier(.32, .72, 0, 1), height 380ms cubic-bezier(.32, .72, 0, 1), margin 380ms cubic-bezier(.32, .72, 0, 1); }
+.h-bans .h-ban { transition: height 380ms cubic-bezier(.32, .72, 0, 1), padding 380ms cubic-bezier(.32, .72, 0, 1); }
+
+/* ---------- Room above Everything's own screens (0.45, Julian, 16 December) ----------
+   On a phone the status bar gives the room (safe area). Where there is none (a browser, the computer frame) the top
+   row still keeps clear of the screen's rounded corner: at least as far from the top as the side margin is from the side,
+   plus room for the corner's curve. */
+.app[data-jn] .scr { padding-top: max(var(--st), 18px); }
+.app[data-jn] .scr.h-v2 { padding-top: max(var(--st), 26px); }
+
+/* ---------- The strip, again (0.45, Julian, 16 December) ----------
+   The app's name on the left (never an empty corner), and on the right one capsule: Customise, settings (a gear, which
+   opens the app's own settings), and home as Everything's E, bigger than before. */
+.app .ap-hosted.is-strip .ap-wrap { margin-top: 60px; }
+.app .ap-hb { left: 0; right: 0; top: calc(var(--st) + 8px); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 0 20px; }
+.app .hb-name { flex: 1 1 auto; min-width: 0; font: 700 19px/1.2 -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.02em; color: var(--apink, #111); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .hb-cap { flex: none; height: 44px; border-radius: 22px; padding: 0 5px; gap: 2px; }
+.app .hb-cap > button { height: 36px; min-width: 40px; border-radius: 18px; }
+.app .hb-cap .hb-change { padding: 0 12px 0 13px; font-size: 15.5px; }
+.app .hb-cap .hb-gear svg { width: 23px; height: 23px; fill: none; }
+.app .hb-cap .hb-home { padding: 0 9px 0 8px; }
+.app .hb-cap .hb-home svg { width: 26px; height: 23px; }
+.app .ap-idealist .hb-undo { justify-content: flex-start; gap: 10px; margin-top: 6px; }
+
+/* ---------- The first screen, livelier (0.45, Julian, 16 December) ---------- */
+@property --g { syntax: '<color>'; inherits: false; initial-value: #c7c7cc; }
+.h-start .scr-body { position: relative; }
+.h-sglow { position: absolute; z-index: 0; left: 0; right: 0; top: 20px; height: min(620px, 72%); pointer-events: none;
+  background: radial-gradient(85% 62% at 50% 46%, color-mix(in srgb, var(--g) 62%, transparent) 0%, color-mix(in srgb, var(--g) 34%, transparent) 46%, transparent 82%);
+  transition: --g 900ms ease; }
+html[data-dark='1'] .h-sglow { background: radial-gradient(85% 62% at 50% 46%, color-mix(in srgb, var(--g) 44%, transparent) 0%, color-mix(in srgb, var(--g) 20%, transparent) 46%, transparent 82%); }
+.h-start .h-top, .h-start .h-show, .h-start .h-dots, .h-start .h-make, .h-start .h-ask, .h-start .h-chips { position: relative; z-index: 1; }
+.h-chip .h-chip-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .06); }
+.h-chip .h-chip-ic svg { width: 18px; height: 18px; }
+.h-v2 .h-chip { gap: 11px; padding-left: 10px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .h-sglow { transition: none; } }
+.h-start .scr-body { overflow-x: clip; }

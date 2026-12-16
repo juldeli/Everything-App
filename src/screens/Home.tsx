@@ -254,12 +254,28 @@ function HoldMenu() {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   });
-  const close = () => {
+  // The real card is lifted, never a copy of it (0.45, Julian, 16 December: removing was "still not clean": the copy's
+  // preview started blank and the card behind it was still there, so two things moved at once).
+  const card = () => (h ? (document.querySelector(`[data-tid="${CSS.escape(h.tool.id)}"]`) as HTMLElement | null) : null);
+  useEffect(() => {
+    const el = card();
+    if (!el || out) return;
+    el.classList.add('is-held');
+    return undefined;
+  });
+  const close = (gone = false) => {
     setOut(true);
-    window.setTimeout(() => setH(null), 200);
+    const el = card();
+    if (el && !gone) {
+      el.classList.remove('is-held');
+      el.classList.add('is-landing');
+      window.setTimeout(() => el.classList.remove('is-landing'), 260);
+    }
+    window.setTimeout(() => setH(null), 220);
   };
   if (!h && !naming) return null;
-  const root = document.querySelector('.app') || document.body;
+  // Inside the library's own layer, so the lifted card (in that layer too) can sit above the blur.
+  const root = document.querySelector('.h-lib2 .scr-body') || document.querySelector('.app') || document.body;
   const tool = h?.tool;
   const r = h?.rect;
   const vh = window.innerHeight;
@@ -299,13 +315,13 @@ function HoldMenu() {
               return;
             }
             track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hold' });
-            close();
-            // The card folds away and the ones under it slide up into its place, then it is removed (Julian, 15 December:
-            // removing "glitched" the whole screen).
-            window.setTimeout(() => leaveCard(tool.id, () => {
+            // One movement: the lifted card itself shrinks away where it is while the blur lifts, then its place closes
+            // and the cards under it glide up. Nothing else on the page changes size when it is finally taken out.
+            close(true);
+            leaveCard(tool.id, () => {
+              // No message: the card going away is the answer, and a toast at the top covered the name.
               removeTool(tool.id);
-              toast('Removed ' + tool.name);
-            }), 190);
+            });
           },
         },
       ]
@@ -313,14 +329,7 @@ function HoldMenu() {
   return createPortal(
     <>
       {h && r && (
-        <div className={cx('h-hold', out && 'is-out')} onClick={close} role="dialog" aria-label={'Options for ' + h.tool.name}>
-          <div
-            className={cx('h-hold-lift', h.kind === 'icon' && 'is-icon')}
-            style={{ left: r.left, top: r.top, width: r.width, height: r.height }}
-            aria-hidden="true"
-          >
-            {h.kind === 'icon' ? <AppIcon tool={h.tool} still /> : <AppBanner tool={h.tool} still />}
-          </div>
+        <div className={cx('h-hold', out && 'is-out')} onClick={() => close()} role="dialog" aria-label={'Options for ' + h.tool.name}>
           {/* Only the round buttons catch a tap: the gaps beside them close the menu like the rest of the page (Julian, 15 December). */}
           <div className="h-hold-acts" style={{ top }}>
             {acts.map((a, i) => (
@@ -356,16 +365,27 @@ function leaveCard(id: string, done: () => void) {
   const h = el.getBoundingClientRect().height;
   const gap = parseFloat(getComputedStyle(el.parentElement || el).rowGap || '0') || 0;
   el.style.pointerEvents = 'none';
-  const a = el.animate(
+  // 1. the card itself goes: smaller and see-through, from where it was lifted
+  const away = el.animate(
     [
-      { height: h + 'px', marginBottom: '0px', opacity: 1, transform: 'scale(1)', minHeight: h + 'px' },
-      { height: h + 'px', marginBottom: '0px', opacity: 0, transform: 'scale(0.94)', minHeight: h + 'px', offset: 0.45 },
-      { height: '0px', marginBottom: -gap + 'px', opacity: 0, transform: 'scale(0.94)', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px' },
+      { opacity: 1, transform: 'scale(1.035)' },
+      { opacity: 0, transform: 'scale(0.82)' },
     ],
-    { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' },
+    { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
   );
-  a.onfinish = done;
-  a.oncancel = done;
+  el.classList.remove('is-held');
+  // 2. then its place closes, so the cards under it move up together, smoothly, once
+  window.setTimeout(() => {
+    const fold = el.animate(
+      [
+        { height: h + 'px', minHeight: '0px', marginBottom: '0px', opacity: 0, transform: 'scale(0.82)' },
+        { height: '0px', minHeight: '0px', marginBottom: -gap + 'px', opacity: 0, transform: 'scale(0.82)', paddingTop: '0px', paddingBottom: '0px' },
+      ],
+      { duration: 340, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' },
+    );
+    fold.onfinish = done;
+    fold.oncancel = done;
+  }, 170);
 }
 
 /** A name that has just been changed writes itself in: the old one lifts away and the new letters rise in one after
@@ -574,6 +594,84 @@ function AppIcon({ tool, still }: { tool: Tool; still?: boolean }) {
 }
 
 /**
+ * How big the library's cards are (0.45, Julian, 16 December). Cards never stretch to fill the page, and the page never
+ * scrolls by a little: every card keeps its full size while they all fit; if they would fit when a little smaller, they
+ * get smaller (never below a size that still reads); past that they keep their full size and the list scrolls properly.
+ * How many fit depends on the phone, so it is measured, never a fixed number. Room left under a short library is
+ * given to ideas for the next app, so it is never an empty half page.
+ */
+const BAN_FULL = 178;
+const BAN_SMALL = 160; // phones under 700 points tall
+const BAN_MIN = 132;
+const IDEA_HEAD = 38; // its heading
+function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number) {
+  const [fit, setFit] = useState<{ h: number; small: boolean; ideas: number; ih: number }>({ h: 0, small: false, ideas: 0, ih: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const room = el.clientHeight;
+      if (!room) return;
+      const full = window.innerHeight < 700 ? BAN_SMALL : BAN_FULL;
+      const gap = parseFloat(getComputedStyle(el).rowGap || '0') || 0;
+      const need = (h: number) => n * h + Math.max(0, n - 1) * gap;
+      let h = full;
+      if (need(full) > room) {
+        const squeezed = Math.floor((room - Math.max(0, n - 1) * gap) / n);
+        h = squeezed >= BAN_MIN ? squeezed : full;
+      }
+      const left = room - need(h) - (n ? gap : 0);
+      // the room left is filled by ideas: as many rows as fit at 64 points or more, each row as tall as shares the room
+      const free = left - IDEA_HEAD;
+      const rows = n > 0 && free >= 64 ? Math.min(3, Math.floor((free + 10) / 74)) : 0;
+      const ideas = rows * 2;
+      const ih = rows ? Math.min(220, Math.floor((free - (rows - 1) * 10) / rows)) : 0;
+      setFit((f) => (f.h === h && f.small === h < 168 && f.ideas === ideas && f.ih === ih ? f : { h, small: h < 168, ideas, ih }));
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [ref, n]);
+  return fit;
+}
+
+/** Under a short library: a few things they could make next, each a tap from being made (the first screen's examples,
+ *  leaving out kinds they already have). */
+function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[] }) {
+  const have = tools.map((t) => (t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')).toLowerCase()).join(' ');
+  const picks = EXAMPLES.filter((e) => !e.tags.some((w) => have.includes(w))).slice(0, count);
+  if (!picks.length) return null;
+  return (
+    <div className={cx('h-next', h >= 128 && 'is-tall')} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px' } as React.CSSProperties}>
+      <div className="h-next-head">Make another</div>
+      <div className="h-next-list">
+        {picks.map((e) => (
+          <button
+            key={e.key}
+            type="button"
+            className="h-next-item"
+            onClick={() => {
+              sfx('pick');
+              holdWish(e.words);
+              go('make', { k: uid() });
+            }}
+          >
+            <span className="h-next-pic" style={{ backgroundImage: `url(${exampleImg(e.key)})` }} aria-hidden="true" />
+            <span className="h-next-words">{cap(e.words)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
+/**
  * The library (0.20, Julian, 13 December: "not clean", "not super minimalist", the date "just extra text"): the name at
  * the top with a plain button for You, then every app as an icon in its own colours with its name under it, the one
  * opened last first, like a phone's home screen; the "Make me a…" bar at the bottom, in reach of the thumb. No second
@@ -585,6 +683,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const last = newest.find((t) => t.id === lastId);
   const all = last ? [last, ...newest.filter((t) => t !== last)] : newest;
   useCalmFrame();
+  const bans = useRef<HTMLDivElement>(null);
+  const fit = useBanFit(bans, all.length);
   return (
     <div className="scr h-v2 h-lib2">
       {/* The page behind the apps takes their colours (Julian, 14 December: "number 3"): a soft light from each of the
@@ -593,7 +693,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
         {all.length > 0 &&
           [0, 1, 2, 3].map((i) => {
             const t = all[i % all.length];
-            return <GlowSpot key={i + t.id} tool={t} at={i} />;
+            return <GlowSpot key={i} tool={t} at={i} />;
           })}
       </div>
       <div className="scr-body">
@@ -611,10 +711,11 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
         {/* Every app as a wide card with a live peek inside it, the list scrolling when there are more than fit. Never a
             grid of icons with names under them: that reads as a second home screen inside the iPhone, which Apple's review
             guideline 2.5.8 turns away ("apps that create alternate desktop/home screen environments"; Julian, 15 December). */}
-        <div className={cx('h-bans', 'n' + Math.min(all.length, 5))}>
+        <div className={cx('h-bans', 'n' + Math.min(all.length, 5), fit.small && 'is-small')} ref={bans} style={fit.h ? ({ ['--banh' as string]: fit.h + 'px' } as React.CSSProperties) : undefined}>
           {all.map((t, i) => (
             <AppBanner key={t.id} tool={t} n={i} />
           ))}
+          {ai && fit.ideas > 0 && <NextIdeas count={fit.ideas} h={fit.ih} tools={all} />}
         </div>
       </div>
       <HoldMenu />
@@ -722,6 +823,9 @@ export function Start({ preview = false }: { preview?: boolean }) {
             </button>
           )}
         </div>
+        {/* A soft light in the colour of the app on show, behind it, changing with it: the page is alive with the apps'
+            colours, while Everything's own parts stay black and white (Julian, 16 December: "boring vibes"). */}
+        <div className="h-sglow" aria-hidden="true" style={{ ['--g' as string]: EXAMPLES[at].glow } as React.CSSProperties} />
         <Showcase at={at} onStep={step} />
         <Dots at={at} n={EXAMPLES.length} />
         <h1 className="h-make">Make me a…</h1>
@@ -738,7 +842,11 @@ export function Start({ preview = false }: { preview?: boolean }) {
                 setWish(c.next);
               }}
             >
-              {!wish.trim() && !c.wild && <LineIcon name={START_ICON[i] || 'plus'} size={20} />}
+              {!wish.trim() && !c.wild && (
+                <span className="h-chip-ic" style={{ background: START_TINT[i] || '#8e8e93' }} aria-hidden="true">
+                  <LineIcon name={START_ICON[i] || 'plus'} size={18} />
+                </span>
+              )}
               <span>{c.label}</span>
             </button>
           ))}
@@ -764,6 +872,9 @@ export function Start({ preview = false }: { preview?: boolean }) {
 // The starts' icons, in the order of STARTERS: tracker, planner, timer, game. Line icons in the text colour: the only
 // colour on this screen belongs to the apps sliding past (Julian, 13 December: "should be black and white").
 const START_ICON = ['chart', 'calendar', 'timer', 'game'];
+// Each in one of Apple's system colours on a small tile, as rows are in iPhone Settings (0.45, Julian, 16 December:
+// the bottom half was "too bland").
+const START_TINT = ['#34c759', '#ff9500', '#5856d6', '#ff2d55'];
 if (START_ICON.length !== STARTERS.length) throw new Error('every start needs an icon');
 
 /** You and settings: a head and shoulders inside a thin circle, drawn in the text colour with nothing behind it (Julian,
