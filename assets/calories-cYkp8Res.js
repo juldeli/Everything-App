@@ -60,6 +60,23 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
+/* First open (16 December): build your plan first, as Cal AI does ("Answer lifestyle questions to build your plan"). */
+#ob .ui-scroll { display: flex; }
+.cl-ob { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: calc(var(--safe-top, 0px) + 28px) var(--side) 12px; text-align: center; }
+.cl-ob-art { width: min(220px, 56vw); aspect-ratio: 1; }
+.cl-ob-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.cl-ob h1 { margin: 10px 0 0; font: 800 32px/37px var(--ui-display); letter-spacing: -0.03em; text-wrap: balance; }
+.cl-ob-sub { margin: 0; max-width: 310px; font: 400 17px/23px var(--ui-font); color: var(--ink2); text-wrap: pretty; }
+.cl-ob-how { list-style: none; margin: 14px 0 0; padding: 0; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.cl-ob-how li { display: flex; align-items: center; gap: 14px; font: 500 16px/21px var(--ui-font); }
+.cl-ob-how b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--lift); font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
+.cl-ob-foot { flex: none; padding: 10px var(--side) calc(var(--safe-bottom, 0px) + 14px); display: flex; flex-direction: column; gap: 4px; }
+.cl-ob-foot .ui-btn.block { height: 54px; border-radius: 27px; font-size: 17px; }
+.cl-ob-alt { display: flex; justify-content: center; gap: 4px; }
+.cl-ob-alt .ui-btn { height: 44px; font-size: 16px; color: var(--ink2); }
+@media (max-height: 700px) { .cl-ob { gap: 6px; padding-top: calc(var(--safe-top, 0px) + 14px); } .cl-ob-art { width: min(150px, 40vw); } .cl-ob h1 { font-size: 28px; line-height: 33px; margin-top: 4px; } .cl-ob-how { gap: 8px; margin-top: 8px; } }
+@media (prefers-reduced-motion: no-preference) { .cl-ob-art .arc { animation: cl-ob-arc 1.1s cubic-bezier(.32, .72, 0, 1) .15s both; } }
+@keyframes cl-ob-arc { from { stroke-dashoffset: 100; } }
 :root { --pro: #e5484d; --carb: #e39a12; --fat: #3d86f0; --lift: 0 1px 2px rgba(17, 17, 17, .04), 0 8px 22px rgba(17, 17, 17, .06); --flame: #f26b1d; }
 :root[data-dark] { --lift: none; }
 .cl-in { max-width: 720px; margin: 0 auto; }
@@ -360,6 +377,26 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 </head>
 <body>
 <div class="ui-app" id="app">
+
+  <!-- First open: build your plan -->
+  <section class="ui-screen" id="ob" hidden>
+    <div class="ui-scroll">
+      <div class="cl-ob">
+        <div class="cl-ob-art" id="ob-art"></div>
+        <h1>Let's build your plan</h1>
+        <p class="cl-ob-sub">A few questions about you, and it works out how much to eat in a day.</p>
+        <ol class="cl-ob-how">
+          <li><b>1</b><span>Answer a few questions to build your plan</span></li>
+          <li><b>2</b><span>Snap, say or search what you eat</span></li>
+          <li><b>3</b><span>See what's left for today</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="cl-ob-foot">
+      <button class="ui-btn block" type="button" id="ob-go">Build my plan</button>
+      <div class="cl-ob-alt"><button class="ui-btn plain" type="button" id="ob-mine">I know my numbers</button><button class="ui-btn plain" type="button" id="ob-later">Later</button></div>
+    </div>
+  </section>
 
   <!-- Today -->
   <section class="ui-screen has-tabbar" id="home">
@@ -1579,7 +1616,25 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   };
   var lastT = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; var t = today(); if (t !== lastT) { if (V.day === lastT) V.day = t; lastT = t; heroShown = null; renderAll(); } });
-  renderHome(); renderFoods(); UI.show('home');
+  // First open, with nothing logged and no goal: build the plan first (16 December, a friend of Julian's, from Cal AI's
+  // page: "Answer lifestyle questions to build your plan, snap a photo of your meal, get your nutritional breakdown").
+  // Whichever way they leave it, it is not shown again: the goal card on Today asks after that.
+  function obArt() {
+    var plate = '<circle cx="100" cy="100" r="58" fill="var(--surface)" style="filter:drop-shadow(0 6px 14px rgba(17,17,17,.10))"/><circle cx="100" cy="100" r="44" fill="none" stroke="var(--fill2)" stroke-width="1.5"/>';
+    var food = '<path d="M74 104c2-14 14-22 26-20 6-8 20-8 26 1 8 1 12 9 10 17-4 10-14 14-30 14s-30-3-32-12z" fill="#f2c46b"/><circle cx="86" cy="96" r="9" fill="var(--pro)"/><circle cx="104" cy="90" r="7" fill="#48b04f"/><circle cx="118" cy="100" r="8" fill="var(--fat)" opacity=".85"/><path d="M84 112c8 4 24 5 34 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>';
+    var ring = '<circle cx="100" cy="100" r="86" fill="none" stroke="var(--fill2)" stroke-width="12"/><circle class="arc" cx="100" cy="100" r="86" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="34" transform="rotate(-90 100 100)"/>';
+    var dots = '<circle cx="176" cy="60" r="7" fill="var(--carb)"/><circle cx="28" cy="132" r="6" fill="var(--pro)"/><circle cx="160" cy="168" r="5" fill="var(--fat)"/>';
+    return '<svg viewBox="0 0 200 200" aria-hidden="true">' + ring + plate + food + dots + '</svg>';
+  }
+  function startOb() {
+    if (S.goal || S.ob || Object.keys(S.days).length) return false;
+    $('#ob-art').innerHTML = obArt(); UI.show('home'); UI.show('ob'); return true;
+  }
+  var leaveOb = function (then) { return function () { S.ob = 1; save(); UI.show('home'); if (then) openGoal(then); }; };
+  $('#ob-go').onclick = leaveOb('work');
+  $('#ob-mine').onclick = leaveOb('mine');
+  $('#ob-later').onclick = leaveOb(null);
+  renderHome(); renderFoods(); if (!startOb()) UI.show('home');
 })();
 <\/script>
 <!--IDEAS: Show calories by meal on Progress | Add a note to a day | Copy a whole day to today-->
