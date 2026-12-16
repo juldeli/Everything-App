@@ -1,0 +1,327 @@
+/**
+ * First-time tips (0.51; a friend's feedback via Julian, 16 December: "a little tutorial with those little pop outs that
+ * blur the rest of the screen to teach user how to use each mini app. shouldn't be cumbersome or annoying").
+ *
+ * Each app has a few tips, each one sentence pointing at one control. The script that shows them (tour-run.js) goes
+ * into every live app's page; it asks the phone for the tips not seen yet and shows one or two at a quiet moment when
+ * their controls are on screen, so a tip about ticking something off waits until there is something to tick.
+ *
+ * Tips for the ready-made apps are written here (their pages are left as they are). An app the AI writes ends with
+ * <!--TOUR: [{"sel":"#add","say":"Tap + to add your first plant."}]--> and is read the same way.
+ * Which tips each app has seen is kept on the phone under app-tour:<id>; closing them with the cross turns them off.
+ */
+import RUN from './tour-run.js?raw';
+import { kitOf } from './kit';
+import type { ModelId } from './models';
+
+/** `need`: a tip about something that only matters once there is something in the app waits until this is in the page. */
+export type Tip = { sel: string; say: string; need?: string };
+/** `wait`: while this shows (a first-run question inside the page), no tip turns up. */
+export type TourPlan = { wait?: string; tips: Tip[] };
+/** What an app has seen: the tips shown (by their selectors), or 'off' once closed with the cross. */
+export type TourSeen = string[] | 'off';
+
+/** The script, ready to go in a page's head. Nothing in it can end the script element early. */
+export const TOUR_SCRIPT = `<script>${RUN.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')}<\/script>`;
+
+/**
+ * The ready-made apps' tips, in order of how much they matter. The first ones point at what is on the screen the first
+ * time it opens; later ones at things that only appear once something is in it (they turn up then).
+ * Words: one plain sentence, what a tap does, for someone who has never used an app like it.
+ */
+export const MODEL_TOUR: Record<ModelId, TourPlan> = {
+  flashcards: {
+    tips: [
+      { sel: '#hero-new', say: 'Tap here to make your first set of cards.' },
+      { sel: '#hero-imp', say: 'Have cards somewhere else? Bring them in here.' },
+      { sel: '#hero-go', say: 'Tap here to carry on where you left off.' },
+      { sel: '.fc-setcard', say: 'Tap a set to flip, learn, test or play Match.' },
+    ],
+  },
+  habits: {
+    tips: [
+      { sel: '#first-build', say: 'Tap here to start a habit you want to build.' },
+      { sel: '#popular', say: 'Or add one of these in a single tap.' },
+      { sel: '.hb-check', say: 'Tap the circle each day you do it.' },
+      { sel: '[data-tab=stats]', say: 'Your streaks and progress are in here.', need: '.hb-check' },
+    ],
+  },
+  calories: {
+    wait: '#ob',
+    tips: [
+      { sel: '#fab', say: 'Tap + to log a meal: snap a photo, say it, or search.' },
+      { sel: '#week', say: 'Tap a day to look back at what you ate.' },
+      { sel: '#hero-btn', say: 'Tap the ring to switch between left and eaten.' },
+      { sel: '[data-tab=prog]', say: 'Your weight and trends are in Progress.', need: '[data-item]' },
+    ],
+  },
+  periods: {
+    wait: '#su-when',
+    tips: [
+      { sel: '[data-act]', say: 'Tap here when your period starts and ends, so it learns your cycle.' },
+      { sel: '#quick', say: 'Tap these to note how you feel today.' },
+      { sel: '[data-tab=cal]', say: 'Your calendar shows past and coming periods.' },
+    ],
+  },
+  workouts: {
+    tips: [
+      { sel: '#quick', say: 'Tap here to start a workout and log your sets.' },
+      { sel: '#explore', say: 'Not sure what to do? Pick a ready-made plan here.' },
+      { sel: '[data-rstart]', say: 'Tap Start on a routine to begin it.' },
+      { sel: '[data-tab=prog]', say: 'Your records and progress are in here.' },
+    ],
+  },
+  journal: {
+    tips: [
+      { sel: '#ask .jn-faces', say: "Tap how you feel to start today's entry." },
+      { sel: '#guide', say: 'Or answer three short prompts, morning or evening.' },
+      { sel: '[data-tab=st]', say: 'See what lifts your mood in Stats.', need: '.jn-entry' },
+    ],
+  },
+  sleep: {
+    tips: [
+      { sel: '#ask-log', say: 'Tap here each morning to log how you slept.' },
+      { sel: '#energy', say: 'Your energy through the day, worked out from your sleep.' },
+      { sel: '#why', say: 'Tap to see how your sleep score is worked out.' },
+      { sel: '[data-tab=wd]', say: 'Breathing and a plan for bedtime are in Wind down.' },
+    ],
+  },
+  budget: {
+    tips: [
+      { sel: '#start-in', say: 'Type the money you have now, then tap Start my budget.' },
+      { sel: '.ui-fab[data-add]', say: 'Tap + to add something you spent or were paid.' },
+      { sel: '.bg-cat', say: 'Tap a category to give it money or see what you spent.' },
+      { sel: '#auto', say: 'Tap Assign to fill your bills and targets first.' },
+    ],
+  },
+  weight: {
+    tips: [
+      { sel: '[data-log]', say: 'Tap + each time you weigh yourself.' },
+      { sel: '#go-goal', say: "Set a goal here to see when you'll reach it." },
+      { sel: '[data-tab=rp]', say: 'Charts of your weight over time are in Reports.', need: '#go-goal' },
+    ],
+  },
+  planner: {
+    wait: '#rt-go',
+    tips: [
+      { sel: '.ui-tabadd[data-add]', say: 'Tap + to add a task to your day.' },
+      { sel: '#week', say: 'Tap a day to plan ahead.' },
+      { sel: '.ck', say: 'Tap the circle when a task is done.' },
+      { sel: '[data-tab=ib]', say: 'Things with no day yet wait in the Inbox.' },
+    ],
+  },
+  todo: {
+    tips: [
+      { sel: '.ui-fab[data-add]', say: "Tap + and type a task, like 'call Mum tomorrow 6pm'." },
+      { sel: '[data-tab=up]', say: "Upcoming shows what's due on the days ahead." },
+      { sel: '.td-ck', say: 'Tap the circle to tick a task off.' },
+    ],
+  },
+  meals: {
+    tips: [
+      { sel: '#pl-fill', say: 'Tap here and it plans your week of meals for you.' },
+      { sel: '[data-tab=gr]', say: 'Your shopping list for the week is in Groceries.' },
+      { sel: '.ml-meal', say: 'Tap a meal for its recipe and step-by-step cooking.' },
+      { sel: '[data-tab=dc]', say: 'Find new recipes in Discover.' },
+    ],
+  },
+  quit: {
+    tips: [
+      { sel: '#presets', say: "Pick what you're quitting to start counting." },
+      { sel: '#sos', say: 'Feeling an urge? Tap here to ride it out.' },
+      { sel: '#check', say: 'Check in each evening to keep your run going.' },
+      { sel: '[data-prog]', say: 'Your milestones and calendar are in here.', need: '#sos' },
+    ],
+  },
+  focus: {
+    tips: [
+      { sel: '#go', say: 'Tap to start. The plant grows while you focus.' },
+      { sel: '#tagbtn', say: "Tap to say what you're focusing on." },
+      { sel: '[data-garden]', say: 'Every plant you grow goes in your garden.' },
+    ],
+  },
+  books: {
+    tips: [
+      { sel: '[data-add]', say: 'Tap + to add a book: search for it or type it in.' },
+      { sel: '#goal', say: 'Your reading goal for the year. Tap to change it.' },
+      { sel: '[data-timer]', say: "Tap to time your reading, then say what page you're on." },
+    ],
+  },
+  baby: {
+    wait: '#f-go',
+    tips: [
+      { sel: '#tiles', say: 'Tap a tile to log a feed, a sleep or a nappy.' },
+      { sel: '[data-ins]', say: 'Patterns and growth are in Insights.' },
+    ],
+  },
+  fasting: {
+    tips: [
+      { sel: '#go', say: 'Tap to start your fast. It counts the hours for you.' },
+      { sel: '#plan-btn', say: 'Tap to change your plan, like 16:8.' },
+      { sel: '[data-hist]', say: 'Your past fasts are in here.' },
+    ],
+  },
+  water: {
+    tips: [
+      { sel: '#cups', say: 'Tap a cup each time you drink.' },
+      { sel: '#add-other', say: 'Had tea or juice? Add any drink here.' },
+      { sel: '[data-tab=hist]', say: 'Your days and streaks are in History.' },
+    ],
+  },
+  running: {
+    tips: [
+      { sel: '#plans', say: 'Pick a plan and it guides you, run by run.' },
+      { sel: '#p-free', say: 'Or just log your own runs.' },
+      { sel: '#nx-go', say: "Tap to start today's run. It talks you through it." },
+      { sel: '[data-tab=prog]', say: 'Your bests and medals are in Progress.', need: '#nx-go' },
+    ],
+  },
+  countdown: {
+    tips: [
+      { sel: '#e-first', say: 'Tap to add a birthday, a holiday or an exam.' },
+      { sel: '.cd-row', say: 'Tap one to see it full screen, ticking down.' },
+      { sel: '#h-cal', say: 'See all your dates on a calendar.', need: '.cd-row' },
+    ],
+  },
+  pregnancy: {
+    wait: '#f-go',
+    tips: [
+      { sel: '#home-wk', say: 'Tap to read about this week, for you and the baby.' },
+      { sel: '[data-tab=tools]', say: 'Count kicks and time contractions in Tools.' },
+    ],
+  },
+  meditate: {
+    tips: [
+      { sel: '#path', say: "Today's three sessions. Tap one to begin." },
+      { sel: '#first-go', say: 'New to this? Start with one minute of breathing.' },
+      { sel: '[data-tab=explore]', say: 'More meditations and breathing are in Explore.' },
+    ],
+  },
+  subs: {
+    tips: [
+      { sel: '#e-add', say: 'Tap to add something you pay for, like music or the gym.' },
+      { sel: '#h-total', say: 'Tap to switch between a month and a year.' },
+      { sel: '#h-view', say: "See what's due, a calendar, or where your money goes." },
+    ],
+  },
+  revision: {
+    tips: [
+      { sel: '#t-pick', say: 'Tap your subjects, then add your exam dates.' },
+      { sel: '.rv-go', say: 'Tap Start to revise. A timer keeps you on track.' },
+      { sel: '[data-tab=plan]', say: 'Your timetable is built from your exam dates.', need: '.rv-go' },
+    ],
+  },
+  shopping: {
+    tips: [
+      { sel: '#h-in', say: 'Type what you need, or tap things below to add them.' },
+      { sel: '#h-tobuy .sp-tile', say: "Tap a thing once it's in your basket." },
+      { sel: '#h-list', say: 'Tap here to switch lists or start another.', need: '#h-tobuy' },
+    ],
+  },
+  intervals: {
+    tips: [
+      { sel: '#h-quick', say: 'Tap one of these to start it now.' },
+      { sel: '#h-new', say: 'Tap + to build a timer from your own steps.' },
+      { sel: '.iv-card', say: 'Your own timers. Tap one to start.' },
+    ],
+  },
+  chores: {
+    tips: [
+      { sel: '#t-first', say: 'Start by adding each child.' },
+      { sel: '.ch-job', say: "Tap a job when it's done to give a star." },
+      { sel: '[data-addjob]', say: 'Tap + to add a chore.', need: '.ch-kid' },
+      { sel: '[data-tab=rew]', say: 'Set rewards for them to save their stars up for.', need: '.ch-job' },
+    ],
+  },
+  split: {
+    tips: [
+      { sel: '#h-first', say: 'Make a group for your flat, a trip or a night out.' },
+      { sel: '.bl-grp', say: 'Tap a group to add costs and see who owes who.' },
+      { sel: '#h-new', say: 'Tap + to make another group.', need: '.bl-grp' },
+    ],
+  },
+  brief: {
+    tips: [
+      { sel: '#wx-set', say: 'Tap to find your town for the weather.' },
+      { sel: '#d-new', say: 'Type a few things to do today.' },
+      { sel: '.mb-tick', say: 'Tap the circle to tick one off.' },
+    ],
+  },
+  golf: {
+    tips: [
+      { sel: '#h-addc', say: 'Add your course once, from its scorecard.' },
+      { sel: '#b-play', say: 'Tap to play a round and score each hole.' },
+      { sel: '#b-idx', say: 'Your handicap shows here after a few rounds.' },
+    ],
+  },
+  skincare: {
+    tips: [
+      { sel: '.sk-tpl', say: 'Pick a routine to start. Swap in your own products later.' },
+      { sel: '.sk-tick', say: 'Tick each step as you do it.' },
+      { sel: '[data-tab=diary]', say: "Note how your skin's doing in the Diary.", need: '.sk-tick' },
+    ],
+  },
+  savings: {
+    tips: [
+      { sel: '.sv-ideas', say: "Pick what you're saving for to make your first goal." },
+      { sel: '.sv-g', say: 'Tap a goal to add money or see your plan.' },
+      { sel: '#h-add', say: 'Tap + to start another goal.', need: '.sv-g' },
+    ],
+  },
+};
+
+/** Which ready-made app a page is, from the name it keeps its things under ('cards' is the flashcards app). */
+export function modelIdOf(html: string): ModelId | null {
+  if (!kitOf(html)) return null;
+  const m = /\bKEY\s*=\s*'([a-z]+):v\d+'/.exec(html);
+  if (!m) return null;
+  const id = (m[1] === 'cards' ? 'flashcards' : m[1]) as ModelId;
+  return Object.prototype.hasOwnProperty.call(MODEL_TOUR, id) ? id : null;
+}
+
+// A selector the AI wrote: the characters of ordinary CSS selectors only, nothing that could be anything else.
+const SAFE_SEL = /^[A-Za-z0-9_\-#.[\]="' :>()*~+,]{1,100}$/;
+const clean = (s: string) => s.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+
+/** The tips written at the end of an app the AI made, or null. At most three, each checked. */
+export function tipsOfNote(html: string): Tip[] | null {
+  const all = html.match(/<!--\s*TOUR:\s*([\s\S]{2,2000}?)-->/gi);
+  if (!all) return null;
+  const body = /<!--\s*TOUR:\s*([\s\S]{2,2000}?)-->/i.exec(all[all.length - 1])?.[1] || '';
+  let raw: unknown;
+  try {
+    raw = JSON.parse(body.trim());
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(raw)) return null;
+  const tips: Tip[] = [];
+  for (const t of raw) {
+    if (!t || typeof t !== 'object') continue;
+    const sel = typeof (t as Tip).sel === 'string' ? (t as Tip).sel.trim() : '';
+    const say = typeof (t as Tip).say === 'string' ? clean((t as Tip).say) : '';
+    if (!SAFE_SEL.test(sel) || say.length < 4 || say.length > 120) continue;
+    if (tips.some((x) => x.sel === sel)) continue;
+    tips.push({ sel, say });
+    if (tips.length >= 3) break;
+  }
+  return tips.length ? tips : null;
+}
+
+/** An app's tips: a ready-made app's from the list above, an AI-written one's from its note. */
+export function tourOf(html: string): TourPlan | null {
+  const id = modelIdOf(html);
+  if (id) return MODEL_TOUR[id];
+  const tips = tipsOfNote(html);
+  return tips ? { tips } : null;
+}
+
+/** The tips an app has not shown yet, or null when there are none (or they were turned off). */
+export function unseenTips(html: string, seen: TourSeen | null | undefined): TourPlan | null {
+  if (seen === 'off') return null;
+  const plan = tourOf(html);
+  if (!plan) return null;
+  const had = Array.isArray(seen) ? seen : [];
+  const tips = plan.tips.filter((t) => !had.includes(t.sel));
+  return tips.length ? { wait: plan.wait, tips } : null;
+}

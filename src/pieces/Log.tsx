@@ -678,7 +678,8 @@ function AddFlow({ cfg, entries, extra, start, onSave, onCancel, onAddOption }: 
             )}
             {f.skip && !start && (
               <Slab tone="flat" size="sm" onClick={() => next()}>
-                {lastStep ? 'Skip and save' : 'Skip'}
+                {/* Never "Skip" (16 December): it reads as missing out. */}
+                {lastStep ? 'Save without it' : 'Leave it blank'}
               </Slab>
             )}
           </div>

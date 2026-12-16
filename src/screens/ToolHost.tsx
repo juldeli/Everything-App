@@ -12,6 +12,7 @@ import { kitOf, withKit } from '../lib/kit';
 import { go, type Route, useSettled } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
+import { modelIdOf, tourOf } from '../lib/tour';
 import { cx, uid } from '../lib/util';
 import { AppFrame, type AppLook, type HostInset, type HostItem } from '../pieces/AppFrame';
 import { useCalmFrame } from './Journey';
@@ -400,6 +401,14 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   }, [roomy, canChange]);
   const [items, setItems] = useState<HostItem[]>([]);
   const cmd = useRef<((op: string, v: unknown) => void) | null>(null);
+  // The first-time tips (lib/tour.ts), all of them again, at the next quiet moment once the sheet has closed.
+  const tour = tourOf(html);
+  const tipsAgain = () => {
+    if (!tour) return;
+    write('app-tour:' + tool.id, []);
+    cmd.current?.('tour', tour);
+    track('app_tour', { how: 'again', model: modelIdOf(html) || 'ai' });
+  };
   const glassDark = apBg ? apInk !== '#111111' : false;
   return (
     <div ref={scrRef} className={cx('scr ap ap-hosted', roomy ? 'is-roomy' : 'is-strip')} style={apBg ? { background: apBg, ['--apbg' as string]: apBg } : undefined}>
@@ -476,6 +485,17 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
               }}
             >
               <LineIcon name="bell" size={22} /> Daily reminder{rem ? `: ${timeText(rem)}` : ''}
+            </Slab>
+          )}
+          {tour && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                setMenu(false);
+                tipsAgain();
+              }}
+            >
+              <LineIcon name="bulb" size={22} /> Show the tips again
             </Slab>
           )}
           <Slab
@@ -600,6 +620,11 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
             <Slab size="lg" className="ap-parts-ask" onClick={() => (setPartsOpen(false), setChange(true))}>
               <LineIcon name="pencil" size={20} /> Something else? Say what to change
             </Slab>
+          )}
+          {tour && (
+            <button type="button" className="ap-tips-again" onClick={() => (setPartsOpen(false), tipsAgain())}>
+              Show the tips again
+            </button>
           )}
         </div>
       </Sheet>

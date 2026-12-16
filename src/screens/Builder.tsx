@@ -740,7 +740,7 @@ export function Builder({ route }: { route: Route }) {
       <div className="scr-foot">
         {multi ? (
           <Slab tone="acc" size="lg" sound="pick" disabled={!canGo} onClick={cont}>
-            {picked.length === 0 && min === 0 ? 'Skip' : 'Continue'}
+            {picked.length === 0 && min === 0 ? 'None of these' : 'Continue'}
           </Slab>
         ) : (
           <div className="b-note" aria-live="polite">

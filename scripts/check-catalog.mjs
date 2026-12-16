@@ -452,12 +452,57 @@ try {
         same('a picked colour drops the pinned accent from both pins', kitAccent('<html data-seed="#111111" data-pin="bg:#fff;accent:#111111" data-pin-dark="bg:#000;accent:#222222">', '#3355ee').includes('accent:'), false);
       }
       {
+        // First-time tips (0.51): every ready-made app has a few, each pointing at something its page really has.
+        const { MODEL_TOUR, modelIdOf, tourOf, tipsOfNote, unseenTips, TOUR_SCRIPT } = await server.ssrLoadModule('/src/lib/tour.ts');
+        const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
+        const { frameDoc: fd, peekDoc, closeOf } = await server.ssrLoadModule('/src/lib/make.ts');
+        for (const id of MODEL_IDS) {
+          const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
+          const plan = MODEL_TOUR[id];
+          same(`the ready-made ${id} app is known by its page and has two to four tips`, [modelIdOf(page), !!plan && plan.tips.length >= 2 && plan.tips.length <= 4], [id, true]);
+          for (const t of plan ? plan.tips.concat(plan.wait ? [{ sel: plan.wait, say: 'wait' }] : [], plan.tips.filter((x) => x.need).map((x) => ({ sel: x.need, say: 'wait' }))) : []) {
+            const missing = (t.sel.match(/#[\w-]+|\.[\w-]+|\[[^\]]+\]/g) || []).filter((k) => {
+              if (k[0] === '#') return !page.includes(`id="${k.slice(1)}"`);
+              if (k[0] === '.') return !new RegExp(`["' ]${k.slice(1)}["' ]`).test(page);
+              const [a, v] = k.slice(1, -1).split('=');
+              return v ? !page.includes(`${a}="${v}"`) && !page.includes(`${a}=${v}`) : !page.includes(a);
+            });
+            same(`the ${id} tip "${t.say}" points at something the page has`, missing, []);
+            same(`the ${id} tip "${t.say}" is one short sentence`, t.say === 'wait' || (t.say.length <= 75 && /[.?!]$/.test(t.say) && !/[—–]/.test(t.say)), true);
+          }
+        }
+        const note = (x) => `<!doctype html><html><body><p>x</p><!--TOUR: ${x}--></body></html>`;
+        same('an app the AI wrote gives its tips, three at most, each checked', [
+          (tipsOfNote(note('[{"sel":"#add","say":"Tap + to add a plant."},{"sel":".row .tick","say":"Tick it off."}]')) || []).map((t) => t.sel).join(','),
+          tipsOfNote(note('not json')),
+          (tipsOfNote(note('[{"sel":"#a","say":"One."},{"sel":"<b>","say":"Bad."},{"sel":"#b","say":"x"},{"sel":"#c","say":"Three."},{"sel":"#d","say":"Four."},{"sel":"#e","say":"Five."}]')) || []).map((t) => t.sel).join(','),
+          tipsOfNote('<!doctype html><html><body></body></html>'),
+        ], ['#add,.row .tick', null, '#a,#c,#d', null]);
+        same('tips already seen are left out, and none once turned off', [
+          (unseenTips(note('[{"sel":"#a","say":"One."},{"sel":"#b","say":"Two."}]'), ['#a']) || { tips: [] }).tips.map((t) => t.sel).join(','),
+          unseenTips(note('[{"sel":"#a","say":"One."}]'), 'off'),
+          unseenTips(note('[{"sel":"#a","say":"One."}]'), ['#a']),
+          tourOf('<html><body></body></html>'),
+        ], ['#b', null, null, null]);
+        same('a tips note written after the page ends is kept inside it', [/<!--TOUR: \[\]--><\/body><\/html>$/.test(closeOf('<!doctype html><html><body><p>x</p></body></html>\n<!--TOUR: []-->')), closeOf('<!doctype html><html><body><p>x</p></body></html><!--IDEAS: a | b | c--><!--TOUR: []-->').includes('<!--IDEAS: a | b | c--><!--TOUR: []--></body>')], [true, true]);
+        const inner = TOUR_SCRIPT.slice('<script>'.length, -'</script>'.length);
+        same('the tips script cannot end its own script element or open a comment', [TOUR_SCRIPT.startsWith('<script>') && TOUR_SCRIPT.endsWith('</script>'), /<\/script/i.test(inner), inner.includes('<!--')], [true, false, false]);
+        const pg = '<!doctype html><html><head></head><body><p>x</p></body></html>';
+        same('a live app gets the tips script once, a preview and a peek none', [fd(pg, true).split('if (window.__tips) return').length - 1, fd(pg, false).includes('window.__tips'), peekDoc(pg, {}).includes('window.__tips')], [1, false, false]);
+      }
+      {
         // Their first things, typed in while it is written (0.17.2): read with an example per field, four fields at most.
         const b = readBrief('{"t":"first","what":"your nan\'s tablets","fields":[{"id":"name","label":"Tablet","type":"text","need":true,"eg":"Amlodipine"},{"id":"dose","label":"Dose","type":"words","eg":"5mg"},{"id":"when","label":"Taken at","type":"date"},{"id":"a","label":"A"},{"id":"b","label":"B"}]}\n', true);
         same('first things are read, four fields at most, each with its example', [b.first && b.first.what, b.first && b.first.fields.map((f) => [f.id, f.type, f.need, f.eg].join(':')).join(',')], ["your nan's tablets", 'name:text:true:Amlodipine,dose:text:false:5mg,when:date:false:,a:text:false:']);
         same('the writing is told they are typed in, with the field ids', impText(b).startsWith("your nan's tablets, typed in by the person") && impText(b).includes('name (Tablet, text, always there)'), true);
         same('bringing things in wins over typing them in', readBrief('{"t":"first","what":"x","fields":[{"id":"n","label":"N"}]}\n{"t":"imp","what":"y","fields":[{"id":"t","label":"T"}]}\n', true).first, null);
         same('first things with no fields are dropped', readBrief('{"t":"first","what":"x","fields":[]}\n', true).first, null);
+      }
+      {
+        // What every app already is is never an option (16 December: "Free to use" offered for a Cal AI copy).
+        const opts = ['Free to use', 'No ads', 'Saved meals', 'Free, no ads and private', 'Copy yesterday', 'Works offline', 'Free meal ideas'].map((l) => ({ l, eg: 'x' }));
+        const q = readBrief(`{"t":"q","id":"q1","when":"design","ask":"What would you love it did?","pick":"many","opts":${JSON.stringify(opts)}}\n`, true).qs[0];
+        same('options that only say what every app already is are left out', q.opts.map((o) => o.l), ['Saved meals', 'Copy yesterday', 'Free meal ideas']);
       }
       {
         // A question whose words ask for several answers takes several, whatever it was marked (13 December).

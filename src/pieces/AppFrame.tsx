@@ -10,6 +10,7 @@ import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
 import { helping, keep } from '../lib/keep';
 import { getSettings, patchSettings, track } from '../lib/track';
+import { type TourSeen, modelIdOf, unseenTips } from '../lib/tour';
 import { cleanFields } from '../lib/table';
 import { cx } from '../lib/util';
 import type { Tool } from '../recipe/types';
@@ -24,6 +25,8 @@ const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than 
 // How often one app may ask for things from outside, per minute. A real app needs a handful; a fault that asks in a loop
 // is stopped here, and the server has a daily limit for each phone as well.
 const PER_MIN = { web: 40, ai: 10 };
+// First-time tips (lib/tour.ts). The test walk taps through apps without them, unless its address asks for them.
+const toursOn = () => !(typeof navigator !== 'undefined' && navigator.webdriver) || /[?&]tours=1(&|#|$)/.test(location.search + '&');
 const LIMIT_SAID = { done: false };
 
 export type AppLook = { bg: string; s: boolean; n: boolean };
@@ -298,6 +301,22 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp }: {
           .filter((x) => x.id && x.label)
           .slice(0, 4);
         menuRef.current?.(items);
+      } else if (d.op === 'tour') {
+        // The tips the app has not shown yet; then each one as it is shown, or all of them off when closed with the cross.
+        const key = 'app-tour:' + tool.id;
+        const was = read<TourSeen | null>(key, null);
+        if (d.v === 'ask' && typeof d.id === 'number') {
+          win.postMessage({ __host: 1, id: d.id, v: toursOn() ? unseenTips(html, was) : null }, '*');
+        } else if (d.v === 'seen' && typeof d.k === 'string' && was !== 'off') {
+          const had = Array.isArray(was) ? was : [];
+          if (!had.includes(d.k)) write(key, [...had, d.k.slice(0, 120)].slice(-40));
+          track('app_tour', { how: 'seen', model: modelIdOf(html) || 'ai', n: had.length + 1 });
+          note({ t: 'tip' });
+        } else if (d.v === 'off') {
+          write(key, 'off');
+          track('app_tour', { how: 'off', model: modelIdOf(html) || 'ai' });
+          note({ t: 'tips-off' });
+        }
       } else if (d.op === 'report' || d.op === 'remove' || d.op === 'remind') {
         opRef.current?.(d.op);
       } else if (d.op === 'err') {

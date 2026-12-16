@@ -847,7 +847,7 @@ def logs(browser, tag, width, height, dark):
         else: add_own(page, who)
         page.wait_for_timeout(200)
         page.locator('.lg-rate .k-slab').nth(n - 1).click(); page.wait_for_timeout(200)
-        page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(450)
+        page.get_by_role('button', name='Save without it').click(); page.wait_for_timeout(450)
     r.check('wish after four')
     t = r.text()
     assert '0\ndays' in t.replace(' ', '\n') or '0' in t.split('since the last one')[0][-12:], 'days since the last one should be 0: ' + t[:160]
@@ -900,7 +900,7 @@ def logs(browser, tag, width, height, dark):
             keypad(page, lift)
             page.get_by_role('button', name='Save', exact=True).click()
         else:
-            page.get_by_role('button', name='Skip and save').click()
+            page.get_by_role('button', name='Save without it').click()
         page.wait_for_timeout(500)
     r.check('gym after three')
     t = r.text()
@@ -916,7 +916,7 @@ def logs(browser, tag, width, height, dark):
         page.locator('.k-sheet .lg-opt', has_text='18 holes').click(); page.wait_for_timeout(200)
         add_own(page, course)
         r.check('golf putts', shot=score == '91')
-        page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(450)
+        page.get_by_role('button', name='Save without it').click(); page.wait_for_timeout(450)
     r.check('golf after two')
     t = r.text()
     assert '84' in t and 'your best round' in t and '87.5' in t, 'golf best should be 84 and the average 87.5: ' + t[:300]
@@ -1008,7 +1008,7 @@ def logs(browser, tag, width, height, dark):
     add_own(page, 'Custom leather jacket')
     page.locator('.k-sheet .lg-opt', has_text='Word of mouth').click(); page.wait_for_timeout(200)
     add_own(page, 'Bartholomew Fitzgerald')
-    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(600)
+    page.get_by_role('button', name='Save without it').click(); page.wait_for_timeout(600)
     r.check('sales full after one', shot=True)
     assert '£1,249.99' in r.text(), 'the sale should show in full: ' + r.text()[:300]
     page.locator('.k-tab', has_text='Insights').click(); page.wait_for_timeout(250)
@@ -1498,7 +1498,7 @@ def ai_builder(browser, tag, width, height, dark):
             page.locator('.k-sheet input').last.fill(words_)
             page.locator('.k-sheet .k-slab.sz-lg').last.click()
         else:
-            page.get_by_role('button', name='Skip and save').click()
+            page.get_by_role('button', name='Save without it').click()
         page.wait_for_timeout(500)
     r.check('ai disrespect after three', shot=True)
     t = r.text()
@@ -1521,7 +1521,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('ai disrespect where', shot=True)
     page.locator('.k-sheet .lg-opt', has_text='School').click(); page.wait_for_timeout(250)
     page.locator('.lg-rate .k-slab').nth(0).click(); page.wait_for_timeout(250)
-    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(500)
+    page.get_by_role('button', name='Save without it').click(); page.wait_for_timeout(500)
     r.home()
 
     # 6. A wish typed one level down, a tool to do regularly (streaks and a nudge are offered), a target, two typed answers.
@@ -1536,7 +1536,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('ai reading pages', shot=True)
     page.locator('.k-sheet .k-slab', has_text='400').first.click(); page.wait_for_timeout(300)
     page.locator('.lg-rate .k-slab').nth(4).click(); page.wait_for_timeout(250)
-    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(600)
+    page.get_by_role('button', name='Save without it').click(); page.wait_for_timeout(600)
     r.check('ai reading after one', shot=True)
     t = r.text()
     assert 'Books this year' in t and '23 to go' in t and '400' in t, 'one book of a target of 24, and 400 pages: ' + t[:300]
@@ -1795,16 +1795,16 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet .lg-sign').click(); keypad(page, '20')  # a loss of £20, typed
     r.check('ai trades a loss typed', shot=True)
     page.get_by_role('button', name='Next', exact=True).click(); page.wait_for_timeout(250)
-    page.get_by_role('button', name='Skip', exact=True).click(); page.wait_for_timeout(250)
-    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(500)
+    page.get_by_role('button', name='Leave it blank', exact=True).click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Save without it').click(); page.wait_for_timeout(500)
     r.check('ai trades after two', shot=True)
     t = r.text().replace('\n', '')
     assert '30.00' in t and '1.20' in t and '12:30' in t and '−£20.00' in t, 'made £30 in all, £1.20 per £1 risked, held 12:30 on average, worst trade a loss of £20: ' + t[:400]
     page.get_by_role('button', name='Log a trade').click(); page.wait_for_timeout(250)
     add_own(page, 'Oil'); page.wait_for_timeout(250)
     page.locator('.k-sheet .tr-quick .k-slab').nth(3).click(); page.wait_for_timeout(250)  # one tap: lost £50
-    page.get_by_role('button', name='Skip', exact=True).click(); page.wait_for_timeout(250)
-    page.get_by_role('button', name='Skip and save').click(); page.wait_for_timeout(500)
+    page.get_by_role('button', name='Leave it blank', exact=True).click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Save without it').click(); page.wait_for_timeout(500)
     r.check('ai trades in the red', shot=True)
     t = r.text().replace('\n', '')
     assert '−£20.00' in t and '−£50.00' in t, 'the total is now a loss of £20 and the worst trade a loss of £50: ' + t[:400]
@@ -2125,7 +2125,8 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.h-ban .h-mk').count() >= 1 and page.locator('.h-ban .h-mk').first.evaluate("e => e.classList.contains('h-mk') && /^#[0-9a-f]{6}$/i.test(e.style.getPropertyValue('--acc'))"), 'a written app should sit on the home screen as an icon in its own colour (0.42: a glossy tile of its accent)'
     rush('a broken one, to be mended')
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)
-    assert 'left to you' in made('code')[-1]['answers'] and 'Deep purple' in made('design')[-1]['look'], 'skipped answers should be sent as left to the AI, with the look that was tapped: ' + made('code')[-1]['answers'][:120]
+    # 16 December: a question is never skipped any more; its own way of saying no answer ("Not sure yet") is sent as that.
+    assert ('no answer to this one' in made('code')[-1]['answers'] or 'left to you' in made('code')[-1]['answers']) and 'Deep purple' in made('design')[-1]['look'], 'questions with no answer should be sent as left to the AI, with the look that was tapped: ' + made('code')[-1]['answers'][:120]
     assert any('oops' in m.get('err', '') for m in made('repair')), 'a build that fails as it starts should be sent for repair with its error'
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'mended', 'the repaired app should replace the broken one'
     assert len(made('repair')) == 1, 'a broken build is sent for repair once, never in a loop'
@@ -2314,6 +2315,71 @@ def ai_builder(browser, tag, width, height, dark):
         assert any(e.get('t') == 'close' for e in evs), 'closing an app should send how long it was open'
     ctx.close()
 
+TIP1, TIP2 = '44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'
+
+def first_tips(browser, tag, width, height, dark):
+    """First-time tips (0.51, a friend's feedback via Julian): small pop-outs over an app that blur the rest and point at one
+    control at a time, one or two at a quiet moment, each shown once; the cross turns them off; Customise shows them again.
+    On a look link (keeps nothing) with tours=1, as the walk turns them off everywhere else."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-tips')
+    water = open(os.path.join(ROOT, 'kit', 'models', 'water.html'), encoding='utf-8').read()
+    noted = app_doc('Tip Test', 'v1').replace('</body>', '<!--TOUR: [{"sel":"#add","say":"Tap here to add one."},{"sel":"<b>","say":"A bad one."}]--></body>')
+    def spike(route):
+        doc = {TIP1: water, TIP2: noted}.get(route.request.url.split('id=')[-1][:36])
+        route.fulfill(status=200 if doc else 404, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'wish': 'a test app', 'html': doc} if doc else {'ok': False}))
+    page.route('**/functions/v1/app-spike*', spike)
+    page.route('**/functions/v1/ai', lambda route: route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'key': True, 'ai': True})))
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look={TIP1},{TIP2}&tours=1')
+    page.wait_for_selector('.h-bans', timeout=6000); page.wait_for_timeout(500)
+    def open_app(n):
+        page.locator('.h-ban').nth(n).click()
+        page.wait_for_selector('.ap-frame', timeout=6000)
+    fr = page.frame_locator('.ap-frame')
+    say = lambda: fr.locator('everything-tips .say')
+    open_app(0)
+    say().wait_for(timeout=9000); page.wait_for_timeout(500)
+    r.check('first tip', shot=True)
+    assert say().inner_text() == 'Tap a cup each time you drink.', 'the first tip should point at the cups: ' + say().inner_text()
+    assert fr.locator('everything-tips .next').inner_text() == 'Next' and fr.locator('everything-tips .dots b').count() == 2, 'two tips at a time, with Next on the first'
+    geo = page.frame_locator('.ap-frame').locator('body').evaluate("""() => { const h = document.querySelector('everything-tips').shadowRoot; const t = h.querySelector('.tip').getBoundingClientRect(), g = h.querySelector('.ring').getBoundingClientRect(), c = document.querySelector('#cups').getBoundingClientRect();
+      return { inside: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight, ring: g.left <= c.left && g.right >= c.right && g.top <= c.top && g.bottom >= c.bottom, apart: t.top >= g.bottom || t.bottom <= g.top, blur: /blur/.test(getComputedStyle(h.querySelector('.dim')).backdropFilter || getComputedStyle(h.querySelector('.dim')).webkitBackdropFilter || '') } }""")
+    assert all(geo.values()), 'the tip should sit on screen beside the cups, with a ring round them and the rest blurred: ' + str(geo)
+    fr.locator('everything-tips .next').click(); page.wait_for_timeout(900)
+    assert say().inner_text().startswith('Had tea or juice') and fr.locator('everything-tips .next').inner_text() == 'Got it', 'Next should move to the second tip, the last of this pair'
+    fr.locator('everything-tips .next').click(); page.wait_for_timeout(700)
+    assert fr.locator('everything-tips').count() == 0, 'Got it should take the tips away'
+    before = fr.locator('#num').inner_text()
+    fr.locator('.wa-cup').first.click(); page.wait_for_timeout(500)
+    assert fr.locator('#num').inner_text() != before, 'the app should work as before once the tips have gone'
+    r.home(); page.wait_for_timeout(500)
+    # The next visit: only the tip not seen yet, and the cross turns them all off.
+    open_app(0)
+    say().wait_for(timeout=9000)
+    assert say().inner_text().startswith('Your days and streaks'), 'a tip seen once is never shown again, the one left comes next time: ' + say().inner_text()
+    fr.locator('everything-tips .x').click(); page.wait_for_timeout(600)
+    assert fr.locator('everything-tips').count() == 0, 'the cross should take the tips away'
+    r.home(); page.wait_for_timeout(500)
+    open_app(0); page.wait_for_timeout(4500)
+    assert fr.locator('everything-tips').count() == 0, 'tips closed with the cross should not come back on their own'
+    # Customise shows them all again.
+    page.locator('.hb-change').click(); page.wait_for_selector('.ap-tips-again', timeout=4000)
+    page.locator('.ap-tips-again').click()
+    say().wait_for(timeout=9000)
+    assert say().inner_text() == 'Tap a cup each time you drink.', 'Show the tips again should start from the first tip'
+    fr.locator('everything-tips .x').click(); page.wait_for_timeout(400)
+    r.home(); page.wait_for_timeout(500)
+    # An app the AI wrote: its own note, a bad selector left out.
+    open_app(1)
+    say().wait_for(timeout=9000)
+    assert say().inner_text() == 'Tap here to add one.' and fr.locator('everything-tips .next').inner_text() == 'Got it', 'an app the AI wrote should show the tips in its note, leaving out a bad one'
+    fr.locator('everything-tips .next').click(); page.wait_for_timeout(600)
+    fr.locator('#add').click(); page.wait_for_timeout(250)
+    assert fr.locator('#n').inner_text() == '1', 'the app should take taps once the tip has gone'
+    r.check('tips done', shot=False)
+    ctx.close()
+
 LOOK1, LOOK2, LOOK_GONE = '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'
 
 def look_link(browser, tag, width, height, dark):
@@ -2446,6 +2512,10 @@ def main():
                     if not only or '--only-ai' in only: look_link(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-look] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: first_tips(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-tips] STOPPED: {type(e).__name__}: {str(e)[:500]}')
         try:
             iphone_first_run(browser)
         except Exception as e:

@@ -13,6 +13,7 @@ import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings } from './track';
 import { kitOf, kitAccent, withKit } from './kit';
 import { type ModelId, isModel } from './models';
+import { TOUR_SCRIPT } from './tour';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
 export type Made = { ok: true; html: string; how?: 'edit' | 'page' } | { ok: false; why: string };
@@ -46,8 +47,11 @@ export function closeOf(t: string): string {
   if (end >= 0) {
     const after = s.slice(end + 7);
     s = s.slice(0, end + 7);
-    const idea = (after.match(/<!--\s*IDEAS:[\s\S]*?-->/i) || [''])[0];
-    if (idea && !/<!--\s*IDEAS:/i.test(s)) s = s.replace(/<\/body>(?![\s\S]*<\/body>)/i, idea + '</body>');
+    // The notes written last (ideas to tap, first-time tips) belong inside the page even when written after it ends.
+    for (const tag of ['IDEAS', 'TOUR']) {
+      const note = (after.match(new RegExp('<!--\\s*' + tag + ':[\\s\\S]*?-->', 'i')) || [''])[0];
+      if (note && !new RegExp('<!--\\s*' + tag + ':', 'i').test(s)) s = s.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => note + '</body>');
+    }
     return s;
   }
   if (/<\/body>$/i.test(s)) return s + '</html>';
@@ -295,6 +299,16 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[]): T => (list.inc
  * Reads what the first step has sent so far: one JSON object per line. A line still being written is left for the
  * next read (unless the writing has ended), and a line that is not what it should be is skipped.
  */
+// What every app made here already is: free, no ads, nothing to sign up for, kept on the phone. Never an option to pick
+// (a friend's test via Julian, 16 December: "remove free to use when building cal ai copy because its obvious").
+const GIVEN_PART = /^(free|free to use|totally free|always free|no ads|ad[- ]?free|no adverts?|no (account|accounts|sign[- ]?ups?|log[- ]?ins?|subscriptions?|paywalls?)|private|kept private|privacy|works offline|offline|on your phone|stays on your phone)$/;
+export const given = (l: string): boolean =>
+  l
+    .toLowerCase()
+    .split(/\s*(?:,|&|\/|\band\b)\s*/)
+    .filter(Boolean)
+    .every((p) => GIVEN_PART.test(p.replace(/[.!]+$/, '').trim()));
+
 export function readBrief(text: string, ended: boolean): Brief {
   const out: Brief = {
     name: '',
@@ -373,7 +387,7 @@ export function readBrief(text: string, ended: boolean): Brief {
             .filter(Boolean)
             .slice(0, 6),
         }))
-        .filter((x) => x.l)
+        .filter((x) => x.l && !given(x.l))
         .slice(0, 6);
       // A question whose own words ask for several answers takes several, whatever it was marked (13 December:
       // "Which indicators do you want to watch?" came marked one-answer, so the first tap moved on and the
@@ -614,7 +628,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     : live
       ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
       : '';
-  const head = csp() + BARS + type + colour + room + (live ? SHIM + given : '');
+  const head = csp() + BARS + type + colour + room + (live ? SHIM + given + TOUR_SCRIPT : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);

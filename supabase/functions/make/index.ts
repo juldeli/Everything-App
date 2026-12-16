@@ -630,6 +630,9 @@ STYLE: the five choices from NEVER THE DEFAULT APP (nav, action, header, list, s
 -->`;
 
 // The whole page in one go: a change, a repair, and the older one-call build.
+// First-time tips (0.51): the phone shows them as small pop-outs over the app, one control at a time (src/lib/tour.ts).
+const TOURLINE = `- Then, also just before </body>, one comment with the first-time tips: <!--TOUR: [{"sel":"#add","say":"Tap + to add your first plant."},{"sel":"#week","say":"Tap a day to see what you did then."}]-->. Two or three, most needed first. Each points at one control a newcomer has to find, by a selector of an id you gave it (or a class every row of a list has), and says in one plain sentence under 70 characters what tapping it does, for someone who has never used an app like this. The first one or two are on the first screen when the app opens with nothing saved yet (its main button first); a third may be something that only appears once there is something in the app (the circle that ticks off a row): it is shown then. Never a setting, never something inside a sheet. Valid JSON with double quotes, sel and say only.`;
+
 const SYSTEM = `${WHO}
 
 You write ONE complete, self-contained HTML document.
@@ -640,6 +643,7 @@ OUTPUT
 - The opening note comes straight after <!doctype html>, in exactly this shape, each on one line. It is shown to the person, so write it for them:
 ${NOTE}
   Put the name in <title> too.
+${TOURLINE} When you are given a page to change or repair, keep its IDEAS and TOUR notes at the end, with each tip still pointing at a control that is there.
 - If it is one of the few things you do not build (see below), output exactly <!--declined--> and nothing else. If it would encourage hurting themselves or not eating, output exactly <!--declined:care--> instead.
 
 ${CRAFT}
@@ -872,6 +876,7 @@ ${NOTE}
 - Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details. Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of.
 - Last of all, just before </body>, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and that the app does not have, small enough to add in a few lines (one button, one number, one setting, one filter, or one new view of what the app already keeps; never a new mode, game or screen), taken from their exact situation, at most seven words, starting with a verb.
+${TOURLINE}
 - If it is one of the few things you do not build (below), output exactly <!--declined--> and nothing else. If it would encourage hurting themselves or not eating, output exactly <!--declined:care--> instead.
 - There is a hard limit: the whole document must stay under 44,000 characters. You run over by about a third, so aim for 34,000. Past the limit the app is cut off and the person gets nothing at all. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
@@ -906,6 +911,7 @@ OUTPUT
 - Then, only if you need classes the designed style lacks, one small <style> with the additions, written with the same tokens. Never restyle what exists and never drift from the look: same colours, same type, same shapes, same spirit on every screen.
 - Then ONE <script> with the whole app.
 - Last of all, just before </body>, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and that the app you have just written does not have (check: never something already in it), small enough to add in a few lines (one button, one number, one setting, one filter, or one new view of what the app already keeps; never a new mode, game, round, drill or screen), that this one person would love, taken from their exact situation in their words and answers (their trouble, their date, who it is for, when they use it), at most seven words, starting with a verb, written as what they would tap to get it. Never a generic extra that any app could have. They are shown as buttons when the app opens, and one tap adds it.
+${TOURLINE}
 - Build everything on the checklist, shaped by their answers: the extras they picked are in too, and what they aimed at (their subject, language, level, goal) shapes the content, the words and the details (a French app has accent keys and reads aloud in a French voice). Never leave out something on the checklist because they did not pick it. Where they answered in their own words, do what they said.
 - Where the leading apps it follows are given (from their App Store pages), build what they do, the way they do it and as deeply, shaped by the answers, leaving out only what this app never does; never their names or their wording in the app.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of. For example: a dark screen that comes on by itself at night for a baby tracker; the race date as a countdown with the long runs ticking towards it; pasting all eight names at once, separated by commas, for a group holiday; a "same as yesterday" button for meals; the starter's own name on every screen.
