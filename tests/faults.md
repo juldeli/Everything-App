@@ -31,3 +31,4 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 15 Dec, 21:30 | Words too near the screen's side (planner times at 9 points) | `tests/apps.py` EDGE: words nearer than 12 points to either side fail, unless in a strip that scrolls sideways |
 | 15 Dec, 21:30 | Taps beside the hold menu's buttons did nothing | Only the round buttons catch taps (`.h-hold-acts` lets taps through) |
 | 15 Dec, 21:45 | A white line at the corners of the phone frame on a computer | The frame has no border and clips to its rounded shape; `tests/run.py` checks both at 1200 by 900 |
+| 16 Dec, 12:30 | A long topic name pushed the revision app's start button half off its card (a grid list grew to fit unbroken words) | `tests/apps.py` OFF: a button or field running past the side of the screen fails, unless in a strip that scrolls sideways; grid lists use `minmax(0, 1fr)` |

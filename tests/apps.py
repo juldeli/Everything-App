@@ -19,7 +19,7 @@ OUT = os.path.join(HERE, '..', 'kit', 'out')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
-CHECK = 'c5'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c6'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -268,6 +268,27 @@ EDGE = r"""
 }
 """
 
+# A button or field that runs past the side of the screen (16 December: a long topic name pushed the revision app's
+# start button half off its card). Not counted in a strip that scrolls sideways, or when something else covers that spot.
+OFF = r"""
+() => {
+  const W = innerWidth, out = [];
+  for (const e of document.querySelectorAll('button, [role=button], input, select, textarea')) {
+    const r = e.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= innerHeight) continue;
+    if (r.right <= W + 1 && r.left >= -1) continue;
+    let side = false; for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const s = getComputedStyle(a); if (/auto|scroll/.test(s.overflowX) && a.scrollWidth > a.clientWidth + 4) { side = true; break; } }
+    if (side) continue;
+    const my = Math.max(1, Math.min(innerHeight - 1, (r.top + r.bottom) / 2)), x = r.right > W + 1 ? W - 2 : 2;
+    if (x < r.left || x > r.right) continue;
+    const h = document.elementFromPoint(x, my);
+    if (!h || !(h === e || e.contains(h))) continue;
+    out.push((e.getAttribute('aria-label') || e.textContent || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 24) + ' at ' + Math.round(r.left) + '..' + Math.round(r.right));
+  }
+  return [...new Set(out)].slice(0, 6);
+}
+"""
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -325,6 +346,9 @@ def main():
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
                 for w in page.evaluate(EDGE):
                     key = f'{where}: words too near the side of the screen: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+                for w in page.evaluate(OFF):
+                    key = f'{where}: a control runs off the side of the screen: {w}'
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
 
             def hosted(where):
