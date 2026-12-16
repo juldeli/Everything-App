@@ -10,6 +10,38 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3f2fa">
 <title>Quit</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "pledge",
+"label": "Pledge and check in",
+"say": "Promise each morning, and say how the day went at night",
+"icon": "check",
+"hide": ".qt-acts"
+},
+{
+"id": "won",
+"label": "Money and time won back",
+"say": "What you've saved by not doing it",
+"icon": "coin",
+"hide": ".qt-sec:has(#figs)"
+},
+{
+"id": "why",
+"label": "Your reasons",
+"say": "Why you're quitting, there when you need it",
+"icon": "note",
+"hide": ".qt-sec:has(#why)"
+},
+{
+"id": "prog",
+"label": "Progress",
+"say": "Every free day, your slips and what sets them off",
+"icon": "chart",
+"hide": "[aria-label=Progress]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */

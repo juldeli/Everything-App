@@ -10,6 +10,24 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1226">
 <title>Running</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "path",
+"label": "Your plan at a glance",
+"say": "Every week of the plan, with milestones",
+"icon": "flag",
+"hide": ".rn-sec:has(#path)"
+},
+{
+"id": "prog",
+"label": "Progress",
+"say": "Time each week, your bests and medals",
+"icon": "chart",
+"hide": "[data-tab=prog]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */

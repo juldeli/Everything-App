@@ -32,3 +32,7 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 15 Dec, 21:30 | Taps beside the hold menu's buttons did nothing | Only the round buttons catch taps (`.h-hold-acts` lets taps through) |
 | 15 Dec, 21:45 | A white line at the corners of the phone frame on a computer | The frame has no border and clips to its rounded shape; `tests/run.py` checks both at 1200 by 900 |
 | 16 Dec, 12:30 | A long topic name pushed the revision app's start button half off its card (a grid list grew to fit unbroken words) | `tests/apps.py` OFF: a button or field running past the side of the screen fails, unless in a strip that scrolls sideways; grid lists use `minmax(0, 1fr)` |
+| 16 Dec, 13:50 | A band of empty strip under the home bar's buttons, and a big gap between the strip and the app | The app starts right under the strip (the 0.45 room above Everything's screens no longer pushes it down); `tests/run.py` measures the gap |
+| 16 Dec, 13:54 | Toasts had to be waited out | Every toast can be swiped away (kit and Everything's own) |
+| 16 Dec, 13:57 | Empty space at the end of a page once scrolled (split, shopping, chores) | `tests/apps.py` EMPTY: scrolled to the end, at most the room a floating button needs, or 72 points |
+| 16 Dec, 13:55 | Interval timer parts could not be renamed, removed or set to any time | Steps you name, add, remove, drag and time freely, or say in your own words |

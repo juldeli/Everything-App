@@ -10,6 +10,24 @@ MODEL: Splitwise, Tricount, Settle Up -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f6f4">
 <title>Split</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "tot",
+"label": "Totals",
+"say": "What the group spent on what, and who paid",
+"icon": "chart",
+"hide": "#g-view [data-v=tot]"
+},
+{
+"id": "shares",
+"label": "Uneven splits",
+"say": "Split by exact amounts or by shares, not just equally",
+"icon": "sliders",
+"hide": "[data-v=ex], [data-v=sh]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -120,7 +138,7 @@ MODEL: Splitwise, Tricount, Settle Up -->
     <div class="ui-scroll"><div class="bl-in">
       <div class="bl-top"><div><h1 class="ui-largetitle">Groups</h1></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings" style="margin-bottom:2px"></button></div>
       <div id="h-body"></div>
-      <div style="height:110px"></div>
+      
     </div></div>
     <button class="ui-fab" type="button" id="h-new" aria-label="Make a group"></button>
   </section>
@@ -131,7 +149,7 @@ MODEL: Splitwise, Tricount, Settle Up -->
       <div id="g-band"></div>
       <div class="bl-views"><div class="ui-seg" id="g-view"><button type="button" data-v="exp" class="on">Spending</button><button type="button" data-v="bal">Balances</button><button type="button" data-v="tot">Totals</button></div></div>
       <div id="g-body"></div>
-      <div style="height:110px"></div>
+      
     </div></div>
     <button class="ui-fab" type="button" id="g-add" aria-label="Add a cost"></button>
   </section>
@@ -286,7 +304,7 @@ MODEL: Splitwise, Tricount, Settle Up -->
     h += '<div class="bl-sec"><div class="bl-list">' + S.groups.map(function (g) { var v = balances(g)[meOf(g)] || 0, n = g.items.length; return '<button class="bl-grp" type="button" data-g="' + g.id + '" style="--c:' + GCOLS[g.col || 0] + '"><span class="bl-ic">' + (GICONS[g.ic] || GICONS.people) + '</span><span class="m"><b>' + esc(g.name) + '</b><small>' + g.people.length + ' people · ' + (n ? n + (n === 1 ? ' cost' : ' costs') : 'nothing added yet') + '</small></span><span class="bl-amt">' + balText(v) + '</span></button>'; }).join('') + '</div></div>';
     var recent = []; S.groups.forEach(function (g) { g.items.forEach(function (x) { recent.push({ g: g, x: x }); }); });
     recent.sort(function (a, c) { return a.x.date < c.x.date ? 1 : a.x.date > c.x.date ? -1 : c.x.at - a.x.at; });
-    if (recent.length) h += '<div class="bl-sec"><div class="bl-sh"><h2>Lately</h2></div><div class="ui-list" style="margin:0 var(--side)">' + recent.slice(0, 5).map(function (r) { var g = r.g, x = r.x, c = catOf(x.cat), me = meOf(g), mine = shares(g, x)[me] || 0, lent = x.by === me ? r2(x.amt - mine) : -mine; return '<button class="bl-exp" type="button" data-g="' + g.id + '"><span class="bl-cat" style="--cc:' + c.c + '">' + c.ic + '</span><span class="m"><b>' + esc(x.t) + '</b><small>' + esc(g.name) + ' · ' + esc(pname(g, x.by)) + ' paid ' + money(x.amt) + '</small></span><span class="bl-amt">' + (Math.abs(lent) < .005 ? '<small class="zero">not in it</small>' : lent > 0 ? '<small class="pos">you lent</small><b class="pos">' + money(lent) + '</b>' : '<small class="neg">you owe</small><b class="neg">' + money(lent) + '</b>') + '</span></button>'; }).join('') + '</div></div>';
+    if (recent.length) h += '<div class="bl-sec" data-f="lately"><div class="bl-sh"><h2>Lately</h2></div><div class="ui-list" style="margin:0 var(--side)">' + recent.slice(0, 5).map(function (r) { var g = r.g, x = r.x, c = catOf(x.cat), me = meOf(g), mine = shares(g, x)[me] || 0, lent = x.by === me ? r2(x.amt - mine) : -mine; return '<button class="bl-exp" type="button" data-g="' + g.id + '"><span class="bl-cat" style="--cc:' + c.c + '">' + c.ic + '</span><span class="m"><b>' + esc(x.t) + '</b><small>' + esc(g.name) + ' · ' + esc(pname(g, x.by)) + ' paid ' + money(x.amt) + '</small></span><span class="bl-amt">' + (Math.abs(lent) < .005 ? '<small class="zero">not in it</small>' : lent > 0 ? '<small class="pos">you lent</small><b class="pos">' + money(lent) + '</b>' : '<small class="neg">you owe</small><b class="neg">' + money(lent) + '</b>') + '</span></button>'; }).join('') + '</div></div>';
     $('#h-body').innerHTML = h;
     $$('#h-body [data-g]').forEach(function (b) { b.onclick = function () { openGroup(b.getAttribute('data-g')); }; });
   }

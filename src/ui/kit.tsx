@@ -452,9 +452,74 @@ export function ToastHost() {
     () => toastMsg,
   );
   if (!m) return null;
+  return <ToastNote key={m.n} text={m.text} />;
+}
+/** One note at the top. It goes by itself, or can be swiped away, up or to either side (Julian, 16 December). */
+function ToastNote({ text }: { text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const d = useRef<{ x: number; y: number; ax: '' | 'x' | 'y'; dx: number; dy: number; id: number } | null>(null);
+  const gone = () => {
+    toastMsg = null;
+    window.clearTimeout(toastTimer);
+    toastSubs.forEach((f) => f());
+  };
   return (
-    <div className="k-toast" role="status" key={m.n}>
-      {m.text}
+    <div
+      ref={ref}
+      className="k-toast"
+      role="status"
+      onPointerDown={(e) => {
+        d.current = { x: e.clientX, y: e.clientY, ax: '', dx: 0, dy: 0, id: e.pointerId };
+        window.clearTimeout(toastTimer);
+      }}
+      onPointerMove={(e) => {
+        const g = d.current;
+        const el = ref.current;
+        if (!g || !el || g.id !== e.pointerId) return;
+        const mx = e.clientX - g.x;
+        const my = e.clientY - g.y;
+        if (!g.ax) {
+          if (Math.abs(mx) < 6 && Math.abs(my) < 6) return;
+          g.ax = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+          try {
+            el.setPointerCapture(e.pointerId);
+          } catch {
+            /* fine */
+          }
+        }
+        g.dx = g.ax === 'x' ? mx : 0;
+        g.dy = g.ax === 'y' ? (my < 0 ? my : my / 4) : 0;
+        el.style.transition = 'none';
+        el.style.translate = `${g.dx}px ${g.dy}px`;
+        el.style.opacity = String(Math.max(0.2, 1 - Math.abs(g.dx) / 220 - Math.max(0, -g.dy) / 80));
+      }}
+      onPointerUp={() => {
+        const g = d.current;
+        const el = ref.current;
+        d.current = null;
+        if (!g || !el) return;
+        el.style.transition = '';
+        if (g.ax && (Math.abs(g.dx) > 70 || g.dy < -18)) {
+          el.style.translate = g.ax === 'x' ? `${g.dx > 0 ? 120 : -120}% 0` : '0 -160%';
+          el.style.opacity = '0';
+          window.setTimeout(gone, 220);
+          return;
+        }
+        el.style.translate = '';
+        el.style.opacity = '';
+        toastTimer = window.setTimeout(gone, 1600);
+      }}
+      onPointerCancel={() => {
+        const el = ref.current;
+        d.current = null;
+        if (el) {
+          el.style.translate = '';
+          el.style.opacity = '';
+        }
+        toastTimer = window.setTimeout(gone, 1600);
+      }}
+    >
+      {text}
     </div>
   );
 }

@@ -19,7 +19,7 @@ OUT = os.path.join(HERE, '..', 'kit', 'out')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
-CHECK = 'c6'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c7'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -189,6 +189,9 @@ EMPTY = r"""
   const solid = (a) => { const cs = getComputedStyle(a); return (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0 || cs.boxShadow !== 'none'; };
   const content = (x, y) => {
     const e = document.elementFromPoint(x, y); if (!e) return false;
+    // A round button floating over the page (the main + at the bottom right) is not the page: the page under it can
+    // still be empty.
+    { const f = e.closest('.ui-fab, .ui-tabadd'); if (f) return false; }
     for (let a = e; a && a.nodeType === 1 && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       if (a.matches('img,svg,canvas,input,textarea,select,button,video,hr') || (a.closest && a.closest('svg'))) return true;
       for (const n of a.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
@@ -206,13 +209,20 @@ EMPTY = r"""
   // short page at most 45% (a list filtered to one item says something there instead).
   // A bar fixed along the bottom (tabs, a dock, the main button) is where the page ends.
   let floor = H; for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (!/fixed|sticky|absolute/.test(cs.position)) continue; const r = el.getBoundingClientRect(); if (r.width > W * 0.5 && r.height > 0 && r.height < 220 && r.bottom >= H - 40 && r.top > H * 0.5 && cs.visibility !== 'hidden' && +cs.opacity > 0.05) floor = Math.min(floor, r.top); }
-  const scan = () => { let run = 0, best = 0, at = 0; const close = (end) => { const over = end ? run > H * 0.45 : run > H * 0.2; if (over && run > best) { best = run; at = end ? H - run : 0; } }; let y0 = 0; for (let y = 2; y < floor - 2; y += 4) { if (xs.some((x) => content(x, y))) { if (run) { close(false); if (best === run) at = y0; } run = 0; } else { if (!run) y0 = y; run += 4; } } if (run) { close(true); if (best === run) at = y0; } return [best, at]; };
+  // Scrolled to the end, the last thing sits just above a floating button or bar, never above a band of nothing
+  // (Julian, 16 December: "a bunch of empty space at the bottom... really off putting").
+  let fab = 0; for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (!/fixed|absolute/.test(cs.position)) continue; const r = el.getBoundingClientRect(); if (r.width > 30 && r.width <= W * 0.5 && r.height > 30 && r.height < 120 && r.bottom >= H - 160 && r.bottom <= H + 2 && r.right >= W - 90 && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && cs.display !== 'none') fab = Math.max(fab, H - r.top); }
+  const endMax = Math.max(72, fab + 32);
+  let scrolled = false;
+  const scan = () => { let run = 0, best = 0, at = 0; const close = (end) => { const over = end ? run > (scrolled ? endMax : H * 0.45) : run > H * 0.2; if (over && run > best) { best = run; at = end ? H - run : 0; } }; let y0 = 0; for (let y = 2; y < floor - 2; y += 4) { if (xs.some((x) => content(x, y))) { if (run) { close(false); if (best === run) at = y0; } run = 0; } else { if (!run) y0 = y; run += 4; } } if (run) { close(true); if (best === run) at = y0; } return [best, at]; };
   const out = [];
   let [b, at] = scan(); if (b) out.push(`an empty stretch ${b}px tall at ${at}px`);
-  const sc = [document.scrollingElement, ...document.querySelectorAll('.ui-scroll')].filter((el) => el && el.scrollHeight - el.clientHeight > 60 && (el === document.scrollingElement || el.offsetParent));
+  // Only the page on top counts: a page underneath (a screen pushed over it) can scroll without this one moving.
+  const mid = document.elementFromPoint(W / 2, H / 2);
+  const sc = [document.scrollingElement, ...document.querySelectorAll('.ui-scroll')].filter((el) => el && el.scrollHeight - el.clientHeight > 60 && (el === document.scrollingElement || (el.offsetParent && mid && el.contains(mid))));
   if (sc.length) {
     const was = sc.map((el) => el.scrollTop); sc.forEach((el) => { el.scrollTop = el.scrollHeight; });
-    [b, at] = scan(); if (b) out.push(`an empty stretch ${b}px tall at ${at}px once scrolled to the end`);
+    scrolled = true; [b, at] = scan(); scrolled = false; if (b) out.push(`an empty stretch ${b}px tall at ${at}px once scrolled to the end`);
     sc.forEach((el, i) => { el.scrollTop = was[i]; });
   }
   return out;

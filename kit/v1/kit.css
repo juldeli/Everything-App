@@ -257,7 +257,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 }
 .has-tabbar .ui-toast { bottom: calc(66px + var(--safe-bottom)); }
 .ui-toast.up { bottom: calc(66px + var(--safe-bottom)); }
-.ui-toast.is-open { transform: none; opacity: 1; pointer-events: auto; }
+.ui-toast.is-open { transform: none; opacity: 1; pointer-events: auto; touch-action: none; }
 .ui-toast span { flex: 1; }
 .ui-toast button { height: 34px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: var(--accent-soft); }
 .ui-toast button:active { opacity: .6; }
@@ -535,3 +535,15 @@ html.in-strip .ui-host-named { display: none !important; }
 html.in-strip .ui-host-hide { display: none !important; }
 .ui-hostrows { margin-top: 8px; }
 html.in-strip .ui-host-namedrow { justify-content: flex-end; }
+
+/* Room at the end of a page (0.49, Julian, 16 December: "a bunch of empty space at the bottom... off putting"). The
+   kit gives each page exactly the room its floating parts need, so the last thing sits just above them: a tab bar, a
+   round + at the bottom right, or both. Apps add no spacers of their own. */
+.ui-screen:has(> .ui-fab):not(.has-tabbar) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
+.ui-screen.has-tabbar:has(> .ui-fab) > .ui-scroll { padding-bottom: calc(146px + var(--safe-bottom)); }
+
+/* A tab bar whose other tabs are switched off (0.49): gone, and its page takes the room back. */
+.ui-tabbar.ui-tabbar-lone { display: none !important; }
+.ui-screen.has-tabbar.no-tabs .ui-scroll { padding-bottom: calc(32px + var(--safe-bottom)); }
+.ui-screen.has-tabbar.no-tabs:has(> .ui-fab) > .ui-scroll, .ui-screen.has-tabbar.no-tabs:has(> .ui-tabadd) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
+.ui-screen.has-tabbar.no-tabs .ui-fab { bottom: calc(20px + var(--safe-bottom)); }

@@ -10,6 +10,38 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef6ee">
 <title>Focus</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "pomo",
+"label": "Pomodoro",
+"say": "Focus and breaks in rounds, set the way you like",
+"icon": "repeat",
+"hide": "#mode [data-v=pomo], #pomo"
+},
+{
+"id": "tags",
+"label": "Tags",
+"say": "Say what each session was for, in its own colour",
+"icon": "tag",
+"hide": "#tagbtn"
+},
+{
+"id": "deep",
+"label": "Deep focus",
+"say": "Your plant wilts if you leave the app",
+"icon": "leaf",
+"hide": "#deep-wrap"
+},
+{
+"id": "garden",
+"label": "Your garden",
+"say": "Every plant you grew, with charts and plants to unlock",
+"icon": "chart",
+"hide": "[aria-label='Your garden']"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */

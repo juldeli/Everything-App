@@ -11,6 +11,38 @@ MODEL: Hevy, Strong -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f5f7">
 <title>Workout Log</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "explore",
+"label": "Ready-made routines",
+"say": "Twelve proven plans to start from, like push pull legs",
+"icon": "list",
+"hide": "[data-act=explore], #explore"
+},
+{
+"id": "rest",
+"label": "Rest timer",
+"say": "Counts down between sets, with a sound",
+"icon": "timer",
+"hide": ".wo-xrest, [data-rtrest], [data-xrest], #lv-rest, #rest-open, .ui-row:has(#s-rest)"
+},
+{
+"id": "lift",
+"label": "Warm-ups and plates",
+"say": "Warm-up sets worked out for you, and which plates to load",
+"icon": "dumbbell",
+"hide": ""
+},
+{
+"id": "prog",
+"label": "Progress",
+"say": "Charts of every lift, and the muscles you worked",
+"icon": "chart",
+"hide": "[data-tab=prog]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -1071,8 +1103,8 @@ MODEL: Hevy, Strong -->
   function exMenu(list, i, after, inRoutine) {
     var it = list[i], x = exOf(it.e), items = [];
     if (!inRoutine) items.push({ i: 'edit', t: 'Add a note', on: function () { var t = document.querySelector('[data-xnote="' + i + '"]'); if (t) t.focus(); }, later: true });
-    if (!inRoutine && x.k === 'w') items.push({ i: 'flame', t: 'Add warm-up sets', sub: 'Lighter sets that build to your first', on: function () { warmups(it); after(); } });
-    if (x.eq === 'bb') items.push({ i: 'barbell', t: 'Plate calculator', on: function () { var s = it.sets.filter(function (z) { return z.t !== 'w'; })[0]; plates(s && s.kg); }, later: true });
+    if (!inRoutine && x.k === 'w' && UI.on('lift')) items.push({ i: 'flame', t: 'Add warm-up sets', sub: 'Lighter sets that build to your first', on: function () { warmups(it); after(); } });
+    if (x.eq === 'bb' && UI.on('lift')) items.push({ i: 'barbell', t: 'Plate calculator', on: function () { var s = it.sets.filter(function (z) { return z.t !== 'w'; })[0]; plates(s && s.kg); }, later: true });
     items.push({ i: 'repeat', t: 'Replace exercise', on: function () { pickExercises({ single: true, title: 'Replace exercise', done: function (ids) { it.e = ids[0]; it.sets.forEach(function (s) { delete s.pr; if (!inRoutine) s.done = false; }); after(); if (!inRoutine) save(); } }); }, later: true });
     if (i > 0) items.push({ i: 'back', t: 'Move up', on: function () { list.splice(i - 1, 0, list.splice(i, 1)[0]); after(); if (!inRoutine) save(); } });
     if (i < list.length - 1) items.push({ i: 'down', t: 'Move down', on: function () { list.splice(i + 1, 0, list.splice(i, 1)[0]); after(); if (!inRoutine) save(); } });
@@ -1241,7 +1273,7 @@ MODEL: Hevy, Strong -->
       }
     }
     save(); renderRow(p, true); liveStats();
-    if (!A.edit && it.rest > 0) startRest(it.rest);
+    if (!A.edit && it.rest > 0 && UI.on('rest')) startRest(it.rest);
   }
   function renderRow(p, pop) {
     var A = S.active, it = A.ex[p.i], s = it.sets[p.j], row = $('[data-row="' + p.i + ':' + p.j + '"]'); if (!row) return;

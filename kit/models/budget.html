@@ -11,6 +11,24 @@ MODEL: YNAB, Emma, Spending Tracker -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f8">
 <title>Budget</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "bills",
+"label": "Bills",
+"say": "What's due and when, paid in one tap",
+"icon": "calendar",
+"hide": "[data-tab=bl]"
+},
+{
+"id": "reports",
+"label": "Reports",
+"say": "Where your money went, month by month",
+"icon": "chart",
+"hide": "[data-tab=rp]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -220,7 +238,6 @@ MODEL: YNAB, Emma, Spending Tracker -->
         <div class="bg-month"><button class="ui-iconbtn bare" type="button" id="m-prev" aria-label="Month before"></button><b id="m-label"></b><button class="ui-iconbtn bare" type="button" id="m-next" aria-label="Month after"></button></div>
         <div id="rta"></div>
         <div id="groups"></div>
-        <div style="height:96px"></div>
       </div>
     </div>
     <button class="ui-fab" type="button" data-add aria-label="Add a transaction"></button>
@@ -240,7 +257,6 @@ MODEL: YNAB, Emma, Spending Tracker -->
         <div class="bg-top"><h1 class="ui-largetitle">Spending</h1><div class="acts"><button class="ui-roundbtn" type="button" id="tx-in" aria-label="Bring in a bank statement" hidden></button></div></div>
         <label class="ui-search"><span data-i="search"></span><input type="search" id="tx-q" placeholder="Search payees and notes" autocomplete="off" enterkeyhint="search"></label>
         <div id="tx-list"></div>
-        <div style="height:96px"></div>
       </div>
     </div>
     <button class="ui-fab" type="button" data-add aria-label="Add a transaction"></button>

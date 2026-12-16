@@ -11,6 +11,52 @@ MODEL: Quizlet, Brainscape, Anki -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4255ff">
 <title>Flashcards</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "learn",
+"label": "Learn",
+"say": "Short rounds that quiz you until you know every card",
+"icon": "bulb",
+"hide": "[data-mode=learn], #fd-learn"
+},
+{
+"id": "test",
+"label": "Practice tests",
+"say": "A test with a score, and a retake of what you missed",
+"icon": "check",
+"hide": "[data-mode=test], #lf-test"
+},
+{
+"id": "match",
+"label": "Match game",
+"say": "Pair terms with their meanings against the clock",
+"icon": "timer",
+"hide": "[data-mode=match]"
+},
+{
+"id": "star",
+"label": "Stars",
+"say": "Star the hard cards and study only those",
+"icon": "star",
+"hide": "#fl-star, [data-star], [data-sort=star], .ui-row:has(#op-starred)"
+},
+{
+"id": "speak",
+"label": "Read aloud",
+"say": "Hear each card said in its own language",
+"icon": "speaker",
+"hide": "#fl-say, [data-say], #op-say-row"
+},
+{
+"id": "notes",
+"label": "Cards from your notes",
+"say": "Paste notes or snap a page and the AI makes the cards",
+"icon": "sparkle",
+"hide": "#empty-notes, [data-mo=notes], #ed-notes"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* What is this app's own. The kit does the rest. */
@@ -658,10 +704,11 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var hero = $('#hero');
     if (has && last) {
       var s = stats(last), pct = s.total ? Math.round(s.known / s.total * 100) : 0;
-      var mode = !last.studied ? 'Start learning' : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test', match: 'Play Match' }[last.lastMode] || 'Keep learning';
+      var lm = last.lastMode && UI.on(last.lastMode) ? last.lastMode : UI.on('learn') ? 'learn' : 'flash';
+      var mode = !last.studied ? (lm === 'flash' ? 'Start studying' : 'Start learning') : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test', match: 'Play Match' }[lm] || 'Keep studying';
       hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
       requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $('#hero .fc-herobar i'); if (b) b.style.width = pct + '%'; }); });
-      $('#hero-go').onclick = function () { cur = last; startMode(last.lastMode || 'learn'); };
+      $('#hero-go').onclick = function () { cur = last; startMode(lm); };
     } else {
       hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><p class="fc-kicker">Welcome</p><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from Quizlet, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';
       $('#hero-new').onclick = function () { openEdit(null); };
@@ -768,6 +815,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $('#mo-done').onclick = function () { UI.close('more'); };
   function startMode(m) {
     if (!cur || !cur.cards.length) { UI.toast('Add a few cards to this set first.'); return; }
+    if (UI.on && !UI.on(m === 'flash' ? 'flash' : m)) m = 'flash';
     if (UI.stack().indexOf('set') < 0) { renderSet(); UI.push('set', { quiet: true }); }
     cur.lastMode = m; S.last = cur.id; save();
     if (m === 'flash') startFlash(); else if (m === 'learn') startLearn(); else if (m === 'test') openTestSetup(); else openMatch();

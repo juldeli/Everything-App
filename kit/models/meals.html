@@ -11,6 +11,38 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fafaf7">
 <title>Meal Plan</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "groceries",
+"label": "Shopping list",
+"say": "Your week's ingredients added up, by aisle",
+"icon": "list",
+"hide": "[data-tab=gr], #pl-shop, #rp-shop"
+},
+{
+"id": "discover",
+"label": "Recipe ideas",
+"say": "Thirty everyday recipes to pick from",
+"icon": "search",
+"hide": "[data-tab=dc]"
+},
+{
+"id": "cook",
+"label": "Cooking mode",
+"say": "One step at a time, with timers",
+"icon": "timer",
+"hide": "#rp-cook"
+},
+{
+"id": "have",
+"label": "What have you got?",
+"say": "Recipes that use what's in your kitchen",
+"icon": "food",
+"hide": "#rc-have, #rc-clearhave"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -216,7 +248,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
   <!-- Meal plan -->
   <section class="ui-screen has-tabbar" id="pl">
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Meal plan</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="ml-in"><div id="pl-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="ml-in"><div id="pl-body"></div></div></div>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="rc"><span data-ti="book"></span>Recipes</button>
       <button class="ui-tab on" type="button" data-tab="pl"><span data-ti="calendar"></span>Meal plan</button>
@@ -228,7 +260,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
   <!-- My recipes -->
   <section class="ui-screen has-tabbar" id="rc" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Recipes</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="ml-in"><div id="rc-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="ml-in"><div id="rc-body"></div></div></div>
     <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="rc"><span data-ti="book"></span>Recipes</button>
       <button class="ui-tab" type="button" data-tab="pl"><span data-ti="calendar"></span>Meal plan</button>
@@ -240,7 +272,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
   <!-- Groceries -->
   <section class="ui-screen has-tabbar" id="gr" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Groceries</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="ml-in"><div id="gr-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="ml-in"><div id="gr-body"></div></div></div>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="rc"><span data-ti="book"></span>Recipes</button>
       <button class="ui-tab" type="button" data-tab="pl"><span data-ti="calendar"></span>Meal plan</button>
@@ -252,7 +284,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
   <!-- Discover -->
   <section class="ui-screen has-tabbar" id="dc" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Discover</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="ml-in"><div id="dc-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="ml-in"><div id="dc-body"></div></div></div>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="rc"><span data-ti="book"></span>Recipes</button>
       <button class="ui-tab" type="button" data-tab="pl"><span data-ti="calendar"></span>Meal plan</button>

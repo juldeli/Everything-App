@@ -10,6 +10,24 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef7fc">
 <title>Water</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "streak",
+"label": "Streak",
+"say": "Days in a row you hit your goal",
+"icon": "flame",
+"hide": "#streak"
+},
+{
+"id": "hist",
+"label": "History",
+"say": "Your week, your month and what you drink",
+"icon": "chart",
+"hide": "[data-tab=hist]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -107,7 +125,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
         <div class="wa-hero"><div class="wa-num" id="num" data-roll></div><div class="wa-glass" id="glass"></div></div>
         <div class="wa-cups" id="cups"></div>
         <div class="wa-sec"><div class="wa-sh"><h2>Drinks today</h2><span id="d-s"></span></div><div class="wa-list" id="list"></div></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     <nav class="ui-tabbar float">
@@ -126,7 +144,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
         <div class="wa-sec"><div class="wa-sh"><h2>Last 7 days</h2><span id="h7-s"></span></div><div class="wa-month"><div id="h7"></div></div></div>
         <div class="wa-sec"><div class="wa-month"><div class="wa-mhead"><button class="ui-iconbtn" type="button" id="m-prev" aria-label="Month before"></button><span id="m-lab"></span><button class="ui-iconbtn" type="button" id="m-next" aria-label="Month after"></button></div><div class="wa-cal" id="cal"></div></div></div>
         <div class="wa-sec"><div class="wa-sh"><h2>What you drink</h2><span>Last 30 days</span></div><div class="wa-list" id="h-mix"></div></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     <nav class="ui-tabbar float">
@@ -151,7 +169,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder -->
           <button class="ui-row" type="button" id="s-wipe" data-confirm="Every drink you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <p class="ui-footnote" style="padding:14px var(--side) 0">The NHS suggests 6 to 8 glasses of fluid a day, more when it is hot or you are active. Tea, coffee, milk and squash all count; drinks with alcohol do not count here.</p>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     <nav class="ui-tabbar float">

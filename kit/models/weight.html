@@ -11,6 +11,38 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ef">
 <title>Weight</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "trends",
+"label": "Changes over time",
+"say": "How much you've changed in a week, a month and three",
+"icon": "trend",
+"hide": ""
+},
+{
+"id": "pred",
+"label": "Predictions",
+"say": "When you'll reach your goal and each milestone",
+"icon": "flag",
+"hide": ""
+},
+{
+"id": "bmi",
+"label": "BMI",
+"say": "Your BMI and what each band means for your height",
+"icon": "ruler",
+"hide": ""
+},
+{
+"id": "rp",
+"label": "Reports",
+"say": "Weeks and months of weigh-ins, averaged",
+"icon": "chart",
+"hide": "[data-tab=rp]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -403,16 +435,16 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
       return { v: o.t - then, l: p[1] };
     });
     var want = o.goal ? o.dir : -1;
-    html += '<div class="wt-card"><div class="wt-ch"><h2>Weight trends</h2><span>' + (U() === 'kg' ? 'kg' : 'lb') + '</span></div><div class="wt-chg">' + chg.map(function (c) {
+    if (UI.on('trends')) html += '<div class="wt-card"><div class="wt-ch"><h2>Weight trends</h2><span>' + (U() === 'kg' ? 'kg' : 'lb') + '</span></div><div class="wt-chg">' + chg.map(function (c) {
       var good = Math.abs(c.v) >= 0.05 && Math.sign(c.v) === want;
       return '<div class="' + (good ? 'good' : '') + '"><b>' + esc(delta(c.v, { unit: false })) + '</b><small>' + esc(c.l) + '</small></div>';
     }).join('') + '</div></div>';
     // the last two weeks
     html += '<div class="wt-card"><div class="wt-ch"><h2>Recent</h2><span>Last 14 days</span></div><div class="wt-recent"><div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div></div>';
     // predictions
-    html += predHtml(o);
+    if (UI.on('pred')) html += predHtml(o);
     // BMI
-    html += bmiHtml(o);
+    if (UI.on('bmi')) html += bmiHtml(o);
     $('#su-body').innerHTML = html;
     var pa = $('#pg-arc'); if (pa) requestAnimationFrame(function () { requestAnimationFrame(function () { pa.style.transition = 'stroke-dasharray 900ms var(--ease)'; pa.setAttribute('stroke-dasharray', Math.max(0.5, f * 100).toFixed(2) + ' 100'); }); });
     recent();

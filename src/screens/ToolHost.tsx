@@ -4,11 +4,12 @@ import { MAKER, NATIVE } from '../config';
 import { aiOn, holdFix, useAi } from '../lib/ai';
 import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport } from '../lib/report';
-import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, undoApp } from '../lib/make';
+import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, saveAppHtml, undoApp } from '../lib/make';
+import { featuresOf, offOf, withOff } from '../lib/features';
 import { useStore, write } from '../lib/store';
 import { keep } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
-import { go, type Route } from '../lib/router';
+import { go, type Route, useSettled } from '../lib/router';
 import { removeTool, saveTool } from '../lib/tools';
 import { track } from '../lib/track';
 import { cx, uid } from '../lib/util';
@@ -23,7 +24,7 @@ import { Tracker } from '../pieces/Tracker';
 import { AI_DEF } from '../recipe/plan';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
-import { Blob, I, IconBtn, Sheet, Slab, TextSheet, toast } from '../ui/kit';
+import { Blob, I, IconBtn, Sheet, Slab, Switch, TextSheet, toast } from '../ui/kit';
 
 // The app's own side margin, so Home lines up with the left edge of the app's name: a kit page says it by its density
 // (airy is 20), and a written page usually sets --side or a 20px edge itself; 16 otherwise.
@@ -338,6 +339,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [change, setChange] = useState(false);
+  const [partsOpen, setPartsOpen] = useState(false);
   const [report, setReport] = useState(false);
   const [remind, setRemind] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
@@ -353,6 +355,9 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   // of the app passes under it (Julian, 15 December).
   const setLook = (l: AppLook) => setLookRaw((o) => (l.s && o.bg ? { ...l, bg: o.bg } : l));
   const apBg = hexOf(look.bg) || conceptOf(html.slice(0, 1500)).colours[0] || '';
+  // A ready-made app's parts (lib/features.ts): switched on and off here in a tap, no AI.
+  const parts = featuresOf(html);
+  const off = offOf(html);
   const apInk = apBg ? inkOn(apBg) : '';
   useThemeColour(apBg);
   useCalmFrame();
@@ -375,6 +380,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const roomy = false;
   const capRef = useRef<HTMLDivElement>(null);
   const scrRef = useRef<HTMLDivElement>(null);
+  const settled = useSettled();
   const [inset, setInset] = useState<HostInset | null>(() => ({ top: 56, cap: canChange ? 170 : 104 }));
   useLayoutEffect(() => {
     const c = capRef.current;
@@ -401,9 +407,9 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         {/* The app's name on the left, so that corner is never empty, and the app no longer repeats it (Julian, 16 December). */}
         <span className="hb-name">{tool.name}</span>
         <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
-          {canChange && (
+          {(canChange || parts.length > 0) && (
             // "Customise": the word for reshaping the app, chosen over Change and Improve (Julian, 16 December).
-            <button type="button" className="hb-change" onClick={() => setChange(true)}>
+            <button type="button" className="hb-change" onClick={() => (parts.length ? setPartsOpen(true) : setChange(true))}>
               Customise
             </button>
           )}
@@ -427,7 +433,13 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
           </button>
         </div>
       </div>
-      <AppFrame tool={tool} wish={wish} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? setReport(true) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
+      {/* The app's page starts once the screen has finished growing into place, like an iPhone showing an app's launch
+          screen in its own colour first, so the animation never stutters (0.49). */}
+      {settled ? (
+        <AppFrame tool={tool} wish={wish} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? setReport(true) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
+      ) : (
+        <div className="ap-wrap ap-launch" aria-hidden="true" />
+      )}
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">
           {items.filter((it) => it.label !== 'Settings').map((it) => (
@@ -550,6 +562,47 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
           ) : undefined
         }
       />
+      <Sheet open={partsOpen} onClose={() => setPartsOpen(false)} title="Customise">
+        <div className="ap-parts">
+          <p className="ap-parts-h">In your app</p>
+          <div className="ap-parts-list">
+            {parts.map((f) => {
+              const on = !off.includes(f.id);
+              return (
+                <div key={f.id} className="ap-part">
+                  {f.icon ? (
+                    <span className="ap-part-i">
+                      <LineIcon name={f.icon} size={20} />
+                    </span>
+                  ) : (
+                    <span className="ap-part-i" />
+                  )}
+                  <span className="ap-part-t">
+                    <b>{f.label}</b>
+                    {f.say && <small>{f.say}</small>}
+                  </span>
+                  <Switch
+                    on={on}
+                    label={f.label}
+                    onChange={(v) => {
+                      const now = appHtml(tool.id);
+                      const was = offOf(now);
+                      saveAppHtml(tool.id, withOff(now, v ? was.filter((x) => x !== f.id) : [...was, f.id]));
+                      track('app_part', { id: f.id, on: v });
+                      toast(v ? f.label + ' is in' : f.label + ' is out');
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          {canChange && (
+            <Slab size="lg" className="ap-parts-ask" onClick={() => (setPartsOpen(false), setChange(true))}>
+              <LineIcon name="pencil" size={20} /> Something else? Say what to change
+            </Slab>
+          )}
+        </div>
+      </Sheet>
       <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={tool.name} body={() => withKit(appHtml(tool.id))} />
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>

@@ -10,6 +10,38 @@ MODEL: Habit Tracker, HabitKit, Streaks, I Am Sober -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f0f8f4">
 <title>Habits</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "week",
+"label": "Your week",
+"say": "The last seven days as rings at the top",
+"icon": "calendar",
+"hide": "#week"
+},
+{
+"id": "sum",
+"label": "Today's ring",
+"say": "A ring that fills as you tick off the day",
+"icon": "target",
+"hide": "#sum"
+},
+{
+"id": "quit",
+"label": "Quitting things",
+"say": "Count the days since you stopped something",
+"icon": "flag",
+"hide": "#quit-sec, #first-quit, #e-kind-wrap"
+},
+{
+"id": "stats",
+"label": "Progress and awards",
+"say": "Weeks, months and a year of your habits",
+"icon": "trophy",
+"hide": "[data-tab=stats]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -272,7 +304,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         <div class="hb-sec"><div class="hb-sechead"><h2>Last 6 months</h2><span id="h-heat-s"></span></div><div class="hb-panel" id="h-heat"></div></div>
         <div class="hb-sec"><div class="hb-sechead"><h2>History</h2><span>Tap a day to change it</span></div><div class="hb-panel" style="padding:8px 4px 6px"><div id="h-cal"></div></div></div>
         <div class="hb-sec"><div class="hb-sechead"><h2>By day of the week</h2></div><div class="hb-panel"><div class="hb-bars" id="h-wd" style="height:120px"></div></div></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     <div class="ui-bar clear"><button class="ui-btn block" type="button" id="h-done"></button></div>

@@ -10,6 +10,52 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff6f3">
 <title>Pregnancy</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "mov",
+"label": "Kick counter",
+"say": "Count movements and get to know their pattern",
+"icon": "heart",
+"hide": "[data-tool=mov]"
+},
+{
+"id": "con",
+"label": "Contraction timer",
+"say": "How long they last, and how far apart",
+"icon": "timer",
+"hide": "[data-tool=con]"
+},
+{
+"id": "bump",
+"label": "Bump photos",
+"say": "One a week, to watch it grow",
+"icon": "camera",
+"hide": "[data-tool=bump]"
+},
+{
+"id": "appt",
+"label": "Appointments",
+"say": "Scans, checks and classes",
+"icon": "calendar",
+"hide": "[data-tool=appt]"
+},
+{
+"id": "bag",
+"label": "Hospital bag",
+"say": "What to pack, ticked off",
+"icon": "list",
+"hide": "[data-tool=bag]"
+},
+{
+"id": "names",
+"label": "Baby names",
+"say": "Your shortlist",
+"icon": "star",
+"hide": "[data-tool=names]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -163,7 +209,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
       <div class="pg-in">
         <div class="pg-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div><div class="acts"><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
         <div id="home-body"></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     <nav class="ui-tabbar float">
@@ -179,7 +225,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
       <div class="pg-in">
         <div class="pg-top"><div><h1 class="ui-largetitle">Weeks</h1><p id="weeks-sub"></p></div></div>
         <div id="weeks-list" style="margin-top:6px"></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     <nav class="ui-tabbar float">
@@ -196,7 +242,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
         <div class="pg-top"><div><h1 class="ui-largetitle">Tools</h1><p>For now and for the big day</p></div></div>
         <div class="pg-sec" style="margin-top:18px"><div class="pg-list" id="tools-list"></div></div>
         <div class="pg-call" id="tools-call"></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     <nav class="ui-tabbar float">
@@ -565,7 +611,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
     up.forEach(function (m) { h += '<button class="pg-row" type="button" data-wk="' + Math.max(4, m.w) + '"><span class="ic" style="--dc:' + m.c + '">' + icon(m.ic) + '</span><span class="m"><b>' + esc(m.t) + '</b><small>' + (m.to ? 'Weeks ' + m.w + ' to ' + m.to : 'Week ' + m.w) + '</small></span><span class="v' + (m.w <= I.w ? ' soon' : '') + '">' + (m.w <= I.w ? 'Now' : 'In ' + (m.w - I.w) + (m.w - I.w === 1 ? ' week' : ' weeks')) + '</span></button>'; });
     if (!appts.length && !up.length) h += '<div class="pg-none">Nothing more planned. Your midwife will guide you from here.</div>';
     h += '</div></div>';
-    h += '<div class="pg-sec"><div class="pg-sh"><h2>Tools</h2></div><div class="pg-tools">' + TOOLS.slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="pg-sec"><div class="pg-sh"><h2>Tools</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
     b.innerHTML = h;
     $('#home-wk').onclick = function () { openWeek(I.cw); };
     $$('#home-body [data-wk]').forEach(function (x) { x.onclick = function () { openWeek(+x.getAttribute('data-wk')); }; });
@@ -602,7 +648,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
   }
   function firstHtml() {
     return '<div class="pg-first"><div class="art">' + art('peach') + '</div><h2>When is your baby due?</h2><p>Then you’ll see your baby grow, week by week.</p>' + dueForm('f') + '<button class="ui-btn block" type="button" id="f-go" style="margin-top:16px">Start</button></div>' +
-      '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + TOOLS.slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
+      '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
   }
   function wireFirst() {
     wireForm('f');
@@ -649,7 +695,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary -->
   function renderTools() {
     $('#tools-list').innerHTML = TOOLS.map(function (t) {
       var v = t.id === 'bag' ? bagCount().n + ' of ' + bagCount().all : t.id === 'appt' ? (S.appts.filter(function (a) { return a.t >= Date.now(); }).length || '') : t.id === 'bump' ? (S.bumps.length || '') : t.id === 'ask' ? (S.ask.filter(function (a) { return !a.done; }).length || '') : t.id === 'names' ? (S.names.length || '') : '';
-      return '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></span><span class="v">' + v + '</span><span class="chev">' + icon('forward') + '</span></button>';
+      return !UI.on(t.id) ? '' : '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></span><span class="v">' + v + '</span><span class="chev">' + icon('forward') + '</span></button>';
     }).join('');
     $$('#tools-list [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
     $('#tools-call').innerHTML = CALL;

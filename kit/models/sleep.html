@@ -11,6 +11,38 @@ MODEL: Sleep Cycle, Rise, ShutEye -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1124">
 <title>Sleep</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "energy",
+"label": "Your energy today",
+"say": "When you'll feel sharp and when you'll dip",
+"icon": "bolt",
+"hide": ".sl-h:has(#en-from), #energy"
+},
+{
+"id": "debt",
+"label": "Sleep debt",
+"say": "How much sleep you owe from the last two weeks",
+"icon": "scale",
+"hide": ".sl-h:has(+ #debt), #debt"
+},
+{
+"id": "tr",
+"label": "Trends",
+"say": "Weeks and months of sleep, and what changes it",
+"icon": "trend",
+"hide": "[data-tab=tr]"
+},
+{
+"id": "wd",
+"label": "Wind down",
+"say": "Breathing and a bedtime routine",
+"icon": "moon",
+"hide": "[data-tab=wd]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */

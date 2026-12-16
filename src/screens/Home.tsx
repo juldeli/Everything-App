@@ -15,7 +15,7 @@ import { kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
 import { LineIcon } from '../ui/icons';
-import { go } from '../lib/router';
+import { go, isMoving, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { haptic } from '../lib/native';
 import { useStore, write } from '../lib/store';
@@ -493,21 +493,31 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
         </span>
         {look.idea && <span className="h-ban-idea">{look.idea}</span>}
       </span>
-      {look.app && <AppPeek tool={tool} />}
+      {look.app && <AppPeek tool={tool} n={n || 0} />}
     </button>
   );
 }
 
 /** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
-function AppPeek({ tool }: { tool: Tool }) {
+function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   const html = useStore<string>('app:' + tool.id, '');
   const data = useStore<Record<string, unknown>>('d:' + tool.id, {});
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
   const screen = useRef<HTMLSpanElement>(null);
   const [k, setK] = useState(0);
-  // A long library runs only the previews near the screen (each is a whole app running).
+  // A long library runs only the previews near the screen (each is a whole app running), and none starts while the
+  // screen is still sliding or growing into place: each waits for the move to end, then starts a moment after the one
+  // above it, so the animation never stutters (0.49).
   const [near, setNear] = useState(false);
+  const settled = useSettled();
+  const [go2, setGo2] = useState(false);
+  useEffect(() => {
+    if (!near || !settled || go2) return;
+    const id = window.setTimeout(() => setGo2(true), Math.min(n, 6) * 90);
+    return () => window.clearTimeout(id);
+  }, [near, settled, go2, n]);
+  const [shown, setShown] = useState(false);
   useEffect(() => {
     const el = screen.current;
     if (!el || near) return;
@@ -550,8 +560,8 @@ function AppPeek({ tool }: { tool: Tool }) {
   return (
     <span className="h-peek" aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
-        {doc && k > 0 && near && (
-          <iframe className="h-peek-frame" title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} style={{ transform: `scale(${k}) translateY(54px)` }} />
+        {doc && k > 0 && near && go2 && (
+          <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={() => window.setTimeout(() => setShown(true), 60)} style={{ transform: `scale(${k}) translateY(54px)` }} />
         )}
         {/* A phone's own top: the island, and the app starting below it as it does on an iPhone, so the rounded corner
             never cuts into the app's title. */}
@@ -685,8 +695,11 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   useCalmFrame();
   const bans = useRef<HTMLDivElement>(null);
   const fit = useBanFit(bans, all.length);
+  // Arriving by a screen change, the page itself slides or rises into place: the cards do not rise in one by one as
+  // well (two animations at once looked messy coming back from an app; Julian, 16 December).
+  const [byMove] = useState(isMoving);
   return (
-    <div className="scr h-v2 h-lib2">
+    <div className={cx('scr h-v2 h-lib2', byMove && 'is-moved')}>
       {/* The page behind the apps takes their colours (Julian, 14 December: "number 3"): a soft light from each of the
           first four, from different corners, on Everything's own black or white. */}
       <div className="h-glow" aria-hidden="true">

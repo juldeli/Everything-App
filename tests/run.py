@@ -2237,12 +2237,19 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.mk-text').fill('a ready-made flashcards app for my French')
     page.get_by_role('button', name='Start building').click()
     picked = False
+    parted = False
     for _ in range(50):
         page.wait_for_timeout(350)
         if page.locator('.ap-frame').count(): break
         t = r.text()
         if 'Pick its look' in t and page.locator('.jn-look:not(.jn-ghost)').count() >= 4:
             page.locator('.jn-look:not(.jn-ghost)').nth(2).click(); continue
+        # 0.49: asked for the kind in general, the app starts plain and the first question offers its own parts.
+        if 'What should it do?' in t and not parted and page.locator('.jn-opt').count() >= 4:
+            labels = [x.inner_text().split('\n')[0] for x in page.locator('.jn-opt b').all()]
+            assert labels[:3] == ['Learn', 'Practice tests', 'Match game'], 'the parts question should offer the app\'s own parts: ' + str(labels)
+            page.locator('.jn-opt').nth(0).click(); page.locator('.jn-opt').nth(1).click(); parted = True
+            page.wait_for_timeout(150); continue
         if 'What are you counting' in t and page.locator('.jn-opt').count():
             page.locator('.jn-opt').nth(0).click(); continue
         if 'What keeps you coming back' in t and page.locator('.jn-opt').count() and not picked:
@@ -2264,6 +2271,17 @@ def ai_builder(browser, tag, width, height, dark):
     seed = page.evaluate("() => (document.querySelector('.ap-frame').getAttribute('srcdoc') || '').match(/data-seed=\"(#[0-9a-f]{6})\"/)[1]")
     assert seed == '#d1372c', 'the app should wear the look they picked: ' + seed
     assert fr.locator('.fc-band').count() == 1 and 'No sets yet' in fr.locator('body').inner_text(), 'it should open on its own first screen'
+    # The parts they picked are in, the rest switched off; Customise switches one back on in a tap, with no AI.
+    assert parted, 'a general wish for a ready-made kind should ask which of its parts go in'
+    offs = lambda: (re.search(r'<html[^>]*data-off="([^"]*)"', page.evaluate("() => document.querySelector('.ap-frame').getAttribute('srcdoc') || ''")) or [None, ''])[1].split()
+    off = offs()
+    assert 'learn' not in off and 'test' not in off and 'match' in off and 'star' in off, 'the parts not picked should be switched off: ' + str(off)
+    page.locator('.hb-change').click(); page.wait_for_selector('.ap-part', timeout=4000)
+    assert page.locator('.ap-part').count() == 6, 'Customise should list the app\'s parts'
+    page.locator('.ap-part').nth(2).locator('[role=switch]').click(); page.wait_for_timeout(700)
+    off = offs()
+    assert 'match' not in off and 'star' in off, 'a switch should turn its part on straight away: ' + str(off)
+    page.keyboard.press('Escape'); page.wait_for_timeout(300)
     r.home(); page.wait_for_timeout(600)
 
     # Helping test it (0.18): what was kept for this person, who said yes at the start. What they asked for, their answers,
@@ -2323,7 +2341,7 @@ def look_link(browser, tag, width, height, dark):
     # Room above the name and the You button, even where there is no status bar (Julian, 16 December: "too close to the
     # bezel"), and cards that keep their size rather than stretching to fill the page.
     tops = page.evaluate("() => ['.h-brand', '.h-lib'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top - document.querySelector('.app').getBoundingClientRect().top))")
-    assert min(tops) >= 24, 'the name and the You button should sit well clear of the top of the screen: ' + str(tops)
+    assert 14 <= min(tops) and max(tops) <= 30, 'the name and the You button should sit clear of the top, without a band of air above them (0.49): ' + str(tops)
     hs = page.evaluate("() => [...document.querySelectorAll('.h-ban')].map((e) => Math.round(e.getBoundingClientRect().height))")
     assert max(hs) <= 180, 'with two apps the cards should keep their size, not stretch to fill the page: ' + str(hs)
     assert page.locator('.h-next-item').count() >= 2, 'the room under a short library should hold ideas for the next app'

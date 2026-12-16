@@ -11,6 +11,38 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbfaf9">
 <title>To Do</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "up",
+"label": "Upcoming",
+"say": "The week ahead, day by day",
+"icon": "calendar",
+"hide": "[data-tab=up]"
+},
+{
+"id": "goal",
+"label": "Daily goal",
+"say": "A ring for how many you finish a day, and a streak",
+"icon": "target",
+"hide": "#td-ring, #br-goal, #br-ring"
+},
+{
+"id": "repeat",
+"label": "Repeating tasks",
+"say": "Every day, every Monday, every month",
+"icon": "repeat",
+"hide": "#dt-rep, #sh-rep"
+},
+{
+"id": "prio",
+"label": "Priorities",
+"say": "Mark what matters most in red, orange or blue",
+"icon": "flag",
+"hide": "#qa-p"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -161,7 +193,7 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
   <!-- Inbox -->
   <section class="ui-screen has-tabbar" id="ib" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Inbox</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="td-in"><div id="ib-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="td-in"><div id="ib-body"></div></div></div>
     <button class="ui-fab" type="button" data-add aria-label="Add a task"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
@@ -174,7 +206,7 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
   <!-- Today -->
   <section class="ui-screen has-tabbar" id="td">
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Today</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="td-in"><div id="td-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="td-in"><div id="td-body"></div></div></div>
     <button class="ui-fab" type="button" data-add aria-label="Add a task"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
@@ -187,7 +219,7 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
   <!-- Upcoming -->
   <section class="ui-screen has-tabbar" id="up" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Upcoming</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="td-in"><div id="up-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="td-in"><div id="up-body"></div></div></div>
     <button class="ui-fab" type="button" data-add aria-label="Add a task"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
@@ -200,7 +232,7 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
   <!-- Browse -->
   <section class="ui-screen has-tabbar" id="br" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>To Do</div><div class="ui-nav-r"></div></header>
-    <div class="ui-scroll"><div class="td-in"><div id="br-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="td-in"><div id="br-body"></div></div></div>
     <button class="ui-fab" type="button" data-add aria-label="Add a task"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
@@ -212,7 +244,7 @@ MODEL: Todoist, Microsoft To Do, TickTick -->
 
   <!-- one list, or the starred tasks, or what search finds -->
   <section class="ui-screen" id="ls" hidden>
-    <div class="ui-scroll"><div class="td-in"><div id="ls-body"></div><div style="height:110px"></div></div></div>
+    <div class="ui-scroll"><div class="td-in"><div id="ls-body"></div></div></div>
     <button class="ui-fab" type="button" data-add aria-label="Add a task"></button>
   </section>
 

@@ -42,6 +42,7 @@ import {
   scriptsParse,
 } from '../lib/make';
 import { type ModelId, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
+import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
@@ -283,10 +284,14 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const where = useRef('reading');
   // A ready-made app this one starts from (lib/models.ts): loading, ready, or not to be had (then it is written as usual).
   const model = useRef<{ id: ModelId | ''; state: 'idle' | 'loading' | 'ready' | 'none'; html: string }>({ id: '', state: 'idle', html: '' });
+  // Its parts, when they asked for the kind in general (0.49, Julian, 16 December): "a flashcards app" starts plain and the
+  // first question asks what else goes in, from what the ready-made one already has. A wish that names the app it is
+  // modelled on ("make me a Quizlet") gets everything, so is not asked.
+  const featQ = useRef<Q | null>(null);
 
   const lookObj = look && typeof look !== 'string' ? look : null;
   const brief = readBrief(ask.current.text, ask.current.state === 'done');
-  const qs: Q[] = [...brief.qs.filter((q) => q.when === 'design'), ...brief.qs.filter((q) => q.when === 'build')];
+  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...brief.qs.filter((q) => q.when === 'design'), ...brief.qs.filter((q) => q.when === 'build')];
   const firstBuild = 1 + qs.filter((q) => q.when === 'design').length;
   const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
   const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
@@ -360,6 +365,18 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         if (ended.current) return;
         m.html = html;
         m.state = html ? 'ready' : 'none';
+        const parts = html ? featuresOf(html) : [];
+        if (parts.length && !leaderNamed(html, wish) && (where.current === 'look' || where.current === 'reading')) {
+          featQ.current = {
+            id: 'feat',
+            when: 'design',
+            ask: 'What should it do?',
+            pick: 'many',
+            opts: parts.slice(0, 6).map((f) => ({ i: f.icon, l: f.label, eg: f.say, sub: [] })),
+            hint: '',
+          };
+          track('app_journey', { step: 'parts', model: m.id, n: parts.length });
+        }
         tick();
       });
     }
@@ -392,7 +409,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       const plan = { app: appLine(brief), look: lookLine(look), answers: answersText(brief, ans), setup: setupText(brief), must: mustText(brief), imp: impText(brief) };
       if (d.model) {
         // A ready-made app needs only what they asked for on the way, added as a few quick edits; nothing, if they asked for nothing.
-        const extras = extrasText(brief, ans);
+        // Their own words on the parts question go in as an extra; the parts they tapped are switched on, not written.
+        const fq = featQ.current;
+        const extras = extrasText(fq && ans[fq.id]?.own ? { ...brief, qs: [...brief.qs, { ...fq, ask: 'Something else they want in it', pick: 'text', opts: [] }] } : brief, fq && ans[fq.id]?.own ? { ...ans, [fq.id]: { picks: [], own: ans[fq.id].own } } : ans);
         if (extras) run('edit', c, { html: d.text, ask: extras });
         else {
           c.state = 'done';
@@ -428,7 +447,12 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         });
         return tick();
       }
-      const built = d.model ? retitle(made.html, named || brief.name) : named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
+      // The parts they did not pick are switched off (Customise switches them back on in a tap).
+      const fq = featQ.current;
+      const parts = d.model && fq ? featuresOf(made.html) : [];
+      const picked = fq ? ans[fq.id]?.picks || [] : [];
+      const plain = parts.length ? withOff(made.html, parts.filter((f) => !picked.includes(f.label)).map((f) => f.id)) : made.html;
+      const built = d.model ? retitle(plain, named || brief.name) : named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
       // The look check (0.35): an app the AI wrote is measured unseen for the faults that make it look generated, and
       // anything found is fixed as one edit before it opens. A ready-made app is hand-made and skips it.
       const pol = polish.current;
@@ -687,7 +711,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     ) : (
       <div className="jn-q">
         <h2 className="jn-ask">{q.ask}</h2>
-        <p className="small muted">{q.pick === 'many' ? 'Tap every one you want.' : q.pick === 'one' ? 'Tap one.' : q.hint || 'Type it in.'}</p>
+        <p className="small muted">{q.id === 'feat' ? 'It starts with the basics. Tap whatever else you want in it.' : q.pick === 'many' ? 'Tap every one you want.' : q.pick === 'one' ? 'Tap one.' : q.hint || 'Type it in.'}</p>
         {q.pick === 'text' ? (
           <button type="button" className={cx('jn-type', mine?.own && 'on')} onClick={() => setTyping('q')}>
             {mine?.own || q.hint || 'Tap to type'}

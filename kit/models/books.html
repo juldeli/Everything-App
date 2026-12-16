@@ -10,6 +10,38 @@ MODEL: Bookly, Goodreads, StoryGraph -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f4ee">
 <title>Books</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "goal",
+"label": "Reading goal",
+"say": "How many books this year, and whether you're on track",
+"icon": "target",
+"hide": "#goal"
+},
+{
+"id": "shelf",
+"label": "Your shelf",
+"say": "The books you've read on a drawn wooden shelf",
+"icon": "book",
+"hide": ".bk-sec:has(#shelf)"
+},
+{
+"id": "quotes",
+"label": "Quotes",
+"say": "Save the lines you love, with their page",
+"icon": "note",
+"hide": ".bk-sec:has(#b-quotes)"
+},
+{
+"id": "stats",
+"label": "Stats",
+"say": "Books each month, pages a day and your ratings",
+"icon": "chart",
+"hide": "[data-tab=st]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */

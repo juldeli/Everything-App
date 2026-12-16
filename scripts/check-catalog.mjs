@@ -425,11 +425,17 @@ try {
         const m = (line) => readBrief(line + '\n', true).model;
         same('a ready-made app is read from the app line', [m('{"t":"app","name":"F","kind":"k","model":"flashcards"}'), m('{"t":"app","name":"H","kind":"k","model":"habits"}'), m('{"t":"app","name":"X","kind":"k","model":"golf"}'), m('{"t":"app","name":"Y","kind":"k"}')], ['flashcards', 'habits', '', '']);
         const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
+        const { featuresOf, offOf, withOff, leaderNamed } = await server.ssrLoadModule('/src/lib/features.ts');
         for (const id of MODEL_IDS) {
           const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
           same(`the ready-made ${id} app runs on the kit and opens with its note`, [/^<!doctype html>\s*<!--/i.test(page), /<html[^>]*data-kit="1"/.test(page), page.includes('<!--KIT-->'), /NAME:/.test(page.slice(0, 400)), /PALETTE:/.test(page.slice(0, 600))], [true, true, true, true, true]);
           same(`the AI is told the ready-made ${id} app's name`, new RegExp(`"model":"${id}"`).test(readFileSync(root + 'supabase/functions/make/index.ts', 'utf8')), true);
+          // Its parts (0.49): one to six, each with an icon the journey can draw, listed before the kit so the kit reads them.
+          const parts = featuresOf(page);
+          same(`the ready-made ${id} app lists one to six parts, each with an icon`, [parts.length >= 1 && parts.length <= 6, parts.every((f) => f.icon && f.label && f.say), page.indexOf('id="ui-features"') > 0 && page.indexOf('id="ui-features"') < page.indexOf('<!--KIT-->')], [true, true, true]);
         }
+        same('a page with its parts switched off says so, and back on', [offOf(withOff('<html lang="en" data-kit="1"><head></head></html>', ['learn', 'x y', 'test'])).join(' '), offOf(withOff('<html data-off="learn"><head></head></html>', [])).join(' '), /data-off/.test(withOff('<html data-off="learn"></html>', []))], ['learn test', '', false]);
+        same('a wish that names the leader is a copy, a general one is not', [leaderNamed('<!doctype html>\n<!-- NAME: F\nMODEL: Quizlet, Anki -->', 'make me a quizlet for french'), leaderNamed('<!doctype html>\n<!-- NAME: F\nMODEL: Quizlet, Anki -->', 'a flashcards app for my french'), leaderNamed('<!doctype html>\n<!-- NAME: F\nMODEL: Seconds Pro, Tabata Timer -->', 'a tabata timer')], ['Quizlet', '', '']);
         // A dark look pins its colours where the kit reads them on a dark page (data-pin-dark), a light look on a light one.
         const { themeModel } = await server.ssrLoadModule('/src/lib/models.ts');
         const { kitAccent } = await server.ssrLoadModule('/src/lib/kit.ts');

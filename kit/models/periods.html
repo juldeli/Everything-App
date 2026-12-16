@@ -11,6 +11,45 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff4f6">
 <title>Period Tracker</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "log",
+"label": "Symptoms and moods",
+"say": "Log cramps, energy, mood and more each day",
+"icon": "heart",
+"hide": ".pd-sechead:has(#today-n), #quick, #logged"
+},
+{
+"id": "fert",
+"label": "Fertile window",
+"say": "Your likely fertile days and ovulation, marked",
+"icon": "leaf",
+"hide": ".ui-row:has([data-sw=fert])"
+},
+{
+"id": "phase",
+"label": "Your phase explained",
+"say": "What this part of your cycle means for you",
+"icon": "note",
+"hide": "#phase"
+},
+{
+"id": "ins",
+"label": "Insights",
+"say": "Every cycle compared, and a summary for the doctor",
+"icon": "chart",
+"hide": "[data-tab=ins]"
+},
+{
+"id": "temp",
+"label": "Temperature",
+"say": "Track your basal body temperature",
+"icon": "sun",
+"hide": ".ui-row:has([data-sw=bbt])"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -376,6 +415,8 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   S.periods = Array.isArray(S.periods) ? S.periods.filter(function (p) { return p && /^\d{4}-\d\d-\d\d$/.test(p.s); }) : [];
   S.logs = S.logs && typeof S.logs === 'object' ? S.logs : {};
   S.set = Object.assign({ cycle: 28, len: 5, luteal: 14, temp: 'c', fert: true, bbt: false }, S.set || {});
+  if (!UI.on('fert')) S.set.fert = false;
+  if (!UI.on('temp')) S.set.bbt = false;
   S.setup = !!S.setup;
   var save = function () { UI.store.set(KEY, S); };
 

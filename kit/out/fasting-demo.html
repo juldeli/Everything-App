@@ -10,6 +10,31 @@ MODEL: Zero, BodyFast, Fastic -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
 <title>Fasting</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "week",
+"label": "Your week",
+"say": "This week's fasts as bars against your goal",
+"icon": "calendar",
+"hide": ".fs-sec:has(#week)"
+},
+{
+"id": "figs",
+"label": "Streak and averages",
+"say": "Days in a row, your average and your longest",
+"icon": "flame",
+"hide": ".fs-sec:has(#figs)"
+},
+{
+"id": "hist",
+"label": "History",
+"say": "Every fast, to look back on or edit",
+"icon": "list",
+"hide": "[aria-label=History]"
+}
+]
+</script>
 <style data-kit>
 /* Everything kit, version 1. Ready-made parts for mini apps, written into each app's page by the phone.
    Every part looks right with these styles alone; kit.js adds the moves (screens, sheets, swipes, numbers).
@@ -270,7 +295,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 }
 .has-tabbar .ui-toast { bottom: calc(66px + var(--safe-bottom)); }
 .ui-toast.up { bottom: calc(66px + var(--safe-bottom)); }
-.ui-toast.is-open { transform: none; opacity: 1; pointer-events: auto; }
+.ui-toast.is-open { transform: none; opacity: 1; pointer-events: auto; touch-action: none; }
 .ui-toast span { flex: 1; }
 .ui-toast button { height: 34px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: var(--accent-soft); }
 .ui-toast button:active { opacity: .6; }
@@ -549,6 +574,18 @@ html.in-strip .ui-host-hide { display: none !important; }
 .ui-hostrows { margin-top: 8px; }
 html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
+/* Room at the end of a page (0.49, Julian, 16 December: "a bunch of empty space at the bottom... off putting"). The
+   kit gives each page exactly the room its floating parts need, so the last thing sits just above them: a tab bar, a
+   round + at the bottom right, or both. Apps add no spacers of their own. */
+.ui-screen:has(> .ui-fab):not(.has-tabbar) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
+.ui-screen.has-tabbar:has(> .ui-fab) > .ui-scroll { padding-bottom: calc(146px + var(--safe-bottom)); }
+
+/* A tab bar whose other tabs are switched off (0.49): gone, and its page takes the room back. */
+.ui-tabbar.ui-tabbar-lone { display: none !important; }
+.ui-screen.has-tabbar.no-tabs .ui-scroll { padding-bottom: calc(32px + var(--safe-bottom)); }
+.ui-screen.has-tabbar.no-tabs:has(> .ui-fab) > .ui-scroll, .ui-screen.has-tabbar.no-tabs:has(> .ui-tabadd) > .ui-scroll { padding-bottom: calc(92px + var(--safe-bottom)); }
+.ui-screen.has-tabbar.no-tabs .ui-fab { bottom: calc(20px + var(--safe-bottom)); }
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -558,6 +595,36 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;
+
+  /* ---------------- parts that can be switched on and off (0.49) ----------------
+     A hand-made app lists its optional parts in <script type="application/json" id="ui-features"> as
+     [{ id, label, say, icon, hide }], hide being the CSS selectors of everything that belongs to that part. The phone
+     switches parts off with <html data-off="id id">: their places are hidden before anything is drawn, and the app's
+     own script asks UI.on(id). Someone who asked for "a flashcards app" starts with the plain one and picks what goes
+     in; someone who named Quizlet gets everything (Julian, 16 December). */
+  var FEATS = [], OFF = {};
+  try { var fx = doc.getElementById('ui-features'); FEATS = fx ? JSON.parse(fx.textContent || '[]') : []; if (!Array.isArray(FEATS)) FEATS = []; } catch (e) { FEATS = []; }
+  String(root.getAttribute('data-off') || '').split(/\s+/).forEach(function (id) { if (id) OFF[id] = true; });
+  (function () {
+    var css = '';
+    FEATS.forEach(function (f) { if (!f || !OFF[f.id]) return; var sel = '[data-f~="' + String(f.id).replace(/[^a-z0-9_-]/gi, '') + '"]' + (f.hide ? ', ' + String(f.hide) : ''); css += sel + ' { display: none !important; }\n'; });
+    if (!css) return;
+    var st = doc.createElement('style'); st.id = 'ui-off'; st.textContent = css;
+    (doc.head || root).appendChild(st);
+  })();
+  function featOn(id) { return !OFF[id]; }
+  // A tab bar left with one tab (the others switched off) is no tab bar: it goes, and its page takes the room back.
+  function tabFit() {
+    if (!FEATS.length) return;
+    var bars = doc.querySelectorAll('.ui-tabbar');
+    for (var i = 0; i < bars.length; i++) {
+      var b = bars[i], tabs = b.querySelectorAll('.ui-tab'), n = 0;
+      for (var j = 0; j < tabs.length; j++) if (getComputedStyle(tabs[j]).display !== 'none') n++;
+      var scr = b.closest('.ui-screen'), lone = n <= 1;
+      b.classList.toggle('ui-tabbar-lone', lone);
+      if (scr) scr.classList.toggle('no-tabs', lone);
+    }
+  }
 
   /* ---------------- colour: OKLCH from a seed ---------------- */
   function toLin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -880,7 +947,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     if (!toastEl) return;
     var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
     if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
-    toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar')) && !sh);
+    toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
     toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
@@ -893,9 +960,32 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     clearTimeout(toastTimer); toastEl.classList.remove('is-open');
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = ''; });
   }
+  // A toast can be swiped away, down or to either side, instead of waiting for it to go (Julian, 16 December).
+  function swipeToast(el) {
+    var x0 = 0, y0 = 0, dx = 0, dy = 0, on = false, axis = '';
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button') || !el.classList.contains('is-open')) return;
+      on = true; axis = ''; dx = dy = 0; x0 = e.clientX; y0 = e.clientY; clearTimeout(toastTimer);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!on) return; var mx = e.clientX - x0, my = e.clientY - y0;
+      if (!axis) { if (Math.abs(mx) < 6 && Math.abs(my) < 6) return; axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; el.style.transition = 'none'; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } }
+      dx = axis === 'x' ? mx : 0; dy = axis === 'y' ? (my > 0 ? my : my / 4) : 0;
+      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / (el.offsetWidth * 1.2) - Math.max(0, dy) / 160));
+    });
+    var end = function () {
+      if (!on) return; on = false; el.style.transition = '';
+      if (!axis) { toastTimer = setTimeout(hideToast, 2200); return; }
+      var gone = Math.abs(dx) > Math.min(90, el.offsetWidth * 0.3) || dy > 28;
+      if (!gone) { el.style.transform = ''; el.style.opacity = ''; toastTimer = setTimeout(hideToast, 2200); return; }
+      el.style.transform = axis === 'x' ? 'translate(' + (dx > 0 ? 120 : -120) + '%,0)' : 'translateY(140%)'; el.style.opacity = '0';
+      setTimeout(function () { hideToast(); el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; void el.offsetWidth; el.style.transition = ''; }, 260);
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  }
   function toast(text, opts) {
     opts = opts || {};
-    if (!toastEl) { toastEl = doc.createElement('div'); toastEl.className = 'ui-toast'; toastEl.setAttribute('role', 'status'); doc.body.appendChild(toastEl); }
+    if (!toastEl) { toastEl = doc.createElement('div'); toastEl.className = 'ui-toast'; toastEl.setAttribute('role', 'status'); doc.body.appendChild(toastEl); swipeToast(toastEl); }
     toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">Undo</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
@@ -1197,7 +1287,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
   }
   var snugQ = 0;
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } }, 60); }
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } }, 60); }
   function snugWatch() {
     try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
@@ -1408,7 +1498,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
   if (doc.body) motionWatch(); else doc.addEventListener('DOMContentLoaded', motionWatch);
 
-  window.UI = { confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();

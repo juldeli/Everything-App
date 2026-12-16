@@ -1,0 +1,73 @@
+// Parts of a ready-made app that can be switched on and off (0.49, Julian, 16 December 2026). Someone who asks for
+// "a flashcards app" has not said they want Quizlet: their app starts with the plain thing and the build asks which of
+// the rest they want, each one tap; whatever they leave out waits in Customise, one switch away, with no AI and no
+// wait. Someone who names the app they use ("make me a Quizlet") gets everything it has, and suggestions for more.
+//
+// A page lists its parts in <script type="application/json" id="ui-features"> ([{ id, label, say, icon, hide }]); the
+// kit hides the parts named in <html data-off="..."> before anything is drawn (kit/v1/kit.js).
+import { htmlAttr, setAttr } from './kit';
+import { isIcon } from '../ui/icons';
+
+export type Feat = { id: string; label: string; say: string; icon: string };
+
+const ID = /^[a-z0-9_-]{1,24}$/i;
+const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+
+/** The parts a page can switch on and off, in its own order. */
+export function featuresOf(html: string): Feat[] {
+  const m = /<script\b[^>]*\bid=["']ui-features["'][^>]*>([\s\S]*?)<\/script>/i.exec(html || '');
+  if (!m) return [];
+  let list: unknown;
+  try {
+    list = JSON.parse(m[1]);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const out: Feat[] = [];
+  for (const x of list) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as Record<string, unknown>;
+    const id = clip(o.id, 24);
+    const label = clip(o.label, 32);
+    if (!ID.test(id) || !label || seen.has(id)) continue;
+    seen.add(id);
+    const icon = clip(o.icon, 12);
+    out.push({ id, label, say: clip(o.say, 80), icon: isIcon(icon) ? icon : '' });
+  }
+  return out.slice(0, 12);
+}
+
+/** The parts switched off on this page. */
+export function offOf(html: string): string[] {
+  return htmlAttr(html || '', 'data-off')
+    .split(/\s+/)
+    .filter((x) => ID.test(x));
+}
+
+/** The page with exactly these parts switched off. */
+export function withOff(html: string, off: string[]): string {
+  const tag = /<html\b[^>]*>/i.exec(html)?.[0];
+  if (!tag) return html;
+  const ids = [...new Set(off.filter((x) => ID.test(x)))];
+  return html.replace(tag, () => setAttr(tag, 'data-off', ids.length ? ids.join(' ') : null));
+}
+
+const PLAIN = new Set('the my a an app apps ai pro plus free lite simple smart daily best easy tracker track timer timers journal diary planner plan budget money notes list lists study learn quiz focus health food meal meals diet weight sleep log workout workouts fitness gym habit habits water period periods calorie calories counter cards card flashcards tabata interval intervals countdown chore chores shopping grocery split bill bills subscription subscriptions revision exam exams baby pregnancy meditation fasting running run book books reading quit sober spending expense expenses calm strong structured rise zero cycle my'.split(' '));
+
+/**
+ * The app they named, when it is one of the leaders this page was made after (its MODEL line: "Quizlet, Anki") and
+ * its name is in their own words ("make me a quizlet", "quizlet but for medicine"); '' for a general wish.
+ */
+export function leaderNamed(html: string, wish: string): string {
+  const line = /\n\s*MODEL\s*:\s*([^\n]*)/i.exec((html || '').slice(0, 1500))?.[1] || '';
+  const w = ' ' + (wish || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+  for (const raw of line.replace(/-->.*$/, '').split(/,|\band\b/)) {
+    const name = raw.trim();
+    const words = name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    if (!words.length || words.every((x) => PLAIN.has(x))) continue;
+    if (w.includes(' ' + words.join(' ') + ' ') || w.includes(' ' + words.join('') + ' ')) return name.slice(0, 40);
+  }
+  return '';
+}

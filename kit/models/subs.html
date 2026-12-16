@@ -10,6 +10,38 @@ MODEL: Bobby, Rocket Money, TrackMySubs -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101116">
 <title>Subscriptions</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "cal",
+"label": "Calendar",
+"say": "Every payment on a month, with the month's total",
+"icon": "calendar",
+"hide": "#h-view [data-v=cal]"
+},
+{
+"id": "spend",
+"label": "Spending",
+"say": "What it all costs, by kind, and what cancelling saved",
+"icon": "chart",
+"hide": "#h-view [data-v=spend]"
+},
+{
+"id": "trial",
+"label": "Free trials",
+"say": "A warning before a free trial turns into a payment",
+"icon": "bell",
+"hide": "#h-trial, #a-trialw"
+},
+{
+"id": "review",
+"label": "Keep or cancel",
+"say": "Go through them one by one and see what you'd save",
+"icon": "scale",
+"hide": "#h-rev, .ui-row:has(#st-review)"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -139,7 +171,7 @@ MODEL: Bobby, Rocket Money, TrackMySubs -->
       <div id="h-trial"></div>
       <div class="sb-views"><div class="ui-seg" id="h-view"><button type="button" data-v="up" class="on">Upcoming</button><button type="button" data-v="cal">Calendar</button><button type="button" data-v="spend">Spending</button></div></div>
       <div id="h-body"></div>
-      <div style="height:110px"></div>
+      
     </div></div>
     <button class="ui-fab" type="button" id="h-add" aria-label="Add a subscription"></button>
   </section>

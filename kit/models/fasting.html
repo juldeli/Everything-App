@@ -10,6 +10,31 @@ MODEL: Zero, BodyFast, Fastic -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
 <title>Fasting</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "week",
+"label": "Your week",
+"say": "This week's fasts as bars against your goal",
+"icon": "calendar",
+"hide": ".fs-sec:has(#week)"
+},
+{
+"id": "figs",
+"label": "Streak and averages",
+"say": "Days in a row, your average and your longest",
+"icon": "flame",
+"hide": ".fs-sec:has(#figs)"
+},
+{
+"id": "hist",
+"label": "History",
+"say": "Every fast, to look back on or edit",
+"icon": "list",
+"hide": "[aria-label=History]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */

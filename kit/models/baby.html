@@ -10,6 +10,38 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf7f2">
 <title>Baby</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "next",
+"label": "Coming up",
+"say": "When the next feed and nap are likely",
+"icon": "clock",
+"hide": "#next"
+},
+{
+"id": "pump",
+"label": "Pumping",
+"say": "Log how much from each side",
+"icon": "drop",
+"hide": "[data-tile=pump]"
+},
+{
+"id": "ribbon",
+"label": "The day at a glance",
+"say": "Feeds, sleeps and nappies along twenty-four hours",
+"icon": "clock",
+"hide": "#ribbon"
+},
+{
+"id": "ins",
+"label": "Insights",
+"say": "Seven days of sleep and feeds, and a weight line",
+"icon": "chart",
+"hide": "[aria-label=Insights]"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */

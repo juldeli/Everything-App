@@ -11,6 +11,38 @@ MODEL: Structured, Tiimo, Things -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Planner</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "inbox",
+"label": "Inbox",
+"say": "Things to do with no day yet, placed when you're ready",
+"icon": "folder",
+"hide": "[data-tab=ib]"
+},
+{
+"id": "ai",
+"label": "Plan with AI",
+"say": "Say what your day holds and it fits it round your plans",
+"icon": "sparkle",
+"hide": "[data-tab=ai], [data-aitab]"
+},
+{
+"id": "steps",
+"label": "Steps in a task",
+"say": "Small steps inside a task, ticked off as you go",
+"icon": "list",
+"hide": "#tk-sub, #tk-subs"
+},
+{
+"id": "repeat",
+"label": "Repeating tasks",
+"say": "Every day, some days or once a month",
+"icon": "repeat",
+"hide": "#tk-rep"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -157,7 +189,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
           <div class="pl-week" id="week"></div>
         </div>
         <div id="tl-body"></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     
@@ -178,7 +210,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
         <div style="padding:calc(var(--safe-top) + 10px) var(--side) 0"><h1 class="ui-largetitle" style="margin:0;font:800 30px/36px var(--ui-display);letter-spacing:-0.03em">Inbox</h1><p style="margin:2px 0 0;font:400 15px/20px var(--ui-font);color:var(--ink2)">Things to do some time. Give them a day when you're ready.</p></div>
         <div class="pl-quick"><input class="ui-input" id="ib-q" maxlength="60" placeholder="Add something to do" enterkeyhint="done" autocomplete="off"><button class="ui-btn" type="button" id="ib-add" style="flex:none">Add</button></div>
         <div id="ib-body"></div>
-        <div style="height:110px"></div>
+        
       </div>
     </div>
     

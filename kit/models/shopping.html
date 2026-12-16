@@ -10,6 +10,24 @@ MODEL: Bring!, AnyList, Listonic -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f2">
 <title>Shopping</title>
+<script type="application/json" id="ui-features">
+[
+{
+"id": "recent",
+"label": "Bought recently",
+"say": "What you bought before, one tap to add again",
+"icon": "repeat",
+"hide": ".ui-row:has(#st-recent)"
+},
+{
+"id": "lists",
+"label": "More than one list",
+"say": "A list for each shop, or one for a party",
+"icon": "layers",
+"hide": "#h-chev, .ui-row:has(#st-lists)"
+}
+]
+</script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
@@ -253,7 +271,7 @@ MODEL: Bring!, AnyList, Listonic -->
       h += '<div class="sp-sec" style="margin-top:18px">' + CATS.filter(function (c) { return by[c.id]; }).map(function (c) { return '<div class="sp-cat-h" style="margin-top:14px"><em style="background:' + c.c + '">' + DRAW[c.id] + '</em><b>' + c.t + '</b></div><div class="ui-list sp-rows">' + by[c.id].map(function (x) { return '<div class="ui-swipe" data-sw="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row" style="background:var(--surface)"><button class="sp-row" type="button" data-buy="' + x.id + '" style="--c:' + c.c + '"><span class="tick"></span><span class="m"><b>' + esc(x.name) + '</b>' + (x.amt || x.note ? '<small>' + esc([x.amt, x.note].filter(Boolean).join(' · ')) + '</small>' : '') + '</span></button></div></div>'; }).join('') + '</div>'; }).join('') + '</div>';
     } else h += '<div class="sp-sec" style="margin-top:18px"><div class="sp-grid" id="h-tobuy">' + order(it).map(function (x) { return tileHtml(x, '', 'data-buy="' + x.id + '"'); }).join('') + '</div><p style="padding:10px var(--side) 0;margin:0;color:var(--ink2);font:500 14px/19px var(--ui-font)">Tap a tile when it’s in your basket. Hold one to change it.</p></div>';
     var rc = recent().filter(function (r) { return !inList(r.name); }).slice(0, 9);
-    if (rc.length) h += '<div class="sp-sec"><div class="sp-sh"><h2>Bought recently</h2><span>Tap to add again</span></div><div class="sp-grid">' + rc.map(function (r) { return tileHtml(r, 'off', 'data-add="' + esc(r.name) + '" data-cat="' + r.cat + '"'); }).join('') + '</div></div>';
+    if (rc.length) h += '<div class="sp-sec" data-f="recent"><div class="sp-sh"><h2>Bought recently</h2><span>Tap to add again</span></div><div class="sp-grid">' + rc.map(function (r) { return tileHtml(r, 'off', 'data-add="' + esc(r.name) + '" data-cat="' + r.cat + '"'); }).join('') + '</div></div>';
     if (S.all) {
       var mine = S.mine.filter(function (m) { return !KNOWN[m.name.toLowerCase()]; });
       CATS.forEach(function (c) {

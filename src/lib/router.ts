@@ -52,6 +52,24 @@ function kindOf(from: string[], to: string[]): string | null {
   const ra = RANK[a] ?? 1, rb = RANK[b] ?? 1;
   return rb > ra ? 'push' : rb < ra ? 'pop' : 'fade';
 }
+// While a screen change is animating, the screen it lands on holds back its heavy parts (an app's page, the previews of
+// apps in the library), so the animation never has to wait for them; they start the moment it ends (0.49, Julian,
+// 16 December: "low FPS... not super smooth").
+let moving = 0;
+const settledSubs = new Set<() => void>();
+export function useSettled(): boolean {
+  return useSyncExternalStore(
+    (f) => {
+      settledSubs.add(f);
+      return () => settledSubs.delete(f);
+    },
+    () => moving === 0,
+  );
+}
+/** True while a screen change is animating (read once when a screen mounts, to skip its own entrance animation). */
+export function isMoving(): boolean {
+  return moving > 0;
+}
 const listen = (fn: () => void) => {
   const on = () => {
     const to = parseHash(location.hash).parts;
@@ -61,10 +79,19 @@ const listen = (fn: () => void) => {
     const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!kind || !doc.startViewTransition || (navigator as Navigator & { webdriver?: boolean }).webdriver || document.hidden) return fn();
     document.documentElement.dataset.vt = slow ? 'fade' : kind;
+    moving++;
+    const done = () => {
+      moving = Math.max(0, moving - 1);
+      if (!moving) {
+        delete document.documentElement.dataset.vt;
+        settledSubs.forEach((f) => f());
+      }
+    };
     try {
       const t = doc.startViewTransition(() => flushSync(fn));
-      t.finished.finally(() => delete document.documentElement.dataset.vt);
+      t.finished.finally(done);
     } catch {
+      done();
       fn();
     }
   };

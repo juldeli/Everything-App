@@ -1622,3 +1622,69 @@ html[data-dark='1'] .h-sglow { background: radial-gradient(85% 62% at 50% 46%, c
 .h-v2 .h-chip { gap: 11px; padding-left: 10px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .h-sglow { transition: none; } }
 .h-start .scr-body { overflow-x: clip; }
+
+/* ---------- The first screen and the library, tidier (0.49, Julian, 16 December, 13:48) ----------
+   The name sits closer to the top (0.45 left too much air above it), in the same place on both pages; and the light
+   in the app's colour stays behind the phones, fading out before it reaches the name (it had a hard edge right
+   behind "Everything"). */
+.app[data-jn] .scr.h-v2 { padding-top: max(var(--st), 12px); }
+.h-lib2 .h-top { margin-top: 0; }
+.h-sglow { top: 46px; height: min(600px, 74%);
+  background: radial-gradient(closest-side at 50% 48%, color-mix(in srgb, var(--g) 58%, transparent) 0%, color-mix(in srgb, var(--g) 30%, transparent) 52%, transparent 100%); }
+html[data-dark='1'] .h-sglow { background: radial-gradient(closest-side at 50% 48%, color-mix(in srgb, var(--g) 40%, transparent) 0%, color-mix(in srgb, var(--g) 18%, transparent) 52%, transparent 100%); }
+/* The strip above an app (0.49): the app starts right under it. 0.45's room above Everything's own screens had pushed
+   the app 18 points further down, leaving a band of empty strip under the buttons (Julian, 16 December, 13:50). */
+.app[data-jn] .scr.ap-hosted { padding-top: var(--st); }
+/* Everything's own notes at the top can be swiped away (0.49). */
+.k-toast { pointer-events: auto; touch-action: none; cursor: grab; transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease; }
+
+/* ---------- You, cleaner (0.49, Julian, 16 December, 13:51) ----------
+   No light in the card's corner (it looked out of place) and no card at all round who you are: Everything's icon, name
+   and version sit centred on the page, with what you have made under them, the way an iPhone's own account page opens.
+   The title is centred in its bar, with the way back on the left, so the bar is balanced rather than empty on the right. */
+.app[data-jn] .you .scr-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 0; padding: 0 10px; }
+.app[data-jn] .you .y-title { margin: 0; text-align: center; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.app[data-jn] .you .scr-top .k-icon { background: none; box-shadow: none; }
+.y-hero, html[data-dark='1'] .y-hero { background: none; box-shadow: none; padding: 6px 0 2px; margin-top: 0; overflow: visible; text-align: center; }
+.y-hero::before { content: none; }
+.y-hero .y-me { flex-direction: column; gap: 10px; padding: 0; }
+.y-hero .y-me-icon { width: 76px; height: 76px; border-radius: 18px; }
+.y-hero .y-me-text { align-items: center; gap: 3px; }
+.y-hero .y-me-name { font-size: 28px; }
+.y-hero .y-me-sub { font-size: 15px; }
+.y-hero .y-stats { margin: 18px 0 0; padding: 12px 0; border-top: 0; border-radius: 16px; background: var(--card); }
+.y-hero .y-stats div { align-items: center; }
+.y-hero .y-stats div + div { padding-left: 0; }
+.y-hero .y-apps { justify-content: center; margin-top: 14px; }
+@media (max-height: 700px) {
+  .y-hero .y-me-icon { width: 56px; height: 56px; border-radius: 14px; }
+  .y-hero .y-me-name { font-size: 24px; }
+  .y-hero .y-stats { margin-top: 12px; padding: 8px 0; }
+}
+.y-hero .y-stats, html[data-dark='1'] .y-hero .y-stats { background: none; padding: 4px 0; }
+
+/* ---------- Smooth screen changes (0.49, Julian, 16 December: "low FPS... not super smooth") ----------
+   Only movement and fading are animated (the graphics chip does those on its own; dimming and rounding corners made the
+   page redraw on every frame), and the screen that lands holds back its heavy parts until the move has ended. */
+@keyframes vt-out-left { from { transform: none; } to { transform: translateX(-28%); } }
+@keyframes vt-in-left { from { transform: translateX(-28%); } to { transform: none; } }
+@keyframes vt-grow { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+html[data-vt='push']::view-transition-new(root), html[data-vt='pop']::view-transition-old(root) { box-shadow: -14px 0 34px -10px rgba(0, 0, 0, 0.28); }
+html[data-vt='open']::view-transition-new(root) { animation-duration: 0.34s; }
+.h-lib2.is-moved .h-bans > .h-ban, .h-lib2.is-moved .h-next { animation: none; }
+.ap-launch { flex: 1 1 auto; }
+.ap-frame { opacity: 0; transition: opacity 160ms ease-out; }
+.ap-frame.is-loaded { opacity: 1; }
+.h-peek-frame { opacity: 0; transition: opacity 220ms ease-out; }
+.h-peek-frame.is-shown { opacity: 1; }
+/* Customise for a ready-made app (0.49): its parts as switches, on and off in a tap; the AI change one row away. */
+.ap-parts-h { margin: 2px 2px 8px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.ap-parts-list { display: flex; flex-direction: column; border-radius: 16px; background: var(--card, #fff); padding: 0 14px; }
+html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
+.ap-part { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; }
+.ap-part + .ap-part { border-top: 1px solid var(--sep, rgba(60, 60, 67, 0.18)); }
+.ap-part-i { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.ap-part-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ap-part-t b { font-size: 16px; font-weight: 600; color: var(--ink); }
+.ap-part-t small { font-size: 13px; line-height: 1.3; color: var(--ink2); }
+.ap-parts-ask { margin-top: 14px; justify-content: flex-start; gap: 10px; text-align: left; }

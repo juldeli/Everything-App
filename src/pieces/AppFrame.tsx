@@ -11,6 +11,7 @@ import { read, useStore, write } from '../lib/store';
 import { helping, keep } from '../lib/keep';
 import { getSettings, patchSettings, track } from '../lib/track';
 import { cleanFields } from '../lib/table';
+import { cx } from '../lib/util';
 import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
 import { PhotoSheet } from './PhotoSheet';
@@ -38,6 +39,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp }: {
   // The home bar floats over a page that leaves room for it (0.43): the app is told where it sits, first in the page itself
   // (so nothing jumps as it opens) and then exactly, once the bar has been measured.
   const [firstInset] = useState<HostInset | null>(() => inset || null);
+  // The page fades in once it has loaded, over the app's own colour, rather than drawing itself in pieces (0.49).
+  const [loaded, setLoaded] = useState(false);
   const insetRef = useRef(inset);
   insetRef.current = inset;
   const sendInset = () => {
@@ -319,7 +322,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp }: {
     );
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className="ap-frame" title={tool.name} sandbox="allow-scripts allow-forms" onLoad={sendInset} srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset)} />
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={() => (sendInset(), setLoaded(true))} srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset)} />
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {
