@@ -32,7 +32,7 @@ export const EXAMPLES: Example[] = [
   { key: 'kit-focus', words: 'study timer', glow: '#94d289', tags: ['study', 'studying', 'focus', 'pomodoro', 'timer'] },
   { key: 'kit-weight', words: 'weight tracker', glow: '#89d2cb', tags: ['weight', 'weigh', 'scale', 'kg'] },
   { key: 'zombies', words: 'running log where zombies chase me', wild: true, glow: '#f08a5d', tags: ['zombie', 'zombies', 'horde'] },
-  { key: 'kit-countdown', words: 'exam countdown', glow: '#a989d2', tags: ['countdown', 'exam', 'exams', 'birthday', 'holiday'] },
+  { key: 'kit-shopping', words: 'shopping list', glow: '#f2a08a', tags: ['shopping', 'groceries', 'grocery', 'list', 'supermarket', 'food'] },
   { key: 'kit-running', words: 'running coach', glow: '#d2a289', tags: ['running', 'run', 'runs', '5k', 'marathon', 'coach'] },
   { key: 'kit-revision', words: 'revision timetable', glow: '#8fa8ff', tags: ['revision', 'revise', 'exams', 'exam', 'timetable', 'study', 'gcse', 'gcses', 'levels', 'a-level', 'a-levels'] },
   { key: 'grumpy', words: 'weather with a grumpy robot', wild: true, glow: '#f2a541', tags: ['weather', 'rain', 'forecast', 'robot'] },
