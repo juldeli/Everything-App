@@ -477,7 +477,8 @@ try {
           tipsOfNote(note('not json')),
           (tipsOfNote(note('[{"sel":"#a","say":"One."},{"sel":"<b>","say":"Bad."},{"sel":"#b","say":"x"},{"sel":"#c","say":"Three."},{"sel":"#d","say":"Four."},{"sel":"#e","say":"Five."}]')) || []).map((t) => t.sel).join(','),
           tipsOfNote('<!doctype html><html><body></body></html>'),
-        ], ['#add,.row .tick', null, '#a,#c,#d', null]);
+          (tipsOfNote(note('[{"sel":"#add","say":"Add one."},{"sel":"#set","say":"Turn things on or off."},{"sel":"[data-settings]","say":"Your settings."}]')) || []).map((t) => t.sel).join(','),
+        ], ['#add,.row .tick', null, '#a,#c,#d', null, '#add']);
         same('tips already seen are left out, and none once turned off', [
           (unseenTips(note('[{"sel":"#a","say":"One."},{"sel":"#b","say":"Two."}]'), ['#a']) || { tips: [] }).tips.map((t) => t.sel).join(','),
           unseenTips(note('[{"sel":"#a","say":"One."}]'), 'off'),

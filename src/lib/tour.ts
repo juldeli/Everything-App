@@ -301,6 +301,8 @@ export function tipsOfNote(html: string): Tip[] | null {
     const sel = typeof (t as Tip).sel === 'string' ? (t as Tip).sel.trim() : '';
     const say = typeof (t as Tip).say === 'string' ? clean((t as Tip).say) : '';
     if (!SAFE_SEL.test(sel) || say.length < 4 || say.length > 120) continue;
+    // Never a tip about settings (the strip above every app already has the gear): the first one the AI wrote was.
+    if (/\bsettings?\b|^#set$|^#opts?$|^#options$/i.test(sel)) continue;
     if (tips.some((x) => x.sel === sel)) continue;
     tips.push({ sel, say });
     if (tips.length >= 3) break;
