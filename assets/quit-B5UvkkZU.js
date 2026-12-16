@@ -451,7 +451,7 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
       '<linearGradient id="qs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#211a52"/><stop offset=".55" stop-color="#4a2f86"/><stop offset="1" stop-color="#c2577a"/></linearGradient>' +
       '<radialGradient id="qg" cx="252" cy="' + sy + '" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffcf70" stop-opacity="' + glow + '"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>' +
       '<rect width="360" height="240" fill="url(#qs)"/><rect width="360" height="240" fill="url(#qg)"/>' +
-      [[28, 30, 1.1], [70, 62, .8], [118, 22, 1], [210, 40, .9], [250, 16, .7], [330, 54, 1], [176, 70, .6], [300, 92, .7]].map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff" opacity="' + (.75 - f * .5) + '"/>'; }).join('') +
+      [[28, 30, 1.1], [70, 62, .8], [118, 22, 1], [210, 40, .9], [250, 16, .7], [330, 54, 1], [176, 70, .6], [300, 92, .7]].map(function (s, i) { return '<circle' + (i % 2 ? '' : ' class="ui-twinkle" style="animation-delay:-' + (i * .9).toFixed(1) + 's"') + ' cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff" opacity="' + (.75 - f * .5) + '"/>'; }).join('') +
       '<circle cx="252" cy="' + sy + '" r="30" fill="#ffcf70"/><circle cx="252" cy="' + sy + '" r="22" fill="#ffe3a3"/>' +
       '<path d="M0 196 C60 176 110 186 160 194 S260 180 360 168 V240 H0Z" fill="#2c1f5c" opacity=".92"/>' +
       '<path d="M0 214 C80 198 140 210 210 214 S300 204 360 198 V240 H0Z" fill="#1c1442"/>' +
@@ -459,9 +459,9 @@ MODEL: I Am Sober, QUITTR, Days Since, Nomo -->
   }
   function firstArt() {
     return '<svg viewBox="0 0 360 190" width="100%" height="190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="fa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2160"/><stop offset=".7" stop-color="#6b3c8f"/><stop offset="1" stop-color="#e07a6f"/></linearGradient></defs>' +
-      '<rect width="360" height="190" fill="url(#fa)"/><circle cx="180" cy="176" r="64" fill="#ffcf70" opacity=".25"/><circle cx="180" cy="176" r="38" fill="#ffcf70"/><circle cx="180" cy="176" r="28" fill="#ffe3a3"/>' +
+      '<rect width="360" height="190" fill="url(#fa)"/><circle class="ui-breathe" cx="180" cy="176" r="64" fill="#ffcf70" opacity=".25"/><circle cx="180" cy="176" r="38" fill="#ffcf70"/><circle cx="180" cy="176" r="28" fill="#ffe3a3"/>' +
       '<path d="M0 162 C70 146 120 156 180 162 S290 148 360 140 V190 H0Z" fill="#2c1f5c"/><path d="M0 176 C90 166 160 178 220 180 S310 172 360 168 V190 H0Z" fill="#1c1442"/>' +
-      '<g fill="#fff" opacity=".8"><circle cx="40" cy="30" r="1.2"/><circle cx="92" cy="58" r=".9"/><circle cx="140" cy="20" r="1"/><circle cx="250" cy="36" r="1.1"/><circle cx="312" cy="64" r=".9"/><circle cx="214" cy="74" r=".7"/></g></svg>';
+      '<g fill="#fff" opacity=".8"><circle class="ui-twinkle" cx="40" cy="30" r="1.2"/><circle cx="92" cy="58" r=".9"/><circle class="ui-twinkle" style="animation-delay:-1.6s" cx="140" cy="20" r="1"/><circle cx="250" cy="36" r="1.1"/><circle class="ui-twinkle" style="animation-delay:-2.7s" cx="312" cy="64" r=".9"/><circle cx="214" cy="74" r=".7"/></g></svg>';
   }
   function medal(days, on) {
     var c = days >= 365 ? ['#f0c24b', '#b8860b'] : days >= 90 ? ['#c9d3e0', '#7d8ba0'] : days >= 30 ? ['#e8a36b', '#a85d2a'] : ['#b6a8ff', '#5b4bdb'];

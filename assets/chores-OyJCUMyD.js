@@ -298,7 +298,7 @@ MODEL: Homey, OurHome, RoosterMoney -->
     { id: 'lion', head: '#f2b84b', ears: 'mane', earIn: '#c97a24', muzzle: '#fbe3b1', nose: '#5a3a1f' },
     { id: 'owl', head: '#8a6bd1', ears: 'tufts', earIn: '#b9a6ea', muzzle: '#f4c95d', nose: '#f4a62a', owl: true }
   ];
-  function face(id, size) {
+  function face(id, size, live) {
     var f = FACES.filter(function (x) { return x.id === id; })[0] || FACES[0], e = '';
     if (f.ears === 'pointy') e = '<path d="M14 26 L20 6 L34 20 Z" fill="' + f.head + '"/><path d="M66 20 L80 6 L86 26 Z" fill="' + f.head + '"/><path d="M19 22 L21 12 L28 19 Z" fill="' + f.earIn + '"/><path d="M72 19 L79 12 L81 22 Z" fill="' + f.earIn + '"/>';
     else if (f.ears === 'round') e = '<circle cx="22" cy="22" r="11" fill="' + (f.patch ? '#2b2b2b' : f.head) + '"/><circle cx="78" cy="22" r="11" fill="' + (f.patch ? '#2b2b2b' : f.head) + '"/><circle cx="22" cy="22" r="5.5" fill="' + f.earIn + '"/><circle cx="78" cy="22" r="5.5" fill="' + f.earIn + '"/>';
@@ -310,7 +310,7 @@ MODEL: Homey, OurHome, RoosterMoney -->
         : (f.patch ? '<ellipse cx="36" cy="48" rx="9" ry="11" fill="#2b2b2b" transform="rotate(-20 36 48)"/><ellipse cx="64" cy="48" rx="9" ry="11" fill="#2b2b2b" transform="rotate(20 64 48)"/>' : '') + '<circle cx="37" cy="49" r="4.6" fill="' + (f.patch ? '#fff' : '#2b2118') + '"/><circle cx="63" cy="49" r="4.6" fill="' + (f.patch ? '#fff' : '#2b2118') + '"/><circle cx="38.4" cy="47.6" r="1.5" fill="#fff" opacity="' + (f.patch ? 0 : .9) + '"/><circle cx="64.4" cy="47.6" r="1.5" fill="#fff" opacity="' + (f.patch ? 0 : .9) + '"/>';
     var mouth = f.owl ? '<path d="M45 56 L55 56 L50 66 Z" fill="' + f.nose + '"/>' : '<ellipse cx="50" cy="66" rx="15" ry="11" fill="' + f.muzzle + '"/><ellipse cx="50" cy="61" rx="4.6" ry="3.4" fill="' + f.nose + '"/><path d="M50 64 v4 M44 70 q6 4 12 0" stroke="' + f.nose + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
     var cheeks = '<circle cx="27" cy="62" r="5" fill="#ff8fa3" opacity=".45"/><circle cx="73" cy="62" r="5" fill="#ff8fa3" opacity=".45"/>';
-    return '<svg class="ch-av" viewBox="0 0 100 100" style="width:' + (size || 100) + '%;height:' + (size || 100) + '%" aria-hidden="true">' + e + '<circle cx="50" cy="54" r="34" fill="' + f.head + '"' + (f.id === 'rabbit' || f.id === 'panda' ? ' stroke="#e6e0d8" stroke-width="1.5"' : '') + '/>' + (f.owl ? '<path d="M24 40 Q50 26 76 40 L76 70 Q50 92 24 70 Z" fill="' + f.earIn + '" opacity=".5"/>' : '') + eyes + mouth + (f.owl ? '' : cheeks) + '</svg>';
+    return '<svg class="ch-av" viewBox="0 0 100 100" style="width:' + (size || 100) + '%;height:' + (size || 100) + '%" aria-hidden="true">' + e + '<circle cx="50" cy="54" r="34" fill="' + f.head + '"' + (f.id === 'rabbit' || f.id === 'panda' ? ' stroke="#e6e0d8" stroke-width="1.5"' : '') + '/>' + (f.owl ? '<path d="M24 40 Q50 26 76 40 L76 70 Q50 92 24 70 Z" fill="' + f.earIn + '" opacity=".5"/>' : '') + (live ? '<g class="ui-blink" style="animation-delay:-' + live + 's">' + eyes + '</g>' : eyes) + mouth + (f.owl ? '' : cheeks) + '</svg>';
   }
 
   /* ---------- what is kept ---------- */
@@ -356,7 +356,7 @@ MODEL: Homey, OurHome, RoosterMoney -->
     $('#t-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     if (!S.kids.length) {
       $('#t-kids').innerHTML = '';
-      $('#t-body').innerHTML = '<div class="ch-all" style="margin-top:16px;background:var(--surface);box-shadow:var(--lift)"><div style="display:flex;justify-content:center;gap:4px;margin-bottom:8px">' + ['fox', 'bear', 'rabbit', 'owl'].map(function (f) { return '<span style="width:58px;height:58px;display:block">' + face(f) + '</span>'; }).join('') + '</div><b>Who’s doing chores?</b><p>Add each child, then their jobs. They earn a star for every one done.</p><button class="ui-btn block" type="button" id="t-first" style="margin-top:14px">' + icon('add') + ' Add a child</button></div>';
+      $('#t-body').innerHTML = '<div class="ch-all" style="margin-top:16px;background:var(--surface);box-shadow:var(--lift)"><div style="display:flex;justify-content:center;gap:4px;margin-bottom:8px">' + ['fox', 'bear', 'rabbit', 'owl'].map(function (f, i) { return '<span style="width:58px;height:58px;display:block">' + face(f, 0, [1.2, 3.9, 2.4, 0.4][i]) + '</span>'; }).join('') + '</div><b>Who’s doing chores?</b><p>Add each child, then their jobs. They earn a star for every one done.</p><button class="ui-btn block" type="button" id="t-first" style="margin-top:14px">' + icon('add') + ' Add a child</button></div>';
       $('#t-first').onclick = function () { openKid(null); };
       return;
     }

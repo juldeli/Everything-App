@@ -427,7 +427,7 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
   /* ---------- the drawings, made for this app ---------- */
   function road() { // a winding road into hills at dusk, for the night-blue bands
     return '<svg class="road" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12162a"/><stop offset=".7" stop-color="#1d2650"/><stop offset="1" stop-color="#2a3a7a"/></linearGradient></defs>' +
-      '<rect width="360" height="200" fill="url(#rs)"/><circle cx="300" cy="150" r="46" fill="#f5b301" opacity=".14"/><circle cx="300" cy="150" r="24" fill="#f5b301" opacity=".22"/>' +
+      '<rect width="360" height="200" fill="url(#rs)"/><circle class="ui-breathe" cx="300" cy="150" r="46" fill="#f5b301" opacity=".14"/><circle cx="300" cy="150" r="24" fill="#f5b301" opacity=".22"/>' +
       '<path d="M0 170 C60 140 110 150 160 132 C210 114 250 128 300 112 C330 102 350 108 360 104 V200 H0Z" fill="#202c5e"/>' +
       '<path d="M0 186 C80 160 140 172 210 150 C260 136 310 150 360 136 V200 H0Z" fill="#26346d"/>' +
       '<path d="M250 200 C262 176 286 160 300 150" stroke="#f5b301" stroke-width="10" fill="none" stroke-linecap="round" opacity=".55"/>' +

@@ -291,7 +291,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 
   /* ---------- the plants, drawn for this app ---------- */
   // stage 0..4 (seed to grown), dead: wilted brown. viewBox 200x200, the pot at the bottom.
-  function plant(id, stage, dead) {
+  function plant(id, stage, dead, alive) {
     var p = plantOf(id), leaf = dead ? '#b39a6b' : p[3], dark = dead ? '#8a7350' : shade(p[3], -.22), fl = dead ? '#9c8461' : p[4];
     var s = Math.max(0, Math.min(4, stage)), g = '';
     var pot = '<path d="M62 150h76l-8 38a6 6 0 0 1-6 5H76a6 6 0 0 1-6-5z" fill="#c9774a"/><path d="M58 142h84a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H58a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4z" fill="#dd8a5a"/><path d="M70 158h60l-1 5H71z" fill="#b5653c" opacity=".6"/><ellipse cx="100" cy="144" rx="38" ry="5" fill="#6b4a33"/>';
@@ -327,7 +327,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
       blobs.forEach(function (b2) { g += '<circle cx="' + (cx0 + b2[0] * cw - b2[2] * cw * .25) + '" cy="' + (cyT + b2[1] * cw - b2[2] * cw * .3) + '" r="' + b2[2] * cw * .45 + '" fill="' + shade(leaf, .18) + '" opacity=".7"/>'; });
       if (s >= 3 && fl) { var dots = [[-.5, -.1], [.3, -.35], [.55, .15], [-.15, .3], [-.6, .35], [.1, -.05], [.4, .45]]; dots.forEach(function (d) { g += '<circle cx="' + (100 + d[0] * cw) + '" cy="' + (cyT + d[1] * cw * .7) + '" r="' + (id === 'lemon' ? 4.5 : 3.6) + '" fill="' + fl + '"/>'; }); }
     }
-    return '<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="194" rx="46" ry="5" fill="#000" opacity=".08"/>' + '<g' + droop + '>' + g + '</g>' + pot + '</svg>';
+    return '<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="194" rx="46" ry="5" fill="#000" opacity=".08"/>' + '<g' + droop + '>' + (alive && !dead ? '<g class="ui-sway">' + g + '</g>' : g) + '</g>' + pot + '</svg>';
   }
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; var f = function (c) { return Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k); }; return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1); }
 
@@ -368,7 +368,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
     }
     $('#time').textContent = txt; $('#sub').textContent = sub;
     $('#ringb').style.strokeDashoffset = (C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2);
-    var key = id + stage + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead); $('#plant')._k = key; }
+    var key = id + stage + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
     if (r && S.mode !== 'watch' && !r.paused && now >= r.end) finishPhase();
   }
   function startTick() { clearInterval(tick); tick = setInterval(function () { if (R()) paint(); }, 1000); }

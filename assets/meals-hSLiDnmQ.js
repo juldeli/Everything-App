@@ -82,7 +82,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
 .ml-meal { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 8px; margin-bottom: 8px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); text-align: left; transition: transform var(--t-tick) var(--ease-out); }
 .ml-meal:active { transform: scale(.985); }
 .ml-meal .ph { width: 64px; height: 64px; border-radius: calc(var(--r-card) - 6px); overflow: hidden; }
-.ml-meal .slot { display: block; font: 700 11px/14px var(--ui-font); text-transform: uppercase; letter-spacing: .05em; }
+.ml-meal .slot { display: block; font: 600 12px/14px var(--ui-font); }
 .ml-meal .t { display: block; margin-top: 2px; font: 600 16px/21px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-meal .m { display: block; margin-top: 2px; font: 400 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .ml-meal.done .t { color: var(--ink2); }
@@ -123,7 +123,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
 .ml-hero { position: relative; display: block; width: calc(100% - 2 * var(--side)); margin: 16px var(--side) 0; aspect-ratio: 16 / 10; border-radius: var(--r-card); overflow: hidden; text-align: left; box-shadow: var(--lift); }
 .ml-hero .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 20, 14, .78), rgba(10, 20, 14, 0) 62%); }
 .ml-hero .cap { position: absolute; left: 16px; right: 16px; bottom: 14px; color: #fff; }
-.ml-hero .cap i { font: 700 12px/16px var(--ui-font); font-style: normal; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
+.ml-hero .cap i { font: 600 13px/16px var(--ui-font); font-style: normal; opacity: .9; }
 .ml-hero .cap b { display: block; margin-top: 2px; font: 800 24px/29px var(--ui-display); letter-spacing: -0.02em; }
 .ml-hero .cap small { display: block; margin-top: 2px; font: 500 14px/18px var(--ui-font); opacity: .9; }
 .ml-filters { display: flex; gap: 8px; overflow-x: auto; padding: 14px var(--side) 0; scrollbar-width: none; }
@@ -171,7 +171,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
 .ml-ck-prog { height: 4px; margin-top: 12px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .ml-ck-prog i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .32s var(--ease-out); }
 .ml-ck-step { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
-.ml-ck-step i { font: 700 13px/16px var(--ui-font); font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.ml-ck-step i { font: 600 15px/18px var(--ui-font); font-style: normal; color: var(--accent); }
 .ml-ck-step p { margin: 12px 0 0; font: 600 26px/35px var(--ui-display); letter-spacing: -0.015em; }
 .ml-ck-step .used { margin-top: 18px; font: 400 15px/22px var(--ui-font); color: var(--ink2); }
 .ml-timer { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: 600 16px/1 var(--ui-font); font-variant-numeric: tabular-nums; align-self: flex-start; }
@@ -217,7 +217,7 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
 
 /* sheets */
 .ml-f { padding: 0 var(--side); }
-.ml-f label.lab { display: block; margin: 18px 0 8px; font: 600 13px/16px var(--ui-font); color: var(--ink2); text-transform: uppercase; letter-spacing: .05em; }
+.ml-f label.lab { display: block; margin: 18px 0 8px; font: 600 15px/18px var(--ui-font); color: var(--ink2); }
 .ml-f textarea.ui-input { min-height: 120px; font: 400 16px/22px var(--ui-font); resize: vertical; }
 .ml-f .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ml-f .hint { margin-top: 6px; font: 400 13px/18px var(--ui-font); color: var(--ink3); }
