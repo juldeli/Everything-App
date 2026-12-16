@@ -255,6 +255,12 @@ export type Q = {
   pick: 'one' | 'many' | 'text';
   opts: Opt[];
   hint: string;
+  /**
+   * The words on the last choice, under the options, for someone with no answer (16 December, a friend of Julian's:
+   * "Skip" felt like missing out, and someone who has never tracked anything could not answer "What gets in the way of
+   * tracking?"): "Keep it as it is" for a copy's extras, "I'm new to this", "Not sure yet". '' when the AI gave none.
+   */
+  none: string;
 };
 export type Brief = {
   name: string;
@@ -276,7 +282,10 @@ export type Brief = {
   no: '' | 'declined' | 'declined_care';
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
-export type Answer = { picks: string[]; own: string; auto?: boolean };
+/** auto: nothing picked; none: they tapped the question's no-answer choice ("Keep it as it is", "Not sure yet"). */
+export type Answer = { picks: string[]; own: string; auto?: boolean; none?: boolean };
+/** The no-answer choice's words for a question: the AI's, else "Not sure yet". */
+export const noneOf = (q: Q): string => q.none || 'Not sure yet';
 
 const clip = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const hex = (v: unknown, or: string): string => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : or);
@@ -382,6 +391,7 @@ export function readBrief(text: string, ended: boolean): Brief {
         pick,
         opts: pick === 'text' ? [] : opts,
         hint: clip(o.hint, 60),
+        none: /^(skip|none|n\/a|no)$/i.test(clip(o.none, 28).trim()) ? '' : clip(o.none, 28),
       });
     } else if (o.t === 'imp' && !out.imp) {
       const fields = cleanFields(o.fields);
@@ -425,7 +435,8 @@ export function answersText(b: Brief, ans: Record<string, Answer>): string {
     .filter((q) => q.when === 'design')
     .map((q) => {
       const lines = said(q, ans[q.id]);
-      return `${q.ask}\n${lines.length ? lines.map((x) => '- ' + x).join('\n') : '- (left to you: decide for them, generously)'}`;
+      const none = ans[q.id]?.none ? `- “${noneOf(q)}”: no answer to this one, so keep this part simple and choose sensible defaults for them` : '';
+      return `${q.ask}\n${lines.length ? lines.map((x) => '- ' + x).join('\n') : none || '- (left to you: decide for them, generously)'}`;
     })
     .join('\n\n');
 }

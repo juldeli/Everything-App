@@ -419,6 +419,9 @@ try {
         same('an option without narrower choices has none', b.qs[0].opts[1].sub, []);
         same('what may be brought in is read, its fields cleaned', [b.imp && b.imp.what, b.imp && b.imp.fields.map((f) => f.id + ':' + f.type + ':' + f.need).join(',')], ['your Quizlet sets', 'term:text:true,def:text:false']);
         same('no import line, no import', readBrief('{"t":"app","name":"T","kind":"k"}\n', true).imp, null);
+        // 16 December: the no-answer choice's words come from the AI; never "Skip" or "None", which fall back to "Not sure yet".
+        const nq = (none) => readBrief('{"t":"q","id":"q1","when":"design","ask":"What gets in the way?","pick":"many","opts":[{"i":"clock","l":"No time","eg":"e"},{"i":"food","l":"Eating out","eg":"e"}]' + (none === undefined ? '' : ',"none":' + JSON.stringify(none)) + '}\n', true).qs[0].none;
+        same('the no-answer words are read, Skip and None are not', [nq("I'm new to this"), nq('Skip'), nq('none'), nq(undefined)], ["I'm new to this", '', '', '']);
       }
       {
         // A kind made by hand already (14 December): the first step names it, anything else is ignored.

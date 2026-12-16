@@ -9,6 +9,7 @@ import {
   type Look,
   type Q,
   answersText,
+  noneOf,
   appLine,
   conceptOf,
   contrast,
@@ -376,6 +377,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             pick: 'many',
             opts: parts.slice(0, 6).map((f) => ({ i: f.icon, l: f.label, eg: f.say, sub: [] })),
             hint: '',
+            none: 'Just the basics',
           };
           track('app_journey', { step: 'parts', model: m.id, n: parts.length });
         }
@@ -576,6 +578,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         picks: a.picks.length,
         own: !!a.own,
         auto: !!a.auto,
+        none: !!a.none,
       });
       setAt(at + 1);
     }
@@ -743,9 +746,27 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             })}
           </div>
         )}
+        {(() => {
+          // Never "Skip" (16 December: it felt like missing out): a real choice in words that fit the question.
+          const words = noneOf(q);
+          const icon = /keep|same|as it is|basics|nothing|fine|happy/i.test(words) ? 'check' : /new|never|first|start/i.test(words) ? 'leaf' : 'question';
+          return (
+            <button
+              type="button"
+              className={cx('jn-none', mine?.none && 'on')}
+              aria-pressed={!!mine?.none}
+              onClick={() => (sfx('tap'), answer({ picks: [], own: '', auto: true, none: true }))}
+            >
+              <LineIcon name={icon} size={20} />
+              <b>{words}</b>
+              {q.id === 'feat' && <span>Add more any time</span>}
+            </button>
+          );
+        })()}
       </div>
     );
     const has = picked.length > 0 || !!mine?.own;
+    const answered = has || !!mine?.none;
     foot = (
       <div className={cx('jn-foot', q.pick === 'text' ? 'two' : 'bar')}>
         <IconBtn label="Back" sound="back" disabled={!so && at <= floor} onClick={() => (so ? setOpenSub(null) : setAt(at - 1))}>
@@ -758,19 +779,16 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           </button>
         )}
         {q.pick === 'one' && !so ? (
-          <Slab size="lg" onClick={() => (mine && !mine.auto ? setAt(at + 1) : answer({ picks: [], own: '', auto: true }))}>
-            {mine && !mine.auto ? 'Next' : 'Skip'}
+          answered ? (
+            <Slab size="lg" onClick={() => setAt(at + 1)}>
+              Next
+            </Slab>
+          ) : null
+        ) : so && q.pick === 'one' ? null : so || answered ? (
+          <Slab size="lg" tone={has || so ? 'acc' : 'card'} sound="pick" onClick={() => (so ? setOpenSub(null) : has ? answer({ picks: picked, own: mine?.own || '' }) : setAt(at + 1))}>
+            {so ? 'Done' : 'Next'}
           </Slab>
-        ) : so && q.pick === 'one' ? null : (
-          <Slab
-            size="lg"
-            tone={has ? 'acc' : 'card'}
-            sound="pick"
-            onClick={() => (so ? setOpenSub(null) : answer(has ? { picks: picked, own: mine?.own || '' } : { picks: [], own: '', auto: true }))}
-          >
-            {so ? 'Done' : has ? 'Next' : 'Skip'}
-          </Slab>
-        )}
+        ) : null}
       </div>
     );
   } else if (!allDone) {
@@ -916,7 +934,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           {rows.length ? 'Add another' : 'Add one'}
         </Slab>
         <Slab size="lg" tone={rows.length ? 'acc' : 'card'} sound="pick" onClick={() => (track('app_journey', { step: 'first', rows: rows.length }), setImpDone(true))}>
-          {rows.length ? 'Done' : 'Skip'}
+          {rows.length ? 'Done' : 'Add later'}
         </Slab>
       </div>
     );
@@ -947,7 +965,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           {n ? 'Bring in another' : 'Bring them in'}
         </Slab>
         <Slab size="lg" tone={n ? 'acc' : 'card'} sound="pick" onClick={() => (track('app_journey', { step: 'imp', sets: brought.length, rows: n }), setImpDone(true))}>
-          {n ? 'Done' : 'Skip'}
+          {n ? 'Done' : 'Not now'}
         </Slab>
       </div>
     );

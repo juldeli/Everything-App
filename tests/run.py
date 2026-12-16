@@ -1214,7 +1214,7 @@ ASK_LINES = '\n'.join(json.dumps(o) for o in [
     {'t': 'look', 'id': 'l3', 'name': 'Paper', 'line': 'Calm and plain', 'bg': '#f7f3ea', 'card': '#ffffff', 'ink': '#1d1a16', 'acc': '#d1372c', 'acc2': '#1f4fa3', 'font': 'serif', 'corner': 'soft'},
     {'t': 'look', 'id': 'l4', 'name': 'Sunrise', 'line': 'Warm and bright', 'bg': '#fff1dc', 'card': '#ffffff', 'ink': '#3a1f14', 'acc': '#ff6b4a', 'acc2': '#27b3a3', 'font': 'grotesk', 'corner': 'soft'},
     {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What are you counting, mostly?', 'pick': 'one', 'opts': [{'i': 'dumbbell', 'l': 'Press-ups', 'eg': 'Sets through the day, a total on top'}, {'i': 'repeat', 'l': 'Laps', 'eg': 'One tap each time round', 'sub': ['Pool', 'Track', 'Park']}, {'i': 'drop', 'l': 'Glasses of water', 'eg': 'Eight a day, with a ring'}]},
-    {'t': 'q', 'id': 'q2', 'when': 'design', 'ask': 'What keeps you coming back to it each day?', 'pick': 'many', 'opts': [{'i': 'flame', 'l': 'A streak', 'eg': 'Days in a row, one free miss'}, {'i': 'trophy', 'l': 'Personal bests', 'eg': 'Your biggest day, kept on the wall'}, {'i': 'chart', 'l': 'A weekly chart', 'eg': 'Seven bars, this week against last'}, {'i': 'target', 'l': 'A daily target', 'eg': 'A number to hit before bed'}, {'i': 'star', 'l': 'Awards', 'eg': 'A badge at 100, 500 and 1,000'}, {'i': 'clock', 'l': 'A set time', 'eg': 'The same hour every single day'}]},
+    {'t': 'q', 'id': 'q2', 'when': 'design', 'ask': 'What keeps you coming back to it each day?', 'pick': 'many', 'opts': [{'i': 'flame', 'l': 'A streak', 'eg': 'Days in a row, one free miss'}, {'i': 'trophy', 'l': 'Personal bests', 'eg': 'Your biggest day, kept on the wall'}, {'i': 'chart', 'l': 'A weekly chart', 'eg': 'Seven bars, this week against last'}, {'i': 'target', 'l': 'A daily target', 'eg': 'A number to hit before bed'}, {'i': 'star', 'l': 'Awards', 'eg': 'A badge at 100, 500 and 1,000'}, {'i': 'clock', 'l': 'A set time', 'eg': 'The same hour every single day'}], 'none': 'Keep it as it is'},
     {'t': 'q', 'id': 's1', 'when': 'build', 'ask': 'What should it call you?', 'pick': 'text', 'hint': 'Your first name'},
     {'t': 'q', 'id': 's2', 'when': 'build', 'ask': 'How hard should it push?', 'pick': 'one', 'opts': [{'i': 'leaf', 'l': 'Gently', 'eg': 'Twenty a day'}, {'i': 'bolt', 'l': 'Hard', 'eg': 'A hundred a day'}]},
     {'t': 'imp', 'what': 'your Quizlet sets', 'from': 'In Quizlet, open a set, then Export, and copy the text.', 'fields': [{'id': 'term', 'label': 'Term', 'type': 'text', 'need': True, 'hints': ['term']}, {'id': 'def', 'label': 'Definition', 'type': 'text', 'need': True, 'hints': ['definition']}]},
@@ -1848,7 +1848,9 @@ def ai_builder(browser, tag, width, height, dark):
             if page.locator('.ap-frame').count() or page.get_by_role('button', name='Try again').count() or not page.locator('.jn').count(): break
             if page.locator('.jn-look:not(.jn-ghost)').count():
                 page.locator('.jn-look:not(.jn-ghost)').first.click(); continue
-            for name in ('Skip', 'Done', 'Keep its own', 'Keep it'):
+            if page.locator('.jn-none').count():
+                page.locator('.jn-none').first.click(); continue
+            for name in ('Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
                 b = page.get_by_role('button', name=name, exact=True)
                 if b.count() and b.first.is_enabled():
                     b.first.click(); break
@@ -1884,6 +1886,8 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey question, pick one', shot=True)
     assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
     assert page.locator('.jn-opt .jn-i svg').count() == 3 and page.locator('.jn-opt').first.inner_text().find('💪') < 0, 'options should carry line icons, not emoji'
+    # 16 December: never "Skip" (it felt like missing out); a real choice in words that fit the question.
+    assert page.get_by_role('button', name='Skip', exact=True).count() == 0 and page.locator('.jn-none').inner_text().strip() == 'Not sure yet', 'a question with no words of its own for it should offer Not sure yet, never Skip: ' + page.locator('.jn-none').inner_text()
     # Everything's own screens stay black and white whatever look is picked: the look shows only in previews of their app (0.19).
     paper = ('#000', '#000000') if dark else ('#fff', '#ffffff')  # the built style sheet may shorten a colour
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()").lower() in paper and not page.evaluate("document.querySelector('.app').style.getPropertyValue('--paper')"), 'the builder should keep Everything\'s own look after a look is picked'
@@ -1896,6 +1900,8 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.jn-opt').nth(0).click(); page.wait_for_timeout(350)
     r.check('journey question, pick several', shot=True)
     assert page.locator('.jn-opt').count() == 6 and 'Tap every one' in r.text(), 'a pick-several question should show its six options'
+    assert page.locator('.jn-none').inner_text().strip() == 'Keep it as it is', 'the AI\'s own words for having no answer should be shown: ' + page.locator('.jn-none').inner_text()
+    assert page.get_by_role('button', name='Next', exact=True).count() == 0, 'Next should wait until something is picked'
     page.locator('.jn-opt').nth(0).click(); page.locator('.jn-opt').nth(2).click(); page.wait_for_timeout(150)
     r.check('journey question, two picked', shot=True)
     # Their own words on any question, as well as or instead of the options.
@@ -2208,7 +2214,7 @@ def ai_builder(browser, tag, width, height, dark):
             if b.count() and b.first.is_enabled():
                 b.first.click(); break
     r.check('journey, first things', shot=True)
-    assert "Add your nan's tablets" in r.text() and page.get_by_role('button', name='Skip', exact=True).count() == 1 and not page.locator('.ap-frame').count(), 'an app that keeps a short list of their own things should ask for the first few, and wait: ' + r.text()[:300]
+    assert "Add your nan's tablets" in r.text() and page.get_by_role('button', name='Add later', exact=True).count() == 1 and not page.locator('.ap-frame').count(), 'an app that keeps a short list of their own things should ask for the first few, and wait: ' + r.text()[:300]
     page.get_by_role('button', name='Add one', exact=True).click(); page.wait_for_timeout(350)
     sheet = page.locator('.k-sheet')
     assert sheet.get_by_label('Tablet').count() == 1 and sheet.get_by_role('button', name='Add', exact=True).is_disabled(), 'the sheet should have a box for each field and wait for the needed one'
@@ -2248,16 +2254,20 @@ def ai_builder(browser, tag, width, height, dark):
         if 'What should it do?' in t and not parted and page.locator('.jn-opt').count() >= 4:
             labels = [x.inner_text().split('\n')[0] for x in page.locator('.jn-opt b').all()]
             assert labels[:3] == ['Learn', 'Practice tests', 'Match game'], 'the parts question should offer the app\'s own parts: ' + str(labels)
+            assert 'Just the basics' in page.locator('.jn-none').inner_text(), 'the parts question should offer to start with just the basics, not Skip'
             page.locator('.jn-opt').nth(0).click(); page.locator('.jn-opt').nth(1).click(); parted = True
             page.wait_for_timeout(150); continue
         if 'What are you counting' in t and page.locator('.jn-opt').count():
             page.locator('.jn-opt').nth(0).click(); continue
         if 'What keeps you coming back' in t and page.locator('.jn-opt').count() and not picked:
             page.locator('.jn-opt').nth(1).click(); picked = True; page.wait_for_timeout(200)
-        for name in ('Next', 'Skip', 'Done', 'Keep its own', 'Keep it'):
+        clicked = False
+        for name in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
             b = page.get_by_role('button', name=name, exact=True)
             if b.count() and b.first.is_enabled():
-                b.first.click(); break
+                b.first.click(); clicked = True; break
+        if not clicked and page.locator('.jn-none').count():
+            page.locator('.jn-none').first.click()
     page.wait_for_timeout(900)
     r.check('ready-made app opened', shot=True)
     assert page.locator('.ap-frame').count(), 'the ready-made app should open: ' + r.text()[:300]
