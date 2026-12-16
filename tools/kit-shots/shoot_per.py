@@ -1,0 +1,63 @@
+"""Walk the period tracker. python3 shoot_per.py OUTDIR [WxH] [dark]"""
+import json, os, sys, functools, http.server, threading
+from playwright.sync_api import sync_playwright
+OUT = sys.argv[1]
+SIZE = next((a for a in sys.argv[2:] if 'x' in a), '390x784'); W, H = map(int, SIZE.split('x'))
+DARK = 'dark' in sys.argv[2:]
+os.makedirs(OUT, exist_ok=True)
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory='/home/claude/everything-app/kit/out'))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = f'http://127.0.0.1:{srv.server_address[1]}'
+errors = []
+def shot(page, name, wait=650): page.wait_for_timeout(wait); page.screenshot(path=f'{OUT}/{name}.png')
+def scroll(page, sel, y): page.locator(sel).evaluate(f'e => e.scrollTo(0, {y})')
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=2, has_touch=True, color_scheme='dark' if DARK else 'light')
+    page = ctx.new_page()
+    page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+    page.on('pageerror', lambda e: errors.append('uncaught: ' + str(e)))
+    mood = "document.documentElement.setAttribute('data-mood', 'dark'); UI.theme();"
+    page.goto(BASE + '/periods.html'); page.wait_for_timeout(300)
+    if DARK: page.evaluate(mood)
+    shot(page, '00-setup', 900)
+    page.locator('#su-when [data-v="1"]').click(); page.wait_for_timeout(200)
+    scroll(page, '#home .ui-scroll', 400); shot(page, '00b-setup-down')
+    page.locator('#su-go').click(); shot(page, '01-day2', 900)
+    scroll(page, '#home .ui-scroll', 520); shot(page, '02-today-down')
+    page.locator('#quick [data-q="sym"]').click(); shot(page, '03-log-sym', 900)
+    page.locator('#log-body [data-g="sym"][data-v="cramps"]').click(); page.locator('#log-body [data-g="sym"][data-v="tired"]').click()
+    page.locator('#log-body [data-g="mood"][data-v="sens"]').click(); shot(page, '03b-log-picked', 400)
+    page.locator('[data-close="log"]').click(); page.wait_for_timeout(600)
+    scroll(page, '#home .ui-scroll', 520); shot(page, '04-today-logged')
+    page.locator('#home [data-tab="cal"]').click(); shot(page, '05-cal', 900)
+    page.locator('#calgrid [data-cal="1"]').click(); shot(page, '05b-cal-next', 400)
+    page.locator('#calgrid .ui-cal-d.pred').first.click(); shot(page, '05c-cal-pred', 400)
+    page.locator('#calgrid [data-cal="-1"]').click(); page.wait_for_timeout(300)
+    page.locator('#edit-btn').click(); shot(page, '06-edit', 400)
+    page.locator('#calgrid .ui-cal-d:not([disabled])').nth(1).click(); shot(page, '06b-edit-toggle', 400)
+    page.locator('#edit-btn').click(); page.wait_for_timeout(500)
+    page.locator('#cal [data-tab="ins"]').click(); shot(page, '07-ins-new', 900)
+    page.evaluate("() => localStorage.clear()")
+    page.goto(BASE + '/periods-demo.html'); page.wait_for_timeout(300)
+    if DARK: page.evaluate(mood)
+    shot(page, '10-demo-home', 1000)
+    scroll(page, '#home .ui-scroll', 560); shot(page, '11-demo-down')
+    scroll(page, '#home .ui-scroll', 5000); shot(page, '12-demo-bottom')
+    scroll(page, '#home .ui-scroll', 0); page.wait_for_timeout(300)
+    page.locator('#week [data-wd]').nth(1).click(); shot(page, '13-log-past', 900)
+    page.locator('[data-close="log"]').click(); page.wait_for_timeout(600)
+    page.locator('#home [data-tab="cal"]').click(); shot(page, '14-demo-cal', 900)
+    scroll(page, '#cal .ui-scroll', 5000); shot(page, '15-demo-cal-down')
+    page.locator('#cal [data-tab="ins"]').click(); shot(page, '16-demo-ins', 900)
+    scroll(page, '#ins .ui-scroll', 600); shot(page, '17-demo-ins-2')
+    scroll(page, '#ins .ui-scroll', 5000); shot(page, '18-demo-ins-3')
+    page.locator('#open-report').click(); shot(page, '19-report')
+    page.locator('[data-close="report"]').click(); page.wait_for_timeout(500)
+    page.locator('#ins [data-tab="home"]').click(); page.wait_for_timeout(500)
+    page.locator('#open-set').click(); shot(page, '20-settings', 900)
+    b.close()
+srv.shutdown()
+print(json.dumps({'errors': errors[:20]}))

@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+NAME: Clean Streak
+IDEA: A calm streak counter with a sunrise that grows as the days add up.
+PALETTE: #141a35, #7a1fff, #e9e7ff
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clean Streak</title>
+<style>
+:root{--bg:#141a35;--card:#1d2447;--ink:#f4f3ff;--ink2:#a9a8c9;--accent:#7a1fff;--font:system-ui,sans-serif;--display:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font)}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 8px}h1{font:800 34px/1.1 var(--display);margin:0;letter-spacing:-.02em}
+.gear{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.hero{margin:12px 20px;border-radius:22px;overflow:hidden;position:relative;height:220px;background:linear-gradient(#1b1f4a,#3a2a63 60%,#8a4a5a)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}.num{position:absolute;left:0;right:0;top:38px;text-align:center;font:800 64px/1 var(--display)}.lbl{position:absolute;left:0;right:0;top:108px;text-align:center;color:#e7e3ff}
+.btn{margin:14px 20px;height:56px;border-radius:16px;background:var(--accent);display:grid;place-items:center;font-weight:700;font-size:17px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 20px}.box{background:var(--card);border-radius:16px;padding:14px}.box b{display:block;font-size:22px}.box span{color:var(--ink2);font-size:13px}
+.tabs{position:fixed;left:0;right:0;bottom:0;height:84px;background:#10152c;display:flex;justify-content:space-around;padding-top:10px;color:var(--ink2);font-size:12px}
+</style></head><body>
+<header><h1>Clean Streak</h1><span class="gear"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></span></header>
+<div class="hero"><svg viewBox="0 0 350 220" preserveAspectRatio="xMidYMid slice"><circle cx="175" cy="190" r="46" fill="#ffb36b"/><path d="M0 180 Q90 150 175 172 T350 168 V220 H0Z" fill="#141a35"/></svg><div class="num" id="n">0</div><div class="lbl">days free</div></div>
+<div class="btn">I'm having an urge</div>
+<div class="row"><div class="box"><b id="best">0</b><span>Longest streak</span></div><div class="box"><b id="total">0</b><span>Total clean days</span></div></div>
+<div class="tabs"><span>Today</span><span>Progress</span><span>Urges</span><span>Awards</span></div>
+<script>
+(async function(){var s=await window.host.get('state');if(s&&s.start){var d=Math.floor((Date.now()-s.start)/864e5);document.getElementById('n').textContent=d;document.getElementById('best').textContent=Math.max(d,s.best||0);document.getElementById('total').textContent=s.total||d}})();
+</script></body></html>
