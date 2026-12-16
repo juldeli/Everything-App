@@ -300,10 +300,12 @@ function HoldMenu() {
             }
             track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hold' });
             close();
-            window.setTimeout(() => {
+            // The card folds away and the ones under it slide up into its place, then it is removed (Julian, 15 December:
+            // removing "glitched" the whole screen).
+            window.setTimeout(() => leaveCard(tool.id, () => {
               removeTool(tool.id);
               toast('Removed ' + tool.name);
-            }, 180);
+            }), 190);
           },
         },
       ]
@@ -319,14 +321,18 @@ function HoldMenu() {
           >
             {h.kind === 'icon' ? <AppIcon tool={h.tool} still /> : <AppBanner tool={h.tool} still />}
           </div>
-          <div className="h-hold-acts" style={{ top }} onClick={(e) => e.stopPropagation()}>
+          {/* Only the round buttons catch a tap: the gaps beside them close the menu like the rest of the page (Julian, 15 December). */}
+          <div className="h-hold-acts" style={{ top }}>
             {acts.map((a, i) => (
               <button
                 key={a.id}
                 type="button"
                 className={cx('h-hold-act', a.danger && 'is-danger', a.danger && sure && 'is-sure')}
                 style={{ ['--i' as string]: i }}
-                onClick={a.go}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  a.go();
+                }}
               >
                 <span className="h-hold-dot">{a.icon}</span>
                 <span className="h-hold-lab">{a.label}</span>
@@ -338,6 +344,49 @@ function HoldMenu() {
       <NameSheet tool={naming} onDone={() => setNaming(null)} />
     </>,
     root,
+  );
+}
+
+/** A card leaving the library: it shrinks a little and fades while its own height folds to nothing, so the cards
+ *  under it glide up; then `done` removes it. With less motion asked for, it simply goes. */
+function leaveCard(id: string, done: () => void) {
+  const el = document.querySelector(`[data-tid="${CSS.escape(id)}"]`) as HTMLElement | null;
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!el || still || typeof el.animate !== 'function') return done();
+  const h = el.getBoundingClientRect().height;
+  const gap = parseFloat(getComputedStyle(el.parentElement || el).rowGap || '0') || 0;
+  el.style.pointerEvents = 'none';
+  const a = el.animate(
+    [
+      { height: h + 'px', marginBottom: '0px', opacity: 1, transform: 'scale(1)', minHeight: h + 'px' },
+      { height: h + 'px', marginBottom: '0px', opacity: 0, transform: 'scale(0.94)', minHeight: h + 'px', offset: 0.45 },
+      { height: '0px', marginBottom: -gap + 'px', opacity: 0, transform: 'scale(0.94)', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px' },
+    ],
+    { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' },
+  );
+  a.onfinish = done;
+  a.oncancel = done;
+}
+
+/** A name that has just been changed writes itself in: the old one lifts away and the new letters rise in one after
+ *  another (Julian, 15 December: renaming swapped the name in a single frame). The first time it is drawn, it is just there. */
+export function AnimName({ text }: { text: string }) {
+  const prev = useRef<string | null>(null);
+  const changed = prev.current !== null && prev.current !== text;
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    if (prev.current !== null && prev.current !== text) setK((n) => n + 1);
+    prev.current = text;
+  }, [text]);
+  if (!k && !changed) return <>{text}</>;
+  return (
+    <span className="h-rename" key={k} aria-label={text}>
+      {Array.from(text).map((ch, i) => (
+        <span key={i} aria-hidden="true" style={{ ['--i' as string]: i }}>
+          {ch === ' ' ? '\u00a0' : ch}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -379,7 +428,7 @@ const BANNERS = 4;
  * its icon, name and idea on the left, and on the right the top half of a phone showing the app as it is now, with what
  * they have saved in it. A tool made by tapping shows its face instead of a phone.
  */
-function AppBanner({ tool, still }: { tool: Tool; still?: boolean }) {
+function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number }) {
   const look = useLook(tool);
   const hold = useHold(tool, 'ban');
   const open = () => {
@@ -392,6 +441,7 @@ function AppBanner({ tool, still }: { tool: Tool; still?: boolean }) {
     <button
       type="button"
       className={cx('h-item h-ban', !look.app && 'is-tool')}
+      data-tid={still ? undefined : tool.id}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
       style={
         look.app
@@ -402,8 +452,9 @@ function AppBanner({ tool, still }: { tool: Tool; still?: boolean }) {
               color: look.ink,
               ['--acc2' as string]: look.acc,
               ['--bg2' as string]: look.bg,
+              ['--n' as string]: n || 0,
             }
-          : undefined
+          : ({ ['--n' as string]: n || 0 } as React.CSSProperties)
       }
       onClick={still ? undefined : open}
       {...(still ? { tabIndex: -1 } : hold)}
@@ -418,7 +469,7 @@ function AppBanner({ tool, still }: { tool: Tool; still?: boolean }) {
           </span>
         </span>
         <span className="h-ban-name h-item-name" style={{ fontFamily: look.face }}>
-          {tool.name}
+          {still ? tool.name : <AnimName text={tool.name} />}
         </span>
         {look.idea && <span className="h-ban-idea">{look.idea}</span>}
       </span>
@@ -561,8 +612,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
             grid of icons with names under them: that reads as a second home screen inside the iPhone, which Apple's review
             guideline 2.5.8 turns away ("apps that create alternate desktop/home screen environments"; Julian, 15 December). */}
         <div className={cx('h-bans', 'n' + Math.min(all.length, 5))}>
-          {all.map((t) => (
-            <AppBanner key={t.id} tool={t} />
+          {all.map((t, i) => (
+            <AppBanner key={t.id} tool={t} n={i} />
           ))}
         </div>
       </div>
@@ -625,6 +676,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const tools = useTools();
   const [wish, setWish] = useState('');
   const [cur, setCur] = useState(0);
+  const held = useRef(0);
   const [install, setInstall] = useState(false);
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
   const hit = matchExample(wish);
@@ -637,9 +689,17 @@ export function Start({ preview = false }: { preview?: boolean }) {
       return;
     }
     const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = window.setInterval(() => setCur((c) => (c + 1) % EXAMPLES.length), slow ? 4500 : 3000);
+    const id = window.setInterval(() => {
+      if (Date.now() < held.current) return; // they swiped a moment ago: leave it where they put it
+      setCur((c) => (c + 1) % EXAMPLES.length);
+    }, slow ? 4500 : 3000);
     return () => window.clearInterval(id);
   }, [hit]);
+  const step = (dir: number) => {
+    held.current = Date.now() + 7000;
+    setCur((c) => (((hit >= 0 ? hit : c) + dir) % EXAMPLES.length + EXAMPLES.length) % EXAMPLES.length);
+    if (hit >= 0) setWish('');
+  };
   const begin = (text: string) => {
     if (!text.trim()) return;
     if (!settings.seen) patchSettings({ seen: true });
@@ -662,7 +722,8 @@ export function Start({ preview = false }: { preview?: boolean }) {
             </button>
           )}
         </div>
-        <Showcase at={at} />
+        <Showcase at={at} onStep={step} />
+        <Dots at={at} n={EXAMPLES.length} />
         <h1 className="h-make">Make me a…</h1>
         <AskBox wish={wish} setWish={setWish} hint={EXAMPLES[at].words} onGo={() => begin(wish)} />
         <div className="h-chips" role="group" aria-label="Ideas to finish the sentence">
@@ -684,46 +745,13 @@ export function Start({ preview = false }: { preview?: boolean }) {
         </div>
       </div>
       <div className="scr-foot h-foot">
-        {tools.length > 0 && (
-          <button type="button" className="linkish mk-tap" onClick={() => (sfx('tap'), go('new', { k: uid() }))}>
-            Or make one by tapping
-          </button>
-        )}
+        {/* No line about sharing here for now (Julian, 15 December: he wants to see it as the App Store would show it);
+            the helping question, You and Privacy still say what is shared. */}
         {installFirst && (
           <button type="button" className="linkish h-install" onClick={() => setInstall(true)}>
             On an iPhone? Home screen first
           </button>
         )}
-        {!PREVIEW && settings.track && settings.help === 'yes' && (
-          <p className="h-notice">
-            You are helping test this: {MAKER} sees what you ask for, the apps it makes and how you use them.{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setHelp(false);
-                toast('Helping is off');
-              }}
-            >
-              Stop
-            </button>
-          </p>
-        )}
-        {!PREVIEW && settings.track && settings.help !== 'yes' && (
-          <p className="h-notice">
-            {MAKER} can see which screens and buttons get used, to make this better. Never what you type.{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setTracking(false);
-                toast('Sharing is off');
-              }}
-            >
-              Turn off
-            </button>
-          </p>
-        )}
-        {!PREVIEW && !settings.track && <p className="h-notice">Sharing how you use this is off. You can change that under You.</p>}
-        {PREVIEW && <p className="h-notice">Private preview. Nothing here is tracked, and live data is switched off.</p>}
       </div>
       <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
         <p>
@@ -768,20 +796,73 @@ function LibIcon() {
  */
 /** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
  *  from the edges of the screen, all melting into the page half way down. */
-function Showcase({ at }: { at: number }) {
+function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void }) {
   const n = EXAMPLES.length;
   const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; id: number; dx: number; on: boolean } | null>(null);
+  // Swipe to see the next one, as in a carousel of posts: the phones follow the finger, and past a short distance they
+  // move on (Julian, 15 December). Taps do nothing: the box is where things start.
+  const down = (e: React.PointerEvent) => {
+    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    const el = box.current;
+    if (!d || d.id !== e.pointerId || !el) return;
+    const dx = e.clientX - d.x;
+    if (!d.on) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - d.y)) return;
+      d.on = true;
+      el.classList.add('is-drag');
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* fine */
+      }
+    }
+    d.dx = dx;
+    el.style.setProperty('--dx', dx + 'px');
+  };
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current;
+    const el = box.current;
+    drag.current = null;
+    if (!d || !el || d.id !== e.pointerId) return;
+    el.classList.remove('is-drag');
+    el.style.setProperty('--dx', '0px');
+    if (d.on && Math.abs(d.dx) > 44) {
+      sfx('tap');
+      onStep(d.dx < 0 ? 1 : -1);
+    }
+  };
   return (
-    <div className="h-show" aria-hidden="true">
-      {EXAMPLES.map((e, i) => {
-        let d = (i - at + n) % n;
-        if (d > n / 2) d -= n;
-        if (Math.abs(d) <= 2) seen.current.add(i);
-        return (
-          <div key={e.key} className="h-card" data-d={Math.max(-3, Math.min(3, d))} data-key={e.key}>
-            {seen.current.has(i) && <img src={exampleImg(e.key)} alt="" decoding="async" draggable={false} />}
-          </div>
-        );
+    <div ref={box} className="h-show" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Apps made with Everything" role="region">
+      <div className="h-track">
+        {EXAMPLES.map((e, i) => {
+          let d = (i - at + n) % n;
+          if (d > n / 2) d -= n;
+          if (Math.abs(d) <= 2) seen.current.add(i);
+          return (
+            <div key={e.key} className="h-card" data-d={Math.max(-3, Math.min(3, d))} data-key={e.key} aria-hidden={d !== 0}>
+              {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Dots under the phones, the way a carousel of posts has them: the one on show, two either side, and the outer ones
+ *  small, so there always looks to be more; they slide along as the phones do and it goes round like a wheel. */
+function Dots({ at, n }: { at: number; n: number }) {
+  const ks = [-3, -2, -1, 0, 1, 2, 3];
+  return (
+    <div className="h-dots" aria-hidden="true">
+      {ks.map((k) => {
+        const i = (((at + k) % n) + n) % n;
+        return <span key={i} className="h-dot" data-k={Math.abs(k)} style={{ ['--k' as string]: k }} />;
       })}
     </div>
   );

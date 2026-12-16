@@ -380,7 +380,9 @@ export function TextSheet({
   maxLength = 40,
   multiline,
   dictate,
+  extra,
 }: {
+  extra?: React.ReactNode;
   open: boolean;
   onClose: () => void;
   onSave: (text: string) => void;
@@ -423,6 +425,7 @@ export function TextSheet({
       <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={save}>
         {cta}
       </Slab>
+      {extra}
     </Sheet>
   );
 }

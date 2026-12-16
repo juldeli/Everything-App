@@ -1382,7 +1382,15 @@ def ai_builder(browser, tag, width, height, dark):
     hint0 = page.locator('.h-box').get_attribute('placeholder')
     page.wait_for_timeout(3400)
     assert page.locator('.h-box').get_attribute('placeholder') != hint0, f'the examples should move on by themselves, the box showing the words for each: still "{hint0}"'
-    assert page.locator('.h-card').count() == 24 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
+    assert page.locator('.h-card').count() == 32 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
+    # They follow a swipe, and dots under them show there are more (0.44).
+    assert page.locator('.h-dots .h-dot').count() == 7, 'the dots should show under the examples'
+    before = page.locator('.h-box').get_attribute('placeholder')
+    sb = page.locator('.h-show').bounding_box(); sx, sy = sb['x'] + sb['width'] / 2, sb['y'] + 120
+    page.mouse.move(sx, sy); page.mouse.down()
+    for i in range(1, 9): page.mouse.move(sx - 14 * i, sy); page.wait_for_timeout(16)
+    page.mouse.up(); page.wait_for_timeout(500)
+    assert page.locator('.h-box').get_attribute('placeholder') != before, 'a swipe should move on to the next example'
     assert page.locator('.h-card[data-d="0"] img').evaluate('i => i.complete && i.naturalWidth > 0'), 'the example at the front should show its picture'
     # Four general starts, then buttons that carry on the sentence after every word, ending in a surprise.
     assert [c.inner_text().strip() for c in page.locator('.h-chip').all()] == ['Tracker', 'Planner', 'Timer', 'Game'], 'an empty box should offer the four starts'
@@ -2044,17 +2052,20 @@ def ai_builder(browser, tag, width, height, dark):
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('edit')[-1]['ask'] == 'a change that breaks it' and made('change')[-1]['ask'] == 'a change that breaks it', 'edits that break the code should fall back to writing the whole page'
     # Ideas the AI had while writing it: a bulb beside Change, a sheet of three, and one tap sends that change.
-    assert page.locator('.hb-more.has-ideas').count() == 1, 'a written app with ideas should mark the menu with a dot'
-    page.locator('.hb-more').click(); page.wait_for_timeout(400); page.locator('.hb-ideas').click(); page.wait_for_timeout(300)
-    assert page.locator('.ap-idealist .k-slab', has_text='Add a weekly chart').count() == 1 and page.locator('.ap-idealist .k-slab').count() == 3, 'the ideas sheet should offer the three ideas: ' + str(page.locator('.ap-idealist .k-slab').all_inner_texts())
+    # Ideas sit in the Change sheet, each with a bulb, and nothing nags on the bar (0.44).
+    assert page.locator('.hb-more.has-ideas').count() == 0, 'no dot on the menu for ideas'
+    page.locator('.hb-change').click(); page.wait_for_timeout(400)
+    assert page.locator('.ap-idealist .hb-idea', has_text='Add a weekly chart').count() == 1 and page.locator('.ap-idealist .hb-idea').count() == 3, 'the Change sheet should offer the three ideas: ' + str(page.locator('.ap-idealist .hb-idea').all_inner_texts())
     r.check('ideas for a written app', shot=True)
-    page.locator('.ap-idealist .k-slab', has_text='Count by hand too').click()
+    page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     assert made('edit')[-1]['ask'] == 'Count by hand too', 'tapping an idea should send it as the change'
-    page.locator('.hb-more').click(); page.wait_for_timeout(400); page.locator('.hb-ideas').click(); page.wait_for_timeout(300)
-    assert page.locator('.ap-idealist .k-slab').count() == 2 and page.locator('.ap-idealist .k-slab', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
+    page.locator('.hb-change').click(); page.wait_for_timeout(400)
+    assert page.locator('.ap-idealist .hb-idea').count() == 2 and page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
     page.locator('.ap-ideas-off').click(); page.wait_for_timeout(300)
-    assert page.locator('.hb-more.has-ideas').count() == 0, 'hidden ideas should stay hidden'
+    assert page.locator('.ap-idealist').count() == 0, 'hidden ideas should stay hidden'
+    page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    if page.locator('.k-sheet').count(): page.locator('.k-sheet').get_by_role('button', name='Close').first.click(); page.wait_for_timeout(300)
     # Report it (Apple 1.2): the reason picked and the app itself go to the report function, never what was saved in it.
     page.locator('.hb-more').click(); page.wait_for_timeout(250)
     page.locator('.k-sheet .k-slab', has_text='Report this app').click(); page.wait_for_timeout(300)
@@ -2298,6 +2309,13 @@ def look_link(browser, tag, width, height, dark):
     page.wait_for_selector('.h-bans', timeout=6000)
     r.check('look link library', shot=True)
     page.wait_for_timeout(900)
+    # On a computer the app sits in a phone-shaped frame: it must have no light border of its own and clip everything to
+    # its rounded shape, or a white sliver shows at its corners (Julian, 15 December, reported several times).
+    vp = page.viewport_size
+    page.set_viewport_size({'width': 1200, 'height': 900}); page.wait_for_timeout(200)
+    frame = page.evaluate("() => { const s = getComputedStyle(document.querySelector('.app')); return [parseFloat(s.borderTopWidth), s.clipPath]; }")
+    assert frame[0] == 0 and 'round' in frame[1], 'the frame on a computer should have no border and clip to its rounded shape: ' + str(frame)
+    page.set_viewport_size(vp); page.wait_for_timeout(300)
     gaps = page.evaluate(EMPTY_JS)
     assert not gaps, 'the library should have no big empty stretch (0.43): ' + str(gaps)
     names = [e.inner_text() for e in page.locator('.h-ban-name').all()]

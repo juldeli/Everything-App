@@ -316,12 +316,8 @@ export function Make({ route }: { route: Route }) {
         <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => run(text.trim())}>
           {ai ? 'Start building' : 'The AI builder is not on for this link'}
         </Slab>
-        {/* The older builder, where a tool is put together by tapping: here since 0.20, not as a button in the library. */}
-        {!text.trim() && (
-          <button type="button" className="linkish mk-tap" onClick={() => (sfx('tap'), go('new', { k: uid() }))}>
-            Or make one by tapping
-          </button>
-        )}
+        {/* No way to the older tap builder here any more (Julian, 15 December): it made apps nobody wanted. It stays in the
+            code for under-13s on the iPhone and as the fallback if Apple refuses the AI builder. */}
       </div>
     </div>
   );

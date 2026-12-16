@@ -335,7 +335,6 @@ function useThemeColour(colour: string) {
 }
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
 function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
-  const [ideasOpen, setIdeasOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [change, setChange] = useState(false);
@@ -349,7 +348,10 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   // "stands out kind of weirdly"). The phone's own top bar takes the app's colour too while it is open.
   const html = useStore<string>('app:' + tool.id, appHtml(tool.id));
   // What the app really shows at its top (reported by the frame: its own page colour, dark mode included), else its note.
-  const [look, setLook] = useState<AppLook>({ bg: '', s: false, n: false });
+  const [look, setLookRaw] = useState<AppLook>({ bg: '', s: false, n: false });
+  // The strip keeps the colour the app shows at its top before it is scrolled, so it never changes as a coloured part
+  // of the app passes under it (Julian, 15 December).
+  const setLook = (l: AppLook) => setLookRaw((o) => (l.s && o.bg ? { ...l, bg: o.bg } : l));
   const apBg = hexOf(look.bg) || conceptOf(html.slice(0, 1500)).colours[0] || '';
   const apInk = apBg ? inkOn(apBg) : '';
   useThemeColour(apBg);
@@ -362,7 +364,6 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
     track('app_idea', { n, how: 'add' });
     keep('idea', { tool: tool.id, words: idea, data: { n } });
     write('app-ideas-used:' + tool.id, [...used, idea]);
-    setIdeasOpen(false);
     holdAsk(tool.id, idea);
     go('make', { edit: tool.id, k: uid() });
   };
@@ -370,7 +371,8 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   // there is no strip of its own with empty space beside it, and nothing changes colour as the app scrolls under it.
   // A page that leaves room for it (every ready-made app, and AI apps that say so) runs from the top; an older page
   // starts just below it, on a strip of its own top colour.
-  const roomy = !!kitOf(html) || /<html[^>]*\sdata-host=/i.test(html.slice(0, 4000));
+  // Julian, 15 December, 21:30: keep the bar as a strip, so the app always starts below it with room above.
+  const roomy = false;
   const capRef = useRef<HTMLDivElement>(null);
   const scrRef = useRef<HTMLDivElement>(null);
   const [inset, setInset] = useState<HostInset | null>(() => ({ top: 56, cap: canChange ? 170 : 104 }));
@@ -405,8 +407,8 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
           )}
           <button
             type="button"
-            className={cx('hb-more', ideas.length > 0 && 'has-ideas')}
-            aria-label={ideas.length ? 'More, with ideas for your app' : 'More'}
+            className="hb-more"
+            aria-label="More"
             onClick={() => {
               setSure(false);
               setMenu(true);
@@ -421,41 +423,8 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         </div>
       </div>
       <AppFrame tool={tool} wish={wish} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} />
-      <Sheet open={ideasOpen && ideas.length > 0} onClose={() => setIdeasOpen(false)} title="Want these too?">
-        <div className="t-menu ap-idealist">
-          {ideas.map((x, i) => (
-            <Slab key={x} size="lg" onClick={() => addIdea(x, i)}>
-              <LineIcon name="plus" size={18} /> {x}
-            </Slab>
-          ))}
-          <button
-            type="button"
-            className="ap-ideas-off"
-            onClick={() => {
-              track('app_idea', { how: 'hide' });
-              write('app-ideas-off:' + tool.id, true);
-              setIdeasOpen(false);
-            }}
-          >
-            Hide these ideas
-          </button>
-        </div>
-      </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">
-          {ideas.length > 0 && (
-            <Slab
-              size="lg"
-              className="hb-ideas"
-              onClick={() => {
-                setMenu(false);
-                track('app_idea', { how: 'open', left: ideas.length });
-                setIdeasOpen(true);
-              }}
-            >
-              <LineIcon name="bulb" size={22} /> Ideas for your app
-            </Slab>
-          )}
           {items.map((it) => (
             <Slab
               key={it.id}
@@ -536,6 +505,28 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         cta="Rewrite it"
         dictate
         note="This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change."
+        extra={
+          ideas.length > 0 ? (
+            <div className="ap-idealist">
+              <p className="ap-ideas-h">Or tap an idea</p>
+              {ideas.map((x, i) => (
+                <Slab key={x} size="lg" className="hb-idea" onClick={() => (setChange(false), addIdea(x, i))}>
+                  <LineIcon name="bulb" size={20} /> {x}
+                </Slab>
+              ))}
+              <button
+                type="button"
+                className="ap-ideas-off"
+                onClick={() => {
+                  track('app_idea', { how: 'hide' });
+                  write('app-ideas-off:' + tool.id, true);
+                }}
+              >
+                Hide these ideas
+              </button>
+            </div>
+          ) : undefined
+        }
       />
       <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={tool.name} body={() => withKit(appHtml(tool.id))} />
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}

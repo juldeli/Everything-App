@@ -1492,3 +1492,54 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 .h-bans.n1 .h-ban .h-ban-name { font-size: 30px; }
 /* The describe page fills its height: on a tall phone the box itself grows, so no empty stretch sits above the button (0.43). */
 .mk2 .mk-box .mk-text { height: clamp(132px, calc(100dvh - 600px), 280px); }
+
+/* The home bar as a strip again (0.44, Julian, 15 December, 21:30): the app always starts below it, so there is room
+   above every app. The capsule keeps the system margin from the screen's edge (16 points, Apple's standard layout
+   margin on iPhone) and its parts sit a little further apart. */
+.app .ap-hosted.is-strip .ap-wrap { margin-top: 56px; }
+.app .ap-hb { top: calc(var(--st) + 8px); right: 16px; }
+.app .hb-cap { gap: 4px; padding: 0 6px; }
+.app .hb-sep { margin: 0 4px; }
+.app .ap-idealist .ap-ideas-h { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.app .ap-idealist .hb-idea { justify-content: flex-start; text-align: left; gap: 10px; margin-bottom: 8px; }
+
+/* The library's motion (0.44): the hold menu's gaps let taps through to close it; a new name writes itself in letter by
+   letter; the cards rise in one after another when the library opens. */
+.h-hold-acts { pointer-events: none; }
+.h-hold-act { pointer-events: auto; }
+.h-rename { display: inline; }
+.h-rename > span { display: inline-block; animation: h-letter-in 420ms cubic-bezier(.2, .9, .25, 1.15) both; animation-delay: calc(var(--i) * 28ms); white-space: pre; }
+@keyframes h-letter-in { from { opacity: 0; transform: translateY(0.45em) scale(.9); filter: blur(3px); } }
+.h-bans > .h-ban { animation: h-card-in 520ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms); }
+@keyframes h-card-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .h-rename > span, .h-bans > .h-ban { animation: none; } }
+
+/* The first screen, cleaner (0.44, Julian, 15 December): the phones start right under the name (no band of air above
+   them), follow a swipe, and dots under them show there are more. The rim is a thin, quiet edge, not a thick black frame. */
+.h-v2 .h-show { margin: 6px -20px 0; max-height: none; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+.h-v2 .h-show.is-drag { cursor: grabbing; }
+.h-track { position: absolute; inset: 0; transform: translateX(var(--dx, 0px)); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.h-show.is-drag .h-track { transition: none; }
+.h-v2 .h-card { padding: 4px; background: #e9e9ee; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 18px 40px -22px rgba(0, 0, 0, 0.35); }
+html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 18px 40px -22px rgba(0, 0, 0, 0.9); }
+.h-dots { position: relative; flex: none; height: 12px; margin: 10px 0 0; }
+.h-dot { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--h-ink, #000); opacity: 0.22;
+  transform: translate(-50%, -50%) translateX(calc(var(--k) * 13px)); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease; }
+.h-dot[data-k='0'] { opacity: 0.85; }
+.h-dot[data-k='2'] { transform: translate(-50%, -50%) translateX(calc(var(--k) * 13px)) scale(0.62); }
+.h-dot[data-k='3'] { opacity: 0; transform: translate(-50%, -50%) translateX(calc(var(--k) * 13px)) scale(0.2); }
+@media (prefers-reduced-motion: reduce) { .h-track, .h-dot { transition: none; } }
+.h-v2 .h-show { --w: min(318px, 80cqw); }
+.h-v2 .h-card { top: 8px; }
+/* The phones' box is as tall as a phone (shrinking on short screens), the dots sit right under it, and the box to type
+   in sits low, in reach of the thumb: any spare room is air between the two, never a gap inside the phone's box. */
+.h-v2 .h-show { flex: 0 1 auto; height: calc(min(318px, 80vw) * 1.488 + 24px); min-height: 180px; --w: min(318px, 80cqw, calc((100cqh - 24px) / 1.488)); -webkit-mask-image: none; mask-image: none; }
+.h-v2 .h-make { margin-top: auto; padding-top: 12px; }
+
+/* The phone on a computer screen (0.44, Julian, 15 December: a white line at the frame's corners, reported several times).
+   The frame had a light 1.5-point border, and at its curves the page behind the app showed through as a white sliver.
+   Now the frame clips everything inside it to one rounded shape with no border of its own, so nothing light can ever
+   show at its edge. */
+@media (min-width: 520px) and (min-height: 820px) {
+  .app, .app[data-jn] { border: 0; border-radius: 36px; clip-path: inset(0 round 36px); box-shadow: none; }
+}

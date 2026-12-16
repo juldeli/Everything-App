@@ -22,6 +22,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>While you track a run or a walk, your app keeps measuring how far you go with the screen locked. Where you are stays on your phone.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your apps use where you are only while you track a run or a walk, to work out how far you went. It stays on your phone.</string>
 	<key>NSCameraUsageDescription</key>

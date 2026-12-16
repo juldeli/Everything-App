@@ -19,7 +19,7 @@ OUT = os.path.join(HERE, '..', 'kit', 'out')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
-CHECK = 'c4'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c5'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -244,6 +244,30 @@ HOSTED = r"""
 }
 """
 
+# Words keep the system margin from the sides of the screen (Julian, 15 December: "a dead zone at the side of the screen";
+# Apple's layout margin on iPhone is 16 points). Words nearer than 12 points to either side fail, unless they sit in a strip
+# that scrolls sideways.
+EDGE = r"""
+() => {
+  const W = innerWidth, out = [];
+  const seen = (e) => { for (let a = e; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.1) return false; } return true; };
+  for (const e of document.querySelectorAll('body *')) {
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || e.closest('svg')) continue;
+    if (!seen(e)) continue;
+    const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect();
+    if (r.width < 2 || r.bottom <= 0 || r.top >= innerHeight) continue;
+    let side = false; for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const s = getComputedStyle(a); if (/auto|scroll/.test(s.overflowX) && a.scrollWidth > a.clientWidth + 4) { side = true; break; } }
+    if (side) continue;
+    const my = (r.top + r.bottom) / 2; if (my < 0 || my > innerHeight) continue;
+    // only words really on show there: not a screen slid away under the one on top, not text cut off with dots
+    const at = (x) => { const h = document.elementFromPoint(Math.max(1, Math.min(W - 1, x)), my); return !!h && (h === e || e.contains(h)); };
+    if (r.left < 12 && at(Math.max(r.left, 0) + 3)) out.push(e.textContent.trim().slice(0, 24) + ' at ' + Math.round(r.left) + '..' + Math.round(r.right));
+    else if (r.right > W - 12 && at(Math.min(r.right, W) - 3)) out.push(e.textContent.trim().slice(0, 24) + ' at ' + Math.round(r.left) + '..' + Math.round(r.right));
+  }
+  return [...new Set(out)].slice(0, 6);
+}
+"""
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -299,6 +323,9 @@ def main():
                 for w in page.evaluate(EMPTY):
                     key = f'{where}: {w}'
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
+                for w in page.evaluate(EDGE):
+                    key = f'{where}: words too near the side of the screen: {w}'
+                    if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
 
             def hosted(where):
                 page.evaluate("([c, t]) => { const R = document.documentElement; R.style.setProperty('--host-top', t + 'px'); R.style.setProperty('--host-cap', c + 'px'); R.classList.add('in-host'); dispatchEvent(new Event('host-inset')); }", [186, 50])
@@ -310,7 +337,6 @@ def main():
                     key = f'{where} (inside Everything): {w}'
                     if not any(a in key for a in allow.get(app, [])) and key not in faults: faults.append(key)
 
-            fresh(); hosted('first screen')
             fresh(); spill('first screen')
             first = page.evaluate(FIND)
             layers = [((), first)]

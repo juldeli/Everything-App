@@ -16,6 +16,7 @@ import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
 import { PhotoSheet } from './PhotoSheet';
 import { AdultSheet } from './AdultSheet';
 import { toast } from '../ui/kit';
+import { watchRun } from '../lib/native';
 
 type Kv = Record<string, unknown>;
 const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than a personal tool needs
@@ -43,9 +44,12 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd }: { tool: Too
   };
   // Where the phone is, for apps that track a run or a walk (0.42). Only ever handed to this app's frame: never sent anywhere.
   const watch = useRef<number | null>(null);
+  const nativeStop = useRef<(() => void) | null>(null);
   const stopWatch = () => {
     if (watch.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watch.current);
     watch.current = null;
+    nativeStop.current?.();
+    nativeStop.current = null;
   };
   useEffect(() => stopWatch, []);
   const html = useStore<string>('app:' + tool.id, '');
@@ -253,18 +257,30 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd }: { tool: Too
           return { id };
         });
       } else if (d.op === 'loc') {
-        if (d.v === 'stop' || !navigator.geolocation) {
+        if (d.v === 'stop') {
           stopWatch();
-          if (!navigator.geolocation) win.postMessage({ __host: 1, op: 'loc', v: { error: 'none' } }, '*');
           return;
         }
-        if (watch.current !== null) return;
+        if (watch.current !== null || nativeStop.current) return;
         note({ t: 'loc' });
-        watch.current = navigator.geolocation.watchPosition(
-          (p) => win.postMessage({ __host: 1, op: 'loc', v: { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, spd: p.coords.speed, t: p.timestamp } }, '*'),
-          (err) => win.postMessage({ __host: 1, op: 'loc', v: { error: err.code === 1 ? 'denied' : 'unavailable' } }, '*'),
-          { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
-        );
+        const fix = (v: unknown) => win.postMessage({ __host: 1, op: 'loc', v }, '*');
+        // In the iPhone app the run keeps being tracked with the screen locked (native.ts); elsewhere the browser's own
+        // location, while the page is open.
+        void watchRun(
+          (f) => fix(f),
+          (why) => fix({ error: why }),
+        ).then((stop) => {
+          if (stop) {
+            nativeStop.current = stop;
+            return;
+          }
+          if (!navigator.geolocation) return fix({ error: 'none' });
+          watch.current = navigator.geolocation.watchPosition(
+            (p) => fix({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, spd: p.coords.speed, t: p.timestamp }),
+            (err) => fix({ error: err.code === 1 ? 'denied' : 'unavailable' }),
+            { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
+          );
+        });
       } else if (d.op === 'look') {
         const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
         const bg = typeof v.bg === 'string' && /^(rgba?\([\d.,\s%]+\)|#[0-9a-f]{3,8})$/i.test(v.bg) ? v.bg : '';
