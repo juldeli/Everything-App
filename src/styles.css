@@ -1627,7 +1627,7 @@ html[data-dark='1'] .h-sglow { background: radial-gradient(85% 62% at 50% 46%, c
    The name sits closer to the top (0.45 left too much air above it), in the same place on both pages; and the light
    in the app's colour stays behind the phones, fading out before it reaches the name (it had a hard edge right
    behind "Everything"). */
-.app[data-jn] .scr.h-v2 { padding-top: max(var(--st), 12px); }
+.app[data-jn] .scr.h-v2 { padding-top: max(var(--st), 15px); }
 .h-lib2 .h-top { margin-top: 0; }
 .h-sglow { top: 46px; height: min(600px, 74%);
   background: radial-gradient(closest-side at 50% 48%, color-mix(in srgb, var(--g) 58%, transparent) 0%, color-mix(in srgb, var(--g) 30%, transparent) 52%, transparent 100%); }
@@ -1662,6 +1662,10 @@ html[data-dark='1'] .h-sglow { background: radial-gradient(closest-side at 50% 4
   .y-hero .y-stats { margin-top: 12px; padding: 8px 0; }
 }
 .y-hero .y-stats, html[data-dark='1'] .y-hero .y-stats { background: none; padding: 4px 0; }
+/* On a shorter phone the page still fits without scrolling: your apps' row gives way (they are in the library), and the
+   icon is smaller. */
+@media (max-height: 760px) { .y-hero .y-apps { display: none; } }
+@media (max-height: 700px) { .y-hero { padding-top: 0; } .y-hero .y-me { gap: 6px; } .y-hero .y-me-icon { width: 48px; height: 48px; border-radius: 12px; } .y-hero .y-me-name { font-size: 22px; } }
 
 /* ---------- Smooth screen changes (0.49, Julian, 16 December: "low FPS... not super smooth") ----------
    Only movement and fading are animated (the graphics chip does those on its own; dimming and rounding corners made the

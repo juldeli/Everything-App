@@ -77,7 +77,10 @@ MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
 .cd-dock .seg button { flex: 1; border-radius: 22px; font: 600 15px/1 var(--ui-font); color: var(--ink2); }
 .cd-dock .seg button.on { background: var(--bg); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 .cd-dock .seg small { font: 500 13px/1 var(--ui-font); color: var(--ink3); margin-left: 4px; }
-.cd-search { padding: 12px var(--side) 0; }
+.cd-search { padding: calc(var(--safe-top) + 10px) var(--side) 0; display: flex; align-items: center; gap: 10px; }
+.cd-search[hidden] { display: none; }
+.cd-search .ui-input { flex: 1; min-width: 0; }
+.cd-cancel { flex: none; font: 400 17px/22px var(--ui-font); color: var(--accent); padding: 8px 2px; }
 .cd-empty { text-align: center; padding: 34px var(--side) 0; color: var(--ink2); font: 400 16px/22px var(--ui-font); }
 .cd-empty svg { width: 170px; height: 130px; display: block; margin: 0 auto 8px; }
 .cd-empty .ui-btn { margin-top: 16px; }
@@ -154,7 +157,7 @@ MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
     <div class="ui-scroll">
       <div class="cd-in">
         <div class="cd-top"><h1 class="ui-largetitle">Countdowns</h1><div class="cd-rbs"><button class="cd-rb" type="button" id="h-cal" aria-label="Calendar"></button><button class="cd-rb" type="button" id="h-set" aria-label="Settings"></button></div></div>
-        <div class="cd-search" id="srch-w" hidden><input class="ui-input" id="srch" type="search" placeholder="Search your countdowns" autocomplete="off"></div>
+        <div class="cd-search" id="srch-w" hidden><input class="ui-input" id="srch" type="search" placeholder="Search your countdowns" autocomplete="off"><button class="cd-cancel" type="button" id="srch-x">Cancel</button></div>
         <div class="cd-tags" id="tags"></div>
         <div class="cd-list" id="list"></div>
       </div>
@@ -362,7 +365,10 @@ MODEL: Countdown: Event Countdown, Countdown, Exam Countdown -->
   }
   $$('#d-seg button').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-v'); renderHome(); }; });
   $('#d-add').onclick = function () { openEd(null); };
-  $('#d-find').onclick = function () { var w = $('#srch-w'); w.hidden = !w.hidden; if (!w.hidden) $('#srch').focus(); else { q = ''; $('#srch').value = ''; renderHome(); } };
+  // the search takes the title's place while it is open, the way iPhone search does
+  function searchOpen(on) { var w = $('#srch-w'); w.hidden = !on; $('.cd-top').hidden = on; if (on) $('#srch').focus(); else { q = ''; $('#srch').value = ''; renderHome(); } }
+  $('#d-find').onclick = function () { searchOpen($('#srch-w').hidden); };
+  $('#srch-x').onclick = function () { searchOpen(false); };
   $('#srch').addEventListener('input', function () { q = this.value.trim().toLowerCase(); renderHome(); });
 
   /* ---------- one, opened ---------- */

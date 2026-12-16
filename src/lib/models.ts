@@ -11,8 +11,8 @@
 import type { Look } from './make';
 import { setAttr, htmlAttr } from './kit';
 
-export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals' | 'quit' | 'focus' | 'books' | 'baby' | 'fasting' | 'water' | 'running' | 'countdown' | 'pregnancy' | 'meditate' | 'subs' | 'revision' | 'shopping' | 'intervals' | 'chores' | 'split';
-export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books', 'baby', 'fasting', 'water', 'running', 'countdown', 'pregnancy', 'meditate', 'subs', 'revision', 'shopping', 'intervals', 'chores', 'split'];
+export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals' | 'quit' | 'focus' | 'books' | 'baby' | 'fasting' | 'water' | 'running' | 'countdown' | 'pregnancy' | 'meditate' | 'subs' | 'revision' | 'shopping' | 'intervals' | 'chores' | 'split' | 'brief' | 'golf' | 'skincare' | 'savings';
+export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books', 'baby', 'fasting', 'water', 'running', 'countdown', 'pregnancy', 'meditate', 'subs', 'revision', 'shopping', 'intervals', 'chores', 'split', 'brief', 'golf', 'skincare', 'savings'];
 export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (MODEL_IDS as readonly string[]).includes(v);
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
@@ -45,6 +45,10 @@ const LOAD: Record<ModelId, () => Promise<string>> = {
   intervals: () => import('../../kit/models/intervals.html?raw').then((m) => m.default),
   chores: () => import('../../kit/models/chores.html?raw').then((m) => m.default),
   split: () => import('../../kit/models/split.html?raw').then((m) => m.default),
+  brief: () => import('../../kit/models/brief.html?raw').then((m) => m.default),
+  golf: () => import('../../kit/models/golf.html?raw').then((m) => m.default),
+  skincare: () => import('../../kit/models/skincare.html?raw').then((m) => m.default),
+  savings: () => import('../../kit/models/savings.html?raw').then((m) => m.default),
 };
 const got = new Map<ModelId, Promise<string>>();
 /** The ready-made app's page, kept once loaded. Resolves to '' if it could not be loaded (then the app is written as usual). */

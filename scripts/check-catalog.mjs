@@ -423,7 +423,7 @@ try {
       {
         // A kind made by hand already (14 December): the first step names it, anything else is ignored.
         const m = (line) => readBrief(line + '\n', true).model;
-        same('a ready-made app is read from the app line', [m('{"t":"app","name":"F","kind":"k","model":"flashcards"}'), m('{"t":"app","name":"H","kind":"k","model":"habits"}'), m('{"t":"app","name":"X","kind":"k","model":"golf"}'), m('{"t":"app","name":"Y","kind":"k"}')], ['flashcards', 'habits', '', '']);
+        same('a ready-made app is read from the app line', [m('{"t":"app","name":"F","kind":"k","model":"flashcards"}'), m('{"t":"app","name":"H","kind":"k","model":"habits"}'), m('{"t":"app","name":"X","kind":"k","model":"bowling"}'), m('{"t":"app","name":"Y","kind":"k"}')], ['flashcards', 'habits', '', '']);
         const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
         const { featuresOf, offOf, withOff, leaderNamed } = await server.ssrLoadModule('/src/lib/features.ts');
         for (const id of MODEL_IDS) {
