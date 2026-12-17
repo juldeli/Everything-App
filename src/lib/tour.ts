@@ -211,6 +211,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#e-add', say: 'Tap to add something you pay for, like music or the gym.' },
       { sel: '#h-total', say: 'Tap to switch between a month and a year.' },
       { sel: '#h-view', say: "See what's due, a calendar, or where your money goes." },
+      { sel: '.sb-card .sb-cyc', say: 'The line round each one fills up as its next payment gets closer.', need: '.sb-cyc' },
     ],
   },
   revision: {
@@ -218,6 +219,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#t-pick', say: 'Tap your subjects, then add your exam dates.' },
       { sel: '.rv-go', say: 'Tap Start to revise. A timer keeps you on track.' },
       { sel: '[data-tab=plan]', say: 'Your timetable is built from your exam dates.', need: '.rv-go' },
+      { sel: '[data-tab=prog]', say: 'Progress shows your time, subjects and badges.', need: '.rv-go.tick' },
     ],
   },
   shopping: {
