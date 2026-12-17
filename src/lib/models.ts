@@ -43,7 +43,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   meditate: ['Three sessions for today, morning to night', 'Courses a day at a time', 'Guided meditations read aloud', 'Breathing with a circle', 'Saved sessions and milestones', 'What helps you most'],
   subs: ['What you pay a month and a year', "What's due this week and this month", 'Each one with its next payments', 'How to cancel each one', 'Pounds, dollars or euros'],
   revision: ['Your subjects and exam dates', 'A timetable made for you', "Today's sessions, each with a timer", 'Every exam counted down, with a calendar', 'A checklist the day before each exam'],
-  shopping: ['Your list as tiles by aisle', "Tap when it's in the basket", 'Aisles guessed as you type', 'Amounts and notes on anything'],
+  shopping: ['Your list as tiles by aisle, each with its own drawing', "Tap when it's in the basket, then finish the shop", 'Amounts read as you type: 2 pints of milk, 200g rice', 'Paste a whole list or a recipe', 'Which one, how many and a note on anything', "What goes with it, what's in season, your shop's aisle order"],
   intervals: ['Timers made of named steps', 'Rounds, rests and a get-ready', "A big countdown in each step's colour", 'Beeps and a voice at each change'],
   chores: ["Each child's jobs for today", 'A star for every job done', 'A face or a photo for each child', "Everyone's jobs on one screen"],
   split: ['Groups for flats, friends or trips', 'Costs split equally', 'Who owes who', 'Settling up in the fewest payments'],

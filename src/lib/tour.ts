@@ -224,9 +224,10 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   },
   shopping: {
     tips: [
-      { sel: '#h-in', say: 'Type what you need, or tap things below to add them.' },
+      { sel: '#h-in', say: 'Type what you need. Add a few at once with commas.' },
       { sel: '#h-tobuy .sp-tile', say: "Tap a thing once it's in your basket." },
-      { sel: '#h-list', say: 'Tap here to switch lists or start another.', need: '#h-tobuy' },
+      { sel: '.sp-bkh .ui-btn', say: 'Finish the shop here once you have paid.', need: '.sp-bkh' },
+      { sel: '.sp-tools', say: 'Paste a whole list or a recipe from here.' },
     ],
   },
   intervals: {
