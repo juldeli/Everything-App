@@ -3,7 +3,7 @@ var e=`<!doctype html>
 IDEA: One tap logs a feed, a sleep or a nappy; it times the breast side and the nap, and shows when the next feed and nap are likely.
 SHORT: Feeds, sleeps and nappies
 PALETTE: #fbf7f2, #e8673a, #ffffff, #22252e, #5b6cd8
-MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
+MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby+ -->
 <html lang="en" data-seed="#e8673a" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1">
 <head>
 <meta charset="utf-8">
@@ -39,6 +39,20 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
 "say": "Seven days of sleep and feeds, and a weight line",
 "icon": "chart",
 "hide": "[aria-label=Insights]"
+},
+{
+"id": "growth",
+"label": "Growth charts",
+"say": "Weight, length and head against the charts in the red book",
+"icon": "trend",
+"hide": "#in-gr-open"
+},
+{
+"id": "firsts",
+"label": "Firsts",
+"say": "Their first smile, first steps and more, with a photo",
+"icon": "star",
+"hide": "#in-firsts, [data-mo=first]"
 }
 ]
 <\/script>
@@ -160,6 +174,78 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
 .bb-legend span { display: flex; align-items: center; gap: 6px; }
 .bb-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
 .bb-seg { padding: 0 var(--side); margin-bottom: 12px; }
+
+/* night light: a dark, dim screen for feeds in the night */
+html.bb-night { --ink: #d9d3c9 !important; --ink2: #9c968c !important; --ink3: #6f6a62 !important; }
+html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-night .bb-side.on { filter: saturate(.55) brightness(.78); }
+.bb-rb[aria-pressed="true"] { background: #2b2d3a; color: #ffd98a; }
+
+/* insights: the figures that matter most at night */
+.bb-ifigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
+.bb-ifig { padding: 14px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); min-width: 0; }
+.bb-ifig small { display: block; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
+.bb-ifig b { display: block; margin-top: 4px; font: 800 24px/1.1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bb-ifig span { display: block; margin-top: 2px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
+.bb-ifig i { display: block; width: 22px; height: 4px; border-radius: 2px; background: var(--fc); margin-bottom: 8px; }
+
+/* growth: the charts the red book uses */
+.bb-gcard { margin: 16px var(--side) 0; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
+.bb-gcard .v { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.bb-gcard .v b { font: 800 34px/1.05 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.bb-gcard .v span { font: 600 15px/20px var(--ui-font); color: var(--grow); }
+.bb-gcard p { margin: 4px 0 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.bb-gchart { margin: 12px var(--side) 0; padding: 12px 8px 8px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
+.bb-gchart svg { display: block; width: 100%; height: auto; }
+.bb-gnote { margin: 12px var(--side) 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+.bb-gsex { margin: 16px var(--side) 0; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
+.bb-gsex p { margin: 0 0 12px; font: 500 15px/21px var(--ui-font); color: var(--ink); }
+.bb-grow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; width: 100%; padding: 12px 14px; background: var(--surface); text-align: left; color: var(--ink); }
+.bb-grow + .bb-grow { box-shadow: inset 0 .5px 0 var(--line); }
+.bb-grow b { font: 600 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
+.bb-grow small { font: 500 13px/17px var(--ui-font); color: var(--ink2); }
+.bb-grow .r { text-align: right; }
+.bb-glist { margin: 10px var(--side) 0; border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: var(--lift); }
+
+/* nappy colours (what the NHS says to look out for) */
+.bb-cols { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.bb-cols button { width: 38px; height: 38px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); display: grid; place-items: center; color: #fff; }
+.bb-cols button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+.bb-cols button svg.ui-i { width: 18px; height: 18px; opacity: 0; }
+.bb-cols button[aria-pressed="true"] svg.ui-i { opacity: 1; }
+.bb-cols button.light { color: #5a5040; }
+.bb-cnote { margin: 0 0 12px; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.bb-cnote:empty { display: none; }
+
+/* allergens, one at a time from around 6 months */
+.bb-als { display: flex; flex-wrap: wrap; gap: 8px; }
+.bb-alg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bb-alg div { padding: 10px 10px 9px; border-radius: 14px; background: var(--fill); min-width: 0; }
+.bb-alg div b { display: block; font: 600 14px/18px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-alg div small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.bb-alg div.on { background: color-mix(in srgb, var(--solid) 16%, var(--surface)); }
+.bb-alg div.on small { color: var(--solid); }
+.bb-alg div.rx { background: color-mix(in srgb, var(--temp) 14%, var(--surface)); }
+.bb-alg div.rx small { color: var(--temp); }
+.bb-pnote { margin: 10px 2px 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+
+/* firsts */
+.bb-fst { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px 14px; background: var(--surface); text-align: left; color: var(--ink); }
+.bb-fst + .bb-fst { box-shadow: inset 0 .5px 0 var(--line); }
+.bb-fst .ph { width: 56px; height: 56px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, #e8a33d 18%, var(--surface)); color: #c98a1e; }
+.bb-fst .ph img { width: 100%; height: 100%; object-fit: cover; }
+.bb-fst .ph svg { width: 26px; height: 26px; }
+.bb-fst .ph.todo { background: var(--fill); color: var(--ink3); }
+.bb-fst b { display: block; font: 600 16px/21px var(--ui-font); }
+.bb-fst small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-fst .ui-chev { color: var(--ink3); }
+.bb-fst .add { color: var(--accent); }
+.bb-flist { margin: 0 var(--side); border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: var(--lift); }
+.bb-fimg { margin: 8px 0 0; border-radius: 18px; overflow: hidden; background: var(--fill); aspect-ratio: 4 / 3; }
+.bb-fimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bb-fhead { text-align: center; padding: 4px 0 2px; }
+.bb-fhead .ic { width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, #e8a33d 18%, var(--surface)); color: #c98a1e; }
+.bb-fhead .ic svg { width: 28px; height: 28px; }
+.bb-fhead b { display: block; font: 800 22px/27px var(--ui-display); letter-spacing: -0.01em; }
 </style>
 </head>
 <body>
@@ -175,7 +261,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     <div class="ui-scroll">
       <div class="bb-in">
         <div id="home-body">
-          <div class="bb-top"><span class="bb-av" id="av"></span><div class="bb-who"><h1 id="name"></h1><p id="age"></p></div><button class="bb-rb" type="button" data-ins aria-label="Insights"></button><button class="bb-rb" type="button" data-settings aria-label="Settings"></button></div>
+          <div class="bb-top"><span class="bb-av" id="av"></span><div class="bb-who"><h1 id="name"></h1><p id="age"></p></div><button class="bb-rb" type="button" id="night" aria-label="Night light" aria-pressed="false"></button><button class="bb-rb" type="button" data-ins aria-label="Insights"></button><button class="bb-rb" type="button" data-settings aria-label="Settings"></button></div>
           <div class="bb-next" id="next"></div>
           <div class="bb-tiles" id="tiles"></div>
           <div class="bb-sec"><div class="bb-sh"><h2 id="sum-t">Today</h2><span id="sum-s"></span></div><div class="bb-figs" id="figs"></div></div>
@@ -193,6 +279,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
             <p>Feeds, sleeps and nappies in one tap. It keeps everything on this phone.</p>
             <label for="f-name">Their name</label><input class="ui-input" id="f-name" type="text" maxlength="24" autocomplete="off" placeholder="First name">
             <label for="f-born">Born on</label><input class="ui-input" id="f-born" type="date">
+            <label>For the growth charts</label><div class="ui-seg" id="f-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div>
             <button class="ui-btn block" type="button" id="f-go" style="margin-top:18px">Start</button>
           </div>
           <div style="height:30px"></div>
@@ -207,11 +294,39 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     <div class="ui-scroll">
       <div class="bb-in">
         <div class="bb-top" style="padding-top:4px"><div class="bb-who"><h1 class="ui-largetitle" style="font-size:34px;line-height:41px">Insights</h1><p id="in-sub"></p></div></div>
-        <div class="bb-sec" style="margin-top:18px"><div class="bb-sh"><h2>The last 7 days</h2><span>Midnight to midnight</span></div><div class="bb-panel bb-week"><div id="in-week"></div><div class="bb-legend"><span style="--c:var(--sleep)"><i></i>Sleep</span><span style="--c:var(--feed)"><i></i>Feed</span><span style="--c:var(--nappy)"><i></i>Nappy</span></div></div></div>
+        <div class="bb-sec" style="margin-top:18px"><div class="bb-ifigs" id="in-figs"></div></div>
+        <div class="bb-sec"><div class="bb-sh"><h2>The last 7 days</h2><span>Midnight to midnight</span></div><div class="bb-panel bb-week"><div id="in-week"></div><div class="bb-legend"><span style="--c:var(--sleep)"><i></i>Sleep</span><span style="--c:var(--feed)"><i></i>Feed</span><span style="--c:var(--nappy)"><i></i>Nappy</span></div></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Sleep</h2><span id="in-sleep-s"></span></div><div class="bb-panel"><div id="in-sleep"></div></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Feeds</h2><span id="in-feed-s"></span></div><div class="bb-panel"><div id="in-feed"></div></div></div>
         <div class="bb-sec"><div class="bb-sh"><h2>Nappies</h2><span id="in-nap-s"></span></div><div class="bb-panel"><div id="in-nap"></div></div></div>
-        <div class="bb-sec"><div class="bb-sh"><h2>Growth</h2><button type="button" id="in-grow-add">Add</button></div><div class="bb-panel"><div id="in-grow"></div></div></div>
+        <div class="bb-sec"><div class="bb-sh"><h2>Growth</h2><span><button type="button" id="in-gr-open">Charts</button><button type="button" id="in-grow-add" style="margin-left:16px">Add</button></span></div><div class="bb-panel"><div id="in-grow"></div></div></div>
+        <div class="bb-sec" id="in-al" hidden><div class="bb-sh"><h2>Allergens</h2><span id="in-al-s"></span></div><div class="bb-panel"><div id="in-al-b"></div></div></div>
+        <div class="bb-sec" id="in-firsts"><div class="bb-sh"><h2>Firsts</h2><button type="button" id="in-fs-open">See all</button></div><div id="in-fs-b"></div></div>
+        <div style="height:30px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Growth charts -->
+  <section class="ui-screen" id="grow" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Growth</div><div class="ui-nav-r"><button class="ui-navbtn" type="button" id="gr-add" aria-label="Add a measurement"></button></div></header>
+    <div class="ui-scroll">
+      <div class="bb-in">
+        <div class="bb-top" style="padding-top:4px"><div class="bb-who"><h1 class="ui-largetitle" style="font-size:34px;line-height:41px">Growth</h1><p id="gr-sub"></p></div></div>
+        <div class="ui-seg" id="gr-k" style="margin:16px var(--side) 0"><button type="button" data-v="w" class="on">Weight</button><button type="button" data-v="l">Length</button><button type="button" data-v="h">Head</button></div>
+        <div id="gr-body"></div>
+        <div style="height:30px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Firsts -->
+  <section class="ui-screen" id="firsts" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Firsts</div><div class="ui-nav-r"><button class="ui-navbtn" type="button" id="fs-add" aria-label="Add your own first"></button></div></header>
+    <div class="ui-scroll">
+      <div class="bb-in">
+        <div class="bb-top" style="padding-top:4px"><div class="bb-who"><h1 class="ui-largetitle" style="font-size:34px;line-height:41px">Firsts</h1><p id="fs-sub"></p></div></div>
+        <div id="fs-body"></div>
         <div style="height:30px"></div>
       </div>
     </div>
@@ -225,6 +340,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
         <div class="bb-top" style="padding-top:4px"><h1 class="ui-largetitle">Settings</h1></div>
         <div class="ui-section" style="margin-top:18px"><div class="ui-section-head"><h3 class="ui-headline">Baby</h3></div>
           <div class="ui-pad"><input class="ui-input" id="s-name" type="text" maxlength="24" placeholder="Name"><div style="height:10px"></div><input class="ui-input" id="s-born" type="date"></div></div>
+        <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">For the growth charts</h3></div><div class="ui-pad"><div class="ui-seg" id="s-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Bottles and pumping in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-vol"><button type="button" data-v="ml">ml</button><button type="button" data-v="oz">oz</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Weight in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-wt"><button type="button" data-v="kg">kg</button><button type="button" data-v="lb">lb and oz</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-list">
@@ -280,6 +396,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="np-cancel">Cancel</button><h2 id="np-t">Nappy</h2><span style="width:60px"></span></div>
   <div class="ui-sheet-body"><div class="ui-pad">
+    <span class="bb-lab" style="margin-top:0">Colour, if dirty</span><div class="bb-cols" id="np-cols"></div><p class="bb-cnote" id="np-note"></p>
     <div class="bb-nap" id="np-btns"></div>
     <span class="bb-lab">When</span><input class="ui-input" id="np-when" type="datetime-local">
     <div id="np-del-w" hidden><button class="ui-btn gray block" type="button" id="np-del" style="margin-top:16px;color:var(--bad)">Delete</button></div>
@@ -298,6 +415,13 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     <div id="lg-del-w" hidden><button class="ui-btn gray block" type="button" id="lg-del" style="margin-top:16px;color:var(--bad)">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
+</div>
+
+<!-- a first: a date, a note and a photo -->
+<div class="ui-sheet" id="sh-first" hidden role="dialog" aria-labelledby="fi-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-first">Cancel</button><h2 id="fi-t">A first</h2><button class="ui-navbtn strong" type="button" id="fi-save">Save</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad" id="fi-body"></div></div>
 </div>
 
 <!-- everything else -->
@@ -338,6 +462,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     temp: '<path d="M12 3.5a2 2 0 0 1 2 2v8.4a4 4 0 1 1-4 0V5.5a2 2 0 0 1 2-2zM12 10v7"/>',
     grow: '<path d="M4 20 20 4M7 17l1.6 1.6M9.5 14.5l1.6 1.6M12 12l2.4 2.4M14.5 9.5l1.6 1.6M17 7l1.6 1.6"/>',
     more: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
+    first: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
     wet: '<path d="M12 3.5s-6 6.6-6 10.6a6 6 0 0 0 12 0c0-4-6-10.6-6-10.6z"/>',
     dirty: '<path d="M8 19.5h8a3 3 0 0 0 .6-5.9 3.2 3.2 0 0 0-2.4-4.6A3 3 0 0 0 9 7.3a3.2 3.2 0 0 0-1.6 6.1A3 3 0 0 0 8 19.5z"/>',
     both: '<path d="M8.5 3.5s-4 4.4-4 7.1a4 4 0 0 0 8 0c0-2.7-4-7.1-4-7.1zM14 20.5h5a2 2 0 0 0 .4-4 2.2 2.2 0 0 0-1.6-3.1 2 2 0 0 0-3.6-1.1 2.2 2.2 0 0 0-1 4.2 2 2 0 0 0 .8 4z"/>'
@@ -374,13 +499,14 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.baby = S.baby || null; S.ev = Array.isArray(S.ev) ? S.ev : []; S.run = S.run || {}; S.set = Object.assign({ vol: 'ml', wt: 'kg' }, S.set || {});
+  S.baby = S.baby || null; S.ev = Array.isArray(S.ev) ? S.ev : []; S.run = S.run || {}; S.set = Object.assign({ vol: 'ml', wt: 'kg', night: false }, S.set || {});
+  S.firsts = Array.isArray(S.firsts) ? S.firsts.filter(function (f) { return f && f.id && /^\\d{4}-\\d{2}-\\d{2}$/.test(f.d); }) : [];
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
 
   function demo() {
     var now = Date.now(), born = now - 63 * DAY;
-    S.baby = { name: 'Ava', born: ymd(new Date(born)) };
+    S.baby = { name: 'Ava', born: ymd(new Date(born)), sex: 'girl' };
     var ev = [], t0 = dayStart(addDays(ymd(), -6)), seed = 7;
     var rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     for (var t = t0 + 1.5 * HR, i = 0; t < now - 25 * MIN; i++) {
@@ -389,13 +515,14 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
       else ev.push({ id: uid(), k: 'bottle', t: t, ml: [90, 110, 120, 130][Math.floor(rnd() * 4)], what: rnd() > .5 ? 'formula' : 'breast milk' });
       var h = new Date(t).getHours(), sl = h >= 20 || h < 6 ? (2.2 + rnd()) * HR : (0.6 + rnd() * 1.1) * HR;
       var ss = t + 30 * MIN, se = Math.min(ss + sl, now - 10 * MIN); if (se > ss + 10 * MIN) ev.push({ id: uid(), k: 'sleep', t: ss, end: se });
-      ev.push({ id: uid(), k: 'nappy', t: t - 6 * MIN, what: rnd() > .62 ? 'both' : rnd() > .3 ? 'wet' : 'dirty' });
+      var nw = rnd() > .62 ? 'both' : rnd() > .3 ? 'wet' : 'dirty'; ev.push({ id: uid(), k: 'nappy', t: t - 6 * MIN, what: nw, c: nw === 'wet' ? '' : rnd() > .8 ? 'green' : 'mustard' });
       t += (h >= 20 || h < 6 ? 3.3 : 2.7) * HR + rnd() * 30 * MIN;
     }
     for (var d = 6; d >= 0; d--) { var k = addDays(ymd(), -d); ev.push({ id: uid(), k: 'pump', t: dayStart(k) + 10.5 * HR, l: 60 + Math.round(rnd() * 30), r: 50 + Math.round(rnd() * 30) }); }
     [[56, 4.1, 53, 37], [42, 4.6, 55, 38], [28, 5.1, 57, 39], [14, 5.5, 58.5, 39.6], [1, 5.9, 60, 40.2]].forEach(function (g) { ev.push({ id: uid(), k: 'grow', t: now - g[0] * DAY, kg: g[1], cm: g[2], head: g[3] }); });
     ev.push({ id: uid(), k: 'med', t: now - 2 * DAY - 3 * HR, name: 'Vitamin D drops', note: '' });
     S.ev = ev.filter(function (e) { return e.t < now; });
+    S.firsts = [{ id: uid(), key: 'smile', d: ymd(new Date(born + 47 * DAY)), note: 'At Grandma’s, after her bath' }];
   }
 
   /* ---------- reading what was logged ---------- */
@@ -422,9 +549,9 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     switch (e.k) {
       case 'breast': case 'bottle': return feedDetail(e);
       case 'sleep': return e.end ? dur(e.end - e.t) + ', ' + hm(e.t) + ' to ' + hm(e.end) : 'Asleep since ' + hm(e.t);
-      case 'nappy': return ({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[e.what] || 'Nappy';
+      case 'nappy': return (({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[e.what] || 'Nappy') + (e.c && e.what !== 'wet' && COL[e.c] ? ', ' + COL[e.c][0].toLowerCase() : '');
       case 'pump': return 'L ' + vol(e.l || 0) + ', R ' + vol(e.r || 0);
-      case 'solid': return (e.food || 'Food') + (e.react ? ', ' + e.react : '');
+      case 'solid': return (e.food || 'Food') + (e.al && e.al.length ? ' (' + e.al.map(function (a) { return alName(a).toLowerCase(); }).join(', ') + ')' : '') + (e.rx === 'help' ? ', a reaction' : e.rx === 'mild' ? ', a mild reaction' : e.react ? ', ' + e.react : '');
       case 'med': return e.name || 'Medicine';
       case 'temp': return e.c + ' °C';
       case 'grow': return [e.kg ? wtTxt(e.kg) : '', e.cm ? e.cm + ' cm long' : '', e.head ? 'head ' + e.head + ' cm' : ''].filter(Boolean).join(', ');
@@ -529,8 +656,8 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
   }
   function removeEv(id) {
     var i = S.ev.findIndex(function (e) { return e.id === id; }); if (i < 0) return; var e = S.ev[i];
-    S.ev.splice(i, 1); save(); renderHome(); if (UI.top() === 'ins') renderIns();
-    UI.toast(KIND[e.k].name + ' deleted', { undo: function () { S.ev.push(e); save(); renderHome(); if (UI.top() === 'ins') renderIns(); } });
+    S.ev.splice(i, 1); save(); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow();
+    UI.toast(KIND[e.k].name + ' deleted', { undo: function () { S.ev.push(e); save(); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow(); } });
   }
   $('#d-prev').innerHTML = icon('back'); $('#d-next').innerHTML = icon('forward');
   $('#d-prev').onclick = function () { V.day = addDays(V.day, -1); renderDay(); };
@@ -662,13 +789,16 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
   /* ---------- a nappy ---------- */
   var NP = null;
   function openNappy(e) {
-    NP = e; $('#np-t').textContent = e ? 'Edit nappy' : 'Nappy';
+    NP = e; NPC = e && e.c ? e.c : ''; paintCols(); $('#np-t').textContent = e ? 'Edit nappy' : 'Nappy';
     $('#np-when').value = local(e ? e.t : Date.now()); $('#np-del-w').hidden = !e;
     $('#np-btns').innerHTML = [['wet', 'Wet'], ['dirty', 'Dirty'], ['both', 'Both']].map(function (n) { return '<button type="button" data-np="' + n[0] + '"' + (e && e.what === n[0] ? ' style="background:color-mix(in srgb, var(--nappy) 30%, var(--fill))"' : '') + '><span style="color:' + (n[0] === 'wet' ? '#3a8fd9' : n[0] === 'dirty' ? '#a0682c' : '#c08a1e') + '">' + bi(n[0]) + '</span>' + n[1] + '</button>'; }).join('');
     $$('#np-btns [data-np]').forEach(function (b) { b.onclick = function () {
       var what = b.getAttribute('data-np'), when = fromLocal($('#np-when').value, Date.now());
-      if (NP) { NP.what = what; NP.t = when; } else S.ev.push({ id: uid(), k: 'nappy', t: when, what: what });
-      save(); UI.close('sh-nappy'); renderHome(); UI.toast((NP ? 'Changed to ' : '') + ({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[what] + (NP ? '' : ' nappy logged'));
+      var c = what === 'wet' ? '' : NPC;
+      if (NP) { NP.what = what; NP.t = when; NP.c = c; } else S.ev.push({ id: uid(), k: 'nappy', t: when, what: what, c: c });
+      save(); UI.close('sh-nappy'); renderHome();
+      var worry = c && COL[c] && COL[c][3]();
+      UI.toast(worry ? COL[c][0] + ' poo: ' + worry : (NP ? 'Changed to ' : '') + ({ wet: 'Wet', dirty: 'Dirty', both: 'Wet and dirty' })[what] + (NP ? '' : ' nappy logged') + (c ? ', ' + COL[c][0].toLowerCase() : ''), worry ? { ms: 9000 } : undefined);
     }; });
     UI.sheet('sh-nappy');
   }
@@ -683,11 +813,17 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     var u = S.set.vol;
     if (k === 'pump') h = '<div class="bb-row2"><div><span class="bb-lab">Left, ' + u + '</span><input class="ui-input" id="lg-a" type="number" inputmode="decimal" min="0" value="' + (v.l ? (u === 'oz' ? Math.round(v.l / 29.57 * 10) / 10 : v.l) : '') + '" placeholder="0"></div><div><span class="bb-lab">Right, ' + u + '</span><input class="ui-input" id="lg-b" type="number" inputmode="decimal" min="0" value="' + (v.r ? (u === 'oz' ? Math.round(v.r / 29.57 * 10) / 10 : v.r) : '') + '" placeholder="0"></div></div>';
     if (k === 'solid') h = '<span class="bb-lab">What they had</span><input class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.food || '') + '" placeholder="Mashed banana"><span class="bb-lab">How it went</span><div class="ui-seg" id="lg-react"><button type="button" data-v="loved it">Loved it</button><button type="button" data-v="ate some">Ate some</button><button type="button" data-v="not keen">Not keen</button></div>';
+    if (k === 'solid') h += '<span class="bb-lab">Any of these in it?</span><div class="bb-als" id="lg-al">' + ALG.map(function (a) { var on = (v.al || []).indexOf(a[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-al="' + a[0] + '" aria-pressed="' + on + '">' + a[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="bb-lab">Any reaction?</span><div class="ui-seg" id="lg-rx"><button type="button" data-v="none">None</button><button type="button" data-v="mild">Mild</button><button type="button" data-v="help">Bad</button></div><div id="lg-rxw"></div>';
     if (k === 'med') h = '<span class="bb-lab">Medicine</span><input class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.name || '') + '" placeholder="Name"><span class="bb-lab">How much was given</span><input class="ui-input" id="lg-b" type="text" maxlength="30" value="' + esc(v.note || '') + '" placeholder="As on the label"><p class="ui-footnote" style="margin-top:8px">Check the dose on the label or with your pharmacist.</p>';
     if (k === 'temp') h = '<span class="bb-lab">Temperature, °C</span><input class="ui-input" id="lg-a" type="number" inputmode="decimal" step="0.1" min="30" max="44" value="' + (v.c || '') + '" placeholder="37.0">';
     if (k === 'grow') h = '<div class="bb-row2"><div><span class="bb-lab">Weight, kg</span><input class="ui-input" id="lg-a" type="number" inputmode="decimal" step="0.01" min="0" value="' + (v.kg || '') + '" placeholder="5.20"></div><div><span class="bb-lab">Length, cm</span><input class="ui-input" id="lg-b" type="number" inputmode="decimal" step="0.1" min="0" value="' + (v.cm || '') + '" placeholder="58"></div></div><span class="bb-lab">Head, cm</span><input class="ui-input" id="lg-c" type="number" inputmode="decimal" step="0.1" min="0" value="' + (v.head || '') + '" placeholder="39">';
     $('#lg-body').innerHTML = h; $('#lg-when').value = local(e ? e.t : Date.now()); $('#lg-del-w').hidden = !e; $('#lg-warn').innerHTML = '';
-    LG.react = v.react || '';
+    LG.react = v.react || ''; LG.al = (v.al || []).slice(); LG.rx = v.rx || '';
+    $$('#lg-al [data-al]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-al'), i = LG.al.indexOf(a); if (i >= 0) LG.al.splice(i, 1); else LG.al.push(a); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; });
+    var rxw = function () { var w = $('#lg-rxw'); if (w) w.innerHTML = LG.rx === 'help' ? '<div class="bb-warn"><b>If their face, lips or tongue swell, or they struggle to breathe, call 999 now.</b> For anything else, call your GP or NHS 111.</div>' : LG.rx === 'mild' ? '<div class="bb-warn" style="background:var(--fill)">Stop giving that food, and talk to your GP before trying it again.</div>' : ''; };
+    $$('#lg-rx [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.rx); b.onclick = function () { LG.rx = b.getAttribute('data-v'); $$('#lg-rx [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); rxw(); }; });
+    rxw();
     $$('#lg-react [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.react); b.onclick = function () { LG.react = b.getAttribute('data-v'); $$('#lg-react [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     if (k === 'temp') $('#lg-a').addEventListener('input', tempWarn);
     UI.sheet('sh-log'); if (!e) setTimeout(function () { var a = $('#lg-a'); if (a) try { a.focus({ preventScroll: true }); } catch (x) { /* fine */ } }, 360);
@@ -705,20 +841,21 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
   $('#lg-save').onclick = function () {
     var k = LG.k, a = $('#lg-a'), b = $('#lg-b'), c = $('#lg-c'), when = fromLocal($('#lg-when').value, Date.now()), d = {}, u = S.set.vol === 'oz' ? 29.57 : 1;
     if (k === 'pump') { d.l = Math.round((parseFloat(a.value) || 0) * u); d.r = Math.round((parseFloat(b.value) || 0) * u); if (!d.l && !d.r) { UI.need(a, 'Add how much from each side'); return; } }
-    if (k === 'solid') { d.food = a.value.trim(); if (!d.food) { UI.need(a, 'What did they have?'); return; } d.react = LG.react; }
+    if (k === 'solid') { d.food = a.value.trim(); if (!d.food) { UI.need(a, 'What did they have?'); return; } d.react = LG.react; d.al = LG.al.slice(); d.rx = LG.rx; }
     if (k === 'med') { d.name = a.value.trim(); if (!d.name) { UI.need(a, 'Which medicine?'); return; } d.note = b.value.trim(); }
     if (k === 'temp') { d.c = Math.round(parseFloat(a.value) * 10) / 10; if (!(d.c >= 30 && d.c <= 44)) { UI.need(a, 'Add the temperature in °C'); return; } }
     if (k === 'grow') { d.kg = parseFloat(a.value) || 0; d.cm = parseFloat(b.value) || 0; d.head = parseFloat(c.value) || 0; if (!d.kg && !d.cm && !d.head) { UI.need(a, 'Add a weight, length or head size'); return; } }
     var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); }
     Object.keys(d).forEach(function (x) { e[x] = d[x]; }); e.t = when;
-    save(); UI.close('sh-log'); renderHome(); if (UI.top() === 'ins') renderIns();
+    save(); UI.close('sh-log'); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow();
     UI.toast(KIND[k].name + (LG.e ? ' changed' : ' logged'));
     if (k === 'temp' && d.c >= 38 && weeksOld() < 13) setTimeout(function () { UI.toast('Under 3 months with 38 °C or more: call your GP or NHS 111 now', { ms: 9000 }); }, 600);
+    if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast('Swelling or trouble breathing: call 999 now', { ms: 9000 }); }, 600);
   };
 
   function openMore() {
-    $('#mo-list').innerHTML = [['bottle', 'Bottle'], ['solid', 'Solids'], ['med', 'Medicine'], ['temp', 'Temperature'], ['grow', 'Growth'], ['sleep', 'Past sleep']].map(function (m) { return '<button type="button" data-mo="' + m[0] + '"><span class="dot" style="--tc:' + KIND[m[0]].c + '">' + bi(KIND[m[0]].ic) + '</span>' + m[1] + '</button>'; }).join('');
-    $$('#mo-list [data-mo]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-mo'); UI.close('sh-more'); setTimeout(function () { if (k === 'bottle') { openFeed(null); F.kind = 'bottle'; paintFeed(); } else if (k === 'sleep') openSleep({ id: 'new', t: Date.now() - HR, end: Date.now() }); else openLog(k, null); }, 300); }; });
+    $('#mo-list').innerHTML = [['bottle', 'Bottle'], ['solid', 'Solids'], ['med', 'Medicine'], ['temp', 'Temperature'], ['grow', 'Growth'], ['sleep', 'Past sleep']].concat(UI.on('firsts') ? [['first', 'A first']] : []).map(function (m) { return '<button type="button" data-mo="' + m[0] + '"><span class="dot" style="--tc:' + (m[0] === 'first' ? '#d9a11a' : KIND[m[0]].c) + '">' + bi(m[0] === 'first' ? 'first' : KIND[m[0]].ic) + '</span>' + m[1] + '</button>'; }).join('');
+    $$('#mo-list [data-mo]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-mo'); UI.close('sh-more'); setTimeout(function () { if (k === 'bottle') { openFeed(null); F.kind = 'bottle'; paintFeed(); } else if (k === 'sleep') openSleep({ id: 'new', t: Date.now() - HR, end: Date.now() }); else if (k === 'first') { renderFirsts(); UI.push('firsts'); } else openLog(k, null); }, 300); }; });
     UI.sheet('sh-more');
   }
   $('#mo-close').onclick = function () { UI.close('sh-more'); };
@@ -729,13 +866,14 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     var n = $('#f-name').value.trim().slice(0, 24), b = $('#f-born').value;
     if (!n) { UI.need('#f-name', 'Add their name'); return; }
     if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(b)) { UI.need('#f-born', 'Add the day they were born'); return; }
-    S.baby = { name: n, born: b }; save(); renderHome(); UI.toast('Welcome, ' + n);
+    S.baby = { name: n, born: b, sex: FSEX || null }; save(); renderHome(); UI.toast('Welcome, ' + n);
   };
 
   /* ---------- insights ---------- */
   function renderIns() {
     var today = ymd(), days = []; for (var i = 6; i >= 0; i--) days.push(addDays(today, -i));
     $('#in-sub').textContent = S.baby ? S.baby.name + ', ' + ageText() : '';
+    insFigs(); insExtras();
     // the week: each day a row of 24 hours
     var W = 340, rowH = 22, g = '', L = 34;
     days.forEach(function (k, r) {
@@ -757,7 +895,8 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     UI.bars($('#in-nap'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.nappies, parts: [{ v: x.s.nappies - Math.min(x.s.wet, x.s.dirty), color: 'var(--nappy)' }, { v: Math.min(x.s.wet, x.s.dirty), color: '#c08a1e' }] }; }), height: 110 });
     $('#in-nap-s').textContent = 'About ' + Math.round(avg(function (s) { return s.nappies; })) + ' a day';
     var gr = S.ev.filter(function (e) { return e.k === 'grow' && e.kg; }).sort(function (a, b) { return a.t - b.t; });
-    if (gr.length) { UI.line($('#in-grow'), { points: gr.map(function (e) { return { t: e.t, v: S.set.wt === 'lb' ? e.kg * 2.2046 : e.kg }; }), fmt: function (v) { return S.set.wt === 'lb' ? (Math.round(v * 10) / 10) + ' lb' : (Math.round(v * 100) / 100) + ' kg'; }, height: 150 }); }
+    if (gr.length && UI.on('growth') && tableOf('w')) { var lg2 = gr[gr.length - 1], pc = centile('w', lg2.kg, lg2.t); $('#in-grow').innerHTML = growChart('w', true) + '<p class="bb-pnote">' + esc(wtTxt(lg2.kg)) + (pc != null ? ', ' + cenTxt(pc) : '') + '. ' + (Date.now() - lg2.t < 2 * DAY ? 'Measured lately.' : 'Measured ' + ago(lg2.t).toLowerCase() + '.') + '</p>'; }
+    else if (gr.length) { UI.line($('#in-grow'), { points: gr.map(function (e) { return { t: e.t, v: S.set.wt === 'lb' ? e.kg * 2.2046 : e.kg }; }), fmt: function (v) { return S.set.wt === 'lb' ? (Math.round(v * 10) / 10) + ' lb' : (Math.round(v * 100) / 100) + ' kg'; }, height: 150 }); }
     else $('#in-grow').innerHTML = '<p class="bb-none" style="padding:6px 2px">Add a weight from the red book or a weigh-in to see the line.</p>';
   }
   $('#in-grow-add').onclick = function () { openLog('grow', null); };
@@ -767,6 +906,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     $('#s-name').value = S.baby ? S.baby.name : ''; $('#s-born').value = S.baby ? S.baby.born : ''; $('#s-born').max = ymd();
     $$('#s-vol [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.vol); b.onclick = function () { S.set.vol = b.getAttribute('data-v'); save(); renderSet(); }; });
     $$('#s-wt [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.wt); b.onclick = function () { S.set.wt = b.getAttribute('data-v'); save(); renderSet(); }; });
+    $$('#s-sex [data-v]').forEach(function (b) { b.classList.toggle('on', !!S.baby && b.getAttribute('data-v') === S.baby.sex); b.onclick = function () { S.baby = S.baby || { name: 'Baby', born: ymd() }; S.baby.sex = b.getAttribute('data-v'); save(); renderSet(); UI.toast('Saved'); }; });
   }
   $('#s-name').addEventListener('change', function () { var v = this.value.trim().slice(0, 24); if (!v) { this.value = S.baby ? S.baby.name : ''; return; } S.baby = S.baby || { born: ymd() }; S.baby.name = v; save(); UI.toast('Saved'); });
   $('#s-born').addEventListener('change', function () { if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(this.value)) return; S.baby = S.baby || { name: 'Baby' }; S.baby.born = this.value; save(); UI.toast('Saved'); });
@@ -775,9 +915,192 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
     try { navigator.clipboard.writeText(rows.join('\\n')); UI.toast('Copied ' + plural(S.ev.length, 'entry').replace('entrys', 'entries')); } catch (e) { UI.toast('Couldn’t copy here'); }
   };
   $('#s-wipe').onclick = function () {
-    var old = JSON.parse(JSON.stringify(S)); S.baby = null; S.ev = []; S.run = {}; save(); UI.pop(); renderHome();
+    var old = JSON.parse(JSON.stringify(S)); S.baby = null; S.ev = []; S.run = {}; S.firsts = []; save(); UI.pop(); renderHome();
     UI.toast('Everything deleted', { ms: 6000, undo: function () { S = old; save(); renderHome(); } });
   };
+
+
+  /* ---------- night light: a dark, dim screen for feeds in the night ---------- */
+  var baseMood = root.getAttribute('data-mood') || 'auto';
+  function nightLight(on, quiet) {
+    S.set.night = !!on; root.setAttribute('data-mood', on ? 'dark' : baseMood); root.classList.toggle('bb-night', !!on); UI.theme();
+    var b = $('#night'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.innerHTML = icon(on ? 'sun' : 'moon'); b.setAttribute('aria-label', on ? 'Turn the night light off' : 'Night light'); }
+    if (!quiet) { save(); UI.toast(on ? 'Night light on: dimmer and darker for night feeds' : 'Night light off'); }
+  }
+  $('#night').onclick = function () { nightLight(!S.set.night); };
+
+  /* ---------- nappy colours: what is normal, and what the NHS says to call about ---------- */
+  var COL = {
+    mustard: ['Mustard', '#c99a1f', 'Mustard yellow is normal, especially for breastfed babies.', function () { return ''; }],
+    yellow: ['Yellow', '#e8c84a', 'Yellow is normal.', function () { return ''; }],
+    green: ['Green', '#6f8a35', 'Green can be normal too, especially now and then.', function () { return ''; }],
+    brown: ['Brown', '#8a5a2b', 'Brown is normal, especially for formula-fed babies.', function () { return ''; }],
+    black: ['Black', '#2b2522', '', function () { return weeksOld() < 1 ? '' : 'after the first few days this can be a sign of bleeding. Call your GP or NHS 111.'; }],
+    red: ['Red', '#b8332e', '', function () { return 'red in a nappy can be blood. Call your GP or NHS 111.'; }],
+    pale: ['Pale or white', '#efe9db', '', function () { return 'pale, chalky or white poo can be a sign of a liver problem. Call your GP or NHS 111 today.'; }]
+  };
+  var NPC = '';
+  function paintCols() {
+    $('#np-cols').innerHTML = Object.keys(COL).map(function (k) { var on = NPC === k; return '<button type="button" data-c="' + k + '" style="--c:' + COL[k][1] + '"' + (k === 'pale' || k === 'yellow' ? ' class="light"' : '') + ' aria-pressed="' + on + '" aria-label="' + COL[k][0] + '">' + icon('check') + '</button>'; }).join('');
+    var n = $('#np-note'), c = COL[NPC];
+    if (!c) n.innerHTML = '';
+    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(w) + '</span>' : esc(c[2] || (NPC === 'black' ? 'Black and sticky is normal in the first few days.' : '')); }
+    $$('#np-cols [data-c]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-c'); NPC = NPC === k ? '' : k; paintCols(); }; });
+  }
+
+  /* ---------- allergens: the foods the NHS says to offer one at a time, from around 6 months ---------- */
+  var ALG = [['milk', 'Cows’ milk'], ['egg', 'Egg'], ['wheat', 'Wheat'], ['peanut', 'Peanut'], ['nuts', 'Tree nuts'], ['seeds', 'Seeds'], ['soya', 'Soya'], ['fish', 'Fish'], ['shell', 'Shellfish']];
+  var alName = function (k) { return (ALG.filter(function (a) { return a[0] === k; })[0] || ['', k])[1]; };
+  function alHtml() {
+    var sol = S.ev.filter(function (e) { return e.k === 'solid'; }).sort(function (a, b) { return a.t - b.t; }), first = {}, rx = {};
+    sol.forEach(function (e) { (e.al || []).forEach(function (a) { if (!first[a]) first[a] = e.t; if (e.rx === 'help' || e.rx === 'mild') rx[a] = e.rx; }); });
+    var n = Object.keys(first).length;
+    $('#in-al-s').textContent = n + ' of ' + ALG.length + ' tried';
+    $('#in-al-b').innerHTML = '<div class="bb-alg">' + ALG.map(function (a) { var t = first[a[0]], r = rx[a[0]]; return '<div class="' + (r ? 'rx' : t ? 'on' : '') + '"><b>' + esc(a[1]) + '</b><small>' + (r ? 'A reaction' : t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Not yet') + '</small></div>'; }).join('') + '</div>' +
+      '<p class="bb-pnote">From around 6 months, offer these one at a time, in a small amount, and keep giving them if there is no reaction. Log a food with Solids and pick what was in it.</p>';
+  }
+
+  /* ---------- insights: the figures that matter most ---------- */
+  function insFigs() {
+    var now = Date.now(), sl = S.ev.filter(function (e) { return e.k === 'sleep' && e.end && e.end > now - DAY; }), longest = sl.reduce(function (m, e) { return Math.max(m, e.end - e.t); }, 0);
+    var wk = S.ev.filter(function (e) { return e.k === 'sleep' && e.end && e.end > now - 7 * DAY; }), byDay = {};
+    wk.forEach(function (e) { var k = ymd(new Date(e.end)); byDay[k] = Math.max(byDay[k] || 0, e.end - e.t); });
+    var lens = Object.keys(byDay).map(function (k) { return byDay[k]; }), avgLong = lens.length ? lens.reduce(function (a, b) { return a + b; }, 0) / lens.length : 0;
+    var gap = feedGap(), br = S.ev.filter(function (e) { return e.k === 'breast' && e.t > now - 7 * DAY && (e.l || e.r); }), brAvg = br.length ? br.reduce(function (s, e) { return s + (e.l || 0) + (e.r || 0); }, 0) / br.length : 0;
+    var full = []; for (var i = 1; i <= 6; i++) full.push(stats(addDays(ymd(), -i)));
+    var fd = full.reduce(function (s, x) { return s + x.feeds; }, 0) / 6, ml = full.reduce(function (s, x) { return s + x.ml; }, 0) / 6;
+    var fig = function (c, t, v, sub) { return '<div class="bb-ifig" style="--fc:' + c + '"><i></i><small>' + t + '</small><b>' + v + '</b><span>' + sub + '</span></div>'; };
+    $('#in-figs').innerHTML = fig('var(--sleep)', 'Longest sleep', longest ? dur(longest) : '—', avgLong ? 'Last 24 hours. Usually ' + dur(avgLong) : 'In the last 24 hours') +
+      fig('var(--feed)', 'Between feeds', gap ? dur(gap) : '—', gap ? 'Usually, from the last ten' : 'A few more feeds first') +
+      fig('var(--feed)', 'Feeds a day', fd ? String(Math.round(fd)) : '—', ml ? 'About ' + vol(ml) + ' from bottles' : 'Over the last 6 days') +
+      (brAvg ? fig('var(--bottle)', 'Each breastfeed', dur(brAvg), 'On average, both sides') : fig('var(--nappy)', 'Nappies a day', String(Math.round(full.reduce(function (s, x) { return s + x.nappies; }, 0) / 6)), 'Over the last 6 days'));
+  }
+  function insExtras() {
+    var old = weeksOld(), sol = S.ev.some(function (e) { return e.k === 'solid'; });
+    $('#in-al').hidden = !(sol || old >= 17);
+    if (!$('#in-al').hidden) alHtml();
+    $('#in-gr-open').hidden = !UI.on('growth');
+    var fs = $('#in-firsts'); fs.hidden = !UI.on('firsts');
+    if (!fs.hidden) {
+      var done = S.firsts.slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 2), next = FIRSTS.filter(function (f) { return !S.firsts.some(function (x) { return x.key === f[0]; }); }).slice(0, done.length ? 1 : 2);
+      $('#in-fs-b').innerHTML = '<div class="bb-flist">' + done.map(fRow).join('') + next.map(fTodo).join('') + '</div>';
+      wireFirsts('#in-fs-b');
+    }
+  }
+  $('#in-gr-open').onclick = function () { renderGrow(); UI.push('grow'); };
+  $('#in-fs-open').onclick = function () { renderFirsts(); UI.push('firsts'); };
+
+  /* ---------- growth: the WHO standards that the UK's red book charts use from 2 weeks (0 to 24 months) ---------- */
+  var WHO = {"wb":[[0.3487,3.3464,0.14602],[0.2297,4.4709,0.13395],[0.197,5.5675,0.12385],[0.1738,6.3762,0.11727],[0.1553,7.0023,0.11316],[0.1395,7.5105,0.1108],[0.1257,7.934,0.10958],[0.1134,8.297,0.10902],[0.1021,8.6151,0.10882],[0.0917,8.9014,0.10881],[0.082,9.1649,0.10891],[0.073,9.4122,0.10906],[0.0644,9.6479,0.10925],[0.0563,9.8749,0.10949],[0.0487,10.0953,0.10976],[0.0413,10.3108,0.11007],[0.0343,10.5228,0.11041],[0.0275,10.7319,0.11079],[0.0211,10.9385,0.11119],[0.0148,11.143,0.11164],[0.0087,11.3462,0.11211],[0.0029,11.5486,0.11261],[-0.0028,11.7504,0.11314],[-0.0083,11.9514,0.11369],[-0.0137,12.1515,0.11426]],"wg":[[0.3809,3.2322,0.14171],[0.1714,4.1873,0.13724],[0.0962,5.1282,0.13],[0.0402,5.8458,0.12619],[-0.005,6.4237,0.12402],[-0.043,6.8985,0.12274],[-0.0756,7.297,0.12204],[-0.1039,7.6422,0.12178],[-0.1288,7.9487,0.12181],[-0.1507,8.2254,0.12199],[-0.17,8.48,0.12223],[-0.1872,8.7192,0.12247],[-0.2024,8.9481,0.12268],[-0.2158,9.1699,0.12283],[-0.2278,9.387,0.12294],[-0.2384,9.6008,0.12299],[-0.2478,9.8124,0.12303],[-0.2562,10.0226,0.12306],[-0.2637,10.2315,0.12309],[-0.2703,10.4393,0.12315],[-0.2762,10.6464,0.12323],[-0.2815,10.8534,0.12335],[-0.2862,11.0608,0.1235],[-0.2903,11.2688,0.12369],[-0.2941,11.4775,0.1239]],"lb":[[1.0,49.8842,0.03795],[1.0,54.7244,0.03557],[1.0,58.4249,0.03424],[1.0,61.4292,0.03328],[1.0,63.886,0.03257],[1.0,65.9026,0.03204],[1.0,67.6236,0.03165],[1.0,69.1645,0.03139],[1.0,70.5994,0.03124],[1.0,71.9687,0.03117],[1.0,73.2812,0.03118],[1.0,74.5388,0.03125],[1.0,75.7488,0.03137],[1.0,76.9186,0.03154],[1.0,78.0497,0.03174],[1.0,79.1458,0.03197],[1.0,80.2113,0.03222],[1.0,81.2487,0.0325],[1.0,82.2587,0.03279],[1.0,83.2418,0.0331],[1.0,84.1996,0.03342],[1.0,85.1348,0.03376],[1.0,86.0477,0.0341],[1.0,86.941,0.03445],[1.0,87.8161,0.03479]],"lg":[[1.0,49.1477,0.0379],[1.0,53.6872,0.0364],[1.0,57.0673,0.03568],[1.0,59.8029,0.0352],[1.0,62.0899,0.03486],[1.0,64.0301,0.03463],[1.0,65.7311,0.03448],[1.0,67.2873,0.03441],[1.0,68.7498,0.0344],[1.0,70.1435,0.03444],[1.0,71.4818,0.03452],[1.0,72.771,0.03464],[1.0,74.015,0.03479],[1.0,75.2176,0.03496],[1.0,76.3817,0.03514],[1.0,77.5099,0.03534],[1.0,78.6055,0.03555],[1.0,79.671,0.03576],[1.0,80.7079,0.03598],[1.0,81.7182,0.0362],[1.0,82.7036,0.03643],[1.0,83.6654,0.03666],[1.0,84.604,0.03688],[1.0,85.5202,0.03711],[1.0,86.4153,0.03734]],"hb":[[1.0,34.4618,0.03686],[1.0,37.2759,0.03133],[1.0,39.1285,0.02997],[1.0,40.5135,0.02918],[1.0,41.6317,0.02868],[1.0,42.5576,0.02837],[1.0,43.3306,0.02817],[1.0,43.9803,0.02804],[1.0,44.53,0.02796],[1.0,44.9998,0.02792],[1.0,45.4051,0.0279],[1.0,45.7573,0.02789],[1.0,46.0661,0.02789],[1.0,46.3395,0.02789],[1.0,46.5844,0.02791],[1.0,46.806,0.02792],[1.0,47.0088,0.02795],[1.0,47.1962,0.02797],[1.0,47.3711,0.028],[1.0,47.5357,0.02803],[1.0,47.6919,0.02806],[1.0,47.8408,0.0281],[1.0,47.9833,0.02813],[1.0,48.1201,0.02817],[1.0,48.2515,0.02821]],"hg":[[1.0,33.8787,0.03496],[1.0,36.5463,0.0321],[1.0,38.2521,0.03168],[1.0,39.5328,0.0314],[1.0,40.5817,0.03119],[1.0,41.459,0.03102],[1.0,42.1995,0.03087],[1.0,42.829,0.03075],[1.0,43.3671,0.03063],[1.0,43.83,0.03053],[1.0,44.2319,0.03044],[1.0,44.5844,0.03035],[1.0,44.8965,0.03027],[1.0,45.1752,0.03019],[1.0,45.4265,0.03012],[1.0,45.6551,0.03006],[1.0,45.865,0.02999],[1.0,46.0598,0.02993],[1.0,46.2424,0.02987],[1.0,46.4152,0.02982],[1.0,46.5801,0.02977],[1.0,46.7384,0.02972],[1.0,46.8913,0.02967],[1.0,47.0391,0.02962],[1.0,47.1822,0.02957]]};
+  function monthsOld(t) { return S.baby && S.baby.born ? (t - parse(S.baby.born).getTime()) / DAY / 30.4375 : null; }
+  function tableOf(k) { var sx = S.baby && S.baby.sex; if (sx !== 'boy' && sx !== 'girl') return null; return WHO[k + (sx === 'boy' ? 'b' : 'g')]; }
+  function lmsAt(tb, m) { var i = Math.max(0, Math.min(23, Math.floor(m))), f = Math.max(0, Math.min(1, m - i)), a = tb[i], b = tb[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+  function zOf(x, q) { return Math.abs(q[0]) < 1e-6 ? Math.log(x / q[1]) / q[2] : (Math.pow(x / q[1], q[0]) - 1) / (q[0] * q[2]); }
+  function xOf(z, q) { return Math.abs(q[0]) < 1e-6 ? q[1] * Math.exp(q[2] * z) : q[1] * Math.pow(1 + q[0] * q[2] * z, 1 / q[0]); }
+  function phi(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+  function centile(k, v, t) { var tb = tableOf(k), m = monthsOld(t); if (!tb || m == null || m < 0 || m > 24 || !(v > 0)) return null; return phi(zOf(v, lmsAt(tb, m))) * 100; }
+  var ord = function (n) { var r = n % 100; return n + (r > 10 && r < 14 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'); };
+  function cenTxt(p) { if (p == null) return ''; if (p < 0.4) return 'below the 0.4th centile'; if (p > 99.6) return 'above the 99.6th centile'; return 'on the ' + ord(Math.max(1, Math.min(99, Math.round(p)))) + ' centile'; }
+  var GK = { w: { name: 'Weight', key: 'kg', fmt: function (v) { return wtTxt(v); } }, l: { name: 'Length', key: 'cm', fmt: function (v) { return (Math.round(v * 10) / 10) + ' cm'; } }, h: { name: 'Head', key: 'head', fmt: function (v) { return (Math.round(v * 10) / 10) + ' cm'; } } };
+  var GV = { k: 'w' };
+  function growChart(k, small) {
+    var tb = tableOf(k), K = GK[k], pts = S.ev.filter(function (e) { return e.k === 'grow' && e[K.key] > 0; }).sort(function (a, b) { return a.t - b.t; }).map(function (e) { return { m: monthsOld(e.t), v: e[K.key] }; }).filter(function (p) { return p.m != null && p.m >= 0 && p.m <= 24; });
+    var age = Math.max(0, monthsOld(Date.now()) || 0), last = pts.length ? pts[pts.length - 1].m : 0, x1 = Math.min(24, Math.max(small ? 4 : 6, Math.ceil(Math.max(age, last)) + 2)), x0 = 0;
+    var W = 340, H = small ? 170 : 240, pl = 30, pr = 34, pt = 10, pb = 22, lo = Infinity, hi = -Infinity, m, Z = [[-2.054, '2nd'], [-1.341, '9th'], [-0.674, '25th'], [0, '50th'], [0.674, '75th'], [1.341, '91st'], [2.054, '98th']];
+    if (tb) for (m = x0; m <= x1 + 1e-9; m += 0.25) { var q = lmsAt(tb, m); lo = Math.min(lo, xOf(-2.054, q)); hi = Math.max(hi, xOf(2.054, q)); }
+    pts.forEach(function (p) { if (p.m <= x1) { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); } });
+    if (!isFinite(lo)) return '';
+    var pad2 = (hi - lo) * 0.05; lo -= pad2; hi += pad2;
+    var X = function (mm) { return pl + (mm - x0) / (x1 - x0) * (W - pl - pr); }, Y = function (v) { return pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb); }, g = '';
+    var conv = function (v) { return k === 'w' && S.set.wt === 'lb' ? v * 2.2046 : v; }, span = conv(hi) - conv(lo), st = span > 40 ? 10 : span > 16 ? 4 : span > 8 ? 2 : span > 4 ? 1 : 0.5;
+    for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(k === 'w' && S.set.wt === 'lb' ? gv / 2.2046 : gv); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="9" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
+    if (tb) {
+      var curve = function (z) { var d = ''; for (var mm = x0; mm <= x1 + 1e-9; mm += 0.25) d += (d ? 'L' : 'M') + X(mm).toFixed(1) + ' ' + Y(xOf(z, lmsAt(tb, mm))).toFixed(1); return d; };
+      var band = function (za, zb, op) { var up = '', dn = []; for (var mm = x0; mm <= x1 + 1e-9; mm += 0.25) { up += (up ? 'L' : 'M') + X(mm).toFixed(1) + ' ' + Y(xOf(zb, lmsAt(tb, mm))).toFixed(1); dn.unshift('L' + X(mm).toFixed(1) + ' ' + Y(xOf(za, lmsAt(tb, mm))).toFixed(1)); } return '<path d="' + up + dn.join('') + 'Z" fill="var(--grow)" opacity="' + op + '"/>'; };
+      g += band(-2.054, 2.054, 0.08) + band(-1.341, 1.341, 0.09) + band(-0.674, 0.674, 0.11);
+      var lastY = -99;
+      Z.slice().reverse().forEach(function (z) {
+        g += '<path d="' + curve(z[0]) + '" fill="none" stroke="var(--grow)" stroke-width="' + (z[0] === 0 ? 1.6 : 0.9) + '" opacity="' + (z[0] === 0 ? 0.85 : 0.5) + '"' + (z[0] === 0 ? ' stroke-dasharray="4 3"' : '') + '/>';
+        var ly = Y(xOf(z[0], lmsAt(tb, x1))); if (ly - lastY >= 10) { g += '<text x="' + (W - pr + 4) + '" y="' + (ly + 3).toFixed(1) + '" font-size="9" fill="var(--ink3)" font-family="system-ui">' + z[1] + '</text>'; lastY = ly; }
+      });
+    }
+    var stepM = x1 <= 6 ? 1 : x1 <= 12 ? 2 : 3;
+    for (var mx = 0; mx <= x1; mx += stepM) g += '<text x="' + X(mx).toFixed(1) + '" y="' + (H - 6) + '" font-size="9" text-anchor="middle" fill="var(--ink3)" font-family="system-ui">' + (mx === 0 ? 'Birth' : mx + 'm') + '</text>';
+    if (pts.length > 1) g += '<path d="' + pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.m).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    pts.forEach(function (p, i) { g += '<circle cx="' + X(p.m).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 4.5 : 3.2) + '" fill="' + (i === pts.length - 1 ? 'var(--ink)' : 'var(--surface)') + '" stroke="var(--ink)" stroke-width="2"/>'; });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(K.name) + ' against the growth charts">' + g + '</svg>';
+  }
+  function renderGrow() {
+    $$('#gr-k [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === GV.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('#gr-sub').textContent = S.baby ? S.baby.name + ', ' + ageText() : '';
+    var K = GK[GV.k], list = S.ev.filter(function (e) { return e.k === 'grow' && e[K.key] > 0; }).sort(function (a, b) { return b.t - a.t; }), h = '';
+    if (!tableOf(GV.k)) h += '<div class="bb-gsex"><p>Is ' + esc(S.baby ? S.baby.name : 'your baby') + ' a girl or a boy? The charts are different for each.</p><div class="ui-seg" id="gr-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div>';
+    if (!list.length) h += '<div class="bb-first" style="padding-top:18px"><h2 style="font-size:22px;line-height:27px">No ' + K.name.toLowerCase() + ' yet</h2><p>Add one from the red book or a weigh-in, and it goes on the chart.</p><button class="ui-btn" type="button" id="gr-first">Add a measurement</button></div>';
+    else {
+      var e0 = list[0], prev = list[1], pc = centile(GV.k, e0[K.key], e0.t), ch = prev ? e0[K.key] - prev[K.key] : null, days = prev ? Math.round((e0.t - prev.t) / DAY) : 0;
+      h += '<div class="bb-gcard"><div class="v"><b>' + esc(K.fmt(e0[K.key])) + '</b>' + (pc != null ? '<span>' + esc(cenTxt(pc).replace(/^on the /, '')) + '</span>' : '') + '</div><p>' + esc(new Date(e0.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })) + (ch != null ? ', ' + (ch >= 0 ? '+' : '−') + esc(K.fmt(Math.abs(ch))) + ' in ' + plural(Math.max(1, days), 'day') : '') + '</p>' +
+        (pc != null && (pc < 0.4 || pc > 99.6) ? '<div class="bb-warn">This is outside the usual range on the chart. Talk to your health visitor or GP, so they can check it.</div>' : '') + '</div>';
+      if (tableOf(GV.k)) h += '<div class="bb-gchart">' + growChart(GV.k, false) + '</div>';
+      h += '<p class="bb-gnote">' + (tableOf(GV.k) ? 'The shaded bands run from the 2nd to the 98th centile, the WHO charts the red book uses from 2 weeks old. ' : '') + (GV.k === 'w' ? 'Babies often lose a little weight in the first few days and are usually back to their birth weight by about 2 weeks. ' : '') + 'If you are worried about how your baby is growing, talk to your health visitor or GP.</p>';
+      h += '<div class="bb-glist">' + list.map(function (e) { var p = centile(GV.k, e[K.key], e.t), mo = monthsOld(e.t); return '<button type="button" class="bb-grow" data-g="' + e.id + '"><b>' + esc(K.fmt(e[K.key])) + '</b><small class="r">' + esc(p != null ? cenTxt(p).replace(/^on the /, '') : mo != null && mo > 24 ? 'Over 2 years' : '') + '</small><small>' + esc(new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small><small class="r">' + esc(mo != null && mo >= 0 ? (mo < 1 ? plural(Math.max(0, Math.round(mo * 30.4375 / 7)), 'week') : plural(Math.floor(mo), 'month')) : '') + '</small></button>'; }).join('') + '</div>';
+    }
+    $('#gr-body').innerHTML = h;
+    $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); UI.toast('Saved. The charts now match'); }; });
+    var gf = $('#gr-first'); if (gf) gf.onclick = function () { openLog('grow', null); };
+    $$('#gr-body [data-g]').forEach(function (b) { b.onclick = function () { var e = S.ev.filter(function (x) { return x.id === b.getAttribute('data-g'); })[0]; if (e) openLog('grow', e); }; });
+  }
+  $$('#gr-k [data-v]').forEach(function (b) { b.onclick = function () { GV.k = b.getAttribute('data-v'); renderGrow(); }; });
+  $('#gr-add').innerHTML = icon('add'); $('#gr-add').onclick = function () { openLog('grow', null); };
+
+  /* ---------- firsts: the moments to keep, with a photo ---------- */
+  var FIRSTS = [['smile', 'First smile', 'Often at 6 to 8 weeks'], ['head', 'Holds their head up', 'Often around 3 months'], ['laugh', 'First laugh', 'Often at 3 to 4 months'], ['roll', 'Rolls over', 'Often at 4 to 6 months'], ['food', 'First taste of food', 'Around 6 months'], ['sit', 'Sits up on their own', 'Often at 6 to 8 months'], ['tooth', 'First tooth', 'Often around 6 months'], ['crawl', 'Crawls', 'Often at 7 to 10 months'], ['stand', 'Pulls up to stand', 'Often at 9 to 12 months'], ['wave', 'Waves bye-bye', 'Often at 9 to 12 months'], ['word', 'First word', 'Often around 12 months'], ['steps', 'First steps', 'Often at 12 to 18 months']];
+  var fOf = function (key) { return FIRSTS.filter(function (f) { return f[0] === key; })[0] || null; };
+  var fTitle = function (x) { var f = fOf(x.key); return f ? f[1] : x.title || 'A first'; };
+  function ageAt(d) { if (!S.baby || !S.baby.born) return ''; var days = Math.round((parse(d) - parse(S.baby.born)) / DAY); return days < 0 ? '' : days < 14 ? 'at ' + plural(days, 'day') : days < 120 ? 'at ' + plural(Math.round(days / 7), 'week') : 'at ' + plural(Math.floor(days / 30.4375), 'month'); }
+  function fRow(x) { return '<button type="button" class="bb-fst" data-fx="' + x.id + '"><span class="ph">' + (x.img ? '<img src="' + esc(x.img) + '" alt="">' : bi('first')) + '</span><span style="min-width:0"><b>' + esc(fTitle(x)) + '</b><small>' + esc(parse(x.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + (ageAt(x.d) ? ', ' + ageAt(x.d) : '') + (x.note ? '. ' + x.note : '')) + '</small></span>' + icon('forward', 'ui-chev') + '</button>'; }
+  function fTodo(f) { return '<button type="button" class="bb-fst" data-fk="' + f[0] + '"><span class="ph todo">' + bi('first') + '</span><span style="min-width:0"><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></span><span class="add">' + icon('add') + '</span></button>'; }
+  function wireFirsts(scope) {
+    $$(scope + ' [data-fx]').forEach(function (b) { b.onclick = function () { openFirst(S.firsts.filter(function (x) { return x.id === b.getAttribute('data-fx'); })[0], null); }; });
+    $$(scope + ' [data-fk]').forEach(function (b) { b.onclick = function () { openFirst(null, b.getAttribute('data-fk')); }; });
+  }
+  function renderFirsts() {
+    var done = S.firsts.slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), todo = FIRSTS.filter(function (f) { return !S.firsts.some(function (x) { return x.key === f[0]; }); });
+    $('#fs-sub').textContent = done.length ? plural(done.length, 'first') + ' so far' : (S.baby ? S.baby.name + ', ' + ageText() : '');
+    $('#fs-body').innerHTML = (done.length ? '<div class="bb-sec" style="margin-top:18px"><div class="bb-sh"><h2>So far</h2></div><div class="bb-flist">' + done.map(fRow).join('') + '</div></div>' : '') +
+      (todo.length ? '<div class="bb-sec"' + (done.length ? '' : ' style="margin-top:18px"') + '><div class="bb-sh"><h2>Still to come</h2></div><div class="bb-flist">' + todo.map(fTodo).join('') + '</div></div>' : '') +
+      '<p class="bb-gnote">Every baby is different, and these ages are only a rough guide. If you are worried about how your baby is developing, talk to your health visitor.</p>';
+    wireFirsts('#fs-body');
+  }
+  var FI = null;
+  function openFirst(x, key) {
+    FI = x ? { x: x, key: x.key || '', title: x.title || '', d: x.d, note: x.note || '', img: x.img || '' } : { x: null, key: key || '', title: '', d: ymd(), note: '', img: '' };
+    paintFirst(); UI.sheet('sh-first');
+  }
+  function paintFirst() {
+    var f = fOf(FI.key), canPhoto = host && typeof host.photo === 'function';
+    $('#fi-t').textContent = FI.x ? 'Edit' : f ? f[1] : 'Your own first';
+    $('#fi-body').innerHTML = (f ? '<div class="bb-fhead"><span class="ic">' + bi('first') + '</span><b>' + esc(f[1]) + '</b></div>' : '<span class="bb-lab" style="margin-top:0">What was it?</span><input class="ui-input" id="fi-title" type="text" maxlength="40" autocomplete="off" placeholder="First swim, first holiday" value="' + esc(FI.title) + '">') +
+      '<span class="bb-lab">When</span><input class="ui-input" id="fi-d" type="date" max="' + ymd() + '"' + (S.baby && S.baby.born ? ' min="' + S.baby.born + '"' : '') + ' value="' + FI.d + '">' +
+      '<span class="bb-lab">A note</span><input class="ui-input" id="fi-note" type="text" maxlength="80" autocomplete="off" placeholder="Where you were, who was there" value="' + esc(FI.note) + '">' +
+      (FI.img ? '<div class="bb-fimg"><img src="' + esc(FI.img) + '" alt="The photo"></div><button class="ui-btn gray block" type="button" id="fi-noph" style="margin-top:10px">Remove the photo</button>' : canPhoto ? '<button class="ui-btn gray block" type="button" id="fi-ph" style="margin-top:16px">' + icon('camera') + ' Add a photo</button>' : '') +
+      (FI.x ? '<button class="ui-btn gray block" type="button" id="fi-del" style="margin-top:10px;color:var(--bad)">Delete</button>' : '') + '<div style="height:18px"></div>';
+    var keep = function () { var t = $('#fi-title'); if (t) FI.title = t.value; FI.d = $('#fi-d').value || FI.d; FI.note = $('#fi-note').value; };
+    var ph = $('#fi-ph'); if (ph) ph.onclick = async function () { keep(); var room = S.firsts.reduce(function (n, y) { return n + (y.img || '').length; }, 0); if (room > 1200000) { UI.toast('No room for more photos. Remove one first.'); return; } var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { FI.img = r.thumb; paintFirst(); } };
+    var np = $('#fi-noph'); if (np) np.onclick = function () { keep(); FI.img = ''; paintFirst(); };
+    var del = $('#fi-del'); if (del) del.onclick = function () { var x = FI.x, i = S.firsts.indexOf(x); if (i < 0) return; S.firsts.splice(i, 1); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + ' deleted', { undo: function () { S.firsts.splice(i, 0, x); save(); afterFirst(); } }); };
+  }
+  function afterFirst() { if (UI.top() === 'firsts') renderFirsts(); if (UI.top() === 'ins') renderIns(); }
+  $('#fi-save').onclick = function () {
+    var t = $('#fi-title'), d = $('#fi-d').value, title = t ? t.value.trim() : '';
+    if (t && !title) { UI.need(t, 'What was the first?'); return; }
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(d) || d > ymd()) { UI.need('#fi-d', 'Pick the day it happened'); return; }
+    var x = FI.x || { id: uid() }; x.key = FI.key || ''; if (!x.key) x.title = title; x.d = d; x.note = $('#fi-note').value.trim().slice(0, 80); if (FI.img) x.img = FI.img; else delete x.img;
+    if (!FI.x) S.firsts.push(x); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + (FI.x ? ' saved' : ', ' + (ageAt(d) || 'saved')));
+  };
+  $('#fs-add').innerHTML = icon('add'); $('#fs-add').onclick = function () { openFirst(null, ''); };
+  $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
+  var FSEX = '';
+  $$('#f-sex [data-v]').forEach(function (b) { b.onclick = function () { FSEX = b.getAttribute('data-v'); $$('#f-sex [data-v]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); }; });
 
   /* ---------- moving around ---------- */
   $$('[data-ins]').forEach(function (b) { b.innerHTML = icon('chart'); b.onclick = function () { if (!S.baby) { UI.need('#f-name', 'Add their name first'); return; } UI.push('ins'); renderIns(); }; });
@@ -785,6 +1108,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby+ -->
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
   setInterval(function () { if (!document.hidden && UI.top() === 'home' && !$('.ui-sheet.is-open')) { renderNext(); renderTiles(); } }, 60000);
+  nightLight(!!S.set.night, true);
   renderHome(); UI.show('home'); startTick();
 })();
 <\/script>
