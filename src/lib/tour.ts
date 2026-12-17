@@ -159,7 +159,8 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#go', say: 'Tap to start your fast. It counts the hours for you.' },
       { sel: '#plan-btn', say: 'Tap to change your plan, like 16:8.' },
-      { sel: '[data-hist]', say: 'Your past fasts are in here.' },
+      { sel: '#stage-btn', say: 'See roughly what your body is doing as the hours pass.' },
+      { sel: '[data-hist]', say: 'Your past fasts, weight and milestones are in here.' },
     ],
   },
   water: {
@@ -196,6 +197,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#path', say: "Today's three sessions. Tap one to begin." },
       { sel: '#first-go', say: 'New to this? Start with one minute of breathing.' },
+      { sel: '#course-go', say: 'A course takes you a day at a time.' },
       { sel: '[data-tab=explore]', say: 'More meditations and breathing are in Explore.' },
     ],
   },
