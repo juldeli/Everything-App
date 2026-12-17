@@ -35,8 +35,11 @@ type Json = Record<string, unknown>;
 // seconds, unlogged, because the looks and questions had started the same worker a minute earlier. Two guards:
 // the long steps are refused by a worker that is not fresh (the phone then asks another copy of this function, see
 // HEAVY in src/lib/make.ts), and every step stops reading in time to be written down.
+// Since 17 December 2026 (13:44) the project is on Supabase Pro, where a worker lives 400 seconds, not 150: a long step
+// may start on a worker up to 140 seconds old and still have 250 seconds, enough for the longest code step.
 const BORN = Date.now();
-const LIFE = 146000;
+const LIFE = 392000;
+const FRESH = 140000;
 const LONG = ['code', 'build', 'change', 'repair', 'edit', 'whole', 'draw'];
 // device_calls: a daily cap per phone as well, for a code everyone shares (the App Store build's). Null for a tester's own code.
 type CodeRow = { code: string; owner: boolean; ai: boolean; daily_calls: number; device_calls: number | null };
@@ -684,7 +687,7 @@ ${TOURLINE} When you are given a page to change or repair, keep its IDEAS and TO
 ${kit ? KIT + '\n\n' : ''}${CRAFT}
 
 FINISH
-- The document must be complete and must run without errors. Write compactly so that you finish: short names in the script, no comments, no blank lines, at most about 1,100 lines in all. Never stop half way.`;
+- The document must be complete and must run without errors. Write compactly so that you finish: short names in the script, no comments, no blank lines, at most about 2,000 lines in all. Never stop half way.`;
 const SYSTEM = sysOf(false);
 const SYSTEM_KIT = sysOf(true);
 const onKit = (html: string) => /<html\b[^>]*\sdata-kit="\d+"/i.test(html.slice(0, 4000));
@@ -916,7 +919,7 @@ ${NOTE}
 - Last of all, just before </body>, write one comment with three ideas for this person: <!--IDEAS: first idea | second idea | third idea-->. Each is a small feature they did not ask for and that the app does not have, small enough to add in a few lines (one button, one number, one setting, one filter, or one new view of what the app already keeps; never a new mode, game or screen), taken from their exact situation, at most seven words, starting with a verb.
 ${TOURLINE}
 - If it is one of the few things you do not build (below), output exactly <!--declined--> and nothing else. If it would encourage hurting themselves or not eating, output exactly <!--declined:care--> instead.
-- There is a hard limit: the whole document must stay under 44,000 characters. You run over by about a third, so aim for 34,000. Past the limit the app is cut off and the person gets nothing at all. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. Plan its size first: at most nine screens and sheets in all, counting the home screen and settings, and fewer when its content is long. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
+- There is a hard limit: the whole document must stay under 80,000 characters. You run over by about a third, so aim for 58,000. Past the limit the app is cut off and the person gets nothing at all. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
 ${KIT}
 
@@ -958,7 +961,7 @@ ${TOURLINE}
 - Where the leading apps it follows are given (from their App Store pages), build what they do, the way they do it and as deeply, shaped by the answers, leaving out only what this app never does; never their names or their wording in the app.
 - Then add four or five small touches this one person would love that nobody asked for, taken from their words and answers: things an attentive maker would think of. For example: a dark screen that comes on by itself at night for a baby tracker; the race date as a countdown with the long runs ticking towards it; pasting all eight names at once, separated by commas, for a group holiday; a "same as yesterday" button for meals; the starter's own name on every screen.
 - If it is one of the few things you do not build (below), output exactly <!--declined--> and nothing else.
-- There is a hard limit: the whole answer must stay under 32,000 characters. You run over by about a third, so aim for 27,000. Past the limit the app is cut off and the person gets nothing at all: two of the last four apps were lost that way. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. Plan its size first: at most nine screens and sheets in all, counting the home screen and settings, and fewer when its content is long (a list of indicators, words or exercises written into it). On the kit, three of six test apps had eleven to thirteen and every one of them was cut off and lost. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
+- There is a hard limit: the whole answer must stay under 72,000 characters. You run over by about a third, so aim for 52,000. Past the limit the app is cut off and the person gets nothing at all. Decide what fits before you start, and finish every feature you begin. Spend the characters on the app, not on comments or blank lines: short names in the script, helpers for repeated markup, data in compact arrays. If something will not fit, leave a whole feature out cleanly. Never stop half way, never leave a dead button.
 
 ${KIT}
 
@@ -1052,7 +1055,7 @@ Deno.serve(async (req: Request) => {
   const code = str(b.code, 24);
   const device = str(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
   if (!['ask', 'design', 'code', 'build', 'change', 'repair', 'edit', 'whole', 'draw'].includes(kind)) return no(req, 'bad_request', 400);
-  if (LONG.includes(kind) && Date.now() - BORN > 15000) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
+  if (LONG.includes(kind) && Date.now() - BORN > FRESH) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return no(req, 'no_key', 503);
   const g = await gate(code, device);
@@ -1108,20 +1111,20 @@ Deno.serve(async (req: Request) => {
   const plan: Record<string, { system: string; user: string; max: number }> = {
     ask: { system: ASK_SYS, user: `WHAT THEY ASKED FOR\n${wish}${market ? `\n\nWHAT IS WINNING ON THE APP STORE (the UK store, looked up a moment ago)\n${market}` : ''}${exact(askNamed, askSpec)}`, max: 4000 },
     design: { system: DESIGN_SYS, user: designAsk(wish, app, look, lay) + exact(named, spec), max: 11000 },
-    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp, market, lay, exact(named, spec)), max: 23500 },
-    build: { system: SYSTEM_KIT, user: wish, max: 30000 },
-    whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 30000 },
-    change: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: changeAsk(wish, html, ask), max: 30000 },
+    code: { system: CODE_SYS, user: codeAsk(wish, app, look, answers, setup, must, html, imp, market, lay, exact(named, spec)), max: 44000 },
+    build: { system: SYSTEM_KIT, user: wish, max: 52000 },
+    whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 52000 },
+    change: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: changeAsk(wish, html, ask), max: 52000 },
     edit: { system: EDIT_SYS, user: editAsk(wish, html, ask), max: 12000 },
     draw: { system: DRAW_SYS, user: drawAsk(wish, app, look, str(b.art, 600).trim()), max: 16000 },
-    repair: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 30000 },
+    repair: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 52000 },
   };
   const { system, user, max } = plan[kind];
 
   const t0 = Date.now();
   const cut = new AbortController();
-  // The function itself is stopped at 150 seconds. Stop asking before that, so the call is still written down.
-  const timer = setTimeout(() => cut.abort(), 141000);
+  // The function itself is stopped at 400 seconds (Supabase Pro). Stop asking before that, so the call is still written down.
+  const timer = setTimeout(() => cut.abort(), 388000);
   const note = (row: Json) =>
     db
       .from('ai_calls')
@@ -1173,7 +1176,7 @@ Deno.serve(async (req: Request) => {
           if (done) break;
           // Stop while there is still time to write the call down. (Aborting the request does not end an answer
           // that is already arriving: on 10 December one ran to 151 seconds, the function was ended, and its cost was never logged.)
-          if (Date.now() - t0 > 139000 || Date.now() - BORN > LIFE) {
+          if (Date.now() - t0 > 385000 || Date.now() - BORN > LIFE) {
             stop = 'out_of_time';
             cut.abort();
             reader.cancel().catch(() => undefined);

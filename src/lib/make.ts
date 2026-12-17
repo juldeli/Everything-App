@@ -60,8 +60,9 @@ export function closeOf(t: string): string {
 }
 
 type Sent = { ok: true; text: string } | { ok: false; why: string };
-// The long steps (writing the code, a change, a repair) each need most of the 150 seconds a server worker lives, so
-// they go to copies of the function that have just started: make-a to make-d, taken in turn. The short steps (the
+// The long steps (writing the code, a change, a repair) each need a worker with most of its life left (400 seconds on
+// Supabase Pro since 17 December 2026; 150 before), so they go to copies of the function that have not served much yet:
+// make-a to make-d, taken in turn. The short steps (the
 // looks and questions, the design) go to the plain one. See BORN in supabase/functions/make/index.ts.
 const LONG = ['code', 'build', 'change', 'repair', 'edit'];
 const COPIES = ['a', 'b', 'c', 'd'];
