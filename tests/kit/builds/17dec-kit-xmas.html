@@ -1,0 +1,428 @@
+<!doctype html>
+<!--
+NAME: Christmas Planner
+IDEA: A candlelit Christmas hub: a countdown to the big day, your gift list by person with budget, and a plan for what the family does together.
+SHORT: Gifts, budget and family plans
+PALETTE: #2a1018, #f4c56a, #3a1a25, #fbeee9, #9bd1a4
+MODEL: Christmas Gift List Tracker, GoWish and Wanderlog: the first screen leads with a big countdown band and the gift budget bar, the gifts sit in sections by person with a round plus at the edge, and the family itinerary is a day-by-day plan opened from the top bar, with no bottom tab bar.
+STYLE: nav icon buttons in the header, no tab bar; action round + at the right edge of each section and a floating plus; header the countdown band is the header; list rows like gift tags, grouped by person; settings the standard grouped sheet
+WORLD: A family on winter evenings by the tree and the fire, wrapping gifts at the kitchen table. Objects: a wrapped gift, a mug of mulled wine, a candle, a bauble, a pine bough, a star.
+DRAW: Flat shapes with a soft 1.5px warm outline, two tones per colour, light from the top left, no gradients, gold and sage on deep berry.
+-->
+<html lang="en-GB" data-kit="1" data-seed="#f4c56a" data-mood="dark" data-corners="soft" data-density="regular" data-pin-dark="bg:#2a1018;surface:#3a1a25;surface2:#3a1a25;ink:#fbeee9" data-ai="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Christmas Planner</title>
+<!--KIT-->
+<style>
+:root{--cp-sage:#9bd1a4;--cp-gold:#f4c56a;--cp-wine:#5a1d31}
+.cp-band{position:relative;margin:0;padding:20px 20px 24px;overflow:hidden;background:var(--cp-wine);color:var(--ink)}
+.cp-scene{position:absolute;inset:0;width:100%;height:100%}
+.cp-in{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:end}
+.cp-lab{grid-column:1/3;color:var(--ink2)}
+.cp-days{font-family:var(--ui-display);font-size:64px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.cp-unit{font-size:17px;color:var(--ink2);padding-bottom:8px}
+.cp-flame{transform-origin:50% 100%}
+.cp-spark{animation:cp-tw 4s ease-in-out infinite}
+.cp-spark.b{animation-delay:1.3s}
+.cp-spark.c{animation-delay:2.4s}
+@keyframes cp-tw{0%,100%{opacity:.35}50%{opacity:1}}
+.cp-row{display:flex;gap:0;padding:20px 20px 8px}
+.cp-fig{flex:1;padding-right:12px}
+.cp-fig+.cp-fig{padding-left:16px;border-left:1px solid var(--line)}
+.cp-fig b{display:block;font-family:var(--ui-display);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cp-fig span{font-size:13px;color:var(--ink2)}
+.cp-bud{padding:8px 20px 4px}
+.cp-bud .ui-progress{margin-top:8px}
+.cp-bud p{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:8px;font-variant-numeric:tabular-nums}
+.cp-sec{padding:24px 0 0}
+.cp-sh{display:flex;align-items:center;gap:12px;padding:0 20px 4px}
+.cp-sh h2{flex:1;font-family:var(--ui-display);font-size:22px;font-weight:700;margin:0}
+.cp-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--ui-display);font-weight:700;font-size:17px}
+.cp-plus{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);border:0}
+.cp-plus .ui-i{width:22px;height:22px}
+.cp-tag{width:36px;height:36px;display:grid;place-items:center;color:var(--accent)}
+.cp-tag.done{color:var(--cp-sage)}
+.cp-gift.got .ui-row-title{text-decoration:line-through;color:var(--ink3)}
+.cp-sum{display:flex;justify-content:space-between;padding:12px 20px 0;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.cp-plan{margin:24px 20px 0;display:flex;align-items:center;gap:12px}
+.cp-plan .ui-btn{flex:1}
+.cp-empty{padding:8px 20px 0;color:var(--ink2)}
+.cp-day{padding:20px 20px 4px;display:flex;align-items:baseline;gap:12px}
+.cp-day b{font-family:var(--ui-display);font-size:22px}
+.cp-time{width:56px;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+</style>
+</head>
+
+<body>
+<div class="ui-app">
+<section class="ui-screen" id="home">
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-iconbtn bare" id="goPlan" aria-label="Itinerary"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-calendar"/></svg></button></div><div class="ui-nav-title">Countdown</div><div class="ui-nav-r"><button class="ui-iconbtn bare" id="goSpend" aria-label="Spending"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-chart"/></svg></button><button class="ui-iconbtn bare" id="goSet" aria-label="Settings"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button></div></header>
+<div class="ui-scroll">
+<div class="cp-band">
+<svg class="cp-scene" viewBox="0 0 390 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<g fill="none" stroke="#7a2a44" stroke-width="1.5"><path d="M-10 170c60-30 120-20 180-6s140 10 230-24"/><path d="M-10 190c80-26 150-14 220-4s130 6 190-14"/></g>
+<g fill="#f4c56a"><path class="cp-spark" d="M312 28l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path class="cp-spark b" d="M350 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="cp-spark c" d="M268 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+<g transform="translate(300 100)">
+<path d="M0 0h50l-4 44a8 8 0 0 1-8 7H12a8 8 0 0 1-8-7z" fill="#c9374f" stroke="#e0728a" stroke-width="1.5"/>
+<path d="M4 6h42l-1 12H5z" fill="#e0728a" opacity=".5"/>
+<path d="M50 12h7a8 8 0 0 1 0 22h-9" fill="none" stroke="#e0728a" stroke-width="3"/>
+<path class="ui-sway" d="M18-6c-5-8 5-10 0-18M32-6c-5-8 5-10 0-18" fill="none" stroke="#fbeee9" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+</g>
+<g transform="translate(262 128)"><rect x="0" y="16" width="26" height="26" rx="3" fill="#9bd1a4" stroke="#c8ecce" stroke-width="1.5"/><rect x="11" y="16" width="4" height="26" fill="#f4c56a"/><path d="M13 16c-8-10-14-2-6 0zM13 16c8-10 14-2 6 0z" fill="#f4c56a"/></g>
+</svg>
+<div class="cp-in"><p class="cp-lab ui-subhead" id="cpLab">Until Christmas Day</p><div class="cp-days" id="cpDays">—</div><div class="cp-unit" id="cpUnit">days to go</div></div>
+</div>
+<div class="cp-row"><div class="cp-fig"><b id="fBought">0 / 0</b><span>gifts bought</span></div><div class="cp-fig"><b id="fSpent">£0</b><span>spent so far</span></div></div>
+<div class="cp-bud"><div class="ui-progress"><i id="budBar" style="width:0%"></i></div><p><span id="budL">Budget not set</span><span id="budR"></span></p></div>
+<div class="cp-pad ui-pad" style="padding-top:16px"><div class="ui-search"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-search"/></svg><input id="q" placeholder="Search gifts" autocomplete="off"></div>
+<div class="ui-chips scroll" id="flt" style="margin-top:12px"><button class="ui-chip on" data-f="all">All</button><button class="ui-chip" data-f="buy">Still to buy</button><button class="ui-chip" data-f="bought">Bought</button><button class="ui-chip" data-f="wrapped">Wrapped</button><button class="ui-chip" data-f="given">Given</button></div></div>
+<div id="people"></div>
+<div class="cp-plan"><button class="ui-btn tinted" id="plansBtn"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-calendar"/></svg>Family plans</button><button class="ui-btn gray" id="addPerson"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-people"/></svg>Add person</button></div>
+<div style="height:96px"></div>
+</div>
+<button class="ui-fab" id="fabGift" aria-label="Add gift"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg></button>
+</section>
+
+<section class="ui-screen" id="plan" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" id="planBack"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Family plans</div><div class="ui-nav-r"><button class="ui-iconbtn bare" id="copyPlan" aria-label="Copy plan"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-copy"/></svg></button></div></header>
+<div class="ui-scroll">
+<h1 class="ui-largetitle" style="padding:0 20px">Family plans</h1>
+<div class="ui-pad" style="padding-top:12px"><div class="ui-seg" data-panes="pp" id="planSeg"><button class="on">Itinerary</button><button>Food</button><button>Checklist</button></div></div>
+<div id="pp">
+<div class="ui-pane">
+<div id="wk" style="padding:16px 8px 0"></div>
+<div id="dayHead" class="cp-day"></div>
+<div id="dayList"></div>
+<div class="ui-pad" style="padding-top:16px;padding-bottom:96px"><button class="ui-btn block" id="addAct">Add an activity</button><div style="margin-top:12px"><button class="ui-btn gray block sm" id="quick">Add a family favourite</button></div></div>
+</div>
+<div class="ui-pane" hidden>
+<div class="ui-pad" style="padding-top:16px"><p class="ui-subhead">Who brings what for the big dinner and the days around it.</p></div>
+<div id="foodList" class="ui-list ui-plain" style="margin-top:8px"></div>
+<div class="ui-pad" style="padding-top:16px;padding-bottom:96px"><button class="ui-btn block" id="addFood">Add a dish</button></div>
+</div>
+<div class="ui-pane" hidden>
+<div id="chkList" style="padding-top:8px"></div>
+<div class="ui-pad" style="padding-top:16px;padding-bottom:96px"><div style="display:flex;gap:8px"><input class="ui-input" id="chkNew" placeholder="Add to a list" autocomplete="off" style="flex:1"><button class="ui-btn md" id="chkAdd">Add</button></div><div class="ui-chips" id="chkCat" style="margin-top:12px"><button class="ui-chip on">Cards</button><button class="ui-chip">Wrapping</button><button class="ui-chip">Pack</button></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="ui-screen" id="spend" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" id="spBack"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Budget</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<h1 class="ui-largetitle" style="padding:0 20px">Budget</h1>
+<div class="ui-pad" style="padding-top:16px"><div class="ui-figures"><div class="ui-figure"><b id="spTot">£0</b><span>total budget</span></div><div class="ui-figure"><b id="spSpent">£0</b><span>spent</span></div><div class="ui-figure"><b id="spLeft">£0</b><span>left</span></div></div></div>
+<div class="ui-section" style="padding-top:24px"><div class="ui-section-head ui-pad"><h2 class="ui-title3">Overall budget</h2></div><div class="ui-pad"><input class="ui-input" id="totBud" inputmode="decimal" placeholder="£ for everyone, or leave blank" autocomplete="off"></div></div>
+<div class="ui-section" style="padding-top:24px"><div class="ui-section-head ui-pad"><h2 class="ui-title3">Spent per person</h2></div><div id="spBars" class="ui-pad"></div></div>
+<div class="ui-section" style="padding-top:24px"><div class="ui-section-head ui-pad"><h2 class="ui-title3">By person</h2></div><div id="spRows" class="ui-list ui-plain"></div></div>
+<div style="height:48px"></div>
+</div>
+</section>
+
+<section class="ui-screen" id="santa" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" id="saBack"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Secret Santa</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<h1 class="ui-largetitle" style="padding:0 20px">Secret Santa</h1>
+<div class="ui-pad" style="padding-top:12px"><p class="ui-subhead">Add everyone taking part, separated by commas. Names are drawn at random and each one is shown only when you hand over the phone.</p>
+<textarea class="ui-input" id="saNames" rows="3" placeholder="Mum, Dad, Aunt Jo, Sam" style="margin-top:12px;width:100%;resize:none"></textarea>
+<div style="display:flex;gap:8px;margin-top:12px"><input class="ui-input" id="saMax" inputmode="decimal" placeholder="Spend limit £" style="flex:1" autocomplete="off"><button class="ui-btn md" id="saDraw">Draw names</button></div></div>
+<div id="saOut" style="padding-top:16px"></div>
+<div style="height:48px"></div>
+</div>
+</section>
+
+<section class="ui-screen ui-settings" id="set" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" id="setBack"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-section-head ui-pad"><h2 class="ui-subhead">Extras</h2></div>
+<div class="ui-list"><button class="ui-row" id="goSanta"><span class="ui-row-main"><span class="ui-row-title">Secret Santa</span></span><span class="ui-row-value">Draw names</span></button></div></div>
+<div class="ui-section"><div class="ui-section-head ui-pad"><h2 class="ui-subhead">Share</h2></div>
+<div class="ui-list"><button class="ui-row" id="copyGifts"><span class="ui-row-main"><span class="ui-row-title">Copy gift list as text</span></span></button><button class="ui-row" id="copyPlan2"><span class="ui-row-main"><span class="ui-row-title">Copy itinerary as text</span></span></button></div></div>
+<div class="ui-section"><div class="ui-section-head ui-pad"><h2 class="ui-subhead">Christmas</h2></div>
+<div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Show prices on gifts</span></span><button class="ui-switch" id="swPrice" role="switch" aria-checked="true"></button></div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Hide given gifts</span></span><button class="ui-switch" id="swHide" role="switch" aria-checked="false"></button></div></div></div>
+<div class="ui-section"><div class="ui-section-head ui-pad"><h2 class="ui-subhead">Data</h2></div>
+<div class="ui-list"><button class="ui-row" id="wipe" data-confirm="Remove every gift, person and plan? This cannot be undone."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Clear everything</span></span></button></div></div>
+</div>
+</section>
+</div>
+
+<div class="ui-sheet" id="giftSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="gCancel">Cancel</button><h2 id="gTitle">Add a gift</h2><button class="ui-navbtn strong" id="gSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<label class="ui-footnote">Gift</label><input class="ui-input" id="gName" placeholder="Warm slippers" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">For</label><div class="ui-chips" id="gWho"></div>
+<label class="ui-footnote" style="display:block;margin-top:16px">Price</label><input class="ui-input" id="gPrice" inputmode="decimal" placeholder="£0" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Store or note</label><input class="ui-input" id="gStore" placeholder="John Lewis, size 6" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Link</label><input class="ui-input" id="gLink" placeholder="https://" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Where it is up to</label><div class="ui-chips" id="gStat"><button class="ui-chip on" data-s="idea">Idea</button><button class="ui-chip" data-s="bought">Bought</button><button class="ui-chip" data-s="wrapped">Wrapped</button><button class="ui-chip" data-s="given">Given</button></div>
+<button class="ui-btn danger block" id="gDel" style="margin-top:32px" hidden>Delete gift</button>
+</div></div></div>
+
+<div class="ui-sheet" id="perSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="pCancel">Cancel</button><h2 id="pTitle">Add a person</h2><button class="ui-navbtn strong" id="pSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<label class="ui-footnote">Names, separated by commas</label><input class="ui-input" id="pName" placeholder="Mum, Dad, Grandma" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Budget each</label><input class="ui-input" id="pBud" inputmode="decimal" placeholder="£ (optional)" autocomplete="off">
+<button class="ui-btn danger block" id="pDel" style="margin-top:32px" hidden>Remove person and their gifts</button>
+</div></div></div>
+
+<div class="ui-sheet" id="actSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="aCancel">Cancel</button><h2 id="aTitle">Add an activity</h2><button class="ui-navbtn strong" id="aSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<label class="ui-footnote">What</label><input class="ui-input" id="aName" placeholder="Ice skating" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Day</label><div class="ui-chips scroll" id="aDay"></div>
+<label class="ui-footnote" style="display:block;margin-top:16px">Time</label><input class="ui-input" id="aTime" type="time" value="10:00">
+<label class="ui-footnote" style="display:block;margin-top:16px">Place</label><input class="ui-input" id="aPlace" placeholder="Town rink" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Who is coming</label><input class="ui-input" id="aWho" placeholder="Everyone" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Note</label><input class="ui-input" id="aNote" placeholder="Bring gloves" autocomplete="off">
+<button class="ui-btn danger block" id="aDel" style="margin-top:32px" hidden>Delete activity</button>
+</div></div></div>
+
+<div class="ui-sheet" id="foodSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="fCancel">Cancel</button><h2 id="fTitle">Add a dish</h2><button class="ui-navbtn strong" id="fSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<label class="ui-footnote">Dish</label><input class="ui-input" id="fName" placeholder="Roast potatoes" autocomplete="off">
+<label class="ui-footnote" style="display:block;margin-top:16px">Meal</label><div class="ui-chips" id="fMeal"><button class="ui-chip on">Christmas dinner</button><button class="ui-chip">Christmas Eve</button><button class="ui-chip">Boxing Day</button><button class="ui-chip">Breakfast</button></div>
+<label class="ui-footnote" style="display:block;margin-top:16px">Who brings it</label><input class="ui-input" id="fWho" placeholder="Auntie Jo" autocomplete="off">
+<button class="ui-btn danger block" id="fDel" style="margin-top:32px" hidden>Delete dish</button>
+</div></div></div>
+
+<div class="ui-sheet" id="tipSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="tClose">Close</button><h2 id="tTitle">Draw result</h2><span style="width:60px"></span></div><div class="ui-sheet-body"><div class="ui-pad" id="tBody" style="text-align:center;padding-top:32px"></div></div></div>
+
+<style>
+.cp-chk{display:flex;align-items:center;gap:12px;padding:0 20px;min-height:48px}
+.cp-chk .ui-switch{flex:none}
+.cp-box{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink3);display:grid;place-items:center;flex:none;color:transparent}
+.cp-chk.on .cp-box{background:var(--cp-sage);border-color:var(--cp-sage);color:#2a1018}
+.cp-chk.on .t{text-decoration:line-through;color:var(--ink3)}
+.cp-chk .t{flex:1}
+.cp-gh{padding:16px 20px 4px;color:var(--ink2)}
+.cp-st{display:inline-block;font-size:13px;padding:2px 8px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}
+.cp-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.cp-bar span.n{width:72px;font-size:15px}
+.cp-bar .ui-progress{flex:1}
+.cp-bar span.v{width:64px;text-align:right;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.cp-big{font-family:var(--ui-display);font-size:34px;font-weight:700;color:var(--accent)}
+.cp-over i{background:var(--bad)}
+.cp-edit{border:0;background:none;color:var(--ink3);width:44px;height:44px;display:grid;place-items:center}
+</style>
+
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+(async()=>{
+const KEY='cpl1';
+let S={people:[],gifts:[],acts:[],food:[],chk:[],tot:0,price:true,hide:false,santa:null};
+let flt='all',qs='',selDay=null,editG=null,editP=null,editA=null,editF=null,gWho=null,gStat='idea',aDay=null,fMeal='Christmas dinner',chkCat='Cards',uid=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gbp=n=>'£'+(Math.round((+n||0)*100)/100).toLocaleString('en-GB',{minimumFractionDigits:(n%1?2:0),maximumFractionDigits:2});
+const ico=n=>'<svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-'+n+'"/></svg>';
+const nid=()=>Date.now().toString(36)+(uid++);
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pdate=s=>{const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+function xmasYear(){const t=today();const x=new Date(t.getFullYear(),11,25);return t>new Date(t.getFullYear(),11,26)?t.getFullYear()+1:t.getFullYear()}
+const Y=xmasYear();
+const days=[];{let d=new Date(Y,11,20);const e=new Date(Y,11,26);while(d<=e){days.push(dstr(d));d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}}
+const DL=s=>pdate(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const save=()=>{try{host.set(KEY,S)}catch(e){}};
+try{const v=await host.get(KEY);if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
+['people','gifts','acts','food','chk'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+if(!S.people.length&&!S.gifts.length&&window.host&&host.imported&&host.imported.length){host.imported.forEach(b=>(b.rows||[]).forEach(r=>{if(r.name)S.people.push({id:nid(),name:String(r.name),bud:+r.budget||0})}));save()}
+if(!S.chk.length){S.chk=[['Cards','Write the cards'],['Cards','Buy stamps'],['Wrapping','Buy wrapping paper and tape'],['Wrapping','Wrap the gifts'],['Pack','Pack presents for the trip'],['Pack','Pack warm clothes']].map(a=>({id:nid(),cat:a[0],t:a[1],d:0}));save()}
+selDay=days.includes(dstr(today()))?dstr(today()):days[4];
+const initial=n=>(n||'?').trim().charAt(0).toUpperCase();
+const pName=id=>{const p=S.people.find(x=>x.id===id);return p?p.name:''};
+const stLab={idea:'Idea',bought:'Bought',wrapped:'Wrapped',given:'Given'};
+const stIcon={idea:'gift',bought:'cart',wrapped:'gift',given:'check'};
+function stats(){const g=S.gifts;const b=g.filter(x=>x.s!=='idea');const sp=b.reduce((a,x)=>a+(+x.p||0),0);return{n:g.length,b:b.length,sp,left:g.filter(x=>x.s==='idea').length}}
+function budgetTotal(){return S.tot>0?S.tot:S.people.reduce((a,p)=>a+(+p.bud||0),0)}
+function renderTop(){
+const t=today(),x=new Date(Y,11,25);const dd=Math.round((x-t)/864e5);
+const lab=$('cpLab'),dy=$('cpDays'),un=$('cpUnit');
+if(dd>1){dy.textContent=dd;un.textContent='days to go';lab.textContent='Until Christmas Day'}
+else if(dd===1){dy.textContent='1';un.textContent='day to go';lab.textContent='Christmas Eve is today'}
+else if(dd===0){dy.textContent='0';un.textContent='it is today';lab.textContent='Merry Christmas'}
+else{dy.textContent=Math.abs(dd);un.textContent='days since';lab.textContent='After Christmas'}
+const s=stats();$('fBought').textContent=s.b+' / '+s.n;$('fSpent').textContent=gbp(s.sp);
+const bt=budgetTotal();
+if(bt>0){const f=Math.min(1,s.sp/bt);$('budBar').style.width=(f*100)+'%';$('budBar').parentNode.classList.toggle('cp-over',s.sp>bt);$('budL').textContent=s.sp>bt?gbp(s.sp-bt)+' over budget':gbp(bt-s.sp)+' left to spend';$('budR').textContent='of '+gbp(bt)}
+else{$('budBar').style.width='0%';$('budBar').parentNode.classList.remove('cp-over');$('budL').textContent='Budget not set';$('budR').textContent='Set it in Budget'}
+}
+function giftRow(g){
+const done=g.s==='given'||g.s==='wrapped';
+const sub=[stLab[g.s],g.store].filter(Boolean).map(esc).join(' · ');
+return '<div class="ui-swipe" data-sw="'+g.id+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><div class="ui-row has-icon cp-gift'+(g.s==='given'?' got':'')+'"><button class="cp-tag'+(done?' done':'')+'" data-tk="'+g.id+'" aria-label="Move on" style="border:0;background:none;width:44px;height:44px">'+ico(stIcon[g.s])+'</button><button class="ui-row-main" data-eg="'+g.id+'" style="text-align:left;background:none;border:0;color:inherit"><span class="ui-row-title">'+esc(g.n)+'</span><span class="ui-row-sub">'+sub+'</span></button>'+(S.price?'<span class="ui-row-value">'+(g.p?gbp(g.p):'')+'</span>':'')+'</div></div></div>'}
+function match(g){
+if(flt==='buy'&&g.s!=='idea')return false;
+if(['bought','wrapped','given'].includes(flt)&&g.s!==flt)return false;
+if(S.hide&&g.s==='given'&&flt==='all')return false;
+if(qs){const t=(g.n+' '+(g.store||'')+' '+pName(g.who)).toLowerCase();if(!t.includes(qs))return false}
+return true}
+function renderPeople(){
+const box=$('people');
+if(!S.people.length){box.innerHTML='<div class="ui-empty" style="padding:32px 20px"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><rect x="20" y="40" width="56" height="44" rx="6" fill="#c9374f" stroke="#e0728a" stroke-width="1.5"/><rect x="44" y="40" width="8" height="44" fill="#f4c56a"/><rect x="14" y="30" width="68" height="14" rx="4" fill="#e0728a"/><path d="M48 30c-14-18-28-4-12 0zM48 30c14-18 28-4 12 0z" fill="#f4c56a"/></svg><h3 class="ui-title3" style="margin-top:12px">Who are you buying for?</h3><p class="ui-subhead">Add everyone at once, separated by commas.</p><button class="ui-btn" id="emptyAdd" style="margin-top:16px">Add people</button></div>';
+const b=$('emptyAdd');if(b)b.onclick=()=>openPer();return}
+let h='',shown=0;
+S.people.forEach(p=>{
+const gs=S.gifts.filter(g=>g.who===p.id);const vis=gs.filter(match);
+if((flt!=='all'||qs)&&!vis.length)return;shown++;
+const planned=gs.reduce((a,g)=>a+(+g.p||0),0);
+const over=p.bud>0&&planned>p.bud;
+h+='<div class="cp-sec"><div class="cp-sh"><span class="cp-av">'+esc(initial(p.name))+'</span><h2 data-ep="'+p.id+'">'+esc(p.name)+'</h2><button class="cp-plus" data-ag="'+p.id+'" aria-label="Add gift for '+esc(p.name)+'">'+ico('add')+'</button></div>';
+if(vis.length)h+='<div class="ui-list ui-plain">'+vis.map(giftRow).join('')+'</div>';
+else h+='<p class="cp-empty ui-subhead">'+(gs.length?'Nothing matches here.':'No ideas yet. Tap + to add one.')+'</p>';
+h+='<div class="cp-sum"><span>'+gs.length+(gs.length===1?' gift':' gifts')+'</span><span style="color:'+(over?'var(--bad)':'inherit')+'">'+gbp(planned)+(p.bud>0?' of '+gbp(p.bud):' planned')+'</span></div></div>'});
+if(!shown)h='<p class="cp-empty ui-subhead" style="padding:24px 20px">No gifts match. Try another filter.</p>';
+box.innerHTML=h;
+box.querySelectorAll('[data-sw]').forEach(w=>UI.swipeRow(w,()=>delGift(w.dataset.sw)));
+}
+function render(){renderTop();renderPeople()}
+function delGift(id){const i=S.gifts.findIndex(g=>g.id===id);if(i<0)return;const g=S.gifts[i];S.gifts.splice(i,1);save();render();UI.toast('Gift removed',{undo:()=>{S.gifts.splice(i,0,g);save();render()}})}
+$('people').addEventListener('click',e=>{
+const t=e.target.closest('[data-tk]');
+if(t){const g=S.gifts.find(x=>x.id===t.dataset.tk);const o=['idea','bought','wrapped','given'];g.s=o[(o.indexOf(g.s)+1)%4];save();render();UI.toast(g.n+': '+stLab[g.s].toLowerCase());return}
+const a=e.target.closest('[data-ag]');if(a){openGift(null,a.dataset.ag);return}
+const eg=e.target.closest('[data-eg]');if(eg){openGift(eg.dataset.eg);return}
+const ep=e.target.closest('[data-ep]');if(ep){openPer(ep.dataset.ep)}
+});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('.ui-chip');if(!b)return;flt=b.dataset.f;[...$('flt').children].forEach(c=>c.classList.toggle('on',c===b));renderPeople()});
+$('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();renderPeople()});
+function whoChips(){$('gWho').innerHTML=S.people.map(p=>'<button class="ui-chip'+(p.id===gWho?' on':'')+'" data-w="'+p.id+'">'+esc(p.name)+'</button>').join('')}
+$('gWho').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;gWho=b.dataset.w;whoChips()});
+$('gStat').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;gStat=b.dataset.s;[...$('gStat').children].forEach(c=>c.classList.toggle('on',c===b))});
+function openGift(id,who){
+if(!S.people.length){openPer();return}
+editG=id;const g=id?S.gifts.find(x=>x.id===id):null;
+gWho=g?g.who:(who||S.people[0].id);gStat=g?g.s:'idea';
+$('gTitle').textContent=g?'Edit gift':'Add a gift';
+$('gName').value=g?g.n:'';$('gPrice').value=g&&g.p?g.p:'';$('gStore').value=g?g.store||'':'';$('gLink').value=g?g.link||'':'';
+$('gDel').hidden=!g;whoChips();
+[...$('gStat').children].forEach(c=>c.classList.toggle('on',c.dataset.s===gStat));
+UI.sheet('giftSheet')}
+$('gCancel').onclick=()=>UI.close('giftSheet');
+$('gSave').onclick=()=>{
+const n=$('gName').value.trim();if(!n){UI.need($('gName'),'Add a gift name first');return}
+const o={n,who:gWho,p:parseFloat($('gPrice').value)||0,store:$('gStore').value.trim(),link:$('gLink').value.trim(),s:gStat};
+if(editG){Object.assign(S.gifts.find(x=>x.id===editG),o)}else S.gifts.push(Object.assign({id:nid()},o));
+save();UI.close('giftSheet');render()};
+$('gDel').onclick=()=>{UI.close('giftSheet');delGift(editG)};
+$('fabGift').onclick=()=>openGift();
+function openPer(id){
+editP=id||null;const p=id?S.people.find(x=>x.id===id):null;
+$('pTitle').textContent=p?'Edit person':'Add a person';
+$('pName').value=p?p.name:'';$('pBud').value=p&&p.bud?p.bud:'';$('pDel').hidden=!p;
+UI.sheet('perSheet')}
+$('addPerson').onclick=()=>openPer();
+$('pCancel').onclick=()=>UI.close('perSheet');
+$('pSave').onclick=()=>{
+const raw=$('pName').value.trim();if(!raw){UI.need($('pName'),'Add a name first');return}
+const bud=parseFloat($('pBud').value)||0;
+if(editP){const p=S.people.find(x=>x.id===editP);p.name=raw.split(',')[0].trim();p.bud=bud}
+else raw.split(',').map(s=>s.trim()).filter(Boolean).forEach(n=>S.people.push({id:nid(),name:n,bud}));
+save();UI.close('perSheet');render()};
+$('pDel').onclick=()=>{const p=S.people.find(x=>x.id===editP);const gs=S.gifts.filter(g=>g.who===editP);const pi=S.people.indexOf(p);const all=S.gifts.slice();
+S.people.splice(pi,1);S.gifts=S.gifts.filter(g=>g.who!==editP);save();UI.close('perSheet');render();UI.toast(p.name+' removed',{undo:()=>{S.people.splice(pi,0,p);S.gifts=all;save();render()}})};
+/* plans */
+function openPlan(){UI.push('plan');renderPlan()}
+$('goPlan').onclick=openPlan;$('plansBtn').onclick=openPlan;
+$('planBack').onclick=()=>UI.pop();
+function renderPlan(){
+const marks={};S.acts.forEach(a=>{marks[a.d]=(marks[a.d]||0)+1});
+const el=$('wk');el.innerHTML='<div style="display:flex;gap:4px;justify-content:space-between">'+days.map(d=>{const dt=pdate(d);const c=marks[d]||0;return '<button class="ui-iconbtn bare" data-d="'+d+'" style="flex:1;height:64px;border-radius:12px;display:flex;flex-direction:column;gap:2px;'+(d===selDay?'background:var(--accent);color:var(--accent-ink)':'')+'"><span class="ui-caption">'+dt.toLocaleDateString('en-GB',{weekday:'short'})+'</span><b class="ui-headline" style="font-variant-numeric:tabular-nums">'+dt.getDate()+'</b><span style="width:5px;height:5px;border-radius:50%;background:'+(c?(d===selDay?'var(--accent-ink)':'var(--accent)'):'transparent')+'"></span></button>'}).join('')+'</div>';
+el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{selDay=b.dataset.d;renderPlan()});
+const nm=pdate(selDay).getDate()===24?'Christmas Eve':pdate(selDay).getDate()===25?'Christmas Day':pdate(selDay).getDate()===26?'Boxing Day':'';
+$('dayHead').innerHTML='<b>'+DL(selDay)+'</b><span class="ui-subhead">'+nm+'</span>';
+const as=S.acts.filter(a=>a.d===selDay).sort((a,b)=>a.t<b.t?-1:1);
+$('dayList').innerHTML=as.length?'<div class="ui-list ui-plain">'+as.map(a=>'<div class="ui-swipe" data-sa="'+a.id+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="ui-row" data-ea="'+a.id+'"><span class="cp-time">'+esc(a.t)+'</span><span class="ui-row-main"><span class="ui-row-title">'+esc(a.n)+'</span><span class="ui-row-sub">'+[a.place,a.who&&'with '+a.who,a.note].filter(Boolean).map(esc).join(' · ')+'</span></span></button></div></div>').join('')+'</div>':'<p class="cp-empty ui-subhead" style="padding-top:12px">Nothing planned for this day yet. Add a tree trim, a film night or a walk.</p>';
+$('dayList').querySelectorAll('[data-sa]').forEach(w=>UI.swipeRow(w,()=>{const i=S.acts.findIndex(a=>a.id===w.dataset.sa);const a=S.acts[i];S.acts.splice(i,1);save();renderPlan();UI.toast('Activity removed',{undo:()=>{S.acts.splice(i,0,a);save();renderPlan()}})}));
+$('dayList').querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>openAct(b.dataset.ea));
+renderFood();renderChk()}
+function dayChips(){$('aDay').innerHTML=days.map(d=>'<button class="ui-chip'+(d===aDay?' on':'')+'" data-d="'+d+'">'+pdate(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})+'</button>').join('')}
+$('aDay').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;aDay=b.dataset.d;dayChips()});
+function openAct(id,pre){
+editA=id||null;const a=id?S.acts.find(x=>x.id===id):null;
+aDay=a?a.d:selDay;pre=pre||{};
+$('aTitle').textContent=a?'Edit activity':'Add an activity';
+$('aName').value=a?a.n:(pre.n||'');$('aTime').value=a?a.t:(pre.t||'10:00');$('aPlace').value=a?a.place||'':'';$('aWho').value=a?a.who||'':'Everyone';$('aNote').value=a?a.note||'':'';
+$('aDel').hidden=!a;dayChips();UI.sheet('actSheet')}
+$('addAct').onclick=()=>openAct();
+const favs=[['Trim the tree','16:00'],['Christmas film night','19:00'],['Winter walk','11:00'],['Board games','15:00'],['Carol singing','18:00'],['Bake mince pies','14:00'],['Treasure hunt for the kids','10:00']];
+$('quick').onclick=()=>{const f=favs[Math.floor(Math.random()*favs.length)];openAct(null,{n:f[0],t:f[1]})};
+$('aCancel').onclick=()=>UI.close('actSheet');
+$('aSave').onclick=()=>{const n=$('aName').value.trim();if(!n){UI.need($('aName'),'Add what you are doing first');return}
+const o={n,d:aDay,t:$('aTime').value||'10:00',place:$('aPlace').value.trim(),who:$('aWho').value.trim(),note:$('aNote').value.trim()};
+if(editA)Object.assign(S.acts.find(x=>x.id===editA),o);else S.acts.push(Object.assign({id:nid()},o));
+selDay=aDay;save();UI.close('actSheet');renderPlan()};
+$('aDel').onclick=()=>{const i=S.acts.findIndex(a=>a.id===editA);const a=S.acts[i];S.acts.splice(i,1);save();UI.close('actSheet');renderPlan();UI.toast('Activity removed',{undo:()=>{S.acts.splice(i,0,a);save();renderPlan()}})};
+/* food */
+const meals=['Christmas Eve','Christmas dinner','Boxing Day','Breakfast'];
+function renderFood(){
+const box=$('foodList');
+if(!S.food.length){box.innerHTML='<p class="cp-empty ui-subhead" style="padding:12px 20px">No dishes yet. Add the turkey and who is doing the sprouts.</p>';return}
+let h='';
+const groups=[...new Set(S.food.map(f=>f.m))];
+groups.forEach(m=>{h+='<h3 class="cp-gh ui-footnote">'+esc(m)+'</h3>'+S.food.filter(f=>f.m===m).map(f=>'<button class="ui-row" data-ef="'+f.id+'"><span class="ui-row-main"><span class="ui-row-title">'+esc(f.n)+'</span></span><span class="ui-row-value">'+(f.who?esc(f.who):'Needs someone')+'</span></button>').join('')});
+box.innerHTML=h;box.querySelectorAll('[data-ef]').forEach(b=>b.onclick=()=>openFood(b.dataset.ef))}
+$('fMeal').addEventListener('click',e=>{const b=e.target.closest('.ui-chip');if(!b)return;fMeal=b.textContent;[...$('fMeal').children].forEach(c=>c.classList.toggle('on',c===b))});
+function openFood(id){editF=id||null;const f=id?S.food.find(x=>x.id===id):null;fMeal=f?f.m:'Christmas dinner';
+$('fTitle').textContent=f?'Edit dish':'Add a dish';$('fName').value=f?f.n:'';$('fWho').value=f?f.who||'':'';$('fDel').hidden=!f;
+[...$('fMeal').children].forEach(c=>c.classList.toggle('on',c.textContent===fMeal));UI.sheet('foodSheet')}
+$('addFood').onclick=()=>openFood();
+$('fCancel').onclick=()=>UI.close('foodSheet');
+$('fSave').onclick=()=>{const n=$('fName').value.trim();if(!n){UI.need($('fName'),'Add a dish first');return}
+const o={n,m:fMeal,who:$('fWho').value.trim()};
+if(editF)Object.assign(S.food.find(x=>x.id===editF),o);else S.food.push(Object.assign({id:nid()},o));
+save();UI.close('foodSheet');renderFood()};
+$('fDel').onclick=()=>{const i=S.food.findIndex(f=>f.id===editF);const f=S.food[i];S.food.splice(i,1);save();UI.close('foodSheet');renderFood();UI.toast('Dish removed',{undo:()=>{S.food.splice(i,0,f);save();renderFood()}})};
+/* checklist */
+function renderChk(){
+let h='';['Cards','Wrapping','Pack'].forEach(c=>{const it=S.chk.filter(x=>x.cat===c);if(!it.length)return;const d=it.filter(x=>x.d).length;
+h+='<h3 class="cp-gh ui-footnote">'+c+' · '+d+' of '+it.length+'</h3>'+it.map(x=>'<div class="ui-swipe" data-sc="'+x.id+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="cp-chk'+(x.d?' on':'')+'" data-ck="'+x.id+'" style="width:100%;background:none;border:0;color:inherit;text-align:left"><span class="cp-box">'+ico('check')+'</span><span class="t">'+esc(x.t)+'</span></button></div></div>').join('')});
+$('chkList').innerHTML=h;
+$('chkList').querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const x=S.chk.find(y=>y.id===b.dataset.ck);x.d=x.d?0:1;save();renderChk()});
+$('chkList').querySelectorAll('[data-sc]').forEach(w=>UI.swipeRow(w,()=>{const i=S.chk.findIndex(y=>y.id===w.dataset.sc);const x=S.chk[i];S.chk.splice(i,1);save();renderChk();UI.toast('Removed',{undo:()=>{S.chk.splice(i,0,x);save();renderChk()}})}))}
+$('chkCat').addEventListener('click',e=>{const b=e.target.closest('.ui-chip');if(!b)return;chkCat=b.textContent;[...$('chkCat').children].forEach(c=>c.classList.toggle('on',c===b))});
+$('chkAdd').onclick=()=>{const t=$('chkNew').value.trim();if(!t){UI.need($('chkNew'),'Write something to add');return}S.chk.push({id:nid(),cat:chkCat,t,d:0});$('chkNew').value='';save();renderChk()};
+/* spending */
+$('goSpend').onclick=()=>{UI.push('spend');renderSpend()};
+$('spBack').onclick=()=>UI.pop();
+$('totBud').value=S.tot>0?S.tot:'';
+$('totBud').addEventListener('input',e=>{S.tot=parseFloat(e.target.value)||0;save();renderSpend();renderTop()});
+function renderSpend(){
+const s=stats(),bt=budgetTotal();
+$('spTot').textContent=bt?gbp(bt):'Not set';$('spSpent').textContent=gbp(s.sp);$('spLeft').textContent=bt?gbp(bt-s.sp):'–';
+const rows=S.people.map(p=>{const gs=S.gifts.filter(g=>g.who===p.id);return{p,sp:gs.filter(g=>g.s!=='idea').reduce((a,g)=>a+(+g.p||0),0),pl:gs.reduce((a,g)=>a+(+g.p||0),0)}});
+const mx=Math.max(1,...rows.map(r=>Math.max(r.sp,r.p.bud||0)));
+$('spBars').innerHTML=rows.length?rows.map(r=>'<div class="cp-bar'+(r.p.bud>0&&r.sp>r.p.bud?' cp-over':'')+'"><span class="n">'+esc(r.p.name)+'</span><div class="ui-progress"><i style="width:'+Math.round(r.sp/(r.p.bud>0?r.p.bud:mx)*100)+'%;max-width:100%"></i></div><span class="v">'+gbp(r.sp)+'</span></div>').join(''):'<p class="ui-subhead">Add people to see spending.</p>';
+$('spRows').innerHTML=rows.map(r=>'<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+esc(r.p.name)+'</span><span class="ui-row-sub">'+(r.p.bud>0?gbp(Math.max(0,r.p.bud-r.pl))+' left of '+gbp(r.p.bud)+' planned':gbp(r.pl)+' planned, no budget')+'</span></div></div>').join('')}
+/* settings */
+$('goSet').onclick=()=>UI.push('set');$('setBack').onclick=()=>UI.pop();
+UI.sw($('swPrice'),S.price);UI.sw($('swHide'),S.hide);
+$('swPrice').onclick=()=>{S.price=!S.price;UI.sw($('swPrice'),S.price);save();renderPeople()};
+$('swHide').onclick=()=>{S.hide=!S.hide;UI.sw($('swHide'),S.hide);save();renderPeople()};
+function copy(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>UI.toast('Copied to share'),()=>fb(t));return}}catch(e){}fb(t)}
+function fb(t){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');UI.toast('Copied to share')}catch(e){UI.toast('Could not copy')}a.remove()}
+function giftText(){let t='Christmas gift list\n';S.people.forEach(p=>{const gs=S.gifts.filter(g=>g.who===p.id);t+='\n'+p.name+'\n';gs.forEach(g=>{t+='- '+g.n+(g.p?' ('+gbp(g.p)+')':'')+' ['+stLab[g.s]+']\n'});if(!gs.length)t+='- nothing yet\n'});return t}
+function planText(){let t='Christmas plans\n';days.forEach(d=>{const as=S.acts.filter(a=>a.d===d).sort((a,b)=>a.t<b.t?-1:1);if(!as.length)return;t+='\n'+DL(d)+'\n';as.forEach(a=>{t+=a.t+' '+a.n+(a.place?' at '+a.place:'')+(a.who?' ('+a.who+')':'')+'\n'})});if(S.food.length){t+='\nFood\n';S.food.forEach(f=>{t+='- '+f.n+' ('+f.m+'): '+(f.who||'needs someone')+'\n'})}return t}
+$('copyGifts').onclick=()=>copy(giftText());
+$('copyPlan').onclick=()=>copy(planText());$('copyPlan2').onclick=()=>copy(planText());
+$('wipe').onclick=()=>{S={people:[],gifts:[],acts:[],food:[],chk:[],tot:0,price:true,hide:false,santa:null};save();UI.pop();render();UI.toast('Everything cleared')};
+/* secret santa */
+$('goSanta').onclick=()=>{UI.push('santa');renderSanta()};$('saBack').onclick=()=>UI.pop();
+function renderSanta(){
+const o=$('saOut');
+if(!S.santa){o.innerHTML='';return}
+o.innerHTML='<div class="ui-section-head ui-pad"><h2 class="ui-title3">Tap your name to see who you have</h2></div><div class="ui-list ui-plain">'+S.santa.pairs.map((p,i)=>'<button class="ui-row" data-sn="'+i+'"><span class="ui-row-main"><span class="ui-row-title">'+esc(p[0])+'</span></span><span class="ui-row-value">'+(S.santa.seen[i]?'Seen':'Tap to reveal')+'</span></button>').join('')+'</div>'+(S.santa.max?'<p class="cp-empty ui-subhead" style="padding-top:12px">Spend limit '+gbp(S.santa.max)+'</p>':'');
+o.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sn;const p=S.santa.pairs[i];
+$('tTitle').textContent='For '+p[0];$('tBody').innerHTML='<p class="ui-subhead">You are buying for</p><div class="cp-big" style="margin-top:12px">'+esc(p[1])+'</div><p class="ui-subhead" style="margin-top:16px">'+(S.santa.max?'Keep it to '+gbp(S.santa.max)+'. ':'')+'Close this before passing the phone on.</p>';
+S.santa.seen[i]=1;save();UI.sheet('tipSheet',{onClose:renderSanta})})}
+$('tClose').onclick=()=>UI.close('tipSheet');
+$('saDraw').onclick=()=>{
+const ns=$('saNames').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+if(ns.length<3){UI.need($('saNames'),'Add at least three names');return}
+let r,ok=false;
+for(let k=0;k<200&&!ok;k++){r=ns.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}ok=r.every((x,i)=>x!==ns[i])}
+S.santa={pairs:ns.map((n,i)=>[n,r[i]]),seen:ns.map(()=>0),max:parseFloat($('saMax').value)||0};save();renderSanta();UI.toast('Names drawn')};
+render();
+})();
+</script>
+<!--IDEAS: Show gifts still to wrap | Add Christmas Eve box ideas | Show what each person costs left-to-right-->
+<!--TOUR: [{"sel":"#fabGift","say":"Tap + to add a gift idea."},{"sel":"#goPlan","say":"Open the family itinerary here."},{"sel":".cp-tag","say":"Tap the tag to move a gift on to bought."}]-->
+</body></html>

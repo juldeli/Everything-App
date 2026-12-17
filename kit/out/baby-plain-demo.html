@@ -885,6 +885,13 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     el.addEventListener('transitionend', onEnd); setTimeout(finish, ms + 60);
   }
   function msOf(name) { var v = getComputedStyle(root).getPropertyValue(name).trim(); return parseFloat(v) * (v.endsWith('ms') ? 1 : 1000) || 400; }
+  // An app that leaves its first screen showing in its markup, without UI.show at start, still has a screen on top:
+  // without it a pushed screen could never go back, and a toast covered the tab bar (an AI app, 17 December 2026).
+  function seed() {
+    if (stack.length) return;
+    var s = doc.querySelector('.ui-app > .ui-screen:not([hidden])') || doc.querySelector('.ui-screen:not([hidden])');
+    if (s && s.id) { stack = [s.id]; watchNav(s); }
+  }
   function show(id) {
     var was = stack[stack.length - 1];
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.classList.remove('is-under', 'is-in'); } });
@@ -917,6 +924,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   });
   // push(id): slide a screen in from the right. push(id, {quiet: true}) puts it in place at once (to open a set and then a mode)
   function push(id, opts) {
+    seed();
     var prev = $(stack[stack.length - 1]), el = $(id);
     if (!el || el === prev) return el;
     var quiet = opts && opts.quiet;
@@ -931,6 +939,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     return el;
   }
   function pop() {
+    seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
     el.style.transform = ''; prev.style.transform = '';
@@ -938,7 +947,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     // hide it once it has slid away, unless it was opened again meanwhile
     after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.classList.remove('is-in'); } });
   }
-  function top() { return stack[stack.length - 1]; }
+  function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
     if (el._watched) return; el._watched = true;
     var sc = el.querySelector('.ui-scroll'), nav = el.querySelector('.ui-nav');
@@ -1026,6 +1035,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
   function placeToast() {
     if (!toastEl) return;
+    seed();
     var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
     if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
@@ -1601,6 +1611,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   window.UI = { on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
+  doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
 })();
 
 </script>

@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+NAME: Stack test
+IDEA: a page on the kit that never calls UI.show at start
+PALETTE: #ffffff, #1e7a5a, #111111, #f2f2f7, #f5a623
+-->
+<html lang="en-GB" data-kit="1" data-seed="#1e7a5a" data-mood="light" data-corners="soft" data-density="regular" data-ai="1">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stack test</title>
+<!--KIT-->
+</head><body>
+<div class="ui-app">
+<section class="ui-screen has-tabbar" id="home">
+<header class="ui-nav"><div class="ui-nav-l"></div><div class="ui-nav-title">Home</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><h1 class="ui-largetitle">Home</h1>
+<div class="ui-pad"><button class="ui-btn block" id="go" onclick="UI.push('more')">Open more</button>
+<button class="ui-btn block tinted" id="say" onclick="UI.toast('Saved', {undo: function () {}})">Save</button>
+<div id="cal"></div></div></div>
+<nav class="ui-tabbar"><button class="ui-tab on" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-home"/></svg>Home</button><button class="ui-tab" data-tab="two"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-list"/></svg>Two</button></nav>
+</section>
+<section class="ui-screen" id="more" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" id="back" onclick="UI.pop()">Back</button></div><div class="ui-nav-title">More</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><h1 class="ui-largetitle">More</h1></div>
+</section>
+</div>
+<script>
+// Days handed to the kit's helpers as Dates and as text must both work.
+UI.calendar(document.getElementById('cal'), { month: '2026-12', sel: new Date(2026, 11, 3), mark: function (d) { return d === '2026-12-03' ? 'on' : ''; } });
+</script>
+</body></html>

@@ -1,0 +1,435 @@
+<!doctype html>
+<!--
+NAME: Bedtime Ledger
+IDEA: A calm night ledger: one tap when you get into bed, one when you get up, and the hours in bed add up under a moon.
+SHORT: Log bed and wake, see your hours
+PALETTE: #14183a, #8ea2ff, #1e2450, #eef0fb, #f3d58a
+MODEL: Sleep Cycle, AutoSleep and Pillow lead with one large ring for last night's time in bed, a week of small rings above or below it, and a round control that starts the night; this follows that, with a tab bar of Tonight, History and Trends.
+STYLE: nav three-tab bar, action one big round moon button in the ring's foot, header large title with the date, list ledger rows with a night bar, settings sheet of rows
+WORLD: Someone in a dark bedroom at night and in the morning; a moon, a pillow, a bedside lamp, a clock face, a folded duvet.
+DRAW: Flat shapes in deep indigo with a pale gold moon, thin cream outlines at 1.5px, two tones per object, light from the top right, no gradients except the moon glow.
+-->
+<html lang="en-GB" data-kit="1" data-seed="#8ea2ff" data-mood="dark" data-corners="soft" data-density="regular" data-pin-dark="bg:#14183a;surface:#1e2450;surface2:#1e2450;ink:#eef0fb" data-ai="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bedtime Ledger</title>
+<!--KIT-->
+<style>
+:root{--bl-gold:#f3d58a;--bl-deep:#0e1230;--bl-mid:#222a5e;--bl-star:#eef0fb}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+html,body{height:100%;margin:0;overflow:hidden}
+.bl-band{position:relative;margin:0 -16px;padding:8px 16px 28px;background:var(--bl-deep);overflow:hidden;isolation:isolate}
+.bl-scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.bl-twinkle{animation:bl-tw 5s ease-in-out infinite}
+.bl-twinkle.b{animation-delay:-2s}.bl-twinkle.c{animation-delay:-3.4s}
+@keyframes bl-tw{0%,100%{opacity:.35}50%{opacity:1}}
+.bl-dial{position:relative;width:236px;height:236px;margin:12px auto 0;display:grid;place-items:center}
+.bl-dial>*{grid-area:1/1}
+.bl-dial .bl-ringbox{width:236px;height:236px}
+.bl-mid{text-align:center;display:grid;gap:2px;justify-items:center}
+.bl-mid .ui-bignum{font-family:var(--ui-display);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bl-mid small{font-size:13px;color:var(--ink2)}
+.bl-state{text-align:center;margin-top:14px;font-size:15px;color:var(--ink2)}
+.bl-state b{color:var(--bl-gold);font-weight:700;font-variant-numeric:tabular-nums}
+.bl-go{display:flex;margin:16px auto 0;gap:10px;align-items:center;justify-content:center}
+.bl-moonbtn{display:flex;align-items:center;gap:10px;padding:0 26px;height:54px;border-radius:27px;border:0;background:var(--bl-gold);color:#241d0a;font:700 17px var(--ui-font);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.bl-moonbtn:active{transform:scale(.97)}
+.bl-moonbtn svg{width:22px;height:22px}
+.bl-weekhead{display:flex;justify-content:space-between;align-items:baseline;margin:32px 0 8px}
+.bl-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.bl-day{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.bl-day.on{color:var(--ink)}
+.bl-day .bl-r{width:36px;height:36px}
+.bl-figs{display:grid;grid-template-columns:repeat(3,1fr);margin:32px 0 0}
+.bl-figs div{padding:0 0 0 12px;border-left:1px solid var(--line)}
+.bl-figs div:first-child{border-left:0;padding-left:0}
+.bl-figs b{display:block;font:700 22px var(--ui-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--ink)}
+.bl-figs span{font-size:13px;color:var(--ink2)}
+.bl-led{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 0 12px 0;text-align:left;background:none;border:0;color:var(--ink);font:inherit}
+.bl-led+.bl-led{border-top:1px solid var(--line)}
+.bl-led .bl-d{font:700 17px var(--ui-display);color:var(--ink);font-variant-numeric:tabular-nums}
+.bl-led .bl-d small{display:block;font:400 13px var(--ui-font);color:var(--ink2)}
+.bl-bar{height:8px;border-radius:4px;background:var(--fill);position:relative;overflow:hidden}
+.bl-bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.bl-times{font-size:13px;color:var(--ink2);margin-top:6px;font-variant-numeric:tabular-nums}
+.bl-hrs{font:700 17px var(--ui-display);font-variant-numeric:tabular-nums;text-align:right}
+.bl-hrs small{display:block;font:400 13px var(--ui-font);color:var(--ink2)}
+.bl-sec{margin-top:32px}
+.bl-chart{height:170px}
+.bl-celebrate{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;background:var(--surface);border-radius:16px;padding:20px 24px;text-align:center;transition:opacity .3s,transform .3s cubic-bezier(.2,.8,.2,1);z-index:50}
+.bl-celebrate.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.bl-field{display:grid;gap:6px;margin-bottom:16px}
+.bl-field label{font-size:13px;color:var(--ink2)}
+.bl-empty{display:grid;justify-items:center;text-align:center;gap:8px;padding:24px 0}
+.bl-empty svg{width:96px;height:64px}
+</style>
+</head>
+
+<body>
+<div class="ui-app">
+<section class="ui-screen has-tabbar" id="home">
+<header class="ui-nav"><div class="ui-nav-l"></div><div class="ui-nav-title">Tonight</div><div class="ui-nav-r"><button class="ui-iconbtn bare" aria-label="Settings" onclick="UI.push('set')"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button></div></header>
+<div class="ui-scroll">
+<div class="bl-band">
+<svg class="bl-scene" viewBox="0 0 390 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<circle cx="326" cy="64" r="62" fill="#f3d58a" opacity=".07"/><circle cx="326" cy="64" r="40" fill="#f3d58a" opacity=".1"/>
+<path d="M326 36a28 28 0 1 0 14 52 22 22 0 0 1-14-52z" fill="#f3d58a"/>
+<g fill="#eef0fb"><circle class="bl-twinkle" cx="40" cy="50" r="1.6"/><circle class="bl-twinkle b" cx="92" cy="110" r="1.2"/><circle class="bl-twinkle c" cx="150" cy="38" r="1.5"/><circle class="bl-twinkle b" cx="250" cy="96" r="1.2"/><circle class="bl-twinkle" cx="30" cy="190" r="1.2"/><circle class="bl-twinkle c" cx="368" cy="170" r="1.5"/><circle class="bl-twinkle" cx="212" cy="30" r="1.2"/></g>
+<path d="M0 380 Q90 350 190 372 T390 360 V420 H0Z" fill="#1e2450"/><path d="M0 404 Q110 382 210 398 T390 392 V420 H0Z" fill="#222a5e"/>
+</svg>
+<h1 class="ui-largetitle" style="margin:4px 0 0" id="dateT">Today</h1>
+<div class="bl-dial"><div class="bl-ringbox" id="ring"></div><div class="bl-mid"><span class="ui-bignum" id="bigHrs">0h 00</span><small id="bigLbl">in bed last night</small></div></div>
+<div class="bl-state" id="state"></div>
+<div class="bl-go"><button class="bl-moonbtn" id="mainBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></svg><span id="mainTxt">I’m getting into bed</span></button></div>
+</div>
+<div class="ui-pad">
+<div class="bl-weekhead"><h2 class="ui-title3" style="margin:0">This week</h2><span class="ui-footnote" style="color:var(--ink2)">Hours in bed</span></div>
+<div class="bl-week" id="week"></div>
+<div class="bl-figs"><div><b id="fAvg">—</b><span>7-night average</span></div><div><b id="fBed">—</b><span>Usual bedtime</span></div><div><b id="fWake">—</b><span>Usual wake-up</span></div></div>
+<div class="bl-figs" style="margin-top:20px"><div><b id="fDebt">—</b><span>Owed this week</span></div><div><b id="fCons">—</b><span>Consistency</span></div><div><b id="fDays">—</b><span id="fDaysL">Days to 29 June</span></div></div>
+<div id="homeEmpty" class="bl-empty">
+<svg viewBox="0 0 96 64" fill="none" stroke="#eef0fb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="30" width="84" height="26" rx="6" fill="#222a5e"/><rect x="6" y="22" width="22" height="34" rx="5" fill="#1e2450"/><rect x="32" y="22" width="30" height="14" rx="6" fill="#8ea2ff" opacity=".6"/><path d="M6 44h84"/><path d="M78 12a8 8 0 1 0 4 15 6.5 6.5 0 0 1-4-15z" fill="#f3d58a" stroke="none"/></svg>
+<div class="ui-headline">Your nights will list here</div>
+<div class="ui-subhead">Tap the button when you get into bed and again when you get up.</div>
+<button class="ui-btn tinted md" id="addPast">Add a night I forgot</button>
+</div>
+</div>
+</div>
+<nav class="ui-tabbar">
+<button class="ui-tab on" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-moon"/></svg>Tonight</button>
+<button class="ui-tab" data-tab="hist"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-list"/></svg>History</button>
+<button class="ui-tab" data-tab="trend"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-chart"/></svg>Trends</button>
+</nav>
+</section>
+
+<section class="ui-screen has-tabbar" id="hist" hidden>
+<header class="ui-nav"><div class="ui-nav-l"></div><div class="ui-nav-title">History</div><div class="ui-nav-r"><button class="ui-iconbtn bare" id="addH" aria-label="Add a night"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg></button></div></header>
+<div class="ui-scroll"><div class="ui-pad">
+<h1 class="ui-largetitle">History</h1>
+<div class="ui-seg" data-panes="hp" id="hseg"><button class="on">List</button><button>Calendar</button></div>
+<div id="hp" style="margin-top:16px">
+<div class="ui-pane">
+<div class="ui-search"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-search"/></svg><input id="hq" placeholder="Search notes and tags" autocomplete="off"></div>
+<div class="ui-chips scroll" id="hf" style="margin:12px 0"><button class="ui-chip on" data-f="all">All</button><button class="ui-chip" data-f="short">Under goal</button><button class="ui-chip" data-f="late">Late bedtime</button><button class="ui-chip" data-f="wake">Woke up</button></div>
+<div class="ui-list ui-plain" id="hl"></div>
+<div id="hEmpty" class="bl-empty" hidden><div class="ui-headline">No nights yet</div><div class="ui-subhead">Log one with the moon button or add one by hand.</div></div>
+</div>
+<div class="ui-pane" hidden>
+<div id="cal"></div>
+<p class="ui-footnote" style="color:var(--ink2);margin-top:12px">Darker days are nights closer to your goal. Tap a day to open it.</p>
+</div>
+</div>
+</div></div>
+<nav class="ui-tabbar">
+<button class="ui-tab" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-moon"/></svg>Tonight</button>
+<button class="ui-tab on" data-tab="hist"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-list"/></svg>History</button>
+<button class="ui-tab" data-tab="trend"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-chart"/></svg>Trends</button>
+</nav>
+</section>
+
+<section class="ui-screen has-tabbar" id="trend" hidden>
+<header class="ui-nav"><div class="ui-nav-l"></div><div class="ui-nav-title">Trends</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><div class="ui-pad">
+<h1 class="ui-largetitle">Trends</h1>
+<div class="ui-seg" id="tseg"><button class="on">Week</button><button>Month</button><button>Year</button></div>
+<div class="bl-sec" style="margin-top:20px"><h2 class="ui-title3" style="margin:0 0 8px">Hours in bed</h2><div class="bl-chart" id="chBed"></div></div>
+<div class="bl-sec"><h2 class="ui-title3" style="margin:0 0 8px">Time asleep</h2><div class="bl-chart" id="chSl"></div></div>
+<div class="bl-figs" id="tfig"></div>
+<div class="bl-sec"><h2 class="ui-title3" style="margin:0 0 8px">Best and worst</h2><div class="ui-list ui-plain" id="bw"></div></div>
+<div class="bl-sec"><h2 class="ui-title3" style="margin:0 0 8px">How you felt against sleep</h2><div class="bl-chart" id="chFeel"></div><p class="ui-footnote" style="color:var(--ink2)" id="feelNote"></p></div>
+<div class="bl-sec"><h2 class="ui-title3" style="margin:0 0 8px">Tags</h2><div class="ui-list ui-plain" id="tagL"></div></div>
+</div></div>
+<nav class="ui-tabbar">
+<button class="ui-tab" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-moon"/></svg>Tonight</button>
+<button class="ui-tab" data-tab="hist"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-list"/></svg>History</button>
+<button class="ui-tab on" data-tab="trend"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-chart"/></svg>Trends</button>
+</nav>
+</section>
+
+<section class="ui-screen ui-settings" id="set" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" onclick="UI.pop()">Back</button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><div class="ui-pad">
+<h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Sleep goal</h2></div>
+<div class="ui-list">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Hours in bed</span></span><div class="ui-stepper" id="sGoal"><button>−</button><span>8</span><button>+</button></div></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Wake-up time</span></span><input class="ui-input" type="time" id="sWake" style="width:120px"></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Bedtime to hit it</span><span class="ui-row-sub" id="sBedNote"></span></span></div>
+</div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Display</h2></div>
+<div class="ui-list">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">24-hour time</span></span><button class="ui-switch" role="switch" aria-checked="false" id="s24"></button></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Week starts on Monday</span></span><button class="ui-switch" role="switch" aria-checked="true" id="sMon"></button></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Night screen after 9pm</span><span class="ui-row-sub">Dims the logging screen</span></span><button class="ui-switch" role="switch" aria-checked="true" id="sDim"></button></div>
+</div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Shift work</h2></div>
+<div class="ui-list">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Plan by day</span><span class="ui-row-sub">Set a different bedtime for each weekday</span></span><button class="ui-switch" role="switch" aria-checked="false" id="sShift"></button></div>
+</div>
+<div class="ui-list" id="shiftL" hidden style="margin-top:12px"></div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Target date</h2></div>
+<div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Counting down to</span></span><input class="ui-input" type="date" id="sDate" style="width:150px"></div></div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Your data</h2></div>
+<div class="ui-list"><button class="ui-row" id="sWipe" data-confirm="Remove every night? This cannot be undone."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Erase all nights</span></span></button></div></div>
+</div></div>
+</section>
+
+<div class="ui-sheet" id="nightSheet" hidden>
+<div class="ui-sheet-grab"></div>
+<div class="ui-sheet-head"><button class="ui-navbtn" id="nCancel">Cancel</button><h2 id="nTitle">Add a night</h2><button class="ui-navbtn strong" id="nSave">Save</button></div>
+<div class="ui-sheet-body"><div class="ui-pad">
+<div class="bl-field"><label>Got into bed</label><input class="ui-input" type="datetime-local" id="nBed"></div>
+<div class="bl-field"><label>Got up</label><input class="ui-input" type="datetime-local" id="nUp"></div>
+<div class="bl-field"><label>Minutes to fall asleep</label><div class="ui-stepper" id="nLat"><button>−</button><span>15</span><button>+</button></div></div>
+<div class="bl-field"><label>Times you woke in the night</label><div class="ui-stepper" id="nWk"><button>−</button><span>0</span><button>+</button></div></div>
+<div class="bl-field"><label>Minutes awake in the night</label><div class="ui-stepper" id="nAw"><button>−</button><span>0</span><button>+</button></div></div>
+<div class="bl-field"><label>How do you feel</label><div class="ui-chips" id="nFeel"></div></div>
+<div class="bl-field"><label>Tags</label><div class="ui-chips" id="nTags"></div></div>
+<div class="bl-field"><label>Note</label><input class="ui-input" id="nNote" placeholder="Anything about the night" autocomplete="off"></div>
+<button class="ui-btn danger block md" id="nDel" hidden style="margin-top:32px" data-confirm="Delete this night?">Delete this night</button>
+</div></div>
+</div>
+
+<div class="ui-sheet" id="morningSheet" hidden>
+<div class="ui-sheet-grab"></div>
+<div class="ui-sheet-head"><button class="ui-navbtn" id="mSkip">Skip</button><h2>Good morning</h2><button class="ui-navbtn strong" id="mSave">Save</button></div>
+<div class="ui-sheet-body"><div class="ui-pad">
+<div class="ui-headline" id="mSum" style="margin-bottom:16px"></div>
+<div class="bl-field"><label>Minutes it took to fall asleep</label><div class="ui-stepper" id="mLat"><button>−</button><span>15</span><button>+</button></div></div>
+<div class="bl-field"><label>Times you woke in the night</label><div class="ui-stepper" id="mWk"><button>−</button><span>0</span><button>+</button></div></div>
+<div class="bl-field"><label>Minutes awake in the night</label><div class="ui-stepper" id="mAw"><button>−</button><span>0</span><button>+</button></div></div>
+<div class="bl-field"><label>How do you feel</label><div class="ui-chips" id="mFeel"></div></div>
+<div class="bl-field"><label>Tags</label><div class="ui-chips" id="mTags"></div></div>
+</div></div>
+</div>
+
+<div class="ui-sheet" id="windSheet" hidden>
+<div class="ui-sheet-grab"></div>
+<div class="ui-sheet-head"><button class="ui-navbtn" onclick="UI.close('windSheet')">Close</button><h2>Wind down</h2><span style="width:60px"></span></div>
+<div class="ui-sheet-body"><div class="ui-pad" style="text-align:center;padding-top:16px">
+<div class="ui-footnote" style="color:var(--ink2)">Bedtime for your goal</div>
+<div class="ui-bignum md" id="wBed" style="font-family:var(--ui-display);margin:4px 0 16px">22:30</div>
+<div class="ui-subhead" id="wLeft" style="margin-bottom:24px"></div>
+<div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Tonight’s tags</span><span class="ui-row-sub">Mark what you had today</span></span></div></div>
+<div class="ui-chips" id="wTags" style="margin:12px 0 24px;justify-content:center"></div>
+<button class="ui-btn block" id="wGo">I’m getting into bed</button>
+</div></div>
+</div>
+
+<div class="bl-celebrate" id="cel"><div class="ui-headline" id="celT">Goal reached</div><div class="ui-subhead" id="celS"></div></div>
+</div>
+
+<style>
+.bl-dim .bl-band{filter:brightness(.78)}
+.bl-dim .ui-scroll{filter:brightness(.92)}
+.bl-r{width:36px;height:36px;display:block}
+.bl-tag{display:inline-block;font-size:12px;color:var(--ink2);background:var(--fill);border-radius:6px;padding:2px 6px;margin:4px 4px 0 0}
+</style>
+
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+(async()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MIN=60000,TAGS=['Caffeine','Stress','Exercise','Alcohol','Late meal','Screens','Nap'],FEELS=['Rough','Tired','OK','Good','Great'];
+let S={nights:[],cur:null,goal:8,wake:'07:00',h24:false,mon:true,dim:true,shift:false,shiftBed:{},date:'',tipDone:false};
+try{const v=await host.get('bl2');if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
+if(!S.date){const y=new Date().getFullYear();let d=new Date(y,5,29);if(d<new Date())d=new Date(y+1,5,29);S.date=ymd(d)}
+if(!Array.isArray(S.nights))S.nights=[];
+function save(){try{host.set('bl2',S)}catch(e){}}
+function pad(n){return String(n).padStart(2,'0')}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function loc(t){const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function hm(m){m=Math.max(0,Math.round(m));return Math.floor(m/60)+'h '+pad(m%60)}
+function clock(t){const d=new Date(t);let h=d.getHours(),m=pad(d.getMinutes());if(S.h24)return pad(h)+':'+m;const a=h<12?'am':'pm';h=h%12||12;return h+':'+m+a}
+function clockM(mins){mins=((Math.round(mins)%1440)+1440)%1440;const t=new Date();t.setHours(0,mins,0,0);return clock(t)}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function inBed(n){return (n.up-n.bed)/MIN}
+function asleep(n){return Math.max(0,inBed(n)-(n.lat||0)-(n.aw||0))}
+function nightDay(n){return ymd(new Date(n.up))}
+const sorted=()=>S.nights.slice().sort((a,b)=>b.up-a.up);
+function goalMin(){return S.goal*60}
+function wakeMins(){const [h,m]=S.wake.split(':').map(Number);return h*60+m}
+function bedFor(dow){if(S.shift&&S.shiftBed[dow]!=null)return S.shiftBed[dow];return wakeMins()-goalMin()}
+function dayStart(d){const x=new Date(d);x.setHours(0,0,0,0);return x}
+function lastN(k){const c=Date.now()-k*864e5;return S.nights.filter(n=>n.up>=c)}
+function bedMin(n){const d=new Date(n.bed);let m=d.getHours()*60+d.getMinutes();if(m<720)m+=1440;return m}
+function wakeMin(n){const d=new Date(n.up);return d.getHours()*60+d.getMinutes()}
+function sd(a){if(a.length<2)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/a.length)}
+function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function consistency(){const a=lastN(14);if(a.length<3)return null;const s=(sd(a.map(bedMin))+sd(a.map(wakeMin)))/2;return Math.max(0,Math.round(100-s*0.55))}
+function weekStart(){const d=dayStart(new Date());const dow=d.getDay();const back=S.mon?(dow+6)%7:dow;d.setDate(d.getDate()-back);return d}
+function debt(){const ws=weekStart().getTime();let owed=0;const days=Math.max(1,Math.floor((dayStart(new Date())-ws)/864e5)+1);const per={};S.nights.forEach(n=>{if(n.up>=ws)per[nightDay(n)]=(per[nightDay(n)]||0)+inBed(n)});const d0=new Date(ws);for(let i=0;i<days;i++){const k=ymd(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i));if(per[k]!=null)owed+=goalMin()-per[k]}return owed}
+
+// ring
+function ringTo(frac){UI.ring($('#ring'),Math.min(1,frac),236,14,'var(--accent)')}
+function draw(){
+const now=Date.now(),cur=S.cur;
+const dt=new Date();$('#dateT').textContent=dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const s=sorted(),last=s[0];
+if(cur){const m=(now-cur.bed)/MIN;$('#bigHrs').textContent=hm(m);$('#bigLbl').textContent='in bed so far';ringTo(m/goalMin());$('#state').innerHTML='In bed since <b>'+clock(cur.bed)+'</b> · goal <b>'+hm(goalMin())+'</b>';$('#mainTxt').textContent='I’m up'}
+else{$('#mainTxt').textContent='I’m getting into bed';if(last){const m=inBed(last);$('#bigHrs').textContent=hm(m);$('#bigLbl').textContent='in bed last night';ringTo(m/goalMin());const a=asleep(last);$('#state').innerHTML='Asleep about <b>'+hm(a)+'</b> · goal <b>'+hm(goalMin())+'</b>'}else{$('#bigHrs').textContent='0h 00';$('#bigLbl').textContent='in bed last night';ringTo(0);$('#state').innerHTML='Goal <b>'+hm(goalMin())+'</b> · nothing logged yet'}}
+// week
+const ws=weekStart(),per={};S.nights.forEach(n=>per[nightDay(n)]=(per[nightDay(n)]||0)+inBed(n));
+const names=S.mon?['M','T','W','T','F','S','S']:['S','M','T','W','T','F','S'];
+const wk=$('#week');if(!wk.children.length){wk.innerHTML=names.map(()=>'<div class="bl-day"><span class="bl-r"></span><i></i></div>').join('')}
+const tk=ymd(new Date());
+[...wk.children].forEach((c,i)=>{const d=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+i),k=ymd(d);c.classList.toggle('on',k===tk);c.lastChild.textContent=names[i];UI.ring(c.firstChild,Math.min(1,(per[k]||0)/goalMin()),36,4,'var(--accent)')});
+// figures
+const l7=lastN(7);
+$('#fAvg').textContent=l7.length?hm(avg(l7.map(inBed))):'—';
+$('#fBed').textContent=l7.length?clockM(avg(l7.map(bedMin))):'—';
+$('#fWake').textContent=l7.length?clockM(avg(l7.map(wakeMin))):'—';
+if(S.nights.length){const d=debt();$('#fDebt').textContent=(d>0?'−':'+')+hm(Math.abs(d)).replace(' 00','h')}else $('#fDebt').textContent='—';
+$('#fDebt').style.color=S.nights.length&&debt()>0?'var(--warn)':'var(--ink)';
+const c=consistency();$('#fCons').textContent=c==null?'—':c+'/100';
+const dd=Math.ceil((new Date(S.date+'T00:00')-dayStart(new Date()))/864e5);
+$('#fDays').textContent=dd>=0?dd:'—';
+$('#fDaysL').textContent='Days to '+new Date(S.date+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'});
+$('#homeEmpty').hidden=S.nights.length>0;
+}
+let ticker=setInterval(()=>{if(S.cur&&UI.top()==='home')draw()},30000);
+
+// start/stop
+$('#mainBtn').onclick=()=>{
+if(!S.cur){S.cur={bed:Date.now(),tags:S.pendTags||[]};S.pendTags=null;save();draw();UI.toast('Sleep well. Logged '+clock(S.cur.bed))}
+else{finishNight()}};
+let mCtx=null;
+function finishNight(){
+const up=Date.now(),bed=S.cur.bed;
+if(up-bed<5*MIN){UI.toast('That was under five minutes, so it was cancelled');S.cur=null;save();draw();return}
+mCtx={id:nid(),bed,up,lat:15,wk:0,aw:0,feel:null,tags:(S.cur.tags||[]).slice(),note:''};
+S.cur=null;
+$('#mSum').textContent='In bed '+hm((up-bed)/MIN)+', '+clock(bed)+' to '+clock(up);
+$('#mLat span').textContent=15;$('#mWk span').textContent=0;$('#mAw span').textContent=0;
+chips('#mFeel',FEELS,mCtx.feel==null?[]:[mCtx.feel],true,i=>mCtx.feel=i);
+chips('#mTags',TAGS,mCtx.tags,false,null);
+UI.sheet('morningSheet')}
+function commitMorning(){const o=mCtx;S.nights.push({id:o.id,bed:o.bed,up:o.up,lat:o.lat,wk:o.wk,aw:o.aw,feel:o.feel,tags:o.tags,note:''});mCtx=null;save();draw();renderAll();goalCheck(S.nights[S.nights.length-1])}
+function goalCheck(n){if(inBed(n)>=goalMin()-15){const c=$('#cel');$('#celT').textContent='Goal reached';$('#celS').textContent=hm(inBed(n))+' in bed';c.classList.add('show');setTimeout(()=>c.classList.remove('show'),2200)}}
+$('#mSave').onclick=()=>{UI.close('morningSheet');commitMorning()};
+$('#mSkip').onclick=()=>{UI.close('morningSheet');commitMorning()};
+
+function stepper(sel,min,max,step,cb){const el=$(sel),sp=el.querySelector('span');const[b1,b2]=el.querySelectorAll('button');
+b1.onclick=()=>{let v=Math.max(min,+sp.textContent-step);sp.textContent=v;cb&&cb(v)};
+b2.onclick=()=>{let v=Math.min(max,+sp.textContent+step);sp.textContent=v;cb&&cb(v)}}
+stepper('#mLat',0,240,5,v=>mCtx&&(mCtx.lat=v));stepper('#mWk',0,20,1,v=>mCtx&&(mCtx.wk=v));stepper('#mAw',0,300,5,v=>mCtx&&(mCtx.aw=v));
+function chips(sel,items,on,single,cb){const el=$(sel);el.innerHTML=items.map((t,i)=>'<button class="ui-chip'+((single?on.includes(i):on.includes(t))?' on':'')+'" data-i="'+i+'">'+esc(t)+'</button>').join('');
+[...el.children].forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(single){const was=b.classList.contains('on');[...el.children].forEach(x=>x.classList.remove('on'));if(!was)b.classList.add('on');cb&&cb(was?null:i)}else{b.classList.toggle('on');const t=items[i];const k=b.classList.contains('on');if(on.includes(t)!==k){k?on.push(t):on.splice(on.indexOf(t),1)}cb&&cb(on)}})}
+
+// night editor
+let eN=null;
+function openNight(n){
+eN=n?Object.assign({},n,{tags:(n.tags||[]).slice()}):{id:nid(),bed:dayStart(new Date()).getTime()-2*3600e3,up:dayStart(new Date()).getTime()+7*3600e3,lat:15,wk:0,aw:0,feel:null,tags:[],note:'',isNew:true};
+$('#nTitle').textContent=n?'Edit night':'Add a night';
+$('#nBed').value=loc(eN.bed);$('#nUp').value=loc(eN.up);
+$('#nLat span').textContent=eN.lat||0;$('#nWk span').textContent=eN.wk||0;$('#nAw span').textContent=eN.aw||0;$('#nNote').value=eN.note||'';
+chips('#nFeel',FEELS,eN.feel==null?[]:[eN.feel],true,i=>eN.feel=i);
+chips('#nTags',TAGS,eN.tags,false,null);
+$('#nDel').hidden=!n;UI.sheet('nightSheet')}
+stepper('#nLat',0,240,5,v=>eN.lat=v);stepper('#nWk',0,20,1,v=>eN.wk=v);stepper('#nAw',0,300,5,v=>eN.aw=v);
+$('#nCancel').onclick=()=>UI.close('nightSheet');
+$('#nSave').onclick=()=>{
+const b=new Date($('#nBed').value).getTime(),u=new Date($('#nUp').value).getTime();
+if(!b||isNaN(b)){UI.need($('#nBed'),'Add when you got into bed');return}
+if(!u||isNaN(u)||u<=b){UI.need($('#nUp'),'Wake-up must be after bedtime');return}
+eN.bed=b;eN.up=u;eN.note=$('#nNote').value.trim();
+const i=S.nights.findIndex(x=>x.id===eN.id);const rec={id:eN.id,bed:b,up:u,lat:eN.lat,wk:eN.wk,aw:eN.aw,feel:eN.feel,tags:eN.tags,note:eN.note};
+if(i>=0)S.nights[i]=rec;else S.nights.push(rec);
+save();UI.close('nightSheet');draw();renderAll();UI.toast(i>=0?'Night updated':'Night added')};
+$('#nDel').onclick=()=>{const i=S.nights.findIndex(x=>x.id===eN.id);if(i<0)return;const gone=S.nights.splice(i,1)[0];save();UI.close('nightSheet');draw();renderAll();UI.toast('Night deleted',{undo:()=>{S.nights.push(gone);save();draw();renderAll()}})};
+$('#addH').onclick=()=>openNight();$('#addPast').onclick=()=>openNight();
+
+// history
+let hf='all',hq='';
+function dayLabel(n){return new Date(n.up).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function renderHist(){
+const wb=bedFor(new Date().getDay());
+let a=sorted().filter(n=>{
+if(hf==='short'&&inBed(n)>=goalMin())return false;
+if(hf==='late'){const exp=wakeMins()-goalMin();let b=bedMin(n)%1440;if(!(b>(exp+45+1440)%1440&&true)&&!(bedMin(n)>exp+1440+45))return false}
+if(hf==='wake'&&!(n.wk>0))return false;
+if(hq){const t=((n.note||'')+' '+(n.tags||[]).join(' ')).toLowerCase();if(!t.includes(hq))return false}
+return true});
+$('#hEmpty').hidden=a.length>0;
+const L=$('#hl');L.innerHTML='';
+const mx=Math.max(goalMin()*1.25,...a.map(inBed),1);
+a.forEach(n=>{
+const w=document.createElement('div');w.className='ui-swipe';
+const ib=inBed(n),fl=goalMin()/mx*100;
+w.innerHTML='<div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="bl-led" style="padding-left:16px;padding-right:16px"><span class="bl-d">'+new Date(n.up).getDate()+'<small>'+new Date(n.up).toLocaleDateString('en-GB',{month:'short'})+'</small></span><span><span class="bl-bar"><i style="left:0;width:'+Math.min(100,ib/mx*100)+'%;'+(ib<goalMin()-30?'opacity:.55':'')+'"></i></span><span class="bl-times" style="display:block">'+clock(n.bed)+' to '+clock(n.up)+(n.lat?' · '+n.lat+' min to drop off':'')+(n.wk?' · woke '+n.wk+'×':'')+'</span>'+((n.tags||[]).map(t=>'<span class="bl-tag">'+esc(t)+'</span>').join(''))+(n.note?'<span class="bl-times" style="display:block">'+esc(n.note)+'</span>':'')+'</span><span class="bl-hrs">'+hm(ib)+'<small>asleep '+hm(asleep(n))+'</small></span></button></div>';
+w.querySelector('.bl-led').onclick=()=>openNight(n);
+L.appendChild(w);
+UI.swipeRow(w,()=>{const i=S.nights.findIndex(x=>x.id===n.id);if(i<0)return;const gone=S.nights.splice(i,1)[0];save();draw();renderAll();UI.toast('Night deleted',{undo:()=>{S.nights.push(gone);save();draw();renderAll()}})})})}
+$('#hf').onclick=e=>{const b=e.target.closest('.ui-chip');if(!b)return;$$('#hf .ui-chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');hf=b.dataset.f;renderHist()};
+$('#hq').oninput=e=>{hq=e.target.value.trim().toLowerCase();renderHist()};
+let calM=new Date();
+function renderCal(){const per={};S.nights.forEach(n=>per[nightDay(n)]=(per[nightDay(n)]||0)+inBed(n));
+UI.calendar($('#cal'),{month:calM,mark:d=>{const v=per[ymd(d)];return v!=null?Math.min(1,v/goalMin()):null},onTap:d=>{const n=S.nights.find(x=>nightDay(x)===ymd(d));if(n)openNight(n);else UI.toast('Nothing logged for that day')},future:false})}
+
+// trends
+let tr=0;
+function seriesFor(){
+const days=[7,30,365][tr],end=dayStart(new Date());
+if(tr===2){const out=[];for(let i=11;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth()-i,1),e=new Date(d.getFullYear(),d.getMonth()+1,1);const a=S.nights.filter(n=>n.up>=d&&n.up<e);out.push({label:d.toLocaleDateString('en-GB',{month:'short'}).slice(0,1),b:a.length?avg(a.map(inBed))/60:0,s:a.length?avg(a.map(asleep))/60:0})}return out}
+const out=[];for(let i=days-1;i>=0;i--){const d=new Date(end.getFullYear(),end.getMonth(),end.getDate()-i),k=ymd(d);const a=S.nights.filter(n=>nightDay(n)===k);out.push({label:days===7?d.toLocaleDateString('en-GB',{weekday:'short'}).slice(0,1):String(d.getDate()),b:a.reduce((x,n)=>x+inBed(n),0)/60,s:a.reduce((x,n)=>x+asleep(n),0)/60})}return out}
+function renderTrend(){
+const sr=seriesFor();
+const ev=tr===0?1:tr===1?5:1;
+UI.bars($('#chBed'),{items:sr.map(x=>({label:x.label,v:x.b})),goal:S.goal,goalLabel:'Goal',fmt:v=>v.toFixed(1)+'h',height:170,every:ev});
+UI.bars($('#chSl'),{items:sr.map(x=>({label:x.label,v:x.s})),goal:S.goal,goalLabel:'Goal',fmt:v=>v.toFixed(1)+'h',height:170,every:ev});
+const days=[7,30,365][tr],a=lastN(days);
+$('#tfig').innerHTML='<div><b>'+(a.length?hm(avg(a.map(inBed))):'—')+'</b><span>Average in bed</span></div><div><b>'+(a.length?hm(avg(a.map(asleep))):'—')+'</b><span>Average asleep</span></div><div><b>'+(a.length?Math.round(avg(a.map(n=>n.lat||0)))+' min':'—')+'</b><span>To fall asleep</span></div>';
+const s=a.slice().sort((x,y)=>inBed(y)-inBed(x));
+$('#bw').innerHTML=s.length?[['Best',s[0]],['Shortest',s[s.length-1]]].map(([t,n])=>'<button class="ui-row" data-id="'+n.id+'"><span class="ui-row-main"><span class="ui-row-title">'+t+' night</span><span class="ui-row-sub">'+dayLabel(n)+'</span></span><span class="ui-row-value">'+hm(inBed(n))+'</span></button>').join(''):'<div class="ui-subhead" style="padding:8px 0">Log a few nights to see them here</div>';
+$$('#bw .ui-row').forEach(b=>b.onclick=()=>openNight(S.nights.find(x=>x.id===b.dataset.id)));
+const f=S.nights.filter(n=>n.feel!=null).sort((x,y)=>x.up-y.up).slice(-14);
+if(f.length>=3){UI.line($('#chFeel'),{points:f.map(n=>({t:n.up,v:n.feel+1})),height:150,fmt:v=>FEELS[Math.round(v)-1]||''});
+const hi=f.filter(n=>inBed(n)>=goalMin()-30),lo=f.filter(n=>inBed(n)<goalMin()-30);
+$('#feelNote').textContent=hi.length&&lo.length?'Nights near your goal: you felt '+(avg(hi.map(n=>n.feel+1))).toFixed(1)+' out of 5. Short nights: '+(avg(lo.map(n=>n.feel+1))).toFixed(1)+'.':'Rate how you feel each morning to compare.'}
+else{$('#chFeel').innerHTML='<div class="ui-subhead">Rate how you feel on three mornings to see this.</div>';$('#feelNote').textContent=''}
+const tg={};S.nights.forEach(n=>(n.tags||[]).forEach(t=>{(tg[t]=tg[t]||[]).push(inBed(n))}));
+const base=S.nights.length?avg(S.nights.map(inBed)):0;
+const rows=Object.keys(tg).map(t=>({t,n:tg[t].length,d:avg(tg[t])-base}));
+$('#tagL').innerHTML=rows.length?rows.map(r=>'<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+esc(r.t)+'</span><span class="ui-row-sub">'+r.n+' night'+(r.n>1?'s':'')+'</span></span><span class="ui-row-value">'+(r.d>=0?'+':'−')+Math.round(Math.abs(r.d))+' min</span></div>').join(''):'<div class="ui-subhead" style="padding:8px 0">Tag a night and its effect on your hours in bed shows here</div>'}
+$('#tseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#tseg').children].forEach(x=>x.classList.remove('on'));b.classList.add('on');tr=[...$('#tseg').children].indexOf(b);renderTrend()};
+function renderAll(){renderHist();renderCal();renderTrend()}
+$('#hseg').addEventListener('change',e=>{if(e.detail.index===1)renderCal()});
+
+// tabs
+$$('.ui-tab').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;$$('.ui-tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));UI.show(t);if(t==='hist')renderAll();if(t==='trend')renderTrend();if(t==='home')draw()});
+
+// settings
+function bedNote(){const b=bedFor(new Date().getDay());$('#sBedNote').textContent='Be in bed by '+clockM(b)+' to reach '+S.goal+'h before '+clockM(wakeMins())}
+stepper('#sGoal',4,12,1,v=>{S.goal=v;save();bedNote();draw();renderTrend()});
+$('#sGoal span').textContent=S.goal;
+$('#sWake').value=S.wake;$('#sWake').onchange=e=>{if(e.target.value){S.wake=e.target.value;save();bedNote();draw()}};
+function sw(id,key,cb){const el=$(id);UI.sw(el,!!S[key]);el.onclick=()=>{S[key]=!S[key];UI.sw(el,S[key]);save();cb&&cb()}}
+sw('#s24','h24',()=>{draw();renderAll();bedNote()});sw('#sMon','mon',()=>{$('#week').innerHTML='';draw();renderCal()});sw('#sDim','dim',dimCheck);
+sw('#sShift','shift',()=>{shiftUI();bedNote()});
+function shiftUI(){const L=$('#shiftL');L.hidden=!S.shift;if(!S.shift)return;const nm=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],dw=[1,2,3,4,5,6,0];
+L.innerHTML=nm.map((n,i)=>'<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+n+'</span></span><input class="ui-input" type="time" data-d="'+dw[i]+'" style="width:120px" value="'+(m=>pad(Math.floor(((m%1440)+1440)%1440/60))+':'+pad(((m%60)+60)%60))(bedFor(dw[i]))+'"></div>').join('');
+$$('#shiftL input').forEach(i=>i.onchange=()=>{const [h,m]=i.value.split(':').map(Number);S.shiftBed[i.dataset.d]=h*60+m;save();bedNote()})}
+$('#sDate').value=S.date;$('#sDate').onchange=e=>{if(e.target.value){S.date=e.target.value;save();draw()}};
+$('#sWipe').onclick=()=>{const old=S.nights;S.nights=[];S.cur=null;save();draw();renderAll();UI.toast('All nights erased',{undo:()=>{S.nights=old;save();draw();renderAll()}})};
+bedNote();shiftUI();
+
+// wind-down / night mode
+function dimCheck(){const h=new Date().getHours();document.body.classList.toggle('bl-dim',!!S.dim&&(h>=21||h<5))}
+dimCheck();setInterval(dimCheck,60000);
+$('#state').onclick=()=>{};
+const windTags=[];
+function openWind(){const b=bedFor(new Date().getDay());$('#wBed').textContent=clockM(b);const now=new Date(),nm=now.getHours()*60+now.getMinutes();let d=((b-nm)%1440+1440)%1440;$('#wLeft').textContent=d<=1?'It is time':(d>=1380?'Bedtime has just passed':'In '+hm(d));
+chips('#wTags',TAGS,windTags,false,null);UI.sheet('windSheet')}
+$('#wGo').onclick=()=>{UI.close('windSheet');S.pendTags=windTags.slice();windTags.length=0;if(!S.cur){S.cur={bed:Date.now(),tags:S.pendTags};S.pendTags=null;save();draw()}};
+$('.bl-state').addEventListener('contextmenu',e=>e.preventDefault());
+// wind-down link: small button under state
+const wl=document.createElement('button');wl.className='ui-btn plain sm';wl.textContent='Wind down';wl.style.cssText='display:block;margin:6px auto 0;color:var(--bl-gold)';wl.onclick=openWind;$('.bl-go').after(wl);
+
+draw();renderAll();
+})();
+</script>
+<!--IDEAS: Show days to 29 June as a goal bar | Copy last night’s tags in one tap | Show my usual bedtime drift this week-->
+<!--TOUR: [{"sel":"#mainBtn","say":"Tap when you get into bed, and again when you get up."},{"sel":"#addPast","say":"Add a night you forgot to log."},{"sel":".ui-tab[data-tab=hist]","say":"See every night, search it and open the calendar."}]-->
+</body></html>

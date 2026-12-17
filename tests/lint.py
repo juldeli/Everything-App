@@ -1,6 +1,7 @@
 """The look check's own test (16 December 2026). The checks for borrowed parts (gradient text, coloured glows, loops on
 things that are not live, a gradient hero with nothing drawn in it, no picture, empty parts that are grey words alone,
-exclamation marks, greetings, sales talk, labels in capitals) must each be found on a page made of exactly those
+exclamation marks, greetings, sales talk, labels in capitals, and since 17 December words at the very edge of the
+screen and words written across a drawing) must each be found on a page made of exactly those
 faults, and none of them on hand-made apps, which are what good looks like. The page is opened the way the journey
 opens it (lintDoc: the unseen copy with the measuring script in it), at the size the journey uses.
 
@@ -13,7 +14,7 @@ import os, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NEW = ['gradient_text', 'glow', 'pulse_dot', 'loop_text', 'gradient_hero', 'no_picture', 'bare_empty', 'shouty', 'greeting', 'hype', 'caps_labels']
+NEW = ['gradient_text', 'glow', 'pulse_dot', 'loop_text', 'gradient_hero', 'no_picture', 'bare_empty', 'shouty', 'greeting', 'hype', 'caps_labels', 'edge_text', 'text_on_drawing']
 GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'budget', 'meals', 'periods']
 pages = [os.path.join(ROOT, 'tests/lint/slop.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD]
 out = tempfile.mkdtemp()
@@ -25,6 +26,27 @@ subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', w
 problems = []
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # The kit with an app that leaves its first screen showing and never calls UI.show (17 December 2026): a pushed
+    # screen must still go back, a toast must sit above the tab bar, and the calendar must take a month as text.
+    sdir = tempfile.mkdtemp()
+    subprocess.run(['python3', os.path.join(ROOT, 'kit/build.py'), os.path.join(ROOT, 'tests/lint/stack.html'), os.path.join(sdir, 'stack.html')], check=True, cwd=ROOT)
+    spg = b.new_page(viewport={'width': 390, 'height': 720})
+    serr = []
+    spg.on('pageerror', lambda e: serr.append(str(e)[:120]))
+    spg.goto('file://' + os.path.join(sdir, 'stack.html'))
+    spg.wait_for_timeout(300)
+    spg.click('#go'); spg.wait_for_timeout(600)
+    spg.click('#back'); spg.wait_for_timeout(700)
+    if spg.evaluate("document.getElementById('more').hidden !== true || UI.top() !== 'home'"):
+        problems.append('kit: a screen pushed from a first screen the app never showed with UI.show did not go back')
+    spg.click('#say'); spg.wait_for_timeout(450)
+    if not spg.evaluate("document.querySelector('.ui-toast').classList.contains('up')"):
+        problems.append('kit: a toast on a screen with a tab bar should sit above it (the app never called UI.show)')
+    if not spg.evaluate("!!document.querySelector('#cal .ui-cal-d.on.sel')"):
+        problems.append('kit: the calendar should take a month as text and a chosen day as a Date')
+    if serr:
+        problems.append('kit stack page threw: ' + serr[0])
+    spg.close()
     ctx = b.new_context(viewport={'width': 390, 'height': 720})
     ctx.add_init_script("window.addEventListener('message', e => { if (e.data && e.data.__lint) window.__faults = e.data.faults; });")
     for f in pages:

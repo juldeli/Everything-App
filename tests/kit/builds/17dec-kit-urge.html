@@ -1,0 +1,368 @@
+<!doctype html>
+<!--
+NAME: Urge Log
+IDEA: A discreet daily count with a gentle ceiling, a streak that forgives a slip, and a calm reset button for the moment an urge hits.
+SHORT: Log it, cut back, ride out urges
+PALETTE: #fff6e8, #ff7a1a, #ffffff, #2a1d12, #2f9e6b
+MODEL: Seed and I Am Sober lead with one huge live number and a always-visible "I'm struggling" button; Habit Tracker adds the week strip as dots. Our first screen leads with today's count against your limit as one big dial, a week strip under it, a log button, and a pinned urge button, with Today, Progress and Reasons as three tabs.
+STYLE: nav floating capsule of three tabs, action tap the big dial to log plus a pinned urge button, header none (the dial is the header), list rounded day rows with dot meters, settings flip panel of plain switches
+WORLD: someone alone in their room, late evening or first thing in the morning, phone in one hand; a glass of water, a pair of trainers, a sunrise through the curtain, a notebook, a pocket timer
+DRAW: flat bold shapes, a 2px dark ink outline, two tones per colour, light from the top left, no gradients, no faces
+-->
+<html lang="en-GB" data-kit="1" data-seed="#ff7a1a" data-mood="light" data-corners="round" data-density="regular" data-pin="bg:#fff6e8;surface:#ffffff;surface2:#ffffff;ink:#2a1d12" data-ai="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Urge Log</title>
+<!--KIT-->
+<style>
+:root{--g2:#2f9e6b;--ink-o:#2a1d12;--sun:#ffc23d}
+.ul-band{position:relative;margin:0 -16px;padding:18px 16px 20px;background:var(--ink-o);color:#fff6e8;overflow:hidden}
+.ul-band .ui-largetitle{display:none}
+.ul-scene{position:absolute;inset:0;width:100%;height:100%}
+.ul-top{position:relative;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ul-date{font-size:15px;color:#ffd9b0}
+.ul-dialwrap{position:relative;display:grid;place-items:center;margin:4px auto 2px;width:220px;height:220px;border:0;background:none;padding:0;color:inherit;touch-action:manipulation}
+.ul-dialwrap>*{grid-area:1/1}
+.ul-dial{width:220px;height:220px;transform:rotate(-90deg)}
+.ul-dial circle{fill:none;stroke-width:16;stroke-linecap:round}
+.ul-dial .t{stroke:rgba(255,246,232,.14)}
+.ul-dial .f{stroke:var(--accent);transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.ul-dial .f.over{stroke:#ff5a4a}
+.ul-mid{display:grid;place-items:center;text-align:center;line-height:1}
+.ul-num{font-family:var(--ui-display);font-weight:700;font-size:64px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ul-of{font-size:13px;color:#ffd9b0;margin-top:4px}
+.ul-hint{position:relative;text-align:center;font-size:13px;color:#ffd9b0;margin-top:2px}
+.ul-hint b{color:#fff;font-weight:700}
+.ul-wk{display:flex;justify-content:space-between;margin:16px 0 4px}
+.ul-d{display:grid;justify-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.ul-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--fill);color:var(--ink2);font-variant-numeric:tabular-nums}
+.ul-dot.ok{background:var(--g2);color:#fff}
+.ul-dot.hi{background:var(--accent);color:var(--accent-ink)}
+.ul-dot.td{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.ul-figs{display:flex;margin:18px 0 6px}
+.ul-figs>div{flex:1;padding:0 12px;border-left:1px solid var(--line)}
+.ul-figs>div:first-child{border:0;padding-left:0}
+.ul-figs b{display:block;font-family:var(--ui-display);font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ul-figs span{font-size:13px;color:var(--ink2)}
+.ul-note{margin:18px 0 0;display:flex;gap:12px;align-items:center}
+.ul-note svg{flex:none;width:44px;height:44px}
+.ul-help{position:absolute;left:16px;right:16px;bottom:88px;z-index:3;display:flex;gap:10px}
+.ul-help .ui-btn{flex:1;background:var(--g2);color:#fff;box-shadow:0 2px 3px rgba(42,29,18,.2),0 8px 18px rgba(42,29,18,.16)}
+.ul-sos{display:grid;place-items:center;text-align:center;gap:14px;padding:20px 0}
+.ul-breath{width:220px;height:220px;display:grid;place-items:center}
+.ul-breath i{grid-area:1/1;width:140px;height:140px;border-radius:50%;background:var(--accent-soft);border:2px solid var(--ink-o);transform:scale(.6);transition:transform 4s ease-in-out}
+.ul-breath.in i{transform:scale(1.5)}
+.ul-breath b{grid-area:1/1;font-family:var(--ui-display);font-size:22px}
+.ul-row{display:flex;align-items:center;gap:12px;padding:12px 0}
+.ul-row .dd{width:48px;font-size:15px}
+.ul-row .dd b{display:block;font-size:17px}
+.ul-meter{flex:1;display:flex;gap:4px;flex-wrap:wrap}
+.ul-meter i{width:12px;height:12px;border-radius:50%;background:var(--accent)}
+.ul-meter i.o{background:#e5483a}
+.ul-meter i.z{background:var(--g2);width:auto;padding:0 8px;height:auto;border-radius:99px;color:#fff;font-size:12px;font-style:normal}
+.ul-badges{display:flex;gap:14px;overflow:auto;margin:0 -16px;padding:0 16px}
+.ul-bd{flex:none;width:84px;text-align:center;font-size:13px;color:var(--ink2)}
+.ul-bd svg{width:64px;height:64px;display:block;margin:0 auto 6px}
+.ul-bd.lock{opacity:.35;filter:grayscale(1)}
+.ul-reason{display:flex;gap:12px;align-items:center;padding:14px 0}
+.ul-reason svg{flex:none;width:36px;height:36px}
+.ul-pop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(42,29,18,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+.ul-pop.on{opacity:1;pointer-events:auto}
+.ul-pop>div{background:var(--surface);border-radius:28px;padding:24px;width:min(300px,84%);text-align:center;transform:scale(.9);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.ul-pop.on>div{transform:none}
+.ul-bar{padding-bottom:200px}
+@media (prefers-reduced-motion:reduce){.ul-breath i{transition:none}}
+</style>
+</head>
+
+<body>
+<div class="ui-app">
+<section class="ui-screen has-tabbar" id="home">
+<header class="ui-nav"><div class="ui-nav-l"></div><div class="ui-nav-title">Today</div><div class="ui-nav-r"><button class="ui-iconbtn bare" aria-label="Settings" onclick="UI.push('set')"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button></div></header>
+<div class="ui-scroll"><div class="ui-pad ul-bar">
+<div class="ul-band">
+<svg class="ul-scene" viewBox="0 0 390 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="390" height="320" fill="#2a1d12"/><circle cx="330" cy="70" r="26" fill="#ffc23d" stroke="#fff6e8" stroke-width="2" class="ui-breathe"/><path d="M0 270 Q90 240 190 262 T390 250 V320 H0Z" fill="#3b2a1b"/><circle cx="48" cy="52" r="2" fill="#fff6e8" class="ui-twinkle"/><circle cx="110" cy="30" r="2" fill="#ffd9b0" class="ui-twinkle"/><circle cx="260" cy="40" r="1.6" fill="#fff6e8" class="ui-twinkle"/></svg>
+<div class="ul-top"><span class="ul-date" id="dt">Tuesday</span><span class="ui-tag" id="strk" style="background:var(--g2);color:#fff">0 days clean</span></div>
+<button class="ul-dialwrap" id="dial" aria-label="Log one">
+<svg class="ul-dial" viewBox="0 0 220 220"><circle class="t" cx="110" cy="110" r="94"/><circle class="f" id="arc" cx="110" cy="110" r="94" stroke-dasharray="0 600"/></svg>
+<div class="ul-mid"><span class="ul-num" id="num">0</span><span class="ul-of" id="of">days clean</span></div>
+</button>
+<div class="ul-hint" id="hint">Tap the dial only if you slip</div>
+</div>
+<div class="ul-wk" id="wk"></div>
+<div class="ul-figs"><div><b id="f1">0</b><span>slips this week</span></div><div><b id="f2">0</b><span>urges ridden out</span></div><div><b id="f3">0</b><span>best streak</span></div></div>
+<div class="ul-note"><svg viewBox="0 0 48 48"><rect x="10" y="20" width="28" height="22" rx="4" fill="#ffc23d" stroke="#2a1d12" stroke-width="2"/><path d="M10 26h28" stroke="#2a1d12" stroke-width="2"/><path d="M24 20c-4-6 2-8 0-14 6 4 8 10 0 14z" fill="#ff7a1a" stroke="#2a1d12" stroke-width="2"/></svg><div><div class="ui-headline" id="msgh">Day one starts now</div><div class="ui-subhead" id="msg">Tap Start to begin counting days.</div></div></div>
+<div class="ui-pad" style="padding:12px 0 0" id="startwrap"><button class="ui-btn block" id="startb">Start today</button><button class="ui-btn block plain" id="startold" style="margin-top:4px">I started earlier</button></div>
+</div></div>
+<div class="ul-help"><button class="ui-btn block" id="sosb">I'm having an urge</button></div>
+<nav class="ui-tabbar float"><button class="ui-tab on" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-home"/></svg>Today</button><button class="ui-tab" data-tab="prog"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-chart"/></svg>Progress</button><button class="ui-tab" data-tab="why"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-heart"/></svg>Reasons</button></nav>
+</section>
+
+<section class="ui-screen has-tabbar" id="prog" hidden>
+<header class="ui-nav"><div class="ui-nav-l"></div><div class="ui-nav-title">Progress</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><div class="ui-pad ul-bar">
+<h1 class="ui-largetitle">Progress</h1>
+<div class="ui-seg" data-panes="pp"><button class="on">Slips</button><button>Triggers</button><button>Feel</button></div>
+<div id="pp" style="margin-top:16px">
+<div class="ui-pane">
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Last 14 days</h2></div><div id="bars"></div></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-title3">Badges</h2></div><div class="ul-badges" id="badges"></div></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-title3">Slip log</h2></div><div class="ui-list ui-plain" id="slips"></div></div>
+</div>
+<div class="ui-pane" hidden>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Risky times of day</h2></div><div id="hrs"></div></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-title3">What led to it</h2></div><div id="trg"></div></div>
+</div>
+<div class="ui-pane" hidden>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Energy, mood and focus</h2></div><div id="feelc"></div></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-title3">Recent notes</h2></div><div class="ui-list ui-plain" id="feell"></div></div>
+</div>
+</div>
+</div></div>
+<nav class="ui-tabbar float"><button class="ui-tab" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-home"/></svg>Today</button><button class="ui-tab on" data-tab="prog"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-chart"/></svg>Progress</button><button class="ui-tab" data-tab="why"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-heart"/></svg>Reasons</button></nav>
+</section>
+
+<section class="ui-screen has-tabbar" id="why" hidden>
+<header class="ui-nav"><div class="ui-nav-l"></div><div class="ui-nav-title">Reasons</div><div class="ui-nav-r"><button class="ui-iconbtn bare" id="addwhy" aria-label="Add reason"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg></button></div></header>
+<div class="ui-scroll"><div class="ui-pad ul-bar">
+<h1 class="ui-largetitle">Your reasons</h1>
+<p class="ui-subhead">Shown back to you in the hard moments.</p>
+<div class="ui-list ui-plain" id="whys" style="margin-top:8px"></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-title3">Benefits you notice</h2></div>
+<p class="ui-subhead">Rate how you feel today. Over weeks the shape shows.</p>
+<button class="ui-btn block tinted" id="feelb" style="margin-top:12px">Check in: energy, mood, focus</button></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-title3">When you're alone at home</h2></div>
+<div class="ui-list ui-plain" id="outs"></div></div>
+</div></div>
+<nav class="ui-tabbar float"><button class="ui-tab" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-home"/></svg>Today</button><button class="ui-tab" data-tab="prog"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-chart"/></svg>Progress</button><button class="ui-tab on" data-tab="why"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-heart"/></svg>Reasons</button></nav>
+</section>
+
+<section class="ui-screen ui-settings" id="set" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" onclick="UI.pop()"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><div class="ui-pad">
+<h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-footnote">Privacy</h2></div>
+<div class="ui-list">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Passcode lock</span><span class="ui-row-sub">Asked every time it opens</span></span><button class="ui-switch" id="swlock" role="switch" aria-checked="false"></button></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Discreet mode</span><span class="ui-row-sub">Calls it Habit log, hides words</span></span><button class="ui-switch" id="swdisc" role="switch" aria-checked="false"></button></div>
+</div></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-footnote">Day</h2></div>
+<div class="ui-list">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Day starts at</span></span><div class="ui-stepper" id="stday"><button>−</button><span>0</span><button>+</button></div></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Evening dark screen</span><span class="ui-row-sub">After 9pm, calmer colours</span></span><button class="ui-switch" id="swdark" role="switch" aria-checked="true"></button></div>
+</div></div>
+<div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h2 class="ui-footnote">Data</h2></div>
+<div class="ui-list">
+<button class="ui-row" id="exp"><span class="ui-row-main"><span class="ui-row-title">Export as text</span></span></button>
+<button class="ui-row" id="wipe" data-confirm="Wipe everything? Streak, slips, notes and reasons will be gone."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Wipe all data</span></span></button>
+</div></div>
+</div></div>
+</section>
+
+<div class="ui-sheet" id="sosS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="sosx">Close</button><h2>Ride it out</h2><span style="width:60px"></span></div>
+<div class="ui-sheet-body"><div class="ui-pad"><div class="ul-sos">
+<div class="ui-headline" id="sosreason">Your reason</div>
+<div class="ul-breath" id="br"><i></i><b id="brt">Breathe in</b></div>
+<div class="ui-bignum sm" id="sostime" style="font-variant-numeric:tabular-nums">10:00</div>
+<div class="ui-subhead" id="sosdo">Stand up and leave the room.</div>
+<button class="ui-btn block tinted" id="sosnext">Another idea</button>
+<button class="ui-btn block" id="sosdone">I rode it out</button>
+<button class="ui-btn block danger" id="sosslip" style="background:transparent;color:var(--bad)">I slipped</button>
+</div></div></div></div>
+
+<div class="ui-sheet" id="slipS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" onclick="UI.close('slipS')">Cancel</button><h2>Log a slip</h2><button class="ui-navbtn strong" id="slipsave">Save</button></div>
+<div class="ui-sheet-body"><div class="ui-pad">
+<p class="ui-subhead">It happens. Writing it down is how you get stronger next time.</p>
+<div class="ui-footnote" style="margin:16px 0 8px">What set it off?</div>
+<div class="ui-chips" id="slipch"></div>
+<div class="ui-footnote" style="margin:16px 0 8px">What led to it?</div>
+<textarea class="ui-input" id="slipnote" rows="4" placeholder="Where were you, what were you doing" style="height:auto;padding-top:12px"></textarea>
+</div></div></div>
+
+<div class="ui-sheet" id="whyS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" onclick="UI.close('whyS')">Cancel</button><h2>A reason</h2><button class="ui-navbtn strong" id="whysave">Save</button></div>
+<div class="ui-sheet-body"><div class="ui-pad"><input class="ui-input" id="whyin" placeholder="Why do you want to quit?" autocomplete="off">
+<button class="ui-btn block danger" id="whydel" style="margin-top:24px;background:transparent;color:var(--bad)" hidden>Delete this reason</button></div></div></div>
+
+<div class="ui-sheet" id="feelS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" onclick="UI.close('feelS')">Cancel</button><h2>How do you feel</h2><button class="ui-navbtn strong" id="feelsave">Save</button></div>
+<div class="ui-sheet-body"><div class="ui-pad" id="feelf"></div></div></div>
+
+<div class="ui-sheet" id="startS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" onclick="UI.close('startS')">Cancel</button><h2>When did you start</h2><button class="ui-navbtn strong" id="startsave">Save</button></div>
+<div class="ui-sheet-body"><div class="ui-pad"><p class="ui-subhead">Pick your last slip, or the day you began.</p><input class="ui-input" type="date" id="startd" style="margin-top:12px"></div></div></div>
+
+<div class="ui-sheet" id="expS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" onclick="UI.close('expS')">Close</button><h2>Export</h2><span style="width:60px"></span></div>
+<div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="exptxt" rows="14" readonly style="height:auto"></textarea></div></div></div>
+
+<div class="ul-pop" id="lockp"><div><div class="ui-title3">Enter passcode</div><input class="ui-input" id="lockin" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" style="text-align:center;margin:16px 0" autocomplete="off"><button class="ui-btn block" id="lockgo">Open</button><div class="ui-footnote" id="lockmsg" style="margin-top:8px"></div></div></div>
+<div class="ul-pop" id="msp"><div><svg id="msbd" viewBox="0 0 64 64" style="width:96px;height:96px"></svg><div class="ui-title2" id="mst" style="margin-top:8px">Milestone</div><div class="ui-subhead" id="msb"></div><button class="ui-btn block" id="msok" style="margin-top:16px">Keep going</button></div></div>
+</div>
+
+<style>
+.ul-bars{display:flex;align-items:flex-end;gap:6px;height:120px}
+.ul-bars div{flex:1;display:grid;justify-items:center;align-items:end;gap:4px;height:100%;font-size:12px;color:var(--ink2)}
+.ul-bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--g2);min-height:3px;transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.ul-bars i.s{background:var(--accent)}
+.ul-hz{display:grid;grid-template-columns:48px 1fr 24px;align-items:center;gap:10px;padding:5px 0;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ul-hz span.b{height:10px;border-radius:99px;background:var(--fill);overflow:hidden}
+.ul-hz span.b i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .5s}
+.ul-rate{display:flex;gap:8px;margin:8px 0 18px}
+.ul-rate button{flex:1;height:44px;border-radius:99px;border:0;background:var(--fill);color:var(--ink);font:inherit;font-weight:700;touch-action:manipulation}
+.ul-rate button.on{background:var(--accent);color:var(--accent-ink)}
+.ul-feel svg{width:100%;height:auto}
+.ul-night{--bg:#1c1410;--surface:#2a1d12}
+.ul-fx{position:fixed;left:0;right:0;top:0;height:100%;pointer-events:none;z-index:60}
+.ul-dis .ul-scene{display:none}
+@media (prefers-reduced-motion:reduce){.ul-bars i,.ul-hz span.b i{transition:none}}
+</style>
+
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+(async()=>{
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+let S={start:null,slips:[],urges:[],reasons:[],feels:[],best:0,lock:'',disc:false,dayh:0,dark:true,seen:[],tipi:0};
+try{const v=await host.get('ul1');if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{host.set('ul1',S)}catch(e){}};
+const now=()=>new Date();
+const dkey=d=>{d=new Date(d.getTime()-S.dayh*36e5);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const today=()=>dkey(now());
+const fromKey=k=>{const p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2])};
+const addDays=(k,n)=>{const d=fromKey(k);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dayDiff=(a,b)=>Math.round((fromKey(b)-fromKey(a))/864e5);
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const clean=()=>S.start?Math.max(0,dayDiff(S.start,today())):0;
+const slipsOn=k=>S.slips.filter(s=>s.d===k).length;
+const MS=[1,3,7,14,30,60,90,180,365];
+const MSN={1:'First day',3:'Three days',7:'One week',14:'Two weeks',30:'One month',60:'Two months',90:'Ninety days',180:'Half a year',365:'One year'};
+const BEN={1:'The first day is the hardest. You already did it.',3:'Urges peak around now and then ease off.',7:'Many people notice steadier energy by now.',14:'Focus and sleep often feel easier around two weeks.',30:'A month. Mornings usually feel clearer.',60:'The habit loop is weakening. Keep your triggers out of reach.',90:'Ninety days of choosing yourself.',180:'Half a year. This is who you are now.',365:'A full year.'};
+const MSG=['Every urge you ride out makes the next one weaker.','Urges rise and fall like a wave. Most pass in ten minutes.','Put the phone down in another room tonight.','Cold water on your face resets your head fast.','Alone at home is the risky bit. Go for a walk.','You are not fighting a rule. You are building energy.'];
+const DO=['Stand up and leave the room right now.','Drink a full glass of water.','Do 20 press-ups or squats.','Put your phone in another room.','Step outside for five minutes.','Cold water on your face and neck.','Text or call someone you like.','Tidy one small thing near you.'];
+const TRIG=['Scrolling my phone','Porn','Home alone','Bored','Late at night','Stressed','Tired','Other'];
+const OUTS=[['Go for a ten minute walk','Change of room and air breaks the loop.'],['Phone out of the bedroom','Charge it in the kitchen overnight.'],['Call or message a friend','Being around people lowers the risk.'],['Shower, cold at the end','Quick reset for body and head.'],['Leave the house for the evening','Gym, library, shop, anywhere with people.']];
+const BADGES=MS.map(n=>({n,t:MSN[n]}));
+function badgeSvg(n,on){const c=on?'#ffc23d':'#ccc';return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="'+c+'" stroke="#2a1d12" stroke-width="2"/><circle cx="32" cy="32" r="19" fill="'+(on?'#ff7a1a':'#e6e6e6')+'" stroke="#2a1d12" stroke-width="2"/><text x="32" y="38" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="system-ui">'+(n>=365?'1y':n>=30&&n%30==0&&n<365?Math.round(n/30)+'m':n)+'</text></svg>'}
+let sel=today();
+function render(){
+document.body.classList.toggle('ul-dis',S.disc);
+const d=now();$('dt').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const c=clean(),started=!!S.start;
+const tc=slipsOn(today());
+UI.count($('num'),started?c:0,500);
+$('of').textContent=started?(c===1?'day clean':'days clean'):'not started';
+const nxt=MS.find(m=>m>c)||(Math.ceil((c+1)/365)*365);
+const prev=[0].concat(MS).filter(m=>m<=c).pop()||0;
+const fr=started?Math.min(1,(c-prev)/(nxt-prev)):0;
+const circ=2*Math.PI*94;
+$('arc').setAttribute('stroke-dasharray',(circ*fr)+' '+circ);
+$('arc').classList.toggle('over',tc>0);
+$('strk').textContent=started?(tc>0?'Slipped today':'Day '+(c+1)+' in progress'):'Ready when you are';
+$('hint').innerHTML=started?(tc>0?'Slipped today. <b>Tomorrow is a fresh start</b>':'<b>'+(nxt-c)+'</b> '+((nxt-c)==1?'day':'days')+' to '+(MSN[nxt]||nxt+' days')):'Set your start day below';
+$('startwrap').hidden=started;
+// week strip
+let h='';for(let i=6;i>=0;i--){const k=addDays(today(),-i),n=slipsOn(k),dn=DN[fromKey(k).getDay()];const afterStart=S.start&&k>=S.start;h+='<div class="ul-d"><span>'+dn+'</span><button class="ul-dot '+(n?'hi':afterStart?'ok':'')+(i===0?' td':'')+'" style="border:0" data-k="'+k+'">'+(n?n:afterStart?'✓':'')+'</button></div>'}
+$('wk').innerHTML=h;
+const wk=[...Array(7)].reduce((a,_,i)=>a+slipsOn(addDays(today(),-i)),0);
+$('f1').textContent=wk;$('f2').textContent=S.urges.length;$('f3').textContent=Math.max(S.best,c);
+// message
+const m=!started?['Day one starts now','Tap Start to begin counting days.']:tc>0?['Reset, not ruined','One slip does not erase what you learned. Write what led to it and go again.']:c===0?['Day one','Keep it small: get through today.']:[c+' days in',MSG[(c+d.getDate())%MSG.length]];
+$('msgh').textContent=m[0];$('msg').textContent=m[1];
+// dark at night
+document.body.classList.toggle('ul-night',S.dark&&(d.getHours()>=21||d.getHours()<5));
+renderProg();renderWhy();
+}
+function checkMs(){const c=clean();if(!S.start)return;const m=MS.filter(x=>x<=c&&!S.seen.includes(x)).pop();if(m){MS.filter(x=>x<=c).forEach(x=>{if(!S.seen.includes(x))S.seen.push(x)});save();$('msbd').innerHTML=badgeSvg(m,true).replace(/^<svg[^>]*>|<\/svg>$/g,'');$('mst').textContent=MSN[m];$('msb').textContent=BEN[m];$('msp').classList.add('on')}}
+$('msok').onclick=()=>$('msp').classList.remove('on');
+function renderProg(){
+const c=clean();
+// bars
+let items=[];for(let i=13;i>=0;i--){const k=addDays(today(),-i);items.push({k,n:slipsOn(k)})}
+const mx=Math.max(1,...items.map(x=>x.n));
+$('bars').innerHTML='<div class="ul-bars">'+items.map(x=>'<div><i class="'+(x.n?'s':'')+'" style="height:'+(x.n?Math.max(14,x.n/mx*100):3)+'%"></i><span>'+fromKey(x.k).getDate()+'</span></div>').join('')+'</div><div class="ui-footnote" style="margin-top:8px">Orange bars are slips. Flat green is a clean day.</div>';
+$('badges').innerHTML=BADGES.map(b=>'<div class="ul-bd'+(c>=b.n&&S.start?'':' lock')+'">'+badgeSvg(b.n,c>=b.n&&S.start)+b.t+'</div>').join('');
+const sl=S.slips.slice().reverse().slice(0,30);
+$('slips').innerHTML=sl.length?sl.map((s,i)=>'<div class="ui-swipe" data-i="'+(S.slips.length-1-i)+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+fromKey(s.d).getDate()+' '+MONTHS[fromKey(s.d).getMonth()]+', '+pad(s.h)+':'+pad(s.m)+(s.t?' · '+E(s.t):'')+'</span><span class="ui-row-sub">'+(E(s.n)||'No note')+'</span></span></div></div></div>').join(''):'<p class="ui-subhead" style="padding:8px 0">No slips logged. If one happens, it goes here with what led to it.</p>';
+document.querySelectorAll('#slips .ui-swipe').forEach(w=>UI.swipeRow(w,()=>{const i=+w.dataset.i,it=S.slips.splice(i,1)[0];save();render();UI.toast('Slip removed',{undo:()=>{S.slips.splice(i,0,it);save();render()}})}));
+// hours
+const hz=[...Array(24)].map(()=>0);S.slips.forEach(s=>hz[s.h]++);S.urges.forEach(u=>hz[u.h]++);
+const blocks=[['Morning 5–11',5,11],['Midday 11–15',11,15],['Afternoon 15–19',15,19],['Evening 19–23',19,23],['Night 23–5',23,29]];
+const bv=blocks.map(b=>{let t=0;for(let h=b[1];h<b[2];h++)t+=hz[h%24];return t});const bm=Math.max(1,...bv);
+$('hrs').innerHTML=S.slips.length+S.urges.length?blocks.map((b,i)=>'<div class="ul-hz"><span style="width:auto;white-space:nowrap;grid-column:1/2;font-size:12px">'+b[0].split(' ')[0]+'</span><span class="b"><i style="width:'+bv[i]/bm*100+'%"></i></span><span>'+bv[i]+'</span></div>').join('')+'<div class="ui-footnote" style="margin-top:8px">Counts slips and urges together.</div>':'<p class="ui-subhead">Appears once you log a slip or an urge.</p>';
+const tc={};S.slips.concat(S.urges).forEach(x=>{if(x.t)tc[x.t]=(tc[x.t]||0)+1});const tl=Object.entries(tc).sort((a,b)=>b[1]-a[1]);const tm=tl.length?tl[0][1]:1;
+$('trg').innerHTML=tl.length?tl.map(t=>'<div class="ul-hz" style="grid-template-columns:120px 1fr 24px"><span style="font-size:13px">'+E(t[0])+'</span><span class="b"><i style="width:'+t[1]/tm*100+'%"></i></span><span>'+t[1]+'</span></div>').join(''):'<p class="ui-subhead">Choose a trigger when you log a slip or ride out an urge.</p>';
+// feels
+const fs=S.feels.slice(-30);
+if(fs.length>1){const W=330,H=120;const pts=k=>fs.map((f,i)=>(i/(fs.length-1)*W).toFixed(1)+','+(H-(f[k]-1)/4*H+4).toFixed(1)).join(' ');
+$('feelc').innerHTML='<div class="ul-feel"><svg viewBox="0 0 '+W+' '+(H+10)+'"><polyline points="'+pts('e')+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'+pts('m')+'" fill="none" stroke="var(--g2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'+pts('f')+'" fill="none" stroke="var(--ink3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ui-footnote">Orange energy, green mood, grey focus. Higher is better.</div>'}
+else $('feelc').innerHTML='<p class="ui-subhead">Check in from the Reasons tab. After two check-ins a trend line shows here.</p>';
+$('feell').innerHTML=S.feels.slice().reverse().slice(0,8).map(f=>'<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+fromKey(f.d).getDate()+' '+MONTHS[fromKey(f.d).getMonth()]+'</span><span class="ui-row-sub">Energy '+f.e+' · Mood '+f.m+' · Focus '+f.f+'</span></span></div>').join('');
+}
+function renderWhy(){
+$('whys').innerHTML=S.reasons.length?S.reasons.map((r,i)=>'<button class="ui-row ul-reason" data-i="'+i+'"><svg viewBox="0 0 36 36"><path d="M18 31C6 23 4 14 9 10c4-3 8-1 9 3 1-4 5-6 9-3 5 4 3 13-9 21z" fill="#ff7a1a" stroke="#2a1d12" stroke-width="2"/></svg><span class="ui-row-main"><span class="ui-row-title">'+E(r)+'</span></span></button>').join(''):'<p class="ui-subhead" style="padding:12px 0">Add your own reasons: more energy, focus, confidence, being present. They show up when an urge hits.</p>';
+$('outs').innerHTML=OUTS.map(o=>'<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+o[0]+'</span><span class="ui-row-sub">'+o[1]+'</span></span></div>').join('');
+}
+// tabs
+function tab(t){document.querySelectorAll('.ui-tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));UI.show(t)}
+document.querySelectorAll('.ui-tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+// start
+function setStart(k){S.start=k;save();render();checkMs()}
+$('startb').onclick=()=>setStart(today());
+$('startold').onclick=()=>{$('startd').max=today();$('startd').value=today();UI.sheet('startS')};
+$('startsave').onclick=()=>{const v=$('startd').value;if(!v)return UI.need($('startd'),'Pick a date');setStart(v>today()?today():v);UI.close('startS')};
+// slip
+let slipT='';
+function chips(){$('slipch').innerHTML=TRIG.map(t=>'<button class="ui-chip'+(t===slipT?' on':'')+'">'+t+'</button>').join('');$('slipch').querySelectorAll('.ui-chip').forEach((b,i)=>b.onclick=()=>{slipT=slipT===TRIG[i]?'':TRIG[i];chips()})}
+function openSlip(){slipT='';$('slipnote').value='';chips();UI.sheet('slipS')}
+$('dial').onclick=()=>{if(!S.start)return UI.toast('Start your count first');openSlip()};
+$('slipsave').onclick=()=>{const d=now();const c=clean();if(c>S.best)S.best=c;S.slips.push({d:today(),h:d.getHours(),m:d.getMinutes(),t:slipT,n:$('slipnote').value.trim()});S.start=today();S.seen=[];save();UI.close('slipS');render();$('sosS').hidden||UI.close('sosS');
+$('msb').textContent='';$('msbd').innerHTML='';
+UI.toast('Logged. Day one again, starting now.')};
+document.addEventListener('click',e=>{const b=e.target.closest('.ul-dot');if(b&&b.dataset.k){const n=slipsOn(b.dataset.k);const k=b.dataset.k;UI.toast(fromKey(k).getDate()+' '+MONTHS[fromKey(k).getMonth()]+': '+(n?n+(n>1?' slips':' slip'):'no slips'))}});
+// urge flow
+let tmr=null,bt=null,t0=0,di=0;
+function sosTick(){const left=Math.max(0,600-Math.floor((Date.now()-t0)/1000));$('sostime').textContent=pad(Math.floor(left/60))+':'+pad(left%60);if(left<=0){clearInterval(tmr);$('sosdo').textContent='Ten minutes done. The wave has passed.'}}
+function breathe(){let on=false;const br=$('br');const f=()=>{on=!on;br.classList.toggle('in',on);$('brt').textContent=on?'Breathe in':'Breathe out'};f();bt=setInterval(f,4000)}
+$('sosb').onclick=()=>{
+$('sosreason').textContent=S.reasons.length?'“'+S.reasons[Math.floor(Math.random()*S.reasons.length)]+'”':'Urges pass. This one will too.';
+di=Math.floor(Math.random()*DO.length);$('sosdo').textContent=DO[di];
+t0=Date.now();sosTick();clearInterval(tmr);tmr=setInterval(sosTick,500);clearInterval(bt);breathe();UI.sheet('sosS',{onClose:()=>{clearInterval(tmr);clearInterval(bt)}})};
+$('sosx').onclick=()=>UI.close('sosS');
+$('sosnext').onclick=()=>{di=(di+1)%DO.length;$('sosdo').textContent=DO[di]};
+$('sosdone').onclick=()=>{const d=now();S.urges.push({d:today(),h:d.getHours(),t:''});save();UI.close('sosS');render();UI.toast('Urge ridden out. That is one more win.')};
+$('sosslip').onclick=()=>{UI.close('sosS');setTimeout(openSlip,350)};
+// reasons
+let wi=-1;
+function openWhy(i){wi=i;$('whyin').value=i>=0?S.reasons[i]:'';$('whydel').hidden=i<0;UI.sheet('whyS')}
+$('addwhy').onclick=()=>openWhy(-1);
+$('whys').onclick=e=>{const r=e.target.closest('.ul-reason');if(r)openWhy(+r.dataset.i)};
+$('whysave').onclick=()=>{const v=$('whyin').value.trim();if(!v)return UI.need($('whyin'),'Write a reason first');if(wi>=0)S.reasons[wi]=v;else S.reasons.push(v);save();UI.close('whyS');renderWhy()};
+$('whydel').onclick=()=>{const it=S.reasons.splice(wi,1)[0],i=wi;save();UI.close('whyS');renderWhy();UI.toast('Reason removed',{undo:()=>{S.reasons.splice(i,0,it);save();renderWhy()}})};
+// feel
+const FV={e:3,m:3,f:3};
+function feelUI(){$('feelf').innerHTML=[['e','Energy'],['m','Mood'],['f','Focus']].map(x=>'<div class="ui-headline">'+x[1]+'</div><div class="ul-rate" data-k="'+x[0]+'">'+[1,2,3,4,5].map(n=>'<button'+(FV[x[0]]===n?' class="on"':'')+'>'+n+'</button>').join('')+'</div>').join('')+'<div class="ui-footnote">1 is low, 5 is great.</div>';
+$('feelf').querySelectorAll('.ul-rate').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{FV[r.dataset.k]=i+1;feelUI()}))}
+$('feelb').onclick=()=>{feelUI();UI.sheet('feelS')};
+$('feelsave').onclick=()=>{S.feels=S.feels.filter(f=>f.d!==today());S.feels.push({d:today(),e:FV.e,m:FV.m,f:FV.f});save();UI.close('feelS');render();UI.toast('Saved')};
+// settings
+function sw(el,k,fn){UI.sw(el,!!S[k]);el.onclick=()=>{const v=el.getAttribute('aria-checked')!=='true';UI.sw(el,v);fn(v)}}
+sw($('swdisc'),'disc',v=>{S.disc=v;save();document.title=v?'Habit log':'Urge Log';render()});
+sw($('swdark'),'dark',v=>{S.dark=v;save();render()});
+UI.sw($('swlock'),!!S.lock);
+$('swlock').onclick=()=>{if(S.lock){S.lock='';UI.sw($('swlock'),false);save();UI.toast('Passcode off')}else{$('lockin').value='';$('lockmsg').textContent='Choose 4 digits, then Open';lockSet=true;$('lockp').classList.add('on')}};
+let lockSet=false;
+$('lockgo').onclick=()=>{const v=$('lockin').value;if(lockSet){if(!/^\d{4}$/.test(v))return UI.need($('lockin'),'Use 4 digits');S.lock=v;save();UI.sw($('swlock'),true);lockSet=false;$('lockp').classList.remove('on');UI.toast('Passcode on')}else{if(v===S.lock)$('lockp').classList.remove('on');else{$('lockmsg').textContent='Wrong code';UI.need($('lockin'),'Try again')}}};
+const sd=$('stday').querySelectorAll('button');$('stday').querySelector('span').textContent=pad(S.dayh)+':00';
+sd[0].onclick=()=>{S.dayh=(S.dayh+23)%24>6?6:Math.max(0,S.dayh-1);$('stday').querySelector('span').textContent=pad(S.dayh)+':00';save();render()};
+sd[1].onclick=()=>{S.dayh=Math.min(6,S.dayh+1);$('stday').querySelector('span').textContent=pad(S.dayh)+':00';save();render()};
+$('exp').onclick=()=>{let t='Urge Log export\nStart: '+(S.start||'not set')+'\nUrges ridden out: '+S.urges.length+'\n\nSlips:\n'+S.slips.map(s=>s.d+' '+pad(s.h)+':'+pad(s.m)+' '+(s.t||'')+' '+(s.n||'')).join('\n')+'\n\nReasons:\n'+S.reasons.join('\n')+'\n\nFeel:\n'+S.feels.map(f=>f.d+' E'+f.e+' M'+f.m+' F'+f.f).join('\n');$('exptxt').value=t;UI.sheet('expS')};
+$('wipe').onclick=()=>{S={start:null,slips:[],urges:[],reasons:[],feels:[],best:0,lock:'',disc:false,dayh:0,dark:true,seen:[],tipi:0};save();UI.sw($('swlock'),false);UI.sw($('swdisc'),false);UI.pop();render();UI.toast('Everything wiped')};
+if(S.disc)document.title='Habit log';
+if(S.lock){lockSet=false;$('lockmsg').textContent='';$('lockp').classList.add('on')}
+render();checkMs();
+setInterval(()=>{if(UI.top&&UI.top()==='home')render()},60000);
+})();
+</script>
+<!--IDEAS: Show a daily pledge before opening | Add a cold shower streak counter | Lock the phone-in-bed rule for nights-->
+<!--TOUR: [{"sel":"#startb","say":"Tap here to start counting your clean days."},{"sel":"#sosb","say":"Tap this the moment an urge hits for a calming timer."},{"sel":"#dial","say":"Tap the dial only if you slip, to log what led to it."}]-->
+</body></html>
