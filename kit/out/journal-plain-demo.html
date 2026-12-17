@@ -1,11 +1,11 @@
 <!doctype html>
 <!-- NAME: Journal
-IDEA: How you feel, what you did and what you're grateful for, in a few taps.
+IDEA: How you feel and what you did in a few taps, a question a day to write about, and what lifts your mood.
 SHORT: How you feel, in a few taps
 PALETTE: #f4f6f5, #1f9e6e, #ffffff, #15211c, #f2933a
 MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 <html lang="en" data-seed="#1f9e6e" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
-  data-pin="bg:#f4f6f5;surface:#ffffff;surface2:#ffffff;ink:#15211c;ink2:#5f6b66;ink3:#9aa5a0;line:#e2e7e4;fill:#ebefed;fill2:#dde3e0;accent:#1f9e6e;accent-soft:#e1f3ea;accent-ink:#ffffff" data-demo="1" data-off="guide photo cal stats">
+  data-pin="bg:#f4f6f5;surface:#ffffff;surface2:#ffffff;ink:#15211c;ink2:#5f6b66;ink3:#9aa5a0;line:#e2e7e4;fill:#ebefed;fill2:#dde3e0;accent:#1f9e6e;accent-soft:#e1f3ea;accent-ink:#ffffff" data-demo="1" data-off="guide photo cal stats write lock">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,9 +23,9 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 {
 "id": "photo",
 "label": "Photos",
-"say": "Add a photo to any day",
+"say": "Up to four photos on any entry",
 "icon": "camera",
-"hide": ".jn-photobar, .jn-photo"
+"hide": ".jn-photobar, .jn-photo, .jn-photos, .jn-wphotos, .jn-wphotobar"
 },
 {
 "id": "cal",
@@ -37,9 +37,23 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 {
 "id": "stats",
 "label": "Mood stats",
-"say": "What lifts your mood, and a year in pixels",
+"say": "What lifts your mood, goals, and a year in pixels",
 "icon": "chart",
 "hide": "[data-tab=st]"
+},
+{
+"id": "write",
+"label": "A question a day",
+"say": "A question to write about each day, with a title and photos",
+"icon": "pencil",
+"hide": "#prompt, #s-prompt-row"
+},
+{
+"id": "lock",
+"label": "PIN lock",
+"say": "Keep your journal private with a 4-digit PIN",
+"icon": "lock",
+"hide": "#s-lock-sec"
 }
 ]
 </script>
@@ -1715,6 +1729,136 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .jn-empty h3 { margin: 0; font: 700 20px/25px var(--ui-display); }
 .jn-empty p { margin: 6px auto 0; max-width: 290px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .jn-moreb { display: block; margin: 14px auto 0; }
+/* a question a day, and on this day */
+.jn-prompt { margin: 12px var(--side) 0; padding: 16px; position: relative; overflow: hidden; }
+.jn-prompt small { display: flex; align-items: center; gap: 6px; font: 600 13px/18px var(--ui-font); color: var(--accent); }
+.jn-prompt small svg.ui-i { width: 16px; height: 16px; }
+.jn-prompt p { margin: 6px 0 0; font: 700 19px/25px var(--ui-display); letter-spacing: -0.01em; padding-right: 8px; }
+.jn-prompt .bt { display: flex; gap: 8px; margin-top: 14px; }
+.jn-prompt .bt .ui-btn { flex: none; }
+.jn-otd { display: block; width: calc(100% - 2 * var(--side)); margin: 12px var(--side) 0; padding: 14px 16px; text-align: left; color: var(--ink); }
+.jn-otd .lbl { display: flex; align-items: center; gap: 6px; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
+.jn-otd .lbl svg.ui-i { width: 16px; height: 16px; }
+.jn-otd .row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 10px; }
+.jn-otd .row .f { width: 40px; height: 40px; }
+.jn-otd .row .pn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); }
+.jn-otd .row b { display: block; font: 700 16px/21px var(--ui-font); text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jn-otd .row small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jn-otd p { margin: 10px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.jn-gcard.wk { grid-column: 1 / -1; min-height: 78px; background: linear-gradient(160deg, #31b886 0%, #1b8a62 100%); }
+.jn-gentry .hd .ic.wk { background: linear-gradient(160deg, #31b886, #1b8a62); }
+/* longer writing: a title, the words, photos */
+.jn-wentry { position: relative; display: block; padding: 14px 16px 12px; text-align: left; width: 100%; }
+.jn-wentry .hd { display: flex; align-items: center; gap: 10px; padding-right: 30px; }
+.jn-wentry .hd .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.jn-wentry .hd .ic svg.ui-i { width: 17px; height: 17px; }
+.jn-wentry .hd b { flex: 1; min-width: 0; font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jn-wentry .hd time { font: 500 13px/17px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.jn-wentry .more { position: absolute; top: 10px; right: 8px; width: 34px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--ink3); }
+.jn-wentry .pr { display: block; margin-top: 10px; font: 600 13px/18px var(--ui-font); color: var(--accent); }
+.jn-wtext { margin: 6px 0 0; font: 400 15px/22px var(--ui-font); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.jn-wentry .ft { display: flex; align-items: center; gap: 6px; margin-top: 10px; font: 500 13px/18px var(--ui-font); color: var(--ink3); text-transform: capitalize; }
+.jn-wentry .ft .fm { width: 20px; height: 20px; }
+.jn-photos, .jn-wphotos { display: grid; gap: 4px; margin-top: 10px; border-radius: 12px; overflow: hidden; max-width: 320px; }
+.jn-photos img, .jn-wphotos img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--fill); }
+.jn-photos.n1, .jn-wphotos.n1 { aspect-ratio: 4 / 3; }
+.jn-photos.n2, .jn-wphotos.n2 { grid-template-columns: 1fr 1fr; aspect-ratio: 2 / 1; }
+.jn-photos.n3, .jn-wphotos.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 3 / 2; }
+.jn-photos.n3 img:first-child, .jn-wphotos.n3 img:first-child { grid-row: 1 / 3; }
+.jn-photos.n4, .jn-wphotos.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 1; }
+.jn-wbody { padding: 0 var(--side); }
+.jn-wmeta { display: flex; justify-content: center; }
+.jn-wprompt { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); }
+.jn-wprompt small { font: 600 13px/18px var(--ui-font); color: var(--accent); }
+.jn-wprompt p { margin: 4px 0 0; font: 700 18px/24px var(--ui-display); }
+.jn-wprompt .ui-btn { margin-top: 10px; }
+.jn-wtitle { display: block; width: 100%; margin-top: 16px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 800 26px/32px var(--ui-display); letter-spacing: -0.02em; }
+.jn-wtitle::placeholder, .jn-wtextarea::placeholder { color: var(--ink3); }
+.jn-wtextarea { display: block; width: 100%; min-height: 180px; margin-top: 8px; padding: 0; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font: 400 17px/26px var(--ui-font); }
+.jn-wcount { margin-top: 6px; font: 500 13px/18px var(--ui-font); color: var(--ink3); text-align: right; font-variant-numeric: tabular-nums; }
+.jn-wphotobar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.jn-wphotobar .th, .jn-wphotobar .add { position: relative; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; flex: none; }
+.jn-wphotobar .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jn-wphotobar .th button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .55); color: #fff; }
+.jn-wphotobar .th button svg.ui-i { width: 14px; height: 14px; }
+.jn-wphotobar .add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--fill); color: var(--ink2); font: 600 12px/16px var(--ui-font); }
+.jn-wphotobar .add svg.ui-i { width: 22px; height: 22px; }
+.jn-wmood { margin-top: 20px; padding-top: 16px; border-top: .5px solid var(--line); }
+.jn-wmood small { font: 600 14px/19px var(--ui-font); color: var(--ink2); }
+.jn-wmood small em { font-style: normal; font-weight: 500; color: var(--ink3); }
+.jn-wmood .jn-faces { margin-top: 10px; }
+/* search */
+.jn-search { display: flex; align-items: center; gap: 8px; height: 44px; margin: 8px var(--side) 0; padding: 0 12px; border-radius: 12px; background: var(--fill); color: var(--ink3); }
+.jn-search svg.ui-i { width: 18px; height: 18px; flex: none; }
+.jn-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: 400 17px/22px var(--ui-font); }
+.jn-fmoods { display: flex; align-items: center; gap: 8px; padding: 12px var(--side) 0; }
+.jn-fmood { width: 38px; height: 38px; border-radius: 50%; padding: 3px; flex: none; opacity: .55; transition: opacity var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.jn-fmood.on { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 2px var(--accent); }
+.jn-fcount { padding: 16px var(--side) 8px; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
+.jn-fsugg { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px var(--side) 0; }
+/* stats: goals, and what an activity does */
+.jn-goals { display: grid; gap: 10px; padding: 0 var(--side); }
+.jn-goal { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; color: var(--ink); }
+.jn-goal svg.rg { width: 48px; height: 48px; display: block; }
+.jn-goal .rgw { position: relative; width: 48px; height: 48px; display: block; }
+.jn-goal .rgw .ri { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink2); }
+.jn-goal .rgw .ri svg.ui-i { width: 20px; height: 20px; }
+.jn-goal .m b { display: block; font: 600 16px/21px var(--ui-font); }
+.jn-goal .m small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+.jn-goal .ok { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--good); color: #fff; }
+.jn-goal .ok svg.ui-i { width: 16px; height: 16px; stroke-width: 2.6; }
+.jn-goalempty { margin: 0 var(--side); padding: 16px; }
+.jn-goalempty b { display: block; font: 700 17px/22px var(--ui-font); }
+.jn-goalempty p { margin: 4px 0 12px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
+button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
+.jn-acth { display: flex; align-items: center; gap: 14px; padding: 4px var(--side) 0; }
+.jn-acth .ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.jn-acth .ic svg.ui-i { width: 26px; height: 26px; }
+.jn-acth b { display: block; font: 700 20px/25px var(--ui-display); }
+.jn-acth small { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.jn-inf { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 16px var(--side) 0; padding: 16px 14px; }
+.jn-inf > div { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.jn-inf .f { width: 44px; height: 44px; }
+.jn-inf b { font: 800 24px/28px var(--ui-display); font-variant-numeric: tabular-nums; }
+.jn-inf small { font: 500 13px/17px var(--ui-font); color: var(--ink2); }
+.jn-inf em { font-style: normal; font: 700 14px/18px var(--ui-font); color: var(--ink3); }
+.jn-infp { margin: 10px var(--side) 0; font: 500 15px/21px var(--ui-font); color: var(--ink); }
+.jn-strip { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; margin: 0 var(--side); }
+.jn-strip i { display: block; aspect-ratio: 1 / 2.4; border-radius: 3px; background: var(--fill); }
+.jn-strip i.on { background: var(--accent); }
+.jn-with { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--side); }
+.jn-with span { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--lift); font: 600 14px/1 var(--ui-font); }
+.jn-with span svg.ui-i { width: 16px; height: 16px; color: var(--ink3); }
+.jn-with span em { font-style: normal; color: var(--ink3); }
+.jn-gpick { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--side); }
+.jn-gpick .ui-chip svg.ui-i { width: 16px; height: 16px; }
+.jn-gper { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--side); padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 600 16px/21px var(--ui-font); }
+/* the PIN pad, and the lock */
+.jn-pin { padding: 4px var(--side) 24px; text-align: center; }
+.jn-pin .dots { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
+.jn-pin .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink3); transition: background var(--t-tick) linear, border-color var(--t-tick) linear; }
+.jn-pin .dots i.on { background: var(--accent); border-color: var(--accent); }
+.jn-pin .msg { margin: 14px 0 0; min-height: 21px; font: 500 15px/21px var(--ui-font); color: var(--ink2); }
+.jn-pin .msg.bad { color: var(--bad); }
+.jn-pin .keys { display: grid; grid-template-columns: repeat(3, 72px); justify-content: center; gap: 14px 22px; margin-top: 18px; }
+.jn-pin .keys button { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); font: 500 28px/1 var(--ui-font); font-variant-numeric: tabular-nums; transition: background var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.jn-pin .keys button:active { background: var(--fill2); transform: scale(.94); transition-duration: 60ms; }
+.jn-pin .keys button[data-k="del"] { background: none; color: var(--ink2); }
+.jn-pin .keys button svg.ui-i { width: 24px; height: 24px; }
+.jn-pin.shake .dots { animation: jn-shake 360ms cubic-bezier(.36, .07, .19, .97); }
+@keyframes jn-shake { 15%, 55% { transform: translateX(-9px); } 35%, 75% { transform: translateX(9px); } 90% { transform: translateX(-3px); } }
+.jn-lock { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; background: var(--bg); transition: opacity 240ms ease; }
+.jn-lock.out { opacity: 0; pointer-events: none; }
+.jn-lock .in { width: 100%; max-width: 420px; }
+.jn-lock .hd { text-align: center; }
+.jn-lock .hd .lk { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.jn-lock .hd .lk svg.ui-i { width: 26px; height: 26px; }
+.jn-lock .hd h2 { margin: 12px 0 0; font: 800 24px/30px var(--ui-display); }
+.jn-lock .forgot { display: block; margin: 18px auto 0; font: 500 15px/20px var(--ui-font); color: var(--accent); }
+.jn-lock .wipe { padding: 0 var(--side); text-align: center; }
+.jn-lock .wipe h2 { margin: 0; font: 800 22px/28px var(--ui-display); }
+.jn-lock .wipe p { margin: 8px 0 18px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
+.jn-lock .wipe .ui-btn { margin-top: 10px; }
 
 /* the centre button in the tab bar */
 .jn-tabbar .ui-tab.plus { flex: none; width: 64px; }
@@ -1838,9 +1982,11 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Journal</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="jn-in">
-        <div class="jn-top"><h1 class="ui-largetitle"><span data-appname>Journal</span></h1><div class="acts"><button class="jn-streak" type="button" id="streak" hidden></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
+        <div class="jn-top"><h1 class="ui-largetitle"><span data-appname>Journal</span></h1><div class="acts"><button class="jn-streak" type="button" id="streak" hidden></button><button class="ui-roundbtn" type="button" id="open-find" aria-label="Search"></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
         <div class="jn-card jn-ask" id="ask"></div>
         <div class="jn-guide" id="guide"></div>
+        <div id="prompt"></div>
+        <div id="otd"></div>
         <div id="entries"></div>
         <div style="height:28px"></div>
       </div>
@@ -1884,6 +2030,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="jn-top"><h1 class="ui-largetitle">Stats</h1></div>
         <div class="jn-mhead"><button class="ui-iconbtn bare" type="button" id="st-prev" aria-label="Previous month"></button><b id="st-m"></b><button class="ui-iconbtn bare" type="button" id="st-next" aria-label="Next month"></button></div>
         <div class="jn-figs" id="st-figs"></div>
+        <div id="st-goals-sec"><div class="jn-h"><h2>Goals</h2><button type="button" id="st-goal-add">New goal</button></div><div id="st-goals"></div></div>
         <div class="jn-h"><h2>Mood chart</h2><span id="st-avg"></span></div>
         <div class="jn-card jn-chart" id="st-chart"></div>
         <div class="jn-h"><h2>Mood count</h2></div>
@@ -1914,6 +2061,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="jn-top"><h1 class="ui-largetitle">More</h1></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your journal</h3></div><div class="ui-list" id="s-sum"></div></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Writing</h3></div><div class="ui-list" id="s-write"></div><p class="ui-section-foot ui-footnote">Morning and evening pages are short guided entries: what you're grateful for, and what went well.</p></div>
+        <div class="ui-section" id="s-lock-sec"><div class="ui-section-head"><h3 class="ui-footnote">Privacy</h3></div><div class="ui-list" id="s-lock"></div><p class="ui-section-foot ui-footnote">A PIN keeps your journal private when someone else picks up your phone. If you forget it, the only way back in is to delete everything.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your activities</h3></div><div class="ui-list" id="s-acts"></div></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your entries</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">Everything stays on this phone.</p></div>
         <div style="height:28px"></div>
@@ -1929,6 +2077,44 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   </section>
 
 </div>
+
+<section class="ui-screen" id="find" hidden>
+  <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Search</div><div class="ui-nav-r"></div></header>
+  <div class="ui-scroll">
+    <div class="jn-in">
+      <div class="jn-search"><span data-ti="search"></span><input type="search" id="fd-q" placeholder="Words, activities, feelings" autocomplete="off" enterkeyhint="search" aria-label="Search your journal"></div>
+      <div class="jn-fmoods" id="fd-moods"></div>
+      <div id="fd-res"></div>
+      <div style="height:28px"></div>
+    </div>
+  </div>
+</section>
+
+<div class="ui-sheet full" id="sh-write" hidden role="dialog" aria-labelledby="wr-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-write">Cancel</button><h2 id="wr-t">New entry</h2><button class="ui-navbtn" type="button" id="wr-save" style="font-weight:600">Done</button></div>
+  <div class="ui-sheet-body"><div class="jn-wbody" id="wr-body"></div></div>
+</div>
+
+<div class="ui-sheet" id="sh-act" hidden role="dialog" aria-labelledby="ac-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span style="width:60px"></span><h2 id="ac-t"></h2><button class="ui-navbtn" type="button" data-close="sh-act" style="font-weight:600">Done</button></div>
+  <div class="ui-sheet-body"><div id="ac-body"></div></div>
+</div>
+
+<div class="ui-sheet" id="sh-goal" hidden role="dialog" aria-labelledby="gl-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-goal">Cancel</button><h2 id="gl-t">New goal</h2><button class="ui-navbtn" type="button" id="gl-save" style="font-weight:600">Save</button></div>
+  <div class="ui-sheet-body"><div id="gl-body"></div></div>
+</div>
+
+<div class="ui-sheet" id="sh-pin" hidden role="dialog" aria-labelledby="pn-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-pin">Cancel</button><h2 id="pn-t">Choose a PIN</h2><span style="width:60px"></span></div>
+  <div class="ui-sheet-body"><div class="jn-pin" id="pn-body"></div></div>
+</div>
+
+<div class="jn-lock" id="lock" hidden role="dialog" aria-label="Journal locked"><div class="in" id="lk-body"></div></div>
 
 <div class="ui-sheet full" id="sh-new" hidden role="dialog" aria-label="New entry">
   <div class="ui-sheet-grab"></div>
@@ -2015,7 +2201,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     ['out', 'Out and about', [['travel', 'Travel', 'luggage'], ['shopping', 'Shopping', 'cart'], ['nature', 'Nature', 'tree'], ['coffee', 'Coffee', 'cup']]],
     ['weather', 'Weather', [['sunny', 'Sunny', 'sun'], ['cloudy', 'Cloudy', 'cloud'], ['rainy', 'Rainy', 'umbrella'], ['cold', 'Cold', 'snow']]]
   ];
-  var FEELS = [['happy', 'Happy'], ['calm', 'Calm'], ['grateful', 'Grateful'], ['excited', 'Excited'], ['proud', 'Proud'], ['loved', 'Loved'], ['tired', 'Tired'], ['anxious', 'Anxious'], ['stressed', 'Stressed'], ['sad', 'Sad'], ['angry', 'Angry'], ['lonely', 'Lonely']];
+  var FEELS = [['happy', 'Happy'], ['calm', 'Calm'], ['grateful', 'Grateful'], ['excited', 'Excited'], ['proud', 'Proud'], ['loved', 'Loved'], ['hopeful', 'Hopeful'], ['content', 'Content'], ['relieved', 'Relieved'], ['inspired', 'Inspired'], ['tired', 'Tired'], ['bored', 'Bored'], ['anxious', 'Anxious'], ['nervous', 'Nervous'], ['stressed', 'Stressed'], ['overwhelmed', 'Overwhelmed'], ['frustrated', 'Frustrated'], ['sad', 'Sad'], ['angry', 'Angry'], ['lonely', 'Lonely']];
   var ACT = {}; GROUPS.forEach(function (g) { g[2].forEach(function (a) { ACT[a[0]] = { id: a[0], name: a[1], ic: a[2], g: g[0] }; }); });
   var FEEL = {}; FEELS.forEach(function (f) { FEEL[f[0]] = f[1]; });
 
@@ -2027,7 +2213,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   S.entries = Array.isArray(S.entries) ? S.entries.filter(function (e) { return e && e.at; }) : [];
   S.mine = Array.isArray(S.mine) ? S.mine : [];
   S.hidden = Array.isArray(S.hidden) ? S.hidden : [];
-  S.opt = Object.assign({ guide: true }, S.opt || {});
+  S.opt = Object.assign({ guide: true, prompt: true }, S.opt || {});
+  S.goals = Array.isArray(S.goals) ? S.goals : []; S.lock = typeof S.lock === 'string' ? S.lock : '';
   var save = function () { UI.store.set(KEY, S); };
   var actOf = function (id) { return ACT[id] || S.mine.filter(function (a) { return a.id === id; })[0] || { id: id, name: String(id).replace(/_/g, ' '), ic: 'star', g: 'mine' }; };
   var sorted = function () { return S.entries.slice().sort(function (a, b) { return b.at - a.at; }); };
@@ -2052,17 +2239,37 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   var ART = {
     sun: '<svg class="art" viewBox="0 0 86 86" aria-hidden="true"><circle cx="56" cy="56" r="19" fill="#fff" opacity=".9"/><g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"><path d="M56 29v-5M29 56h-5M36.9 36.9l-3.5-3.5M75.1 36.9l3.5-3.5M36.9 75.1l-3.5 3.5"/></g></svg>',
     moon: '<svg class="art" viewBox="0 0 86 86" aria-hidden="true"><path d="M60 26a24 24 0 1 0 14 40 26 26 0 0 1-14-40z" fill="#fff" opacity=".92"/><g fill="#fff"><circle cx="24" cy="30" r="2" opacity=".7"/><circle cx="36" cy="18" r="1.5" opacity=".6"/><circle cx="18" cy="52" r="1.6" opacity=".5"/></g></svg>',
+    week: '<svg class="art" viewBox="0 0 86 86" aria-hidden="true"><rect x="24" y="22" width="50" height="48" rx="9" fill="#fff" opacity=".92"/><rect x="24" y="22" width="50" height="13" rx="6.5" fill="#fff"/><g fill="#1b8a62" opacity=".28"><rect x="31" y="41" width="9" height="8" rx="2"/><rect x="44.5" y="41" width="9" height="8" rx="2"/><rect x="58" y="41" width="9" height="8" rx="2"/><rect x="31" y="53" width="9" height="8" rx="2"/><rect x="44.5" y="53" width="9" height="8" rx="2"/></g><path d="M58.5 57l3.4 3.4 6.4-7.4" fill="none" stroke="#1b8a62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     book: '<svg class="art" viewBox="0 0 132 104" aria-hidden="true"><path d="M14 22c16-6 34-6 50 4v68c-16-10-34-10-50-4z" style="fill:var(--fill)"/><path d="M118 22c-16-6-34-6-50 4v68c16-10 34-10 50-4z" style="fill:var(--fill2)"/><g style="stroke:var(--surface)" stroke-width="3" stroke-linecap="round"><path d="M24 38c10-3 20-3 30 2M24 50c10-3 20-3 30 2M24 62c10-3 20-3 30 2M78 40c10-5 20-5 30-2M78 52c10-5 20-5 30-2"/></g><g transform="translate(88 56)"><circle r="16" style="fill:var(--m4)"/><circle cx="-5" cy="-3" r="2" style="fill:var(--face-ink)"/><circle cx="5" cy="-3" r="2" style="fill:var(--face-ink)"/><path d="M-6 4c3.4 4 8.6 4 12 0" fill="none" style="stroke:var(--face-ink)" stroke-width="2.4" stroke-linecap="round"/></g></svg>'
   };
 
   /* ---------- morning and evening pages (Five Minute Journal's way), and a line for each day ---------- */
   var GUIDE = {
     am: { t: 'Morning pages', q: [['grat', 'I\'m grateful for', 3, 'A person, a thing, a small moment'], ['great', 'What would make today great?', 3, 'Something you can actually do today'], ['aff', 'Today I am', 1, 'Patient, brave, ready…']] },
-    pm: { t: 'Evening pages', q: [['good', 'Good things that happened today', 3, 'However small'], ['better', 'What would have made today better?', 1, ''], ['learn', 'Something I learned', 1, '']] }
+    pm: { t: 'Evening pages', q: [['good', 'Good things that happened today', 3, 'However small'], ['better', 'What would have made today better?', 1, ''], ['learn', 'Something I learned', 1, '']] },
+    wk: { t: 'Weekly review', q: [['best', 'The best moment of my week', 1, 'A time you felt good'], ['proud', 'Something I\'m proud of', 1, 'However small'], ['hard', 'What was hard', 1, ''], ['next', 'Next week I want to', 2, 'One thing at a time']] }
   };
   var LINES = ['Small steps still move you forward.', 'You don\'t have to feel ready to start.', 'Notice one good thing, then another.', 'Rest is part of the work.', 'Be as kind to yourself as you are to your friends.', 'A slow day is still a day lived.', 'What you do every day matters more than what you do once.', 'You can begin again at any moment.', 'Hard days end. So do good ones: enjoy them.', 'Say thank you for something today.', 'Done is better than perfect.', 'Look after the next hour, not the whole week.', 'Your feelings are information, not instructions.', 'Some days you just get through. That counts.'];
   var lineOf = function (k) { var n = 0; for (var i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) >>> 0; return LINES[n % LINES.length]; };
   var guidedOn = function (k, part) { return S.entries.some(function (e) { return e.kind === 'guided' && e.part === part && dayOf(e.at) === k; }); };
+  var weekStart = function (k) { var d = parse(k || today()); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
+  var weekDone = function () { var w = weekStart(); return S.entries.filter(function (e) { return e.kind === 'guided' && e.part === 'wk' && dayOf(e.at) >= w; })[0] || null; };
+  // a question a day to write about (our own words)
+  var PROMPTS = ['What made you smile today?', 'What are you looking forward to?', 'Who made your week better, and how?', 'What would you tell yourself a year ago?', 'What is something small you\'re grateful for right now?', 'What gave you energy today, and what drained it?', 'Describe a place where you feel calm.', 'What is a worry you could put down for now?', 'What did you learn about yourself this week?', 'What are three things you did well today?',
+    'What do you want to remember about today?', 'When did you last feel proud of yourself?', 'What would make tomorrow a little easier?', 'What habit would you like to build, and why?', 'Which song matches your mood today, and why?', 'What are you putting off, and what is one small step towards it?', 'What does a good day look like for you?', 'Who could you thank this week?', 'What surprised you recently?', 'What would you like to say no to?',
+    'What helps you when you feel low?', 'Write about a happy memory from when you were younger.', 'What are you curious about at the moment?', 'What made today different from yesterday?', 'What would you do with a free afternoon?', 'What have you changed your mind about?', 'What do you need more of right now?', 'What kind thing did you do for someone lately?', 'What kind thing did someone do for you?', 'What did your body need today?',
+    'What made you laugh recently?', 'Describe your perfect weekend.', 'What goal excites you right now?', 'What are you proud of finishing?', 'Where did you notice something beautiful today?', 'What would you like to get better at?', 'What does rest look like for you?', 'What do you love about where you live?', 'Write a letter to yourself to read in a year.', 'What is one thing you would do if you weren\'t afraid?'];
+  var PQ = 0;
+  var promptOf = function (k, n) { var h = 0; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return PROMPTS[(h + n) % PROMPTS.length]; };
+  var wordCount = function (t) { t = String(t || '').trim(); return t ? t.split(/\s+/).length : 0; };
+  function wordsOf(e) { if (e.kind === 'write') return wordCount(e.title) + wordCount(e.text); if (e.kind === 'guided') { var a = e.a || {}, n = 0; Object.keys(a).forEach(function (k) { (a[k] || []).forEach(function (x) { n += wordCount(x); }); }); return n; } return wordCount(e.note); }
+  var photosOf = function (e) { return Array.isArray(e.photos) ? e.photos.filter(Boolean) : e.photo ? [e.photo] : []; };
+  function photoGrid(list, cls) { if (!list.length) return ''; var l = list.slice(0, 4); return '<div class="' + cls + ' n' + l.length + '">' + l.map(function (p) { return '<img src="' + esc(p) + '" alt="" loading="lazy">'; }).join('') + '</div>'; }
+  var whenOf = function (t) { var k = dayOf(t), d = Math.round((parse(today()) - parse(k)) / DAY); return (d === 0 ? 'Today' : d === 1 ? 'Yesterday' : nice(t, { weekday: 'short', day: 'numeric', month: 'short' })) + ', ' + clock(t); };
+  var firstLine = function (t) { var l = String(t || '').trim().split('\n')[0]; return l.length > 60 ? l.slice(0, 57).trim() + '\u2026' : l; };
+  var restOf = function (t) { t = String(t || '').trim(); var l = t.split('\n')[0], i = t.indexOf('\n'); if (l.length > 60) return t; return i > 0 ? t.slice(i + 1).trim() : ''; };
+  function flatGuided(e) { var a = e.a || {}, out = []; Object.keys(a).forEach(function (k) { (a[k] || []).forEach(function (x) { if (x) out.push(x); }); }); return out.join(', '); }
+  var LOCK = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg>';
 
   /* ---------- Entries ---------- */
   var shownN = 40;
@@ -2074,12 +2281,14 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2><p>' + esc(nice(Date.now())) + '</p>' + faceRow(0, 'data-quick', false);
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
     if (S.opt.guide) {
-      var amDone = guidedOn(t, 'am'), pmDone = guidedOn(t, 'pm');
+      var amDone = guidedOn(t, 'am'), pmDone = guidedOn(t, 'pm'), wd = weekDone(), wday = new Date().getDay(), showWk = !!wd || wday === 0 || wday === 6;
       $('#guide').hidden = false;
       $('#guide').innerHTML = '<button type="button" class="jn-gcard am" data-guide="am">' + ART.sun + '<small>Start your day</small><b>Morning pages</b><span class="st">' + (amDone ? icon('done') + 'Done' : '3 prompts') + '</span></button>' +
-        '<button type="button" class="jn-gcard pm" data-guide="pm">' + ART.moon + '<small>End your day</small><b>Evening pages</b><span class="st">' + (pmDone ? icon('done') + 'Done' : '3 prompts') + '</span></button>';
-      $$('#guide [data-guide]').forEach(function (b) { b.onclick = function () { var part = b.getAttribute('data-guide'), e = S.entries.filter(function (x) { return x.kind === 'guided' && x.part === part && dayOf(x.at) === t; })[0]; openGuide(part, e || null); }; });
+        '<button type="button" class="jn-gcard pm" data-guide="pm">' + ART.moon + '<small>End your day</small><b>Evening pages</b><span class="st">' + (pmDone ? icon('done') + 'Done' : '3 prompts') + '</span></button>' +
+        (showWk ? '<button type="button" class="jn-gcard wk" data-guide="wk">' + ART.week + '<small>Look back on your week</small><b>Weekly review</b><span class="st">' + (wd ? icon('done') + 'Done' : '4 prompts') + '</span></button>' : '');
+      $$('#guide [data-guide]').forEach(function (b) { b.onclick = function () { var part = b.getAttribute('data-guide'), e = part === 'wk' ? weekDone() : S.entries.filter(function (x) { return x.kind === 'guided' && x.part === part && dayOf(x.at) === t; })[0]; openGuide(part, e || null); }; });
     } else { $('#guide').hidden = true; $('#guide').innerHTML = ''; }
+    renderPrompt(); renderOTD();
     var L = sorted();
     if (!L.length) { $('#entries').innerHTML = '<div class="jn-empty">' + ART.book + '<h3>Your first entry</h3><p>Tap how you feel above. It takes five seconds, and over time you\'ll see what makes your good days good.</p></div>'; return; }
     var h = '', last = '';
@@ -2099,27 +2308,59 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     wireCards($('#entries'));
     var mb = $('#more-en'); if (mb) mb.onclick = function () { shownN += 40; renderEntries(); };
   }
+  function renderPrompt() {
+    var el = $('#prompt'); if (!S.opt.prompt) { el.innerHTML = ''; return; }
+    var q = promptOf(today(), PQ);
+    el.innerHTML = '<div class="jn-card jn-prompt"><small>' + icon('pen') + 'Today\'s question</small><p>' + esc(q) + '</p><div class="bt"><button class="ui-btn sm" type="button" id="pr-write">Answer it</button><button class="ui-btn gray sm" type="button" id="pr-other">' + icon('shuffle', 'sm') + ' Another</button><button class="ui-btn plain sm" type="button" id="pr-free">Write freely</button></div></div>';
+    $('#pr-write').onclick = function () { openWrite(null, q); };
+    $('#pr-other').onclick = function () { PQ++; renderPrompt(); };
+    $('#pr-free').onclick = function () { openWrite(null, ''); };
+  }
+  // on this day: an entry from a year, a month or a week ago (Day One's and Journal's way)
+  function renderOTD() {
+    var el = $('#otd'), t = parse(today()), D = byDay();
+    var mk = function (y, m, d) { var x = new Date(y, m, d); return x.getDate() === d ? ymd(x) : ''; };
+    var tries = [[mk(t.getFullYear() - 1, t.getMonth(), t.getDate()), 'A year ago today'], [mk(t.getFullYear(), t.getMonth() - 1, t.getDate()), 'A month ago today'], [ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 7)), 'A week ago today']];
+    var hit = null;
+    tries.forEach(function (x) { if (hit || !x[0]) return; var l = (D[x[0]] || []).slice().sort(function (a, b) { return (wordsOf(b) - wordsOf(a)) || (b.at - a.at); }); if (l.length) hit = { e: l[0], lbl: x[1] }; });
+    if (!hit) { el.innerHTML = ''; return; }
+    var e = hit.e, txt = e.kind === 'write' ? (e.title ? e.title + '. ' : '') + (e.text || '') : e.kind === 'guided' ? flatGuided(e) : e.note || '';
+    var sub = nice(e.at, { day: 'numeric', month: 'long' }) + ((e.acts || []).length ? ' \u00b7 ' + e.acts.slice(0, 3).map(function (id) { return actOf(id).name.toLowerCase(); }).join(', ') : '');
+    var head = e.mood ? '<span class="f">' + face(e.mood) + '</span><span><b style="color:' + mcol(e.mood) + '">' + MOODS[e.mood] + '</b><small>' + esc(sub) + '</small></span>'
+      : '<span class="pn">' + icon(e.kind === 'guided' ? (e.part === 'pm' ? 'moon' : e.part === 'wk' ? 'calendar' : 'sun') : 'pen') + '</span><span><b>' + esc(e.kind === 'guided' ? (GUIDE[e.part] || GUIDE.am).t : e.title || 'An entry') + '</b><small>' + esc(sub) + '</small></span>';
+    el.innerHTML = '<button type="button" class="jn-card jn-otd" id="otd-open"><span class="lbl">' + icon('history') + esc(hit.lbl) + '</span><span class="row">' + head + '</span>' + (txt ? '<p>' + esc(txt) + '</p>' : '') + '</button>';
+    $('#otd-open').onclick = function () { openAny(e); };
+  }
+  function openAny(e) { if (e.kind === 'guided') openGuide(e.part, e); else if (e.kind === 'write') openWrite(e); else openEntry(e); }
+  function writeCard(e) {
+    var n = wordsOf(e), body = e.title ? e.text : restOf(e.text);
+    return '<div class="jn-card jn-wentry" role="button" tabindex="0" data-wedit="' + e.id + '"><div class="hd"><span class="ic">' + icon('pen') + '</span><b>' + esc(e.title || firstLine(e.text) || 'Photos') + '</b><time>' + clock(e.at) + '</time></div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button>' +
+      (e.prompt ? '<small class="pr">' + esc(e.prompt) + '</small>' : '') + (body ? '<p class="jn-wtext">' + esc(body) + '</p>' : '') + photoGrid(photosOf(e), 'jn-wphotos') +
+      '<div class="ft">' + (e.mood ? '<span class="fm">' + face(e.mood) + '</span><span style="color:' + mcol(e.mood) + ';font-weight:600">' + MOODS[e.mood] + '</span><span>\u00b7</span>' : '') + '<span style="text-transform:none">' + plural(n, 'word') + '</span></div></div>';
+  }
   function entryCard(e) {
+    if (e.kind === 'write') return writeCard(e);
     if (e.kind === 'guided') {
       var G = GUIDE[e.part] || GUIDE.am, a = e.a || {};
       var body = G.q.map(function (q) { var v = (a[q[0]] || []).filter(function (x) { return x && x.trim(); }); if (!v.length) return ''; return '<div class="jn-qa"><small>' + esc(q[1]) + '</small>' + (q[2] > 1 ? '<ol>' + v.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '<p>' + esc(v[0]) + '</p>') + '</div>'; }).join('');
-      return '<div class="jn-card jn-gentry"><div class="hd"><span class="ic ' + e.part + '">' + icon(e.part === 'am' ? 'sun' : 'moon') + '</span><b>' + esc(G.t) + '</b><time>' + clock(e.at) + '</time><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button></div>' + (e.mood ? '<div class="jn-tags" style="margin-top:8px"><span style="color:' + mcol(e.mood) + ';font-weight:700;text-transform:capitalize">' + MOODS[e.mood] + ' day</span></div>' : '') + (body || '<p class="jn-note" style="color:var(--ink3)">Nothing written</p>') + '</div>';
+      return '<div class="jn-card jn-gentry"><div class="hd"><span class="ic ' + e.part + '">' + icon(e.part === 'am' ? 'sun' : e.part === 'wk' ? 'calendar' : 'moon') + '</span><b>' + esc(G.t) + '</b><time>' + clock(e.at) + '</time><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button></div>' + (e.mood ? '<div class="jn-tags" style="margin-top:8px"><span style="color:' + mcol(e.mood) + ';font-weight:700;text-transform:capitalize">' + MOODS[e.mood] + ' day</span></div>' : '') + (body || '<p class="jn-note" style="color:var(--ink3)">Nothing written</p>') + '</div>';
     }
     var acts = (e.acts || []).map(function (id) { var a = actOf(id); return '<span>' + icon(a.ic) + esc(a.name.toLowerCase()) + '</span>'; }).join('');
     var feels = (e.feels || []).map(function (f) { return '<span>' + esc(FEEL[f] || f) + '</span>'; }).join('');
     return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b style="color:' + (e.mood ? mcol(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
       (acts ? '<div class="jn-tags">' + acts + '</div>' : '') + (feels ? '<div class="jn-feels">' + feels + '</div>' : '') +
-      (e.note ? '<p class="jn-note">' + esc(e.note) + '</p>' : '') + (e.photo ? '<img class="jn-photo" src="' + esc(e.photo) + '" alt="">' : '') +
+      (e.note ? '<p class="jn-note">' + esc(e.note) + '</p>' : '') + photoGrid(photosOf(e), 'jn-photos') +
       '</div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button></div>';
   }
   function wireCards(box) {
     box.querySelectorAll('[data-edit]').forEach(function (c) { c.onclick = function (ev) { if (ev.target.closest('[data-emore]')) return; var e = S.entries.filter(function (x) { return x.id === c.getAttribute('data-edit'); })[0]; if (e) openEntry(e); }; });
+    box.querySelectorAll('[data-wedit]').forEach(function (c) { c.onclick = function (ev) { if (ev.target.closest('[data-emore]')) return; var e = S.entries.filter(function (x) { return x.id === c.getAttribute('data-wedit'); })[0]; if (e) openWrite(e); }; });
     box.querySelectorAll('[data-emore]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); entryMenu(b.getAttribute('data-emore')); }; });
   }
   function entryMenu(id) {
     var e = S.entries.filter(function (x) { return x.id === id; })[0]; if (!e) return;
     menu(e.kind === 'guided' ? (GUIDE[e.part] || GUIDE.am).t : nice(e.at, { weekday: 'long', day: 'numeric', month: 'long' }), [
-      { i: 'edit', t: 'Edit entry', on: function () { if (e.kind === 'guided') openGuide(e.part, e); else openEntry(e); }, later: true },
+      { i: 'edit', t: 'Edit entry', on: function () { openAny(e); }, later: true },
       { i: 'delete', t: 'Delete entry', danger: true, on: function () { var at = S.entries.indexOf(e); S.entries.splice(at, 1); save(); renderAll(); UI.toast('Entry deleted', { undo: function () { S.entries.splice(at, 0, e); save(); renderAll(); } }); } }
     ]);
   }
@@ -2142,7 +2383,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   /* ---------- writing an entry: the mood first, then what you did ---------- */
   var NW = null;
   function openEntry(e, mood) {
-    NW = e ? clone(e) : { id: uid(), at: Date.now(), mood: mood || 0, acts: [], feels: [], note: '', photo: null };
+    NW = e ? clone(e) : { id: uid(), at: Date.now(), mood: mood || 0, acts: [], feels: [], note: '', photos: [] };
+    NW.photos = photosOf(NW); delete NW.photo;
     NW._edit = !!e; NW._open = {};
     $('#nw-t').textContent = e ? 'Edit entry' : 'New entry';
     renderMood(); renderActs();
@@ -2177,7 +2419,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     });
     h += '<div style="padding:8px var(--side) 0"><button type="button" class="ui-btn tinted sm" id="nw-addact">' + icon('add', 'sm') + ' Add an activity</button></div>';
     h += '<div class="jn-card jn-notebox"><small>' + esc(lineOf(dayOf(NW.at) + 'q')) + '</small><textarea id="nw-note" rows="4" maxlength="5000" placeholder="Write about your day…">' + esc(NW.note || '') + '</textarea>' +
-      (can('photo') ? '<div class="jn-photobar">' + (NW.photo ? '<img src="' + esc(NW.photo) + '" alt="Your photo"><button type="button" class="ui-btn gray sm" id="nw-nophoto">Remove</button>' : '<button type="button" class="ui-btn gray sm" id="nw-photo">' + icon('camera', 'sm') + ' Add a photo</button>') + '</div>' : '') + '</div>';
+      (can('photo') ? '<div class="jn-wphotobar">' + NW.photos.map(function (p, i) { return '<span class="th"><img src="' + esc(p) + '" alt="Photo ' + (i + 1) + '"><button type="button" data-nwx="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></span>'; }).join('') + (NW.photos.length < 4 ? '<button type="button" class="add" id="nw-photo">' + icon('camera') + '<span>Photo</span></button>' : '') + '</div>' : '') + '</div>';
     h += '<div class="jn-savebar"><button class="ui-btn" type="button" id="nw-save2">Save</button></div>';
     $('#nw-2').innerHTML = h;
     var mb = $('#nw-mood'); if (mb) mb.onclick = function () { $('#nw-steps').classList.remove('two'); stepBtns(); };
@@ -2185,8 +2427,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $$('#nw-2 [data-act]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-act'), k = NW.acts.indexOf(id); if (k >= 0) NW.acts.splice(k, 1); else NW.acts.push(id); b.classList.toggle('on', k < 0); b.setAttribute('aria-pressed', String(k < 0)); }; });
     $('#nw-note').oninput = function () { NW.note = this.value; };
     $('#nw-addact').onclick = function () { newActivity(function (id) { NW.acts.push(id); renderActs(); }); };
-    var ph = $('#nw-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { NW.photo = p.thumb; renderActs(); } } catch (e) { UI.toast('That photo didn\'t work'); } };
-    var np = $('#nw-nophoto'); if (np) np.onclick = function () { NW.photo = null; renderActs(); };
+    var ph = $('#nw-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { NW.photos.push(p.thumb); renderActs(); } } catch (e) { UI.toast('That photo didn\'t work'); } };
+    $$('#nw-2 [data-nwx]').forEach(function (b) { b.onclick = function () { NW.photos.splice(+b.getAttribute('data-nwx'), 1); renderActs(); }; });
     $('#nw-save2').onclick = saveEntry;
   }
   $('#nw-back').onclick = function () {
@@ -2196,7 +2438,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   $('#nw-save').onclick = saveEntry;
   function saveEntry() {
     if (!NW || !NW.mood) return;
-    var e = { id: NW.id, at: NW.at, mood: NW.mood, acts: NW.acts.slice(), feels: NW.feels.slice(), note: (NW.note || '').trim(), photo: NW.photo || null };
+    var e = { id: NW.id, at: NW.at, mood: NW.mood, acts: NW.acts.slice(), feels: NW.feels.slice(), note: (NW.note || '').trim(), photos: (NW.photos || []).slice(0, 4) };
     var at = -1; S.entries.forEach(function (x, i) { if (x.id === e.id) at = i; });
     var first = !S.entries.length;
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
@@ -2215,6 +2457,178 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   };
   $('#nm-in').onkeydown = function (ev) { if (ev.key === 'Enter') $('#nm-save').click(); };
 
+
+  /* ---------- longer writing: a title, the words, photos (Day One's and Journal's way) ---------- */
+  var WR = null;
+  function openWrite(e, prompt) {
+    WR = e ? clone(e) : { id: uid(), at: Date.now(), kind: 'write', title: '', text: '', photos: [], mood: 0, prompt: prompt || '' };
+    WR._edit = !!e; WR.photos = photosOf(WR);
+    $('#wr-t').textContent = e ? 'Edit entry' : 'New entry';
+    paintWrite(); UI.sheet('sh-write');
+  }
+  function paintWrite() {
+    var h = '<div class="jn-wmeta"><button type="button" class="jn-when" id="wr-when">' + icon('calendar') + '<span>' + esc(whenOf(WR.at)) + '</span></button></div><div id="wr-whenbox"></div>';
+    if (WR.prompt) h += '<div class="jn-wprompt"><small>Today\'s question</small><p>' + esc(WR.prompt) + '</p>' + (WR._edit ? '' : '<button type="button" class="ui-btn gray sm" id="wr-other">' + icon('shuffle', 'sm') + ' Another question</button>') + '</div>';
+    h += '<input class="jn-wtitle" id="wr-title" type="text" maxlength="120" placeholder="Title" value="' + esc(WR.title || '') + '" autocomplete="off" enterkeyhint="next">';
+    h += '<textarea class="jn-wtextarea" id="wr-text" maxlength="20000" placeholder="' + (WR.prompt ? 'Start writing' : 'What\'s on your mind?') + '">' + esc(WR.text || '') + '</textarea><div class="jn-wcount" id="wr-count">' + plural(wordCount(WR.text), 'word') + '</div>';
+    if (can('photo')) h += '<div class="jn-wphotobar">' + WR.photos.map(function (p, i) { return '<span class="th"><img src="' + esc(p) + '" alt="Photo ' + (i + 1) + '"><button type="button" data-wrx="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></span>'; }).join('') + (WR.photos.length < 4 ? '<button type="button" class="add" id="wr-photo">' + icon('camera') + '<span>Photo</span></button>' : '') + '</div>';
+    h += '<div class="jn-wmood"><small>How do you feel? <em>Optional</em></small>' + faceRow(WR.mood, 'data-wmood', false) + '</div><div style="height:30px"></div>';
+    $('#wr-body').innerHTML = h;
+    var ta = $('#wr-text'), grow = function () { ta.style.height = 'auto'; ta.style.height = Math.max(180, ta.scrollHeight) + 'px'; };
+    grow();
+    ta.oninput = function () { WR.text = ta.value; $('#wr-count').textContent = plural(wordCount(WR.text), 'word'); grow(); };
+    $('#wr-title').oninput = function () { WR.title = this.value; };
+    $('#wr-title').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ta.focus(); } };
+    var ot = $('#wr-other'); if (ot) ot.onclick = function () { PQ++; WR.prompt = promptOf(today(), PQ); paintWrite(); };
+    var ph = $('#wr-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { WR.photos.push(p.thumb); paintWrite(); } } catch (x) { UI.toast('That photo didn\'t work'); } };
+    $$('#wr-body [data-wrx]').forEach(function (b) { b.onclick = function () { WR.photos.splice(+b.getAttribute('data-wrx'), 1); paintWrite(); }; });
+    $$('#wr-body [data-wmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-wmood'); WR.mood = WR.mood === m ? 0 : m; $$('#wr-body [data-wmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-wmood') === WR.mood); }); }; });
+    $('#wr-when').onclick = function () {
+      var box = $('#wr-whenbox'); if (box.innerHTML) { box.innerHTML = ''; return; }
+      var d = new Date(WR.at);
+      box.innerHTML = '<div class="jn-whenbox"><input type="date" id="wr-d" max="' + today() + '" value="' + dayOf(WR.at) + '" aria-label="Day"><input type="time" id="wr-tm" value="' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '" aria-label="Time"></div>';
+      var set = function () { var dv = $('#wr-d').value, tv = $('#wr-tm').value; if (!dv) return; var p = dv.split('-'), q = (tv || '12:00').split(':'); var t = new Date(+p[0], +p[1] - 1, +p[2], +q[0] || 0, +q[1] || 0).getTime(); if (t > Date.now() + 60e3) t = Date.now(); WR.at = t; $('#wr-when span').textContent = whenOf(WR.at); };
+      $('#wr-d').onchange = set; $('#wr-tm').onchange = set;
+    };
+  }
+  $('#wr-save').onclick = function () {
+    if (!WR) return;
+    var e = { id: WR.id, at: WR.at, kind: 'write', title: (WR.title || '').trim().slice(0, 120), text: (WR.text || '').trim(), photos: WR.photos.slice(0, 4), mood: WR.mood || 0, prompt: WR.prompt || '' };
+    var at = -1; S.entries.forEach(function (x, i) { if (x.id === e.id) at = i; });
+    if (!e.title && !e.text && !e.photos.length) { if (at >= 0) { S.entries.splice(at, 1); save(); renderAll(); } UI.close('sh-write'); return; }
+    if (at >= 0) S.entries[at] = e; else S.entries.push(e);
+    save(); UI.close('sh-write'); renderAll();
+    var st = streak(); UI.toast(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (st > 1 ? '. ' + st + ' days in a row.' : '.'));
+  };
+
+  /* ---------- search every entry ---------- */
+  var FD = { q: '', m: 0 };
+  function haystack(e) {
+    var t = [e.note, e.title, e.text, e.prompt].concat((e.acts || []).map(function (id) { return actOf(id).name; }), (e.feels || []).map(function (f) { return FEEL[f] || f; }));
+    if (e.kind === 'guided') t.push((GUIDE[e.part] || GUIDE.am).t, flatGuided(e));
+    if (e.mood) t.push(MOODS[e.mood]);
+    return t.filter(Boolean).join(' \n ').toLowerCase();
+  }
+  function renderFind() {
+    $('#fd-moods').innerHTML = '<button type="button" class="ui-chip' + (!FD.m ? ' on' : '') + '" data-fm="0" aria-pressed="' + !FD.m + '">Any mood</button>' + [5, 4, 3, 2, 1].map(function (m) { return '<button type="button" class="jn-fmood' + (FD.m === m ? ' on' : '') + '" data-fm="' + m + '" aria-pressed="' + (FD.m === m) + '" aria-label="' + MOODS[m] + '">' + face(m) + '</button>'; }).join('');
+    $$('#fd-moods [data-fm]').forEach(function (b) { b.onclick = function () { FD.m = +b.getAttribute('data-fm'); renderFind(); }; });
+    var q = FD.q.trim().toLowerCase(), res = $('#fd-res');
+    if (!q && !FD.m) {
+      var cnt = {}; S.entries.forEach(function (e) { (e.acts || []).forEach(function (id) { cnt[id] = (cnt[id] || 0) + 1; }); });
+      var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8);
+      var recent = sorted().slice(0, 6);
+      res.innerHTML = '<p class="jn-pnote">Search everything you\'ve written, what you did and how you felt.</p>' + (top.length ? '<div class="jn-fsugg">' + top.map(function (id) { var a = actOf(id); return '<button type="button" class="ui-chip" data-fs="' + esc(a.name) + '">' + icon(a.ic, 'sm') + esc(a.name) + '</button>'; }).join('') + '</div>' : '') +
+        (recent.length ? '<div class="jn-h"><h2>Latest entries</h2></div><div class="jn-list">' + recent.map(entryCard).join('') + '</div>' : '');
+      $$('#fd-res [data-fs]').forEach(function (b) { b.onclick = function () { FD.q = b.getAttribute('data-fs'); $('#fd-q').value = FD.q; renderFind(); }; });
+      wireCards(res);
+      return;
+    }
+    var list = sorted().filter(function (e) { return (!FD.m || e.mood === FD.m) && (!q || haystack(e).indexOf(q) >= 0); });
+    res.innerHTML = list.length ? '<div class="jn-fcount">' + plural(list.length, 'entry', 'entries') + '</div><div class="jn-list">' + list.slice(0, 60).map(entryCard).join('') + '</div>' + (list.length > 60 ? '<p class="jn-pnote">The latest 60 of ' + list.length + '.</p>' : '') : '<p class="jn-pnote">Nothing found' + (q ? ' for \u201c' + esc(FD.q.trim()) + '\u201d' : '') + '.</p>';
+    wireCards(res);
+  }
+  $('#fd-q').oninput = function () { FD.q = this.value; renderFind(); };
+  $('#open-find').onclick = function () { renderFind(); UI.push('find'); };
+
+  /* ---------- goals: an activity, so many times a week (Daylio's way) ---------- */
+  var weekKeys = function (back) { var w = parse(weekStart()); w.setDate(w.getDate() - 7 * (back || 0)); var out = []; for (var i = 0; i < 7; i++) { var d = new Date(w); d.setDate(w.getDate() + i); out.push(ymd(d)); } return out; };
+  function timesIn(act, keys) { var D = byDay(); return keys.filter(function (k) { return (D[k] || []).some(function (e) { return (e.acts || []).indexOf(act) >= 0; }); }).length; }
+  function goalRun(g) { var n = 0, w = timesIn(g.act, weekKeys(0)) >= g.per ? 0 : 1; while (n < 104 && timesIn(g.act, weekKeys(w)) >= g.per) { n++; w++; } return n; }
+  function ring(n, per) { var C = 2 * Math.PI * 20, f = Math.min(1, n / per); return '<svg class="rg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" style="stroke:var(--fill)" stroke-width="5"/>' + (f ? '<circle cx="24" cy="24" r="20" fill="none" style="stroke:' + (f >= 1 ? 'var(--good)' : 'var(--accent)') + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 24 24)"/>' : '') + '</svg>'; }
+  function renderGoals() {
+    var el = $('#st-goals'), wk = weekKeys(0);
+    $('#st-goal-add').hidden = !S.goals.length || S.goals.length >= 6;
+    if (!S.goals.length) { el.innerHTML = '<div class="jn-card jn-goalempty"><b>Set a goal</b><p>Pick something you want to do more, like walking or reading, and how many times a week. Each day you log it counts.</p><button class="ui-btn sm" type="button" id="st-goal-first">' + icon('target', 'sm') + ' New goal</button></div>'; $('#st-goal-first').onclick = function () { openGoal(null); }; return; }
+    el.innerHTML = '<div class="jn-goals">' + S.goals.map(function (g) { var a = actOf(g.act), n = timesIn(g.act, wk), done = n >= g.per, run = goalRun(g); return '<button type="button" class="jn-card jn-goal' + (done ? ' done' : '') + '" data-goal="' + g.id + '"><span class="rgw">' + ring(n, g.per) + '<span class="ri">' + icon(a.ic) + '</span></span><span class="m"><b>' + esc(a.name) + ', ' + g.per + (g.per === 1 ? ' time' : ' times') + ' a week</b><small>' + Math.min(n, g.per) + ' of ' + g.per + ' this week' + (run > 1 ? ' \u00b7 ' + run + ' weeks in a row' : '') + '</small></span>' + (done ? '<span class="ok">' + icon('check') + '</span>' : '<span></span>') + '</button>'; }).join('') + '</div>';
+    $$('#st-goals [data-goal]').forEach(function (b) { b.onclick = function () { openGoal(S.goals.filter(function (g) { return g.id === b.getAttribute('data-goal'); })[0]); }; });
+  }
+  $('#st-goal-add').onclick = function () { openGoal(null); };
+  var GL = null;
+  function openGoal(g, act) { GL = g ? { g: g, act: g.act, per: g.per } : { g: null, act: act || '', per: 3 }; $('#gl-t').textContent = g ? 'Goal' : 'New goal'; paintGoal(); UI.sheet('sh-goal'); }
+  function paintGoal() {
+    var ids = [];
+    GROUPS.forEach(function (gr) { if (gr[0] === 'weather') return; gr[2].forEach(function (x) { if (S.hidden.indexOf(x[0]) < 0) ids.push(x[0]); }); });
+    S.mine.forEach(function (x) { ids.push(x.id); });
+    $('#gl-body').innerHTML = '<div class="jn-h" style="padding-top:6px"><h2>What do you want to do more?</h2></div><div class="jn-gpick" id="gl-pick">' + ids.map(function (id) { var a = actOf(id), on = GL.act === id; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-gact="' + esc(id) + '" aria-pressed="' + on + '">' + icon(a.ic, 'sm') + esc(a.name) + '</button>'; }).join('') + '</div>' +
+      '<div class="jn-h"><h2>How often?</h2></div><div class="jn-gper"><span>Times a week</span><div class="ui-stepper"><button type="button" id="gl-less" aria-label="Fewer">&minus;</button><b>' + GL.per + '</b><button type="button" id="gl-more" aria-label="More">+</button></div></div>' +
+      (GL.g ? '<div class="ui-pad" style="margin-top:22px"><button type="button" class="ui-btn danger block" id="gl-del">Delete goal</button></div>' : '') + '<div style="height:24px"></div>';
+    $$('#gl-body [data-gact]').forEach(function (b) { b.onclick = function () { GL.act = b.getAttribute('data-gact'); paintGoal(); }; });
+    $('#gl-less').disabled = GL.per <= 1; $('#gl-more').disabled = GL.per >= 7;
+    $('#gl-less').onclick = function () { GL.per = Math.max(1, GL.per - 1); paintGoal(); };
+    $('#gl-more').onclick = function () { GL.per = Math.min(7, GL.per + 1); paintGoal(); };
+    var d = $('#gl-del'); if (d) d.onclick = function () { var g = GL.g, i = S.goals.indexOf(g); S.goals.splice(i, 1); save(); UI.close('sh-goal'); renderStats(); UI.toast('Goal deleted', { undo: function () { S.goals.splice(i, 0, g); save(); renderStats(); } }); };
+  }
+  $('#gl-save').onclick = function () {
+    if (!GL.act) { UI.need('#gl-pick', 'Pick something to do more of.'); return; }
+    if (GL.g) { GL.g.act = GL.act; GL.g.per = GL.per; }
+    else { if (S.goals.length >= 6) { UI.toast('That\'s six goals. Delete one first.'); return; } S.goals.push({ id: uid(), act: GL.act, per: GL.per, at: Date.now() }); }
+    save(); UI.close('sh-goal'); renderStats();
+  };
+
+  /* ---------- what one activity does to your mood (Daylio's advanced stats) ---------- */
+  function openAct(id) {
+    var a = actOf(id), all = moodEntries(), withA = all.filter(function (e) { return (e.acts || []).indexOf(id) >= 0; }), without = all.filter(function (e) { return (e.acts || []).indexOf(id) < 0; });
+    var avg = function (l) { return l.length ? l.reduce(function (x, e) { return x + e.mood; }, 0) / l.length : 0; }, aw = avg(withA), ao = avg(without);
+    var m = new Date(SV.m.getFullYear(), SV.m.getMonth(), 1), m2 = new Date(m.getFullYear(), m.getMonth() + 1, 1), m0 = new Date(m.getFullYear(), m.getMonth() - 1, 1);
+    var daysIn = function (from, to) { var d = {}; S.entries.forEach(function (e) { if (e.at >= from.getTime() && e.at < to.getTime() && (e.acts || []).indexOf(id) >= 0) d[dayOf(e.at)] = 1; }); return Object.keys(d).length; };
+    var nNow = daysIn(m, m2), nBefore = daysIn(m0, m), D = byDay(), nextM = [];
+    Object.keys(D).forEach(function (k) { if (D[k].some(function (e) { return (e.acts || []).indexOf(id) >= 0; })) { var v = dayMood(D[ymd(new Date(parse(k).getTime() + DAY + 7200e3))] || []); if (v) nextM.push(v); } });
+    var nextAvg = nextM.length ? nextM.reduce(function (x, y) { return x + y; }, 0) / nextM.length : 0;
+    var co = {}; withA.forEach(function (e) { (e.acts || []).forEach(function (x) { if (x !== id) co[x] = (co[x] || 0) + 1; }); });
+    var coTop = Object.keys(co).sort(function (x, y) { return co[y] - co[x]; }).slice(0, 4), strip = '', on30 = 0;
+    for (var i = 29; i >= 0; i--) { var k = ymd(new Date(Date.now() - i * DAY)), hit = (D[k] || []).some(function (e) { return (e.acts || []).indexOf(id) >= 0; }); if (hit) on30++; strip += '<i' + (hit ? ' class="on"' : '') + '></i>'; }
+    var r1 = function (v) { return Math.round(v * 10) / 10; }, low = a.name.toLowerCase();
+    $('#ac-t').textContent = a.name;
+    var h = '<div class="jn-acth"><span class="ic">' + icon(a.ic) + '</span><span><b>' + esc(a.name) + '</b><small>' + plural(nNow, 'day') + ' in ' + m.toLocaleDateString('en-GB', { month: 'long' }) + ', ' + nBefore + ' in ' + m0.toLocaleDateString('en-GB', { month: 'long' }) + '</small></span></div>';
+    if (withA.length >= 3 && without.length >= 3) {
+      var dl = aw - ao, rw = Math.max(1, Math.min(5, Math.round(aw))), ro = Math.max(1, Math.min(5, Math.round(ao)));
+      h += '<div class="jn-h"><h2>Your mood</h2></div><div class="jn-card jn-inf"><div><span class="f">' + face(rw) + '</span><b>' + r1(aw) + '</b><small>With ' + esc(low) + '</small></div><em>vs</em><div><span class="f">' + face(ro) + '</span><b>' + r1(ao) + '</b><small>Without</small></div></div>' +
+        '<p class="jn-infp">' + (Math.abs(dl) < .15 ? 'Your mood is about the same either way.' : 'Your mood is ' + r1(Math.abs(dl)) + (dl > 0 ? ' higher' : ' lower') + ' on days with ' + esc(low) + '.') + (nextM.length >= 3 ? ' The day after, it averages ' + r1(nextAvg) + ' out of 5.' : '') + '</p>';
+    } else h += '<p class="jn-infp" style="color:var(--ink2)">After a few more days with and without ' + esc(low) + ', you\'ll see what it does to your mood.</p>';
+    h += '<div class="jn-h"><h2>Last 30 days</h2><span>' + plural(on30, 'day') + '</span></div><div class="jn-strip">' + strip + '</div>';
+    if (coTop.length) h += '<div class="jn-h"><h2>Often with</h2></div><div class="jn-with">' + coTop.map(function (x) { return '<span>' + icon(actOf(x).ic) + esc(actOf(x).name) + '<em>' + co[x] + '</em></span>'; }).join('') + '</div>';
+    if (!S.goals.some(function (g) { return g.act === id; }) && S.goals.length < 6) h += '<div class="ui-pad" style="margin-top:22px"><button type="button" class="ui-btn block" id="ac-goal">' + icon('target', 'sm') + ' Make it a goal</button></div>';
+    $('#ac-body').innerHTML = h + '<div style="height:24px"></div>';
+    var gb = $('#ac-goal'); if (gb) gb.onclick = function () { UI.close('sh-act'); setTimeout(function () { openGoal(null, id); }, 280); };
+    UI.sheet('sh-act');
+  }
+
+  /* ---------- a PIN lock ---------- */
+  var hashPin = function (v) { var n = 5381; for (var i = 0; i < v.length; i++) n = ((n * 33) ^ v.charCodeAt(i)) >>> 0; return 'p' + n.toString(36) + v.length; };
+  function padHtml(n, msg, bad) { return '<div class="dots">' + [0, 1, 2, 3].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '></i>'; }).join('') + '</div><p class="msg' + (bad ? ' bad' : '') + '">' + esc(msg || '') + '</p><div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (k) { return '<button type="button" data-k="' + k + '">' + k + '</button>'; }).join('') + '<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">' + icon('back') + '</button></div>'; }
+  function wirePad(box, onKey) { box.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { onKey(b.getAttribute('data-k')); }; }); }
+  var PN = null;
+  function openPin() { PN = { step: 1, v: '', first: '' }; paintPin('Four numbers you\'ll remember'); UI.sheet('sh-pin'); }
+  function paintPin(msg, bad) {
+    $('#pn-t').textContent = PN.step === 1 ? 'Choose a PIN' : 'Type it again';
+    var box = $('#pn-body'); box.innerHTML = padHtml(PN.v.length, msg, bad); box.classList.toggle('shake', !!bad);
+    wirePad(box, function (k) {
+      if (k === 'del') PN.v = PN.v.slice(0, -1); else if (PN.v.length < 4) PN.v += k;
+      if (PN.v.length < 4) { paintPin(PN.step === 1 ? 'Four numbers you\'ll remember' : 'The same four numbers'); return; }
+      if (PN.step === 1) { PN.first = PN.v; PN.v = ''; PN.step = 2; paintPin('The same four numbers'); return; }
+      if (PN.v === PN.first) { S.lock = hashPin(PN.v); save(); UI.close('sh-pin'); renderSet(); UI.toast('Your journal now asks for your PIN'); return; }
+      PN = { step: 1, v: '', first: '' }; paintPin('Those didn\'t match. Choose one again.', true);
+    });
+  }
+  var LK = { v: '', miss: 0 };
+  function showLock() { if (!S.lock || !UI.on('lock')) return; LK = { v: '', miss: 0 }; var el = $('#lock'); el.hidden = false; el.classList.remove('out'); paintLock('Enter your PIN'); }
+  function hideLock() { var el = $('#lock'); el.classList.add('out'); setTimeout(function () { el.hidden = true; }, 260); }
+  function paintLock(msg, bad) {
+    var box = $('#lk-body');
+    box.innerHTML = '<div class="hd"><span class="lk">' + LOCK + '</span><h2>' + esc(document.title || 'Journal') + '</h2></div><div class="jn-pin' + (bad ? ' shake' : '') + '" id="lk-pad">' + padHtml(LK.v.length, msg, bad) + '</div>' + (LK.miss >= 2 ? '<button type="button" class="forgot" id="lk-forgot">Forgot your PIN?</button>' : '');
+    wirePad($('#lk-pad'), function (k) {
+      if (k === 'del') LK.v = LK.v.slice(0, -1); else if (LK.v.length < 4) LK.v += k;
+      if (LK.v.length < 4) { paintLock('Enter your PIN'); return; }
+      if (hashPin(LK.v) === S.lock) { hideLock(); return; }
+      LK.v = ''; LK.miss++; paintLock('That\'s not it. Try again.', true);
+    });
+    var fg = $('#lk-forgot'); if (fg) fg.onclick = function () {
+      box.innerHTML = '<div class="wipe"><h2>Forgot your PIN?</h2><p>The only way back in is to delete everything in this journal and start again. This can\'t be undone.</p><button type="button" class="ui-btn danger block" id="lk-wipe">Delete everything</button><button type="button" class="ui-btn gray block" id="lk-back">Back</button></div>';
+      $('#lk-back').onclick = function () { paintLock('Enter your PIN'); };
+      $('#lk-wipe').onclick = function () { S.entries = []; S.mine = []; S.hidden = []; S.goals = []; S.lock = ''; save(); hideLock(); renderAll(); };
+    };
+  }
+
   /* ---------- morning and evening pages ---------- */
   var GD = null;
   function openGuide(part, e) {
@@ -2222,7 +2636,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     GD = e ? clone(e) : { id: uid(), at: Date.now(), kind: 'guided', part: part, a: {}, mood: 0 };
     GD._edit = !!e;
     $('#gd-t').textContent = G.t;
-    var h = '<div class="jn-quote"><small>' + (part === 'am' ? 'For today' : 'Before you sleep') + '</small>' + esc(lineOf(dayOf(GD.at) + part)) + '</div>';
+    var h = '<div class="jn-quote"><small>' + (part === 'am' ? 'For today' : part === 'wk' ? 'For the week ahead' : 'Before you sleep') + '</small>' + esc(lineOf(dayOf(GD.at) + part)) + '</div>';
     G.q.forEach(function (q) {
       var vals = GD.a[q[0]] || [];
       h += '<div class="jn-gq"><h3>' + esc(q[1]) + '</h3>' + Array.apply(null, Array(q[2])).map(function (_, i) { return '<div class="ln"><span>' + (q[2] > 1 ? i + 1 : '·') + '</span><input type="text" maxlength="200" data-q="' + q[0] + '" data-i="' + i + '" value="' + esc(vals[i] || '') + '" placeholder="' + esc(i === 0 ? q[3] : '') + '" enterkeyhint="next" autocomplete="off"></div>'; }).join('') + '</div>';
@@ -2246,7 +2660,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var e = { id: GD.id, at: GD.at, kind: 'guided', part: GD.part, a: a, mood: GD.mood || 0 };
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-guide'); renderAll();
-    UI.toast(GD.part === 'am' ? 'Have a good day' : 'Sleep well');
+    UI.toast(GD.part === 'am' ? 'Have a good day' : GD.part === 'wk' ? 'Have a good week' : 'Sleep well');
   };
 
   /* ---------- Calendar: a face on every day (DailyBean's way) ---------- */
@@ -2285,7 +2699,10 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var inM = moodEntries().filter(function (e) { return e.at >= m.getTime() && e.at < end.getTime(); });
     var avg = inM.length ? inM.reduce(function (a, e) { return a + e.mood; }, 0) / inM.length : 0, ra = Math.round(avg);
     var days = Object.keys(byDay()).filter(function (k) { var d = parse(k); return d >= m && d < end; }).length;
-    $('#st-figs').innerHTML = '<div class="jn-fig"><small>Average mood</small><b>' + (ra ? '<span class="f">' + face(ra) + '</span>' + MOODS[ra] : '–') + '</b></div><div class="jn-fig"><small>Days written</small><b>' + days + '</b></div><div class="jn-fig"><small>Best run</small><b>' + bestStreak() + '<em>days</em></b></div>';
+    var allM = S.entries.filter(function (e) { return e.at >= m.getTime() && e.at < end.getTime(); }), words = allM.reduce(function (a, e) { return a + wordsOf(e); }, 0);
+    $('#st-figs').innerHTML = '<div class="jn-fig"><small>Average mood</small><b>' + (ra ? '<span class="f">' + face(ra) + '</span>' + MOODS[ra] : '–') + '</b></div><div class="jn-fig"><small>Days written</small><b>' + days + '</b></div><div class="jn-fig"><small>Best run</small><b>' + bestStreak() + '<em>days</em></b></div>' +
+      '<div class="jn-fig"><small>Entries</small><b>' + allM.length + '</b></div><div class="jn-fig"><small>Words written</small><b>' + (words >= 10000 ? Math.round(words / 1000) + 'k' : words.toLocaleString('en-GB')) + '</b></div><div class="jn-fig"><small>Days in a row</small><b>' + streak() + '</b></div>';
+    renderGoals();
     $('#st-avg').textContent = inM.length ? (Math.round(avg * 10) / 10) + ' out of 5' : '';
     // the mood chart: each day's average, on a scale of faces
     var n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), D = byDay(), pts = [];
@@ -2309,8 +2726,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     all.forEach(function (e) { (e.acts || []).forEach(function (id) { (per[id] = per[id] || []).push(e.mood); }); });
     var rows = Object.keys(per).filter(function (id) { return per[id].length >= 3; }).map(function (id) { var a = per[id].reduce(function (x, y) { return x + y; }, 0) / per[id].length; return { id: id, avg: a, d: a - overall, n: per[id].length }; });
     var ups = rows.filter(function (r) { return r.d > 0.15; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 4), dns = rows.filter(function (r) { return r.d < -0.15; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2);
-    var line = function (r) { var a = actOf(r.id); return '<div class="jn-lift"><span class="ic">' + icon(a.ic) + '</span><span><b>' + esc(a.name) + '</b><small>' + plural(r.n, 'time') + ' · mostly ' + MOODS[Math.round(r.avg)] + '</small></span><em class="' + (r.d > 0 ? 'up' : 'dn') + '">' + (r.d > 0 ? '+' : '−') + Math.abs(Math.round(r.d * 10) / 10) + '</em></div>'; };
+    var line = function (r) { var a = actOf(r.id); return '<button type="button" class="jn-lift" data-aopen="' + esc(r.id) + '"><span class="ic">' + icon(a.ic) + '</span><span><b>' + esc(a.name) + '</b><small>' + plural(r.n, 'time') + ' · mostly ' + MOODS[Math.round(r.avg)] + '</small></span><em class="' + (r.d > 0 ? 'up' : 'dn') + '">' + (r.d > 0 ? '+' : '−') + Math.abs(Math.round(r.d * 10) / 10) + '</em></button>'; };
     $('#st-lifts').innerHTML = ups.length || dns.length ? ups.map(line).join('') + dns.map(line).join('') : '<p class="jn-pnote" style="margin:8px 14px">Tap what you did when you write. After a few weeks this shows what goes with your good days.</p>';
+    $$('#st-lifts [data-aopen]').forEach(function (b) { b.onclick = function () { openAct(b.getAttribute('data-aopen')); }; });
     // feelings, this month
     var fc = {}; inM.forEach(function (e) { (e.feels || []).forEach(function (f) { fc[f] = (fc[f] || 0) + 1; }); });
     var fk = Object.keys(fc).sort(function (a, b) { return fc[b] - fc[a]; }).slice(0, 10);
@@ -2336,9 +2754,14 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   function renderSet() {
     var all = S.entries.length, md = moodEntries(), first = sorted().slice(-1)[0];
     $('#s-sum').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Entries</span></span><span class="ui-row-value">' + all + '</span></div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Days in a row</span></span><span class="ui-row-value">' + streak() + ' (best ' + bestStreak() + ')</span></div>' + (first ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Writing since</span></span><span class="ui-row-value">' + esc(nice(first.at, { day: 'numeric', month: 'short', year: 'numeric' })) + '</span></div>' : '');
-    $('#s-write').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Morning and evening pages</span></span><button class="ui-switch" type="button" role="switch" id="s-guide" aria-label="Morning and evening pages"></button></div>';
-    UI.sw($('#s-guide'), !!S.opt.guide);
+    $('#s-write').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Morning and evening pages</span></span><button class="ui-switch" type="button" role="switch" id="s-guide" aria-label="Morning and evening pages"></button></div><div class="ui-row" id="s-prompt-row"><span class="ui-row-main"><span class="ui-row-title">A question each day</span></span><button class="ui-switch" type="button" role="switch" id="s-prompt" aria-label="A question each day"></button></div>';
+    UI.sw($('#s-guide'), !!S.opt.guide); UI.sw($('#s-prompt'), !!S.opt.prompt);
     $('#s-guide').onclick = function () { S.opt.guide = !S.opt.guide; UI.sw(this, S.opt.guide); save(); renderEntries(); };
+    $('#s-prompt').onclick = function () { S.opt.prompt = !S.opt.prompt; UI.sw(this, S.opt.prompt); save(); renderEntries(); };
+    $('#s-lock').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Lock with a PIN</span></span><button class="ui-switch" type="button" role="switch" id="s-lockon" aria-label="Lock with a PIN"></button></div>' + (S.lock ? '<button class="ui-row" type="button" id="s-lockchg"><span class="ui-row-main"><span class="ui-row-title">Change your PIN</span></span>' + icon('forward', 'ui-chev') + '</button>' : '');
+    UI.sw($('#s-lockon'), !!S.lock);
+    $('#s-lockon').onclick = function () { if (S.lock) { var was = S.lock; S.lock = ''; save(); renderSet(); UI.toast('Your journal no longer asks for a PIN', { undo: function () { S.lock = was; save(); renderSet(); } }); } else openPin(); };
+    var lc = $('#s-lockchg'); if (lc) lc.onclick = openPin;
     var groups = GROUPS.map(function (g) { return g[2].map(function (a) { return a[0]; }); }).reduce(function (a, b) { return a.concat(b); }, []);
     $('#s-acts').innerHTML = '<div class="ui-row" style="display:block;padding-top:12px;padding-bottom:14px"><span class="ui-row-sub" style="margin:0 0 10px">Tap to hide one you never use.</span><div class="ui-chips">' + groups.concat(S.mine.map(function (a) { return a.id; })).map(function (id) { var a = actOf(id); return '<button type="button" class="ui-chip' + (S.hidden.indexOf(id) < 0 ? ' on' : '') + '" data-hide="' + esc(id) + '">' + esc(a.name) + '</button>'; }).join('') + '</div></div><button class="ui-row" type="button" id="s-addact"><span class="ui-row-icon">' + icon('add') + '</span><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">Add an activity</span></span></button>';
     $$('#s-acts [data-hide]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-hide'), k = S.hidden.indexOf(id); if (k >= 0) S.hidden.splice(k, 1); else S.hidden.push(id); b.classList.toggle('on', k >= 0); save(); }; });
@@ -2347,12 +2770,13 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#s-copy').onclick = function () {
       $('#tx-text').value = sorted().map(function (e) {
         var h = nice(e.at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + clock(e.at);
+        if (e.kind === 'write') return h + ' · ' + (e.title || 'Entry') + (e.prompt ? '\n' + e.prompt : '') + (e.text ? '\n' + e.text : '');
         if (e.kind === 'guided') { var G = GUIDE[e.part] || GUIDE.am; return h + ' · ' + G.t + '\n' + G.q.map(function (q) { var v = (e.a && e.a[q[0]] || []).filter(Boolean); return v.length ? q[1] + ': ' + v.join('; ') : ''; }).filter(Boolean).join('\n'); }
         return h + ' · ' + (MOODS[e.mood] || 'Note') + ((e.acts || []).length ? '\n' + e.acts.map(function (id) { return actOf(id).name; }).join(', ') : '') + ((e.feels || []).length ? '\nFelt: ' + e.feels.map(function (f) { return FEEL[f] || f; }).join(', ') : '') + (e.note ? '\n' + e.note : '');
       }).join('\n\n');
       UI.sheet('sh-text');
     };
-    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every entry and page you\'ve written. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = clone(S); S.entries = []; S.mine = []; S.hidden = []; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { Object.keys(keep).forEach(function (k) { S[k] = keep[k]; }); save(); renderAll(); }, ms: 6000 }); } }); };
+    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every entry and page you\'ve written. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = clone(S); S.entries = []; S.mine = []; S.hidden = []; S.goals = []; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { Object.keys(keep).forEach(function (k) { S[k] = keep[k]; }); save(); renderAll(); }, ms: 6000 }); } }); };
   }
   $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied' : 'Select the text and copy it'); };
 
@@ -2387,7 +2811,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
           if (!mine) { mine = { id: 'my_' + uid(), name: name.slice(0, 24), ic: 'star', g: 'mine' }; S.mine.push(mine); nameMap[name.toLowerCase()] = mine.id; }
           return mine.id;
         });
-        S.entries.push({ id: uid(), at: t, mood: mood, acts: acts.slice(0, 30), feels: [], note: note, photo: null }); n++;
+        S.entries.push({ id: uid(), at: t, mood: mood, acts: acts.slice(0, 30), feels: [], note: note, photos: [] }); n++;
       });
     });
     if (n) { save(); setTimeout(function () { UI.toast(plural(n, 'entry', 'entries') + ' brought in'); }, 600); }
@@ -2411,15 +2835,23 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
     var am = new Date(); am.setHours(7, 42, 0, 0);
     if (am.getTime() < Date.now()) S.entries.push({ id: uid(), at: am.getTime(), kind: 'guided', part: 'am', mood: 0, a: { grat: ['A slow coffee before anyone else was up', 'My sister calling for no reason', 'The heating working again'], great: ['Finishing the draft by lunch', 'A walk at lunchtime'], aff: ['Patient with myself'] } });
+    var y1 = new Date(); y1.setDate(y1.getDate() - 1); y1.setHours(21, 40, 0, 0);
+    S.entries.push({ id: uid(), at: y1.getTime(), kind: 'write', title: 'A quiet evening', prompt: 'What made you smile today?', mood: 4, photos: [], text: 'Got home early and made soup with whatever was left in the fridge. It was better than it had any right to be. Called Mum while it simmered and she told me all about her plans for the garden, which is mostly tomatoes.\n\nThe neighbour\'s cat sat on the wall and watched me through the window the whole time. Small things, but it was a good day.' });
+    var w2 = new Date(); w2.setDate(w2.getDate() - 9); w2.setHours(22, 5, 0, 0);
+    S.entries.push({ id: uid(), at: w2.getTime(), kind: 'write', title: 'Thinking about the move', prompt: '', mood: 3, photos: [], text: 'Still not sure about moving in the spring. The new place is closer to work, but I\'d miss the river walks and being ten minutes from Priya.\n\nWrote down what matters most: space, light, and being able to walk places. Going to see two more flats before I decide anything.' });
+    var sun = parse(weekStart()); sun.setDate(sun.getDate() - 1); sun.setHours(18, 30, 0, 0);
+    S.entries.push({ id: uid(), at: sun.getTime(), kind: 'guided', part: 'wk', mood: 0, a: { best: ['Dinner with Sam and Priya on Thursday'], proud: ['Finished the report a day early'], hard: ['Sleeping badly in the middle of the week'], next: ['Walk at lunch three times', 'Phone Mum on Sunday'] } });
+    S.goals = [{ id: 'gl1', act: 'walk', per: 4, at: Date.now() - 30 * DAY }, { id: 'gl2', act: 'reading', per: 3, at: Date.now() - 20 * DAY }, { id: 'gl3', act: 'exercise', per: 2, at: Date.now() - 10 * DAY }];
   }
 
   /* ---------- start ---------- */
   if (fresh) { bringIn(); if (!S.entries.length && root.getAttribute('data-demo') === '1') demo(); save(); }
-  function renderAll() { renderEntries(); if (UI.top() === 'cal') renderCal(); if (UI.top() === 'st') renderStats(); if (UI.top() === 'set') renderSet(); }
+  function renderAll() { renderEntries(); if (UI.top() === 'cal') renderCal(); if (UI.top() === 'st') renderStats(); if (UI.top() === 'set') renderSet(); if (UI.top() === 'find') renderFind(); }
+  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderEntries(); }; });
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-plus]').forEach(function (s) { s.innerHTML = icon('add'); });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
-  $('#open-set').innerHTML = icon('settings');
+  $('#open-set').innerHTML = icon('settings'); $('#open-find').innerHTML = icon('search');
   $('#open-set').onclick = function () { renderSet(); UI.show('set'); };
   $('#streak').onclick = function () { renderStats(); UI.show('st'); };
   $('#cal-prev').innerHTML = icon('back'); $('#cal-next').innerHTML = icon('forward'); $('#st-prev').innerHTML = icon('back'); $('#st-next').innerHTML = icon('forward');
@@ -2433,8 +2865,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     };
   });
   var lastDay = today();
-  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); CV.sel = today(); renderAll(); } });
-  renderEntries(); UI.show('en');
+  var hidAt = 0;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt > 60e3) showLock(); hidAt = 0; if (today() !== lastDay) { lastDay = today(); CV.sel = today(); renderAll(); } });
+  renderEntries(); UI.show('en'); showLock();
 })();
 </script>
 <!--IDEAS: Show the same day last year at the top | Add a short note to each feeling | Count how many days you wrote this year-->

@@ -76,6 +76,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#ask .jn-faces', say: "Tap how you feel to start today's entry." },
       { sel: '#guide', say: 'Or answer three short prompts, morning or evening.' },
+      { sel: '#pr-write', say: 'A new question each day to write about. Tap Another to swap it.' },
       { sel: '[data-tab=st]', say: 'See what lifts your mood in Stats.', need: '.jn-entry' },
     ],
   },
