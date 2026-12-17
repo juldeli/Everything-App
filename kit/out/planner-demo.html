@@ -1143,11 +1143,21 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   }
 
   /* ---------------- a month: days marked 'on', 'part' or 'miss'; tap a day; never past today ---------------- */
-  function ymd(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function ymd(d) { d = d instanceof Date ? d : d ? toDate(d) : new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  // Days may come as a Date, as 'YYYY-MM-DD' (or 'YYYY-MM') text or as a time in ms: the helpers take any of them
+  // (17 December 2026: an AI app passed text where a Date was expected and its calendar threw).
+  function toDate(v) {
+    if (v instanceof Date) return v;
+    if (typeof v === 'number' && isFinite(v)) return new Date(v);
+    var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(v || ''));
+    return m ? new Date(+m[1], +m[2] - 1, m[3] ? +m[3] : 1) : new Date();
+  }
+  function dayKey(v) { return v == null || v === '' ? '' : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ymd(toDate(v)); }
   // o: {month: Date, mark(key) -> class names, onTap(key), future: true to show months to come (their days are marked but not
   //     dimmed), tapFuture: true to let days to come be tapped too, sel: a key to ring}
   function calendar(el, o) {
-    var m = new Date(o.month.getFullYear(), o.month.getMonth(), 1), now = new Date(), today = ymd(now);
+    var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
+    if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
     var lead = (m.getDay() + 6) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
@@ -1185,7 +1195,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   // o: {sel: 'YYYY-MM-DD', end: 'YYYY-MM-DD' (optional: the seven days ending that day, else Monday to Sunday of sel's week),
   //     frac(key) -> 0..1 or null, color(key, frac) -> css colour, onTap(key), onWeek(-1 | 1)}. Days still to come cannot be tapped.
   function week(el, o) {
-    var sel = o.sel || ymd(), p = (o.end || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
+    var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
     var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
     var W = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], html = '', r = 17, c = 2 * Math.PI * r;
     for (var i = 0; i < 7; i++) {
@@ -1221,7 +1231,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
-      if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) + ';background:' + pt.color + '"></em>'; }).join('');
+      if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
@@ -1232,7 +1242,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
   // o: {points: [{t: ms, v}], goal, goalLabel, fmt(v), height, from: ms, to: ms}. Points are joined in time order.
   function line(el, o) {
-    var pts = (o.points || []).filter(function (p) { return p.v != null && isFinite(p.v); }).sort(function (a, b) { return a.t - b.t; });
+    var tm = function (t) { return typeof t === 'number' ? t : toDate(t).getTime(); };
+    var pts = (o.points || []).filter(function (p) { return p.v != null && isFinite(p.v); }).map(function (p) { return { t: tm(p.t), v: +p.v }; }).sort(function (a, b) { return a.t - b.t; });
+    if (o.from != null) o.from = tm(o.from); if (o.to != null) o.to = tm(o.to);
     var W = Math.max(240, Math.round(el.clientWidth || 320)), H = o.height || 170, padT = 14, padB = 24, padR = 44, fmt = o.fmt || function (v) { return Math.round(v * 10) / 10; };
     if (!pts.length) { el.classList.add('ui-line'); el.innerHTML = ''; return; }
     var vs = pts.map(function (p) { return p.v; }); if (o.goal != null) vs.push(o.goal);
