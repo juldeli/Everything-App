@@ -23,7 +23,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   habits: ['Tick off, count or time each habit in one tap', 'Every day, some days or a few a week', 'A year of each habit as squares', 'Streaks that a skipped day never breaks', 'Popular habits to add in a tap'],
   calories: ['Calories left today in a big ring', 'Breakfast, lunch, dinner and snacks', 'Say what you ate, or search for it', 'A daily goal worked out for you', 'Same as yesterday in one tap'],
   periods: ['When your next period is due', 'Your cycle as a ring of days', 'A calendar of past and coming periods', 'Log a period in one tap', 'Your average cycle and period'],
-  workouts: ['Routines and empty workouts', "Last time's numbers in every set", 'Records found as you lift', '90 exercises, or your own', 'Every workout by month'],
+  workouts: ['Routines and empty workouts', "Last time's numbers in every set", 'Records found as you lift', '90 exercises, with how to do the main ones', 'Every workout by month'],
   journal: ['How are you? in one tap', 'Feelings and what you did', 'A note and photos for each day', 'Every entry by day', 'Search and on this day', 'A weekly review'],
   sleep: ['Log a night in seconds', 'A sleep score out of 100, in three parts', 'The week as rings, and naps', 'What your own nights say', 'Sounds to fall asleep to, mixed', 'A body scan read to you'],
   budget: ['Every pound given a job', "What's left to spend this month", 'Spending logged in a tap', 'A target for each category', 'Bring in a bank statement'],

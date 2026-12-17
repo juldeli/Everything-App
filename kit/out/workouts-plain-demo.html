@@ -3,9 +3,9 @@
 IDEA: Log every set, see last time's numbers, and beat them.
 SHORT: Log every set, beat last time
 PALETTE: #f4f5f7, #1f7aec, #ffffff, #111318, #22a559
-MODEL: Hevy, Strong -->
+MODEL: Hevy, Strong, Fitbod, Liftoff -->
 <html lang="en" data-seed="#1f7aec" data-mood="light" data-corners="soft" data-density="regular" data-setlook="cards" data-kit="1"
-  data-pin="bg:#f4f5f7;surface:#ffffff;surface2:#ffffff;ink:#111318;ink2:#666c77;ink3:#a2a7b1;line:#e3e5ea;fill:#eceef2;fill2:#dfe2e8;accent:#1f7aec;accent-soft:#e6effd;accent-ink:#ffffff" data-demo="1" data-off="explore rest lift prog">
+  data-pin="bg:#f4f5f7;surface:#ffffff;surface2:#ffffff;ink:#111318;ink2:#666c77;ink3:#a2a7b1;line:#e3e5ea;fill:#eceef2;fill2:#dfe2e8;accent:#1f7aec;accent-soft:#e6effd;accent-ink:#ffffff" data-demo="1" data-off="explore rest lift prog build body">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,6 +40,20 @@ MODEL: Hevy, Strong -->
 "say": "Charts of every lift, and the muscles you worked",
 "icon": "chart",
 "hide": "[data-tab=prog]"
+},
+{
+"id": "build",
+"label": "Build me a workout",
+"say": "Shows which muscles are rested, and builds today's workout around them",
+"icon": "sparkle",
+"hide": "#build-sec"
+},
+{
+"id": "body",
+"label": "Body measurements",
+"say": "Waist, chest, arms, body fat and more, each with its own line",
+"icon": "ruler",
+"hide": "#meas-row, #s-meas"
 }
 ]
 </script>
@@ -2005,6 +2019,83 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   .wo-live, .wo-rest, .wo-mini { transition-duration: 1ms; animation: none; }
   .wo-bar .pl.new, .wo-mrow i span, .wo-sr.pop .wo-chk { animation: none; }
 }
+
+/* ready to train: each muscle by how rested it is (Fitbod's way) */
+.wo-ready { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: center; margin: 0 var(--side); padding: 14px 16px 14px 10px; }
+.wo-ready .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.wo-ready .maps .wo-body { width: 100%; }
+.wo-ready h3 { font: 700 17px/22px var(--ui-font); margin: 0; text-wrap: balance; }
+.wo-ready p { font: 400 14px/19px var(--ui-font); color: var(--ink2); margin: 4px 0 0; }
+.wo-rleg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wo-rleg span { display: inline-flex; align-items: center; gap: 5px; }
+.wo-rleg i { width: 9px; height: 9px; border-radius: 3px; }
+.wo-ready .ui-btn { margin-top: 12px; height: 40px; padding: 0 16px; font-size: 15px; }
+.wo-bdlist { margin: 0 var(--side); overflow: hidden; }
+.wo-bdrow { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; }
+.wo-bdrow + .wo-bdrow { border-top: 1px solid var(--line); }
+.wo-bdrow .ic { width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
+.wo-bdrow .m { flex: 1; min-width: 0; }
+.wo-bdrow .m b { display: block; font: 600 16px/21px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-bdrow .m small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo-bdchips { padding: 0 var(--side); }
+.wo-bdseg { margin: 0 var(--side); }
+
+/* badges (Stronger's plate club, and milestones) */
+.wo-badges { display: flex; gap: 10px; overflow-x: auto; padding: 0 var(--side) 6px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); }
+.wo-badges::-webkit-scrollbar { display: none; }
+.wo-badge { flex: none; width: 112px; padding: 14px 8px 12px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); text-align: center; scroll-snap-align: start; }
+.wo-badge svg { width: 58px; height: 58px; display: block; margin: 0 auto 8px; }
+.wo-badge b { display: block; font: 600 13px/17px var(--ui-font); text-wrap: balance; }
+.wo-badge small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink3); margin-top: 2px; }
+.wo-badge.locked svg { filter: grayscale(1); opacity: .32; }
+.wo-badge .bar { height: 4px; border-radius: 2px; background: var(--fill); margin: 7px 10px 0; overflow: hidden; }
+.wo-badge .bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.wo-newbadge { display: flex; align-items: center; gap: 12px; margin: 14px var(--side) 0; padding: 12px 14px; border-radius: 16px; background: var(--gold-soft); text-align: left; }
+.wo-newbadge svg { width: 44px; height: 44px; flex: none; }
+.wo-newbadge b { display: block; font: 700 15px/20px var(--ui-font); }
+.wo-newbadge small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+
+/* rows that open a tool */
+.wo-toolrow { display: flex; align-items: center; gap: 14px; width: calc(100% - 2 * var(--side)); margin: 12px var(--side) 0; padding: 13px 14px; text-align: left; transition: transform var(--t-tick) var(--ease); }
+.wo-toolrow:active { transform: scale(.985); transition-duration: 60ms; }
+.wo-toolrow .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.wo-toolrow b { display: block; font: 600 16px/21px var(--ui-font); }
+.wo-toolrow small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); margin-top: 1px; }
+.wo-toolrow .ui-chev { margin-left: auto; color: var(--ink3); flex: none; }
+
+/* one-rep max */
+.wo-rmin { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; padding-top: 6px; }
+.wo-rmin label > span:first-child { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); margin-bottom: 6px; }
+.wo-rmin .ui-input { font: 700 22px/28px var(--ui-display); height: 52px; }
+.wo-rmbig { text-align: center; margin-top: 20px; }
+.wo-rmbig small { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.wo-rmbig b { display: block; font: 800 44px/50px var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.wo-rmbig b em { font: 600 18px/22px var(--ui-font); font-style: normal; color: var(--ink2); margin-left: 4px; letter-spacing: 0; }
+.wo-rmtable { margin-top: 14px; overflow: hidden; }
+.wo-rmtable div { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; font: 500 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
+.wo-rmtable div + div { border-top: 1px solid var(--line); }
+.wo-rmtable span { color: var(--ink2); }
+.wo-rmtable em { font-style: normal; font-size: 13px; color: var(--ink3); }
+
+/* measurements */
+.wo-msrow { display: block; width: 100%; padding: 12px 16px; background: var(--surface); text-align: left; }
+.wo-msrow b { display: block; font: 600 15px/20px var(--ui-font); }
+.wo-msrow span { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.ui-swipe + .ui-swipe .wo-msrow { border-top: 1px solid var(--line); }
+.wo-mmgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 16px; }
+.wo-mmf { display: block; padding: 10px 12px; border-radius: 14px; background: var(--fill); }
+.wo-mmf > span:first-child { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
+.wo-mmf .in { display: flex; align-items: baseline; gap: 4px; }
+.wo-mmf input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 700 20px/26px var(--ui-display); color: var(--ink); padding: 2px 0 0; font-variant-numeric: tabular-nums; }
+.wo-mmf input::placeholder { color: var(--ink3); font-weight: 500; }
+.wo-mmf em { font: 500 14px/18px var(--ui-font); font-style: normal; color: var(--ink3); }
+.wo-mmdays { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wo-mmdays input[type=date] { height: 36px; border-radius: 18px; border: 0; background: var(--fill); padding: 0 12px; font: 500 14px/18px var(--ui-font); color: var(--ink); }
+
+/* how to do an exercise */
+.wo-how { margin: 0 var(--side); padding: 14px 16px 14px 40px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); font: 400 15px/21px var(--ui-font); }
+.wo-how li + li { margin-top: 8px; }
+.wo-how li::marker { font-weight: 700; color: var(--accent); }
 </style>
 </head>
 <body>
@@ -2017,6 +2108,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       <div class="wo-in">
         <div class="wo-top"><h1 class="ui-largetitle"><span data-appname>Workout Log</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
         <button class="wo-card wo-week" type="button" id="week"></button>
+        <div id="build-sec"><div class="wo-h"><h2>Ready to train</h2><span id="ready-sub"></span></div><div class="wo-card wo-ready" id="ready"></div></div>
         <div class="wo-h"><h2>Quick start</h2></div>
         <button class="wo-quick" type="button" id="quick"></button>
         <div class="wo-h"><h2>Routines</h2></div>
@@ -2090,8 +2182,12 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="wo-mlist" id="p-mlist"></div>
         <div class="wo-h"><h2>Main lifts</h2><span>Best one-rep max</span></div>
         <div class="wo-lifts" id="p-lifts"></div>
+        <button class="wo-card wo-toolrow" type="button" id="p-1rm"></button>
+        <div class="wo-h"><h2>Badges</h2><span id="p-bn"></span></div>
+        <div class="wo-badges" id="p-badges"></div>
         <div class="wo-h"><h2>Body weight</h2><button type="button" id="log-weight">Log weight</button></div>
         <div id="p-weight"></div>
+        <button class="wo-card wo-toolrow" type="button" id="meas-row"></button>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -2118,6 +2214,21 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="wo-exhead"><h1 id="ex-name"></h1><p id="ex-sub"></p></div>
         <div class="ui-seg wo-seg" id="ex-seg"><button type="button" data-v="sum" class="on">Summary</button><button type="button" data-v="hist">History</button><button type="button" data-v="chart">Charts</button><button type="button" data-v="rec">Records</button></div>
         <div id="ex-body"></div>
+        <div style="height:36px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Body measurements -->
+  <section class="ui-screen" id="meas" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Measurements</div><div class="ui-nav-r"><button class="ui-navbtn" type="button" id="ms-add" aria-label="Log measurements"></button></div></header>
+    <div class="ui-scroll">
+      <div class="wo-in">
+        <div class="wo-exhead"><h1>Measurements</h1><p>Measure at the same time of day each time, with the tape snug but not tight.</p></div>
+        <div class="wo-chiprow" id="ms-chips"></div>
+        <div id="ms-main"></div>
+        <div class="wo-h"><h2>Every measurement</h2></div>
+        <div id="ms-list"></div>
         <div style="height:36px"></div>
       </div>
     </div>
@@ -2157,6 +2268,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Units</h3></div><div class="ui-list" id="s-units"></div></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Workouts</h3></div><div class="ui-list" id="s-wk"></div><p class="ui-section-foot ui-footnote">The rest timer starts by itself when you tick a set. Each exercise can have its own.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Barbell</h3></div><div class="ui-list" id="s-bar"></div><p class="ui-section-foot ui-footnote">Used by the plate calculator and for warm-up sets.</p></div>
+        <div class="ui-section" id="s-meas"><div class="ui-section-head"><h3 class="ui-footnote">Body</h3></div><div class="ui-list" id="s-body"></div></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your log</h3></div><div class="ui-list" id="s-data"></div></div>
         <div style="height:36px"></div>
       </div>
@@ -2264,6 +2376,25 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   <div class="ui-sheet-body"><div class="wo-sbody" id="nx-body"></div></div>
 </div>
 
+
+<div class="ui-sheet full" id="sh-build" hidden role="dialog" aria-label="Build a workout">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-build">Cancel</button><h2>Build a workout</h2><span></span></div>
+  <div class="ui-sheet-body"><div id="bd-body"></div></div>
+</div>
+
+<div class="ui-sheet full" id="sh-meas" hidden role="dialog" aria-label="Log measurements">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-meas">Cancel</button><h2>Measurements</h2><button class="ui-navbtn wo-strong" type="button" id="mm-save">Save</button></div>
+  <div class="ui-sheet-body"><div class="wo-sbody" id="mm-body"></div></div>
+</div>
+
+<div class="ui-sheet" id="sh-1rm" hidden role="dialog" aria-label="One-rep max">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>One-rep max</h2><button class="ui-navbtn" type="button" data-close="sh-1rm">Done</button></div>
+  <div class="ui-sheet-body"><div class="wo-sbody"><div class="wo-rmin"><label><span>Weight lifted</span><input class="ui-input" id="rm-kg" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>Reps</span><span class="ui-stepper"><button type="button" id="rm-dn" aria-label="Fewer reps"></button><span id="rm-r">5</span><button type="button" id="rm-up" aria-label="More reps"></button></span></label></div><div id="rm-out"></div><div style="height:12px"></div></div></div>
+</div>
+
 <div class="ui-sheet" id="sh-cal" hidden role="dialog" aria-label="Calendar">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span></span><h2>Calendar</h2><button class="ui-navbtn" type="button" data-close="sh-cal">Done</button></div>
@@ -2315,7 +2446,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   S.routines = Array.isArray(S.routines) ? S.routines.filter(function (r) { return r && Array.isArray(r.ex); }) : [];
   S.custom = S.custom && typeof S.custom === 'object' ? S.custom : {};
   S.body = Array.isArray(S.body) ? S.body : [];
-  S.set = Object.assign({ unit: 'kg', dist: 'km', rest: 90, sound: true, goal: 3, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25] }, S.set || {});
+  S.set = Object.assign({ unit: 'kg', dist: 'km', rest: 90, sound: true, goal: 3, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], len: 'cm', eq: ['bb', 'db', 'm', 'c', 'kb', 'bw'] }, S.set || {});
+  S.meas = Array.isArray(S.meas) ? S.meas.filter(function (m) { return m && m.d; }) : [];
+  S.won = S.won && typeof S.won === 'object' ? S.won : {};
   S.active = S.active && typeof S.active === 'object' && Array.isArray(S.active.ex) ? S.active : null;
   var save = function () { UI.store.set(KEY, S); };
   var exOf = function (id) { return LIB[id] || S.custom[id] || { id: id, name: 'Exercise', eq: 'o', k: 'w', p: [], s: [] }; };
@@ -2396,7 +2529,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
   };
   // heat: { muscle: 0..1 }; a muscle with no heat stays in the quiet fill
-  function bodySvg(side, heat, lbl) {
+  function bodySvg(side, heat, lbl, tint) {
     heat = heat || {};
     var B = BODY[side], parts = '', lit = '';
     var shape = function (d) { return d.charAt(0) === '<' ? d : '<path d="' + d + '"/>'; };
@@ -2405,7 +2538,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     Object.keys(B.m).forEach(function (k) {
       var h = +heat[k] || 0; if (h <= 0) return;
       var a = Math.round((0.3 + 0.7 * Math.min(1, h)) * 100) / 100;
-      B.m[k].forEach(function (d) { lit += shape(d).replace(/^<(\w+)/, '<$1 style="fill:var(--wo-lit);opacity:' + a + '"'); });
+      B.m[k].forEach(function (d) { lit += shape(d).replace(/^<(\w+)/, '<$1 style="fill:' + (tint ? tint(k) : 'var(--wo-lit)') + ';opacity:' + a + '"'); });
     });
     var half = '<g class="wo-body-base">' + parts + '</g>' + lit;
     return '<svg class="wo-body" viewBox="0 0 120 252" role="img" aria-label="' + esc(lbl || (side === 'front' ? 'Front' : 'Back')) + '">' + half + '<g transform="translate(120 0) scale(-1 1)">' + half + '</g></svg>';
@@ -2588,6 +2721,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $$('#my-rts [data-act]').forEach(function (b) { b.onclick = b.getAttribute('data-act') === 'new' ? function () { editRoutine(null); } : openExplore; });
     $$('#my-rts [data-rstart]').forEach(function (b) { b.onclick = function () { var r = S.routines.filter(function (x) { return x.id === b.getAttribute('data-rstart'); })[0]; if (r) startWorkout({ routine: r }); }; });
     $$('#my-rts [data-rmore]').forEach(function (b) { b.onclick = function () { routineMenu(b.getAttribute('data-rmore')); }; });
+    renderReady();
   }
   function routineMenu(id) {
     var r = S.routines.filter(function (x) { return x.id === id; })[0]; if (!r) return;
@@ -2992,6 +3126,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       '<div class="wo-figs" style="--n:3">' + fig('Duration', dur(w.end - w.start)) + fig('Volume', comma(S.set.unit === 'lb' ? vol * LB : vol), wu()) + fig('Sets', doneSets(w)) + '</div>' +
       (prs.length ? '<div class="wo-h"><h2>' + plural(prs.length, 'record') + '</h2></div><div class="wo-card wo-prlist" style="margin-top:0">' + prs.slice(0, 6).map(function (p) { return '<div class="wo-prrow"><span class="ic">' + icon('medal') + '</span><span><b>' + esc(p.x.name) + '</b><small>' + esc(PRNAME[p.k]) + ' · ' + esc(prValue(p.x, p.k, p.s)) + '</small></span></div>'; }).join('') + '</div>' : '') +
       (cmp ? '<div class="wo-cmp">' + cmp + '</div>' : '') +
+      (function () { var heat = {}; w.ex.forEach(function (it) { var x = exOf(it.e); x.p.forEach(function (m) { heat[m] = 1; }); x.s.forEach(function (m) { if (!heat[m]) heat[m] = .4; }); }); return Object.keys(heat).length ? '<div class="wo-h"><h2>Muscles worked</h2></div>' + mapsFor(heat) : ''; })() +
+      newBadges().map(function (b) { return '<div class="wo-newbadge">' + badgeArt(b) + '<span><b>New badge: ' + esc(b.title) + '</b><small>' + esc(b.sub) + '</small></span></div>'; }).join('') +
       '<div class="wo-sactions"><button class="ui-btn block" type="button" id="done-ok">Done</button>' + (!w.rid && !S.routines.some(function (r) { return r.name === w.name; }) ? '<button class="ui-btn gray block" type="button" id="done-rt">Save as a routine</button>' : '') + '</div>';
     $('#done-ok').onclick = function () { UI.close('sh-done'); };
     var dr = $('#done-rt'); if (dr) dr.onclick = function () { saveAsRoutine(w); UI.close('sh-done'); };
@@ -3247,6 +3383,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       body.innerHTML = mapsFor(heat) + legend(x) +
         '<div class="wo-figs" style="--n:3">' + fig('Done', r.n, r.n === 1 ? 'time' : 'times') + fig(bl, best, best !== '–' ? (x.k === 'w' ? wu() : x.k === 'd' ? du() : x.k === 'r' ? 'reps' : '') : '') + fig('Last time', last ? ago(last.w.start).replace(' ago', '') : '–') + '</div>' +
         (ss.length > 1 && x.k === 'w' ? chartCard(x, e, 'rm') : '') +
+        (HOW[e] ? '<div class="wo-h"><h2>How to do it</h2></div><ol class="wo-how">' + HOW[e].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' : '') +
         (last ? '<div class="wo-h"><h2>Last time</h2><span>' + esc(nice(last.w.start, { weekday: 'short', day: 'numeric', month: 'short' })) + '</span></div>' + sessCard(x, last) : '<div class="wo-empty"><h3>Not done yet</h3><p>Add it to a workout and your sets, charts and records show up here.</p></div>');
       wireChart();
     } else if (EXP.tab === 'hist') {
@@ -3321,6 +3458,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       return '<button type="button" class="wo-card wo-lift" data-lift="' + esc(e) + '"><span><b>' + esc(x.name) + '</b><small>' + (last ? wshow(last.v) + ' ' + wu() : '–') + (d > 0.05 ? ' · <span class="up">+' + wshow(d) + ' ' + wu() + '</span> in 30 days' : '') + '</small></span>' + spark(pts) + '</button>';
     }).join('') : '<p class="wo-pnote" style="margin:0 var(--side)">Your most-done lifts show here, with how much stronger you\'re getting.</p>';
     $$('#p-lifts [data-lift]').forEach(function (b) { b.onclick = function () { openExercise(b.getAttribute('data-lift')); }; });
+    renderBadges();
     renderWeight();
   }
   function spark(pts) {
@@ -3371,6 +3509,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var allPlates = S.set.unit === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
     $('#s-bar').innerHTML = '<button class="ui-row" type="button" id="s-barw"><span class="ui-row-main"><span class="ui-row-title">Bar weight</span></span><span class="ui-row-value">' + trim(S.set.bar) + ' ' + wu() + '</span>' + icon('forward', 'ui-chev') + '</button>' +
       '<div class="ui-row" style="display:block;padding-top:12px;padding-bottom:14px"><span class="ui-row-title">Plates you have</span><div class="ui-chips" style="margin-top:10px">' + allPlates.map(function (p) { return '<button class="ui-chip' + (S.set.plates.indexOf(p) >= 0 ? ' on' : '') + '" type="button" data-plate="' + p + '">' + p + '</button>'; }).join('') + '</div></div>';
+    $('#s-body').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Measurements in</span></span>' + seg('s-l', [['cm', 'cm'], ['in', 'inches']], S.set.len) + '</div><button class="ui-row" type="button" id="s-mopen"><span class="ui-row-main"><span class="ui-row-title">Body measurements</span><span class="ui-row-sub">' + (S.meas.length ? plural(S.meas.length, 'day') + ' measured' : 'Waist, chest, arms, body fat and more') + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
+    $$('#s-l button').forEach(function (b) { b.onclick = function () { S.set.len = b.getAttribute('data-v'); save(); renderSet(); }; });
+    $('#s-mopen').onclick = openMeas;
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-csv"><span class="ui-row-main"><span class="ui-row-title">Copy your log</span><span class="ui-row-sub">Every set, ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
     UI.sw($('#s-sound'), !!S.set.sound);
     $$('#s-w button').forEach(function (b) { b.onclick = function () { var u = b.getAttribute('data-v'); if (u === S.set.unit) return; var wasDefault = S.set.unit === 'kg' ? S.set.bar === 20 : S.set.bar === 45; S.set.unit = u; S.set.plates = u === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]; if (wasDefault) S.set.bar = u === 'lb' ? 45 : 20; else S.set.bar = Math.round(u === 'lb' ? S.set.bar * LB : S.set.bar / LB); save(); renderSet(); renderAll(); }; });
@@ -3388,8 +3529,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       $('#csv-text').value = rows.join('\n'); UI.sheet('sh-csv');
     };
     $('#s-wipe').onclick = function () {
-      ask({ t: 'Delete everything?', p: 'Every workout, routine, exercise you made and weigh-in. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
-        var keep = clone(S); S.log = []; S.routines = []; S.custom = {}; S.body = []; S.active = null; save(); timesCache = null; renderAll();
+      ask({ t: 'Delete everything?', p: 'Every workout, routine, exercise you made, weigh-in and measurement. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
+        var keep = clone(S); S.log = []; S.routines = []; S.custom = {}; S.body = []; S.meas = []; S.won = {}; S.active = null; save(); timesCache = null; renderAll();
         UI.toast('Everything deleted', { undo: function () { Object.keys(keep).forEach(function (k) { S[k] = keep[k]; }); save(); timesCache = null; renderAll(); }, ms: 6000 });
       } });
     };
@@ -3464,7 +3605,254 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     S.log.sort(function (a, b) { return a.start - b.start; }); S.log.forEach(markPRs); S.log.sort(function (a, b) { return b.start - a.start; });
     var kg = 79.4;
     for (var d = 60; d >= 0; d -= 3) { kg += (rnd() - 0.62) * 0.5; S.body.push({ d: ymd(new Date(Date.now() - d * DAY)), kg: Math.round(kg * 10) / 10 }); }
+    [[56, 86.5, 101, 37.5, 17.8], [42, 85.8, 101.5, 37.8, 17.4], [28, 85.1, 102, 38.2, 17], [14, 84.6, 102.4, 38.5, 16.7], [1, 84, 103, 38.9, 16.3]].forEach(function (m) { S.meas.push({ d: ymd(new Date(Date.now() - m[0] * DAY)), waist: m[1], chest: m[2], arms: m[3], fat: m[4] }); });
   }
+
+
+  /* ---------- how rested each muscle is (Fitbod's way, kept simple) ---------- */
+  // a session leaves a muscle tired for a day, plus about four and a half hours for every hard set it did (a main muscle
+  // counts a set, a helping one half), four days at most. It is rested again once that much time has passed.
+  var BIG = ['chest', 'lats', 'upper_back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps', 'abs', 'calves', 'lower_back', 'traps', 'forearms', 'obliques'];
+  function recovery() {
+    var now = Date.now(), out = {};
+    BIG.forEach(function (m) { out[m] = 1; });
+    S.log.forEach(function (w) {
+      var age = (now - (w.end || w.start)) / 3600e3; if (age < 0 || age > 100) return;
+      var load = {};
+      w.ex.forEach(function (it) { var x = exOf(it.e), n = it.sets.filter(function (st) { return st.t !== 'w' && st.done !== false; }).length; x.p.forEach(function (m) { load[m] = (load[m] || 0) + n; }); x.s.forEach(function (m) { load[m] = (load[m] || 0) + n / 2; }); });
+      Object.keys(load).forEach(function (m) { if (!(m in out) || !load[m]) return; var need = Math.min(96, 24 + 4.5 * Math.min(load[m], 16)); out[m] = Math.min(out[m], Math.max(0, age / need)); });
+    });
+    return out;
+  }
+  var restTint = function (r) { return r >= 0.85 ? 'var(--done)' : r >= 0.5 ? 'var(--warm)' : 'var(--fail)'; };
+  function renderReady() {
+    var sec = $('#build-sec'); sec.hidden = !UI.on('build'); if (sec.hidden) return;
+    var rec = recovery(), last = sorted()[0], heat = {};
+    BIG.forEach(function (m) { heat[m] = 1; });
+    var fresh = BIG.filter(function (m) { return rec[m] >= 0.85; }), tired = BIG.filter(function (m) { return rec[m] < 0.85; }).sort(function (a, b) { return rec[a] - rec[b]; });
+    var since = last ? Math.round((parse(today()) - parse(ymd(new Date(last.start)))) / DAY) : null;
+    var head = since == null ? 'Every muscle is rested' : since === 0 ? 'You trained today' : since === 1 ? 'You trained yesterday' : since + ' days since your last workout';
+    var names = tired.slice(0, 2).map(function (m) { return MUSCLES[m].toLowerCase(); });
+    var line = !tired.length ? 'Everything is fresh. Pick anything, or let it build you a full-body workout.' : fresh.length + ' of ' + BIG.length + ' muscle groups rested. Still recovering: ' + (tired.length > 2 ? names.join(', ') + ' and ' + (tired.length - 2) + ' more' : names.join(' and ')) + '.';
+    $('#ready-sub').textContent = 'From your last 4 days';
+    var tint = function (m) { return restTint(rec[m]); };
+    $('#ready').innerHTML = '<div class="maps">' + bodySvg('front', heat, 'Front: how rested each muscle is', tint) + bodySvg('back', heat, 'Back: how rested each muscle is', tint) + '</div><div style="min-width:0"><h3>' + esc(head) + '</h3><p>' + esc(line) + '</p><div class="wo-rleg"><span><i style="background:var(--done)"></i>Rested</span><span><i style="background:var(--warm)"></i>Recovering</span><span><i style="background:var(--fail)"></i>Tired</span></div><button class="ui-btn" type="button" id="build-go">' + icon('bolt', 'sm') + ' Build a workout</button></div>';
+    $('#build-go').onclick = openBuild;
+  }
+
+  /* ---------- build me a workout: from the rested muscles, the time and the kit they have ---------- */
+  var FOCUS = [['fresh', 'Most rested'], ['push', 'Push'], ['pull', 'Pull'], ['legs', 'Legs'], ['upper', 'Upper body'], ['full', 'Full body']];
+  var FOCUS_M = { push: ['chest', 'shoulders', 'triceps'], pull: ['lats', 'upper_back', 'biceps'], legs: ['quads', 'hamstrings', 'glutes', 'calves'], upper: ['chest', 'lats', 'shoulders', 'upper_back', 'biceps', 'triceps'], full: ['quads', 'chest', 'lats', 'hamstrings', 'shoulders', 'abs'] };
+  var EQS = [['bb', 'Barbell'], ['db', 'Dumbbells'], ['m', 'Machines'], ['c', 'Cables'], ['kb', 'Kettlebell'], ['bw', 'Body weight']];
+  var BD = { focus: 'fresh', mins: 45, list: [] };
+  function bdTargets() {
+    if (BD.focus !== 'fresh') return FOCUS_M[BD.focus];
+    var rec = recovery(), order = ['chest', 'lats', 'quads', 'shoulders', 'hamstrings', 'upper_back', 'glutes', 'biceps', 'triceps', 'abs', 'calves'];
+    var ok = order.filter(function (m) { return rec[m] >= 0.85; });
+    return ok.length >= 3 ? ok : order.slice().sort(function (a, b) { return rec[b] - rec[a]; }).slice(0, 5);
+  }
+  function bdCands(m, used) {
+    return allEx().filter(function (x) { return x.p.indexOf(m) >= 0 && (x.k === 'w' || x.k === 'r') && S.set.eq.indexOf(x.eq) >= 0 && used.indexOf(x.id) < 0; })
+      .sort(function (a, b) { return (timesDone(b.id) - timesDone(a.id)) || ((b.p.length + b.s.length) - (a.p.length + a.s.length)) || (a.name < b.name ? -1 : 1); });
+  }
+  function bdBuild() {
+    var n = { 30: 4, 45: 5, 60: 6, 75: 7 }[BD.mins] || 5, ms = bdTargets(), used = [], out = [];
+    for (var i = 0; out.length < n && i < n * 4; i++) { var m = ms[i % ms.length], c = bdCands(m, used)[0]; if (c) { used.push(c.id); out.push({ e: c.id, m: m }); } }
+    // the big lifts first, then the smaller ones, the core last
+    var rank = function (x) { return (x.p.indexOf('abs') >= 0 || x.p.indexOf('obliques') >= 0 ? -100 : 0) + (x.k === 'w' ? 10 : 0) + x.p.length * 2 + x.s.length; };
+    out.sort(function (a, b) { return rank(exOf(b.e)) - rank(exOf(a.e)); });
+    BD.list = out;
+  }
+  function planSets(e) {
+    var x = exOf(e), last = sessionsOf(e)[0], work = last ? last.it.sets.filter(function (st) { return st.t !== 'w'; }) : [];
+    if (work.length) return work.slice(0, 4).map(function (st) { return { t: 'n', kg: st.kg != null ? st.kg : null, reps: st.reps != null ? st.reps : null, sec: st.sec != null ? st.sec : null, km: null }; });
+    var n = x.k === 'w' && x.p.length + x.s.length >= 3 ? 4 : 3;
+    return Array.apply(null, Array(n)).map(function () { return { t: 'n', kg: null, reps: x.k === 'r' ? 12 : 10, sec: null, km: null }; });
+  }
+  function planLine(it) {
+    var ss = planSets(it.e), had = !!sessionsOf(it.e)[0], top = ss[0] || {};
+    return (MUSCLES[it.m] || '') + ' · ' + ss.length + ' sets of ' + (top.reps || 10) + (top.kg != null ? ', ' + wshow(top.kg) + ' ' + wu() + ' last time' : had ? ', as last time' : '');
+  }
+  function openBuild() { bdBuild(); paintBuild(); UI.sheet('sh-build'); }
+  function paintBuild() {
+    var chip = function (attr, v, t, on) { return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" ' + attr + '="' + v + '" aria-pressed="' + on + '">' + t + '</button>'; };
+    var h = '<div class="wo-h" style="padding-top:8px"><h2>Focus</h2></div><div class="ui-chips wo-bdchips" id="bd-f">' + FOCUS.map(function (f) { return chip('data-bf', f[0], f[1], BD.focus === f[0]); }).join('') + '</div>' +
+      '<div class="wo-h"><h2>Time</h2></div><div class="ui-seg wo-bdseg" id="bd-m">' + [30, 45, 60, 75].map(function (m) { return '<button type="button" data-bm="' + m + '"' + (BD.mins === m ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + m + ' min</button>'; }).join('') + '</div>' +
+      '<div class="wo-h"><h2>What you have</h2></div><div class="ui-chips wo-bdchips" id="bd-q">' + EQS.map(function (q) { var on = S.set.eq.indexOf(q[0]) >= 0; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-bq="' + q[0] + '" aria-pressed="' + on + '">' + q[1] + '</button>'; }).join('') + '</div>';
+    if (BD.list.length) {
+      h += '<div class="wo-h"><h2>' + plural(BD.list.length, 'exercise') + '</h2><span>About ' + BD.mins + ' min</span></div><div class="wo-card wo-bdlist">' + BD.list.map(function (it, i) { var x = exOf(it.e); return '<div class="wo-bdrow"><span class="ic">' + eqIcon(x) + '</span><span class="m"><b>' + esc(x.name) + '</b><small>' + esc(planLine(it)) + '</small></span><button class="wo-iconbtn" type="button" data-bswap="' + i + '" aria-label="Swap ' + esc(x.name) + ' for another">' + icon('swap') + '</button></div>'; }).join('') + '</div>' +
+        '<p class="wo-pnote">Weights and reps are where you left off. Change anything as you go.</p><div class="wo-sactions"><button class="ui-btn block" type="button" id="bd-start">Start this workout</button><button class="ui-btn gray block" type="button" id="bd-save">Save as a routine</button></div>';
+    } else h += '<div class="wo-empty" style="padding-top:24px"><h3>Nothing to build with</h3><p>Pick the kit you have, like dumbbells or body weight, and it builds a workout from it.</p></div>';
+    h += '<div style="height:16px"></div>';
+    $('#bd-body').innerHTML = h;
+    $$('#bd-f [data-bf]').forEach(function (b) { b.onclick = function () { BD.focus = b.getAttribute('data-bf'); bdBuild(); paintBuild(); }; });
+    $$('#bd-m [data-bm]').forEach(function (b) { b.onclick = function () { BD.mins = +b.getAttribute('data-bm'); bdBuild(); paintBuild(); }; });
+    $$('#bd-q [data-bq]').forEach(function (b) { b.onclick = function () { var q = b.getAttribute('data-bq'), k = S.set.eq.indexOf(q); if (k >= 0) S.set.eq.splice(k, 1); else S.set.eq.push(q); save(); bdBuild(); paintBuild(); }; });
+    $$('#bd-body [data-bswap]').forEach(function (b) { b.onclick = function () {
+      var i = +b.getAttribute('data-bswap'), it = BD.list[i], used = BD.list.map(function (o) { return o.e; }), c = bdCands(it.m, used)[0];
+      if (!c) { var y = allEx().filter(function (x) { return x.p.indexOf(it.m) >= 0 && (x.k === 'w' || x.k === 'r') && S.set.eq.indexOf(x.eq) >= 0 && x.id !== it.e; }); c = y[0]; }
+      if (!c) { UI.toast('No other ' + (MUSCLES[it.m] || '').toLowerCase() + ' exercise with your kit'); return; }
+      BD.list[i] = { e: c.id, m: it.m }; paintBuild();
+    }; });
+    var name = BD.focus === 'fresh' ? 'Today\'s workout' : FOCUS.filter(function (f) { return f[0] === BD.focus; })[0][1];
+    var plan = function () { return { id: uid(), name: name, ex: BD.list.map(function (it) { return { e: it.e, rest: S.set.rest, sets: planSets(it.e) }; }) }; };
+    var st = $('#bd-start'); if (st) st.onclick = function () { var r = plan(); UI.close('sh-build'); setTimeout(function () { startWorkout({ routine: r, plan: true }); }, 280); };
+    var sv = $('#bd-save'); if (sv) sv.onclick = function () { var r = plan(), base = r.name, k = 2; while (S.routines.some(function (x) { return x.name === r.name; })) r.name = base + ' ' + k++; S.routines.push(r); save(); UI.close('sh-build'); renderHome(); UI.toast(r.name + ' is in your routines'); };
+  }
+
+  /* ---------- badges: the plate club and milestones ---------- */
+  function badgeList() {
+    var lb = S.set.unit === 'lb', plates = lb ? [135, 225, 315, 405, 495] : [60, 100, 140, 180, 220], out = [];
+    var best = function (e) { var b = 0; S.log.forEach(function (w) { w.ex.forEach(function (it) { if (it.e !== e) return; it.sets.forEach(function (st) { if (st.t !== 'w' && st.done !== false && st.reps > 0 && st.kg > b) b = st.kg; }); }); }); return b; };
+    [['bench_bb', 'Bench', [1, 2, 3]], ['squat', 'Squat', [2, 3, 4]], ['deadlift', 'Deadlift', [2, 3, 4, 5]]].forEach(function (L) {
+      var b = best(L[0]);
+      L[2].forEach(function (n) { var t = lb ? plates[n - 1] / LB : plates[n - 1]; out.push({ id: L[0] + n, kind: 'plate', n: n, title: L[1] + ', ' + plural(n, 'plate'), sub: plates[n - 1] + ' ' + wu(), got: b >= t - 0.05, prog: Math.min(1, b / t) }); });
+    });
+    var n = S.log.length;
+    [1, 10, 25, 50, 100, 250].forEach(function (k) { out.push({ id: 'w' + k, kind: 'count', n: k, title: k === 1 ? 'First workout' : k + ' workouts', sub: k === 1 ? 'The hardest one' : 'Logged', got: n >= k, prog: Math.min(1, n / k) }); });
+    var bestRun = 0, run = 0, wk = monday(Date.now()), first = S.log.length ? monday(Math.min.apply(null, S.log.map(function (w) { return w.start; }))) : wk;
+    for (var t = first; t <= wk; t = monday(t + 8 * DAY)) { if (weekOf(t).length >= S.set.goal) { run++; bestRun = Math.max(bestRun, run); } else if (t < wk) run = 0; }
+    [4, 12, 26].forEach(function (k) { out.push({ id: 's' + k, kind: 'streak', n: k, title: k + ' weeks in a row', sub: 'Your weekly goal met', got: bestRun >= k, prog: Math.min(1, bestRun / k) }); });
+    var vol = 0; S.log.forEach(function (w) { vol += volOf(w); });
+    [10000, 100000, 1000000].forEach(function (k) { out.push({ id: 'v' + k, kind: 'vol', n: k / 1000, title: lb ? comma(k * LB) + ' lb lifted' : comma(k / 1000) + (k === 10000 ? ' tonnes' : ' tonnes') + ' lifted', sub: 'In all your workouts', got: vol >= k, prog: Math.min(1, vol / k) }); });
+    return out;
+  }
+  function badgeArt(b) {
+    var col = { plate: ['#d8383a', '#ffe1df'], count: ['#2e6ad1', '#dde8fb'], streak: ['#e8860f', '#fdebd3'], vol: ['#7c5cff', '#e8e0ff'] }[b.kind], c = col[0], t = String(b.n);
+    if (b.kind === 'plate') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><circle cx="32" cy="32" r="24" fill="' + c + '"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".35"/><circle cx="32" cy="32" r="6" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="3" fill="' + c + '"/><text x="32" y="22" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="800" fill="#fff">' + t + '</text><text x="32" y="49" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7" font-weight="700" fill="#fff" opacity=".85">' + (b.n === 1 ? 'PLATE' : 'PLATES') + '</text></svg>';
+    if (b.kind === 'streak') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><path d="M32 9c6 8 14 13 14 24a14 14 0 0 1-28 0c0-6.3 3.3-9.8 6.4-12.9.3 4.8 2 7.9 4.8 9.6-1.7-8.7 1.1-14.9 2.8-20.7z" fill="' + c + '"/><text x="32" y="44" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="800" fill="#fff">' + t + '</text></svg>';
+    if (b.kind === 'vol') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><path d="M20 26h24l5 22H15z" fill="' + c + '"/><path d="M26 26a6 6 0 0 1 12 0" fill="none" stroke="' + c + '" stroke-width="4"/><text x="32" y="43" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 3 ? 8 : 10) + '" font-weight="800" fill="#fff">' + (b.n >= 1000 ? '1000' : t) + 't</text></svg>';
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="' + col[1] + '"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="' + c + '"/><text x="32" y="' + (t.length > 2 ? 37 : 38.5) + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 2 ? 14 : 17) + '" font-weight="800" fill="#fff">' + t + '</text></svg>';
+  }
+  function newBadges() {
+    var got = [], now = Date.now();
+    badgeList().forEach(function (b) { if (b.got && !S.won[b.id]) { S.won[b.id] = now; got.push(b); } });
+    if (got.length) save();
+    return got.length > 2 ? got.slice(-2) : got;
+  }
+  function renderBadges() {
+    var all = badgeList(), now = Date.now();
+    all.forEach(function (b) { if (b.got && !S.won[b.id]) S.won[b.id] = now; });
+    var won = all.filter(function (b) { return b.got; }).sort(function (a, b) { return S.won[b.id] - S.won[a.id]; }), next = all.filter(function (b) { return !b.got; }).sort(function (a, b) { return b.prog - a.prog; });
+    $('#p-bn').textContent = won.length + ' of ' + all.length;
+    $('#p-badges').innerHTML = won.concat(next).map(function (b) { return '<div class="wo-badge' + (b.got ? '' : ' locked') + '">' + badgeArt(b) + '<b>' + esc(b.title) + '</b><small>' + (b.got ? 'Earned ' + esc(nice(S.won[b.id], { day: 'numeric', month: 'short' })) : esc(b.sub)) + '</small>' + (b.got ? '' : '<div class="bar"><i style="width:' + Math.round(b.prog * 100) + '%"></i></div>') + '</div>'; }).join('');
+  }
+
+  /* ---------- the one-rep max calculator ---------- */
+  var RM = { kg: null, reps: 5 };
+  var PCTS = [[100, 1], [95, 2], [90, 4], [85, 6], [80, 8], [75, 10], [70, 12], [65, 15], [60, 20]];
+  function open1rm() {
+    if (RM.kg == null) { var top = null; sorted().some(function (w) { return w.ex.some(function (it) { if (exOf(it.e).k !== 'w') return false; it.sets.forEach(function (st) { if (st.t !== 'w' && st.kg > 0 && st.reps > 0 && st.reps <= 12 && (!top || st.kg > top.kg)) top = st; }); return !!top; }); }); if (top) { RM.kg = top.kg; RM.reps = top.reps; } }
+    $('#rm-kg').value = RM.kg ? wshow(RM.kg) : ''; $('#rm-kg').placeholder = '0 ' + wu(); paint1rm(); UI.sheet('sh-1rm');
+  }
+  function paint1rm() {
+    $('#rm-r').textContent = RM.reps; $('#rm-dn').disabled = RM.reps <= 1; $('#rm-up').disabled = RM.reps >= 20;
+    var est = RM.kg > 0 ? e1rm(RM.kg, RM.reps) : 0;
+    $('#rm-out').innerHTML = est ? '<div class="wo-rmbig"><small>Your one-rep max is about</small><b>' + wshow(est) + '<em>' + wu() + '</em></b></div><div class="wo-card wo-rmtable">' + PCTS.map(function (q) { return '<div><span>' + q[0] + '%</span><b>' + wshow(est * q[0] / 100) + ' ' + wu() + '</b><em>about ' + plural(q[1], 'rep') + '</em></div>'; }).join('') + '</div><p class="wo-pnote">A rough guide, from the Epley formula. It is closest for sets of 10 reps or fewer.</p>' : '<p class="wo-pnote" style="margin-top:20px">Put in a weight you lifted and how many reps you did, and it works out the most you could lift once.</p>';
+  }
+  $('#rm-kg').oninput = function () { RM.kg = wfrom(this.value); paint1rm(); };
+  $('#rm-dn').onclick = function () { RM.reps = Math.max(1, RM.reps - 1); paint1rm(); };
+  $('#rm-up').onclick = function () { RM.reps = Math.min(20, RM.reps + 1); paint1rm(); };
+  $('#rm-dn').innerHTML = icon('minus'); $('#rm-up').innerHTML = icon('add');
+  $('#p-1rm').innerHTML = '<span class="ic">' + icon('scale') + '</span><span style="min-width:0"><b>One-rep max calculator</b><small>From any weight and reps</small></span>' + icon('forward', 'ui-chev');
+  $('#p-1rm').onclick = open1rm;
+
+  /* ---------- body measurements ---------- */
+  var MEAS = [['waist', 'Waist'], ['chest', 'Chest'], ['hips', 'Hips'], ['arms', 'Arms'], ['thighs', 'Thighs'], ['calves', 'Calves'], ['neck', 'Neck'], ['shoulders', 'Shoulders'], ['fat', 'Body fat']];
+  var IN = 2.54;
+  var lu = function () { return S.set.len === 'in' ? 'in' : 'cm'; };
+  var mshow = function (k, v) { return k === 'fat' ? trim(v, 1) : trim(S.set.len === 'in' ? v / IN : v, 1); };
+  var munit = function (k) { return k === 'fat' ? '%' : lu(); };
+  var mfrom = function (k, v) { var n = num(v); return n == null ? null : k === 'fat' ? n : (S.set.len === 'in' ? n * IN : n); };
+  var MS = { k: 'waist' };
+  function measPts(k) { return S.meas.filter(function (q) { return q[k] != null; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }); }
+  function openMeas() { if (!measPts(MS.k).length) { var hit = MEAS.filter(function (m) { return measPts(m[0]).length; })[0]; if (hit) MS.k = hit[0]; } renderMeas(); UI.push('meas'); }
+  function renderMeas() {
+    $('#ms-chips').innerHTML = MEAS.map(function (m) { var on = MS.k === m[0]; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-ms="' + m[0] + '" aria-pressed="' + on + '">' + m[1] + '</button>'; }).join('');
+    $$('#ms-chips [data-ms]').forEach(function (b) { b.onclick = function () { MS.k = b.getAttribute('data-ms'); renderMeas(); }; });
+    var m = MEAS.filter(function (x) { return x[0] === MS.k; })[0], L = measPts(MS.k);
+    if (!L.length) $('#ms-main').innerHTML = '<div class="wo-card wo-chartcard"><p class="wo-pnote" style="margin:0">No ' + m[1].toLowerCase() + ' measurements yet. Tap + to log today’s.</p></div>';
+    else {
+      var lastP = L[L.length - 1], firstP = L[0], d = lastP[MS.k] - firstP[MS.k];
+      $('#ms-main').innerHTML = '<div class="wo-card wo-chartcard"><div class="big"><b>' + mshow(MS.k, lastP[MS.k]) + '</b><span>' + munit(MS.k) + '</span>' + (L.length > 1 && Math.abs(d) >= 0.05 ? '<span>' + (d > 0 ? '+' : '−') + mshow(MS.k, Math.abs(d)) + ' ' + munit(MS.k) + ' since ' + esc(nice(parse(firstP.d).getTime(), { day: 'numeric', month: 'short' })) + '</span>' : '') + '</div><div id="ms-line"></div></div>';
+      if (L.length > 1) UI.line($('#ms-line'), { points: L.map(function (q) { return { t: parse(q.d).getTime(), v: +mshow(MS.k, q[MS.k]) }; }), fmt: function (v) { return trim(v, 1); }, height: 150 });
+    }
+    var rows = S.meas.slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+    $('#ms-list').innerHTML = rows.length ? '<div class="wo-card" style="margin:0 var(--side);overflow:hidden">' + rows.slice(0, 40).map(function (q) { var items = MEAS.filter(function (x) { return q[x[0]] != null; }).map(function (x) { return x[1] + ' ' + mshow(x[0], q[x[0]]) + (x[0] === 'fat' ? '%' : ' ' + lu()); }); return '<div class="ui-swipe" data-msd="' + q.d + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row wo-msrow" type="button" data-mse="' + q.d + '"><b>' + esc(nice(parse(q.d).getTime(), { weekday: 'short', day: 'numeric', month: 'short' })) + '</b><span>' + esc(items.join(', ')) + '</span></button></div>'; }).join('') + '</div>' : '<p class="wo-pnote">Your measurements show here, newest first.</p>';
+    $$('#ms-list [data-mse]').forEach(function (b) { b.onclick = function () { openMeasLog(b.getAttribute('data-mse')); }; });
+    $$('#ms-list [data-msd]').forEach(function (w) { UI.swipeRow(w, function () { var d0 = w.getAttribute('data-msd'), at = -1; S.meas.forEach(function (q, i) { if (q.d === d0) at = i; }); if (at < 0) return; var gone = S.meas.splice(at, 1)[0]; save(); renderMeas(); UI.toast('Measurements deleted', { undo: function () { S.meas.push(gone); save(); renderMeas(); } }); }); });
+  }
+  var MM = null;
+  function openMeasLog(day) {
+    var had = day ? S.meas.filter(function (q) { return q.d === day; })[0] : null;
+    MM = { d: day || today(), v: {} };
+    if (had) MEAS.forEach(function (m) { if (had[m[0]] != null) MM.v[m[0]] = mshow(m[0], had[m[0]]); });
+    paintMeasLog(); UI.sheet('sh-meas');
+  }
+  function paintMeasLog() {
+    var lastV = {}; MEAS.forEach(function (m) { var L = measPts(m[0]); if (L.length) lastV[m[0]] = L[L.length - 1][m[0]]; });
+    var days = [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']];
+    $('#mm-body').innerHTML = '<div class="wo-mmdays" id="mm-days">' + days.map(function (o) { var on = MM.d === o[0]; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-mmd="' + o[0] + '" aria-pressed="' + on + '">' + o[1] + '</button>'; }).join('') + '<input type="date" id="mm-date" value="' + MM.d + '" max="' + today() + '" aria-label="The day you measured"></div>' +
+      '<div class="wo-mmgrid">' + MEAS.map(function (m) { return '<label class="wo-mmf"><span>' + m[1] + '</span><span class="in"><input inputmode="decimal" autocomplete="off" data-mm="' + m[0] + '" value="' + esc(MM.v[m[0]] || '') + '" placeholder="' + (lastV[m[0]] != null ? esc(mshow(m[0], lastV[m[0]])) : '0') + '"><em>' + munit(m[0]) + '</em></span></label>'; }).join('') + '</div>' +
+      '<p class="wo-pnote">Fill in only what you measured. The grey numbers are your last ones.</p>';
+    $$('#mm-body [data-mm]').forEach(function (i) { i.oninput = function () { MM.v[i.getAttribute('data-mm')] = i.value; }; });
+    $$('#mm-days [data-mmd]').forEach(function (b) { b.onclick = function () { MM.d = b.getAttribute('data-mmd'); paintMeasLog(); }; });
+    $('#mm-date').onchange = function () { if (this.value && this.value <= today()) { MM.d = this.value; paintMeasLog(); } };
+  }
+  $('#mm-save').onclick = function () {
+    var rec = { d: MM.d }, any = false;
+    for (var i = 0; i < MEAS.length; i++) {
+      var k = MEAS[i][0], v = MM.v[k];
+      if (v == null || String(v).trim() === '') continue;
+      var n = mfrom(k, v);
+      if (n == null || n <= 0 || (k === 'fat' ? n >= 70 : n > 300)) { UI.need('[data-mm="' + k + '"]', 'Check the ' + MEAS[i][1].toLowerCase() + '.'); return; }
+      rec[k] = Math.round(n * 10) / 10; any = true;
+    }
+    if (!any) { UI.need('[data-mm="waist"]', 'Fill in at least one measurement.'); return; }
+    S.meas = S.meas.filter(function (q) { return q.d !== MM.d; }); S.meas.push(rec); save(); UI.close('sh-meas'); renderMeas(); UI.toast('Measurements saved');
+  };
+  $('#ms-add').innerHTML = icon('add'); $('#ms-add').onclick = function () { openMeasLog(null); };
+  $('#meas-row').innerHTML = '<span class="ic">' + icon('scale') + '</span><span style="min-width:0"><b>Body measurements</b><small>Waist, chest, arms, body fat and more</small></span>' + icon('forward', 'ui-chev');
+  $('#meas-row').onclick = openMeas;
+
+  /* ---------- how to do the most common exercises ---------- */
+  var HOW = {
+    bench_bb: ['Lie on the bench with your eyes under the bar and your feet flat on the floor.', 'Grip the bar a little wider than your shoulders and lower it to the middle of your chest.', 'Press it back up until your arms are straight, keeping your shoulder blades pulled together.'],
+    bench_db: ['Lie on the bench holding a dumbbell over each shoulder.', 'Lower them to the sides of your chest, elbows at about 45 degrees from your body.', 'Press them back up until your arms are straight.'],
+    incline_db: ['Set the bench to about 30 degrees and lie back with a dumbbell in each hand.', 'Lower them to your upper chest with control.', 'Press them back up over your shoulders.'],
+    pushup: ['Start in a plank with your hands a little wider than your shoulders.', 'Lower your chest to just above the floor, keeping your body in a straight line.', 'Push back up until your arms are straight.'],
+    squat: ['Rest the bar across your upper back and stand with your feet about shoulder-width apart.', 'Brace your stomach, then sit down and back, knees in line with your toes.', 'Go as low as you can with a flat back, then push through your whole foot to stand.'],
+    goblet: ['Hold a dumbbell upright against your chest with both hands.', 'Squat down between your knees, keeping your chest up.', 'Push through your feet to stand.'],
+    deadlift: ['Stand with the bar over the middle of your feet and grip it just outside your legs.', 'With a flat back and your chest up, push the floor away, keeping the bar close to your legs.', 'Stand tall at the top, then lower it the same way, hips back first.'],
+    rdl: ['Stand holding the bar at your thighs with your knees slightly bent.', 'Push your hips back and slide the bar down your legs, keeping your back flat.', 'Stop when you feel a stretch in your hamstrings, then stand back up.'],
+    ohp: ['Hold the bar at your collarbones, hands just wider than your shoulders.', 'Squeeze your glutes and stomach, then press the bar straight up past your face.', 'Finish with your arms straight overhead, then lower it with control.'],
+    ohp_db: ['Sit or stand with a dumbbell at each shoulder, palms facing forward.', 'Press them up until your arms are straight above you.', 'Lower them back to your shoulders slowly.'],
+    lateral: ['Stand with a light dumbbell in each hand by your sides.', 'With a slight bend in your elbows, raise your arms out to the sides to shoulder height.', 'Lower them slowly, leading with your elbows rather than your hands.'],
+    row_bb: ['Hinge forward from your hips with a flat back, holding the bar at arm’s length.', 'Pull the bar to your lower ribs, squeezing your shoulder blades together.', 'Lower it slowly until your arms are straight.'],
+    row_db: ['Put one hand and knee on a bench with your back flat.', 'Pull the dumbbell up to your hip, keeping your elbow close to your side.', 'Lower it until your arm is straight. Do all the reps, then switch sides.'],
+    row_cable: ['Sit tall with your feet on the plate and your knees slightly bent.', 'Pull the handle to your stomach, squeezing your shoulder blades together.', 'Let your arms straighten slowly without rounding your back.'],
+    pullup: ['Hang from the bar with your hands a little wider than your shoulders, palms facing away.', 'Pull your chest towards the bar, driving your elbows down.', 'Lower yourself all the way down with control.'],
+    chinup: ['Hang from the bar with your hands shoulder-width apart, palms facing you.', 'Pull until your chin is over the bar.', 'Lower yourself all the way down with control.'],
+    pulldown: ['Sit with your thighs under the pads and grip the bar wider than your shoulders.', 'Pull the bar down to your upper chest, leading with your elbows.', 'Let it back up slowly until your arms are straight.'],
+    face_pull: ['Set the rope at face height and step back until your arms are straight.', 'Pull the rope towards your face, pulling the ends apart.', 'Finish with your hands beside your ears, then return slowly.'],
+    curl_db: ['Stand with a dumbbell in each hand, palms facing forward.', 'Keep your elbows by your sides and curl the weights up towards your shoulders.', 'Lower them slowly until your arms are straight.'],
+    curl_bb: ['Hold the bar with your hands shoulder-width apart, palms facing forward.', 'Keep your elbows still and curl the bar up towards your shoulders.', 'Lower it slowly, without swinging.'],
+    hammer: ['Hold the dumbbells by your sides with your palms facing in.', 'Curl them up, keeping your palms facing each other.', 'Lower them slowly.'],
+    pushdown: ['Face the cable with the bar at chest height and your elbows tucked in.', 'Push the bar down until your arms are straight.', 'Let it come back up slowly, keeping your elbows still.'],
+    skull: ['Lie on a bench holding the bar over your chest with your arms straight.', 'Bend only at the elbows to lower the bar towards your forehead.', 'Straighten your arms to lift it back up.'],
+    dip: ['Hold the bars with straight arms and your body upright.', 'Bend your elbows to lower yourself until your upper arms are about level with the floor.', 'Push back up until your arms are straight.'],
+    leg_press: ['Sit in the machine with your feet shoulder-width apart on the plate.', 'Lower the plate until your knees are bent to about 90 degrees.', 'Push it back up without locking your knees.'],
+    lunge: ['Stand with a dumbbell in each hand.', 'Step forward and lower until both knees are bent to about 90 degrees.', 'Push back to standing, then switch legs.'],
+    bss: ['Stand a stride in front of a bench and rest the top of your back foot on it.', 'Lower straight down until your front thigh is about level with the floor.', 'Push through your front foot to stand. Do all the reps, then switch legs.'],
+    hip_thrust: ['Sit with your upper back against a bench and the bar across your hips.', 'Push through your heels to lift your hips until your body is straight from shoulders to knees.', 'Squeeze your glutes at the top, then lower slowly.'],
+    leg_curl: ['Lie face down on the machine with the pad just above your heels.', 'Curl your heels towards your glutes.', 'Lower slowly.'],
+    leg_ext: ['Sit in the machine with the pad on the front of your lower shins.', 'Straighten your legs to lift the weight.', 'Lower slowly.'],
+    calf: ['Stand with the balls of your feet on the step and your heels hanging off.', 'Rise up onto your toes as high as you can.', 'Lower your heels below the step for a full stretch.'],
+    plank: ['Rest on your forearms and toes, with your elbows under your shoulders.', 'Keep your body in a straight line from head to heels.', 'Brace your stomach and breathe steadily for the time.'],
+    crunch: ['Lie on your back with your knees bent and your feet flat.', 'Curl your shoulders off the floor towards your knees.', 'Lower slowly.'],
+    leg_raise: ['Hang from a bar with straight arms.', 'Lift your legs in front of you as high as you can, without swinging.', 'Lower them slowly.'],
+    swing: ['Stand with your feet wider than your hips and the kettlebell on the floor in front of you.', 'Hike it back between your legs, then snap your hips forward to swing it to chest height.', 'Let it swing back down and go straight into the next one.']
+  };
 
   /* ---------- start ---------- */
   if (fresh) { bringIn(); if (!S.log.length && root.getAttribute('data-demo') === '1') demo(); save(); }

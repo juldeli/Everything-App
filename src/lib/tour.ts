@@ -68,7 +68,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#quick', say: 'Tap here to start a workout and log your sets.' },
       { sel: '#explore', say: 'Not sure what to do? Pick a ready-made plan here.' },
-      { sel: '[data-rstart]', say: 'Tap Start on a routine to begin it.' },
+      { sel: '#build-go', say: 'Not sure what to train? It builds a workout from your rested muscles.' },
       { sel: '[data-tab=prog]', say: 'Your records and progress are in here.' },
     ],
   },
