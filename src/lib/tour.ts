@@ -179,7 +179,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#plans', say: 'Pick a plan and it guides you, run by run.' },
       { sel: '#p-free', say: 'Or just log your own runs.' },
       { sel: '#nx-go', say: "Tap to start today's run. It talks you through it." },
-      { sel: '[data-tab=prog]', say: 'Your bests and medals are in Progress.', need: '#nx-go' },
+      { sel: '[data-tab=prog]', say: 'Your records and medals are in Progress.', need: '#nx-go' },
     ],
   },
   countdown: {

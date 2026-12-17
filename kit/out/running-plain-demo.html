@@ -3,8 +3,8 @@
 IDEA: Running plans that coach you out loud: from your first run to a half marathon, one guided run at a time, with every run you do and how far you have come.
 SHORT: Guided runs, couch to half
 PALETTE: #0e1226, #ffc83d, #181d38, #ffffff, #7aa2ff
-MODEL: NHS Couch to 5K, Runna, Strava -->
-<html lang="en" data-seed="#ffc83d" data-mood="dark" data-pin-dark="bg:#0e1226;surface:#181d38;surface2:#1f2546;fill:#232a4d;fill2:#2c345c;line:rgba(255,255,255,.1);ink:#ffffff;ink2:#a9b0d2;ink3:#727aa3;accent:#ffc83d;accent-soft:rgba(255,200,61,.16);accent-ink:#1a1400" data-corners="round" data-density="regular" data-setlook="band" data-kit="1" data-demo="1" data-off="path prog">
+MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
+<html lang="en" data-seed="#ffc83d" data-mood="dark" data-pin-dark="bg:#0e1226;surface:#181d38;surface2:#1f2546;fill:#232a4d;fill2:#2c345c;line:rgba(255,255,255,.1);ink:#ffffff;ink2:#a9b0d2;ink3:#727aa3;accent:#ffc83d;accent-soft:rgba(255,200,61,.16);accent-ink:#1a1400" data-corners="round" data-density="regular" data-setlook="band" data-kit="1" data-demo="1" data-off="path prog goal shoes">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,6 +25,20 @@ MODEL: NHS Couch to 5K, Runna, Strava -->
 "say": "Time each week, your bests and medals",
 "icon": "chart",
 "hide": "[data-tab=prog]"
+},
+{
+"id": "goal",
+"label": "A goal each month",
+"say": "Kilometres or runs, with a ring that fills",
+"icon": "target",
+"hide": "#g-goal-sec"
+},
+{
+"id": "shoes",
+"label": "Shoes",
+"say": "How far each pair has gone, and when to change them",
+"icon": "tag",
+"hide": "#g-shoe-sec, #sv-shoe-w"
 }
 ]
 </script>
@@ -1771,6 +1785,51 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .rn-seg i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
 .rn-seg span { flex: 1; }
 .rn-seg b { font-variant-numeric: tabular-nums; }
+
+/* after the plan: the NHS's three kinds of run */
+.rn-keep { display: grid; gap: 10px; margin: 0 var(--side); }
+.rn-kr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); text-align: left; color: var(--ink); }
+.rn-kr .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #1a1400; background: var(--c); }
+.rn-kr .ic svg.ui-i { width: 22px; height: 22px; }
+.rn-kr b { display: block; font: 700 16px/21px var(--ui-font); }
+.rn-kr small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.rn-kr .go { font: 700 14px/18px var(--ui-font); color: var(--accent); }
+
+/* records */
+.rn-recs { margin: 0 var(--side); border-radius: 20px; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); }
+.rn-rec { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; }
+.rn-rec + .rn-rec { box-shadow: inset 0 .5px 0 var(--line); }
+.rn-rec .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--run) 20%, var(--surface)); color: color-mix(in srgb, var(--run) 62%, var(--ink)); font: 800 12px/1 var(--ui-display); letter-spacing: -.02em; }
+.rn-rec .ic svg.ui-i { width: 20px; height: 20px; }
+.rn-rec.off .ic { background: var(--fill); color: var(--ink3); }
+.rn-rec b { display: block; font: 600 16px/21px var(--ui-font); }
+.rn-rec small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
+.rn-rec .v { text-align: right; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
+.rn-rec.off .v { color: var(--ink3); font-weight: 500; font-size: 14px; }
+
+/* the month's goal */
+.rn-goal { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; }
+.rn-goal .ui-ring { width: 96px; height: 96px; }
+.rn-goal b { display: block; font: 800 24px/28px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rn-goal small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.rn-goal .ui-btn { margin-top: 10px; height: 36px; padding: 0 14px; }
+
+/* shoes */
+.rn-shoe { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 12px 14px; background: var(--surface); text-align: left; color: var(--ink); }
+.rn-shoe + .rn-shoe { box-shadow: inset 0 .5px 0 var(--line); }
+.rn-shoe .sw { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: var(--c); }
+.rn-shoe .sw svg { width: 30px; height: 30px; }
+.rn-shoe b { display: block; font: 600 16px/21px var(--ui-font); }
+.rn-shoe small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
+.rn-shoe .bar { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.rn-shoe .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+.rn-shoe .v { text-align: right; font: 700 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
+.rn-shoe.off { opacity: .55; }
+.rn-cols { display: flex; gap: 10px; flex-wrap: wrap; }
+.rn-cols button { width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
+.rn-cols button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+.rn-shoechips { display: flex; gap: 8px; flex-wrap: wrap; }
+.rn-segtop { margin: 0 0 12px; }
 </style>
 </head>
 <body>
@@ -1789,11 +1848,13 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div id="have" hidden>
           <div class="rn-next" id="next"></div>
           <div class="rn-sec"><div class="rn-sh"><h2 id="wk-t">This week</h2><span id="wk-s"></span></div><div class="rn-week" id="week"></div></div>
+          <div class="rn-sec" id="keep-sec" hidden><div class="rn-sh"><h2>Keep running</h2><span>Three kinds of run</span></div><div class="rn-keep" id="keep"></div></div>
           <div class="rn-sec"><div class="rn-sh"><h2>Your plan</h2><span id="path-s"></span></div><div class="rn-path" id="path"></div></div>
         </div>
         <div id="nop" hidden>
           <div class="rn-hero-pick"><span id="nop-road"></span><h3>Every run, kept</h3><p>Start a run and it times you, or add one you have done.</p></div>
           <div class="rn-free"><button class="ui-btn" type="button" id="n-run">Start a run</button><button class="ui-btn gray" type="button" id="n-add">Add a run</button></div>
+          <div class="rn-sec"><div class="rn-sh"><h2>Guided runs</h2><span>Any time</span></div><div class="rn-keep" id="keep2"></div></div>
           <div class="rn-sec"><div class="rn-sh"><h2>Want a plan?</h2></div><div class="rn-plans" id="plans2"></div></div>
         </div>
         <div style="height:28px"></div>
@@ -1827,9 +1888,12 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     <div class="ui-scroll">
       <div class="rn-in">
         <div class="rn-top"><div><h1 class="ui-largetitle">Progress</h1><p id="g-sub"></p></div></div>
-        <div class="rn-sec" style="margin-top:18px"><div class="rn-figs" id="g-figs"></div></div>
-        <div class="rn-sec"><div class="rn-sh"><h2>Time each week</h2><span id="g-wk-s"></span></div><div class="rn-card"><div id="g-bars"></div></div></div>
-        <div class="rn-sec"><div class="rn-sh"><h2>Your bests</h2></div><div class="rn-figs" id="g-best"></div></div>
+        <div class="rn-sec" style="margin-top:18px" id="g-goal-sec"><div class="rn-sh"><h2 id="g-goal-t">This month</h2><button type="button" class="rn-link" id="g-goal-edit" style="font:600 15px/20px var(--ui-font);color:var(--accent)">Goal</button></div><div class="rn-card"><div id="g-goal"></div></div></div>
+        <div class="rn-sec"><div class="rn-figs" id="g-figs"></div></div>
+        <div class="rn-sec"><div class="rn-sh"><h2 id="g-wk-t">Each week</h2><span id="g-wk-s"></span></div><div class="rn-card"><div class="ui-seg rn-segtop" id="g-pv"><button type="button" data-v="dist" class="on">Distance</button><button type="button" data-v="time">Time</button></div><div id="g-bars"></div></div></div>
+        <div class="rn-sec"><div class="rn-sh"><h2>Distance</h2><span id="g-best-s"></span></div><div class="rn-figs" id="g-best"></div></div>
+        <div class="rn-sec"><div class="rn-sh"><h2>Records</h2><span id="g-rec-s"></span></div><div class="rn-recs" id="g-recs"></div></div>
+        <div class="rn-sec" id="g-shoe-sec"><div class="rn-sh"><h2>Shoes</h2><button type="button" id="g-shoe-add" style="font:600 15px/20px var(--ui-font);color:var(--accent)">Add a pair</button></div><div id="g-shoes"></div></div>
         <div class="rn-sec"><div class="rn-sh"><h2>Medals</h2><span id="g-med-s"></span></div><div class="rn-meds" id="g-meds"></div></div>
         <div style="height:28px"></div>
       </div>
@@ -1898,6 +1962,20 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   <div class="ui-sheet-body"><div class="ui-pad" id="pr-body"></div></div>
 </div>
 
+<!-- a pair of shoes -->
+<div class="ui-sheet" id="sh-shoe" hidden role="dialog" aria-labelledby="sh-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-shoe">Cancel</button><h2 id="sh-t">A pair of shoes</h2><button class="ui-navbtn strong" type="button" id="sh-save">Save</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad" id="sh-body"></div></div>
+</div>
+
+<!-- the month's goal -->
+<div class="ui-sheet" id="sh-goal" hidden role="dialog" aria-labelledby="gl-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-goal">Cancel</button><h2 id="gl-t">Your goal each month</h2><button class="ui-navbtn strong" type="button" id="gl-save">Save</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad" id="gl-body"></div></div>
+</div>
+
 <!-- saving a run -->
 <div class="ui-sheet full" id="sh-save" hidden role="dialog" aria-label="Your run">
   <div class="ui-sheet-grab"></div>
@@ -1913,6 +1991,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     <div class="rn-pace" id="sv-pace"></div>
     <span class="rn-lab">How did it feel?</span>
     <div class="rn-feel" id="sv-feel"></div>
+    <div id="sv-shoe-w" hidden><span class="rn-lab">Shoes</span><div class="rn-shoechips" id="sv-shoe"></div></div>
     <span class="rn-lab">A note</span><input class="ui-input" id="sv-note" type="text" maxlength="80" placeholder="Optional">
     <div id="sv-del-w" hidden><button class="ui-btn gray block" type="button" id="sv-del" style="margin-top:18px;color:var(--bad)">Delete this run</button></div>
     <div style="height:20px"></div>
@@ -2048,6 +2127,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
   S.plan = S.plan || null; S.runs = Array.isArray(S.runs) ? S.runs : []; S.unit = S.unit || 'km'; S.gps = S.gps !== false; S.voice = S.voice !== false; S.sound = S.sound !== false; S.noplan = !!S.noplan;
+  S.shoes = Array.isArray(S.shoes) ? S.shoes : []; S.goal = S.goal && S.goal.v > 0 ? S.goal : null; S.seen = S.seen && typeof S.seen === 'object' ? S.seen : {};
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
@@ -2063,6 +2143,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var sat = new Date(now - 8 * DAY); sat.setHours(9, 30, 0, 0);
     var rt = [], a0 = 51.5226, o0 = -0.1546; for (var q = 0; q <= 60; q++) { var ang = q / 60 * Math.PI * 2; rt.push([+(a0 + .0035 * Math.sin(ang) + .0012 * Math.sin(ang * 2) + .0006 * Math.cos(ang * 5)).toFixed(5), +(o0 + .0062 * Math.cos(ang) + .0018 * Math.cos(ang * 3) - .0062).toFixed(5)]); }
     S.runs.push({ id: uid(), t: sat.getTime(), s: 1260, km: 2.1, feel: 'good', note: 'Park with Sam', route: rt });
+    var sh = { id: uid(), name: 'Blue trainers', c: '#2a8fd6', start: 46, at: now - 40 * DAY }; S.shoes.push(sh); S.shoe = sh.id;
+    S.runs.forEach(function (r) { r.shoe = sh.id; });
+    S.goal = { kind: 'runs', v: 12 };
   }
 
   /* ---------- plan helpers ---------- */
@@ -2091,7 +2174,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var wkRuns = S.runs.filter(function (r) { return r.t > Date.now() - 7 * DAY; }).length;
     $('#h-sub').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (S.runs.length ? ' · ' + wkRuns + (wkRuns === 1 ? ' run' : ' runs') + ' this week' : '');
     if (!p) {
-      if (S.noplan) { $('#nop-road').innerHTML = road(); $('#plans2').innerHTML = planCards(); }
+      if (S.noplan) { $('#nop-road').innerHTML = road(); $('#plans2').innerHTML = planCards(); keepRuns('#keep2'); }
       else { $('#pick-road').innerHTML = road(); $('#plans').innerHTML = planCards(); }
       $$('[data-plan]').forEach(function (b) { b.onclick = function () { openPlan(b.getAttribute('data-plan')); }; });
       return;
@@ -2109,6 +2192,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       $('#nx-see').onclick = function () { openPre(n); };
       $('#wk-t').textContent = 'Week ' + (n.w + 1); renderWeek(n.w);
     }
+    $('#keep-sec').hidden = !!n; if (!n) keepRuns('#keep');
     var doneWeeks = 0; for (var w = 0; w < ws.length; w++) if (doneIn(w) === 3) doneWeeks++;
     $('#path-s').textContent = doneWeeks + ' of ' + ws.length + ' weeks';
     var cur = n ? n.w : ws.length;
@@ -2186,11 +2270,11 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var segs = n ? n.segs : null;
     G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '' };
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { /* fine */ }
-    $('#g-title').textContent = n ? 'Week ' + (n.w + 1) + ' · Run ' + (n.r + 1) : 'Free run';
+    $('#g-title').textContent = n ? (n.title || 'Week ' + (n.w + 1) + ' · Run ' + (n.r + 1)) : 'Free run';
     $('#g-tip').textContent = n ? 'Start your music now if you like. Keep this screen open to hear the coach.' : 'Run as long as you like, then tap End.';
     trackStart();
     UI.push('go'); tick(); clearInterval(tickT); tickT = setInterval(tick, 250);
-    if (n) { speak('Week ' + (n.w + 1) + ', run ' + (n.r + 1) + '. ' + KIND[segs[0][0]].say); } else speak('Run started');
+    if (n) { speak((n.title ? n.title + '. ' : 'Week ' + (n.w + 1) + ', run ' + (n.r + 1) + '. ') + KIND[segs[0][0]].say); } else speak('Run started');
   }
 
   /* ---------- how far: the phone's GPS, handed in by Everything, never sent anywhere ---------- */
@@ -2292,7 +2376,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   function finishGuided(all) {
     var secs = Math.round(elapsed()), n = G.n, km = G.km, route = G.pts.length > 1 ? simplify(G.pts) : null; stopGuided();
     if (all) { beep(true); speak('Well done. That is the run finished.'); }
-    UI.pop(); setTimeout(function () { openSave({ plan: all || (n && secs >= total(n.segs) * .75) ? n : null, secs: secs, guided: true, partOf: n, km: km > .02 ? km : 0, route: route }); }, 260);
+    var planRun = n && n.w != null;
+    UI.pop(); setTimeout(function () { openSave({ plan: planRun && (all || secs >= total(n.segs) * .75) ? n : null, secs: secs, guided: true, partOf: planRun ? n : null, beyond: n && n.title ? n : null, km: km > .02 ? km : 0, route: route }); }, 260);
   }
 
   /* ---------- saving a run ---------- */
@@ -2302,8 +2387,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#sv-t').textContent = r ? 'Run' : 'Your run';
     $('#sv-art').innerHTML = done ? trophy() : '';
     $('#sv-big').textContent = r ? clock(r.s) : SV.secs ? clock(SV.secs) : '';
-    $('#sv-big').hidden = !(r || SV.secs); $('#sv-cap').hidden = !(SV.plan || SV.partOf || r);
-    $('#sv-cap').textContent = r ? dayName(r.t) : SV.plan ? 'Week ' + (SV.plan.w + 1) + ', run ' + (SV.plan.r + 1) + (done ? ' done. ' + cheer(SV.plan) : '') : SV.partOf ? 'Ended early. It counts as a run, and the plan run waits for next time.' : '';
+    $('#sv-big').hidden = !(r || SV.secs); $('#sv-cap').hidden = !(SV.plan || SV.partOf || r || SV.beyond);
+    $('#sv-cap').textContent = r ? dayName(r.t) : SV.beyond ? SV.beyond.title + ' run. Nicely done.' : SV.plan ? 'Week ' + (SV.plan.w + 1) + ', run ' + (SV.plan.r + 1) + (done ? ' done. ' + cheer(SV.plan) : '') : SV.partOf ? 'Ended early. It counts as a run, and the plan run waits for next time.' : '';
     $('#sv-when-w').hidden = !!(SV.guided); $('#sv-when').value = local(r ? r.t : Date.now());
     $('#sv-time-w').hidden = !!SV.guided && !r; var s = r ? r.s : SV.secs || 0;
     $('#sv-min').value = s ? Math.floor(s / 60) : ''; $('#sv-sec').value = s ? s % 60 : '';
@@ -2314,7 +2399,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#sv-note').value = r && r.note || ''; feel = r && r.feel || '';
     $('#sv-feel').innerHTML = FEEL.map(function (f) { return '<button type="button" data-f="' + f[0] + '" class="' + (feel === f[0] ? 'on' : '') + '">' + faces(f[0]) + f[1] + '</button>'; }).join('');
     $$('#sv-feel [data-f]').forEach(function (b) { b.onclick = function () { feel = b.getAttribute('data-f'); $$('#sv-feel [data-f]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
-    $('#sv-del-w').hidden = !r; showPace();
+    $('#sv-del-w').hidden = !r; showPace(); paintShoePick(r ? r.shoe || '' : (S.shoe && shoeOf(S.shoe) && !shoeOf(S.shoe).off ? S.shoe : ''));
     UI.sheet('sh-save');
   }
   var feel = '';
@@ -2333,9 +2418,13 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var run = SV.edit || { id: uid() };
     run.t = t; run.s = s; run.km = +kmIn().toFixed(3) || 0; if (SV.route && !SV.edit) run.route = SV.route; run.feel = feel; run.note = $('#sv-note').value.trim();
     if (SV.plan && !SV.edit) { run.plan = S.plan && S.plan.id; run.w = SV.plan.w; run.r = SV.plan.r; if (S.plan) S.plan.done[SV.plan.w + '-' + SV.plan.r] = run.id; }
+    if (SV.beyond && !SV.edit) { run.kind = SV.beyond.beyond; if (!run.note) run.note = SV.beyond.title; }
+    if (UI.on('shoes')) { if (PICK) { run.shoe = PICK; S.shoe = PICK; } else delete run.shoe; }
+    var recBefore = recs(), goalBefore = goalNow(), shoeBefore = run.shoe ? shoeKm(shoeOf(run.shoe)) - (SV.edit ? run.km || 0 : 0) : 0;
     if (!SV.edit) S.runs.push(run);
     save(); UI.close('sh-save'); renderAll();
-    UI.toast(SV.edit ? 'Saved' : SV.plan && !SV.manual ? 'Run saved. ' + cheer(SV.plan) : 'Run saved');
+    var msg = SV.edit ? '' : afterRun(run, recBefore, goalBefore, shoeBefore);
+    UI.toast(msg || (SV.edit ? 'Saved' : SV.plan && !SV.manual ? 'Run saved. ' + cheer(SV.plan) : 'Run saved'), msg ? { ms: 7000 } : undefined);
   };
   $('#sv-del').onclick = function () { var r = SV.edit; UI.close('sh-save'); remove(r); };
   function remove(r) {
@@ -2373,17 +2462,150 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var weeks = 0, w0 = monday(now); for (var i = 1; i < 60; i++) { var a = w0 - i * 7 * DAY; if (R.some(function (r) { return r.t >= a && r.t < a + 7 * DAY; })) weeks++; else break; } if (R.some(function (r) { return r.t >= w0; })) weeks++;
     $('#g-sub').textContent = R.length ? 'Since ' + new Date(Math.min.apply(null, R.map(function (r) { return r.t; }))).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Your runs, added up';
     $('#g-figs').innerHTML = [[R.length, 'runs in all'], [mins(sec), 'running time'], [month.length, 'runs this month'], [weeks, weeks === 1 ? 'week in a row' : 'weeks in a row']].map(function (f) { return '<div class="rn-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
-    var items = []; for (var k = 9; k >= 0; k--) { var s = w0 - k * 7 * DAY, v = R.filter(function (r) { return r.t >= s && r.t < s + 7 * DAY; }).reduce(function (a, r) { return a + r.s; }, 0) / 60; items.push({ label: new Date(s).getDate() + '', v: v }); }
-    $('#g-wk-s').textContent = 'minutes, last 10 weeks';
-    UI.bars($('#g-bars'), { items: items, goal: S.plan ? 90 : 0, goalLabel: S.plan ? '90 min' : '', fmt: function (v) { return Math.round(v); }, height: 150, every: 2 });
-    var long = R.reduce(function (a, r) { return r.s > a.s ? r : a; }, { s: 0 }), far = R.reduce(function (a, r) { return (r.km || 0) > (a.km || 0) ? r : a; }, { km: 0 });
-    var paced = R.filter(function (r) { return r.km >= 1; }), fast = paced.reduce(function (a, r) { return !a || r.s / r.km < a.s / a.km ? r : a; }, null);
-    $('#g-best').innerHTML = [[long.s ? clock(long.s) : '–', 'longest run'], [far.km ? dist(far.km) : '–', 'furthest'], [fast ? pace(fast.s, fast.km) : '–', 'fastest pace'], [km ? dist(km) : '–', 'in all']].map(function (f) { return '<div class="rn-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
+    var byD = PV === 'dist' && R.some(function (r) { return r.km; }), items = []; for (var k = 9; k >= 0; k--) { var s = w0 - k * 7 * DAY, wr = R.filter(function (r) { return r.t >= s && r.t < s + 7 * DAY; }), v = byD ? wr.reduce(function (a, r) { return a + (r.km || 0); }, 0) / (S.unit === 'mi' ? KM : 1) : wr.reduce(function (a, r) { return a + r.s; }, 0) / 60; items.push({ label: new Date(s).getDate() + '', v: v }); }
+    $$('#g-pv [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === (byD ? 'dist' : 'time'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('#g-wk-s').textContent = (byD ? (S.unit === 'mi' ? 'miles' : 'km') : 'minutes') + ', last 10 weeks';
+    UI.bars($('#g-bars'), { items: items, goal: !byD && S.plan ? 90 : 0, goalLabel: !byD && S.plan ? '90 min' : '', fmt: function (v) { return byD ? (Math.round(v * 10) / 10) : Math.round(v); }, height: 150, every: 2 });
+    renderRecs(); renderGoal(); renderShoes();
+    var y0 = new Date(new Date().getFullYear(), 0, 1).getTime(), kmY = R.filter(function (r) { return r.t >= y0; }).reduce(function (a, r) { return a + (r.km || 0); }, 0), kmM = month.reduce(function (a, r) { return a + (r.km || 0); }, 0), withKm = R.filter(function (r) { return r.km; });
+    $('#g-best-s').textContent = withKm.length ? (withKm.length === R.length ? 'From every run' : 'From ' + withKm.length + ' of ' + R.length + ' runs') : 'Add how far, or use GPS';
+    $('#g-best').innerHTML = [[km ? dist(km) : '–', 'in all'], [kmY ? dist(kmY) : '–', 'this year'], [kmM ? dist(kmM) : '–', 'this month'], [withKm.length ? dist(km / withKm.length) : '–', 'on an average run']].map(function (f) { return '<div class="rn-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
     var done = S.plan ? Object.keys(S.plan.done).length : 0, p = S.plan && PLANS[S.plan.id], wks = p ? weeksOf(S.plan.id).length : 0, fullWeeks = 0; if (S.plan) for (var q = 0; q < wks; q++) if (doneIn(q) === 3) fullWeeks++;
     var MED = [['#26b4cf', 'First run', R.length >= 1], ['#f5b301', 'First week', fullWeeks >= 1], ['#2a54e0', '10 runs', R.length >= 10], ['#ef4b3c', 'Halfway', p && fullWeeks >= Math.ceil(wks / 2)], ['#7a5af8', '30 minutes', R.some(function (r) { return r.s >= 1800; })], ['#1fa971', '4 weeks in a row', weeks >= 4], ['#f08a24', '5K', R.some(function (r) { return r.km >= 5; })], ['#c0392b', 'Plan done', p && !nextRun()]];
     $('#g-med-s').textContent = MED.filter(function (m) { return m[2]; }).length + ' of ' + MED.length;
     $('#g-meds').innerHTML = MED.map(function (m) { return '<div class="rn-med' + (m[2] ? '' : ' off') + '">' + medal(m[0], m[1], m[2]) + m[1] + '</div>'; }).join('');
   }
+
+
+  /* ---------- after the plan: the NHS's three kinds of run (Beyond Couch to 5K) ---------- */
+  function keepList() {
+    var st = Math.min(60, 40 + 5 * S.runs.filter(function (r) { return r.kind === 'stamina'; }).length);
+    return [
+      { beyond: 'steady', title: 'Stepping stone', what: 'An easy 30 minutes, to keep your 5K', c: '#ffc83d', ic: 'walk', segs: W([['easy', 1800]]) },
+      { beyond: 'speed', title: 'Speed', what: 'Six fast minutes, with easy running between', c: '#ff8a7a', ic: 'bolt', segs: W(rep(6, [['fast', 60], ['easy', 90]]).concat([['easy', 300]])) },
+      { beyond: 'stamina', title: 'Stamina', what: st < 60 ? 'Easy and long, 5 minutes more each time' : 'Easy and long, a full hour', c: '#7aa2ff', ic: 'clock', segs: W([['easy', st * 60]]) }
+    ];
+  }
+  function keepRuns(sel) {
+    var KEEP = keepList();
+    $(sel).innerHTML = KEEP.map(function (k, i) { var n = S.runs.filter(function (r) { return r.kind === k.beyond; }).length; return '<button type="button" class="rn-kr" data-keep="' + i + '"><span class="ic" style="--c:' + k.c + '">' + icon(k.ic) + '</span><span><b>' + k.title + '</b><small>' + k.what + ' · ' + mins(total(k.segs)) + (n ? ' · done ' + n + (n === 1 ? ' time' : ' times') : '') + '</small></span><span class="go">Start</span></button>'; }).join('');
+    $$(sel + ' [data-keep]').forEach(function (b) { b.onclick = function () { startGuided(KEEP[+b.getAttribute('data-keep')]); }; });
+  }
+
+  /* ---------- records: the best of every run (from each run's average pace) ---------- */
+  var RECS = [['1K', 'Fastest 1 km', 1], ['MI', 'Fastest mile', KM], ['5K', 'Fastest 5K', 5], ['10K', 'Fastest 10K', 10], ['21K', 'Fastest half marathon', 21.0975]];
+  function recs() {
+    var o = {};
+    RECS.forEach(function (x) { S.runs.forEach(function (r) { if ((r.km || 0) >= x[2] - 0.005) { var t = r.s / r.km * x[2]; if (!o[x[0]] || t < o[x[0]].t) o[x[0]] = { t: t, r: r }; } }); });
+    S.runs.forEach(function (r) { if (!o.LONG || r.s > o.LONG.t) o.LONG = { t: r.s, r: r }; if (r.km && (!o.FAR || r.km > o.FAR.t)) o.FAR = { t: r.km, r: r }; });
+    return o;
+  }
+  function renderRecs() {
+    var o = recs(), n = 0, yr = new Date().getFullYear(), day = function (r) { var d = new Date(r.t); return d.toLocaleDateString('en-GB', d.getFullYear() === yr ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); };
+    var h = RECS.map(function (x) { var v = o[x[0]]; if (v) n++; return '<div class="rn-rec' + (v ? '' : ' off') + '"><span class="ic">' + x[0] + '</span><span><b>' + x[1] + '</b><small>' + (v ? day(v.r) + ', from that run’s pace' : 'Run ' + (x[0] === 'MI' ? 'a mile' : x[0] === '21K' ? '21.1 km' : x[2] + ' km') + ' to set it') + '</small></span><span class="v">' + (v ? clock(Math.round(v.t)) : 'Not yet') + '</span></div>'; }).join('');
+    var paced = S.runs.filter(function (r) { return r.km >= 1; }), fast = paced.reduce(function (a, r) { return !a || r.s / r.km < a.s / a.km ? r : a; }, null);
+    if (fast) h += '<div class="rn-rec"><span class="ic">' + icon('bolt') + '</span><span><b>Fastest pace</b><small>' + day(fast) + ', a ' + dist(fast.km) + ' run</small></span><span class="v">' + pace(fast.s, fast.km) + '</span></div>';
+    if (o.LONG) h += '<div class="rn-rec"><span class="ic">' + icon('clock') + '</span><span><b>Longest run</b><small>' + day(o.LONG.r) + '</small></span><span class="v">' + clock(o.LONG.t) + '</span></div>';
+    if (o.FAR) h += '<div class="rn-rec"><span class="ic">' + icon('walk') + '</span><span><b>Furthest run</b><small>' + day(o.FAR.r) + '</small></span><span class="v">' + dist(o.FAR.t) + '</span></div>';
+    $('#g-recs').innerHTML = h; $('#g-rec-s').textContent = n + ' of ' + RECS.length + ' set';
+  }
+
+  /* ---------- the month's goal (Runkeeper's challenges, Nike's monthly goals) ---------- */
+  function monthStart() { var d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function goalNow() { if (!S.goal) return null; var m = S.runs.filter(function (r) { return r.t >= monthStart(); }), v = S.goal.kind === 'km' ? m.reduce(function (a, r) { return a + (r.km || 0); }, 0) : m.length; return { v: v, of: S.goal.v, done: v >= S.goal.v - 1e-9 }; }
+  function renderGoal() {
+    var sec = $('#g-goal-sec'); if (!UI.on('goal')) { sec.hidden = true; return; }
+    var d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), left = last - d.getDate();
+    $('#g-goal-t').textContent = d.toLocaleDateString('en-GB', { month: 'long' });
+    $('#g-goal-edit').textContent = S.goal ? 'Change' : 'Set a goal';
+    if (!S.goal) { $('#g-goal').innerHTML = '<div class="rn-goal"><div class="ui-ring" id="g-ring"><div><b style="font-size:18px">—</b></div></div><div><b style="font-size:18px;line-height:23px">Set a goal for the month</b><small>Kilometres or runs. It starts again on the 1st.</small><button class="ui-btn gray" type="button" id="g-goal-go">Set a goal</button></div></div>'; UI.ring($('#g-ring'), 0, 96, 9); $('#g-goal-go').onclick = openGoalSheet; return; }
+    var g = goalNow(), unit = S.goal.kind === 'km' ? (S.unit === 'mi' ? ' mi' : ' km') : '', show = function (v) { return S.goal.kind === 'km' ? (S.unit === 'mi' ? (v / KM).toFixed(1) : v.toFixed(1)).replace(/\.0$/, '') : String(v); };
+    var rest = Math.max(0, g.of - g.v);
+    $('#g-goal').innerHTML = '<div class="rn-goal"><div class="ui-ring" id="g-ring"><div><b style="font-size:20px">' + Math.min(100, Math.round(g.v / g.of * 100)) + '%</b></div></div><div><b>' + show(g.v) + ' of ' + show(g.of) + (unit || (g.of === 1 ? ' run' : ' runs')) + '</b><small>' + (g.done ? 'Done. Brilliant.' : show(rest) + (unit || (rest === 1 ? ' run' : ' runs')) + ' to go, ' + (left === 0 ? 'last day' : left + (left === 1 ? ' day' : ' days') + ' left')) + '</small></div></div>';
+    UI.ring($('#g-ring'), Math.min(1, g.v / g.of), 96, 9, g.done ? 'var(--good)' : null);
+  }
+  var GL = null;
+  function openGoalSheet() {
+    GL = { kind: S.goal ? S.goal.kind : 'runs', v: S.goal ? S.goal.v : 0 };
+    var paint = function () {
+      var shown = GL.kind === 'km' && GL.v ? +(S.unit === 'mi' ? GL.v / KM : GL.v).toFixed(1) : GL.v || '', picks = GL.kind === 'km' ? (S.unit === 'mi' ? [10, 20, 30, 50] : [20, 30, 50, 100]) : [4, 8, 12, 16];
+      $('#gl-body').innerHTML = '<div class="ui-seg" id="gl-k"><button type="button" data-v="runs"' + (GL.kind === 'runs' ? ' class="on"' : '') + '>Runs</button><button type="button" data-v="km"' + (GL.kind === 'km' ? ' class="on"' : '') + '>' + (S.unit === 'mi' ? 'Miles' : 'Kilometres') + '</button></div>' +
+        '<span class="rn-lab">How many each month?</span><div class="rn-shoechips" id="gl-p">' + picks.map(function (v) { var val = GL.kind === 'km' ? (S.unit === 'mi' ? v * KM : v) : v, on = Math.abs(val - GL.v) < 0.01; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-v="' + v + '" aria-pressed="' + on + '">' + v + '</button>'; }).join('') + '</div>' +
+        '<input class="ui-input" id="gl-n" inputmode="decimal" placeholder="Or your own number" value="' + shown + '" style="margin-top:10px">' + (S.goal ? '<button class="ui-btn gray block" type="button" id="gl-del" style="margin-top:16px;color:var(--bad)">No goal</button>' : '') + '<div style="height:16px"></div>';
+      $$('#gl-k [data-v]').forEach(function (b) { b.onclick = function () { GL.kind = b.getAttribute('data-v'); GL.v = 0; paint(); }; });
+      $$('#gl-p [data-v]').forEach(function (b) { b.onclick = function () { var v = +b.getAttribute('data-v'); GL.v = GL.kind === 'km' ? (S.unit === 'mi' ? v * KM : v) : v; paint(); }; });
+      var dl = $('#gl-del'); if (dl) dl.onclick = function () { var was = S.goal; S.goal = null; save(); UI.close('sh-goal'); renderGoal(); UI.toast('Goal removed', { undo: function () { S.goal = was; save(); renderGoal(); } }); };
+    };
+    paint(); UI.sheet('sh-goal');
+  }
+  $('#gl-save').onclick = function () {
+    var typed = parseFloat(String($('#gl-n').value).replace(',', '.'));
+    var v = typed > 0 ? (GL.kind === 'km' ? (S.unit === 'mi' ? typed * KM : typed) : Math.round(typed)) : GL.v;
+    if (!(v > 0)) { UI.need('#gl-n', 'Pick a number for the month'); return; }
+    S.goal = { kind: GL.kind, v: v }; S.seen['goal-' + monthStart()] = goalNow().done; save(); UI.close('sh-goal'); renderGoal(); UI.toast('Goal saved');
+  };
+  $('#g-goal-edit').onclick = openGoalSheet;
+
+  /* ---------- shoes: how far each pair has gone (Nike Run Club's way) ---------- */
+  var SHOE_C = ['#2a8fd6', '#ef4b3c', '#1fa971', '#f5a623', '#7a5af8', '#3d4458'];
+  var shoeOf = function (id) { return S.shoes.filter(function (x) { return x.id === id; })[0] || null; };
+  function shoeKm(x) { return x ? (x.start || 0) + S.runs.filter(function (r) { return r.shoe === x.id; }).reduce(function (a, r) { return a + (r.km || 0); }, 0) : 0; }
+  var SHOE_ART = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 21.5c0-2.6 1.6-4 3.8-4.3l6.4-.9 4.6-5.6 2.6 1.4-1.2 2.4c2.6.6 5 1.3 7 2.4 1.6.9 2.8 2.4 2.8 4.2v1.4H3z" fill="currentColor"/><path d="M3 24.3h26.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  function renderShoes() {
+    var sec = $('#g-shoe-sec'); if (!UI.on('shoes')) { sec.hidden = true; return; }
+    var list = S.shoes.slice().sort(function (a, b) { return (a.off ? 1 : 0) - (b.off ? 1 : 0) || (b.at || 0) - (a.at || 0); });
+    $('#g-shoes').innerHTML = list.length ? '<div class="rn-recs">' + list.map(function (x) { var k = shoeKm(x), f = Math.min(1, k / 650); return '<button type="button" class="rn-shoe' + (x.off ? ' off' : '') + '" data-shoe="' + x.id + '" style="--c:' + x.c + '"><span class="sw">' + SHOE_ART + '</span><span><b>' + esc(x.name) + (S.shoe === x.id && !x.off ? ' · usual' : '') + '</b><small>' + (x.off ? 'Retired' : k >= 650 ? 'Time to think about a new pair' : 'About ' + Math.round(650 - k) + ' km left in them') + '</small><span class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></span></span><span class="v">' + dist(k).replace(/\.\d+/, '') + '</span></button>'; }).join('') + '</div><p style="margin:8px var(--side) 0;font:400 13px/18px var(--ui-font);color:var(--ink2)">Most running shoes last 500 to 800 km.</p>'
+      : '<div class="rn-card" style="text-align:center;padding:18px 16px"><span style="display:block;width:56px;height:56px;margin:0 auto 6px;color:#2a8fd6">' + SHOE_ART + '</span><b style="display:block;font:600 16px/21px var(--ui-font)">Track your trainers</b><small style="display:block;font:400 14px/19px var(--ui-font);color:var(--ink2)">See how far each pair has gone, and when they are worn.</small></div>';
+    $$('#g-shoes [data-shoe]').forEach(function (b) { b.onclick = function () { openShoe(shoeOf(b.getAttribute('data-shoe'))); }; });
+  }
+  var SH = null;
+  function openShoe(x) {
+    SH = x ? { x: x, name: x.name, c: x.c, start: x.start || 0 } : { x: null, name: '', c: SHOE_C[S.shoes.length % SHOE_C.length], start: 0 };
+    var paint = function () {
+      $('#sh-t').textContent = SH.x ? SH.x.name : 'A new pair';
+      $('#sh-body').innerHTML = '<span class="rn-lab" style="margin-top:4px">Name</span><input class="ui-input" id="sh-name" type="text" maxlength="30" autocomplete="off" placeholder="Like Blue trainers" value="' + esc(SH.name) + '">' +
+        '<span class="rn-lab">Colour</span><div class="rn-cols" id="sh-cols">' + SHOE_C.map(function (c) { return '<button type="button" style="--c:' + c + '" data-c="' + c + '" aria-pressed="' + (SH.c === c) + '" aria-label="Colour"></button>'; }).join('') + '</div>' +
+        '<span class="rn-lab">Already run in them, in ' + (S.unit === 'mi' ? 'miles' : 'km') + '</span><input class="ui-input" id="sh-start" inputmode="decimal" placeholder="0" value="' + (SH.start ? +(S.unit === 'mi' ? SH.start / KM : SH.start).toFixed(1) : '') + '">' +
+        (SH.x ? (S.shoe === SH.x.id ? '<p style="margin:18px 0 0;font:500 15px/20px var(--ui-font);color:var(--ink2)">Your usual pair: new runs use them.</p>' : SH.x.off ? '' : '<button class="ui-btn gray block" type="button" id="sh-usual" style="margin-top:16px">Make these my usual pair</button>') + '<button class="ui-btn gray block" type="button" id="sh-off" style="margin-top:10px">' + (SH.x.off ? 'Bring them back' : 'Retire them') + '</button><button class="ui-btn gray block" type="button" id="sh-del" style="margin-top:10px;color:var(--bad)">Delete</button>' : '') + '<div style="height:16px"></div>';
+      var keep = function () { SH.name = $('#sh-name').value; var st = parseFloat(String($('#sh-start').value).replace(',', '.')); SH.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0; };
+      $$('#sh-cols [data-c]').forEach(function (b) { b.onclick = function () { keep(); SH.c = b.getAttribute('data-c'); paint(); }; });
+      var us = $('#sh-usual'); if (us) us.onclick = function () { S.shoe = SH.x.id; save(); keep(); paint(); renderShoes(); UI.toast(SH.x.name + ' are your usual pair'); };
+      var of = $('#sh-off'); if (of) of.onclick = function () { SH.x.off = !SH.x.off; if (SH.x.off && S.shoe === SH.x.id) S.shoe = ''; save(); UI.close('sh-shoe'); renderShoes(); UI.toast(SH.x.off ? SH.x.name + ' retired' : SH.x.name + ' back in use'); };
+      var dl = $('#sh-del'); if (dl) dl.onclick = function () { var x = SH.x, i = S.shoes.indexOf(x), used = S.runs.filter(function (r) { return r.shoe === x.id; }); S.shoes.splice(i, 1); used.forEach(function (r) { delete r.shoe; }); save(); UI.close('sh-shoe'); renderShoes(); UI.toast(x.name + ' deleted', { undo: function () { S.shoes.splice(i, 0, x); used.forEach(function (r) { r.shoe = x.id; }); save(); renderShoes(); } }); };
+    };
+    paint(); UI.sheet('sh-shoe');
+  }
+  $('#sh-save').onclick = function () {
+    var name = $('#sh-name').value.trim(), st = parseFloat(String($('#sh-start').value).replace(',', '.'));
+    if (!name) { UI.need('#sh-name', 'Give them a name'); return; }
+    var x = SH.x || { id: uid(), at: Date.now() }; x.name = name.slice(0, 30); x.c = SH.c; x.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0;
+    if (!SH.x) { S.shoes.push(x); if (!S.shoe) S.shoe = x.id; }
+    save(); UI.close('sh-shoe'); renderShoes(); UI.toast(SH.x ? 'Saved' : x.name + ' added');
+  };
+  $('#g-shoe-add').onclick = function () { openShoe(null); };
+  var PICK = '';
+  function paintShoePick(sel) {
+    var on = UI.on('shoes'), act = S.shoes.filter(function (x) { return !x.off || x.id === sel; });
+    $('#sv-shoe-w').hidden = !on || !act.length; PICK = sel || '';
+    if ($('#sv-shoe-w').hidden) return;
+    $('#sv-shoe').innerHTML = act.map(function (x) { var o = PICK === x.id; return '<button type="button" class="ui-chip' + (o ? ' on' : '') + '" data-sp="' + x.id + '" aria-pressed="' + o + '">' + esc(x.name) + '</button>'; }).join('') + '<button type="button" class="ui-chip' + (PICK ? '' : ' on') + '" data-sp="" aria-pressed="' + !PICK + '">None</button>';
+    $$('#sv-shoe [data-sp]').forEach(function (b) { b.onclick = function () { PICK = b.getAttribute('data-sp'); $$('#sv-shoe [data-sp]').forEach(function (z) { var o = z === b; z.classList.toggle('on', o); z.setAttribute('aria-pressed', o); }); }; });
+  }
+
+  /* ---------- after a run: a new record, the month's goal, a milestone for the shoes ---------- */
+  function afterRun(run, before, goalBefore, shoeBefore) {
+    var now = recs(), beat = RECS.filter(function (x) { return now[x[0]] && now[x[0]].r === run && before[x[0]] && now[x[0]].t < before[x[0]].t - 0.5; }),
+      first = RECS.filter(function (x) { return x[2] >= 5 && now[x[0]] && now[x[0]].r === run && !before[x[0]]; });
+    if (first.length) { var f = first[first.length - 1]; return 'Your first ' + (f[0] === '21K' ? 'half marathon' : f[0]) + '. Brilliant.'; }
+    if (beat.length) { var b = beat[beat.length - 1]; return 'New record: ' + b[1].toLowerCase() + ', ' + clock(Math.round(now[b[0]].t)); }
+    var g = goalNow(); if (UI.on('goal') && g && g.done && goalBefore && !goalBefore.done) return 'Goal reached for ' + new Date().toLocaleDateString('en-GB', { month: 'long' }) + '. Brilliant.';
+    if (UI.on('shoes') && run.shoe) { var x = shoeOf(run.shoe), k = shoeKm(x), mark = [100, 300, 500, 650].filter(function (m) { return shoeBefore < m && k >= m; }).pop(); if (mark) return x.name + ' have done ' + mark + ' km' + (mark === 650 ? '. Most pairs are worn by now' : '. Nice');
+    }
+    return '';
+  }
+  var PV = 'dist';
+  $$('#g-pv [data-v]').forEach(function (b) { b.onclick = function () { PV = b.getAttribute('data-v'); renderProg(); }; });
+  $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
 
   /* ---------- settings ---------- */
   function renderSet() {

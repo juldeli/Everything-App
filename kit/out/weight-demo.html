@@ -3,7 +3,7 @@
 IDEA: See the trend behind the daily ups and downs, and when you'll reach your goal.
 SHORT: Your trend towards your goal
 PALETTE: #f6f4ef, #0f8b7d, #ffffff, #1d1b16, #e8a33d
-MODEL: Happy Scale, Monitor Your Weight, Libra -->
+MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 <html lang="en" data-seed="#0f8b7d" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
   data-pin="bg:#f6f4ef;surface:#ffffff;surface2:#ffffff;ink:#1d1b16;ink2:#6b665c;ink3:#a39d92;line:#e7e3da;fill:#efece5;fill2:#e3dfd5;accent:#0f8b7d;accent-soft:#dcf0ec;accent-ink:#ffffff" data-demo="1">
 <head>
@@ -40,6 +40,20 @@ MODEL: Happy Scale, Monitor Your Weight, Libra -->
 "say": "Weeks and months of weigh-ins, averaged",
 "icon": "chart",
 "hide": "[data-tab=rp]"
+},
+{
+"id": "photos",
+"label": "Progress photos",
+"say": "Photos side by side, to see what the scale misses",
+"icon": "image",
+"hide": "#ph-card, #lg-phrow"
+},
+{
+"id": "body",
+"label": "Waist and body fat",
+"say": "Your waist against your height, and body fat",
+"icon": "person",
+"hide": "#bd-card, #lg-bdrow, #rp-bd"
 }
 ]
 </script>
@@ -1761,6 +1775,80 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .wt-warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill); font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 .wt-warn svg.ui-i { width: 18px; height: 18px; flex: none; color: var(--mid); margin-top: 1px; }
 @media (min-width: 640px) { .wt-chg b { font-size: 20px; } }
+
+/* the next weigh-in (Weigh In's and the NHS plan's way) */
+.wt-next { display: flex; align-items: center; gap: 12px; margin: 14px var(--side) 0; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); }
+.wt-next .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.wt-next b { display: block; font: 600 16px/21px var(--ui-font); }
+.wt-next small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
+.wt-next .ui-btn { margin-left: auto; height: 38px; padding: 0 16px; flex: none; }
+.wt-rate { margin: 12px 0 0; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.wt-rate b { color: var(--ink); font-weight: 600; }
+.wt-res { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--accent-soft); font: 400 14px/20px var(--ui-font); color: var(--ink); }
+.wt-res:empty { display: none; }
+.wt-res b { font-weight: 600; }
+/* waist and body fat */
+.wt-bd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wt-bd > div { padding: 12px; border-radius: 14px; background: var(--fill); min-width: 0; }
+.wt-bd small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+.wt-bd b { display: block; font: 700 22px/28px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wt-bd em { display: block; font-style: normal; font: 500 13px/18px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wt-bd em.good { color: var(--accent); }
+.wt-whr { margin-top: 16px; }
+.wt-whr .bar { position: relative; display: flex; gap: 3px; height: 10px; }
+.wt-whr .bar i { display: block; height: 100%; border-radius: 3px; }
+.wt-whr .pin { position: absolute; top: -5px; width: 6px; height: 20px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+.wt-whr .lbls { position: relative; height: 16px; margin-top: 6px; font: 500 12px/16px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.wt-whr .lbls span { position: absolute; transform: translateX(-50%); }
+.wt-whr p { margin: 10px 0 0; font: 400 14px/20px var(--ui-font); color: var(--ink2); }
+.wt-whr p b { color: var(--ink); font-weight: 600; }
+.wt-bde, .wt-phe { text-align: center; padding: 4px 6px 2px; }
+.wt-bde svg.art, .wt-phe svg.art { width: 150px; height: auto; display: block; margin: 0 auto 6px; }
+.wt-bde p, .wt-phe p { margin: 0 auto; max-width: 290px; font: 400 14px/20px var(--ui-font); color: var(--ink2); }
+.wt-bde .ui-btn, .wt-phe .ui-btn { margin-top: 12px; height: 42px; padding: 0 18px; }
+.wt-hnote { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill); text-align: left; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.wt-hnote b { color: var(--accent); font-weight: 600; }
+/* progress photos (yourWeight's way) */
+.wt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wt-ph { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--fill); padding: 0; }
+.wt-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wt-ph .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 8px; text-align: left; color: #fff; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .55)); font: 600 13px/17px var(--ui-font); }
+.wt-ph .cap small { display: block; font: 500 12px/15px var(--ui-font); opacity: .92; }
+.wt-phnew { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; border: 1.5px dashed var(--fill2); background: transparent; color: var(--accent); font: 600 14px/19px var(--ui-font); text-align: center; }
+.wt-phnew svg.ui-i { width: 26px; height: 26px; }
+.wt-phline { margin: 10px 0 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.wt-phline b { color: var(--ink); font-weight: 600; }
+.wt-phbtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.wt-phbtns .ui-btn { height: 42px; }
+.wt-phgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px var(--side) 0; }
+.wt-pnote { margin: 12px var(--side) 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); text-align: center; }
+.wt-pvimg { margin: 4px var(--side) 0; border-radius: 16px; overflow: hidden; background: var(--fill); aspect-ratio: 3 / 4; max-height: 52vh; display: flex; justify-content: center; }
+.wt-pvimg img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; }
+.wt-pvcap { margin: 10px var(--side) 0; text-align: center; font: 600 15px/20px var(--ui-font); }
+.wt-cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 8px var(--side) 0; }
+.wt-cmp .wt-ph { aspect-ratio: 3 / 4; }
+.wt-cmp .t { margin-top: 6px; text-align: center; }
+.wt-cmp .t b { display: block; font: 600 15px/20px var(--ui-font); }
+.wt-cmp .t small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.wt-cmpsum { margin: 14px var(--side) 0; padding: 12px; border-radius: 12px; background: var(--fill); text-align: center; font: 500 15px/20px var(--ui-font); }
+.wt-cmpsum b { font-weight: 700; }
+.wt-sbody .ui-chips.scroll { margin: 8px calc(-1 * var(--side)) 0; padding: 0 var(--side); }
+/* the weigh-in sheet's extras */
+.wt-lgx { margin: 14px var(--side) 0; border-radius: var(--r-card); background: var(--fill); overflow: hidden; }
+.wt-lgb { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 54px; padding: 8px 12px 8px 14px; text-align: left; color: var(--ink); }
+.wt-lgb + .wt-lgb { box-shadow: inset 0 .5px 0 var(--line); }
+.wt-lgb > svg.ui-i:first-child { color: var(--accent); }
+.wt-lgb b { display: block; font: 600 15px/20px var(--ui-font); }
+.wt-lgb small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wt-lgb .ui-chev { color: var(--ink3); }
+/* a milestone in the logbook, and the celebration */
+.wt-mrow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--accent-soft); color: var(--accent); font: 600 14px/19px var(--ui-font); }
+.wt-mrow svg.ui-i { width: 20px; height: 20px; }
+.wt-cel { text-align: center; padding: 8px 28px 6px; }
+.wt-cel svg.art { width: 120px; height: auto; display: block; margin: 0 auto 10px; }
+.wt-cel h3 { margin: 0; font: 800 26px/32px var(--ui-display); letter-spacing: -0.02em; }
+.wt-cel p { margin: 8px auto 0; max-width: 300px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
+.wt-cel .ui-btn { margin-top: 20px; height: 50px; width: 100%; }
 </style>
 </head>
 <body>
@@ -1843,6 +1931,48 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     </nav>
   </section>
 
+  <!-- Progress photos -->
+  <section class="ui-screen" id="ph" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Photos</div><div class="ui-nav-r"><button class="ui-navbtn" type="button" id="ph-add" aria-label="Add a photo"></button></div></header>
+    <div class="ui-scroll">
+      <div class="wt-in">
+        <div style="padding:2px var(--side) 0"><h1 style="margin:0;font:800 28px/34px var(--ui-display);letter-spacing:-0.02em">Photos</h1></div>
+        <div class="ui-seg" id="ph-pose" style="margin:12px var(--side) 0"><button type="button" data-v="front" class="on">Front</button><button type="button" data-v="side">Side</button><button type="button" data-v="back">Back</button></div>
+        <div id="ph-body"></div>
+        <div style="height:28px"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="ui-sheet" id="sh-body" hidden role="dialog" aria-labelledby="bd-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-body">Cancel</button><h2 id="bd-t">Waist and body fat</h2><button class="ui-navbtn" type="button" id="bd-save" style="font-weight:600">Save</button></div>
+  <div class="ui-sheet-body" id="bd-body"></div>
+</div>
+
+<div class="ui-sheet" id="sh-phadd" hidden role="dialog" aria-labelledby="pa-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-phadd">Cancel</button><h2 id="pa-t">New photo</h2><button class="ui-navbtn" type="button" id="pa-save" style="font-weight:600">Save</button></div>
+  <div class="ui-sheet-body" id="pa-body"></div>
+</div>
+
+<div class="ui-sheet full" id="sh-pv" hidden role="dialog" aria-labelledby="pv-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-pv">Done</button><h2 id="pv-t">Photo</h2><span></span></div>
+  <div class="ui-sheet-body" id="pv-body"></div>
+</div>
+
+<div class="ui-sheet full" id="sh-cmp" hidden role="dialog" aria-labelledby="cm-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-cmp">Done</button><h2 id="cm-t">Compare</h2><span></span></div>
+  <div class="ui-sheet-body" id="cm-body"></div>
+</div>
+
+<div class="ui-sheet" id="sh-cel" hidden role="dialog" aria-labelledby="cel-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-body" id="cel-body"></div>
 </div>
 
 <div class="ui-sheet" id="sh-log" hidden role="dialog" aria-labelledby="lg-t">
@@ -1906,7 +2036,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   if (fresh) S = {};
   S.log = Array.isArray(S.log) ? S.log.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && e.kg > 20 && e.kg < 400; }) : [];
   S.events = Array.isArray(S.events) ? S.events : [];
-  S.set = Object.assign({ unit: 'kg', hunit: 'cm', h: null, goal: null, start: null, pace: 0.5, mile: null, adult: null, rate: 'pace' }, S.set || {});
+  S.set = Object.assign({ unit: 'kg', hunit: 'cm', h: null, goal: null, start: null, pace: 0.5, mile: null, adult: null, rate: 'pace', wday: null, by: null }, S.set || {});
+  S.body = Array.isArray(S.body) ? S.body.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && (e.waist > 0 || e.fat > 0); }) : [];
+  S.photos = Array.isArray(S.photos) ? S.photos.filter(function (x) { return x && x.id && x.img && /^\d{4}-\d{2}-\d{2}$/.test(x.d); }) : [];
   var save = function () { UI.store.set(KEY, S); };
 
   /* ---------- units: kilos, stones and pounds, or pounds ---------- */
@@ -2012,6 +2144,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       html += '<div class="wt-mlab">' + (o.done ? 'You reached your goal' : o.mdone + ' of ' + plural(o.miles, 'milestone') + ' done') + '</div>';
     }
     html += '</div>';
+    html += nextHtml(o);
     // changes: the trend now against the trend so many days ago
     var lastD = o.last.d, chg = [[7, 'In 7 days'], [30, 'In 30 days'], [90, 'In 90 days'], [0, 'All time']].map(function (p) {
       var then = p[0] ? trendAt(addDays(lastD, -p[0])) : T[0].t; if (then == null) then = T[0].t;
@@ -2021,19 +2154,24 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     if (UI.on('trends')) html += '<div class="wt-card"><div class="wt-ch"><h2>Weight trends</h2><span>' + (U() === 'kg' ? 'kg' : 'lb') + '</span></div><div class="wt-chg">' + chg.map(function (c) {
       var good = Math.abs(c.v) >= 0.05 && Math.sign(c.v) === want;
       return '<div class="' + (good ? 'good' : '') + '"><b>' + esc(delta(c.v, { unit: false })) + '</b><small>' + esc(c.l) + '</small></div>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div>' + rateHtml() + '</div>';
     // the last two weeks
     html += '<div class="wt-card"><div class="wt-ch"><h2>Recent</h2><span>Last 14 days</span></div><div class="wt-recent"><div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div></div>';
+    // progress photos
+    if (UI.on('photos')) html += photoCard();
     // predictions
     if (UI.on('pred')) html += predHtml(o);
     // BMI
     if (UI.on('bmi')) html += bmiHtml(o);
+    // waist and body fat
+    if (UI.on('body')) html += bodyHtml();
     $('#su-body').innerHTML = html;
     var pa = $('#pg-arc'); if (pa) requestAnimationFrame(function () { requestAnimationFrame(function () { pa.style.transition = 'stroke-dasharray 900ms var(--ease)'; pa.setAttribute('stroke-dasharray', Math.max(0.5, f * 100).toFixed(2) + ' 100'); }); });
     recent();
     wirePred(o);
     $('#go-goal').onclick = openGoal;
     var bh = $('#bmi-h'); if (bh) bh.onclick = openGoal;
+    wireExtras('#su-body');
     wireCommon('#su-body');
   }
   function wireCommon(scope) {
@@ -2145,6 +2283,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       '</div><button class="wt-step" type="button" id="lg-plus" aria-label="More">' + icon('add') + '</button></div>' +
       '<p class="wt-was" id="lg-was"></p>' +
       '<div class="wt-sbody"><label class="lb" for="lg-note">Note</label><textarea class="ui-input" id="lg-note" maxlength="140" placeholder="Anything that might explain it, like a big dinner">' + esc(LG.note) + '</textarea></div>' +
+      (UI.on('body') || (UI.on('photos') && hasPhoto()) ? '<div class="wt-lgx">' + (UI.on('body') ? '<button type="button" class="wt-lgb" id="lg-bdrow">' + icon('scale') + '<span><b>Waist and body fat</b><small>' + esc(bodyLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') +
+        (UI.on('photos') && hasPhoto() ? '<button type="button" class="wt-lgb" id="lg-phrow">' + icon('camera') + '<span><b>Add a progress photo</b><small>' + esc(phLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') + '</div>' : '') +
       '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="lg-go" style="height:50px">' + (LG.had ? 'Save' : 'Log ' + esc(LG.d === today() ? "today's weight" : 'this weight')) + '</button>' +
       (LG.had ? '<button class="ui-btn plain block" type="button" id="lg-del" style="margin-top:6px;color:var(--bad)">Delete this weight</button>' : '') + '</div><div style="height:12px"></div>';
     var was = function () { var el = $('#lg-was'); if (!el) return; el.textContent = LG.kg == null ? 'Type what the scale says' : before ? delta(LG.kg - before.kg) + ' since ' + (daysBetween(before.d, LG.d) === 1 ? 'the day before' : nice(before.d, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Your first weigh-in'; };
@@ -2160,6 +2300,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var go = function (n) { read(); LG.note = $('#lg-note').value; var d = addDays(LG.d, n); if (d > today()) return; var e = S.log.filter(function (x) { return x.d === d; })[0]; LG.d = d; LG.had = !!e; if (e) { LG.kg = e.kg; LG.note = e.note || ''; } renderLog(); };
     $('#lg-prev').onclick = function () { go(-1); }; $('#lg-next').onclick = function () { go(1); };
     $('#lg-go').onclick = saveLog;
+    var lbd = $('#lg-bdrow'); if (lbd) lbd.onclick = function () { openBody(LG.d); };
+    var lph = $('#lg-phrow'); if (lph) lph.onclick = function () { addPhoto(null, LG.d); };
     var del = $('#lg-del'); if (del) del.onclick = function () { var d = LG.d; UI.close('sh-log'); setTimeout(function () { delDay(d); }, 200); };
     was();
   }
@@ -2174,6 +2316,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     save(); UI.close('sh-log'); renderAll();
     var t = T[T.length - 1].t;
     UI.toast('Logged ' + show(LG.kg) + (trendWas != null ? '. Trend ' + show(t) + (Math.abs(t - trendWas) >= 0.05 ? ', ' + (t < trendWas ? 'down ' : 'up ') + delta(Math.abs(t - trendWas), { sign: false }) : '') : ''));
+    checkMile();
   }
   function delDay(d) {
     var i = -1; S.log.forEach(function (x, k) { if (x.d === d) i = k; }); if (i < 0) return;
@@ -2185,7 +2328,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   var GL = null;
   function openGoal() {
     var st = startOf(), last = series().pop();
-    GL = { adult: S.set.adult, h: S.set.h, hunit: S.set.hunit, goal: S.set.goal, start: st ? clone(st) : last ? { d: last.d, kg: last.kg } : null, pace: S.set.pace, mile: S.set.mile };
+    GL = { adult: S.set.adult, h: S.set.h, hunit: S.set.hunit, goal: S.set.goal, start: st ? clone(st) : last ? { d: last.d, kg: last.kg } : null, pace: S.set.pace, mile: S.set.mile, by: S.set.by && S.set.by > today() ? S.set.by : null };
     renderGoal(); UI.sheet('sh-goal');
   }
   function wInputs(id, kg) {
@@ -2210,16 +2353,22 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         '<label class="lb">Goal weight</label>' + wInputs('gl-g', GL.goal) +
         '<label class="lb">Your pace</label><div class="ui-chips" id="gl-p" style="margin-top:8px">' + paces.map(function (v) { return '<button type="button" class="ui-chip' + (v === near ? ' on' : '') + '" data-v="' + v + '">' + esc(paceTxt(v)) + '</button>'; }).join('') + '</div>' +
         '<p class="wt-note">The NHS suggests losing 0.5 to 1 kg a week. Your pace is used for predictions.</p>' +
+        '<label class="lb" for="gl-by">Or reach it by a date</label><input class="ui-input" id="gl-by" type="date" min="' + addDays(today(), 7) + '" value="' + (GL.by || '') + '" style="margin-top:6px">' +
+        '<p class="wt-res" id="gl-res"></p>' +
         '<label class="lb">A milestone every</label><div class="ui-chips" id="gl-m" style="margin-top:8px">' + miles.map(function (v) { return '<button type="button" class="ui-chip' + (Math.abs(mileOr(GL.mile) - v) < 0.01 ? ' on' : '') + '" data-v="' + v + '">' + esc(delta(v, { sign: false })) + '</button>'; }).join('') + '</div>' +
         (S.set.goal ? '<button class="ui-btn plain block" type="button" id="gl-del" style="margin-top:18px;color:var(--bad)">Remove goal</button>' : '')) + '<div style="height:20px"></div>';
     var keep = function () {
       if (GL.adult === false) return;
       if (GL.hunit === 'cm') { var c = num($('#gl-cm').value); GL.h = c > 50 && c < 260 ? c : null; } else { var f = num($('#gl-ft').value), i = num($('#gl-in').value) || 0; GL.h = f ? (f * 12 + i) * 2.54 : null; }
       var s = wRead('gl-s'); GL.start = s ? { kg: s, d: $('#gl-sd').value || today() } : null; GL.goal = wRead('gl-g');
+      var by = $('#gl-by'); GL.by = by && by.value > today() ? by.value : null;
     };
     $$('#gl-adult button').forEach(function (b) { b.onclick = function () { if (GL.adult !== false) keep(); GL.adult = b.getAttribute('data-v') === 'y'; renderGoal(); }; });
     $$('#gl-hu button').forEach(function (b) { b.onclick = function () { keep(); GL.hunit = b.getAttribute('data-v'); renderGoal(); }; });
-    $$('#gl-p [data-v]').forEach(function (b) { b.onclick = function () { GL.pace = +b.getAttribute('data-v'); $$('#gl-p [data-v]').forEach(function (z) { z.classList.toggle('on', z === b); }); }; });
+    $$('#gl-p [data-v]').forEach(function (b) { b.onclick = function () { GL.pace = +b.getAttribute('data-v'); GL.by = null; var by = $('#gl-by'); if (by) by.value = ''; $$('#gl-p [data-v]').forEach(function (z) { z.classList.toggle('on', z === b); }); goalRes(); }; });
+    var gby = $('#gl-by'); if (gby) gby.addEventListener('change', function () { GL.by = gby.value > today() ? gby.value : null; if (GL.by) $$('#gl-p [data-v]').forEach(function (z) { z.classList.remove('on'); }); goalRes(); });
+    $$('#gl-body input').forEach(function (i) { if (i.id !== 'gl-by') i.addEventListener('input', goalRes); });
+    goalRes();
     $$('#gl-m [data-v]').forEach(function (b) { b.onclick = function () { GL.mile = +b.getAttribute('data-v'); $$('#gl-m [data-v]').forEach(function (z) { z.classList.toggle('on', z === b); }); }; });
     var del = $('#gl-del'); if (del) del.onclick = function () { var was = S.set.goal; S.set.goal = null; save(); UI.close('sh-goal'); renderAll(); UI.toast('Goal removed', { undo: function () { S.set.goal = was; save(); renderAll(); } }); };
     GL.keep = keep;
@@ -2237,7 +2386,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
     var losing = GL.goal != null && GL.start && GL.goal < GL.start.kg;
     S.set.adult = true; S.set.h = GL.h; S.set.hunit = GL.hunit; S.set.goal = GL.goal != null ? Math.round(GL.goal * 1000) / 1000 : null;
-    S.set.start = GL.start; S.set.pace = losing ? Math.min(1, GL.pace) : Math.min(0.5, GL.pace); S.set.mile = GL.mile || null;
+    S.set.start = GL.start; S.set.pace = losing ? Math.min(1, GL.pace) : Math.min(0.5, GL.pace); S.set.mile = GL.mile || null; S.set.by = GL.by || null;
+    refresh(); var oo = now(); S.seenMile = oo.goal ? (oo.done ? oo.miles : oo.mdone) : 0;
     if (S.set.goal && S.set.rate !== 'recent' && S.set.rate !== 'overall') S.set.rate = 'pace';
     save(); UI.close('sh-goal'); renderAll(); UI.toast(S.set.goal ? 'Goal saved: ' + show(S.set.goal) : 'Saved');
   };
@@ -2268,15 +2418,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     refresh();
     if (!T.length) { $('#lb-body').innerHTML = '<div class="wt-empty">' + ART + '<h3>No weigh-ins yet</h3><p>Each one shows here, with the change since the last.</p><button class="ui-btn" type="button" data-log2>Log your weight</button>' + (canImport() ? '<div><button class="ui-btn plain" type="button" data-import style="margin-top:2px;height:44px">Bring in your weights</button></div>' : '') + '</div>'; wireCommon('#lb-body'); return; }
     var o = now(), want = o.goal ? o.dir : -1, rows = T.map(function (p, i) { return { d: p.d, kg: p.kg, t: p.t, note: p.note, ch: i ? p.kg - T[i - 1].kg : null }; }).reverse();
-    var shown = rows.slice(0, LV.n), html = '', month = null, chunk = [];
+    var shown = rows.slice(0, LV.n), html = '', month = null, chunk = [], mds = mileDays(o);
     var flush = function () {
       if (!chunk.length) return;
       var all = rows.filter(function (r) { return r.d.slice(0, 7) === month; }), avg = all.reduce(function (s, r) { return s + r.kg; }, 0) / all.length;
       html += '<div class="wt-mh"><h3>' + esc(parse(month + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</h3><span>Average ' + esc(show(avg)) + '</span></div><div class="wt-list">' + chunk.map(function (r) {
         var good = r.ch != null && Math.abs(r.ch) >= 0.05 && Math.sign(r.ch) === want;
-        return '<div class="ui-swipe wt-sw" data-day="' + r.d + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row wt-row" role="button" tabindex="0">' +
+        return (mds[r.d] ? '<div class="wt-mrow">' + icon('medal') + '<span>' + (mds[r.d] >= o.miles ? 'Goal reached' : 'Milestone ' + mds[r.d] + ' reached') + '</span></div>' : '') + '<div class="ui-swipe wt-sw" data-day="' + r.d + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row wt-row" role="button" tabindex="0">' +
           '<span class="dt"><b>' + parse(r.d).getDate() + '</b><small>' + esc(parse(r.d).toLocaleDateString('en-GB', { weekday: 'short' })) + '</small></span>' +
-          '<span class="w" style="min-width:0"><b>' + esc(show(r.kg)) + '</b><small>' + esc(r.note || 'Trend ' + show(r.t)) + '</small></span>' +
+          '<span class="w" style="min-width:0"><b>' + esc(show(r.kg)) + '</b><small>' + esc(r.note || 'Trend ' + show(r.t) + bodyBit(r.d)) + '</small></span>' +
           '<span class="d' + (good ? ' good' : '') + '">' + (r.ch == null ? 'First' : esc(delta(r.ch))) + '</span></div></div>';
       }).join('') + '</div>';
       chunk = [];
@@ -2315,8 +2465,11 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       var label = byMonth ? parse(a.k + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Week of ' + nice(a.k);
       return '<div class="wt-fc"><b>' + esc(show(a.v)) + '</b><span class="r" style="color:' + (good ? 'var(--accent)' : 'var(--ink2)') + '">' + (ch == null ? '' : esc(delta(ch))) + '</span><small>' + esc(label) + '</small><small class="r">' + plural(a.n, 'weigh-in') + '</small></div>';
     }).join('') + '</div>';
+    html += allTimeHtml(o);
+    if (UI.on('body')) html += '<div id="rp-bd">' + bodyRep(from) + '</div>';
     $('#rp-body').innerHTML = html;
     chart($('#rp-chart'), pts, o);
+    if (UI.on('body')) drawBodyRep(from);
   }
   function weekOf(d) { var x = parse(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return ymd(x); }
   function chart(el, pts, o) {
@@ -2344,9 +2497,12 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var g = S.set.goal, html = '<div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Goal</h3></div><div class="ui-list">' +
       rowB('target', 'Goal weight', 's-goal', { value: S.set.adult === false ? 'Off' : g ? show(g) : 'Not set' }) +
       (S.set.adult === false ? '' : rowB('person', 'Height', 's-h', { value: S.set.h ? heightTxt() : 'Not set' })) +
-      rowB('calendar', 'Events', 's-ev', { value: S.events.length ? String(S.events.length) : 'None' }) + '</div></div>' +
+      rowB('calendar', 'Events', 's-ev', { value: S.events.length ? String(S.events.length) : 'None' }) +
+      rowB('clock', 'Weigh in', 's-wd', { value: S.set.wday == null ? 'Every day' : DAYS[S.set.wday] + 's' }) + '</div></div>' +
       '<div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Units</h3></div><div class="ui-list"><div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('scale') + '</span><span class="ui-row-main"><span class="ui-row-title">Weight in</span></span><span class="ui-seg" id="s-u" style="width:176px">' +
-      [['kg', 'kg'], ['st', 'st & lb'], ['lb', 'lb']].map(function (u) { return '<button type="button" data-v="' + u[0] + '"' + (U() === u[0] ? ' class="on"' : '') + '>' + u[1] + '</button>'; }).join('') + '</span></div></div></div>' +
+      [['kg', 'kg'], ['st', 'st & lb'], ['lb', 'lb']].map(function (u) { return '<button type="button" data-v="' + u[0] + '"' + (U() === u[0] ? ' class="on"' : '') + '>' + u[1] + '</button>'; }).join('') + '</span></div>' +
+      '<div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('person') + '</span><span class="ui-row-main"><span class="ui-row-title">Height and waist</span></span><span class="ui-seg" id="s-hu" style="width:140px">' +
+      [['cm', 'cm'], ['ft', 'ft & in']].map(function (u) { return '<button type="button" data-v="' + u[0] + '"' + (S.set.hunit === u[0] ? ' class="on"' : '') + '>' + u[1] + '</button>'; }).join('') + '</span></div></div></div>' +
       '<div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your weights</h3></div><div class="ui-list">' +
       (canImport() ? rowB('import', 'Bring in your weights', 's-imp', { sub: 'From another app or a spreadsheet' }) : '') + rowB('copy', 'Copy your log', 's-copy', { sub: 'As a spreadsheet, to paste anywhere' }) + rowB('delete', 'Delete everything', 's-wipe', { danger: true }) +
       '</div><p class="ui-section-foot ui-footnote">Everything stays on this phone.</p></div>';
@@ -2354,14 +2510,16 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#s-goal').onclick = openGoal; var sh = $('#s-h'); if (sh) sh.onclick = openGoal;
     $('#s-ev').onclick = function () { menu('Events', S.events.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (e) { return { i: 'calendar', t: e.name, sub: nice(e.d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }), on: function () { openEvent(e); } }; }).concat([{ i: 'add', t: 'Add an event', on: function () { openEvent(null); } }])); };
     $$('#s-u button').forEach(function (b) { b.onclick = function () { S.set.unit = b.getAttribute('data-v'); S.set.mile = null; save(); renderSet(); }; });
+    $$('#s-hu button').forEach(function (b) { b.onclick = function () { S.set.hunit = b.getAttribute('data-v'); save(); renderSet(); }; });
+    $('#s-wd').onclick = function () { menu('When you weigh in', [{ i: 'repeat', t: 'Every day', sub: 'The smoothest trend' }].concat(DAYS.map(function (n, k) { return { i: 'calendar', t: 'Once a week, on ' + n, on: function () { S.set.wday = k; save(); renderSet(); renderSummary(); } }; })).map(function (it, k) { if (!k) it.on = function () { S.set.wday = null; save(); renderSet(); renderSummary(); }; return it; })); };
     var imp = $('#s-imp'); if (imp) imp.onclick = importWeights;
     $('#s-copy').onclick = function () {
-      var lines = ['Date,Weight (kg),Trend (kg),Note'].concat(T.slice().reverse().map(function (p) { var n = p.note || ''; return p.d + ',' + r1(p.kg).toFixed(1) + ',' + r1(p.t).toFixed(1) + ',' + (/[",\n]/.test(n) ? '"' + n.replace(/"/g, '""') + '"' : n); }));
+      var lines = ['Date,Weight (kg),Trend (kg),Waist (cm),Body fat (%),Note'].concat(T.slice().reverse().map(function (p) { var n = p.note || '', b = bodyOn(p.d) || {}; return p.d + ',' + r1(p.kg).toFixed(1) + ',' + r1(p.t).toFixed(1) + ',' + (b.waist ? r1(b.waist) : '') + ',' + (b.fat ? r1(b.fat) : '') + ',' + (/[",\n]/.test(n) ? '"' + n.replace(/"/g, '""') + '"' : n); }));
       $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
     };
     $('#s-wipe').onclick = function () {
-      ask({ t: 'Delete everything?', p: 'Every weigh-in, your goal and your events. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
-        var keep = clone(S); S.log = []; S.events = []; S.set.goal = null; S.set.start = null; save(); renderAll();
+      ask({ t: 'Delete everything?', p: 'Every weigh-in, measurement and photo, your goal and your events. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
+        var keep = clone(S); S.log = []; S.events = []; S.body = []; S.photos = []; S.set.goal = null; S.set.start = null; S.set.by = null; save(); renderAll();
         UI.toast('Deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
       } });
     };
@@ -2424,18 +2582,293 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
     S.set = Object.assign(S.set, { adult: true, h: 178, hunit: 'cm', goal: 75, start: { d: start, kg: 86.4 }, pace: 0.5, rate: 'recent' });
     S.events = [{ id: uid(), name: 'Sam’s wedding', d: addDays(today(), 40) }, { id: uid(), name: 'Holiday', d: addDays(today(), 75) }];
+    S.body = []; for (var j = 0; j <= 118; j += 14) S.body.push({ d: addDays(start, j), waist: Math.round((97 - j * 0.052 + (rnd() - 0.5) * 0.8) * 10) / 10, fat: Math.round((27.4 - j * 0.024 + (rnd() - 0.5) * 0.5) * 10) / 10 });
+  }
+
+
+  /* ---------- the next weigh-in: every day, or once a week on a day (the NHS plan's way) ---------- */
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function nextHtml(o) {
+    var wd = S.set.wday, t = today(), logged = o.last && o.last.d === t;
+    var card = function (title, sub, btn) { return '<div class="wt-next" id="nx-card"><span class="ic">' + icon('scale') + '</span><span style="min-width:0"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (btn ? '<button class="ui-btn" type="button" id="nx-go">Weigh in</button>' : '') + '</div>'; };
+    if (wd == null) {
+      if (logged) return '';
+      var n = o.last ? daysBetween(o.last.d, t) : 0;
+      return card('Time to weigh in', n === 1 ? 'Last time was yesterday' : 'Last time was ' + n + ' days ago', true);
+    }
+    var until = (wd - parse(t).getDay() + 7) % 7;
+    if (until === 0 && !logged) return card('It’s weigh-in day', 'Before breakfast is best', true);
+    var next = until === 0 ? 7 : until;
+    return card('Next weigh-in: ' + DAYS[wd], next === 1 ? 'Tomorrow' : 'In ' + next + ' days', false);
+  }
+  // how fast the trend is moving lately, and what that is in a day's food (about 7,700 kcal to a kilo)
+  function rateHtml() {
+    var r = rateOver(28); if (r == null) return '';
+    if (Math.abs(r) < 0.05) return '<p class="wt-rate">Your trend has held steady over the last four weeks.</p>';
+    var k = Math.round(Math.abs(r) * 1100 / 10) * 10;
+    return '<p class="wt-rate">Over the last four weeks your trend has gone ' + (r < 0 ? 'down' : 'up') + ' about <b>' + esc(paceTxt(Math.abs(r))) + '</b>' + (S.set.adult === true ? ', roughly ' + k + ' kcal a day ' + (r < 0 ? 'less' : 'more') + ' than you use.' : '.') + '</p>';
+  }
+  // the goal sheet, in plain words: when, how fast, and what that is in a day
+  function goalRes() {
+    var el = $('#gl-res'); if (!el) return;
+    var g = wRead('gl-g'), s = wRead('gl-s'), cur = T.length ? T[T.length - 1].t : s;
+    if (g == null || cur == null || !(g > 25 && g < 350)) { el.innerHTML = ''; return; }
+    var dir = g < cur ? -1 : 1, left = Math.abs(g - cur), maxP = dir < 0 ? 1 : 0.5, by = $('#gl-by') ? $('#gl-by').value : '', pace, txt;
+    if (left < 0.05) { el.innerHTML = 'Your trend is at this weight now.'; return; }
+    var when = function (d) { return nice(d, d.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }); };
+    if (by && by > today()) {
+      var need = left / (daysBetween(today(), by) / 7);
+      if (need > maxP + 1e-9) { pace = maxP; txt = 'By ' + when(by) + ' you would need to ' + (dir < 0 ? 'lose ' : 'gain ') + paceTxt(need) + ', faster than is safe. At ' + paceTxt(maxP) + ' the earliest date is ' + when(addDays(today(), Math.ceil(left / maxP * 7))) + '.'; }
+      else { pace = Math.max(0.05, need); txt = 'To get there by ' + when(by) + ' you would ' + (dir < 0 ? 'lose ' : 'gain ') + paceTxt(pace) + '.'; }
+      GL.pace = pace;
+    } else {
+      pace = GL.pace; var wk = left / pace;
+      txt = 'At ' + paceTxt(pace) + ' your trend would reach ' + show(g) + ' around ' + when(addDays(today(), Math.round(wk * 7))) + ', in about ' + plural(Math.max(1, Math.round(wk)), 'week') + '.';
+    }
+    var kc = Math.round(pace * 1100 / 10) * 10;
+    el.innerHTML = esc(txt) + ' <b>That’s roughly ' + kc + ' kcal a day ' + (dir < 0 ? 'less' : 'more') + ' than you use.</b>';
+  }
+
+  /* ---------- milestones: when each was passed, and a moment to mark it ---------- */
+  function mileDays(o) {
+    var out = {}; if (!o.goal || !o.start) return out;
+    var m = mileKg(), k = 1;
+    T.forEach(function (p) { while (k <= o.miles && (p.t - o.start.kg) * o.dir >= Math.min(k * m, o.total) - 0.0001) { out[p.d] = k; k++; } });
+    return out;
+  }
+  function checkMile() {
+    var o = now(); if (!o.goal || !o.last) return;
+    var m = o.done ? o.miles : o.mdone;
+    if (m > (S.seenMile || 0)) { S.seenMile = m; save(); setTimeout(function () { celebrate(o, m); }, 560); }
+  }
+  var MEDAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M40 8h18l11 38H51z" style="fill:var(--accent)"/><path d="M80 8H62L51 46h18z" style="fill:var(--accent)" opacity=".7"/><circle cx="60" cy="76" r="33" style="fill:var(--mid)"/><circle cx="60" cy="76" r="25" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/><path d="M60 61l4.6 9.3 10.3 1.5-7.4 7.2 1.7 10.2-9.2-4.8-9.2 4.8 1.7-10.2-7.4-7.2 10.3-1.5z" fill="#fff"/></svg>';
+  function celebrate(o, m) {
+    var left = o.miles - m, head = o.done ? 'You reached your goal' : 'Milestone ' + m + ' reached';
+    var p = o.done ? 'Your trend is at ' + show(o.t) + '. Keep weighing in now and then to stay there.' : 'Your trend is ' + delta(Math.abs(o.t - o.start.kg), { sign: false }) + (o.dir < 0 ? ' down' : ' up') + ' from where you started. ' + (left === 1 ? 'One more to your goal.' : left + ' more to your goal.');
+    $('#cel-body').innerHTML = '<div class="wt-cel">' + MEDAL + '<h3 id="cel-t">' + esc(head) + '</h3><p>' + esc(p) + '</p><button class="ui-btn" type="button" id="cel-ok">Keep going</button></div><div style="height:12px"></div>';
+    $('#cel-ok').onclick = function () { UI.close('sh-cel'); };
+    UI.sheet('sh-cel');
+  }
+
+  /* ---------- waist and body fat: measured now and then, against your height as the NHS does ---------- */
+  var byD = function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; };
+  var bodyOn = function (d) { return S.body.filter(function (e) { return e.d === d; })[0] || null; };
+  var inch = function () { return S.set.hunit !== 'cm'; };
+  var waistTxt = function (cm) { return inch() ? (cm / 2.54).toFixed(1) + ' in' : (Math.round(cm * 10) / 10) + ' cm'; };
+  var pctTxt = function (v) { return (Math.round(v * 10) / 10) + '%'; };
+  function bodyLine(d) { var e = bodyOn(d); if (!e) return 'Optional, every couple of weeks'; return [e.waist ? 'Waist ' + waistTxt(e.waist) : '', e.fat ? 'body fat ' + pctTxt(e.fat) : ''].filter(Boolean).join(', ').replace(/^b/, 'B'); }
+  function bodyBit(d) { if (!UI.on('body')) return ''; var e = bodyOn(d); return e && e.waist ? ', waist ' + waistTxt(e.waist) : ''; }
+  var TAPE = '<svg class="art" viewBox="0 0 170 104" aria-hidden="true"><path d="M58 44h100v24H58z" style="fill:var(--mid)"/><path d="M70 44v9M80 44v6M90 44v9M100 44v6M110 44v9M120 44v6M130 44v9M140 44v6M150 44v9" style="stroke:var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".55"/><circle cx="52" cy="56" r="36" style="fill:var(--accent)"/><circle cx="52" cy="56" r="15" style="fill:var(--surface)"/><circle cx="52" cy="56" r="25" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/></svg>';
+  function bodyHtml() {
+    var L = S.body.slice().sort(byD), w = L.filter(function (e) { return e.waist > 0; }), f = L.filter(function (e) { return e.fat > 0; });
+    var h = '<div class="wt-card" id="bd-card"><div class="wt-ch"><h2>Waist and body fat</h2>' + (L.length ? '<button type="button" id="bd-add">Add</button>' : '') + '</div>';
+    if (!L.length) return h + '<div class="wt-bde">' + TAPE + '<p>Your waist can shrink even when the scale stalls. Measure it every couple of weeks.</p><button class="ui-btn gray" type="button" id="bd-add2">Add a measurement</button></div></div>';
+    var fig = function (title, list, key, fmt) {
+      if (!list.length) return '<div><small>' + title + '</small><b>–</b><em>Not measured yet</em></div>';
+      var a = list[0], b = list[list.length - 1], ch = b[key] - a[key], down = ch < -0.05;
+      return '<div><small>' + title + '</small><b>' + esc(fmt(b[key])) + '</b><em' + (down ? ' class="good"' : '') + '>' + (list.length > 1 ? esc(Math.abs(ch) < 0.05 ? 'No change' : (ch > 0 ? '+' : '−') + fmt(Math.abs(ch))) + ' since ' + esc(nice(a.d)) : esc(nice(b.d))) + '</em></div>';
+    };
+    h += '<div class="wt-bd">' + fig('Waist', w, 'waist', waistTxt) + fig('Body fat', f, 'fat', pctTxt) + '</div>';
+    if (w.length && canBmi()) h += whrHtml(w[w.length - 1].waist);
+    else if (w.length && S.set.adult !== false) h += '<button type="button" class="wt-hnote" id="bd-h">Add your height to see what your waist means for your health. <b>Add height</b></button>';
+    return h + '</div>';
+  }
+  // waist-to-height: under 0.5 is healthy, 0.5 to 0.59 a higher risk, 0.6 or more a high risk
+  function whrHtml(cm) {
+    var r = cm / S.set.h, lo = 0.35, hi = 0.7, x = function (v) { return (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; };
+    var bands = [[0.35, 0.4, 'var(--fill2)'], [0.4, 0.5, 'var(--lo)'], [0.5, 0.6, 'var(--mid)'], [0.6, 0.7, 'var(--hi)']];
+    var bar = bands.map(function (z) { return '<i style="flex:' + Math.round((z[1] - z[0]) * 100) + ' 1 0;background:' + z[2] + '"></i>'; }).join('');
+    var say = r < 0.4 ? 'Your waist is <b>' + r.toFixed(2) + '</b> of your height, below the usual healthy range. If you are losing weight without trying, talk to your GP.' :
+      r < 0.5 ? 'Your waist is <b>' + r.toFixed(2) + '</b> of your height: in the healthy range, under half your height.' :
+      'Your waist is <b>' + r.toFixed(2) + '</b> of your height. A ratio of 0.5 or more can mean a higher risk of heart disease, stroke and type 2 diabetes, so the NHS suggests keeping your waist to less than half your height' + (r >= 0.6 ? '. Your GP can help.' : '.');
+    return '<div class="wt-whr"><div class="bar">' + bar + '<span class="pin" style="left:' + x(r).toFixed(1) + '%"></span></div><div class="lbls">' + [0.4, 0.5, 0.6].map(function (v) { return '<span style="left:' + x(v).toFixed(1) + '%">' + v.toFixed(1) + '</span>'; }).join('') + '</div><p>' + say + '</p></div>';
+  }
+  var BD = null;
+  function openBody(d) { var e = bodyOn(d); BD = { d: d, waist: e ? e.waist : null, fat: e ? e.fat : null, had: !!e }; renderBody(); UI.sheet('sh-body'); }
+  function renderBody() {
+    var wv = BD.waist ? (inch() ? (BD.waist / 2.54).toFixed(1) : String(Math.round(BD.waist * 10) / 10)) : '';
+    $('#bd-t').textContent = BD.had ? 'Edit measurements' : 'Waist and body fat';
+    $('#bd-body').innerHTML = '<div class="wt-day"><button class="ui-iconbtn bare" type="button" id="bd-prev" aria-label="Day before">' + icon('back') + '</button><b>' + esc(BD.d === today() ? 'Today' : nice(BD.d, { weekday: 'long', day: 'numeric', month: 'long' })) + '</b><button class="ui-iconbtn bare" type="button" id="bd-next" aria-label="Day after"' + (BD.d >= today() ? ' disabled style="opacity:.3"' : '') + '>' + icon('forward') + '</button></div>' +
+      '<div class="wt-sbody"><label class="lb" for="bd-w">Waist, in ' + (inch() ? 'inches' : 'cm') + '</label><input class="ui-input" id="bd-w" inputmode="decimal" autocomplete="off" placeholder="' + (inch() ? 'Like 34.5' : 'Like 88') + '" value="' + esc(wv) + '">' +
+      '<p class="wt-note">Find the bottom of your ribs and the top of your hips. Measure around your middle halfway between them, after breathing out.</p>' +
+      '<label class="lb" for="bd-f">Body fat, as a percentage</label><input class="ui-input" id="bd-f" inputmode="decimal" autocomplete="off" placeholder="Optional" value="' + (BD.fat ? esc(String(BD.fat)) : '') + '">' +
+      '<p class="wt-note">From a body fat scale, if you have one. Use the same scale, at the same time of day.</p></div>' +
+      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="bd-go" style="height:50px">Save</button>' + (BD.had ? '<button class="ui-btn plain block" type="button" id="bd-del" style="margin-top:6px;color:var(--bad)">Delete these measurements</button>' : '') + '</div><div style="height:12px"></div>';
+    var keep = function () { var w = num($('#bd-w').value), f = num($('#bd-f').value); BD.waist = w ? (inch() ? w * 2.54 : w) : null; BD.fat = f || null; };
+    var go = function (n) { keep(); var d = addDays(BD.d, n); if (d > today()) return; var e = bodyOn(d); BD = { d: d, waist: e ? e.waist : null, fat: e ? e.fat : null, had: !!e }; renderBody(); };
+    $('#bd-prev').onclick = function () { go(-1); }; $('#bd-next').onclick = function () { go(1); };
+    $('#bd-go').onclick = saveBody;
+    var del = $('#bd-del'); if (del) del.onclick = function () { var d = BD.d, i = -1; S.body.forEach(function (e, k) { if (e.d === d) i = k; }); if (i < 0) return; var gone = S.body.splice(i, 1)[0]; save(); UI.close('sh-body'); afterBody(); UI.toast('Measurements deleted', { undo: function () { S.body.push(gone); save(); afterBody(); } }); };
+  }
+  function saveBody() {
+    var w = num($('#bd-w').value), f = num($('#bd-f').value), cm = w ? (inch() ? w * 2.54 : w) : null;
+    if (!cm && !f) { UI.need('#bd-w', 'Put in your waist, your body fat, or both.'); return; }
+    if (cm && !(cm >= 40 && cm <= 200)) { UI.need('#bd-w', 'That waist looks wrong. Check it is in ' + (inch() ? 'inches.' : 'centimetres.')); return; }
+    if (f && !(f >= 2 && f <= 75)) { UI.need('#bd-f', 'Body fat is a percentage, usually between 5 and 50.'); return; }
+    S.body = S.body.filter(function (e) { return e.d !== BD.d; });
+    S.body.push({ d: BD.d, waist: cm ? Math.round(cm * 10) / 10 : null, fat: f ? Math.round(f * 10) / 10 : null });
+    save(); UI.close('sh-body'); afterBody();
+    UI.toast(cm ? 'Waist ' + waistTxt(cm) + ' saved' : 'Body fat ' + pctTxt(f) + ' saved');
+  }
+  function afterBody() {
+    renderSummary(); var t = UI.top(); if (t === 'rp') renderReports(); else if (t === 'lb') renderBook();
+    var sm = $('#lg-bdrow small'); if (sm && LG) sm.textContent = bodyLine(LG.d);
+  }
+  function bodyRep(from) {
+    if (!S.body.length) return '';
+    var mk = function (key, title, fmt) {
+      if (!S.body.some(function (e) { return e[key] > 0; })) return '';
+      var pts = S.body.filter(function (e) { return e.d >= from && e[key] > 0; }).sort(byD);
+      var head = '<div class="wt-card"><div class="wt-ch"><h2>' + title + '</h2><span>' + (pts.length ? esc(fmt(pts[pts.length - 1][key])) : '') + '</span></div>';
+      if (pts.length < 2) return head + '<p class="wt-note" style="margin-top:0">Measure again to see a line here. Every couple of weeks is plenty.</p></div>';
+      var ch = pts[pts.length - 1][key] - pts[0][key];
+      return head + '<div id="rp-' + key + '"></div><p class="wt-note">' + esc((Math.abs(ch) < 0.05 ? 'No change' : (ch < 0 ? 'Down ' : 'Up ') + fmt(Math.abs(ch))) + ' since ' + nice(pts[0].d)) + '</p></div>';
+    };
+    return mk('waist', 'Waist', waistTxt) + mk('fat', 'Body fat', pctTxt);
+  }
+  function drawBodyRep(from) {
+    ['waist', 'fat'].forEach(function (key) {
+      var el = $('#rp-' + key); if (!el) return;
+      var pts = S.body.filter(function (e) { return e.d >= from && e[key] > 0; }).sort(byD);
+      UI.line(el, { points: pts.map(function (e) { return { t: parse(e.d).getTime(), v: key === 'waist' && inch() ? e.waist / 2.54 : e[key] }; }), fmt: function (v) { return key === 'fat' ? v.toFixed(1) + '%' : inch() ? v.toFixed(1) + ' in' : v.toFixed(1) + ' cm'; }, height: 120 });
+    });
+  }
+
+  /* ---------- all-time numbers (Weight Diary's summary) ---------- */
+  function allTimeHtml(o) {
+    var L = series(); if (L.length < 2) return '';
+    var st = startOf(), lo = L.reduce(function (a, e) { return !a || e.kg < a.kg ? e : a; }, null), hi = L.reduce(function (a, e) { return !a || e.kg > a.kg ? e : a; }, null);
+    var want = o.goal ? o.dir : -1, run = 0, best = 0;
+    for (var i = 1; i < T.length; i++) { var dv = (T[i].t - T[i - 1].t) * want; if (dv > 0.001) run += daysBetween(T[i - 1].d, T[i].d); else if (dv < -0.001) run = 0; if (run > best) best = run; }
+    var word = want < 0 ? 'down' : 'up', fig = function (l, v) { return '<div><small>' + esc(l) + '</small><b>' + esc(v) + '</b></div>'; };
+    return '<div class="wt-card"><div class="wt-ch"><h2>All time</h2><span>' + plural(L.length, 'weigh-in') + '</span></div><div class="wt-figs">' +
+      fig('Starting, ' + nice(st.d), show(st.kg)) + fig('Change in your trend', delta(o.t - st.kg)) + fig('Lightest, ' + nice(lo.d), show(lo.kg)) + fig('Heaviest, ' + nice(hi.d), show(hi.kg)) +
+      fig('Trend going ' + word + ' for', plural(run, 'day')) + fig('Longest run ' + word, plural(best, 'day')) + '</div></div>';
+  }
+
+  /* ---------- progress photos: front, side and back, side by side over time (yourWeight's way) ---------- */
+  var POSES = [['front', 'Front'], ['side', 'Side'], ['back', 'Back']];
+  var poseName = function (k) { return (POSES.filter(function (p) { return p[0] === k; })[0] || POSES[0])[1]; };
+  var hasPhoto = function () { return !!(host && typeof host.photo === 'function'); };
+  var phOf = function (id) { return S.photos.filter(function (x) { return x.id === id; })[0] || null; };
+  var wOn = function (d) { var e = S.log.filter(function (x) { return x.d === d; })[0]; return e ? e.kg : trendAt(d); };
+  var roomForPhoto = function () { var n = 0; S.photos.forEach(function (x) { n += (x.img || '').length; }); return n < 1600000; };
+  var PH = { pose: 'front' };
+  function bestPose() { var c = { front: 0, side: 0, back: 0 }; S.photos.forEach(function (x) { c[x.pose] = (c[x.pose] || 0) + 1; }); return c.front >= c.side && c.front >= c.back ? 'front' : c.side >= c.back ? 'side' : 'back'; }
+  function phLine(d) { var n = S.photos.filter(function (x) { return x.d === d; }).length; return n ? plural(n, 'photo') + ' from this day' : 'Front, side or back'; }
+  function phTile(x) { var w = wOn(x.d); return '<button type="button" class="wt-ph" data-ph="' + x.id + '"><img src="' + esc(x.img) + '" alt="' + esc(poseName(x.pose) + ' photo, ' + nice(x.d)) + '"><span class="cap">' + esc(nice(x.d)) + (w != null ? '<small>' + esc(show(w)) + '</small>' : '') + '</span></button>'; }
+  var PHART = '<svg class="art" viewBox="0 0 170 120" aria-hidden="true"><rect x="47" y="8" width="76" height="102" rx="14" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="3"/><circle cx="85" cy="44" r="13" style="fill:var(--accent-soft)"/><path d="M61 98c2-17 11-27 24-27s22 10 24 27z" style="fill:var(--accent-soft)"/><path d="M58 24v-6h6M112 24v-6h-6M58 94v6h6M112 94v6h-6" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="126" cy="96" r="16" style="fill:var(--accent)"/><path d="M117.5 93.5h3.2l1.7-2.6h7.2l1.7 2.6h3.2v8.4h-17z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="126" cy="97.6" r="2.7" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+  function photoCard() {
+    var h = '<div class="wt-card" id="ph-card"><div class="wt-ch"><h2>Progress photos</h2>' + (S.photos.length ? '<button type="button" id="ph-all">See all</button>' : '') + '</div>';
+    if (!S.photos.length) return h + '<div class="wt-phe">' + PHART + '<p>Photos show changes the scale can miss. Take one now, then again every few weeks, in the same spot and light.</p>' + (hasPhoto() ? '<button class="ui-btn gray" type="button" id="ph-add1">' + icon('camera') + ' Add a photo</button>' : '') + '</div></div>';
+    var pose = bestPose(), ps = S.photos.filter(function (x) { return x.pose === pose; }).sort(byD), a = ps[0], b = ps[ps.length - 1];
+    if (ps.length === 1) return h + '<div class="wt-pair">' + phTile(a) + (hasPhoto() ? '<button type="button" class="wt-ph wt-phnew" id="ph-add1">' + icon('camera') + '<span>Add your next ' + esc(poseName(pose).toLowerCase()) + ' photo in a few weeks</span></button>' : '') + '</div></div>';
+    var wa = wOn(a.d), wb = wOn(b.d), days = daysBetween(a.d, b.d);
+    return h + '<div class="wt-pair">' + phTile(a) + phTile(b) + '</div><p class="wt-phline">' + (wa != null && wb != null ? '<b>' + esc(delta(wb - wa)) + '</b> in ' : '') + esc(days < 14 ? plural(days, 'day') : plural(Math.round(days / 7), 'week')) + ' between them</p>' +
+      '<div class="wt-phbtns"><button class="ui-btn gray" type="button" id="ph-cmp">Compare</button>' + (hasPhoto() ? '<button class="ui-btn gray" type="button" id="ph-add1">' + icon('camera') + ' Add</button>' : '<button class="ui-btn gray" type="button" id="ph-all2">See all</button>') + '</div></div>';
+  }
+  function wirePhotos(scope) { $$(scope + ' [data-ph]').forEach(function (b) { b.onclick = function () { openPv(b.getAttribute('data-ph')); }; }); }
+  function wireExtras(scope) {
+    var nx = $('#nx-go'); if (nx) nx.onclick = function () { openLog(today()); };
+    var all = function () { PH.pose = bestPose(); renderPhotos(); UI.push('ph'); };
+    var pa = $('#ph-all'); if (pa) pa.onclick = all; var pa2 = $('#ph-all2'); if (pa2) pa2.onclick = all;
+    var p1 = $('#ph-add1'); if (p1) p1.onclick = function () { addPhoto(S.photos.length ? bestPose() : 'front', today()); };
+    var pc = $('#ph-cmp'); if (pc) pc.onclick = function () { openCmp(bestPose()); };
+    var b1 = $('#bd-add'); if (b1) b1.onclick = function () { openBody(today()); };
+    var b2 = $('#bd-add2'); if (b2) b2.onclick = function () { openBody(today()); };
+    var bh = $('#bd-h'); if (bh) bh.onclick = openGoal;
+    wirePhotos(scope);
+  }
+  function renderPhotos() {
+    $$('#ph-pose button').forEach(function (b) { var on = b.getAttribute('data-v') === PH.pose; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    var ps = S.photos.filter(function (x) { return x.pose === PH.pose; }).sort(byD).reverse(), nm = poseName(PH.pose).toLowerCase(), h;
+    if (!ps.length) h = '<div class="wt-empty">' + PHART + '<h3>No ' + nm + ' photos yet</h3><p>Stand in the same spot, in the same light, each time. They stay on this phone.</p>' + (hasPhoto() ? '<button class="ui-btn" type="button" id="ph-first">Take a ' + nm + ' photo</button>' : '') + '</div>';
+    else h = (ps.length >= 2 ? '<div style="padding:14px var(--side) 0"><button class="ui-btn gray block" type="button" id="ph-cmp2">Compare the first and latest</button></div>' : '') + '<div class="wt-phgrid">' + ps.map(phTile).join('') + '</div><p class="wt-pnote">' + plural(ps.length, nm + ' photo') + '. They stay on this phone.</p>';
+    $('#ph-body').innerHTML = h;
+    wirePhotos('#ph-body');
+    var f = $('#ph-first'); if (f) f.onclick = function () { addPhoto(PH.pose, today()); };
+    var c = $('#ph-cmp2'); if (c) c.onclick = function () { openCmp(PH.pose); };
+  }
+  $$('#ph-pose button').forEach(function (b) { b.onclick = function () { PH.pose = b.getAttribute('data-v'); renderPhotos(); }; });
+  var PA = null;
+  async function addPhoto(pose, d) {
+    if (!hasPhoto()) return;
+    if (!roomForPhoto()) { UI.toast('No room for more photos. Delete a few first.'); return; }
+    var r = null; try { r = await host.photo(); } catch (e) { r = null; }
+    if (!r || !r.thumb) return;
+    PA = { img: r.thumb, pose: pose || PH.pose || 'front', d: d && d <= today() ? d : today() };
+    renderPa(); UI.sheet('sh-phadd');
+  }
+  function renderPa() {
+    $('#pa-body').innerHTML = '<div class="wt-pvimg" style="max-height:38vh"><img src="' + esc(PA.img) + '" alt="The new photo"></div>' +
+      '<div class="wt-sbody"><label class="lb">Which view</label><div class="ui-seg" id="pa-pose" style="margin-top:6px">' + POSES.map(function (p) { var on = PA.pose === p[0]; return '<button type="button" data-v="' + p[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<label class="lb" for="pa-d">Taken on</label><input class="ui-input" id="pa-d" type="date" max="' + today() + '" value="' + PA.d + '"></div>' +
+      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="pa-go" style="height:50px">Save photo</button></div><p class="wt-pnote" style="margin-top:4px">It stays on this phone.</p><div style="height:12px"></div>';
+    $$('#pa-pose button').forEach(function (b) { b.onclick = function () { PA.d = $('#pa-d').value || PA.d; PA.pose = b.getAttribute('data-v'); renderPa(); }; });
+    $('#pa-go').onclick = savePa;
+  }
+  function savePa() {
+    var d = $('#pa-d').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today()) d = today();
+    S.photos.push({ id: uid(), d: d, pose: PA.pose, img: PA.img }); save(); UI.close('sh-phadd');
+    PH.pose = PA.pose; renderSummary(); if (UI.top() === 'ph') renderPhotos();
+    var sm = $('#lg-phrow small'); if (sm && LG) sm.textContent = phLine(LG.d);
+    UI.toast(poseName(PA.pose) + ' photo saved');
+  }
+  $('#pa-save').onclick = function () { savePa(); };
+  var PV = null;
+  function openPv(id) { PV = id; renderPv(); UI.sheet('sh-pv'); }
+  function renderPv() {
+    var x = phOf(PV); if (!x) { UI.close('sh-pv'); return; }
+    var w = wOn(x.d), same = S.photos.filter(function (y) { return y.pose === x.pose && y.id !== x.id; });
+    $('#pv-t').textContent = poseName(x.pose) + ', ' + nice(x.d);
+    $('#pv-body').innerHTML = '<div class="wt-pvimg"><img src="' + esc(x.img) + '" alt="' + esc(poseName(x.pose) + ' photo, ' + nice(x.d, { day: 'numeric', month: 'long' })) + '"></div>' +
+      '<p class="wt-pvcap">' + esc(nice(x.d, { weekday: 'long', day: 'numeric', month: 'long' })) + (w != null ? ', ' + esc(show(w)) : '') + '</p>' +
+      '<div class="wt-sbody"><label class="lb">Which view</label><div class="ui-seg" id="pv-pose" style="margin-top:6px">' + POSES.map(function (p) { var on = x.pose === p[0]; return '<button type="button" data-v="' + p[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<label class="lb" for="pv-d">Taken on</label><input class="ui-input" id="pv-d" type="date" max="' + today() + '" value="' + x.d + '"></div>' +
+      '<div style="padding:16px var(--side) 4px">' + (same.length ? '<button class="ui-btn gray block" type="button" id="pv-cmp">Compare with another photo</button>' : '') + '<button class="ui-btn plain block" type="button" id="pv-del" style="margin-top:6px;color:var(--bad)">Delete this photo</button></div><div style="height:12px"></div>';
+    var redraw = function () { save(); renderPv(); renderSummary(); if (UI.top() === 'ph') renderPhotos(); };
+    $$('#pv-pose button').forEach(function (b) { b.onclick = function () { x.pose = b.getAttribute('data-v'); redraw(); }; });
+    $('#pv-d').addEventListener('change', function () { var d = $('#pv-d').value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today()) { x.d = d; redraw(); } });
+    var c = $('#pv-cmp'); if (c) c.onclick = function () { var first = same.slice().sort(byD)[0]; UI.close('sh-pv'); setTimeout(function () { openCmp(x.pose, first.d < x.d ? first.id : x.id, first.d < x.d ? x.id : first.id); }, 260); };
+    $('#pv-del').onclick = function () { var i = S.photos.indexOf(x); if (i < 0) return; S.photos.splice(i, 1); save(); UI.close('sh-pv'); renderSummary(); if (UI.top() === 'ph') renderPhotos(); UI.toast('Photo deleted', { undo: function () { S.photos.splice(i, 0, x); save(); renderSummary(); if (UI.top() === 'ph') renderPhotos(); } }); };
+  }
+  var CM = null;
+  function openCmp(pose, a, b) { CM = { pose: pose, a: a || null, b: b || null }; renderCmp(); UI.sheet('sh-cmp'); }
+  function renderCmp() {
+    var ps = S.photos.filter(function (x) { return x.pose === CM.pose; }).sort(byD), seg = '<div class="ui-seg" id="cm-pose" style="margin:4px var(--side) 0">' + POSES.map(function (p) { var on = CM.pose === p[0]; return '<button type="button" data-v="' + p[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + p[1] + '</button>'; }).join('') + '</div>', h;
+    if (ps.length < 2) h = seg + '<div class="wt-empty">' + PHART + '<h3>Not enough ' + esc(poseName(CM.pose).toLowerCase()) + ' photos</h3><p>Add another one in a few weeks to see them side by side.</p></div>';
+    else {
+      var A = phOf(CM.a), B = phOf(CM.b);
+      if (!A || A.pose !== CM.pose) A = ps[0]; if (!B || B.pose !== CM.pose || B === A) B = ps[ps.length - 1] === A ? ps[0] : ps[ps.length - 1];
+      if (A.d > B.d) { var t = A; A = B; B = t; } CM.a = A.id; CM.b = B.id;
+      var wa = wOn(A.d), wb = wOn(B.d), days = daysBetween(A.d, B.d);
+      var side = function (x, w, label) { return '<div><div class="wt-ph"><img src="' + esc(x.img) + '" alt="' + esc(label + ', ' + nice(x.d)) + '"></div><div class="t"><b>' + esc(label) + ', ' + esc(nice(x.d)) + '</b><small>' + (w != null ? esc(show(w)) : '') + '</small></div></div>'; };
+      var chips = function (id, on) { return '<div class="ui-chips scroll" id="' + id + '">' + ps.map(function (x) { var o = x.id === on; return '<button type="button" class="ui-chip' + (o ? ' on' : '') + '" data-c="' + x.id + '" aria-pressed="' + o + '">' + esc(nice(x.d)) + '</button>'; }).join('') + '</div>'; };
+      h = seg + '<div class="wt-cmp">' + side(A, wa, 'Before') + side(B, wb, 'After') + '</div>' +
+        '<div class="wt-cmpsum">' + (wa != null && wb != null ? '<b>' + esc(delta(wb - wa)) + '</b> in ' : '') + esc(days < 14 ? plural(days, 'day') : plural(Math.round(days / 7), 'week')) + '</div>' +
+        '<div class="wt-sbody"><label class="lb">Before</label>' + chips('cm-a', A.id) + '<label class="lb">After</label>' + chips('cm-b', B.id) + '</div><div style="height:16px"></div>';
+    }
+    $('#cm-body').innerHTML = h;
+    $$('#cm-pose button').forEach(function (b) { b.onclick = function () { CM.pose = b.getAttribute('data-v'); CM.a = CM.b = null; renderCmp(); }; });
+    $$('#cm-a [data-c]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-c'); if (id === CM.b) CM.b = CM.a; CM.a = id; renderCmp(); }; });
+    $$('#cm-b [data-c]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-c'); if (id === CM.a) CM.a = CM.b; CM.b = id; renderCmp(); }; });
   }
 
   /* ---------- start ---------- */
   if (fresh) { bringIn(); if (!S.log.length && root.getAttribute('data-demo') === '1') demo(); save(); }
+  if (S.seenMile == null) { refresh(); var o0 = now(); S.seenMile = o0.goal && o0.last ? (o0.done ? o0.miles : o0.mdone) : 0; save(); }
   function renderAll() {
     renderSummary();
-    var t = UI.top(); if (t === 'lb') renderBook(); else if (t === 'rp') renderReports(); else if (t === 'set') renderSet();
+    var t = UI.top(); if (t === 'lb') renderBook(); else if (t === 'rp') renderReports(); else if (t === 'set') renderSet(); else if (t === 'ph') renderPhotos();
   }
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $$('[data-log]').forEach(function (b) { b.innerHTML = icon('add'); b.onclick = function () { openLog(today()); }; });
   $('#lg-save').onclick = saveLog;
+  $('#bd-save').onclick = function () { saveBody(); };
+  $$('[data-back]').forEach(function (b) { b.innerHTML = icon('back'); b.setAttribute('aria-label', 'Back'); b.onclick = function () { UI.pop(); }; });
+  $('#ph-add').innerHTML = icon('add'); $('#ph-add').onclick = function () { addPhoto(PH.pose, today()); };
+  $('#ph-add').hidden = !hasPhoto();
   $$('[data-tab]').forEach(function (b) {
     b.onclick = function () {
       var to = b.getAttribute('data-tab');
