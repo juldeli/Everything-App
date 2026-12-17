@@ -595,6 +595,8 @@ html.in-host .ui-hostjoined { flex: none; margin: 0 !important; display: inline-
 /* The strip above the app inside Everything (0.45): it shows the app's name and the way to settings. */
 html.in-strip .ui-host-named { display: none !important; }
 html.in-strip .ui-host-hide { display: none !important; }
+html.in-strip .ui-host-navoff { display: none !important; }
+html.in-strip .ui-host-notitle .ui-nav-title { visibility: hidden; }
 .ui-hostrows { margin-top: 8px; }
 html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
@@ -1520,6 +1522,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       if (!b.closest('.ui-tabbar, nav[role=tablist], [role=tablist]') && !b.classList.contains('ui-host-hide')) b.classList.add('ui-host-hide');
       if (!first) first = b;
       var sc = b.closest('.ui-screen'); if (!firstTop && (!sc || sc === top_() || sc.contains(top_()))) firstTop = b;
+    }
+    // A bar at the top of a screen that is not opened from another (no back button) only repeats what the strip above
+    // already says (Julian, 17 December: a light band under the strip, and "Today" sliding under it when scrolled). A
+    // floating one goes; a fixed one goes when nothing is left in it to tap, and otherwise keeps its buttons but not its title.
+    var navs = doc.querySelectorAll('.ui-nav');
+    for (var v = 0; v < navs.length; v++) {
+      var nv = navs[v]; if (nv.closest('.ui-sheet') || nv.querySelector('.back, [data-back], [aria-label="Back"], [aria-label="back"]')) continue;
+      var live = Array.prototype.some.call(nv.querySelectorAll('button, a, [role=button]'), function (x) { return !x.classList.contains('ui-host-hide') && getComputedStyle(x).display !== 'none'; });
+      if (nv.classList.contains('float') || !live) nv.classList.add('ui-host-navoff'); else nv.classList.add('ui-host-notitle');
     }
     // The strip's button goes straight to the app's settings only when they are a settings screen the kit can end with
     // Report and Remove; otherwise Everything's own sheet opens with the app's settings as its first row.

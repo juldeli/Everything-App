@@ -19,7 +19,7 @@ GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'b
 pages = [os.path.join(ROOT, 'tests/lint/slop.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD]
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)
-TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear']
+TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear', 'walk_band', 'walk_tbar']
 wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 wout = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', wout] + wpages, check=True, cwd=ROOT)

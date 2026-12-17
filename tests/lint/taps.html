@@ -20,7 +20,9 @@ PALETTE: #2a1018, #81e64c, #3a1a25, #fbeee9, #81e64c
 .tight{width:72px;height:40px;overflow:visible;white-space:nowrap;background:#3a1a25;color:#fbeee9;border:0;border-radius:10px;font:inherit}
 .list p{margin:10px 0}
 </style></head>
-<body><div class="wrap">
+<body><div style="height:44px;background:#5a2a35"></div>
+<header id="tb" style="position:fixed;top:0;left:0;right:0;height:48px;display:flex;align-items:center;justify-content:center;background:#3a1a25;font-weight:600;opacity:0">Gifts</header>
+<div class="wrap">
 <div class="seg"><button class="on" id="t1">Gifts</button><button id="t2">Plans</button></div>
 <div class="screen on" id="s1">
  <div class="chips"><button class="chip on">All</button><button class="chip">Still to buy</button><button class="chip">Mum and Dad</button><button class="chip">Grandma Rose</button><button class="chip">Uncle Peter</button></div>
@@ -28,12 +30,14 @@ PALETTE: #2a1018, #81e64c, #3a1a25, #fbeee9, #81e64c
  <div class="row"><button class="btn" id="noop">Share list</button><button class="btn" id="boom">Print it</button><button class="tight">Wrapping paper</button></div>
  <div class="row" style="margin-top:160px"><button class="btn">Settings</button></div>
 </div>
+<div style="height:900px"></div>
 <div class="screen" id="s2"><div class="list"><p>24 Dec: Carols at the church</p><p>25 Dec: Lunch at Grandma's</p><p>26 Dec: Walk on the beach</p><p>27 Dec: Pantomime</p><p>28 Dec: Ice skating</p><p>31 Dec: Fireworks</p></div></div>
 </div>
 <script>
 function tab(i){document.getElementById('t1').classList.toggle('on',i===1);document.getElementById('t2').classList.toggle('on',i===2);document.getElementById('s1').classList.toggle('on',i===1);document.getElementById('s2').classList.toggle('on',i===2)}
 document.getElementById('t1').onclick=function(){tab(1)};document.getElementById('t2').onclick=function(){tab(2)};
 document.getElementById('boom').onclick=function(){missingFunction()};
+addEventListener('scroll',function(){document.getElementById('tb').style.opacity=scrollY>120?1:0},true);
 document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){document.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===c)})}});
 </script>
 </body></html>

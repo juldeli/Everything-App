@@ -38,6 +38,13 @@ window.host = {
 };
 """
 
+# Scrolls a control to the middle of its scroll area when something else is on top at its centre, as a person would.
+REACH = r"""
+(el) => { const r = el.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = r.top + r.height / 2;
+  const t = y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
+  if (!t || !(t === el || el.contains(t))) el.scrollIntoView({ block: 'center', inline: 'nearest' }); }
+"""
+
 # What a control is: buttons and links, and anything drawn with a pointer that is the outermost such thing. Only what is on top at its centre.
 FIND = r"""
 () => {
@@ -386,6 +393,10 @@ def main():
                     before = page.evaluate(SIG)
                     loc = page.locator(c['path']).first
                     if not loc.count(): continue
+                    # a person scrolls a control out from under a floating tab bar before tapping it (17 December: the
+                    # quit app's calendar row half under the bar was "tapped" through the bar)
+                    try: loc.evaluate(REACH)
+                    except Exception: pass
                     try: loc.click(timeout=1500, force=True)
                     except Exception: continue
                     taps += 1; settle()

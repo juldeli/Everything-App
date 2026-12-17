@@ -59,7 +59,7 @@ var base={tabs:[],top:null,fp:null,vt:{__n:0}};
 function recordBase(){base.tabs=[].slice.call(document.querySelectorAll('.ui-tabbar .ui-tab.on,.ui-seg > button.on,[role=tab][aria-selected=true]'));try{base.top=window.UI&&UI.top?UI.top():null}catch(e){}base.fp=sigs();base.vt=vtext()}
 function restore(){instant(true);try{[].forEach.call(document.querySelectorAll('.ui-toast.is-open'),function(t){t.classList.remove('is-open')});if(window.UI&&UI.close){var n=0;while(sheetsOpen()&&n++<6)UI.close();n=0;while(depth()>1&&n++<6)UI.pop();if(base.top&&UI.top()!==base.top)UI.show(base.top)}else{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}base.tabs.forEach(function(b){if(b.isConnected&&!b.matches(CHOSEN))try{b.click()}catch(e){}})}catch(e){}instant(false)}
 function tap(el){try{var r=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:9,pointerType:'touch',isPrimary:true};if(window.PointerEvent){el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new PointerEvent('pointerup',o))}el.click()}catch(e){errs.push(String((e&&e.message)||e).slice(0,140))}}
-var F={dead:[],wrap:[],clip:[],snap:[],err:[],spill:[],gear:[],own:[]},DBG=[];
+var F={dead:[],wrap:[],clip:[],snap:[],err:[],spill:[],gear:[],own:[],band:[],tbar:[]},DBG=[];
 function add(k,t){if(t&&F[k].indexOf(t)<0&&F[k].length<6)F[k].push(t)}
 function own(s){var b=cs(s);var bg=b.backgroundColor;return (bg&&!/rgba\([^)]*,\s*0\)|transparent/.test(bg))||parseFloat(b.borderTopWidth)>0.4||parseFloat(b.borderLeftWidth)>0.4}
 function look(scope){
@@ -91,7 +91,20 @@ async function probe(el,L,deep){var m0=muts,c0=calls,f0=document.activeElement,e
 function over(){return Date.now()-T0>LIMIT}
 function keyed(scope){var seen={},out=[];controls(scope).forEach(function(el){if(RISKY.test(label(el))||el.matches(CHOSEN))return;var L=label(el)||el.tagName.toLowerCase();seen[L]=(seen[L]||0)+1;out.push({el:el,L:L,k:L+'#'+seen[L]})});return out}
 function find(k,scope){var l=keyed(scope);for(var i=0;i<l.length;i++)if(l[i].k===k)return l[i].el;return null}
-async function run(){await sleep(900);recordBase();look(document);gears();ownParts();
+// Under the strip (17 December 2026, Julian on the urge log): no empty band of colour at the very top, and no bar with
+// only a title that appears there once the page is scrolled. The strip above already says where they are.
+async function topBars(){if(!document.documentElement.classList.contains('in-strip'))return;var W=innerWidth;
+ function vis(el){var r=el.getBoundingClientRect();if(r.width<2||r.height<2)return null;var cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)return null;for(var a=el.parentElement;a&&a!==document.body;a=a.parentElement)if(+getComputedStyle(a).opacity<.05)return null;return r}
+ function paint(el){var cs=getComputedStyle(el),m=/rgba?\(([^)]*)\)/.exec(cs.backgroundColor||''),p=m?m[1].split(','):[],al=p.length>3?+p[3]:p.length?1:0;return al>.4||(cs.backdropFilter&&cs.backdropFilter!=='none')||(cs.webkitBackdropFilter&&cs.webkitBackdropFilter!=='none')}
+ function bars(){var o=[];[].forEach.call(document.querySelectorAll('header,nav,div,section'),function(el){if(el.closest('svg,canvas,.ui-sheet,[role=dialog],.ui-tabbar,[class*="tabbar"],[role=tablist]'))return;var r=vis(el);if(!r||r.top>3||r.bottom<20||r.width<W*.9||r.height<20||r.height>100)return;if(paint(el))o.push(el)});return o}
+ function ctl(el){return [].some.call(el.querySelectorAll('button,a,[role=button],input,select,textarea'),function(c){return !!vis(c)})}
+ function words(el){return (el.innerText||'').replace(/\s+/g,' ').trim()}
+ bars().forEach(function(el){if(!ctl(el)&&!words(el)&&!el.querySelector('img,svg,canvas,video'))add('band','a '+Math.round(el.getBoundingClientRect().height)+' point band')});
+ var before=bars(),sc=null,best=0;[document.scrollingElement].concat([].slice.call(document.querySelectorAll('*'))).forEach(function(e){if(!e||e.closest('.ui-sheet'))return;var cs=e===document.scrollingElement?null:getComputedStyle(e);if(cs&&!/(auto|scroll)/.test(cs.overflowY))return;if(e.scrollHeight-e.clientHeight<160)return;var r=e.getBoundingClientRect(),a=(e===document.scrollingElement?innerWidth*innerHeight:r.width*r.height);if(a>best&&(e===document.scrollingElement||vis(e))){best=a;sc=e}});
+ if(!sc)return;var y=sc.scrollTop;sc.scrollTop=Math.min(sc.scrollHeight,y+420);try{sc.dispatchEvent(new Event('scroll'))}catch(e){}await sleep(200);
+ bars().forEach(function(el){if(before.indexOf(el)>=0&&!/float|fixed|sticky/.test(getComputedStyle(el).position))return;var w=words(el);if(w&&!ctl(el)&&w.split(' ').length<=4)add('tbar',w)});
+ sc.scrollTop=y;try{sc.dispatchEvent(new Event('scroll'))}catch(e){}await sleep(80)}
+async function run(){await sleep(900);await topBars();recordBase();look(document);gears();ownParts();
  var done={},n=0,openers=[];
  while(n<22&&!over()){var next=null,l=keyed(document);for(var i=0;i<l.length;i++)if(!done[l[i].k]){next=l[i];break}if(!next)break;done[next.k]=1;n++;
   var opened=await probe(next.el,next.L);if(opened&&openers.length<2&&window.UI)openers.push(next.k);
@@ -112,6 +125,8 @@ async function run(){await sleep(900);recordBase();look(document);gears();ownPar
  if(F.err.length)out.push({id:'walk_error',say:'Tapping these throws an error: '+q(F.err)+'. Find the cause in the script and fix it, so every control works.'});
  if(F.spill.length)out.push({id:'walk_spill',say:'Words run outside the button or box they sit in: '+q(F.spill)+'. Let the box fit its words (no fixed width or height), or say it in fewer words.'});
  if(F.own.length)out.push({id:'walk_own',say:'These are built by hand instead of with the kit\'s parts: '+q(F.own)+'. Use the kit\'s own: ui-chips with ui-chip, ui-sheet with UI.sheet, UI.toast, ui-tabbar with ui-tab, ui-seg (with data-panes for panes), ui-switch with UI.sw, so they look and move the way the rest of the phone does. Keep this app\'s own classes for its drawings and its own kinds of rows and cards.'});
+ if(F.band.length)out.push({id:'walk_band',say:'At the very top, right under the strip above the app, there is an empty band of colour ('+q(F.band)+'). Take it out: the strip already sits there, so a screen that is not opened from another starts straight with its own content. On the kit, a screen opened from the tab bar has no ui-nav at all.'});
+ if(F.tbar.length)out.push({id:'walk_tbar',say:'Scrolling makes a bar with only a title appear under the strip: '+q(F.tbar)+'. The strip already says which app this is, so a screen that is not opened from another has no small title bar: take the bar off that screen (no ui-nav there), and keep a bar with a title only on a screen opened from another, with its back button.'});
  if(F.gear.length)out.push({id:'walk_gear',say:'There is another settings button on the screen, '+q(F.gear)+', besides the one in the strip above the app. Keep exactly one button with aria-label "Settings" that opens the settings screen with UI.push(\'set\') (the strip\'s button taps it), and no other way into settings.'});
  try{parent.postMessage({__walk:1,faults:out,taps:n,secs:Math.round((Date.now()-T0)/100)/10,dbg:DBG.slice(0,60)},'*')}catch(e){}}
 function go(){run().catch(function(e){try{parent.postMessage({__walk:1,faults:[],err:String(e&&e.message||e)},'*')}catch(x){}})}

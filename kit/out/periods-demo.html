@@ -603,6 +603,8 @@ html.in-host .ui-hostjoined { flex: none; margin: 0 !important; display: inline-
 /* The strip above the app inside Everything (0.45): it shows the app's name and the way to settings. */
 html.in-strip .ui-host-named { display: none !important; }
 html.in-strip .ui-host-hide { display: none !important; }
+html.in-strip .ui-host-navoff { display: none !important; }
+html.in-strip .ui-host-notitle .ui-nav-title { visibility: hidden; }
 .ui-hostrows { margin-top: 8px; }
 html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
@@ -1529,6 +1531,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       if (!first) first = b;
       var sc = b.closest('.ui-screen'); if (!firstTop && (!sc || sc === top_() || sc.contains(top_()))) firstTop = b;
     }
+    // A bar at the top of a screen that is not opened from another (no back button) only repeats what the strip above
+    // already says (Julian, 17 December: a light band under the strip, and "Today" sliding under it when scrolled). A
+    // floating one goes; a fixed one goes when nothing is left in it to tap, and otherwise keeps its buttons but not its title.
+    var navs = doc.querySelectorAll('.ui-nav');
+    for (var v = 0; v < navs.length; v++) {
+      var nv = navs[v]; if (nv.closest('.ui-sheet') || nv.querySelector('.back, [data-back], [aria-label="Back"], [aria-label="back"]')) continue;
+      var live = Array.prototype.some.call(nv.querySelectorAll('button, a, [role=button]'), function (x) { return !x.classList.contains('ui-host-hide') && getComputedStyle(x).display !== 'none'; });
+      if (nv.classList.contains('float') || !live) nv.classList.add('ui-host-navoff'); else nv.classList.add('ui-host-notitle');
+    }
     // The strip's button goes straight to the app's settings only when they are a settings screen the kit can end with
     // Report and Remove; otherwise Everything's own sheet opens with the app's settings as its first row.
     var pick = firstTop || first, msg = pick ? JSON.stringify([{ id: pick.dataset.hostid, label: doc.querySelector('.ui-settings .ui-scroll') ? 'Settings' : 'App settings' }]) : '[]';
@@ -1779,6 +1790,17 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .pd-set .ui-seg { width: auto; min-width: 120px; }
 .pd-set .ui-section-head h3 { font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 0; }
 .pd-foot { padding: 14px calc(var(--side) + 4px) 0; font: 400 13px/18px var(--ui-font); color: var(--ink3); }
+
+/* 17 December 2026: cards for the day, as Flo shows its daily insights */
+.pd-cards { display: flex; gap: 10px; overflow-x: auto; padding: 14px var(--side) 4px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); }
+.pd-cards::-webkit-scrollbar { display: none; }
+.pd-ic { flex: none; width: 232px; min-height: 140px; padding: 14px 16px; border-radius: 22px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .06); text-align: left; color: var(--ink); scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; }
+.pd-ic:active { transform: scale(.98); transition-duration: 60ms; }
+.pd-ic small { display: flex; align-items: center; gap: 6px; font: 600 13px/17px var(--ui-font); color: var(--k); }
+.pd-ic small::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+.pd-ic b { font: 800 19px/24px var(--ui-display); letter-spacing: -0.01em; }
+.pd-ic span { font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.pd-gp { margin: 0; font: 500 15px/21px var(--ui-font); color: var(--ink); }
 </style>
 </head>
 <body>
@@ -1802,6 +1824,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
           <div class="pd-sechead"><h2>How are you today?</h2><span id="today-n"></span></div>
           <div class="pd-quick" id="quick"></div>
           <div class="pd-logged" id="logged"></div>
+          <div class="pd-cards" id="cards"></div>
           <div class="pd-sechead"><h2>Your cycle</h2><span id="cyc-day"></span></div>
           <div class="pd-card" id="cycle"></div>
           <div class="pd-card" id="phase"></div>
@@ -1857,6 +1880,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="pd-legend" id="ins-legend"></div>
         <div class="pd-sechead"><h2>What you log most</h2><span id="ins-symp-n"></span></div>
         <div class="pd-card" id="ins-symp"></div>
+        <div id="ins-more"></div>
         <div class="ui-section" style="margin-top:22px"><div class="ui-list" style="box-shadow:var(--lift)"><button class="ui-row has-icon" type="button" id="open-report"><span class="ui-row-icon"></span><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span><span class="ui-row-sub">Your dates, lengths and symptoms to copy</span></span></button></div></div>
         <div style="height:24px"></div>
       </div>
@@ -1880,6 +1904,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="ui-head"><h1 class="ui-largetitle">Settings</h1></div>
         <div class="ui-section"><div class="ui-section-head"><h3>Your cycle</h3></div><div class="ui-list" id="s-cycle"></div><p class="ui-section-foot ui-footnote">Used until you've logged a few periods. After that, predictions come from your own dates.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3>Showing</h3></div><div class="ui-list" id="s-show"></div></div>
+        <div class="ui-section"><div class="ui-section-head"><h3>What you track</h3></div><div class="ui-list" id="s-track"></div><p class="ui-section-foot ui-footnote">Only what's switched on shows when you log a day.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3>Your data</h3></div><div class="ui-list" id="s-data"></div></div>
         <p class="pd-foot">Everything stays on your phone. Predictions are estimates and aren't a way to prevent pregnancy. If your periods are very painful, very heavy, or stop, talk to your GP.</p>
         <div style="height:24px"></div>
@@ -1964,7 +1989,24 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     ['egg', 'Egg white', glyph('<path d="M16 5c4 5.2 7.4 9 7.4 13.4a7.4 7.4 0 0 1-14.8 0C8.6 14 12 10.2 16 5z" fill="#fff" stroke="' + T + '" stroke-width="1.8"/><path d="M12 17c0-1.8 1-3.4 2.2-4.4" fill="none" stroke="' + T + '" stroke-width="1.6" stroke-linecap="round"/><path d="M8 27c2.6-1.6 5.4-1.6 8 0s5.4 1.6 8 0" fill="none" stroke="' + T + '" stroke-width="1.6" stroke-linecap="round"/>')],
     ['watery', 'Watery', glyph('<path d="M11 6c2.6 3.4 4.8 5.8 4.8 8.7a4.8 4.8 0 0 1-9.6 0C6.2 11.8 8.4 9.4 11 6zM21.5 12c2.6 3.4 4.8 5.8 4.8 8.7a4.8 4.8 0 0 1-9.6 0c0-2.9 2.2-5.3 4.8-8.7z" fill="' + TL + '" stroke="' + T + '" stroke-width="1.8"/>')]
   ];
-  var ALL = {}; FLOW.concat(SYMP, MOOD, DIS).forEach(function (x) { ALL[x[0]] = x; });
+  var PU = '#7c5cf0', PUL = '#e6defd', BL = '#3b7bf0', BLL = '#dbe6ff', GR = '#1f9d6b', GRL = '#d3f2e4', PK = '#e5508a', PKL = '#fbd9e7';
+  var bolt = function (n) { return glyph('<circle cx="16" cy="16" r="12" fill="' + PUL + '"/><path d="M17.5 5 9.5 17.5h6l-1.5 9.5 8.5-13h-6z" fill="' + (n > 1 ? PU : 'none') + '" stroke="' + PU + '" stroke-width="1.8" stroke-linejoin="round"' + (n === 1 ? ' stroke-dasharray="3 2.4"' : '') + '/>' + (n > 2 ? '<path d="M5 9l2.5 1.5M27 9l-2.5 1.5M4.5 22l2.6-.8M27.5 22l-2.6-.8" stroke="' + PU + '" stroke-width="1.8" stroke-linecap="round"/>' : '') + ''); };
+  var moon = function (n) { return glyph('<circle cx="16" cy="16" r="12" fill="' + BLL + '"/><path d="M19.5 7.5a9 9 0 1 0 5 15.2A9.5 9.5 0 0 1 19.5 7.5z" fill="' + BL + '"/>' + (n === 1 ? '<path d="M7 7l5 5M12 7l-5 5" stroke="' + BL + '" stroke-width="1.8" stroke-linecap="round"/>' : n === 3 ? '<path d="M8 8.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="#ffd25c"/>' : '') + ''); };
+  var skin = function (k) { return glyph('<circle cx="16" cy="16" r="11" fill="' + GRL + '" stroke="' + GR + '" stroke-width="1.8"/>' + (k === 'clear' ? '<path d="M10.5 11.5c1-1.6 2.6-2.5 4.4-2.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' : k === 'oily' ? '<path d="M12 9.5c1.4 1.9 2.6 3.2 2.6 4.8a2.6 2.6 0 0 1-5.2 0c0-1.6 1.2-2.9 2.6-4.8zM20 15.5c1.2 1.6 2.2 2.7 2.2 4a2.2 2.2 0 0 1-4.4 0c0-1.3 1-2.4 2.2-4z" fill="' + GR + '"/>' : '<path d="M9 13l3 2-2 3 3 2M19 9l1 3 3 1-1 3M18 21l2-1 1 2" fill="none" stroke="' + GR + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>')); };
+  var tummy = function (k) { return glyph('<path d="M8 6c-2 6-2 14 3 19 3 2.5 7 2.5 10 0 5-5 5-13 3-19" fill="' + OL + '" stroke="' + O + '" stroke-width="1.8" stroke-linecap="round"/>' + (k === 'nausea' ? '<path d="M11 17c1.2-1.2 2.4-1.2 3.6 0s2.4 1.2 3.6 0 2.4-1.2 3.6 0" fill="none" stroke="' + O + '" stroke-width="1.8" stroke-linecap="round"/>' : k === 'const' ? '<path d="M12 16c0-2 2-3 4-2.4s2 3 0 3.6-3 2-1.4 3.4 4 .4 4-1.6" fill="none" stroke="' + O + '" stroke-width="1.8" stroke-linecap="round"/>' : k === 'diarr' ? '<path d="M11 14c1.6 1.6 3.4 1.6 5 0s3.4-1.6 5 0M11 19c1.6 1.6 3.4 1.6 5 0s3.4-1.6 5 0" fill="none" stroke="' + O + '" stroke-width="1.8" stroke-linecap="round"/>' : '<circle cx="13" cy="16" r="2.4" fill="none" stroke="' + O + '" stroke-width="1.6"/><circle cx="18.5" cy="19.5" r="1.8" fill="none" stroke="' + O + '" stroke-width="1.6"/><circle cx="19" cy="13" r="1.4" fill="none" stroke="' + O + '" stroke-width="1.6"/>')); };
+  var stick = function (pos, kind) { return glyph('<rect x="11" y="3.5" width="10" height="25" rx="5" fill="' + (kind === 'ov' ? TL : PKL) + '" stroke="' + (kind === 'ov' ? T : PK) + '" stroke-width="1.8"/><rect x="13.5" y="10" width="5" height="10" rx="1.5" fill="#fff"/><path d="M13.5 13h5' + (pos ? 'M13.5 17h5' : '') + '" stroke="' + (kind === 'ov' ? T : PK) + '" stroke-width="1.8"/>'); };
+  var pill = function (k) { return glyph('<rect x="5" y="11" width="22" height="10" rx="5" fill="' + PUL + '" stroke="' + PU + '" stroke-width="1.8" transform="rotate(-35 16 16)"/><path d="M16 9.6 20.4 22" stroke="' + PU + '" stroke-width="1.6" transform="rotate(-35 16 16) translate(0 0)"/>' + (k === 'taken' ? '<circle cx="24" cy="24" r="5.5" fill="' + GR + '"/><path d="M21.6 24l1.7 1.7 3-3.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' : k === 'late' ? '<circle cx="24" cy="24" r="5.5" fill="#f2b632"/><path d="M24 21.4V24l1.8 1.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' : '<circle cx="24" cy="24" r="5.5" fill="#e5484d"/><path d="M22 22l4 4M26 22l-4 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>')); };
+  var food = function (k) { return glyph('<circle cx="16" cy="16" r="12" fill="' + PKL + '"/>' + (k === 'sweet' ? '<circle cx="16" cy="16" r="5" fill="' + PK + '"/><path d="M11 16 6 12.5v7zM21 16l5-3.5v7z" fill="' + PK + '"/>' : k === 'salty' ? '<path d="M12.5 12h7l1 13h-9z" fill="#fff" stroke="' + PK + '" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 12c0-3 1.5-4.5 3-4.5s3 1.5 3 4.5" fill="' + PK + '"/><circle cx="14.6" cy="9.5" r=".8" fill="#fff"/><circle cx="17.4" cy="9.5" r=".8" fill="#fff"/>' : '<path d="M8.5 14c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6c0 1.4-.9 2.2-1.8 2.4V24H10.3v-7.6C9.4 16.2 8.5 15.4 8.5 14z" fill="#f6c987" stroke="' + PK + '" stroke-width="1.8" stroke-linejoin="round"/>')); };
+  var ENERGY = [['enlow', 'Low', bolt(1)], ['enok', 'Okay', bolt(2)], ['enhigh', 'Full of it', bolt(3)]];
+  var SLEEP = [['slbad', 'Badly', moon(1)], ['slok', 'Okay', moon(2)], ['slwell', 'Well', moon(3)]];
+  var SKIN = [['skclear', 'Clear', skin('clear')], ['skoily', 'Oily', skin('oily')], ['skdry', 'Dry', skin('dry')]];
+  var CRAVE = [['crsweet', 'Sweet', food('sweet')], ['crsalty', 'Salty', food('salty')], ['crcarb', 'Carbs', food('carb')]];
+  var GUT = [['gnausea', 'Nausea', tummy('nausea')], ['gconst', 'Constipated', tummy('const')], ['gdiarr', 'Diarrhoea', tummy('diarr')], ['ggas', 'Wind', tummy('gas')]];
+  var TESTS = [['ovpos', 'Ovulation test: positive', stick(true, 'ov')], ['ovneg', 'Ovulation test: negative', stick(false, 'ov')], ['prpos', 'Pregnancy test: positive', stick(true, 'pr')], ['prneg', 'Pregnancy test: negative', stick(false, 'pr')]];
+  var PILL = [['pilltaken', 'Took it', pill('taken')], ['pilllate', 'Took it late', pill('late')], ['pillmiss', 'Missed it', pill('miss')]];
+  // what can be tracked, in the order the day's sheet shows it (Clue's way: they choose)
+  var TRACK = [['sym', 'Symptoms', 'Cramps, headaches and more'], ['mood', 'Mood', 'How you feel'], ['dis', 'Discharge', 'What it\'s like'], ['energy', 'Energy', 'Low, okay or full of it'], ['sleep', 'Sleep', 'How you slept'], ['skin', 'Skin', 'Clear, oily or dry'], ['crave', 'Cravings', 'Sweet, salty, carbs'], ['gut', 'Digestion', 'Nausea, constipation and more'], ['tests', 'Tests', 'Ovulation and pregnancy tests'], ['pill', 'The pill', 'Took it, late, or missed']];
+  var ALL = {}; FLOW.concat(SYMP, MOOD, DIS, ENERGY, SLEEP, SKIN, CRAVE, GUT, TESTS, PILL).forEach(function (x) { ALL[x[0]] = x; });
   var ART = {
     cal: '<svg viewBox="0 0 128 96" aria-hidden="true"><ellipse cx="64" cy="90" rx="44" ry="4" fill="#000" opacity=".05"/><rect x="22" y="14" width="68" height="70" rx="12" fill="#fff" stroke="#f3c6d3" stroke-width="2"/><path d="M22 26a12 12 0 0 1 12-12h44a12 12 0 0 1 12 12v8H22z" fill="#e5446d"/><path d="M38 8v12M74 8v12" stroke="#b72e52" stroke-width="4" stroke-linecap="round"/>' +
       [0, 1, 2, 3, 4].map(function (c) { return [0, 1, 2].map(function (r) { var x = 32 + c * 12, y = 44 + r * 12, k = r * 5 + c; return '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + (k >= 5 && k <= 8 ? '#e5446d' : k === 12 ? '#7c5cf0' : k === 11 || k === 13 ? '#9be3d8' : '#f1e3e8') + '"/>'; }).join(''); }).join('') +
@@ -1987,6 +2029,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   S.periods = Array.isArray(S.periods) ? S.periods.filter(function (p) { return p && /^\d{4}-\d\d-\d\d$/.test(p.s); }) : [];
   S.logs = S.logs && typeof S.logs === 'object' ? S.logs : {};
   S.set = Object.assign({ cycle: 28, len: 5, luteal: 14, temp: 'c', fert: true, bbt: false }, S.set || {});
+  S.set.track = Object.assign({ sym: true, mood: true, dis: true, energy: true, sleep: true, skin: false, crave: false, gut: false, tests: false, pill: false }, S.set.track || {});
   if (!UI.on('fert')) S.set.fert = false;
   if (!UI.on('temp')) S.set.bbt = false;
   S.setup = !!S.setup;
@@ -2090,7 +2133,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   }
   var logOf = function (k) { return S.logs[k] || null; };
   var hasLog = function (k) { var l = S.logs[k]; return !!(l && (l.flow || (l.sym && l.sym.length) || (l.mood && l.mood.length) || l.dis || l.temp || l.note)); };
-  function logBits(k) { var l = logOf(k) || {}, out = []; if (l.flow) out.push(l.flow); (l.sym || []).forEach(function (s) { out.push(s); }); (l.mood || []).forEach(function (s) { out.push(s); }); if (l.dis) out.push(l.dis); return out.filter(function (x) { return ALL[x]; }); }
+  function logBits(k) { var l = logOf(k) || {}, out = []; if (l.flow) out.push(l.flow); ['sym', 'mood'].forEach(function (g) { (l[g] || []).forEach(function (s) { out.push(s); }); }); ['dis', 'energy', 'sleep', 'pill'].forEach(function (g) { if (l[g]) out.push(l[g]); }); ['skin', 'crave', 'gut', 'tests'].forEach(function (g) { (l[g] || []).forEach(function (s) { out.push(s); }); }); return out.filter(function (x) { return ALL[x]; }); }
 
   /* ---------- changing period days ---------- */
   function startPeriod(k) {
@@ -2211,6 +2254,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var bits = logBits(t);
     $('#logged').innerHTML = chips(bits) + (l.temp ? '<span class="pd-tagchip" style="padding-left:11px">' + l.temp + '°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span>' : '') + (l.note ? '<span class="pd-tagchip" style="padding-left:11px">Note</span>' : '');
     $('#today-n').textContent = bits.length ? plural(bits.length, 'thing') + ' logged' : '';
+    renderCards(t, l);
 
     // your cycle
     var lp = last(), cyc = R.cyc, len = R.len, own = ownData();
@@ -2226,6 +2270,31 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var ph = lp ? phaseOf(t) : '';
     $('#phase').hidden = !ph;
     if (ph) { var P = PH[ph]; $('#phase').innerHTML = '<div class="pd-phase"><span class="pic" style="background:' + P[3] + '">' + ART.phase[P[2]] + '</span><div><b>' + P[0] + '</b><p>' + P[1] + '</p></div></div>'; }
+  }
+  // Ways to feel better, in our own words, from the NHS's advice on period pain and PMS.
+  var EASE = {
+    cramps: ['Easing cramps', 'Warmth on your tummy or a warm bath, gentle exercise like walking or swimming, and painkillers such as ibuprofen or paracetamol can help. Check the label.'],
+    head: ['Easing a headache', 'Drink some water, rest somewhere dim and quiet, and eat something if you haven\'t for a while. Painkillers can help: check the label.'],
+    bloat: ['Easing bloating', 'Smaller meals, less salt, plenty of water and a short walk often help.'],
+    tired: ['When you\'re tired', 'An earlier night, a short walk in daylight and regular meals can lift your energy.'],
+    back: ['Easing backache', 'Warmth on your lower back, gentle stretches and moving about help more than lying still.'],
+    tender: ['Sore breasts', 'A well-fitting, supportive bra, including at night, can make them more comfortable.']
+  };
+  function renderCards(t, l) {
+    var el = $('#cards'); if (!el) return;
+    var cards = [], ph = last() ? phaseOf(t) : '';
+    if (S.set.fert && ph) {
+      var R = marks(), nx = R.next, ovu = add(nx, -S.set.luteal); if (ovu < t && !R.late) ovu = add(ovu, R.cyc);
+      var lvl = t === ovu ? 'Highest' : ph === 'ovu' ? 'Higher' : 'Lower', col = lvl === 'Lower' ? '#1ea995' : '#7c5cf0';
+      cards.push('<button class="pd-ic" type="button" data-cd="cal" style="--k:' + col + '"><small>Chance of pregnancy</small><b>' + lvl + '</b><span>' + (lvl === 'Lower' ? 'Outside your estimated fertile days.' : 'In your estimated fertile window.') + ' Not a way to prevent pregnancy.</span></button>');
+    }
+    var sym = (l.sym || []).filter(function (s) { return EASE[s]; })[0];
+    if (sym) cards.push('<button class="pd-ic" type="button" data-cd="ease" data-s="' + sym + '" style="--k:#e9733a"><small>Feel better</small><b>' + EASE[sym][0] + '</b><span>' + EASE[sym][1] + '</span></button>');
+    else if (ph) cards.push('<button class="pd-ic" type="button" data-cd="phase" style="--k:#e5446d"><small>Your body today</small><b>' + PH[ph][0] + '</b><span>' + PH[ph][1] + '</span></button>');
+    var tracked = TRACK.filter(function (x) { return S.set.track[x[0]]; }).length;
+    cards.push('<button class="pd-ic" type="button" data-cd="track" style="--k:#3b7bf0"><small>Track more</small><b>' + tracked + ' of ' + TRACK.length + ' things</b><span>Choose what you log each day: sleep, skin, tests, the pill and more.</span></button>');
+    el.innerHTML = cards.join('');
+    $$('#cards [data-cd]').forEach(function (b) { b.onclick = function () { var w = b.getAttribute('data-cd'); if (w === 'cal') { renderCal(); UI.show('cal'); } else if (w === 'track') { renderSet(); UI.push('set'); setTimeout(function () { var x = $('#s-track'), sc = $('#set .ui-scroll'); if (x && sc) sc.scrollTo({ top: Math.max(0, x.offsetTop - 60), behavior: 'smooth' }); }, 380); } else openLog(today(), w === 'ease' ? 'sym' : null); }; });
   }
   function row(col, ic, title, value, sub) { return '<div class="pd-row"><span class="dot" style="background:color-mix(in srgb,' + col + ' 14%,var(--surface));color:' + col + '">' + icon(ic) + '</span><div class="m"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div><div class="v">' + value + '</div></div>'; }
 
@@ -2260,6 +2329,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
   /* ---------- insights ---------- */
   function renderIns() {
+    setTimeout(renderMore, 0);
     refresh(); var R = marks(), cs = goodCycles(), t = today(), lens = cs.map(function (c) { return c.len; });
     var own = ownData(), tag = own ? (irregular() ? '<span class="ui-tag warn">Varies a lot</span>' : '<span class="ui-tag good">Regular</span>') : '<span class="ui-tag">Not enough yet</span>';
     $('#ins-figs').innerHTML = '<div class="pd-figs"><div class="pd-fig"><small>Average cycle</small><b>' + R.cyc + '<em>days</em></b>' + tag + '</div><div class="pd-fig"><small>Average period</small><b>' + R.len + '<em>days</em></b></div></div>' +
@@ -2289,6 +2359,26 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       return '<div class="pd-symp" style="--k:' + col + '"><span class="t" style="background:color-mix(in srgb,' + col + ' 14%,var(--surface))">' + x[2] + '</span><div class="m"><b>' + x[1] + '</b><span>' + plural(tally[s], 'time') + (ph ? ' · ' + WHEN[ph] : '') + '</span></div><div class="ui-progress"><i style="width:' + (tally[s] / mx * 100).toFixed(0) + '%"></i></div></div>';
     }).join('') : '<div class="pd-empty">' + ART.empty + '<p>Log how you feel on a few days, and this shows what comes up most and at which point in your cycle.</p></div>';
   }
+  function renderMore() {
+    var el = $('#ins-more'); if (!el) return;
+    var R = marks(), cs = goodCycles(), html = '', own = ownData();
+    var cyc = R.cyc, len = R.len, cOk = cyc >= 21 && cyc <= 40, lOk = len >= 2 && len <= 7;
+    html += '<div class="pd-sechead"><h2>Is this usual?</h2><span>NHS ranges</span></div><div class="pd-card"><div class="pd-rows">' +
+      row(cOk ? '#1ea995' : '#e9733a', 'calendar', 'Cycle length', cyc + ' days', cOk ? 'Usual is 21 to 40' : 'Outside 21 to 40') +
+      row(lOk ? '#1ea995' : '#e9733a', 'drop', 'Period length', len + ' days', lOk ? 'Usual is 2 to 7' : 'Outside 2 to 7') + '</div>' +
+      '<p class="pd-note" style="margin:10px 2px 0">' + (own ? 'From your own dates.' : 'From your settings until you\'ve logged a few periods.') + ' A cycle counts from the first day of one period to the day before the next.</p></div>';
+    if (S.set.bbt) {
+      var pts = Object.keys(S.logs).filter(function (k) { return S.logs[k].temp && diff(k, today()) <= 70; }).sort().map(function (k) { return { t: parse(k).getTime(), v: num(S.logs[k].temp) }; }).filter(function (p) { return p.v > 30; });
+      html += '<div class="pd-sechead"><h2>Your temperature</h2><span>' + (pts.length ? 'Last 10 weeks' : '') + '</span></div><div class="pd-card">' + (pts.length >= 2 ? '<div id="ins-temp"></div><p class="pd-note" style="margin:8px 2px 0">Taken first thing, before you get up. It often rises a little after ovulation and stays up until your period.</p>' : '<div class="pd-empty">' + ART.empty + '<p>Log your temperature first thing on a few mornings, and the line shows here.</p></div>') + '</div>';
+      el.innerHTML = html + gpCard();
+      if (pts.length >= 2) UI.line($('#ins-temp'), { points: pts, height: 150, fmt: function (v) { return (Math.round(v * 100) / 100) + '°'; } });
+      return;
+    }
+    el.innerHTML = html + gpCard();
+  }
+  function gpCard() {
+    return '<div class="pd-sechead"><h2>When to see a GP</h2></div><div class="pd-card"><p class="pd-gp">The NHS says to see a GP if your periods suddenly change, are very heavy or very painful, if you bleed between periods or after sex, or if they stop and you\'re not pregnant. You can also call NHS 111.</p></div>';
+  }
   function reportText() {
     var R = marks(), cs = goodCycles(), lines = [], name = document.title || 'Period Tracker';
     lines.push('Period summary (' + name + '), ' + nice(today(), { day: 'numeric', month: 'long', year: 'numeric' }));
@@ -2317,24 +2407,33 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   }
   function renderLog() {
     var k = LD; if (!k) return;
-    var l = S.logs[k] || {}, has = function (arr, v) { return (arr || []).indexOf(v) >= 0; };
+    var l = S.logs[k] || {}, has = function (arr, v) { return (arr || []).indexOf(v) >= 0; }, on = function (g) { return !!S.set.track[g]; };
     $('#log-title').textContent = k === today() ? 'Today' : nice(k, { weekday: 'short', day: 'numeric', month: 'long' });
     var body = $('#log-body'), top = body.scrollTop;
     body.innerHTML =
       '<div class="pd-lgroup" id="lg-flow" style="padding-top:8px"><b>Period<small>' + (isPer(k) ? 'A period day' : 'Tap a flow to mark it a period day') + '</small></b>' + grid('flow', FLOW, function (v) { return l.flow === v; }, '#e5446d', 'var(--per-soft)') + '</div>' +
-      '<div class="pd-lgroup" id="lg-sym"><b>Symptoms<small>Tap all that fit</small></b>' + grid('sym', SYMP, function (v) { return has(l.sym, v); }, '#e9733a', 'color-mix(in srgb,#e9733a 13%,var(--surface2))') + '</div>' +
-      '<div class="pd-lgroup" id="lg-mood"><b>Mood<small>Tap all that fit</small></b>' + grid('mood', MOOD, function (v) { return has(l.mood, v); }, '#f2b632', 'color-mix(in srgb,#f2b632 16%,var(--surface2))') + '</div>' +
-      '<div class="pd-lgroup" id="lg-dis"><b>Discharge</b>' + grid('dis', DIS, function (v) { return l.dis === v; }, '#1ea995', 'var(--fert-soft)') + '</div>' +
+      (on('sym') ? '<div class="pd-lgroup" id="lg-sym"><b>Symptoms<small>Tap all that fit</small></b>' + grid('sym', SYMP.filter(function (x) { return has(l.sym, x[0]) || !((x[0] === 'crave' && on('crave')) || (x[0] === 'nausea' && on('gut')) || (x[0] === 'sleep' && on('sleep'))); }), function (v) { return has(l.sym, v); }, '#e9733a', 'color-mix(in srgb,#e9733a 13%,var(--surface2))') + '</div>' : '') +
+      (on('mood') ? '<div class="pd-lgroup" id="lg-mood"><b>Mood<small>Tap all that fit</small></b>' + grid('mood', MOOD, function (v) { return has(l.mood, v); }, '#f2b632', 'color-mix(in srgb,#f2b632 16%,var(--surface2))') + '</div>' : '') +
+      (on('dis') ? '<div class="pd-lgroup" id="lg-dis"><b>Discharge</b>' + grid('dis', DIS, function (v) { return l.dis === v; }, '#1ea995', 'var(--fert-soft)') + '</div>' : '') +
+      (on('energy') ? '<div class="pd-lgroup" id="lg-energy"><b>Energy</b>' + grid('energy', ENERGY, function (v) { return l.energy === v; }, PU, 'color-mix(in srgb,' + PU + ' 13%,var(--surface2))') + '</div>' : '') +
+      (on('sleep') ? '<div class="pd-lgroup" id="lg-sleep"><b>Sleep<small>How you slept last night</small></b>' + grid('sleep', SLEEP, function (v) { return l.sleep === v; }, BL, 'color-mix(in srgb,' + BL + ' 13%,var(--surface2))') + '</div>' : '') +
+      (on('skin') ? '<div class="pd-lgroup" id="lg-skin"><b>Skin</b>' + grid('skin', SKIN, function (v) { return has(l.skin, v); }, GR, 'color-mix(in srgb,' + GR + ' 13%,var(--surface2))') + '</div>' : '') +
+      (on('crave') ? '<div class="pd-lgroup" id="lg-crave"><b>Cravings</b>' + grid('crave', CRAVE, function (v) { return has(l.crave, v); }, PK, 'color-mix(in srgb,' + PK + ' 13%,var(--surface2))') + '</div>' : '') +
+      (on('gut') ? '<div class="pd-lgroup" id="lg-gut"><b>Digestion</b>' + grid('gut', GUT, function (v) { return has(l.gut, v); }, '#e9733a', 'color-mix(in srgb,#e9733a 13%,var(--surface2))') + '</div>' : '') +
+      (on('tests') ? '<div class="pd-lgroup" id="lg-tests"><b>Tests</b>' + grid('tests', TESTS, function (v) { return has(l.tests, v); }, '#1ea995', 'var(--fert-soft)') + '</div>' : '') +
+      (on('pill') ? '<div class="pd-lgroup" id="lg-pill"><b>The pill</b>' + grid('pill', PILL, function (v) { return l.pill === v; }, PU, 'color-mix(in srgb,' + PU + ' 13%,var(--surface2))') + '</div>' : '') +
       (S.set.bbt ? '<div class="pd-lgroup"><b>Temperature<small>Taken first thing</small></b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row pd-temp"><input id="lg-temp" inputmode="decimal" placeholder="' + (S.set.temp === 'f' ? '97.7' : '36.5') + '" value="' + (l.temp || '') + '"><span>°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span></label></div></div>' : '') +
-      '<div class="pd-lgroup"><b>Notes</b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row" style="align-items:flex-start;min-height:88px"><textarea id="lg-note" rows="3" maxlength="400" placeholder="Anything else about today"></textarea></label></div></div><div style="height:28px"></div>';
+      '<div class="pd-lgroup"><b>Notes</b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row" style="align-items:flex-start;min-height:88px"><textarea id="lg-note" rows="3" maxlength="400" placeholder="Anything else about today"></textarea></label></div></div><div class="ui-pad" style="margin-top:6px"><button class="ui-btn gray block" type="button" id="lg-choose">Choose what you track</button></div><div style="height:28px"></div>';
     body.scrollTop = top;
     $('#lg-note').value = l.note || '';
+    $('#lg-choose').onclick = function () { UI.close('log'); setTimeout(function () { renderSet(); UI.push('set'); setTimeout(function () { var el = $('#s-track'), sc = $('#set .ui-scroll'); if (el && sc) sc.scrollTo({ top: Math.max(0, el.offsetTop - 60), behavior: 'smooth' }); }, 360); }, 260); };
     $$('#log-body [data-g]').forEach(function (b) {
       b.onclick = function () {
         var g = b.getAttribute('data-g'), v = b.getAttribute('data-v'), L = S.logs[k] || (S.logs[k] = {});
         if (g === 'flow') {
           if (L.flow === v) delete L.flow; else { L.flow = v; if (v !== 'spot' && !isPer(k)) togglePer(k); }
-        } else if (g === 'dis') { if (L.dis === v) delete L.dis; else L.dis = v; }
+        } else if (['dis', 'energy', 'sleep', 'pill'].indexOf(g) >= 0) { if (L[g] === v) delete L[g]; else L[g] = v; }
+        else if (g === 'tests') { var ta = L.tests || (L.tests = []), ti = ta.indexOf(v), pair = v.slice(0, 2); if (ti >= 0) ta.splice(ti, 1); else { L.tests = ta.filter(function (x) { return x.slice(0, 2) !== pair; }); L.tests.push(v); } }
         else { var a = L[g] || (L[g] = []), i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); }
         clean(k); save(); refresh(); renderLog();
         if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* fine */ }
@@ -2343,12 +2442,14 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#lg-note').oninput = function () { var v = this.value; clearTimeout(noteT); noteT = setTimeout(function () { var L = S.logs[k] || (S.logs[k] = {}); if (v.trim()) L.note = v.trim(); else delete L.note; clean(k); save(); }, 400); };
     if ($('#lg-temp')) $('#lg-temp').oninput = function () { var v = num(this.value), L = S.logs[k] || (S.logs[k] = {}); if (v >= 30 && v <= 110) L.temp = Math.round(v * 100) / 100; else delete L.temp; clean(k); save(); };
   }
-  function clean(k) { var l = S.logs[k]; if (!l) return; ['sym', 'mood'].forEach(function (g) { if (l[g] && !l[g].length) delete l[g]; }); if (!Object.keys(l).length) delete S.logs[k]; }
+  function clean(k) { var l = S.logs[k]; if (!l) return; ['sym', 'mood', 'skin', 'crave', 'gut', 'tests'].forEach(function (g) { if (l[g] && !l[g].length) delete l[g]; }); if (!Object.keys(l).length) delete S.logs[k]; }
 
   /* ---------- settings ---------- */
   function renderSet() {
     var step = function (title, id, v, lo, hi, sub) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + title + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><div class="ui-stepper"><button type="button" data-st="' + id + '" data-d="-1" data-lo="' + lo + '" aria-label="Fewer">' + icon('minus', 'sm') + '</button><span style="min-width:62px">' + v + ' days</span><button type="button" data-st="' + id + '" data-d="1" data-hi="' + hi + '" aria-label="More">' + icon('add', 'sm') + '</button></div></div>'; };
     var sw = function (title, id, sub) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + title + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><button class="ui-switch" type="button" role="switch" data-sw="' + id + '" aria-label="' + title + '" aria-checked="' + (S.set[id] ? 'true' : 'false') + '"></button></div>'; };
+    $('#s-track').innerHTML = TRACK.map(function (t) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + t[1] + '</span><span class="ui-row-sub">' + t[2] + '</span></span><button class="ui-switch" type="button" role="switch" data-tk="' + t[0] + '" aria-label="Track ' + t[1].toLowerCase() + '" aria-checked="' + (S.set.track[t[0]] ? 'true' : 'false') + '"></button></div>'; }).join('');
+    $$('#s-track [data-tk]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tk'); S.set.track[g] = !S.set.track[g]; UI.sw(b, S.set.track[g]); save(); }; });
     $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 21, 45) + step('Period length', 'len', S.set.len, 2, 10) + step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'Usually 14. Change it only if a doctor told you yours.');
     $('#s-show').innerHTML = sw('Fertile window and ovulation', 'fert') + sw('Temperature', 'bbt', 'For tracking your basal body temperature') + (S.set.bbt ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Temperature in</span></span><div class="ui-seg" id="s-temp"><button type="button" data-v="c"' + (S.set.temp === 'c' ? ' class="on"' : '') + '>°C</button><button type="button" data-v="f"' + (S.set.temp === 'f' ? ' class="on"' : '') + '>°F</button></div></div>' : '');
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe" data-confirm="Every period and every day you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';

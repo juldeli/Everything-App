@@ -42,8 +42,8 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#first-build', say: 'Tap here to start a habit you want to build.' },
       { sel: '#popular', say: 'Or add one of these in a single tap.' },
-      { sel: '.hb-check', say: 'Tap the circle each day you do it.' },
-      { sel: '[data-tab=stats]', say: 'Your streaks and progress are in here.', need: '.hb-check' },
+      { sel: '.hb-act', say: 'Tap here each time you do it. Tap the row to change the day.' },
+      { sel: '#home [data-tab=over]', say: 'Every habit as a year of squares is in here.', need: '.hb-act' },
     ],
   },
   calories: {
@@ -60,6 +60,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '[data-act]', say: 'Tap here when your period starts and ends, so it learns your cycle.' },
       { sel: '#quick', say: 'Tap these to note how you feel today.' },
+      { sel: '#cards', say: 'Swipe these cards for your chance of pregnancy and ways to feel better.', need: '#cards .pd-ic' },
       { sel: '[data-tab=cal]', say: 'Your calendar shows past and coming periods.' },
     ],
   },
@@ -83,7 +84,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#ask-log', say: 'Tap here each morning to log how you slept.' },
       { sel: '#energy', say: 'Your energy through the day, worked out from your sleep.' },
       { sel: '#why', say: 'Tap to see how your sleep score is worked out.' },
-      { sel: '[data-tab=wd]', say: 'Breathing and a plan for bedtime are in Wind down.' },
+      { sel: '[data-tab=wd]', say: 'Breathing, sounds and a body scan for bedtime are in Wind down.' },
     ],
   },
   budget: {
@@ -129,8 +130,8 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#presets', say: "Pick what you're quitting to start counting." },
       { sel: '#sos', say: 'Feeling an urge? Tap here to ride it out.' },
-      { sel: '#check', say: 'Check in each evening to keep your run going.' },
-      { sel: '[data-prog]', say: 'Your milestones and calendar are in here.', need: '#sos' },
+      { sel: '#home [data-tab=wins]', say: 'The money you keep and your health coming back are in Wins.', need: '#sos' },
+      { sel: '#home [data-tab=prog]', say: 'Your milestones and every free day are in Progress.', need: '#sos' },
     ],
   },
   focus: {
@@ -165,7 +166,8 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#cups', say: 'Tap a cup each time you drink.' },
       { sel: '#add-other', say: 'Had tea or juice? Add any drink here.' },
-      { sel: '[data-tab=hist]', say: 'Your days and streaks are in History.' },
+      { sel: '#boost', say: 'On a hot day or after a workout, tap to raise today\'s goal.' },
+      { sel: '[data-tab=chal]', say: 'Try a challenge, like a fizz-free week.' },
     ],
   },
   running: {

@@ -879,6 +879,15 @@
       if (!first) first = b;
       var sc = b.closest('.ui-screen'); if (!firstTop && (!sc || sc === top_() || sc.contains(top_()))) firstTop = b;
     }
+    // A bar at the top of a screen that is not opened from another (no back button) only repeats what the strip above
+    // already says (Julian, 17 December: a light band under the strip, and "Today" sliding under it when scrolled). A
+    // floating one goes; a fixed one goes when nothing is left in it to tap, and otherwise keeps its buttons but not its title.
+    var navs = doc.querySelectorAll('.ui-nav');
+    for (var v = 0; v < navs.length; v++) {
+      var nv = navs[v]; if (nv.closest('.ui-sheet') || nv.querySelector('.back, [data-back], [aria-label="Back"], [aria-label="back"]')) continue;
+      var live = Array.prototype.some.call(nv.querySelectorAll('button, a, [role=button]'), function (x) { return !x.classList.contains('ui-host-hide') && getComputedStyle(x).display !== 'none'; });
+      if (nv.classList.contains('float') || !live) nv.classList.add('ui-host-navoff'); else nv.classList.add('ui-host-notitle');
+    }
     // The strip's button goes straight to the app's settings only when they are a settings screen the kit can end with
     // Report and Remove; otherwise Everything's own sheet opens with the app's settings as its first row.
     var pick = firstTop || first, msg = pick ? JSON.stringify([{ id: pick.dataset.hostid, label: doc.querySelector('.ui-settings .ui-scroll') ? 'Settings' : 'App settings' }]) : '[]';
