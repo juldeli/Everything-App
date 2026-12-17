@@ -2347,7 +2347,9 @@ def first_tips(browser, tag, width, height, dark):
       return { inside: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight, ring: g.left <= c.left && g.right >= c.right && g.top <= c.top && g.bottom >= c.bottom, apart: t.top >= g.bottom || t.bottom <= g.top, blur: /blur/.test(getComputedStyle(h.querySelector('.dim')).backdropFilter || getComputedStyle(h.querySelector('.dim')).webkitBackdropFilter || '') } }""")
     assert all(geo.values()), 'the tip should sit on screen beside the cups, with a ring round them and the rest blurred: ' + str(geo)
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(900)
-    assert say().inner_text().startswith('Had tea or juice') and fr.locator('everything-tips .next').inner_text() == 'Got it', 'Next should move to the second tip, the last of this pair'
+    # Water's other tips (17 December: four of them): the second of the pair is whichever comes next on screen
+    second = say().inner_text()
+    assert second.startswith(('Had tea or juice', 'On a hot day')) and fr.locator('everything-tips .next').inner_text() == 'Got it', 'Next should move to the second tip, the last of this pair: ' + second
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(700)
     assert fr.locator('everything-tips').count() == 0, 'Got it should take the tips away'
     before = fr.locator('#num').inner_text()
@@ -2357,7 +2359,8 @@ def first_tips(browser, tag, width, height, dark):
     # The next visit: only the tip not seen yet, and the cross turns them all off.
     open_app(0)
     say().wait_for(timeout=9000)
-    assert say().inner_text().startswith('Your days and streaks'), 'a tip seen once is never shown again, the one left comes next time: ' + say().inner_text()
+    third = say().inner_text()
+    assert third != second and third.startswith(('Had tea or juice', 'On a hot day', 'Try a challenge')), 'a tip seen once is never shown again, one left comes next time: ' + third
     fr.locator('everything-tips .x').click(); page.wait_for_timeout(600)
     assert fr.locator('everything-tips').count() == 0, 'the cross should take the tips away'
     r.home(); page.wait_for_timeout(500)
