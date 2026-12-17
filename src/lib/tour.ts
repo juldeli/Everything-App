@@ -154,6 +154,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     wait: '#f-go',
     tips: [
       { sel: '#tiles', say: 'Tap a tile to log a feed, a sleep or a nappy.' },
+      { sel: '#night', say: 'For night feeds, tap the moon to dim the screen.' },
       { sel: '[data-ins]', say: 'Patterns and growth are in Insights.' },
     ],
   },
