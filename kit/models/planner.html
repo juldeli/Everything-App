@@ -3,7 +3,7 @@
 IDEA: Your day as a timeline: tap a task to start, tick it off, see the free time between.
 SHORT: Your day as a timeline
 PALETTE: #ffffff, #ef6f6c, #f6f4f4, #1f1a1c, #4f7cac
-MODEL: Structured, Tiimo, Things -->
+MODEL: Structured, TimeBloc, Tiimo, Calendars, Things -->
 <html lang="en" data-seed="#ef6f6c" data-mood="light" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1"
   data-pin="bg:#ffffff;surface:#f7f5f5;surface2:#ffffff;ink:#1f1a1c;ink2:#6e6669;ink3:#a8a0a3;line:#ece7e8;fill:#f2eeef;fill2:#e6e0e1;accent:#e8615e;accent-soft:#fde9e8;accent-ink:#ffffff">
 <head>
@@ -40,6 +40,20 @@ MODEL: Structured, Tiimo, Things -->
 "say": "Every day, some days or once a month",
 "icon": "repeat",
 "hide": "#tk-rep"
+},
+{
+"id": "routines",
+"label": "Routines",
+"say": "A morning or evening routine, added to a day in one tap",
+"icon": "sun",
+"hide": "#v-rt"
+},
+{
+"id": "week",
+"label": "Week view",
+"say": "The whole week at a glance, task by task",
+"icon": "grid",
+"hide": "#v-wk"
 }
 ]
 </script>
@@ -173,6 +187,54 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 #mo-cal .ui-cal-d.has > span { position: relative; }
 #mo-cal .ui-cal-d.has > span::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
 @media (min-width: 640px) { .pl-row { grid-template-columns: 60px 60px minmax(0, 1fr) 44px; } }
+
+/* the task going on now (TimeBloc) */
+.pl-nb { display: block; width: 100%; max-width: 220px; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.pl-nb i { display: block; height: 100%; border-radius: 3px; background: currentColor; transition: width 600ms var(--ease); }
+.pl-row .bd em.left { color: var(--accent); font-weight: 600; }
+
+/* the week at a glance (Structured) */
+.pl-wv { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 14px calc(var(--side) - 6px) 0; }
+.pl-wc { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 10px; border-radius: 18px; background: var(--surface); min-height: 260px; text-align: center; color: var(--ink); }
+.pl-wc.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.pl-wc.on { background: var(--accent-soft); }
+.pl-wc small { font: 600 11px/14px var(--ui-font); color: var(--ink3); text-transform: none; }
+.pl-wc > b { font: 700 16px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
+.pl-wc.today > b { color: var(--accent); }
+.pl-wi { position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+.pl-wi svg.ui-i { width: 17px; height: 17px; }
+.pl-wi.done { opacity: .35; }
+.pl-wi.long { height: 46px; border-radius: 16px; }
+.pl-wc .more { font: 600 11px/14px var(--ui-font); color: var(--ink3); }
+.pl-wc .bar { width: 70%; height: 4px; border-radius: 2px; background: var(--fill2); overflow: hidden; margin-top: auto; }
+.pl-wc .bar i { display: block; height: 100%; background: var(--accent); }
+.pl-wnote { margin: 12px var(--side) 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
+
+/* routines (TimeBloc, Structured) */
+.pl-rts { display: grid; gap: 12px; padding: 0 var(--side); }
+.pl-rt { border-radius: 22px; background: var(--surface); padding: 14px 14px 12px; }
+.pl-rt .top { display: flex; align-items: flex-start; gap: 10px; }
+.pl-rt .top .tx { flex: 1; min-width: 0; }
+.pl-rt h3 { margin: 0; font: 700 18px/23px var(--ui-font); }
+.pl-rt p { margin: 2px 0 0; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.pl-rt .ed { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); flex: none; }
+.pl-rt .ed svg.ui-i { width: 17px; height: 17px; }
+.pl-rt .ics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pl-rt .ics span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.pl-rt .ics span svg.ui-i { width: 17px; height: 17px; }
+.pl-rt .go { display: flex; gap: 8px; margin-top: 12px; }
+.pl-rt .go .ui-btn { flex: 1; height: 40px; }
+.pl-rt.tpl { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+.pl-ri { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 30px; gap: 8px; align-items: center; padding: 8px 0; }
+.pl-ri + .pl-ri { box-shadow: inset 0 .5px 0 var(--line); }
+.pl-ri .c { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.pl-ri .c svg.ui-i { width: 17px; height: 17px; }
+.pl-ri input { min-width: 0; border: 0; background: none; font: 500 16px/21px var(--ui-font); color: var(--ink); padding: 6px 0; }
+.pl-ri .st { display: flex; align-items: center; gap: 4px; }
+.pl-ri .st button { width: 28px; height: 28px; border-radius: 50%; background: var(--fill); font: 600 16px/1 var(--ui-font); color: var(--ink); }
+.pl-ri .st b { min-width: 46px; text-align: center; font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; }
+.pl-ri .x { width: 30px; height: 30px; display: grid; place-items: center; color: var(--ink3); }
+.pl-ri .x svg.ui-i { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
@@ -183,7 +245,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     <div class="ui-scroll">
       <div class="pl-in">
         <div class="pl-head">
-          <div class="pl-date"><h1 id="d-day"></h1><button type="button" id="d-mon" aria-label="Pick a day"></button><span class="sp"></span><button class="ui-roundbtn" type="button" id="go-today" aria-label="Today" hidden></button></div>
+          <div class="pl-date"><h1 id="d-day"></h1><button type="button" id="d-mon" aria-label="Pick a day"></button><span class="sp"></span><button class="ui-roundbtn" type="button" id="go-today" aria-label="Today" hidden></button><button class="ui-roundbtn" type="button" id="v-rt" aria-label="Routines"></button><button class="ui-roundbtn" type="button" id="v-wk" aria-label="Week view"></button></div>
           <div class="pl-week" id="week"></div>
         </div>
         <div id="tl-body"></div>
@@ -245,6 +307,12 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     </nav>
   </section>
 
+  <!-- Routines -->
+  <section class="ui-screen" id="rt" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Routines</div><div class="ui-nav-r"><button class="ui-navbtn" type="button" id="rt-new" aria-label="New routine"></button></div></header>
+    <div class="ui-scroll"><div class="pl-in"><div style="padding:4px var(--side) 0"><h1 style="margin:0;font:800 30px/36px var(--ui-display);letter-spacing:-0.03em">Routines</h1><p style="margin:2px 0 14px;font:400 15px/20px var(--ui-font);color:var(--ink2)" id="rt-sub"></p></div><div id="rt-body"></div><div style="height:32px"></div></div></div>
+  </section>
+
   <!-- Settings -->
   <section class="ui-screen has-tabbar" id="set" data-sub="Your days, on this phone" hidden>
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
@@ -284,6 +352,12 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   <div class="ui-sheet-body"><div class="ui-list" id="mn-list"></div></div>
 </div>
 
+<div class="ui-sheet full" id="sh-rt" hidden role="dialog" aria-labelledby="re-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-rt">Cancel</button><h2 id="re-t">New routine</h2><button class="ui-navbtn strong" type="button" id="re-save">Save</button></div>
+  <div class="ui-sheet-body"><div style="padding:0 var(--side)" id="re-body"></div><div style="height:24px"></div></div>
+</div>
+
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Copy your tasks">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Done</button><h2>Your tasks</h2><span></span></div>
@@ -317,6 +391,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   if (fresh) S = {};
   S.tasks = Array.isArray(S.tasks) ? S.tasks.filter(function (t) { return t && t.id && t.title; }) : [];
   S.set = Object.assign({ wake: '07:00', sleep: '22:30', week: 1, free: true, routine: false }, S.set || {});
+  S.routines = Array.isArray(S.routines) ? S.routines.filter(function (r) { return r && r.id && Array.isArray(r.items); }) : [];
   var save = function () { UI.store.set(KEY, S); };
   var taskOf = function (id) { return S.tasks.filter(function (t) { return t.id === id; })[0] || null; };
 
@@ -366,7 +441,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   function renderHead() {
     var d = parse(V.day);
     $('#d-day').textContent = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-    $('#d-mon').innerHTML = d.getFullYear() + icon('forward');
+    $('#d-mon').innerHTML = (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : '') + icon('forward');
     var gt = $('#go-today'); gt.hidden = V.day === today();
     var start = S.set.week === 7 ? addDays(V.day, -(parse(V.day).getDay())) : mondayOf(V.day), html = '';
     for (var i = 0; i < 7; i++) {
@@ -378,6 +453,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   }
   function renderTimeline() {
     renderHead();
+    $('#v-wk').innerHTML = icon(WV ? 'list' : 'calendar'); $('#v-wk').setAttribute('aria-label', WV ? 'Day view' : 'Week view'); $('#v-wk').classList.toggle('on', WV);
+    if (WV && UI.on('week')) { $('#tl-body').innerHTML = weekHtml(); $$('#tl-body [data-wk]').forEach(function (b) { b.onclick = function () { V.day = b.getAttribute('data-wk'); WV = false; renderTimeline(); }; }); return; }
     var all = dayTasks(V.day), allDay = all.filter(function (t) { return t.allDay || !t.start; }), list = timed(all), html = '';
     if (!S.set.routine && !S.tasks.length) {
       html += '<div class="pl-empty">' + ART + '<h3>Plan your day</h3><p>Start with when you get up and when you go to bed. Everything else fits in between.</p>' +
@@ -416,7 +493,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       html += '<div class="pl-row' + (done ? ' done' : '') + '" style="color:' + col(t.col) + '">' +
         '<span class="tm" style="' + (inNow ? 'color:var(--accent);font-weight:700' : '') + '">' + (inNow ? clock(nm) : clock(s)) + '</span>' +
         '<button type="button" class="cap" data-open="' + t.id + '" style="height:' + Math.round(h) + 'px;padding-top:' + (h <= 76 ? Math.max(0, Math.round((h - 24) / 2)) : 12) + 'px;background:' + col(t.col) + '" aria-label="Open ' + esc(t.title) + '">' + icon(t.ic || 'check') + '</button>' +
-        '<button type="button" class="bd" data-open="' + t.id + '" style="min-height:' + Math.round(h) + 'px;color:var(--ink)"><small>' + clock(s) + (m > 1 ? '–' + clock(e) + ' (' + dur(m) + ')' : '') + (inNow ? ', now' : '') + '</small><b>' + esc(t.title) + '</b>' + (subs || t.rep && t.rep.kind !== 'once' ? '<em>' + esc([subs, repTxt(t.rep)].filter(Boolean).join(', ')) + '</em>' : '') + '</button>' +
+        '<button type="button" class="bd" data-open="' + t.id + '" style="min-height:' + Math.round(h) + 'px;color:var(--ink)"><small>' + clock(s) + (m > 1 ? '–' + clock(e) + ' (' + dur(m) + ')' : '') + (inNow ? ', now' : '') + '</small><b>' + esc(t.title) + '</b>' + (inNow ? '<span class="pl-nb" style="color:' + col(t.col) + '"><i style="width:' + Math.round((nm - s) / m * 100) + '%"></i></span><em class="left">' + esc(dur(e - nm)) + ' left</em>' : '') + (subs || t.rep && t.rep.kind !== 'once' ? '<em>' + esc([subs, repTxt(t.rep)].filter(Boolean).join(', ')) + '</em>' : '') + '</button>' +
         '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>';
       prevEnd = Math.max(prevEnd || 0, e);
     });
@@ -427,6 +504,83 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $$('#tl-body [data-done]').forEach(function (b) { b.onclick = function () { toggleDone(b.getAttribute('data-done'), V.day); }; });
     // all-day circles: a long press opens, a tap ticks
     $$('#tl-body .pl-ad').forEach(function (b) { var tmr = null, long = false; b.onpointerdown = function () { long = false; tmr = setTimeout(function () { long = true; var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t); }, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = function () { clearTimeout(tmr); }; b.onclick = function (e) { e.stopImmediatePropagation(); if (!long) toggleDone(b.getAttribute('data-open'), V.day); }; });
+  }
+
+  /* ---------- routines (TimeBloc, Structured): a set of steps added to a day in one tap ---------- */
+  var RT_READY = [
+    { name: 'Morning routine', ic: 'sun', col: 5, start: '07:00', items: [['Wake up', 'sun', 10], ['Make the bed', 'bed', 5], ['Shower', 'drop', 15], ['Breakfast', 'cup', 20], ['Get dressed', 'person', 10]] },
+    { name: 'Wind down', ic: 'moon', col: 2, start: '21:30', items: [['Screens off', 'phone', 5], ['Read', 'book', 20], ['Skincare', 'drop', 10], ['Go to bed', 'moon', 15]] },
+    { name: 'Start work', ic: 'briefcase', col: 1, start: '09:00', items: [['Check messages', 'chat', 15], ['Plan the day', 'pen', 10], ['Deep work', 'briefcase', 90]] },
+    { name: 'Workout', ic: 'dumbbell', col: 4, start: '17:30', items: [['Warm up', 'walk', 10], ['Workout', 'dumbbell', 45], ['Stretch', 'person', 10], ['Shower', 'drop', 15]] },
+    { name: 'Sunday reset', ic: 'home', col: 3, start: '10:00', items: [['Tidy up', 'home', 30], ['Laundry', 'shirt', 45], ['Food shop', 'cart', 60], ['Plan the week', 'calendar', 20]] }
+  ];
+  var rtMins = function (r) { return r.items.reduce(function (a, x) { return a + (x.mins || 0); }, 0); };
+  function openRoutines() { renderRoutines(); UI.push('rt'); }
+  function renderRoutines() {
+    var day = V.day, dayTxt = day === today() ? 'today' : day === addDays(today(), 1) ? 'tomorrow' : parse(day).toLocaleDateString('en-GB', { weekday: 'long' });
+    $('#rt-sub').textContent = 'A routine adds its steps to ' + dayTxt + ' in one tap, one after the other.';
+    var card = function (r, i, tpl) {
+      return '<div class="pl-rt' + (tpl ? ' tpl' : '') + '"><div class="top"><span class="tx"><h3>' + esc(r.name) + '</h3><p>' + clock(mins(r.start)) + ' · ' + dur(rtMins(r)) + ' · ' + plural(r.items.length, 'step') + '</p></span>' + (tpl ? '' : '<button type="button" class="ed" data-re="' + i + '" aria-label="Edit ' + esc(r.name) + '">' + icon('edit') + '</button>') + '</div>' +
+        '<div class="ics">' + r.items.slice(0, 9).map(function (x) { return '<span style="background:' + col(x.col != null ? x.col : r.col) + '" title="' + esc(x.title) + '">' + icon(x.ic || 'check') + '</span>'; }).join('') + '</div>' +
+        '<div class="go">' + (tpl ? '<button class="ui-btn tinted" type="button" data-rtu="' + i + '">Use this routine</button>' : '<button class="ui-btn" type="button" data-rta="' + i + '">Add to ' + esc(dayTxt) + '</button>') + '</div></div>';
+    };
+    var mine = S.routines, have = {}; mine.forEach(function (r) { have[r.name] = 1; });
+    var ready = RT_READY.filter(function (r) { return !have[r.name]; });
+    $('#rt-body').innerHTML = (mine.length ? '<div class="pl-rts">' + mine.map(function (r, i) { return card(r, i, false); }).join('') + '</div>' : '') +
+      (ready.length ? '<div style="padding:' + (mine.length ? 26 : 0) + 'px var(--side) 10px"><h2 class="ui-title3" style="margin:0">' + (mine.length ? 'More to start from' : 'Start from one of these') + '</h2></div><div class="pl-rts">' + ready.map(function (r) { return card(fromReady(r), RT_READY.indexOf(r), true); }).join('') + '</div>' : '');
+    $$('#rt-body [data-rta]').forEach(function (b) { b.onclick = function () { addRoutine(S.routines[+b.getAttribute('data-rta')], V.day); }; });
+    $$('#rt-body [data-re]').forEach(function (b) { b.onclick = function () { openRtEd(S.routines[+b.getAttribute('data-re')]); }; });
+    $$('#rt-body [data-rtu]').forEach(function (b) { b.onclick = function () { var r = fromReady(RT_READY[+b.getAttribute('data-rtu')]); r.id = uid(); S.routines.push(r); save(); renderRoutines(); UI.toast(r.name + ' is yours. Change it any time.'); }; });
+  }
+  function fromReady(r) { return { id: '', name: r.name, ic: r.ic, col: r.col, start: r.start, items: r.items.map(function (x, i) { return { title: x[0], ic: x[1], col: (r.col + i) % 8, mins: x[2] }; }) }; }
+  function addRoutine(r, day) {
+    var at = mins(r.start), made = [], have = {}, skipped = [];
+    dayTasks(day).forEach(function (t) { have[t.title.trim().toLowerCase()] = 1; });
+    r.items.forEach(function (x) { if (have[x.title.trim().toLowerCase()]) { skipped.push(x.title); at += Math.max(5, x.mins || 15); return; } var t = { id: uid(), title: x.title, ic: x.ic || guessIcon(x.title), col: x.col != null ? x.col : r.col, date: day, start: hm(at), mins: Math.max(5, x.mins || 15), rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '', rt: r.id }; S.tasks.push(t); made.push(t); at += t.mins; });
+    S.set.routine = true; save(); renderAll(); if (UI.top() === 'rt') UI.pop();
+    UI.toast(made.length ? r.name + ' added, ' + clock(mins(r.start)) + ' to ' + clock(at) + (skipped.length ? '. ' + skipped[0] + (skipped.length > 1 ? ' and ' + (skipped.length - 1) + ' more were' : ' was') + ' already there' : '') : 'Every step is already on that day', { ms: 6000, undo: function () { S.tasks = S.tasks.filter(function (t) { return made.indexOf(t) < 0; }); save(); renderAll(); } });
+  }
+  var RE = null;
+  function openRtEd(r) {
+    RE = r ? { r: r, name: r.name, start: r.start, col: r.col, ic: r.ic, items: r.items.map(function (x) { return { title: x.title, ic: x.ic, col: x.col, mins: x.mins }; }) } : { r: null, name: '', start: S.set.wake || '07:00', col: S.routines.length % 8, ic: 'sun', items: [] };
+    $('#re-t').textContent = r ? 'Edit routine' : 'New routine'; paintRtEd(); UI.sheet('sh-rt');
+  }
+  function paintRtEd() {
+    var total = RE.items.reduce(function (a, x) { return a + x.mins; }, 0);
+    $('#re-body').innerHTML = '<input class="ui-input" id="re-n" maxlength="30" placeholder="Like Morning routine" value="' + esc(RE.name) + '" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Routine name">' +
+      '<label class="ui-row" style="cursor:default;margin-top:12px;border-radius:14px;background:var(--surface)"><span class="ui-row-icon">' + icon('clock') + '</span><span class="ui-row-main"><span class="ui-row-title">Starts at</span><span class="ui-row-sub">' + (RE.items.length ? 'Ends at ' + clock(mins(RE.start) + total) + ', ' + dur(total) + ' in all' : 'Add its steps below') + '</span></span><input type="time" id="re-s" value="' + esc(RE.start) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 16px var(--ui-font);color:var(--ink)"></label>' +
+      '<p class="ui-footnote" style="margin:18px 0 4px">Steps, in order</p><div id="re-items">' + RE.items.map(function (x, i) { return '<div class="pl-ri"><span class="c" style="background:' + col(x.col) + '">' + icon(x.ic || 'check') + '</span><input data-rn="' + i + '" maxlength="40" value="' + esc(x.title) + '" aria-label="Step ' + (i + 1) + '"><span class="st"><button type="button" data-rm="' + i + '" aria-label="5 minutes less">−</button><b>' + dur(x.mins) + '</b><button type="button" data-rp="' + i + '" aria-label="5 minutes more">+</button></span><button type="button" class="x" data-rx="' + i + '" aria-label="Remove step">' + icon('x') + '</button></div>'; }).join('') + '</div>' +
+      '<div class="pl-quick" style="margin:8px 0 0"><input class="ui-input" id="re-add" maxlength="40" placeholder="Add a step, like Stretch" enterkeyhint="done" autocomplete="off"><button class="ui-btn" type="button" id="re-addb" style="flex:none">Add</button></div>' +
+      (RE.r ? '<button class="ui-btn gray block" type="button" id="re-del" style="margin-top:22px;color:var(--bad)">Delete this routine</button><p class="ui-footnote" style="margin:8px 0 0">Steps already on your days stay there.</p>' : '');
+    var keepName = function () { RE.name = $('#re-n').value; RE.start = $('#re-s').value || RE.start; };
+    $('#re-s').onchange = function () { keepName(); paintRtEd(); };
+    $$('#re-items [data-rn]').forEach(function (inp) { inp.oninput = function () { var x = RE.items[+inp.getAttribute('data-rn')]; x.title = inp.value; x.ic = guessIcon(inp.value) !== 'check' ? guessIcon(inp.value) : x.ic; }; });
+    $$('#re-items [data-rm]').forEach(function (b) { b.onclick = function () { var x = RE.items[+b.getAttribute('data-rm')]; if (x.mins <= 5) { shake(b); return; } x.mins -= 5; keepName(); paintRtEd(); }; });
+    $$('#re-items [data-rp]').forEach(function (b) { b.onclick = function () { var x = RE.items[+b.getAttribute('data-rp')]; if (x.mins >= 240) { shake(b); return; } x.mins += 5; keepName(); paintRtEd(); }; });
+    $$('#re-items [data-rx]').forEach(function (b) { b.onclick = function () { keepName(); RE.items.splice(+b.getAttribute('data-rx'), 1); paintRtEd(); }; });
+    var add = function () { var v = $('#re-add').value.trim(); if (!v) { UI.need('#re-add', 'Type the step first'); return; } keepName(); RE.items.push({ title: v.slice(0, 40), ic: guessIcon(v), col: (RE.col + RE.items.length) % 8, mins: 15 }); paintRtEd(); setTimeout(function () { var a = $('#re-add'); if (a) a.focus(); }, 30); };
+    $('#re-addb').onclick = add; $('#re-add').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    var d = $('#re-del'); if (d) d.onclick = function () { var r = RE.r, i = S.routines.indexOf(r); S.routines.splice(i, 1); save(); UI.close('sh-rt'); renderRoutines(); UI.toast(r.name + ' deleted', { undo: function () { S.routines.splice(i, 0, r); save(); renderRoutines(); } }); };
+  }
+  $('#re-save').onclick = function () {
+    var name = $('#re-n').value.trim().slice(0, 30); if (!name) { UI.need('#re-n', 'Give the routine a name'); return; }
+    RE.items = RE.items.filter(function (x) { return x.title.trim(); }); if (!RE.items.length) { UI.need('#re-add', 'Add at least one step'); return; }
+    var start = $('#re-s').value || RE.start;
+    var r = RE.r || { id: uid() }; r.name = name; r.start = start; r.col = RE.col; r.ic = RE.items[0].ic || 'sun'; r.items = RE.items.map(function (x) { return { title: x.title.trim().slice(0, 40), ic: x.ic || guessIcon(x.title), col: x.col, mins: x.mins }; });
+    if (!RE.r) S.routines.push(r); save(); UI.close('sh-rt'); renderRoutines(); UI.toast(RE.r ? 'Saved' : name + ' made');
+  };
+
+  /* ---------- the week at a glance (Structured) ---------- */
+  var WV = false;
+  function weekHtml() {
+    var start = S.set.week === 7 ? addDays(V.day, -(parse(V.day).getDay())) : mondayOf(V.day), h = '';
+    for (var i = 0; i < 7; i++) {
+      var k = addDays(start, i), all = dayTasks(k), list = timed(all).concat(all.filter(function (t) { return t.allDay || !t.start; })), dn = all.filter(function (t) { return isDone(t, k); }).length;
+      h += '<button type="button" class="pl-wc' + (k === today() ? ' today' : '') + (k === V.day ? ' on' : '') + '" data-wk="' + k + '" aria-label="' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + plural(all.length, 'task')) + '"><small>' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'short' })) + '</small><b>' + parse(k).getDate() + '</b>' +
+        list.slice(0, 6).map(function (t) { return '<span class="pl-wi' + (isDone(t, k) ? ' done' : '') + ((t.mins || 0) >= 90 ? ' long' : '') + '" style="background:' + col(t.col) + '">' + icon(t.ic || 'check') + '</span>'; }).join('') + (list.length > 6 ? '<span class="more">+' + (list.length - 6) + '</span>' : '') +
+        (all.length ? '<span class="bar"><i style="width:' + Math.round(dn / all.length * 100) + '%"></i></span>' : '') + '</button>';
+    }
+    return '<div class="pl-wv">' + h + '</div><p class="pl-wnote">Tap a day to see it as a timeline.</p>';
   }
   function toggleDone(id, day) {
     var t = taskOf(id); if (!t) return;
@@ -651,6 +805,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     var t0 = today(), mk = function (title, ic, c, start, m, rep, extra) { var t = { id: uid(), title: title, ic: ic, col: c, date: t0, start: start, mins: m, rep: rep || { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }; Object.assign(t, extra || {}); S.tasks.push(t); return t; };
     var daily = { kind: 'daily', every: 1 }, wk = { kind: 'weekly', every: 1, days: [1, 3, 5] };
     S.set.routine = true; S.set.wake = '07:00'; S.set.sleep = '22:30';
+    [RT_READY[0], RT_READY[3]].forEach(function (r) { var x = fromReady(r); x.id = uid(); S.routines.push(x); });
     mk('Wake up', 'sun', 5, '07:00', 15, daily, { date: addDays(t0, -20) });
     mk('Yoga', 'person', 1, '07:15', 30, wk, { date: addDays(t0, -20) });
     mk('Shower', 'drop', 2, '07:45', 15, daily, { date: addDays(t0, -20) });
@@ -685,6 +840,11 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   $('#tk-save').onclick = saveTask;
   $('#d-mon').onclick = openMonth;
   $('#go-today').innerHTML = icon('calendar'); $('#go-today').onclick = function () { V.day = today(); renderTimeline(); };
+  $('#go-today').innerHTML = '<b style="font:800 13px/1 var(--ui-font)">' + new Date().getDate() + '</b>';
+  $('#v-rt').innerHTML = icon('sun'); $('#v-rt').onclick = openRoutines;
+  $('#v-wk').onclick = function () { WV = !WV; renderTimeline(); };
+  $('#rt-new').innerHTML = icon('add'); $('#rt-new').onclick = function () { openRtEd(null); };
+  $$('#rt [data-back]').forEach(function (b) { b.innerHTML = icon('back'); b.setAttribute('aria-label', 'Back'); b.onclick = function () { UI.pop(); renderAll(); }; });
   // swipe the week strip for the week before or after
   (function () { var w = $('#week'), x0 = null; w.addEventListener('pointerdown', function (e) { x0 = e.clientX; }); w.addEventListener('pointerup', function (e) { if (x0 == null) return; var dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) { V.day = addDays(V.day, dx < 0 ? 7 : -7); renderTimeline(); } }); })();
   $$('[data-tab]').forEach(function (b) {

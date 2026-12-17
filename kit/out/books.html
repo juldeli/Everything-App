@@ -3,7 +3,7 @@
 IDEA: Your shelf of books read, reading and next, with a timer for reading sessions, a goal for the year and what you've read in numbers.
 SHORT: Track every book you read
 PALETTE: #f7f4ee, #b3412e, #ffffff, #1f1a17, #2f6f6a
-MODEL: Bookly, Goodreads, StoryGraph -->
+MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 <html lang="en" data-seed="#b3412e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1">
 <head>
 <meta charset="utf-8">
@@ -36,9 +36,23 @@ MODEL: Bookly, Goodreads, StoryGraph -->
 {
 "id": "stats",
 "label": "Stats",
-"say": "Books each month, pages a day and your ratings",
+"say": "Your year in books, a calendar and badges",
 "icon": "chart",
 "hide": "[data-tab=st]"
+},
+{
+"id": "streak",
+"label": "Days in a row",
+"say": "This week, a streak, and pages or minutes a day",
+"icon": "flame",
+"hide": "#streak"
+},
+{
+"id": "lists",
+"label": "Your own lists",
+"say": "Book club, holiday reads, anything",
+"icon": "list",
+"hide": ".bk-ltab, #b-lists-sec"
 }
 ]
 </script>
@@ -1692,6 +1706,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .bk-tabs::-webkit-scrollbar { display: none; }
 .bk-tabs button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--fill); font: 600 15px/1 var(--ui-font); color: var(--ink); }
 .bk-tabs button.on { background: var(--ink); color: var(--bg); }
+.bk-ldot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
 .bk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 14px; padding: 0 var(--side); }
 .bk-cell { text-align: left; color: var(--ink); min-width: 0; }
 .bk-cell .bk-cv { width: 100%; }
@@ -1709,6 +1724,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .bk-rate button { width: 36px; height: 36px; display: grid; place-items: center; color: var(--fill2); }
 .bk-rate button.on { color: #e0a526; }
 .bk-rate svg { width: 28px; height: 28px; }
+.bk-rhint { margin: 2px 0 0 !important; font: 500 13px/17px var(--ui-font) !important; color: var(--ink3) !important; }
 .bk-stat { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 var(--side); margin-top: 22px; }
 .bk-stat div { text-align: center; }
 .bk-stat div + div { border-left: 1px solid var(--line); }
@@ -1766,6 +1782,122 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .bk-high small { display: block; font: 600 13px/17px var(--ui-font); color: var(--accent); }
 .bk-high b { display: block; font: 600 16px/21px var(--ui-font); }
 .bk-high span { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+
+/* days in a row, this week and a daily goal */
+.bk-streak { margin: 20px var(--side) 0; padding: 14px 12px 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
+.bk-stk { display: flex; align-items: center; gap: 12px; padding: 0 4px 10px; }
+.bk-stk .fl { width: 42px; height: 42px; border-radius: 14px; flex: none; display: grid; place-items: center; background: color-mix(in srgb, #f27a2b 16%, transparent); color: #e2661a; }
+.bk-stk .fl.off { background: var(--fill); color: var(--ink3); }
+.bk-stk .fl svg.ui-i { width: 23px; height: 23px; }
+.bk-stk .tx { flex: 1; min-width: 0; }
+.bk-stk b { display: block; font: 700 17px/22px var(--ui-font); }
+.bk-stk small { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-stk .ui-btn { height: 36px; padding: 0 14px; flex: none; }
+.bk-stk .done { display: inline-flex; align-items: center; gap: 4px; font: 600 14px/18px var(--ui-font); color: var(--good); flex: none; }
+.bk-stk .done svg.ui-i { width: 18px; height: 18px; stroke-width: 2.6; }
+#stk-week.ui-week { padding: 0; }
+.bk-dg { display: flex; align-items: center; gap: 10px; margin: 10px 4px 0; padding-top: 10px; box-shadow: inset 0 .5px 0 var(--line); text-align: left; width: calc(100% - 8px); color: var(--ink); }
+.bk-dg .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.bk-dg .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 600ms var(--ease); }
+.bk-dg b { font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bk-dg span { font: 500 14px/18px var(--ui-font); color: var(--ink2); white-space: nowrap; }
+
+/* a quote from the shelf */
+.bk-qcard { margin: 0 var(--side); padding: 18px 18px 14px; border-radius: 22px; position: relative; overflow: hidden; text-align: left; width: calc(100% - var(--side) * 2); display: block; }
+.bk-qcard p { margin: 0; font: 400 19px/27px var(--serif); font-style: italic; position: relative; }
+.bk-qcard small { display: block; margin-top: 10px; font: 600 13px/17px var(--ui-font); opacity: .8; position: relative; }
+.bk-qcard .mk { position: absolute; right: 10px; top: -18px; font: 700 120px/1 var(--serif); opacity: .14; }
+
+/* the kind of book */
+.bk-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--side); }
+.bk-chips button { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font: 600 14px/1 var(--ui-font); color: var(--ink); display: inline-flex; align-items: center; gap: 7px; }
+.bk-chips button i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.bk-chips button.on { background: var(--c, var(--accent)); color: #fff; }
+.bk-chips button.on i { background: #fff; }
+.bk-chips button.add { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* a reading log on a book's page */
+.bk-log { margin: 0 var(--side); border-radius: 18px; overflow: hidden; background: var(--surface); box-shadow: var(--lift); }
+.bk-log div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; font: 500 15px/20px var(--ui-font); }
+.bk-log div + div { box-shadow: inset 0 .5px 0 var(--line); }
+.bk-log span { color: var(--ink2); }
+.bk-log b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* the year in books */
+.bk-year { margin: 0 var(--side); padding: 16px; border-radius: 22px; background: linear-gradient(160deg, #2b211c, #3b2a22); color: #f7efe4; box-shadow: var(--lift); }
+.bk-year h3 { margin: 0; font: 700 22px/27px var(--serif); }
+.bk-year p { margin: 4px 0 0; font: 500 14px/19px var(--ui-font); color: rgba(247, 239, 228, .72); }
+.bk-mos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.bk-mos .bk-cv { width: 100%; border-radius: 2px 3px 3px 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.bk-mos .more { aspect-ratio: 2 / 3; border-radius: 3px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); font: 700 13px/1 var(--ui-font); }
+.bk-year .none { margin-top: 12px; padding: 18px 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); text-align: center; font: 500 14px/19px var(--ui-font); color: rgba(247, 239, 228, .72); }
+
+/* what you read */
+.bk-kinds { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
+.bk-kinds svg { width: 120px; height: 120px; }
+.bk-kinds .lg { display: grid; gap: 6px; }
+.bk-kinds .lg div { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; font: 500 14px/18px var(--ui-font); }
+.bk-kinds .lg i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.bk-kinds .lg b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* badges */
+.bk-meds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; padding: 0 var(--side); }
+.bk-med { text-align: center; font: 600 12px/15px var(--ui-font); color: var(--ink2); }
+.bk-med svg { width: 58px; height: 66px; display: block; margin: 0 auto 4px; }
+.bk-med.on { color: var(--ink); }
+
+/* a row that opens a screen */
+.bk-go { display: flex; align-items: center; gap: 12px; margin: 0 var(--side); padding: 14px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); width: calc(100% - var(--side) * 2); text-align: left; color: var(--ink); }
+.bk-go .ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.bk-go .ic svg.ui-i { width: 20px; height: 20px; }
+.bk-go b { display: block; font: 600 16px/21px var(--ui-font); }
+.bk-go small { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-go .chev { margin-left: auto; color: var(--ink3); }
+.bk-go .chev svg.ui-i { width: 18px; height: 18px; }
+.bk-go + .bk-go { margin-top: 10px; }
+
+/* the reading calendar */
+.bk-mhead { display: flex; align-items: center; gap: 8px; padding: 6px var(--side) 0; }
+.bk-mhead h2 { margin: 0 auto 0 0; font: 800 24px/30px var(--ui-display); letter-spacing: -0.015em; }
+.bk-mhead button { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
+.bk-mhead button:disabled { opacity: .35; }
+.bk-mhead button svg.ui-i { width: 20px; height: 20px; }
+.bk-mfig { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 14px var(--side) 0; padding: 12px 4px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); }
+.bk-mfig div { text-align: center; }
+.bk-mfig div + div { box-shadow: inset .5px 0 0 var(--line); }
+.bk-mfig b { display: block; font: 800 20px/24px var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.bk-mfig span { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.bk-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 5px; padding: 16px var(--side) 0; }
+.bk-cal .wd { text-align: center; font: 600 12px/16px var(--ui-font); color: var(--ink3); }
+.bk-cday { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; background: var(--fill); display: grid; place-items: center; font: 600 13px/1 var(--ui-font); color: var(--ink3); overflow: hidden; }
+.bk-cday.has { background: none; padding: 0; }
+.bk-cday.has .bk-cv { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 4px 5px 5px 4px; }
+.bk-cday.has em { position: absolute; left: 3px; top: 3px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 10px/17px var(--ui-font); font-style: normal; text-align: center; z-index: 1; }
+.bk-cday.done::before { content: ""; position: absolute; right: 4px; top: 0; width: 9px; height: 14px; background: #e0a526; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); z-index: 1; }
+.bk-cday.mark { background: var(--accent-soft); color: var(--accent); }
+.bk-cday.today { box-shadow: 0 0 0 2px var(--accent); }
+.bk-cday.fut { opacity: .45; }
+.bk-cday.pad { visibility: hidden; }
+
+/* a day, and the quotes */
+.bk-drow { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
+.bk-drow + .bk-drow { box-shadow: inset 0 .5px 0 var(--line); }
+.bk-drow .bk-cv { width: 40px; }
+.bk-drow b { display: block; font: 600 16px/21px var(--ui-font); }
+.bk-drow small { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-qs { display: grid; gap: 12px; padding: 0 var(--side); }
+.bk-qs .bk-qcard { margin: 0; width: 100%; }
+.bk-qrow { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; position: relative; }
+.bk-qrow small { margin: 0; }
+.bk-qrow button { height: 30px; padding: 0 12px; border-radius: 15px; background: rgba(255, 255, 255, .18); font: 600 13px/1 var(--ui-font); color: inherit; }
+
+/* the timer's extras */
+.bk-tchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.bk-tchips button { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font: 600 14px/1 var(--ui-font); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+.bk-tchips button svg.ui-i { width: 17px; height: 17px; }
+.bk-tchips button.on { background: var(--ink); color: var(--bg); }
+.bk-tlab { margin: 22px 0 0; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-tacts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -1778,7 +1910,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       <div class="bk-in">
         <div class="bk-top"><div><h1 class="ui-largetitle">Books</h1><p id="lib-sub"></p></div><div class="bk-rbs"><button class="bk-rb" type="button" data-settings aria-label="Settings"></button><button class="bk-rb fill" type="button" data-add aria-label="Add a book"></button></div></div>
         <div class="bk-goal" id="goal"></div>
+        <div class="bk-streak" id="streak"></div>
         <div class="bk-sec" id="now-sec"><div class="bk-sh"><h2>Reading now</h2><span id="now-s"></span></div><div class="bk-now" id="now"></div></div>
+        <div class="bk-sec" id="q-sec" hidden><div class="bk-sh"><h2>From your shelf</h2><button type="button" id="q-more">All quotes</button></div><div id="q-card"></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2 id="shelf-t">Your shelf</h2><span id="shelf-s"></span></div><div class="bk-shelf" id="shelf"></div></div>
         <div class="bk-sec"><div class="bk-tabs" id="shelves"></div><div class="bk-grid" id="grid"></div><p class="bk-empty" id="grid-empty" hidden></p></div>
         <div style="height:28px"></div>
@@ -1797,10 +1931,14 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       <div class="bk-in">
         <div class="bk-top"><div><h1 class="ui-largetitle">Stats</h1><p id="st-sub"></p></div></div>
         <div style="padding:14px var(--side) 0"><div class="ui-seg" id="st-year"></div></div>
-        <div class="bk-sec" style="margin-top:22px"><div class="bk-figs" id="st-figs"></div></div>
+        <div class="bk-sec" style="margin-top:18px"><div class="bk-year" id="st-yearbox"></div></div>
+        <div class="bk-sec" style="margin-top:26px"><div class="bk-figs" id="st-figs"></div></div>
+        <div class="bk-sec" style="margin-top:26px"><button class="bk-go" type="button" id="st-cal"><span class="ic"></span><span><b>Reading calendar</b><small id="st-cal-s"></small></span><span class="chev"></span></button><button class="bk-go" type="button" id="st-quotes"><span class="ic"></span><span><b>Your quotes</b><small id="st-q-s"></small></span><span class="chev"></span></button></div>
         <div class="bk-sec"><div class="bk-sh"><h2>Books each month</h2><span id="st-m-s"></span></div><div class="bk-panel"><div id="st-months"></div></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2>Pages, last 30 days</h2><span id="st-p-s"></span></div><div class="bk-panel"><div id="st-pages"></div></div></div>
+        <div class="bk-sec"><div class="bk-sh"><h2>What you read</h2><span id="st-k-s"></span></div><div class="bk-panel" style="padding:16px"><div id="st-kinds"></div></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2>Your ratings</h2><span id="st-r-s"></span></div><div class="bk-hist" id="st-rates"></div></div>
+        <div class="bk-sec"><div class="bk-sh"><h2>Badges</h2><span id="st-b-s"></span></div><div class="bk-meds" id="st-meds"></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2>Highlights</h2></div><div id="st-high"></div></div>
         <div style="height:28px"></div>
       </div>
@@ -1816,14 +1954,43 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title" id="b-nav"></div><div class="ui-nav-r"><button class="ui-navbtn" type="button" id="b-edit">Edit</button></div></header>
     <div class="ui-scroll">
       <div class="bk-in">
-        <div class="bk-hero"><div class="bk-cv" id="b-cv"></div><h1 id="b-title"></h1><p id="b-author"></p><div class="bk-rate" id="b-rate"></div></div>
+        <div class="bk-hero"><div class="bk-cv" id="b-cv"></div><h1 id="b-title"></h1><p id="b-author"></p><div class="bk-rate" id="b-rate"></div><p class="bk-rhint" id="b-rhint"></p></div>
         <div class="bk-sec" style="margin-top:22px"><div class="bk-status" id="b-status"></div></div>
         <div id="b-prog-wrap" class="bk-sec" style="margin-top:22px"><div class="bk-pbig"><div class="bar"><i id="b-bar"></i></div><p><span id="b-pg"></span><span id="b-pct"></span></p></div>
           <div class="bk-pacts"><button class="ui-btn" type="button" id="b-read">Start reading</button><button class="ui-btn tinted" type="button" id="b-upd">Update page</button></div></div>
         <div class="bk-stat" id="b-stat"></div>
+        <div class="bk-sec" id="b-log-sec"><div class="bk-sh"><h2>Reading log</h2><span id="b-log-s"></span></div><div class="bk-log" id="b-log"></div></div>
+        <div class="bk-sec"><div class="bk-sh"><h2>What kind of book</h2></div><div class="bk-chips" id="b-kind"></div></div>
+        <div class="bk-sec" id="b-lists-sec"><div class="bk-sh"><h2>Your lists</h2></div><div class="bk-chips" id="b-lists"></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2>Quotes</h2><button type="button" id="b-qadd">Add</button></div><div id="b-quotes"></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2>Your notes</h2><span id="b-note-s"></span></div><div class="bk-notes"><textarea id="b-note" maxlength="4000" placeholder="What you thought, what stayed with you"></textarea></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2>Reading sessions</h2><span id="b-ses-s"></span></div><div class="ui-list" id="b-ses" style="margin:0 var(--side)"></div></div>
+        <div style="height:32px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- the reading calendar -->
+  <section class="ui-screen" id="cal" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Calendar</div><div class="ui-nav-r"></div></header>
+    <div class="ui-scroll">
+      <div class="bk-in">
+        <div class="bk-mhead"><h2 id="c-title"></h2><button type="button" id="c-prev" aria-label="The month before"></button><button type="button" id="c-next" aria-label="The month after"></button></div>
+        <div class="bk-mfig" id="c-figs"></div>
+        <div class="bk-cal" id="c-grid"></div>
+        <p class="bk-empty" id="c-note" style="margin-top:14px"></p>
+        <div style="height:32px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- every quote -->
+  <section class="ui-screen" id="qs" hidden>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Quotes</div><div class="ui-nav-r"></div></header>
+    <div class="ui-scroll">
+      <div class="bk-in">
+        <div class="bk-top" style="padding-top:4px"><div><h1 class="ui-largetitle">Quotes</h1><p id="qs-sub"></p></div></div>
+        <div class="bk-qs" id="qs-list" style="margin-top:16px"></div>
         <div style="height:32px"></div>
       </div>
     </div>
@@ -1838,6 +2005,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
         <div class="ui-section" style="margin-top:18px"><div class="ui-list">
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Books this year</span><span class="ui-row-sub">Your reading goal</span></span><div class="ui-stepper"><button type="button" id="s-gdn" aria-label="Fewer">−</button><b id="s-goal"></b><button type="button" id="s-gup" aria-label="More">+</button></div></div>
         </div></div>
+        <div class="ui-section" style="margin-top:28px" id="s-daily-sec"><div class="ui-list">
+          <button class="ui-row" type="button" id="s-daily"><span class="ui-row-main"><span class="ui-row-title">Each day</span><span class="ui-row-sub">Pages or minutes, for your streak</span></span><span class="ui-row-value" id="s-daily-v"></span></button>
+        </div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-import"><span class="ui-row-main"><span class="ui-row-title">Bring in your books</span><span class="ui-row-sub">From a Goodreads or StoryGraph export</span></span></button>
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my books</span></span></button>
@@ -1849,12 +2019,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   </section>
 </div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="bk-half"><stop offset="50%" stop-color="#e0a526"/><stop offset="50%" stop-color="var(--fill2)"/></linearGradient></defs></svg>
+
 <!-- add a book -->
 <div class="ui-sheet full" id="add" hidden role="dialog" aria-label="Add a book">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="a-cancel">Cancel</button><h2>Add a book</h2><button class="ui-navbtn strong" type="button" id="a-own">Type it in</button></div>
   <div class="ui-sheet-body">
     <div class="ui-pad" style="margin-top:6px"><div class="ui-search"><span data-ti="search"></span><input id="a-q" type="search" placeholder="Title or author" autocomplete="off" enterkeyhint="search"></div></div>
+    <div class="ui-pad" style="margin-top:10px" id="a-scan-w" hidden><button class="ui-btn gray block" type="button" id="a-scan">Scan the barcode</button></div>
     <p class="bk-empty" id="a-msg" style="margin-top:14px"></p>
     <div id="a-res" style="margin-top:6px"></div>
     <div style="height:24px"></div>
@@ -1901,9 +2074,43 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   <div class="ui-sheet-body">
     <div class="bk-timer"><div class="bk-cv" id="t-cv"></div><h2 id="t-title"></h2><div class="t" id="t-t">0:00</div><div class="l" id="t-l"></div>
       <div class="acts"><button class="ui-btn gray" type="button" id="t-pause">Pause</button><button class="ui-btn" type="button" id="t-stop">Finish</button></div>
-      <div class="ui-pad" style="margin-top:14px;padding:0"><button class="ui-btn plain block" type="button" id="t-quote">Save a quote</button></div>
+      <div class="bk-tacts2"><button class="ui-btn tinted" type="button" id="t-quote">Save a quote</button><button class="ui-btn tinted" type="button" id="t-thought">Add a thought</button></div>
+      <p class="bk-tlab">Read for</p><div class="bk-tchips" id="t-for"></div>
+      <p class="bk-tlab">Sound</p><div class="bk-tchips" id="t-snd"></div>
     </div>
     <div style="height:24px"></div>
+  </div>
+</div>
+
+<!-- one day of reading -->
+<div class="ui-sheet" id="day" hidden role="dialog" aria-labelledby="d-title">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span style="width:60px"></span><h2 id="d-title"></h2><button class="ui-navbtn strong" type="button" id="d-done">Done</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad" id="d-body"></div><div style="height:20px"></div></div>
+</div>
+
+<!-- a daily goal -->
+<div class="ui-sheet" id="dg" hidden role="dialog" aria-labelledby="dg-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="dg-cancel">Cancel</button><h2 id="dg-t">Each day</h2><button class="ui-navbtn strong" type="button" id="dg-save">Save</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad" id="dg-body"></div><div style="height:20px"></div></div>
+</div>
+
+<!-- a list of your own -->
+<div class="ui-sheet" id="ls" hidden role="dialog" aria-labelledby="ls-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="ls-cancel">Cancel</button><h2 id="ls-t">A new list</h2><button class="ui-navbtn strong" type="button" id="ls-save">Save</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad" id="ls-body"></div><div style="height:20px"></div></div>
+</div>
+
+<!-- a thought while reading -->
+<div class="ui-sheet" id="th" hidden role="dialog" aria-label="A thought">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="th-cancel">Cancel</button><h2>A thought</h2><button class="ui-navbtn strong" type="button" id="th-save">Add</button></div>
+  <div class="ui-sheet-body">
+    <div class="ui-pad" style="margin-top:6px"><textarea class="ui-input" id="th-text" rows="4" maxlength="600" placeholder="What you think so far" style="height:auto;padding-top:12px;font-family:var(--serif)"></textarea></div>
+    <p class="bk-empty" style="margin-top:10px">It goes in your notes on this book, with the page.</p>
+    <div style="height:20px"></div>
   </div>
 </div>
 
@@ -1931,6 +2138,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   var hm = function (m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + m % 60 + 'm' : '') : m + 'm'; };
   var nice = function (t, o) { return new Date(t).toLocaleDateString('en-GB', o || { day: 'numeric', month: 'short', year: 'numeric' }); };
   var SHELVES = [['reading', 'Reading'], ['want', 'Want to read'], ['read', 'Read'], ['dnf', 'Stopped']];
+  var KINDS = [['fiction', 'Fiction', '#b3412e'], ['fantasy', 'Fantasy', '#6a4fb6'], ['crime', 'Crime', '#2c3e50'], ['romance', 'Romance', '#d1497b'], ['scifi', 'Sci-fi', '#1f7a8c'], ['classic', 'Classic', '#5e1f2b'], ['ya', 'Young adult', '#d9931c'], ['history', 'History', '#8a6d3b'], ['bio', 'Biography', '#c76b3a'], ['self', 'Self-help', '#2f8f5b'], ['nonfic', 'Non-fiction', '#3b6fd6'], ['poetry', 'Poetry', '#9b59b6']];
   var PAL = [['#1f3a5f', '#f2c14e'], ['#b3412e', '#f7e8d0'], ['#2f6f6a', '#f4d9a6'], ['#3d2c4f', '#e8a3b3'], ['#e7d7b8', '#2a2420'], ['#203a2a', '#d8c27a'], ['#c76b3a', '#1f1a17'], ['#e9e3d6', '#8a2f2f'], ['#14213d', '#fca311'], ['#6b4f3a', '#f1e3c8'], ['#8aa29e', '#1f2a2a'], ['#5e1f2b', '#f0c9a0']];
   var hash = function (s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
@@ -1939,6 +2147,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S || !Array.isArray(S.books);
   if (fresh) S = { books: [], goal: 12, shelf: 'want' };
+  S.days = S.days && typeof S.days === 'object' ? S.days : {}; S.lists = Array.isArray(S.lists) ? S.lists : []; S.daily = S.daily && S.daily.v > 0 ? S.daily : null;
+  S.snd = S.snd && S.snd.id ? S.snd : { id: 'off' }; S.won = S.won && typeof S.won === 'object' ? S.won : {}; S.qi = S.qi || 0;
+  S.books.forEach(function (b) { if (!Array.isArray(b.lists)) b.lists = []; if (!Array.isArray(b.sessions)) b.sessions = []; if (!Array.isArray(b.quotes)) b.quotes = []; });
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && host && Array.isArray(host.imported)) { host.imported.forEach(function (l) { bringIn(l && l.rows || []); }); if (S.books.length) save(); }
   if (fresh && !S.books.length && root.getAttribute('data-demo') === '1') { demo(); save(); }
@@ -1949,15 +2160,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       var title = String(g('title', 'name') || '').trim().slice(0, 140); if (!title) return;
       var author = String(g('author', 'authors', 'by') || '').trim().slice(0, 80), id = (title + '|' + author).toLowerCase(); if (have[id]) return; have[id] = 1;
       var sh = String(g('exclusiveshelf', 'readstatus', 'shelf', 'status') || '').toLowerCase(), status = /current|reading/.test(sh) ? 'reading' : /to-read|want|to read/.test(sh) ? 'want' : /did-not|dnf|did not/.test(sh) ? 'dnf' : 'read';
-      var rating = Math.round(Number(g('myrating', 'starrating', 'rating')) || 0), pages = parseInt(g('numberofpages', 'pages', 'pagecount'), 10) || 0, done = String(g('dateread', 'lastdateread', 'finished', 'datefinished') || '');
+      var rating = Math.round((Number(g('myrating', 'starrating', 'rating')) || 0) * 2) / 2, pages = parseInt(g('numberofpages', 'pages', 'pagecount'), 10) || 0, done = String(g('dateread', 'lastdateread', 'finished', 'datefinished') || '');
       var dk = /^\d{4}-\d{2}-\d{2}/.test(done) ? done.slice(0, 10) : /^\d{4}\/\d{2}\/\d{2}/.test(done) ? done.slice(0, 10).replace(/\//g, '-') : '';
-      S.books.push({ id: uid(), title: title, author: author, pages: pages, status: status, page: status === 'read' ? pages : 0, rating: Math.max(0, Math.min(5, rating)), added: Date.now(), done: status === 'read' ? (dk || '') : '', sessions: [], quotes: [], note: '' }); n++;
+      S.books.push({ id: uid(), title: title, author: author, pages: pages, status: status, page: status === 'read' ? pages : 0, rating: Math.max(0, Math.min(5, rating)), added: Date.now(), done: status === 'read' ? (dk || '') : '', sessions: [], quotes: [], note: '', lists: [] }); n++;
     });
     return n;
   }
   function demo() {
     var now = new Date(), y = now.getFullYear(), d = function (m, day) { return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + day).slice(-2); };
-    var mk = function (t, a, p, st, r, dk, page) { return { id: uid(), title: t, author: a, pages: p, status: st, page: page != null ? page : st === 'read' ? p : 0, rating: r || 0, added: Date.now() - 90 * DAY, done: dk || '', sessions: [], quotes: [], note: '' }; };
+    var mk = function (t, a, p, st, r, dk, page) { return { id: uid(), title: t, author: a, pages: p, status: st, page: page != null ? page : st === 'read' ? p : 0, rating: r || 0, added: Date.now() - 90 * DAY, done: dk || '', sessions: [], quotes: [], note: '', lists: [] }; };
     S.books = [
       mk('The Salt Road', 'Imogen Hale', 384, 'reading', 0, '', 212), mk('Small Hours', 'Daniel Okafor', 248, 'reading', 0, '', 41),
       mk('A Field Guide to Clouds', 'Ruth Bannerman', 192, 'read', 5, d(11, 28)), mk('The Lighthouse Year', 'Sam Petrakis', 336, 'read', 4, d(11, 9)), mk('Paper Kingdoms', 'Lena Morris', 412, 'read', 4, d(10, 17)),
@@ -1969,6 +2180,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     S.books[1].sessions.push({ t: Date.now() - 2 * DAY, mins: 26, from: 0, to: 41 });
     b.quotes = [{ id: uid(), text: 'The road remembers everyone who walks it, but it only ever speaks of the last.', page: 141 }];
     b.note = 'Slow start, then I couldn\'t put it down. The chapter in the salt flats is the best thing I\'ve read this year.';
+    var kinds = ['fiction', 'fiction', 'nonfic', 'fiction', 'fantasy', 'crime', 'fiction', 'scifi', 'fiction', 'history', 'fiction', 'fantasy', 'romance', 'fiction', 'crime'];
+    S.books.forEach(function (x, i) { x.kind = kinds[i] || ''; if (x.done) { var dd = parse(x.done); dd.setDate(dd.getDate() - (9 + (i * 5) % 17)); x.started = ymd(dd); } });
+    S.books[3].rating = 4.5; S.books[6].rating = 4.5; S.books[1].started = ymd(new Date(Date.now() - 2 * DAY)); b.started = ymd(new Date(Date.now() - 19 * DAY));
+    S.books[1].sessions.push({ t: Date.now() - 40 * MIN, mins: 22, from: 41, to: 56 }); S.books[1].page = 56;
+    S.books[3].quotes = [{ id: uid(), text: 'Every light is a promise that someone is still awake.', page: 88, at: Date.now() - 50 * DAY }];
+    S.books[2].quotes = [{ id: uid(), text: 'Nothing up there is still. It only looks still from down here.', page: 23, at: Date.now() - 30 * DAY }];
+    S.lists = [{ id: 'club', name: 'Book club', c: '#2f6f6a' }, { id: 'hol', name: 'Holiday reads', c: '#e0a526' }];
+    [0, 3, 5].forEach(function (i) { S.books[i].lists.push('club'); }); [11, 12, 6].forEach(function (i) { S.books[i].lists.push('hol'); });
+    S.daily = { kind: 'pages', v: 20 };
   }
   var byId = function (id) { return S.books.filter(function (b) { return b.id === id; })[0]; };
   var on = function (st) { return S.books.filter(function (b) { return b.status === st; }); };
@@ -1992,7 +2212,13 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     return '<svg viewBox="0 0 120 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + t + '"><rect width="120" height="180" fill="' + bg + '"/>' + art + auC + '</svg>';
   }
   function cv(b, cls) { return '<div class="bk-cv' + (cls ? ' ' + cls : '') + '"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>'; }
-  function stars(n) { return n ? '<span class="bk-stars">' + '★★★★★'.slice(0, n) + '<span style="color:var(--fill2)">' + '★★★★★'.slice(n) + '</span></span>' : ''; }
+  var STARP = 'M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z';
+  function stars(n) {
+    if (!n) return ''; var h = '<span class="bk-stars" role="img" aria-label="' + rStr(n) + ' stars">';
+    for (var i = 1; i <= 5; i++) h += '<svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px" aria-hidden="true"><path d="' + STARP + '" fill="' + (n >= i ? '#e0a526' : n >= i - .5 ? 'url(#bk-half)' : 'var(--fill2)') + '"/></svg>';
+    return h + '</span>';
+  }
+  var rStr = function (n) { return n % 1 ? n.toFixed(1) : String(n); };
   var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z" fill="currentColor"/></svg>';
 
   /* ---------- the library ---------- */
@@ -2002,7 +2228,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var y = new Date().getFullYear(), read = readThisYear(), n = read.length, g = S.goal;
     $('#lib-sub').textContent = S.books.length ? plural(S.books.length, 'book') + ' on your shelves' : 'Add the books you read';
     var dayOfYear = Math.floor((Date.now() - new Date(y, 0, 1)) / DAY) + 1, should = g * dayOfYear / (new Date(y, 11, 31) - new Date(y, 0, 1) + DAY) * DAY, diff = Math.round(n - should);
-    var pace = n >= g ? 'Goal reached. Well read.' : diff > 0 ? plural(diff, 'book') + ' ahead of schedule' : diff < 0 ? plural(-diff, 'book') + ' behind schedule' : 'Right on schedule';
+    var pace = !on('read').length && !on('reading').length ? (g === 12 ? 'That\'s a book a month. Tap to change it.' : 'Tap to change it.') : n >= g ? 'Goal reached. Well read.' : diff > 0 ? plural(diff, 'book') + ' ahead of schedule' : diff < 0 ? plural(-diff, 'book') + ' behind schedule' : 'Right on schedule';
     $('#goal').innerHTML = '<div class="stack">' + stackArt(Math.min(1, n / g)) + '</div><div class="txt"><b>' + n + ' of ' + g + ' books in ' + y + '</b><small>' + pace + '</small><div class="bar"><i id="goal-bar"></i></div></div>';
     $('#goal').onclick = function () { renderSet(); UI.push('set'); };
     requestAnimationFrame(function () { var b = $('#goal-bar'); if (b) b.style.width = Math.min(100, n / g * 100) + '%'; });
@@ -2017,8 +2243,123 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $$('#now [data-open]').forEach(function (el) { el.onclick = function (e) { if (e.target.closest('button')) return; openBook(el.getAttribute('data-open')); }; });
     $$('#now [data-timer]').forEach(function (b) { b.onclick = function () { openTimer(byId(b.getAttribute('data-timer'))); }; });
     $$('#now [data-upd]').forEach(function (b) { b.onclick = function () { openUpd(byId(b.getAttribute('data-upd'))); }; });
-    renderShelf(); renderGrid();
+    renderStreak(); renderQuoteCard(); renderShelf(); renderGrid();
   }
+
+  /* ---------- days in a row (Bookly, Fable) ---------- */
+  function sesDays() { var o = {}; S.books.forEach(function (b) { b.sessions.forEach(function (x) { var k = ymd(new Date(x.t)); o[k] = o[k] || { mins: 0, pages: 0 }; o[k].mins += x.mins || 0; o[k].pages += Math.max(0, x.to - x.from); }); if (b.done) { o[b.done] = o[b.done] || { mins: 0, pages: 0 }; } }); return o; }
+  function readDays() { var o = sesDays(); Object.keys(S.days).forEach(function (k) { if (S.days[k] && !o[k]) o[k] = { mins: 0, pages: 0, mark: true }; }); return o; }
+  function streakOf(o) { var d = new Date(), n = 0; if (!o[ymd(d)]) d.setDate(d.getDate() - 1); while (o[ymd(d)]) { n++; d.setDate(d.getDate() - 1); } return n; }
+  function bestStreak(o) { var best = 0, run = 0, prev = null; Object.keys(o).sort().forEach(function (k) { var t = parse(k).getTime(); run = prev != null && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; prev = t; if (run > best) best = run; }); return best; }
+  function dayAmt(o, k) { var x = o[k]; return x ? (S.daily && S.daily.kind === 'mins' ? x.mins : x.pages) : 0; }
+  var unit = function (v) { return S.daily && S.daily.kind === 'mins' ? v + ' min' : plural(v, 'page'); };
+  function renderStreak() {
+    var el = $('#streak'), o = readDays(), so = sesDays(), k = ymd(), n = streakOf(o), best = Math.max(n, bestStreak(o)), real = !!so[k], marked = !real && !!S.days[k];
+    el.hidden = !S.books.length; if (el.hidden) return;
+    var btn = real ? '<span class="done">' + icon('check') + 'Read today</span>' : marked ? '<button class="ui-btn gray" type="button" id="stk-btn">Marked today</button>' : '<button class="ui-btn" type="button" id="stk-btn">I read today</button>';
+    var sub = real || marked ? (n >= 2 && n >= best ? 'Your best run yet' : best > n ? 'Your best is ' + plural(best, 'day') : 'Come back tomorrow') : n ? 'Read today to keep it going' : 'A few pages a day is enough';
+    var dg = '';
+    if (S.daily) { var amt = dayAmt(so, k), f = Math.min(1, amt / S.daily.v); dg = '<button class="bk-dg" type="button" id="stk-dg"><span>Today</span><span class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></span><b>' + (f >= 1 ? 'Done' : amt + ' of ' + unit(S.daily.v)) + '</b></button>'; }
+    else dg = '<button class="bk-dg" type="button" id="stk-dg"><span>Add a goal for each day</span><span class="bar" style="visibility:hidden"></span><b style="color:var(--accent)">Set</b></button>';
+    el.innerHTML = '<div class="bk-stk"><span class="fl' + (n ? '' : ' off') + '">' + icon('flame') + '</span><span class="tx"><b>' + (n ? plural(n, 'day') + ' in a row' : 'Start a streak') + '</b><small>' + sub + '</small></span>' + btn + '</div><div id="stk-week"></div>' + dg;
+    UI.week($('#stk-week'), { frac: function (d) { if (!o[d]) return null; return S.daily ? Math.max(.12, Math.min(1, dayAmt(so, d) / S.daily.v)) : 1; }, onTap: openDay });
+    var b = $('#stk-btn'); if (b) b.onclick = function () {
+      if (S.days[k]) { delete S.days[k]; save(); renderStreak(); UI.toast('Taken off today', { undo: function () { S.days[k] = 1; save(); renderStreak(); } }); }
+      else { S.days[k] = 1; save(); renderStreak(); var m = streakOf(readDays()); UI.toast(m > 1 ? plural(m, 'day') + ' in a row' : 'Today counts', { undo: function () { delete S.days[k]; save(); renderStreak(); } }); }
+    };
+    $('#stk-dg').onclick = openDaily;
+  }
+
+  /* ---------- one day ---------- */
+  var DK = '';
+  function openDay(k) { DK = k; paintDay(); UI.sheet('day'); }
+  function paintDay() {
+    var k = DK, rows = [], tm = 0, tp = 0;
+    S.books.forEach(function (b) {
+      var ses = b.sessions.filter(function (x) { return ymd(new Date(x.t)) === k; });
+      if (ses.length) { var m = ses.reduce(function (a, x) { return a + (x.mins || 0); }, 0), pg = ses.reduce(function (a, x) { return a + Math.max(0, x.to - x.from); }, 0); tm += m; tp += pg; rows.push([b, [m ? hm(m) : '', pg ? plural(pg, 'page') : ''].filter(Boolean).join(', ') || 'A session']); }
+      if (b.done === k) rows.push([b, 'Finished it']);
+    });
+    $('#d-title').textContent = parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    var h = rows.map(function (r) { return '<div class="bk-drow">' + cv(r[0]) + '<span style="min-width:0"><b>' + esc(r[0].title) + '</b><small>' + esc(r[1]) + '</small></span></div>'; }).join('');
+    if (S.days[k]) h += '<div class="bk-drow"><span class="ic" style="width:40px;text-align:center;color:var(--accent)">' + icon('check') + '</span><span><b>You marked this day as read</b><small>It counts for your streak</small></span></div>';
+    if (!h) h = '<p class="bk-empty" style="padding:6px 0 0">Nothing logged on this day.</p>';
+    if (rows.length && (tm || tp)) h = '<p class="bk-empty" style="padding:0 0 6px">' + [tp ? plural(tp, 'page') : '', tm ? hm(tm) + ' timed' : ''].filter(Boolean).join(' · ') + '</p>' + h;
+    var real = rows.length > 0;
+    if (!real && k <= ymd()) h += S.days[k] ? '<button class="ui-btn gray block" type="button" id="d-mark" style="margin-top:14px">Take it off</button>' : '<button class="ui-btn tinted block" type="button" id="d-mark" style="margin-top:14px">I read on this day</button>';
+    $('#d-body').innerHTML = h;
+    var m = $('#d-mark'); if (m) m.onclick = function () { if (S.days[k]) delete S.days[k]; else S.days[k] = 1; save(); paintDay(); renderStreak(); if (UI.top() === 'cal') renderCal(); };
+  }
+  $('#d-done').onclick = function () { UI.close('day'); };
+
+  /* ---------- a goal for each day ---------- */
+  var DG = null;
+  function openDaily() { DG = { kind: S.daily ? S.daily.kind : 'pages', v: S.daily ? S.daily.v : 0 }; paintDaily(); UI.sheet('dg'); }
+  function paintDaily() {
+    var picks = DG.kind === 'pages' ? [10, 20, 30, 50] : [10, 15, 30, 60];
+    $('#dg-body').innerHTML = '<div class="ui-seg" id="dg-k"><button type="button" data-v="pages"' + (DG.kind === 'pages' ? ' class="on"' : '') + '>Pages</button><button type="button" data-v="mins"' + (DG.kind === 'mins' ? ' class="on"' : '') + '>Minutes</button></div>' +
+      '<p class="bk-tlab">How many each day?</p><div class="bk-chips" style="padding:0" id="dg-p">' + picks.map(function (v) { var o = DG.v === v; return '<button type="button" data-v="' + v + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + v + (DG.kind === 'pages' ? ' pages' : ' min') + '</button>'; }).join('') + '</div>' +
+      '<input class="ui-input" id="dg-n" inputmode="numeric" placeholder="Or your own number" value="' + (DG.v && picks.indexOf(DG.v) < 0 ? DG.v : '') + '" style="margin-top:12px">' +
+      '<p class="bk-empty" style="padding:10px 0 0">Pages come from Update page and the timer. Minutes come from the timer.</p>' +
+      (S.daily ? '<button class="ui-btn gray block" type="button" id="dg-off" style="margin-top:14px;color:var(--bad)">No goal each day</button>' : '');
+    $$('#dg-k [data-v]').forEach(function (b) { b.onclick = function () { DG.kind = b.getAttribute('data-v'); DG.v = 0; paintDaily(); }; });
+    $$('#dg-p [data-v]').forEach(function (b) { b.onclick = function () { DG.v = +b.getAttribute('data-v'); paintDaily(); }; });
+    var off = $('#dg-off'); if (off) off.onclick = function () { var was = S.daily; S.daily = null; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast('No goal each day', { undo: function () { S.daily = was; save(); renderStreak(); renderSet(); } }); };
+  }
+  $('#dg-cancel').onclick = function () { UI.close('dg'); };
+  $('#dg-save').onclick = function () {
+    var typed = parseInt($('#dg-n').value, 10), v = typed > 0 ? typed : DG.v;
+    if (!(v > 0)) { UI.need('#dg-n', 'Pick a number for each day'); return; }
+    S.daily = { kind: DG.kind, v: Math.min(DG.kind === 'pages' ? 1000 : 600, v) }; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast(unit(S.daily.v) + ' a day');
+  };
+
+  /* ---------- a quote from the shelf (Bookmory) ---------- */
+  function allQuotes() { var a = []; S.books.forEach(function (b) { b.quotes.forEach(function (q) { a.push({ q: q, b: b }); }); }); return a.sort(function (x, y) { return (y.q.at || 0) - (x.q.at || 0); }); }
+  function qColors(b) { var p = PAL[hash(b.title + '|' + b.author) % PAL.length]; return 'background:' + p[0] + ';color:' + p[1]; }
+  function renderQuoteCard() {
+    var a = allQuotes(), sec = $('#q-sec'); sec.hidden = !a.length || !UI.on('quotes'); if (sec.hidden) return;
+    var x = a[(S.qi || 0) % a.length];
+    $('#q-card').innerHTML = '<div class="bk-qcard" style="' + qColors(x.b) + '"><span class="mk" aria-hidden="true">“</span><p>' + esc(x.q.text) + '</p><div class="bk-qrow"><small>' + esc(x.b.title) + (x.q.page ? ', page ' + x.q.page : '') + '</small>' + (a.length > 1 ? '<button type="button" id="q-next">Another</button>' : '') + '</div></div>';
+    var nx = $('#q-next'); if (nx) nx.onclick = function () { S.qi = ((S.qi || 0) + 1) % a.length; save(); renderQuoteCard(); };
+  }
+  function renderQuotes() {
+    var a = allQuotes();
+    $('#qs-sub').textContent = a.length ? plural(a.length, 'quote') + ' from ' + plural(S.books.filter(function (b) { return b.quotes.length; }).length, 'book') : 'Lines you save show up here';
+    $('#qs-list').innerHTML = a.length ? a.map(function (x, i) { return '<div class="bk-qcard" style="' + qColors(x.b) + '"><span class="mk" aria-hidden="true">“</span><p>' + esc(x.q.text) + '</p><div class="bk-qrow"><small>' + esc(x.b.title) + (x.q.page ? ', page ' + x.q.page : '') + '</small><span style="display:flex;gap:6px"><button type="button" data-qc="' + i + '">Copy</button><button type="button" data-qe="' + i + '">Edit</button></span></div></div>'; }).join('')
+      : '<p class="bk-empty" style="padding:0">Save a line while you read, or from a book\'s page, and it lands here.</p>';
+    $$('#qs-list [data-qc]').forEach(function (b) { b.onclick = function () { var x = a[+b.getAttribute('data-qc')]; try { navigator.clipboard.writeText('“' + x.q.text + '” ' + x.b.title + (x.b.author ? ', ' + x.b.author : '')); UI.toast('Copied'); } catch (e) { UI.toast('Couldn\'t copy here'); } }; });
+    $$('#qs-list [data-qe]').forEach(function (b) { b.onclick = function () { var x = a[+b.getAttribute('data-qe')]; openQuote(x.b, x.q); }; });
+  }
+  function openQuotes() { renderQuotes(); UI.push('qs'); }
+  $('#q-more').onclick = openQuotes;
+
+  /* ---------- lists of your own (Reading List, Goodreads) ---------- */
+  var LCOL = ['#2f6f6a', '#1f3a5f', '#b3412e', '#e0a526', '#6a4fb6', '#d1497b'];
+  var listOf = function (id) { return S.lists.filter(function (l) { return l.id === id; })[0] || null; };
+  var LS = null;
+  function openList(l, book) {
+    LS = { l: l || null, book: book || null, name: l ? l.name : '', c: l ? l.c : LCOL[S.lists.length % LCOL.length] };
+    var paint = function () {
+      $('#ls-t').textContent = LS.l ? 'Edit list' : 'A new list';
+      $('#ls-body').innerHTML = '<input class="ui-input" id="ls-name" type="text" maxlength="30" autocomplete="off" placeholder="Like Book club" value="' + esc(LS.name) + '"><p class="bk-tlab">Colour</p><div class="bk-chips" style="padding:0" id="ls-c">' + LCOL.map(function (c) { return '<button type="button" data-c="' + c + '" style="--c:' + c + ';width:34px;padding:0;justify-content:center" class="' + (LS.c === c ? 'on' : '') + '" aria-label="Colour" aria-pressed="' + (LS.c === c) + '"><i></i></button>'; }).join('') + '</div>' +
+        (LS.l ? '<button class="ui-btn gray block" type="button" id="ls-del" style="margin-top:20px;color:var(--bad)">Delete this list</button><p class="bk-empty" style="padding:8px 0 0">The books stay on your shelves.</p>' : '');
+      $$('#ls-c [data-c]').forEach(function (b) { b.onclick = function () { LS.name = $('#ls-name').value; LS.c = b.getAttribute('data-c'); paint(); }; });
+      var d = $('#ls-del'); if (d) d.onclick = function () {
+        var l = LS.l, i = S.lists.indexOf(l), had = S.books.filter(function (b) { return b.lists.indexOf(l.id) >= 0; });
+        S.lists.splice(i, 1); had.forEach(function (b) { b.lists.splice(b.lists.indexOf(l.id), 1); }); if (S.shelf === 'l:' + l.id) S.shelf = 'want';
+        save(); UI.close('ls'); renderLib(); if (UI.top() === 'book') renderBook();
+        UI.toast(l.name + ' deleted', { undo: function () { S.lists.splice(i, 0, l); had.forEach(function (b) { b.lists.push(l.id); }); save(); renderLib(); if (UI.top() === 'book') renderBook(); } });
+      };
+    };
+    paint(); UI.sheet('ls'); if (!l) setTimeout(function () { var n = $('#ls-name'); if (n) n.focus(); }, 360);
+  }
+  $('#ls-cancel').onclick = function () { UI.close('ls'); };
+  $('#ls-save').onclick = function () {
+    var name = $('#ls-name').value.trim().slice(0, 30); if (!name) { UI.need('#ls-name', 'Give the list a name'); return; }
+    if (LS.l) { LS.l.name = name; LS.l.c = LS.c; }
+    else { var l = { id: uid(), name: name, c: LS.c }; S.lists.push(l); if (LS.book) LS.book.lists.push(l.id); else S.shelf = 'l:' + l.id; }
+    save(); UI.close('ls'); renderLib(); if (UI.top() === 'book') renderBook(); UI.toast(LS.l ? 'Saved' : LS.book ? 'Added to ' + name : name + ' made');
+  };
   function stackArt(f) {
     var n = Math.max(1, Math.round(f * 6)), cols = ['#b3412e', '#2f6f6a', '#1f3a5f', '#e0a526', '#6b4f3a', '#3d2c4f'], h = '';
     for (var i = 0; i < 6; i++) { var y = 58 - (i + 1) * 9, w = 56 - (i % 3) * 6, x = 8 + (i % 2) * 5; h += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="8" rx="1.5" fill="' + (i < n ? cols[i] : 'var(--fill2)') + '"/>' + (i < n ? '<rect x="' + (x + 6) + '" y="' + (y + 3) + '" width="' + (w - 18) + '" height="1.4" fill="#fff" opacity=".45"/>' : ''); }
@@ -2040,18 +2381,34 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $$('#shelf [data-open]').forEach(function (b) { b.onclick = function () { openBook(b.getAttribute('data-open')); }; });
   }
   function renderGrid() {
-    $('#shelves').innerHTML = SHELVES.map(function (s) { var n = on(s[0]).length; return '<button type="button" data-sh="' + s[0] + '" class="' + (S.shelf === s[0] ? 'on' : '') + '">' + s[1] + (n ? ' ' + n : '') + '</button>'; }).join('');
+    if (S.shelf.indexOf('l:') === 0 && (!UI.on('lists') || !listOf(S.shelf.slice(2)))) S.shelf = 'want';
+    $('#shelves').innerHTML = SHELVES.map(function (s) { var n = on(s[0]).length; return '<button type="button" data-sh="' + s[0] + '" class="' + (S.shelf === s[0] ? 'on' : '') + '">' + s[1] + (n ? ' ' + n : '') + '</button>'; }).join('') +
+      S.lists.map(function (l) { var n = S.books.filter(function (b) { return b.lists.indexOf(l.id) >= 0; }).length, o = S.shelf === 'l:' + l.id; return '<button type="button" data-sh="l:' + l.id + '" class="bk-ltab' + (o ? ' on' : '') + '"><i class="bk-ldot" style="background:' + l.c + '"></i>' + esc(l.name) + (n ? ' ' + n : '') + '</button>'; }).join('') +
+      '<button type="button" class="bk-ltab" id="ls-new">+ New list</button>';
+    $('#ls-new').onclick = function () { openList(null, null); };
     $$('#shelves [data-sh]').forEach(function (b) { b.onclick = function () { S.shelf = b.getAttribute('data-sh'); save(); renderGrid(); }; });
-    var list = on(S.shelf).slice().sort(function (a, b) { return S.shelf === 'read' ? (b.done || '').localeCompare(a.done || '') : b.added - a.added; });
+    var isL = S.shelf.indexOf('l:') === 0, theL = isL ? listOf(S.shelf.slice(2)) : null;
+    var list = (isL ? S.books.filter(function (b) { return b.lists.indexOf(theL.id) >= 0; }) : on(S.shelf)).slice().sort(function (a, b) { return S.shelf === 'read' ? (b.done || '').localeCompare(a.done || '') : b.added - a.added; });
     $('#grid').innerHTML = list.map(function (b) { return '<button class="bk-cell" type="button" data-open="' + b.id + '">' + cv(b) + '<b>' + esc(b.title) + '</b><small>' + (S.shelf === 'read' && b.rating ? stars(b.rating) : esc(b.author || '')) + '</small></button>'; }).join('');
     $$('#grid [data-open]').forEach(function (b) { b.onclick = function () { openBook(b.getAttribute('data-open')); }; });
     var e = $('#grid-empty'); e.hidden = !!list.length;
-    e.textContent = { reading: 'Nothing on the go. Start one from Want to read.', want: 'Books you want to read next go here. Tap + to search for one.', read: 'Books you finish go here.', dnf: 'Books you stop reading go here. No guilt.' }[S.shelf];
+    e.textContent = isL ? 'Nothing on ' + theL.name + ' yet. Add books from their own page.' : { reading: 'Nothing on the go. Start one from Want to read.', want: 'Books you want to read next go here. Tap + to search for one.', read: 'Books you finish go here.', dnf: 'Books you stop reading go here. No guilt.' }[S.shelf];
+    var lb = $('#ls-bar'); if (!lb) { $('#grid').insertAdjacentHTML('beforebegin', '<div id="ls-bar" style="display:flex;justify-content:space-between;align-items:center;padding:0 var(--side);margin:-4px 0 12px"></div>'); lb = $('#ls-bar'); }
+    lb.hidden = !isL; if (isL) { lb.innerHTML = '<span style="font:500 15px/20px var(--ui-font);color:var(--ink2)">' + plural(list.length, 'book') + '</span><button type="button" id="ls-edit" style="font:600 15px/20px var(--ui-font);color:var(--accent)">Edit list</button>'; $('#ls-edit').onclick = function () { openList(theL, null); }; }
   }
 
   /* ---------- adding a book ---------- */
   var qT = 0, lastQ = '';
-  function openAdd() { $('#a-q').value = ''; $('#a-res').innerHTML = ''; $('#a-msg').textContent = host && host.web ? 'Search by title or author.' : 'Type the title and author in.'; UI.sheet('add'); setTimeout(function () { $('#a-q').focus(); }, 360); }
+  function openAdd() { $('#a-q').value = ''; lastQ = ''; $('#a-res').innerHTML = ''; $('#a-scan-w').hidden = !(host && host.photo && host.ai && host.web); $('#a-msg').textContent = host && host.web ? 'Search by title, author or ISBN.' : 'Type the title and author in.'; UI.sheet('add'); setTimeout(function () { $('#a-q').focus(); }, 360); }
+  $('#a-scan').onclick = async function () {
+    var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
+    $('#a-msg').textContent = 'Reading the barcode…'; var r = null;
+    try { r = await host.ai('This is a photo of a book, usually its back cover. Read its ISBN: the 13 digits printed by the barcode, or a 10-character ISBN. Answer as JSON: {"isbn": "the digits only, or an empty string if you cannot read it"}', { photo: p, json: true, max: 120 }); } catch (e) { r = null; }
+    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { isbn: r }; } }
+    var isbn = String(r && (r.isbn || r.text) || '').replace(/[^0-9Xx]/g, '');
+    if (isbn.length !== 13 && isbn.length !== 10) { $('#a-msg').textContent = 'Couldn\'t read the barcode. Try again in good light, or search by title.'; return; }
+    $('#a-q').value = isbn; lastQ = ''; search();
+  };
   $('#a-q').oninput = function () { clearTimeout(qT); qT = setTimeout(search, 450); };
   $('#a-q').onkeydown = function (e) { if (e.key === 'Enter') { clearTimeout(qT); search(); } };
   async function search() {
@@ -2094,8 +2451,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       var b = E.b, was = b.status; b.title = t; b.author = a; b.pages = p; b.photo = E.photo; setStatus(b, E.status, dk);
       if (was !== 'read' && E.status === 'read') celebrate(b);
     } else {
-      var nb = { id: uid(), title: t, author: a, pages: p, status: 'want', page: 0, rating: 0, added: Date.now(), done: '', sessions: [], quotes: [], note: '', photo: E.photo };
-      S.books.push(nb); setStatus(nb, E.status, dk); S.shelf = E.status;
+      var nb = { id: uid(), title: t, author: a, pages: p, status: 'want', page: 0, rating: 0, added: Date.now(), done: '', sessions: [], quotes: [], note: '', photo: E.photo, lists: [] };
+      if (S.shelf.indexOf('l:') === 0 && listOf(S.shelf.slice(2))) nb.lists.push(S.shelf.slice(2));
+      S.books.push(nb); setStatus(nb, E.status, dk); if (S.shelf.indexOf('l:') !== 0) S.shelf = E.status;
       UI.toast('Added to ' + SHELVES.filter(function (s) { return s[0] === E.status; })[0][1], { undo: function () { S.books.splice(S.books.indexOf(nb), 1); save(); renderLib(); } });
     }
     save(); UI.close('ed'); renderLib(); if (UI.top() === 'book') renderBook();
@@ -2115,8 +2473,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var b = cur; if (!b) return;
     $('#b-nav').textContent = b.title; $('#b-cv').outerHTML = '<div class="bk-cv" id="b-cv"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>';
     $('#b-title').textContent = b.title; $('#b-author').textContent = b.author || '';
-    $('#b-rate').innerHTML = [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-rt="' + n + '" class="' + (b.rating >= n ? 'on' : '') + '" aria-label="' + n + ' stars">' + STAR + '</button>'; }).join('');
-    $$('#b-rate [data-rt]').forEach(function (x) { x.onclick = function () { var n = +x.getAttribute('data-rt'); b.rating = b.rating === n ? 0 : n; save(); renderBook(); renderLib(); }; });
+    $('#b-rate').innerHTML = [1, 2, 3, 4, 5].map(function (n) { var full = b.rating >= n, half = !full && b.rating >= n - .5; return '<button type="button" data-rt="' + n + '" class="' + (full ? 'on' : '') + '" aria-label="' + n + ' stars">' + (half ? STAR.replace('fill="currentColor"', 'fill="url(#bk-half)"') : STAR) + '</button>'; }).join('');
+    $('#b-rhint').textContent = b.rating ? rStr(b.rating) + (b.rating === 1 ? ' star' : ' stars') + '. Tap the star again for a half.' : 'Tap a star to rate it. Twice for a half.';
+    $$('#b-rate [data-rt]').forEach(function (x) { x.onclick = function () { var n = +x.getAttribute('data-rt'); b.rating = b.rating === n ? n - .5 : b.rating === n - .5 ? 0 : n; save(); renderBook(); renderLib(); }; });
     $('#b-status').innerHTML = [['want', 'Want to read'], ['reading', 'Reading'], ['read', 'Read']].map(function (s) { return '<button type="button" data-st="' + s[0] + '" class="' + (b.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('');
     $$('#b-status [data-st]').forEach(function (x) { x.onclick = function () { var st = x.getAttribute('data-st'), was = b.status, old = { done: b.done, page: b.page }; if (st === was) return; setStatus(b, st); save(); renderBook(); renderLib(); if (st === 'read') celebrate(b); else UI.toast('Moved to ' + SHELVES.filter(function (s) { return s[0] === st; })[0][1], { undo: function () { b.status = was; b.done = old.done; b.page = old.page; save(); renderBook(); renderLib(); } }); }; });
     var pct = b.pages ? Math.round(b.page / b.pages * 100) : 0;
@@ -2127,6 +2486,18 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var mins = b.sessions.reduce(function (a, s) { return a + s.mins; }, 0), pp = b.sessions.reduce(function (a, s) { return a + Math.max(0, s.to - s.from); }, 0), speed = mins >= 10 && pp ? pp / mins : 0;
     var left = b.pages && b.status !== 'read' ? b.pages - b.page : 0;
     $('#b-stat').innerHTML = '<div><b>' + (b.pages || '–') + '</b><span>pages</span></div><div><b>' + (mins ? hm(mins) : '–') + '</b><span>read so far</span></div><div><b>' + (speed && left ? hm(left / speed) : speed ? Math.round(speed * 60) + '/h' : '–') + '</b><span>' + (speed && left ? 'to the end' : speed ? 'pages an hour' : 'to the end') + '</span></div>';
+    var log = [];
+    if (b.added) log.push(['Added', nice(b.added)]);
+    if (b.started) log.push(['Started', nice(parse(b.started))]);
+    if (b.done) log.push(['Finished', nice(parse(b.done))]);
+    if (b.started && b.done) { var took = Math.max(1, Math.round((parse(b.done) - parse(b.started)) / DAY) + 1); log.push(['Took', plural(took, 'day') + (b.pages ? ', ' + Math.round(b.pages / took) + ' pages a day' : '')]); }
+    else if (b.started && b.status === 'reading') { var since = Math.max(1, Math.round((Date.now() - parse(b.started)) / DAY) + 1); log.push(['Reading for', plural(since, 'day')]); }
+    $('#b-log').innerHTML = log.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join(''); $('#b-log-sec').hidden = log.length < 2; $('#b-log-s').textContent = '';
+    $('#b-kind').innerHTML = KINDS.map(function (k) { var o = b.kind === k[0]; return '<button type="button" data-k="' + k[0] + '" style="--c:' + k[2] + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '"><i></i>' + k[1] + '</button>'; }).join('');
+    $$('#b-kind [data-k]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-k'); b.kind = b.kind === k ? '' : k; save(); $$('#b-kind [data-k]').forEach(function (y) { var o = y.getAttribute('data-k') === b.kind; y.classList.toggle('on', o); y.setAttribute('aria-pressed', o); }); }; });
+    $('#b-lists').innerHTML = S.lists.map(function (l) { var o = b.lists.indexOf(l.id) >= 0; return '<button type="button" data-l="' + l.id + '" style="--c:' + l.c + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '"><i></i>' + esc(l.name) + '</button>'; }).join('') + '<button type="button" class="add" id="b-lnew">+ New list</button>';
+    $$('#b-lists [data-l]').forEach(function (x) { x.onclick = function () { var id = x.getAttribute('data-l'), i = b.lists.indexOf(id); if (i >= 0) b.lists.splice(i, 1); else b.lists.push(id); save(); var o = i < 0; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); UI.toast((o ? 'Added to ' : 'Taken off ') + listOf(id).name); }; });
+    $('#b-lnew').onclick = function () { openList(null, b); };
     $('#b-quotes').innerHTML = b.quotes.length ? b.quotes.map(function (q) { return '<button type="button" class="bk-quote" data-q="' + q.id + '" style="display:block;width:calc(100% - var(--side) * 2);text-align:left;color:var(--ink)"><p>“' + esc(q.text) + '”</p><small>' + (q.page ? 'Page ' + q.page : 'Saved ' + nice(q.at || Date.now(), { day: 'numeric', month: 'short' })) + '</small></button>'; }).join('') : '<p class="bk-empty">Save the lines you want to keep.</p>';
     $$('#b-quotes [data-q]').forEach(function (x) { x.onclick = function () { openQuote(b, b.quotes.filter(function (q) { return q.id === x.getAttribute('data-q'); })[0]); }; });
     $('#b-note').value = b.note || ''; $('#b-note-s').textContent = '';
@@ -2155,34 +2526,99 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   $('#u-save').onclick = function () {
     var b = U.b, v = Math.max(0, parseInt($('#u-pg').value, 10) || 0); if (b.pages) v = Math.min(b.pages, v);
     var old = b.page; b.page = v; if (b.status === 'want') setStatus(b, 'reading');
+    var before = todayAmt();
     if (v > old) b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v });
-    save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook();
+    save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before);
     if (b.pages && v >= b.pages) { setStatus(b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(b); }
     else UI.toast(v > old ? '+' + plural(v - old, 'page') : 'Saved', { undo: function () { b.page = old; if (v > old) b.sessions.pop(); save(); renderLib(); if (UI.top() === 'book') renderBook(); } });
   };
   $('#u-fin').onclick = function () { var b = U.b; UI.close('upd'); setStatus(b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(b); };
+
+  function todayAmt() { return dayAmt(sesDays(), ymd()); }
+  function dailyCheer(before) { if (!S.daily || !UI.on('streak')) return; var now = todayAmt(); if (before < S.daily.v && now >= S.daily.v) setTimeout(function () { UI.toast('Today\'s goal done: ' + unit(S.daily.v), { ms: 4000 }); }, 900); }
 
   /* ---------- the reading timer ---------- */
   var T = null, tT = 0;
   function openTimer(b) {
     T = { b: b, start: Date.now(), acc: 0, paused: false, from: b.page || 0 };
     $('#t-cv').outerHTML = '<div class="bk-cv" id="t-cv"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>';
-    $('#t-title').textContent = b.title; $('#t-pause').textContent = 'Pause';
-    UI.sheet('tm'); clearInterval(tT); tT = setInterval(paintT, 500); paintT();
+    $('#t-title').textContent = b.title; $('#t-pause').textContent = 'Pause'; T.goal = S.tfor || 0;
+    paintTimerOpts(); UI.sheet('tm', { onClose: function () { stopSound(); if (T) finishTimer(); } }); clearInterval(tT); tT = setInterval(paintT, 500); paintT(); unlockAudio(); syncSound();
   }
   var elapsed = function () { return T.acc + (T.paused ? 0 : Date.now() - T.start); };
-  function paintT() { if (!T) return; var s = Math.floor(elapsed() / 1000), m = Math.floor(s / 60); $('#t-t').textContent = (m >= 60 ? Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2) : m) + ':' + ('0' + s % 60).slice(-2); $('#t-l').textContent = T.paused ? 'Paused' : 'Starting from page ' + T.from; }
-  $('#t-pause').onclick = function () { if (T.paused) { T.start = Date.now(); T.paused = false; this.textContent = 'Pause'; } else { T.acc += Date.now() - T.start; T.paused = true; this.textContent = 'Carry on'; } paintT(); };
-  $('#t-cancel').onclick = function () { clearInterval(tT); T = null; UI.close('tm'); };
-  $('#t-stop').onclick = function () {
-    var mins = Math.max(1, Math.round(elapsed() / MIN)), b = T.b; clearInterval(tT);
-    UI.close('tm'); var from = T.from; T = null;
-    b.sessions.push({ t: Date.now(), mins: mins, from: from, to: from }); save();
+  function paintT() { if (!T) return; var s = Math.floor(elapsed() / 1000), m = Math.floor(s / 60); $('#t-t').textContent = (m >= 60 ? Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2) : m) + ':' + ('0' + s % 60).slice(-2); $('#t-l').textContent = T.paused ? 'Paused' : T.goal && !T.rang ? Math.max(0, Math.ceil(T.goal - elapsed() / MIN)) + ' min to go' : 'Starting from page ' + T.from; }
+  $('#t-pause').onclick = function () { if (T.paused) { T.start = Date.now(); T.paused = false; this.textContent = 'Pause'; } else { T.acc += Date.now() - T.start; T.paused = true; this.textContent = 'Carry on'; } paintT(); syncSound(); };
+  $('#t-cancel').onclick = function () { clearInterval(tT); T = null; stopSound(); UI.close('tm'); };
+  // the time they chose to read for: a soft chime, then they carry on or finish
+  setInterval(function () { if (!T || T.paused || !T.goal || T.rang) return; if (elapsed() >= T.goal * MIN) { T.rang = true; chime(); UI.toast('That\'s ' + T.goal + ' minutes. Keep going, or tap Finish.', { ms: 6000 }); paintT(); } }, 1000);
+  function paintTimerOpts() {
+    $('#t-for').innerHTML = [0, 15, 30, 60].map(function (m) { var o = (T ? T.goal : 0) === m; return '<button type="button" data-m="' + m + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + (m ? m + ' min' : 'No limit') + '</button>'; }).join('');
+    $$('#t-for [data-m]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-m'); S.tfor = m; save(); if (T) { T.goal = m; T.rang = !!m && elapsed() >= m * MIN; } paintTimerOpts(); paintT(); }; });
+    $('#t-snd').innerHTML = TSND.map(function (x) { var o = S.snd.id === x[0]; return '<button type="button" data-s="' + x[0] + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + icon(x[2]) + x[1] + '</button>'; }).join('');
+    $$('#t-snd [data-s]').forEach(function (b) { b.onclick = function () { S.snd.id = b.getAttribute('data-s'); save(); unlockAudio(); paintTimerOpts(); syncSound(); }; });
+  }
+
+  /* ---------- sounds while reading, made by the phone ---------- */
+  var TSND = [['off', 'Off', 'x'], ['rain', 'Rain', 'umbrella'], ['cafe', 'Café', 'cup'], ['fire', 'Fire', 'flame'], ['stream', 'Stream', 'drop']];
+  var actx = null, SN = { cur: null, id: '', ev: 0 };
+  function unlockAudio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') { var pr = actx.resume(); if (pr && pr.catch) pr.catch(function () { /* waits for a tap */ }); } } catch (e) { actx = null; } }
+  function chime() { if (!actx) return; try { [[784, 0], [1047, .18]].forEach(function (n) { var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + n[1]; o.type = 'sine'; o.frequency.value = n[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + .9); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 1); }); } catch (e) { /* no sound here */ } }
+  function noiseBuf(ctx, kind) {
+    var n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), last = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, i;
+    for (i = 0; i < n; i++) {
+      var w = Math.random() * 2 - 1;
+      if (kind === 'brown' || kind === 'crackle') { last = (last + .02 * w) / 1.02; d[i] = last * (kind === 'crackle' ? 1.4 : 3.2); }
+      else { b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898; d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362) * .1; b6 = w * .115926; }
+    }
+    if (kind === 'crackle') for (var c = 0; c < 52; c++) { var at = Math.floor(Math.random() * (n - 2000)), len = Math.floor(ctx.sampleRate * (c % 9 ? .002 + Math.random() * .006 : .018)), amp = c % 9 ? .2 + Math.random() * .6 : .9; for (var j = 0; j < len; j++) d[at + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / (len / 4)); }
+    return b;
+  }
+  function makeSound(ctx, id) {
+    var nodes = [], src = ctx.createBufferSource();
+    src.buffer = noiseBuf(ctx, id === 'fire' ? 'crackle' : id === 'cafe' ? 'brown' : 'pink'); src.loop = true; nodes.push(src);
+    var chain = src, amp = ctx.createGain();
+    var f = function (type, freq, q) { var x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = freq; if (q) x.Q.value = q; chain.connect(x); chain = x; return x; };
+    var lfo = function (rate, depth, param) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(param); o.start(); nodes.push(o); };
+    if (id === 'rain') { f('highpass', 900); f('lowpass', 7000); amp.gain.value = .9; }
+    else if (id === 'cafe') { f('lowpass', 900); var bp = f('bandpass', 450, .9); amp.gain.value = 1.4; lfo(.6, .22, amp.gain); lfo(.21, 120, bp.frequency); }
+    else if (id === 'stream') { f('highpass', 400); var b3 = f('bandpass', 1900, .6); amp.gain.value = 1.3; lfo(2.3, .18, amp.gain); lfo(.37, 500, b3.frequency); }
+    else { f('highpass', 110); f('lowpass', 5200); amp.gain.value = 1; }
+    chain.connect(amp); src.start();
+    var vol = ctx.createGain(); vol.gain.value = 0; amp.connect(vol);
+    return { vol: vol, nodes: nodes };
+  }
+  function clink(ctx, out) { var t = ctx.currentTime + .02, f0 = 2600 + Math.random() * 1400; [1, 2.76].forEach(function (k, i) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f0 * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(i ? .012 : .035, t + .004); g.gain.exponentialRampToValueAtTime(.0005, t + .35); o.connect(g); g.connect(out); o.start(t); o.stop(t + .4); }); }
+  function syncSound() {
+    var want = T && !T.paused && S.snd.id !== 'off' ? S.snd.id : '';
+    if (want === SN.id) return; stopSound(); if (!want || !actx) return;
+    try { SN.cur = makeSound(actx, want); } catch (e) { SN.cur = null; return; }
+    SN.cur.vol.connect(actx.destination); SN.cur.vol.gain.setTargetAtTime(.55, actx.currentTime, .6); SN.id = want;
+    if (want === 'cafe') SN.ev = setInterval(function () { if (SN.cur && actx && Math.random() < .15) clink(actx, SN.cur.vol); }, 700);
+  }
+  function stopSound() {
+    clearInterval(SN.ev); SN.ev = 0; var c = SN.cur; SN.cur = null; SN.id = ''; if (!c || !actx) return;
+    try { c.vol.gain.cancelScheduledValues(actx.currentTime); c.vol.gain.setTargetAtTime(0, actx.currentTime, .3); } catch (e) { /* fine */ }
+    setTimeout(function () { c.nodes.forEach(function (x) { try { x.stop(); } catch (e) { /* fine */ } }); try { c.vol.disconnect(); } catch (e) { /* fine */ } }, 1500);
+  }
+  $('#t-stop').onclick = function () { finishTimer(); };
+  // Finish, or the sheet pulled down: the time is never lost
+  function finishTimer() {
+    if (!T) return;
+    var mins = Math.max(1, Math.round(elapsed() / MIN)), b = T.b, from = T.from; clearInterval(tT);
+    T = null; stopSound(); UI.close('tm');
+    var before = todayAmt(); b.sessions.push({ t: Date.now(), mins: mins, from: from, to: from }); save(); renderLib(); dailyCheer(before);
     setTimeout(function () { U = { b: b, ses: b.sessions[b.sessions.length - 1] }; $('#u-pg').value = from; paintUpd(); $('#u-title').textContent = hm(mins) + ' of reading. What page now?'; UI.sheet('upd'); }, 360);
   };
   // when the page sheet closes after a timed session, the session takes the new page
-  var saveUpd = $('#u-save').onclick; $('#u-save').onclick = function () { var ses = U && U.ses, v = parseInt($('#u-pg').value, 10) || 0; if (ses) { ses.to = Math.max(ses.from, U.b.pages ? Math.min(U.b.pages, v) : v); var old = U.b.page; U.b.page = ses.to; save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); if (U.b.pages && ses.to >= U.b.pages) { setStatus(U.b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(U.b); } else UI.toast('Saved: ' + hm(ses.mins) + ', ' + plural(ses.to - ses.from, 'page')); return; } saveUpd(); };
+  var saveUpd = $('#u-save').onclick; $('#u-save').onclick = function () { var ses = U && U.ses, v = parseInt($('#u-pg').value, 10) || 0; if (ses) { var before = todayAmt(); ses.to = Math.max(ses.from, U.b.pages ? Math.min(U.b.pages, v) : v); var old = U.b.page; U.b.page = ses.to; save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); if (U.b.pages && ses.to >= U.b.pages) { setStatus(U.b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(U.b); } else UI.toast('Saved: ' + hm(ses.mins) + ', ' + plural(ses.to - ses.from, 'page')); dailyCheer(before); return; } saveUpd(); };
   $('#t-quote').onclick = function () { openQuote(T.b, null); };
+  $('#t-thought').onclick = function () { $('#th-text').value = ''; UI.sheet('th'); setTimeout(function () { $('#th-text').focus(); }, 360); };
+  $('#th-cancel').onclick = function () { UI.close('th'); };
+  $('#th-save').onclick = function () {
+    var t = $('#th-text').value.trim().slice(0, 600); if (!t) { UI.need('#th-text', 'Write your thought first'); return; }
+    var b = T ? T.b : cur; if (!b) { UI.close('th'); return; }
+    b.note = (b.note ? b.note + '\n\n' : '') + nice(Date.now(), { day: 'numeric', month: 'short' }) + (b.page ? ', page ' + b.page : '') + ': ' + t; save(); UI.close('th'); UI.toast('Added to your notes');
+  };
 
   /* ---------- quotes ---------- */
   var Q = null;
@@ -2192,9 +2628,10 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var t = $('#q-text').value.trim().slice(0, 800); if (!t) { UI.toast('Copy out the quote first.'); return; }
     var p = parseInt($('#q-page').value, 10) || 0;
     if (Q.q) { Q.q.text = t; Q.q.page = p; } else Q.b.quotes.push({ id: uid(), text: t, page: p, at: Date.now() });
-    save(); UI.close('qt'); if (UI.top() === 'book') renderBook(); UI.toast('Quote saved');
+    save(); UI.close('qt'); if (UI.top() === 'book') renderBook(); if (UI.top() === 'qs') renderQuotes(); renderQuoteCard(); UI.toast('Quote saved');
   };
-  $('#q-del').onclick = function () { var a = Q.b.quotes, i = a.indexOf(Q.q), q = Q.q; a.splice(i, 1); save(); UI.close('qt'); renderBook(); UI.toast('Quote deleted', { undo: function () { a.splice(i, 0, q); save(); renderBook(); } }); };
+  var reQ = function () { if (UI.top() === 'book') renderBook(); if (UI.top() === 'qs') renderQuotes(); renderQuoteCard(); };
+  $('#q-del').onclick = function () { var a = Q.b.quotes, i = a.indexOf(Q.q), q = Q.q; a.splice(i, 1); save(); UI.close('qt'); reQ(); UI.toast('Quote deleted', { undo: function () { a.splice(i, 0, q); save(); reQ(); } }); };
 
   /* ---------- stats ---------- */
   var stYear = new Date().getFullYear();
@@ -2208,7 +2645,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var allSes = []; S.books.forEach(function (b) { b.sessions.forEach(function (s) { if (new Date(s.t).getFullYear() === stYear) allSes.push(s); }); });
     var mins = allSes.reduce(function (a, s) { return a + s.mins; }, 0), rated = read.filter(function (b) { return b.rating; }), avg = rated.length ? rated.reduce(function (a, b) { return a + b.rating; }, 0) / rated.length : 0;
     $('#st-sub').textContent = stYear === new Date().getFullYear() ? read.length + ' of ' + S.goal + ' books so far this year' : read.length + ' books in ' + stYear;
-    $('#st-figs').innerHTML = fig(read.length, read.length === 1 ? 'book read' : 'books read') + fig(pages.toLocaleString('en-GB'), 'pages') + fig(mins ? hm(mins) : '–', 'timed reading') + fig(avg ? avg.toFixed(1) + ' ★' : '–', 'average rating');
+    var isNow = stYear === new Date().getFullYear(), dayN = isNow ? Math.floor((Date.now() - new Date(stYear, 0, 1)) / DAY) + 1 : 365, timed = read.filter(function (b) { return b.started && b.done; }), took = timed.length ? timed.reduce(function (a, b) { return a + Math.max(1, Math.round((parse(b.done) - parse(b.started)) / DAY) + 1); }, 0) / timed.length : 0, withP = read.filter(function (b) { return b.pages; });
+    $('#st-figs').innerHTML = fig(read.length, read.length === 1 ? 'book read' : 'books read') + fig(pages.toLocaleString('en-GB'), 'pages') + fig(pages ? Math.round(pages / dayN) : '–', 'pages a day') + fig(withP.length ? Math.round(withP.reduce(function (a, b) { return a + b.pages; }, 0) / withP.length) : '–', 'pages in an average book') + fig(took ? Math.round(took) + (Math.round(took) === 1 ? ' day' : ' days') : '–', 'to finish a book') + fig(avg ? avg.toFixed(1) + ' ★' : '–', 'average rating');
+    var yr = read.slice().sort(function (a, b) { return (a.done || '').localeCompare(b.done || ''); }), cap = yr.length > 18 ? 17 : 18;
+    $('#st-yearbox').innerHTML = '<h3>' + (isNow ? 'Your ' + stYear + ' in books' : stYear + ' in books') + '</h3><p>' + (yr.length ? plural(yr.length, 'book') + ', ' + plural(pages, 'page') + (rated.length ? ', ' + avg.toFixed(1) + ' stars on average' : '') : 'Nothing finished yet') + '</p>' +
+      (yr.length ? '<div class="bk-mos">' + yr.slice(0, cap).map(function (b) { return cv(b); }).join('') + (yr.length > cap ? '<div class="more">+' + (yr.length - cap) + '</div>' : '') + '</div>' : '<div class="none">Books you finish in ' + stYear + ' line up here, cover by cover.</div>');
+    var rd = readDays(), dIn = Object.keys(rd).filter(function (k) { return +k.slice(0, 4) === stYear; }).length;
+    $('#st-cal-s').textContent = dIn ? plural(dIn, 'day') + ' of reading in ' + stYear : 'Each day you read, with its cover';
+    var nq = allQuotes().length; $('#st-q-s').textContent = nq ? plural(nq, 'quote') + ' saved' : 'Lines you save while you read'; $('#st-quotes').hidden = !UI.on('quotes');
+    renderKinds(read); renderMeds(rd);
     var months = []; for (var m = 0; m < 12; m++) months.push({ label: 'JFMAMJJASOND'[m], v: read.filter(function (b) { return +b.done.slice(5, 7) === m + 1; }).length });
     UI.bars($('#st-months'), { items: months, height: 120 });
     var best = months.slice().sort(function (a, b) { return b.v - a.v; })[0]; $('#st-m-s').textContent = best && best.v ? 'Most: ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][months.indexOf(best)] : '';
@@ -2216,8 +2661,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     S.books.forEach(function (b) { b.sessions.forEach(function (s) { var k = ymd(new Date(s.t)), d = days.filter(function (x) { return x.k === k; })[0]; if (d) d.v += Math.max(0, s.to - s.from); }); });
     UI.bars($('#st-pages'), { items: days, height: 110, every: 7 });
     var streak = 0; for (var j = days.length - 1; j >= 0; j--) { if (days[j].v > 0) streak++; else if (j < days.length - 1) break; }
-    var tot = days.reduce(function (a, d) { return a + d.v; }, 0); $('#st-p-s').textContent = tot ? tot + ' pages' + (streak > 1 ? ', ' + streak + ' days in a row' : '') : '';
-    var hist = [5, 4, 3, 2, 1].map(function (n) { return [n, read.filter(function (b) { return b.rating === n; }).length]; }), mx = Math.max.apply(null, hist.map(function (h) { return h[1]; }).concat([1]));
+    var tot = days.reduce(function (a, d) { return a + d.v; }, 0); $('#st-p-s').textContent = tot ? plural(tot, 'page') : '';
+    var hist = [5, 4, 3, 2, 1].map(function (n) { return [n, read.filter(function (b) { return Math.floor(b.rating) === n; }).length]; }), mx = Math.max.apply(null, hist.map(function (h) { return h[1]; }).concat([1]));
     $('#st-rates').innerHTML = hist.map(function (h) { return '<div><span>' + '★★★★★'.slice(0, h[0]) + '</span><i><em style="width:' + (h[1] / mx * 100) + '%"></em></i><b>' + h[1] + '</b></div>'; }).join('');
     $('#st-r-s').textContent = rated.length ? plural(rated.length, 'book') + ' rated' : '';
     var hi = '', top = rated.slice().sort(function (a, b) { return b.rating - a.rating || (b.done || '').localeCompare(a.done || ''); })[0], longest = read.slice().sort(function (a, b) { return (b.pages || 0) - (a.pages || 0); })[0], shortest = read.filter(function (b) { return b.pages; }).sort(function (a, b) { return a.pages - b.pages; })[0];
@@ -2227,11 +2672,71 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#st-high').innerHTML = hi || '<p class="bk-empty">Finish a book to see your highlights.</p>';
     $$('#st-high [data-open]').forEach(function (x) { x.onclick = function () { openBook(x.getAttribute('data-open')); }; });
   }
+
+  /* what you read, as a ring */
+  function renderKinds(read) {
+    var cnt = {}, n = 0; read.forEach(function (b) { if (b.kind) { cnt[b.kind] = (cnt[b.kind] || 0) + 1; n++; } });
+    var ks = KINDS.filter(function (k) { return cnt[k[0]]; }).sort(function (a, b) { return cnt[b[0]] - cnt[a[0]]; });
+    $('#st-k-s').textContent = n ? plural(n, 'book') : '';
+    if (!n) { $('#st-kinds').innerHTML = '<p class="bk-empty" style="padding:0">Tap what kind of book each one is on its page, and see what you read most.</p>'; return; }
+    var r = 46, c = 2 * Math.PI * r, off = 0, arcs = ks.map(function (k) { var len = cnt[k[0]] / n * c, a = '<circle cx="60" cy="60" r="' + r + '" fill="none" stroke="' + k[2] + '" stroke-width="18" stroke-dasharray="' + Math.max(0, len - 2).toFixed(2) + ' ' + c.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 60 60)"/>'; off += len; return a; }).join('');
+    $('#st-kinds').innerHTML = '<div class="bk-kinds"><svg viewBox="0 0 120 120" role="img" aria-label="What you read"><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="var(--fill)" stroke-width="18"/>' + arcs + '<text x="60" y="58" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="22" fill="var(--ink)">' + Math.round(cnt[ks[0][0]] / n * 100) + '%</text><text x="60" y="76" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="600" font-size="11" fill="var(--ink2)">' + esc(ks[0][1]) + '</text></svg>' +
+      '<div class="lg">' + ks.slice(0, 5).map(function (k) { return '<div style="--c:' + k[2] + '"><i></i><span>' + k[1] + '</span><b>' + cnt[k[0]] + '</b></div>'; }).join('') + (ks.length > 5 ? '<div style="--c:var(--fill2)"><i></i><span>Others</span><b>' + ks.slice(5).reduce(function (a, k) { return a + cnt[k[0]]; }, 0) + '</b></div>' : '') + '</div></div>';
+  }
+  /* badges, earned for good */
+  var BADGES = [['b1', '1', 'First book', '#2f6f6a', function (x) { return x.books >= 1; }], ['b10', '10', '10 books', '#1f3a5f', function (x) { return x.books >= 10; }], ['b25', '25', '25 books', '#b3412e', function (x) { return x.books >= 25; }], ['b50', '50', '50 books', '#6a4fb6', function (x) { return x.books >= 50; }],
+    ['p1', '1K', '1,000 pages', '#c76b3a', function (x) { return x.pages >= 1000; }], ['p10', '10K', '10,000 pages', '#8a6d3b', function (x) { return x.pages >= 10000; }], ['s7', '7', 'A week in a row', '#e2661a', function (x) { return x.best >= 7; }], ['s30', '30', 'A month in a row', '#d1497b', function (x) { return x.best >= 30; }]];
+  function medal(txt, col, got) {
+    var c = got ? col : '#c9c4bd';
+    return '<svg viewBox="0 0 58 66" aria-hidden="true"><path d="M16 1h11l5 20H21z" fill="' + c + '" opacity=".75"/><path d="M42 1H31l-5 20h11z" fill="' + c + '"/><circle cx="29" cy="40" r="23" fill="' + c + '"/><circle cx="29" cy="40" r="18" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 2.5"/><text x="29" y="46" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="' + (txt.length > 2 ? 13 : 16) + '" fill="#fff">' + txt + '</text></svg>';
+  }
+  function renderMeds(rd) {
+    var x = { books: on('read').length, pages: on('read').reduce(function (a, b) { return a + (b.pages || 0); }, 0) + on('reading').reduce(function (a, b) { return a + (b.page || 0); }, 0), best: bestStreak(rd) }, got = 0, changed = false;
+    $('#st-meds').innerHTML = BADGES.map(function (m) { var g = m[4](x); if (g) { got++; if (!S.won[m[0]]) { S.won[m[0]] = ymd(); changed = true; } } return '<div class="bk-med' + (g ? ' on' : '') + '">' + medal(m[1], m[3], g) + m[2] + (g && S.won[m[0]] ? '<br><span style="font-weight:500;color:var(--ink3)">' + nice(parse(S.won[m[0]]), { day: 'numeric', month: 'short' }) + '</span>' : '') + '</div>'; }).join('');
+    $('#st-b-s').textContent = got + ' of ' + BADGES.length; if (changed) save();
+  }
+
+  /* ---------- the reading calendar (Bookly, Margins) ---------- */
+  var CM = null;
+  function openCal(k) { var d = k ? parse(k) : new Date(); CM = new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); UI.push('cal'); }
+  function renderCal() {
+    var y = CM.getFullYear(), m = CM.getMonth(), last = new Date(y, m + 1, 0).getDate(), today = ymd(), first = (new Date(y, m, 1).getDay() + 6) % 7, now = new Date();
+    $('#c-title').textContent = CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    $('#c-next').disabled = y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth());
+    var D = {}, key = function (t) { return ymd(new Date(t)); }, inM = function (k) { return +k.slice(0, 4) === y && +k.slice(5, 7) === m + 1; };
+    S.books.forEach(function (b) {
+      b.sessions.forEach(function (x) { var k = key(x.t); if (!inM(k)) return; var d = D[k] = D[k] || { by: {}, fin: [], pages: 0, mins: 0 }; var pg = Math.max(0, x.to - x.from); d.pages += pg; d.mins += x.mins || 0; d.by[b.id] = (d.by[b.id] || 0) + pg + (x.mins || 0) / 10 + .01; });
+      if (b.done && inM(b.done)) { var d2 = D[b.done] = D[b.done] || { by: {}, fin: [], pages: 0, mins: 0 }; d2.fin.push(b); }
+    });
+    Object.keys(S.days).forEach(function (k) { if (S.days[k] && inM(k) && !D[k]) D[k] = { by: {}, fin: [], pages: 0, mins: 0, mark: true }; });
+    var ks = Object.keys(D), fin = ks.reduce(function (a, k) { return a + D[k].fin.length; }, 0), pg = ks.reduce(function (a, k) { return a + D[k].pages; }, 0), mn = ks.reduce(function (a, k) { return a + D[k].mins; }, 0);
+    $('#c-figs').innerHTML = '<div><b>' + ks.length + '</b><span>' + (ks.length === 1 ? 'day read' : 'days read') + '</span></div><div><b>' + fin + '</b><span>finished</span></div><div><b>' + pg.toLocaleString('en-GB') + '</b><span>pages</span></div><div><b>' + (mn ? hm(mn) : '–') + '</b><span>timed</span></div>';
+    var h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<span class="wd">' + w + '</span>'; }).join('');
+    for (var i = 0; i < first; i++) h += '<span class="bk-cday pad"></span>';
+    for (var dd = 1; dd <= last; dd++) {
+      var k = y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + dd).slice(-2), d = D[k], fut = k > today, cls = 'bk-cday' + (k === today ? ' today' : '') + (fut ? ' fut' : '');
+      if (d && (Object.keys(d.by).length || d.fin.length)) {
+        var ids = Object.keys(d.by).sort(function (a, b) { return d.by[b] - d.by[a]; }), main = ids.length ? byId(ids[0]) : d.fin[0];
+        h += '<button type="button" class="' + cls + ' has' + (d.fin.length ? ' done' : '') + '" data-day="' + k + '" aria-label="' + esc(parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ': ' + (main ? main.title : '')) + '">' + (main ? cv(main) : '') + '<em>' + dd + '</em></button>';
+      } else if (d) h += '<button type="button" class="' + cls + ' mark" data-day="' + k + '">' + dd + '</button>';
+      else h += fut ? '<span class="' + cls + '">' + dd + '</span>' : '<button type="button" class="' + cls + '" data-day="' + k + '">' + dd + '</button>';
+    }
+    $('#c-grid').innerHTML = h;
+    $$('#c-grid [data-day]').forEach(function (b) { b.onclick = function () { openDay(b.getAttribute('data-day')); }; });
+    $('#c-note').textContent = ks.length ? 'Each day shows the book you read most. A ribbon means you finished one.' : 'Nothing logged this month. Days you read show their book\'s cover here.';
+  }
+  $('#c-prev').onclick = function () { CM = new Date(CM.getFullYear(), CM.getMonth() - 1, 1); renderCal(); };
+  $('#c-next').onclick = function () { if (this.disabled) return; CM = new Date(CM.getFullYear(), CM.getMonth() + 1, 1); renderCal(); };
+  $('#c-prev').innerHTML = icon('back'); $('#c-next').innerHTML = icon('forward');
+  $('#st-cal').onclick = function () { openCal(null); };
+  $('#st-quotes').onclick = openQuotes;
+  $$('.bk-go .ic').forEach(function (el, i) { el.innerHTML = icon(i ? 'chat' : 'calendar'); }); $$('.bk-go .chev').forEach(function (el) { el.innerHTML = icon('forward'); });
   function high(b, label, extra) { return '<button type="button" class="bk-high" data-open="' + b.id + '" style="width:calc(100% - var(--side) * 2);text-align:left;color:var(--ink)">' + cv(b) + '<span style="min-width:0"><small>' + label + '</small><b>' + esc(b.title) + '</b><span>' + extra + '</span></span></button>'; }
   function fig(b, s) { return '<div class="bk-fig"><b>' + esc(b) + '</b><span>' + esc(s) + '</span></div>'; }
 
   /* ---------- settings ---------- */
-  function renderSet() { $('#s-goal').textContent = S.goal; $('#s-import').hidden = !(host && host.importRows); }
+  function renderSet() { $('#s-goal').textContent = S.goal; $('#s-import').hidden = !(host && host.importRows); $('#s-daily-v').textContent = S.daily ? unit(S.daily.v) : 'Off'; $('#s-daily-sec').hidden = !UI.on('streak'); }
+  $('#s-daily').onclick = openDaily;
   $('#s-gdn').onclick = function () { S.goal = Math.max(1, S.goal - 1); save(); renderSet(); renderLib(); };
   $('#s-gup').onclick = function () { S.goal = Math.min(365, S.goal + 1); save(); renderSet(); renderLib(); };
   $('#s-import').onclick = async function () {
@@ -2240,17 +2745,17 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     if (!rows || !rows.length) return; var n = bringIn(rows); save(); renderLib(); UI.toast(n ? 'Brought in ' + plural(n, 'book') : 'Those books are already here');
   };
   $('#s-copy').onclick = function () {
-    var lines = ['Title,Author,Shelf,Rating,Pages,Date read'];
-    S.books.forEach(function (b) { lines.push(['"' + b.title.replace(/"/g, '""') + '"', '"' + (b.author || '').replace(/"/g, '""') + '"', b.status, b.rating || '', b.pages || '', b.done || ''].join(',')); });
+    var lines = ['Title,Author,Shelf,Rating,Pages,Date read,Kind'];
+    S.books.forEach(function (b) { var k = KINDS.filter(function (x) { return x[0] === b.kind; })[0]; lines.push(['"' + b.title.replace(/"/g, '""') + '"', '"' + (b.author || '').replace(/"/g, '""') + '"', b.status, b.rating || '', b.pages || '', b.done || '', k ? k[1] : ''].join(',')); });
     try { navigator.clipboard.writeText(lines.join('\n')); UI.toast('Copied ' + plural(S.books.length, 'book')); } catch (e) { UI.toast('Couldn\'t copy here'); }
   };
-  $('#s-wipe').onclick = function () { var old = S.books; S.books = []; save(); renderLib(); UI.toast('Everything deleted', { ms: 6000, undo: function () { S.books = old; save(); renderLib(); } }); };
+  $('#s-wipe').onclick = function () { var old = { books: S.books, days: S.days, lists: S.lists, won: S.won, daily: S.daily }; S.books = []; S.days = {}; S.lists = []; S.won = {}; S.daily = null; S.shelf = 'want'; save(); renderLib(); renderSet(); UI.toast('Everything deleted', { ms: 6000, undo: function () { S.books = old.books; S.days = old.days; S.lists = old.lists; S.won = old.won; S.daily = old.daily; save(); renderLib(); renderSet(); } }); };
 
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'st') renderSt(); else renderLib(); UI.show(to); }; });
-  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderLib(); }; });
+  $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderLib(); if (UI.top() === 'st') renderSt(); if (UI.top() === 'qs') renderQuotes(); }; });
   renderLib(); UI.show('lib');
   window.addEventListener('resize', function () { if (UI.top() === 'lib') renderShelf(); });
 })();

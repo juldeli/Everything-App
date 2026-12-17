@@ -117,6 +117,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '.ui-fab[data-add]', say: "Tap + and type a task, like 'call Mum tomorrow 6pm'." },
       { sel: '[data-tab=up]', say: "Upcoming shows what's due on the days ahead." },
       { sel: '.td-ck', say: 'Tap the circle to tick a task off.' },
+      { sel: '#td-sug', say: 'Tap the sun to plan today from what is waiting.' },
     ],
   },
   meals: {
@@ -148,6 +149,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '[data-add]', say: 'Tap + to add a book: search for it or type it in.' },
       { sel: '#goal', say: 'Your reading goal for the year. Tap to change it.' },
       { sel: '[data-timer]', say: "Tap to time your reading, then say what page you're on." },
+      { sel: '#streak', say: 'Read a little each day to keep your streak going.' },
     ],
   },
   baby: {
