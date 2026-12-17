@@ -2,7 +2,13 @@
 things that are not live, a gradient hero with nothing drawn in it, no picture, empty parts that are grey words alone,
 exclamation marks, greetings, sales talk, labels in capitals) must each be found on a page made of exactly those
 faults, and none of them on hand-made apps, which are what good looks like. The page is opened the way the journey
-opens it (lintDoc: the unseen copy with the measuring script in it), at the size the journey uses."""
+opens it (lintDoc: the unseen copy with the measuring script in it), at the size the journey uses.
+
+The tap check (17 December 2026, walk.ts) is held to the same: every fault of Julian's Christmas app (tabs that swap with
+no movement, chips squeezed onto three lines, a chosen chip cut off by its row), a button that does nothing, one that
+throws, words spilling out of their box and a second settings button must each be found on a page made of them
+(tests/lint/taps.html); an AI page on the kit that builds its own chips, sheet and switch must be told to use the kit's
+(tests/lint/own.html); and none of it may be found on the hand-made apps."""
 import os, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 
@@ -12,6 +18,10 @@ GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'b
 pages = [os.path.join(ROOT, 'tests/lint/slop.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD]
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)
+TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear']
+wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+wout = tempfile.mkdtemp()
+subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', wout] + wpages, check=True, cwd=ROOT)
 problems = []
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -34,6 +44,30 @@ with sync_playwright() as p:
             wrong = [i for i in NEW if i in got]
             if wrong: problems.append(f'{name}, a hand-made app, should not be caught for borrowed parts: ' + ', '.join(wrong))
         print(name.ljust(18), ' '.join(got) or '(clean)')
+        pg.close()
+    # The tap check, as the journey runs it: the app moving, under the strip, every control tapped.
+    wctx = b.new_context(viewport={'width': 390, 'height': 720})
+    wctx.add_init_script("window.addEventListener('message', e => { if (e.data && e.data.__walk) window.__walk = e.data; });")
+    for f in wpages:
+        pg = wctx.new_page()
+        pg.goto('file://' + os.path.join(wout, os.path.basename(f)))
+        name = os.path.basename(f)
+        try:
+            pg.wait_for_function('() => window.__walk !== undefined', timeout=25000)
+            got = [x['id'] for x in pg.evaluate('window.__walk.faults')]
+        except Exception as e:
+            problems.append(f'{name}: the tap check gave no answer ({str(e)[:80]})')
+            pg.close()
+            continue
+        if name == 'taps.html':
+            missing = [i for i in TAPS if i not in got]
+            if missing: problems.append('the page of tap faults should be caught for each of them; missed: ' + ', '.join(missing))
+        elif name == 'own.html':
+            if 'walk_own' not in got: problems.append('an AI page on the kit that builds its own chips, sheet and switch should be told to use the kit\'s (walk_own)')
+        else:
+            wrong = [i for i in got if i.startswith('walk_')]
+            if wrong: problems.append(f'{name}, a hand-made app, should pass the tap check: ' + ', '.join(wrong))
+        print(('taps ' + name).ljust(24), ' '.join(got) or '(clean)')
         pg.close()
     b.close()
 print(f'Look check: {len(problems)} problems')

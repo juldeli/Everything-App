@@ -9,7 +9,7 @@
 // asks for one of these kinds, their app starts from it instead of being written from nothing: in the look and colour
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
-import { setAttr, htmlAttr } from './kit';
+import { setAttr, htmlAttr, kitOf } from './kit';
 
 export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals' | 'quit' | 'focus' | 'books' | 'baby' | 'fasting' | 'water' | 'running' | 'countdown' | 'pregnancy' | 'meditate' | 'subs' | 'revision' | 'shopping' | 'intervals' | 'chores' | 'split' | 'brief' | 'golf' | 'skincare' | 'savings';
 export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books', 'baby', 'fasting', 'water', 'running', 'countdown', 'pregnancy', 'meditate', 'subs', 'revision', 'shopping', 'intervals', 'chores', 'split', 'brief', 'golf', 'skincare', 'savings'];
@@ -117,14 +117,14 @@ const near = (a: string, b: string) => ok(a) && ok(b) && [1, 3, 5].every((i) => 
  * other colour is worked out from is the look's accent; the page, its raised surfaces and its text are the look's own. A
  * look that is the app's own already (the "Familiar" one for flashcards) keeps the app's exact colours.
  */
-export function themeModel(html: string, look: Look | null): string {
+export function themeModel(html: string, look: Look | null, force = false): string {
   if (!look || !ok(look.bg) || !ok(look.acc)) return html;
   const tag = /<html\b[^>]*>/i.exec(html)?.[0] || '';
   // The kit reads data-pin on a light page and data-pin-dark on a dark one (14 December: the sleep app is dark of its own).
   const ownPins = htmlAttr(html, htmlAttr(html, 'data-mood') === 'dark' ? 'data-pin-dark' : 'data-pin') || htmlAttr(html, 'data-pin');
   const ownBg = /(?:^|;)\s*bg\s*:\s*(#[0-9a-f]{6})/i.exec(ownPins)?.[1] || '';
   const own = near(look.bg, ownBg || '#ffffff') && near(look.acc, htmlAttr(html, 'data-seed'));
-  if (own || !tag) return html;
+  if ((own && !force) || !tag) return html;
   const dark = lum(look.bg) < 0.2;
   const inkOn = (hex: string) => (lum(hex) > 0.36 ? '#1b1f24' : '#ffffff');
   const pins = [`bg:${look.bg}`, `surface:${ok(look.card) ? look.card : look.bg}`, `surface2:${ok(look.card) ? look.card : look.bg}`, `ink:${look.ink}`];
@@ -139,6 +139,18 @@ export function themeModel(html: string, look: Look | null): string {
   out = out.replace(/(\n\s*PALETTE\s*:\s*)[^\n]*/i, (_m, pre: string) => pre + [look.bg, look.acc, ok(look.card) ? look.card : look.bg, look.ink, ok(look.acc2) ? look.acc2 : look.acc].join(', '));
   out = out.replace(/(<meta\s+name="theme-color"\s+content=")[^"]*(")/i, (_m, a: string, b: string) => a + look.bg + b);
   return out;
+}
+
+/**
+ * An app the AI wrote on the kit (17 December 2026): dressed in exactly the look they picked (its accent as the seed, light
+ * or dark, its corners, and its page, surface and text colours pinned, whatever the AI wrote), and marked as the AI's
+ * (data-ai), so a change it cannot make as edits may still be written again as a whole page, as hand-made apps never are.
+ * A page not built on the kit is left as it is.
+ */
+export function aiKitPage(html: string, look: Look | null): string {
+  if (!kitOf(html)) return html;
+  const t = themeModel(html, look, true);
+  return t.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-ai', '1'));
 }
 
 /**

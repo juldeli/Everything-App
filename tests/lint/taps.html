@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+NAME: Tap faults
+IDEA: A page made of the faults Julian's Christmas app had, and the others the tap check finds, for tests/lint.py.
+PALETTE: #2a1018, #81e64c, #3a1a25, #fbeee9, #81e64c
+-->
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tap faults</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#2a1018;color:#fbeee9;font:17px/1.3 system-ui}
+.wrap{padding:16px}
+.seg{display:flex;background:#3a1a25;border-radius:999px;padding:3px;max-width:240px}
+.seg button{flex:1;padding:8px 12px;border-radius:999px;border:0;background:none;color:#fbeee9;font:inherit}
+.seg button.on{background:#81e64c;color:#2a1018}
+.screen{display:none}.screen.on{display:block}
+.chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin-top:16px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;background:#3a1a25;color:#fbeee9;border:0;display:inline-flex;align-items:center;font:inherit}
+.chip.on{background:#81e64c;color:#2a1018;transform:scale(1.08)}
+.row{display:flex;gap:12px;margin-top:20px}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:0;background:#81e64c;color:#2a1018;font:inherit}
+.tight{width:72px;height:40px;overflow:visible;white-space:nowrap;background:#3a1a25;color:#fbeee9;border:0;border-radius:10px;font:inherit}
+.list p{margin:10px 0}
+</style></head>
+<body><div class="wrap">
+<div class="seg"><button class="on" id="t1">Gifts</button><button id="t2">Plans</button></div>
+<div class="screen on" id="s1">
+ <div class="chips"><button class="chip on">All</button><button class="chip">Still to buy</button><button class="chip">Mum and Dad</button><button class="chip">Grandma Rose</button><button class="chip">Uncle Peter</button></div>
+ <div class="list"><p>Scarf for Mum</p><p>Book for Dad</p><p>Slippers for Grandma</p><p>Puzzle for Peter</p><p>Candle for Rose</p><p>Socks for Sam</p></div>
+ <div class="row"><button class="btn" id="noop">Share list</button><button class="btn" id="boom">Print it</button><button class="tight">Wrapping paper</button></div>
+ <div class="row" style="margin-top:160px"><button class="btn">Settings</button></div>
+</div>
+<div class="screen" id="s2"><div class="list"><p>24 Dec: Carols at the church</p><p>25 Dec: Lunch at Grandma's</p><p>26 Dec: Walk on the beach</p><p>27 Dec: Pantomime</p><p>28 Dec: Ice skating</p><p>31 Dec: Fireworks</p></div></div>
+</div>
+<script>
+function tab(i){document.getElementById('t1').classList.toggle('on',i===1);document.getElementById('t2').classList.toggle('on',i===2);document.getElementById('s1').classList.toggle('on',i===1);document.getElementById('s2').classList.toggle('on',i===2)}
+document.getElementById('t1').onclick=function(){tab(1)};document.getElementById('t2').onclick=function(){tab(2)};
+document.getElementById('boom').onclick=function(){missingFunction()};
+document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){document.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===c)})}});
+</script>
+</body></html>

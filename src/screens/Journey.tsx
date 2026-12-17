@@ -43,7 +43,8 @@ import {
   peekDoc,
   scriptsParse,
 } from '../lib/make';
-import { type ModelId, MODEL_HAS, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
+import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
+import { kitOf } from '../lib/kit';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -457,7 +458,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       const parts = d.model && fq ? featuresOf(made.html) : [];
       const picked = fq ? ans[fq.id]?.picks || [] : [];
       const plain = parts.length ? withOff(made.html, parts.filter((f) => !picked.includes(f.label)).map((f) => f.id)) : made.html;
-      const built = d.model ? retitle(plain, named || brief.name) : named ? renameApp(made.html, nameOf(made.html) || brief.name, named) : made.html;
+      // An app the AI wrote on the kit wears exactly the look they picked, whatever colours it wrote itself.
+      const dressed = d.model ? made.html : aiKitPage(made.html, lookObj);
+      const built = d.model ? retitle(plain, named || brief.name) : named ? renameApp(dressed, nameOf(dressed) || brief.name, named) : dressed;
       // The look check (0.35): an app the AI wrote is measured unseen for the faults that make it look generated, and
       // anything found is fixed as one edit before it opens. A ready-made app is hand-made and skips it.
       const pol = polish.current;
@@ -472,7 +475,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             const fixed = await fixLook(wish, built, lintAsk(faults), sig);
             if (fixed.ok) {
               pol.html = fixed.html;
-              pol.left = (await lintApp(fixed.html, setupValues(brief, ans), brought, font || null, accent || null)).map((f) => f.id);
+              // Measured again for the record only: standing still (fast), so it never keeps them waiting for a second walk.
+              pol.left = (await lintApp(fixed.html, setupValues(brief, ans), brought, font || null, accent || null, { walk: false })).map((f) => f.id);
             }
           }
           track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
@@ -1036,7 +1040,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
-          {thumb && !d.model && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />}
+          {/* A design on the kit is drawn with the kit running (its colours and icons come from its script), in the look they picked. */}
+          {thumb && !d.model && !kitOf(thumb) && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />}
+          {thumb && !d.model && kitOf(thumb) && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, lookObj, true), {}, undefined, null, font || null, accent)} />}
           {d.model && d.state === 'done' && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(retitle(d.text, appName), {}, undefined, null, font || null, accent)} />}
         </span>
       </div>

@@ -615,8 +615,10 @@ MODEL: ReciMe, MealPrepPro, Mealime -->
     }
     $('#pl-body').innerHTML = h;
     $('#pl-set').onclick = function () { UI.push('set'); renderSet(); };
-    $('#pl-prev').onclick = function () { PL.from = addDays(PL.from, -7); PL.sel = PL.from; renderPlan(); };
-    $('#pl-next').onclick = function () { PL.from = addDays(PL.from, 7); PL.sel = PL.from; renderPlan(); };
+    // the week slides in from the side it came from (the kit's pane moves), never a swap with no movement
+    var slideWeek = function (dir) { document.querySelectorAll('#pl-strip, #pl-body .ml-bar, #pl-body .ml-day, #pl-body .ml-empty').forEach(function (el) { el.classList.add('ui-pane', dir > 0 ? 'from-r' : 'from-l'); }); };
+    $('#pl-prev').onclick = function () { PL.from = addDays(PL.from, -7); PL.sel = PL.from; renderPlan(); slideWeek(-1); };
+    $('#pl-next').onclick = function () { PL.from = addDays(PL.from, 7); PL.sel = PL.from; renderPlan(); slideWeek(1); };
     $$('#pl-strip [data-day]').forEach(function (b) { b.onclick = function () { PL.sel = b.getAttribute('data-day'); $$('#pl-strip .sel').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); var el = $('#day-' + PL.sel); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else openPick(PL.sel, firstSlot()); }; });
     var sx = 0, strip = $('#pl-strip'); strip.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true }); strip.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) { PL.from = addDays(PL.from, dx < 0 ? 7 : -7); PL.sel = PL.from; renderPlan(); } }, { passive: true });
     $('#pl-fill').onclick = fillWeek;

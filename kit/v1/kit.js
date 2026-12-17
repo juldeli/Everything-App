@@ -244,9 +244,35 @@
   }
   function msOf(name) { var v = getComputedStyle(root).getPropertyValue(name).trim(); return parseFloat(v) * (v.endsWith('ms') ? 1 : 1000) || 400; }
   function show(id) {
+    var was = stack[stack.length - 1];
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.classList.remove('is-under', 'is-in'); } });
-    stack = [id]; var el = $(id); el.hidden = false; watchNav(el); return el;
+    stack = [id]; var el = $(id); el.hidden = false; watchNav(el);
+    // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
+    if (was && was !== id && el) { el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 260); }
+    return el;
   }
+  // panes(wrap, i): shows the i-th pane of wrap (its children, or its .ui-pane children), sliding in from the side it was
+  // chosen on. A segmented control with data-panes="id" does this by itself and then fires 'change' with {index}.
+  function panes(wrap, i) {
+    wrap = $(wrap); if (!wrap) return null;
+    var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
+    if (list.some(function (c) { return c.classList.contains('ui-pane'); })) list = list.filter(function (c) { return c.classList.contains('ui-pane'); });
+    if (!list.length) return null;
+    i = Math.max(0, Math.min(list.length - 1, i | 0));
+    var cur = typeof wrap._pane === 'number' ? wrap._pane : list.findIndex(function (c) { return !c.hidden; });
+    list.forEach(function (c, j) { c.classList.add('ui-pane'); c.hidden = j !== i; c.classList.remove('from-r', 'from-l'); });
+    var el = list[i];
+    if (cur >= 0 && cur !== i) { void el.offsetWidth; el.classList.add(i > cur ? 'from-r' : 'from-l'); }
+    wrap._pane = i;
+    return el;
+  }
+  doc.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.ui-seg[data-panes] > button') : null; if (!b) return;
+    var seg = b.parentElement, bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
+    bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+    panes(seg.getAttribute('data-panes'), i);
+    try { seg.dispatchEvent(new CustomEvent('change', { detail: { index: i } })); } catch (x) { /* old browser */ }
+  });
   // push(id): slide a screen in from the right. push(id, {quiet: true}) puts it in place at once (to open a set and then a mode)
   function push(id, opts) {
     var prev = $(stack[stack.length - 1]), el = $(id);
@@ -337,7 +363,8 @@
     var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open'); else b.style.zIndex = String(40 + (openSheets.length - 1) * 2);
     var a = doc.activeElement; if (a && el.contains(a)) a.blur();
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
-    after(el, msOf('--t-screen'), function () { el.hidden = true; if (!openSheets.length) b.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
+    // hidden once it has slid away, unless it was opened again meanwhile (a sheet closed and opened again quickly vanished)
+    after(el, msOf('--t-screen'), function () { if (!openSheets.length) b.hidden = true; if (el.classList.contains('is-open')) return; el.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
   }
   function dragSheet(el) {
     if (el._drag) return; el._drag = true;
@@ -806,6 +833,11 @@
   // in a corner hands itself to the strip's button (a Settings tab stays where it is, and the strip's button opens it),
   // and the app's settings end with Report and Remove, which Everything does.
   var stripSent = '';
+  function isGear(b) {
+    var u = b.querySelector('use'), h = u && (u.getAttribute('href') || u.getAttribute('xlink:href') || '');
+    if (h && /gear|cog|setting/i.test(h)) return true;
+    var p = b.querySelector('svg path'); return !!(p && /^M9\.9 4\.6/.test(String(p.getAttribute('d') || '').trim()));
+  }
   function stripFit() {
     if (!root.classList.contains('in-strip')) return;
     var name = String(doc.title || '').trim().toLowerCase();
@@ -819,13 +851,15 @@
     var bs = doc.querySelectorAll('button, a, [role=button], [role=tab]'), first = null, firstTop = null;
     for (var j = 0; j < bs.length; j++) {
       var b = bs[j], l = String(b.getAttribute('aria-label') || b.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!/^settings$/i.test(l) || b.closest('.ui-settings, .ui-sheet, .ui-row, .ui-list')) continue;
+      if (!(/^(app )?settings$|^options$|^preferences$/i.test(l) || (!l && isGear(b))) || b.closest('.ui-settings, .ui-sheet, .ui-row, .ui-list')) continue;
       if (!b.dataset.hostid) b.dataset.hostid = 'h' + (++hostN);
       if (!b.closest('.ui-tabbar, nav[role=tablist], [role=tablist]') && !b.classList.contains('ui-host-hide')) b.classList.add('ui-host-hide');
       if (!first) first = b;
       var sc = b.closest('.ui-screen'); if (!firstTop && (!sc || sc === top_() || sc.contains(top_()))) firstTop = b;
     }
-    var pick = firstTop || first, msg = pick ? JSON.stringify([{ id: pick.dataset.hostid, label: 'Settings' }]) : '[]';
+    // The strip's button goes straight to the app's settings only when they are a settings screen the kit can end with
+    // Report and Remove; otherwise Everything's own sheet opens with the app's settings as its first row.
+    var pick = firstTop || first, msg = pick ? JSON.stringify([{ id: pick.dataset.hostid, label: doc.querySelector('.ui-settings .ui-scroll') ? 'Settings' : 'App settings' }]) : '[]';
     if (msg !== stripSent) { stripSent = msg; try { parent.postMessage({ __host: 1, op: 'menu', v: JSON.parse(msg) }, '*'); } catch (e) { /* fine */ } }
     var sets = doc.querySelectorAll('.ui-settings');
     for (var k = 0; k < sets.length; k++) {
@@ -910,7 +944,7 @@
   function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
   if (doc.body) motionWatch(); else doc.addEventListener('DOMContentLoaded', motionWatch);
 
-  window.UI = { on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
 })();

@@ -1535,7 +1535,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
         '<button class="ui-btn tinted" type="button" id="g-split" style="margin-top:12px;height:38px;font-size:15px">Split it for me</button><p class="ui-footnote" id="g-msg" style="margin-top:12px"></p></div>';
       next = 'Save';
     }
-    $('#g-body').innerHTML = body; $('#g-body').scrollTop = 0;
+    // each step slides in from the side it was reached from (the kit's pane moves), never a swap with no movement
+    var dir = G.last == null || G.last === G.i ? '' : G.i > G.last ? ' from-r' : ' from-l'; G.last = G.i;
+    $('#g-body').innerHTML = '<div class="ui-pane' + dir + '">' + body + '</div>'; $('#g-body').scrollTop = 0;
     $('#g-foot').innerHTML = (G.i ? '<button class="ui-btn gray" type="button" id="g-prev">Back</button>' : '') + (st === 'aim' || st === 'pace' || st === 'act' ? '' : '<button class="ui-btn" type="button" id="g-next">' + next + '</button>');
     $$('#g-body [data-c]').forEach(function (b) {
       b.onclick = function () {

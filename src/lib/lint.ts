@@ -5,6 +5,7 @@
 // journey sends them as one edit before the app is opened. Nothing here costs anything unless a fault is found.
 
 import { peekDoc, conceptOf, type Brought } from './make';
+import { walkApp } from './walk';
 import type { AppFont } from './fonts';
 
 export type Fault = { id: string; say: string };
@@ -142,7 +143,13 @@ export function defaultPalette(html: string): Fault | null {
  * Opens the app unseen and measures it. Resolves to the faults found (an empty list when it is clean, or when it cannot
  * be measured in time: the check never holds an app back).
  */
-export function lintApp(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): Promise<Fault[]> {
+export async function lintApp(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, opts?: { walk?: boolean }): Promise<Fault[]> {
+  // The first screen standing still, and (unless asked not to) every control tapped (walk.ts), side by side.
+  const [still, taps] = await Promise.all([standApp(html, setup, brought, font, accent), opts?.walk === false ? Promise.resolve([] as Fault[]) : walkApp(html, setup, brought, font, accent)]);
+  return [...still, ...taps.filter((t) => !still.some((x) => x.id === t.id))];
+}
+
+function standApp(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): Promise<Fault[]> {
   return new Promise((done) => {
     if (typeof document === 'undefined') return done([]);
     const doc = lintDoc(html, setup, brought, font, accent);
@@ -175,7 +182,7 @@ export function lintApp(html: string, setup?: Record<string, unknown>, brought?:
 /** The faults as one request for a change, made as edits. */
 export function lintAsk(faults: Fault[]): string {
   return (
-    'Fix exactly these faults in how the app looks, and change nothing else (keep every feature, word, colour meaning, saved key and behaviour):\n' +
+    'Fix exactly these faults in how the app looks and works, and change nothing else (keep every feature, word, colour meaning, saved key and behaviour):\n' +
     faults.map((f, i) => `${i + 1}. ${f.say}`).join('\n')
   );
 }

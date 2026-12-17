@@ -10,6 +10,13 @@ const KITS: Record<string, { css: string; js: string }> = {
   '1': { css: css1, js: js1 },
 };
 
+/** A page on the kit that the AI wrote (marked data-ai by the phone), as against a hand-made one. */
+export function aiKitOf(html: string): boolean {
+  if (!kitOf(html)) return false;
+  const tag = /<html\b[^>]*>/i.exec(String(html || '').slice(0, 4000))?.[0] || '';
+  return /\sdata-ai\s*=\s*"1"/i.test(tag);
+}
+
 /** The kit version a page was made with ('' when it was not made with the kit). */
 export function kitOf(html: string): string {
   const tag = /<html\b[^>]*>/i.exec(String(html || '').slice(0, 4000))?.[0] || '';

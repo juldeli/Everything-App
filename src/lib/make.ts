@@ -11,7 +11,7 @@ import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
 import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings } from './track';
-import { kitOf, kitAccent, withKit } from './kit';
+import { kitOf, aiKitOf, kitAccent, withKit, setAttr } from './kit';
 import { type ModelId, isModel } from './models';
 import { TOUR_SCRIPT } from './tour';
 
@@ -211,20 +211,24 @@ export function fixLook(wish: string, html: string, ask: string, signal?: AbortS
 
 /** A whole app in one call: a change (tried as edits first), a repair, or the older one-call build. Never throws. */
 export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
+  // A hand-made app (on the kit, not marked as the AI's) is too long to write again in one go (over 100,000 letters):
+  // a change that does not fit as edits is said so, and it is never repaired by the AI. An app the AI wrote on the kit
+  // (17 December) is as short as any other written app, so it may be written again as a whole page, still on the kit.
+  const page = 'html' in ask ? ask.html : '';
+  const hand = kitOf(page) && !aiKitOf(page);
   if (ask.kind === 'change') {
     const quick = await editApp(ask, signal);
     if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why.startsWith('declined')) return quick;
-    // An app built on the design kit is too long to write again in one go (a ready-made one is over 100,000 letters):
-    // a change that does not fit as edits is said so, never started again as a whole page that could not finish.
-    if (kitOf(ask.html)) return quick;
+    if (hand) return quick;
   }
-  // The same for a repair: a hand-made app is not written again by the AI.
-  if (ask.kind === 'repair' && kitOf(ask.html)) return { ok: false, why: 'kit' };
+  if (ask.kind === 'repair' && hand) return { ok: false, why: 'kit' };
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
-  const html = closeOf(pageOf(r.text));
+  let html = closeOf(pageOf(r.text));
   const no = declined(html);
   if (no) return { ok: false, why: no };
+  // Written again on the kit: still the AI's, so the next change can be written again too.
+  if (kitOf(html) && (ask.kind === 'build' || aiKitOf(page))) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-ai', '1'));
   return whole(html) ? { ok: true, html, how: 'page' } : { ok: false, why: 'cut' };
 }
 
@@ -600,6 +604,20 @@ const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
  * still being written) the page is shown as a picture of itself: its script, unfinished, is cut off and never runs.
  */
+// A live app not built on the kit (every app written before 17 December): the strip above it has a settings button, so
+// the app's own settings button in its top corner, or a gear drawn with no words, is handed to the strip's button the
+// way the kit hands its own (kit.js stripFit), and is not shown twice (Julian's Christmas app had two, 16 December).
+// The strip's button then opens Everything's sheet with the app's settings as its first row, so Report and Remove stay
+// in reach. Never a tab in a tab bar, and never a button inside a sheet.
+const STRIP_JS = String.raw`(function(){var R=document.documentElement;if(R.hasAttribute('data-kit'))return;var sent='',n=0,q=0;
+function gear(b){var u=b.querySelector('use'),h=u&&(u.getAttribute('href')||u.getAttribute('xlink:href')||'');if(h&&/gear|cog|setting/i.test(h))return true;var p=b.querySelector('svg path');return !!(p&&/^M9\.9 4\.6/.test(String(p.getAttribute('d')||'').trim()))}
+function fit(){q=0;if(!R.classList.contains('in-strip'))return;var bs=document.querySelectorAll('button,a,[role=button]'),pick=null;for(var i=0;i<bs.length;i++){var b=bs[i],l=String(b.getAttribute('aria-label')||b.textContent||'').replace(/\s+/g,' ').trim(),g=!l&&gear(b);if(!(/^(app )?settings$|^options$|^preferences$/i.test(l)||g))continue;if(b.closest('[role=tablist],[role=dialog],[class*="tabbar"],[class*="tab-bar"],[class*="sheet"],[class*="modal"]'))continue;if(!b.classList.contains('host-hide')){var r=b.getBoundingClientRect();if(!r.height||(!g&&r.top>160))continue;b.classList.add('host-hide')}if(!b.dataset.hostid)b.dataset.hostid='s'+(++n);if(!pick)pick=b}var msg=pick?JSON.stringify([{id:pick.dataset.hostid,label:'App settings'}]):'[]';if(msg!==sent){sent=msg;try{parent.postMessage({__host:1,op:'menu',v:JSON.parse(msg)},'*')}catch(x){}}}
+function soon(){if(!q)q=setTimeout(fit,80)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.__host!==1||d.op!=='tap')return;var el=document.querySelector('[data-hostid="'+String(d.v).replace(/[^a-z0-9]/gi,'')+'"]');if(el)el.click()});
+function go(){fit();try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']})}catch(x){}}
+if(document.body)go();else document.addEventListener('DOMContentLoaded',go)})();`;
+export const STRIP = '<style>html.in-strip .host-hide{display:none!important}</style><script>' + STRIP_JS + '<' + '/script>';
+
 export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, inset?: { top: number; cap: number } | null): string {
   // A page built on the design kit gets its kit here, and a picked colour becomes the colour all its others come from.
   const kit = !!kitOf(html);
@@ -628,7 +646,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     : live
       ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
       : '';
-  const head = csp() + BARS + type + colour + room + (live ? SHIM + given + TOUR_SCRIPT : '');
+  const head = csp() + BARS + type + colour + room + (live ? SHIM + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '');
   if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (h) => h + head);
   if (/<html[^>]*>/i.test(doc)) return doc.replace(/<html[^>]*>/i, (h) => h + '<head>' + head + '</head>');
   return doc.replace(/^(\s*<!doctype html>)?/i, (d) => d + head);
@@ -641,17 +659,22 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
  * while saving nothing, asking nothing from outside, and standing still (motion done at once, frames stopped after a few
  * seconds). The data and set-up answers are written in as JSON with every < escaped, so nothing in them can end the script.
  */
-export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
+export function peekDoc(html: string, data: Record<string, unknown>, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, opts?: { moving?: boolean }): string {
   const kit = !!kitOf(html);
   let doc = pageOf(html);
   if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)));
   const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
+  // The tap check (walk.ts) wants the app moving as it does on a phone; the library's peek stands it still.
+  const moving = !!opts?.moving;
   const host =
     `<script>(function(){var D=${json(data)},none=function(){return Promise.resolve(null)};` +
-    `window.host={get:function(k){k=String(k);return Promise.resolve(Object.prototype.hasOwnProperty.call(D,k)?D[k]:null)},set:function(){return Promise.resolve(true)},importRows:none,web:none,ai:none,food:none,photo:none,adult:none,setup:${json(setup || {})},imported:${brought && brought.length ? json(brought) : 'null'}};` +
-    `var n=0;window.requestAnimationFrame=function(cb){if(++n>360)return 0;return setTimeout(function(){cb(performance.now())},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};` +
-    `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a}})();<\/script>`;
-  const still = `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;
+    `window.host={get:function(k){k=String(k);return Promise.resolve(Object.prototype.hasOwnProperty.call(D,k)?D[k]:null)},set:function(){return Promise.resolve(true)},importRows:none,web:none,ai:none,food:none,photo:none,adult:none,location:{start:function(){},stop:function(){}},setup:${json(setup || {})},imported:${brought && brought.length ? json(brought) : 'null'}};` +
+    (moving
+      ? ''
+      : `var n=0;window.requestAnimationFrame=function(cb){if(++n>360)return 0;return setTimeout(function(){cb(performance.now())},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};` +
+        `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a};`) +
+    `})();<\/script>`;
+  const still = moving ? '' : `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;
   const type = font ? `<style>${fontCss(font)}</style>` : '';
   const shown = kit ? null : shownAccent(accent, doc);
   const colour = shown ? `<style>:root{--accent:${shown} !important}</style>` : '';

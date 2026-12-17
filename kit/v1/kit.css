@@ -183,6 +183,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* A chip never squeezes or wraps its words (a squeezed "Still to buy" became a circle of three lines, 16 December), and a
+   row that should stay on one line scrolls sideways from edge to edge, so the first and last chips are never cut off. */
+.ui-chips > .ui-chip, .ui-chip { flex: none; white-space: nowrap; }
+.ui-chips.scroll { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 calc(-1 * var(--side)); padding: 4px var(--side); scroll-padding: 0 var(--side); }
+.ui-chips.scroll::-webkit-scrollbar { display: none; }
 .ui-chip { height: 34px; padding: 0 14px; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font: 500 15px/20px var(--ui-font); display: inline-flex; align-items: center; gap: 6px; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-chip:active { transform: scale(.96); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); }
@@ -228,6 +233,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 /* ---------- sheet, menu, toast ---------- */
 .ui-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .32); opacity: 0; transition: opacity var(--t-screen) var(--ease-sheet); z-index: 40; }
 .ui-backdrop.is-open { opacity: 1; }
+/* While it fades out it no longer catches taps: a tap straight after closing a sheet reaches what is under it. */
+.ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
@@ -432,6 +439,16 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ui-rise { animation: ui-rise var(--t-row) var(--ease) both; }
 @media (prefers-reduced-motion: reduce) { .ui-rise, .ui-tile.miss { animation: none; } }
+/* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
+   chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
+@keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
+@keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
+.ui-screen.ui-enter { animation: ui-fade 200ms var(--ease) both; }
+.ui-pane.from-r { animation: ui-pane-r var(--t-row) var(--ease) both; }
+.ui-pane.from-l { animation: ui-pane-l var(--t-row) var(--ease) both; }
+html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
 .ui-hide { display: none !important; }
 }
