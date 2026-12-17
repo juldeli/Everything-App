@@ -137,8 +137,9 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   focus: {
     tips: [
       { sel: '#go', say: 'Tap to start. The plant grows while you focus.' },
-      { sel: '#tagbtn', say: "Tap to say what you're focusing on." },
+      { sel: '#tagbtn', say: "Tap to pick a task or a tag for this session." },
       { sel: '[data-garden]', say: 'Every plant you grow goes in your garden.' },
+      { sel: '#snd-btn', say: 'Tap for rain, a café or a fire while you focus.' },
     ],
   },
   books: {

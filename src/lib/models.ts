@@ -32,7 +32,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   todo: ['Today, with anything overdue', 'Quick add that reads dates as you type', 'Your own lists in colours', 'Search every task', 'Finished tasks kept'],
   meals: ['Your recipes in one place', 'Paste or snap a recipe to add it', "The week's meals planned", 'Fill your week in one tap', 'Servings that scale every amount'],
   quit: ['Every second since the last time, or a limit to cut down to', 'A road to your goal, with milestones on the way', 'Help through an urge, with breathing', 'Slips that never wipe your total', 'Helplines one tap away'],
-  focus: ['A timer or a stopwatch', 'A plant that grows while you focus', 'It wilts if you give up', "A chime when time's up"],
+  focus: ['A timer or a stopwatch', 'A plant that grows while you focus', 'It wilts if you give up', 'Pause for up to 5 minutes', 'A note on what you got done', "A chime when time's up"],
   books: ['Find any book', 'A cover for every book', "What you're reading, with your page", 'A timer for reading sessions', 'Ratings and notes'],
   baby: ['A feed, sleep or nappy in one tap', 'A timer for each side', 'Bottles, solids and medicine', 'Temperature, with when to call', "Today's log to edit"],
   fasting: ['One big ring for your fast, and your eating window after', 'Plans from 12:12 to one meal a day', 'Roughly what your body is doing', 'Water while you fast', 'Weight and milestones', 'How each fast felt'],

@@ -11,7 +11,7 @@ steps = sys.argv[sys.argv.index('--steps') + 1].split('|') if '--steps' in sys.a
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
     if f.endswith('.png'): os.remove(os.path.join(out, f))
-ROOT = '/home/claude/everything-app/kit/out'
+ROOT = os.environ.get('KITOUT', '/home/claude/everything-app/kit/out')
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
