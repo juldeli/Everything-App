@@ -1,9 +1,9 @@
 <!doctype html>
 <!-- NAME: Subscriptions
-IDEA: Every subscription and bill in one place: what you pay a month and a year, what is due next, free trials about to end, and what you have saved by cancelling.
+IDEA: Every subscription and bill in one place: what you pay a month and a year, what is due next, free trials about to end, how to cancel each one, and what you have saved by cancelling.
 SHORT: What you pay, and when
 PALETTE: #101116, #8c7cff, #1b1c23, #f4f4f8, #3ddc97
-MODEL: Bobby, Rocket Money, TrackMySubs -->
+MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 <html lang="en" data-seed="#7d6bff" data-mood="dark" data-corners="round" data-density="regular" data-setlook="band" data-kit="1" data-demo="1">
 <head>
 <meta charset="utf-8">
@@ -39,6 +39,20 @@ MODEL: Bobby, Rocket Money, TrackMySubs -->
 "say": "Go through them one by one and see what you'd save",
 "icon": "scale",
 "hide": "#h-rev, .ui-row:has(#st-review)"
+},
+{
+"id": "use",
+"label": "Worth it?",
+"say": "How much you use each one, and what the ones you hardly use cost",
+"icon": "eye",
+"hide": ""
+},
+{
+"id": "year",
+"label": "The year ahead",
+"say": "What each of the next twelve months will cost",
+"icon": "trend",
+"hide": ""
 }
 ]
 </script>
@@ -1739,6 +1753,33 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .sb-every { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 600 16px/1 var(--ui-font); }
 .sb-every input { width: 64px; text-align: center; }
 .sb-cur { font: 700 36px/1 var(--ui-display); color: var(--ink2); }
+
+/* how far through its time each one is, round its tile (Subee) */
+.sb-card .sb-tile { position: relative; }
+.sb-tile .sb-cyc { position: absolute; left: -4px; top: -4px; width: 54px; height: 54px; overflow: visible; pointer-events: none; }
+.sb-cyc rect { fill: none; stroke-width: 2.5; }
+.sb-cyc .t { stroke: color-mix(in srgb, var(--t) 22%, transparent); }
+.sb-cyc .b { stroke: var(--t); stroke-linecap: round; }
+
+/* how to cancel */
+.sb-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: st; }
+.sb-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; font: 500 16px/22px var(--ui-font); counter-increment: st; }
+.sb-steps li::before { content: counter(st); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: 800 15px/1 var(--ui-font); }
+.sb-via { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sb-via button { padding: 12px 10px; border-radius: 14px; background: var(--fill); font: 600 14px/18px var(--ui-font); color: var(--ink); text-align: center; }
+.sb-via button.on { background: var(--accent); color: var(--accent-ink); }
+.sb-tip { margin-top: 18px; padding: 12px 14px; border-radius: 16px; background: var(--fill); font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+
+/* worth it */
+.sb-use { margin: 0 var(--side); }
+.sb-use p { margin: 10px 2px 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.sb-rare { margin: 0 var(--side); padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--warn) 14%, var(--surface)); }
+.sb-rare b { display: block; font: 800 22px/1.1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sb-rare span { display: block; margin-top: 4px; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.sb-rare .ui-list { margin: 12px 0 0; }
+#sp-year .ui-bars { padding: 0 var(--side); }
+.sb-yr-note { padding: 10px var(--side) 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.sb-rev .used { text-align: center; font: 600 14px/18px var(--ui-font); color: var(--warn); margin-top: -6px; }
 </style>
 </head>
 <body>
@@ -1775,7 +1816,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       <div class="ui-head"><h1 class="ui-largetitle">Settings</h1></div>
       <div class="ui-section" style="margin-top:14px"><div class="ui-section-head"><h3 class="ui-headline">Currency</h3></div><div class="ui-pad"><div class="ui-seg" id="st-cur"><button type="button" data-v="£">£ Pounds</button><button type="button" data-v="$">$ Dollars</button><button type="button" data-v="€">€ Euros</button></div></div></div>
       <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">Show totals for</h3></div><div class="ui-pad"><div class="ui-seg" id="st-per"><button type="button" data-v="m">A month</button><button type="button" data-v="y">A year</button></div></div></div>
-      <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">Sort by</h3></div><div class="ui-pad"><div class="ui-seg" id="st-sort"><button type="button" data-v="date">Next payment</button><button type="button" data-v="price">Price</button><button type="button" data-v="name">Name</button></div></div></div>
+      <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">Sort by</h3></div><div class="ui-pad"><div class="ui-seg" id="st-sort"><button type="button" data-v="date">Next payment</button><button type="button" data-v="price">Price</button><button type="button" data-v="name">Name</button><button type="button" data-v="often">How often</button></div></div></div>
       <div class="ui-section" style="margin-top:22px"><div class="ui-list">
         <button class="ui-row" type="button" id="st-review"><span class="ui-row-main"><span class="ui-row-title">Review your subscriptions</span><span class="ui-row-sub">Keep or cancel, one at a time</span></span></button>
         <button class="ui-row" type="button" id="st-import" hidden><span class="ui-row-main"><span class="ui-row-title">Bring in from a spreadsheet</span><span class="ui-row-sub">Name, price, how often, next payment</span></span></button>
@@ -1812,10 +1853,19 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     <div class="sb-cols" id="a-cols"></div>
     <span class="sb-lab">Paid with</span>
     <input class="ui-input" id="a-card" type="text" maxlength="40" placeholder="The card or account, like Debit card ending 4417">
+    <span class="sb-lab">Where it’s paid</span>
+    <div class="sb-via" id="a-via"></div>
     <span class="sb-lab">Note</span>
     <input class="ui-input" id="a-note" type="text" maxlength="160" placeholder="Shared with family, cancel before July…">
     <div style="height:24px"></div>
   </div></div>
+</div>
+
+<!-- how to cancel -->
+<div class="ui-sheet" id="sh-how" hidden role="dialog" aria-labelledby="hw-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2 id="hw-t">How to cancel</h2><button class="ui-navbtn strong" type="button" id="hw-done">Done</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad" id="hw-body"></div></div>
 </div>
 
 <!-- a day in the calendar, and cancelled ones -->
@@ -1830,7 +1880,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   'use strict';
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'subs:v1', DAY = 864e5;
-  var host = window.host || null;
+  var host = window.host || null, on = UI.on;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +(p[2] || 1)); };
   var today = function () { return ymd(new Date()); };
@@ -1910,20 +1960,30 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#e-add').onclick = function () { openAdd(null); };
     $$('#h-body [data-q]').forEach(function (b) { b.onclick = function () { openAdd(null, b.getAttribute('data-q')); }; });
   }
+  function cyc(s, k) { // how far it is through the time between payments, 0 to 1
+    if (!k || s.off) return null; var td = today();
+    if (onTrial(s)) { var st = ymd(new Date(s.at || Date.now())), tot = Math.max(1, days(st, s.tend)); return Math.max(0, Math.min(1, 1 - days(td, s.tend) / tot)); }
+    var prev = step(k, s, -1), tot2 = Math.max(1, days(prev, k)); return Math.max(0, Math.min(1, 1 - days(td, k) / tot2));
+  }
+  var ring = function (f) { return f == null ? '' : '<svg class="sb-cyc" viewBox="0 0 54 54" aria-hidden="true"><rect class="t" x="1.25" y="1.25" width="51.5" height="51.5" rx="17" pathLength="100"/>' + (f > 0.01 ? '<rect class="b" x="1.25" y="1.25" width="51.5" height="51.5" rx="17" pathLength="100" stroke-dasharray="' + (f * 100).toFixed(1) + ' 100"/>' : '') + '</svg>'; };
   function card(s, k) {
     var c = COLS[s.col == null ? 6 : s.col], t = inkOn(c), tri = onTrial(s), cat = catOf(s.cat);
     var sub = s.off ? 'Cancelled ' + parse(s.off).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : tri ? '<span class="sb-pill">Free trial</span> ends ' + inText(s.tend).toLowerCase() : oftenText(s) + (s.card ? ' · ' + esc(s.card) : '');
-    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(+s.price)) + '</b><small>' + (s.off ? 'saved' : k ? esc(inText(k)) : '') + '</small></span></button>';
+    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + ring(cyc(s, k)) + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(+s.price)) + '</b><small>' + (s.off ? 'saved' : k ? esc(inText(k)) : '') + '</small></span></button>';
   }
   function renderUp() {
     var td = today(), L = live().map(function (s) { return { s: s, k: nextOf(s) }; });
     if (S.sort === 'price') L.sort(function (a, b) { return perMonth(b.s) - perMonth(a.s); });
     else if (S.sort === 'name') L.sort(function (a, b) { return a.s.name.localeCompare(b.s.name); });
+    else if (S.sort === 'often') L.sort(function (a, b) { return perMonth(b.s) - perMonth(a.s); });
     else L.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var h = '';
     if (S.sort === 'date') {
       var groups = [['Due this week', function (x) { return days(td, x.k) < 7; }], ['Later this month', function (x) { return days(td, x.k) >= 7 && parse(x.k).getMonth() === new Date().getMonth() && parse(x.k).getFullYear() === new Date().getFullYear(); }], ['Later on', function () { return true; }]], used = {};
       groups.forEach(function (g) { var l = L.filter(function (x) { return !used[x.s.id] && g[1](x); }); l.forEach(function (x) { used[x.s.id] = 1; }); if (!l.length) return; h += '<div class="sb-sec"><div class="sb-sh"><h2>' + g[0] + '</h2><span>' + esc(money(l.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0))) + '</span></div><div class="sb-list">' + l.map(function (x) { return card(x.s, x.k); }).join('') + '</div></div>'; });
+    } else if (S.sort === 'often') {
+      var G = [['Free trials', function (x) { return onTrial(x.s); }, function (l) { return 'then ' + money(l.reduce(function (a, x) { return a + perMonth(x.s); }, 0)) + ' a month'; }], ['Weekly', function (x) { return x.s.unit === 'w'; }, function (l) { return money(l.reduce(function (a, x) { return a + (+x.s.price || 0) / (x.s.n || 1); }, 0)) + ' a week'; }], ['Monthly', function (x) { return x.s.unit !== 'w' && x.s.unit !== 'y'; }, function (l) { return money(l.reduce(function (a, x) { return a + perMonth(x.s); }, 0)) + ' a month'; }], ['Yearly', function () { return true; }, function (l) { var y = l.reduce(function (a, x) { return a + perMonth(x.s) * 12; }, 0); return money(y, y >= 1000) + ' a year'; }]], took = {};
+      G.forEach(function (g) { var l = L.filter(function (x) { return !took[x.s.id] && g[1](x); }); l.forEach(function (x) { took[x.s.id] = 1; }); if (!l.length) return; h += '<div class="sb-sec"><div class="sb-sh"><h2>' + g[0] + '</h2><span>' + esc(g[2](l)) + '</span></div><div class="sb-list">' + l.map(function (x) { return card(x.s, x.k); }).join('') + '</div></div>'; });
     } else h = '<div class="sb-sec"><div class="sb-list">' + L.map(function (x) { return card(x.s, x.k); }).join('') + '</div></div>';
     var off = S.subs.filter(function (s) { return s.off; });
     if (off.length) { var sv = off.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0); h += '<button class="sb-more" type="button" id="h-off"><b style="font-weight:600">Cancelled (' + off.length + ')</b><span>saving ' + esc(money(sv, sv >= 1000)) + ' a year</span></button>'; }
@@ -1965,12 +2025,26 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var off = S.subs.filter(function (s) { return s.off; }), saved = off.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), sinceSaved = off.reduce(function (a, s) { var k = s.next, n = 0, g = 0; while (k <= s.off && g++ < 3000) k = step(k, s, 1); while (k <= today() && g++ < 6000) { n++; k = step(k, s, 1); } return a + n * (+s.price || 0); }, 0);
     var rises = []; S.subs.forEach(function (s) { (s.hist || []).forEach(function (hh) { if (hh.to > hh.from) rises.push({ s: s, h: hh }); }); });
     var riseYr = rises.reduce(function (a, r) { var f = r.s.unit === 'w' ? 52 / (r.s.n || 1) : r.s.unit === 'y' ? 1 / (r.s.n || 1) : 12 / (r.s.n || 1); return a + (r.h.to - r.h.from) * f; }, 0);
-    h += '<div class="sb-sec"><div class="sb-figs"><div class="sb-fig"><b>' + esc(money(m * 12, true)) + '</b><span>a year on ' + L.length + (L.length === 1 ? ' subscription' : ' subscriptions') + '</span></div><div class="sb-fig"><b>' + esc(money(m / 30.44)) + '</b><span>a day, on average</span></div><div class="sb-fig"><b style="color:var(--good)">' + esc(money(saved, true)) + '</b><span>a year saved by cancelling' + (sinceSaved ? ' · ' + esc(money(sinceSaved, true)) + ' so far' : '') + '</span></div><div class="sb-fig"><b' + (riseYr > 0 ? ' style="color:var(--bad)"' : '') + '>' + (riseYr > 0 ? '+' : '') + esc(money(riseYr, true)) + '</b><span>a year from price rises</span></div></div></div>';
+    h += '<div class="sb-sec"><div class="sb-figs"><div class="sb-fig"><b>' + esc(money(m * 12, true)) + '</b><span>a year · ' + esc(money(m * 60, true)) + ' over five years</span></div><div class="sb-fig"><b>' + esc(money(m / 30.44)) + '</b><span>a day, on average</span></div><div class="sb-fig"><b style="color:var(--good)">' + esc(money(saved, true)) + '</b><span>a year saved by cancelling' + (sinceSaved ? ' · ' + esc(money(sinceSaved, true)) + ' so far' : '') + '</span></div><div class="sb-fig"><b' + (riseYr > 0 ? ' style="color:var(--bad)"' : '') + '>' + (riseYr > 0 ? '+' : '') + esc(money(riseYr, true)) + '</b><span>a year from price rises</span></div></div></div>';
     var top = L.slice().sort(function (a, b) { return perMonth(b) - perMonth(a); }).slice(0, 6), mx = top.length ? perMonth(top[0]) * 12 : 1;
     h += '<div class="sb-sec"><div class="sb-sh"><h2>Costs the most</h2><span>a year</span></div><div class="sb-bars">' + top.map(function (s) { var yv = perMonth(s) * 12; return '<button class="sb-bar" type="button" data-open="' + s.id + '"><span>' + esc(s.name) + '</span><b>' + esc(money(yv, yv >= 1000)) + '</b><i><em style="width:' + Math.max(4, yv / mx * 100).toFixed(1) + '%;background:' + COLS[s.col == null ? 6 : s.col] + '"></em></i></button>'; }).join('') + '</div></div>';
+    if (on('year')) {
+      var td0 = today(), months = [], d0 = new Date(); d0.setDate(1);
+      for (var mi = 0; mi < 12; mi++) { var a0 = new Date(d0.getFullYear(), d0.getMonth() + mi, 1), b0 = new Date(d0.getFullYear(), d0.getMonth() + mi + 1, 0), bl = billsIn(mi ? ymd(a0) : td0, ymd(b0)), by2 = {}; bl.forEach(function (x) { by2[x.s.id] = (by2[x.s.id] || 0) + (+x.s.price || 0); }); months.push({ d: a0, v: bl.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0), parts: Object.keys(by2).map(function (id) { var sb = S.subs.filter(function (q) { return q.id === id; })[0]; return { v: by2[id], color: COLS[sb.col == null ? 6 : sb.col] }; }), ys: bl.filter(function (x) { return x.s.unit === 'y'; }) }); }
+      var dear = months.reduce(function (a, x) { return x.v > a.v ? x : a; }, months[0]), tot12 = months.reduce(function (a, x) { return a + x.v; }, 0);
+      h += '<div class="sb-sec" id="sp-year"><div class="sb-sh"><h2>The year ahead</h2><span>' + esc(money(tot12, true)) + '</span></div><div id="sp-bars"></div><p class="sb-yr-note">' + (dear && dear.v ? 'The dearest month is ' + dear.d.toLocaleDateString('en-GB', { month: 'long' }) + ', ' + esc(money(dear.v, true)) + (dear.ys.length ? ', when ' + esc(dear.ys.map(function (x) { return x.s.name; }).slice(0, 2).join(' and ')) + (dear.ys.length === 1 ? ' renews' : ' renew') : '') + '.' : '') + '</p></div>';
+    }
+    if (on('use')) {
+      var rare = L.filter(function (s) { return s.use === 1; }), rv = rare.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), unrated = L.filter(function (s) { return !s.use; }).length;
+      if (rare.length) h += '<div class="sb-sec" id="sp-rare"><div class="sb-sh"><h2>Hardly used</h2></div><div class="sb-rare"><b>' + esc(money(rv, true)) + ' a year</b><span>on ' + (rare.length === 1 ? 'something you hardly use' : rare.length + ' things you hardly use') + '. Cancelling ' + (rare.length === 1 ? 'it' : 'them') + ' saves that.</span><div class="ui-list">' + rare.map(function (s2) { var yv2 = perMonth(s2) * 12; return '<button class="ui-row" type="button" data-open="' + s2.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(s2.name) + '</span></span><span class="ui-row-value">' + esc(money(yv2, yv2 >= 1000)) + ' a year</span></button>'; }).join('') + '</div></div></div>';
+      else if (unrated === L.length && L.length) h += '<div class="sb-sec" id="sp-rare"><p class="sb-yr-note" style="padding-top:0">Open a subscription and say how much you use it, to see what the ones you hardly use cost you.</p></div>';
+    }
+    var cards = {}; L.forEach(function (s2) { var c2 = (s2.card || '').trim(); if (c2) { cards[c2] = cards[c2] || { m: 0, n: 0 }; cards[c2].m += perMonth(s2); cards[c2].n++; } });
+    if (Object.keys(cards).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>How you pay</h2><span>a month</span></div><div class="ui-list" style="margin:0 var(--side)">' + Object.keys(cards).sort(function (a, b) { return cards[b].m - cards[a].m; }).map(function (c2) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(c2) + '</span><span class="ui-row-sub">' + cards[c2].n + (cards[c2].n === 1 ? ' subscription' : ' subscriptions') + '</span></span><span class="ui-row-value">' + esc(money(cards[c2].m)) + '</span></div>'; }).join('') + '</div></div>';
     if (rises.length) h += '<div class="sb-sec"><div class="sb-sh"><h2>Price rises</h2></div><div class="ui-list" style="margin:0 var(--side)">' + rises.slice(-5).reverse().map(function (r) { return '<button class="ui-row" type="button" data-open="' + r.s.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(r.s.name) + '</span><span class="ui-row-sub">' + parse(r.h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '</span></span><span class="ui-row-value">' + esc(money(r.h.from)) + ' → ' + esc(money(r.h.to)) + '</span></button>'; }).join('') + '</div></div>';
     if (L.length >= 2) h += '<button class="sb-more" type="button" id="h-rev2" style="margin-top:22px"><b style="font-weight:600">Keep or cancel?</b><span>Go through them one by one</span></button>';
     $('#h-body').innerHTML = h;
+    if ($('#sp-bars')) UI.bars($('#sp-bars'), { items: months.map(function (x) { return { label: x.d.toLocaleDateString('en-GB', { month: 'narrow' }), v: x.v, parts: x.parts }; }), height: 140, fmt: function (v) { return money(v, true); } });
     if ($('#h-rev2')) $('#h-rev2').onclick = startReview;
   }
   $('#h-total').onclick = function () { S.per = S.per === 'y' ? 'm' : 'y'; save(); renderHome(); };
@@ -1987,10 +2061,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     else h += '<div class="sb-sec" style="margin-top:16px"><div class="sb-figs"><div class="sb-fig"><b>' + esc(inText(k).replace(/^in /, '')) + '</b><span>' + (tri ? 'first payment, ' : 'next payment, ') + parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</span></div><div class="sb-fig"><b>' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '</b><span>a year · ' + esc(money(perMonth(s))) + ' a month</span></div>' + (paid ? '<div class="sb-fig"><b>' + esc(money(paid.sum, paid.sum >= 1000)) + '</b><span>paid so far, ' + paid.n + (paid.n === 1 ? ' payment' : ' payments') + '</span></div>' : '') + (tri ? '<div class="sb-fig"><b>' + esc(inText(s.tend).replace(/^in /, '')) + '</b><span>the free trial ends</span></div>' : '') + '</div></div>';
     if (!s.off) h += '<div class="sb-sec"><div class="sb-sh"><h2>Coming up</h2></div><div class="ui-list" style="margin:0 var(--side)">' + upcoming(s, 4).map(function (d) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><span class="ui-row-sub">' + esc(inText(d)) + '</span></span><span class="ui-row-value">' + esc(money(+s.price)) + '</span></div>'; }).join('') + '</div></div>';
     if ((s.hist || []).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>Price changes</h2></div><div class="ui-list" style="margin:0 var(--side)">' + s.hist.slice().reverse().map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(money(x.from)) + ' → ' + esc(money(x.to)) + '</span><span class="ui-row-sub">' + parse(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span><span class="ui-row-value" style="color:' + (x.to > x.from ? 'var(--bad)' : 'var(--good)') + '">' + (x.to > x.from ? '+' : '') + esc(money(x.to - x.from)) + '</span></div>'; }).join('') + '</div></div>';
+    if (!s.off && on('use')) h += '<div class="sb-sec" id="s-use"><div class="sb-sh"><h2>How much do you use it?</h2></div><div class="sb-use"><div class="ui-seg" id="s-useg"><button type="button" data-u="3">A lot</button><button type="button" data-u="2">Sometimes</button><button type="button" data-u="1">Hardly ever</button></div>' + (s.use === 1 ? '<p>' + esc(money(perMonth(s) * 12, true)) + ' a year for something you hardly use. Worth a look.</p>' : s.use === 3 ? '<p>That’s ' + esc(money(perMonth(s) * 12 / 52)) + ' a week for something you use a lot.</p>' : '') + '</div></div>';
+    var via = VIA.filter(function (v) { return v.id === s.via; })[0];
+    if (!s.off) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)"><button class="ui-row" type="button" id="s-how"><span class="ui-row-main"><span class="ui-row-title">How to cancel</span><span class="ui-row-sub">' + (via ? 'Paid through ' + esc(via.t) : 'Steps for where it’s paid') + '</span></span></button></div></div>';
     if (s.card || s.note) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)">' + (s.card ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Paid with</span></span><span class="ui-row-value">' + esc(s.card) + '</span></div>' : '') + (s.note ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(s.note) + '</span></span></div>' : '') + '</div></div>';
     h += '<div class="sb-sec" style="padding:0 var(--side);display:grid;gap:10px">' + (s.off ? '<button class="ui-btn block" type="button" id="s-again">Start paying again</button>' : '<button class="ui-btn gray block" type="button" id="s-cancel">I’ve cancelled it</button>') + '<button class="ui-btn gray block" type="button" id="s-del" style="color:var(--bad)">Delete</button></div><div style="height:40px"></div>';
     $('#s-body').innerHTML = h;
     if ($('#s-cancel')) $('#s-cancel').onclick = function () { cancelSub(s); };
+    $$('#s-useg [data-u]').forEach(function (b) { var u = +b.getAttribute('data-u'); b.classList.toggle('on', s.use === u); b.onclick = function () { s.use = s.use === u ? 0 : u; save(); renderSub(); if (VIEW === 'spend') renderHome(); }; });
+    if ($('#s-how')) $('#s-how').onclick = function () { openHow(s); };
     if ($('#s-again')) $('#s-again').onclick = function () { var was = s.off; s.off = null; if (s.next < today()) s.next = today(); save(); renderSub(); renderHome(); UI.toast(s.name + ' is back on your list', { undo: function () { s.off = was; save(); renderSub(); renderHome(); } }); };
     $('#s-del').onclick = function () { var i = S.subs.indexOf(s); if (i < 0) return; S.subs.splice(i, 1); save(); UI.pop(); renderHome(); UI.toast(s.name + ' deleted', { undo: function () { S.subs.splice(i, 0, s); save(); renderHome(); } }); };
   }
@@ -2004,6 +2083,36 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     UI.sheet('sh-list');
   }
   $('#l-done').onclick = function () { UI.close('sh-list'); };
+
+
+  /* ---------- how to cancel, by where it's paid (Subee, Subpilot) ---------- */
+  var VIA = [
+    { id: 'app', t: 'App Store', steps: ['Open Settings on your iPhone and tap your name at the top.', 'Tap Subscriptions, then this one.', 'Tap Cancel subscription. You keep it until the end of the time you’ve paid for.'] },
+    { id: 'play', t: 'Google Play', steps: ['Open the Play Store and tap your profile picture.', 'Tap Payments and subscriptions, then Subscriptions.', 'Pick this one and tap Cancel subscription.'] },
+    { id: 'site', t: 'Their website or app', steps: ['Sign in on their website or in their app.', 'Look under Account, Membership or Billing for a way to cancel.', 'Keep the confirmation email or take a screenshot, and check your next statement.'] },
+    { id: 'dd', t: 'Direct Debit', steps: ['Tell the company you want to end it, by phone, email or on their website.', 'You can also cancel the Direct Debit in your bank’s app, but that only stops the payments: if you’re in a contract, you may still owe them.', 'If a payment is ever taken by mistake, the Direct Debit Guarantee means your bank refunds it straight away.'] },
+    { id: 'paypal', t: 'PayPal', steps: ['In PayPal, go to Settings, then Payments.', 'Open Manage automatic payments and pick this one.', 'Cancel it there. If you have an account with the company, cancel with them too.'] },
+    { id: 'deal', t: 'A contract', steps: ['Check when your minimum term ends: leaving early can cost a fee.', 'For a mobile, text PAC to 65075 for a code that keeps your number when you switch, or STAC to 75075 to leave without it.', 'For broadband, your new provider can usually switch you over for you.'] }
+  ];
+  var HS = null;
+  function openHow(s) { HS = s; paintHow(); UI.sheet('sh-how'); }
+  function paintHow() {
+    var s = HS; if (!s) return; var v = VIA.filter(function (x) { return x.id === s.via; })[0];
+    $('#hw-t').textContent = s.name.length <= 16 ? 'Cancel ' + s.name : 'How to cancel';
+    var h = '';
+    if (!v) h += '<p style="margin:0 0 12px;font:500 15px/21px var(--ui-font);color:var(--ink2)">Where do you pay for it?</p><div class="sb-via" id="hw-via">' + VIA.map(function (x) { return '<button type="button" data-v="' + x.id + '">' + esc(x.t) + '</button>'; }).join('') + '</div>';
+    else {
+      h += '<ol class="sb-steps">' + v.steps.map(function (t) { return '<li><span>' + esc(t) + '</span></li>'; }).join('') + '</ol>';
+      h += '<div class="sb-tip">Charged when you didn’t mean to be? Ask the company first. For the App Store, Apple handles refunds at reportaproblem.apple.com, and your bank can help with a card payment you didn’t agree to.</div>';
+      h += '<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:18px">' + (s.off ? '' : '<button class="ui-btn block" type="button" id="hw-did">I’ve cancelled it</button>') + '<button class="ui-btn gray block" type="button" id="hw-chg">Paid somewhere else?</button></div>';
+    }
+    h += '<div style="height:16px"></div>';
+    $('#hw-body').innerHTML = h;
+    $$('#hw-via [data-v]').forEach(function (b) { b.onclick = function () { s.via = b.getAttribute('data-v'); save(); paintHow(); if (UI.top() === 'sub') renderSub(); }; });
+    if ($('#hw-chg')) $('#hw-chg').onclick = function () { s.via = ''; save(); paintHow(); if (UI.top() === 'sub') renderSub(); };
+    if ($('#hw-did')) $('#hw-did').onclick = function () { UI.close('sh-how'); setTimeout(function () { cancelSub(s); }, 260); };
+  }
+  $('#hw-done').onclick = function () { UI.close('sh-how'); };
 
   /* ---------- keep or cancel, one at a time ---------- */
   var RV = null;
@@ -2019,7 +2128,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
     var s = R.list[R.i], c = COLS[s.col == null ? 6 : s.col], t = inkOn(c), cat = catOf(s.cat);
     $('#r-nt').textContent = (R.i + 1) + ' of ' + R.list.length;
-    $('#r-body').innerHTML = '<h3>Still worth it?</h3><div class="sb-band" id="r-card" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc(s.name.charAt(0).toUpperCase())) + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(money(+s.price)) + ' · ' + esc(oftenText(s)) + '</p><div class="big">' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '<i>a year</i></div></div><div class="btns"><button class="ui-btn gray block" type="button" id="r-cut">Cancel it</button><button class="ui-btn block" type="button" id="r-keep">Keep it</button></div><p class="note">Cancelling here marks it as cancelled. Cancel it with the company too.</p>';
+    $('#r-body').innerHTML = '<h3>Still worth it?</h3><div class="sb-band" id="r-card" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc(s.name.charAt(0).toUpperCase())) + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(money(+s.price)) + ' · ' + esc(oftenText(s)) + '</p><div class="big">' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '<i>a year</i></div></div>' + (on('use') && s.use === 1 ? '<p class="used">You said you hardly use it</p>' : '') + '<div class="btns"><button class="ui-btn gray block" type="button" id="r-cut">Cancel it</button><button class="ui-btn block" type="button" id="r-keep">Keep it</button></div><p class="note">Cancelling here marks it as cancelled. Cancel it with the company too.</p>';
     var go = function (cut) { var el = $('#r-card'); el.classList.add(cut ? 'go-l' : 'go-r'); if (cut) { s.off = today(); R.cut.push(s); save(); } else R.kept++; setTimeout(function () { R.i++; renderReview(); }, 240); };
     $('#r-cut').onclick = function () { go(true); };
     $('#r-keep').onclick = function () { go(false); };
@@ -2029,7 +2138,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   var ED = null, F = null;
   function openAdd(s, cat) {
     ED = s; var td = today();
-    F = s ? { cat: s.cat || 'other', unit: s.unit || 'm', n: s.n || 1, col: s.col == null ? 6 : s.col, trial: !!s.trial } : { cat: cat || null, unit: 'm', n: 1, col: cat ? CATCOL[cat] : null, trial: false };
+    F = s ? { cat: s.cat || 'other', unit: s.unit || 'm', n: s.n || 1, col: s.col == null ? 6 : s.col, trial: !!s.trial, via: s.via || '' } : { cat: cat || null, unit: 'm', n: 1, col: cat ? CATCOL[cat] : null, trial: false, via: '' };
     $('#a-t').textContent = s ? 'Edit' : 'New subscription'; $('#a-save').textContent = s ? 'Save' : 'Add';
     $('#a-name').value = s ? s.name : ''; $('#a-price').value = s ? (+s.price).toFixed(2) : ''; $('#a-next').value = s ? nextOf(s) : td; $('#a-start').value = s && s.start || ''; $('#a-tend').value = s && s.tend || ''; $('#a-card').value = s && s.card || ''; $('#a-note').value = s && s.note || '';
     $('#a-n').value = F.n > 1 ? F.n : 3; $('#a-cur').textContent = S.cur;
@@ -2047,6 +2156,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#a-nlab').textContent = F.trial ? 'First payment (usually the day the trial ends)' : 'Next payment';
     $('#a-cols').innerHTML = COLS.map(function (c, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + c + '"' + (F.col === i ? ' class="on"' : '') + '></button>'; }).join('');
     $$('#a-cols [data-i]').forEach(function (b) { b.onclick = function () { F.col = +b.getAttribute('data-i'); paintAdd(); }; });
+    $('#a-via').innerHTML = VIA.map(function (v) { return '<button type="button" data-v="' + v.id + '"' + (F.via === v.id ? ' class="on"' : '') + '>' + esc(v.t) + '</button>'; }).join('');
+    $$('#a-via [data-v]').forEach(function (b) { b.onclick = function () { F.via = F.via === b.getAttribute('data-v') ? '' : b.getAttribute('data-v'); paintAdd(); }; });
   }
   $('#a-n').oninput = function () { F.n = Math.max(1, Math.min(99, Math.round(+this.value) || 1)); };
   $('#a-trial').onclick = function () { F.trial = !F.trial; if (F.trial && !$('#a-tend').value) { var d = new Date(); d.setDate(d.getDate() + 7); $('#a-tend').value = ymd(d); } if (F.trial && $('#a-tend').value) $('#a-next').value = $('#a-tend').value; paintAdd(); };
@@ -2062,7 +2173,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var o = ED || { id: uid(), at: Date.now(), hist: [] };
     if (ED && +ED.price !== price) { o.hist = o.hist || []; o.hist.push({ at: today(), from: +ED.price, to: price }); }
     o.name = name.slice(0, 40); o.price = Math.round(price * 100) / 100; o.unit = F.unit || 'm'; o.n = n; o.cat = cat; o.col = F.col == null ? CATCOL[cat] : F.col; o.trial = F.trial; o.tend = F.trial ? tend : null;
-    o.next = next; o.day = parse(next).getDate(); o.start = ED ? ($('#a-start').value || null) : ($('#a-start').value || (next <= today() ? next : null)); o.card = $('#a-card').value.trim().slice(0, 40); o.note = $('#a-note').value.trim().slice(0, 160);
+    o.next = next; o.day = parse(next).getDate(); o.start = ED ? ($('#a-start').value || null) : ($('#a-start').value || (next <= today() ? next : null)); o.card = $('#a-card').value.trim().slice(0, 40); o.note = $('#a-note').value.trim().slice(0, 160); o.via = F.via || '';
     if (!ED) S.subs.push(o);
     save(); UI.close('sh-add'); renderHome(); if (ED) renderSub();
     UI.toast(ED ? 'Saved' : name + ' added · ' + money(perMonth(o) * 12, true) + ' a year');
@@ -2116,15 +2227,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   function demo() {
     var td = new Date(), K = function (dd) { var d = new Date(td); d.setDate(d.getDate() + dd); return ymd(d); }, M = function (mm, dd) { var d = new Date(td.getFullYear(), td.getMonth() + mm, dd); return ymd(d); };
     var A = function (o) { var s = Object.assign({ id: uid(), at: Date.now(), hist: [], unit: 'm', n: 1, trial: false, tend: null, card: '', note: '', start: null }, o); s.col = s.col == null ? CATCOL[s.cat] : s.col; s.day = parse(s.next).getDate(); S.subs.push(s); };
-    A({ name: 'Music streaming', price: 11.99, cat: 'music', next: K(2), start: M(-26, parse(K(2)).getDate()), card: 'Debit card', hist: [{ at: M(-4, 3), from: 10.99, to: 11.99 }] });
-    A({ name: 'Film and TV', price: 12.99, cat: 'tv', next: K(5), start: M(-14, parse(K(5)).getDate()), hist: [{ at: M(-7, 10), from: 10.99, to: 12.99 }] });
-    A({ name: 'Gym membership', price: 29.99, cat: 'gym', next: K(9), start: M(-8, parse(K(9)).getDate()), card: 'Credit card' });
-    A({ name: 'Phone contract', price: 18, cat: 'phone', next: K(12), start: M(-11, parse(K(12)).getDate()) });
-    A({ name: 'Cloud storage', price: 2.99, cat: 'cloud', next: K(16), start: M(-30, parse(K(16)).getDate()) });
-    A({ name: 'Home broadband', price: 32, cat: 'home', next: K(20), start: M(-17, parse(K(20)).getDate()), note: 'Contract ends in March' });
-    A({ name: 'Weekly veg box', price: 21.5, cat: 'food', unit: 'w', next: K(3), start: K(-60) });
-    A({ name: 'Video games', price: 59.99, cat: 'games', unit: 'y', next: M(3, 8), start: M(-21, 8) });
-    A({ name: 'Language lessons', price: 7.99, cat: 'apps', next: K(4), trial: true, tend: K(4), note: 'Cancel if not using' });
+    A({ name: 'Music streaming', price: 11.99, cat: 'music', next: K(2), start: M(-26, parse(K(2)).getDate()), card: 'Debit card', via: 'app', use: 3, hist: [{ at: M(-4, 3), from: 10.99, to: 11.99 }] });
+    A({ name: 'Film and TV', price: 12.99, cat: 'tv', next: K(5), start: M(-14, parse(K(5)).getDate()), card: 'Debit card', via: 'site', use: 2, hist: [{ at: M(-7, 10), from: 10.99, to: 12.99 }] });
+    A({ name: 'Gym membership', price: 29.99, cat: 'gym', next: K(9), start: M(-8, parse(K(9)).getDate()), card: 'Credit card', via: 'dd', use: 1 });
+    A({ name: 'Phone contract', price: 18, cat: 'phone', next: K(12), start: M(-11, parse(K(12)).getDate()), card: 'Debit card', via: 'deal', use: 3 });
+    A({ name: 'Cloud storage', price: 2.99, cat: 'cloud', next: K(16), start: M(-30, parse(K(16)).getDate()), via: 'app', use: 3 });
+    A({ name: 'Home broadband', price: 32, cat: 'home', next: K(20), start: M(-17, parse(K(20)).getDate()), note: 'Contract ends in March', card: 'Debit card', via: 'deal', use: 3 });
+    A({ name: 'Weekly veg box', price: 21.5, cat: 'food', unit: 'w', next: K(3), start: K(-60), card: 'Credit card', via: 'site', use: 2 });
+    A({ name: 'Video games', price: 59.99, cat: 'games', unit: 'y', next: M(3, 8), start: M(-21, 8), via: 'play', use: 1 });
+    A({ name: 'Language lessons', price: 7.99, cat: 'apps', next: K(4), trial: true, tend: K(4), at: Date.now() - 3 * DAY, note: 'Cancel if not using', via: 'app' });
     A({ name: 'Newspaper', price: 9, cat: 'news', next: K(-40), start: M(-15, 2), off: K(-40) });
   }
 

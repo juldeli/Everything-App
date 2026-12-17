@@ -50,7 +50,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   brief: ['The weather where you are, hour by hour', 'The week ahead', 'The few things to do today', "What's left from yesterday, carried over"],
   golf: ['Every round scored hole by hole', 'A scorecard with birdies circled', 'Your courses and their tees', 'Every round to look back on'],
   skincare: ['Morning and evening routines', 'Steps put in the right order', 'Every day, every other day or eased in', 'Ready-made routines to start from'],
-  savings: ['Each goal as a jar that fills', 'Put money in or take it out', 'Every payment, to edit or remove', 'Goals you have reached'],
+  savings: ['Each goal as a jar that fills, or with your own photo', 'Put money in, take it out or move it to another goal', 'Regular payments that add themselves', 'Every payment, to edit or remove', 'A party when a goal is reached', 'A list or a wall of jars'],
 };
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.

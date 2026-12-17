@@ -3,7 +3,7 @@
 IDEA: Your recipes, your week of meals and the shopping list, all in one place.
 SHORT: Plan the week, shop the list
 PALETTE: #fafaf7, #2b8a3e, #ffffff, #1d2420, #f08c00
-MODEL: ReciMe, MealPrepPro, Mealime -->
+MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 <html lang="en" data-seed="#2b8a3e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1"
   data-pin="bg:#fafaf7;surface:#ffffff;surface2:#ffffff;ink:#1d2420;ink2:#5f6a63;ink3:#9aa39d;line:#e8ebe7;fill:#f1f3ef;fill2:#e3e7e1;accent:#2b8a3e;accent-soft:#e6f4e9;accent-ink:#ffffff">
 <head>
@@ -1823,6 +1823,41 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .ml-busy i { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--fill2); border-top-color: var(--accent); animation: ml-spin .9s linear infinite; }
 @keyframes ml-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ml-busy i { animation-duration: 3s; } }
+
+/* nutrition as a ring (ReciMe) */
+.ml-nut { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 18px; padding: 14px 0; border-top: .5px solid var(--line); border-bottom: .5px solid var(--line); }
+.ml-nut svg { width: 104px; height: 104px; }
+.ml-nut .lg { display: grid; gap: 8px; }
+.ml-nut .lg div { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; font: 500 15px/19px var(--ui-font); }
+.ml-nut .lg i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.ml-nut .lg b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* metric or cups (Paprika, ReciMe) */
+.ml-units { margin-top: 12px; }
+.ml-units .ui-seg { width: 220px; }
+
+/* you made it (Tasty, Paprika) */
+.ml-made { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.ml-made .st { color: #e0a526; letter-spacing: 1px; }
+.ml-cooks { margin-top: 10px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); overflow: hidden; }
+.ml-cook { padding: 12px 14px; }
+.ml-cook + .ml-cook { border-top: .5px solid var(--line); }
+.ml-cook b { display: flex; justify-content: space-between; gap: 10px; font: 600 15px/20px var(--ui-font); }
+.ml-cook b span { color: #e0a526; font-weight: 500; letter-spacing: 1px; }
+.ml-cook p { margin: 4px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink2); white-space: pre-wrap; }
+.ml-rate { display: flex; gap: 6px; justify-content: center; margin: 4px 0 14px; }
+.ml-rate button { width: 46px; height: 46px; display: grid; place-items: center; color: var(--fill2); }
+.ml-rate button.on { color: #e0a526; }
+.ml-rate svg { width: 36px; height: 36px; }
+.ml-card small .st { color: #e0a526; }
+
+/* the recipes on the list (ReciMe) */
+.ml-fromr { display: flex; gap: 8px; overflow-x: auto; padding: 12px var(--side) 2px; scrollbar-width: none; }
+.ml-fromr::-webkit-scrollbar { display: none; }
+.ml-fromr span { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--lift); font: 600 13px/1 var(--ui-font); color: var(--ink); max-width: 230px; }
+.ml-fromr span em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-fromr button { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); flex: none; }
+.ml-fromr button svg.ui-i { width: 13px; height: 13px; }
 </style>
 </head>
 <body>
@@ -1900,6 +1935,11 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   <div class="ui-sheet-body"><div class="ui-list" id="mn-list"></div></div>
 </div>
 
+<div class="ui-sheet" id="sh-made" hidden role="dialog" aria-labelledby="md-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-made">Cancel</button><h2 id="md-t">You made it</h2><button class="ui-navbtn" type="button" id="md-save" style="font-weight:600">Save</button></div>
+  <div class="ui-sheet-body"><div class="ml-f" id="md-body"></div><div style="height:16px"></div></div>
+</div>
 <div class="ui-sheet" id="sh-plan" hidden role="dialog" aria-labelledby="pn-t">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-plan">Cancel</button><h2 id="pn-t">Add to plan</h2><button class="ui-navbtn" type="button" id="pn-go" style="font-weight:600">Add</button></div>
@@ -2028,6 +2068,30 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     return u ? s + (u.length <= 2 ? '' : ' ') + u : s;
   }
 
+  // the same amount in metric or US cups and ounces; '1 cup flour' and '8 oz cheese' from American recipes go metric
+  var nice1 = function (q) { return String(Math.round(q * 10) / 10); };
+  function ingShow(it, k) {
+    var us = S.set.units === 'us', n = it.n, a = amount(it, k);
+    if (it.q == null) return [a, n];
+    var q = it.q * (k || 1), u = it.u, m;
+    if (us) {
+      if (u === 'g') { var oz = q / 28.35; return [oz >= 16 ? nice1(oz / 16) + ' lb' : nice(oz) + ' oz', n]; }
+      if (u === 'kg') return [nice1(q * 2.2046) + ' lb', n];
+      if (u === 'ml') return [q < 15 ? nice(q / 5) + ' tsp' : q < 60 ? nice(q / 15) + ' tbsp' : nice(q / 240) + (q / 240 > 1.1 ? ' cups' : ' cup'), n];
+      if (u === 'l') return [nice(q * 1000 / 240) + ' cups', n];
+      return [a, n];
+    }
+    if (!u && (m = n.match(/^(cups?|c\.)\s+(.+)$/i))) return [String(Math.round(q * 240 / 5) * 5) + 'ml', m[2]];
+    if (!u && (m = n.match(/^(oz|ounces?)\s+(.+)$/i))) return [String(Math.round(q * 28.35 / 5) * 5) + 'g', m[2]];
+    if (!u && (m = n.match(/^(lbs?|pounds?)\s+(.+)$/i))) { var g = q * 453.6; return [g >= 1000 ? nice1(g / 1000) + 'kg' : String(Math.round(g / 10) * 10) + 'g', m[2]]; }
+    return [a, n];
+  }
+  var convertible = function (r) { return (r.ing || []).some(function (i) { return i.q != null && (/^(g|kg|ml|l)$/.test(i.u) || (!i.u && /^(cups?|c\.|oz|ounces?|lbs?|pounds?)\s/i.test(i.n))); }) || (r.steps || []).some(function (x) { return /\d\s?°\s?[CF]\b/.test(x); }); };
+  function stepShow(x) {
+    if (S.set.units === 'us') return x.replace(/(\d{2,3})\s?°\s?C\b/g, function (a, c) { return Math.round((+c * 9 / 5 + 32) / 5) * 5 + '°F'; }).replace(/(\d{2,3})\s?°\s?C?\s?\(fan\)/gi, function (a) { return a; });
+    return x.replace(/(\d{3})\s?°\s?F\b/g, function (a, f) { return Math.round(((+f - 32) * 5 / 9) / 5) * 5 + '°C'; });
+  }
+
   /* ---------- aisles, the way a supermarket is laid out ---------- */
   var AISLES = [
     { id: 'veg', t: 'Fruit and veg', c: '#2b8a3e', i: 'leaf', re: /onion|garlic|pepper(?!corn)|carrot|celery|potato|tomato(?!.*(puree|paste|tin|chopped))|cucumber|lettuce|spinach|courgette|broccoli|cabbage|mushroom|avocado|lemon|lime|banana|apple|berr|pak choi|ginger|spring onion|bean sprout|green bean|leek|kale|herb|coriander|parsley|mint|basil|chive|thyme|rosemary|dill|squash|aubergine|sweetcorn cob|pear|orange|grape|melon|mango|salad|rocket|edamame/i },
@@ -2059,7 +2123,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   S.books = Array.isArray(S.books) ? S.books : [];
   S.plan = S.plan && typeof S.plan === 'object' ? S.plan : {};
   S.shop = Array.isArray(S.shop) ? S.shop : [];
-  S.set = Object.assign({ people: 2, diet: 'any', avoid: [], slots: { b: true, l: true, d: true, s: false }, kcal: true, week: 1 }, S.set || {});
+  S.set = Object.assign({ people: 2, diet: 'any', avoid: [], slots: { b: true, l: true, d: true, s: false }, kcal: true, week: 1, units: 'metric' }, S.set || {});
   var IMG = {};
   try { IMG = (await UI.store.get(IKEY)) || {}; } catch (e) { IMG = {}; }
   var save = function () { UI.store.set(KEY, S); };
@@ -2071,7 +2135,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     if (String(id).indexOf('L:') === 0) {
       var l = LIB.filter(function (x) { return x.id === id; })[0]; if (!l) return null;
       var o = S.saved[l.lib] || null, r = Object.assign({}, l);
-      if (o) { r.fav = !!o.fav; r.books = o.books || []; r.note = o.note || ''; r.saved = true; r.img = o.img || ''; } else r.saved = false;
+      if (o) { r.fav = !!o.fav; r.books = o.books || []; r.note = o.note || ''; r.saved = true; r.img = o.img || ''; r.made = Array.isArray(o.made) ? o.made : []; } else { r.saved = false; r.made = []; }
       return r;
     }
     return S.recipes.filter(function (x) { return x.id === id; })[0] || null;
@@ -2348,7 +2412,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var h = list.length ? '<div class="ml-grid">' + list.map(card).join('') + '</div>' : '<div class="ml-busy">' + (q ? 'Nothing matches "' + esc(RC.q.trim()) + '".' : RC.book === 'fav' ? 'Tap the star on a recipe to keep it here.' : 'No recipes here yet. Long press a recipe to add it to this cookbook.') + '</div>';
     $('#rc-grid').innerHTML = h; bindCards('#rc-grid'); askImgs();
   }
-  function card(r) { return '<button class="ml-card" type="button" data-open="' + r.id + '"><div class="ph"' + (r.lib ? ' data-pic="' + r.lib + '"' : '') + '>' + pic(r) + '</div>' + (r.fav ? '' : '') + '<b>' + esc(r.t) + '</b><small class="num">' + esc(metaTxt(r)) + '</small></button>'; }
+  function card(r) { return '<button class="ml-card" type="button" data-open="' + r.id + '"><div class="ph"' + (r.lib ? ' data-pic="' + r.lib + '"' : '') + '>' + pic(r) + '</div>' + (r.fav ? '' : '') + '<b>' + esc(r.t) + '</b><small class="num">' + (function () { var rt = (r.made || []).filter(function (c) { return c.st; }); return rt.length ? '<span class="st">★ ' + (Math.round(rt.reduce(function (a, c) { return a + c.st; }, 0) / rt.length * 10) / 10) + '</span> · ' : ''; })() + esc(metaTxt(r)) + '</small></button>'; }
   function bindCards(sel) {
     $$(sel + ' [data-open]').forEach(function (b) {
       var tm = null;
@@ -2432,17 +2496,21 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var h = '<div class="ml-rhero"' + (r.lib ? ' data-pic="' + r.lib + '"' : '') + '>' + pic(r) + '</div>';
     h += '<div style="position:relative;margin-top:calc(-1 * min(42vh, 330px));height:min(42vh, 330px);pointer-events:none"><div class="ml-rhero" style="height:100%"><div class="btns" style="pointer-events:auto"><button class="ui-roundbtn" type="button" id="rp-back" aria-label="Back">' + icon('back') + '</button><span><button class="ui-roundbtn" type="button" id="rp-fav" aria-label="' + (r.fav ? 'Remove from favourites' : 'Add to favourites') + '">' + icon(r.fav ? 'starfill' : 'star') + '</button><button class="ui-roundbtn" type="button" id="rp-more" aria-label="More">' + icon('more') + '</button></span></div>' + (cr ? '<span class="credit">Photo: ' + esc(cr) + '</span>' : '') + '</div></div>';
     h += '<div class="ml-rbody"><h1>' + esc(r.t) + '</h1><div class="ml-meta">' + (r.mins ? '<span>' + icon('clock') + r.mins + ' min</span>' : '') + '<span>' + icon('people') + plural(r.serves || 1, 'serving') + ' in the recipe</span></div>';
+    if (r.made && r.made.length) { var rated = r.made.filter(function (c) { return c.st; }), avg = rated.length ? rated.reduce(function (a, c) { return a + c.st; }, 0) / rated.length : 0; h += '<div class="ml-made">' + (avg ? '<span class="st">' + starTxt(Math.round(avg)) + '</span>' : '') + '<span>Made ' + (r.made.length === 1 ? 'once' : r.made.length + ' times') + ', last on ' + esc(parse(r.made[r.made.length - 1].d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + '</span></div>'; }
     var tg = []; (r.tags || []).forEach(function (t) { var w = { veg: 'Vegetarian', vegan: 'Vegan', pesc: 'Pescatarian', quick: 'Quick', protein: 'High protein', budget: 'Budget', family: 'Family' }[t]; if (w) tg.push(w); });
     if (tg.length) h += '<div class="ml-tags">' + tg.map(function (t) { return '<span class="ui-tag">' + t + '</span>'; }).join('') + '</div>';
-    if (r.kcal) h += '<div class="ml-macros"><div><b class="num">' + r.kcal + '</b><small>kcal</small></div><div><b class="num">' + (r.pro || 0) + 'g</b><small>protein</small></div><div><b class="num">' + (r.carb || 0) + 'g</b><small>carbs</small></div><div><b class="num">' + (r.fat || 0) + 'g</b><small>fat</small></div></div><div class="ui-footnote" style="margin-top:6px;color:var(--ink3)">Per serving' + (r.lib ? '' : r.est ? ', estimated' : '') + '</div>';
+    if (r.kcal) h += nutRing(r) + '<div class="ui-footnote" style="margin-top:6px;color:var(--ink3)">Per serving' + (r.lib ? '' : r.est ? ', estimated' : '') + '</div>';
     h += '<div class="ml-ract"><button class="ui-btn tinted" type="button" id="rp-plan">' + icon('calendar', 'sm') + ' Add to plan</button><button class="ui-btn tinted" type="button" id="rp-shop">' + icon('cart', 'sm') + ' Add to groceries</button></div>';
     if (r.lib && !r.saved) h += '<button class="ui-btn block" type="button" id="rp-save" style="margin-top:10px;height:48px">' + icon('add', 'sm') + ' Save to my recipes</button>';
     h += '<div class="ml-sec"><h2>Ingredients</h2><div class="ui-stepper"><button type="button" id="rp-dn" aria-label="Fewer servings">' + icon('minus', 'sm') + '</button><span class="num" style="min-width:86px">' + plural(RP.serves, 'serving') + '</span><button type="button" id="rp-up" aria-label="More servings">' + icon('add', 'sm') + '</button></div></div>';
-    h += '<div class="ml-ing">' + (r.ing || []).map(function (i, n) { return '<button type="button" data-got="' + n + '"' + (RP.got[n] ? ' class="on"' : '') + '><span class="c">' + icon('check') + '</span><span class="n">' + esc(i.n) + '</span><span class="q">' + esc(amount(i, k)) + '</span></button>'; }).join('') + '</div>';
-    if ((r.steps || []).length) h += '<div class="ml-sec"><h2>Method</h2><button class="ml-link" type="button" id="rp-cook2">Cook mode</button></div><ol class="ml-steps">' + r.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+    if (convertible(r)) h += '<div class="ml-units"><div class="ui-seg" id="rp-units"><button type="button" data-u="metric"' + (S.set.units !== 'us' ? ' class="on"' : '') + '>Metric</button><button type="button" data-u="us"' + (S.set.units === 'us' ? ' class="on"' : '') + '>US cups</button></div></div>';
+    h += '<div class="ml-ing">' + (r.ing || []).map(function (i, n) { var sh = ingShow(i, k); return '<button type="button" data-got="' + n + '"' + (RP.got[n] ? ' class="on"' : '') + '><span class="c">' + icon('check') + '</span><span class="n">' + esc(sh[1]) + '</span><span class="q">' + esc(sh[0]) + '</span></button>'; }).join('') + '</div>';
+    if ((r.steps || []).length) h += '<div class="ml-sec"><h2>Method</h2><button class="ml-link" type="button" id="rp-cook2">Cook mode</button></div><ol class="ml-steps">' + r.steps.map(function (s) { return '<li>' + esc(stepShow(s)) + '</li>'; }).join('') + '</ol>';
+    if (r.made && r.made.length) h += '<div class="ml-sec"><h2>When you made it</h2><span class="ui-footnote">' + plural(r.made.length, 'time') + '</span></div><div class="ml-cooks">' + r.made.slice().reverse().slice(0, 5).map(function (c) { return '<div class="ml-cook"><b>' + esc(parse(c.d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) + (c.st ? '<span>' + starTxt(c.st) + '</span>' : '') + '</b>' + (c.note ? '<p>' + esc(c.note) + '</p>' : '') + '</div>'; }).join('') + '</div>';
     if (r.note) h += '<div class="ml-sec"><h2>Notes</h2></div><div class="ml-note2">' + esc(r.note) + '</div>';
     if (r.src) h += '<div class="ui-footnote" style="margin-top:14px;color:var(--ink3)">From ' + esc(r.src) + '</div>';
     if ((r.steps || []).length) h += '<button class="ui-btn block ml-cookbtn" type="button" id="rp-cook">' + icon('play', 'sm') + ' Start cooking</button>';
+    h += '<button class="ui-btn tinted block" type="button" id="rp-made" style="margin-top:10px;height:48px">' + icon('check', 'sm') + ' I made this</button>';
     h += '<div style="height:' + ((r.steps || []).length ? 24 : 60) + 'px"></div></div>';
     $('#rp-body').innerHTML = h;
     $('#rp-back').onclick = function () { UI.pop(); renderAll(); };
@@ -2451,10 +2519,12 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#rp-plan').onclick = function () { openPlanSheet(r); };
     $('#rp-shop').onclick = function () { var before = clone(S.shop); addRecipeToList(r, k); UI.toast(plural((r.ing || []).length, 'ingredient') + ' added to groceries', { undo: function () { S.shop = before; save(); } }); };
     var sv = $('#rp-save'); if (sv) sv.onclick = function () { setSaved(r, {}); renderRecipe(); UI.toast('Saved to your recipes'); };
+    $('#rp-made').onclick = function () { madeSheet(r); };
+    $$('#rp-units [data-u]').forEach(function (b) { b.onclick = function () { S.set.units = b.getAttribute('data-u'); save(); renderRecipe(); }; });
     $('#rp-dn').onclick = function () { if (RP.serves > 1) { RP.serves--; renderRecipe(); } };
     $('#rp-up').onclick = function () { if (RP.serves < 24) { RP.serves++; renderRecipe(); } };
     $$('#rp-body [data-got]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-got'); RP.got[n] = !RP.got[n]; b.classList.toggle('on', !!RP.got[n]); }; });
-    var ck = $('#rp-cook'), ck2 = $('#rp-cook2'), cook = function () { CK.i = 0; UI.push('ck'); renderCook(); }; if (ck) ck.onclick = cook; if (ck2) ck2.onclick = cook;
+    var ck = $('#rp-cook'), ck2 = $('#rp-cook2'), cook = function () { CK.i = 0; UI.push('ck'); renderCook(); wakeOn(); }; if (ck) ck.onclick = cook; if (ck2) ck2.onclick = cook;
     if (r.lib && !picOf(r)) wantImg(r);
   }
   function moreMenu(r) {
@@ -2475,6 +2545,42 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     UI.sheet('sh-ed');
   }
 
+
+  /* ---------- nutrition as a ring: calories, made of protein, carbs and fat ---------- */
+  function nutRing(r) {
+    var P = (r.pro || 0) * 4, C = (r.carb || 0) * 4, F = (r.fat || 0) * 9, T = P + C + F || 1, R = 42, c = 2 * Math.PI * R, off = 0;
+    var arcs = [[P, '#2b8a3e'], [C, '#e8892b'], [F, '#3b6fd6']].map(function (x) { var len = x[0] / T * c, a = '<circle cx="52" cy="52" r="' + R + '" fill="none" stroke="' + x[1] + '" stroke-width="11" stroke-dasharray="' + Math.max(0, len - 2.5).toFixed(2) + ' ' + c.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 52 52)" stroke-linecap="round"/>'; off += len; return a; }).join('');
+    return '<div class="ml-nut"><svg viewBox="0 0 104 104" role="img" aria-label="' + r.kcal + ' kcal a serving"><circle cx="52" cy="52" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="11"/>' + arcs + '<text x="52" y="52" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="21" fill="var(--ink)">' + r.kcal + '</text><text x="52" y="67" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="600" font-size="10" fill="var(--ink2)">kcal</text></svg>' +
+      '<div class="lg"><div style="--c:#2b8a3e"><i></i><span>Protein</span><b>' + (r.pro || 0) + 'g</b></div><div style="--c:#e8892b"><i></i><span>Carbs</span><b>' + (r.carb || 0) + 'g</b></div><div style="--c:#3b6fd6"><i></i><span>Fat</span><b>' + (r.fat || 0) + 'g</b></div></div></div>';
+  }
+
+  /* ---------- you made it: how it went, kept with the recipe (Tasty, Paprika) ---------- */
+  var starTxt = function (n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); };
+  var STARP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z" fill="currentColor"/></svg>';
+  function madeSheet(r) {
+    var M = { st: 0, d: today() };
+    $('#md-t').textContent = r.t.length > 24 ? 'You made it' : 'You made ' + r.t.charAt(0).toLowerCase() + r.t.slice(1);
+    var paint = function () {
+      var note = $('#md-n') ? $('#md-n').value : '';
+      $('#md-body').innerHTML = '<p style="margin:0 0 6px;text-align:center;font:600 17px/22px var(--ui-font)">How was it?</p><div class="ml-rate" id="md-r">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-st="' + n + '" class="' + (M.st >= n ? 'on' : '') + '" aria-label="' + n + ' stars">' + STARP + '</button>'; }).join('') + '</div>' +
+        '<label class="lab">When</label><div class="ui-chips" id="md-d">' + [[today(), 'Today'], [addDays(today(), -1), 'Yesterday'], [addDays(today(), -2), parse(addDays(today(), -2)).toLocaleDateString('en-GB', { weekday: 'long' })]].map(function (x) { return '<button type="button" class="ui-chip' + (M.d === x[0] ? ' on' : '') + '" data-d="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        '<label class="lab" for="md-n">A note for next time</label><textarea class="ui-input" id="md-n" rows="3" maxlength="400" placeholder="Like: less chilli, double the sauce">' + esc(note) + '</textarea>';
+      $$('#md-r [data-st]').forEach(function (b) { b.onclick = function () { var n = +b.getAttribute('data-st'); M.st = M.st === n ? 0 : n; paint(); }; });
+      $$('#md-d [data-d]').forEach(function (b) { b.onclick = function () { M.d = b.getAttribute('data-d'); paint(); }; });
+    };
+    paint();
+    $('#md-save').onclick = function () {
+      var c = { d: M.d, st: M.st, note: ($('#md-n').value || '').trim().slice(0, 400) }, arr = (r.made || []).slice(); arr.push(c); arr.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+      if (r.lib) setSaved(r, { made: arr }); else { var o = recipeOf(r.id); o.made = arr; save(); }
+      UI.close('sh-made'); if (UI.top() === 'rp') renderRecipe(); UI.toast(arr.length === 1 ? 'Saved. Made it once' : 'Saved. Made it ' + arr.length + ' times');
+    };
+    UI.sheet('sh-made');
+  }
+
+  /* ---------- the screen stays on while cooking (Paprika) ---------- */
+  var WL = null;
+  function wakeOn() { try { if (navigator.wakeLock && !WL) navigator.wakeLock.request('screen').then(function (l) { WL = l; }, function () { WL = null; }); } catch (e) { WL = null; } }
+  function wakeOff() { try { if (WL) WL.release(); } catch (e) { /* fine */ } WL = null; }
   /* ---------- cooking mode ---------- */
   var CK = { i: 0, timer: null, left: 0, total: 0 };
   function renderCook() {
@@ -2484,15 +2590,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var used = (r.ing || []).filter(function (g) { var w = g.n.toLowerCase().split(/\s+/).filter(function (x) { return x.length > 3; }); return w.some(function (x) { return s.toLowerCase().indexOf(x.replace(/s$/, '')) >= 0; }); });
     var h = '<div class="ml-ck-top"><button class="ui-roundbtn" type="button" id="ck-x" aria-label="Stop cooking">' + icon('close') + '</button><b>Step ' + (i + 1) + ' of ' + n + '</b><span style="width:38px"></span></div>';
     h += '<div class="ml-ck-prog"><i style="width:' + Math.round((i + 1) / n * 100) + '%"></i></div>';
-    h += '<div class="ml-ck-step"><i>' + esc(r.t) + '</i><p>' + esc(s) + '</p>';
-    if (used.length) h += '<div class="used">' + used.map(function (g) { var a = amount(g, k); return (a ? a + ' ' : '') + esc(g.n); }).join(' · ') + '</div>';
+    h += '<div class="ml-ck-step"><i>' + esc(r.t) + '</i><p>' + esc(stepShow(s)) + '</p>';
+    if (used.length) h += '<div class="used">' + used.map(function (g) { var sh = ingShow(g, k); return esc((sh[0] ? sh[0] + ' ' : '') + sh[1]); }).join(' · ') + '</div>';
     if (mins >= 0.5) h += '<button class="ml-timer' + (CK.timer ? ' run' : '') + '" type="button" id="ck-t">' + icon('timer') + '<span id="ck-tt">' + (CK.timer ? clock(CK.left) : 'Start a ' + (mins >= 60 && mins % 60 === 0 ? plural(mins / 60, 'hour') : Math.round(mins) + ' min') + ' timer') + '</span></button>';
     else if (CK.timer) h += '<button class="ml-timer run" type="button" id="ck-t">' + icon('timer') + '<span id="ck-tt">' + clock(CK.left) + '</span></button>';
     h += '</div><div class="ml-ck-nav"><button class="ui-btn gray" type="button" id="ck-prev"' + (i ? '' : ' disabled') + '>Back</button><button class="ui-btn" type="button" id="ck-next">' + (i < n - 1 ? 'Next step' : 'Done') + '</button></div>';
     $('#ck-body').innerHTML = h;
-    $('#ck-x').onclick = function () { UI.pop(); renderRecipe(); };
+    $('#ck-x').onclick = function () { wakeOff(); UI.pop(); renderRecipe(); };
     $('#ck-prev').onclick = function () { if (CK.i > 0) { CK.i--; renderCook(); } };
-    $('#ck-next').onclick = function () { if (CK.i < n - 1) { CK.i++; renderCook(); } else { UI.pop(); renderRecipe(); UI.toast('Enjoy your ' + r.t.toLowerCase()); } };
+    $('#ck-next').onclick = function () { if (CK.i < n - 1) { CK.i++; renderCook(); } else { wakeOff(); UI.pop(); renderRecipe(); setTimeout(function () { madeSheet(recipeOf(RP.id)); }, 380); } };
     var tb = $('#ck-t'); if (tb) tb.onclick = function () { if (CK.timer) { stopTimer(); renderCook(); UI.toast('Timer stopped'); } else { startTimer(Math.round(mins * 60)); renderCook(); } };
     var sx = 0, body = $('#ck-body'); body.ontouchstart = function (e) { sx = e.touches[0].clientX; }; body.ontouchend = function (e) { var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 70) { if (dx < 0 && CK.i < n - 1) CK.i++; else if (dx > 0 && CK.i > 0) CK.i--; renderCook(); } };
   }
@@ -2600,6 +2706,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var left = S.shop.filter(function (x) { return !x.done; }), got = S.shop.filter(function (x) { return x.done; }), h = '';
     h += '<div class="ml-top"><div><h1>Groceries</h1>' + (S.shop.length ? '<small class="num">' + (left.length ? plural(left.length, 'item') + ' to get' : 'All in the basket') + '</small>' : '') + '</div><div class="ml-acts">' + (S.shop.length ? '<button class="ui-roundbtn" type="button" id="gr-more" aria-label="More">' + icon('more') + '</button>' : '') + '</div></div>';
     h += '<div class="ml-add"><span>' + icon('add') + '</span><input id="gr-in" placeholder="Add an item, like 6 eggs" autocomplete="off" enterkeyhint="done" maxlength="60"><button type="button" id="gr-go" disabled>Add</button></div>';
+    var froms = []; left.forEach(function (x) { x.from.forEach(function (f) { if (froms.indexOf(f) < 0) froms.push(f); }); });
+    if (froms.length) h += '<div class="ml-fromr" aria-label="Recipes on the list">' + froms.map(function (f, i) { return '<span><em>' + esc(f) + '</em><button type="button" data-fr="' + i + '" aria-label="Take ' + esc(f) + ' off the list">' + icon('close') + '</button></span>'; }).join('') + '</div>';
     var from = weekStart(today()), w = weekRecipes(from).filter(function (x) { return !x.m.listed; });
     if (w.length) h += '<button class="ml-fromplan" type="button" id="gr-plan"><span class="ic">' + icon('calendar') + '</span><span><b>Add this week\'s meals</b><small>' + plural(w.length, 'meal') + ' from your plan, with the amounts added up</small></span></button>';
     if (!S.shop.length) {
@@ -2620,6 +2728,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var add = function () { var v = inp.value.trim(); if (!v) return; var p = parseItem(v); addItem(p.n.charAt(0).toUpperCase() + p.n.slice(1), p.q, p.u, '', true); save(); renderGroceries(); setTimeout(function () { var i2 = $('#gr-in'); if (i2) i2.focus(); }, 30); };
     go.onclick = add; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
     var gp = $('#gr-plan'); if (gp) gp.onclick = function () { PL.from = from; shopWeek(); renderGroceries(); };
+    $$('#gr-body [data-fr]').forEach(function (b) { b.onclick = function () { var f = froms[+b.getAttribute('data-fr')], was = clone(S.shop); S.shop = S.shop.filter(function (x) { if (x.done || x.from.indexOf(f) < 0) return true; if (x.from.length === 1) return false; x.from = x.from.filter(function (y) { return y !== f; }); return true; }); save(); renderGroceries(); UI.toast(f + ' taken off the list', { undo: function () { S.shop = was; save(); renderGroceries(); } }); }; });
     var tp = $('#gr-toplan'); if (tp) tp.onclick = function () { tab('pl'); };
     var sd = $('#gr-sd'); if (sd) sd.onclick = function () { GR.showDone = !GR.showDone; renderGroceries(); };
     var cl = $('#gr-clear'); if (cl) cl.onclick = function () { var was = clone(S.shop); S.shop = S.shop.filter(function (x) { return !x.done; }); save(); renderGroceries(); UI.toast('Basket cleared', { undo: function () { S.shop = was; save(); renderGroceries(); } }); };
@@ -2686,6 +2795,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var t = today(), from = weekStart(t);
     ['bolognese', 'tikka', 'salmon', 'porridge', 'caesar', 'pesto', 'shakshuka', 'thai'].forEach(function (k, i) { S.saved[k] = { at: Date.now() - i * 1000, fav: i < 3, books: [] }; });
     var wk = S.books[0] ? S.books[0].id : (S.books.push({ id: uid(), name: 'Weeknight dinners' }), S.books[0].id); S.saved.pesto.books = [wk]; S.saved.salmon.books = [wk];
+    S.saved.bolognese = Object.assign(S.saved.bolognese || { at: Date.now(), fav: true, books: [] }, { made: [{ d: addDays(today(), -12), st: 4, note: 'A splash of milk at the end made it' }, { d: addDays(today(), -3), st: 5, note: '' }] });
     S.recipes.push({ id: uid(), t: 'Nan\'s shepherd\'s pie', serves: 4, mins: 75, ing: ['500 g lamb mince', '2 onions', '2 carrots', '1 tbsp tomato puree', '400 ml lamb stock', '1 tbsp Worcestershire sauce', '1 kg potatoes', '50 g butter', '60 ml milk'].map(parseIng), steps: ['Brown the mince, then add the chopped onions and carrots for 8 minutes.', 'Stir in the puree, stock and Worcestershire sauce and simmer for 25 minutes.', 'Boil the potatoes for 15 minutes, drain and mash with the butter and milk.', 'Spoon the mince into a dish, top with the mash and bake at 200C for 25 minutes until golden.'], tags: ['d'], kcal: 610, pro: 32, carb: 52, fat: 30, alg: ['dairy'], books: [wk], fav: true, note: 'Nan always added a pinch of nutmeg to the mash.', img: '', src: '', at: Date.now() + 5000 });
     var put = function (d, slot, k, done) { (S.plan[d] = S.plan[d] || []).push({ id: uid(), slot: slot, r: 'L:' + k, t: '', serves: 2, done: !!done }); };
     var di = isoDay(t) - (S.set.week === 7 ? 0 : 1);

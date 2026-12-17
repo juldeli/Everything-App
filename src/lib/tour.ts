@@ -275,8 +275,9 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   savings: {
     tips: [
       { sel: '.sv-ideas', say: "Pick what you're saving for to make your first goal." },
-      { sel: '.sv-g', say: 'Tap a goal to add money or see your plan.' },
-      { sel: '#h-add', say: 'Tap + to start another goal.', need: '.sv-g' },
+      { sel: '[data-g]', say: 'Tap a goal to add money or see your plan.' },
+      { sel: '.sv-wr', say: 'This week shows what to put in across your goals.' },
+      { sel: '#h-add', say: 'Tap + to start another goal.', need: '[data-g]' },
     ],
   },
 };
