@@ -2286,12 +2286,12 @@ def ai_builder(browser, tag, width, height, dark):
     assert parted, 'a general wish for a ready-made kind should ask which of its parts go in'
     offs = lambda: (re.search(r'<html[^>]*data-off="([^"]*)"', page.evaluate("() => document.querySelector('.ap-frame').getAttribute('srcdoc') || ''")) or [None, ''])[1].split()
     off = offs()
-    assert 'learn' not in off and 'test' not in off and 'match' in off and 'star' in off, 'the parts not picked should be switched off: ' + str(off)
+    assert 'learn' not in off and 'test' not in off and 'match' in off and 'review' in off, 'the parts not picked should be switched off: ' + str(off)
     page.locator('.hb-change').click(); page.wait_for_selector('.ap-part', timeout=4000)
     assert page.locator('.ap-part').count() == 6, 'Customise should list the app\'s parts'
     page.locator('.ap-part').nth(2).locator('[role=switch]').click(); page.wait_for_timeout(700)
     off = offs()
-    assert 'match' not in off and 'star' in off, 'a switch should turn its part on straight away: ' + str(off)
+    assert 'match' not in off and 'review' in off, 'a switch should turn its part on straight away: ' + str(off)
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
     r.home(); page.wait_for_timeout(600)
 

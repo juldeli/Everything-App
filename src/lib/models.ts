@@ -19,7 +19,7 @@ export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (M
 // The wait screen says "It already does all of this" over these lines and the parts that are on, so it promises only
 // what the app they get really does (16 December: the AI's own list named parts that were switched off, or nothing).
 export const MODEL_HAS: Record<ModelId, readonly string[]> = {
-  flashcards: ['Sets, each with how much you know', 'Flip cards, swipe to sort them', 'Add cards or paste a list', 'Edit any set'],
+  flashcards: ['Sets, each with how much you know', 'Flip cards, swipe to sort them', 'Stars on the hard cards', 'Pictures on cards', 'Ready-made sets to start from', 'Your progress day by day'],
   habits: ['Tick off, count or time each habit in one tap', 'Every day, some days or a few a week', 'A year of each habit as squares', 'Streaks that a skipped day never breaks', 'Popular habits to add in a tap'],
   calories: ['Calories left today in a big ring', 'Breakfast, lunch, dinner and snacks', 'Say what you ate, or search for it', 'A daily goal worked out for you', 'Same as yesterday in one tap'],
   periods: ['When your next period is due', 'Your cycle as a ring of days', 'A calendar of past and coming periods', 'Log a period in one tap', 'Your average cycle and period'],
