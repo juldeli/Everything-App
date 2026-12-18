@@ -250,7 +250,8 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#h-first', say: 'Make a group for your flat, a trip or a night out.' },
       { sel: '.bl-grp', say: 'Tap a group to add costs and see who owes who.' },
-      { sel: '#h-new', say: 'Tap + to make another group.', need: '.bl-grp' },
+      { sel: '[data-add]', say: 'Tap + to add what someone paid.', need: '.bl-grp' },
+      { sel: '#h-up', say: 'Settle up shows who pays who, in as few payments as possible.', need: '.bl-grp' },
     ],
   },
   brief: {
