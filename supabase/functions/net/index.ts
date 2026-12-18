@@ -485,7 +485,7 @@ const SOURCES: Record<string, Source> = {
   },
   news: {
     ttl: 1800,
-    key: (q) => `news3:${today()}${q.pics === true ? ':p' : ''}`,
+    key: (q) => `news4:${today()}${q.pics === true ? ':p' : ''}`,
     run: async (q) => {
       let j: Json;
       try {
