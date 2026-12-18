@@ -2467,6 +2467,50 @@ def look_link(browser, tag, width, height, dark):
     r.check('own library after a look link', shot=False)
     ctx.close()
 
+def look_all(browser, tag, width, height, dark):
+    """A look link of the ready-made apps (0.73.1): look=all puts every one in the library, from the app itself, in the
+    order each was brought up to the calorie standard (Calories first), with its example content; demo=0 shows them as a
+    new person sees them. Every card keeps its name on one line and its line under it whole: no dots, nothing pushed out."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-look-all')
+    ok = lambda route, body='{"ok":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    sent = []
+    page.route('**/functions/v1/app-spike*', lambda route: (sent.append('spike'), ok(route, '{"ok":false}')))
+    page.route('**/functions/v1/ai', lambda route: ok(route, json.dumps({'ok': True, 'key': True, 'ai': True})))
+    page.route('**/functions/v1/net', lambda route: ok(route, '{"ok":false}'))
+    page.route('**/functions/v1/keep', lambda route: (sent.append('keep'), ok(route)))
+    page.route('**/*posthog.com/**', lambda route: (sent.append('posthog'), ok(route, '{}')))
+    models = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith('-v1'))
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=all')
+    page.wait_for_selector('.h-bans', timeout=15000)
+    page.wait_for_timeout(900)
+    r.check('look link of every ready-made app', shot=True)
+    names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
+    assert len(names) == len(models), f'look=all should show all {len(models)} ready-made apps, got {len(names)}: {names}'
+    assert names[:3] == ['Calories', 'Quit', 'Habits'], 'look=all should start with the calorie app, then quit and habits: ' + str(names[:3])
+    fit = page.evaluate("""() => [...document.querySelectorAll('.h-ban')].map((b) => { const n = b.querySelector('.h-ban-name'), i = b.querySelector('.h-ban-idea');
+      const line = parseFloat(getComputedStyle(n).lineHeight) || parseFloat(getComputedStyle(n).fontSize) * 1.1;
+      const last = [...b.querySelectorAll('.h-ban-in > *')].reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0);
+      return [n.textContent, n.scrollHeight <= line * 1.4 && n.scrollWidth <= n.clientWidth + 1, !i || i.scrollHeight <= i.clientHeight + 1, Math.round(b.getBoundingClientRect().bottom - last)]; })""")
+    bad = [f for f in fit if not f[1] or not f[2] or f[3] < 0]
+    assert not bad, 'every card should keep its name on one line and its line whole, inside the card (0.73.1): ' + str(bad)
+    page.locator('.h-ban').first.click()
+    page.wait_for_selector('.ap-frame', timeout=8000); page.wait_for_timeout(1500)
+    assert 'Calories' in page.locator('.ap-hb').inner_text(), 'the calorie app should open in the real frame'
+    inner = page.frame_locator('.ap-frame')
+    inner.locator('#ob').wait_for(state='attached', timeout=6000)
+    assert not inner.locator('#ob').is_visible(), 'a ready-made app in look=all should open with its example content, not its first-run plan'
+    r.check('look link ready-made app open', shot=True)
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories,water&demo=0')
+    page.wait_for_selector('.h-bans', timeout=15000)
+    assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['Calories', 'Water'], 'a look link can name ready-made apps, first at the top'
+    page.locator('.h-ban').first.click()
+    page.wait_for_selector('.ap-frame', timeout=8000); page.wait_for_timeout(1500)
+    page.frame_locator('.ap-frame').locator('#ob').wait_for(state='visible', timeout=6000)
+    assert not sent, 'a look link of ready-made apps asks the server for nothing, and sends nothing to tracking or keep: ' + str(sent)
+    ctx.close()
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -2515,6 +2559,10 @@ def main():
                     if not only or '--only-ai' in only: look_link(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-look] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: look_all(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-look-all] STOPPED: {type(e).__name__}: {str(e)[:500]}')
                 try:
                     if not only or '--only-ai' in only: first_tips(browser, tag, w, h, dark)
                 except Exception as e:

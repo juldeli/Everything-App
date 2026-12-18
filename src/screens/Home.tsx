@@ -448,9 +448,43 @@ const BANNERS = 4;
  * its icon, name and idea on the left, and on the right the top half of a phone showing the app as it is now, with what
  * they have saved in it. A tool made by tapping shows its face instead of a phone.
  */
+/**
+ * A card's name stays on one line: a long one ("Skincare Routine") is set a little smaller, down to three quarters of its
+ * size, rather than wrapping onto a second line that pushes the line under it out of the card, or ending in dots where
+ * one line is all there is room for (0.73.1). Fitted again whenever the card changes size or its font arrives.
+ */
+function useOneLine(text: string) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const fit = () => {
+      const keep = el.style.transition;
+      el.style.transition = 'none'; // the card's sizes ease when it grows: measure what it is going to be
+      el.style.fontSize = '';
+      const cs = getComputedStyle(el);
+      const base = parseFloat(cs.fontSize) || 25;
+      const line = parseFloat(cs.lineHeight) || base * 1.1;
+      const one = () => el.scrollHeight <= line * 1.4 && el.scrollWidth <= el.clientWidth + 1;
+      for (let fs = base - 1; !one() && fs >= Math.round(base * 0.75); fs--) el.style.fontSize = fs + 'px';
+      void el.offsetHeight;
+      el.style.transition = keep;
+    };
+    fit();
+    const card = el.closest('.h-ban') || el.parentElement;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); }) : null;
+    if (ro && card) ro.observe(card);
+    document.fonts?.ready.then(() => { if (ref.current) fit(); }).catch(() => {});
+    return () => { ro?.disconnect(); cancelAnimationFrame(raf); };
+  }, [text]);
+  return ref;
+}
+
 function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number }) {
   const look = useLook(tool);
   const hold = useHold(tool, 'ban');
+  const nameRef = useOneLine(tool.name);
   const open = () => {
     sfx('tap');
     go('t/' + tool.id);
@@ -488,7 +522,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
             <i />
           </span>
         </span>
-        <span className="h-ban-name h-item-name" style={{ fontFamily: look.face }}>
+        <span className="h-ban-name h-item-name" ref={nameRef} style={{ fontFamily: look.face }}>
           {still ? tool.name : <AnimName text={tool.name} />}
         </span>
         {look.idea && <span className="h-ban-idea">{look.idea}</span>}

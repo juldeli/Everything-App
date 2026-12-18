@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.73.0';
+export const VERSION = '0.73.1';
 
 // The private preview build runs inside a Claude page, which blocks other sites:
 // tracking and live data are switched off there.
@@ -13,9 +13,10 @@ export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 export const NATIVE = import.meta.env.VITE_NATIVE === '1';
 export const PUBLIC_CODE = 'app-ios';
 // A look link (?look=<id>,<id>…, CLAUDE.md "A look link", 0.22.6): the real app, opening on a library of test apps the
-// AI wrote, kept on the server in the table spike_apps (src/lib/look.ts). Settings are read from the device, but nothing
-// is kept on it: it all lives in memory until the page closes, so the person's own library is never touched. Nothing is
-// tracked or sent to keep either. Made for Julian to try test apps the way they will really sit in his library.
+// AI wrote, kept on the server in the table spike_apps, and of the ready-made apps by name or all of them (look=all,
+// 0.73.1; src/lib/look.ts). Settings are read from the device, but nothing is kept on it: it all lives in memory until
+// the page closes, so the person's own library is never touched. Nothing is tracked or sent to keep either. Made for
+// Julian to try apps the way they will really sit in his library.
 export const LOOK = !NATIVE && typeof location !== 'undefined' && new URLSearchParams(location.search).has('look');
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';

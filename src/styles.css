@@ -1230,7 +1230,7 @@ html[data-dark='1'] .app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.56
   .h-ban .h-ban-icon { width: 32px; height: 32px; border-radius: 9px; margin-bottom: 6px; }
   .h-ban .h-ban-icon .h-icon2-mark { font-size: 18px; }
   .h-ban .h-ban-name { font-size: 20px; -webkit-line-clamp: 1; }
-  .h-ban .h-ban-idea { -webkit-line-clamp: 1; }
+  .h-ban .h-ban-idea { -webkit-line-clamp: 2; } /* two lines always fit (0.73.1: one line cut every app's line with dots) */
 }
 
 /* The library's background (0.36, Julian, 14 December: "number 3"): a soft light from each of the first four apps,
@@ -1556,7 +1556,7 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 .h-bans.is-small .h-ban .h-ban-icon { width: 34px; height: 34px; border-radius: 10px; margin-bottom: 8px; }
 .h-bans.is-small .h-ban .h-ban-icon .h-icon2-mark { font-size: 19px; }
 .h-bans.is-small .h-ban .h-ban-name { font-size: 21px; -webkit-line-clamp: 1; }
-.h-bans.is-small .h-ban .h-ban-idea { font-size: 14px; -webkit-line-clamp: 1; }
+.h-bans.is-small .h-ban .h-ban-idea { font-size: 14px; -webkit-line-clamp: 2; }
 .h-bans.is-small .h-peek { width: min(112px, 34%); top: 16px; }
 
 /* Holding a card lifts the card itself over the blur (no copy of it). */

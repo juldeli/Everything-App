@@ -1,40 +1,80 @@
-// A look link (?look=<id>,<id>…, see LOOK in config.ts): the test apps it names, fetched from the server (the table
-// spike_apps, as public/try.html shows them one at a time) and put in this visit's library, first id at the top. Runs
-// once at start-up, before anything is drawn, in place of the person's own apps for this visit. The store keeps nothing
-// on the device for a look link, so they are gone when the page closes and the person's own library is never touched.
+// A look link (?look=…, see LOOK in config.ts): a library made only of the apps it names, for this visit, first named at
+// the top. Each name is one of:
+//   - a row id of spike_apps: a test app, fetched from the server (as public/try.html shows them one at a time);
+//   - the id of a ready-made app that ships inside the app (kit/models: calories, quit, habits…), loaded from the app
+//     itself, so it is always this version's;
+//   - all: every ready-made app, in the order each was brought up to the calorie standard.
+// Ready-made apps open with their example content (data-demo, as kit/build.py --demo does), unless the link has demo=0:
+// then they open as a new person sees them. Runs once at start-up, before anything is drawn, in place of the person's own
+// apps for this visit. The store keeps nothing on the device for a look link, so the apps are gone when the page closes
+// and the person's own library is never touched.
 import { checkTool, type Tool } from '../recipe/types';
 import { write } from './store';
 import { closeOf, conceptOf, nameOf, nearestHue, pageOf } from './make';
+import { loadModel, MODEL_IDS, type ModelId } from './models';
 
 const SPIKE = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/app-spike?id=';
 
-/** The ids a look link names: up to eight, each a row id of spike_apps. */
-export function lookIds(search: string): string[] {
+/** The order each ready-made app was brought up to the calorie standard (the calorie app set it, 17 and 18 December). */
+const ORDER: readonly ModelId[] = ['calories', 'quit', 'habits', 'periods', 'sleep', 'water', 'fasting', 'meditate', 'focus', 'journal', 'flashcards', 'workouts', 'budget', 'weight', 'baby', 'pregnancy', 'running', 'books', 'todo', 'planner', 'meals', 'revision', 'subs', 'savings', 'shopping', 'intervals', 'chores', 'split', 'countdown', 'brief', 'golf', 'skincare'];
+/** Every ready-made app for look=all: in that order, with any added since at the end. */
+export const ALL_MODELS: readonly ModelId[] = [...ORDER.filter((id) => MODEL_IDS.includes(id)), ...MODEL_IDS.filter((id) => !ORDER.includes(id))];
+
+export type LookItem = { spike: string } | { model: ModelId };
+
+/** What a look link names, in order and once each: up to forty test apps and ready-made apps. */
+export function lookItems(search: string): LookItem[] {
   const raw = new URLSearchParams(search).get('look') || '';
-  const ids = raw.split(',').map((s) => s.trim().toLowerCase()).filter((s) => /^[0-9a-f-]{36}$/.test(s));
-  return [...new Set(ids)].slice(0, 8);
+  const out: LookItem[] = [];
+  const seen = new Set<string>();
+  const add = (key: string, item: LookItem) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(item);
+  };
+  for (const tok of raw.split(',').map((s) => s.trim().toLowerCase())) {
+    if (/^[0-9a-f-]{36}$/.test(tok)) add(tok, { spike: tok });
+    else if (tok === 'all') for (const id of ALL_MODELS) add(id, { model: id });
+    else if ((MODEL_IDS as readonly string[]).includes(tok)) add(tok, { model: tok as ModelId });
+  }
+  return out.slice(0, 40);
+}
+
+/** A ready-made app's page with its example content on, the way kit/build.py --demo marks it. */
+export const withDemo = (html: string): string => html.replace(/<html\b([^>]*)>/i, (m, a: string) => (/\bdata-demo=/i.test(a) ? m : `<html${a} data-demo="1">`));
+
+async function pageFor(item: LookItem, demo: boolean): Promise<{ html: string; wish: string } | null> {
+  if ('model' in item) {
+    const page = await loadModel(item.model);
+    if (!page) return null;
+    return { html: demo ? withDemo(page) : page, wish: conceptOf(page).idea || nameOf(page) };
+  }
+  const r = await fetch(SPIKE + item.spike);
+  const j = (await r.json()) as { ok?: boolean; html?: unknown; wish?: unknown };
+  if (!j || j.ok !== true || typeof j.html !== 'string' || j.html.length < 200) return null;
+  return { html: j.html, wish: String(j.wish || '') };
 }
 
 export async function bootLook(): Promise<number> {
-  const ids = lookIds(location.search);
+  const items = lookItems(location.search);
+  const demo = new URLSearchParams(location.search).get('demo') !== '0';
   const got = await Promise.all(
-    ids.map(async (id, i): Promise<Tool | null> => {
+    items.map(async (item, i): Promise<Tool | null> => {
       try {
-        const r = await fetch(SPIKE + id);
-        const j = (await r.json()) as { ok?: boolean; html?: unknown; wish?: unknown };
-        if (!j || j.ok !== true || typeof j.html !== 'string' || j.html.length < 200) return null;
-        const html = closeOf(pageOf(j.html));
-        const tid = 'lk' + id.replace(/-/g, '').slice(0, 10);
+        const p = await pageFor(item, demo);
+        if (!p) return null;
+        const html = closeOf(pageOf(p.html));
+        const tid = 'model' in item ? 'lk' + item.model : 'lk' + item.spike.replace(/-/g, '').slice(0, 10);
         const t = checkTool({
           v: 1,
           id: tid,
           def: 'app',
           name: nameOf(html) || 'Test app',
           look: { hue: nearestHue(conceptOf(html).colours.slice(1)), mode: 'auto', emoji: '✨', shape: i % 8 },
-          made: Date.now() - (ids.length - i) * 1000,
+          made: Date.now() - (items.length - i) * 1000,
           a: {},
           o: {},
-          cfg: { kind: 'app', wish: String(j.wish || '').slice(0, 1500) || 'A test app' },
+          cfg: { kind: 'app', wish: p.wish.slice(0, 1500) || 'A test app' },
         });
         if (!t.ok) return null;
         write('app:' + tid, html);
@@ -44,7 +84,7 @@ export async function bootLook(): Promise<number> {
       }
     }),
   );
-  // The library shows the newest first, so the first id named goes last.
+  // The library shows the newest first, so the first named goes last.
   const tools = got.filter((t): t is Tool => !!t).reverse();
   write('tools', tools);
   return tools.length;
