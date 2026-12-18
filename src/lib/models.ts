@@ -48,7 +48,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   chores: ["Each child's jobs by morning, after school and evening", 'A star for every job done, and bonus stars for being kind', 'Taking turns, and jobs up for grabs', 'Their own board to tick their jobs', 'Ideas for chores by age', 'Days off that keep their run going'],
   split: ['Groups for flats, trips and nights out, each with its picture and colour', 'Who owes who in every group, and overall', 'Settling up in as few payments as possible', 'Reminders to copy into your chat', 'Money that comes back, like a deposit', 'Every cost and payment in one place, to search'],
   brief: ['The weather where you are, hour by hour and 14 days ahead', 'Rain, wind, UV, air quality, pollen, sunrise and the moon', 'Your places, with home first', 'A few things to do today, ticked off', "What's left from yesterday, carried over", 'Read aloud by the phone, part by part'],
-  golf: ['Every round scored hole by hole', 'A scorecard with birdies circled', 'Your courses and their tees', 'Every round to look back on'],
+  golf: ['Every round scored hole by hole', 'A scorecard with birdies circled', 'Your courses and their tees', 'How far you hit each club, and which to take', 'Every round to look back on, with awards'],
   skincare: ['Morning and evening routines', 'Steps put in the right order', 'Every day, every other day or eased in', 'Ready-made routines to start from'],
   savings: ['Each goal as a jar that fills, or with your own photo', 'Put money in, take it out or move it to another goal', 'Regular payments that add themselves', 'Every payment, to edit or remove', 'A party when a goal is reached', 'A list or a wall of jars'],
 };

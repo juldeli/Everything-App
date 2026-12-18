@@ -268,6 +268,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#h-addc', say: 'Add your course once, from its scorecard.' },
       { sel: '#b-play', say: 'Tap to play a round and score each hole.' },
       { sel: '#b-idx', say: 'Your handicap shows here after a few rounds.' },
+      { sel: '[data-tab=st]', say: 'Stats show where your shots go, and what to practise.', need: '.gf-last' },
     ],
   },
   skincare: {
