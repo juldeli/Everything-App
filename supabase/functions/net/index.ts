@@ -251,6 +251,32 @@ async function commonsPhoto(t: string): Promise<Json | null> {
   return null;
 }
 
+// A Wikipedia description that is about a person (they always say what someone does, or when they were born).
+const PERSON =
+  /\b(born|politician|president|prime minister|minister|chancellor|senator|mp|footballer|cricketer|player|singer|actor|actress|rapper|musician|businessman|businesswoman|entrepreneur|journalist|presenter|broadcaster|writer|author|novelist|poet|king|queen|prince|princess|monarch|pope|cardinal|leader|activist|officer|general|soldier|athlete|boxer|golfer|driver|coach|manager|judge|lawyer|scientist|painter|artist|comedian|influencer|youtuber|criminal|murderer|terrorist|celebrity|model|portrait|self-portrait)\b|\(\d{4}\s*[–-]|\bc\.\s*\d{3,4}\s*[–-]/i;
+// A story about deaths or violence gets no picture.
+const GRIM =
+  /\b(killed|kill|killing|dead|deaths|died|dies|death|shooting|shot|stabbing|attack|attacks|war|wars|massacre|bomb|bombing|bombings|murder|murdered|explosion|crash|terror|terrorist|hostage|hostages|genocide|invasion|airstrike|airstrikes|missile|missiles|execution|executed|riot|riots|assassination|assassinated|abuse|rape|corpse|famine)\b/i;
+// Most-read pages that are not for everyone (people of all ages use the apps).
+const NOT_FOR_ALL = /\b(porn|pornographic|pornography|adult film|adult actress|adult actor|onlyfans|xxx|escort|stripper|erotic|erotica|sex|sexual|nude|nudity|fetish|suicide|serial killer|rapist)\b/i;
+/** A text cut after its last full sentence within max letters. */
+function clip(t: string, max: number): string {
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+  return end > max * 0.4 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…';
+}
+/** A Wikimedia picture fetched and handed back as a data: URL, with its file name for the credit, or null. */
+async function dataPic(url: string, maxBytes: number): Promise<Json | null> {
+  if (!/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(url)) return null;
+  const r = await fetchUp(url, 7000);
+  const type = (r.headers.get('content-type') || '').split(';')[0];
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (!/^image\/(jpeg|png|webp)$/.test(type) || bytes.length > maxBytes) return null;
+  const m = /\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/]+)/.exec(url);
+  return { image: `data:${type};base64,${base64(bytes)}`, file: m ? decodeURIComponent(m[1]) : '' };
+}
+
 const SOURCES: Record<string, Source> = {
   // Packaged food from Open Food Facts: per 100 g, and a serving when the pack gives one.
   food: {
@@ -310,11 +336,14 @@ const SOURCES: Record<string, Source> = {
   weather: {
     ttl: 900,
     key: (q) => {
+      // 7 days unless asked for 1 to 16; air quality and pollen only when asked for
+      const nd = clamp(Math.round(num(q.days) ?? 7), 1, 16);
+      const tail = (nd === 7 ? '' : `:d${nd}`) + (q.air === true ? ':air' : '');
       const lat = num(q.lat);
       const lon = num(q.lon);
-      if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return `wx:${lat.toFixed(2)},${lon.toFixed(2)}`;
+      if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return `wx2:${lat.toFixed(2)},${lon.toFixed(2)}${tail}`;
       const p = s(q.place, 60).toLowerCase();
-      return p.length >= 2 ? `wx:${p}` : null;
+      return p.length >= 2 ? `wx2:${p}${tail}` : null;
     },
     run: async (q) => {
       let lat = num(q.lat);
@@ -326,9 +355,14 @@ const SOURCES: Record<string, Source> = {
         lat = num(place.lat);
         lon = num(place.lon);
       }
+      const nd = clamp(Math.round(num(q.days) ?? 7), 1, 16);
       const j = obj(
         await getJson(
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=7`,
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+            '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,relative_humidity_2m,pressure_msl,is_day' +
+            '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,visibility,is_day' +
+            '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,daylight_duration' +
+            `&timezone=auto&forecast_days=${nd}`,
         ),
       );
       const cur = obj(j.current);
@@ -336,20 +370,60 @@ const SOURCES: Record<string, Source> = {
       const d = obj(j.daily);
       const code = num(cur.weather_code) ?? 0;
       const ht = arr(h.time).map((x) => String(x));
-      const from = Math.max(0, ht.findIndex((t) => t >= String(cur.time || '')));
+      const from = Math.max(0, ht.findIndex((t) => t >= String(cur.time || '').slice(0, 13)));
+      const at = (k: string, i: number) => num(arr(h[k])[i]);
       const hours = ht.slice(from, from + 24).map((t, i) => {
         const c = num(arr(h.weather_code)[from + i]) ?? 0;
-        return { time: hhmm(t), temp: num(arr(h.temperature_2m)[from + i]), rain: num(arr(h.precipitation_probability)[from + i]), code: c, kind: kindOf(c) };
+        return {
+          time: hhmm(t), temp: at('temperature_2m', from + i), rain: at('precipitation_probability', from + i), code: c, kind: kindOf(c),
+          feels: at('apparent_temperature', from + i), mm: at('precipitation', from + i), wind: at('wind_speed_10m', from + i), gust: at('wind_gusts_10m', from + i),
+          dir: at('wind_direction_10m', from + i), uv: at('uv_index', from + i), day: at('is_day', from + i) === 1,
+        };
       });
+      const dn = (k: string, i: number) => num(arr(d[k])[i]);
       const days = arr(d.time).map((t, i) => {
         const c = num(arr(d.weather_code)[i]) ?? 0;
-        return { date: String(t), hi: num(arr(d.temperature_2m_max)[i]), lo: num(arr(d.temperature_2m_min)[i]), rain: num(arr(d.precipitation_probability_max)[i]), code: c, text: WMO[c] || '', kind: kindOf(c), sunrise: hhmm(String(arr(d.sunrise)[i] || '')), sunset: hhmm(String(arr(d.sunset)[i] || '')) };
+        return {
+          date: String(t), hi: dn('temperature_2m_max', i), lo: dn('temperature_2m_min', i), rain: dn('precipitation_probability_max', i), code: c, text: WMO[c] || '', kind: kindOf(c),
+          sunrise: hhmm(String(arr(d.sunrise)[i] || '')), sunset: hhmm(String(arr(d.sunset)[i] || '')),
+          mm: dn('precipitation_sum', i), uv: dn('uv_index_max', i), wind: dn('wind_speed_10m_max', i), gust: dn('wind_gusts_10m_max', i), dir: dn('wind_direction_10m_dominant', i), light: dn('daylight_duration', i),
+        };
       });
+      let air: Json | null = null;
+      if (q.air === true) {
+        try {
+          const a = obj(
+            await getJson(
+              `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone` +
+                '&hourly=grass_pollen,birch_pollen,alder_pollen,ragweed_pollen,olive_pollen,mugwort_pollen&forecast_days=1&timezone=auto',
+              6000,
+            ),
+          );
+          const ac = obj(a.current);
+          const ah = obj(a.hourly);
+          // the most of each pollen today, in grains per cubic metre (none outside Europe or out of season)
+          const top = (k: string) => {
+            const v = arr(ah[k]).map(num).filter((x): x is number => x !== null);
+            return v.length ? Math.round(Math.max(...v)) : null;
+          };
+          air = {
+            aqi: num(ac.european_aqi), pm25: num(ac.pm2_5), pm10: num(ac.pm10), no2: num(ac.nitrogen_dioxide), o3: num(ac.ozone),
+            pollen: { grass: top('grass_pollen'), birch: top('birch_pollen'), alder: top('alder_pollen'), ragweed: top('ragweed_pollen'), olive: top('olive_pollen'), mugwort: top('mugwort_pollen') },
+          };
+        } catch {
+          air = null;
+        }
+      }
+      const h0 = hours[0] || ({} as Json);
       return {
         place: place ? { name: place.name, region: place.region, country: place.country } : null,
-        now: { temp: num(cur.temperature_2m), feels: num(cur.apparent_temperature), code, text: WMO[code] || '', kind: kindOf(code), wind: num(cur.wind_speed_10m), rain: num(cur.precipitation), day: num(cur.is_day) === 1 },
+        now: {
+          temp: num(cur.temperature_2m), feels: num(cur.apparent_temperature), code, text: WMO[code] || '', kind: kindOf(code), wind: num(cur.wind_speed_10m), rain: num(cur.precipitation), day: num(cur.is_day) === 1,
+          gust: num(cur.wind_gusts_10m), dir: num(cur.wind_direction_10m), humidity: num(cur.relative_humidity_2m), pressure: num(cur.pressure_msl), uv: num(h0.uv), vis: at('visibility', from),
+        },
         hours,
         days,
+        ...(q.air === true ? { air } : {}),
         units: { temp: '°C', wind: 'km/h', rain: 'mm' },
         source: 'Open-Meteo',
       };
@@ -396,8 +470,8 @@ const SOURCES: Record<string, Source> = {
   },
   news: {
     ttl: 1800,
-    key: () => `news:${today()}`,
-    run: async () => {
+    key: (q) => `news2:${today()}${q.pics === true ? ':p' : ''}`,
+    run: async (q) => {
       let j: Json;
       try {
         j = obj(await getJson(`https://en.wikipedia.org/api/rest_v1/feed/featured/${today()}`));
@@ -405,17 +479,90 @@ const SOURCES: Record<string, Source> = {
         const y = new Date(Date.now() - 864e5);
         j = obj(await getJson(`https://en.wikipedia.org/api/rest_v1/feed/featured/${y.getUTCFullYear()}/${pad(y.getUTCMonth() + 1)}/${pad(y.getUTCDate())}`));
       }
-      const items = arr(j.news)
+      const pics = q.pics === true;
+      const raw = arr(j.news)
         .slice(0, 8)
         .map((x) => {
           const n = obj(x);
-          return { text: plain(s(n.story, 1200)).slice(0, 400), url: s(obj(obj(obj(arr(n.links)[0]).content_urls).mobile).page, 300) };
+          const links = arr(n.links).map(obj);
+          const about = links
+            .map((l) => ({ title: s(l.normalizedtitle || obj(l.titles).normalized, 120), text: clip(s(l.extract, 900), 520) }))
+            .filter((a) => a.title && a.text)
+            .slice(0, 2);
+          return { text: plain(s(n.story, 1200)).slice(0, 400), url: s(obj(obj(obj(links[0]).content_urls).mobile).page, 300), about, links };
         })
         .filter((n) => n.text);
       const onthisday = arr(j.onthisday)
         .slice(0, 6)
         .map((x) => ({ year: num(obj(x).year), text: s(obj(x).text, 300) }));
-      return { items, onthisday, source: 'Wikipedia' };
+      const read = arr(obj(j.mostread).articles)
+        .map(obj)
+        .map((a) => ({ title: s(a.normalizedtitle || obj(a.titles).normalized, 120), text: s(a.description, 160), views: num(a.views) }))
+        .filter((a) => a.title && !/^(Main Page|Special:|Wikipedia:|Portal:|File:)/.test(a.title) && !NOT_FOR_ALL.test(`${a.title} ${a.text}`))
+        .slice(0, 6);
+      const tf = obj(j.tfa);
+      const article = s(tf.normalizedtitle || obj(tf.titles).normalized, 160) ? { title: s(tf.normalizedtitle || obj(tf.titles).normalized, 160), desc: s(tf.description, 160), text: clip(s(tf.extract, 1600), 700) } : null;
+      const im = obj(j.image);
+      const pDesc = plain(s(obj(im.description).text || obj(im.description).html, 900));
+      const pTitle = s(im.title, 200).replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ');
+      const pOk = !!s(obj(im.thumbnail).source, 600) && !IMG_NO.test(`${pTitle} ${pDesc}`) && !PERSON.test(`${pTitle} ${pDesc}`);
+      const pic = pOk ? { title: pTitle.slice(0, 120), text: clip(pDesc, 420), credit: `${plain(s(obj(im.artist).text || obj(im.artist).html, 300)).slice(0, 70) || 'Unknown'}, ${s(obj(im.license).type, 40) || 'free licence'}, Wikimedia Commons` } as Json : null;
+      if (pics) {
+        // Pictures only from Wikimedia Commons (free to use with a credit), never of people, nothing grim, and none on a story about deaths or violence.
+        const jobs: Promise<void>[] = [];
+        raw.slice(0, 5).forEach((n) => {
+          if (GRIM.test(n.text)) return;
+          const l = n.links.find((x) => {
+            const src = s(obj(x.thumbnail).source, 600);
+            const words = `${s(x.normalizedtitle, 120)} ${s(x.description, 200)}`;
+            return /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(src) && !IMG_NO.test(words) && !IMG_PEOPLE.test(words) && !PERSON.test(words) && !GRIM.test(words);
+          });
+          if (!l) return;
+          jobs.push(dataPic(s(obj(l.thumbnail).source, 600), 180000).then((p) => { if (p) (n as Json).pic = p; }));
+        });
+        if (pic) jobs.push(dataPic(s(obj(im.thumbnail).source, 600), 400000).then((p) => { if (p) pic.image = p.image; }));
+        const tt = obj(tf.thumbnail);
+        const tWords = `${article ? article.title : ''} ${article ? article.desc : ''}`;
+        if (article && /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(s(tt.source, 600)) && !IMG_NO.test(tWords) && !IMG_PEOPLE.test(tWords) && !PERSON.test(tWords) && !GRIM.test(tWords))
+          jobs.push(dataPic(s(tt.source, 600), 220000).then((p) => { if (p) (article as Json).pic = p; }));
+        await Promise.all(jobs.map((x) => x.catch(() => undefined)));
+        // credits for the story pictures, from Commons, in one ask
+        const want = raw.filter((n) => (n as Json).pic) as Json[];
+        if (want.length) {
+          try {
+            const titles = want.map((n) => `File:${obj(n.pic).file}`).join('|');
+            const cj = obj(await getJson(`https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist|LicenseShortName&titles=${enc(titles)}`, 6000));
+            const by: Record<string, string> = {};
+            for (const pg of Object.values(obj(obj(cj.query).pages)).map(obj)) {
+              const meta = obj(obj(arr(pg.imageinfo)[0]).extmetadata);
+              by[s(pg.title, 300).replace(/^File:/, '').replace(/_/g, ' ')] = `${plain(s(obj(meta.Artist).value, 400)).slice(0, 60) || 'Unknown'}, ${s(obj(meta.LicenseShortName).value, 40) || 'free licence'}`;
+            }
+            for (const n of want) {
+              const p = obj(n.pic);
+              const c = by[s(p.file, 300).replace(/_/g, ' ')];
+              if (c) p.credit = `${c}, Wikimedia Commons`;
+              else delete n.pic;
+            }
+          } catch {
+            for (const n of want) delete n.pic;
+          }
+        }
+        if (article && (article as Json).pic) {
+          const ap = obj((article as Json).pic);
+          ap.credit = 'Wikimedia Commons';
+        }
+      }
+      const items = raw.map((n) => {
+        const o: Json = { text: n.text, url: n.url, about: n.about };
+        const p = obj((n as Json).pic);
+        if (p.image && p.credit) o.pic = { image: p.image, credit: p.credit };
+        return o;
+      });
+      if (article && (article as Json).pic) {
+        const ap = obj((article as Json).pic);
+        (article as Json).pic = { image: ap.image, credit: ap.credit };
+      }
+      return { items, onthisday, read, article, pic: pic && (!pics || pic.image) ? pic : null, source: 'Wikipedia' };
     },
   },
   tech: {
