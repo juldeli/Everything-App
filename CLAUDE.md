@@ -4,6 +4,14 @@ One app that moulds itself into whatever tool a person wants. They type one line
 
 It is a web link people add to their home screen, and the same code is also the iPhone app for the App Store (Capacitor, `ios/`; see "The App Store build" below). Julian, 11 December: it must be on the App Store; never push web-first again. Its name on phones is **Everything** (since 0.15.0, 12 December; it was Bespo from 11 December); the App Store name still needs a word of its own in front (see "The name is changing" below).
 
+## Start here: the company brain and three skills (18 December 2026)
+
+- **Read the project doc `claude/Company brain.md` at the start of every session**: where every fact lives, the current numbers, what waits on Julian. Write each new decision, number or lesson back to the doc that owns it, with its source and date, and add a Timeline line there when a version goes live.
+- **Three skills** (if one does not show as a slash command, read its `SKILL.md` and follow it; that works the same):
+  - **company-brain** (ours, `.claude/skills/company-brain`): always. A fault or request that comes up twice becomes a file: here, a measured check in `tests/faults.md`.
+  - **antialgorithm** (mankidev, MIT, commit c40b602, `.claude/skills/antialgorithm`): for the creative layer only: an app's main drawing, its name, its words, the first screen's idea, the "Make another" ideas and the store page's words. Never the working parts, which keep copying what the leading apps do (Julian, 10 and 13 December); his rules win over the skill. Run its scripts with `ANTIALGORITHM_HISTORY=tools/antialgorithm-history.jsonl` and commit that file, because a cloud session forgets anything else.
+  - **gstack** (Garry Tan, MIT, Core pack at 4b9f09c): before any push that touches the paywall, the server functions or stored data, run `tools/gstack-install.sh` (about 15 seconds; a second run does nothing), then `/review --army`. It raises false alarms: check each finding before acting on it, and turn each real one into a measured check. Skip `/gstack-ship` (built around pull requests; we push to main) and `/qa` (our walk does more).
+
 ## Commands
 
 ```

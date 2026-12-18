@@ -1,0 +1,1 @@
+Taken from https://github.com/mankidev/antialgorithm at commit c40b60225b07eae3b720c716f393820caae36bd6 (18 December 2026), MIT licence (LICENSE). Unchanged. Its scripts run locally and send nothing. Keep its history in the repo: ANTIALGORITHM_HISTORY=tools/antialgorithm-history.jsonl
