@@ -524,7 +524,7 @@ const SOURCES: Record<string, Source> = {
       const read = arr(obj(j.mostread).articles)
         .map(obj)
         .map((a) => ({ title: s(a.normalizedtitle || obj(a.titles).normalized, 120), text: s(a.description, 160), views: num(a.views) }))
-        .filter((a) => a.title && !/^(Main Page|Special:|Wikipedia:|Portal:|File:)/.test(a.title) && !NOT_FOR_ALL.test(`${a.title} ${a.text}`))
+        .filter((a) => a.title && !/^(Main Page|Special:|Wikipedia:|Portal:|File:)/.test(a.title) && !NOT_FOR_ALL.test(`${a.title} ${a.text}`) && !GRIM.test(`${a.title} ${a.text}`))
         .slice(0, 6);
       const tf = obj(j.tfa);
       const article = s(tf.normalizedtitle || obj(tf.titles).normalized, 160) ? { title: s(tf.normalizedtitle || obj(tf.titles).normalized, 160), desc: s(tf.description, 160), text: clip(s(tf.extract, 1600), 700) } : null;
@@ -551,7 +551,7 @@ const SOURCES: Record<string, Source> = {
           });
           if (tCand && !who.has(s(tCand.wikibase_item, 20))) jobs.push(dataPic(s(obj(tCand.thumbnail).source, 600), 220000).then((p) => { if (p) (article as Json).pic = p; }));
         }
-        if (pic) jobs.push(dataPic(s(obj(im.thumbnail).source, 600), 400000, 640).then((p) => { if (p) pic.image = p.image; }));
+        if (pic) jobs.push(dataPic(s(obj(im.thumbnail).source, 600), 400000, 500).then((p) => { if (p) pic.image = p.image; }));
         await Promise.all(jobs.map((x) => x.catch(() => undefined)));
         // credits for the story pictures, from Commons, in one ask
         const want = [...(raw.filter((n) => (n as Json).pic) as Json[]), ...(article && (article as Json).pic ? [article as Json] : [])];
