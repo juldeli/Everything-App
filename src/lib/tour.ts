@@ -187,8 +187,9 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   countdown: {
     tips: [
       { sel: '#e-first', say: 'Tap to add a birthday, a holiday or an exam.' },
-      { sel: '.cd-row', say: 'Tap one to see it full screen, ticking down.' },
-      { sel: '#h-cal', say: 'See all your dates on a calendar.', need: '.cd-row' },
+      { sel: '.cd-next', say: 'Tap the next one to see it full screen, ticking down.' },
+      { sel: '#h-cal', say: 'See all your dates on a calendar.', need: '.cd-next' },
+      { sel: '#d-seg', say: 'Ones that have passed move to Gone.', need: '.cd-row' },
     ],
   },
   pregnancy: {
