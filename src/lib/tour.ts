@@ -232,9 +232,10 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   },
   intervals: {
     tips: [
-      { sel: '#h-quick', say: 'Tap one of these to start it now.' },
+      { sel: '#q-play', say: 'Press play to start the quick timer now.' },
+      { sel: '#q-rows', say: 'Tap Work, Rest, Rounds or Exercises to change them.' },
       { sel: '#h-new', say: 'Tap + to build a timer from your own steps.' },
-      { sel: '.iv-card', say: 'Your own timers. Tap one to start.' },
+      { sel: '.iv-cplay', say: 'Tap play to start one of your own timers.' },
     ],
   },
   chores: {

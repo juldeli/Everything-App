@@ -44,7 +44,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   subs: ['What you pay a month and a year', "What's due this week and this month", 'Each one with its next payments', 'How to cancel each one', 'Pounds, dollars or euros'],
   revision: ['Your subjects and exam dates', 'A timetable made for you', "Today's sessions, each with a timer", 'Every exam counted down, with a calendar', 'A checklist the day before each exam'],
   shopping: ['Your list as tiles by aisle, each with its own drawing', "Tap when it's in the basket, then finish the shop", 'Amounts read as you type: 2 pints of milk, 200g rice', 'Paste a whole list or a recipe', 'Which one, how many and a note on anything', "What goes with it, what's in season, your shop's aisle order"],
-  intervals: ['Timers made of named steps', 'Rounds, rests and a get-ready', "A big countdown in each step's colour", 'Beeps and a voice at each change'],
+  intervals: ['A quick timer: work, rest, rounds and exercises', 'Your own timers of named steps, in sections if you like', "A big countdown in each part's colour, with what's up next", 'A beep, a bell, a whistle or a boxing bell, and a voice', 'Fourteen ready-made timers, from Tabata to brushing teeth', 'Halfway and 10 seconds called out, the screen kept on'],
   chores: ["Each child's jobs for today", 'A star for every job done', 'A face or a photo for each child', "Everyone's jobs on one screen"],
   split: ['Groups for flats, friends or trips', 'Costs split equally', 'Who owes who', 'Settling up in the fewest payments'],
   brief: ['The weather where you are, hour by hour', 'The week ahead', 'The few things to do today', "What's left from yesterday, carried over"],
