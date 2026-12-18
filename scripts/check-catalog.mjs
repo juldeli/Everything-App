@@ -352,6 +352,46 @@ try {
       if (!got || got[0] !== want[0] || got[1] !== want[1]) problems.add(`pasting ${JSON.stringify(line)} gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     }
   }
+  // The library's "Make another" ideas (18 December 2026; Julian, 16 December: "we got 4 trackers"): each a different
+  // kind of app, none they already have, the ones that go with their apps first, and a surprise in the last place.
+  {
+    const { nextIdeas, EXAMPLES: SHOWN } = await server.ssrLoadModule('/src/lib/examples.ts');
+    for (const e of SHOWN) if (!e.form || !e.area) problems.add(`the example ${e.key} has no kind or part of life, so Make another cannot place it`);
+    const libs = [[], ['Calories a calorie tracker'], ['Calories calorie tracker', 'Water water tracker'], ['Flashcards make me a quizlet', 'Urge Log a tracker to count and cut down a habit', 'Christmas Planner a planner for christmas gifts', 'Sleep sleep tracker'], ['Look One a test app', 'Look Two a test app'], ['Revision revision timetable for my gcses'], ['Study Flashcards flashcards for studying', 'Food Diary a food diary']];
+    for (const have of libs)
+      for (const n of [1, 2, 4, 6]) {
+        const got = nextIdeas(have, n);
+        const said = `Make another for ${JSON.stringify(have)} (${n} ideas) gave ${JSON.stringify(got.map((e) => e.words))}`;
+        const words = new Set(have.join(' ').toLowerCase().match(/[a-z0-9-]+/g) ?? []);
+        if (got.length !== n && (got.length < 2 || got.length % 2)) problems.add(`${said}: not ${n} ideas, nor an even row`);
+        if (new Set(got.map((e) => e.form)).size !== got.length) problems.add(`${said}: two of one kind`);
+        if (got.filter((e) => e.form === 'tracker').length > 1) problems.add(`${said}: more than one tracker`);
+        if (got.some((e) => e.tags.some((t) => words.has(t)))) problems.add(`${said}: an app they already have`);
+        if (n >= 2 && !got[got.length - 1]?.wild) problems.add(`${said}: no surprise in the last place`);
+        if (got.some((e, i) => e.wild && got.slice(i + 1).some((x) => !x.wild))) problems.add(`${said}: a surprise before an everyday idea`);
+      }
+    // A library that already has nearly every kind still gets a full row, with no idea twice.
+    for (const n of [4, 6]) {
+      const full = nextIdeas(['calorie tracker', 'study timer', 'flashcards', 'shopping list', 'running coach', 'revision timetable', 'mood journal', 'gym workout log', 'meditation app'], n);
+      const said = `Make another for a library with nearly every kind (${n} ideas) gave ${JSON.stringify(full.map((e) => e.words))}`;
+      if (full.length < 2 || full.length % 2 || new Set(full.map((e) => e.key)).size !== full.length) problems.add(`${said}: not an even row of different ideas`);
+      if (full.some((e, i) => e.wild && full.slice(i + 1).some((x) => !x.wild))) problems.add(`${said}: a surprise before an everyday idea`);
+      if (full.filter((e) => e.form === 'tracker').length > 1) problems.add(`${said}: more than one tracker`);
+    }
+    // One app that names nearly every kind (the edge-case audit's case): never a row of trackers.
+    for (const n of [4, 6]) {
+      const hub = nextIdeas(['Life Hub an everything app for my calories, gym, study timer, flashcards, mood journal, shopping list, running, meditation, revision, my dog, zombies, the weather and my steps'], n);
+      if (hub.filter((e) => e.form === 'tracker').length > 1 || hub.length % 2) problems.add(`Make another for an app that names nearly every kind (${n} ideas) gave ${JSON.stringify(hub.map((e) => e.words))}`);
+    }
+    // The ones that go with their apps come first: after a calorie tracker, the first two are from food's neighbours.
+    const first = nextIdeas(['Calories a calorie tracker'], 4);
+    if (!first.slice(0, 2).every((e) => ['home', 'fitness', 'body'].includes(e.area)) || !first.some((e) => e.key === 'kit-shopping')) problems.add(`Make another after a calorie tracker gave ${JSON.stringify(first.map((e) => e.words))}: the first two should go with food (a shopping list, a run, a body tracker)`);
+    // Their own part of life ranks below the ones next to it (the design review's case): no second sleep app.
+    if (nextIdeas(['Sleep sleep tracker', 'Water water tracker'], 2).some((e) => e.area === 'sleep')) problems.add(`Make another offered a second sleep app to someone with a sleep tracker: ${JSON.stringify(nextIdeas(['Sleep sleep tracker', 'Water water tracker'], 2).map((e) => e.words))}`);
+    // Words joined by a hyphen, and the -ing and plural forms, count as the word.
+    for (const [have, key] of [['Calorie-Counter a calorie-counting app', 'kit-calories'], ['Journaling a daily journaling app', 'kit-journal'], ['My Habits', 'kit-habits']])
+      if (nextIdeas([have], 6).some((e) => e.key === key)) problems.add(`Make another offered ${key} to someone whose app is ${JSON.stringify(have)}`);
+  }
   // Reading a page the AI is writing: its opening note, whether there is a screen to show yet, and what the sealed
   // frame is handed. Cases worked out by hand.
   {
@@ -362,6 +402,8 @@ try {
     same('a half-written note', conceptOf('<!doctype html>\n<!--\nNAME: Auto'), { name: 'Auto', idea: '', colours: [] });
     // The note's WORLD and DRAW lines (16 December): the people, places and objects the pictures come from, and how they are drawn.
     same('a note with WORLD and DRAW lines', conceptOf('<!doctype html>\n<!--\nNAME: Plant Care\nIDEA: Your plants, watered on time.\nSHORT: Water each plant on time\nPALETTE: #f4f7f2, #2f7d4f, #1d2a22, #e3ebe0, #c86b3c\nMODEL: Planta, Greg. Today first.\nSTYLE: nav none, action tap the hero\nWORLD: a renter at home on a Sunday morning; a windowsill, a watering can, a pot, a leaf\nDRAW: flat shapes, a 2px ink outline, two tones of each colour, light from the top left\n-->'), { name: 'Plant Care', idea: 'Your plants, watered on time.', colours: ['#f4f7f2', '#2f7d4f', '#1d2a22', '#e3ebe0', '#c86b3c'], short: 'Water each plant on time' });
+    // The DEFAULT line (18 December): the first, average pick and what the app does instead. It must change nothing the phone reads.
+    same('a note with a DEFAULT line', conceptOf('<!doctype html>\n<!--\nNAME: Plant Care\nIDEA: Your plants, watered on time.\nSHORT: Water each plant on time\nPALETTE: #f4f7f2, #2f7d4f, #1d2a22, #e3ebe0, #c86b3c\nMODEL: Planta, Greg. Today first.\nSTYLE: nav none, action tap the hero\nWORLD: a renter at home on a Sunday morning; a windowsill, a watering can, a pot, a leaf\nDRAW: flat shapes, a 2px ink outline, two tones of each colour, light from the top left\nDEFAULT: the default here is a monstera on a cream ground with a progress ring; this app uses her north-facing kitchen sill because she said her plants sit there\n-->'), { name: 'Plant Care', idea: 'Your plants, watered on time.', colours: ['#f4f7f2', '#2f7d4f', '#1d2a22', '#e3ebe0', '#c86b3c'], short: 'Water each plant on time' });
     same('a SHORT line is the library words', shortOf(conceptOf('<!doctype html>\n<!--\nNAME: X\nIDEA: A long idea, with more.\nSHORT: Plan the week\n-->')), 'Plan the week');
     same('an old ready-made idea gets its short line', shortOf(conceptOf('<!--\nNAME: Meal Plan\nIDEA: Your recipes, your week of meals and the shopping list, all in one place.\n-->')), 'Plan the week, shop the list');
     same('a long first clause shows nothing, never dots', shortOf(conceptOf('<!--\nNAME: X\nIDEA: A very long first clause that goes on far too long to fit\n-->')), '');

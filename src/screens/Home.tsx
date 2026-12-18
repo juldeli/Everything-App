@@ -4,7 +4,7 @@ import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
-import { EXAMPLES, exampleImg, matchExample } from '../lib/examples';
+import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { STARTERS, suggest } from '../lib/suggest';
 import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
@@ -687,8 +687,8 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number) {
 /** Under a short library: a few things they could make next, each a tap from being made (the first screen's examples,
  *  leaving out kinds they already have). */
 function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[] }) {
-  const have = tools.map((t) => (t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')).toLowerCase()).join(' ');
-  const picks = EXAMPLES.filter((e) => !e.tags.some((w) => have.includes(w))).slice(0, count);
+  // Each a different kind of app, the ones that go with theirs first, a surprise last (nextIdeas in lib/examples.ts).
+  const picks = nextIdeas(tools.map((t) => t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')), count);
   if (!picks.length) return null;
   return (
     <div className={cx('h-next', h >= 128 && 'is-tall')} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px' } as React.CSSProperties}>
@@ -699,6 +699,7 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
             key={e.key}
             type="button"
             className="h-next-item"
+            data-form={e.form}
             onClick={() => {
               sfx('pick');
               holdWish(e.words);

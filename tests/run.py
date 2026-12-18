@@ -2424,6 +2424,8 @@ def look_link(browser, tag, width, height, dark):
     hs = page.evaluate("() => [...document.querySelectorAll('.h-ban')].map((e) => Math.round(e.getBoundingClientRect().height))")
     assert max(hs) <= 180, 'with two apps the cards should keep their size, not stretch to fill the page: ' + str(hs)
     assert page.locator('.h-next-item').count() >= 2, 'the room under a short library should hold ideas for the next app'
+    kinds = [e.get_attribute('data-form') for e in page.locator('.h-next-item').all()]
+    assert len(set(kinds)) == len(kinds) and kinds.count('tracker') <= 1, 'Make another should offer a different kind of app each time, never a row of trackers (Julian, 16 December; 0.73.2): ' + str(kinds)
     names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
     assert names == ['Look One', 'Look Two'], 'a look link should show the test apps it names, first at the top: ' + str(names)
     assert not page.locator('.scr.help').count(), 'a look link asks nothing about helping test it'
