@@ -241,9 +241,9 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   chores: {
     tips: [
       { sel: '#t-first', say: 'Start by adding each child.' },
+      { sel: '[data-addjob]', say: 'Tap + to add a chore, or pick from ideas for their age.', need: '.ch-kid' },
       { sel: '.ch-job', say: "Tap a job when it's done to give a star." },
-      { sel: '[data-addjob]', say: 'Tap + to add a chore.', need: '.ch-kid' },
-      { sel: '[data-tab=rew]', say: 'Set rewards for them to save their stars up for.', need: '.ch-job' },
+      { sel: '#t-board', say: 'Open their board so they can tick their own jobs.', need: '.ch-job' },
     ],
   },
   split: {
