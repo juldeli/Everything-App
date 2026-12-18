@@ -258,8 +258,9 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   brief: {
     tips: [
       { sel: '#wx-set', say: 'Tap to find your town for the weather.' },
+      { sel: '#wx-open', say: 'Tap the weather for every hour and the next 14 days.', need: '.mb-wx' },
       { sel: '#d-new', say: 'Type a few things to do today.' },
-      { sel: '.mb-tick', say: 'Tap the circle to tick one off.' },
+      { sel: '#h-listen', say: 'Tap to hear your brief read aloud.', need: '.mb-wx' },
     ],
   },
   golf: {
