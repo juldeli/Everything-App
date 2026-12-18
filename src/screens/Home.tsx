@@ -707,7 +707,7 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
             }}
           >
             <span className="h-next-pic" style={{ backgroundImage: `url(${exampleImg(e.key)})` }} aria-hidden="true" />
-            <span className="h-next-words">{cap(e.words)}</span>
+            <IdeaWords text={cap(e.words)} />
           </button>
         ))}
       </div>
@@ -715,6 +715,30 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
   );
 }
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
+/** An idea's words never end in dots (the design review, 18 December: "running log where zombies chase me" was cut in a
+ *  narrow tile): they are set a little smaller, never under 11 points, until every word shows in their lines. */
+function IdeaWords({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const fit = () => {
+      el.style.fontSize = '';
+      const base = parseFloat(getComputedStyle(el).fontSize) || 14;
+      const floor = Math.max(11, Math.round(base * 0.8));
+      for (let fs = base - 0.5; el.scrollHeight > el.clientHeight + 1 && fs >= floor; fs -= 0.5) el.style.fontSize = fs + 'px';
+    };
+    fit();
+    const tile = el.closest('.h-next-item') || el.parentElement;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); }) : null;
+    if (ro && tile) ro.observe(tile);
+    document.fonts?.ready.then(() => { if (ref.current) fit(); }).catch(() => {});
+    return () => { ro?.disconnect(); cancelAnimationFrame(raf); };
+  }, [text]);
+  return <span ref={ref} className="h-next-words">{text}</span>;
+}
 
 /**
  * The library (0.20, Julian, 13 December: "not clean", "not super minimalist", the date "just extra text"): the name at

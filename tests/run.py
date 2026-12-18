@@ -2507,6 +2507,20 @@ def look_all(browser, tag, width, height, dark):
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories,water&demo=0')
     page.wait_for_selector('.h-bans', timeout=15000)
     assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['Calories', 'Water'], 'a look link can name ready-made apps, first at the top'
+    # Make another's words never end in dots (the design review, 18 December). Running and workouts is a library whose
+    # ideas include one of the longest (over 30 letters) however many rows fit, so the narrow tile is tested with it.
+    for lib in ('calories,water', 'calories', 'running,workouts'):
+        if lib != 'calories,water':
+            page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look={lib}&demo=0')
+            page.wait_for_selector('.h-bans', timeout=15000)
+        page.wait_for_timeout(700)
+        words = page.evaluate("""() => [...document.querySelectorAll('.h-next-words')].map((w) => [w.textContent, w.scrollHeight <= w.clientHeight + 1, parseFloat(getComputedStyle(w).fontSize)])""")
+        cut = [w for w in words if not w[1] or w[2] < 11]
+        assert not cut, f'every idea under the library should show all its words, at 11 points or more ({lib}): ' + str(cut)
+        if lib == 'running,workouts':
+            assert any(len(w[0]) >= 30 for w in words), 'the running and workouts library should show one of the longest ideas, to test it fits: ' + str(words)
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories,water&demo=0')
+    page.wait_for_selector('.h-bans', timeout=15000)
     page.locator('.h-ban').first.click()
     page.wait_for_selector('.ap-frame', timeout=8000); page.wait_for_timeout(1500)
     page.frame_locator('.ap-frame').locator('#ob').wait_for(state='visible', timeout=6000)
