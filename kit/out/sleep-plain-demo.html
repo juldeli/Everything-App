@@ -2221,7 +2221,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
       sel: k, end: WK.end,
       frac: function (d) { var sc = score(d); return sc ? Math.max(.04, sc.total / 100) : null; },
       color: function (d) { var sc = score(d); return sc ? scoreCol(sc.total) : 'var(--accent)'; },
-      onTap: function (d) { V.k = d; renderNight(); },
+      onTap: function (d) { var dir = d > nightKey() ? 1 : d < nightKey() ? -1 : 0; V.k = d; renderNight(); slideNight(dir); },
       onWeek: function (dir) { var e = addDays(WK.end, dir * 7), first = keys()[0]; if (e > today()) e = today(); if (dir < 0 && (!first || addDays(e, 6) < first)) return; WK.end = e; renderWeek(nightKey(), true); }
     });
   }
@@ -2274,8 +2274,10 @@ html.ui-still .sl-snd.on svg { animation: none; }
     $('#info-note').textContent = 'Out of 100. Sleep long enough for you, at a steady time, and the score follows. It comes from what you log, not from sensors.';
     UI.sheet('sh-info');
   }
-  $('#n-prev').onclick = function () { var ks = keys(), k = nightKey(), prev = ks.filter(function (x) { return x < k; }).pop(); if (prev) { V.k = prev; renderNight(); } };
-  $('#n-next').onclick = function () { var ks = keys(), k = nightKey(), next = ks.filter(function (x) { return x > k; })[0]; V.k = next || today(); if (V.k >= today()) V.k = null; renderNight(); };
+  // Another night slides in from the side it comes from, so moving between nights is never a jump.
+  function slideNight(dir) { var el = $('#night'); if (!el || !dir) return; el.classList.add('ui-pane'); el.classList.remove('from-r', 'from-l'); void el.offsetWidth; el.classList.add(dir > 0 ? 'from-r' : 'from-l'); }
+  $('#n-prev').onclick = function () { var ks = keys(), k = nightKey(), prev = ks.filter(function (x) { return x < k; }).pop(); if (prev) { V.k = prev; renderNight(); slideNight(-1); } };
+  $('#n-next').onclick = function () { var ks = keys(), k = nightKey(), next = ks.filter(function (x) { return x > k; })[0]; V.k = next || today(); if (V.k >= today()) V.k = null; renderNight(); slideNight(1); };
 
 
   /* ---------- naps (Rise counts them towards what you owe) ---------- */
