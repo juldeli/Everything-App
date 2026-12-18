@@ -259,6 +259,18 @@ const GRIM =
   /\b(killed|kill|killing|dead|deaths|died|dies|death|shooting|shot|stabbing|attack|attacks|war|wars|massacre|bomb|bombing|bombings|murder|murdered|explosion|crash|terror|terrorist|hostage|hostages|genocide|invasion|airstrike|airstrikes|missile|missiles|execution|executed|riot|riots|assassination|assassinated|abuse|rape|corpse|famine)\b/i;
 // Most-read pages that are not for everyone (people of all ages use the apps).
 const NOT_FOR_ALL = /\b(porn|pornographic|pornography|adult film|adult actress|adult actor|onlyfans|xxx|escort|stripper|erotic|erotica|sex|sexual|nude|nudity|fetish|suicide|serial killer|rapist)\b/i;
+/** Which of these Wikidata items are people, so their pictures are left out. Null when Wikidata cannot say (then no pictures). */
+async function humans(ids: string[]): Promise<Set<string> | null> {
+  const qs = [...new Set(ids.filter((x) => /^Q\d+$/.test(x)))];
+  if (!qs.length) return new Set();
+  const q = `SELECT ?i WHERE { VALUES ?i { ${qs.map((x) => 'wd:' + x).join(' ')} } ?i wdt:P31 wd:Q5 . }`;
+  try {
+    const j = obj(await getJson(`https://query.wikidata.org/sparql?format=json&query=${enc(q)}`, 5000));
+    return new Set(arr(obj(j.results).bindings).map((b) => s(obj(obj(b).i).value, 120).split('/').pop() || ''));
+  } catch {
+    return null;
+  }
+}
 /** A text cut after its last full sentence within max letters. */
 function clip(t: string, max: number): string {
   if (t.length <= max) return t;
@@ -267,13 +279,16 @@ function clip(t: string, max: number): string {
   return end > max * 0.4 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…';
 }
 /** A Wikimedia picture fetched and handed back as a data: URL, with its file name for the credit, or null. */
-async function dataPic(url: string, maxBytes: number): Promise<Json | null> {
-  if (!/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(url)) return null;
+const COMMONS = /^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//;
+async function dataPic(src: string, maxBytes: number, width = 0): Promise<Json | null> {
+  let url = src.split('?')[0];
+  if (!COMMONS.test(url)) return null;
+  if (width && /\/\d+px-[^/]+$/.test(url)) url = url.replace(/\/\d+px-([^/]+)$/, `/${width}px-$1`);
   const r = await fetchUp(url, 7000);
   const type = (r.headers.get('content-type') || '').split(';')[0];
   const bytes = new Uint8Array(await r.arrayBuffer());
   if (!/^image\/(jpeg|png|webp)$/.test(type) || bytes.length > maxBytes) return null;
-  const m = /\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/]+)/.exec(url);
+  const m = /\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?]+)/.exec(url);
   return { image: `data:${type};base64,${base64(bytes)}`, file: m ? decodeURIComponent(m[1]) : '' };
 }
 
@@ -480,6 +495,17 @@ const SOURCES: Record<string, Source> = {
         j = obj(await getJson(`https://en.wikipedia.org/api/rest_v1/feed/featured/${y.getUTCFullYear()}/${pad(y.getUTCMonth() + 1)}/${pad(y.getUTCDate())}`));
       }
       const pics = q.pics === true;
+      // the most read pages appear a few hours into the day: until then, yesterday's
+      if (!arr(obj(j.mostread).articles).length) {
+        try {
+          const y = new Date(Date.now() - 864e5);
+          const yj = obj(await getJson(`https://en.wikipedia.org/api/rest_v1/feed/featured/${y.getUTCFullYear()}/${pad(y.getUTCMonth() + 1)}/${pad(y.getUTCDate())}`, 6000));
+          j.mostread = yj.mostread;
+          if (!obj(j.image).title) j.image = yj.image;
+        } catch {
+          /* fine: no most read today */
+        }
+      }
       const raw = arr(j.news)
         .slice(0, 8)
         .map((x) => {
@@ -508,26 +534,27 @@ const SOURCES: Record<string, Source> = {
       const pOk = !!s(obj(im.thumbnail).source, 600) && !IMG_NO.test(`${pTitle} ${pDesc}`) && !PERSON.test(`${pTitle} ${pDesc}`);
       const pic = pOk ? { title: pTitle.slice(0, 120), text: clip(pDesc, 420), credit: `${plain(s(obj(im.artist).text || obj(im.artist).html, 300)).slice(0, 70) || 'Unknown'}, ${s(obj(im.license).type, 40) || 'free licence'}, Wikimedia Commons` } as Json : null;
       if (pics) {
-        // Pictures only from Wikimedia Commons (free to use with a credit), never of people, nothing grim, and none on a story about deaths or violence.
+        // Pictures only from Wikimedia Commons (free to use with a credit), never of a person (Wikidata says who is one), nothing grim,
+        // and none on a story about deaths or violence.
+        const okWords = (x: Json) => {
+          const words = `${s(x.normalizedtitle || obj(x.titles).normalized, 120)} ${s(x.description, 200)}`;
+          return COMMONS.test(s(obj(x.thumbnail).source, 600)) && !IMG_NO.test(words) && !IMG_PEOPLE.test(words) && !PERSON.test(words) && !GRIM.test(words) && /^Q\d+$/.test(s(x.wikibase_item, 20));
+        };
+        const cands = raw.slice(0, 5).map((n) => (GRIM.test(n.text) ? [] : n.links.filter(okWords)));
+        const tCand = article && okWords(tf) ? tf : null;
+        const who = await humans([...cands.flat().map((x) => s(x.wikibase_item, 20)), tCand ? s(tCand.wikibase_item, 20) : '']);
         const jobs: Promise<void>[] = [];
-        raw.slice(0, 5).forEach((n) => {
-          if (GRIM.test(n.text)) return;
-          const l = n.links.find((x) => {
-            const src = s(obj(x.thumbnail).source, 600);
-            const words = `${s(x.normalizedtitle, 120)} ${s(x.description, 200)}`;
-            return /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(src) && !IMG_NO.test(words) && !IMG_PEOPLE.test(words) && !PERSON.test(words) && !GRIM.test(words);
+        if (who) {
+          raw.slice(0, 5).forEach((n, i) => {
+            const l = cands[i].find((x) => !who.has(s(x.wikibase_item, 20)));
+            if (l) jobs.push(dataPic(s(obj(l.thumbnail).source, 600), 180000).then((p) => { if (p) (n as Json).pic = p; }));
           });
-          if (!l) return;
-          jobs.push(dataPic(s(obj(l.thumbnail).source, 600), 180000).then((p) => { if (p) (n as Json).pic = p; }));
-        });
-        if (pic) jobs.push(dataPic(s(obj(im.thumbnail).source, 600), 400000).then((p) => { if (p) pic.image = p.image; }));
-        const tt = obj(tf.thumbnail);
-        const tWords = `${article ? article.title : ''} ${article ? article.desc : ''}`;
-        if (article && /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(s(tt.source, 600)) && !IMG_NO.test(tWords) && !IMG_PEOPLE.test(tWords) && !PERSON.test(tWords) && !GRIM.test(tWords))
-          jobs.push(dataPic(s(tt.source, 600), 220000).then((p) => { if (p) (article as Json).pic = p; }));
+          if (tCand && !who.has(s(tCand.wikibase_item, 20))) jobs.push(dataPic(s(obj(tCand.thumbnail).source, 600), 220000).then((p) => { if (p) (article as Json).pic = p; }));
+        }
+        if (pic) jobs.push(dataPic(s(obj(im.thumbnail).source, 600), 400000, 640).then((p) => { if (p) pic.image = p.image; }));
         await Promise.all(jobs.map((x) => x.catch(() => undefined)));
         // credits for the story pictures, from Commons, in one ask
-        const want = raw.filter((n) => (n as Json).pic) as Json[];
+        const want = [...(raw.filter((n) => (n as Json).pic) as Json[]), ...(article && (article as Json).pic ? [article as Json] : [])];
         if (want.length) {
           try {
             const titles = want.map((n) => `File:${obj(n.pic).file}`).join('|');
@@ -546,10 +573,6 @@ const SOURCES: Record<string, Source> = {
           } catch {
             for (const n of want) delete n.pic;
           }
-        }
-        if (article && (article as Json).pic) {
-          const ap = obj((article as Json).pic);
-          ap.credit = 'Wikimedia Commons';
         }
       }
       const items = raw.map((n) => {
