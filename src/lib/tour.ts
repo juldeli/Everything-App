@@ -273,8 +273,9 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   },
   skincare: {
     tips: [
-      { sel: '.sk-tpl', say: 'Pick a routine to start. Swap in your own products later.' },
-      { sel: '.sk-tick', say: 'Tick each step as you do it.' },
+      { sel: '#t-plan', say: 'Answer two questions, then tap here for a routine made for your skin.' },
+      { sel: '.sk-start', say: 'Tap Start to be guided through your routine, step by step.' },
+      { sel: '#t-check', say: 'Take a selfie to see how your skin is doing, area by area.' },
       { sel: '[data-tab=diary]', say: "Note how your skin's doing in the Diary.", need: '.sk-tick' },
     ],
   },
