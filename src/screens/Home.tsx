@@ -665,11 +665,13 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number) {
         h = squeezed >= BAN_MIN ? squeezed : full;
       }
       const left = room - need(h) - (n ? gap : 0);
-      // the room left is filled by ideas: as many rows as fit at 64 points or more, each row as tall as shares the room
+      // The room left holds ideas for the next app: one row of cards like theirs that swipes sideways (Julian, 19 December,
+      // option A of the Make another deck), as tall as the room allows, never taller than their own cards.
       const free = left - IDEA_HEAD;
-      const rows = n > 0 && free >= 64 ? Math.min(3, Math.floor((free + 10) / 74)) : 0;
-      const ideas = rows * 2;
-      const ih = rows ? Math.min(220, Math.floor((free - (rows - 1) * 10) / rows)) : 0;
+      // A tall page gets up to three rows that swipe together, so the room is filled rather than left blank (0.43's rule).
+      const rows = n > 0 && free >= 80 ? Math.max(1, Math.min(3, Math.floor((free + 12) / 132))) : 0;
+      const ideas = rows * 3;
+      const ih = rows ? Math.min(h, Math.floor((free - (rows - 1) * 12) / rows)) : 0;
       setFit((f) => (f.h === h && f.small === h < 168 && f.ideas === ideas && f.ih === ih ? f : { h, small: h < 168, ideas, ih }));
     };
     measure();
@@ -684,14 +686,15 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number) {
   return fit;
 }
 
-/** Under a short library: a few things they could make next, each a tap from being made (the first screen's examples,
- *  leaving out kinds they already have). */
+/** Under a short library: things they could make next (the first screen's examples, leaving out kinds they already
+ *  have), as cards like their own apps' cards, in each idea's colour with a peek of it in a phone, one row that swipes
+ *  sideways with the next card showing at the edge (Julian, 19 December: "i like A"). A tap starts that build. */
 function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[] }) {
   // Each a different kind of app, the ones that go with theirs first, a surprise last (nextIdeas in lib/examples.ts).
   const picks = nextIdeas(tools.map((t) => t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')), count);
   if (!picks.length) return null;
   return (
-    <div className={cx('h-next', h >= 128 && 'is-tall')} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px' } as React.CSSProperties}>
+    <div className={cx('h-next', h < 140 && 'is-low')} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px', ['--rows' as string]: Math.max(1, Math.round(count / 3)) } as React.CSSProperties}>
       <div className="h-next-head">Make another</div>
       <div className="h-next-list">
         {picks.map((e) => (
@@ -700,14 +703,23 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
             type="button"
             className="h-next-item"
             data-form={e.form}
+            style={{ ['--g' as string]: e.glow } as React.CSSProperties}
+            aria-label={'Make a ' + e.words}
             onClick={() => {
               sfx('pick');
               holdWish(e.words);
               go('make', { k: uid() });
             }}
           >
-            <span className="h-next-pic" style={{ backgroundImage: `url(${exampleImg(e.key)})` }} aria-hidden="true" />
-            <IdeaWords text={cap(e.words)} />
+            <span className="h-next-text">
+              <IdeaWords text={cap(e.words)} />
+              <span className="h-next-go" aria-hidden="true">
+                <i>+</i>Make it
+              </span>
+            </span>
+            <span className="h-next-phone" aria-hidden="true">
+              <span className="h-next-pic" style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
+            </span>
           </button>
         ))}
       </div>
