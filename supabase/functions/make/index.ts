@@ -119,11 +119,11 @@ const gist = (d: string): string =>
     .join(' / ')
     .slice(0, 2000);
 
-async function storeSearch(term: string, limit: number): Promise<StoreApp[]> {
+async function storeSearch(term: string, limit: number, keep = true): Promise<StoreApp[]> {
   const t = term.toLowerCase().replace(/[^a-z0-9&'+ -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
   if (!t) return [];
   const key = `store:gb:${limit}:${t}`;
-  const hit = await db.from('net_cache').select('at, body').eq('key', key).maybeSingle();
+  const hit = keep ? await db.from('net_cache').select('at, body').eq('key', key).maybeSingle() : { error: true, data: null };
   if (!hit.error && hit.data && Date.now() - Date.parse(String((hit.data as Json).at)) < 7 * 864e5) return (hit.data as Json).body as StoreApp[];
   const r = await fetch(`https://itunes.apple.com/search?entity=software&country=gb&limit=${limit}&term=${encodeURIComponent(t)}`, { signal: AbortSignal.timeout(2500) });
   if (!r.ok) throw new Error('store_' + r.status);
@@ -140,7 +140,7 @@ async function storeSearch(term: string, limit: number): Promise<StoreApp[]> {
       about: gist(String(a.description || '')),
     }))
     .filter((a) => a.id && a.name);
-  if (list.length) await db.from('net_cache').upsert({ key, at: new Date().toISOString(), body: list });
+  if (list.length && keep) await db.from('net_cache').upsert({ key, at: new Date().toISOString(), body: list });
   return list;
 }
 
@@ -166,7 +166,15 @@ async function winning(wish: string, key: string, code: string, device: string, 
     const text = (j.content || []).map((c) => c.text || '').join('');
     const raw = (JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] || '{}') as { terms?: unknown }).terms;
     const terms = (Array.isArray(raw) ? raw : []).map((x) => String(x).slice(0, 40).trim()).filter(Boolean).slice(0, 3);
-    const lists = await Promise.all(terms.map((t) => storeSearch(t, 12).catch(() => [] as StoreApp[])));
+    // A short wish is searched as it is, first (19 December: "Dunk shot" was searched as "flip dunk", "jump dunk 3d" and
+    // "dunk training", so the real Dunk Shot was never found and a generic dunking game was made).
+    const own = wish.toLowerCase().replace(/^\s*(please\s+)?(make|build|create|give)\s+(me\s+)?(a|an|the|my)?\s*/, '').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const nw = own ? own.split(' ').length : 0;
+    // Their own words are searched but never kept in the cache (the wish itself is never stored).
+    const mine = nw >= 1 && nw <= 4 && own.length <= 40 && !terms.some((t) => t.toLowerCase() === own);
+    if (mine) terms.unshift(own);
+    if (terms.length > 3) terms.length = 3;
+    const lists = await Promise.all(terms.map((t, i) => storeSearch(t, 12, !(mine && i === 0)).catch(() => [] as StoreApp[])));
     // The most rated few for each term in turn, so a narrow focus is not crowded out by a big general term.
     const seen = new Set<number>();
     const pick: { a: StoreApp; t: string }[] = [];

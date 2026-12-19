@@ -429,7 +429,7 @@ try {
     if (frameDoc(top + '<body><h1>Hi</h1><p cla', false).includes('<p cla')) problems.add('a tag cut off half-way must be left out of the picture');
     // The journey: what the first step sends is read line by line and trusted for nothing.
     {
-      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText, scriptsParse } = await server.ssrLoadModule('/src/lib/make.ts');
+      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText, scriptsParse, newDupIds } = await server.ssrLoadModule('/src/lib/make.ts');
       const lines = [
         '{"t":"app","name":"Tally","kind":"tap counter","like":""}',
         '{"t":"look","id":"x","name":"Deep purple","line":"Dark","bg":"#110033","card":"#221155","ink":"#FFFFFF","acc":"#ffcc00","acc2":"oops","font":"comic","corner":"pill"}',
@@ -653,6 +653,7 @@ try {
       const ed = (f, t) => `<<<<<<< SEARCH\n${f}\n=======\n${t}\n>>>>>>> REPLACE`;
       const pg = '<h1>A</h1>\n<p>one</p>\n<p>two</p>\n<p>two</p>';
       same('edits apply in order, each found once', applyEdits(pg, ed('<h1>A</h1>', '<h1>B</h1>') + '\n' + ed('<p>one</p>', '<p>1</p>')), { ok: true, html: '<h1>B</h1>\n<p>1</p>\n<p>two</p>\n<p>two</p>', n: 2 });
+      same('an edit that gives a second element an id already used is caught; ids already shared before are not blamed', [newDupIds('<div id="burnday"></div><p id="x"></p><p id="x"></p>', '<div id="burnday"></div><div id="burnday" hidden></div><p id="x"></p><p id="x"></p>'), newDupIds('<a id="a"></a>', '<a id="a"></a><b id="b"></b>')], [['burnday'], []]);
       same('an edit that is not in the page, or is there twice, applies nothing', [applyEdits(pg, ed('<h2>', 'x')).ok, applyEdits(pg, ed('<p>two</p>', 'x')).ok, applyEdits(pg, 'no edits at all').ok], [false, false, false]);
       // Indented code copied with the wrong spaces still fits (0.17.2), but only when found exactly once and long enough.
       const fn = 'function f() {\n\tlet total = 0;\n\treturn total;\n}\nS.cur={id:1,fin:false};S.next=2;';

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
 import { Journey, useCalmFrame } from './Journey';
-import { appHtml, conceptOf, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp } from '../lib/make';
+import { appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, fixLook, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
+import { lintApp, lintAsk } from '../lib/lint';
+import { fontById } from '../lib/fonts';
 import { keep } from '../lib/keep';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -45,6 +47,7 @@ export function Make({ route }: { route: Route }) {
   const [ask] = useState(() => (editId ? takeAsk(editId) : ''));
   const [first] = useState(() => (editId ? '' : takeWish())); // typed on the first screen: start straight away
   const [text, setText] = useState(first);
+  const [checking, setChecking] = useState(false);
   const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : first ? 'journey' : 'ask');
   const [round, setRound] = useState(first ? 1 : 0); // a fresh journey each time they start again
   const [soFar, setSoFar] = useState('');
@@ -80,7 +83,7 @@ export function Make({ route }: { route: Route }) {
           ask: wish,
         } as const)
       : ({ kind: 'build', wish } as const);
-    void writeApp(req, (t) => void (latest.current = t), stop.current.signal).then((r) => {
+    const done = (r: Made, checked: boolean): void => {
       const took = Math.round((Date.now() - t0) / 1000);
       if (!r.ok) {
         track('app_make', { stage: 'fail', kind, why: r.why, secs: took });
@@ -97,6 +100,27 @@ export function Make({ route }: { route: Route }) {
         secs: took,
         chars: r.html.length,
       });
+      if (old && !checked) {
+        // After every change, the same checks as after a build (19 December, Julian: a change gave his calorie app a
+        // button that broke the screen): anything the change broke is fixed as one more edit before the app opens.
+        setChecking(true);
+        const id0 = old.id, fid = appFontId(id0), font = fid ? fontById(fid) : null, acc = appAccent(id0) || null;
+        const before = appHtml(id0);
+        void Promise.all([
+          lintApp(r.html, appSetup(id0), appBrought(id0), font, acc),
+          lintApp(before, appSetup(id0), appBrought(id0), font, acc),
+        ]).then(async ([now, was]) => {
+          const broke = now.filter((f) => !was.some((w) => w.id === f.id));
+          let html = r.html;
+          if (broke.length) {
+            const fixed = await fixLook(oldWish, html, lintAsk(broke), stop.current?.signal);
+            if (fixed.ok) html = fixed.html;
+          }
+          track('app_lint', { after: 'change', found: broke.map((f) => f.id).join(','), fixed: html !== r.html ? 1 : 0 });
+          done({ ...r, html }, true);
+        }).catch(() => done(r, true));
+        return;
+      }
       sfx('win');
       confetti();
       if (old) {
@@ -131,7 +155,8 @@ export function Make({ route }: { route: Route }) {
       saveAppHtml(id, r.html);
       saveTool(made.tool);
       go('t/' + id, { fresh: '1' }, true);
-    });
+    };
+    void writeApp(req, (t) => void (latest.current = t), stop.current.signal).then((r) => done(r, false));
   };
 
   // A change starts writing at once: the words came with the person from the app they were in.
@@ -227,7 +252,7 @@ export function Make({ route }: { route: Route }) {
               <i style={{ width: pct + '%', background: acc || undefined }} />
             </span>
             <span className="mk-line">
-              <b>{STAGES[stage]}</b>
+              <b>{checking ? 'Checking every button works' : STAGES[stage]}</b>
               <span className="small muted num">{soFar ? `${soFar.split('\n').length.toLocaleString()} lines written` : 'Starting'}</span>
             </span>
             <span className="small muted">{stage < 3 ? 'It takes a minute or two. Stay and watch, or come back.' : 'This is the long part. It opens by itself when the last line is written.'}</span>

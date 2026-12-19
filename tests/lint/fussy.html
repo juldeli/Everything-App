@@ -18,7 +18,9 @@ h2{font-size:28px;margin:12px 0 20px}
 .figs{display:flex;gap:16px;margin:24px 0}
 .fig{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
 .go{display:block;margin:24px 0;width:56px;height:56px;border-radius:50%;border:0;background:#2b8a3e;color:#fff;box-shadow:0 6px 16px color-mix(in srgb, #2b8a3e 38%, transparent)}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;padding:6px 8px 10px;background:#fff;border-top:1px solid #ddd}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;padding:6px 8px 10px;background:#fff}
+.tabs::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:#ccc}
+.tab.plus i{width:44px;height:44px;margin-top:-18px;border-radius:50%;background:#2a7}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;font-size:10px;gap:2px;color:#666}
 .tab.plus{flex:none;width:64px}
 .tab i{width:24px;height:24px;border-radius:6px;background:#ccc}
@@ -32,7 +34,7 @@ h2{font-size:28px;margin:12px 0 20px}
 <div class="figs"><div class="fig" style="flex:none;width:52px"><b>12</b><span>days in a row</span></div><div class="fig"><b>40</b><span>notes</span></div><div class="fig"><b>3</b><span>moods</span></div></div>
 <button class="go" aria-label="Add">+</button>
 <div class="sect">This week</div>
-<div class="card2"></div>
+<div class="card2" id="burnday"></div><div id="burnday" hidden></div>
 <p>Last line on the page</p>
 </div>
 <nav class="tabs"><a class="tab"><i></i>Notes</a><a class="tab"><i></i>Calendar</a><a class="tab plus"><i></i>New</a><a class="tab"><i></i>Stats</a><a class="tab"><i></i>More</a></nav>

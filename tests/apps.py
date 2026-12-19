@@ -23,7 +23,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
 SHOTS = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--shots=')), None)  # a picture of every screen measured, for looking over by eye
-CHECK = 'c13'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c14'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -816,10 +816,40 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 # Every check made on a screen, and the words a fault starts with.
+# No line drawn through a raised button (19 December, Julian: the journal's tab bar hairline ran across its raised +).
+# A thin line made by ::before or ::after paints over children that are not positioned above it.
+LINE = r"""
+() => {
+""" + COLOR_JS + r"""
+  const out = [], L = topLayer();
+  for (const e of [L, ...L.querySelectorAll('*')]) {
+    if (out.length >= 3) break;
+    for (const ps of ['::before', '::after']) {
+      const st = getComputedStyle(e, ps); if (!st || st.content === 'none' || st.content === 'normal' || st.display === 'none' || st.position !== 'absolute') continue;
+      const c = toColor(st.backgroundColor); if (!c || c.a < 0.05) continue;
+      const w = parseFloat(st.width), h = parseFloat(st.height); if (!(h <= 1.6 || w <= 1.6)) continue;
+      const er = e.getBoundingClientRect(); if (er.width < 2 || er.height < 2) continue;
+      const top = parseFloat(st.top), left = parseFloat(st.left);
+      const lr = { l: er.left + (isNaN(left) ? 0 : left), t: er.top + (isNaN(top) ? 0 : top) }; lr.r = lr.l + (isNaN(w) ? er.width : w); lr.b = lr.t + (isNaN(h) ? er.height : h);
+      const pz = st.zIndex === 'auto' ? 0 : +st.zIndex;
+      for (const d of e.querySelectorAll('*')) {
+        const dc = toColor(getComputedStyle(d).backgroundColor); if (!dc || dc.a < 0.3) continue;
+        const r = d.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
+        if (r.right <= lr.l + 1 || r.left >= lr.r - 1 || r.bottom <= lr.t + 1 || r.top >= lr.b - 1) continue;
+        let above = false;
+        for (let a = d; a && a !== e; a = a.parentElement) { const as = getComputedStyle(a); if (as.position !== 'static') { const z = as.zIndex === 'auto' ? 0 : +as.zIndex; if (ps === '::before' ? z >= pz : z > pz) { above = true; break; } } }
+        if (!above) { out.push('a line runs through ' + ((d.closest('button,a,[role=button]') || d).getAttribute('aria-label') || (d.textContent || d.className || d.tagName).toString().trim().slice(0, 24))); break; }
+      }
+    }
+  }
+  return out;
+}
+"""
+
 LOOKS = [(SPILL, 'words run out of their box: '), (CORNERS, 'corners do not match: '), (CENTRE, 'icon not centred: '), (TINY, ''), (EMPTY, ''),
          (EDGE, 'words too near the side of the screen: '), (OFF, 'a control runs off the side of the screen: '), (ROW, ''), (COVER, 'hidden: '),
          (GLOW, ''), (CUTSHADOW, ''), (FAINT, 'words too faint to read: '), (CRAMP, 'words cramped in their pill: '),
-         (TEXTON, 'words on top of words: '), (ALIGN, ''), (NOTITLE, ''), (DUPID, ''), (ICON, ''), (TEXTWRAP, ''), (SMALL, '')]
+         (TEXTON, 'words on top of words: '), (ALIGN, ''), (NOTITLE, ''), (DUPID, ''), (ICON, ''), (TEXTWRAP, ''), (SMALL, ''), (LINE, '')]
 # what looks at what is on screen, measured again a screenful at a time to the end of the page (19 December: the running
 # app's week dots, below the fold, were never measured)
 DOWN = [x for x in LOOKS if x[0] in (SPILL, CORNERS, CENTRE, EDGE, OFF, ROW, GLOW, CUTSHADOW, FAINT, CRAMP, TEXTON, ALIGN, ICON, SMALL)]

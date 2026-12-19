@@ -18,7 +18,7 @@ NEW = ['gradient_text', 'glow', 'pulse_dot', 'loop_text', 'gradient_hero', 'no_p
 GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'budget', 'meals', 'periods', 'todo']
 # The small faults real apps never have (18 December 2026, Julian on the journal's tab bar): each must be found on a page made
 # of them (tests/lint/fussy.html), and none of them on the hand-made apps.
-FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges']
+FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges', 'line_through', 'dup_id']
 pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)

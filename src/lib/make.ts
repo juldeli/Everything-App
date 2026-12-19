@@ -186,7 +186,7 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
  * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
  * or the AI says the change needs the page written again, the whole page is written as before.
  */
-async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSignal): Promise<Made> {
+async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSignal, retried = false): Promise<Made> {
   const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask }, () => undefined, signal);
   if (!r.ok) return r;
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
@@ -199,7 +199,26 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSign
   if (!e.ok || !whole(e.html)) return { ok: false, why: 'edits' };
   // Edits that fit can still break the code: then the whole page is written instead, as for edits that do not fit.
   if (scriptsParse(e.html) === false && scriptsParse(ask.html) !== false) return { ok: false, why: 'edits_broke' };
+  // An id given to a second thing (19 December: Julian's calorie app got a sheet with the id of a card already on the
+  // page, so its new button dimmed the screen and opened nothing). Asked once more, naming the ids taken.
+  const dup = newDupIds(ask.html, e.html);
+  if (dup.length) {
+    if (retried) return { ok: false, why: 'edits_broke' };
+    return editApp({ ...ask, ask: ask.ask + '\n\nYour last try gave the id ' + dup.map((d) => '"' + d + '"').join(', ') + ' to a second element, which breaks the page: every id must be used once only. Pick new ids that the page does not already use.' }, signal, true);
+  }
   return { ok: true, html: e.html, how: 'edit' };
+}
+
+/** Ids that the edited page gives to two or more elements while the page before gave them to one at most. */
+export function newDupIds(before: string, after: string): string[] {
+  const count = (h: string): Map<string, number> => {
+    const m = new Map<string, number>();
+    for (const x of h.matchAll(/\sid\s*=\s*["']([A-Za-z][\w-]*)["']/g)) m.set(x[1], (m.get(x[1]) || 0) + 1);
+    return m;
+  };
+  const a = count(before), b = count(after), out: string[] = [];
+  for (const [k, v] of b) if (v > 1 && (a.get(k) || 0) <= 1) out.push(k);
+  return out.slice(0, 4);
 }
 
 /**
