@@ -1,1 +1,11 @@
-{"focus": ["corners do not match: lawn"]}
+{
+ "focus": [
+  "corners do not match: lawn"
+ ],
+ "sleep": [
+  "orb: coloured shadow"
+ ],
+ "sleep-plain": [
+  "orb: coloured shadow"
+ ]
+}

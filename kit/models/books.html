@@ -138,7 +138,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-hero h1 { margin: 18px 0 0; font: 700 26px/31px var(--serif); letter-spacing: -0.01em; }
 .bk-hero p { margin: 4px 0 0; font: 500 16px/21px var(--ui-font); color: var(--ink2); }
 .bk-rate { display: flex; gap: 4px; justify-content: center; margin-top: 12px; }
-.bk-rate button { width: 36px; height: 36px; display: grid; place-items: center; color: var(--fill2); }
+.bk-rate button { width: 36px; height: 36px; display: grid; place-items: center; color: color-mix(in oklab, var(--ink3) 60%, var(--fill2)); }
 .bk-rate button.on { color: #e0a526; }
 .bk-rate svg { width: 28px; height: 28px; }
 .bk-rhint { margin: 2px 0 0 !important; font: 500 13px/17px var(--ui-font) !important; color: var(--ink3) !important; }
@@ -289,11 +289,12 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-cday { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; background: var(--fill); display: grid; place-items: center; font: 600 13px/1 var(--ui-font); color: var(--ink3); overflow: hidden; }
 .bk-cday.has { background: none; padding: 0; }
 .bk-cday.has .bk-cv { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 4px 5px 5px 4px; }
+.bk-cday.has .bk-cv text { display: none; }
 .bk-cday.has em { position: absolute; left: 3px; top: 3px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 10px/17px var(--ui-font); font-style: normal; text-align: center; z-index: 1; }
 .bk-cday.done::before { content: ""; position: absolute; right: 4px; top: 0; width: 9px; height: 14px; background: #e0a526; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); z-index: 1; }
 .bk-cday.mark { background: var(--accent-soft); color: var(--accent); }
 .bk-cday.today { box-shadow: 0 0 0 2px var(--accent); }
-.bk-cday.fut { opacity: .45; }
+.bk-cday.fut { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .bk-cday.pad { visibility: hidden; }
 
 /* a day, and the quotes */

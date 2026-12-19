@@ -209,8 +209,8 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-search svg.ui-i { width: 18px; height: 18px; flex: none; }
 .jn-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: 400 17px/22px var(--ui-font); }
 .jn-fmoods { display: flex; align-items: center; gap: 8px; padding: 12px var(--side) 0; }
-.jn-fmood { width: 38px; height: 38px; border-radius: 50%; padding: 3px; flex: none; opacity: .55; transition: opacity var(--t-tick) linear, transform var(--t-tick) var(--ease); }
-.jn-fmood.on { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 2px var(--accent); }
+.jn-fmood { width: 38px; height: 38px; border-radius: 50%; padding: 3px; flex: none; opacity: .85; filter: saturate(.6); transition: opacity var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.jn-fmood.on { opacity: 1; filter: none; transform: scale(1.08); box-shadow: 0 0 0 2px var(--accent); }
 .jn-fcount { padding: 16px var(--side) 8px; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
 .jn-fsugg { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px var(--side) 0; }
 /* stats: goals, and what an activity does */
@@ -278,8 +278,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-lock .wipe .ui-btn { margin-top: 10px; }
 
 /* the centre button in the tab bar */
-.jn-tabbar .ui-tab.plus { flex: none; width: 64px; }
-.jn-tabbar .ui-tab.plus span.pl { width: 48px; height: 48px; margin-top: -14px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 38%, transparent); transition: transform var(--t-tick) var(--ease); }
+.jn-tabbar .ui-tab.plus span.pl { width: 48px; height: 48px; margin-top: -14px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 12px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); transition: transform var(--t-tick) var(--ease); }
 .jn-tabbar .ui-tab.plus span.pl svg.ui-i { width: 26px; height: 26px; stroke-width: 2.4; }
 .jn-tabbar .ui-tab.plus:active span.pl { transform: scale(.9); transition-duration: 60ms; }
 
@@ -318,7 +317,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-pixels .px { display: grid; grid-template-columns: 18px repeat(12, minmax(0, 1fr)); gap: 3px 2px; align-items: center; }
 .jn-pixels .px i { display: block; width: 11px; height: 11px; margin: 0 auto; border-radius: 50%; background: var(--fill); }
 .jn-pixels .px i.x { visibility: hidden; }
-.jn-pixels .px span { font: 500 9px/11px var(--ui-font); color: var(--ink3); text-align: center; }
+.jn-pixels .px span { font: 500 10px/11px var(--ui-font); color: var(--ink3); text-align: center; }
 .jn-pixels .px span.r { text-align: right; padding-right: 2px; }
 .jn-lifts { display: grid; gap: 0; margin: 0 var(--side); padding: 4px 0; }
 .jn-lift { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; }
@@ -592,6 +591,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   /* ---------- moods: 5 rad, 4 good, 3 meh, 2 bad, 1 awful ---------- */
   var MOODS = { 5: 'rad', 4: 'good', 3: 'meh', 2: 'bad', 1: 'awful' };
   var mcol = function (m) { return 'var(--m' + m + ')'; };
+  var mtxt = function (m) { return 'color-mix(in oklab, var(--m' + m + ') 68%, var(--ink))'; };
   // our own faces: a round face in the mood's colour, eyes and mouth in a dark ink
   function face(m) {
     var ink = 'style="stroke:var(--face-ink)" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
@@ -743,7 +743,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     if (!hit) { el.innerHTML = ''; return; }
     var e = hit.e, txt = e.kind === 'write' ? (e.title ? e.title + '. ' : '') + (e.text || '') : e.kind === 'guided' ? flatGuided(e) : e.note || '';
     var sub = nice(e.at, { day: 'numeric', month: 'long' }) + ((e.acts || []).length ? ' \u00b7 ' + e.acts.slice(0, 3).map(function (id) { return actOf(id).name.toLowerCase(); }).join(', ') : '');
-    var head = e.mood ? '<span class="f">' + face(e.mood) + '</span><span><b style="color:' + mcol(e.mood) + '">' + MOODS[e.mood] + '</b><small>' + esc(sub) + '</small></span>'
+    var head = e.mood ? '<span class="f">' + face(e.mood) + '</span><span><b style="color:' + mtxt(e.mood) + '">' + MOODS[e.mood] + '</b><small>' + esc(sub) + '</small></span>'
       : '<span class="pn">' + icon(e.kind === 'guided' ? (e.part === 'pm' ? 'moon' : e.part === 'wk' ? 'calendar' : 'sun') : 'pen') + '</span><span><b>' + esc(e.kind === 'guided' ? (GUIDE[e.part] || GUIDE.am).t : e.title || 'An entry') + '</b><small>' + esc(sub) + '</small></span>';
     el.innerHTML = '<button type="button" class="jn-card jn-otd" id="otd-open"><span class="lbl">' + icon('history') + esc(hit.lbl) + '</span><span class="row">' + head + '</span>' + (txt ? '<p>' + esc(txt) + '</p>' : '') + '</button>';
     $('#otd-open').onclick = function () { openAny(e); };
@@ -753,7 +753,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var n = wordsOf(e), body = e.title ? e.text : restOf(e.text);
     return '<div class="jn-card jn-wentry" role="button" tabindex="0" data-wedit="' + e.id + '"><div class="hd"><span class="ic">' + icon('pen') + '</span><b>' + esc(e.title || firstLine(e.text) || 'Photos') + '</b><time>' + clock(e.at) + '</time></div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button>' +
       (e.prompt ? '<small class="pr">' + esc(e.prompt) + '</small>' : '') + (body ? '<p class="jn-wtext">' + esc(body) + '</p>' : '') + photoGrid(photosOf(e), 'jn-wphotos') +
-      '<div class="ft">' + (e.mood ? '<span class="fm">' + face(e.mood) + '</span><span style="color:' + mcol(e.mood) + ';font-weight:600">' + MOODS[e.mood] + '</span><span>\u00b7</span>' : '') + '<span style="text-transform:none">' + plural(n, 'word') + '</span></div></div>';
+      '<div class="ft">' + (e.mood ? '<span class="fm">' + face(e.mood) + '</span><span style="color:' + mtxt(e.mood) + ';font-weight:600">' + MOODS[e.mood] + '</span><span>\u00b7</span>' : '') + '<span style="text-transform:none">' + plural(n, 'word') + '</span></div></div>';
   }
   function entryCard(e) {
     if (e.kind === 'write') return writeCard(e);
@@ -764,7 +764,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     }
     var acts = (e.acts || []).map(function (id) { var a = actOf(id); return '<span>' + icon(a.ic) + esc(a.name.toLowerCase()) + '</span>'; }).join('');
     var feels = (e.feels || []).map(function (f) { return '<span>' + esc(FEEL[f] || f) + '</span>'; }).join('');
-    return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b style="color:' + (e.mood ? mcol(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
+    return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b style="color:' + (e.mood ? mtxt(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
       (acts ? '<div class="jn-tags">' + acts + '</div>' : '') + (feels ? '<div class="jn-feels">' + feels + '</div>' : '') +
       (e.note ? '<p class="jn-note">' + esc(e.note) + '</p>' : '') + photoGrid(photosOf(e), 'jn-photos') +
       '</div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button></div>';
@@ -826,7 +826,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   }
   function renderActs() {
     if (!NW) return;
-    var hide = S.hidden, h = '<div class="jn-acthead">' + (NW.mood ? '<span class="f">' + face(NW.mood) + '</span><span><b style="color:' + mcol(NW.mood) + '">' + MOODS[NW.mood] + '</b><small>' + esc(whenText()) + '</small></span><button type="button" class="ui-btn gray sm" id="nw-mood">Change</button>' : '') + '</div>';
+    var hide = S.hidden, h = '<div class="jn-acthead">' + (NW.mood ? '<span class="f">' + face(NW.mood) + '</span><span><b style="color:' + mtxt(NW.mood) + '">' + MOODS[NW.mood] + '</b><small>' + esc(whenText()) + '</small></span><button type="button" class="ui-btn gray sm" id="nw-mood">Change</button>' : '') + '</div>';
     h += '<div class="jn-card jn-group"><h4>Feelings<span>' + (NW.feels.length ? NW.feels.length + ' chosen' : 'Tap all that fit') + '</span></h4><div class="ui-chips">' + FEELS.map(function (f) { return '<button type="button" class="ui-chip' + (NW.feels.indexOf(f[0]) >= 0 ? ' on' : '') + '" data-feel="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
     var groups = GROUPS.map(function (g) { return [g[0], g[1], g[2].map(function (a) { return a[0]; })]; });
     if (S.mine.length) groups.unshift(['mine', 'Yours', S.mine.map(function (a) { return a.id; })]);

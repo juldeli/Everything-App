@@ -82,7 +82,7 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 .fc-herobar { height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--on-band) 25%, transparent); margin-top: 8px; overflow: hidden; max-width: 220px; }
 .fc-herobar i { display: block; height: 100%; background: var(--yellow); border-radius: 4px; transition: width 600ms var(--ease); }
 .fc-herobtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.fc-ybtn { height: 46px; padding: 0 22px; border-radius: 23px; background: var(--yellow); color: var(--on-yellow); font: 700 16px/1 var(--ui-font); display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, rgba(0, 0, 0, .25)); transition: transform var(--t-tick) var(--ease); }
+.fc-ybtn { height: 46px; padding: 0 22px; border-radius: 23px; background: var(--yellow); color: var(--on-yellow); font: 700 16px/1 var(--ui-font); display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); transition: transform var(--t-tick) var(--ease); }
 .fc-ybtn:active { transform: scale(.96); transition-duration: 60ms; }
 .fc-wbtn { height: 46px; padding: 0 20px; border-radius: 23px; background: color-mix(in srgb, var(--on-band) 17%, transparent); color: var(--on-band); font: 700 16px/1 var(--ui-font); display: inline-flex; align-items: center; transition: transform var(--t-tick) var(--ease); }
 .fc-wbtn:active { transform: scale(.96); transition-duration: 60ms; }
@@ -111,7 +111,7 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 .fc-setcard .ui-ring { flex: none; }
 .fc-setcard .t { display: block; font: 700 17px/22px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc-setcard .m { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); margin-top: 2px; font-variant-numeric: tabular-nums; }
-.fc-badges { display: flex; gap: 12px; overflow-x: auto; padding: 0 var(--side) 8px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); }
+.fc-badges { display: flex; gap: 12px; overflow-x: auto; padding: 10px var(--side) 24px; margin: -10px 0 -16px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); }
 .fc-badges::-webkit-scrollbar { display: none; }
 .fc-badge { flex: none; width: 116px; padding: 16px 8px 14px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); text-align: center; scroll-snap-align: start; }
 .fc-badge svg { width: 64px; height: 64px; display: block; margin: 0 auto 10px; }
@@ -132,7 +132,7 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; }
 
 /* a set */
-.fc-carousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); padding: 10px var(--side) 6px; scrollbar-width: none; }
+.fc-carousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); padding: 10px var(--side) 26px; margin-bottom: -20px; scrollbar-width: none; }
 .fc-carousel::-webkit-scrollbar { display: none; }
 .fc-pk { position: relative; flex: none; width: 86%; max-width: 560px; height: 214px; scroll-snap-align: start; perspective: 1200px; }
 .fc-pk .ui-face { border-radius: 22px; box-shadow: var(--lift); padding: 26px; }
@@ -261,8 +261,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-pills span { height: 28px; padding: 0 12px; border-radius: 14px; display: inline-flex; align-items: center; font: 700 13px/1 var(--ui-font); }
 .fc-timer { font: 800 34px/40px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; flex: none; margin-top: 8px; }
 .fc-matchhint { text-align: center; font: 500 13px/18px var(--ui-font); color: var(--ink3); margin: 2px 0 14px; flex: none; transition: opacity 240ms linear; }
-.fc-intro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 var(--side) calc(40px + var(--safe-bottom)); }
-.fc-intro svg { width: 150px; height: 150px; }
+.fc-intro { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 var(--side) calc(24px + var(--safe-bottom)); }
+/* the game's picture and words fill the middle; Start sits at the foot, where the thumb is (Quizlet's Match) */
+.fc-intro-c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+.fc-intro-go { width: 100%; max-width: 420px; padding-top: 16px; }
+.fc-intro-go .fc-ybtn { width: 100%; justify-content: center; height: 52px; border-radius: 26px; }
+.fc-intro svg { width: 232px; height: 232px; }
+@media (max-height: 700px) { .fc-intro svg { width: 160px; height: 160px; } }
 .fc-intro h2 { font: 800 27px/32px var(--ui-display); letter-spacing: -0.025em; margin: 10px 0 0; }
 .fc-intro p { font: 400 16px/22px var(--ui-font); color: var(--ink2); margin: 8px 0 0; max-width: 300px; }
 #match .ui-tile { box-shadow: var(--shadow); border-radius: 16px; font-weight: 500; }
@@ -281,7 +286,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-ecard .top { display: flex; align-items: center; justify-content: space-between; font: 700 14px/18px var(--ui-font); color: var(--ink3); margin: -4px -8px -6px 0; }
 .fc-ecard .top div { display: flex; }
 .fc-ecard img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
-.fc-fab { position: absolute; right: calc(var(--side) + 2px); bottom: calc(22px + var(--safe-bottom)); width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 35%, transparent); z-index: 4; transition: transform var(--t-tick) var(--ease); }
+.fc-fab { position: absolute; right: calc(var(--side) + 2px); bottom: calc(22px + var(--safe-bottom)); width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); z-index: 4; transition: transform var(--t-tick) var(--ease); }
 .fc-fab:active { transform: scale(.9); transition-duration: 60ms; }
 .fc-fab svg.ui-i { width: 26px; height: 26px; }
 .fc-shimmer { height: 54px; border-radius: 14px; background: linear-gradient(90deg, var(--fill) 25%, var(--fill2) 50%, var(--fill) 75%); background-size: 200% 100%; animation: fc-sh 1.2s linear infinite; }
@@ -295,7 +300,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-nudge { animation: ui-shake 360ms var(--ease); }
 
 /* spaced review (Anki, Noji and AlgoApp's way) */
-.fc-duepill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--good-soft); color: var(--good); font: 700 12px/1 var(--ui-font); margin-left: 6px; vertical-align: 1px; font-variant-numeric: tabular-nums; }
+.fc-duepill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--good-soft); color: color-mix(in oklab, var(--good) 72%, var(--ink)); font: 700 12px/1 var(--ui-font); margin-left: 6px; vertical-align: 1px; font-variant-numeric: tabular-nums; }
 .fc-rvcounts { display: flex; justify-content: center; gap: 18px; padding: 12px var(--side) 0; flex: none; font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; }
 .fc-rvcounts span { display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink3); padding-bottom: 3px; border-bottom: 2px solid transparent; transition: border-color 200ms linear; }
 .fc-rvcounts b { font: 800 17px/18px var(--ui-display); }
@@ -1445,7 +1450,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function openMatch() {
     stopMatch();
     $('#mt-intro').hidden = false; $('#mt-grid').hidden = true; $('#mt-time').hidden = true; $('#mt-hint').hidden = true; $('#mt-done').hidden = true;
-    $('#mt-intro').innerHTML = ART.clock() + '<h2>Ready to play?</h2><p>Match all the terms with their definitions as fast as you can. A wrong pair adds a second.</p>' + (cur.best ? '<p style="margin-top:12px"><span class="ui-tag">Your best: ' + fmtTime(cur.best) + '</span></p>' : '') + '<div style="margin-top:24px"><button class="fc-ybtn" type="button" id="mt-start">Start game</button></div>';
+    $('#mt-intro').innerHTML = '<div class="fc-intro-c">' + ART.clock() + '<h2>Ready to play?</h2><p>Match all the terms with their definitions as fast as you can. A wrong pair adds a second.</p>' + (cur.best ? '<p style="margin-top:12px"><span class="ui-tag">Your best: ' + fmtTime(cur.best) + '</span></p>' : '') + '</div><div class="fc-intro-go"><button class="fc-ybtn" type="button" id="mt-start">Start game</button></div>';
     $('#mt-start').onclick = startMatch;
     if (UI.top() !== 'match') UI.push('match');
   }

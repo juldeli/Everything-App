@@ -100,9 +100,8 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-hello .ui-btn + .ui-btn { margin-top: 10px; }
 
 /* the tab bar's middle button */
-.gf-tabbar .ui-tab.plus { flex: none; width: 70px; }
-.gf-tabbar .ui-tab.plus span.pl { width: 52px; height: 52px; margin-top: -16px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform 180ms cubic-bezier(.2, .8, .2, 1); }
-.gf-tabbar .ui-tab.plus span.pl svg.ui-i { width: 28px; height: 28px; }
+.gf-tabbar .ui-tab.plus span.pl { width: 46px; height: 46px; margin-top: -20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; box-shadow: 0 6px 14px -4px rgba(0, 0, 0, .3); transition: transform 180ms cubic-bezier(.2, .8, .2, 1); }
+.gf-tabbar .ui-tab.plus span.pl svg.ui-i { width: 26px; height: 26px; }
 .gf-tabbar .ui-tab.plus:active span.pl { transform: scale(.9); transition-duration: 60ms; }
 .gf-tabbar .ui-tab.plus em { font-style: normal; color: var(--accent); font-weight: 600; }
 
@@ -137,10 +136,10 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-pts { font-style: normal; font: 700 14px/18px var(--ui-font); color: var(--accent); white-space: nowrap; }
 .gf-big { width: 46px; height: 46px; display: grid; place-items: center; flex: none; font: 800 24px/1 var(--ui-display); font-variant-numeric: tabular-nums; color: var(--ink); border-radius: 14px; background: var(--fill); }
 .gf-big.none { color: var(--ink3); }
-.gf-nums { display: grid; grid-template-columns: 36px repeat(6, minmax(0, 1fr)) 36px; gap: 5px; margin-top: 10px; align-items: center; }
+.gf-nums { display: grid; grid-template-columns: 32px repeat(6, minmax(0, 1fr)) 32px; gap: 5px; margin-top: 10px; align-items: center; }
 .gf-nums button { height: 46px; border-radius: 13px; background: var(--fill); color: var(--ink); font: 700 19px/1 var(--ui-font); font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform 120ms ease; }
 .gf-nums.labels button.gf-n { height: 54px; }
-.gf-nums button small { font: 600 10px/11px var(--ui-font); color: var(--ink2); letter-spacing: -0.01em; }
+.gf-nums button small { font: 600 10px/11px var(--ui-font); color: var(--ink2); letter-spacing: -0.02em; }
 .gf-nums button.gf-step { background: transparent; color: var(--ink2); }
 .gf-nums button.gf-step svg.ui-i { width: 20px; height: 20px; }
 .gf-nums button:active { transform: scale(.93); transition-duration: 60ms; }
@@ -160,6 +159,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-fw { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .gf-fw button { font: 600 14px/1 var(--ui-font); display: flex; align-items: center; justify-content: center; gap: 4px; }
 .gf-fw button svg { width: 16px; height: 16px; flex: none; }
+.gf-fw button.hit svg { display: none; }
 .gf-fw button.on.hit { background: var(--accent); }
 .gf-ex { justify-content: space-between; flex-wrap: wrap; }
 .gf-tog { height: 40px; padding: 0 14px; border-radius: 20px; background: var(--fill); color: var(--ink); font: 600 15px/1 var(--ui-font); display: inline-flex; align-items: center; gap: 6px; }
@@ -291,7 +291,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-opt.on { background: var(--accent-soft); }
 .gf-opt.on .rad { box-shadow: inset 0 0 0 7px var(--accent); }
 .gf-opt svg.ui-i { color: var(--accent); width: 22px; height: 22px; flex: none; }
-.gf-lab { font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 20px 4px 8px; }
+.gf-lab { font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 20px 0 8px; }
 .gf-prow { display: grid; grid-template-columns: 32px minmax(0, 1fr) 76px 32px; align-items: center; gap: 10px; padding: 6px 0; }
 .gf-prow input { height: 42px; border: 0; outline: 0; border-radius: 12px; background: var(--fill); color: var(--ink); padding: 0 12px; font: 500 16px/1 var(--ui-font); width: 100%; min-width: 0; }
 .gf-prow input.hc { text-align: center; padding: 0 6px; }
@@ -338,17 +338,19 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-game.down { box-shadow: var(--shadow), inset 4px 0 0 var(--bogey); }
 .gf-mres { font: 800 11px/1 var(--ui-font); }
 .gf-mres.w { color: var(--accent); } .gf-mres.l { color: var(--double); } .gf-mres.h { color: var(--ink3); }
+html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff); }
 .gf-skin { font: 800 11px/1 var(--ui-font); color: var(--ink3); }
 .gf-skin.on { color: var(--bogey); } .gf-skin.me { color: var(--accent); }
-.gf-skin sup { font-size: 8px; margin-left: 1px; }
-.gf-fmtsay { margin: 8px 4px 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
+.gf-skin sup { font-size: 10px; margin-left: 1px; }
+.gf-fmtsay { margin: 8px 0 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 /* approaches and first putts */
 .gf-ap { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: ". long ." "left hit right" ". short ."; gap: 5px; }
 .gf-ap button { height: 32px; border-radius: 10px; background: var(--fill); color: var(--ink); font: 600 13px/1 var(--ui-font); transition: background var(--t-tick) linear, color var(--t-tick) linear; }
 .gf-ap .long { grid-area: long; } .gf-ap .left { grid-area: left; } .gf-ap .hit { grid-area: hit; border-radius: 16px; } .gf-ap .right { grid-area: right; } .gf-ap .short { grid-area: short; }
 .gf-ap button.on { background: var(--ink); color: var(--bg); }
 .gf-ap button.hit.on { background: var(--accent); color: #fff; }
-.gf-fpm button { font: 600 12.5px/1.1 var(--ui-font); padding: 0 2px; }
+.gf-fpm button { font: 600 13px/1.1 var(--ui-font); padding: 0 2px; }
+.gf-drw { flex-wrap: wrap; row-gap: 8px; } .gf-drw .gf-dl { width: 100%; }
 .gf-tgt { position: relative; margin: 0 var(--side); }
 .gf-tgt svg { display: block; width: 100%; height: auto; }
 .gf-tgt b { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 800 18px/1.1 var(--ui-display); font-variant-numeric: tabular-nums; }
@@ -411,8 +413,11 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-mclubs { margin: 0 calc(-1 * var(--side)) 12px; }
 /* the handicap */
 .gf-target { margin: 0 var(--side); padding: 16px; border-radius: 20px; background: color-mix(in srgb, var(--gold) 16%, var(--surface)); display: flex; gap: 12px; align-items: flex-start; }
-.gf-target svg { width: 26px; height: 26px; color: #8a6500; flex: none; margin-top: 2px; }
-.gf-target small { display: block; font: 600 13px/17px var(--ui-font); color: #8a6500; }
+.gf-target svg { width: 26px; height: 26px; color: color-mix(in oklab, var(--gold) 55%, var(--ink)); flex: none; margin-top: 2px; }
+.gf-target small { display: block; font: 600 13px/17px var(--ui-font); color: color-mix(in oklab, var(--gold) 55%, var(--ink)); }
+.ui-figures.f4 .ui-figure + .ui-figure { padding-left: 10px; margin-left: 10px; }
+.ui-figures.f4 .ui-figure b { font-size: 21px; line-height: 26px; }
+.ui-figures.f4 .ui-figure span { font-size: 12px; white-space: nowrap; }
 .gf-target b { display: block; font: 800 30px/1.1 var(--ui-display); letter-spacing: -0.02em; margin-top: 2px; }
 .gf-target em { display: block; font-style: normal; font: 500 14px/20px var(--ui-font); color: var(--ink2); margin-top: 4px; }
 .gf-hcard { margin: 0 var(--side); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -1027,7 +1032,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
       if (S.set.putts && o.pn) figs.push([o.putts, 'Putts']);
       if (S.set.fw && o.fw.n) figs.push([o.fw.hit + '/' + o.fw.n, 'Fairways']);
       if (o.girN) figs.push([o.gir + '/' + o.girN, 'Greens']);
-      if (o.scrN) figs.push([o.scr + '/' + o.scrN, 'Up and downs']);
+      if (o.scrN) figs.push([o.scr + '/' + o.scrN, figs.length > 2 ? 'Scrambles' : 'Up and downs']);
     }
     var html = '<div class="ui-head"><h1 class="ui-largetitle">' + esc(r.cname) + '</h1><p class="ui-subhead">' + esc(dateText(r.date, true)) + (r.tee ? ' · ' + esc(r.tee.name) + ' tees' : '') + ' · ' + (r.holes.length === 9 ? (r.holes[0].no === 10 ? 'Back 9' : r.cn === 18 ? 'Front 9' : '9 holes') : '18 holes') + '</p></div>' +
       '<div class="gf-rhero"><strong>' + (t.n ? t.gross : '–') + '</strong><div><b>' + (t.n ? toPar(t.gross - t.par) : '') + (t.all ? '' : t.n ? ' thru ' + t.n : '') + '</b><span>' + (r.fmt === 'stab' ? t.pts + ' Stableford points' : (me.ch != null && t.n ? 'Nett ' + t.net : 'Stroke play')) + '</span></div></div>';
@@ -1037,7 +1042,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
     else if (r.done && r.holes.length === 9) html += '<p class="gf-explain" data-f="hcp">Only full 18-hole rounds count towards your index here.</p>';
     html += '<div class="gf-sec" style="margin-top:22px">' + cardHtml(r, true) + '</div>';
     if (r.players.length > 1) html += '<div class="gf-sec"><div class="gf-sh"><h2>Everyone</h2></div><div class="gf-dlist">' + r.players.map(function (p) { var q = tally(r, p); return '<div class="gf-dr2"><span>' + esc(nameOf(p)) + '<small>' + (p.ch != null ? 'Playing off ' + p.ch : 'No handicap') + '</small></span>' + (r.fmt === 'stab' ? '<span class="ui-tag">' + q.pts + ' pts</span>' : '<span></span>') + '<b>' + (q.n ? q.gross : '–') + '</b></div>'; }).join('') + '</div></div>';
-    if (figs.length) html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Your round</h2></div><div class="ui-figures">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
+    if (figs.length) html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Your round</h2></div><div class="ui-figures' + (figs.length > 3 ? ' f4' : '') + '">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
     if (o.dist.some(function (x) { return x; })) html += '<div class="gf-sec"><div class="gf-sh"><h2>Hole by hole</h2></div>' + brkHtml(o) + '</div>';
     html += '<div class="gf-act">' + (r.done ? '' : '<button class="ui-btn block" type="button" id="rd-go">Back to hole ' + r.holes[firstEmpty(r)].no + '</button>') + '<button class="ui-btn gray block" type="button" id="rd-copy">' + icon('copy') + 'Copy this round</button><button class="ui-btn danger block" type="button" id="rd-del" data-confirm="This round and its scorecard. You can undo it straight after.">Delete this round</button></div><div style="height:28px"></div>';
     $('#rd-body').innerHTML = html;
@@ -1120,7 +1125,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
     if (UI.on('detail') && (S.set.putts || S.set.fw || S.set.sand || S.set.pen || S.set.ap)) {
       var parts = [], p = r.pt[h], f = r.fw[h];
       if (S.set.putts) parts.push('<div class="gf-dr"><span class="gf-dl">Putts</span><div class="gf-mini">' + [0, 1, 2, 3, 4].map(function (n) { return '<button type="button" data-putt="' + n + '"' + (p === n ? ' class="on"' : '') + '>' + (n === 4 ? '4+' : n) + '</button>'; }).join('') + '</div></div>');
-      if (S.set.fp && S.set.putts && p !== 0) { var fx = (r.fp || [])[h]; parts.push('<div class="gf-dr"><span class="gf-dl">First putt</span><div class="gf-mini gf-fpm">' + FPS().map(function (b, i) { return '<button type="button" data-fp="' + i + '"' + (fx === i ? ' class="on"' : '') + '>' + b + '</button>'; }).join('') + '</div></div>'); }
+      if (S.set.fp && S.set.putts && p !== 0) { var fx = (r.fp || [])[h]; parts.push('<div class="gf-dr gf-drw"><span class="gf-dl">First putt</span><div class="gf-mini gf-fpm">' + FPS().map(function (b, i) { return '<button type="button" data-fp="' + i + '"' + (fx === i ? ' class="on"' : '') + '>' + b + '</button>'; }).join('') + '</div></div>'); }
       if (S.set.fw && H.par >= 4) parts.push('<div class="gf-dr"><span class="gf-dl">Tee shot</span><div class="gf-fw">' + [['left', 'Left'], ['hit', 'Fairway'], ['right', 'Right']].map(function (q) { return '<button type="button" data-fw="' + q[0] + '" class="' + q[0] + (f === q[0] ? ' on' : '') + '">' + gi(q[0]) + q[1] + '</button>'; }).join('') + '</div></div>');
       if (S.set.ap && H.par >= 3) { var ax = (r.ap || [])[h]; parts.push('<div class="gf-dr"><span class="gf-dl">' + (H.par === 3 ? 'Tee shot' : 'Approach') + '</span><div class="gf-ap">' + [['long', 'Long'], ['left', 'Left'], ['hit', 'Green'], ['right', 'Right'], ['short', 'Short']].map(function (q) { return '<button type="button" data-ap="' + q[0] + '" class="' + q[0] + (ax === q[0] ? ' on' : '') + '">' + q[1] + '</button>'; }).join('') + '</div></div>'); }
       var ex = [];
@@ -1386,7 +1391,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
     return '<div class="gf-sec" data-f="stats"><div class="gf-sh"><h2>Practice</h2><button type="button" id="st-drills">All drills</button></div>' +
       (wk ? '<div class="gf-note">' + icon('target') + '<span><b>' + AREAS[wk.area] + ' first.</b> ' + esc(wk.row[0]) + ': ' + (wk.row[3] === '%' ? Math.round(wk.row[1]) + '% against ' + Math.round(wk.row[2]) + '%' : (Math.round(wk.row[1] * 10) / 10).toFixed(1) + ' against ' + (Math.round(wk.row[2] * 10) / 10).toFixed(1)) + ' for golfers off ' + vsTarget() + '.</span></div>' : '') +
       '<div class="gf-dlist" style="margin-top:12px">' + picks.map(dRow).join('') + '</div>' +
-      (recent.length ? '<div class="gf-lab" style="margin:18px calc(var(--side) + 4px) 8px">Lately</div><div class="gf-dlist">' + recent.map(function (x) { var d = drill(x.d); return d ? '<div class="gf-dr2"><span>' + esc(d.name) + '<small>' + esc(dateText(ymd(new Date(x.at)))) + '</small></span><span></span><b>' + x.n + '/' + x.of + '</b></div>' : ''; }).join('') + '</div>' : '') + '</div>';
+      (recent.length ? '<div class="gf-lab" style="margin:18px var(--side) 8px">Lately</div><div class="gf-dlist">' + recent.map(function (x) { var d = drill(x.d); return d ? '<div class="gf-dr2"><span>' + esc(d.name) + '<small>' + esc(dateText(ymd(new Date(x.at)))) + '</small></span><span></span><b>' + x.n + '/' + x.of + '</b></div>' : ''; }).join('') + '</div>' : '') + '</div>';
   }
   var DR = null;
   function openDrill(id) { var d = drill(id); if (!d) return; DR = { d: d, n: Math.round(d.of / 2) }; renderDrill(); UI.sheet('sh-drill'); }
@@ -1471,7 +1476,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
       }
       if (o.pn) {
         var pr = o.putts / o.pn * 18;
-        html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Putting</h2></div><div class="ui-figures"><div class="ui-figure"><b>' + f1(pr) + '</b><span>A round</span></div><div class="ui-figure"><b>' + (o.gir ? (o.girPutts / o.gir).toFixed(2) : '–') + '</b><span>On greens hit</span></div><div class="ui-figure"><b>' + f1(o.three / o.pn * 18) + '</b><span>3-putts a round</span></div></div></div>';
+        html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Putting</h2></div><div class="ui-figures"><div class="ui-figure"><b>' + f1(pr) + '</b><span>Per round</span></div><div class="ui-figure"><b>' + (o.gir ? (o.girPutts / o.gir).toFixed(2) : '–') + '</b><span>Per green hit</span></div><div class="ui-figure"><b>' + f1(o.three / o.pn * 18) + '</b><span>3-putts</span></div></div></div>';
       }
       if (S.set.pen) html += '<div class="gf-sec" data-f="detail"><div class="ui-figures"><div class="ui-figure"><b>' + f1(o.pen / Math.max(1, o.holes) * 18) + '</b><span>Penalties a round</span></div><div class="ui-figure"><b>' + f1(o.one / Math.max(1, o.pn) * 18) + '</b><span>1-putts a round</span></div></div></div>';
       if (o.fp.some(function (x) { return x.n; })) html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Putts by length</h2><span>First putts</span></div><div class="gf-dlist">' + o.fp.map(function (x, i) { if (!x.n) return ''; var m = pct(x.one, x.n), t3 = pct(x.three, x.n); return '<div class="gf-fpr"><span>' + FPB()[i] + '<small>' + x.n + ' putt' + (x.n === 1 ? '' : 's') + '</small></span><span class="bar"><i style="width:' + m + '%"></i></span><b>' + m + '%<small>holed' + (t3 ? ', ' + t3 + '% three-putts' : '') + '</small></b></div>'; }).join('') + '</div></div>';
@@ -1675,7 +1680,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
     var hist = idxHistory();
     if (hist.length >= 2) {
       var yr = Date.now() - 365 * 864e5, low = hist.filter(function (x) { return new Date(x.r.date + 'T12:00').getTime() >= yr; }).reduce(function (a, x) { return a == null || x.v < a.v ? x : a; }, null), hi = hist.reduce(function (a, x) { return a == null || x.v > a.v ? x : a; }, null);
-      html += '<div class="gf-sec"><div class="gf-sh"><h2>How it has moved</h2><span>' + hist.length + ' rounds</span></div><div class="gf-chart" id="hc-line"></div><div class="ui-figures" style="margin-top:10px"><div class="ui-figure"><b>' + (low ? hcpText(low.v) : '–') + '</b><span>Lowest this year</span></div><div class="ui-figure"><b>' + hcpText(hi.v) + '</b><span>Highest</span></div><div class="ui-figure"><b>' + hcpText(hist[0].v) + '</b><span>Your first</span></div></div></div>';
+      html += '<div class="gf-sec"><div class="gf-sh"><h2>How it has moved</h2><span>' + hist.length + ' rounds</span></div><div class="gf-chart" id="hc-line"></div><div class="ui-figures" style="margin-top:10px"><div class="ui-figure"><b>' + (low ? hcpText(low.v) : '–') + '</b><span>Lowest</span></div><div class="ui-figure"><b>' + hcpText(hi.v) + '</b><span>Highest</span></div><div class="ui-figure"><b>' + hcpText(hist[0].v) + '</b><span>First</span></div></div></div>';
     }
     var home = coursesByUse().filter(function (c) { return c.n === 18; })[0], tee = home && home.tees && home.tees.length ? (home.tees.filter(function (t) { return t.id === home.lastTee; })[0] || home.tees[0]) : null, lw = home ? lowerAt(home, tee) : null;
     if (lw) html += '<div class="gf-sec"><div class="gf-target">' + gi('flag') + '<span><small>Your next round</small><b>' + lw.score + ' or better</b><em>at ' + esc(home.name) + (tee ? ' from the ' + esc(tee.name) + ' tees' : '') + ' brings your index down, to ' + hcpText(lw.idx) + ' or lower.</em></span></div></div>';

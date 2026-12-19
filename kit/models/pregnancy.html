@@ -121,6 +121,9 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 .pg-row .m { flex: 1; min-width: 0; }
 .pg-row .m b { display: block; font: 600 16px/21px var(--ui-font); }
 .pg-row .m small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 1px; }
+.pg-idea .pg-plus { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.pg-idea .pg-plus svg { width: 18px; height: 18px; }
+.pg-idea:active { background: var(--fill); }
 .pg-row .v { font: 600 14px/18px var(--ui-font); color: var(--ink2); text-align: right; flex: none; font-variant-numeric: tabular-nums; }
 .pg-row .v.soon { color: var(--accent); }
 .pg-row .chev { color: var(--ink3); flex: none; }
@@ -158,14 +161,14 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 .pg-call ul { margin: 6px 0 0; padding-left: 18px; }
 .pg-call li { margin: 2px 0; }
 .pg-big { display: grid; place-items: center; margin: 26px 0 6px; }
-.pg-bigbtn { width: 200px; height: 200px; border-radius: 50%; display: grid; place-items: center; text-align: center; color: #fff; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); box-shadow: 0 16px 40px -12px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 -6px 0 rgba(0, 0, 0, .08); font: 700 17px/22px var(--ui-font); }
+.pg-bigbtn { width: 200px; height: 200px; border-radius: 50%; display: grid; place-items: center; text-align: center; color: #fff; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .35), inset 0 -6px 0 rgba(0, 0, 0, .08); font: 700 17px/22px var(--ui-font); }
 .pg-bigbtn b { display: block; font: 800 54px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .pg-bigbtn:active { transform: scale(.95); transition-duration: 60ms; }
 .pg-bigbtn.on { background: radial-gradient(circle at 35% 30%, #ff9a7a, #e0445a); }
 .pg-bigbtn.pop { animation: pg-pop 380ms cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes pg-pop { 40% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: no-preference) { .pg-bigbtn.on { animation: pg-breathe 2.4s ease-in-out infinite; } }
-@keyframes pg-breathe { 50% { box-shadow: 0 16px 50px -6px rgba(224, 68, 90, .55), inset 0 -6px 0 rgba(0, 0, 0, .08); } }
+@keyframes pg-breathe { 50% { box-shadow: 0 18px 36px -14px rgba(0, 0, 0, .4), inset 0 -6px 0 rgba(0, 0, 0, .08); } }
 .pg-live { text-align: center; font: 600 15px/20px var(--ui-font); color: var(--ink2); min-height: 20px; }
 .pg-live b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pg-acts { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
@@ -378,6 +381,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
       <p class="ui-footnote" style="padding:14px var(--side) 12px;margin:0">Write questions down as you think of them, and tick them off at your appointment.</p>
       <div class="pg-add"><input class="ui-input" id="ask-in" type="text" maxlength="200" placeholder="A question to ask" autocomplete="off"><button class="ui-btn md" type="button" id="ask-go">Add</button></div>
       <div id="ask-list"></div>
+      <div id="ask-ideas"></div>
       <div style="height:40px"></div>
     </div></div>
   </section>
@@ -388,6 +392,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     <div class="ui-scroll"><div class="pg-in">
       <div class="ui-pad" style="padding-top:14px"><div class="ui-seg" id="nm-filter"><button type="button" data-v="all" class="on">All</button><button type="button" data-v="girl">Girls</button><button type="button" data-v="boy">Boys</button><button type="button" data-v="fav">Favourites</button></div></div>
       <div class="pg-sec" style="margin-top:14px"><div id="nm-list"></div></div>
+      <div id="nm-ideas"></div>
       <div style="height:40px"></div>
     </div></div>
   </section>
@@ -952,7 +957,12 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     $('#ask-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (q) { return '<div class="ui-swipe pg-sw" data-id="' + q.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row' + (q.done ? ' done' : '') + '" type="button" data-q="' + q.id + '"><span class="pg-check' + (q.done ? ' on' : '') + '">' + icon('check') + '</span><span class="m"><b>' + esc(q.text) + '</b></span></button></div>'; }).join('') + '</div>' : '<div class="pg-none">No questions yet.</div>';
     $$('#ask-list [data-q]').forEach(function (b) { b.onclick = function () { var q = S.ask.filter(function (x) { return x.id === b.getAttribute('data-q'); })[0]; if (q) { q.done = !q.done; save(); renderAsk(); } }; });
     $$('#ask-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.ask.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var q = S.ask.splice(i, 1)[0]; save(); renderAsk(); UI.toast('Deleted', { undo: function () { S.ask.splice(i, 0, q); save(); renderAsk(); } }); }); });
+    // questions people often take to their midwife, one tap to add (the screen never ends on a short list and a blank)
+    var have = S.ask.map(function (q) { return q.text.toLowerCase(); }), ideas = ASK_IDEAS.filter(function (t) { return have.indexOf(t.toLowerCase()) < 0; }).slice(0, 6);
+    $('#ask-ideas').innerHTML = ideas.length ? '<div class="ui-section-head" style="padding:22px var(--side) 8px"><h3 class="ui-headline">Often asked</h3></div><div class="pg-list">' + ideas.map(function (t, i) { return '<button class="pg-row pg-idea" type="button" data-idea="' + i + '"><span class="m"><b>' + esc(t) + '</b></span><span class="pg-plus">' + icon('add') + '</span></button>'; }).join('') + '</div>' : '';
+    $$('#ask-ideas [data-idea]').forEach(function (b) { b.onclick = function () { var t = ideas[+b.getAttribute('data-idea')]; S.ask.unshift({ id: uid(), text: t, done: false }); save(); renderAsk(); UI.toast('Added to your questions'); }; });
   }
+  var ASK_IDEAS = ['Which scans and checks are coming up next?', 'Which vaccines are offered, and when?', 'What should I do if my baby moves less than usual?', 'Who do I call if I am worried, day or night?', 'What are the signs that labour has started?', 'Is it safe to keep exercising, and how much?', 'What help is there with feeding after the birth?', 'Where will I give birth, and can I look round first?'];
   var addAsk = function () { var v = $('#ask-in').value.trim(); if (!v) { UI.need('#ask-in', 'Type a question'); return; } S.ask.unshift({ id: uid(), text: v.slice(0, 200), done: false }); $('#ask-in').value = ''; save(); renderAsk(); };
   $('#ask-go').onclick = addAsk; $('#ask-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') addAsk(); });
 
@@ -964,7 +974,12 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     $('#nm-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (n) { return '<div class="ui-swipe pg-sw" data-id="' + n.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="m"><b>' + esc(n.name) + '<span class="pg-gtag">' + (n.g === 'girl' ? 'Girl' : n.g === 'boy' ? 'Boy' : 'Either') + '</span></b></span><button class="pg-star' + (n.fav ? ' on' : '') + '" type="button" data-f="' + n.id + '" aria-label="' + (n.fav ? 'Unfavourite ' : 'Favourite ') + esc(n.name) + '">' + icon(n.fav ? 'starfill' : 'star') + '</button></div></div>'; }).join('') + '</div>' : '<div class="pg-none">' + (S.names.length ? 'None here yet.' : 'Names you both like go here. Tap + to add one.') + '</div>';
     $$('#nm-list [data-f]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var n = S.names.filter(function (x) { return x.id === b.getAttribute('data-f'); })[0]; if (n) { n.fav = !n.fav; save(); renderNames(); } }; });
     $$('#nm-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.names.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var n = S.names.splice(i, 1)[0]; save(); renderNames(); UI.toast(n.name + ' deleted', { undo: function () { S.names.push(n); save(); renderNames(); } }); }); });
+    // names to try, for the filter chosen, one tap to add
+    var mine = S.names.map(function (n) { return n.name.toLowerCase(); }), ni = NAME_IDEAS.filter(function (x) { return mine.indexOf(x[0].toLowerCase()) < 0 && (NF === 'all' || NF === 'fav' || x[1] === NF || x[1] === 'either'); }).slice(0, 6);
+    $('#nm-ideas').innerHTML = ni.length && NF !== 'fav' ? '<div class="ui-section-head" style="padding:22px var(--side) 8px"><h3 class="ui-headline">Names to try</h3></div><div class="pg-list">' + ni.map(function (x, i) { return '<button class="pg-row pg-idea" type="button" data-ni="' + i + '"><span class="m"><b>' + esc(x[0]) + '<span class="pg-gtag">' + (x[1] === 'girl' ? 'Girl' : x[1] === 'boy' ? 'Boy' : 'Either') + '</span></b></span><span class="pg-plus">' + icon('add') + '</span></button>'; }).join('') + '</div>' : '';
+    $$('#nm-ideas [data-ni]').forEach(function (b) { b.onclick = function () { var x = ni[+b.getAttribute('data-ni')]; S.names.push({ id: uid(), name: x[0], g: x[1], fav: false }); save(); renderNames(); UI.toast(x[0] + ' added'); }; });
   }
+  var NAME_IDEAS = [['Olivia', 'girl'], ['Noah', 'boy'], ['Charlie', 'either'], ['Amelia', 'girl'], ['Oliver', 'boy'], ['Rowan', 'either'], ['Isla', 'girl'], ['George', 'boy'], ['Frankie', 'either'], ['Ivy', 'girl'], ['Leo', 'boy'], ['Ellis', 'either'], ['Florence', 'girl'], ['Arthur', 'boy'], ['Robin', 'either'], ['Willow', 'girl'], ['Theo', 'boy'], ['Alex', 'either']];
   $('#nm-add').onclick = function () { $('#nm-in').value = ''; NG = 'either'; $$('#nm-g [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === NG); }); UI.sheet('sh-name'); };
   $$('#nm-g [data-v]').forEach(function (b) { b.onclick = function () { NG = b.getAttribute('data-v'); $$('#nm-g [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
   $('#nm-cancel').onclick = function () { UI.close('sh-name'); };

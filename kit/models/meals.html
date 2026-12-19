@@ -108,7 +108,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 .ml-card .fav svg { width: 16px; height: 16px; }
 .ml-card b { display: block; margin-top: 8px; font: 600 15px/20px var(--ui-font); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ml-card small { display: block; margin-top: 2px; font: 400 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
-.ml-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 152px; gap: 12px; overflow-x: auto; padding: 0 var(--side) 4px; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); scrollbar-width: none; }
+.ml-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 152px; gap: 12px; overflow-x: auto; padding: 14px var(--side) 30px; margin: -14px 0 -26px; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); scrollbar-width: none; }
 .ml-rail::-webkit-scrollbar { display: none; }
 .ml-rail .ml-card { scroll-snap-align: start; }
 .ml-books { display: flex; gap: 8px; overflow-x: auto; padding: 12px var(--side) 0; scrollbar-width: none; }
@@ -266,10 +266,10 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 .ml-rate button { width: 46px; height: 46px; display: grid; place-items: center; color: var(--fill2); }
 .ml-rate button.on { color: #e0a526; }
 .ml-rate svg { width: 36px; height: 36px; }
-.ml-card small .st { color: #e0a526; }
+.ml-card small .st { color: color-mix(in oklab, #e0a526 58%, var(--ink)); }
 
 /* the recipes on the list (ReciMe) */
-.ml-fromr { display: flex; gap: 8px; overflow-x: auto; padding: 12px var(--side) 2px; scrollbar-width: none; }
+.ml-fromr { display: flex; gap: 8px; overflow-x: auto; padding: 12px var(--side) 26px; margin-bottom: -24px; scrollbar-width: none; }
 .ml-fromr::-webkit-scrollbar { display: none; }
 .ml-fromr span { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--lift); font: 600 13px/1 var(--ui-font); color: var(--ink); max-width: 230px; }
 .ml-fromr span em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -702,7 +702,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
   function mealRow(m, d) {
     var r = recipeOf(m.r), s = slotOf(m.slot);
     var sub = r ? [r.mins ? r.mins + ' min' : '', (m.serves || r.serves) ? plural(m.serves || r.serves, 'serving') : '', S.set.kcal && r.kcal ? r.kcal + ' kcal' : ''].filter(Boolean).join(' · ') : 'Note';
-    return '<button type="button" class="ml-meal' + (m.done ? ' done' : '') + '" data-meal="' + m.id + '">' + (r ? picBox(r) : '<span class="ml-note">' + icon('pen') + '</span>') + '<span style="min-width:0"><span class="slot" style="color:' + s.c + '">' + s.t + '</span><span class="t">' + esc(r ? r.t : m.t) + '</span><span class="m num">' + esc(sub) + '</span></span><span class="tick" role="checkbox" aria-checked="' + (m.done ? 'true' : 'false') + '" aria-label="Eaten">' + icon('check') + '</span></button>';
+    return '<button type="button" class="ml-meal' + (m.done ? ' done' : '') + '" data-meal="' + m.id + '">' + (r ? picBox(r) : '<span class="ml-note">' + icon('pen') + '</span>') + '<span style="min-width:0"><span class="slot" style="color:color-mix(in oklab, ' + s.c + ' 66%, var(--ink))">' + s.t + '</span><span class="t">' + esc(r ? r.t : m.t) + '</span><span class="m num">' + esc(sub) + '</span></span><span class="tick" role="checkbox" aria-checked="' + (m.done ? 'true' : 'false') + '" aria-label="Eaten">' + icon('check') + '</span></button>';
   }
   function mealOf(id) { for (var d in S.plan) { var it = (S.plan[d] || []).filter(function (m) { return m.id === id; })[0]; if (it) return { it: it, d: d, r: recipeOf(it.r) }; } return null; }
   function removeMeal(id) { var m = mealOf(id); if (!m) return null; S.plan[m.d] = S.plan[m.d].filter(function (x) { return x.id !== id; }); if (!S.plan[m.d].length) delete S.plan[m.d]; save(); return m; }

@@ -75,7 +75,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-wd.per span { background: var(--per); color: #fff; }
 .pd-wd.pred span { box-shadow: inset 0 0 0 1.6px var(--per); color: var(--per); background: transparent; }
 .pd-wd.pred span::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.6px dashed var(--per); opacity: 0; }
-.pd-wd.fert span { color: var(--fert); background: var(--fert-soft); }
+.pd-wd.fert span { color: color-mix(in oklab, var(--fert) 72%, var(--ink)); background: var(--fert-soft); }
 .pd-wd.ovu span { color: #fff; background: var(--ovu); }
 .pd-wd.today span::after { content: ""; position: absolute; bottom: -7px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
 .pd-wd.logged span i { position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
@@ -89,7 +89,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-hcore small { font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .pd-hcore strong { font: 800 46px/1.02 var(--ui-display); letter-spacing: -0.035em; color: var(--k, var(--per)); font-variant-numeric: tabular-nums; }
 .pd-hcore p { margin: 2px 0 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
-.pd-hcore .ui-btn { margin-top: 12px; height: 40px; padding: 0 18px; font-size: 15px; background: var(--k, var(--per)); color: #fff; box-shadow: 0 8px 18px color-mix(in srgb, var(--k, var(--per)) 30%, transparent); }
+.pd-hcore .ui-btn { margin-top: 12px; height: 40px; padding: 0 18px; font-size: 15px; background: var(--k, var(--per)); color: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .16); }
 .pd-legend { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 14px var(--side) 0; }
 .pd-legend span { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
 .pd-legend i { width: 9px; height: 9px; border-radius: 50%; }
@@ -148,7 +148,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-cal .ui-cal-d span { position: relative; width: 38px; height: 38px; }
 .pd-cal .ui-cal-d.per span { background: var(--per); color: #fff; font-weight: 600; }
 .pd-cal .ui-cal-d.pred span { border: 1.6px dashed var(--per); color: var(--per); font-weight: 600; }
-.pd-cal .ui-cal-d.fert span { background: var(--fert-soft); color: var(--fert); font-weight: 600; }
+.pd-cal .ui-cal-d.fert span { background: var(--fert-soft); color: color-mix(in oklab, var(--fert) 72%, var(--ink)); font-weight: 600; }
 .pd-cal .ui-cal-d.ovu span { background: var(--ovu); color: #fff; font-weight: 700; }
 .pd-cal .ui-cal-d.logged span::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; opacity: .7; }
 .pd-cal.editing .ui-cal-d:not([disabled]) span { box-shadow: inset 0 0 0 1px var(--line); }
@@ -209,7 +209,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-foot { padding: 14px calc(var(--side) + 4px) 0; font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 
 /* 17 December 2026: cards for the day, as Flo shows its daily insights */
-.pd-cards { display: flex; gap: 10px; overflow-x: auto; padding: 14px var(--side) 4px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); }
+.pd-cards { display: flex; gap: 10px; overflow-x: auto; padding: 14px var(--side) 24px; margin-bottom: -20px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); }
 .pd-cards::-webkit-scrollbar { display: none; }
 .pd-ic { flex: none; width: 232px; min-height: 140px; padding: 14px 16px; border-radius: 22px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .06); text-align: left; color: var(--ink); scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; }
 .pd-ic:active { transform: scale(.98); transition-duration: 60ms; }

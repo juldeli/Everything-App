@@ -85,14 +85,16 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-days { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 var(--side); margin-top: 10px; }
 .rv-day { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: start; width: 100%; padding: 10px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); }
 .rv-day.now { box-shadow: 0 0 0 2px var(--accent), var(--lift); }
-.rv-day.past { opacity: .62; }
+/* days gone by are quieter, never faded below reading: no lift, a softer card, the date in grey */
+.rv-day.past { box-shadow: none; background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.rv-day.past .d b, .rv-day.past .d small { color: var(--ink3); }
 .rv-day .d { text-align: center; }
 .rv-day .d small { display: block; font: 700 12px/16px var(--ui-font); color: var(--ink2); text-transform: none; }
 .rv-day .d b { display: block; font: 800 22px/26px var(--ui-display); font-variant-numeric: tabular-nums; }
 .rv-pills { display: flex; flex-wrap: wrap; gap: 6px; align-self: center; min-height: 30px; align-items: center; }
 .rv-pill { --c: #0b7a75; --t: #fff; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 14px; background: var(--c); color: var(--t); font: 700 13px/18px var(--ui-font); max-width: 100%; }
 .rv-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-pill.done { opacity: .45; }
+.rv-pill.done { background: color-mix(in srgb, var(--c) 16%, var(--surface)); color: color-mix(in oklab, var(--c) 72%, var(--ink)); } /* done: soft, still readable */
 .rv-pill svg { width: 14px; height: 14px; flex: none; }
 .rv-pill.exam { background: var(--ink); color: var(--bg); }
 .rv-pill.off { background: var(--fill); color: var(--ink2); }
@@ -867,7 +869,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     if (on('homework')) h += hwHtml(S.hw.filter(function (w) { return w.sub === s.id && !w.done; }).sort(byDue), 'j-hw', 'No homework for ' + esc(s.name) + '.');
     var LS = listFor(s), miss = LS ? LS[2].filter(function (t) { return !(s.topics || []).some(function (x) { return x.t.toLowerCase() === t.toLowerCase(); }); }) : [];
     h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + (n ? r[1] + ' red · ' + r[2] + ' amber · ' + r[3] + ' green' : 'Rate each one') + '</span></div><div style="display:flex;gap:8px;padding:0 var(--side);margin-bottom:10px"><input class="ui-input" id="j-new" type="text" maxlength="60" placeholder="Add a topic, like Cell biology" style="flex:1"><button class="ui-btn" type="button" id="j-addt" aria-label="Add the topic">' + icon('add') + '</button></div>';
-    if (miss.length) h += '<div style="padding:0 var(--side) 12px"><button class="ui-btn tinted block" type="button" id="j-list">' + icon('add') + ' ' + (miss.length === LS[2].length ? 'Add ' + LS[1] : 'Add the ' + plural(miss.length, 'missing topic')) + '</button><p class="ui-footnote" style="margin:6px 2px 0">' + LS[3] + '</p></div>';
+    if (miss.length) h += '<div style="padding:0 var(--side) 12px"><button class="ui-btn tinted block" type="button" id="j-list">' + icon('add') + ' ' + (miss.length === LS[2].length ? 'Add ' + LS[1] : 'Add the ' + plural(miss.length, 'missing topic')) + '</button><p class="ui-footnote" style="margin:6px 0 0">' + LS[3] + '</p></div>';
     if (n) h += '<div class="ui-list" style="margin:0 var(--side)">' + s.topics.map(function (t) { return '<div class="ui-swipe" data-tid="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row rv-topic"><span class="t">' + esc(t.t) + '</span><span class="rv-ragbtns"><button type="button" data-r="1"' + (t.r === 1 ? ' class="on"' : '') + ' aria-label="Red: not yet">R</button><button type="button" data-r="2"' + (t.r === 2 ? ' class="on"' : '') + ' aria-label="Amber: getting there">A</button><button type="button" data-r="3"' + (t.r === 3 ? ' class="on"' : '') + ' aria-label="Green: got it">G</button></span></div></div>'; }).join('') + '</div><p class="rv-quiet" style="margin-top:10px;font-size:14px">Red topics come up most in your timetable. Swipe a topic to delete it.</p>';
     else h += '<p class="rv-quiet">Add the topics on your exam board’s list, then rate each one. You can paste a list, one topic on each line.</p>';
     h += '<div style="height:40px"></div>';

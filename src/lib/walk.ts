@@ -11,6 +11,7 @@
 import { peekDoc, STRIP, type Brought } from './make';
 import type { AppFont } from './fonts';
 import type { Fault } from './lint';
+import { FUSSY_JS } from './fussy';
 
 // Runs inside the app's frame, as it is: plain JavaScript (async functions and promises, nothing newer).
 export const WALK = String.raw`<script>(function(){
@@ -60,6 +61,10 @@ function recordBase(){base.tabs=[].slice.call(document.querySelectorAll('.ui-tab
 function restore(){instant(true);try{[].forEach.call(document.querySelectorAll('.ui-toast.is-open'),function(t){t.classList.remove('is-open')});if(window.UI&&UI.close){var n=0;while(sheetsOpen()&&n++<6)UI.close();n=0;while(depth()>1&&n++<6)UI.pop();if(base.top&&UI.top()!==base.top)UI.show(base.top)}else{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}base.tabs.forEach(function(b){if(b.isConnected&&!b.matches(CHOSEN))try{b.click()}catch(e){}})}catch(e){}instant(false)}
 function tap(el){try{var r=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:9,pointerType:'touch',isPrimary:true};if(window.PointerEvent){el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new PointerEvent('pointerup',o))}el.click()}catch(e){errs.push(String((e&&e.message)||e).slice(0,140))}}
 var F={dead:[],wrap:[],clip:[],snap:[],err:[],spill:[],gear:[],own:[],band:[],tbar:[]},DBG=[];
+// The small faults real apps never have (fussy.ts), on every screen and sheet a tap opens, measured once movement has
+// settled (a sheet half way in would read as faint words or a covered button).
+var FZ={};function settle(){instant(true);try{anims().forEach(function(a){try{if(a.effect.getTiming().iterations!==Infinity)a.finish()}catch(e){}})}catch(e){}}
+function fussy(sc){if(!sc)return;settle();var fs=[];try{fs=fussyCheck(sc)}catch(e){}instant(false);fs.forEach(function(f){if(!FZ[f.id])FZ[f.id]=f.say})}
 function add(k,t){if(t&&F[k].indexOf(t)<0&&F[k].length<6)F[k].push(t)}
 function own(s){var b=cs(s);var bg=b.backgroundColor;return (bg&&!/rgba\([^)]*,\s*0\)|transparent/.test(bg))||parseFloat(b.borderTopWidth)>0.4||parseFloat(b.borderLeftWidth)>0.4}
 function look(scope){
@@ -105,10 +110,11 @@ async function topBars(){if(!document.documentElement.classList.contains('in-str
  bars().forEach(function(el){if(before.indexOf(el)>=0&&!/float|fixed|sticky/.test(getComputedStyle(el).position))return;var w=words(el);if(w&&!ctl(el)&&w.split(' ').length<=4)add('tbar',w)});
  sc.scrollTop=y;try{sc.dispatchEvent(new Event('scroll'))}catch(e){}await sleep(80)}
 async function run(){await sleep(900);await topBars();recordBase();look(document);gears();ownParts();
- var done={},n=0,openers=[];
+ var done={},n=0,openers=[],top0=window.UI&&UI.top?UI.top():null,tops={};
  while(n<22&&!over()){var next=null,l=keyed(document);for(var i=0;i<l.length;i++)if(!done[l[i].k]){next=l[i];break}if(!next)break;done[next.k]=1;n++;
   var opened=await probe(next.el,next.L);if(opened&&openers.length<2&&window.UI)openers.push(next.k);
-  if(opened){await sleep(260);var sc=document.querySelector('.ui-sheet.is-open')||(window.UI&&UI.top?document.getElementById(UI.top()):null);if(sc)look(sc)}
+  if(opened){await sleep(260);var sc=document.querySelector('.ui-sheet.is-open')||(window.UI&&UI.top?document.getElementById(UI.top()):null);if(sc){look(sc);fussy(sc)}}
+  else if(top0&&UI.top()!==top0&&!tops[UI.top()]){tops[UI.top()]=1;await sleep(260);var ts=document.getElementById(UI.top());if(ts){look(ts);fussy(ts)}} // a tab: UI.show starts a new stack, so it never counts as opened
   restore();await sleep(40);if(!back()){restore();await sleep(80);if(!back()){recordBase();DBG.push('new start after '+next.L)}}}
  for(var j=0;j<openers.length&&!over();j++){
   var open=function(){restore();instant(true);var op=find(openers[j],document);if(op)tap(op);instant(false);return op};
@@ -128,7 +134,9 @@ async function run(){await sleep(900);await topBars();recordBase();look(document
  if(F.band.length)out.push({id:'walk_band',say:'At the very top, right under the strip above the app, there is an empty band of colour ('+q(F.band)+'). Take it out: the strip already sits there, so a screen that is not opened from another starts straight with its own content. On the kit, a screen opened from the tab bar has no ui-nav at all.'});
  if(F.tbar.length)out.push({id:'walk_tbar',say:'Scrolling makes a bar with only a title appear under the strip: '+q(F.tbar)+'. The strip already says which app this is, so a screen that is not opened from another has no small title bar: take the bar off that screen (no ui-nav there), and keep a bar with a title only on a screen opened from another, with its back button.'});
  if(F.gear.length)out.push({id:'walk_gear',say:'There is another settings button on the screen, '+q(F.gear)+', besides the one in the strip above the app. Keep exactly one button with aria-label "Settings" that opens the settings screen with UI.push(\'set\') (the strip\'s button taps it), and no other way into settings.'});
+ Object.keys(FZ).forEach(function(k){out.push({id:'walk_'+k,say:'On a screen or sheet a tap opens: '+FZ[k]})});
  try{parent.postMessage({__walk:1,faults:out,taps:n,secs:Math.round((Date.now()-T0)/100)/10,dbg:DBG.slice(0,60)},'*')}catch(e){}}
+/*FUSSY*/
 function go(){run().catch(function(e){try{parent.postMessage({__walk:1,faults:[],err:String(e&&e.message||e)},'*')}catch(x){}})}
 if(document.readyState==='complete')go();else addEventListener('load',go);
 })();</` + `script>`;
@@ -141,7 +149,7 @@ export function walkDoc(html: string, setup?: Record<string, unknown>, brought?:
   // In an automated browser the kit stands still for the checks (html.ui-still); here the movement is what is measured.
   const moving = `<script>try{Object.defineProperty(navigator,'webdriver',{get:function(){return false}})}catch(e){}document.documentElement.classList.add('in-strip')</` + `script>`;
   const doc = peekDoc(html, {}, setup, brought, font, accent, { moving: true }).replace(/<head[^>]*>/i, (h) => h + moving + STRIP);
-  return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK + '</body>');
+  return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK.replace('/*FUSSY*/', () => FUSSY_JS) + '</body>');
 }
 
 /** Walks the app unseen. Resolves to the faults found ([] when clean, or when it cannot finish in time). */

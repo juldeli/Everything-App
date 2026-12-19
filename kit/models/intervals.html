@@ -107,7 +107,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-card .ds { grid-column: 1; font: 500 14px/19px var(--ui-font); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .iv-card .ds b { color: color-mix(in srgb, var(--c) var(--deep), var(--mixk)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .iv-card .dn { grid-column: 1; font: 500 13px/17px var(--ui-font); color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iv-cplay { position: relative; z-index: 1; grid-column: 2; grid-row: 1 / span 3; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; box-shadow: 0 6px 14px color-mix(in srgb, var(--c) 30%, transparent); transition: transform var(--t-tick) var(--ease); }
+.iv-cplay { position: relative; z-index: 1; grid-column: 2; grid-row: 1 / span 3; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .18); transition: transform var(--t-tick) var(--ease); }
 .iv-cplay svg { width: 24px; height: 24px; margin-left: 3px; }
 .iv-cplay:active { transform: scale(.9); }
 .iv-strip { grid-column: 1 / -1; display: flex; gap: 2px; height: 10px; margin-top: 10px; border-radius: 5px; overflow: hidden; }
@@ -247,7 +247,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-cb[disabled] { opacity: .45; }
 .iv-mid { font: 600 15px/20px var(--ui-font); color: var(--ink2); text-align: center; }
 .iv-laps { width: 100%; margin-top: 18px; }
-.iv-lap { display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 0 2px; border-top: .5px solid var(--line); font: 500 17px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
+.iv-lap { display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 0; border-top: .5px solid var(--line); font: 500 17px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
 .iv-lap:last-child { border-bottom: .5px solid var(--line); }
 .iv-lap.best { color: color-mix(in srgb, #1fa67a var(--deep), var(--mixk)); font-weight: 700; }
 .iv-lap.worst { color: color-mix(in srgb, #e5484d var(--deep), var(--mixk)); font-weight: 700; }

@@ -1,0 +1,20 @@
+<!doctype html>
+<!--
+NAME: Pale sheet
+IDEA: A page on the kit whose sheet holds words too pale to read, for tests/lint.py: the tap check must report them (walk_faint_text).
+PALETTE: #ffffff, #2b6cb0, #f4f6fa, #1a202c, #2b6cb0
+-->
+<html lang="en-GB" data-kit="1" data-seed="#2b6cb0" data-mood="light" data-corners="soft" data-density="regular" data-ai="1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pale sheet</title>
+<!--KIT-->
+</head>
+<body><div class="ui-app"><section class="ui-screen" id="home"><div class="ui-scroll">
+<h1 class="ui-largetitle ui-pad">Notes</h1>
+<div class="ui-pad"><button class="ui-btn block" type="button" id="go">Add a note</button></div>
+</div></section></div>
+<div class="ui-sheet" id="sh" hidden role="dialog" aria-label="Add a note">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="cancel">Cancel</button><h2>Add a note</h2><button class="ui-navbtn strong" type="button" id="save">Save</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><p style="color:#c8e6a0">These words are far too pale to read on white.</p></div></div>
+</div>
+<script>document.getElementById('go').onclick = function () { UI.sheet('sh'); }; document.getElementById('cancel').onclick = function () { UI.close(); }; document.getElementById('save').onclick = function () { UI.close(); };</script>
+</body></html>

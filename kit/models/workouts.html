@@ -133,7 +133,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-live { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg); transform: translateY(100%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -8px 30px rgba(0, 0, 0, .12); }
 .wo-live.is-open { transform: none; }
 .wo-live[hidden] { display: none; }
-.wo-lbar { flex: none; position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(var(--safe-top) + 6px) 10px 8px; background: var(--bg); transition: box-shadow var(--t-tick) linear; }
+.wo-lbar { flex: none; position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(var(--safe-top) + 6px) var(--side) 8px; background: var(--bg); transition: box-shadow var(--t-tick) linear; }
 .wo-lbar.is-scrolled { box-shadow: 0 .5px 0 var(--line); }
 .wo-lbar .l { display: flex; align-items: center; gap: 6px; }
 .wo-lbar .r { display: flex; justify-content: flex-end; }
@@ -183,9 +183,9 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-sr { min-height: 46px; background: var(--bg); transition: background var(--t-row) var(--ease); }
 .wo-sr.done { background: var(--done-soft); }
 .wo-sl { justify-self: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink); }
-.wo-sl.w { color: var(--warm); }
-.wo-sl.d { color: var(--drop); }
-.wo-sl.f { color: var(--fail); }
+.wo-sl.w { color: color-mix(in oklab, var(--warm) 62%, var(--ink)); }
+.wo-sl.d { color: color-mix(in oklab, var(--drop) 70%, var(--ink)); }
+.wo-sl.f { color: color-mix(in oklab, var(--fail) 75%, var(--ink)); }
 .wo-sr.done .wo-sl { background: transparent; }
 .wo-prev { min-width: 0; height: 34px; padding: 0 2px; font: 400 15px/34px var(--ui-font); color: var(--ink3); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .wo-prev:not([disabled]):active { color: var(--ink); }
@@ -276,7 +276,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-dtab div:nth-child(even) { background: var(--fill); }
 .wo-dtab div.hd { min-height: 26px; background: none; font: 600 13px/16px var(--ui-font); color: var(--ink2); }
 .wo-dtab .lb { text-align: center; font-weight: 700; }
-.wo-dtab .lb.w { color: var(--warm); } .wo-dtab .lb.d { color: var(--drop); } .wo-dtab .lb.f { color: var(--fail); }
+.wo-dtab .lb.w { color: color-mix(in oklab, var(--warm) 62%, var(--ink)); } .wo-dtab .lb.d { color: color-mix(in oklab, var(--drop) 70%, var(--ink)); } .wo-dtab .lb.f { color: color-mix(in oklab, var(--fail) 75%, var(--ink)); }
 .wo-dtab em { font-style: normal; color: var(--ink2); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .wo-dtab em svg.ui-i { width: 16px; height: 16px; color: var(--gold); }
 .wo-dxnote { margin: 0 var(--side) 8px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
@@ -410,7 +410,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-plist { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
 .wo-plist span { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fill); font: 600 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
 .wo-plist i { width: 12px; height: 12px; border-radius: 50%; }
-.wo-pnote { margin: 12px 0 0; text-align: center; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.wo-pnote { margin: 12px 0 0; padding: 0 var(--side); text-align: center; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
 
 /* the big rest timer */
 .wo-bigtimer { position: relative; width: min(260px, 70vw); aspect-ratio: 1; margin: 10px auto 0; display: grid; place-items: center; }
@@ -458,7 +458,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-bdseg { margin: 0 var(--side); }
 
 /* badges (Stronger's plate club, and milestones) */
-.wo-badges { display: flex; gap: 10px; overflow-x: auto; padding: 0 var(--side) 6px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); }
+.wo-badges { display: flex; gap: 10px; overflow-x: auto; padding: 14px var(--side) 32px; margin: -14px 0 -26px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); }
 .wo-badges::-webkit-scrollbar { display: none; }
 .wo-badge { flex: none; width: 112px; padding: 14px 8px 12px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); text-align: center; scroll-snap-align: start; }
 .wo-badge svg { width: 58px; height: 58px; display: block; margin: 0 auto 8px; }
@@ -1228,7 +1228,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function readField(f, v) { if (f === 'kg') return wfrom(v); if (f === 'km') return dfrom(v); if (f === 'sec') return tparse(v); var n = num(v); return n == null ? null : Math.max(0, Math.round(n)); }
   function typeMenu(s, after, remove) {
     var T = [['w', 'W', 'Warm-up set', 'Not counted in records or volume'], ['n', '1', 'Normal set', ''], ['f', 'F', 'Failure set', 'Done until you can\'t do another rep'], ['d', 'D', 'Drop set', 'Straight after the last, with less weight']];
-    menu('Set type', T.map(function (t) { return { html: '<b style="color:' + (t[0] === 'w' ? 'var(--warm)' : t[0] === 'f' ? 'var(--fail)' : t[0] === 'd' ? 'var(--drop)' : 'var(--ink)') + '">' + t[1] + '</b>', t: t[2], sub: t[3], check: s.t === t[0], on: function () { s.t = t[0]; after(); } }; }).concat([{ i: 'delete', t: 'Remove set', danger: true, on: remove }]));
+    menu('Set type', T.map(function (t) { return { html: '<b style="color:' + (t[0] === 'w' ? 'color-mix(in oklab, var(--warm) 62%, var(--ink))' : t[0] === 'f' ? 'color-mix(in oklab, var(--fail) 75%, var(--ink))' : t[0] === 'd' ? 'color-mix(in oklab, var(--drop) 70%, var(--ink))' : 'var(--ink)') + '">' + t[1] + '</b>', t: t[2], sub: t[3], check: s.t === t[0], on: function () { s.t = t[0]; after(); } }; }).concat([{ i: 'delete', t: 'Remove set', danger: true, on: remove }]));
   }
   function restMenu(cur, done) {
     var opts = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];

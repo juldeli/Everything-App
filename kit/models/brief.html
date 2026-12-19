@@ -37,7 +37,7 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 .mb-sh button.lnk svg { width: 15px; height: 15px; }
 
 /* the weather, in the colour of the sky */
-.mb-wx { --sky1: #4f8fe6; --sky2: #8fc1f5; margin: 16px var(--side) 0; padding: 16px 16px 14px; border-radius: 26px; color: #fff; background: linear-gradient(165deg, var(--sky1), var(--sky2)); position: relative; overflow: hidden; display: block; width: calc(100% - 2 * var(--side)); text-align: left; box-shadow: 0 14px 34px -18px var(--sky1); }
+.mb-wx { --sky1: #4f8fe6; --sky2: #8fc1f5; margin: 16px var(--side) 0; padding: 16px 16px 14px; border-radius: 26px; color: #fff; background: linear-gradient(165deg, var(--sky1), var(--sky2)); position: relative; overflow: hidden; display: block; width: calc(100% - 2 * var(--side)); text-align: left; box-shadow: 0 12px 28px -18px rgba(0, 0, 0, .35); }
 .mb-wx[data-k=cloud], .mb-wx[data-k=fog], .mb-band[data-k=cloud], .mb-band[data-k=fog] { --sky1: #6e7f96; --sky2: #a9b6c7; }
 .mb-wx[data-k=rain], .mb-wx[data-k=drizzle], .mb-band[data-k=rain], .mb-band[data-k=drizzle] { --sky1: #4b6585; --sky2: #8098b6; }
 .mb-wx[data-k=snow], .mb-band[data-k=snow] { --sky1: #7f9cc0; --sky2: #c3d3e6; }
@@ -220,7 +220,7 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 /* the weather, in full */
 .mb-band { --sky1: #4f8fe6; --sky2: #8fc1f5; color: #fff; background: linear-gradient(180deg, var(--sky1), var(--sky2)); padding: calc(var(--safe-top) + 8px) var(--side) 20px; position: relative; overflow: hidden; }
 .mb-band .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.mb-band .back { height: 36px; padding: 0 12px 0 6px; margin-left: -6px; border-radius: 18px; display: inline-flex; align-items: center; gap: 2px; color: #fff; font: 600 16px/1 var(--ui-font); background: rgba(255, 255, 255, .16); }
+.mb-band .back { height: 36px; padding: 0 12px 0 6px; border-radius: 18px; display: inline-flex; align-items: center; gap: 2px; color: #fff; font: 600 16px/1 var(--ui-font); background: rgba(255, 255, 255, .16); }
 .mb-band .back svg { width: 20px; height: 20px; }
 .mb-band .pls { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 14px calc(-1 * var(--side)) 0; padding: 0 var(--side); }
 .mb-band .pls::-webkit-scrollbar { display: none; }
@@ -1096,7 +1096,7 @@ html.ui-still .mb-drop { animation: none; }
   function placeChanged() { renderWx(); if (UI.top() === 'wxs') renderWxs(); renderSet(); renderEnd(); }
   function openPlaces() { $('#pl-q').value = ''; $('#pl-list').innerHTML = ''; renderMine(); UI.sheet('sh-place'); }
   function renderMine() {
-    $('#pl-mine').innerHTML = S.places.length ? S.places.map(function (p, i) { return '<div class="mb-place' + (i === S.pi ? ' on' : '') + '"><button class="pm" type="button" data-pi="' + i + '">' + icon(i === 0 ? 'home' : 'pin') + '<span><b>' + esc(p.name) + '</b><small>' + esc([i === 0 ? 'Home' : '', p.region, p.country].filter(Boolean).join(' · ')) + '</small></span></button><button class="rm" type="button" data-rm="' + i + '" aria-label="Remove ' + esc(p.name) + '">' + icon('close') + '</button></div>'; }).join('') + '<p class="mb-src" style="margin:8px 2px 0">The first place is home. Keep up to five.</p>' : '<p class="ui-sub" style="margin:0">Add the places you want the weather for: home, work, family.</p>';
+    $('#pl-mine').innerHTML = S.places.length ? S.places.map(function (p, i) { return '<div class="mb-place' + (i === S.pi ? ' on' : '') + '"><button class="pm" type="button" data-pi="' + i + '">' + icon(i === 0 ? 'home' : 'pin') + '<span><b>' + esc(p.name) + '</b><small>' + esc([i === 0 ? 'Home' : '', p.region, p.country].filter(Boolean).join(' · ')) + '</small></span></button><button class="rm" type="button" data-rm="' + i + '" aria-label="Remove ' + esc(p.name) + '">' + icon('close') + '</button></div>'; }).join('') + '<p class="mb-src" style="margin:8px 0 0">The first place is home. Keep up to five.</p>' : '<p class="ui-sub" style="margin:0">Add the places you want the weather for: home, work, family.</p>';
     $$('#pl-mine [data-pi]').forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-pi'); UI.close('sh-place'); if (i !== S.pi) { pickPlace(i); UI.toast('Weather for ' + S.places[i].name); } }; });
     $$('#pl-mine [data-rm]').forEach(function (b) { b.onclick = function () {
       var i = +b.getAttribute('data-rm'), was = JSON.stringify({ places: S.places, pi: S.pi }), p = S.places[i];

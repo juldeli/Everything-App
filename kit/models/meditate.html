@@ -84,7 +84,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 /* figures and the week */
 .md-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 var(--side); }
 .md-fig b { display: block; font: 800 28px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.md-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
+.md-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .md-week { margin: 0 var(--side); }
 
 /* explore */
@@ -415,7 +415,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     }
     $('#week').parentElement.hidden = false;
     var wk = 0; for (var i = 0; i < 7; i++) wk += dayMins(ymd(new Date(Date.now() - i * DAY)));
-    $('#figs').innerHTML = '<div class="md-fig"><b>' + streak() + '</b><span>days in a row</span></div><div class="md-fig"><b>' + Math.round(wk) + '</b><span>minutes this week</span></div><div class="md-fig"><b>' + S.list.length + '</b><span>sessions</span></div>';
+    $('#figs').innerHTML = '<div class="md-fig"><b>' + streak() + '</b><span>days in a row</span></div><div class="md-fig"><b>' + Math.round(wk) + '</b><span>min this week</span></div><div class="md-fig"><b>' + S.list.length + '</b><span>sessions</span></div>';
     var items = []; var mon = new Date(); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
     for (var j = 0; j < 7; j++) { var d = new Date(mon); d.setDate(mon.getDate() + j); var k = ymd(d), m = d > new Date() ? 0 : dayMins(k); items.push({ label: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), v: m, parts: [{ v: 1, color: S.goal && m >= S.goal ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 45%, transparent)' }] }); }
     UI.bars($('#week'), { items: items, goal: S.goal || null, goalLabel: S.goal ? S.goal + ' min' : '', fmt: function (v) { return Math.round(v) + ' min'; }, height: 120 });

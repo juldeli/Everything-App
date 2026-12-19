@@ -112,7 +112,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 .td-row.gone { opacity: 0; }
 .td-ck { width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.8px var(--pc, var(--p4)); background: color-mix(in srgb, var(--pc, var(--p4)) 10%, transparent); transition: background var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .td-ck svg { width: 14px; height: 14px; opacity: 0; transition: opacity var(--t-tick) linear; color: var(--pc, var(--p4)); }
-.td-ck:hover svg { opacity: .5; }
+.td-ck:hover svg { opacity: .75; }
 .td-ck:active { transform: scale(.86); transition-duration: 60ms; }
 .td-row.done .td-ck { background: var(--pc, var(--p4)); }
 .td-row.done .td-ck svg { opacity: 1; color: #fff; }
@@ -144,6 +144,9 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 .td-wd small { font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 .td-wd b { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font: 600 16px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
 .td-wd.today b { color: var(--accent); }
+/* days gone by are quieter, never faded below reading (Apple's Calendar greys them) */
+.td-wd[data-past] b { color: var(--ink3); font-weight: 500; }
+.td-wd[data-past] i { opacity: .5; }
 .td-wd.on b { background: var(--ink); color: var(--bg); }
 .td-wd i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .td-wd i.no { background: transparent; }
@@ -170,6 +173,9 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 .td-dt textarea.t { width: 100%; border: 0; outline: 0; background: none; resize: none; padding: 0; color: var(--ink); font: 700 22px/28px var(--ui-display); letter-spacing: -0.01em; min-height: 30px; }
 .td-dt textarea.n { width: 100%; border: 0; outline: 0; background: none; resize: none; padding: 6px 0 0; color: var(--ink2); font: 400 16px/22px var(--ui-font); min-height: 44px; }
 .td-dt .ui-list { margin-top: 12px; }
+/* the date sheet's quick days, calendar, time and repeat fit a phone 784 high without a little give */
+#sh-date .ui-row { min-height: 44px; --row-pad: 8px; }
+#sh-date .ui-cal-d { height: 40px; }
 .td-pri { display: flex; gap: 8px; }
 .td-pri button { width: 40px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); }
 .td-pri button.on { box-shadow: inset 0 0 0 2px currentColor; }
@@ -259,6 +265,9 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 /* templates (Any.do, Todoist) */
 .td-tpl { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 12px 14px; text-align: left; color: var(--ink); }
 .td-tpl + .td-tpl { border-top: .5px solid var(--line); }
+.td-starth { margin: 28px var(--side) 8px; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
+.td-startbox { margin: 0 var(--side); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+@media (min-height: 701px) and (max-height: 740px) { .td-startbox .td-tpl:nth-child(3) { display: none; } }
 .td-tpl .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: var(--c); }
 .td-tpl .ic svg.ui-i { width: 21px; height: 21px; }
 .td-tpl b { display: block; font: 600 16px/21px var(--ui-font); }
@@ -429,6 +438,8 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
   var listOf = function (id) { return S.lists.filter(function (l) { return l.id === id; })[0] || null; };
   var lcol = function (i) { return 'var(--l' + (((+i || 0) % 8) + 8) % 8 + ')'; };
   var pcol = function (p) { return 'var(--p' + (p || 4) + ')'; };
+  // words in a priority's colour are mixed with the ink, so P2's orange reads on a pale fill
+  var ptx = function (p) { return 'color-mix(in oklab, var(--p' + (p || 4) + ') 70%, var(--ink))'; };
 
   /* ---------- dates in words, coloured the way Todoist colours them ---------- */
   var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -583,12 +594,13 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
       var shown = DAYP.filter(function (pp) { return now.some(pp[1]); });
       html += shown.map(function (pp, i) { var its = now.filter(pp[1]); return '<div class="td-grp"><h3>' + pp[0] + '</h3><span>' + its.length + '</span></div><div class="td-list">' + its.map(function (t) { return row(t, { noDate: true, showInbox: true }); }).join('') + (i === shown.length - 1 ? addRow({ due: td }) : '') + '</div>'; }).join('');
     } else if (now.length || over.length) html += '<div class="td-grp"><h3>' + (over.length ? 'Today' : plural(now.length, 'task')) + '</h3></div><div class="td-list">' + now.map(function (t) { return row(t, { noDate: true, showInbox: true }); }).join('') + addRow({ due: td }) + '</div>';
-    else html += '<div class="td-empty">' + ART + '<h3>' + (dn ? 'All clear' : 'Nothing due today') + '</h3><p>' + (dn ? 'You got ' + plural(dn, 'thing') + ' done today.' : 'Add what you want to get done, or give something in your inbox a day.') + '</p></div><div class="td-list" style="margin-top:18px">' + addRow({ due: td }) + '</div>';
+    else html += '<div class="td-empty">' + ART + '<h3>' + (dn ? 'All clear' : 'Nothing due today') + '</h3><p>' + (dn ? 'You got ' + plural(dn, 'thing') + ' done today.' : 'Add what you want to get done, or give something in your inbox a day.') + '</p></div><div class="td-list" style="margin-top:18px">' + addRow({ due: td }) + '</div>' + (S.tasks.length ? '' : '<div class="td-starth">Or start from a list</div><div class="td-startbox">' + [3, 0, 2].map(function (i) { var x = TPL[i]; return '<button type="button" class="td-tpl" data-tps="' + i + '" style="--c:' + lcol(x.col) + '"><span class="ic">' + icon(x.ic) + '</span><span><b>' + esc(x.name) + '</b><small>' + plural(tplCount(x), 'task') + (x.secs ? ' in ' + plural(x.secs.length, 'section') : ', every week') + '</small></span><span class="go">Use</span></button>'; }).join('') + '</div>');
     var fin = doneSince(td);
     if (fin.length && S.set.showDone) html += '<button type="button" class="td-done-tg' + (SHOW.done ? ' open' : '') + '" id="td-dtg">' + icon('forward') + 'Completed ' + fin.length + '</button>' + (SHOW.done ? '<div class="td-list" style="margin-top:8px">' + fin.map(function (t) { return row(t, { showInbox: true }); }).join('') + '</div>' : '');
     $('#td-body').innerHTML = html;
     UI.ring($('#td-ring'), g ? Math.min(1, dn / g) : 0, 46, 5);
     wire('#td-body');
+    $$('#td-body [data-tps]').forEach(function (b) { b.onclick = function () { useTpl(TPL[+b.getAttribute('data-tps')]); }; });
     var mv = $('#td-move'); if (mv) mv.onclick = function () { var moved = over.slice(), was = moved.map(function (t) { return t.due; }); moved.forEach(function (t) { t.due = td; }); save(); renderAll(); UI.toast(plural(moved.length, 'task') + ' moved to today', { undo: function () { moved.forEach(function (t, i) { t.due = was[i]; }); save(); renderAll(); } }); };
     var tg = $('#td-dtg'); if (tg) tg.onclick = function () { SHOW.done = !SHOW.done; renderToday(); };
     $('#td-ring').onclick = function () { UI.push('set'); renderSet(); };
@@ -613,18 +625,18 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
     html += list.length ? '<div class="td-list" style="margin-top:14px">' + list.map(function (t) { return row(t, { noList: true }); }).join('') + addRow({}) + '</div>'
       : '<div class="td-empty">' + ART + '<h3>Your inbox is clear</h3><p>Anything you add without a list lands here. Try typing “Call the dentist tomorrow at 10am”.</p></div><div class="td-list" style="margin-top:18px">' + addRow({}) + '</div>';
     // A short inbox never leaves half the screen empty (Julian, 15 December): everyday things, one tap each.
-    if (list.length < 7) html += '<div class="td-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="td-sgrid">' + SUGG.map(function (x, i) { return '<button class="td-stile" type="button" data-sg="' + i + '"><span class="c">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + '</div></div>';
+    if (list.length < 7) html += '<div class="td-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="td-sgrid">' + SUGG.slice(0, list.length ? 4 : 6).map(function (x, i) { return '<button class="td-stile" type="button" data-sg="' + i + '"><span class="c">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + '</div></div>';
     $('#ib-body').innerHTML = html; wire('#ib-body');
     $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), t: x[0], notes: '', due: null, time: null, pri: 4, list: null, rep: null, subs: [], done: null, star: false, at: Date.now() }); save(); renderAll(); UI.toast('Added to your inbox'); }; });
   }
-  var SUGG = [['Do the laundry', 'shirt'], ['Food shop', 'cart'], ['Call someone', 'chat'], ['Tidy up', 'home'], ['Pay a bill', 'wallet'], ['Book an appointment', 'calendar']];
+  var SUGG = [['Do the laundry', 'shirt'], ['Food shop', 'cart'], ['Call someone', 'chat'], ['Tidy up', 'home'], ['Pay a bill', 'wallet'], ['Make a booking', 'calendar']];
 
   /* ---------- Upcoming: a week strip, then the days ahead ---------- */
   var UP = { from: null };
   function renderUpcoming() {
     var td = today(); if (!UP.from) UP.from = td;
     var start = S.set.week === 7 ? addDays(UP.from, -(parse(UP.from).getDay())) : addDays(UP.from, 1 - isoDay(UP.from)), strip = '';
-    for (var i = 0; i < 7; i++) { var k = addDays(start, i), has = S.tasks.some(function (t) { return open(t) && t.due === k; }); strip += '<button type="button" class="td-wd' + (k === UP.from ? ' on' : '') + (k === td ? ' today' : '') + '" data-wd="' + k + '"' + (k < td ? ' style="opacity:.45"' : '') + '><small>' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'short' })) + '</small><b>' + parse(k).getDate() + '</b><i class="' + (has ? '' : 'no') + '"></i></button>'; }
+    for (var i = 0; i < 7; i++) { var k = addDays(start, i), has = S.tasks.some(function (t) { return open(t) && t.due === k; }); strip += '<button type="button" class="td-wd' + (k === UP.from ? ' on' : '') + (k === td ? ' today' : '') + '" data-wd="' + k + '"' + (k < td ? ' data-past' : '') + '><small>' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'short' })) + '</small><b>' + parse(k).getDate() + '</b><i class="' + (has ? '' : 'no') + '"></i></button>'; }
     var html = '<div class="td-top"><div><h1>Upcoming</h1><small>' + esc(parse(UP.from).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '</small></div><button class="ui-roundbtn" type="button" id="up-cal" aria-label="Pick a day">' + icon('calendar') + '</button></div><div class="td-week" id="up-week">' + strip + '</div>';
     var over = S.tasks.filter(function (t) { return open(t) && t.due && t.due < td; }).sort(sortTasks);
     if (over.length && UP.from === td) html += '<div class="td-grp"><h3 class="over">Overdue</h3></div><div class="td-list">' + over.map(function (t) { return row(t); }).join('') + '</div>';
@@ -655,7 +667,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
     }
     var tile = function (id, ic, bg, t, n, hot) { return '<button type="button" class="td-tile' + (hot ? ' hot' : '') + '" id="' + id + '" style="--c:' + bg + '"><span class="ic">' + ic + '</span><span class="n">' + (n || 0) + '</span><span class="l">' + esc(t) + '</span></button>'; };
     html += '<div class="td-tiles">' + tile('br-td', '<b>' + new Date().getDate() + '</b>', 'var(--today)', 'Today', todayN, overN > 0) + tile('br-up', icon('calendar'), 'var(--l4)', 'Upcoming', cnt(function (t) { return t.due && t.due > td; })) +
-      tile('br-all', icon('list'), 'var(--ink)', 'All', cnt(function () { return true; })) + tile('br-st', icon('starfill'), 'var(--l3)', 'Starred', cnt(function (t) { return t.star; })) +
+      tile('br-all', icon('list'), '#55575d', 'All', cnt(function () { return true; })) + tile('br-st', icon('starfill'), 'var(--l3)', 'Starred', cnt(function (t) { return t.star; })) +
       tile('br-ib', icon('import'), 'var(--l1)', 'Inbox', cnt(function (t) { return !t.list; })) + tile('br-dn', icon('check'), 'var(--l7)', 'Completed', S.log.length) + '</div>';
     var urg = function (t) { return t.due && t.due <= addDays(td, 1); }, imp = function (t) { return (t.pri && t.pri <= 2) || t.star; };
     html += '<div class="td-card" id="br-mx">' + nav('br-mxn', icon('chart'), 'var(--p1)', 'Priority matrix', cnt(function (t) { return urg(t) && imp(t); })) + '</div>';
@@ -833,7 +845,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
     var q = quickState(), d = q.due ? dueTxt({ due: q.due, time: q.time }) : null, l = listOf(q.list);
     $('#qa-got').innerHTML =
       '<button type="button" class="td-pill' + (d ? ' on' : '') + '" id="qa-d" style="' + (d ? 'color:var(--' + (d.c === 'over' ? 'p1' : d.c || 'ink2') + ')' : '') + '">' + icon('calendar') + esc(d ? d.t : 'Date') + (q.rep ? ' ' + icon('repeat') : '') + '</button>' +
-      '<button type="button" class="td-pill' + (q.pri && q.pri < 4 ? ' on' : '') + '" id="qa-p" style="' + (q.pri && q.pri < 4 ? 'color:' + pcol(q.pri) : '') + '">' + icon('flame') + (q.pri && q.pri < 4 ? 'P' + q.pri : 'Priority') + '</button>' +
+      '<button type="button" class="td-pill' + (q.pri && q.pri < 4 ? ' on' : '') + '" id="qa-p" style="' + (q.pri && q.pri < 4 ? 'color:' + ptx(q.pri) : '') + '">' + icon('flame') + (q.pri && q.pri < 4 ? 'P' + q.pri : 'Priority') + '</button>' +
       '<button type="button" class="td-pill' + (l || q.newList ? ' on' : '') + '" id="qa-l">' + (l ? '<i class="dot" style="width:8px;height:8px;border-radius:50%;background:' + lcol(l.col) + '"></i>' + esc(l.name) : q.newList ? icon('add') + 'New list ' + esc(q.newList) : icon('import') + 'Inbox') + '</button>';
     $('#qa-go').disabled = !q.t;
     $('#qa-d').onclick = function () { pickDate({ due: q.due, time: q.time, rep: q.rep }, function (v) { QA.due = v.due; QA.time = v.time; QA.rep = v.rep; QA.m.due = true; QA.m.time = true; QA.m.rep = true; pills(); }); };
@@ -917,7 +929,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
       '<textarea class="n" id="tk-notes" rows="2" maxlength="1000" placeholder="Description" aria-label="Description">' + esc(t.notes || '') + '</textarea>' +
       '<div class="ui-list">' +
       '<button type="button" class="ui-row" id="tk-date"><span class="ui-row-icon" style="color:var(--' + (d ? (d.c === 'over' ? 'p1' : d.c || 'ink2') : 'ink2') + ')">' + icon('calendar') + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(d ? d.t : 'Date') + '</span>' + (t.rep ? '<span class="ui-row-sub">' + esc(repTxt(t.rep)) + '</span>' : '') + '</span>' + icon('forward', 'ui-chev') + '</button>' +
-      '<div class="ui-row" style="cursor:default"><span class="ui-row-icon" style="color:' + pcol(t.pri) + '">' + icon('flame') + '</span><span class="ui-row-main"><span class="ui-row-title td-pri-l">Priority</span></span><span class="td-pri">' + [1, 2, 3, 4].map(function (p) { return '<button type="button" data-pr="' + p + '" class="' + ((t.pri || 4) === p ? 'on' : '') + '" style="color:' + pcol(p) + '" aria-label="' + (p === 4 ? 'No priority' : 'Priority ' + p) + '">' + (p === 4 ? '<b style="font:600 12px/1 var(--ui-font);color:var(--ink2)">None</b>' : '<b style="font:700 13px/1 var(--ui-font)">P' + p + '</b>') + '</button>'; }).join('') + '</span></div>' +
+      '<div class="ui-row" style="cursor:default"><span class="ui-row-icon" style="color:' + pcol(t.pri) + '">' + icon('flame') + '</span><span class="ui-row-main"><span class="ui-row-title td-pri-l">Priority</span></span><span class="td-pri">' + [1, 2, 3, 4].map(function (p) { return '<button type="button" data-pr="' + p + '" class="' + ((t.pri || 4) === p ? 'on' : '') + '" style="color:' + pcol(p) + '" aria-label="' + (p === 4 ? 'No priority' : 'Priority ' + p) + '">' + (p === 4 ? '<b style="font:600 12px/1 var(--ui-font);color:var(--ink2)">None</b>' : '<b style="font:700 13px/1 var(--ui-font);color:' + ptx(p) + '">P' + p + '</b>') + '</button>'; }).join('') + '</span></div>' +
       '<button type="button" class="ui-row" id="tk-list"><span class="ui-row-icon">' + (l ? '<i style="display:block;width:12px;height:12px;border-radius:50%;background:' + lcol(l.col) + '"></i>' : icon('import')) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(l ? l.name : 'Inbox') + '</span></span>' + icon('forward', 'ui-chev') + '</button>' + (l && l.secs && l.secs.length ? '<button type="button" class="ui-row" id="tk-sec"><span class="ui-row-icon">' + icon('list') + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc((l.secs.filter(function (x) { return x.id === t.sec; })[0] || { name: 'No section' }).name) + '</span><span class="ui-row-sub">Section</span></span>' + icon('forward', 'ui-chev') + '</button>' : '') + '</div>' +
       '<div style="margin-top:20px;font:600 13px/17px var(--ui-font);color:var(--ink2)">Steps</div><div id="tk-subs">' + (t.subs || []).map(function (x, i) { return '<div class="td-sub' + (x.done ? ' done' : '') + '"><button type="button" class="td-ck" data-sk="' + i + '" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>' + esc(x.t) + '</span><button type="button" data-sx="' + i + '" aria-label="Remove step" style="color:var(--ink3)">' + icon('x', 'sm') + '</button></div>'; }).join('') +
       '<div class="td-sub"><span style="flex:none;width:24px;display:grid;place-items:center;color:var(--accent)">' + icon('add', 'sm') + '</span><input id="tk-sub" maxlength="120" placeholder="Add a step" enterkeyhint="done" aria-label="Add a step"></div></div>' +

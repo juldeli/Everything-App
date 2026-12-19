@@ -7,12 +7,16 @@
 import { peekDoc, conceptOf, type Brought } from './make';
 import { walkApp } from './walk';
 import type { AppFont } from './fonts';
+import { FUSSY_JS } from './fussy';
 
 export type Fault = { id: string; say: string };
 
 // Runs inside the app's frame. Kept as plain old JavaScript: it is pasted into the page as it is.
 const BASE = `<script>(function(){
-function rgba(c){var m=String(c||'').match(/rgba?\\(([^)]+)\\)/);if(!m)return null;var p=m[1].split(/[ ,\\/]+/).filter(Boolean).map(parseFloat);return{r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}
+var CV=document.createElement('canvas');CV.width=CV.height=1;var CX=null;try{CX=CV.getContext('2d',{willReadFrequently:true})}catch(e){}
+var CRE=/(?:rgba?|color|oklab|oklch|lab|lch|hsla?|hwb)\\([^()]*\\)|#[0-9a-fA-F]{3,8}\\b|\\btransparent\\b/;
+// A computed colour can be rgb() or, from color-mix(), color(srgb ...) or oklab(...): those are read by painting one pixel.
+function rgba(c){var m=String(c||'').match(CRE);if(!m)return null;var t=m[0],k=t.match(/^rgba?\\(([^)]+)\\)$/);if(k){var p=k[1].split(/[ ,\\/]+/).filter(Boolean).map(parseFloat);return{r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}if(!CX)return null;try{if(window.CSS&&CSS.supports&&!CSS.supports('color',t))return null;CX.clearRect(0,0,1,1);CX.fillStyle='#000';CX.fillStyle=t;CX.fillRect(0,0,1,1);var d=CX.getImageData(0,0,1,1).data;return{r:d[0],g:d[1],b:d[2],a:d[3]/255}}catch(e){return null}}
 function seen(el){var s=getComputedStyle(el);if(s.display==='none'||s.visibility==='hidden'||parseFloat(s.opacity)<0.05)return false;var r=el.getBoundingClientRect();return r.width>1&&r.height>1&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
 function shown(el){for(var e=el;e&&e.nodeType===1;e=e.parentElement){var s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||parseFloat(s.opacity)<0.05)return false}return true}
 function border(s){var w=['Top','Right','Bottom','Left'].map(function(k){var c=rgba(s['border'+k+'Color']);return parseFloat(s['border'+k+'Width'])>0.4&&s['border'+k+'Style']!=='none'&&c&&c.a>0.12});return w}
@@ -75,7 +79,7 @@ if(document.readyState==='complete')setTimeout(send,1400);else addEventListener(
 // The peek stops every CSS animation (peekDoc), so loops are read from the style sheets, as check 10 reads growth.
 const MORE = String.raw`function q(t){return '"'+t+'"'}
 function hsl(c){var r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(!d)return{h:0,s:0,l:l};var s=d/(1-Math.abs(2*l-1)),h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return{h:h*60,s:s,l:l}}
-function cols(str){var o=[],re=/rgba?\([^)]*\)/g,m;while((m=re.exec(str||'')))o.push(rgba(m[0]));return o.filter(Boolean)}
+function cols(str){var o=[],re=/(?:rgba?|color|oklab|oklch|lab|lch|hsla?|hwb)\([^()]*\)/g,m;while((m=re.exec(str||'')))o.push(rgba(m[0]));return o.filter(Boolean)}
 function nm(el){return el.id?'#'+el.id:el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'&&el.className.trim()?'.'+el.className.trim().split(/\s+/)[0]:'')}
 function art(el){return !!(el.closest&&el.closest('svg,canvas'))}
 function sat(c){return Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)}
@@ -83,8 +87,8 @@ function own(el){return [].map.call(el.childNodes,function(x){return x.nodeType=
 function texts(fn){var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),x;while((x=tw.nextNode())){var t=x.nodeValue.replace(/\s+/g,' ').trim();if(!t)continue;var pe=x.parentElement;if(!pe||pe.closest('script,style,noscript,textarea,svg')||!shown(pe))continue;var r=pe.getBoundingClientRect();if(r.width<1||r.height<1||r.bottom<0||r.top>H)continue;if(fn(t,pe,r)===false)return}}
 var gt=[];[].forEach.call(all,function(el){if(gt.length>=2||!seen(el)||!shown(el)||art(el))return;var s=getComputedStyle(el);if((s.webkitBackgroundClip==='text'||s.backgroundClip==='text')&&s.backgroundImage!=='none'){var t=label(el);if(t)gt.push(t)}});
 if(gt.length)add('gradient_text','Some words are filled with a gradient ('+gt.map(q).join(', ')+'). Give them one solid colour: the ink, or the accent where they must stand out.');
-function glows(str,min){if(!str||str==='none')return false;var ps=str.split(/,(?![^(]*\))/);for(var i=0;i<ps.length;i++){var p=ps[i];if(/inset/.test(p))continue;var c=cols(p)[0];if(!c||c.a<0.25||sat(c)<70)continue;var ns=p.replace(/rgba?\([^)]*\)/,'').match(/-?\d*\.?\d+px/g)||[];if(ns.length>=3&&parseFloat(ns[2])>=min)return true}return false}
-var gl=[];[].forEach.call(all,function(el){if(gl.length>=3||!seen(el)||!shown(el)||art(el))return;var s=getComputedStyle(el),b=el.getBoundingClientRect();if(glows(s.boxShadow,14)||glows(s.textShadow,6)){gl.push(nm(el));return}var f=s.filter||'',m=/drop-shadow\((.*)\)/.exec(f);if(m&&glows(m[1],10)){gl.push(nm(el));return}var bl=/blur\((\d*\.?\d+)px\)/.exec(f);if(bl&&parseFloat(bl[1])>=12&&b.width>=60&&b.height>=60){var bg=rgba(s.backgroundColor);if((bg&&bg.a>0.2&&sat(bg)>50)||/gradient/.test(s.backgroundImage))gl.push(nm(el)+' (a blurred blob)')}});
+function glows(str,min){if(!str||str==='none')return false;var ps=str.split(/,(?![^(]*\))/);for(var i=0;i<ps.length;i++){var p=ps[i];if(/inset/.test(p))continue;var c=cols(p)[0];if(!c||c.a<0.12||sat(c)<=60)continue;var ns=p.replace(/(?:rgba?|color|oklab|oklch|lab|lch|hsla?|hwb)\([^()]*\)/,'').match(/-?\d*\.?\d+px/g)||[];if(ns.length>=3&&parseFloat(ns[2])>=min)return true}return false}
+var gl=[];[].forEach.call(all,function(el){if(gl.length>=3||!seen(el)||!shown(el)||art(el))return;var s=getComputedStyle(el),b=el.getBoundingClientRect();if(glows(s.boxShadow,6)||glows(s.textShadow,4)){gl.push(nm(el));return}var f=s.filter||'',m=/drop-shadow\((.*)\)/.exec(f);if(m&&glows(m[1],6)){gl.push(nm(el));return}var bl=/blur\((\d*\.?\d+)px\)/.exec(f);if(bl&&parseFloat(bl[1])>=12&&b.width>=60&&b.height>=60){var bg=rgba(s.backgroundColor);if((bg&&bg.a>0.2&&sat(bg)>50)||/gradient/.test(s.backgroundImage))gl.push(nm(el)+' (a blurred blob)')}});
 if(gl.length)add('glow','Some parts glow with coloured light ('+gl.join(', ')+'): a coloured shadow, a coloured glow round text, or a blurred blob of colour, which is the look of a generated app. Take the glow off: depth from a lighter surface or a small soft neutral shadow, colour only from the drawing and the accent.');
 var lp=[];function keep(el){if(el&&el.nodeType===1&&lp.indexOf(el)<0)lp.push(el)}
 try{[].forEach.call(document.styleSheets,function(sh){var rs;try{rs=sh.cssRules}catch(e){return}(function walk(list){[].forEach.call(list||[],function(r){if(!r.selectorText){if(r.cssRules&&!(r.media&&!matchMedia(r.media.mediaText).matches))walk(r.cssRules);return}if(!r.style)return;var st=r.style,a=(st.animation||'')+' '+(st.animationIterationCount||'');if(!/infinite/.test(a)||/spin|rot|load|busy|progress/i.test(st.animationName||st.animation||''))return;var els;try{els=document.querySelectorAll(r.selectorText.replace(/::?[a-z-]+(\([^)]*\))?/gi,''))}catch(e){return}[].forEach.call(els,keep)})})(rs)})}catch(e){}
@@ -117,8 +121,10 @@ function drawn(x,y,ta){var st=document.elementsFromPoint(x,y);for(var i=0;i<st.l
 var od=[];tbox(function(t,pe,r){if(od.length>=3)return false;if(r.height>60||r.width<8)return;var n=0,k=0,ta=r.width*r.height,one=undefined;for(var a=0;a<5;a++)for(var b=0;b<2;b++){var x=r.left+r.width*(0.1+0.2*a),y=r.top+r.height*(0.3+0.4*b);if(x<0||y<0||x>W||y>H)continue;n++;var e=drawn(x,y,ta);if(e)k++;one=one===undefined?e:one===e?one:null}if(one&&k===n){var bb=one.getBoundingClientRect();if(bb.width*bb.height>=ta*4)return}if(n&&k>=3&&k/n>=0.3&&od.indexOf(t.slice(0,24))<0)od.push(t.slice(0,24))});
 pst.remove();
 if(od.length)add('text_on_drawing','Words are written across a drawing ('+od.map(q).join(', ')+'), so they are hard to read and the drawing is spoiled. Give the words an open, calm part of the scene, or move them beside or under the drawing; never across its details.');
+// 22 to 27. Small faults real apps never have (fussy.ts, shared with the tap check).
+try{fussyCheck(null).forEach(function(f){add(f.id,f.say)})}catch(e){}
 `;
-const SCRIPT = BASE.replace('/*MORE*/', () => MORE);
+const SCRIPT = BASE.replace('/*MORE*/', () => FUSSY_JS + '\n' + MORE);
 
 /** The whole unseen copy of the app with the measuring script in it (also used by the look check's own tests). */
 export function lintDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {

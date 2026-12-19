@@ -154,6 +154,8 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-sbody label.lb { display: block; margin-top: 18px; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .wt-sbody .ui-input { margin-top: 6px; }
 .wt-sbody textarea.ui-input { min-height: 84px; resize: none; }
+/* on a shorter phone the weigh-in sheet fits without a little give */
+@media (max-height: 700px) { .wt-sbody textarea.ui-input { min-height: 60px; } .wt-big { padding-top: 10px; } }
 
 /* logbook */
 .wt-mh { display: flex; align-items: baseline; justify-content: space-between; padding: 22px var(--side) 6px; }

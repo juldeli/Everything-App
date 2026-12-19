@@ -123,7 +123,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-when i { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--am-soft); color: var(--am); }
 .sk-when i.pm { background: var(--pm-soft); color: var(--pm); }
 .sk-when i svg { width: 15px; height: 15px; }
-.sk-soon { margin: 0 var(--side); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.sk-soon { margin: -4px 0 -14px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 4px var(--side) 16px; scroll-padding: 0 var(--side); }
 .sk-soon::-webkit-scrollbar { display: none; }
 .sk-sc { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); text-align: left; color: var(--ink); min-width: 0; }
 .sk-sc .bt { width: 34px; height: 44px; }
@@ -173,7 +173,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-wk i.on.am { background: var(--am); }
 
 /* the product sheet */
-.sk-lab { font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 20px 4px 8px; }
+.sk-lab { font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 20px 0 8px; }
 .sk-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .sk-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .sk-ty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 10px; border-radius: 16px; background: var(--fill); font: 600 12px/15px var(--ui-font); color: var(--ink2); text-align: center; min-width: 0; }
@@ -193,8 +193,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-ent p { margin: 4px 0 0; font: 400 14px/20px var(--ui-font); color: var(--ink); }
 .sk-ent img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; }
 .sk-cal { margin: 0 var(--side); padding: 6px 10px 10px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
-.sk-cal .ui-cal-d.r5 span { background: var(--s5); color: #fff; } .sk-cal .ui-cal-d.r4 span { background: var(--s4); color: #fff; }
-.sk-cal .ui-cal-d.r3 span { background: var(--s3); color: #fff; } .sk-cal .ui-cal-d.r2 span { background: var(--s2); color: #fff; }
+.sk-cal .ui-cal-d.r5 span { background: var(--s5); color: #fff; } .sk-cal .ui-cal-d.r4 span { background: var(--s4); color: #1d1d1f; }
+.sk-cal .ui-cal-d.r3 span { background: var(--s3); color: #1d1d1f; } .sk-cal .ui-cal-d.r2 span { background: var(--s2); color: #1d1d1f; }
 .sk-cal .ui-cal-d.r1 span { background: var(--s1); color: #fff; }
 .sk-cal .ui-cal-d.both span { background: var(--accent); color: #fff; } .sk-cal .ui-cal-d.half span { background: var(--accent-soft); color: var(--accent); }
 .sk-photo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 16px; background: var(--fill); color: var(--ink); text-align: left; font: 600 15px/20px var(--ui-font); }
@@ -1154,13 +1154,13 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       '<div class="sk-lab">When you use it</div><div class="ui-seg" id="pf-when"><button type="button" data-v="am"' + (p.am && !p.pm ? ' class="on"' : '') + '>Morning</button><button type="button" data-v="pm"' + (p.pm && !p.am ? ' class="on"' : '') + '>Evening</button><button type="button" data-v="both"' + (p.am && p.pm ? ' class="on"' : '') + '>Both</button></div>' +
       '<div class="sk-lab">How often</div><div class="ui-chips" id="pf-days">' + [['all', 'Every day'], ['alt', 'Every other day'], ['some', 'Some days'], ['ease', 'Ease in']].map(function (x) { var on = x[0] === 'some' ? Array.isArray(p.days) : p.days === x[0]; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-dv="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       (Array.isArray(p.days) ? '<div class="sk-wds">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button type="button" data-wd="' + d + '"' + (p.days.indexOf(d) >= 0 ? ' class="on"' : '') + '>' + WD[d][0] + '</button>'; }).join('') + '</div>' : '') +
-      (p.days === 'ease' ? '<p class="sk-explain" style="margin:10px 4px 0">Two nights a week for two weeks, then three, then every other night. Skin gets used to it with less irritation.</p>' : '') +
+      (p.days === 'ease' ? '<p class="sk-explain" style="margin:10px 0 0">Two nights a week for two weeks, then three, then every other night. Skin gets used to it with less irritation.</p>' : '') +
       '<div class="sk-lab">What’s in it</div><div class="ui-chips" id="pf-act">' + ACT.map(function (a) { return '<button type="button" class="ui-chip' + ((p.act || []).indexOf(a[0]) >= 0 ? ' on' : '') + '" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<div class="sk-lab">How you use it (if you like)</div><input class="ui-input" id="pf-how" type="text" maxlength="140" placeholder="Like: two pumps, on damp skin" value="' + esc(p.how || '') + '">' +
       '<div data-f="shelf"><div class="sk-lab">Opened</div><div class="ui-chips" id="pf-open">' + [['new', 'Not yet'], ['today', 'Today'], ['other', 'Another day']].map(function (x) { var on = x[0] === 'new' ? p.status === 'new' : x[0] === 'today' ? p.status !== 'new' && p.opened === today() : p.status !== 'new' && p.opened && p.opened !== today(); return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-op="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       (p.status !== 'new' && p.opened && p.opened !== today() ? '<input class="ui-input" type="date" id="pf-od" value="' + p.opened + '" max="' + today() + '" style="margin-top:10px">' : '') +
       '<div class="sk-lab">Use within, once open</div><div class="ui-chips" id="pf-pao">' + [3, 6, 12, 24].map(function (m) { return '<button type="button" class="ui-chip' + (p.pao === m ? ' on' : '') + '" data-pao="' + m + '">' + m + ' months</button>'; }).join('') + '<button type="button" class="ui-chip' + (!p.pao ? ' on' : '') + '" data-pao="0">Not sure</button></div>' +
-      '<p class="sk-explain" style="margin:8px 4px 0">It’s the little open jar on the pack, like 12M.</p>' +
+      '<p class="sk-explain" style="margin:8px 0 0">It’s the little open jar on the pack, like 12M.</p>' +
       '<div class="sk-lab">Price (if you like)</div><input class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="£" value="' + (p.price == null ? '' : esc(p.price)) + '"></div>' +
       (!p.isNew ? '<button class="ui-btn danger block" type="button" id="pf-del" style="margin-top:22px">Delete this product</button>' : '') + '<div style="height:20px"></div>';
     body.innerHTML = html; sc.scrollTop = y;
@@ -1481,7 +1481,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var html;
     if (CK.busy) html = '<div class="sk-reading"><span class="sk-busy"><i></i><i></i><i></i></span><b>Reading the ingredients</b><small>This takes a few seconds</small></div>';
     else {
-      html = '<p class="sk-explain" style="margin:4px 4px 14px">' + (p ? 'Add ' + esc(p.name) + '’s ingredients to see what’s in it and how it suits your skin.' : 'See what’s in it and whether it suits your skin, before you buy it or while it’s on your shelf.') + '</p>';
+      html = '<p class="sk-explain" style="margin:4px 0 14px">' + (p ? 'Add ' + esc(p.name) + '’s ingredients to see what’s in it and how it suits your skin.' : 'See what’s in it and whether it suits your skin, before you buy it or while it’s on your shelf.') + '</p>';
       if (canSnap()) html += '<button type="button" class="sk-snap" id="ck-snap"><span class="ic">' + icon('camera') + '</span><span><b>Take a photo of the ingredients</b><small>On the back of the pack, usually starting with Aqua or Water</small></span></button><div class="sk-or"><span>or paste them</span></div>';
       else html += '<div class="sk-lab" style="margin-top:0">Paste the ingredients</div>';
       html += '<textarea class="ui-input" id="ck-text" rows="6" maxlength="4000" placeholder="Aqua, Glycerin, Niacinamide…" style="height:auto;min-height:132px;padding:12px 14px;font:400 15px/21px var(--ui-font)">' + esc(CK.text) + '</textarea><button class="ui-btn block" type="button" id="ck-go" style="margin-top:12px">Check it</button><div style="height:12px"></div>';
@@ -1538,7 +1538,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     else html = '<div class="sk-selfie"><img class="pt" alt="" src="' + dataSvg(portrait(0)) + '"><div class="sk-tipsl">' +
       [['sun', 'Face a window or soft daylight'], ['drop', 'Clean skin: no make-up, hair back'], ['phone', 'Hold your phone straight on, at arm’s length']].map(function (x) { return '<div><span>' + icon(x[0]) + '</span>' + x[1] + '</div>'; }).join('') + '</div></div>' +
       '<button class="ui-btn block" type="button" id="sf-go" style="margin-top:18px">' + icon('camera') + 'Take a selfie</button>' +
-      '<p class="sk-explain" style="margin:12px 4px 0">The AI reads the photo and doesn’t keep it. A small copy stays on this phone, so you can see your progress. It’s a guide, not a diagnosis.</p><div style="height:14px"></div>';
+      '<p class="sk-explain" style="margin:12px 0 0">The AI reads the photo and doesn’t keep it. A small copy stays on this phone, so you can see your progress. It’s a guide, not a diagnosis.</p><div style="height:14px"></div>';
     $('#sf-body').innerHTML = html;
     var g = $('#sf-go'); if (g) g.onclick = takeSelfie;
   }
@@ -1704,7 +1704,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     S.chat.forEach(function (m) { if (m.me) { cur = { q: m.t, a: null }; pairs.push(cur); } else if (cur) cur.a = m.t; });
     if (ASKB && pairs.length) pairs[pairs.length - 1].busy = true;
     if (pairs.length) html += '<div class="sk-chat">' + pairs.reverse().map(function (x) { return '<div class="sk-q">' + esc(x.q) + '</div>' + (x.busy ? '<div class="sk-a"><span class="sk-busy"><i></i><i></i><i></i></span></div>' : x.a != null ? '<div class="sk-a">' + esc(x.a) + '</div>' : ''); }).join('') + '</div>';
-    html += '<p class="sk-explain" style="margin:16px 4px 0">General guidance from an AI, which can get things wrong. It isn’t medical advice: for a skin problem, ask a pharmacist or your GP.</p><div style="height:16px"></div>';
+    html += '<p class="sk-explain" style="margin:16px 0 0">General guidance from an AI, which can get things wrong. It isn’t medical advice: for a skin problem, ask a pharmacist or your GP.</p><div style="height:16px"></div>';
     $('#ak-body').innerHTML = html;
     $('#ak-clear').hidden = !S.chat.length || ASKB;
     var q = $('#ak-q'), go = $('#ak-go');
@@ -1757,7 +1757,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   $('#dy-add').innerHTML = icon('add');
   $('#t-ask').innerHTML = icon('chat'); $('#t-ask').onclick = openAsk;
   $('#ak-clear').onclick = function () { var keep = S.chat.slice(); S.chat = []; save(); renderAsk(); UI.toast('Cleared', { undo: function () { S.chat = keep; save(); renderAsk(); } }); };
-  $('#gp-body').innerHTML = '<p class="sk-explain" style="margin:4px 4px 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
+  $('#gp-body').innerHTML = '<p class="sk-explain" style="margin:4px 0 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
     ['Spots are painful, deep or leaving scars', 'A pharmacist can suggest treatments, and your GP can prescribe stronger ones.'],
     ['Nothing has helped after two or three months', 'Most products take weeks to work. If yours haven’t by then, it’s worth asking.'],
     ['A product makes your skin sting, swell or blister', 'Stop using it. If it doesn’t settle in a day or two, see a pharmacist.'],

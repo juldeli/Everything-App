@@ -491,7 +491,7 @@ try {
         const darkOut = themeModel(base, lk('#0d1022', '#f2a85b')), lightOut = themeModel(base, lk('#fdf6ec', '#c2410c'));
         same('a dark look pins its colours for a dark page', [/data-mood="dark"/.test(darkOut), /data-pin-dark="bg:#0d1022/.test(darkOut), /data-mood="light"/.test(lightOut), /data-pin="bg:#fdf6ec/.test(lightOut)], [true, true, true, true]);
         // A toast that has gone must not catch taps: lifted above a tab bar (0.29.0), a hidden one sat over the tabs and swallowed them (fixed 0.31.1).
-        const kitCss = readFileSync(root + 'kit/v1/kit.css', 'utf8');
+        const kitCss = readFileSync(root + 'kit/v1/kit.css', 'utf8'), kitJs = readFileSync(root + 'kit/v1/kit.js', 'utf8');
         same('a hidden toast lets taps through, a shown one takes them', [/\.ui-toast \{[^}]*pointer-events: none/.test(kitCss), /\.ui-toast\.is-open \{[^}]*pointer-events: auto/.test(kitCss)], [true, true]);
         // Life in the drawing and calm words (16 December, from Julian's video of five "AI slop" skills): the fourteen apps
         // given a small living movement keep it, and no ready-made app's words end in an exclamation mark.
@@ -502,7 +502,19 @@ try {
           const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
           const shout = [...page.matchAll(/(['"`>])([^'"`<>\n{}]{0,60}[A-Za-z0-9)]!)(\s*['"`<])/g)].map((m) => m[2]).filter((h) => !/[=&|]\s*!|!\s*=|\(!|\w!\w/.test(h) && !/^\s*(!|if\b|return\b)/.test(h));
           same(`the ready-made ${id} app's words never end in an exclamation mark`, shout, []);
+          // One id names one thing (18 December: the running app's shoe sheet had a Save button called sh-save, so its run
+          // sheet, also sh-save, never opened, and a run could not be saved).
+          const ids = [...page.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+          same(`the ready-made ${id} app gives each id to one thing`, [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))], []);
+          // Christmas is a fir tree (19 December: the kit's round tree reads as a female sign at the size of an icon, and the
+          // countdown app's quick start still used it after its holiday list had moved on).
+          const xmas = [...page.matchAll(/\[[^\[\]]*\b(Christmas|Xmas)\b[^\[\]]*\]|\{[^{}]*\b(Christmas|Xmas)\b[^{}]*\}/g)].map((m) => m[0]).filter((t) => /['"]tree['"]/.test(t)).map((t) => t.slice(0, 60));
+          same(`the ready-made ${id} app draws Christmas as a fir tree`, xmas, []);
         }
+        // A class written again, even unchanged, wakes the kit's own watcher (19 December: every page with settings redrew
+        // itself every 60 ms, for ever): the kit adds a class only when it is not there yet.
+        same('the kit never writes a class it already has on every pass', [/s\.classList\.add\('ui-settings'\);/.test(kitJs.replace(/if \(!s\.classList\.contains\('ui-settings'\)\) s\.classList\.add\('ui-settings'\);/g, '')), /nav\.classList\.add\('show-title'\); nav\.setAttribute/.test(kitJs)], [false, false]);
+        same('text boxes never take the page\'s pretty wrapping', /textarea, \[contenteditable\] \{ text-wrap: wrap; \}/.test(kitCss), true);
         same('a picked colour drops the pinned accent from both pins', kitAccent('<html data-seed="#111111" data-pin="bg:#fff;accent:#111111" data-pin-dark="bg:#000;accent:#222222">', '#3355ee').includes('accent:'), false);
       }
       {

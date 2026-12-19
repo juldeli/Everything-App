@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+NAME: Mood Notes
+IDEA: test
+PALETTE: #ffffff, #2b8a3e, #111111, #f2f2f2, #84c23d
+-->
+<html><head><meta charset="utf-8"><title>Mood Notes</title><style>
+body{margin:0;font-family:system-ui;background:#fff;color:#111}
+.top{position:fixed;top:0;left:0;right:0;height:64px;background:#fff;border-bottom:1px solid #ddd;z-index:5}
+.page{padding:0 20px 120px}
+h2{font-size:28px;margin:12px 0 20px}
+.sect{margin:20px 0 8px 4px;font-size:20px;font-weight:700}
+.card2{background:#f2f2f2;border-radius:16px;height:60px}
+.pale{color:#c8e6a0;font-size:15px}
+.pill{display:inline-block;background:#eee;padding:4px 1px;border-radius:9px;font-size:14px}
+.rail{display:flex;gap:12px;overflow-x:auto;width:320px;padding:0 0 4px}
+.card{flex:none;width:140px;height:90px;border-radius:14px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.figs{display:flex;gap:16px;margin:24px 0}
+.fig{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.go{display:block;margin:24px 0;width:56px;height:56px;border-radius:50%;border:0;background:#2b8a3e;color:#fff;box-shadow:0 6px 16px color-mix(in srgb, #2b8a3e 38%, transparent)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;padding:6px 8px 10px;background:#fff;border-top:1px solid #ddd}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;font-size:10px;gap:2px;color:#666}
+.tab.plus{flex:none;width:64px}
+.tab i{width:24px;height:24px;border-radius:6px;background:#ccc}
+</style></head><body>
+<div class="top"></div>
+<div class="page">
+<h2>Hidden title</h2>
+<p class="pale">pale green words</p>
+<span class="pill">Still to buy</span>
+<div class="rail"><div class="card"></div><div class="card"></div><div class="card"></div></div>
+<div class="figs"><div class="fig" style="flex:none;width:52px"><b>12</b><span>days in a row</span></div><div class="fig"><b>40</b><span>notes</span></div><div class="fig"><b>3</b><span>moods</span></div></div>
+<button class="go" aria-label="Add">+</button>
+<div class="sect">This week</div>
+<div class="card2"></div>
+<p>Last line on the page</p>
+</div>
+<nav class="tabs"><a class="tab"><i></i>Notes</a><a class="tab"><i></i>Calendar</a><a class="tab plus"><i></i>New</a><a class="tab"><i></i>Stats</a><a class="tab"><i></i>More</a></nav>
+</body></html>

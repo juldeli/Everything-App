@@ -67,7 +67,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby
 
 /* the top: the baby, their age, and two buttons */
 .bb-top { display: flex; align-items: center; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
-.bb-av { width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(140deg, #ffd9c2, #ffb48f); color: #8a3a16; font: 800 22px/1 var(--ui-display); box-shadow: inset 0 0 0 3px #fff, 0 6px 16px -6px rgba(232, 103, 58, .55); }
+.bb-av { width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(140deg, #ffd9c2, #ffb48f); color: #8a3a16; font: 800 22px/1 var(--ui-display); box-shadow: inset 0 0 0 3px #fff, 0 4px 10px -4px rgba(0, 0, 0, .22); }
 .bb-who { flex: 1; min-width: 0; }
 .bb-who h1 { margin: 0; font: 800 26px/30px var(--ui-display); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bb-who p { margin: 1px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
@@ -89,7 +89,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby
 
 /* the big tiles: one tap starts or logs */
 .bb-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px var(--side) 0; }
-.bb-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 112px; padding: 14px 14px 12px; border-radius: 24px; background: var(--tc); color: #fff; text-align: left; box-shadow: 0 10px 22px -14px var(--tc); }
+.bb-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 112px; padding: 14px 14px 12px; border-radius: 24px; background: var(--tc); color: #fff; text-align: left; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .35); }
 .bb-tile:active { transform: scale(.97); transition-duration: 60ms; }
 .bb-tile.dark { color: #3a2a00; }
 .bb-tile .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .22); margin-bottom: auto; }
@@ -102,7 +102,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby
 .bb-tile.run small { opacity: 1; font-variant-numeric: tabular-nums; }
 .bb-tile .live { position: absolute; right: 12px; top: 14px; display: flex; align-items: center; gap: 5px; font: 700 12px/1 var(--ui-font); padding: 5px 8px; border-radius: 999px; background: rgba(255, 255, 255, .26); }
 .bb-tile .live i { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
-@keyframes bb-breathe { 50% { box-shadow: 0 10px 30px -10px var(--tc); filter: saturate(1.15); } }
+@keyframes bb-breathe { 50% { box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .4); filter: saturate(1.15); } }
 @media (prefers-reduced-motion: reduce) { .bb-tile.run { animation: none; } }
 
 /* today's numbers, straight on the page */
@@ -113,7 +113,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby
 .bb-sh button { color: var(--accent); font-weight: 600; }
 .bb-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 var(--side); }
 .bb-fig b { display: block; font: 800 24px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.bb-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
+.bb-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bb-fig i { display: block; width: 22px; height: 4px; border-radius: 2px; background: var(--fc); margin-bottom: 8px; }
 
 /* the day: a ribbon of 24 hours, then the list */
@@ -146,9 +146,9 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby
 .bb-side { height: 132px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--fill); color: var(--ink); position: relative; }
 .bb-side b { font: 800 30px/1 var(--ui-display); }
 .bb-side small { font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink2); }
-.bb-side.on { background: var(--feed); color: #fff; box-shadow: 0 12px 26px -12px var(--feed); }
+.bb-side.on { background: var(--feed); color: #fff; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .3); }
 .bb-side.on small { color: rgba(255, 255, 255, .9); }
-.bb-side .last { position: absolute; top: 10px; font: 700 11px/1 var(--ui-font); padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--feed) 16%, transparent); color: var(--feed); }
+.bb-side .last { position: absolute; top: 10px; font: 700 11px/1 var(--ui-font); padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--feed) 16%, transparent); color: color-mix(in oklab, var(--feed) 62%, var(--ink)); }
 .bb-side.on .last { background: rgba(255, 255, 255, .25); color: #fff; }
 .bb-amt { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 12px; }
 .bb-amt .ui-iconbtn { width: 52px; height: 52px; border-radius: 50%; background: var(--fill); }
@@ -443,9 +443,10 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
   var addDays = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var pad = function (n) { return ('0' + n).slice(-2); };
   var hm = function (t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  var dur = function (ms) { var m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'; };
+  // a length of time never breaks across two lines
+  var dur = function (ms) { var m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? m + '\u00a0min' : Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm'; };
   var clock = function (ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
-  var ago = function (t) { var m = Math.round((Date.now() - t) / MIN); return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm ago'; };
+  var ago = function (t) { var m = Math.round((Date.now() - t) / MIN); return m < 1 ? 'Just now' : m < 60 ? m + '\u00a0min ago' : Math.floor(m / 60) + 'h\u00a0' + pad(m % 60) + 'm ago'; };
   var local = function (t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   var fromLocal = function (v, fb) { var t = v ? new Date(v).getTime() : NaN; return isFinite(t) ? t : fb; };
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
@@ -629,8 +630,8 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
   function renderFigs() {
     var s = stats(ymd());
     $('#sum-s').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' });
-    $('#figs').innerHTML = '<div class="bb-fig" style="--fc:var(--feed)"><i></i><b>' + s.feeds + '</b><span>' + (s.feeds === 1 ? 'feed' : 'feeds') + (s.ml ? ', ' + vol(s.ml) + ' bottle' : '') + '</span></div>' +
-      '<div class="bb-fig" style="--fc:var(--sleep)"><i></i><b>' + dur(s.sleep).replace(' min', 'm') + '</b><span>asleep</span></div>' +
+    $('#figs').innerHTML = '<div class="bb-fig" style="--fc:var(--feed)"><i></i><b>' + s.feeds + '</b><span>' + (s.feeds === 1 ? 'feed' : 'feeds') + (s.ml ? ' \u00b7 ' + vol(s.ml) : '') + '</span></div>' +
+      '<div class="bb-fig" style="--fc:var(--sleep)"><i></i><b>' + dur(s.sleep).replace(/\s+min$/, 'm') + '</b><span>asleep</span></div>' +
       '<div class="bb-fig" style="--fc:var(--nappy)"><i></i><b>' + s.nappies + '</b><span>' + s.wet + ' wet, ' + s.dirty + ' dirty</span></div>';
   }
   function ribbon(k) {

@@ -15,12 +15,15 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEW = ['gradient_text', 'glow', 'pulse_dot', 'loop_text', 'gradient_hero', 'no_picture', 'bare_empty', 'shouty', 'greeting', 'hype', 'caps_labels', 'edge_text', 'text_on_drawing']
-GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'budget', 'meals', 'periods']
-pages = [os.path.join(ROOT, 'tests/lint/slop.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD]
+GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'budget', 'meals', 'periods', 'todo']
+# The small faults real apps never have (18 December 2026, Julian on the journal's tab bar): each must be found on a page made
+# of them (tests/lint/fussy.html), and none of them on the hand-made apps.
+FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges']
+pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)
 TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear', 'walk_band', 'walk_tbar']
-wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 wout = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', wout] + wpages, check=True, cwd=ROOT)
 problems = []
@@ -62,9 +65,14 @@ with sync_playwright() as p:
         if name == 'slop.html':
             missing = [i for i in NEW if i not in got]
             if missing: problems.append('the page of borrowed parts should be caught for each of them; missed: ' + ', '.join(missing))
+        elif name == 'fussy.html':
+            missing = [i for i in FUSSY if i not in got]
+            if missing: problems.append('the page of small faults should be caught for each of them; missed: ' + ', '.join(missing))
         else:
-            wrong = [i for i in NEW if i in got]
-            if wrong: problems.append(f'{name}, a hand-made app, should not be caught for borrowed parts: ' + ', '.join(wrong))
+            # a page with example content is past its first open, so the first open's own rules (a picture on the first
+            # screen, a drawing with an empty part) are left to the empty page
+            wrong = [i for i in NEW + FUSSY if i in got and not (name.endswith('-demo.html') and i in ('no_picture', 'bare_empty'))]
+            if wrong: problems.append(f'{name}, a hand-made app, should not be caught for borrowed parts or small faults: ' + ', '.join(wrong))
         print(name.ljust(18), ' '.join(got) or '(clean)')
         pg.close()
     # The tap check, as the journey runs it: the app moving, under the strip, every control tapped.
@@ -86,6 +94,8 @@ with sync_playwright() as p:
             if missing: problems.append('the page of tap faults should be caught for each of them; missed: ' + ', '.join(missing))
         elif name == 'own.html':
             if 'walk_own' not in got: problems.append('an AI page on the kit that builds its own chips, sheet and switch should be told to use the kit\'s (walk_own)')
+        elif name == 'sheetfault.html':
+            if 'walk_faint_text' not in got: problems.append('words too pale to read on a sheet a tap opens should be reported by the tap check (walk_faint_text)')
         else:
             wrong = [i for i in got if i.startswith('walk_')]
             if wrong: problems.append(f'{name}, a hand-made app, should pass the tap check: ' + ', '.join(wrong))

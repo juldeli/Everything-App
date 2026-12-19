@@ -120,14 +120,14 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-cat .ic svg.ui-i { width: 19px; height: 19px; }
 .bg-cat b { display: block; font: 500 16px/21px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-cat small { display: block; margin-top: 1px; font: 400 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bg-cat small.o { color: var(--over); font-weight: 600; } .bg-cat small.u { color: var(--under); font-weight: 600; }
+.bg-cat small.o { color: var(--over); font-weight: 600; } .bg-cat small.u { color: color-mix(in oklab, var(--under) 72%, var(--ink)); font-weight: 600; }
 .bg-cat .bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .bg-cat .bar i { display: block; height: 100%; border-radius: 2px; background: var(--money); }
 .bg-cat .bar i.u { background: var(--under); }
 .bg-cat .bar i.o { background: var(--over); }
 .pill { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 14px; font: 700 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--fill); color: var(--ink2); }
 .pill.ok { background: var(--money-soft); color: var(--money); }
-.pill.u { background: var(--under-soft); color: var(--under); }
+.pill.u { background: var(--under-soft); color: color-mix(in oklab, var(--under) 68%, var(--ink)); }
 .pill.o { background: var(--over-soft); color: var(--over); }
 .bg-addcat { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px 14px; font: 500 15px/20px var(--ui-font); color: var(--accent); }
 .bg-addcat svg.ui-i { width: 18px; height: 18px; }

@@ -188,8 +188,8 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-eff b { display: block; font: 600 15px/20px var(--ui-font); }
 .sl-eff small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
 .sl-eff em { font-style: normal; font: 700 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
-.sl-eff em.up { color: var(--good); }
-.sl-eff em.dn { color: var(--warmth); }
+.sl-eff em.up { color: color-mix(in oklab, var(--good) 70%, var(--ink)); }
+.sl-eff em.dn { color: color-mix(in oklab, var(--warmth) 62%, var(--ink)); }
 .sl-hist { display: grid; gap: 8px; padding: 0 var(--side); }
 .sl-hrow { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; }
 .sl-hrow .sc { width: 46px; height: 46px; position: relative; display: grid; place-items: center; font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -271,8 +271,8 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 
 /* trends: changes, the month as rings (AutoSleep's history), your body clock */
 .sl-fig i { display: block; margin-top: 1px; font: 600 12px/16px var(--ui-font); font-style: normal; color: var(--ink3); font-variant-numeric: tabular-nums; }
-.sl-fig i.up { color: var(--good); }
-.sl-fig i.dn { color: var(--warmth); }
+.sl-fig i.up { color: color-mix(in oklab, var(--good) 70%, var(--ink)); }
+.sl-fig i.dn { color: color-mix(in oklab, var(--warmth) 62%, var(--ink)); }
 .sl-lg { display: flex; gap: 14px; margin: 8px 4px 0; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
 .sl-lg:empty, #tr-vs:empty { display: none; }
 .sl-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
@@ -284,7 +284,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-md svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .sl-md span { position: relative; }
 .sl-md.none { color: var(--ink3); }
-.sl-md.fut { color: var(--ink3); opacity: .45; }
+.sl-md.fut { color: var(--ink3); }
 .sl-md.today span { color: var(--accent); }
 button.sl-md:active { transform: scale(.92); }
 .sl-mfoot { margin: 10px 4px 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); }

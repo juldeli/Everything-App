@@ -96,9 +96,12 @@ body {
   background: var(--bg); color: var(--ink); font: 400 17px/1.3 var(--ui-font); letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow: hidden;
   -webkit-text-size-adjust: 100%; touch-action: manipulation;
+  text-wrap: pretty; /* no word left alone on the last line of a paragraph */
 }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-user-select: none; user-select: none; }
 input, textarea, select { font: inherit; color: inherit; font-size: 17px; }
+/* typing never makes words jump between lines (the body's pretty wrapping re-balanced a text box as each word was typed) */
+textarea, [contenteditable] { text-wrap: wrap; }
 svg.ui-i { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28px; }
 .ui-num { font-variant-numeric: tabular-nums; }
@@ -159,9 +162,10 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-roundbtn.fill { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
 .ui-roundbtn svg.ui-i { width: 22px; height: 22px; }
 .ui-tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; font: 600 13px/1 var(--ui-font); background: var(--accent-soft); color: var(--accent); }
-.ui-tag.good { background: var(--good-soft); color: var(--good); }
-.ui-tag.warn { background: var(--warn-soft); color: var(--warn); }
-.ui-tag.bad { background: var(--bad-soft); color: var(--bad); }
+/* words in a colour on its own pale fill are mixed with the ink, so they read (green and amber words on their pale tint did not) */
+.ui-tag.good { background: var(--good-soft); color: color-mix(in oklab, var(--good) 70%, var(--ink)); }
+.ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
+.ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
 
 /* ---------- sections, lists, rows ---------- */
@@ -344,7 +348,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tabbar.float .ui-tab svg.ui-i { width: 24px; height: 24px; }
 .ui-tabbar.float .ui-tab.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .ui-tabadd { position: absolute; z-index: 5; right: var(--side); bottom: calc(10px + var(--safe-bottom)); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); transition: transform var(--t-tick) var(--ease), translate var(--t-screen) var(--ease-sheet); }
-.ui-tabadd.fill { color: var(--accent-ink); background: var(--accent); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent); }
+.ui-tabadd.fill { color: var(--accent-ink); background: var(--accent); box-shadow: 0 6px 16px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); }
 .ui-tabadd svg.ui-i { width: 26px; height: 26px; }
 .ui-tabadd:active { transform: scale(.92); }
 .ui-toast.up.over-float { bottom: calc(82px + var(--safe-bottom)); }
@@ -394,7 +398,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-mini > span { font: 500 13px/16px var(--ui-font); color: var(--ink2); }
 
 /* ---------- the main action, floating (above a tab bar when there is one) ---------- */
-.ui-fab { position: absolute; right: var(--side); bottom: calc(20px + var(--safe-bottom)); z-index: 6; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 34%, transparent), 0 2px 6px rgba(0, 0, 0, .12); transition: transform var(--t-tick) var(--ease), translate var(--t-screen) var(--ease-sheet); }
+.ui-fab { position: absolute; right: var(--side); bottom: calc(20px + var(--safe-bottom)); z-index: 6; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); transition: transform var(--t-tick) var(--ease), translate var(--t-screen) var(--ease-sheet); }
 .has-tabbar .ui-fab { bottom: calc(74px + var(--safe-bottom)); }
 .ui-fab:active { transform: scale(.9); transition-duration: 60ms; }
 .ui-fab svg.ui-i { width: 28px; height: 28px; stroke-width: 2.3; }
@@ -423,7 +427,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-bars-col.over > i { background: var(--warn); }
 .ui-bars-col.dim > i { opacity: .45; }
 .ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); z-index: 1; pointer-events: none; }
-.ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 0 0 6px; border-radius: 4px; }
+.ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
 .ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
 .ui-line { color: var(--accent); }
@@ -464,8 +468,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-face .tint.learn { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 3px var(--warn); }
 .ui-tally { display: flex; align-items: center; justify-content: space-between; padding: 4px var(--side) 0; }
 .ui-tally b { min-width: 44px; height: 30px; padding: 0 10px; border-radius: 15px; display: inline-grid; place-items: center; font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; transition: transform var(--t-tick) var(--ease); }
-.ui-tally b.learn { color: var(--warn); background: var(--warn-soft); }
-.ui-tally b.know { color: var(--good); background: var(--good-soft); }
+.ui-tally b.learn { color: color-mix(in oklab, var(--warn) 60%, var(--ink)); background: var(--warn-soft); }
+.ui-tally b.know { color: color-mix(in oklab, var(--good) 70%, var(--ink)); background: var(--good-soft); }
 .ui-tally b.bump { transform: scale(1.16); }
 .ui-choices { display: grid; gap: 10px; }
 .ui-choice {
@@ -481,7 +485,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-choice.wrong .n { background: var(--bad); color: #fff; }
 .ui-choice.dim { opacity: .45; }
 .ui-feedback { border-radius: var(--r-field); padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
-.ui-feedback.good { background: var(--good-soft); color: var(--good); }
+.ui-feedback.good { background: var(--good-soft); color: color-mix(in oklab, var(--good) 70%, var(--ink)); }
 .ui-feedback.bad { background: var(--bad-soft); color: var(--bad); }
 .ui-feedback p { margin: 0; color: var(--ink); }
 .ui-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side) calc(16px + var(--safe-bottom)); }
@@ -527,7 +531,7 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
 .ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
-.ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
+.ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
 .ui-sethead-ic span { display: flex; align-items: baseline; }
 .ui-sethead-t { font: 600 20px/25px var(--ui-display); letter-spacing: -0.01em; margin: 0; }
@@ -548,7 +552,7 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
    picked per app (data-setlook on <html>, else from its name). */
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
-html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 14px 30px -18px var(--accent); padding: 20px 18px; }
+html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
 html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
@@ -562,7 +566,7 @@ html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; color: var(--accent); box-shadow: none; }
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
-html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 2px 0; gap: 12px; }
+html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
 html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -864,6 +868,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     cart: '<path d="M3 4h2.2l2.3 11h10.8l2-8H6.3M9 20a1.2 1.2 0 1 0 0-2.4A1.2 1.2 0 0 0 9 20zM17 20a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/>',
     umbrella: '<path d="M3 12.5a9 9 0 0 1 18 0zM12 12.5v6a2 2 0 0 1-4 0M12 2.5v1"/>',
     tree: '<path d="M12 21.5V14M12 14c3.6 0 6-2.4 6-5.5S15.3 2.5 12 2.5 6 5 6 8.5 8.4 14 12 14zM9 17.5l3 2 3-2"/>',
+    fir: '<path d="M12 2.5l4.5 6h-2l4 5.5h-3l4.5 4.5H4l4.5-4.5h-3l4-5.5h-2zM12 18.5v3"/>',
     wallet: '<path d="M6 7h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM6 7l9.2-2.7a1.5 1.5 0 0 1 1.8 1.4V7M20 11h-3.5a2 2 0 0 0 0 4H20M16.5 13h.01"/>',
     receipt: '<path d="M6.5 3.5h11v17l-1.85-1.2-1.85 1.2-1.85-1.2-1.85 1.2-1.85-1.2-1.75 1.2zM9.5 8h5M9.5 11.5h5M9.5 15h3"/>',
     car: '<path d="M6.5 11l1.3-4a2 2 0 0 1 1.9-1.4h4.6a2 2 0 0 1 1.9 1.4l1.3 4M4.5 11h15a1 1 0 0 1 1 1v4.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1zM6.5 17.5V20M17.5 17.5V20M7 14.2h1.5M15.5 14.2H17"/>',
@@ -1276,6 +1281,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var vs = pts.map(function (p) { return p.v; }); if (o.goal != null) vs.push(o.goal);
     var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), span = hi - lo || Math.max(1, Math.abs(hi) * 0.05);
     lo -= span * 0.12; hi += span * 0.12;
+    // room on the right for the longest label, so a long figure (£3,103) never runs out of the chart
+    var labN = Math.max.apply(null, [hi - (hi - lo) * 0.12, (hi + lo) / 2, lo + (hi - lo) * 0.12].map(function (v) { return String(fmt(v)).length; }));
+    padR = Math.max(44, Math.ceil(labN * 7) + 14);
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
     var xy = pts.map(function (p) { return [X(p.t), Y(p.v)]; }), d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
@@ -1328,14 +1336,29 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       for (var g = 0; g < gaps.length; g++) { gaps[g].style.height = gaps[g].getAttribute('data-snug'); gaps[g].removeAttribute('data-snug'); }
       var extra = sc.scrollHeight - sc.clientHeight; if (extra <= 0 || extra >= 60) continue;
       var pad = parseFloat(getComputedStyle(sc).paddingBottom) || 0;
-      var scr = sc.closest('.ui-screen') || doc, tb = scr.querySelector('.ui-tabbar'), tr = tb && tb.getBoundingClientRect();
-      var least = tr && tr.height ? Math.max(12, sc.getBoundingClientRect().bottom - tr.top + 10) : 12, to = Math.max(least, pad - extra);
+      var scr = sc.closest('.ui-screen, .ui-sheet') || doc, least = 12, sr = sc.getBoundingClientRect(), sb = sr.bottom;
+      // the page ends above whatever floats over its bottom: the tab bar, a floating +, a dock (19 December: the countdown
+      // app's dock covered its last tiles on a phone 720 high, where the page was trimmed to clear a tab bar it has not got)
+      var flo = [].slice.call(scr.querySelectorAll('.ui-tabbar')).concat([].slice.call(scr.children || []));
+      for (var f = 0; f < flo.length; f++) {
+        var fe = flo[f]; if (fe === sc || fe.contains(sc) || sc.contains(fe)) continue;
+        if (!fe.classList.contains('ui-tabbar') && !/absolute|fixed|sticky/.test(getComputedStyle(fe).position)) continue;
+        // a round + in the corner sits beside the page's last line, not over it; a bar or dock across the page does
+        if (!fe.classList.contains('ui-tabbar') && fe.getBoundingClientRect().width < sr.width * 0.4) continue;
+        var fr = fe.getBoundingClientRect(); if (fr.width < 30 || fr.height < 20 || fr.top >= sb || fr.bottom < sb - 160) continue;
+        // only what is drawn over the page counts (a full-screen picture behind it does not)
+        var hx = (Math.max(fr.left, sr.left) + Math.min(fr.right, sr.right)) / 2, hy = (Math.max(fr.top, sr.top) + Math.min(fr.bottom, sb)) / 2;
+        var hit = hx > 0 && hy > 0 && hx < innerWidth && hy < innerHeight ? doc.elementFromPoint(hx, hy) : null;
+        if (hit && !fe.contains(hit) && (sc === hit || sc.contains(hit))) continue;
+        least = Math.max(least, sb - fr.top + 10);
+      }
+      var to = Math.max(least, pad - extra);
       if (to < pad) { sc.style.paddingBottom = to + 'px'; extra -= pad - to; }
       // still a little over: an empty spacer at the very end gives the rest
       if (extra > 0) {
         var sp = sc.querySelectorAll('div[style*="height"]'), last = null;
         for (var j2 = sp.length - 1; j2 >= 0 && !last; j2--) if (!sp[j2].children.length && !sp[j2].textContent.trim() && !sp[j2].nextElementSibling) last = sp[j2];
-        if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - to); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; } }
+        if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; } }
       }
     }
   }
@@ -1370,7 +1393,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   function dressSettings() {
     var scr = doc.querySelectorAll('section.ui-screen#set, .ui-settings');
     for (var i = 0; i < scr.length; i++) {
-      var s = scr[i]; s.classList.add('ui-settings');
+      var s = scr[i]; if (!s.classList.contains('ui-settings')) s.classList.add('ui-settings');
       if (!root.getAttribute('data-setlook')) { var st = ['band', 'soft', 'mono', 'cards'], h = 0, nm = String(doc.title || ''); for (var c0 = 0; c0 < nm.length; c0++) h = (h * 31 + nm.charCodeAt(c0)) % 997; root.setAttribute('data-setlook', st[h % 4]); }
       var sc = s.querySelector('.ui-scroll'); if (!sc) continue;
       if (!s.querySelector('.ui-sethead') && sc.querySelector('.ui-section, .ui-list')) {
@@ -1407,7 +1430,23 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     }
   }
   var snugQ = 0;
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } }, 60); }
+  // A screen opened from another always says what it is (18 December: two of the pregnancy app's screens opened on a Back
+  // button and a list, their names waiting in a bar that only shows them once scrolled). When the page has no big words
+  // near its top, the bar shows its title from the start.
+  function titleFit() {
+    var scs = doc.querySelectorAll('section.ui-screen');
+    for (var i = 0; i < scs.length; i++) {
+      var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
+      var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
+      var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
+      else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
+    }
+  }
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } }, 60); }
   function snugWatch() {
     try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
@@ -1545,7 +1584,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     for (var v = 0; v < navs.length; v++) {
       var nv = navs[v]; if (nv.closest('.ui-sheet') || nv.querySelector('.back, [data-back], [aria-label="Back"], [aria-label="back"]')) continue;
       var live = Array.prototype.some.call(nv.querySelectorAll('button, a, [role=button]'), function (x) { return !x.classList.contains('ui-host-hide') && getComputedStyle(x).display !== 'none'; });
-      if (nv.classList.contains('float') || !live) nv.classList.add('ui-host-navoff'); else nv.classList.add('ui-host-notitle');
+      var want = nv.classList.contains('float') || !live ? 'ui-host-navoff' : 'ui-host-notitle'; if (!nv.classList.contains(want)) nv.classList.add(want);
     }
     // The strip's button goes straight to the app's settings only when they are a settings screen the kit can end with
     // Report and Remove; otherwise Everything's own sheet opens with the app's settings as its first row.
@@ -1792,8 +1831,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .jn-search svg.ui-i { width: 18px; height: 18px; flex: none; }
 .jn-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: 400 17px/22px var(--ui-font); }
 .jn-fmoods { display: flex; align-items: center; gap: 8px; padding: 12px var(--side) 0; }
-.jn-fmood { width: 38px; height: 38px; border-radius: 50%; padding: 3px; flex: none; opacity: .55; transition: opacity var(--t-tick) linear, transform var(--t-tick) var(--ease); }
-.jn-fmood.on { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 2px var(--accent); }
+.jn-fmood { width: 38px; height: 38px; border-radius: 50%; padding: 3px; flex: none; opacity: .85; filter: saturate(.6); transition: opacity var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.jn-fmood.on { opacity: 1; filter: none; transform: scale(1.08); box-shadow: 0 0 0 2px var(--accent); }
 .jn-fcount { padding: 16px var(--side) 8px; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
 .jn-fsugg { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px var(--side) 0; }
 /* stats: goals, and what an activity does */
@@ -1861,8 +1900,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-lock .wipe .ui-btn { margin-top: 10px; }
 
 /* the centre button in the tab bar */
-.jn-tabbar .ui-tab.plus { flex: none; width: 64px; }
-.jn-tabbar .ui-tab.plus span.pl { width: 48px; height: 48px; margin-top: -14px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 38%, transparent); transition: transform var(--t-tick) var(--ease); }
+.jn-tabbar .ui-tab.plus span.pl { width: 48px; height: 48px; margin-top: -14px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 12px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); transition: transform var(--t-tick) var(--ease); }
 .jn-tabbar .ui-tab.plus span.pl svg.ui-i { width: 26px; height: 26px; stroke-width: 2.4; }
 .jn-tabbar .ui-tab.plus:active span.pl { transform: scale(.9); transition-duration: 60ms; }
 
@@ -1901,7 +1939,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-pixels .px { display: grid; grid-template-columns: 18px repeat(12, minmax(0, 1fr)); gap: 3px 2px; align-items: center; }
 .jn-pixels .px i { display: block; width: 11px; height: 11px; margin: 0 auto; border-radius: 50%; background: var(--fill); }
 .jn-pixels .px i.x { visibility: hidden; }
-.jn-pixels .px span { font: 500 9px/11px var(--ui-font); color: var(--ink3); text-align: center; }
+.jn-pixels .px span { font: 500 10px/11px var(--ui-font); color: var(--ink3); text-align: center; }
 .jn-pixels .px span.r { text-align: right; padding-right: 2px; }
 .jn-lifts { display: grid; gap: 0; margin: 0 var(--side); padding: 4px 0; }
 .jn-lift { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; }
@@ -2175,6 +2213,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   /* ---------- moods: 5 rad, 4 good, 3 meh, 2 bad, 1 awful ---------- */
   var MOODS = { 5: 'rad', 4: 'good', 3: 'meh', 2: 'bad', 1: 'awful' };
   var mcol = function (m) { return 'var(--m' + m + ')'; };
+  var mtxt = function (m) { return 'color-mix(in oklab, var(--m' + m + ') 68%, var(--ink))'; };
   // our own faces: a round face in the mood's colour, eyes and mouth in a dark ink
   function face(m) {
     var ink = 'style="stroke:var(--face-ink)" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
@@ -2326,7 +2365,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     if (!hit) { el.innerHTML = ''; return; }
     var e = hit.e, txt = e.kind === 'write' ? (e.title ? e.title + '. ' : '') + (e.text || '') : e.kind === 'guided' ? flatGuided(e) : e.note || '';
     var sub = nice(e.at, { day: 'numeric', month: 'long' }) + ((e.acts || []).length ? ' \u00b7 ' + e.acts.slice(0, 3).map(function (id) { return actOf(id).name.toLowerCase(); }).join(', ') : '');
-    var head = e.mood ? '<span class="f">' + face(e.mood) + '</span><span><b style="color:' + mcol(e.mood) + '">' + MOODS[e.mood] + '</b><small>' + esc(sub) + '</small></span>'
+    var head = e.mood ? '<span class="f">' + face(e.mood) + '</span><span><b style="color:' + mtxt(e.mood) + '">' + MOODS[e.mood] + '</b><small>' + esc(sub) + '</small></span>'
       : '<span class="pn">' + icon(e.kind === 'guided' ? (e.part === 'pm' ? 'moon' : e.part === 'wk' ? 'calendar' : 'sun') : 'pen') + '</span><span><b>' + esc(e.kind === 'guided' ? (GUIDE[e.part] || GUIDE.am).t : e.title || 'An entry') + '</b><small>' + esc(sub) + '</small></span>';
     el.innerHTML = '<button type="button" class="jn-card jn-otd" id="otd-open"><span class="lbl">' + icon('history') + esc(hit.lbl) + '</span><span class="row">' + head + '</span>' + (txt ? '<p>' + esc(txt) + '</p>' : '') + '</button>';
     $('#otd-open').onclick = function () { openAny(e); };
@@ -2336,7 +2375,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var n = wordsOf(e), body = e.title ? e.text : restOf(e.text);
     return '<div class="jn-card jn-wentry" role="button" tabindex="0" data-wedit="' + e.id + '"><div class="hd"><span class="ic">' + icon('pen') + '</span><b>' + esc(e.title || firstLine(e.text) || 'Photos') + '</b><time>' + clock(e.at) + '</time></div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button>' +
       (e.prompt ? '<small class="pr">' + esc(e.prompt) + '</small>' : '') + (body ? '<p class="jn-wtext">' + esc(body) + '</p>' : '') + photoGrid(photosOf(e), 'jn-wphotos') +
-      '<div class="ft">' + (e.mood ? '<span class="fm">' + face(e.mood) + '</span><span style="color:' + mcol(e.mood) + ';font-weight:600">' + MOODS[e.mood] + '</span><span>\u00b7</span>' : '') + '<span style="text-transform:none">' + plural(n, 'word') + '</span></div></div>';
+      '<div class="ft">' + (e.mood ? '<span class="fm">' + face(e.mood) + '</span><span style="color:' + mtxt(e.mood) + ';font-weight:600">' + MOODS[e.mood] + '</span><span>\u00b7</span>' : '') + '<span style="text-transform:none">' + plural(n, 'word') + '</span></div></div>';
   }
   function entryCard(e) {
     if (e.kind === 'write') return writeCard(e);
@@ -2347,7 +2386,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     }
     var acts = (e.acts || []).map(function (id) { var a = actOf(id); return '<span>' + icon(a.ic) + esc(a.name.toLowerCase()) + '</span>'; }).join('');
     var feels = (e.feels || []).map(function (f) { return '<span>' + esc(FEEL[f] || f) + '</span>'; }).join('');
-    return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b style="color:' + (e.mood ? mcol(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
+    return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b style="color:' + (e.mood ? mtxt(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
       (acts ? '<div class="jn-tags">' + acts + '</div>' : '') + (feels ? '<div class="jn-feels">' + feels + '</div>' : '') +
       (e.note ? '<p class="jn-note">' + esc(e.note) + '</p>' : '') + photoGrid(photosOf(e), 'jn-photos') +
       '</div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button></div>';
@@ -2409,7 +2448,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   }
   function renderActs() {
     if (!NW) return;
-    var hide = S.hidden, h = '<div class="jn-acthead">' + (NW.mood ? '<span class="f">' + face(NW.mood) + '</span><span><b style="color:' + mcol(NW.mood) + '">' + MOODS[NW.mood] + '</b><small>' + esc(whenText()) + '</small></span><button type="button" class="ui-btn gray sm" id="nw-mood">Change</button>' : '') + '</div>';
+    var hide = S.hidden, h = '<div class="jn-acthead">' + (NW.mood ? '<span class="f">' + face(NW.mood) + '</span><span><b style="color:' + mtxt(NW.mood) + '">' + MOODS[NW.mood] + '</b><small>' + esc(whenText()) + '</small></span><button type="button" class="ui-btn gray sm" id="nw-mood">Change</button>' : '') + '</div>';
     h += '<div class="jn-card jn-group"><h4>Feelings<span>' + (NW.feels.length ? NW.feels.length + ' chosen' : 'Tap all that fit') + '</span></h4><div class="ui-chips">' + FEELS.map(function (f) { return '<button type="button" class="ui-chip' + (NW.feels.indexOf(f[0]) >= 0 ? ' on' : '') + '" data-feel="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
     var groups = GROUPS.map(function (g) { return [g[0], g[1], g[2].map(function (a) { return a[0]; })]; });
     if (S.mine.length) groups.unshift(['mine', 'Yours', S.mine.map(function (a) { return a.id; })]);
