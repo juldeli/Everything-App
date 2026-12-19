@@ -178,6 +178,16 @@ async function winning(wish: string, key: string, code: string, device: string, 
     // The most rated few for each term in turn, so a narrow focus is not crowded out by a big general term.
     const seen = new Set<number>();
     const pick: { a: StoreApp; t: string }[] = [];
+    // The app they named comes first, however few ratings it has (19 December: Dunk Shot has 3,083, so it lost to the
+    // dunking games with more and was never shown).
+    const plain = (n: string) => n.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (mine) {
+      const named = lists[0].find((a) => plain(a.name) === own || plain(a.name.split(/[:\-–—]/)[0]) === own);
+      if (named) {
+        seen.add(named.id);
+        pick.push({ a: named, t: own });
+      }
+    }
     lists.forEach((list, i) =>
       list
         .filter((a) => a.ratings >= 20)
