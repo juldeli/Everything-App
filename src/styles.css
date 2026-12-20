@@ -1735,3 +1735,105 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .h-next.is-low .h-next-phone { top: 12px; right: 12px; border-radius: 16px 16px 0 0; }
 .h-next.is-low .h-next-pic { border-radius: 12px 12px 0 0; }
 .h-next .h-next-item:active { transform: scale(.97); }
+
+/* ---------- The paywall and the plan page (0.76, Julian's picks of 19 December: claude/Pay flow plan.md) ---------- */
+.pw { background: var(--paper); color: var(--ink); }
+.pw-top, .pw-body, .pw-foot { padding-left: 20px !important; padding-right: 20px !important; }
+.pw-top { padding-left: 14px !important; padding-top: max(8px, env(safe-area-inset-top)); }
+.pw-top { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 6px 4px 0; }
+.pw-not { appearance: none; border: 0; background: var(--card); color: var(--ink); font: 600 15px/1 var(--font); padding: 11px 16px; border-radius: 999px; min-height: 40px; cursor: pointer; }
+.pw-not:active { transform: scale(.96); }
+.pw-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 0 0; overflow: hidden; }
+.pw-title { font: 700 30px/1.1 var(--display); letter-spacing: -.02em; margin: 18px 0 6px; text-wrap: balance; }
+.pw-sub { font-size: 16px; line-height: 1.4; color: var(--ink2); margin: 0 0 12px; text-wrap: pretty; }
+.pw-kicker { display: block; font: 600 13px/1.2 var(--font); color: var(--ink2); margin-bottom: 4px; }
+.pw-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--card); color: var(--ink); }
+.pw-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; }
+.pw-list li { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 1.3; }
+.pw-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 0 max(14px, env(safe-area-inset-bottom)); }
+.pw-go, .pw-alt { appearance: none; border: 0; width: 100%; min-height: 54px; border-radius: 999px; font: 650 17px/1 var(--font); cursor: pointer; transition: transform .15s ease, opacity .2s; }
+.pw-go { background: var(--ink); color: var(--paper); }
+.pw-alt { background: var(--card); color: var(--ink); }
+.pw-go:active, .pw-alt:active { transform: scale(.97); }
+.pw-go:disabled { opacity: .6; }
+.pw-link { appearance: none; border: 0; background: none; color: var(--ink2); font: 500 15px/1 var(--font); padding: 12px; min-height: 44px; cursor: pointer; }
+
+/* Page 1: their app, big. */
+.pw-hero { position: relative; flex: 1 1 auto; min-height: 150px; max-height: 330px; border-radius: 28px; overflow: hidden; container-type: size; }
+.pw-hero-name { position: absolute; left: 20px; top: 20px; right: 46%; display: flex; flex-direction: column; gap: 10px; z-index: 1; }
+.pw-hero-name .h-ban-icon { width: 46px; height: 46px; border-radius: 12px; margin: 0; }
+.pw-hero-name b { font-size: 24px; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.pw-hero .h-peek { top: 22px; right: 22px; bottom: -30px; left: auto; transform: none; width: min(44%, calc(100cqh * 0.6)); height: auto; aspect-ratio: auto; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .28)); }
+.pw-first .pw-title { margin-top: 20px; }
+
+/* Page 2: a switch between Monthly and Yearly, Yearly on and made to stand out. */
+.pw-plans .pw-title { margin: 10px 0 14px; }
+.pw-switch { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border-radius: 999px; padding: 4px; height: 52px; }
+.pw-switch button { position: relative; z-index: 1; appearance: none; border: 0; background: none; color: var(--ink2); font: 600 16px/1 var(--font); border-radius: 999px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: color .25s; }
+.pw-switch button.is-on { color: var(--ink); }
+.pw-thumb { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--paper); box-shadow: 0 2px 8px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .06); transition: transform .38s cubic-bezier(.32, .72, 0, 1), box-shadow .3s; }
+.is-year .pw-thumb { transform: translateX(100%); box-shadow: 0 2px 8px rgba(0, 0, 0, .12), 0 0 0 2px var(--coral); }
+.pw-save { font: 700 12px/1 var(--font); font-style: normal; color: #fff; background: var(--coral); padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.is-year .pw-save { animation: pw-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes pw-pop { from { transform: scale(.6); } to { transform: scale(1); } }
+.pw-price { flex: none; display: flex; flex-direction: column; gap: 4px; margin: 16px 0 10px; padding: 16px 18px; border-radius: 22px; background: var(--card); animation: pw-in .3s ease-out both; }
+.is-year .pw-price { background: color-mix(in srgb, var(--coral) 11%, var(--paper)); box-shadow: inset 0 0 0 2px var(--coral); }
+.pw-billed { font-size: 17px; color: var(--ink); }
+.pw-billed b { font: 750 38px/1 var(--display); letter-spacing: -.03em; margin-right: 2px; }
+.pw-per { font-size: 15px; color: var(--ink2); }
+@keyframes pw-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pw-perks { position: relative; list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; }
+.pw-perks li { flex: none; display: flex; align-items: center; gap: 12px; min-height: 38px; font-size: 15.5px; line-height: 1.25; animation: pw-in .3s ease-out both; animation-delay: calc(var(--i, 0) * 25ms); }
+.pw-perks .pw-ico { width: 28px; height: 28px; border-radius: 8px; }
+.pw-perk { flex: 1; min-width: 0; }
+.pw-perks li.is-year:not(.is-off) .pw-ico { background: color-mix(in srgb, var(--coral) 16%, var(--paper)); color: color-mix(in srgb, var(--coral) 70%, var(--ink)); }
+.pw-perks li.is-off { color: var(--ink2); }
+.pw-tag { flex: none; font: 600 12px/1 var(--font); color: var(--ink2); background: var(--card); padding: 5px 8px; border-radius: 999px; }
+.pw-perks li.is-year:not(.is-off) .pw-tag { background: none; padding: 0; color: color-mix(in srgb, var(--coral) 70%, var(--ink)); }
+.pw-more button { appearance: none; border: 0; background: none; padding: 8px 0; min-height: 38px; color: var(--ink); font: 600 15px/1 var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pw-perks-all { overflow: visible; gap: 6px; }
+.pw-renew { margin: 2px 0 0; text-align: center; font-size: 13px; line-height: 1.35; color: var(--ink2); }
+.pw-legal { display: flex; justify-content: center; gap: 4px; }
+.pw-legal button, .pw-legal a { appearance: none; border: 0; background: none; color: var(--ink2); font: 500 13px/1 var(--font); padding: 10px 12px; min-height: 36px; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; }
+
+/* The second-app paywall: what they asked for, with its picture. */
+.pw-wish { flex: none; position: relative; display: flex; gap: 12px; min-height: 132px; margin: 6px 0 14px; padding: 18px; border-radius: 26px; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--g, #c7c7cc) 26%, var(--paper)), color-mix(in srgb, var(--g, #c7c7cc) 52%, var(--paper))); }
+.pw-wish-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 1; }
+.pw-wish-text b { font: 700 24px/1.12 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.pw-wish-sub { font-size: 14px; line-height: 1.35; color: color-mix(in srgb, var(--ink) 72%, transparent); margin-top: 6px; }
+.pw-wish-phone { flex: none; align-self: flex-end; width: 92px; height: 120px; margin: 0 -2px -34px 0; padding: 4px 4px 0; border-radius: 20px 20px 0 0; background: #111; }
+.pw-wish-phone span { display: block; width: 100%; height: 100%; border-radius: 16px 16px 0 0; background: #fff center top / cover no-repeat; }
+
+/* After paying. */
+.pw-done .pw-body { justify-content: center; align-items: center; text-align: center; }
+.pw-badge { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); animation: pw-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.pw-done .pw-title { margin-top: 22px; }
+
+/* The plan page. */
+.pw-card { flex: none; display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 18px; border-radius: 22px; background: var(--paper); }
+html[data-dark='1'] .pw-card { background: #1c1c1e; }
+.pw-card-name { font: 700 28px/1.1 var(--display); letter-spacing: -.02em; }
+.pw-card-price { font-size: 15px; color: var(--ink2); margin-bottom: 8px; }
+.pw-meter { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; font-size: 14px; color: var(--ink2); }
+.pw-meter b { color: var(--ink); font-weight: 600; }
+.pw-meter i { display: block; height: 6px; border-radius: 99px; background: var(--card); position: relative; overflow: hidden; }
+.pw-meter i::after { content: ''; position: absolute; inset: 0; width: calc(var(--f, 0) * 100%); background: var(--ink); border-radius: inherit; transition: width .5s ease-out; }
+.pw-card .pw-go { margin-top: 14px; }
+.pw-why { display: flex; flex-direction: column; gap: 8px; }
+.pw-opt { appearance: none; border: 0; width: 100%; min-height: 54px; padding: 0 16px; border-radius: 16px; background: var(--card); color: var(--ink); font: 500 16px/1.25 var(--font); text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.pw-opt svg { flex: none; width: 16px; height: 16px; color: var(--ink3, #c7c7cc); }
+.you .y-val { flex: none; color: var(--ink2); font-size: 16px; margin-right: 6px; }
+@media (max-height: 700px) {
+  .pw-title { font-size: 26px; margin-top: 10px; }
+  .pw-hero { max-height: 230px; }
+  .pw-price { margin: 12px 0 6px; padding: 12px 16px; }
+  .pw-billed b { font-size: 32px; }
+  .pw-perks li { min-height: 34px; }
+  .pw-wish { min-height: 112px; padding: 14px 16px; }
+  .pw-wish-text b { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw-thumb, .pw-price, .pw-perks li, .pw-save, .pw-badge { transition: none !important; animation: none !important; }
+}
+.pw-test + .scr .pw-top, .pw-test + .scr .scr-top { margin-top: 18px; }
+.pw-test { position: absolute; z-index: 5; left: 50%; top: max(4px, env(safe-area-inset-top)); transform: translateX(-50%); font: 600 11px/1 var(--font); color: var(--ink2); background: var(--card); padding: 5px 9px; border-radius: 999px; pointer-events: none; white-space: nowrap; }

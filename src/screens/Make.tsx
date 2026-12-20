@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
 import { Journey, useCalmFrame } from './Journey';
-import { appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, fixLook, frameDoc, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
+import { appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, fixLook, frameDoc, holdWish, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
 import { lintApp, lintAsk } from '../lib/lint';
+import { countEdit, needsPlan } from '../lib/plan';
 import { fontById } from '../lib/fonts';
 import { keep } from '../lib/keep';
 import { go, type Route } from '../lib/router';
@@ -45,7 +46,9 @@ export function Make({ route }: { route: Route }) {
   const old = editId ? getTools().find((t) => t.id === editId) : undefined;
   const oldWish = old && old.cfg.kind === 'app' ? old.cfg.wish : '';
   const [ask] = useState(() => (editId ? takeAsk(editId) : ''));
-  const [first] = useState(() => (editId ? '' : takeWish())); // typed on the first screen: start straight away
+  // A new app on a full library goes to the plans first, the wish still held for after (lib/plan.ts; off until plans are real).
+  const [gated] = useState(() => !editId && needsPlan());
+  const [first] = useState(() => (editId || gated ? '' : takeWish())); // typed on the first screen: start straight away
   const [text, setText] = useState(first);
   const [checking, setChecking] = useState(false);
   const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : first ? 'journey' : 'ask');
@@ -60,8 +63,15 @@ export function Make({ route }: { route: Route }) {
   const ai = useAi();
   useCalmFrame();
 
+  useEffect(() => {
+    if (gated) go('pay', { w: 'more' }, true);
+  }, [gated]);
   const run = (wish: string) => {
     // A new app is built on the journey: looks and questions, answered while it is made. A change is one rewrite.
+    if (!old && needsPlan()) {
+      holdWish(wish);
+      return go('pay', { w: 'more' });
+    }
     if (!old) {
       setRound((n) => n + 1);
       return setPhase('journey');
@@ -93,6 +103,7 @@ export function Make({ route }: { route: Route }) {
         setWhy(r.why);
         return setPhase('fail');
       }
+      if (old) countEdit();
       track('app_make', {
         stage: 'done',
         kind,
@@ -188,6 +199,7 @@ export function Make({ route }: { route: Route }) {
     go(old ? 't/' + old.id : '', undefined, true);
   };
 
+  if (gated) return <div className="scr" />;
   if (phase === 'journey')
     return (
       <Journey

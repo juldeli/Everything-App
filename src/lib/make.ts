@@ -1003,6 +1003,8 @@ let held: { id: string; ask: string } | null = null;
 let wishHeld = '';
 /** A wish typed on the first screen, handed to the builder in memory (never in the address). */
 export const holdWish = (w: string): void => void (wishHeld = w);
+/** The held wish without taking it (the paywall names it, then the builder takes it). */
+export const peekWish = (): string => wishHeld;
 export const takeWish = (): string => {
   const w = wishHeld;
   wishHeld = '';

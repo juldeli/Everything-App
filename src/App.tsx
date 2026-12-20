@@ -9,6 +9,8 @@ import { Builder } from './screens/Builder';
 import { Help } from './screens/Help';
 import { Home, Start } from './screens/Home';
 import { Make } from './screens/Make';
+import { Pay } from './screens/Pay';
+import { payOn } from './lib/plan';
 import { ToolHost } from './screens/ToolHost';
 import { You } from './screens/You';
 import { AiConsentHost } from './ui/consent';
@@ -24,7 +26,7 @@ export function App() {
   const askHelp = !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13';
   const [p0, p1] = route.parts;
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
-  const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : 'home';
+  const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && payOn() ? 'pay' : 'home';
 
   // A tool floods the screen with its own colour. The builder sets its own theme as you answer.
   useEffect(() => {
@@ -64,6 +66,8 @@ export function App() {
             </div>
           </div>
         )
+      ) : name === 'pay' ? (
+        <Pay key={route.q.w || 'first'} route={route} />
       ) : name === 'you' ? (
         <You />
       ) : name === 'start' ? (

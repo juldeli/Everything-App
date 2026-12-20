@@ -2527,6 +2527,69 @@ def look_all(browser, tag, width, height, dark):
     assert not sent, 'a look link of ready-made apps asks the server for nothing, and sends nothing to tracking or keep: ' + str(sent)
     ctx.close()
 
+def pay_flow(browser, tag, width, height, dark):
+    """The paywall (0.76, Julian's picks of 19 December): off everywhere, so a library with an app never shows it and a new
+    build is never stopped; with ?pay=1 it shows once after the first app, page 1 then the plans as a switch (Yearly on,
+    Monthly first), pretend buying, the done screen that never forces an app, the plan page and the cancel questions."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-pay')
+    ok = lambda route, body='{"ok":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    page.route('**/functions/v1/app-spike*', lambda route: ok(route, '{"ok":false}'))
+    page.route('**/functions/v1/ai', lambda route: ok(route, json.dumps({'ok': True, 'key': True, 'ai': True})))
+    page.route('**/functions/v1/net', lambda route: ok(route, '{"ok":false}'))
+    page.route('**/functions/v1/keep', lambda route: ok(route))
+    page.route('**/*posthog.com/**', lambda route: ok(route, '{}'))
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories')
+    page.wait_for_selector('.h-bans', timeout=15000); page.wait_for_timeout(1200)
+    assert page.locator('.pw').count() == 0, 'with plans off, the library never shows the paywall'
+    page.evaluate("location.hash = '#/make?k=x'"); page.wait_for_timeout(700)
+    assert page.locator('.pw').count() == 0, 'with plans off, making another app is never stopped'
+    page.evaluate("location.hash = '#/pay?w=more'"); page.wait_for_timeout(600)
+    assert page.locator('.pw').count() == 0, 'with plans off, the paywall address shows nothing to buy'
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1')
+    page.wait_for_selector('.pw-first', timeout=8000); page.wait_for_timeout(500)
+    r.check('paywall page 1 (their app)', shot=True)
+    assert page.locator('.pw-hero .h-peek').count() == 1, 'page 1 shows their own app, big'
+    assert page.locator('.pw-test').count() == 1, 'the pretend paywall says it is a test'
+    page.click('text=See plans'); page.wait_for_selector('.pw-plans'); page.wait_for_timeout(500)
+    tabs = [e.inner_text().split('\n')[0] for e in page.locator('.pw-switch button').all()]
+    assert tabs == ['Monthly', 'Yearly'], 'monthly is seen first, yearly second: ' + str(tabs)
+    assert page.locator('.pw-switch button.is-on').inner_text().startswith('Yearly'), 'yearly is on to start'
+    price = page.locator('.pw-price').inner_text()
+    assert '£39.99' in price and 'a day' in price, 'the billed price and the price a day show: ' + price
+    big = page.evaluate("() => [parseFloat(getComputedStyle(document.querySelector('.pw-billed b')).fontSize), parseFloat(getComputedStyle(document.querySelector('.pw-per')).fontSize)]")
+    assert big[0] > big[1] * 1.8, 'the billed price is the clearest price (Apple 3.1.2): ' + str(big)
+    r.check('paywall plans, yearly', shot=True)
+    page.locator('.pw-switch button').first.click(); page.wait_for_timeout(500)
+    assert '£6.99' in page.locator('.pw-price').inner_text(), 'monthly shows its price'
+    assert page.locator('.pw-perks li.is-off').count() >= 1 or page.locator('.pw-more').count() == 1, 'on monthly the yearly extras show locked'
+    r.check('paywall plans, monthly', shot=True)
+    page.locator('.pw-switch button').nth(1).click(); page.wait_for_timeout(300)
+    # Making another app on the free plan: the plans, named after what they asked for; after paying, that wish first.
+    page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
+    idea = page.locator('.h-next-item').first
+    words = idea.locator('.h-next-words').inner_text().strip().lower()
+    idea.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
+    assert words in page.locator('.pw-wish').inner_text().lower(), 'the second-app paywall names what they asked for: ' + words
+    r.check('paywall for a second app', shot=True)
+    page.click('.pw-go'); page.wait_for_selector('.pw-done', timeout=6000); page.wait_for_timeout(600)
+    assert page.locator('.pw-alt', has_text='Make something else').count() == 1, 'after paying, never forced: something else is offered'
+    assert words.split()[0] in page.locator('.pw-go').inner_text().lower(), 'after paying, what they asked for comes first'
+    r.check('paywall after paying', shot=True)
+    assert 'Yearly' in page.locator('.pw-title').inner_text()
+    page.evaluate("location.hash = '#/you'"); page.wait_for_selector('.you'); page.wait_for_timeout(400)
+    assert 'Yearly' in page.locator('.y-row', has_text='Your plan').inner_text(), 'You shows the plan'
+    page.locator('.y-row', has_text='Your plan').click(); page.wait_for_selector('.pw-page'); page.wait_for_timeout(400)
+    r.check('plan page', shot=True)
+    page.locator('.y-row', has_text='Cancel').click(); page.wait_for_timeout(400)
+    assert page.locator('.pw-opt').count() == 4, 'cancelling asks why first'
+    page.locator('.pw-opt').nth(3).click(); page.wait_for_timeout(400)
+    how = page.locator('.k-sheet').inner_text()
+    assert 'Subscriptions' in how and 'Cancel in Apple' not in how, 'plain words for where cancelling is, no Cancel in Apple button'
+    r.check('cancel, how', shot=True)
+    ctx.close()
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -2579,6 +2642,10 @@ def main():
                     if not only or '--only-ai' in only: look_all(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-look-all] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: pay_flow(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-pay] STOPPED: {type(e).__name__}: {str(e)[:500]}')
                 try:
                     if not only or '--only-ai' in only: first_tips(browser, tag, w, h, dark)
                 except Exception as e:

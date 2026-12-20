@@ -13,6 +13,7 @@ import { useCalmFrame } from './Journey';
 import { markStyle, useLook } from './Home';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
+import { payOn, usePlan } from '../lib/plan';
 
 const ICON = import.meta.env.BASE_URL + 'icon-192.png';
 
@@ -39,6 +40,8 @@ export function You() {
   const apps = Array.isArray(tools) ? tools.length : 0;
   const list = (Array.isArray(tools) ? (tools as Tool[]) : []).slice().reverse();
   const made7 = list.filter((t) => Date.now() - t.made < 7 * 86400000).length;
+  const plan = usePlan();
+  const planName = plan.tier === 'year' ? 'Yearly' : plan.tier === 'month' ? 'Monthly' : 'Free';
   useCalmFrame();
   return (
     <div className="scr you">
@@ -87,6 +90,16 @@ export function You() {
             </button>
           )}
         </div>
+        {payOn() && (
+          <div className="y-group">
+            <button type="button" className="y-row y-link" onClick={() => go('pay', { w: 'plan' })}>
+              <span className="y-ico" style={{ ['--t' as string]: '#ff9500' }}><LineIcon name="star" size={18} /></span>
+              <span className="r-main"><span className="r-title">Your plan</span></span>
+              <span className="y-val">{planName}</span>
+              <I.next />
+            </button>
+          </div>
+        )}
         {/* Then the settings, grouped as Settings groups them: what is shared, this app, help, and the one that wipes. */}
         <div className="y-group">
           {!PREVIEW && s.age !== 'u13' && (

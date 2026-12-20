@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
+import { firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
@@ -533,7 +534,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
 }
 
 /** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
-function AppPeek({ tool, n }: { tool: Tool; n: number }) {
+export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   const html = useStore<string>('app:' + tool.id, '');
   const data = useStore<Record<string, unknown>>('d:' + tool.id, {});
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
@@ -769,6 +770,12 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   // Arriving by a screen change, the page itself slides or rises into place: the cards do not rise in one by one as
   // well (two animations at once looked messy coming back from an app; Julian, 16 December).
   const [byMove] = useState(isMoving);
+  // Once, when they come back from their first app on the free plan: the first paywall (off until plans are real).
+  useEffect(() => {
+    if (!payOn() || firstSeen() || getPlan().tier !== 'free' || all.length !== 1) return;
+    const id = window.setTimeout(() => go('pay', { w: 'first' }), 450);
+    return () => window.clearTimeout(id);
+  }, [all.length]);
   return (
     <div className={cx('scr h-v2 h-lib2', byMove && 'is-moved')}>
       {/* The page behind the apps takes their colours (Julian, 14 December: "number 3"): a soft light from each of the
