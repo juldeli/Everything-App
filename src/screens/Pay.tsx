@@ -21,6 +21,7 @@ import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, confetti, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
+import { FirstV, PlansV, type V, payVersion } from './PayV';
 import { AppPeek, markStyle, useLook } from './Home';
 
 type Paid = Exclude<Tier, 'free'>;
@@ -46,10 +47,20 @@ export function Pay({ route }: { route: Route }) {
 }
 
 function Screen({ w }: { w: string }) {
+  const v = payVersion();
+  if (v && w === 'first') return <FirstPick v={v} />;
+  if (v && w === 'more') return <PlansV v={v} w="more" wish={peekWish() || undefined} />;
   if (w === 'plan') return <PlanPage />;
   if (w === 'done') return <Done />;
   if (w === 'more') return <More />;
   return <First />;
+}
+
+/** A cleaned version's first paywall: page 1 then the plans (A, B), or C's one page. */
+function FirstPick({ v }: { v: V }) {
+  const [page, setPage] = useState(1);
+  if (v === 'c' || page === 2) return <PlansV v={v} w="first" />;
+  return <FirstV v={v} onNext={() => setPage(2)} />;
 }
 
 /** Leave the paywall: back to their apps, the wish they held kept for later. */

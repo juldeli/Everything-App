@@ -2690,6 +2690,55 @@ def kind_questions(browser, tag, width, height, dark):
     assert 'Not sure yet' not in (n | n2 | n3) and 'You choose' in (n | n2 | n3), 'no question offers "Not sure yet": ' + str(n | n2 | n3)
     ctx.close()
 
+# The clean spec for the paywall (project doc "Paywall visual research", 20 Dec 2026), measured on a cleaned version.
+PV_JS = """() => {
+  const root = document.querySelector('.pv'); if (!root) return ['no cleaned paywall on screen'];
+  const out = [];
+  const seen = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0'; };
+  const texts = [...root.querySelectorAll('*')].filter((e) => seen(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  const words = texts.filter((e) => !e.closest('.pv-legal')).map((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')).join(' ').split(/\\s+/).filter((w) => /[a-z0-9£]/i.test(w));
+  if (words.length > 40) out.push(words.length + ' words (40 at most): ' + words.join(' '));
+  const sizes = new Set(texts.map((e) => getComputedStyle(e).fontSize));
+  if (sizes.size > 3) out.push('text sizes ' + [...sizes].join(', ') + ' (three at most)');
+  const weights = new Set(texts.map((e) => getComputedStyle(e).fontWeight));
+  if (weights.size > 2) out.push('weights ' + [...weights].join(', ') + ' (two at most)');
+  const coral = getComputedStyle(document.querySelector('.app')).getPropertyValue('--coral').trim();
+  const c = document.createElement('i'); c.style.color = coral; document.body.appendChild(c); const cc = getComputedStyle(c).color; c.remove();
+  for (const e of root.querySelectorAll('*')) { if (!seen(e)) continue; const s = getComputedStyle(e); if ((s.backgroundColor === cc || s.color === cc) && !e.matches('.pv-go, .pv-switch em')) out.push('coral on ' + e.className); }
+  if (root.scrollHeight > root.clientHeight + 1) out.push('the page scrolls by ' + (root.scrollHeight - root.clientHeight));
+  const ok = [8, 12, 16, 24, 32, 40, 48];
+  const st = root.querySelector('.pv-stack'), kids = [...(st ? st.children : [])].filter(seen);
+  for (let i = 1; i < kids.length; i++) { const g = Math.round(kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom); if (!ok.includes(g)) out.push('a gap of ' + g + ' (not on the 8-point scale)'); }
+  const lefts = new Set([...root.querySelectorAll('.pv-h, .pv-sub, .pv-lines li, .pv-price, .pv-small, .pv-legal')].filter(seen).map((e) => Math.round(e.getBoundingClientRect().left)));
+  if (lefts.size > 1) out.push('words on ' + lefts.size + ' left edges: ' + [...lefts].join(', '));
+  return out;
+}"""
+
+def pay_versions(browser, tag, width, height, dark):
+    """The three cleaned paywalls (?pay=1&v=a|b|c) each keep the clean spec on every screen."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-payv')
+    ok = lambda route, body='{"ok":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    page.route('**/functions/v1/**', lambda route: ok(route, '{"ok":false}'))
+    page.route('**/functions/v1/ai', lambda route: ok(route, json.dumps({'ok': True, 'key': True, 'ai': True})))
+    for v in 'abc':
+        page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1&v={v}')
+        page.wait_for_selector('.pv', timeout=8000); page.wait_for_timeout(700)
+        def check(where):
+            bad = page.evaluate(PV_JS)
+            assert not bad, f'cleaned paywall {v}, {where}: ' + '; '.join(bad[:5])
+            r.check(f'cleaned paywall {v}, {where}', shot=True)
+        check('first')
+        if v != 'c':
+            page.locator('.pv-go').click(); page.wait_for_selector('.pv-p2'); page.wait_for_timeout(500); check('plans')
+            page.locator('.pv-switch button').first.click(); page.wait_for_timeout(400); check('monthly')
+        page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(400)
+        page.locator('.h-next-item').first.click(); page.wait_for_selector('.pv-p2', timeout=6000); page.wait_for_timeout(500); check('second app')
+        page.locator('.pv-x').click(); page.wait_for_timeout(400)
+        assert page.locator('.pv').count() == 0, 'the X leaves the paywall'
+    ctx.close()
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -2746,6 +2795,10 @@ def main():
                     if not only or '--only-ai' in only: kind_questions(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-kinds] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: pay_versions(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-payv] STOPPED: {type(e).__name__}: {str(e)[:500]}')
                 try:
                     if not only or '--only-ai' in only: pay_flow(browser, tag, w, h, dark)
                 except Exception as e:
