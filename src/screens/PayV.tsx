@@ -207,7 +207,7 @@ export function FirstV({ v, onNext }: { v: V; onNext: () => void }) {
       <Hero tool={app} size={v === 'b' ? 'big' : 'mid'} />
       <div className="pv-stack">
         <h1 className="pv-h">Your app is ready</h1>
-        {v === 'a' ? <Lines items={['Up to 20 apps with Yearly', 'Change any app any time', 'Fixed free if it is wrong']} /> : <p className="pv-sub">Make more apps, change any of them.</p>}
+        {v === 'a' ? <Lines items={['Up to 20 apps with Yearly', 'Change any app, 10 times a month', 'New apps first with Yearly']} /> : <p className="pv-sub">Make more apps, change any of them.</p>}
       </div>
       <div className="pv-foot">
         <Go label="See plans" onClick={() => (sfx('pick'), onNext())} />

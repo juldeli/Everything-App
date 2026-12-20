@@ -425,6 +425,11 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       setAt(1);
       return;
     }
+    // Nothing to pick on the look step for this kind (or no looks came): never left waiting there (the review, 20 Dec).
+    if (at === 0 && look !== null && (!st || !st.look)) {
+      setAt(1);
+      return;
+    }
     if (st && look !== null && !st.font && font === undefined) setFont(null);
     if (st && look !== null && !st.colour && accent === undefined) setAccent(null);
     // A kind of app made by hand already (flashcards, a habit tracker): loaded as soon as the first step says so.
@@ -714,8 +719,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   // something needs to happen… there's no estimated time remaining, there's just a stopwatch"). a: watch it being built,
   // big; b: play while you wait; c: both. Each shows the time left, worked out from how fast the code is arriving.
   const wv = waitVariant();
-  const thumbEl =
-    thumb && !d.model ? (
+  const thumbEl = !wv
+    ? null
+    : thumb && !d.model ? (
       kitOf(thumb) ? (
         <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, lookObj, true), {}, undefined, null, font || null, accent)} />
       ) : (

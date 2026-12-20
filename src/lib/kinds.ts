@@ -8,9 +8,9 @@
 //   game       no               no     no       one at most (how it is drawn)
 //   tracker    yes              yes    yes      none (our look cards ask it)
 //   list       yes              yes    yes      none
-//   tool       yes              yes    yes      none
+//   tool       yes              yes    yes      one at most (a themed timer or toy: how it is drawn)
 //   learning   yes              yes    yes      none
-//   other      yes              yes    yes      none
+//   other      yes              yes    yes      one at most (a pet, a toy: how it is drawn)
 //   named copy (any kind): no look cards, font, colour or look question; it takes the first look ("Like …").
 //
 // The AI's other questions (what it must do) are asked for every kind; the name is asked for every kind.
@@ -23,12 +23,12 @@ export const KINDS: Record<Sort, { look: boolean; font: boolean; colour: boolean
   game: { look: false, font: false, colour: false, lookQs: 1 },
   tracker: { look: true, font: true, colour: true, lookQs: 0 },
   list: { look: true, font: true, colour: true, lookQs: 0 },
-  tool: { look: true, font: true, colour: true, lookQs: 0 },
+  tool: { look: true, font: true, colour: true, lookQs: 1 },
   learning: { look: true, font: true, colour: true, lookQs: 0 },
-  other: { look: true, font: true, colour: true, lookQs: 0 },
+  other: { look: true, font: true, colour: true, lookQs: 1 },
 };
 
-const GAME = /\b(game|games|play|player|players|arcade|clone of|level|levels|score|highscore|retro bowl|flappy|wordle|tetris|snake|pong|puzzle|platformer|shooter|racing|runner|dunk|dunk shot|chess|sudoku|crossword|trivia game|quiz game)\b/i;
+const GAME = /\b(game|games|arcade|highscore|retro bowl|flappy|wordle|tetris|snake game|pong|platformer|shooter|dunk shot|sudoku|crossword|trivia game|quiz game)\b/i;
 const TRACK = /\b(tracker|track|log|logger|counter|streak|diary|journal|habit|habits|calorie|calories|weight|sleep|period|mood|water)\b/i;
 const LIST = /\b(list|lists|to[- ]?do|todo|planner|plan|schedule|calendar|shopping|groceries|checklist|tasks?)\b/i;
 const TOOL = /\b(calculator|converter|timer|stopwatch|tool|generator|splitter|split|budget|countdown)\b/i;
@@ -52,17 +52,24 @@ const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
  *  AI's copy line or its list of leaders, and only when the name is really in the person's own words. */
 export function copyOf(b: Pick<Brief, 'like' | 'copy'>, wish: string): string {
   const w = ' ' + words(wish).join(' ') + ' ';
-  for (const raw of [b.copy || '', ...(b.like || '').split(/,|\band\b/)]) {
+  // A leader from the AI's like list counts only when the wish is little more than its name ("make me a quizlet"):
+  // "a mood tracker" must not count as a copy of an app called Mood Tracker (the review, 20 Dec).
+  const filler = new Set(['make', 'me', 'a', 'an', 'the', 'my', 'like', 'app', 'clone', 'of', 'copy', 'game', 'please', 'build', 'i', 'want']);
+  const rest = (ws: string[]) => words(wish).filter((x) => !filler.has(x) && !ws.includes(x)).length;
+  for (const [i, raw] of [b.copy || '', ...(b.like || '').split(/,|\band\b/)].entries()) {
     const name = raw.trim();
     const ws = words(name);
     if (!ws.length || ws.every((x) => PLAIN.has(x))) continue;
-    if (w.includes(' ' + ws.join(' ') + ' ') || w.includes(' ' + ws.join('') + ' ')) return name.slice(0, 40);
+    if (!(w.includes(' ' + ws.join(' ') + ' ') || w.includes(' ' + ws.join('') + ' '))) continue;
+    if (i > 0 && rest(ws) > 1) continue;
+    return name.slice(0, 40);
   }
   return '';
 }
 
 /** A question about how it looks (its look, style, art, how it is drawn). */
-export const isLookQ = (q: Pick<Q, 'ask'>): boolean => /\b(look|looks|style|styled|drawn|draw|art|graphics|visuals?|colou?rs?|theme|aesthetic)\b/i.test(q.ask);
+export const isLookQ = (q: Pick<Q, 'ask'>): boolean =>
+  /\b(how should (it|the \w+) (look|be drawn)|be drawn|drawn\?|art style|look and feel|its look|the look|graphics|visual style|colour scheme|color scheme|aesthetic)\b/i.test(q.ask);
 
 /** What this build asks, by kind. */
 export function stepsFor(b: Brief, wish: string) {

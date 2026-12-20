@@ -195,7 +195,7 @@ function context(t: string): Chip[] {
   const k = kind as Kind;
   const more = twisted(t);
   const own = !more && topic && topic.kinds.includes(k) ? topic.plain : [];
-  for (const p of [...own, ...KPLAIN[k]]) push({ label: p, next: join(t, p) });
+  for (const p of [...own, ...KPLAIN[k]].map((x) => (more ? x.replace(/^with /, 'and ') : x))) push({ label: p, next: join(t, p) });
   if ((k === 'game' || k === 'timer') && !more && topic?.wild[0] && out.length === 4) out[3] = { label: topic.wild[0], next: join(t, topic.wild[0]), wild: true };
   return out;
 }

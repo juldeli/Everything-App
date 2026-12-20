@@ -482,7 +482,12 @@ export function answersText(b: Brief, ans: Record<string, Answer>): string {
     .filter((q) => q.when === 'design')
     .map((q) => {
       const lines = said(q, ans[q.id]);
-      const none = ans[q.id]?.none ? `- “${noneOf(q)}”: no answer to this one, so keep this part simple and choose sensible defaults for them` : '';
+      const nw = noneOf(q);
+      const none = ans[q.id]?.none
+        ? nw === 'You choose'
+          ? `- “You choose”: they left this to you, so decide for them, generously`
+          : `- “${nw}”: no answer to this one, so keep this part simple and choose sensible defaults for them`
+        : '';
       return `${q.ask}\n${lines.length ? lines.map((x) => '- ' + x).join('\n') : none || '- (left to you: decide for them, generously)'}`;
     })
     .join('\n\n');
