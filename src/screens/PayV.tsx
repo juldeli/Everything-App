@@ -46,8 +46,11 @@ export function payVersion(w = 'first'): V | '' {
   if (typeof location === 'undefined' || !payDemo()) return '';
   const pick: V = w === 'more' ? 'c' : 'a';
   try {
-    const v = new URLSearchParams(location.search).get('v');
+    const q = new URLSearchParams(location.search);
+    const v = q.get('v');
     if (v === 'a' || v === 'b' || v === 'c' || v === '0') sessionStorage.setItem('pay-v', v);
+    // A link with the switch and no version means the suggestion again (the review: a deck link's ?v=b stuck for the tab).
+    else if (q.get('pay') === '1' && v === null) sessionStorage.removeItem('pay-v');
     const s = sessionStorage.getItem('pay-v');
     if (s === '0') return '';
     return s === 'a' || s === 'b' || s === 'c' ? s : pick;

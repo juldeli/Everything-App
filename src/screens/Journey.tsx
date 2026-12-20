@@ -333,6 +333,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   // first question asks what else goes in, from what the ready-made one already has. A wish that names the app it is
   // modelled on ("make me a Quizlet") gets everything, so is not asked.
   const featQ = useRef<Q | null>(null);
+  const whichSeen = useRef(false); // "Which one?" shown, tracked once
 
   const lookObj = look && typeof look !== 'string' ? look : null;
   const brief = readBrief(ask.current.text, ask.current.state === 'done');
@@ -345,7 +346,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
   const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
   const allDone = ask.current.state === 'done' && look !== null && qs.every((x) => ans[x.id]);
-  where.current = look === null ? (brief.looks.length ? 'look' : 'reading') : at <= qs.length ? `question ${at} of ${qs.length}` : font === undefined && brief.looks.length ? 'font' : accent === undefined && lookObj ? 'colour' : named === undefined ? 'name' : (brief.imp || brief.first) && !impDone ? (brief.first ? 'first things' : 'bring in') : 'waiting';
+  where.current = brief.which && ask.current.state === 'done' ? 'which' : look === null ? (brief.looks.length ? 'look' : 'reading') : at <= qs.length ? `question ${at} of ${qs.length}` : font === undefined && brief.looks.length ? 'font' : accent === undefined && lookObj ? 'colour' : named === undefined ? 'name' : (brief.imp || brief.first) && !impDone ? (brief.first ? 'first things' : 'bring in') : 'waiting';
 
   const run = (which: 'ask' | 'design' | 'code' | 'edit', r: Run, body: Record<string, unknown>) => {
     r.state = 'run';
@@ -399,7 +400,13 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       if (age !== 'adult') return void (ask18 || setAsk18(true));
     }
     // Two App Store apps have the name they typed: nothing goes on until they say which (the screen below asks).
-    if (brief.which && a.state === 'done') return;
+    if (brief.which && a.state === 'done') {
+      if (!whichSeen.current) {
+        whichSeen.current = true;
+        track('app_journey', { step: 'which', shown: brief.which.opts.length });
+      }
+      return;
+    }
     // Kept once the AI has taken the wish on (its first look is in), never for a wish it turned down.
     if (!keptWish.current && (brief.looks.length || a.state === 'done')) {
       keptWish.current = true;
@@ -677,8 +684,10 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const pct = d.model
     ? Math.round(30 + 70 * (c.state === 'done' ? 1 : c.state === 'run' ? Math.min(0.95, (Date.now() - c.t0) / 30000) : 0))
     : Math.round((brief.looks.length ? 4 : 0) + 26 * (d.state === 'done' ? 1 : Math.min(0.95, d.text.length / 15000)) + 70 * (c.state === 'done' ? 1 : Math.min(0.97, c.text.length / 50000)));
-  const status =
-    !brief.looks.length && look === null
+  const picking = !!brief.which && ask.current.state === 'done';
+  const status = picking
+    ? 'Which app did you mean?'
+    : !brief.looks.length && look === null
       ? 'Reading what you asked for'
       : look === null
         ? 'Pick a look and the build starts'
@@ -752,20 +761,20 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     // Two App Store apps have the name they typed (20 December: NeatEat is also an Italian farm shop app): which did they
     // mean? Their names and taglines in words only, never the apps' icons or pictures. Then the first step runs again for it.
     const w = brief.which;
-    const repick = (id: number, cc: string) => {
+    const repick = (id: number, cc: string, name = '') => {
       sfx('pick');
-      track('app_journey', { step: 'which', n: w.opts.findIndex((o) => o.id === id) });
+      track('app_journey', { step: 'which', n: id ? w.opts.findIndex((o) => o.id === id) : 'other' });
       ask.current = fresh();
-      run('ask', ask.current, { pick: { id, cc } });
+      run('ask', ask.current, { pick: { id, cc, name } });
       tick();
     };
     body = (
       <div className="jn-q jn-which">
         <h2 className="jn-ask">{w.q}</h2>
         <p className="small muted">More than one app has that name.</p>
-        <div className="jn-opts">
+        <div className="jn-opts jn-which-opts">
           {w.opts.map((o) => (
-            <button key={o.id} type="button" className="jn-opt" onClick={() => repick(o.id, o.cc)}>
+            <button key={o.id} type="button" className="jn-opt" onClick={() => repick(o.id, o.cc, o.name)}>
               <b>{o.name}</b>
               <span className="jn-eg">{o.sub}</span>
             </button>
@@ -773,7 +782,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </div>
         <button type="button" className="jn-none" onClick={() => repick(0, 'gb')}>
           <LineIcon name="question" size={20} />
-          <b>None of these</b>
+          <b>A different app</b>
         </button>
       </div>
     );
@@ -1156,7 +1165,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           <span className="mk-bar" aria-hidden="true">
             <i style={{ width: pct + '%' }} />
           </span>
-          <span className="small muted">Stay on this screen. It is being built while you choose.</span>
+          <span className="small muted">{picking ? 'Tap the one you use, and it starts.' : 'Stay on this screen. It is being built while you choose.'}</span>
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} data-phone style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">

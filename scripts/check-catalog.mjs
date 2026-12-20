@@ -503,17 +503,43 @@ try {
           same('which one: names and taglines kept, a bad option dropped', wh.which && wh.which.opts.map((o) => o.name + '/' + o.sub + '/' + o.cc), ['NeatEat/Meal Planner/gb', 'NeatEat/Food & Drink, by Neat Srl/it']);
           same('which one needs two', nb(['{"t":"which","opts":[{"id":1,"name":"A"}]}']).which, null);
           same('copies by name, taglines aside', [copiesModel('calories', 'Cal AI - Calorie Tracker'), copiesModel('meals', 'NeatEat'), copiesModel('flashcards', 'Quizlet: AI-powered Flashcards')], [true, false, true]);
-          // The three lists agree: each page's MODEL line, the phone's MODEL_COPIES and the server's.
-          const srv = readFileSync(root + 'supabase/functions/make/index.ts', 'utf8');
-          const block = (srv.match(/const MODEL_COPIES: Record<string, string\[\]> = \{([\s\S]*?)\n\};/) || [])[1] || '';
+          // Each page's MODEL line is the list of apps that ready-made app copies (one list, in names.ts, for phone and server).
           for (const id of MODEL_IDS) {
             const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
             const line = ((page.match(/MODEL:\s*([^\n]*?)\s*(?:--|\n)/) || [])[1] || '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
             same(`the apps the ready-made ${id} app copies match its MODEL line`, [...MODEL_COPIES[id]], line);
-            const row = (block.match(new RegExp(`\\n\\s*${id}: \\[([^\\]]*)\\]`)) || [])[1] || '';
-            const srvList = [...row.matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"/g)].map((m) => (m[1] ?? m[2]).replace(/\\'/g, "'"));
-            same(`the server knows which apps the ready-made ${id} app copies`, srvList, [...MODEL_COPIES[id]]);
           }
+          // The server's plain parts of a named copy (supabase/functions/make/names.ts), on saved App Store answers.
+          const N = await server.ssrLoadModule('/supabase/functions/make/names.ts');
+          const { PLAIN } = await server.ssrLoadModule('/src/lib/features.ts');
+          same('every plain word the phone knows is plain to the server', [...PLAIN].filter((w) => !N.PLAINWORDS.has(w)), []);
+          same('names: the AI\'s names first and alone', [N.candidates('neateat app for recipes', ['neateat']), N.candidates('copy the typedraw notebook app', ['typedraw']), N.candidates('make me the fabulous app', ['the fabulous app'])], [['neateat'], ['typedraw'], ['fabulous']]);
+          same('names: a plain kind of app is never a name (the review)', [N.candidates('make me a countdown app', []), N.candidates('a weather app', ['weather']), N.candidates('a pregnancy app', []), N.candidates('make me a habit tracker app', []), N.candidates('a recipe app', [])], [[], [], [], [], []]);
+          same('names: with no names from the AI, only a short wish, never a part of a phrase', [N.candidates('make me retro bowl', []), N.candidates('make me a quizlet', []), N.candidates('make me a flappy bird game', []), N.candidates('neateat app for recipes', [])], [['retro bowl'], ['quizlet'], ['flappy bird'], []]);
+          same('titles: the name before a tagline, or the first words that spell it', [N.nameIn('NeatEat Recipes & Meal Planner', 'neateat'), N.nameIn('Neat Eat: Planner', 'neateat'), N.nameIn('Me+ Lifestyle Routine', 'me+'), N.nameIn('Quizlet: AI-powered Flashcards', 'quizlet'), N.nameIn('Flappy Dunk', 'dunk shot'), N.nameIn('Bird - Ride Electric', 'flappy bird')], ['NeatEat', 'Neat Eat', 'Me+', 'Quizlet', '', '']);
+          const app = (id, name, ratings, seller = 'S' + id, genre = 'Food & Drink', about = '') => ({ id, name, ratings, seller, genre, about });
+          const fits = (list, typed) => list.map((a) => ({ app: a, cc: 'gb', name: N.nameIn(a.name, typed) })).filter((f) => f.name);
+          // UK search for "neateat", 20 December: only one title is the name, though it has 43 ratings and ReciMe 21,957.
+          const neatHits = fits([app(1, 'Too Good To Go: End Food Waste', 676225), app(2, 'ReciMe: Recipes & Meal Planner', 21957), app(3, 'Whipp: Meal Planner & Recipes', 731), app(4, 'NeatEat Recipes & Meal Planner', 43, 'Streamline Merch LLC', 'Food & Drink', 'plan a week of meals to a budget, recipes'), app(5, 'Scoffy - Meal Planner', 5)], 'neateat');
+          same('NeatEat is found, the only title that is its name', N.pick(neatHits, ['neateat'], 'neateat app for recipes').named?.app.id, 4);
+          // Two versions by one maker are one app (Retro Bowl and Retro Bowl College, both New Star Games).
+          const rb = fits([app(10, 'Retro Bowl', 7089, 'New Star Games Ltd', 'Games'), app(11, "NFL Retro Bowl '27", 321, 'New Star Games Ltd', 'Games'), app(12, 'Retro Bowl College', 91, 'New Star Games Ltd', 'Games')], 'retro bowl');
+          const rbp = N.pick(rb, ['retro bowl'], 'make me retro bowl');
+          same('versions by one maker count as one, the most rated', [rbp.named?.app.id, !!rbp.which], [10, false]);
+          // Two makers, close in ratings and both fitting the wish: asked which.
+          const two = fits([app(20, 'Zova: Home Workouts', 900, 'Zova Ltd', 'Health & Fitness', 'workouts at home'), app(21, 'Zova - Workout Timer', 700, 'Other Ltd', 'Health & Fitness', 'a timer for workouts')], 'zova');
+          same('two close apps by different makers: which one', N.pick(two, ['zova'], 'copy the zova app').which?.map((f) => f.app.id), [20, 21]);
+          same('which one shows the tagline as text', N.subOf(app(30, 'NeatEat Recipes & Meal Planner', 43, 'Streamline Merch LLC'), 'NeatEat'), 'Recipes & Meal Planner');
+          same('a ready-made app copies a version of its app, not another app', [N.copies('planner', 'Things 3'), N.copies('countdown', 'Countdown App'), N.copies('meals', 'NeatEat'), N.copies('flashcards', 'Quizlet'), N.anyCopies('Quizlet'), N.anyCopies('NeatEat')], [true, true, false, true, true, false]);
+          // The ask step's lines: lines only the server writes are dropped if the AI writes them; the app line copies the named app.
+          same('server-only lines from the AI are dropped', [N.fixAppLine('{"t":"named","id":1}', null), N.fixAppLine('{"t":"which","opts":[]}', null), N.fixAppLine('{"t":"look","name":"A"}', null)], [null, null, '{"t":"look","name":"A"}']);
+          same('a named app line loses a ready-made app that does not copy it', JSON.parse(N.fixAppLine('{"t":"app","name":"Plan","model":"meals","copy":""}', { name: 'NeatEat' })), { t: 'app', name: 'Plan', copy: 'NeatEat' });
+          same('and keeps one that does', JSON.parse(N.fixAppLine('{"t":"app","name":"Cards","model":"flashcards"}', { name: 'Quizlet' })).model, 'flashcards');
+          same('a line still being written is passed on as it is', N.fixAppLine('{"t":"app","na', { name: 'X' }), '{"t":"app","na');
+          // The brief goes after the opening note and can never be read as markup.
+          same('the brief waits for the opening note to end', N.placeBrief('<!doctype html><!-- NAME: X', 'Core job: y'), null);
+          const placed = N.placeBrief('<!doctype html>\n<!-- NAME: X -->\n<html><head>', 'Thinking first. Core job: plan meals -> a <header> and <body> -- done');
+          same('the brief sits straight after the opening note, made safe', [placed.indexOf('<!--BRIEF') > placed.indexOf('NAME: X -->'), placed.indexOf('<!--BRIEF') < placed.indexOf('<html>'), /Thinking first/.test(placed), /<header>|<body>|<!--BRIEF[\s\S]*?--[^>][\s\S]*?-->/.test(placed.replace(/<html><head>$/, '')), placed.includes('→')], [true, true, false, false, true]);
         }
         for (const id of MODEL_IDS) {
           const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');

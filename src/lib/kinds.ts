@@ -74,7 +74,9 @@ export const isLookQ = (q: Pick<Q, 'ask'>): boolean =>
 /** What this build asks, by kind. */
 export function stepsFor(b: Brief, wish: string) {
   const sort = sortOf(b, wish);
-  const copy = copyOf(b, wish);
+  // An app found on the App Store by the name they typed (20 December) is a copy whatever the AI's copy field says, so it
+  // is never asked a look it would then not use (the review: "neat eat app" was matched, asked a look, and the look dropped).
+  const copy = (b.named && b.named.name) || copyOf(b, wish);
   const k = KINDS[sort];
   if (copy) return { sort, copy, look: false, font: false, colour: false, lookQs: 0 };
   return { sort, copy, ...k };

@@ -10,6 +10,7 @@
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
 import { setAttr, htmlAttr, kitOf } from './kit';
+import { MODEL_COPIES as COPIES, baseOf, sameApp } from '../../supabase/functions/make/names';
 
 export type ModelId = 'flashcards' | 'habits' | 'calories' | 'periods' | 'workouts' | 'journal' | 'sleep' | 'budget' | 'weight' | 'planner' | 'todo' | 'meals' | 'quit' | 'focus' | 'books' | 'baby' | 'fasting' | 'water' | 'running' | 'countdown' | 'pregnancy' | 'meditate' | 'subs' | 'revision' | 'shopping' | 'intervals' | 'chores' | 'split' | 'brief' | 'golf' | 'skincare' | 'savings';
 export const MODEL_IDS: readonly ModelId[] = ['flashcards', 'habits', 'calories', 'periods', 'workouts', 'journal', 'sleep', 'budget', 'weight', 'planner', 'todo', 'meals', 'quit', 'focus', 'books', 'baby', 'fasting', 'water', 'running', 'countdown', 'pregnancy', 'meditate', 'subs', 'revision', 'shopping', 'intervals', 'chores', 'split', 'brief', 'golf', 'skincare', 'savings'];
@@ -17,46 +18,13 @@ export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (M
 
 // The apps each ready-made app copies (its page's MODEL line). An app someone names to copy is served the ready-made one
 // only when it is on that line: on 20 December "neateat app for recipes" was given the hand-made recipe book, when NeatEat
-// plans a week of meals to a shop and a budget. Kept the same as the server's list (npm run check compares all three).
-export const MODEL_COPIES: Record<ModelId, readonly string[]> = {
-  baby: ['Huckleberry', 'Baby Tracker - Newborn Log', 'Baby Feed Timer', 'Nara Baby', 'Baby+'],
-  books: ['Goodreads', 'Bookly', 'Reading List', 'Fable', 'StoryGraph', 'Bookmory'],
-  brief: ['BBC Weather', 'Met Office Weather', 'Apple Weather', 'Google News', 'BBC News', 'The Week', 'The Knowledge', 'Vocabulary'],
-  budget: ['YNAB', 'Emma', 'Snoop', 'Spending Tracker', 'Money Manager', 'Spendee'],
-  calories: ['Cal AI', 'Lose It!', 'MyFitnessPal', 'Yazio'],
-  chores: ['NatWest Rooster Money', 'GoHenry', 'Joon', 'Homey', 'Chorsee', 'Neat Kid', "S'moresUp", 'OurHome'],
-  countdown: ['Countdown: Event Countdown', 'Countdown', 'Countdown Star', 'Days', 'TimeCount', 'Countdown Buddy', 'Pretty Progress'],
-  fasting: ['Zero', 'BodyFast', 'Fastic', 'Intermittent Fasting Tracker', 'Window'],
-  flashcards: ['Quizlet', 'Brainscape', 'Anki', 'Noji', 'AlgoApp'],
-  focus: ['Forest', 'Flora', 'Study Bunny', 'Focus Keeper'],
-  golf: ['TheGrint', '18Birdies', 'Golfshot', 'Hole19', 'SwingU', 'Shot Scope', 'Golf GameBook'],
-  habits: ['Habit Tracker', 'HabitKit', 'Streaks', 'Habitify'],
-  intervals: ['Interval Timer', 'Timer Plus', 'Seconds Pro', 'SmartWOD', 'Tabata Timer'],
-  journal: ['Daylio', 'DailyBean', 'Five Minute Journal', 'Day One'],
-  meals: ['ReciMe', 'Paprika', 'Mob', 'Samsung Food', 'MealPrepPro', 'Mealime'],
-  meditate: ['Headspace', 'Calm', 'Insight Timer', 'Balance'],
-  periods: ['Flo', 'Clue', 'Period Tracker My Cycle', 'Stardust'],
-  planner: ['Structured', 'TimeBloc', 'Tiimo', 'Calendars', 'Things'],
-  pregnancy: ['Pregnancy+', 'BabyCentre', "Emma's Diary", 'What to Expect', 'Sprout'],
-  quit: ['I Am Sober', 'QUITTR', 'Smoke Free', 'Sober Time', 'Nomo'],
-  revision: ['Exam Countdown', 'Adapt', 'Smart Timetable', 'YPT', 'Medly', 'My Past Papers'],
-  running: ['NHS Couch to 5K', 'Nike Run Club', 'Runna', 'Strava', 'Runkeeper'],
-  savings: ['Money Goals', 'Loot', 'Piggy Goals', '52 Week Money Saving Challenge', 'Moneybox', 'Plum'],
-  shopping: ['Bring!', 'AnyList', 'Listonic', 'Shopping UK', 'Our Groceries'],
-  skincare: ['Skan', 'SkinSort', 'Skin Bliss', 'AcneTrack', 'FeelinMySkin'],
-  sleep: ['Sleep Cycle', 'Rise', 'ShutEye', 'Pillow', 'SleepWatch'],
-  split: ['Splitwise', 'tricount', 'Splid', 'Settle Up', 'Splitser', 'Kittysplit'],
-  subs: ['Bobby', 'Orbit', 'Subee', 'Subscription Manager', 'Snoop'],
-  todo: ['Todoist', 'Microsoft To Do', 'TickTick', 'Any.do', 'Lists To do'],
-  water: ['Water Reminder - Daily Tracker', 'Waterllama', 'WaterMinder', 'Plant Nanny'],
-  weight: ['Happy Scale', 'Monitor Your Weight', 'Weight Diary', 'yourWeight', 'Weigh In'],
-  workouts: ['Hevy', 'Strong', 'Fitbod', 'Liftoff'],
-};
-const squash = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '');
+// plans a week of meals to a shop and a budget. One list for the phone and the server (supabase/functions/make/names.ts);
+// npm run check compares it with every page's MODEL line.
+export const MODEL_COPIES = COPIES as Record<ModelId, readonly string[]>;
 /** An App Store name without its tagline: "NeatEat - Meal Planner" is NeatEat. */
-export const baseName = (n: string): string => n.split(/\s[-–—|]\s|:\s|\s\|\s/)[0].trim();
-/** Whether a ready-made app copies the app they named. */
-export const copiesModel = (id: ModelId, name: string): boolean => MODEL_COPIES[id].some((n) => squash(baseName(n)) === squash(baseName(name)));
+export const baseName = (n: string): string => baseOf(n);
+/** Whether a ready-made app copies the app they named (a version of it counts: "Things 3"). */
+export const copiesModel = (id: ModelId, name: string): boolean => (MODEL_COPIES[id] || []).some((n) => sameApp(n, name));
 
 // What each ready-made app always does, whichever of its parts are switched on (the parts are listed in the page itself).
 // The wait screen says "It already does all of this" over these lines and the parts that are on, so it promises only

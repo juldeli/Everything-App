@@ -1328,7 +1328,9 @@ def fake_make(route, seen, held):
         if 'for adults' in wish: return text(ADULT_ASK_LINES)
         if 'ready-made' in wish: return text(MODEL_ASK_LINES)
         if 'retro bowl' in wish.lower(): return text(RETRO_ASK_LINES)
-        if 'neateat' in wish.lower(): return text(NEAT_ASK_LINES if body.get('pick') else NEAT_WHICH)
+        if 'neateat' in wish.lower():
+            pid = (body.get('pick') or {}).get('id')
+            return text(NEAT_WHICH if pid is None else NEAT_ASK_LINES if pid else ASK_LINES)
         if 'basketball game' in wish: return text(GAME_ASK_LINES)
         return text(ASK_LINES)
     if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
@@ -2961,7 +2963,7 @@ def kind_questions(browser, tag, width, height, dark):
     answer_help(page)
     page.wait_for_timeout(500)
 
-    def journey(wish):
+    def journey(wish, other=False):
         page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.h-box', timeout=6000)
         page.locator('.h-box').fill(wish); page.wait_for_timeout(200)
         page.get_by_role('button', name='Make it').click()
@@ -2977,8 +2979,9 @@ def kind_questions(browser, tag, width, height, dark):
             for b in page.locator('.jn-none b').all(): nones.add(b.inner_text().strip())
             if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame').count(): break
             if h == 'Which one?':
-                assert page.locator('.jn-which img').count() == 0, 'which one: names in words, never the apps\' pictures'
-                page.locator('.jn-which .jn-opt').first.click(); continue
+                assert page.locator('.jn-which img, .jn-which image, .jn-which [style*="url("]').count() == 0, 'which one: names in words, never the apps\' pictures'
+                r.check('which one', shot=True)
+                page.locator('.jn-which .jn-opt' if not other else '.jn-which .jn-none').first.click(); continue
             if h == 'Pick its look' and page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click(); continue
             if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
             if h == 'Pick its colour': phones_true(page, 'the build\'s picture of their app'); page.locator('.jn-looks.six .jn-look').first.click(); continue
@@ -3008,9 +3011,17 @@ def kind_questions(browser, tag, width, height, dark):
     assert h[:1] == ['Which one?'], 'two apps with the name: which one is asked first: ' + str(h)
     assert not any(x in h for x in ('Pick its look', 'Pick its font', 'Pick its colour')), 'a named copy gets no look questions: ' + str(h)
     asks = [m for m in seen if m.get('kind') == 'ask' and 'neateat' in m.get('wish', '')]
-    assert len(asks) == 2 and (asks[1].get('pick') or {}).get('id') == 111, 'the second ask carries their pick: ' + str([a.get('pick') for a in asks])
+    assert len(asks) == 2 and (asks[1].get('pick') or {}).get('id') == 111 and (asks[1].get('pick') or {}).get('cc') == 'us', 'the second ask carries their pick and its store: ' + str([a.get('pick') for a in asks])
     des = [m for m in seen if m.get('kind') == 'design' and 'neateat' in m.get('wish', '')]
-    assert des and (des[-1].get('named') or {}).get('id') == 111, 'the design step is sent the app they named (and is written, not the ready-made one): ' + str(des[-1].get('named') if des else None)
+    assert des and (des[-1].get('named') or {}).get('id') == 111 and (des[-1].get('named') or {}).get('cc') == 'us', 'the design step is sent the app they named (and is written, not the ready-made one): ' + str(des[-1].get('named') if des else None)
+    cod = [m for m in seen if m.get('kind') == 'code' and 'neateat' in m.get('wish', '')]
+    assert cod and (cod[-1].get('named') or {}).get('id') == 111, 'the code step is sent the app they named too'
+    # "A different app": the first step runs again with no app named, and the build goes on as for any wish.
+    before = len(seen)
+    h, _ = journey('neateat app for recipes, not that one', other=True)
+    asks = [m for m in seen[before:] if m.get('kind') == 'ask']
+    assert len(asks) == 2 and (asks[1].get('pick') or {}).get('id') == 0, 'a different app asks again with no app picked: ' + str([a.get('pick') for a in asks])
+    assert all(not m.get('named') for m in seen[before:] if m.get('kind') in ('design', 'code')), 'with a different app, nothing is sent as named'
     h, n3 = journey('a tally counter for my press-ups')
     assert 'Pick its look' in h and 'Pick its colour' in h, 'an app still gets its look and colour: ' + str(h)
     assert 'Not sure yet' not in (n | n2 | n3) and 'You choose' in (n | n2 | n3), 'no question offers "Not sure yet": ' + str(n | n2 | n3)
@@ -3124,7 +3135,7 @@ def phones_sizes(browser, devices=None):
     """Every drawn phone at the sizes of real iPhones as well as the walk's two (the reviews of 0.78.2): an iPhone 17
     Pro (402 by 874, safe areas 62 and 34), an iPhone mini (375 by 812, 50 and 34), an iPhone 17 Pro Max (440 by 956,
     62 and 34), a common Android size (360 by 780) and a laptop window (1280 by 800, where the app is framed as a phone). On each: the library with two apps and with one (Make another under it), the
-    first screen, the paywall that ships and its second-app page, paywalls A, B and C with their plans and second-app
+    first screen, the older paywall (v=0) and its second-app page, paywalls A, B and C with their plans and second-app
     pages, and the wait while an app is written. Every phone must be whole or show 62% of itself at most."""
     devices = devices or [('402x874', 402, 874, 62, 34, False), ('375x812', 375, 812, 50, 34, True), ('440x956', 440, 956, 62, 34, False), ('360x780', 360, 780, 24, 0, True), ('1280x800', 1280, 800, 0, 0, False)]
     ok = lambda route, body='{"ok":true,"key":"k","ai":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
@@ -3148,7 +3159,7 @@ def phones_sizes(browser, devices=None):
             page.wait_for_selector('.pw-first', timeout=10000); page.wait_for_timeout(900)
             check('the older paywall')
             page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-            page.locator('.h-next-item').nth(1).click(); page.wait_for_timeout(1300)
+            page.locator('.h-next-item').nth(1).click(); page.wait_for_selector('.pw-plans', timeout=8000); page.wait_for_timeout(900)
             check('the older second-app paywall')
             for v in 'abc':
                 page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=habits&pay=1&v={v}')
