@@ -709,6 +709,7 @@ try {
           const school = suggest('planner for school ').map((c) => c.label);
           same('"planner for school" gets timetable, homework, exams, revision', school, ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision']);
         }
+        same('a copy is never named after the original', readBrief('{"t":"app","name":"Retro Bowl","alt":["Gridiron Manager","Pixel Football"],"kind":"game","sort":"game","copy":"Retro Bowl"}\n', true).name, 'Gridiron Manager');
         same('never "Not sure yet"', [noneOf({ none: 'Not sure yet' }), noneOf({ none: '' }), noneOf({ none: 'Keep it as it is' })], ['You choose', 'You choose', 'Keep it as it is']);
       }
       same('an edit that gives a second element an id already used is caught; ids already shared before are not blamed', [newDupIds('<div id="burnday"></div><p id="x"></p><p id="x"></p>', '<div id="burnday"></div><div id="burnday" hidden></div><p id="x"></p><p id="x"></p>'), newDupIds('<a id="a"></a>', '<a id="a"></a><b id="b"></b>')], [['burnday'], []]);

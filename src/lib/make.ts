@@ -378,6 +378,12 @@ export function readBrief(text: string, ended: boolean): Brief {
       out.like = clip(o.like, 80);
       out.sort = clip(o.sort, 12).toLowerCase();
       out.copy = clip(o.copy, 40);
+      // A copy is never named after the original (Apple 4.1, the copying rules): its own first alternative name instead.
+      if (out.copy && out.name.toLowerCase() === out.copy.toLowerCase() && out.alt.length) {
+        const own = out.alt[0];
+        out.alt = out.alt.slice(1);
+        out.name = own;
+      }
       out.adult = o.adult === true;
       out.model = isModel(o.model) ? o.model : '';
     } else if (o.t === 'has' && Array.isArray(o.items)) {
