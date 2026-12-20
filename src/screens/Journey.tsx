@@ -47,6 +47,7 @@ import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, wit
 import { kitOf } from '../lib/kit';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
+import { Keepy } from '../ui/keepy';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
@@ -254,6 +255,58 @@ function FirstSheet({ spec, open, added, onAdd, onClose }: { spec: FirstSpec | n
       </div>
     </Sheet>
   );
+}
+
+/** Their app, big, as it is drawn (the wait versions). The designed screen is laid out on a 390-point phone and shrunk. */
+function BigPhone({ bg, children }: { bg?: string; children: ReactElement | null }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [w, setW] = useState(180);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => setW(el.clientWidth);
+    fit();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  return (
+    <span ref={ref} className="jn-bigphone" style={{ background: bg, ['--bw' as string]: w } as React.CSSProperties}>
+      {children}
+    </span>
+  );
+}
+
+/** ?wait=a|b|c, kept for the visit (the test switch for the wait versions). */
+function waitVariant(): '' | 'a' | 'b' | 'c' {
+  try {
+    const v = new URLSearchParams(location.search).get('wait');
+    if (v === 'a' || v === 'b' || v === 'c') sessionStorage.setItem('wait-v', v);
+    if (v === '0') sessionStorage.removeItem('wait-v');
+    const s = sessionStorage.getItem('wait-v');
+    return s === 'a' || s === 'b' || s === 'c' ? s : '';
+  } catch {
+    return '';
+  }
+}
+
+/** The time left, honestly: from how fast the code is arriving against how long an app of this kind usually is (the code
+ *  step aims at about 52,000 characters; it is never shown as less than what has already come, so it never runs past
+ *  zero). A ready-made app's extras take about half a minute. */
+export function timeLeft(state: string, chars: number, t0: number, ready: boolean): string {
+  if (state === 'done') return 'Checking every button';
+  const t = Math.max(1, (Date.now() - t0) / 1000);
+  let left: number;
+  if (ready) left = 32 - t;
+  else {
+    const rate = t < 6 || chars < 3000 ? 600 : chars / t;
+    const target = Math.max(52000, chars * 1.08);
+    left = (target - chars) / rate + 4;
+  }
+  if (left <= 6) return 'A few seconds left';
+  if (left > 100) return `About ${Math.round(left / 60)} minutes left`;
+  if (left > 50) return 'About a minute left';
+  return `About ${Math.max(10, Math.round(left / 5) * 5)} seconds left`;
 }
 
 export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => void; onFail: (why: string) => void }) {
@@ -642,7 +695,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             : c.state === 'run'
               ? d.model
                 ? 'Adding what you asked for'
-                : `Writing your app · ${c.text.split('\n').length.toLocaleString()} lines`
+                : `Writing your app · ${c.text.split('\n').length.toLocaleString()} ${c.text.split('\n').length === 1 ? 'line' : 'lines'}`
               : c.state === 'done'
                 ? polish.current.state === 'run'
                   ? 'Checking every detail before it opens'
@@ -657,6 +710,21 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const nameInk = lookObj && contrast(appAcc, appBg) >= 3 ? appAcc : appInk;
   const appName = named || brief.name || 'Your app';
 
+  // Ways to fill the wait, behind the test switch ?wait=a|b|c (20 Dec 2026, Julian: "you're just making the user wait…
+  // something needs to happen… there's no estimated time remaining, there's just a stopwatch"). a: watch it being built,
+  // big; b: play while you wait; c: both. Each shows the time left, worked out from how fast the code is arriving.
+  const wv = waitVariant();
+  const thumbEl =
+    thumb && !d.model ? (
+      kitOf(thumb) ? (
+        <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, lookObj, true), {}, undefined, null, font || null, accent)} />
+      ) : (
+        <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />
+      )
+    ) : d.model && d.state === 'done' ? (
+      <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(retitle(d.text, appName), {}, undefined, null, font || null, accent)} />
+    ) : null;
+  const leftWords = timeLeft(c.state, c.text.length, c.t0, !!d.model);
   let body: ReactElement;
   let foot: ReactElement | null = null;
   if (c.state === 'fail' && !d.model) {
@@ -1006,7 +1074,29 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       : brief.must;
     const shown = Math.min(going.length, 2 + (d.model ? Math.floor((Date.now() - c.t0) / 1500) : Math.floor(c.text.length / 2600)));
     const from = Math.max(0, shown - 5);
-    body = (
+    body = wv ? (
+      <div className={cx('jn-q jn-wait', 'jn-wait-' + wv)}>
+        <div className="jn-wait-head">
+          <h2 className="jn-ask">{c.state === 'done' ? 'Opening your app' : 'Writing your app'}</h2>
+          <span className="jn-left">{leftWords}</span>
+        </div>
+        {wv !== 'b' && (
+          <div className="jn-big">
+            <BigPhone bg={lookObj?.bg}>{thumbEl}</BigPhone>
+            <ul className="jn-ticks">
+              {going.slice(Math.max(0, shown - 3), shown).map((m, i) => (
+                <li key={shown - 3 + i}>
+                  <LineIcon name="check" size={16} />
+                  <span className="clip">{m}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {wv !== 'a' && <Keepy height={wv === 'b' ? 300 : 150} ink={'currentColor'} acc={lookObj ? accent || lookObj.acc : '#ff5a3c'} />}
+        {wv === 'b' && <p className="small muted">{shown} of {going.length} things in. It opens by itself.</p>}
+      </div>
+    ) : (
       <div className="jn-q">
         <div className="jn-head">
           <EMark size={34} />
@@ -1045,7 +1135,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           <span className="clip">{brief.name || 'Your app'}</span>
         </div>
         <span className="small num" style={{ minWidth: 44, textAlign: 'right' }}>
-          {secs}s
+          {wv ? '' : `${secs}s`}
         </span>
       </div>
       <div className="jn-strip" role="status">

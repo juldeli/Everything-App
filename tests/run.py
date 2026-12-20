@@ -1900,7 +1900,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
     assert page.locator('.jn-opt .jn-i svg').count() == 3 and page.locator('.jn-opt').first.inner_text().find('💪') < 0, 'options should carry line icons, not emoji'
     # 16 December: never "Skip" (it felt like missing out); a real choice in words that fit the question.
-    assert page.get_by_role('button', name='Skip', exact=True).count() == 0 and page.locator('.jn-none').inner_text().strip() == 'Not sure yet', 'a question with no words of its own for it should offer Not sure yet, never Skip: ' + page.locator('.jn-none').inner_text()
+    assert page.get_by_role('button', name='Skip', exact=True).count() == 0 and page.locator('.jn-none').inner_text().strip() == 'You choose', 'a question with no words of its own for it should offer You choose (never Not sure yet or Skip): ' + page.locator('.jn-none').inner_text()
     # Everything's own screens stay black and white whatever look is picked: the look shows only in previews of their app (0.19).
     paper = ('#000', '#000000') if dark else ('#fff', '#ffffff')  # the built style sheet may shorten a colour
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()").lower() in paper and not page.evaluate("document.querySelector('.app').style.getPropertyValue('--paper')"), 'the builder should keep Everything\'s own look after a look is picked'

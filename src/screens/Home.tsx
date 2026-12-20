@@ -7,6 +7,7 @@ import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, sho
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { EXAMPLE_TOP } from '../lib/example-tops';
+import { GLANCE, type Glance, exampleGlanceKey, glanceKey, prevVariant } from '../lib/preview';
 import { STARTERS, suggest } from '../lib/suggest';
 import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
@@ -496,7 +497,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
   return (
     <button
       type="button"
-      className={cx('h-item h-ban', !look.app && 'is-tool')}
+      className={cx('h-item h-ban', !look.app && 'is-tool', prevVariant() && 'prev-' + prevVariant())}
       data-tid={still ? undefined : tool.id}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
       style={
@@ -529,8 +530,37 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
         </span>
         {look.idea && <span className="h-ban-idea">{look.idea}</span>}
       </span>
-      {look.app && <AppPeek tool={tool} n={n || 0} />}
+      {look.app && <CardArt tool={tool} n={n || 0} />}
     </button>
+  );
+}
+
+/** What sits on an app's card: today's live phone, or one of the options behind the test switch ?prev= (lib/preview.ts). */
+function CardArt({ tool, n }: { tool: Tool; n: number }) {
+  const v = prevVariant();
+  const html = useStore<string>('app:' + tool.id, '');
+  if (!v || v === 'a') return <AppPeek tool={tool} n={n} />;
+  return <GlanceArt v={v} g={GLANCE[glanceKey(html, tool.name)]} name={tool.name} />;
+}
+export function GlanceArt({ v, g, name }: { v: 'b' | 'c' | 'd'; g?: Glance; name: string }) {
+  const mark = (name.trim()[0] || '•').toUpperCase();
+  if (v === 'd')
+    return (
+      <span className="pv-glance" aria-hidden="true">
+        <b>{g ? g.big : mark}</b>
+        <span>{g ? g.label : name}</span>
+      </span>
+    );
+  const art = g ? <i className="pv-art" dangerouslySetInnerHTML={{ __html: g.art }} /> : <i className="pv-art pv-art-mark">{mark}</i>;
+  if (v === 'c') return <span className="pv-obj" aria-hidden="true">{art}</span>;
+  return (
+    <span className="h-peek pv-simple" aria-hidden="true">
+      <span className="h-peek-screen">
+        <span className="h-peek-island" />
+        {art}
+        {g && <b className="pv-simple-word">{g.big} <small>{g.label}</small></b>}
+      </span>
+    </span>
   );
 }
 
@@ -701,10 +731,11 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number) {
  *  sideways with the next card showing at the edge (Julian, 19 December: "i like A"). A tap starts that build. */
 function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[] }) {
   // Each a different kind of app, the ones that go with theirs first, a surprise last (nextIdeas in lib/examples.ts).
+  const pv = prevVariant();
   const picks = nextIdeas(tools.map((t) => t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')), count);
   if (!picks.length) return null;
   return (
-    <div className={cx('h-next', h < 140 && 'is-low')} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px', ['--rows' as string]: Math.max(1, Math.round(count / 3)) } as React.CSSProperties}>
+    <div className={cx('h-next', h < 140 && 'is-low', pv && 'prev-' + pv)} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px', ['--rows' as string]: Math.max(1, Math.round(count / 3)) } as React.CSSProperties}>
       <div className="h-next-head">Make another</div>
       <div className="h-next-list">
         {picks.map((e) => (
@@ -727,11 +758,17 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
                 <i>+</i>Make it
               </span>
             </span>
-            <span className="h-next-phone" aria-hidden="true">
-              <span className="h-next-pic" style={{ background: EXAMPLE_TOP[e.key] || '#fff' }}>
-                <i style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
+            {pv === 'b' || pv === 'c' || pv === 'd' ? (
+              <span className="h-next-glance">
+                <GlanceArt v={pv} g={GLANCE[exampleGlanceKey(e.key)]} name={cap(e.words)} />
               </span>
-            </span>
+            ) : (
+              <span className="h-next-phone" aria-hidden="true">
+                <span className="h-next-pic" style={{ background: EXAMPLE_TOP[e.key] || '#fff' }}>
+                  <i style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
+                </span>
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -1010,6 +1047,7 @@ function LibIcon() {
 /** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
  *  from the edges of the screen, all melting into the page half way down. */
 function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void }) {
+  const pv = prevVariant();
   const n = EXAMPLES.length;
   const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
   const box = useRef<HTMLDivElement>(null);
@@ -1058,9 +1096,15 @@ function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void })
           if (Math.abs(d) <= 2) seen.current.add(i);
           return (
             <div key={e.key} className="h-card" data-d={Math.max(-3, Math.min(3, d))} data-key={e.key} aria-hidden={d !== 0}>
-              <div className="h-card-scr" style={{ background: EXAMPLE_TOP[e.key] || undefined }}>
-                {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
-              </div>
+              {pv === 'b' || pv === 'c' || pv === 'd' ? (
+                <div className="h-card-scr pv-show" style={{ ['--g' as string]: e.glow } as React.CSSProperties}>
+                  <GlanceArt v={pv} g={GLANCE[exampleGlanceKey(e.key)]} name={cap(e.words)} />
+                </div>
+              ) : (
+                <div className={cx('h-card-scr', pv === 'a' && 'is-zoom')} style={{ background: EXAMPLE_TOP[e.key] || undefined }}>
+                  {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
+                </div>
+              )}
             </div>
           );
         })}
