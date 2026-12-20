@@ -492,14 +492,17 @@ function PlanPage() {
           I still want to cancel
         </button>
       </Sheet>
-      {/* No "Cancel in Apple" button (Julian, slide 14): plain words for where it is. */}
-      <Sheet open={step === 'how'} onClose={() => setStep(null)} title="How to cancel">
-        <p>
-          Open <b>Settings</b> on your iPhone, tap <b>your name</b>, then <b>Subscriptions</b>.
-        </p>
+      {/* The last step (strategist chat, 19 Dec 22:21, after the deck): if they still say no, Apple's own subscription sheet
+          opens over the app (StoreKit's manage-subscriptions sheet in the iPhone app; Apple's page on the web). Never the
+          words "Cancel in Apple" (Julian, slide 14). */}
+      <Sheet open={step === 'how'} onClose={() => setStep(null)} title="Before you go">
+        <p>Apple handles the last step. Your subscription opens next, and you can cancel it there.</p>
         <button type="button" className="pw-go" onClick={() => setStep(null)}>
           Keep my plan
         </button>
+        <a className="pw-alt pw-cont" href={MANAGE_URL} target="_blank" rel="noreferrer" onClick={() => track('pay_cancel_go', {})}>
+          Continue
+        </a>
         {payDemo() && (
           <button
             type="button"

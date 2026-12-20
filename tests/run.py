@@ -2586,7 +2586,8 @@ def pay_flow(browser, tag, width, height, dark):
     assert page.locator('.pw-opt').count() == 4, 'cancelling asks why first'
     page.locator('.pw-opt').nth(3).click(); page.wait_for_timeout(400)
     how = page.locator('.k-sheet').inner_text()
-    assert 'Subscriptions' in how and 'Cancel in Apple' not in how, 'plain words for where cancelling is, no Cancel in Apple button'
+    assert 'Apple handles the last step' in how and 'Cancel in Apple' not in how, 'the last step leads to Apple\'s own subscription page, never a Cancel in Apple button'
+    assert page.locator('.k-sheet a.pw-cont').count() == 1, 'still saying no leads on to Apple\'s subscription page'
     r.check('cancel, how', shot=True)
     ctx.close()
 

@@ -1837,3 +1837,4 @@ html[data-dark='1'] .pw-card { background: #1c1c1e; }
 }
 .pw-test + .scr .pw-top, .pw-test + .scr .scr-top { margin-top: 18px; }
 .pw-test { position: absolute; z-index: 5; left: 50%; top: max(4px, env(safe-area-inset-top)); transform: translateX(-50%); font: 600 11px/1 var(--font); color: var(--ink2); background: var(--card); padding: 5px 9px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+.pw-cont { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 8px; }
