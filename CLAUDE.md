@@ -651,6 +651,14 @@ Julian, by voice, 17:28, on the round 2 paywall deck after 0.78.1: "I don't know
 - **Shots are taken at the real screen size with the real safe areas**, so the app leaves room for the status bar as it does on a phone: Playwright's Chromium takes `Emulation.setSafeAreaInsetsOverride` over CDP (`{insets: {top: 62, bottom: 34, left: 0, right: 0}}` for the 17 Pro, top 20 for the SE; the app reads them through `env(safe-area-inset-*)`). `tools/deck/paywall-shots.py` takes every picture of the round 2 paywall deck that way.
 - **Before any picture goes into a deck:** `python3 tools/deck/iphone-frame.py --check DIR` fails on a bare phone screen (a tall picture with filled corners). In the deck, show the framed picture at its own shape, with no border, radius or box shadow of the deck's own (a `drop-shadow` filter follows the phone's outline).
 
+## Whole, or clearly its top part (0.78.2, 20 December 2026, evening)
+
+Julian, 18:08 (typed), on the round 2 paywall deck, slide A: "im talking about the phone thats on the screen. its elongated". The drawn phone was an iPhone's exact shape (0.78.1 measures it), but 71 to 91% of it showed, its bottom hidden by the sheet or a fade, and a phone that is nearly whole reads as a longer phone running down out of sight.
+
+- **The rule:** every drawn phone is seen whole, all four rounded corners showing, or at most about 60% of it shows, plainly its top part rising from behind something. Nothing in between.
+- **Where:** paywalls A and B show the top 42 to 58% of a big phone rising from the sheet (`--pw` from the room above the sheet, never wider than the hero less 24; where that is too narrow it starts lower instead); C's three phones are whole (no fade); the paywall that ships shows their app as a whole phone in its card; the wait shows the top 42 to 60% (whole when the stage is taller than 6 by 5); the first screen shows each phone's top half (52% in front, 60% beside it); the library and Make another were already 38 to 61%. The bezel and corners grow with the phone (corner radius 17% of its width, as on an iPhone).
+- **Measured:** PHONES_JS in tests/run.py fails a phone that shows more than 62% and less than 97% of itself, from its top to where it is cut or fades (phones cut by the screen's own edge and tilted phones are left out).
+
 ## The internet and the AI for written apps (0.14.0, 11 December 2026)
 
 Julian: "idc how u do it, just make sure that the app can use the internet so all the calorie tracking and other stuff is instantly viable." The written apps stay sealed (no network of their own) and get the internet through us.

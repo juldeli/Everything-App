@@ -2605,6 +2605,12 @@ PHONES_JS = r"""() => {
     }
     if (top !== null && (bot - top + 2) / r.height > 0.97 && !(parseFloat(cs.borderBottomLeftRadius) > 2 && parseFloat(cs.borderBottomRightRadius) > 2))
       out.push(name + ' shows whole with a flat bottom');
+    // Whole, or clearly its top part (0.78.2; Julian, 20 Dec 18:08): a phone that is nearly whole, its bottom hidden,
+    // reads as a longer phone running out of sight. From its top to where it is cut or fades away, a phone shows 97% or
+    // more of itself (whole) or 62% or less. A phone cut by the screen's own edge (a list scrolled) is left out.
+    const vis = top === null ? 0 : (bot - top + 2) / r.height;
+    if (top !== null && r.top >= -1 && bot < innerHeight - 3 && cx > 0 && cx < innerWidth && vis > 0.62 && vis < 0.97)
+      out.push(name + ' shows ' + Math.round(vis * 100) + '% of itself, which reads as a longer phone: show it whole or 60% at most');
   }
   st.remove();
   // Anything that shows an app on screen sits inside a drawn phone. Frames the app's own checks open off screen and

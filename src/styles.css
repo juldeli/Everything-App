@@ -2040,3 +2040,44 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .h-chips-say { position: relative; z-index: 1; flex: none; margin: 10px 0 0; font: 400 13px/16px var(--font); color: var(--ink2); }
 .h-chips.h-chips-v2 { margin-top: 6px; }
 @media (max-height: 700px) { .h-chips-say { margin-top: 6px; } .h-chips.h-chips-v2 { margin-top: 4px; } }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Whole, or clearly its top part (0.78.2, 20 December 2026). Julian, 18:08, on the paywall deck: "the phone that's on
+   the screen, it's elongated". It was an iPhone's exact shape, but 85% of it showed with its bottom hidden by the
+   sheet, and a phone that is nearly whole reads as a longer phone running down out of sight. So a drawn phone is
+   seen whole, all four corners showing, or at most about 60% of it shows, plainly its top part rising from behind
+   something. PHONES_JS in tests/run.py fails anything in between.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Paywalls A and B: their app big, the top 42 to 58% of the phone rising from behind the sheet (it floats 5 points, so
+   never more than 60%). 1.2135 is 58% of an iPhone's height for its width, 0.8788 is 42%. Where the page is too
+   narrow for that, the phone keeps its width and starts lower, so still no more than 58% of it shows. */
+.pv-top .pv-hero .h-peek, .pv-top .pv-hero .pv-phone {
+  --pv: calc(100cqh - 14px - var(--tuck, 0px));
+  --pw: min(calc(100cqw - 24px), clamp(calc(var(--pv) / 1.2135), 76cqw, calc(var(--pv) / 0.8788)));
+  top: max(14px, calc(100cqh - var(--tuck, 0px) - var(--pw) * 1.2135)); width: var(--pw);
+  border-radius: calc(var(--pw) * 0.17) calc(var(--pw) * 0.17) 0 0;
+}
+.pv-top .pv-hero .h-peek .h-peek-screen, .pv-top .pv-hero .pv-phone .pv-shot { border-radius: calc(var(--pw) * 0.17 - 5px) calc(var(--pw) * 0.17 - 5px) 0 0; }
+
+/* Paywall C: three whole phones fanned, nothing faded or cut. */
+.pv-fan { -webkit-mask-image: none; mask-image: none; }
+.pv-fan-card { top: 10px; height: calc(100cqh - 34px); padding: 5px; border-radius: 26px; }
+.pv-fan-card .pv-shot { border-radius: 21px; }
+.pv-fan-card.is-mid { padding: 0; }
+.pv-fan-card.is-mid > .pv-shot { border: 5px solid #0b0b0c; border-radius: 26px; }
+.pv-fan-card.is-mid .h-peek { padding: 5px; border-radius: 26px; }
+.pv-fan-card.is-mid .h-peek .h-peek-screen { border-radius: 21px; }
+
+/* The paywall that ships: their app as a whole phone in its card, all four corners, centred top to bottom. */
+.pw-hero { --hp: min(44cqw, calc((100cqh - 40px) / 2.0923)); }
+.pw-hero .h-peek { top: max(14px, calc((100cqh - var(--hp) * 2.0923) / 2)); bottom: auto; padding: 5px; border-radius: calc(var(--hp) * 0.17); }
+.pw-hero .h-peek .h-peek-screen { border-radius: calc(var(--hp) * 0.17 - 5px); }
+
+/* The wait: the top 42 to 60% of a big phone melting into the screen; a stage too tall for that shows it whole. */
+.jn-bigphone { width: min(calc(100cqw - 24px), clamp(calc((100cqh - 10px) / 1.2554), min(64cqw, 250px), calc((100cqh - 10px) / 0.8788))); }
+@container (max-aspect-ratio: 5/6) { .jn-bigphone:not(.is-whole) { width: auto; height: min(calc(100cqh - 56px), calc((100cqw - 24px) * 2.0923)); border-bottom: 5px solid #0b0b0c; border-radius: 32px; } }
+
+/* The first screen: each phone's top half (52% of the one in front, 60% of the smaller ones beside it), melting into
+   the page at the box's foot. */
+.h-v2 .h-show { height: calc(min(318px, 80vw) * 1.08 + 8px); --w: min(318px, 80cqw, calc((100cqh - 8px) / 1.08)); }

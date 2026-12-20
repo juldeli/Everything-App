@@ -5,9 +5,9 @@ import sys, json, re, os
 sys.path.insert(0, '/home/claude/everything-app/tests')
 import run
 from playwright.sync_api import sync_playwright
+OUT = os.environ.get('OUT', '/tmp/deck-raw/')
 run.serve(); os.makedirs(OUT, exist_ok=True)
 BASE = f'http://127.0.0.1:{run.PORT}/index.html'
-OUT = os.environ.get('OUT', '/tmp/deck-raw/')
 DEV = {'pro': (402, 874, 62, 34), 'se': (375, 667, 20, 0)}
 only = set(sys.argv[1:])
 
