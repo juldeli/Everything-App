@@ -643,6 +643,14 @@ Julian, 14:06 to 14:56, by voice, on 0.41 in the test library.
 - **The run app:** a night look (deep blue, yellow for running, blue for walking, pinned with `data-pin-dark`); distance from the phone's GPS (`host.location.start(fn)` and `stop()` in the SHIM; Everything watches the position and hands each fix to that app's frame only, nothing sent anywhere; iPhone purpose string added); live distance, pace and GPS state under the dial; the route drawn as a shape (no map: the frame cannot load one) on the save sheet and in the list; a stopwatch dial for a free run that visibly sweeps each minute; Pause rebuilt only when it changes (it ignored taps); End saves after 3 seconds; a GPS switch in its settings.
 - **New checks** (tests/apps.py, CHECK c3): an icon more than 1.5 points off centre in a small filled shape.
 
+## Phones in a deck are real iPhones (20 December 2026, evening)
+
+Julian, by voice, 17:28, on the round 2 paywall deck after 0.78.1: "I don't know why the phone screens are still so long... Why wouldn't you just look up what an iPhone looks like and make sure you fit in the parameters?" The app's own drawn phones were right by then; the deck showed each screen as a bare tall card (390 by 844, 2.16 to 1) beside short ones (375 by 667, 1.78 to 1), which reads as a long, thin phone.
+
+- **Every picture of an app screen in a deck sits in a drawn iPhone built from Apple's own figures** (`tools/deck/iphone-frame.py OUTDIR shots...`): iPhone 17 Pro, body 71.9 by 150.0 mm, screen 2622 by 1206 at 460 ppi (402 by 874 points), with its Dynamic Island, a status bar (9:41, signal, Wi-Fi, battery, in black or white from the screen behind) and the home bar; iPhone SE for the smallest, body 67.3 by 138.4 mm, screen 375 by 667 points, with its home button. Measured: 2.0876 against Apple's 2.0862, and 2.0556 against 2.0565.
+- **Shots are taken at the real screen size with the real safe areas**, so the app leaves room for the status bar as it does on a phone: Playwright's Chromium takes `Emulation.setSafeAreaInsetsOverride` over CDP (`{insets: {top: 62, bottom: 34, left: 0, right: 0}}` for the 17 Pro, top 20 for the SE; the app reads them through `env(safe-area-inset-*)`). `tools/deck/paywall-shots.py` takes every picture of the round 2 paywall deck that way.
+- **Before any picture goes into a deck:** `python3 tools/deck/iphone-frame.py --check DIR` fails on a bare phone screen (a tall picture with filled corners). In the deck, show the framed picture at its own shape, with no border, radius or box shadow of the deck's own (a `drop-shadow` filter follows the phone's outline).
+
 ## The internet and the AI for written apps (0.14.0, 11 December 2026)
 
 Julian: "idc how u do it, just make sure that the app can use the internet so all the calorie tracking and other stuff is instantly viable." The written apps stay sealed (no network of their own) and get the internet through us.
