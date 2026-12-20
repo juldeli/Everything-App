@@ -56,8 +56,19 @@ Deno.serve(async (req) => {
     return reply({ ok: false, why: 'bad_json' }, 400);
   }
   if (!(await allowed(body.secret))) return reply({ ok: false, why: 'no' }, 403);
-  const key = Deno.env.get('FAL_KEY') || '';
-  if (body.action === 'ping') return reply({ ok: true, has_key: key.length > 0 });
+  // The key is the secret FAL_KEY; a couple of other names people use are read too. Only names are ever reported.
+  const NAMES = ['FAL_KEY', 'FAL_API_KEY', 'FAL_AI_KEY', 'FALAI_KEY'];
+  const name = NAMES.find((n) => (Deno.env.get(n) || '').length > 0) || '';
+  const key = name ? Deno.env.get(name) || '' : '';
+  if (body.action === 'ping') {
+    let seen: string[] = [];
+    try {
+      seen = Object.keys(Deno.env.toObject()).filter((k) => /fal/i.test(k));
+    } catch {
+      seen = [];
+    }
+    return reply({ ok: true, has_key: key.length > 0, name, names_like_fal: seen });
+  }
   if (!key) return reply({ ok: false, why: 'no_key' });
 
   if (body.action === 'price') {
