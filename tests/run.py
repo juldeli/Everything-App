@@ -1279,6 +1279,17 @@ def make_png(path, w=8, h=8):
         f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
     return path
 
+# A named game and a plain game (20 Dec 2026, Julian's "make me Retro Bowl"): sorted as games, with the thing named.
+GAME_LOOKS = [x for x in ASK_LINES.split('\n') if '"t": "look"' in x]
+def game_ask(name, sort, copy, like, qs):
+    return '\n'.join([json.dumps({'t': 'app', 'name': name, 'alt': ['Bowl', 'Gridiron', 'Kick'], 'kind': 'american football game', 'sort': sort, 'copy': copy, 'like': like})] + GAME_LOOKS
+        + [json.dumps(q) for q in qs] + [json.dumps({'t': 'must', 'items': ['Plays a drive', 'Scores', 'Seasons']})]) + '\n'
+GQ_LOOK = {'t': 'q', 'id': 'g1', 'when': 'design', 'ask': 'How should the game look?', 'pick': 'one', 'opts': [{'i': 'game', 'l': 'Pixel art', 'eg': 'Chunky retro'}, {'i': 'star', 'l': 'Cartoon', 'eg': 'Bold and bright'}], 'none': 'Not sure yet'}
+GQ_ART = dict(GQ_LOOK, id='g3', ask='How should it be drawn?')
+GQ_PLAY = {'t': 'q', 'id': 'g2', 'when': 'design', 'ask': 'Which mode first?', 'pick': 'one', 'opts': [{'i': 'trophy', 'l': 'A season', 'eg': 'Win the title'}, {'i': 'bolt', 'l': 'Quick match', 'eg': 'One game'}], 'none': 'Not sure yet'}
+RETRO_ASK_LINES = game_ask('Gridiron Bowl', 'game', 'Retro Bowl', 'Retro Bowl, Retro Goal', [GQ_LOOK, GQ_PLAY])
+GAME_ASK_LINES = game_ask('Hoops', 'game', '', 'Dunk Shot', [GQ_LOOK, GQ_ART, GQ_PLAY])
+
 def fake_make(route, seen, held):
     """Stands in for the app writer: what comes back depends on the step and on the words sent."""
     try: body = json.loads(route.request.post_data or '{}')
@@ -1311,6 +1322,8 @@ def fake_make(route, seen, held):
         if 'first things' in wish: return text(FIRST_ASK_LINES)
         if 'for adults' in wish: return text(ADULT_ASK_LINES)
         if 'ready-made' in wish: return text(MODEL_ASK_LINES)
+        if 'retro bowl' in wish.lower(): return text(RETRO_ASK_LINES)
+        if 'basketball game' in wish: return text(GAME_ASK_LINES)
         return text(ASK_LINES)
     if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
     if kind == 'code':
@@ -2469,6 +2482,26 @@ def look_link(browser, tag, width, height, dark):
     r.check('own library after a look link', shot=False)
     ctx.close()
 
+# Every phone preview starts below its drawn screen's rounded corner (20 Dec 2026, Julian: "the bezel of the iPhone is in
+# conflict with the titles"): the content's top edge sits at least the corner radius below the screen's top edge.
+PREVIEW_JS = """() => {
+  const out = [];
+  const pairs = [['.h-peek-screen', '.h-peek-frame'], ['.h-next-pic', ':scope > i'], ['.h-card-scr', 'img'], ['.pw-wish-phone > span', ':scope > i']];
+  for (const [scr, inner] of pairs) for (const s of document.querySelectorAll(scr)) {
+    const c = s.querySelector(inner); if (!c) continue;
+    const a = s.getBoundingClientRect(), b = c.getBoundingClientRect();
+    if (a.width < 20 || a.height < 20) continue;
+    const scale = a.width / (s.offsetWidth || a.width);
+    const r = (parseFloat(getComputedStyle(s).borderTopLeftRadius) || 0) * scale;
+    if (b.top - a.top < r - 0.5) out.push(scr + ': content starts ' + (b.top - a.top).toFixed(1) + ' below the top, inside a corner of ' + r.toFixed(1));
+  }
+  return out;
+}"""
+
+def previews_clear(page, label):
+    bad = page.evaluate(PREVIEW_JS)
+    assert not bad, label + ': every preview starts below the phone frame\'s corner: ' + str(bad[:4])
+
 def look_all(browser, tag, width, height, dark):
     """A look link of the ready-made apps (0.73.1): look=all puts every one in the library, from the app itself, in the
     order each was brought up to the calorie standard (Calories first), with its example content; demo=0 shows them as a
@@ -2488,6 +2521,7 @@ def look_all(browser, tag, width, height, dark):
     page.wait_for_selector('.h-bans', timeout=15000)
     page.wait_for_timeout(900)
     r.check('look link of every ready-made app', shot=True)
+    previews_clear(page, 'library of every ready-made app')
     names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
     assert len(names) == len(models), f'look=all should show all {len(models)} ready-made apps, got {len(names)}: {names}'
     assert names[:3] == ['Calories', 'Quit', 'Habits'], 'look=all should start with the calorie app, then quit and habits: ' + str(names[:3])
@@ -2514,6 +2548,7 @@ def look_all(browser, tag, width, height, dark):
             page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look={lib}&demo=0')
             page.wait_for_selector('.h-bans', timeout=15000)
         page.wait_for_timeout(700)
+        previews_clear(page, 'library ' + lib + ' with Make another')
         words = page.evaluate("""() => [...document.querySelectorAll('.h-next-words')].map((w) => [w.textContent, w.scrollHeight <= w.clientHeight + 1, parseFloat(getComputedStyle(w).fontSize)])""")
         cut = [w for w in words if not w[1] or w[2] < 11]
         assert not cut, f'every idea under the library should show all its words, at 11 points or more ({lib}): ' + str(cut)
@@ -2524,6 +2559,9 @@ def look_all(browser, tag, width, height, dark):
     page.locator('.h-ban').first.click()
     page.wait_for_selector('.ap-frame', timeout=8000); page.wait_for_timeout(1500)
     page.frame_locator('.ap-frame').locator('#ob').wait_for(state='visible', timeout=6000)
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories#/start')
+    page.wait_for_selector('.h-card-scr img', timeout=8000); page.wait_for_timeout(900)
+    previews_clear(page, 'the first screen\'s examples')
     assert not sent, 'a look link of ready-made apps asks the server for nothing, and sends nothing to tracking or keep: ' + str(sent)
     ctx.close()
 
@@ -2573,6 +2611,7 @@ def pay_flow(browser, tag, width, height, dark):
     idea.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
     assert words in page.locator('.pw-wish').inner_text().lower(), 'the second-app paywall names what they asked for: ' + words
     r.check('paywall for a second app', shot=True)
+    previews_clear(page, 'the second-app paywall')
     page.click('.pw-go'); page.wait_for_selector('.pw-done', timeout=6000); page.wait_for_timeout(600)
     assert page.locator('.pw-alt', has_text='Make something else').count() == 1, 'after paying, never forced: something else is offered'
     assert words.split()[0] in page.locator('.pw-go').inner_text().lower(), 'after paying, what they asked for comes first'
@@ -2589,6 +2628,66 @@ def pay_flow(browser, tag, width, height, dark):
     assert 'Apple handles the last step' in how and 'Cancel in Apple' not in how, 'the last step leads to Apple\'s own subscription page, never a Cancel in Apple button'
     assert page.locator('.k-sheet a.pw-cont').count() == 1, 'still saying no leads on to Apple\'s subscription page'
     r.check('cancel, how', shot=True)
+    ctx.close()
+
+def kind_questions(browser, tag, width, height, dark):
+    """The questions depend on the kind of thing (20 Dec 2026, lib/kinds.ts): a named game gets no look, font or colour
+    question and no look question of the AI's; a plain game no app look cards and one look question at most; an app the
+    look cards, font and colour; and no question anywhere offers "Not sure yet"."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-kinds')
+    ok = lambda route, body='{"ok":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    page.route('**/functions/v1/**', lambda route: ok(route, '{"ok":false}'))
+    page.route('**/functions/v1/ai', lambda route: ok(route, json.dumps({'ok': True, 'key': True, 'ai': True})))
+    seen, held = [], []
+    page.route('**/functions/v1/make*', lambda route: fake_make(route, seen, held))
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
+    page.wait_for_selector('#app .scr')
+    answer_help(page)
+    page.wait_for_timeout(500)
+
+    def journey(wish):
+        page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.h-box', timeout=6000)
+        page.locator('.h-box').fill(wish); page.wait_for_timeout(200)
+        page.get_by_role('button', name='Make it').click()
+        page.wait_for_timeout(700)
+        agree = page.get_by_role('button', name='Agree and carry on')
+        if agree.count(): agree.click(); page.wait_for_timeout(300)
+        page.wait_for_selector('.jn-q', timeout=8000)
+        heads, nones = [], set()
+        for _ in range(80):
+            page.wait_for_timeout(260)
+            h = page.locator('.jn-ask').first.inner_text().strip() if page.locator('.jn-ask').count() else ''
+            if h and (not heads or heads[-1] != h): heads.append(h)
+            for b in page.locator('.jn-none b').all(): nones.add(b.inner_text().strip())
+            if h in ('Writing your app', 'Opening your app') or page.locator('.ap-frame').count(): break
+            if h == 'Pick its look' and page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click(); continue
+            if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
+            if h == 'Pick its colour': page.locator('.jn-looks.six .jn-look').first.click(); continue
+            if h == 'What should it be called?': page.locator('.jn-name').first.click(); continue
+            if page.locator('.jn-none').count():
+                page.locator('.jn-none').first.click(); page.wait_for_timeout(120)
+                nx = page.locator('.jn-foot').get_by_role('button', name='Next')
+                if nx.count(): nx.click()
+                continue
+            for lbl in ('Not now', 'Add later', 'Done'):
+                b = page.locator('.jn-foot').get_by_role('button', name=lbl)
+                if b.count(): b.first.click(); break
+        return heads, nones
+
+    look_q = re.compile(r'\b(look|drawn)\b', re.I)
+    h, n = journey('make me retro bowl')
+    r.check('a named game, while it is made', shot=True)
+    assert not any(x in h for x in ('Pick its look', 'Pick its font', 'Pick its colour')), 'a named game gets no look, font or colour question: ' + str(h)
+    assert not any(look_q.search(x) for x in h), 'a named game gets none of the AI\'s look questions: ' + str(h)
+    assert 'Which mode first?' in h and 'What should it be called?' in h, 'a named game is still asked how it plays, and its name: ' + str(h)
+    h, n2 = journey('a basketball game')
+    assert not any(x in h for x in ('Pick its look', 'Pick its font', 'Pick its colour')), 'a game gets no app look cards, font or colour: ' + str(h)
+    assert sum(1 for x in h if look_q.search(x)) == 1, 'a game is asked how it looks once at most: ' + str(h)
+    h, n3 = journey('a tally counter for my press-ups')
+    assert 'Pick its look' in h and 'Pick its colour' in h, 'an app still gets its look and colour: ' + str(h)
+    assert 'Not sure yet' not in (n | n2 | n3) and 'You choose' in (n | n2 | n3), 'no question offers "Not sure yet": ' + str(n | n2 | n3)
     ctx.close()
 
 def iphone_first_run(browser):
@@ -2643,6 +2742,10 @@ def main():
                     if not only or '--only-ai' in only: look_all(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-look-all] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: kind_questions(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-kinds] STOPPED: {type(e).__name__}: {str(e)[:500]}')
                 try:
                     if not only or '--only-ai' in only: pay_flow(browser, tag, w, h, dark)
                 except Exception as e:

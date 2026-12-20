@@ -46,6 +46,7 @@ import {
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
 import { kitOf } from '../lib/kit';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
+import { keepQs, stepsFor } from '../lib/kinds';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
@@ -296,7 +297,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const brief = readBrief(ask.current.text, ask.current.state === 'done');
   // After the parts question, at most two of the AI's own questions (16 December: a golf scorecard got the parts question,
   // then four more, one of them the parts again in other words). The first two, so a question never changes under them.
-  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...brief.qs.filter((q) => q.when === 'design').slice(0, featQ.current ? 2 : undefined), ...brief.qs.filter((q) => q.when === 'build')];
+  // What this kind of thing is asked (lib/kinds.ts): known from the first line the AI sends, before any question.
+  const st = brief.name ? stepsFor(brief, wish) : null;
+  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...keepQs(brief.qs.filter((q) => q.when === 'design'), st ? st.lookQs : 0).slice(0, featQ.current ? 2 : undefined), ...brief.qs.filter((q) => q.when === 'build')];
   const firstBuild = 1 + qs.filter((q) => q.when === 'design').length;
   const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
   const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
@@ -361,6 +364,16 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     }
     // The first step came back with nothing usable: carry on without questions, so nobody is left stuck.
     if (a.state === 'done' && !brief.looks.length && look === null) return setLook('');
+    // The steps depend on the kind of thing (lib/kinds.ts): a named copy or a game is never shown app look cards; it takes
+    // the first look the AI drew ("Like Retro Bowl") and carries on. A font or colour it would not be asked is left as is.
+    if (st && look === null && !st.look && brief.looks.length) {
+      track('app_journey', { step: 'look', auto: st.copy ? 'copy' : st.sort });
+      setLook(brief.looks[0]);
+      setAt(1);
+      return;
+    }
+    if (st && look !== null && !st.font && font === undefined) setFont(null);
+    if (st && look !== null && !st.colour && accent === undefined) setAccent(null);
     // A kind of app made by hand already (flashcards, a habit tracker): loaded as soon as the first step says so.
     const m = model.current;
     if (brief.model && m.state === 'idle') {
@@ -671,9 +684,18 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </Slab>
       </>
     );
+  } else if (at === 0 && (!st || !st.look || (brief.looks.length < 4 && ask.current.state !== 'done'))) {
+    // Until the four looks are all in (or this kind needs none), one calm line, never grey cards popping in one by one
+    // (20 Dec 2026, Julian: "when all the rectangles are greyed out and it's loading the looks, it looks really bad").
+    body = (
+      <div className="jn-q jn-reading">
+        <EMark size={34} />
+        <p className="small muted">{st && !st.look ? (st.copy ? 'Giving it the look you asked for' : 'Getting it ready') : 'Reading what you asked'}</p>
+      </div>
+    );
   } else if (at === 0) {
     body = (
-      <div className="jn-q">
+      <div className="jn-q jn-looks-in">
         <h2 className="jn-ask">Pick its look</h2>
         <p className="small muted">{brief.looks.length ? 'Four drawn for what you asked. Tap one and the build starts.' : 'Drawing four looks for what you asked.'}</p>
         <div className="jn-looks">
@@ -798,13 +820,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     );
   } else if (!allDone) {
     body = (
-      <div className="jn-q">
-        <h2 className="jn-ask">One moment</h2>
+      <div className="jn-q jn-reading">
+        <EMark size={30} />
         <p className="small muted">Thinking of what to ask you next.</p>
-        <div className="jn-opts">
-          <span className="jn-opt jn-ghost" />
-          <span className="jn-opt jn-ghost" />
-        </div>
       </div>
     );
   } else if (font === undefined && brief.looks.length > 0) {
@@ -900,7 +918,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     );
     foot = (
       <div className="jn-foot bar">
-        <IconBtn label="Back" sound="back" onClick={() => (lookObj ? setAccent(undefined) : setFont(undefined))}>
+        <IconBtn label="Back" sound="back" onClick={() => (st && !st.font && !st.colour ? setAt(qs.length) : lookObj && (!st || st.colour) ? setAccent(undefined) : setFont(undefined))}>
           <I.back />
         </IconBtn>
         <button type="button" className="jn-typebar" onClick={() => setTyping('name')}>

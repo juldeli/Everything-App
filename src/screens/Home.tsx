@@ -6,6 +6,7 @@ import { firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
+import { EXAMPLE_TOP } from '../lib/example-tops';
 import { STARTERS, suggest } from '../lib/suggest';
 import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
@@ -541,6 +542,9 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
   const screen = useRef<HTMLSpanElement>(null);
   const [k, setK] = useState(0);
+  // How far down the app starts, in the app's own points: below the drawn screen's rounded corner, as an iPhone's
+  // status area keeps a real app clear of its corners (20 Dec 2026, Julian: the frame crowded every app's title).
+  const [top, setTop] = useState(54);
   // A long library runs only the previews near the screen (each is a whole app running), and none starts while the
   // screen is still sliding or growing into place: each waits for the move to end, then starts a moment after the one
   // above it, so the animation never stutters (0.49).
@@ -565,7 +569,12 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   useLayoutEffect(() => {
     const el = screen.current;
     if (!el) return;
-    const fit = () => setK(el.clientWidth / 390);
+    const fit = () => {
+      const kk = el.clientWidth / 390;
+      setK(kk);
+      const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      if (kk > 0) setTop(Math.max(54, Math.ceil((r + 5) / kk)));
+    };
     fit();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
     ro?.observe(el);
@@ -596,7 +605,7 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
     <span className="h-peek" aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
         {doc && k > 0 && near && go2 && (
-          <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={() => window.setTimeout(() => setShown(true), 60)} style={{ transform: `scale(${k}) translateY(54px)` }} />
+          <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={() => window.setTimeout(() => setShown(true), 60)} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
         )}
         {/* A phone's own top: the island, and the app starting below it as it does on an iPhone, so the rounded corner
             never cuts into the app's title. */}
@@ -719,7 +728,9 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
               </span>
             </span>
             <span className="h-next-phone" aria-hidden="true">
-              <span className="h-next-pic" style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
+              <span className="h-next-pic" style={{ background: EXAMPLE_TOP[e.key] || '#fff' }}>
+                <i style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
+              </span>
             </span>
           </button>
         ))}
@@ -1047,7 +1058,9 @@ function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void })
           if (Math.abs(d) <= 2) seen.current.add(i);
           return (
             <div key={e.key} className="h-card" data-d={Math.max(-3, Math.min(3, d))} data-key={e.key} aria-hidden={d !== 0}>
-              {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
+              <div className="h-card-scr" style={{ background: EXAMPLE_TOP[e.key] || undefined }}>
+                {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
+              </div>
             </div>
           );
         })}

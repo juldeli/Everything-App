@@ -1838,3 +1838,22 @@ html[data-dark='1'] .pw-card { background: #1c1c1e; }
 .pw-test + .scr .pw-top, .pw-test + .scr .scr-top { margin-top: 18px; }
 .pw-test { position: absolute; z-index: 5; left: 50%; top: max(4px, env(safe-area-inset-top)); transform: translateX(-50%); font: 600 11px/1 var(--font); color: var(--ink2); background: var(--card); padding: 5px 9px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
 .pw-cont { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 8px; }
+
+/* Previews start below the drawn phone's rounded corner (20 Dec 2026, Julian: "the bezel of the iPhone is in conflict
+   with the titles"). The space above is the app's own top colour, as an iPhone's status area is. */
+.h-next .h-next-pic { position: relative; overflow: hidden; background-image: none !important; }
+.h-next .h-next-pic > i { position: absolute; left: 0; right: 0; top: 21px; bottom: 0; background: top center / 100% auto no-repeat; }
+.h-next.is-low .h-next-pic > i { top: 16px; }
+.h-card img { border-radius: 0; }
+.h-card-scr { position: relative; overflow: hidden; aspect-ratio: 500 / 744; border-radius: calc(var(--w) * 0.115); background: rgba(127, 127, 127, 0.15); }
+.h-card-scr img { position: absolute; left: 0; right: 0; top: calc(var(--w) * 0.115 + 5px); width: 100%; aspect-ratio: 500 / 744; }
+.pw-wish-phone > span { position: relative; overflow: hidden; background-image: none !important; }
+.pw-wish-phone > span > i { position: absolute; left: 0; right: 0; top: 20px; bottom: 0; background: top center / 100% auto no-repeat; }
+/* The look step waits calmly, then shows all four looks at once (20 Dec 2026). */
+.jn-reading { align-items: center; justify-content: center; text-align: center; gap: 14px; min-height: 220px; }
+.jn-looks-in .jn-look { animation: jn-look-in 320ms cubic-bezier(.2, .8, .2, 1) both; }
+.jn-looks-in .jn-look:nth-child(2) { animation-delay: 40ms; }
+.jn-looks-in .jn-look:nth-child(3) { animation-delay: 80ms; }
+.jn-looks-in .jn-look:nth-child(4) { animation-delay: 120ms; }
+@keyframes jn-look-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .jn-looks-in .jn-look { animation: none; } }

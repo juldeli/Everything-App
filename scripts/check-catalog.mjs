@@ -653,6 +653,20 @@ try {
       const ed = (f, t) => `<<<<<<< SEARCH\n${f}\n=======\n${t}\n>>>>>>> REPLACE`;
       const pg = '<h1>A</h1>\n<p>one</p>\n<p>two</p>\n<p>two</p>';
       same('edits apply in order, each found once', applyEdits(pg, ed('<h1>A</h1>', '<h1>B</h1>') + '\n' + ed('<p>one</p>', '<p>1</p>')), { ok: true, html: '<h1>B</h1>\n<p>1</p>\n<p>two</p>\n<p>two</p>', n: 2 });
+      {
+        // The questions depend on the kind of thing (20 Dec 2026, lib/kinds.ts).
+        const { stepsFor, keepQs } = await server.ssrLoadModule('/src/lib/kinds.ts');
+        const { noneOf } = await server.ssrLoadModule('/src/lib/make.ts');
+        const B = (o) => ({ name: 'x', kind: '', like: '', sort: '', copy: '', ...o });
+        const pick = (st) => [st.sort, st.copy, st.look, st.font, st.colour, st.lookQs];
+        same('a named game gets no look, font or colour questions', pick(stepsFor(B({ kind: 'american football game', sort: 'game', copy: 'Retro Bowl', like: 'Retro Bowl' }), 'make me retro bowl')), ['game', 'Retro Bowl', false, false, false, 0]);
+        same('a copy the AI names that is not in their words does not count', stepsFor(B({ sort: 'tracker', copy: 'MyFitnessPal' }), 'a calorie tracker').copy, '');
+        same('a game with nothing named gets no app look cards and one look question', pick(stepsFor(B({ kind: 'basketball game' }), 'a basketball game')), ['game', '', false, false, false, 1]);
+        same('an app keeps its look cards, font and colour', pick(stepsFor(B({ kind: 'tap counter' }), 'a tally counter')), ['tracker', '', true, true, true, 0]);
+        same('a named app of another kind gets no look questions either', pick(stepsFor(B({ kind: 'flashcards', sort: 'learning', like: 'Quizlet, Anki' }), 'make me a quizlet')).slice(1, 5), ['Quizlet', false, false, false]);
+        same('the AI\'s look questions are kept only as many as the kind allows', keepQs([{ ask: 'How should the game look?' }, { ask: 'How should it be drawn?' }, { ask: 'Which mode?' }], 1).map((q) => q.ask), ['How should the game look?', 'Which mode?']);
+        same('never "Not sure yet"', [noneOf({ none: 'Not sure yet' }), noneOf({ none: '' }), noneOf({ none: 'Keep it as it is' })], ['You choose', 'You choose', 'Keep it as it is']);
+      }
       same('an edit that gives a second element an id already used is caught; ids already shared before are not blamed', [newDupIds('<div id="burnday"></div><p id="x"></p><p id="x"></p>', '<div id="burnday"></div><div id="burnday" hidden></div><p id="x"></p><p id="x"></p>'), newDupIds('<a id="a"></a>', '<a id="a"></a><b id="b"></b>')], [['burnday'], []]);
       same('an edit that is not in the page, or is there twice, applies nothing', [applyEdits(pg, ed('<h2>', 'x')).ok, applyEdits(pg, ed('<p>two</p>', 'x')).ok, applyEdits(pg, 'no edits at all').ok], [false, false, false]);
       // Indented code copied with the wrong spaces still fits (0.17.2), but only when found exactly once and long enough.

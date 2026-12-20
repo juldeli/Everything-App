@@ -9,6 +9,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
+import { EXAMPLE_TOP } from '../lib/example-tops';
 import { peekWish, takeWish } from '../lib/make';
 import { PERKS, PRICE, type Tier, appsAllowed, buy, editsUsed, endDemo, markFirstSeen, payDemo, restore, usePlan } from '../lib/plan';
 import { go, type Route } from '../lib/router';
@@ -280,7 +281,9 @@ function WishHead({ wish }: { wish: string }) {
       </span>
       {ex && (
         <span className="pw-wish-phone" aria-hidden="true">
-          <span style={{ backgroundImage: `url(${exampleImg(ex.key)})` }} />
+          <span style={{ background: EXAMPLE_TOP[ex.key] || '#fff' }}>
+            <i style={{ backgroundImage: `url(${exampleImg(ex.key)})` }} />
+          </span>
         </span>
       )}
     </div>

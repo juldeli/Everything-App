@@ -296,6 +296,10 @@ export type Brief = {
   alt: string[];
   kind: string;
   like: string;
+  /** Which kind of thing it is (lib/kinds.ts): game, tracker, list, tool, learning or other, as the AI sorted it. */
+  sort: string;
+  /** The real thing the wish names to copy ("Retro Bowl"), as the AI read it; checked against their words in lib/kinds.ts. */
+  copy: string;
   /** Everything the app they named already does, so no question offers any of it (it is all in anyway). */
   has: string[];
   looks: Look[];
@@ -312,8 +316,9 @@ export type Brief = {
 /** What the person answered: options tapped, words of their own, or left to the AI. */
 /** auto: nothing picked; none: they tapped the question's no-answer choice ("Keep it as it is", "Not sure yet"). */
 export type Answer = { picks: string[]; own: string; auto?: boolean; none?: boolean };
-/** The no-answer choice's words for a question: the AI's, else "Not sure yet". */
-export const noneOf = (q: Q): string => q.none || 'Not sure yet';
+/** The no-answer choice's words for a question: the AI's, else "You choose". Never "Not sure yet": it makes a sure person
+ *  sound unsure (20 Dec 2026, Julian: "What do you mean 'Not sure yet'? I am sure."). */
+export const noneOf = (q: Q): string => (!q.none || /^(not sure|unsure|don.?t know|no idea)/i.test(q.none) ? 'You choose' : q.none);
 
 const clip = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const hex = (v: unknown, or: string): string => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : or);
@@ -339,6 +344,8 @@ export function readBrief(text: string, ended: boolean): Brief {
     alt: [],
     kind: '',
     like: '',
+    sort: '',
+    copy: '',
     has: [],
     looks: [],
     qs: [],
@@ -369,6 +376,8 @@ export function readBrief(text: string, ended: boolean): Brief {
         .slice(0, 3);
       out.kind = clip(o.kind, 60);
       out.like = clip(o.like, 80);
+      out.sort = clip(o.sort, 12).toLowerCase();
+      out.copy = clip(o.copy, 40);
       out.adult = o.adult === true;
       out.model = isModel(o.model) ? o.model : '';
     } else if (o.t === 'has' && Array.isArray(o.items)) {
