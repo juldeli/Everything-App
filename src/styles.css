@@ -1132,7 +1132,7 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 /* The phone: a black edge and rounded top corners, rising from the bottom of the banner, which cuts it in half. */
 .h-peek { position: absolute; z-index: 0; right: 18px; top: 16px; bottom: -48px; width: min(170px, 44%, calc(100cqh * 0.92)); padding: 5px 5px 0; border-radius: 26px 26px 0 0; background: #0b0b0c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-peek-screen { position: relative; display: block; width: 100%; height: 100%; border-radius: 21px 21px 0 0; overflow: hidden; background: var(--bg2, #ffffff); }
-.h-peek-frame { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
+.h-peek-frame { position: absolute; left: 0; top: 0; width: 340px; height: 760px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
 @container (max-height: 150px) { .h-ban-icon { display: none; } .h-ban-idea { -webkit-line-clamp: 2; } .h-ban-name { font-size: 20px; } }
 @media (max-height: 700px) { .h-bans { margin-top: 10px; gap: 8px; } .h-ban { padding: 14px 16px; border-radius: 22px; } .h-peek { right: 16px; top: 14px; } }
 
@@ -1907,49 +1907,117 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 }
 @media (prefers-reduced-motion: reduce) { .pv-hero, .pv-price { animation: none; } .pv-thumb { transition: none; } }
 
-/* ---------- Card preview options, behind ?prev=a|b|c|d (20 Dec 2026, lib/preview.ts) ---------- */
-.h-ban.prev-a .h-peek { width: min(54%, 196px) !important; top: 16px !important; }
-.h-ban.prev-a .h-ban-in { max-width: 44%; }
-.h-next.prev-a .h-next-phone { width: 54%; max-width: 190px; }
-.h-next.prev-a .h-next-text { max-width: 44%; }
-.h-card-scr.is-zoom img { width: 170%; left: -2%; }
-.pv-art { display: block; font-style: normal; }
-.pv-art svg { display: block; width: 100%; height: auto; }
-.pv-art-mark { display: grid; place-items: center; aspect-ratio: 1; border-radius: 28%; background: color-mix(in srgb, currentColor 10%, transparent); font: 700 44px/1 var(--display); }
-.h-peek.pv-simple .h-peek-screen { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding-top: 34px; background: #fff; color: #111; }
-.h-peek.pv-simple .pv-art { width: 70%; }
-.pv-simple-word { font: 700 20px/1 var(--display); letter-spacing: -.02em; color: #111; text-align: center; }
-.pv-simple-word small { display: block; margin-top: 3px; font: 400 11px/1.1 var(--font); color: #6e6e73; }
-.pv-obj { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); width: min(40%, 138px); color: inherit; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .16)); }
-.pv-glance { position: absolute; right: 16px; top: 16px; bottom: 16px; width: min(40%, 140px); border-radius: 22px; background: color-mix(in srgb, #fff 86%, transparent); color: #111; display: flex; flex-direction: column; justify-content: flex-end; padding: 14px; box-shadow: 0 8px 20px rgba(0, 0, 0, .08); }
-.pv-glance b { font: 700 38px/1 var(--display); letter-spacing: -.03em; }
-.pv-glance span { margin-top: 6px; font: 400 14px/1.2 var(--font); color: #48484a; }
-.h-next-glance { position: absolute; right: 0; top: 0; bottom: 0; width: 46%; }
-.h-next .h-next-glance .pv-obj { right: 14px; }
-.h-next .h-next-glance .h-peek.pv-simple { position: absolute; right: 14px; top: 18px; bottom: -6px; width: 82%; max-width: 120px; padding: 4px 4px 0; border-radius: 20px 20px 0 0; background: #111; }
-.h-next .h-next-glance .h-peek.pv-simple .h-peek-screen { border-radius: 16px 16px 0 0; }
-.h-next .h-next-glance .pv-glance { right: 14px; width: 82%; }
-.h-card-scr.pv-show { position: relative; background: linear-gradient(170deg, color-mix(in srgb, var(--g, #ccc) 22%, #fff), color-mix(in srgb, var(--g, #ccc) 50%, #fff)); }
-.h-card-scr.pv-show .pv-obj, .h-card-scr.pv-show .pv-glance { right: 50%; transform: translate(50%, -50%); top: 50%; bottom: auto; width: 56%; }
-.h-card-scr.pv-show .pv-glance { aspect-ratio: 1; justify-content: center; }
-.h-card-scr.pv-show .h-peek.pv-simple { position: absolute; left: 14%; right: 14%; top: 10%; bottom: -10%; width: auto; padding: 6px 6px 0; border-radius: 30px 30px 0 0; background: #111; }
-.kp { position: relative; width: 100%; border-radius: 20px; background: var(--card); overflow: hidden; touch-action: manipulation; }
-.kp-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
-.kp-score { position: absolute; top: 12px; left: 16px; display: flex; align-items: baseline; gap: 8px; pointer-events: none; }
-.kp-score b { font: 700 28px/1 var(--display); }
-.kp-score span { font-size: 13px; color: var(--ink2); }
-.kp-hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 15px; color: var(--ink2); pointer-events: none; }
-/* The wait versions (?wait=a|b|c). */
-.jn-wait { gap: 16px; }
-.jn-wait-head { display: flex; flex-direction: column; gap: 4px; }
-.jn-left { flex: none; font-size: 15px; color: var(--ink2); }
-.jn-big { display: flex; gap: 16px; align-items: flex-start; flex: 1 1 auto; min-height: 0; }
-.jn-bigphone { position: relative; flex: none; width: 56%; aspect-ratio: 390 / 600; max-height: 52vh; border-radius: 26px; border: 5px solid #0b0b0c; overflow: hidden; background: var(--card); box-shadow: 0 14px 30px rgba(0, 0, 0, .14); }
-.jn-wait-c .jn-bigphone { max-height: 34vh; }
+/* ---------- Paywalls, round 2, behind ?pay=1&v=a|b|c (Julian, 20 Dec 13:21: "none of them really stood out") ----------
+   A: their app floats on its own colour, the words on a white sheet rising over it. B: dark and premium, their app
+   glowing, Yearly as three big numbers. C: one page, their app with two more fanned behind it, both plans in one big
+   switch with the prices inside. */
+.app .scr.pv.pv-a, .app .scr.pv.pv-b, .pv.pv-a, .pv.pv-b { padding: 0; }
+.pv-top { position: relative; flex: 1 1 0; min-height: 190px; display: flex; flex-direction: column; padding: max(60px, calc(env(safe-area-inset-top) + 52px)) 24px 0; }
+.pw-test + .pv .pv-top { padding-top: max(68px, calc(env(safe-area-inset-top) + 60px)); }
+.pv-top .pv-hero { flex: 1 1 0; min-height: 0; border-radius: 0; background: none; overflow: visible; }
+.pv-top .pv-hero .h-peek, .pv-top .pv-hero .pv-phone { top: 0; bottom: -40px; width: min(54%, 46cqh); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .28)); animation: pv-float 6s ease-in-out infinite; }
+@keyframes pv-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.pv-sheet { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; padding: 28px 24px max(16px, env(safe-area-inset-bottom)); }
+.pv-sheet .pv-stack { margin-top: 0; }
+.pv-sheet .pv-foot { margin-top: 0; padding-top: 24px; }
+/* A */
+.pv-a .pv-top { background: radial-gradient(110% 80% at 50% 20%, color-mix(in srgb, var(--hc) 62%, #fff) 0%, var(--hc) 75%); }
+.pv-a .pv-x, .pv-b .pv-x { background: color-mix(in srgb, #fff 60%, transparent); color: #1d1d1f; }
+.pv-a .pv-sheet { margin-top: -28px; border-radius: 28px 28px 0 0; background: var(--paper); box-shadow: 0 -10px 30px rgba(0, 0, 0, .16); animation: pv-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes pv-rise { from { transform: translateY(40px); } to { transform: none; } }
+.pv-perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.pv-perks li { display: flex; align-items: center; gap: 14px; font: 400 17px/1.3 var(--font); }
+.pv-tile { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--hc) 18%, var(--paper)); color: color-mix(in srgb, var(--hc) 70%, var(--ink)); }
+/* B, always dark */
+.pv.pv-b { --paper: #0b0b0f; --ink: #fff; --ink2: #a1a1aa; --card: #1c1c22; background: #0b0b0f; color: #fff; }
+.pv-b .pv-top { background: radial-gradient(70% 60% at 50% 70%, color-mix(in srgb, var(--hc) 60%, transparent) 0%, transparent 72%); }
+.pv-b .pv-top .pv-hero .h-peek, .pv-b .pv-top .pv-hero .pv-phone { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+.pv-b .pv-sheet { border-top: 1px solid rgba(255, 255, 255, .08); background: #0b0b0f; }
+.pv-b .pv-thumb { background: #34343c; }
+.pv-nums { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pv-nums li { display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-radius: 16px; background: #17171c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.pv-nums b { font: 700 28px/1 var(--display); letter-spacing: -.02em; }
+.pv-nums span { font: 400 13px/1.25 var(--font); color: var(--ink2); }
+.pv-card { padding: 16px 18px; border-radius: 18px; background: #17171c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+/* C */
+.pv-fan { position: relative; flex: 1 1 0; min-height: 160px; container-type: size; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.pv-fan::before { content: ''; position: absolute; left: 50%; top: 45%; width: 90cqh; height: 90cqh; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hc) 45%, transparent), transparent); }
+.pv-fan-card { position: absolute; left: 50%; top: 6px; height: calc(100cqh + 24px); aspect-ratio: 9 / 18; padding: 5px 5px 0; border-radius: 26px 26px 0 0; background: #0b0b0c; transform-origin: 50% 100%; }
+.pv-fan-card.is-l { transform: translateX(-108%) rotate(-10deg) scale(.84); opacity: .92; }
+.pv-fan-card.is-r { transform: translateX(8%) rotate(10deg) scale(.84); opacity: .92; }
+.pv-fan-card.is-mid { z-index: 2; transform: translateX(-50%); padding: 0; background: none; filter: drop-shadow(0 16px 28px rgba(0, 0, 0, .25)); }
+.pv-fan-card.is-mid > .pv-shot { padding: 0; border: 5px solid #0b0b0c; border-bottom: 0; border-radius: 26px 26px 0 0; }
+.pv-fan-card.is-mid .h-peek { position: absolute; inset: 0; width: auto; height: auto; padding: 5px 5px 0; border-radius: 26px 26px 0 0; }
+.pv-fan-card .pv-shot { border-radius: 21px 21px 0 0; }
+.pv-c .pv-stack { margin-top: 20px; gap: 16px; }
+.pv-big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pv-big button { position: relative; appearance: none; border: 0; margin: 0; padding: 14px 14px 12px; border-radius: 18px; background: var(--card); color: var(--ink); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, background .25s; }
+.pv-big button[aria-pressed='true'] { background: var(--paper); box-shadow: 0 0 0 2px var(--ink), 0 12px 26px rgba(0, 0, 0, .14); transform: translateY(-2px); }
+.pv-big-name { font: 400 15px/1.2 var(--font); color: var(--ink2); }
+.pv-big b { font: 700 24px/1.1 var(--display); letter-spacing: -.02em; }
+.pv-big-day { font: 400 13px/1.2 var(--font); color: var(--ink2); }
+.pv-big em { position: absolute; top: -10px; right: 12px; font: 700 13px/1 var(--font); font-style: normal; color: #fff; background: var(--coral); padding: 5px 8px; border-radius: 999px; }
+.pv-plansub { font-size: 15px; animation: pv-fade .3s ease-out both; }
+.pv-p2 .pv-sheet .pv-stack { gap: 16px; }
+.pv-b .pv-big button[aria-pressed='true'] { background: #17171c; box-shadow: 0 0 0 2px #fff, 0 12px 26px rgba(0, 0, 0, .4); }
+@media (max-height: 700px) {
+  .pv-top { min-height: 150px; }
+  .pv-sheet { padding-top: 22px; }
+  .pv-sheet .pv-foot { padding-top: 16px; }
+  .pv-perks { gap: 8px; }
+  .pv-perks li { font-size: 15px; }
+  .pv-tile { width: 30px; height: 30px; }
+  .pv-c .pv-stack { margin-top: 14px; gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-top .pv-hero .h-peek, .pv-top .pv-hero .pv-phone, .pv-a .pv-sheet { animation: none; } }
+
+/* ---------- Card previews: A, zoomed in (Julian's pick, 20 Dec 2026) ----------
+   The phone is bigger and shows the top of the app. It has its own column and never reaches the words: the words get
+   what is left after the phone and a 16-point gap (measured by tests/run.py cards_clear). A name stays on one line,
+   set smaller if it must; a name that still needs two lines is balanced, never "Shopping / list". */
+.h-ban { --pw: min(40cqw, 168px); }
+.h-bans.is-small .h-ban .h-ban-name { -webkit-line-clamp: 2; }
+.h-ban .h-peek, .h-bans .h-ban .h-peek { width: var(--pw) !important; top: 16px !important; right: 20px !important; left: auto !important; bottom: auto !important; transform: none !important; }
+.h-ban .h-ban-in, .h-bans .h-ban .h-ban-in { width: calc(100cqw - var(--pw) - 56px) !important; max-width: none !important; }
+.h-ban.is-tool .h-ban-in { width: 100% !important; }
+.h-ban .h-ban-name { text-wrap: balance; }
+.h-ban .h-ban-idea, .h-bans.is-small .h-ban .h-ban-idea { text-wrap: pretty; overflow-wrap: break-word; -webkit-line-clamp: 3; }
+@media (max-height: 700px) { .h-ban .h-peek, .h-bans .h-ban .h-peek { right: 16px !important; top: 14px !important; } .h-ban .h-ban-in, .h-bans .h-ban .h-ban-in { width: calc(100cqw - var(--pw) - 48px) !important; } }
+.h-next .h-next-text { right: 18px; width: auto; }
+.h-next .h-next-words { -webkit-line-clamp: 2; max-height: calc(2 * 1.12em + 2px); text-wrap: balance; }
+.h-next .h-next-words.is-one { white-space: nowrap; }
+.h-next .h-next-phone { top: calc(16px + var(--tt, 24px) + 12px); width: min(42%, 140px); max-width: none; right: 14px; }
+.h-next.is-low .h-next-phone { top: calc(12px + var(--tt, 18px) + 8px); }
+/* ---------- The wait while an app is written: C, in their app's colours (Julian's pick, 20 Dec 2026) ---------- */
+.jn.jn-waiting { --ink: var(--wink); --ink2: color-mix(in srgb, var(--wink) 68%, var(--wbg)); --card: color-mix(in srgb, var(--wink) 10%, var(--wbg));
+  color: var(--wink); background: radial-gradient(130% 60% at 50% 34%, color-mix(in srgb, var(--wacc) 30%, var(--wbg)) 0%, transparent 70%), linear-gradient(180deg, var(--wbg), color-mix(in srgb, var(--wacc) 12%, var(--wbg))); }
+.jn-waiting .jn-strip { display: none; }
+.jn-waiting .scr-top .t-name { opacity: 0; }
+.jn-waiting .scr-foot .k-slab { background: color-mix(in srgb, var(--wink) 10%, transparent); color: var(--wink); }
+.jn-wait { gap: 14px; }
+.jn-wait-head { display: flex; flex-direction: column; gap: 8px; }
+.jn-wait-head .jn-ask { margin: 0; font-size: 28px; line-height: 1.12; text-wrap: balance; }
+.jn-left { font-size: 15px; color: var(--ink2); }
+.jn-wbar { display: block; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--wink) 14%, transparent); overflow: hidden; }
+.jn-wbar i { display: block; height: 100%; border-radius: inherit; background: var(--wacc); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.jn-stage { position: relative; flex: 1 1 0; min-height: 120px; margin-top: 6px; display: grid; place-items: center; container-type: size; }
+.jn-stage::before { content: ''; position: absolute; left: 50%; top: 50%; width: 70cqh; height: 70cqh; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--wacc) 40%, transparent), transparent); pointer-events: none; }
+.jn-bigphone { position: relative; flex: none; height: 100cqh; width: auto; max-width: 70cqw; aspect-ratio: 390 / 600; border-radius: 24px; border: 5px solid #0b0b0c; overflow: hidden; background: var(--card); box-shadow: 0 22px 44px rgba(0, 0, 0, .22), 0 6px 14px rgba(0, 0, 0, .12); animation: jn-float 5s ease-in-out infinite; }
 .jn-bigphone iframe { position: absolute; left: 0; top: 0; width: 390px; height: 600px; border: 0; transform-origin: 0 0; transform: scale(calc(var(--bw, 180) / 390)); pointer-events: none; }
-.jn-ticks { list-style: none; margin: 0; padding: 12px 0 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1; }
-.jn-ticks li { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.25; animation: jn-look-in .32s ease-out both; }
-.jn-ticks svg { flex: none; color: var(--ink); }
+@keyframes jn-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.jn-tick { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--wink) 8%, transparent); font-size: 15px; line-height: 1.25; animation: jn-look-in .32s ease-out both; }
+.jn-tick svg { flex: none; color: var(--wacc); }
+.jn-tick span { flex: 1; min-width: 0; }
+.jn-tick em { flex: none; font-style: normal; font-size: 13px; color: var(--ink2); }
+.kp { position: relative; flex: none; width: 100%; height: clamp(150px, 26vh, 230px); touch-action: manipulation; color: var(--kp-ink, var(--ink)); }
+.kp-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kp-score { position: absolute; top: 4px; left: 4px; display: flex; align-items: baseline; gap: 10px; pointer-events: none; }
+.kp-score b { display: inline-block; font: 700 34px/1 var(--display); animation: kp-pop .22s ease-out; }
+.kp-score span { font-size: 13px; opacity: .7; }
+@keyframes kp-pop { from { transform: scale(1.3); } to { transform: none; } }
+.kp-hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 15px; opacity: .75; pointer-events: none; }
+@media (max-height: 700px) { .jn-wait { gap: 10px; } .jn-wait-head .jn-ask { font-size: 24px; } .jn-tick { min-height: 36px; padding: 6px 12px; } }
+@media (prefers-reduced-motion: reduce) { .jn-bigphone, .kp-score b { animation: none; } }
 
 /* What the buttons under the box are for (20 Dec). */
 .h-chips-say { position: relative; z-index: 1; flex: none; margin: 10px 0 0; font: 400 13px/16px var(--font); color: var(--ink2); }

@@ -9,6 +9,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
+import { TOP_TEN } from '../lib/top-ten';
 import { EXAMPLE_TOP } from '../lib/example-tops';
 import { peekWish, takeWish } from '../lib/make';
 import { PERKS, PRICE, type Tier, appsAllowed, buy, editsUsed, endDemo, markFirstSeen, payDemo, restore, usePlan } from '../lib/plan';
@@ -294,7 +295,7 @@ function Perks({ tier }: { tier: Paid }) {
 
 /** The second-app paywall names what they asked for, with its picture when it is one of the examples. */
 function WishHead({ wish }: { wish: string }) {
-  const ex = EXAMPLES.find((e) => e.words.toLowerCase() === wish.trim().toLowerCase());
+  const ex = [...TOP_TEN, ...EXAMPLES].find((e) => e.words.toLowerCase() === wish.trim().toLowerCase());
   return (
     <div className="pw-wish" style={ex ? ({ ['--g' as string]: ex.glow } as React.CSSProperties) : undefined}>
       <span className="pw-wish-text">

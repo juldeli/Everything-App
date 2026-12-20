@@ -1,23 +1,26 @@
-// Three cleaned paywalls, built to the clean spec in the project doc "Paywall visual research" (20 Dec 2026, after Julian
-// saw 0.76.0: "the spacing, colours, it's all just shit… too much text… not clean whatsoever"). They only show behind the
-// test switch (?pay=1&v=a, b or c) so Julian can pick from the real screens; nothing changes for anyone until he does.
+// Three paywalls for Julian to pick from, behind the test switch (?pay=1&v=a, b or c); nothing changes for anyone until he
+// does. Round 2 (20 Dec 2026, 13:21): he saw the first three cleaned versions and said "none of them really stood out", so
+// these trade some of the bare spec for depth and colour, as the 100K-rated apps have (his bar, 20 Dec 02:24):
 //
-//   A, stripped:     their app, a five-word headline, three short lines, Continue; then the plans with three lines.
-//   B, picture-led:  their app fills the top, one line, Continue; then the plans with no lines at all.
-//   C, bare:         one page: headline, their app, the switch, the price, Continue.
+//   A, colour sheet: their app floats on its own colour; the words and the plan sit on a white sheet rising over it.
+//   B, midnight:     dark and premium; their app glows; what Yearly gives as three big numbers.
+//   C, big choice:   one page; their app with two more apps fanned behind it ("make more like this"), and the two
+//                    plans as one big switch with each price inside it.
 //
-// The spec every one keeps (measured in tests/run.py, pay_versions): at most 40 words on a screen (not counting the legal
-// row), three text sizes (headline, body, small), one strong colour (coral, only on Continue and the Save badge), gaps from
-// one scale (8-point steps), one left edge, and no scrolling on the smallest iPhone.
+// Every one keeps (measured in tests/run.py, pay_versions): 40 words at most on a screen (not counting the legal row),
+// coral only on Continue and the Save badge, the renewal terms by the button, 44-point legal links, no scrolling on the
+// smallest iPhone, and pictures never stretched.
 import { useState } from 'react';
 import { PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
+import { TOP_TEN } from '../lib/top-ten';
 import { EXAMPLE_TOP } from '../lib/example-tops';
 import { takeWish } from '../lib/make';
 import { PRICE, buy, payDemo, restore } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useTools } from '../lib/tools';
+import { useStore } from '../lib/store';
 import { track } from '../lib/track';
 import { cx } from '../lib/util';
 import type { Tool } from '../recipe/types';
@@ -90,7 +93,7 @@ function Legal() {
 
 /** Their app as the picture: its own colours, the top of it running in a phone, nothing laid over it. */
 function Hero({ tool, wish, size }: { tool?: Tool; wish?: string; size: 'big' | 'mid' | 'small' }) {
-  const ex = wish ? EXAMPLES.find((e) => e.words.toLowerCase() === wish.trim().toLowerCase()) : undefined;
+  const ex = wish ? exFor(wish) : undefined;
   if (ex)
     return (
       <div className={cx('pv-hero', 'is-' + size)} style={{ ['--hbg' as string]: ex.glow }}>
@@ -135,50 +138,7 @@ function useBuy(w: string) {
   return { tier, pick, start, busy };
 }
 
-/** Monthly first, Yearly on; "Save 52%" the only colour in it. */
-function Switch({ tier, pick }: { tier: Paid; pick: (t: Paid) => void }) {
-  return (
-    <div className={cx('pv-switch', 'is-' + tier)} role="group" aria-label="Plan">
-      <span className="pv-thumb" aria-hidden="true" />
-      <button type="button" aria-pressed={tier === 'month'} onClick={() => pick('month')}>
-        Monthly
-      </button>
-      <button type="button" aria-pressed={tier === 'year'} onClick={() => pick('year')}>
-        Yearly <em>{PRICE.year.save}</em>
-      </button>
-    </div>
-  );
-}
 
-function Price({ tier }: { tier: Paid }) {
-  const p = PRICE[tier];
-  return (
-    <div className="pv-price" key={tier}>
-      <span className="pv-billed">
-        <b>{p.billed}</b> {p.per}
-      </span>
-      <span className="pv-per">{tier === 'year' ? `${PRICE.year.perMonth}, ${PRICE.year.perDay}` : PRICE.month.perDay}</span>
-    </div>
-  );
-}
-
-const LINES: Record<Paid, string[]> = {
-  year: ['Up to 20 apps', 'Change any app, 10 times a month', 'New apps first'],
-  month: ['Up to 10 apps', 'Change any app, 10 times a month', 'Fixed free if it is wrong'],
-};
-
-function Lines({ items }: { items: string[] }) {
-  return (
-    <ul className="pv-lines">
-      {items.map((t) => (
-        <li key={t}>
-          <LineIcon name="check" size={18} />
-          {t}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function Go({ onClick, busy, label = 'Continue' }: { onClick: () => void; busy?: boolean; label?: string }) {
   return (
@@ -197,21 +157,121 @@ export const wishHead = (wish: string): string => {
   return 'Make your ' + w.toLowerCase();
 };
 
+/** The example a wish came from: the top ten in Make another, or the first screen's examples. */
+const exFor = (wish: string) => [...TOP_TEN, ...EXAMPLES].find((e) => e.words.toLowerCase() === wish.trim().toLowerCase());
+const NO_TOOL = { id: '', name: '', look: {}, cfg: {}, def: '' } as unknown as Tool;
+/** The colour behind their app: its accent, or its page colour when the accent is near black or white. */
+function useHeroColour(tool?: Tool, wish?: string): string {
+  const look = useLook(tool || NO_TOOL);
+  const html = useStore<string>('app:' + (tool?.id || ''), '');
+  const ex = wish ? exFor(wish) : undefined;
+  if (ex) return ex.glow;
+  if (!tool || !look.app) return '#8e8e93';
+  if (lumOf(look.acc) >= 0.08 && lumOf(look.acc) <= 0.85) return look.acc;
+  // A black-and-white app (the calorie app) takes the colour its example on the first screen glows in.
+  const key = /KEY\s*=\s*'([a-z]+):v\d/.exec(html)?.[1];
+  const kex = key ? EXAMPLES.find((e) => e.key === 'kit-' + (key === 'cards' ? 'flashcards' : key)) : undefined;
+  if (kex) return kex.glow;
+  return lumOf(look.bg) > 0.85 ? '#8e8e93' : look.bg;
+}
+
+/** Three things Yearly gives, as rows with icons in their app's colour (A) or as big numbers (B). */
+const PERKS: { icon: string; big: string; text: string }[] = [
+  { icon: 'grid', big: '20', text: 'Make up to 20 apps' },
+  { icon: 'pencil', big: '10', text: 'Change any app 10 times a month' },
+  { icon: 'star', big: '1st', text: 'Get new apps first' },
+];
+
+function PerkRows() {
+  return (
+    <ul className="pv-perks">
+      {PERKS.map((p) => (
+        <li key={p.icon}>
+          <span className="pv-tile">
+            <LineIcon name={p.icon} size={18} />
+          </span>
+          {p.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PerkNums() {
+  const label = ['apps', 'changes a month', 'to get new apps'];
+  return (
+    <ul className="pv-nums">
+      {PERKS.map((p, i) => (
+        <li key={p.icon}>
+          <b>{p.big}</b>
+          <span>{label[i]}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** C's switch: both plans side by side with their prices inside, Monthly first, Yearly raised and on. */
+function BigSwitch({ tier, pick }: { tier: Paid; pick: (t: Paid) => void }) {
+  return (
+    <div className={cx('pv-big', 'is-' + tier)} role="group" aria-label="Plan">
+      <button type="button" aria-pressed={tier === 'month'} onClick={() => pick('month')}>
+        <span className="pv-big-name">Monthly</span>
+        <b>{PRICE.month.billed}</b>
+        <span className="pv-big-day">{PRICE.month.perDay}</span>
+      </button>
+      <button type="button" aria-pressed={tier === 'year'} onClick={() => pick('year')}>
+        <em>{PRICE.year.save}</em>
+        <span className="pv-big-name">Yearly</span>
+        <b>{PRICE.year.billed}</b>
+        <span className="pv-big-day">{PRICE.year.perDay}</span>
+      </button>
+    </div>
+  );
+}
+
+/** Their app with two more apps fanned behind it: what a plan gives, without saying it. */
+function Fan({ tool, wish }: { tool?: Tool; wish?: string }) {
+  const have = (tool?.name || '') + ' ' + (wish || '');
+  const two = TOP_TEN.filter((e) => !e.tags.some((t) => have.toLowerCase().includes(t))).slice(0, 2);
+  const ex = wish ? exFor(wish) : undefined;
+  const pic = (key: string) => (
+    <span className="pv-shot" style={{ background: EXAMPLE_TOP[key] || '#fff' }}>
+      <i style={{ backgroundImage: `url(${exampleImg(key)})` }} />
+    </span>
+  );
+  return (
+    <div className="pv-fan" aria-hidden="true">
+      {two.map((e, i) => (
+        <span key={e.key} className={cx('pv-fan-card', i ? 'is-r' : 'is-l')}>
+          {pic(e.key)}
+        </span>
+      ))}
+      <span className="pv-fan-card is-mid">{ex ? pic(ex.key) : tool ? <AppPeek tool={tool} n={0} /> : null}</span>
+    </div>
+  );
+}
+
 /** Page 1 of A and B (their app, big). C has one page only. */
 export function FirstV({ v, onNext }: { v: V; onNext: () => void }) {
   const tools = useTools();
   const app = tools[tools.length - 1];
+  const hc = useHeroColour(app);
   return (
-    <div className={cx('scr pv', 'pv-' + v, 'pv-p1')}>
-      <Close w="first" />
-      <Hero tool={app} size={v === 'b' ? 'big' : 'mid'} />
-      <div className="pv-stack">
-        <h1 className="pv-h">Your app is ready</h1>
-        {v === 'a' ? <Lines items={['Up to 20 apps with Yearly', 'Change any app, 10 times a month', 'New apps first with Yearly']} /> : <p className="pv-sub">Make more apps, change any of them.</p>}
+    <div className={cx('scr pv', 'pv-' + v, 'pv-p1')} style={{ ['--hc' as string]: hc } as React.CSSProperties}>
+      <div className="pv-top">
+        <Close w="first" />
+        <Hero tool={app} size="big" />
       </div>
-      <div className="pv-foot">
-        <Go label="See plans" onClick={() => (sfx('pick'), onNext())} />
-        <Legal />
+      <div className="pv-sheet">
+        <div className="pv-stack">
+          <h1 className="pv-h">Your app is ready</h1>
+          {v === 'a' ? <PerkRows /> : <PerkNums />}
+        </div>
+        <div className="pv-foot">
+          <Go label="See plans" onClick={() => (sfx('pick'), onNext())} />
+          <Legal />
+        </div>
       </div>
     </div>
   );
@@ -222,21 +282,48 @@ export function PlansV({ v, w, wish }: { v: V; w: string; wish?: string }) {
   const { tier, pick, start, busy } = useBuy(w);
   const tools = useTools();
   const app = tools[tools.length - 1];
-  const head = wish ? wishHead(wish) : v === 'c' ? 'Your app is ready' : 'Keep making apps';
-  return (
-    <div className={cx('scr pv', 'pv-' + v, 'pv-p2')}>
-      <Close w={w} />
-      <Hero tool={app} wish={wish} size={v === 'a' ? 'small' : 'mid'} />
-      <div className="pv-stack">
-        <h1 className="pv-h">{head}</h1>
-        <Switch tier={tier} pick={pick} />
-        <Price tier={tier} />
-        {v === 'a' && <Lines items={LINES[tier]} />}
+  const hc = useHeroColour(wish ? undefined : app, wish);
+  const head = wish ? wishHead(wish) : v === 'c' ? 'Make more apps like this' : 'Keep making apps';
+  const sub = (
+    <p className="pv-sub pv-plansub" key={tier}>
+      {tier === 'year' ? `${PRICE.year.perMonth}. Up to 20 apps, new apps first.` : 'Up to 10 apps. Change any app 10 times a month.'}
+    </p>
+  );
+  const terms = <p className="pv-small pv-terms">{tier === 'year' ? 'Renews every year' : 'Renews every month'} until you cancel. Cancel anytime in Settings.</p>;
+  if (v === 'c')
+    return (
+      <div className={cx('scr pv', 'pv-c', 'pv-p2')} style={{ ['--hc' as string]: hc } as React.CSSProperties}>
+        <Close w={w} />
+        <Fan tool={wish ? undefined : app} wish={wish} />
+        <div className="pv-stack">
+          <h1 className="pv-h">{head}</h1>
+          <BigSwitch tier={tier} pick={pick} />
+          {sub}
+        </div>
+        <div className="pv-foot">
+          {terms}
+          <Go onClick={() => void start()} busy={busy} />
+          <Legal />
+        </div>
       </div>
-      <div className="pv-foot">
-        <p className="pv-small pv-terms">{tier === 'year' ? 'Renews every year' : 'Renews every month'} until you cancel. Cancel anytime in Settings.</p>
-        <Go onClick={() => void start()} busy={busy} />
-        <Legal />
+    );
+  return (
+    <div className={cx('scr pv', 'pv-' + v, 'pv-p2')} style={{ ['--hc' as string]: hc } as React.CSSProperties}>
+      <div className="pv-top">
+        <Close w={w} />
+        <Hero tool={app} wish={wish} size="mid" />
+      </div>
+      <div className="pv-sheet">
+        <div className="pv-stack">
+          <h1 className="pv-h">{head}</h1>
+          <BigSwitch tier={tier} pick={pick} />
+          {sub}
+        </div>
+        <div className="pv-foot">
+          {terms}
+          <Go onClick={() => void start()} busy={busy} />
+          <Legal />
+        </div>
       </div>
     </div>
   );

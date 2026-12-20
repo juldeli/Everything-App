@@ -8,7 +8,6 @@ import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import { EXAMPLE_TOP } from '../lib/example-tops';
-import { GLANCE, type Glance, exampleGlanceKey, glanceKey, prevVariant } from '../lib/preview';
 import { STARTERS, suggest } from '../lib/suggest';
 import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
@@ -471,7 +470,9 @@ function useOneLine(text: string) {
       const base = parseFloat(cs.fontSize) || 25;
       const line = parseFloat(cs.lineHeight) || base * 1.1;
       const one = () => el.scrollHeight <= line * 1.4 && el.scrollWidth <= el.clientWidth + 1;
-      for (let fs = base - 1; !one() && fs >= Math.round(base * 0.75); fs--) el.style.fontSize = fs + 'px';
+      // One word is never broken in two ("Subscriptio / ns"): it may go down to 62% of its size.
+      const floor = Math.round(base * (/\s/.test(el.textContent?.trim() || '') ? 0.75 : 0.62));
+      for (let fs = base - 1; !one() && fs >= floor; fs--) el.style.fontSize = fs + 'px';
       void el.offsetHeight;
       el.style.transition = keep;
     };
@@ -498,7 +499,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
   return (
     <button
       type="button"
-      className={cx('h-item h-ban', !look.app && 'is-tool', prevVariant() && 'prev-' + prevVariant())}
+      className={cx('h-item h-ban', !look.app && 'is-tool')}
       data-tid={still ? undefined : tool.id}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
       style={
@@ -531,41 +532,14 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
         </span>
         {look.idea && <span className="h-ban-idea">{look.idea}</span>}
       </span>
-      {look.app && <CardArt tool={tool} n={n || 0} />}
+      {look.app && <AppPeek tool={tool} n={n || 0} />}
     </button>
   );
 }
 
-/** What sits on an app's card: today's live phone, or one of the options behind the test switch ?prev= (lib/preview.ts). */
-function CardArt({ tool, n }: { tool: Tool; n: number }) {
-  const v = prevVariant();
-  const html = useStore<string>('app:' + tool.id, '');
-  if (!v || v === 'a') return <AppPeek tool={tool} n={n} />;
-  return <GlanceArt v={v} g={GLANCE[glanceKey(html, tool.name)]} name={tool.name} />;
-}
-export function GlanceArt({ v, g, name }: { v: 'b' | 'c' | 'd'; g?: Glance; name: string }) {
-  const mark = (name.trim()[0] || '•').toUpperCase();
-  if (v === 'd')
-    return (
-      <span className="pv-glance" aria-hidden="true">
-        <b>{g ? g.big : mark}</b>
-        <span>{g ? g.label : name}</span>
-      </span>
-    );
-  const art = g ? <i className="pv-art" dangerouslySetInnerHTML={{ __html: g.art }} /> : <i className="pv-art pv-art-mark">{mark}</i>;
-  if (v === 'c') return <span className="pv-obj" aria-hidden="true">{art}</span>;
-  return (
-    <span className="h-peek pv-simple" aria-hidden="true">
-      <span className="h-peek-screen">
-        <span className="h-peek-island" />
-        {art}
-        {g && <b className="pv-simple-word">{g.big} <small>{g.label}</small></b>}
-      </span>
-    </span>
-  );
-}
 
 /** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
+const PEEK_W = 340;
 export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   const html = useStore<string>('app:' + tool.id, '');
   const data = useStore<Record<string, unknown>>('d:' + tool.id, {});
@@ -596,12 +570,13 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
     io.observe(el);
     return () => io.disconnect();
   }, [near]);
-  // The app is laid out on a 390-point phone, then shrunk to fit the screen of the drawn phone.
+  // The app is laid out on a 340-point phone (zoomed in, Julian's pick A, 20 Dec: everything a little bigger), then
+  // shrunk to fit the screen of the drawn phone.
   useLayoutEffect(() => {
     const el = screen.current;
     if (!el) return;
     const fit = () => {
-      const kk = el.clientWidth / 390;
+      const kk = el.clientWidth / PEEK_W;
       setK(kk);
       const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
       if (kk > 0) setTop(Math.max(54, Math.ceil((r + 5) / kk)));
@@ -732,7 +707,6 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number) {
  *  sideways with the next card showing at the edge (Julian, 19 December: "i like A"). A tap starts that build. */
 function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[] }) {
   // Each a different kind of app, the ones that go with theirs first, a surprise last (nextIdeas in lib/examples.ts).
-  const pv = prevVariant();
   const picks = nextIdeas(tools.map((t) => t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')), count);
   // Seen and tapped, with each card's place, so after launch the top ten's order can follow real taps (20 Dec).
   const seenKey = picks.map((e) => e.key).join(',');
@@ -742,7 +716,7 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
   }, [seenKey]);
   if (!picks.length) return null;
   return (
-    <div className={cx('h-next', h < 140 && 'is-low', pv && 'prev-' + pv)} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px', ['--rows' as string]: Math.max(1, Math.round(count / 3)) } as React.CSSProperties}>
+    <div className={cx('h-next', h < 140 && 'is-low')} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px', ['--rows' as string]: Math.max(1, Math.round(count / 3)) } as React.CSSProperties}>
       <div className="h-next-head">Make another</div>
       <div className="h-next-list">
         {picks.map((e, place) => (
@@ -767,17 +741,11 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
                 <i>+</i>Make it
               </span>
             </span>
-            {pv === 'b' || pv === 'c' || pv === 'd' ? (
-              <span className="h-next-glance">
-                <GlanceArt v={pv} g={GLANCE[exampleGlanceKey(e.key)]} name={cap(e.words)} />
+            <span className="h-next-phone" aria-hidden="true">
+              <span className="h-next-pic" style={{ background: EXAMPLE_TOP[e.key] || '#fff' }}>
+                <i style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
               </span>
-            ) : (
-              <span className="h-next-phone" aria-hidden="true">
-                <span className="h-next-pic" style={{ background: EXAMPLE_TOP[e.key] || '#fff' }}>
-                  <i style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
-                </span>
-              </span>
-            )}
+            </span>
           </button>
         ))}
       </div>
@@ -786,22 +754,34 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
 }
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
-/** An idea's words never end in dots (the design review, 18 December: "running log where zombies chase me" was cut in a
- *  narrow tile): they are set a little smaller, never under 11 points, until every word shows in their lines. */
+/** An idea's words stay on one line across the top of its card, set smaller if they must (never under 15 points, or 13
+ *  on a short card); words that still need two lines are balanced. The phone sits under them (Julian, 20 December: the
+ *  phone covered "Calorie track…", and "Shopping / list" looked lopsided). Their height is handed to the card as --tt. */
 function IdeaWords({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     let raf = 0;
+    const tile = (el.closest('.h-next-item') as HTMLElement | null) || el.parentElement;
     const fit = () => {
       el.style.fontSize = '';
-      const base = parseFloat(getComputedStyle(el).fontSize) || 14;
-      const floor = Math.max(11, Math.round(base * 0.8));
-      for (let fs = base - 0.5; el.scrollHeight > el.clientHeight + 1 && fs >= floor; fs -= 0.5) el.style.fontSize = fs + 'px';
+      el.classList.add('is-one');
+      const base = parseFloat(getComputedStyle(el).fontSize) || 21;
+      const floor = el.closest('.is-low') ? 13 : 15;
+      let fs = base;
+      while (el.scrollWidth > el.clientWidth + 1 && fs > floor) {
+        fs -= 0.5;
+        el.style.fontSize = fs + 'px';
+      }
+      if (el.scrollWidth > el.clientWidth + 1) {
+        el.classList.remove('is-one');
+        el.style.fontSize = '';
+        for (let f = base; el.scrollHeight > el.clientHeight + 1 && f >= floor; f -= 0.5) el.style.fontSize = f + 'px';
+      }
+      tile?.style.setProperty('--tt', el.offsetHeight + 'px');
     };
     fit();
-    const tile = el.closest('.h-next-item') || el.parentElement;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); }) : null;
     if (ro && tile) ro.observe(tile);
     document.fonts?.ready.then(() => { if (ref.current) fit(); }).catch(() => {});
@@ -1058,7 +1038,6 @@ function LibIcon() {
 /** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
  *  from the edges of the screen, all melting into the page half way down. */
 function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void }) {
-  const pv = prevVariant();
   const n = EXAMPLES.length;
   const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
   const box = useRef<HTMLDivElement>(null);
@@ -1107,15 +1086,9 @@ function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void })
           if (Math.abs(d) <= 2) seen.current.add(i);
           return (
             <div key={e.key} className="h-card" data-d={Math.max(-3, Math.min(3, d))} data-key={e.key} aria-hidden={d !== 0}>
-              {pv === 'b' || pv === 'c' || pv === 'd' ? (
-                <div className="h-card-scr pv-show" style={{ ['--g' as string]: e.glow } as React.CSSProperties}>
-                  <GlanceArt v={pv} g={GLANCE[exampleGlanceKey(e.key)]} name={cap(e.words)} />
-                </div>
-              ) : (
-                <div className={cx('h-card-scr', pv === 'a' && 'is-zoom')} style={{ background: EXAMPLE_TOP[e.key] || undefined }}>
-                  {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
-                </div>
-              )}
+              <div className="h-card-scr" style={{ background: EXAMPLE_TOP[e.key] || undefined }}>
+                {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
+              </div>
             </div>
           );
         })}

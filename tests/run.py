@@ -1327,6 +1327,7 @@ def fake_make(route, seen, held):
         return text(ASK_LINES)
     if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
     if kind == 'code':
+        if 'hold the code' in wish: return held.append(route)  # stays on the wait screen, for the test to look at
         if 'broken' in wish: return text(app_body('broken', broken=True))
         # Cut short the first time it is asked for, whole the second: trying again must work.
         if 'cut short' in wish and sum(1 for m in seen if m.get('kind') == 'code' and 'cut short' in m.get('wish', '')) == 1: return text(app_body('half').split('<script>')[0] + '<script>let a = 1;')
@@ -2499,9 +2500,42 @@ PREVIEW_JS = """() => {
   return out;
 }"""
 
+# The phone on a card never reaches its words (Julian, 20 Dec: the phone covered "Calorie track…" and the line under
+# "Shopping"): every word, the icon and the Make it button keep 12 points from the phone, measured on the letters
+# themselves; nothing is cut off with dots; a name on two lines is balanced (its shorter line at least 45% of the longer).
+CARDS_JS = r'''() => {
+  const out = [];
+  const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter((x) => x.width > 1); };
+  const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const cards = [...document.querySelectorAll('.h-ban:not(.is-tool), .h-next-item')];
+  for (const c of cards) {
+    const ph = c.querySelector('.h-peek, .h-next-phone');
+    if (!ph || !vis(c)) continue;
+    const p = ph.getBoundingClientRect();
+    const name = (c.querySelector('.h-ban-name, .h-next-words') || {}).textContent || '?';
+    const parts = [...c.querySelectorAll('.h-ban-name, .h-ban-idea, .h-next-words, .h-ban-icon, .h-next-go')];
+    for (const el of parts) {
+      const rs = /icon|go/.test(el.className) ? [el.getBoundingClientRect()] : lines(el);
+      for (const r of rs) {
+        const overV = r.bottom > p.top + 2 && r.top < p.bottom - 2;
+        if (overV && r.right > p.left - 12) out.push([name, el.className.split(' ')[0], 'within ' + Math.round(p.left - r.right) + 'pt of the phone']);
+      }
+      if (!/icon|go/.test(el.className) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) out.push([name, el.className.split(' ')[0], 'cut off']);
+    }
+    const nm = c.querySelector('.h-ban-name, .h-next-words');
+    if (nm) {
+      const ls = []; for (const r of lines(nm)) { const l = ls.find((x) => Math.abs(x.t - r.top) < 4); if (l) l.w += r.width; else ls.push({ t: r.top, w: r.width }); }
+      if (ls.length === 2 && Math.min(ls[0].w, ls[1].w) < Math.max(ls[0].w, ls[1].w) * 0.45) out.push([name, 'name', 'lopsided on two lines']);
+    }
+  }
+  return out;
+}'''
+
 def previews_clear(page, label):
     bad = page.evaluate(PREVIEW_JS)
     assert not bad, label + ': every preview starts below the phone frame\'s corner: ' + str(bad[:4])
+    bad = page.evaluate(CARDS_JS)
+    assert not bad, label + ': a card\'s words stay clear of its phone, whole and balanced: ' + str(bad[:5])
 
 def look_all(browser, tag, width, height, dark):
     """A look link of the ready-made apps (0.73.1): look=all puts every one in the library, from the app itself, in the
@@ -2700,7 +2734,7 @@ def kind_questions(browser, tag, width, height, dark):
             h = page.locator('.jn-ask').first.inner_text().strip() if page.locator('.jn-ask').count() else ''
             if h and (not heads or heads[-1] != h): heads.append(h)
             for b in page.locator('.jn-none b').all(): nones.add(b.inner_text().strip())
-            if h in ('Writing your app', 'Opening your app') or page.locator('.ap-frame').count(): break
+            if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame').count(): break
             if h == 'Pick its look' and page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click(); continue
             if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
             if h == 'Pick its colour': page.locator('.jn-looks.six .jn-look').first.click(); continue
@@ -2727,6 +2761,21 @@ def kind_questions(browser, tag, width, height, dark):
     h, n3 = journey('a tally counter for my press-ups')
     assert 'Pick its look' in h and 'Pick its colour' in h, 'an app still gets its look and colour: ' + str(h)
     assert 'Not sure yet' not in (n | n2 | n3) and 'You choose' in (n | n2 | n3), 'no question offers "Not sure yet": ' + str(n | n2 | n3)
+    # The wait while the code is written (Julian's pick C, 20 Dec): in the app's own colours, never a blank white page;
+    # their app big, what is going in, and a ball to keep up that scores when tapped.
+    h, _ = journey('a tally counter, hold the code')
+    page.wait_for_selector('.jn-waiting', timeout=6000); page.wait_for_timeout(900)
+    r.check('the wait, in the app\'s colours', shot=True)
+    w = page.evaluate("""() => { const j = document.querySelector('.jn-waiting'); const cs = getComputedStyle(j);
+      const st = document.querySelector('.jn-stage').getBoundingClientRect(), kp = document.querySelector('.kp').getBoundingClientRect(), ph = document.querySelector('.jn-bigphone').getBoundingClientRect();
+      return { bg: cs.backgroundImage, head: document.querySelector('.jn-wait .jn-ask').textContent, tick: !!document.querySelector('.jn-tick'), kp: Math.round(kp.height), ph: Math.round(ph.height), phw: Math.round(ph.width), stage: Math.round(st.height), strip: getComputedStyle(document.querySelector('.jn-strip')).display, h: innerHeight }; }""")
+    assert w['head'].startswith('Building ') and w['tick'] and w['strip'] == 'none', 'the wait says what it builds and what is going in, without the strip above: ' + str(w)
+    assert 'gradient' in w['bg'], 'the wait takes the app\'s colours, never a plain page: ' + w['bg'][:80]
+    assert w['kp'] >= 140 and w['ph'] >= w['h'] * 0.25 and abs(w['phw'] / w['ph'] - 390 / 600) < 0.04, 'the game and the phone get real room, the phone in proportion: ' + str(w)
+    box = page.locator('.kp-cv').bounding_box()
+    for _ in range(2):
+        page.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] * 0.32); page.wait_for_timeout(140)
+    assert int(page.locator('.kp-score b').inner_text()) >= 1, 'tapping the ball should score'
     ctx.close()
 
 # The clean spec for the paywall (project doc "Paywall visual research", 20 Dec 2026), measured on a cleaned version.
@@ -2738,12 +2787,12 @@ PV_JS = """() => {
   const words = texts.filter((e) => !e.closest('.pv-legal, .pv-terms')).map((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')).join(' ').split(/\\s+/).filter((w) => /[a-z0-9£]/i.test(w));
   if (words.length > 40) out.push(words.length + ' words (40 at most): ' + words.join(' '));
   const sizes = new Set(texts.map((e) => getComputedStyle(e).fontSize));
-  if (sizes.size > 3) out.push('text sizes ' + [...sizes].join(', ') + ' (three at most)');
+  if (sizes.size > 5) out.push('text sizes ' + [...sizes].join(', ') + ' (five at most)');
   const weights = new Set(texts.map((e) => getComputedStyle(e).fontWeight));
   if (weights.size > 2) out.push('weights ' + [...weights].join(', ') + ' (two at most)');
   const coral = getComputedStyle(document.querySelector('.app')).getPropertyValue('--coral').trim();
   const c = document.createElement('i'); c.style.color = coral; document.body.appendChild(c); const cc = getComputedStyle(c).color; c.remove();
-  for (const e of root.querySelectorAll('*')) { if (!seen(e)) continue; const s = getComputedStyle(e); if ((s.backgroundColor === cc || s.color === cc) && !e.matches('.pv-go, .pv-switch em')) out.push('coral on ' + e.className); }
+  for (const e of root.querySelectorAll('*')) { if (!seen(e)) continue; const s = getComputedStyle(e); if ((s.backgroundColor === cc || s.color === cc) && !e.matches('.pv-go, .pv-switch em, .pv-big em')) out.push('coral on ' + e.className); }
   if (root.scrollHeight > root.clientHeight + 1) out.push('the page scrolls by ' + (root.scrollHeight - root.clientHeight));
   const ok = [8, 12, 16, 24, 32, 40, 48];
   const st = root.querySelector('.pv-stack'), kids = [...(st ? st.children : [])].filter(seen);
@@ -2751,13 +2800,14 @@ PV_JS = """() => {
   const lefts = new Set([...root.querySelectorAll('.pv-h, .pv-sub, .pv-lines li, .pv-price, .pv-small, .pv-legal')].filter(seen).map((e) => Math.round(e.getBoundingClientRect().left)));
   if (lefts.size > 1) out.push('words on ' + lefts.size + ' left edges: ' + [...lefts].join(', '));
   // Apple 3.1.2: the renewal terms sit by the button wherever a plan can be bought; links are 44 points to tap.
-  if (root.querySelector('.pv-go') && root.querySelector('.pv-switch') && !/Renews every (year|month) until you cancel/.test((root.querySelector('.pv-terms') || {}).textContent || '')) out.push('no renewal terms by the button');
+  if (root.querySelector('.pv-go') && root.querySelector('.pv-switch, .pv-big') && !/Renews every (year|month) until you cancel/.test((root.querySelector('.pv-terms') || {}).textContent || '')) out.push('no renewal terms by the button');
   for (const a of root.querySelectorAll('.pv-legal a, .pv-legal button')) if (a.getBoundingClientRect().height < 44) out.push('a legal link under 44 points: ' + a.textContent);
   return out;
 }"""
 
 def pay_versions(browser, tag, width, height, dark):
-    """The three cleaned paywalls (?pay=1&v=a|b|c) each keep the clean spec on every screen."""
+    """The three paywalls of round 2 (?pay=1&v=a|b|c) each keep the spec on every screen, and their pictures keep their
+    shape (Julian, 20 Dec: the deck's phones were stretched)."""
     ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
     page = ctx.new_page()
     r = Run(page, tag + '-payv')
@@ -2774,7 +2824,7 @@ def pay_versions(browser, tag, width, height, dark):
         check('first')
         if v != 'c':
             page.locator('.pv-go').click(); page.wait_for_selector('.pv-p2'); page.wait_for_timeout(500); check('plans')
-            page.locator('.pv-switch button').first.click(); page.wait_for_timeout(400); check('monthly')
+            page.locator('.pv-big button').first.click(); page.wait_for_timeout(400); check('monthly')
         page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(400)
         page.locator('.h-next-item').first.click(); page.wait_for_selector('.pv-p2', timeout=6000); page.wait_for_timeout(500); check('second app')
         page.locator('.pv-x').click(); page.wait_for_timeout(400)

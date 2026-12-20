@@ -277,19 +277,6 @@ function BigPhone({ bg, children }: { bg?: string; children: ReactElement | null
   );
 }
 
-/** ?wait=a|b|c, kept for the visit (the test switch for the wait versions). */
-function waitVariant(): '' | 'a' | 'b' | 'c' {
-  try {
-    const v = new URLSearchParams(location.search).get('wait');
-    if (v === 'a' || v === 'b' || v === 'c') sessionStorage.setItem('wait-v', v);
-    if (v === '0') sessionStorage.removeItem('wait-v');
-    const s = sessionStorage.getItem('wait-v');
-    return s === 'a' || s === 'b' || s === 'c' ? s : '';
-  } catch {
-    return '';
-  }
-}
-
 /** The time left, honestly: from how fast the code is arriving against how long an app of this kind usually is (the code
  *  step aims at about 52,000 characters; it is never shown as less than what has already come, so it never runs past
  *  zero). A ready-made app's extras take about half a minute. */
@@ -715,13 +702,11 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const nameInk = lookObj && contrast(appAcc, appBg) >= 3 ? appAcc : appInk;
   const appName = named || brief.name || 'Your app';
 
-  // Ways to fill the wait, behind the test switch ?wait=a|b|c (20 Dec 2026, Julian: "you're just making the user wait…
-  // something needs to happen… there's no estimated time remaining, there's just a stopwatch"). a: watch it being built,
-  // big; b: play while you wait; c: both. Each shows the time left, worked out from how fast the code is arriving.
-  const wv = waitVariant();
-  const thumbEl = !wv
-    ? null
-    : thumb && !d.model ? (
+  // The wait while the code is written (Julian's pick C, 20 Dec 2026): their app big as it is drawn, what is going in,
+  // and a game to play, all in their app's own colours so the screen is never an empty white page.
+  // Built only on the wait screen (the clock redraws every second, and this reads the whole designed page).
+  const thumbEl = () =>
+    thumb && !d.model ? (
       kitOf(thumb) ? (
         <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, lookObj, true), {}, undefined, null, font || null, accent)} />
       ) : (
@@ -730,6 +715,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     ) : d.model && d.state === 'done' ? (
       <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(retitle(d.text, appName), {}, undefined, null, font || null, accent)} />
     ) : null;
+  let waiting = false;
   const leftWords = timeLeft(c.state, c.text.length, c.t0, !!d.model);
   let body: ReactElement;
   let foot: ReactElement | null = null;
@@ -1079,46 +1065,30 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         ]
       : brief.must;
     const shown = Math.min(going.length, 2 + (d.model ? Math.floor((Date.now() - c.t0) / 1500) : Math.floor(c.text.length / 2600)));
-    const from = Math.max(0, shown - 5);
-    body = wv ? (
-      <div className={cx('jn-q jn-wait', 'jn-wait-' + wv)}>
+    waiting = true;
+    const now = going[Math.max(0, shown - 1)];
+    body = (
+      <div className="jn-q jn-wait">
         <div className="jn-wait-head">
-          <h2 className="jn-ask">{c.state === 'done' ? 'Opening your app' : 'Writing your app'}</h2>
+          <h2 className="jn-ask">{c.state === 'done' ? 'Opening ' + appName : 'Building ' + appName}</h2>
           <span className="jn-left">{leftWords}</span>
+          <span className="jn-wbar" aria-hidden="true">
+            <i style={{ width: Math.max(4, pct) + '%' }} />
+          </span>
         </div>
-        {wv !== 'b' && (
-          <div className="jn-big">
-            <BigPhone bg={lookObj?.bg}>{thumbEl}</BigPhone>
-            <ul className="jn-ticks">
-              {going.slice(Math.max(0, shown - 3), shown).map((m, i) => (
-                <li key={shown - 3 + i}>
-                  <LineIcon name="check" size={16} />
-                  <span className="clip">{m}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <div className="jn-stage">
+          <BigPhone bg={lookObj?.bg}>{thumbEl()}</BigPhone>
+        </div>
+        {now && (
+          <p className="jn-tick" key={shown}>
+            <LineIcon name="check" size={16} />
+            <span>{now}</span>
+            <em className="num">
+              {shown} of {going.length}
+            </em>
+          </p>
         )}
-        {wv !== 'a' && <Keepy height={wv === 'b' ? 300 : 150} ink={'currentColor'} acc={lookObj ? accent || lookObj.acc : '#ff5a3c'} />}
-        {wv === 'b' && <p className="small muted">{shown} of {going.length} things in. It opens by itself.</p>}
-      </div>
-    ) : (
-      <div className="jn-q">
-        <div className="jn-head">
-          <EMark size={34} />
-          <h2 className="jn-ask">{c.state === 'done' ? 'Opening your app' : 'Writing your app'}</h2>
-        </div>
-        <p className="small muted">{d.model ? 'It opens by itself. It already does all of this:' : 'It opens by itself. It is being built to do all of this:'}</p>
-        <ul className="jn-going">
-          {from > 0 && (
-            <li key="more" className="jn-more">
-              And {from} more above
-            </li>
-          )}
-          {going.slice(from, shown).map((m, i) => (
-            <li key={from + i}>{m}</li>
-          ))}
-        </ul>
+        <Keepy ink={appInk || '#1d1d1f'} acc={appAcc || '#ff5a3c'} />
       </div>
     );
     foot =
@@ -1132,7 +1102,10 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   }
 
   return (
-    <div className="scr mk jn">
+    <div
+      className={cx('scr mk jn', waiting && 'jn-waiting')}
+      style={waiting ? ({ ['--wbg' as string]: appBg || '#fff1ec', ['--wink' as string]: appInk || '#1d1d1f', ['--wacc' as string]: appAcc || '#ff5a3c' } as React.CSSProperties) : undefined}
+    >
       <div className="scr-top">
         <IconBtn label="Stop" sound="back" onClick={onBack}>
           <I.close />
@@ -1141,7 +1114,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           <span className="clip">{brief.name || 'Your app'}</span>
         </div>
         <span className="small num" style={{ minWidth: 44, textAlign: 'right' }}>
-          {wv ? '' : `${secs}s`}
+          {waiting ? '' : `${secs}s`}
         </span>
       </div>
       <div className="jn-strip" role="status">
