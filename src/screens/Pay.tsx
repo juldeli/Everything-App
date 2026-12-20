@@ -6,7 +6,7 @@
 //   #/pay?w=plan   the plan page (from You): what they have, Restore, Manage, Cancel (ask why first)
 //
 // Nothing here can charge anyone yet: plans are off (PAY_LIVE) and ?pay=1 shows them with pretend buying (lib/plan.ts).
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
 import { EXAMPLE_TOP } from '../lib/example-tops';
@@ -21,7 +21,7 @@ import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, confetti, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
-import { FirstV, PlansV, type V, payVersion } from './PayV';
+import { FirstV, PlansV, type V, payVersion, wishHead } from './PayV';
 import { AppPeek, markStyle, useLook } from './Home';
 
 type Paid = Exclude<Tier, 'free'>;
@@ -38,6 +38,17 @@ export function Pay({ route }: { route: Route }) {
   // Marked seen only once it really shows (the review: marking before could lose it).
   const [marked] = useState(() => (w === 'first' && markFirstSeen(), true));
   void marked;
+  // A held wish never outlives the paywall (the audit, 20 Dec: going back by the phone's gesture kept it, and a later
+  // paywall named it, or a build started by itself). Only the done screen and the builder may still take it.
+  useEffect(
+    () => () => {
+      window.setTimeout(() => {
+        const h = location.hash;
+        if (!h.startsWith('#/pay') && !h.startsWith('#/make')) takeWish();
+      }, 0);
+    },
+    [],
+  );
   return (
     <>
       {payDemo() && <span className="pw-test">Test only, nothing is charged</span>}
@@ -88,10 +99,10 @@ function First() {
       <div className="pw-body">
         {app && <AppHero tool={app} />}
         <h1 className="pw-title">Your app is ready</h1>
-        <p className="pw-sub">It’s yours to keep, free. With a plan, make as many as you need.</p>
+        <p className="pw-sub">It’s yours to keep, free. With a plan, make more.</p>
         <ul className="pw-list">
           {[
-            ['grid', 'Make up to 20 apps, anything you want'],
+            ['grid', 'Make up to 20 apps with Yearly'],
             ['pencil', 'Change any app by saying what to change'],
             ['shield', 'If an app isn’t right, we fix it free'],
           ].map(([icon, text]) => (
@@ -156,7 +167,8 @@ function Plans({ w, onBack, wish }: { w: string; onBack?: () => void; wish?: str
     const ok = await buy(tier);
     setBusy(false);
     if (!ok) return toast('Plans come with the App Store version');
-    go('pay', { w: 'done' }, true);
+    // They may have left with Not now while it was busy: never drag them back (the audit, 20 Dec).
+    if (location.hash.startsWith('#/pay')) go('pay', { w: 'done' }, true);
   };
   const doRestore = async () => {
     sfx('tap');
@@ -311,12 +323,16 @@ function Done() {
   const plan = usePlan();
   const tools = useTools();
   const [wish] = useState(() => peekWish());
-  const [fired] = useState(() => (window.setTimeout(() => confetti(), 250), true));
-  void fired;
-  if (plan.tier === 'free') {
-    window.setTimeout(() => go('', undefined, true));
-    return <div className="scr" />;
-  }
+  const free = plan.tier === 'free';
+  useEffect(() => {
+    if (free) {
+      go('', undefined, true);
+      return;
+    }
+    const t = window.setTimeout(() => confetti(), 250);
+    return () => window.clearTimeout(t);
+  }, [free]);
+  if (plan.tier === 'free') return <div className="scr" />;
   const tier: Paid = plan.tier;
   const left = Math.max(0, appsAllowed(tier) - tools.length);
   return (
@@ -335,7 +351,7 @@ function Done() {
         {/* Never forced: what they asked for first, then anything else (Julian, slide 13). */}
         {wish && (
           <button type="button" className="pw-go" onClick={() => (sfx('pick'), go('make', { k: uid() }, true))}>
-            Make {wish.length > 30 ? 'it' : 'your ' + wish}
+            {wishHead(wish) === 'Make your next app' ? 'Make it' : wishHead(wish)}
           </button>
         )}
         <button
@@ -389,7 +405,7 @@ function PlanPage() {
           <span className="pw-card-price">{paid ? `${PRICE[plan.tier as Paid].billed} ${PRICE[plan.tier as Paid].per}` : 'One app, free for good'}</span>
           <div className="pw-meter">
             <span>
-              Apps <b>{Math.min(used, allowed)} of {allowed}</b>
+              Apps <b>{used} of {allowed}</b>
             </span>
             <i style={{ ['--f' as string]: Math.min(1, used / allowed) } as React.CSSProperties} />
           </div>

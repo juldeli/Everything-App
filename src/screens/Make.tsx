@@ -70,7 +70,7 @@ export function Make({ route }: { route: Route }) {
     // A new app is built on the journey: looks and questions, answered while it is made. A change is one rewrite.
     if (!old && needsPlan()) {
       holdWish(wish);
-      return go('pay', { w: 'more' });
+      return go('pay', { w: 'more' }, true);
     }
     if (!old) {
       setRound((n) => n + 1);

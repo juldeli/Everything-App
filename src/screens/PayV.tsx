@@ -129,7 +129,8 @@ function useBuy(w: string) {
     const ok = await buy(tier);
     setBusy(false);
     if (!ok) return toast('Plans come with the App Store version');
-    go('pay', { w: 'done' }, true);
+    // They may have left with Not now while it was busy: never drag them back (the audit, 20 Dec).
+    if (location.hash.startsWith('#/pay')) go('pay', { w: 'done' }, true);
   };
   return { tier, pick, start, busy };
 }
@@ -187,10 +188,13 @@ function Go({ onClick, busy, label = 'Continue' }: { onClick: () => void; busy?:
   );
 }
 
-const shortWish = (wish: string) => {
-  const w = wish.trim();
-  const cut = w.split(/\s+/).slice(0, 3).join(' ');
-  return cut.charAt(0).toUpperCase() + cut.slice(1) + (w.split(/\s+/).length > 3 ? '…' : '');
+/** "Make your sourdough log" only when the wish is a short name for a thing; a sentence ("i want an app that…",
+ *  "track my water") gets a plain heading (the audit, 20 Dec: "Make your i want an…"). */
+export const wishHead = (wish: string): string => {
+  const w = wish.trim().replace(/^(make me|make|build me|build|create|i want|i need|give me)\s+(an?\s+)?/i, '');
+  const words = w.split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 3 || /^(i|my|me|track|help|log|count|keep|an?|the|to|for|with|that)$/i.test(words[0])) return 'Make your next app';
+  return 'Make your ' + w.toLowerCase();
 };
 
 /** Page 1 of A and B (their app, big). C has one page only. */
@@ -203,10 +207,10 @@ export function FirstV({ v, onNext }: { v: V; onNext: () => void }) {
       <Hero tool={app} size={v === 'b' ? 'big' : 'mid'} />
       <div className="pv-stack">
         <h1 className="pv-h">Your app is ready</h1>
-        {v === 'a' ? <Lines items={['Make up to 20 apps', 'Change any app any time', 'Fixed free if it is wrong']} /> : <p className="pv-sub">Make as many as you need.</p>}
+        {v === 'a' ? <Lines items={['Up to 20 apps with Yearly', 'Change any app any time', 'Fixed free if it is wrong']} /> : <p className="pv-sub">Make more apps, change any of them.</p>}
       </div>
       <div className="pv-foot">
-        <Go onClick={() => (sfx('pick'), onNext())} />
+        <Go label="See plans" onClick={() => (sfx('pick'), onNext())} />
         <Legal />
       </div>
     </div>
@@ -218,7 +222,7 @@ export function PlansV({ v, w, wish }: { v: V; w: string; wish?: string }) {
   const { tier, pick, start, busy } = useBuy(w);
   const tools = useTools();
   const app = tools[tools.length - 1];
-  const head = wish ? `Make your ${shortWish(wish).toLowerCase()}` : v === 'c' ? 'Your app is ready' : 'Keep making apps';
+  const head = wish ? wishHead(wish) : v === 'c' ? 'Your app is ready' : 'Keep making apps';
   return (
     <div className={cx('scr pv', 'pv-' + v, 'pv-p2')}>
       <Close w={w} />
@@ -230,7 +234,7 @@ export function PlansV({ v, w, wish }: { v: V; w: string; wish?: string }) {
         {v === 'a' && <Lines items={LINES[tier]} />}
       </div>
       <div className="pv-foot">
-        <p className="pv-small">Cancel anytime.</p>
+        <p className="pv-small pv-terms">{tier === 'year' ? 'Renews every year' : 'Renews every month'} until you cancel. Cancel anytime in Settings.</p>
         <Go onClick={() => void start()} busy={busy} />
         <Legal />
       </div>

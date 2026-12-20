@@ -2612,6 +2612,13 @@ def pay_flow(browser, tag, width, height, dark):
     assert words in page.locator('.pw-wish').inner_text().lower(), 'the second-app paywall names what they asked for: ' + words
     r.check('paywall for a second app', shot=True)
     previews_clear(page, 'the second-app paywall')
+    # Leaving by the phone's back gesture: one back is enough, and the wish never comes back later (the audit, 20 Dec).
+    page.go_back(); page.wait_for_timeout(900)
+    assert not page.evaluate('location.hash').startswith('#/pay'), 'one back leaves the paywall: ' + page.evaluate('location.hash')
+    page.evaluate("location.hash = '#/pay?w=more'"); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(400)
+    assert page.locator('.pw-wish').count() == 0, 'a wish left behind by going back never names a later paywall'
+    page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
+    page.locator('.h-next-item').first.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
     page.click('.pw-go'); page.wait_for_selector('.pw-done', timeout=6000); page.wait_for_timeout(600)
     assert page.locator('.pw-alt', has_text='Make something else').count() == 1, 'after paying, never forced: something else is offered'
     assert words.split()[0] in page.locator('.pw-go').inner_text().lower(), 'after paying, what they asked for comes first'
@@ -2696,7 +2703,7 @@ PV_JS = """() => {
   const out = [];
   const seen = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0'; };
   const texts = [...root.querySelectorAll('*')].filter((e) => seen(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
-  const words = texts.filter((e) => !e.closest('.pv-legal')).map((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')).join(' ').split(/\\s+/).filter((w) => /[a-z0-9£]/i.test(w));
+  const words = texts.filter((e) => !e.closest('.pv-legal, .pv-terms')).map((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')).join(' ').split(/\\s+/).filter((w) => /[a-z0-9£]/i.test(w));
   if (words.length > 40) out.push(words.length + ' words (40 at most): ' + words.join(' '));
   const sizes = new Set(texts.map((e) => getComputedStyle(e).fontSize));
   if (sizes.size > 3) out.push('text sizes ' + [...sizes].join(', ') + ' (three at most)');
@@ -2711,6 +2718,9 @@ PV_JS = """() => {
   for (let i = 1; i < kids.length; i++) { const g = Math.round(kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom); if (!ok.includes(g)) out.push('a gap of ' + g + ' (not on the 8-point scale)'); }
   const lefts = new Set([...root.querySelectorAll('.pv-h, .pv-sub, .pv-lines li, .pv-price, .pv-small, .pv-legal')].filter(seen).map((e) => Math.round(e.getBoundingClientRect().left)));
   if (lefts.size > 1) out.push('words on ' + lefts.size + ' left edges: ' + [...lefts].join(', '));
+  // Apple 3.1.2: the renewal terms sit by the button wherever a plan can be bought; links are 44 points to tap.
+  if (root.querySelector('.pv-go') && root.querySelector('.pv-switch') && !/Renews every (year|month) until you cancel/.test((root.querySelector('.pv-terms') || {}).textContent || '')) out.push('no renewal terms by the button');
+  for (const a of root.querySelectorAll('.pv-legal a, .pv-legal button')) if (a.getBoundingClientRect().height < 44) out.push('a legal link under 44 points: ' + a.textContent);
   return out;
 }"""
 
