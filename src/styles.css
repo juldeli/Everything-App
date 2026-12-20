@@ -22,6 +22,11 @@
   --tint: color-mix(in oklab, var(--acc) 12%, var(--card));
   --st: env(safe-area-inset-top, 0px);
   --sb: env(safe-area-inset-bottom, 0px);
+  /* Every phone the app draws has one shape: an iPhone 16 Pro's body, 71.5 by 149.6 mm (2.0923 times as tall as it is
+     wide). A drawn phone's height always comes from its width, never from the box it sits in: where it runs past its card,
+     picture or sheet it is cut there, and shows as the top of a real phone (Julian, 20 Dec 2026, 14:52: "never let the
+     iphones be oddly shaped again"; tests/run.py PHONES_JS measures every one). */
+  --phone-ar: 71.5 / 149.6;
 }
 html[data-dark='1'] {
   color-scheme: dark;
@@ -90,7 +95,9 @@ h1, h2, h3, p { margin: 0; }
   transition: background-color 0.25s;
 }
 @media (min-width: 520px) and (min-height: 820px) {
-  .app { inset: auto 0; top: calc((100dvh - 800px) / 2); height: 800px; border: 1.5px solid var(--line0); border-radius: 36px; }
+  /* On a computer the app is shown as a phone: an iPhone's screen (390 by 844), shorter on a short window, and never
+     narrower than the smallest phone we test (375) or wider than 390 (20 Dec 2026: every phone has a real iPhone's shape). */
+  .app { --fh: min(844px, calc(100dvh - 24px)); inset: auto 0; top: calc((100dvh - var(--fh)) / 2); height: var(--fh); width: clamp(375px, calc(var(--fh) * 390 / 844), 390px); max-width: none; border: 1.5px solid var(--line0); border-radius: 36px; }
 }
 
 /* ---------- screen frame ---------- */
@@ -601,8 +608,9 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .mk-text { flex: none; height: 150px; padding: 12px 14px; font-size: 17px; line-height: 1.3; resize: none; }
 .mk-ideas { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
 .mk-idea { appearance: none; border: 0; text-align: left; padding: 10px 14px; border-radius: 14px; background: var(--card); color: var(--ink); font-size: 14.5px; line-height: 1.25; box-shadow: 0 3px 0 var(--edge); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
-.mk-stage { flex: 1; min-height: 0; display: flex; border-radius: 22px; overflow: hidden; background: var(--card); box-shadow: 0 4px 0 var(--edge); }
-.mk-frame { flex: 1; width: 100%; border: 0; background: #fff; pointer-events: none; }
+/* The app as it is written, in a whole real phone as big as the stage allows (the phone is .jn-bigphone.is-whole). */
+.mk-stage { position: relative; flex: 1 1 0; min-height: 120px; display: grid; place-items: center; container-type: size; overflow: hidden; }
+.mk-frame { background: #fff; }
 .mk-wait { flex: 1; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.6s linear infinite; }
 @keyframes mk-wait { to { background-position: -220% 0; } }
 .mk-status { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 4px 4px; }
@@ -631,8 +639,8 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .jn-prog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .jn-prog b { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jn-prog .small { font-size: 12px; line-height: 1.2; }
-.jn-thumb { flex: none; position: relative; width: 44px; height: 72px; border-radius: 9px; overflow: hidden; background: var(--card); box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--edge); transition: background 0.4s; }
-.jn-thumb iframe { position: absolute; left: 0; top: 0; width: 390px; height: 640px; border: 0; transform: scale(0.1128); transform-origin: 0 0; pointer-events: none; background: transparent; }
+.jn-thumb { flex: none; position: relative; height: 72px; width: auto; aspect-ratio: var(--phone-ar); border-radius: 9px; overflow: hidden; background: var(--card); box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--edge); transition: background 0.4s; }
+.jn-thumb iframe { position: absolute; left: 0; top: 0; width: 390px; height: 816px; border: 0; transform: scale(0.0882); transform-origin: 0 0; pointer-events: none; background: transparent; }
 .jn-q { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .jn-ask { margin: 0; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em; }
 .jn-q > .small { margin: 0 0 4px; min-height: 17px; }
@@ -778,7 +786,7 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .h-show { --w: min(310px, 76cqw, calc((100cqh - 10px) * 0.8)); position: relative; flex: 1 1 0; min-height: 180px; margin: auto -20px 0; container-type: size; overflow: hidden; /* the phones off to the sides never widen the page */
   max-height: calc(min(310px, 85cqw) * 1.488 - 30px); /* never taller than the phone: on a tall screen the spare room goes above it, as air under the name */
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 86px), transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 86px), transparent 100%); }
-.h-card { position: absolute; left: 50%; top: max(8px, calc((100cqh - var(--w) * 1.488 - 10px) / 2)); width: var(--w); padding: 5px; border-radius: calc(var(--w) * 0.135); background: var(--h-rim); transform-origin: 50% 0; opacity: 0; z-index: 1;
+.h-card { position: absolute; left: 50%; top: max(8px, calc((100cqh - var(--w) * 1.488 - 10px) / 2)); width: var(--w); aspect-ratio: var(--phone-ar); padding: 5px; border-radius: calc(var(--w) * 0.135); background: var(--h-rim); transform-origin: 50% 0; opacity: 0; z-index: 1;
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3); }
 html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-card img { display: block; width: 100%; height: auto; aspect-ratio: 500 / 744; border-radius: calc(var(--w) * 0.115); user-select: none; -webkit-user-select: none; background: rgba(127, 127, 127, 0.15); }
@@ -1019,7 +1027,7 @@ html[data-dark='1'] .app[data-jn] .k-switch[aria-checked='true']::after { backgr
 .app[data-jn] .h-makebtn { background: var(--coral); color: #ffffff; }
 
 /* Describing an app, the change being written (Make.tsx). */
-.app[data-jn] .mk-stage { box-shadow: none; border: 1px solid var(--line); border-radius: 22px; }
+
 .app[data-jn] .mk-idea-card { box-shadow: none; }
 .app[data-jn] .mk-idea-card.blank, .app[data-jn] .mk-wait, .app[data-jn] .jn-ghost { background: linear-gradient(110deg, var(--card) 30%, var(--card2) 50%, var(--card) 70%) 0 0 / 220% 100%; }
 .app[data-jn] .mk-bar { height: 4px; border-radius: 2px; background: var(--card2); }
@@ -1130,7 +1138,7 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 .h-ban-name { font-family: var(--h-brandf); font-weight: 700; font-size: 22px; line-height: 1.12; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .h-ban-idea { font-size: 13px; line-height: 1.3; opacity: 0.74; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* The phone: a black edge and rounded top corners, rising from the bottom of the banner, which cuts it in half. */
-.h-peek { position: absolute; z-index: 0; right: 18px; top: 16px; bottom: -48px; width: min(170px, 44%, calc(100cqh * 0.92)); padding: 5px 5px 0; border-radius: 26px 26px 0 0; background: #0b0b0c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.h-peek { position: absolute; z-index: 0; right: 18px; top: 16px; bottom: auto; height: auto; aspect-ratio: var(--phone-ar); width: min(170px, 44%, calc(100cqh * 0.92)); padding: 5px 5px 0; border-radius: 26px 26px 0 0; background: #0b0b0c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-peek-screen { position: relative; display: block; width: 100%; height: 100%; border-radius: 21px 21px 0 0; overflow: hidden; background: var(--bg2, #ffffff); }
 .h-peek-frame { position: absolute; left: 0; top: 0; width: 340px; height: 760px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
 @container (max-height: 150px) { .h-ban-icon { display: none; } .h-ban-idea { -webkit-line-clamp: 2; } .h-ban-name { font-size: 20px; } }
@@ -1175,7 +1183,7 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 /* A few apps: every banner the same wide rectangle, top to bottom, with the top half of its phone showing. */
 .h-bans { flex: 1 1 auto; justify-content: flex-start; gap: 12px; }
 .h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 1 172px; height: 172px; min-height: 112px; max-height: 172px; }
-.h-peek { top: 20px; bottom: auto; right: 20px; width: min(128px, 36%); height: auto; aspect-ratio: 9 / 19.5; }
+.h-peek { top: 20px; bottom: auto; right: 20px; width: min(128px, 36%); height: auto; aspect-ratio: var(--phone-ar); }
 /* A tool made by tapping: its first letter and the dot in its own colour, like every other app. */
 .h-icon2-tile.is-tool { background: var(--acc); color: var(--acc-ink); }
 .h-ban.is-tool .h-ban-icon { background: var(--acc); color: var(--acc-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent); }
@@ -1310,7 +1318,7 @@ html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-tran
 @media (max-height: 700px) { .mk2 .mk-make { font-size: 28px; } }
 /* 0.39.1: a banner never squeezes its words. When four do not fit the room, the list scrolls instead of shrinking
    each banner until its name is cut (Julian, 15 December, on a laptop window). */
-.h-bans { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; min-height: 0; }
+.h-bans { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; min-height: 0; } /* never dragged sideways (Make another's row reaches 20 past it; 20 Dec) */
 .h-bans::-webkit-scrollbar { display: none; }
 .h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 0 auto; height: auto; min-height: 160px; max-height: none; }
 .h-ban-in > * { flex: none; }
@@ -1534,7 +1542,9 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 .h-v2 .h-card { top: 8px; }
 /* The phones' box is as tall as a phone (shrinking on short screens), the dots sit right under it, and the box to type
    in sits low, in reach of the thumb: any spare room is air between the two, never a gap inside the phone's box. */
-.h-v2 .h-show { flex: 0 1 auto; height: calc(min(318px, 80vw) * 1.488 + 24px); min-height: 180px; --w: min(318px, 80cqw, calc((100cqh - 24px) / 1.488)); -webkit-mask-image: none; mask-image: none; }
+.h-v2 .h-show { flex: 0 1 auto; height: calc(min(318px, 80vw) * 1.488 + 24px); min-height: 180px; --w: min(318px, 80cqw, calc((100cqh - 24px) / 1.488));
+  /* A real phone is longer than the box: each shows its top three quarters and melts into the page at the box's foot (20 Dec 2026). */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
 .h-v2 .h-make { margin-top: auto; padding-top: 12px; }
 
 /* The phone on a computer screen (0.44, Julian, 15 December: a white line at the frame's corners, reported several times).
@@ -1727,7 +1737,7 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .h-next .h-next-words { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; font: 700 21px/1.12 -apple-system, system-ui, sans-serif; letter-spacing: -.01em; -webkit-line-clamp: 3; overflow-wrap: break-word; max-height: calc(3 * 1.12em + 2px); }
 .h-next .h-next-go { display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px 7px 10px; border-radius: 999px; background: var(--ink); color: var(--paper); font: 600 14px/18px -apple-system, system-ui, sans-serif; white-space: nowrap; }
 .h-next .h-next-go i { font-style: normal; font-weight: 700; font-size: 16px; line-height: 1; }
-.h-next .h-next-phone { position: absolute; right: 14px; top: 18px; bottom: -6px; width: 38%; max-width: 120px; padding: 4px 4px 0; border-radius: 20px 20px 0 0; background: #111; box-shadow: 0 10px 26px rgba(0, 0, 0, .16); }
+.h-next .h-next-phone { position: absolute; right: 14px; top: 18px; bottom: auto; height: auto; aspect-ratio: var(--phone-ar); width: 38%; max-width: 120px; padding: 4px 4px 0; border-radius: 20px 20px 0 0; background: #111; box-shadow: 0 10px 26px rgba(0, 0, 0, .16); }
 .h-next .h-next-pic { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 16px 16px 0 0; background-size: cover; background-repeat: no-repeat; background-position: top center; background-color: #fff; box-shadow: none; border: 0; }
 .h-next.is-low .h-next-text { top: 12px; bottom: 12px; }
 .h-next.is-low .h-next-words { font-size: 16px; -webkit-line-clamp: 2; max-height: calc(2 * 1.12em + 2px); }
@@ -1759,11 +1769,11 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .pw-link { appearance: none; border: 0; background: none; color: var(--ink2); font: 500 15px/1 var(--font); padding: 12px; min-height: 44px; cursor: pointer; }
 
 /* Page 1: their app, big. */
-.pw-hero { position: relative; flex: 1 1 auto; min-height: 150px; max-height: 330px; border-radius: 28px; overflow: hidden; container-type: size; }
-.pw-hero-name { position: absolute; left: 20px; top: 20px; right: 46%; display: flex; flex-direction: column; gap: 10px; z-index: 1; }
+.pw-hero { --hp: min(44cqw, calc((100cqh - 20px) * 0.613)); position: relative; flex: 1 1 auto; min-height: 150px; max-height: 330px; border-radius: 28px; overflow: hidden; container-type: size; }
+.pw-hero-name { position: absolute; left: 20px; top: 20px; right: calc(22px + var(--hp) + 14px); display: flex; flex-direction: column; gap: 10px; z-index: 1; }
 .pw-hero-name .h-ban-icon { width: 46px; height: 46px; border-radius: 12px; margin: 0; }
-.pw-hero-name b { font-size: 24px; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.pw-hero .h-peek { top: 22px; right: 22px; bottom: -30px; left: auto; transform: none; width: min(44%, calc(100cqh * 0.6)); height: auto; aspect-ratio: auto; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .28)); }
+.pw-hero-name b { display: block; font-size: 24px; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: break-word; text-wrap: balance; }
+.pw-hero .h-peek { top: auto; right: 22px; bottom: calc(var(--hp) * -0.46); left: auto; transform: none; width: var(--hp); height: auto; aspect-ratio: var(--phone-ar); filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .28)); }
 .pw-first .pw-title { margin-top: 20px; }
 
 /* Page 2: a switch between Monthly and Yearly, Yearly on and made to stand out. */
@@ -1801,7 +1811,7 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .pw-wish-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 1; }
 .pw-wish-text b { font: 700 24px/1.12 var(--display); letter-spacing: -.02em; text-wrap: balance; }
 .pw-wish-sub { font-size: 14px; line-height: 1.35; color: color-mix(in srgb, var(--ink) 72%, transparent); margin-top: 6px; }
-.pw-wish-phone { flex: none; align-self: flex-end; width: 92px; height: 120px; margin: 0 -2px -34px 0; padding: 4px 4px 0; border-radius: 20px 20px 0 0; background: #111; }
+.pw-wish-phone { flex: none; align-self: flex-end; width: 92px; height: auto; aspect-ratio: var(--phone-ar); margin: 0 -2px calc(86px - 92px * 2.0923) 0; padding: 4px 4px 0; border-radius: 20px 20px 0 0; background: #111; }
 .pw-wish-phone span { display: block; width: 100%; height: 100%; border-radius: 16px 16px 0 0; background: #fff center top / cover no-repeat; }
 
 /* After paying. */
@@ -1845,7 +1855,7 @@ html[data-dark='1'] .pw-card { background: #1c1c1e; }
 .h-next .h-next-pic > i { position: absolute; left: 0; right: 0; top: 21px; bottom: 0; background: top center / 100% auto no-repeat; }
 .h-next.is-low .h-next-pic > i { top: 16px; }
 .h-card img { border-radius: 0; }
-.h-card-scr { position: relative; overflow: hidden; aspect-ratio: 500 / 744; border-radius: calc(var(--w) * 0.115); background: rgba(127, 127, 127, 0.15); }
+.h-card-scr { position: relative; overflow: hidden; height: 100%; aspect-ratio: auto; border-radius: calc(var(--w) * 0.115); background: rgba(127, 127, 127, 0.15); }
 .h-card-scr img { position: absolute; left: 0; right: 0; top: calc(var(--w) * 0.115 + 5px); width: 100%; aspect-ratio: 500 / 744; }
 .pw-wish-phone > span { position: relative; overflow: hidden; background-image: none !important; }
 .pw-wish-phone > span > i { position: absolute; left: 0; right: 0; top: 20px; bottom: 0; background: top center / 100% auto no-repeat; }
@@ -1869,8 +1879,8 @@ html[data-dark='1'] .pw-card { background: #1c1c1e; }
 .pv-hero { position: relative; flex: 1 1 0; min-height: 120px; border-radius: 28px; overflow: hidden; container-type: size; background: linear-gradient(170deg, color-mix(in srgb, var(--hbg, #c7c7cd) 20%, var(--paper)), color-mix(in srgb, var(--hbg, #c7c7cd) 42%, var(--paper))); animation: pv-settle .5s cubic-bezier(.2, .8, .2, 1) both; }
 .pv-hero.is-small { min-height: 96px; }
 @keyframes pv-settle { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.pv-hero .h-peek { position: absolute; top: 24px; bottom: -48px; left: 50%; right: auto; transform: translateX(-50%); width: min(58%, 50cqh); height: auto; aspect-ratio: auto; padding: 5px 5px 0; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .18)); }
-.pv-phone { position: absolute; top: 24px; bottom: -48px; left: 50%; transform: translateX(-50%); width: min(58%, 50cqh); padding: 5px 5px 0; border-radius: 28px 28px 0 0; background: #0b0b0c; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .18)); }
+.pv-hero .h-peek { position: absolute; top: 24px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: min(58%, 50cqh); height: auto; aspect-ratio: var(--phone-ar); padding: 5px 5px 0; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .18)); }
+.pv-phone { position: absolute; top: 24px; bottom: auto; height: auto; aspect-ratio: var(--phone-ar); left: 50%; transform: translateX(-50%); width: min(58%, 50cqh); padding: 5px 5px 0; border-radius: 28px 28px 0 0; background: #0b0b0c; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .18)); }
 .pv-shot { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 23px 23px 0 0; }
 .pv-shot > i { position: absolute; left: 0; right: 0; top: 28px; bottom: 0; background: top center / 100% auto no-repeat; }
 .pv-stack { flex: none; display: flex; flex-direction: column; gap: 12px; margin-top: 32px; }
@@ -1915,7 +1925,7 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .pv-top { position: relative; flex: 1 1 0; min-height: 190px; display: flex; flex-direction: column; padding: max(60px, calc(env(safe-area-inset-top) + 52px)) 24px 0; }
 .pw-test + .pv .pv-top { padding-top: max(68px, calc(env(safe-area-inset-top) + 60px)); }
 .pv-top .pv-hero { flex: 1 1 0; min-height: 0; border-radius: 0; background: none; overflow: visible; }
-.pv-top .pv-hero .h-peek, .pv-top .pv-hero .pv-phone { top: 0; bottom: -40px; width: min(54%, 46cqh); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .28)); animation: pv-float 6s ease-in-out infinite; }
+.pv-top .pv-hero .h-peek, .pv-top .pv-hero .pv-phone { --pv: calc(100cqh - 12px - var(--tuck, 0px)); --pw: min(calc(100cqw - 32px), clamp(calc(var(--pv) / 1.778), 56cqw, calc(var(--pv) / 1.151))); top: 12px; bottom: auto; width: var(--pw); height: auto; aspect-ratio: var(--phone-ar); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .28)); animation: pv-float 6s ease-in-out infinite; }
 @keyframes pv-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 .pv-sheet { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; padding: 28px 24px max(16px, env(safe-area-inset-bottom)); }
 .pv-sheet .pv-stack { margin-top: 0; }
@@ -1923,6 +1933,7 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 /* A */
 .pv-a .pv-top { background: radial-gradient(110% 80% at 50% 20%, color-mix(in srgb, var(--hc) 62%, #fff) 0%, var(--hc) 75%); }
 .pv-a .pv-x, .pv-b .pv-x { background: color-mix(in srgb, #fff 60%, transparent); color: #1d1d1f; }
+.pv-a .pv-top { --tuck: 28px; }
 .pv-a .pv-sheet { margin-top: -28px; border-radius: 28px 28px 0 0; background: var(--paper); box-shadow: 0 -10px 30px rgba(0, 0, 0, .16); animation: pv-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes pv-rise { from { transform: translateY(40px); } to { transform: none; } }
 .pv-perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -1942,12 +1953,12 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 /* C */
 .pv-fan { position: relative; flex: 1 1 0; min-height: 160px; container-type: size; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
 .pv-fan::before { content: ''; position: absolute; left: 50%; top: 45%; width: 90cqh; height: 90cqh; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hc) 45%, transparent), transparent); }
-.pv-fan-card { position: absolute; left: 50%; top: 6px; height: calc(100cqh + 24px); aspect-ratio: 9 / 18; padding: 5px 5px 0; border-radius: 26px 26px 0 0; background: #0b0b0c; transform-origin: 50% 100%; }
+.pv-fan-card { position: absolute; left: 50%; top: 6px; height: calc(100cqh + 24px); aspect-ratio: var(--phone-ar); padding: 5px 5px 0; border-radius: 26px 26px 0 0; background: #0b0b0c; transform-origin: 50% 100%; }
 .pv-fan-card.is-l { transform: translateX(-108%) rotate(-10deg) scale(.84); opacity: .92; }
 .pv-fan-card.is-r { transform: translateX(8%) rotate(10deg) scale(.84); opacity: .92; }
 .pv-fan-card.is-mid { z-index: 2; transform: translateX(-50%); padding: 0; background: none; filter: drop-shadow(0 16px 28px rgba(0, 0, 0, .25)); }
 .pv-fan-card.is-mid > .pv-shot { padding: 0; border: 5px solid #0b0b0c; border-bottom: 0; border-radius: 26px 26px 0 0; }
-.pv-fan-card.is-mid .h-peek { position: absolute; inset: 0; width: auto; height: auto; padding: 5px 5px 0; border-radius: 26px 26px 0 0; }
+.pv-fan-card.is-mid .h-peek { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; padding: 5px 5px 0; border-radius: 26px 26px 0 0; }
 .pv-fan-card .pv-shot { border-radius: 21px 21px 0 0; }
 .pv-c .pv-stack { margin-top: 20px; gap: 16px; }
 .pv-big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -2000,10 +2011,16 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .jn-left { font-size: 15px; color: var(--ink2); }
 .jn-wbar { display: block; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--wink) 14%, transparent); overflow: hidden; }
 .jn-wbar i { display: block; height: 100%; border-radius: inherit; background: var(--wacc); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
-.jn-stage { position: relative; flex: 1 1 0; min-height: 120px; margin-top: 6px; display: grid; place-items: center; container-type: size; }
+.jn-stage { position: relative; flex: 1 1 0; min-height: 120px; margin-top: 6px; display: grid; place-items: start center; container-type: size; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 .jn-stage::before { content: ''; position: absolute; left: 50%; top: 50%; width: 70cqh; height: 70cqh; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--wacc) 40%, transparent), transparent); pointer-events: none; }
-.jn-bigphone { position: relative; flex: none; height: 100cqh; width: auto; max-width: 70cqw; aspect-ratio: 390 / 600; border-radius: 24px; border: 5px solid #0b0b0c; overflow: hidden; background: var(--card); box-shadow: 0 22px 44px rgba(0, 0, 0, .22), 0 6px 14px rgba(0, 0, 0, .12); animation: jn-float 5s ease-in-out infinite; }
-.jn-bigphone iframe { position: absolute; left: 0; top: 0; width: 390px; height: 600px; border: 0; transform-origin: 0 0; transform: scale(calc(var(--bw, 180) / 390)); pointer-events: none; }
+.jn-bigphone { position: relative; flex: none; margin-top: 10px; width: min(calc(100cqw - 24px), clamp(calc((100cqh - 10px) / 2.0923 / 0.85), min(64cqw, 250px), calc((100cqh - 10px) / 2.0923 / 0.45))); height: auto; aspect-ratio: var(--phone-ar); border-radius: 32px 32px 0 0; border: 5px solid #0b0b0c; border-bottom: 0; overflow: hidden; background: var(--card); box-shadow: 0 22px 40px -14px rgba(0, 0, 0, .32), 0 6px 12px -4px rgba(0, 0, 0, .14); animation: jn-float 5s ease-in-out infinite; }
+/* A whole phone, four corners, as big as its stage allows: where the stage is tall and narrow, and where an app is written again. */
+.jn-bigphone.is-whole { width: auto; height: min(calc(100cqh - 16px), calc((100cqw - 24px) * 2.0923)); margin: 8px 0; border-bottom: 5px solid #0b0b0c; border-radius: 32px; }
+/* A stage taller than 16 by 9 would show almost all of a phone as wide as it can be, flat end and all: there it is shown
+   whole, above the stage's fade. */
+@container (max-aspect-ratio: 9/16) { .jn-bigphone:not(.is-whole) { width: auto; height: min(calc(100cqh - 56px), calc((100cqw - 24px) * 2.0923)); border-bottom: 5px solid #0b0b0c; border-radius: 32px; } }
+.jn-bigphone iframe { position: absolute; left: 0; top: 0; width: 390px; height: 846px; border: 0; transform-origin: 0 0; transform: scale(calc(var(--bw, 180) / 390)); pointer-events: none; }
 @keyframes jn-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .jn-tick { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--wink) 8%, transparent); font-size: 15px; line-height: 1.25; animation: jn-look-in .32s ease-out both; }
 .jn-tick svg { flex: none; color: var(--wacc); }

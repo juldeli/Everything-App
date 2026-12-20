@@ -7,7 +7,7 @@ import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, sho
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
-import { EXAMPLE_TOP } from '../lib/example-tops';
+import { exampleScreen } from '../lib/example-tops';
 import { STARTERS, suggest } from '../lib/suggest';
 import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
@@ -456,7 +456,7 @@ const BANNERS = 4;
  * size, rather than wrapping onto a second line that pushes the line under it out of the card, or ending in dots where
  * one line is all there is room for (0.73.1). Fitted again whenever the card changes size or its font arrives.
  */
-function useOneLine(text: string) {
+export function useOneLine(text: string) {
   const ref = useRef<HTMLSpanElement | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -608,7 +608,7 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
     return peekDoc(html, kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent);
   }, [html, data, fontId, accent, tool.id]);
   return (
-    <span className="h-peek" aria-hidden="true">
+    <span className="h-peek" data-phone aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
         {doc && k > 0 && near && go2 && (
           <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={() => window.setTimeout(() => setShown(true), 60)} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
@@ -741,8 +741,8 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
                 <i>+</i>Make it
               </span>
             </span>
-            <span className="h-next-phone" aria-hidden="true">
-              <span className="h-next-pic" style={{ background: EXAMPLE_TOP[e.key] || '#fff' }}>
+            <span className="h-next-phone" data-phone aria-hidden="true">
+              <span className="h-next-pic" style={{ background: exampleScreen(e.key) }}>
                 <i style={{ backgroundImage: `url(${exampleImg(e.key)})` }} />
               </span>
             </span>
@@ -1085,8 +1085,8 @@ function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void })
           if (d > n / 2) d -= n;
           if (Math.abs(d) <= 2) seen.current.add(i);
           return (
-            <div key={e.key} className="h-card" data-d={Math.max(-3, Math.min(3, d))} data-key={e.key} aria-hidden={d !== 0}>
-              <div className="h-card-scr" style={{ background: EXAMPLE_TOP[e.key] || undefined }}>
+            <div key={e.key} className="h-card" data-phone data-d={Math.max(-3, Math.min(3, d))} data-key={e.key} aria-hidden={d !== 0}>
+              <div className="h-card-scr" style={{ background: exampleScreen(e.key, 'transparent') }}>
                 {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
               </div>
             </div>

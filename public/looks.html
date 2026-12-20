@@ -39,7 +39,7 @@
   .empty, .msg { color: var(--ink2); padding: 16px 0; }
   #over { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 9; }
   #over.on { display: flex; }
-  #over .phone { width: min(390px, 94vw); height: min(780px, 88vh); border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  #over .phone { width: min(390px, 94vw, calc(88vh * 390 / 844)); height: auto; aspect-ratio: 390 / 844; border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
   #over iframe { border: 0; width: 100%; height: 100%; display: block; }
   #over .close { position: fixed; top: 14px; right: 14px; }
 </style>

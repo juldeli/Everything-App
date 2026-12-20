@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
-import { EXAMPLE_TOP } from '../lib/example-tops';
+import { exampleScreen } from '../lib/example-tops';
 import { takeWish } from '../lib/make';
 import { PRICE, buy, payDemo, restore } from '../lib/plan';
 import { go } from '../lib/router';
@@ -97,8 +97,8 @@ function Hero({ tool, wish, size }: { tool?: Tool; wish?: string; size: 'big' | 
   if (ex)
     return (
       <div className={cx('pv-hero', 'is-' + size)} style={{ ['--hbg' as string]: ex.glow }}>
-        <span className="pv-phone">
-          <span className="pv-shot" style={{ background: EXAMPLE_TOP[ex.key] || '#fff' }}>
+        <span className="pv-phone" data-phone>
+          <span className="pv-shot" style={{ background: exampleScreen(ex.key) }}>
             <i style={{ backgroundImage: `url(${exampleImg(ex.key)})` }} />
           </span>
         </span>
@@ -236,18 +236,18 @@ function Fan({ tool, wish }: { tool?: Tool; wish?: string }) {
   const two = TOP_TEN.filter((e) => !e.tags.some((t) => have.toLowerCase().includes(t))).slice(0, 2);
   const ex = wish ? exFor(wish) : undefined;
   const pic = (key: string) => (
-    <span className="pv-shot" style={{ background: EXAMPLE_TOP[key] || '#fff' }}>
+    <span className="pv-shot" style={{ background: exampleScreen(key) }}>
       <i style={{ backgroundImage: `url(${exampleImg(key)})` }} />
     </span>
   );
   return (
     <div className="pv-fan" aria-hidden="true">
       {two.map((e, i) => (
-        <span key={e.key} className={cx('pv-fan-card', i ? 'is-r' : 'is-l')}>
+        <span key={e.key} className={cx('pv-fan-card', i ? 'is-r' : 'is-l')} data-phone>
           {pic(e.key)}
         </span>
       ))}
-      <span className="pv-fan-card is-mid">{ex ? pic(ex.key) : tool ? <AppPeek tool={tool} n={0} /> : null}</span>
+      <span className="pv-fan-card is-mid" data-phone>{ex ? pic(ex.key) : tool ? <AppPeek tool={tool} n={0} /> : null}</span>
     </div>
   );
 }

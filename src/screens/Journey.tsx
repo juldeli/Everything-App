@@ -257,8 +257,9 @@ function FirstSheet({ spec, open, added, onAdd, onClose }: { spec: FirstSpec | n
   );
 }
 
-/** Their app, big, as it is drawn (the wait versions). The designed screen is laid out on a 390-point phone and shrunk. */
-function BigPhone({ bg, children }: { bg?: string; children: ReactElement | null }) {
+/** Their app, big, as it is drawn: the top of a real phone (the wait, and an app being written again). The screen is laid
+ *  out on a 390-point phone and shrunk to the drawn phone's width. */
+export function BigPhone({ bg, whole, children }: { bg?: string; whole?: boolean; children: ReactElement | null }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [w, setW] = useState(180);
   useLayoutEffect(() => {
@@ -271,7 +272,7 @@ function BigPhone({ bg, children }: { bg?: string; children: ReactElement | null
     return () => ro?.disconnect();
   }, []);
   return (
-    <span ref={ref} className="jn-bigphone" style={{ background: bg, ['--bw' as string]: w } as React.CSSProperties}>
+    <span ref={ref} className={cx('jn-bigphone', whole && 'is-whole')} data-phone style={{ background: bg, ['--bw' as string]: w } as React.CSSProperties}>
       {children}
     </span>
   );
@@ -1126,7 +1127,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           <span className="small muted">Stay on this screen. It is being built while you choose.</span>
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
-        <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
+        <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} data-phone style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
           {/* A design on the kit is drawn with the kit running (its colours and icons come from its script), in the look they picked. */}
           {thumb && !d.model && !kitOf(thumb) && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />}
           {thumb && !d.model && kitOf(thumb) && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, lookObj, true), {}, undefined, null, font || null, accent)} />}

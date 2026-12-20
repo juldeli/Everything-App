@@ -2073,6 +2073,23 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Rewrite it').click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('edit')[-1]['ask'] == 'a change that breaks it' and made('change')[-1]['ask'] == 'a change that breaks it', 'edits that break the code should fall back to writing the whole page'
+    # While a page is written again it shows in the top of a real phone (20 Dec: every drawn phone has an iPhone's
+    # shape), never in a box the shape of whatever room is left. The page is sent slowly, a piece at a time, so the
+    # writing screen can be looked at.
+    page.evaluate("""(doc) => { const real = window.fetch;
+      window.fetch = async (u, o) => { let b = {}; try { b = JSON.parse((o && o.body) || '{}'); } catch (e) {}
+        if (String(u).includes('/functions/v1/make') && b.kind === 'change' && /slow change/.test(b.ask || '')) {
+          const parts = doc.match(/[\\s\\S]{1,600}/g); let i = 0;
+          const stream = new ReadableStream({ pull(c) { return new Promise((res) => setTimeout(() => { if (i < parts.length) c.enqueue(new TextEncoder().encode(parts[i++])); else c.close(); res(); }, 300)); } });
+          return new Response(stream, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
+        return real(u, o); }; }""", app_doc('Tally', 'v3'))
+    page.locator('.hb-change').click(); page.wait_for_timeout(300)
+    page.locator('.k-sheet textarea').fill('a slow change, please')
+    page.get_by_role('button', name='Rewrite it').click()
+    page.wait_for_selector('.mk-stage [data-phone] iframe', timeout=10000); page.wait_for_timeout(300)
+    phones_true(page, 'an app being written again')
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
+    assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v3', 'the slowly written page should open when it is done'
     # Ideas the AI had while writing it: a bulb beside Change, a sheet of three, and one tap sends that change.
     # Ideas sit in the Change sheet, each with a bulb, and nothing nags on the bar (0.44).
     assert page.locator('.hb-more.has-ideas').count() == 0, 'no dot on the menu for ideas'
@@ -2428,6 +2445,11 @@ def look_link(browser, tag, width, height, dark):
     page.set_viewport_size({'width': 1200, 'height': 900}); page.wait_for_timeout(200)
     frame = page.evaluate("() => { const s = getComputedStyle(document.querySelector('.app')); return [parseFloat(s.borderTopWidth), s.clipPath]; }")
     assert frame[0] == 0 and 'round' in frame[1], 'the frame on a computer should have no border and clip to its rounded shape: ' + str(frame)
+    # ...and it is a real phone's shape, never a squat one (20 Dec 2026), on a tall window and on a short one.
+    for size in ({'width': 1200, 'height': 900}, {'width': 1280, 'height': 830}):
+        page.set_viewport_size(size); page.wait_for_timeout(200)
+        box = page.evaluate("() => { const r = document.querySelector('.app').getBoundingClientRect(); return [r.width, r.height]; }")
+        assert 0.455 <= box[0] / box[1] <= 0.50 and box[0] >= 375, 'the app on a computer should be shaped like an iPhone: ' + str(box)
     page.set_viewport_size(vp); page.wait_for_timeout(300)
     gaps = page.evaluate(EMPTY_JS)
     assert not gaps, 'the library should have no big empty stretch (0.43): ' + str(gaps)
@@ -2435,6 +2457,8 @@ def look_link(browser, tag, width, height, dark):
     # bezel"), and cards that keep their size rather than stretching to fill the page.
     tops = page.evaluate("() => ['.h-brand', '.h-lib'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top - document.querySelector('.app').getBoundingClientRect().top))")
     assert 14 <= min(tops) and max(tops) <= 30, 'the name and the You button should sit clear of the top, without a band of air above them (0.49): ' + str(tops)
+    side = page.evaluate("() => { const s = document.querySelector('.h-bans'); const o = getComputedStyle(s).overflowX; return [o, s.scrollWidth, s.clientWidth]; }")
+    assert side[0] in ('hidden', 'clip') or side[1] <= side[2], 'the library never drags sideways (found 20 Dec: Make another\'s row made it scroll 20 points): ' + str(side)
     hs = page.evaluate("() => [...document.querySelectorAll('.h-ban')].map((e) => Math.round(e.getBoundingClientRect().height))")
     assert max(hs) <= 180, 'with two apps the cards should keep their size, not stretch to fill the page: ' + str(hs)
     assert page.locator('.h-next-item').count() >= 2, 'the room under a short library should hold ideas for the next app'
@@ -2531,7 +2555,76 @@ CARDS_JS = r'''() => {
   return out;
 }'''
 
+# Every phone the app draws has an iPhone's shape (Julian, 20 Dec 2026, 14:52: "never let the iphones be fucking oddly
+# shaped again", after the paywall's phones came out stretched and the first screen's squat). Each drawn phone carries
+# data-phone, and its own box, before any transform, is an iPhone 16 Pro's body (71.5 by 149.6 mm) to within 3.5%: its
+# height comes from its width, never from the box around it. A phone seen whole has four rounded corners. Anything that
+# shows an app (a running preview or an example picture) sits inside a drawn phone, so a new phone can never skip this.
+PHONES_JS = r"""() => {
+  const out = [], AR = 149.6 / 71.5;
+  const phones = [...document.querySelectorAll('[data-phone]')].filter((el) => el.offsetWidth > 0 && el.offsetHeight > 0 && !el.closest('.jn-ghost'));
+  // How much wider than tall a phone is drawn by the transforms on it and on everything around it (rotations kept, so a
+  // tilted phone is still measured on its own axes): a squash or stretch anywhere up the tree changes its shape too.
+  const squash = (el) => {
+    let sx = 1, sy = 1;
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.transform && cs.transform !== 'none') { const m = new DOMMatrix(cs.transform); sx *= Math.hypot(m.a, m.b); sy *= Math.hypot(m.c, m.d); }
+      if (cs.scale && cs.scale !== 'none') { const v = cs.scale.split(/\s+/).map(parseFloat); sx *= v[0]; sy *= v.length > 1 ? v[1] : v[0]; }
+    }
+    return sx / sy;
+  };
+  const st = document.createElement('style');
+  st.textContent = '[data-phone], [data-phone] * { pointer-events: auto !important; }';
+  document.head.appendChild(st);
+  for (const el of phones) {
+    if (phones.some((o) => o !== el && o.contains(el))) continue;
+    const name = el.className.toString().split(' ')[0];
+    const w = el.offsetWidth * squash(el), h = el.offsetHeight;
+    if (Math.abs(h / w - AR) / AR > 0.035) out.push(name + ' is drawn ' + Math.round(w) + ' by ' + h + ' (' + (w / h).toFixed(3) + ' wide for its height; an iPhone is ' + (1 / AR).toFixed(3) + ')');
+    const cs = getComputedStyle(el), m = /matrix\(([^)]+)\)/.exec(cs.transform);
+    if (m && Math.abs(parseFloat(m[1].split(',')[1])) > 0.01) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.bottom < 0 || r.top > innerHeight) continue;
+    // A phone meant to be seen whole across (more than three quarters of it showing) is never cut flat at a side by the box
+    // around it or the screen's edge. Phones peeking in at the sides of the first screen show half or less; a row that
+    // scrolls is cut on purpose, so phones in one are left out.
+    let lo = 0, hi = innerWidth, rolls = false;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const ox = getComputedStyle(a).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && a.scrollWidth > a.clientWidth + 1) { rolls = true; break; }
+      if (ox !== 'visible') { const b = a.getBoundingClientRect(); lo = Math.max(lo, b.left); hi = Math.min(hi, b.right); }
+    }
+    const cutL = Math.max(0, lo - r.left), cutR = Math.max(0, r.right - hi);
+    if (!rolls && cutL + cutR > 1 && (r.width - cutL - cutR) / r.width > 0.75) out.push(name + ' is cut flat at its side by ' + Math.round(cutL + cutR) + ' points');
+    const cx = r.left + r.width / 2;
+    let top = null, bot = null;
+    for (let y = Math.max(0, Math.ceil(r.top)); y <= Math.min(innerHeight - 1, r.bottom); y += 2) {
+      const hit = document.elementFromPoint(cx, y);
+      if (hit && (hit === el || el.contains(hit))) { if (top === null) top = y; bot = y; }
+    }
+    if (top !== null && (bot - top + 2) / r.height > 0.97 && !(parseFloat(cs.borderBottomLeftRadius) > 2 && parseFloat(cs.borderBottomRightRadius) > 2))
+      out.push(name + ' shows whole with a flat bottom');
+  }
+  st.remove();
+  // Anything that shows an app on screen sits inside a drawn phone. Frames the app's own checks open off screen and
+  // unseen are left out; the running app itself is the whole screen, not a picture of one.
+  const seen = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+    return r.width >= 16 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0; };
+  for (const e of document.querySelectorAll('body *')) {
+    if (e.offsetWidth < 16 || e.closest('[data-phone]')) continue;
+    const pic = e.tagName === 'IFRAME' ? !e.closest('.ap-frame, .ap-wrap, .ap') : e.tagName === 'IMG' ? /\/gallery\//.test(e.src) : /\/gallery\//.test(getComputedStyle(e).backgroundImage);
+    if (pic && seen(e)) out.push('an app picture outside a drawn phone: ' + e.tagName.toLowerCase() + '.' + e.className.toString().split(' ')[0]);
+  }
+  return out;
+}"""
+
+def phones_true(page, label):
+    bad = page.evaluate(PHONES_JS)
+    assert not bad, label + ': every drawn phone has an iPhone\'s shape: ' + '; '.join(bad[:5])
+
 def previews_clear(page, label):
+    phones_true(page, label)
     bad = page.evaluate(PREVIEW_JS)
     assert not bad, label + ': every preview starts below the phone frame\'s corner: ' + str(bad[:4])
     bad = page.evaluate(CARDS_JS)
@@ -2623,6 +2716,7 @@ def pay_flow(browser, tag, width, height, dark):
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1')
     page.wait_for_selector('.pw-first', timeout=8000); page.wait_for_timeout(500)
     r.check('paywall page 1 (their app)', shot=True)
+    phones_true(page, 'paywall page 1')
     assert page.locator('.pw-hero .h-peek').count() == 1, 'page 1 shows their own app, big'
     assert page.locator('.pw-test').count() == 1, 'the pretend paywall says it is a test'
     page.click('text=See plans'); page.wait_for_selector('.pw-plans'); page.wait_for_timeout(500)
@@ -2737,7 +2831,7 @@ def kind_questions(browser, tag, width, height, dark):
             if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame').count(): break
             if h == 'Pick its look' and page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click(); continue
             if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
-            if h == 'Pick its colour': page.locator('.jn-looks.six .jn-look').first.click(); continue
+            if h == 'Pick its colour': phones_true(page, 'the build\'s picture of their app'); page.locator('.jn-looks.six .jn-look').first.click(); continue
             if h == 'What should it be called?': page.locator('.jn-name').first.click(); continue
             if page.locator('.jn-none').count():
                 page.locator('.jn-none').first.click(); page.wait_for_timeout(120)
@@ -2771,7 +2865,8 @@ def kind_questions(browser, tag, width, height, dark):
       return { bg: cs.backgroundImage, head: document.querySelector('.jn-wait .jn-ask').textContent, tick: !!document.querySelector('.jn-tick'), kp: Math.round(kp.height), ph: Math.round(ph.height), phw: Math.round(ph.width), stage: Math.round(st.height), strip: getComputedStyle(document.querySelector('.jn-strip')).display, h: innerHeight }; }""")
     assert w['head'].startswith('Building ') and w['tick'] and w['strip'] == 'none', 'the wait says what it builds and what is going in, without the strip above: ' + str(w)
     assert 'gradient' in w['bg'], 'the wait takes the app\'s colours, never a plain page: ' + w['bg'][:80]
-    assert w['kp'] >= 140 and w['ph'] >= w['h'] * 0.25 and abs(w['phw'] / w['ph'] - 390 / 600) < 0.04, 'the game and the phone get real room, the phone in proportion: ' + str(w)
+    assert w['kp'] >= 140 and w['stage'] >= w['h'] * 0.24 and w['phw'] >= 150, 'the game and the phone get real room: ' + str(w)
+    phones_true(page, 'the wait')
     box = page.locator('.kp-cv').bounding_box()
     for _ in range(2):
         page.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] * 0.32); page.wait_for_timeout(140)
@@ -2820,6 +2915,7 @@ def pay_versions(browser, tag, width, height, dark):
         def check(where):
             bad = page.evaluate(PV_JS)
             assert not bad, f'cleaned paywall {v}, {where}: ' + '; '.join(bad[:5])
+            phones_true(page, f'cleaned paywall {v}, {where}')
             r.check(f'cleaned paywall {v}, {where}', shot=True)
         check('first')
         if v != 'c':

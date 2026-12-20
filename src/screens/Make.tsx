@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
-import { Journey, useCalmFrame } from './Journey';
+import { BigPhone, Journey, useCalmFrame } from './Journey';
 import { appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, fixLook, frameDoc, holdWish, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
 import { lintApp, lintAsk } from '../lib/lint';
 import { countEdit, needsPlan } from '../lib/plan';
@@ -255,8 +255,11 @@ export function Make({ route }: { route: Route }) {
           </div>
           {screen && (
             <div className="mk-stage">
-              {/* A picture of the first screen as written. Its script is cut off: nothing in it can run or be tapped. */}
-              <iframe className="mk-frame" title="Your app, so far" sandbox="" tabIndex={-1} aria-hidden="true" srcDoc={frameDoc(shown, false)} />
+              {/* A picture of the first screen as written, in the top of a real phone (20 Dec: every drawn phone is an
+                  iPhone's shape). Its script is cut off: nothing in it can run or be tapped. */}
+              <BigPhone bg="#fff" whole>
+                <iframe className="mk-frame" title="Your app, so far" sandbox="" tabIndex={-1} aria-hidden="true" srcDoc={frameDoc(shown, false)} />
+              </BigPhone>
             </div>
           )}
           <div className="mk-status" role="status">

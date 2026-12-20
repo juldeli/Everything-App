@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
-import { EXAMPLE_TOP } from '../lib/example-tops';
+import { exampleScreen } from '../lib/example-tops';
 import { peekWish, takeWish } from '../lib/make';
 import { PERKS, PRICE, type Tier, appsAllowed, buy, editsUsed, endDemo, markFirstSeen, payDemo, restore, usePlan } from '../lib/plan';
 import { go, type Route } from '../lib/router';
@@ -23,7 +23,7 @@ import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, confetti, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 import { FirstV, PlansV, type V, payVersion, wishHead } from './PayV';
-import { AppPeek, markStyle, useLook } from './Home';
+import { AppPeek, markStyle, useLook, useOneLine } from './Home';
 
 type Paid = Exclude<Tier, 'free'>;
 const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
@@ -128,6 +128,8 @@ function First() {
 /** Their own app as the picture: its colours, its name, the top of it running in a phone (Julian: kept big). */
 function AppHero({ tool }: { tool: Tool }) {
   const look = useLook(tool);
+  // The name stays clear of the phone, on one line where it can (a long one-word name is set smaller, never broken).
+  const nameRef = useOneLine(tool.name);
   if (!look.app) return null;
   return (
     <div
@@ -144,7 +146,7 @@ function AppHero({ tool }: { tool: Tool }) {
             <i />
           </span>
         </span>
-        <b style={{ fontFamily: look.face }}>{tool.name}</b>
+        <b ref={nameRef} style={{ fontFamily: look.face }}>{tool.name}</b>
       </span>
       <AppPeek tool={tool} n={0} />
     </div>
@@ -304,8 +306,8 @@ function WishHead({ wish }: { wish: string }) {
         <span className="pw-wish-sub">Your free app is in use. A plan makes room for more.</span>
       </span>
       {ex && (
-        <span className="pw-wish-phone" aria-hidden="true">
-          <span style={{ background: EXAMPLE_TOP[ex.key] || '#fff' }}>
+        <span className="pw-wish-phone" data-phone aria-hidden="true">
+          <span style={{ background: exampleScreen(ex.key) }}>
             <i style={{ backgroundImage: `url(${exampleImg(ex.key)})` }} />
           </span>
         </span>
