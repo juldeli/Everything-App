@@ -24,5 +24,9 @@ export const EXAMPLE_TOP: Record<string, string> = {
  "kit-workouts": "#f3f5f7",
  "sleepy": "#1f2046",
  "walk": "#f3ebd9",
- "zombies": "#1c1425"
+ "zombies": "#1c1425",
+  'kit-budget': '#f4f6f8',
+  'kit-todo': '#fcfaf8',
+  'kit-meals': '#fafbf8',
+  'game-hoop': '#0e1d33',
 };

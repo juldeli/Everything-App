@@ -69,7 +69,8 @@ const TOPICS: Topic[] = [
   { words: ['baby', 'feeds', 'feeding', 'nappies', 'nappy', 'newborn'], kinds: ['tracker'], plain: ['with feeds and nappies', 'for both parents'], wild: ['with a sleepy moon', 'that makes a baby book'] },
   { words: ['sleep', 'sleeping', 'bedtime', 'nap', 'naps'], kinds: ['tracker', 'coach'], plain: ['with a sleep score', 'with my bedtime'], wild: ['with sleepy animals', 'where the stars come out'] },
   { words: ['meal', 'meals', 'dinner', 'dinners', 'recipes', 'recipe', 'cooking', 'cook'], kinds: ['planner', 'timer'], plain: ['with a shopping list', 'for fussy kids'], wild: ["from what's in my fridge", 'with a sassy chef'] },
-  { words: ['week', 'day', 'days', 'routine', 'school'], kinds: ['planner'], plain: ['with the school run', 'for the whole family'], wild: ['like a board game', 'that builds a tiny town'] },
+  { words: ['school', 'homework', 'lessons', 'class', 'classes', 'gcse', 'gcses', 'a-level', 'uni', 'university'], kinds: ['planner', 'flashcards', 'timer'], plain: ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], wild: [] },
+  { words: ['week', 'day', 'days', 'routine'], kinds: ['planner'], plain: ['with the school run', 'for the whole family'], wild: ['like a board game', 'that builds a tiny town'] },
   { words: ['chore', 'chores', 'cleaning', 'housework', 'tidy'], kinds: ['planner', 'tracker'], plain: ['for the kids', 'with pocket money'], wild: ['with eggs that hatch', 'like a treasure hunt'] },
   { words: ['christmas', 'xmas', 'advent', 'presents', 'gifts'], kinds: ['planner', 'list'], plain: ['with a present list', 'with a budget'], wild: ['with advent doors', 'with a judgy elf'] },
   { words: ['workout', 'workouts', 'hiit', 'exercise', 'gym', 'lifts', 'lifting', 'weights'], kinds: ['tracker', 'timer', 'coach'], plain: ['with rest timers', 'with my lifts'], wild: ['where a knight levels up', 'with a grumpy coach'] },
@@ -102,10 +103,21 @@ const TOPICS: Topic[] = [
   { words: ['kid', 'kids', 'children', 'son', 'daughter', 'toddler'], kinds: ['tracker', 'planner', 'game'], plain: ['with stickers', 'with rewards'], wild: ['that builds a castle', 'with a dragon who cheers'] },
 ];
 
-// Turns for any topic, and more once a twist is there.
-const PLAIN = ['with a weekly view', 'with a streak', 'for two people', 'with simple charts'];
-const WILD = ['with a cute pet', 'like a video game', 'with a grumpy robot', 'in pixel art', 'that grows a garden', 'with stickers'];
-const MORE = ['and stickers', 'in pixel art', 'with a streak', 'in a dark night theme', 'with little sounds', 'and confetti'];
+// What each kind usually has, added after a topic's own turns: one common, concrete thing each, never another kind
+// of app (Julian, 20 Dec: "planner for school" was offered "like a board game" and "that builds a tiny town").
+// Surprises only for games and timers, where they fit (the study timer with a cat is one of the showcase's examples).
+const KPLAIN: Record<Kind, string[]> = {
+  tracker: ['with a weekly chart', 'with reminders', 'with a streak', 'with notes'],
+  planner: ['with reminders', 'with a weekly view', 'with a to-do list', 'with colour coding'],
+  timer: ['with breaks', 'with a sound at the end', 'with a daily goal', 'with a history'],
+  game: ['with levels', 'with a high score', 'with sound effects', 'for two players'],
+  journal: ['with daily prompts', 'with photos', 'with a mood chart', 'with reminders'],
+  flashcards: ['with practice tests', 'read out loud', 'with a daily goal', 'with a test mode'],
+  list: ['with categories', 'shared with family', 'with prices', 'with due dates'],
+  coach: ['with a weekly plan', 'with progress charts', 'with reminders', 'for beginners'],
+  tutor: ['with daily lessons', 'with a quiz', 'for beginners', 'with progress'],
+  collection: ['with photos', 'with notes', 'with a map', 'with a wishlist'],
+};
 
 // Every word a button can finish while it is being typed: kinds first, then topics.
 const VOCAB: string[] = (() => {
@@ -159,7 +171,10 @@ const join = (text: string, add: string) => (text.replace(/\s+$/, '') + ' ' + ad
 function context(t: string): Chip[] {
   const out: Chip[] = [];
   const push = (c: Chip) => {
-    if (out.length < 4 && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
+    const typed = wordsOf(t);
+    // Never repeat a word already typed ("chore chart" with "a weekly chart", "shopping list" with "for shopping").
+    const again = wordsOf(c.label).some((w) => w.length > 3 && typed.includes(w));
+    if (out.length < 4 && !again && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
   };
   const kind = kindOf(t);
   const topic = topicOf(t);
@@ -169,20 +184,19 @@ function context(t: string): Chip[] {
   }
   if (topic && !kind) {
     for (const k of topic.kinds) push({ label: KINDS[k][0], next: join(t, KINDS[k][0]) + ' ' });
-    for (const w of topic.wild) push({ label: w, next: join(t, w), wild: true });
     return out;
   }
   if (!topic && !kind) {
     for (const s of STARTERS) push({ label: s.word, next: join(t, s.word) + ' ' });
     return out;
   }
-  // A kind and a topic: twists, two plain then two surprises. Once there is a twist, more of them.
+  // A kind and a topic: the topic's own turns that suit this kind, then what the kind usually has. Once there is a
+  // twist, only what the kind usually has. A game or a timer may end with one surprise.
+  const k = kind as Kind;
   const more = twisted(t);
-  const plain = more ? MORE.slice(0, 3) : [...(topic?.plain || []), ...PLAIN];
-  const wild = more ? MORE.slice(3) : [...(topic?.wild || []), ...WILD];
-  for (const p of plain) if (out.length < 2) push({ label: p, next: join(t, p) });
-  for (const w of wild) push({ label: w, next: join(t, w), wild: !more });
-  for (const p of plain) push({ label: p, next: join(t, p) });
+  const own = !more && topic && topic.kinds.includes(k) ? topic.plain : [];
+  for (const p of [...own, ...KPLAIN[k]]) push({ label: p, next: join(t, p) });
+  if ((k === 'game' || k === 'timer') && !more && topic?.wild[0] && out.length === 4) out[3] = { label: topic.wild[0], next: join(t, topic.wild[0]), wild: true };
   return out;
 }
 

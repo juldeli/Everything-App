@@ -6,6 +6,7 @@ import { firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
+import { TOP_TEN } from '../lib/top-ten';
 import { EXAMPLE_TOP } from '../lib/example-tops';
 import { GLANCE, type Glance, exampleGlanceKey, glanceKey, prevVariant } from '../lib/preview';
 import { STARTERS, suggest } from '../lib/suggest';
@@ -733,21 +734,29 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
   // Each a different kind of app, the ones that go with theirs first, a surprise last (nextIdeas in lib/examples.ts).
   const pv = prevVariant();
   const picks = nextIdeas(tools.map((t) => t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')), count);
+  // Seen and tapped, with each card's place, so after launch the top ten's order can follow real taps (20 Dec).
+  const seenKey = picks.map((e) => e.key).join(',');
+  useEffect(() => {
+    picks.forEach((e, i) => track('idea_seen', { key: e.key, place: i + 1, top: TOP_TEN.findIndex((t) => t.key === e.key) + 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seenKey]);
   if (!picks.length) return null;
   return (
     <div className={cx('h-next', h < 140 && 'is-low', pv && 'prev-' + pv)} style={{ ['--n' as string]: tools.length, ['--ih' as string]: h + 'px', ['--rows' as string]: Math.max(1, Math.round(count / 3)) } as React.CSSProperties}>
       <div className="h-next-head">Make another</div>
       <div className="h-next-list">
-        {picks.map((e) => (
+        {picks.map((e, place) => (
           <button
             key={e.key}
             type="button"
             className="h-next-item"
             data-form={e.form}
+            data-key={e.key}
             style={{ ['--g' as string]: e.glow } as React.CSSProperties}
             aria-label={'Make a ' + e.words}
             onClick={() => {
               sfx('pick');
+              track('idea_tap', { key: e.key, place: place + 1, top: TOP_TEN.findIndex((t) => t.key === e.key) + 1 });
               holdWish(e.words);
               go('make', { k: uid() });
             }}
@@ -969,7 +978,9 @@ export function Start({ preview = false }: { preview?: boolean }) {
         <Dots at={at} n={EXAMPLES.length} />
         <h1 className="h-make">Make me a…</h1>
         <AskBox wish={wish} setWish={setWish} hint={EXAMPLES[at].words} onGo={() => begin(wish)} />
-        <div className="h-chips" role="group" aria-label="Ideas to finish the sentence">
+        {/* Say what the buttons are for (Maxwell, 20 Dec: "it's unclear what the bottom four things are"). */}
+        <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : '\u00a0'}</p>
+        <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence">
           {chips.map((c, i) => (
             <button
               key={c.label + i}

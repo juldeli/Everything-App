@@ -2183,7 +2183,7 @@ def ai_builder(browser, tag, width, height, dark):
         page.reload(); page.wait_for_timeout(1200)
     def adult_wish():
         to_describe(page)
-        page.locator('.mk-text').fill('a party game, for adults')
+        page.locator('.mk-text').fill('a drinks log, for adults')
         page.get_by_role('button', name='Start building').click()
         for _ in range(12):
             page.wait_for_timeout(300)
@@ -2437,8 +2437,9 @@ def look_link(browser, tag, width, height, dark):
     hs = page.evaluate("() => [...document.querySelectorAll('.h-ban')].map((e) => Math.round(e.getBoundingClientRect().height))")
     assert max(hs) <= 180, 'with two apps the cards should keep their size, not stretch to fill the page: ' + str(hs)
     assert page.locator('.h-next-item').count() >= 2, 'the room under a short library should hold ideas for the next app'
-    kinds = [e.get_attribute('data-form') for e in page.locator('.h-next-item').all()]
-    assert len(set(kinds)) == len(kinds) and kinds.count('tracker') <= 1, 'Make another should offer a different kind of app each time, never a row of trackers (Julian, 16 December; 0.73.2): ' + str(kinds)
+    keys = [e.get_attribute('data-key') for e in page.locator('.h-next-item').all()]
+    TEN = ['kit-calories', 'kit-habits', 'kit-budget', 'kit-workouts', 'kit-flashcards', 'kit-todo', 'kit-meals', 'kit-periods', 'game-hoop', 'kit-water']
+    assert keys == TEN[:len(keys)], 'Make another should show the top ten first, number one in the first place (Julian, 20 Dec): ' + str(keys)
     names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
     assert names == ['Look One', 'Look Two'], 'a look link should show the test apps it names, first at the top: ' + str(names)
     assert not page.locator('.scr.help').count(), 'a look link asks nothing about helping test it'
@@ -2541,9 +2542,9 @@ def look_all(browser, tag, width, height, dark):
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories,water&demo=0')
     page.wait_for_selector('.h-bans', timeout=15000)
     assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['Calories', 'Water'], 'a look link can name ready-made apps, first at the top'
-    # Make another's words never end in dots (the design review, 18 December). Running and workouts is a library whose
-    # ideas include one of the longest (over 30 letters) however many rows fit, so the narrow tile is tested with it.
-    for lib in ('calories,water', 'calories', 'running,workouts'):
+    # Make another's words never end in dots (the design review, 18 December). Habits and workouts is a library whose
+    # ideas include one of the longest (24 letters) however many rows fit, so the narrow tile is tested with it.
+    for lib in ('calories,water', 'calories', 'habits,workouts'):
         if lib != 'calories,water':
             page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look={lib}&demo=0')
             page.wait_for_selector('.h-bans', timeout=15000)
@@ -2552,8 +2553,8 @@ def look_all(browser, tag, width, height, dark):
         words = page.evaluate("""() => [...document.querySelectorAll('.h-next-words')].map((w) => [w.textContent, w.scrollHeight <= w.clientHeight + 1, parseFloat(getComputedStyle(w).fontSize)])""")
         cut = [w for w in words if not w[1] or w[2] < 11]
         assert not cut, f'every idea under the library should show all its words, at 11 points or more ({lib}): ' + str(cut)
-        if lib == 'running,workouts':
-            assert any(len(w[0]) >= 30 for w in words), 'the running and workouts library should show one of the longest ideas, to test it fits: ' + str(words)
+        if lib == 'habits,workouts':
+            assert any(len(w[0]) >= 24 for w in words), 'the habits and workouts library should show one of the longest ideas, to test it fits: ' + str(words)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories,water&demo=0')
     page.wait_for_selector('.h-bans', timeout=15000)
     page.locator('.h-ban').first.click()
@@ -2635,6 +2636,37 @@ def pay_flow(browser, tag, width, height, dark):
     assert 'Apple handles the last step' in how and 'Cancel in Apple' not in how, 'the last step leads to Apple\'s own subscription page, never a Cancel in Apple button'
     assert page.locator('.k-sheet a.pw-cont').count() == 1, 'still saying no leads on to Apple\'s subscription page'
     r.check('cancel, how', shot=True)
+    ctx.close()
+
+def start_screen_checks(browser, tag, width, height, dark):
+    """20 Dec 2026: on an iPhone the dictate button is never shown (it stops after a word there); the buttons under the
+    box say what they are for; and no example picture on the first screen is squashed or stretched."""
+    ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1'
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, user_agent=ua, color_scheme='dark' if dark else 'light')
+    ctx.add_init_script(DICT_STUB)
+    page = ctx.new_page()
+    r = Run(page, tag + '-start')
+    ok = lambda route, body='{"ok":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    page.route('**/functions/v1/**', lambda route: ok(route, '{"ok":false}'))
+    page.route('**/functions/v1/ai', lambda route: ok(route, json.dumps({'ok': True, 'key': True, 'ai': True})))
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
+    page.wait_for_selector('#app .scr'); answer_help(page); page.wait_for_timeout(400)
+    page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.h-box', timeout=6000); page.wait_for_timeout(900)
+    assert page.get_by_role('button', name='Dictate').count() == 0, 'on an iPhone the dictate button is not shown (the keyboard microphone does it)'
+    assert page.locator('.h-chips-say').inner_text().strip() == 'Or start with one of these', 'the four starts say what they are'
+    page.locator('.h-box').fill('planner for school '); page.wait_for_timeout(200)
+    assert page.locator('.h-chips-say').inner_text().strip() == 'Tap to add', 'the buttons after words say Tap to add'
+    got = [c.inner_text().strip() for c in page.locator('.h-chip').all()]
+    assert got == ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], 'planner for school gets school things: ' + str(got)
+    page.locator('.h-box').fill(''); page.wait_for_timeout(200)
+    # Every example on the first screen, in proportion: none squashed or stretched at this width.
+    bad = []
+    for i in range(30):
+        b = page.evaluate("""() => [...document.querySelectorAll('.h-card img')].map((im) => { const r = im.getBoundingClientRect(); if (!im.naturalWidth || r.width < 20 || !im.complete) return null; const fit = getComputedStyle(im).objectFit; if (fit === 'cover' || fit === 'contain') return null; const want = im.naturalWidth / im.naturalHeight, got = r.width / r.height; return Math.abs(got / want - 1) > 0.03 ? (im.closest('.h-card')?.dataset.key || '?') + ' ' + got.toFixed(3) + ' against ' + want.toFixed(3) : null; }).filter(Boolean)""")
+        bad += [x for x in b if x not in bad]
+        page.wait_for_timeout(350)
+    assert not bad, 'example pictures out of proportion: ' + ', '.join(bad)
+    r.check('first screen on an iPhone', shot=True)
     ctx.close()
 
 def kind_questions(browser, tag, width, height, dark):
@@ -2809,6 +2841,10 @@ def main():
                     if not only or '--only-ai' in only: pay_versions(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-payv] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: start_screen_checks(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-startchk] STOPPED: {type(e).__name__}: {str(e)[:500]}')
                 try:
                     if not only or '--only-ai' in only: pay_flow(browser, tag, w, h, dark)
                 except Exception as e:

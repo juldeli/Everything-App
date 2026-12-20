@@ -35,7 +35,7 @@ export function glanceKey(html: string, name: string): string {
   return '';
 }
 /** The first-screen example keys that are ready-made apps ("kit-water" is the water app). */
-export const exampleGlanceKey = (key: string): string => (key.startsWith('kit-') ? key.slice(4) : key);
+export const exampleGlanceKey = (key: string): string => (key === 'game-hoop' ? 'game' : key.startsWith('kit-') ? key.slice(4) : key);
 
 export type Glance = { art: string; big: string; label: string };
 

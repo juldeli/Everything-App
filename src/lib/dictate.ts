@@ -32,7 +32,14 @@ const ctor = (): Ctor | null => {
 // Set when the browser refuses outright (an iPhone home-screen app has refused speech recognition in some versions
 // of iOS). The button is then hidden for the rest of the visit, and the keyboard's own microphone is suggested.
 let refused = false;
-export const canDictate = (): boolean => !refused && !!ctor();
+// iPhone and iPad (20 Dec 2026, Julian: "the dictate button doesn't work on mobile"). Safari there has the speech
+// object, but it stops after a word or two with continuous listening, refuses inside a home-screen app, and never in
+// the iPhone app's web view: so the button is not shown at all, and the keyboard's own microphone does the job.
+const apple = (): boolean => {
+  const n = navigator as Navigator & { maxTouchPoints?: number };
+  return /iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && (n.maxTouchPoints || 0) > 1);
+};
+export const canDictate = (): boolean => !refused && !apple() && !!ctor();
 
 const SAY: Record<string, string> = {
   'not-allowed': 'Dictation was not allowed. Use the microphone on your keyboard instead.',

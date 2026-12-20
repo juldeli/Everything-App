@@ -1,3 +1,4 @@
+import { TOP_TEN } from './top-ten';
 // The real apps the builder made, shown sliding past on the first screen. Two that people already pay for, then one
 // surprise that nobody would think to ask for (each surprise is modelled on a strange app that makes real money: a cat
 // that sits with you while you study, sleepy animals, zombies on a run). Pictures in public/gallery/ex-<key>.webp:
@@ -108,7 +109,31 @@ const FORM_WORDS: [Form, string[]][] = [
  * surprise of yet another kind. The first, average pick is the most popular trackers in a row; what only this person has
  * is their own library, so the ideas start from it (the antialgorithm skill, the creative layer). Same library, same ideas.
  */
+/** Make another: the top ten first, in order, leaving out any they have (lib/top-ten.ts); then, for any room left,
+ *  ideas of other kinds that go with their apps (nextBeyond). */
 export function nextIdeas(have: string[], count: number): Example[] {
+  if (count < 1) return [];
+  const words = wordSet(have);
+  const top = TOP_TEN.filter((e) => !e.tags.some((t) => words.has(t))).slice(0, count);
+  if (top.length >= count) return top;
+  const skip = new Set([...top.map((e) => e.key), ...TOP_TEN.map((e) => e.key)]);
+  return [...top, ...nextBeyond(have, count - top.length, skip)];
+}
+
+function wordSet(have: string[]): Set<string> {
+  const words = new Set<string>();
+  for (const w of have.flatMap((h) => String(h ?? '').slice(0, 2000).toLowerCase().match(/[a-z0-9-]+/g) ?? []))
+    for (const p of [w, ...w.split('-')])
+      if (p) {
+        words.add(p);
+        if (p.length > 5 && p.endsWith('ing')) words.add(p.slice(0, -3));
+        if (p.length > 3 && p.endsWith('s')) words.add(p.slice(0, -1));
+      }
+  return words;
+}
+
+/** Ideas beyond the top ten: each a different kind, the ones that go with their apps first, a surprise last. */
+export function nextBeyond(have: string[], count: number, skip: Set<string> = new Set()): Example[] {
   if (count < 1) return [];
   // Whole words, their parts when joined by a hyphen ("calorie-counter"), and their plain form ("journaling", "habits").
   const words = new Set<string>();
@@ -126,7 +151,7 @@ export function nextIdeas(have: string[], count: number): Example[] {
   const near = new Set([...areas].flatMap((a) => NEAR[a] ?? []));
   // Their own parts of life rank below the ones next to them: a second sleep app is not what goes with a sleep app.
   const left = EXAMPLES.map((e, i) => ({ e, s: (areas.has(e.area) ? 1 : near.has(e.area) ? 3 : 0) + (forms.has(e.form) ? 0 : 2) - i / 100 })).filter(
-    ({ e }) => !had.includes(e),
+    ({ e }) => !had.includes(e) && !skip.has(e.key),
   );
   const out: Example[] = [];
   // The best one left of this sort that is a kind not offered yet, and better still a part of life not offered yet (a
