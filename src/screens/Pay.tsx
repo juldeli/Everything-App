@@ -59,7 +59,7 @@ export function Pay({ route }: { route: Route }) {
 }
 
 function Screen({ w }: { w: string }) {
-  const v = payVersion();
+  const v = payVersion(w);
   if (v && w === 'first') return <FirstPick v={v} />;
   if (v && w === 'more') return <PlansV v={v} w="more" wish={peekWish() || undefined} />;
   if (w === 'plan') return <PlanPage />;

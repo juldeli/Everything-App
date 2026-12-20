@@ -39,17 +39,20 @@ const lumOf = (h: string) => {
 type Paid = 'month' | 'year';
 const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
-/** The cleaned version asked for in the address (?v=a), kept for the visit, only alongside the test switch. */
-export function payVersion(): V | '' {
+/** The version shown behind the test switch. The paywall is parked (Julian, 20 Dec 21:24): until he says otherwise it is
+ *  the build chat's suggestion, A for the first app and C for the second. ?v=a|b|c picks one for the visit, ?v=0 the older
+ *  one (the tests' way to it), ?pay=0 ends the test. */
+export function payVersion(w = 'first'): V | '' {
   if (typeof location === 'undefined' || !payDemo()) return '';
+  const pick: V = w === 'more' ? 'c' : 'a';
   try {
     const v = new URLSearchParams(location.search).get('v');
-    if (v === 'a' || v === 'b' || v === 'c') sessionStorage.setItem('pay-v', v);
-    if (v === '0') sessionStorage.removeItem('pay-v');
+    if (v === 'a' || v === 'b' || v === 'c' || v === '0') sessionStorage.setItem('pay-v', v);
     const s = sessionStorage.getItem('pay-v');
-    return s === 'a' || s === 'b' || s === 'c' ? s : '';
+    if (s === '0') return '';
+    return s === 'a' || s === 'b' || s === 'c' ? s : pick;
   } catch {
-    return '';
+    return pick;
   }
 }
 

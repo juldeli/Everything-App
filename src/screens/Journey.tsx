@@ -398,6 +398,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       if (age === 'teen' || age === 'u13') return fail('adult', 'ask');
       if (age !== 'adult') return void (ask18 || setAsk18(true));
     }
+    // Two App Store apps have the name they typed: nothing goes on until they say which (the screen below asks).
+    if (brief.which && a.state === 'done') return;
     // Kept once the AI has taken the wish on (its first look is in), never for a wish it turned down.
     if (!keptWish.current && (brief.looks.length || a.state === 'done')) {
       keptWish.current = true;
@@ -455,7 +457,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         d.state = 'done';
         d.t0 = Date.now();
         track('app_journey', { step: 'model', model: m.id });
-      } else run('design', d, { app: appLine(brief), look: lookLine(look) });
+      } else run('design', d, { app: appLine(brief), look: lookLine(look), named: brief.named || undefined });
     }
     if (d.state === 'done' && !d.model) {
       const got = designOf(d.text);
@@ -466,7 +468,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       }
     }
     if (d.state === 'fail') {
-      if (d.tries < 2) run('design', d, { app: appLine(brief), look: lookLine(look) });
+      if (d.tries < 2) run('design', d, { app: appLine(brief), look: lookLine(look), named: brief.named || undefined });
       else return fail(d.why, 'design');
     }
     // The code starts once they have moved past the questions that shape it (not while they are back changing one).
@@ -483,7 +485,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           c.text = '';
           c.t0 = Date.now();
         }
-      } else run('code', c, { ...plan, html: designOf(d.text).html });
+      } else run('code', c, { ...plan, html: designOf(d.text).html, named: brief.named || undefined });
       keep('journey', { words: wish, data: { ...plan, model: d.model || null, secs: Math.round((Date.now() - t0.current) / 1000) } });
     }
     // A picture of the designed screen for the corner of the strip, refreshed now and then while it is being drawn.
@@ -518,7 +520,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       const picked = fq ? ans[fq.id]?.picks || [] : [];
       const plain = parts.length ? withOff(made.html, parts.filter((f) => !picked.includes(f.label)).map((f) => f.id)) : made.html;
       // An app the AI wrote on the kit wears exactly the look they picked, whatever colours it wrote itself.
-      const dressed = d.model ? made.html : aiKitPage(made.html, lookObj);
+      // A copy of an app they named keeps the colours read from that app's own screens (its brief), not a look guessed for it.
+      const dressed = d.model ? made.html : aiKitPage(made.html, brief.named ? null : lookObj);
       const built = d.model ? retitle(plain, named || brief.name) : named ? renameApp(dressed, nameOf(dressed) || brief.name, named) : dressed;
       // The look check (0.35): an app the AI wrote is measured unseen for the faults that make it look generated, and
       // anything found is fixed as one edit before it opens. A ready-made app is hand-made and skips it.
@@ -709,7 +712,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const thumbEl = () =>
     thumb && !d.model ? (
       kitOf(thumb) ? (
-        <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, lookObj, true), {}, undefined, null, font || null, accent)} />
+        <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, brief.named ? null : lookObj, true), {}, undefined, null, font || null, accent)} />
       ) : (
         <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />
       )
@@ -744,6 +747,35 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           Leave it
         </Slab>
       </>
+    );
+  } else if (brief.which && ask.current.state === 'done') {
+    // Two App Store apps have the name they typed (20 December: NeatEat is also an Italian farm shop app): which did they
+    // mean? Their names and taglines in words only, never the apps' icons or pictures. Then the first step runs again for it.
+    const w = brief.which;
+    const repick = (id: number, cc: string) => {
+      sfx('pick');
+      track('app_journey', { step: 'which', n: w.opts.findIndex((o) => o.id === id) });
+      ask.current = fresh();
+      run('ask', ask.current, { pick: { id, cc } });
+      tick();
+    };
+    body = (
+      <div className="jn-q jn-which">
+        <h2 className="jn-ask">{w.q}</h2>
+        <p className="small muted">More than one app has that name.</p>
+        <div className="jn-opts">
+          {w.opts.map((o) => (
+            <button key={o.id} type="button" className="jn-opt" onClick={() => repick(o.id, o.cc)}>
+              <b>{o.name}</b>
+              <span className="jn-eg">{o.sub}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="jn-none" onClick={() => repick(0, 'gb')}>
+          <LineIcon name="question" size={20} />
+          <b>None of these</b>
+        </button>
+      </div>
     );
   } else if (at === 0 && (!st || !st.look || (brief.looks.length < 4 && ask.current.state !== 'done'))) {
     // Until the four looks are all in (or this kind needs none), one calm line, never grey cards popping in one by one
@@ -1130,7 +1162,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} data-phone style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">
           {/* A design on the kit is drawn with the kit running (its colours and icons come from its script), in the look they picked. */}
           {thumb && !d.model && !kitOf(thumb) && <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />}
-          {thumb && !d.model && kitOf(thumb) && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, lookObj, true), {}, undefined, null, font || null, accent)} />}
+          {thumb && !d.model && kitOf(thumb) && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, brief.named ? null : lookObj, true), {}, undefined, null, font || null, accent)} />}
           {d.model && d.state === 'done' && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(retitle(d.text, appName), {}, undefined, null, font || null, accent)} />}
         </span>
       </div>

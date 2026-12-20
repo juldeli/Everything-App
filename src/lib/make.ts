@@ -12,7 +12,7 @@ import { type Field, cleanFields } from './table';
 import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings } from './track';
 import { kitOf, aiKitOf, kitAccent, withKit, setAttr } from './kit';
-import { type ModelId, isModel } from './models';
+import { type ModelId, isModel, copiesModel } from './models';
 import { TOUR_SCRIPT } from './tour';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
@@ -311,6 +311,10 @@ export type Brief = {
   adult: boolean;
   /** A ready-made app this one starts from (lib/models.ts), or '' when it is written from nothing. */
   model: ModelId | '';
+  /** The real app they named, found on the App Store by its name (20 December): sent back with the design and code steps. */
+  named: { id: number; cc: string; name: string } | null;
+  /** Two or three App Store apps with the name they typed: asked "Which one?" in words, before anything is written. */
+  which: { q: string; opts: { id: number; cc: string; name: string; sub: string }[] } | null;
   no: '' | 'declined' | 'declined_care';
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
@@ -354,6 +358,8 @@ export function readBrief(text: string, ended: boolean): Brief {
     first: null,
     adult: false,
     model: '',
+    named: null,
+    which: null,
     no: '',
   };
   const lines = tidy(text).split('\n');
@@ -368,6 +374,18 @@ export function readBrief(text: string, ended: boolean): Brief {
     }
     if (!o || typeof o !== 'object') continue;
     if (o.t === 'no') out.no = o.care === true ? 'declined_care' : 'declined';
+    else if (o.t === 'named') {
+      const id = Math.floor(Number(o.id) || 0);
+      const name = clip(o.name, 40);
+      if (id > 0 && name) out.named = { id, cc: /^[a-z]{2}$/.test(String(o.cc)) ? String(o.cc) : 'gb', name };
+    } else if (o.t === 'which' && Array.isArray(o.opts)) {
+      const opts = o.opts
+        .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))
+        .map((x) => ({ id: Math.floor(Number(x.id) || 0), cc: /^[a-z]{2}$/.test(String(x.cc)) ? String(x.cc) : 'gb', name: clip(x.name, 40), sub: clip(x.sub, 60) }))
+        .filter((x) => x.id > 0 && x.name)
+        .slice(0, 3);
+      if (opts.length >= 2) out.which = { q: clip(o.q, 40) || 'Which one?', opts };
+    }
     else if (o.t === 'app') {
       out.name = clip(o.name, 28);
       out.alt = (Array.isArray(o.alt) ? o.alt : [])
@@ -464,6 +482,11 @@ export function readBrief(text: string, ended: boolean): Brief {
   }
   // Bringing things in from elsewhere does more than typing them in: when both come, it wins.
   if (out.imp) out.first = null;
+  // A named app gets a ready-made one only when that one copies it (20 December: NeatEat was given the recipe book).
+  if (out.named) {
+    out.copy = out.copy || out.named.name;
+    if (out.model && !copiesModel(out.model, out.named.name)) out.model = '';
+  }
   return out;
 }
 

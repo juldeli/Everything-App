@@ -7,6 +7,13 @@ It is a web link people add to their home screen, and the same code is also the 
 ## Start here: the company brain and three skills (18 December 2026)
 
 - **Read the project doc `claude/Company brain.md` at the start of every session**: where every fact lives, the current numbers, what waits on Julian. Write each new decision, number or lesson back to the doc that owns it, with its source and date, and add a Timeline line there when a version goes live.
+- **"Go" means the whole list** (Julian, voice, 20 December 2026, 22:34: "If there's stuff on a list to do and I say go, I don't want the AI to be done until it does everything on the list"). The queue is `claude/Next round.md` plus any orders doc the brain points to.
+  1. Work the queue until it is empty. Finishing one job is never a reason to stop or to report and wait: re-read the brain and the queue, then start the next job in the same turn.
+  2. A job that needs Julian does not stop the list: finish its deck or question, put it under Needs you, build your own suggested option behind its test switch meanwhile, and go on.
+  3. Never end a turn with open jobs unless every one is blocked: his money, his key, his pick with nothing else left to do, or a tool that is down. "I have done a lot" and "a good place to pause" are not blocks.
+  4. If a turn must end anyway (length, a restart, a long test run), schedule a message to yourself a few minutes later that says "continue the queue" (`send_later` in this chat) and say so in the brain.
+  5. What he says mid-run joins the queue (first if he says "now"), then the list carries on from where it was. If the same fault comes back a third time, stop guessing: take a picture of the exact screen he is looking at, say in one line what you see, and fix that.
+  6. The last message of every run is a list: done, not done and why, and what waits on him. Never "done" when it means "done for now".
 - **Three skills** (if one does not show as a slash command, read its `SKILL.md` and follow it; that works the same):
   - **company-brain** (ours, `.claude/skills/company-brain`): always. A fault or request that comes up twice becomes a file: here, a measured check in `tests/faults.md`.
   - **antialgorithm** (mankidev, MIT, commit c40b602, `.claude/skills/antialgorithm`): for the creative layer only: an app's main drawing, its name, its words, the first screen's idea, the "Make another" ideas and the store page's words. Never the working parts, which keep copying what the leading apps do (Julian, 10 and 13 December); his rules win over the skill. Run its scripts with `ANTIALGORITHM_HISTORY=tools/antialgorithm-history.jsonl` and commit that file, because a cloud session forgets anything else.

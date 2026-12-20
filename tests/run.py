@@ -1289,6 +1289,11 @@ GQ_ART = dict(GQ_LOOK, id='g3', ask='How should it be drawn?')
 GQ_PLAY = {'t': 'q', 'id': 'g2', 'when': 'design', 'ask': 'Which mode first?', 'pick': 'one', 'opts': [{'i': 'trophy', 'l': 'A season', 'eg': 'Win the title'}, {'i': 'bolt', 'l': 'Quick match', 'eg': 'One game'}], 'none': 'Not sure yet'}
 RETRO_ASK_LINES = game_ask('Gridiron Bowl', 'game', 'Retro Bowl', 'Retro Bowl, Retro Goal', [GQ_LOOK, GQ_PLAY])
 GAME_ASK_LINES = game_ask('Hoops', 'game', '', 'Dunk Shot', [GQ_LOOK, GQ_ART, GQ_PLAY])
+# A named app found on the App Store by its name (20 Dec): two share the name, so the first answer asks which; after the
+# pick the app line still says "meals", which the phone must drop (NeatEat is not what the recipe book copies).
+NEAT_WHICH = json.dumps({'t': 'which', 'q': 'Which one?', 'opts': [{'id': 111, 'cc': 'us', 'name': 'NeatEat', 'sub': 'Meal Planner'}, {'id': 222, 'cc': 'it', 'name': 'NeatEat', 'sub': 'Food & Drink, by Neat Srl'}]}) + '\n'
+NEAT_ASK_LINES = '\n'.join([json.dumps({'t': 'named', 'id': 111, 'cc': 'us', 'name': 'NeatEat'}), json.dumps({'t': 'app', 'name': 'Budget Meals', 'alt': ['Meal Plan', 'Week of Meals', 'Shop List'], 'kind': 'budget meal planner', 'sort': 'list', 'copy': '', 'like': 'NeatEat', 'model': 'meals'})] + GAME_LOOKS
+    + [json.dumps({'t': 'q', 'id': 'n1', 'when': 'design', 'ask': 'Which supermarket?', 'pick': 'one', 'opts': [{'i': 'cart', 'l': 'Tesco', 'eg': 'Big shop'}, {'i': 'cart', 'l': 'Aldi', 'eg': 'Cheaper'}], 'none': 'You choose'}), json.dumps({'t': 'must', 'items': ['A week of meals under a budget', 'A priced shopping list']})]) + '\n'
 
 def fake_make(route, seen, held):
     """Stands in for the app writer: what comes back depends on the step and on the words sent."""
@@ -1323,6 +1328,7 @@ def fake_make(route, seen, held):
         if 'for adults' in wish: return text(ADULT_ASK_LINES)
         if 'ready-made' in wish: return text(MODEL_ASK_LINES)
         if 'retro bowl' in wish.lower(): return text(RETRO_ASK_LINES)
+        if 'neateat' in wish.lower(): return text(NEAT_ASK_LINES if body.get('pick') else NEAT_WHICH)
         if 'basketball game' in wish: return text(GAME_ASK_LINES)
         return text(ASK_LINES)
     if kind == 'design': return text(design_doc('Mender' if 'broken' in wish else 'Tally'))
@@ -2851,6 +2857,10 @@ def pay_flow(browser, tag, width, height, dark):
     page.evaluate("location.hash = '#/pay?w=more'"); page.wait_for_timeout(600)
     assert page.locator('.pw').count() == 0, 'with plans off, the paywall address shows nothing to buy'
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1')
+    page.wait_for_selector('.pv.pv-a.pv-p1', timeout=8000)
+    assert page.locator('.pw-first').count() == 0, 'behind the switch the first paywall is the suggestion, A (parked, 20 Dec)'
+    page.evaluate("location.hash = '#/pay?w=more'"); page.wait_for_selector('.pv.pv-c.pv-p2', timeout=8000)
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1&v=0')
     page.wait_for_selector('.pw-first', timeout=8000); page.wait_for_timeout(500)
     r.check('paywall page 1 (their app)', shot=True)
     phones_true(page, 'paywall page 1')
@@ -2966,6 +2976,9 @@ def kind_questions(browser, tag, width, height, dark):
             if h and (not heads or heads[-1] != h): heads.append(h)
             for b in page.locator('.jn-none b').all(): nones.add(b.inner_text().strip())
             if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame').count(): break
+            if h == 'Which one?':
+                assert page.locator('.jn-which img').count() == 0, 'which one: names in words, never the apps\' pictures'
+                page.locator('.jn-which .jn-opt').first.click(); continue
             if h == 'Pick its look' and page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click(); continue
             if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
             if h == 'Pick its colour': phones_true(page, 'the build\'s picture of their app'); page.locator('.jn-looks.six .jn-look').first.click(); continue
@@ -2989,6 +3002,15 @@ def kind_questions(browser, tag, width, height, dark):
     h, n2 = journey('a basketball game')
     assert not any(x in h for x in ('Pick its look', 'Pick its font', 'Pick its colour')), 'a game gets no app look cards, font or colour: ' + str(h)
     assert sum(1 for x in h if look_q.search(x)) == 1, 'a game is asked how it looks once at most: ' + str(h)
+    # An app named to copy that two App Store apps share: asked which, in words; then built to that app, never the
+    # hand-made recipe book its words sound like, with no look questions, and the app sent with the design step.
+    h, _ = journey('neateat app for recipes')
+    assert h[:1] == ['Which one?'], 'two apps with the name: which one is asked first: ' + str(h)
+    assert not any(x in h for x in ('Pick its look', 'Pick its font', 'Pick its colour')), 'a named copy gets no look questions: ' + str(h)
+    asks = [m for m in seen if m.get('kind') == 'ask' and 'neateat' in m.get('wish', '')]
+    assert len(asks) == 2 and (asks[1].get('pick') or {}).get('id') == 111, 'the second ask carries their pick: ' + str([a.get('pick') for a in asks])
+    des = [m for m in seen if m.get('kind') == 'design' and 'neateat' in m.get('wish', '')]
+    assert des and (des[-1].get('named') or {}).get('id') == 111, 'the design step is sent the app they named (and is written, not the ready-made one): ' + str(des[-1].get('named') if des else None)
     h, n3 = journey('a tally counter for my press-ups')
     assert 'Pick its look' in h and 'Pick its colour' in h, 'an app still gets its look and colour: ' + str(h)
     assert 'Not sure yet' not in (n | n2 | n3) and 'You choose' in (n | n2 | n3), 'no question offers "Not sure yet": ' + str(n | n2 | n3)
@@ -3122,12 +3144,12 @@ def phones_sizes(browser, devices=None):
                 check('library ' + look)
             page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.h-show', timeout=8000); page.wait_for_timeout(1200)
             check('first screen')
-            page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1')
+            page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1&v=0')
             page.wait_for_selector('.pw-first', timeout=10000); page.wait_for_timeout(900)
-            check('the paywall that ships')
+            check('the older paywall')
             page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
             page.locator('.h-next-item').nth(1).click(); page.wait_for_timeout(1300)
-            check('the second-app paywall that ships')
+            check('the older second-app paywall')
             for v in 'abc':
                 page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=habits&pay=1&v={v}')
                 page.wait_for_selector('.pv', timeout=10000); page.wait_for_timeout(1100)

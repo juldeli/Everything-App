@@ -488,8 +488,33 @@ try {
         // A kind made by hand already (14 December): the first step names it, anything else is ignored.
         const m = (line) => readBrief(line + '\n', true).model;
         same('a ready-made app is read from the app line', [m('{"t":"app","name":"F","kind":"k","model":"flashcards"}'), m('{"t":"app","name":"H","kind":"k","model":"habits"}'), m('{"t":"app","name":"X","kind":"k","model":"bowling"}'), m('{"t":"app","name":"Y","kind":"k"}')], ['flashcards', 'habits', '', '']);
-        const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
+        const { MODEL_IDS, MODEL_COPIES, copiesModel } = await server.ssrLoadModule('/src/lib/models.ts');
         const { featuresOf, offOf, withOff, leaderNamed } = await server.ssrLoadModule('/src/lib/features.ts');
+        // A named app (20 December: NeatEat was served the hand-made recipe book): the server's "named" line is read, and a
+        // ready-made app is kept only when it copies the app they named; "Which one?" needs two names at least.
+        {
+          const nb = (lines) => readBrief(lines.join('\n') + '\n', true);
+          const neat = nb(['{"t":"named","id":6745671234,"cc":"us","name":"NeatEat"}', '{"t":"app","name":"Meal Plan","kind":"meal planner","model":"meals"}']);
+          same('a named app the ready-made one does not copy never gets it', [neat.model, neat.copy, neat.named && neat.named.id, neat.named && neat.named.cc], ['', 'NeatEat', 6745671234, 'us']);
+          const quiz = nb(['{"t":"named","id":546473125,"cc":"gb","name":"Quizlet"}', '{"t":"app","name":"Flashcards","kind":"flashcards","copy":"Quizlet","model":"flashcards"}']);
+          same('a named app the ready-made one copies keeps it', [quiz.model, quiz.copy], ['flashcards', 'Quizlet']);
+          same('no named line, nothing named', nb(['{"t":"app","name":"T","kind":"k","model":"meals"}']).named, null);
+          const wh = nb(['{"t":"which","q":"Which one?","opts":[{"id":1,"cc":"gb","name":"NeatEat","sub":"Meal Planner"},{"id":2,"cc":"it","name":"NeatEat","sub":"Food & Drink, by Neat Srl"},{"id":0,"name":"bad"}]}']);
+          same('which one: names and taglines kept, a bad option dropped', wh.which && wh.which.opts.map((o) => o.name + '/' + o.sub + '/' + o.cc), ['NeatEat/Meal Planner/gb', 'NeatEat/Food & Drink, by Neat Srl/it']);
+          same('which one needs two', nb(['{"t":"which","opts":[{"id":1,"name":"A"}]}']).which, null);
+          same('copies by name, taglines aside', [copiesModel('calories', 'Cal AI - Calorie Tracker'), copiesModel('meals', 'NeatEat'), copiesModel('flashcards', 'Quizlet: AI-powered Flashcards')], [true, false, true]);
+          // The three lists agree: each page's MODEL line, the phone's MODEL_COPIES and the server's.
+          const srv = readFileSync(root + 'supabase/functions/make/index.ts', 'utf8');
+          const block = (srv.match(/const MODEL_COPIES: Record<string, string\[\]> = \{([\s\S]*?)\n\};/) || [])[1] || '';
+          for (const id of MODEL_IDS) {
+            const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
+            const line = ((page.match(/MODEL:\s*([^\n]*?)\s*(?:--|\n)/) || [])[1] || '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+            same(`the apps the ready-made ${id} app copies match its MODEL line`, [...MODEL_COPIES[id]], line);
+            const row = (block.match(new RegExp(`\\n\\s*${id}: \\[([^\\]]*)\\]`)) || [])[1] || '';
+            const srvList = [...row.matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"/g)].map((m) => (m[1] ?? m[2]).replace(/\\'/g, "'"));
+            same(`the server knows which apps the ready-made ${id} app copies`, srvList, [...MODEL_COPIES[id]]);
+          }
+        }
         for (const id of MODEL_IDS) {
           const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
           same(`the ready-made ${id} app runs on the kit and opens with its note`, [/^<!doctype html>\s*<!--/i.test(page), /<html[^>]*data-kit="1"/.test(page), page.includes('<!--KIT-->'), /NAME:/.test(page.slice(0, 400)), /PALETTE:/.test(page.slice(0, 600))], [true, true, true, true, true]);
