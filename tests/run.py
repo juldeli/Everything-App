@@ -2446,10 +2446,12 @@ def look_link(browser, tag, width, height, dark):
     frame = page.evaluate("() => { const s = getComputedStyle(document.querySelector('.app')); return [parseFloat(s.borderTopWidth), s.clipPath]; }")
     assert frame[0] == 0 and 'round' in frame[1], 'the frame on a computer should have no border and clip to its rounded shape: ' + str(frame)
     # ...and it is a real phone's shape, never a squat one (20 Dec 2026), on a tall window and on a short one.
-    for size in ({'width': 1200, 'height': 900}, {'width': 1280, 'height': 830}):
+    # A laptop window is often under 820 tall: from 690 the frame is still a phone's screen, between an iPhone 17 Pro's
+    # (0.46) and an iPhone SE's (0.56), never the old 460-wide column (the design review of 0.78.2).
+    for size in ({'width': 1200, 'height': 900}, {'width': 1280, 'height': 830}, {'width': 1280, 'height': 800}, {'width': 1024, 'height': 768}, {'width': 1100, 'height': 700}):
         page.set_viewport_size(size); page.wait_for_timeout(200)
         box = page.evaluate("() => { const r = document.querySelector('.app').getBoundingClientRect(); return [r.width, r.height]; }")
-        assert 0.455 <= box[0] / box[1] <= 0.50 and box[0] >= 375, 'the app on a computer should be shaped like an iPhone: ' + str(box)
+        assert 0.455 <= box[0] / box[1] <= 0.565 and 375 <= box[0] <= 390, 'the app on a computer should be shaped like an iPhone: ' + str(size) + ' ' + str(box)
     page.set_viewport_size(vp); page.wait_for_timeout(300)
     gaps = page.evaluate(EMPTY_JS)
     assert not gaps, 'the library should have no big empty stretch (0.43): ' + str(gaps)
@@ -2574,42 +2576,171 @@ PHONES_JS = r"""() => {
     }
     return sx / sy;
   };
+  // How much of a phone shows (0.78.2, after the test review): measured on its own axes, so a tilted phone is measured
+  // too (a probe placed inside it goes through every transform on it and round it), in three columns, so one label
+  // across the middle cannot hide a cut. Anything laid over it that can be seen through (a link, a label's empty box) is
+  // looked through; anything opaque laid over it hides it, even when it lets taps through; a part faded out by a mask
+  // (a linear fade from top to bottom, on the phone or round it) counts as hidden from where the fade is half way.
+  // Returns null when the phone cannot be judged here: invisible, or cut by something that scrolls (a list scrolled).
   const st = document.createElement('style');
-  st.textContent = '[data-phone], [data-phone] * { pointer-events: auto !important; }';
+  st.textContent = '* { pointer-events: auto !important; }';
   document.head.appendChild(st);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const g2 = cv.getContext('2d', { willReadFrequently: true });
+  const alpha = (c) => { if (!c || c === 'transparent') return 0; g2.clearRect(0, 0, 1, 1); g2.fillStyle = '#000'; g2.fillStyle = c; g2.fillRect(0, 0, 1, 1); return g2.getImageData(0, 0, 1, 1).data[3] / 255; };
+  const split = (s, sep) => { const o = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '(') d++; if (ch === ')') d--; if (ch === sep && !d) { if (cur.trim()) o.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) o.push(cur.trim()); return o; };
+  const lenOf = (pos, H) => { const w = document.createElement('div'); w.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;width:1px;height:' + H + 'px'; const k = document.createElement('div'); k.style.cssText = 'height:' + pos; w.appendChild(k); document.body.appendChild(w); const v = k.offsetHeight; w.remove(); return v; };
+  const maskOf = (box) => {
+    const cs = getComputedStyle(box);
+    const m = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : cs.webkitMaskImage && cs.webkitMaskImage !== 'none' ? cs.webkitMaskImage : '';
+    const g = m && /^linear-gradient\((.*)\)$/.exec(m.trim());
+    if (!g) return null;
+    const parts = split(g[1], ',');
+    let up = false;
+    if (/^(to |-?[\d.]+deg)/.test(parts[0])) { const d = parts.shift(); if (d === 'to top' || d === '0deg' || d === '360deg') up = true; else if (d !== 'to bottom' && d !== '180deg') return null; }
+    const r = box.getBoundingClientRect(), H = r.height, pts = [];
+    for (const p of parts) {
+      const mm = /^((?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)|#[0-9a-f]+|[a-z]+)\s*(.*)$/i.exec(p);
+      if (!mm) return null;
+      const poss = mm[2] ? split(mm[2], ' ') : [];
+      if (!poss.length) pts.push({ a: alpha(mm[1]), y: null }); else for (const q of poss) pts.push({ a: alpha(mm[1]), y: lenOf(q, H) });
+    }
+    if (pts.length < 2) return null;
+    if (pts[0].y === null) pts[0].y = 0;
+    if (pts[pts.length - 1].y === null) pts[pts.length - 1].y = H;
+    let hi = -Infinity; for (const q of pts) if (q.y !== null) { q.y = Math.max(q.y, hi); hi = q.y; }
+    for (let i = 1; i < pts.length - 1; i++) if (pts[i].y === null) { let j = i; while (pts[j].y === null) j++; for (let k = i; k < j; k++) pts[k].y = pts[i - 1].y + (pts[j].y - pts[i - 1].y) * (k - i + 1) / (j - i + 1); }
+    return (y) => { const t = up ? r.bottom - y : y - r.top; if (t <= pts[0].y) return pts[0].a; for (let i = 1; i < pts.length; i++) if (t <= pts[i].y) { const a = pts[i - 1], b = pts[i]; return b.y === a.y ? b.a : a.a + (b.a - a.a) * (t - a.y) / (b.y - a.y); } return pts[pts.length - 1].a; };
+  };
+  const shut = new Map();
+  // A canvas hides what is under it only where something is drawn on it (the confetti canvas lies over the whole app,
+  // empty). One that cannot be read (a 3D one, or tainted) counts as hiding it.
+  let at = [0, 0];
+  const canvasAt = (e) => {
+    const b = e.getBoundingClientRect();
+    if (!b.width || !b.height) return false;
+    try {
+      const c = e.getContext('2d');
+      if (!c) return true;
+      const px = Math.floor((at[0] - b.left) * e.width / b.width), py = Math.floor((at[1] - b.top) * e.height / b.height);
+      if (px < 0 || py < 0 || px >= e.width || py >= e.height) return false;
+      return c.getImageData(px, py, 1, 1).data[3] / 255 >= 0.4;
+    } catch (err) { return true; }
+  };
+  const opaque = (e) => {
+    if (e.tagName === 'CANVAS') return canvasAt(e);
+    if (shut.has(e)) return shut.get(e);
+    const t = e.tagName.toUpperCase(), cs = getComputedStyle(e);
+    let o = t === 'IMG' || t === 'VIDEO' || t === 'IFRAME';
+    if (e instanceof SVGElement) o = t !== 'SVG' && t !== 'G' && (alpha(cs.fill) >= 0.4 || (cs.stroke !== 'none' && alpha(cs.stroke) >= 0.4));
+    else if (!o) o = cs.backgroundImage !== 'none' || (!!cs.backdropFilter && cs.backdropFilter !== 'none') || alpha(cs.backgroundColor) >= 0.4;
+    if (o) { let op = 1; for (let a = e; a && a.nodeType === 1; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity) || 0; if (op < 0.35) o = false; }
+    shut.set(e, o);
+    return o;
+  };
+  const scrollsY = (a) => { const s = getComputedStyle(a); return (s.overflowY === 'auto' || s.overflowY === 'scroll') && a.scrollHeight > a.clientHeight + 1; };
+  const showing = (el) => {
+    let op = 1;
+    for (let a = el; a && a.nodeType === 1; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity) || 0;
+    if (op < 0.15 || getComputedStyle(el).visibility === 'hidden') return null;
+    // Left out when what cuts it is something that scrolls: the part it is cut to by the boxes round it (its card)
+    // runs past a box that scrolls, or past the screen when the page itself scrolls.
+    const r = el.getBoundingClientRect();
+    let ct = r.top, cb = r.bottom;
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const b = a.getBoundingClientRect();
+      if (scrollsY(a) && (ct < b.top - 1 || cb > b.bottom + 1)) return null;
+      if (getComputedStyle(a).overflowY !== 'visible') { ct = Math.max(ct, b.top); cb = Math.min(cb, b.bottom); }
+    }
+    const doc = document.scrollingElement;
+    if (doc && doc.scrollHeight > innerHeight + 1 && (ct < -1 || cb > innerHeight + 1)) return null;
+    const W = el.offsetWidth, H = el.offsetHeight, ecs = getComputedStyle(el);
+    const bl = parseFloat(ecs.borderLeftWidth) || 0, bt = parseFloat(ecs.borderTopWidth) || 0;
+    const fix = ecs.position === 'static';
+    if (fix) el.style.position = 'relative';
+    const pr = document.createElement('i');
+    pr.style.cssText = 'position:absolute!important;display:block!important;width:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none!important;';
+    el.appendChild(pr);
+    const masks = [];
+    for (let a = el; a && a !== document.documentElement; a = a.parentElement) { const f = maskOf(a); if (f) masks.push(f); }
+    const n = Math.max(40, Math.ceil(H / 2));
+    let best = 0;
+    for (const fx of [0.2, 0.5, 0.8]) {
+      let first = -1, last = -1;
+      for (let i = 0; i <= n; i++) {
+        const fy = Math.min(0.998, Math.max(0.002, i / n));
+        pr.style.setProperty('left', (fx * W - bl) + 'px', 'important');
+        pr.style.setProperty('top', (fy * H - bt) + 'px', 'important');
+        const b = pr.getBoundingClientRect(), x = b.left, y = b.top;
+        let vis = false;
+        if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+          at = [x, y];
+          for (const hit of document.elementsFromPoint(x, y)) {
+            if (hit === pr) continue;
+            if (hit === el || el.contains(hit)) { vis = true; break; }
+            if (hit.contains(el)) continue;
+            if (opaque(hit)) break;
+          }
+          if (vis) for (const f of masks) if (f(y) < 0.5) { vis = false; break; }
+        }
+        if (vis) { if (first < 0) first = fy; last = fy; }
+      }
+      if (first >= 0) best = Math.max(best, last - first + 1 / n);
+    }
+    pr.remove();
+    if (fix) el.style.position = '';
+    return best;
+  };
   for (const el of phones) {
     if (phones.some((o) => o !== el && o.contains(el))) continue;
     const name = el.className.toString().split(' ')[0];
     const w = el.offsetWidth * squash(el), h = el.offsetHeight;
     if (Math.abs(h / w - AR) / AR > 0.035) out.push(name + ' is drawn ' + Math.round(w) + ' by ' + h + ' (' + (w / h).toFixed(3) + ' wide for its height; an iPhone is ' + (1 / AR).toFixed(3) + ')');
     const cs = getComputedStyle(el), m = /matrix\(([^)]+)\)/.exec(cs.transform);
-    if (m && Math.abs(parseFloat(m[1].split(',')[1])) > 0.01) continue;
+    const tilted = (m && Math.abs(parseFloat(m[1].split(',')[1])) > 0.01) || (cs.rotate && cs.rotate !== 'none' && parseFloat(cs.rotate) !== 0);
     const r = el.getBoundingClientRect();
-    if (r.width < 4 || r.bottom < 0 || r.top > innerHeight) continue;
+    if (r.width < 4 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
     // A phone meant to be seen whole across (more than three quarters of it showing) is never cut flat at a side by the box
     // around it or the screen's edge. Phones peeking in at the sides of the first screen show half or less; a row that
     // scrolls is cut on purpose, so phones in one are left out.
-    let lo = 0, hi = innerWidth, rolls = false;
-    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-      const ox = getComputedStyle(a).overflowX;
-      if ((ox === 'auto' || ox === 'scroll') && a.scrollWidth > a.clientWidth + 1) { rolls = true; break; }
-      if (ox !== 'visible') { const b = a.getBoundingClientRect(); lo = Math.max(lo, b.left); hi = Math.min(hi, b.right); }
+    if (!tilted) {
+      let lo = 0, hi = innerWidth, rolls = false;
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const ox = getComputedStyle(a).overflowX;
+        if ((ox === 'auto' || ox === 'scroll') && a.scrollWidth > a.clientWidth + 1) { rolls = true; break; }
+        if (ox !== 'visible') { const b = a.getBoundingClientRect(); lo = Math.max(lo, b.left); hi = Math.min(hi, b.right); }
+      }
+      const cutL = Math.max(0, lo - r.left), cutR = Math.max(0, r.right - hi);
+      if (!rolls && cutL + cutR > 1 && (r.width - cutL - cutR) / r.width > 0.75) out.push(name + ' is cut flat at its side by ' + Math.round(cutL + cutR) + ' points');
     }
-    const cutL = Math.max(0, lo - r.left), cutR = Math.max(0, r.right - hi);
-    if (!rolls && cutL + cutR > 1 && (r.width - cutL - cutR) / r.width > 0.75) out.push(name + ' is cut flat at its side by ' + Math.round(cutL + cutR) + ' points');
-    const cx = r.left + r.width / 2;
-    let top = null, bot = null;
-    for (let y = Math.max(0, Math.ceil(r.top)); y <= Math.min(innerHeight - 1, r.bottom); y += 2) {
-      const hit = document.elementFromPoint(cx, y);
-      if (hit && (hit === el || el.contains(hit))) { if (top === null) top = y; bot = y; }
+    // A tilted phone (paywall C's side phones) is never cut by the side of the screen either, unless it only peeks in:
+    // its top edge, followed along its own axis, is on screen all the way across or for three quarters at most.
+    if (tilted) {
+      const W = el.offsetWidth, ecs = getComputedStyle(el), bl = parseFloat(ecs.borderLeftWidth) || 0, bt = parseFloat(ecs.borderTopWidth) || 0;
+      const fix = ecs.position === 'static';
+      if (fix) el.style.position = 'relative';
+      const pr = document.createElement('i');
+      pr.style.cssText = 'position:absolute!important;display:block!important;width:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none!important;';
+      el.appendChild(pr);
+      let on = 0;
+      for (let i = 0; i <= 20; i++) {
+        pr.style.setProperty('left', (i / 20 * W - bl) + 'px', 'important');
+        pr.style.setProperty('top', (0.03 * el.offsetHeight - bt) + 'px', 'important');
+        const x = pr.getBoundingClientRect().left;
+        if (x >= 0 && x <= innerWidth) on++;
+      }
+      pr.remove();
+      if (fix) el.style.position = '';
+      if (on / 21 > 0.75 && on < 21) out.push(name + ' is cut by the side of the screen (' + Math.round(100 - on / 21 * 100) + '% of its top edge off screen)');
     }
-    if (top !== null && (bot - top + 2) / r.height > 0.97 && !(parseFloat(cs.borderBottomLeftRadius) > 2 && parseFloat(cs.borderBottomRightRadius) > 2))
+    const vis = showing(el);
+    if (vis === null) continue;
+    if (vis > 0.97 && !(parseFloat(cs.borderBottomLeftRadius) > 2 && parseFloat(cs.borderBottomRightRadius) > 2))
       out.push(name + ' shows whole with a flat bottom');
     // Whole, or clearly its top part (0.78.2; Julian, 20 Dec 18:08): a phone that is nearly whole, its bottom hidden,
     // reads as a longer phone running out of sight. From its top to where it is cut or fades away, a phone shows 97% or
-    // more of itself (whole) or 62% or less. A phone cut by the screen's own edge (a list scrolled) is left out.
-    const vis = top === null ? 0 : (bot - top + 2) / r.height;
-    if (top !== null && r.top >= -1 && bot < innerHeight - 3 && cx > 0 && cx < innerWidth && vis > 0.62 && vis < 0.97)
+    // more of itself (whole) or 62% or less.
+    if (vis > 0.62 && vis < 0.97)
       out.push(name + ' shows ' + Math.round(vis * 100) + '% of itself, which reads as a longer phone: show it whole or 60% at most');
   }
   st.remove();
@@ -2933,6 +3064,129 @@ def pay_versions(browser, tag, width, height, dark):
         assert page.locator('.pv').count() == 0, 'the X leaves the paywall'
     ctx.close()
 
+def phones_cases(browser):
+    """The phone check itself, on made-up pages (the test review of 0.78.2): it must catch a phone that shows most of
+    itself with its bottom hidden, however that is done (a sheet, a fade, a cover that lets taps through, a clear link
+    laid over it, a tilt, one label across the middle, the screen's edge), and leave alone a whole phone, a phone's top
+    part, a phone in a scrolled list, an invisible one, and a phone tucked behind another in a fan."""
+    ph = 'position:absolute;width:100px;height:209.23px;border-radius:16px;background:#111;'
+    base = '<html><body style="margin:0;width:390px;height:700px;position:relative;overflow:hidden;background:#fff">'
+    sheet = '<div style="position:absolute;left:0;right:0;top:228px;bottom:0;background:#fff"></div>'
+    cases = [
+        ('a whole phone', base + f'<div data-phone class="ph" style="{ph}left:100px;top:50px"></div>', False),
+        ('the top 55% cut by a card', base + f'<div style="position:absolute;left:50px;top:50px;width:250px;height:130px;overflow:hidden;background:#eee"><div data-phone class="ph" style="{ph}left:60px;top:15px"></div></div>', False),
+        ('85% above a sheet', base + f'<div data-phone class="ph" style="{ph}left:100px;top:50px"></div>' + sheet, True),
+        ('a whole phone faded out from 70%', base + f'<div style="position:absolute;left:0;top:0;width:390px;height:300px;-webkit-mask-image:linear-gradient(#000 190px, transparent 230px);mask-image:linear-gradient(#000 190px, transparent 230px)"><div data-phone class="ph" style="{ph}left:100px;top:40px"></div></div>', True),
+        ('85% under a clear link', base + f'<div style="position:absolute;left:50px;top:50px;width:250px;height:178px;overflow:hidden;background:#eee"><div data-phone class="ph" style="{ph}left:60px;top:0"></div><a href="#" style="position:absolute;inset:0"></a></div>', True),
+        ('a cover that lets taps through', base + f'<div data-phone class="ph" style="{ph}left:100px;top:50px"></div><div style="position:absolute;left:0;right:0;top:207px;height:200px;background:#fff;pointer-events:none"></div>', True),
+        ('a whole phone tilted by rotate', base + f'<div data-phone class="ph" style="{ph}left:100px;top:150px;rotate:10deg"></div>', False),
+        ('a whole phone in a rotated box', base + f'<div style="position:absolute;left:100px;top:150px;transform:rotate(-12deg)"><div data-phone class="ph" style="{ph}left:0;top:0"></div></div>', False),
+        ('85% tilted 6 degrees', base + f'<div data-phone class="ph" style="{ph}left:100px;top:50px;transform:rotate(6deg)"></div><div style="position:absolute;left:0;right:0;top:232px;bottom:0;background:#fff"></div>', True),
+        ('85% with a label across the middle', base + f'<div data-phone class="ph" style="{ph}left:100px;top:50px"></div><div style="position:absolute;left:135px;width:30px;top:165px;height:60px;background:#fff"></div>' + sheet, True),
+        ('85% running off a screen that does not scroll', f'<html><body style="margin:0;width:390px;height:700px;overflow:hidden"><div data-phone class="ph" style="{ph}position:fixed;left:100px;top:522px"></div>', True),
+        ('a phone in a scrolled list', base + f'<div style="position:absolute;left:0;top:0;width:390px;height:400px;overflow-y:auto"><div style="height:1200px;position:relative"><div data-phone class="ph" style="{ph}left:100px;top:300px"></div></div></div>', False),
+        ('an invisible phone', base + f'<div data-phone class="ph" style="{ph}left:100px;top:50px;opacity:0"></div>' + sheet, False),
+        ('a phone tucked behind another in a fan', base + f'<div data-phone class="ph" style="{ph}left:90px;top:100px;transform:rotate(-10deg) scale(.84);transform-origin:50% 100%"></div><div data-phone class="ph" style="{ph}left:145px;top:90px;background:#222"></div>', False),
+        ('a tilted phone cut by the side of the screen', base + f'<div data-phone class="ph" style="{ph}left:300px;top:150px;transform:rotate(8deg)"></div>', True),
+        ('an empty canvas over everything', base + f'<div data-phone class="ph" style="{ph}left:100px;top:50px"></div><canvas width="390" height="700" style="position:absolute;inset:0;pointer-events:none"></canvas>', False),
+    ]
+    page = browser.new_page(viewport={'width': 390, 'height': 700})
+    for name, html, fault in cases:
+        page.set_content(html)
+        bad = page.evaluate(PHONES_JS)
+        if bool(bad) != fault:
+            problems.append(f'[phones] the phone check should {"catch" if fault else "pass"} {name}: got ' + (str(bad[:2]) if bad else 'nothing'))
+    page.close()
+
+def phones_sizes(browser, devices=None):
+    """Every drawn phone at the sizes of real iPhones as well as the walk's two (the reviews of 0.78.2): an iPhone 17
+    Pro (402 by 874, safe areas 62 and 34), an iPhone mini (375 by 812, 50 and 34), an iPhone 17 Pro Max (440 by 956,
+    62 and 34), a common Android size (360 by 780) and a laptop window (1280 by 800, where the app is framed as a phone). On each: the library with two apps and with one (Make another under it), the
+    first screen, the paywall that ships and its second-app page, paywalls A, B and C with their plans and second-app
+    pages, and the wait while an app is written. Every phone must be whole or show 62% of itself at most."""
+    devices = devices or [('402x874', 402, 874, 62, 34, False), ('375x812', 375, 812, 50, 34, True), ('440x956', 440, 956, 62, 34, False), ('360x780', 360, 780, 24, 0, True), ('1280x800', 1280, 800, 0, 0, False)]
+    ok = lambda route, body='{"ok":true,"key":"k","ai":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    for tag, w, h, top, bot, dark in devices:
+        ctx = browser.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1, color_scheme='dark' if dark else 'light')
+        page = ctx.new_page()
+        ctx.new_cdp_session(page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'bottom': bot, 'left': 0, 'right': 0}})
+        page.route('**/functions/v1/**', lambda route: ok(route))
+        page.route('**/*posthog.com/**', lambda route: ok(route, '{}'))
+        def check(label):
+            bad = page.evaluate(PHONES_JS)
+            if bad: problems.append(f'[{tag}-phones] {label}: every drawn phone is whole or shows 62% of itself at most: ' + '; '.join(bad[:4]))
+        try:
+            for look in ('calories,water', 'shopping'):
+                page.goto(f'http://127.0.0.1:{PORT}/index.html?owner=1&i=test7&look={look}')
+                page.wait_for_selector('.h-bans', timeout=15000); page.wait_for_timeout(1500)
+                check('library ' + look)
+            page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.h-show', timeout=8000); page.wait_for_timeout(1200)
+            check('first screen')
+            page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1')
+            page.wait_for_selector('.pw-first', timeout=10000); page.wait_for_timeout(900)
+            check('the paywall that ships')
+            page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
+            page.locator('.h-next-item').nth(1).click(); page.wait_for_timeout(1300)
+            check('the second-app paywall that ships')
+            for v in 'abc':
+                page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=habits&pay=1&v={v}')
+                page.wait_for_selector('.pv', timeout=10000); page.wait_for_timeout(1100)
+                check(f'paywall {v}, first app')
+                if v != 'c':
+                    page.locator('.pv-go').click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
+                    check(f'paywall {v}, plans')
+                page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
+                page.locator('.h-next-item').nth(1).click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
+                check(f'paywall {v}, second app')
+            page.goto(f'http://127.0.0.1:{PORT}/index.html?pay=0')
+            page.wait_for_timeout(300)
+        except Exception as e:
+            problems.append(f'[{tag}-phones] STOPPED: {type(e).__name__}: {str(e)[:300]}')
+        ctx.close()
+        # The wait, with the code step held so it stays on screen.
+        ctx = browser.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1, color_scheme='dark' if dark else 'light')
+        page = ctx.new_page()
+        ctx.new_cdp_session(page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'bottom': bot, 'left': 0, 'right': 0}})
+        page.route('**/functions/v1/**', lambda route: ok(route))
+        page.route('**/*posthog.com/**', lambda route: ok(route, '{}'))
+        held = []
+        def mk(route):
+            try: body = json.loads(route.request.post_data or '{}')
+            except Exception: body = {}
+            k = body.get('kind')
+            txt = lambda d: route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=d)
+            if k == 'ask': return txt(ASK_LINES)
+            if k == 'design': return txt(design_doc('Tally'))
+            held.append(route)
+        page.route(re.compile(r'.*/functions/v1/make(-[a-d])?$'), mk)
+        try:
+            page.goto(f'http://127.0.0.1:{PORT}/index.html?owner=1&i=test7'); page.wait_for_timeout(1200)
+            page.evaluate("location.hash = '#/make?k=' + Math.random().toString(36).slice(2)"); page.wait_for_timeout(600)
+            page.locator('.mk-text').fill('a tally counter for my press-ups')
+            page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(600)
+            if page.get_by_role('button', name='Agree and carry on').count(): page.get_by_role('button', name='Agree and carry on').click()
+            for _ in range(40):
+                page.wait_for_timeout(400)
+                if page.locator('.jn-wait').count(): break
+                inp = page.locator('.jn input[type=text], .jn input:not([type])')
+                if inp.count() and inp.first.is_visible() and not inp.first.input_value(): inp.first.fill('Sam')
+                if page.locator('.jn-look:not(.jn-ghost)').count(): page.locator('.jn-look:not(.jn-ghost)').first.click(); continue
+                if page.locator('.jn-none').count(): page.locator('.jn-none').first.click(); continue
+                for nm in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
+                    bb = page.get_by_role('button', name=nm, exact=True)
+                    if bb.count() and bb.first.is_enabled(): bb.first.click(); break
+            if not page.locator('.jn-wait').count(): problems.append(f'[{tag}-phones] the wait never showed')
+            else:
+                page.wait_for_timeout(1500)
+                check('the wait')
+        except Exception as e:
+            problems.append(f'[{tag}-phones] STOPPED in the wait: {type(e).__name__}: {str(e)[:300]}')
+        for r in held:
+            try: r.abort()
+            except Exception: pass
+        try: ctx.close()
+        except Exception: pass
+
 def iphone_first_run(browser):
     """An iPhone in Safari sees the 'home screen first' hint: it must still fit a small phone."""
     ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -3005,6 +3259,12 @@ def main():
                     if not only or '--only-ai' in only: first_tips(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-tips] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+        if '--preview' not in sys.argv and (not [a for a in sys.argv if a.startswith('--only-')] or '--only-live' in sys.argv):
+            try:
+                phones_cases(browser)
+                phones_sizes(browser)
+            except Exception as e:
+                problems.append(f'[phones] STOPPED: {type(e).__name__}: {str(e)[:300]}')
         try:
             iphone_first_run(browser)
         except Exception as e:

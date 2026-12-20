@@ -1,7 +1,7 @@
 # Puts each screenshot in a drawn iPhone built from Apple's published measurements:
 #   iPhone 17 Pro: body 71.9 x 150.0 mm, screen 2622x1206 px at 460 ppi (66.59 x 144.78 mm, 402x874 pt),
 #   iPhone SE (3rd gen): body 67.3 x 138.4 mm, screen 1334x750 px at 326 ppi (58.44 x 103.94 mm, 375x667 pt).
-import sys, base64, io
+import os, sys, base64, io
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -105,8 +105,9 @@ def frame(paths, outdir):
             pg.set_content(page_html(b64, dev, im))
             pg.wait_for_timeout(150)
             name = src.split('/')[-1]
-            pg.locator('.wrap').screenshot(path=outdir + name, omit_background=True)
-            fw, fh = Image.open(outdir + name).size
+            out = os.path.join(outdir, name)
+            pg.locator('.wrap').screenshot(path=out, omit_background=True)
+            fw, fh = Image.open(out).size
             print(name, dev, (fw, fh), round(fh/fw, 4))
         b.close()
 

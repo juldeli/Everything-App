@@ -94,9 +94,11 @@ h1, h2, h3, p { margin: 0; }
   overflow: hidden;
   transition: background-color 0.25s;
 }
-@media (min-width: 520px) and (min-height: 820px) {
+@media (min-width: 520px) and (min-height: 690px) {
   /* On a computer the app is shown as a phone: an iPhone's screen (390 by 844), shorter on a short window, and never
-     narrower than the smallest phone we test (375) or wider than 390 (20 Dec 2026: every phone has a real iPhone's shape). */
+     narrower than the smallest phone we test (375) or wider than 390 (20 Dec 2026: every phone has a real iPhone's shape).
+     From windows 690 tall (it was 820, which left most laptop windows with a wide column: the design review of 0.78.2);
+     at 690 the frame is 375 by 666, an iPhone SE's screen. */
   .app { --fh: min(844px, calc(100dvh - 24px)); inset: auto 0; top: calc((100dvh - var(--fh)) / 2); height: var(--fh); width: clamp(375px, calc(var(--fh) * 390 / 844), 390px); max-width: none; border: 1.5px solid var(--line0); border-radius: 36px; }
 }
 
@@ -924,7 +926,7 @@ html[data-dark='1'] .app[data-jn] {
   --acc: #ffffff; --acc-ink: #000000; --acc-deep: #ffffff; --tint: #2c2c2e; --coral: #ff6a4d; --danger: #ff453a;
   color-scheme: dark;
 }
-@media (min-width: 520px) and (min-height: 820px) { .app[data-jn] { border-color: var(--line); } }
+@media (min-width: 520px) and (min-height: 690px) { .app[data-jn] { border-color: var(--line); } }
 .app[data-jn] button, .app[data-jn] input, .app[data-jn] textarea, .app[data-jn] select { font-family: inherit; }
 .app[data-jn] :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -1170,7 +1172,7 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 .app[data-jn] .k-sheet { padding-bottom: 18px; }
 .app[data-jn] .k-sheet-wrap.is-top .k-sheet { padding-top: 6px; }
 .app[data-jn] .k-sheet-wrap.is-full .k-sheet { height: 100%; }
-@media (min-width: 520px) and (min-height: 820px) {
+@media (min-width: 520px) and (min-height: 690px) {
   /* The frame's inner corner is 34.5; a sheet 8 inside it is concentric at about 26. */
   .app[data-jn] .k-sheet, .app[data-jn] .k-sheet-wrap.is-top .k-sheet { border-radius: 26px; }
 }
@@ -1551,7 +1553,7 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
    The frame had a light 1.5-point border, and at its curves the page behind the app showed through as a white sliver.
    Now the frame clips everything inside it to one rounded shape with no border of its own, so nothing light can ever
    show at its edge. */
-@media (min-width: 520px) and (min-height: 820px) {
+@media (min-width: 520px) and (min-height: 690px) {
   .app, .app[data-jn] { border: 0; border-radius: 36px; clip-path: inset(0 round 36px); box-shadow: none; }
 }
 
@@ -2060,24 +2062,51 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 }
 .pv-top .pv-hero .h-peek .h-peek-screen, .pv-top .pv-hero .pv-phone .pv-shot { border-radius: calc(var(--pw) * 0.17 - 5px) calc(var(--pw) * 0.17 - 5px) 0 0; }
 
-/* Paywall C: three whole phones fanned, nothing faded or cut. */
+/* Paywall C: three phones fanned, their app big in front. Where the fan is tall (most iPhones), whole phones; where it is
+   short (an iPhone SE), the top part of each (at most 58% of it), melting into the page at the fan's foot, since whole
+   phones there came out small with app words too small to read (the design review of 0.78.2). The fan clips below
+   itself, so nothing it hides can catch a tap meant for the switch under it. */
 .pv-fan { -webkit-mask-image: none; mask-image: none; }
-.pv-fan-card { top: 10px; height: calc(100cqh - 34px); padding: 5px; border-radius: 26px; }
-.pv-fan-card .pv-shot { border-radius: 21px; }
+.pv-fan-in { position: absolute; inset: 0; overflow-x: visible; overflow-y: clip; -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+.pv-fan-card { --fw: min(40cqw, calc((100cqh - 8px) / 1.2135)); top: max(8px, calc(100cqh - var(--fw) * 1.2135)); width: var(--fw); height: auto; aspect-ratio: var(--phone-ar); padding: 5px 5px 0; border-radius: calc(var(--fw) * 0.17) calc(var(--fw) * 0.17) 0 0; transform-origin: 50% 58%; }
+.pv-fan-card .pv-shot { border-radius: calc(var(--fw) * 0.17 - 5px) calc(var(--fw) * 0.17 - 5px) 0 0; }
+.pv-fan-card.is-l { transform: translateX(-104%) rotate(-8deg) scale(.84); }
+.pv-fan-card.is-r { transform: translateX(4%) rotate(8deg) scale(.84); }
 .pv-fan-card.is-mid { padding: 0; }
-.pv-fan-card.is-mid > .pv-shot { border: 5px solid #0b0b0c; border-radius: 26px; }
-.pv-fan-card.is-mid .h-peek { padding: 5px; border-radius: 26px; }
-.pv-fan-card.is-mid .h-peek .h-peek-screen { border-radius: 21px; }
+.pv-fan-card.is-mid > .pv-shot { border: 5px solid #0b0b0c; border-bottom: 0; border-radius: calc(var(--fw) * 0.17) calc(var(--fw) * 0.17) 0 0; }
+.pv-fan-card.is-mid .h-peek { padding: 5px 5px 0; border-radius: calc(var(--fw) * 0.17) calc(var(--fw) * 0.17) 0 0; }
+.pv-fan-card.is-mid .h-peek .h-peek-screen { border-radius: calc(var(--fw) * 0.17 - 5px) calc(var(--fw) * 0.17 - 5px) 0 0; }
+@container (max-aspect-ratio: 13/10) {
+  .pv-fan-in { overflow-y: visible; -webkit-mask-image: none; mask-image: none; }
+  .pv-fan-card { --fw: min(40cqw, calc((100cqh - 24px) / 2.0923)); top: calc((100cqh - var(--fw) * 2.0923) / 2); padding: 5px; border-radius: calc(var(--fw) * 0.17); transform-origin: 50% 85%; }
+  .pv-fan-card .pv-shot { border-radius: calc(var(--fw) * 0.17 - 5px); }
+  .pv-fan-card.is-mid { padding: 0; }
+  .pv-fan-card.is-mid > .pv-shot { border: 5px solid #0b0b0c; border-radius: calc(var(--fw) * 0.17); }
+  .pv-fan-card.is-mid .h-peek { padding: 5px; border-radius: calc(var(--fw) * 0.17); }
+  .pv-fan-card.is-mid .h-peek .h-peek-screen { border-radius: calc(var(--fw) * 0.17 - 5px); }
+}
 
-/* The paywall that ships: their app as a whole phone in its card, all four corners, centred top to bottom. */
-.pw-hero { --hp: min(44cqw, calc((100cqh - 40px) / 2.0923)); }
-.pw-hero .h-peek { top: max(14px, calc((100cqh - var(--hp) * 2.0923) / 2)); bottom: auto; padding: 5px; border-radius: calc(var(--hp) * 0.17); }
-.pw-hero .h-peek .h-peek-screen { border-radius: calc(var(--hp) * 0.17 - 5px); }
+/* The paywall that ships: their app kept big (Julian, 19 Dec), the top of a real phone rising from the card's foot (at
+   most 58% of it). Where the card is tall enough for the phone to show whole at nearly the same size, it shows whole. */
+.pw-hero { --hp: min(44cqw, calc((100cqh - 16px) / 1.2135)); }
+.pw-hero .h-peek { top: max(16px, calc(100cqh - var(--hp) * 1.2135)); bottom: auto; padding: 5px 5px 0; border-radius: calc(var(--hp) * 0.17) calc(var(--hp) * 0.17) 0 0; }
+.pw-hero .h-peek .h-peek-screen { border-radius: calc(var(--hp) * 0.17 - 5px) calc(var(--hp) * 0.17 - 5px) 0 0; }
+@container (max-aspect-ratio: 5/4) {
+  .pw-hero .h-peek { --hw: min(44cqw, calc((100cqh - 32px) / 2.0923)); width: var(--hw); top: calc((100cqh - var(--hw) * 2.0923) / 2); padding: 5px; border-radius: calc(var(--hw) * 0.17); }
+  .pw-hero .h-peek .h-peek-screen { border-radius: calc(var(--hw) * 0.17 - 5px); }
+}
 
-/* The wait: the top 42 to 60% of a big phone melting into the screen; a stage too tall for that shows it whole. */
-.jn-bigphone { width: min(calc(100cqw - 24px), clamp(calc((100cqh - 10px) / 1.2554), min(64cqw, 250px), calc((100cqh - 10px) / 0.8788))); }
+/* The wait: the top 42 to 58% of a big phone melting into the screen (it floats 6 points, so never more than 60%); a
+   stage too tall for that shows it whole. */
+.jn-bigphone { width: min(calc(100cqw - 24px), clamp(calc((100cqh - 10px) / 1.2135), min(64cqw, 250px), calc((100cqh - 10px) / 0.8788))); }
 @container (max-aspect-ratio: 5/6) { .jn-bigphone:not(.is-whole) { width: auto; height: min(calc(100cqh - 56px), calc((100cqw - 24px) * 2.0923)); border-bottom: 5px solid #0b0b0c; border-radius: 32px; } }
 
 /* The first screen: each phone's top half (52% of the one in front, 60% of the smaller ones beside it), melting into
    the page at the box's foot. */
 .h-v2 .h-show { height: calc(min(318px, 80vw) * 1.08 + 8px); --w: min(318px, 80cqw, calc((100cqh - 8px) / 1.08)); }
+
+/* The library's cards: the phone's width follows the card's width while the card keeps its height, so on a narrow tall
+   phone (375 by 812, an iPhone mini) more of it showed (65%, the test review). Now it starts lower when it must, so
+   never more than 58% of it shows above the card's edge. */
+.h-ban .h-peek, .h-bans .h-ban .h-peek { top: max(16px, calc(100cqh + 32px - var(--pw) * 1.2135)) !important; }
+@media (max-height: 700px) { .h-ban .h-peek, .h-bans .h-ban .h-peek { top: max(14px, calc(100cqh + 28px - var(--pw) * 1.2135)) !important; } }

@@ -28,8 +28,13 @@ def stub_all(pg, ai=True):
 def hide_test(pg):
     pg.add_style_tag(content='.pw-test{display:none!important}')
 
+FAULTS = []
 def shot(pg, name):
-    pg.screenshot(path=OUT + name + '.png')
+    # Every drawn phone in the picture is an iPhone's shape and either whole or plainly its top part (the walk's own
+    # check, run on every deck picture before it is taken, 20 Dec).
+    bad = pg.evaluate(run.PHONES_JS)
+    if bad: FAULTS.append((name, bad)); print('PHONE FAULT', name, bad, flush=True)
+    pg.screenshot(path=os.path.join(OUT, name + '.png'))
     print('shot', name, flush=True)
 
 def want(*names):
@@ -99,3 +104,6 @@ with sync_playwright() as p:
         try: c.close()
         except Exception: pass
     b.close()
+if FAULTS:
+    print(len(FAULTS), 'pictures with a phone fault: fix them before they go in a deck')
+    sys.exit(1)

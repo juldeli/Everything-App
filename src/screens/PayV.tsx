@@ -242,12 +242,14 @@ function Fan({ tool, wish }: { tool?: Tool; wish?: string }) {
   );
   return (
     <div className="pv-fan" aria-hidden="true">
-      {two.map((e, i) => (
-        <span key={e.key} className={cx('pv-fan-card', i ? 'is-r' : 'is-l')} data-phone>
-          {pic(e.key)}
-        </span>
-      ))}
-      <span className="pv-fan-card is-mid" data-phone>{ex ? pic(ex.key) : tool ? <AppPeek tool={tool} n={0} /> : null}</span>
+      <div className="pv-fan-in">
+        {two.map((e, i) => (
+          <span key={e.key} className={cx('pv-fan-card', i ? 'is-r' : 'is-l')} data-phone>
+            {pic(e.key)}
+          </span>
+        ))}
+        <span className="pv-fan-card is-mid" data-phone>{ex ? pic(ex.key) : tool ? <AppPeek tool={tool} n={0} /> : null}</span>
+      </div>
     </div>
   );
 }
