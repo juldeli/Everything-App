@@ -92,6 +92,8 @@ async function gate(code: string, device: string): Promise<{ ok: true; shared?: 
 // One shared block of rules first, cached, so the design and code steps of one build read the same cache (orders E3,
 // 21 Dec). Off until a judged round says it does not change the apps: settings.ai.shared_cache. With it off, the system
 // prompt goes as one block, exactly as before.
+const ONE_AT_A_TIME = new Set(['code', 'whole', 'build', 'change', 'repair']);
+
 function sysBlocks(system: string, shared: boolean) {
   const tail = KIT + '\n\n' + CRAFT;
   const at = shared ? system.lastIndexOf(tail) : -1;
@@ -1399,15 +1401,35 @@ Deno.serve(async (req: Request) => {
   };
   const { system, user, max } = plan[kind];
 
+  // One long build at a time per phone (orders D5, 21 Dec: nobody runs up the bill by firing many at once). Claude's own
+  // check and simulator devices are left out, since tests run builds side by side. A lock left by a worker that died
+  // runs out after 400 seconds, the longest a worker lives.
+  const lockIt = ONE_AT_A_TIME.has(kind) && !!device && !code.startsWith('chk-') && !device.startsWith('claude-');
+  if (lockIt) {
+    // A build the phone has just stopped frees its lock a moment later, so wait up to 8 seconds before saying busy
+    // (review, 21 Dec: a retry straight after Stop or Back would otherwise be refused).
+    let held = true;
+    for (let i = 0; i < 9 && held; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 1000));
+      const { data, error } = await db.rpc('ai_claim', { p_device: device, p_kind: kind });
+      held = !error && data !== true;
+    }
+    if (held) return no(req, 'busy', 429);
+  }
+  const free = () => (lockIt ? db.from('ai_inflight').delete().eq('device', device).then(() => undefined) : Promise.resolve());
+
   const t0 = Date.now();
   const cut = new AbortController();
   // The function itself is stopped at 400 seconds (Supabase Pro). Stop asking before that, so the call is still written down.
   const timer = setTimeout(() => cut.abort(), 388000);
   const note = (row: Json) =>
-    db
-      .from('ai_calls')
-      .insert({ code, device, kind: 'app_' + kind, model: MODEL, ms: Date.now() - t0, ...row })
-      .then(({ error }) => error && console.error('ai_calls insert failed', error.code));
+    Promise.all([
+      free(),
+      db
+        .from('ai_calls')
+        .insert({ code, device, kind: 'app_' + kind, model: MODEL, ms: Date.now() - t0, ...row })
+        .then(({ error }) => error && console.error('ai_calls insert failed', error.code)),
+    ]);
 
   let up: Response;
   try {
