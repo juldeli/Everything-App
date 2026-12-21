@@ -245,15 +245,11 @@ def scenario(browser, tag, width, height, dark):
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test1')
     page.wait_for_selector('#app .scr')
     if '--preview' not in sys.argv:
-        # The one question at the start (0.18): what is seen, what never is, the age, and a yes and a no that look the same.
-        page.wait_for_selector('.scr.help', timeout=4000)
-        r.check('help question', shot=True)
-        t = r.text()
-        assert 'Help make Everything better?' in t and 'never sees what you put in your apps' in t and '13 or over' in t, 'the question at the start should say what is seen, what never is, and the age: ' + t[:300]
-        yes_b, no_b = page.get_by_role('button', name='Yes, I’ll help'), page.get_by_role('button', name='No thanks')
-        assert yes_b.get_attribute('class') == no_b.get_attribute('class'), 'yes and no must look the same, so neither is pushed'
-        no_b.click(); page.wait_for_timeout(300)
-        assert not page.locator('.scr.help').count(), 'after an answer the question should not come back'
+        # The helping question (0.18) is never asked before they have an app (21 December): it comes when they first come
+        # back to their library with one, and is answered no here (checked at the reset below).
+        page.wait_for_timeout(600)
+        assert not page.locator('.scr.help').count(), 'nothing should be asked before they have made an app'
+        answer_help(page)
     r.check('home first run')
 
     # 1. Calorie tracker, every food path.
@@ -671,6 +667,13 @@ def scenario(browser, tag, width, height, dark):
     page.reload(); page.wait_for_selector('#app .scr'); page.wait_for_timeout(300)
     assert page.get_by_role('button', name='Make my first tool').count() == 1, 'after a reset and a reload the app should still be at its first screen'
     assert not page.locator('.scr.help').count(), 'a reset must not ask the question at the start again'
+    if '--preview' not in sys.argv:
+        seen = json.loads(page.evaluate("sessionStorage.getItem('help-seen') || 'null'") or 'null')
+        assert seen, 'the helping question should have come once they had an app'
+        assert 'Help make Everything better?' in seen['t'] and 'never sees what you put in your apps' in seen['t'] and '13 or over' in seen['t'] and 'you just made' not in seen['t'], 'the question should say what is seen, what never is and the age (and nothing about an app just made: tools made by tapping hold nothing): ' + seen['t'][:300]
+        assert seen['same'], 'yes and no must look the same, so neither is pushed'
+        assert page.evaluate("sessionStorage.getItem('help-n')") == '1', 'once answered, the helping question should never come back'
+        assert page.evaluate(STORE_JS + "return await get('keep-held'); }") is None, 'after a no, nothing held from before the question may stay on the phone'
     assert not kept1, f'nothing may be kept for someone who said no to helping test it: {kept1[:1]}'
     ctx.close()
 
@@ -1196,14 +1199,32 @@ def design_doc(name):
     return f"<!doctype html>\n{APP_NOTE.format(name=name)}\n<html><head><meta charset=\"utf-8\"><title>{name}</title><style>{APP_STYLE}</style></head>\n<body><h1>{name}</h1><p>Your press-ups, counted one tap at a time, with today's total on top.</p></body></html>"
 
 # What the first step sends back: four looks, the questions (one of each kind), and the checklist. One JSON object per line.
+HELP_JS = """(ans) => {
+  const go = () => {
+    const h = document.querySelector('.scr.help');
+    if (!h || h.dataset.auto) return;
+    h.dataset.auto = '1';
+    const b = [...h.querySelectorAll('button')];
+    const y = b.find((x) => x.textContent.includes('I’ll help')), n = b.find((x) => x.textContent.includes('No thanks'));
+    try { sessionStorage.setItem('help-seen', JSON.stringify({ t: h.innerText, same: !!(y && n && y.className === n.className) })); sessionStorage.setItem('help-n', String(+(sessionStorage.getItem('help-n') || 0) + 1)); } catch (e) {}
+    setTimeout(() => (ans ? y : n).click(), 60);
+  };
+  new MutationObserver(go).observe(document, { childList: true, subtree: true });
+  go();
+}"""
+
+
 def answer_help(page, yes=False):
-    """The one question at the start (Help.tsx, 0.18): will they help test it? Never asked in the private preview."""
-    try:
-        page.wait_for_selector('.scr.help', timeout=2500)
-    except Exception:
-        return False
-    page.get_by_role('button', name='Yes, I’ll help' if yes else 'No thanks').click()
-    page.wait_for_timeout(300)
+    """The helping question (Help.tsx, 0.18). Since 21 December it comes when they first come back to their library
+    with an app, so it is answered whenever it shows: this sets the answer for the rest of the page's life."""
+    js = f"({HELP_JS})({'true' if yes else 'false'})"
+    # Not an init script: those run in every frame too, and a sealed app's frame then logs a blocked script.
+    def again(_=None):
+        try: page.evaluate(js)
+        except Exception: pass
+    page.on('load', again)
+    again()
+    page.wait_for_timeout(150)
     return True
 
 
@@ -2342,6 +2363,7 @@ def ai_builder(browser, tag, width, height, dark):
         for kind in ('wish', 'journey', 'app', 'change', 'idea', 'usage'):
             assert kind in kinds, f'someone helping test it should have their {kind} kept: {kinds}'
         assert all(k.get('op') == 'put' and k.get('code') == 'test5' and len(k.get('device', '')) >= 6 for k in kept), 'every kept thing should carry the link code and the phone\'s random name'
+        assert page.evaluate("sessionStorage.getItem('help-n')") == '1', 'the helping question should come once, when they first come back to an app of their own'
         blob = json.dumps(kept)
         assert 'Amlodipine' not in blob and 'Ramipril' not in blob, 'what they type into their apps must never be kept'
         assert 'something that hurts me' not in blob, 'a wish the AI turned down must never be kept'
@@ -2494,7 +2516,8 @@ def look_link(browser, tag, width, height, dark):
     # Their own link: nothing of that visit was kept, not even the answer to the AI question.
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7')
     page.wait_for_selector('#app .scr')
-    assert answer_help(page), 'the visit by a look link should keep nothing: the helping question is still to come'
+    assert (page.evaluate(STORE_JS + "return ((await get('settings')) || {}).help || ''; }") or '') == '', 'the visit by a look link should keep nothing: the helping question is still to come'
+    answer_help(page)
     left = page.evaluate(STORE_JS + "return { look: await get('app:lk1111111111'), data: await get('d:lk1111111111'), settings: await get('settings'), ls: Object.keys(localStorage).filter((k) => k.startsWith('ea:')) }; }")
     assert left['look'] is None and left['data'] is None and not left['ls'] and 'ai-ok-2' not in json.dumps(left['settings'] or {}), 'a look link must keep nothing on the device: ' + str(left)
     # With an app of their own: a look link shows only the test apps, and leaves theirs as it was.
@@ -2946,6 +2969,54 @@ def start_screen_checks(browser, tag, width, height, dark):
     r.check('first screen on an iPhone', shot=True)
     ctx.close()
 
+def held_until_asked(browser, tag, width, height, dark):
+    """The helping question comes after the first app (21 Dec 2026). Nothing is sent before it is answered, and a yes
+    then sends what the first build would have kept: the wish, the journey and the app, whole."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
+    page = ctx.new_page()
+    r = Run(page, tag + '-held')
+    ok = lambda route, body='{"ok":true}': route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
+    page.route('**/functions/v1/**', lambda route: ok(route, '{"ok":false}'))
+    page.route('**/functions/v1/ai', lambda route: ok(route, json.dumps({'ok': True, 'key': True, 'ai': True})))
+    kept = []
+    page.route('**/functions/v1/keep', lambda route: (kept.append(json.loads(route.request.post_data or '{}')), ok(route)))
+    seen, held = [], []
+    page.route('**/functions/v1/make*', lambda route: fake_make(route, seen, held))
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
+    page.wait_for_selector('#app .scr'); page.wait_for_timeout(500)
+    assert not page.locator('.scr.help').count(), 'nothing should be asked before they have an app'
+    answer_help(page, yes=True)
+    page.locator('.h-box').fill('a tally counter for my press-ups'); page.wait_for_timeout(150)
+    page.get_by_role('button', name='Make it').click(); page.wait_for_timeout(800)
+    agree = page.get_by_role('button', name='Agree and carry on')
+    if agree.count(): agree.click(); page.wait_for_timeout(400)
+    for _ in range(60):
+        page.wait_for_timeout(300)
+        if page.locator('.ap-frame').count(): break
+        if page.locator('.jn-looks .jn-look:not(.jn-ghost)').count() and 'Pick its look' in r.text(): page.locator('.jn-looks .jn-look').first.click(); continue
+        if page.locator('.jn-none').count():
+            page.locator('.jn-none').first.click(); page.wait_for_timeout(120)
+            nx = page.locator('.jn-foot').get_by_role('button', name='Next')
+            if nx.count(): nx.click()
+            continue
+        for lbl in ('Keep its own', 'Not now', 'Add later', 'Done'):
+            b = page.get_by_role('button', name=lbl, exact=True)
+            if b.count() and b.first.is_enabled(): b.first.click(); break
+        if page.locator('.jn-looks.six .jn-look').count(): page.locator('.jn-looks.six .jn-look').first.click()
+        if page.locator('.jn-name').count(): page.locator('.jn-name').first.click()
+    assert page.locator('.ap-frame').count(), 'the first app should open: ' + r.text()[:200]
+    page.wait_for_timeout(800)
+    assert not kept, 'nothing may be sent before the helping question is answered: ' + str([k.get('kind') for k in kept])
+    page.evaluate("location.hash = ''"); page.wait_for_timeout(2500)
+    seen_q = json.loads(page.evaluate("sessionStorage.getItem('help-seen') || 'null'") or 'null')
+    assert seen_q and 'you just made' in seen_q['t'], 'coming back to the library with an app should ask, naming the app just made'
+    kinds = [k.get('kind') for k in kept]
+    for kind in ('wish', 'journey', 'app'):
+        assert kind in kinds, f'a yes should send what the first build held ({kind}): {kinds}'
+    assert any('</html>' in (k.get('html') or '') for k in kept if k.get('kind') == 'app'), 'the held app should be sent whole, read from the phone'
+    assert page.evaluate(STORE_JS + "return await get('keep-held'); }") is None, 'nothing should stay held after the yes'
+    ctx.close()
+
 def kind_questions(browser, tag, width, height, dark):
     """The questions depend on the kind of thing (20 Dec 2026, lib/kinds.ts): a named game gets no look, font or colour
     question and no look question of the AI's; a plain game no app look cards and one look question at most; an app the
@@ -3276,6 +3347,10 @@ def main():
                     if not only or '--only-ai' in only: kind_questions(browser, tag, w, h, dark)
                 except Exception as e:
                     problems.append(f'[{tag}-kinds] STOPPED: {type(e).__name__}: {str(e)[:500]}')
+                try:
+                    if not only or '--only-ai' in only: held_until_asked(browser, tag, w, h, dark)
+                except Exception as e:
+                    problems.append(f'[{tag}-held] STOPPED: {type(e).__name__}: {str(e)[:500]}')
                 try:
                     if not only or '--only-ai' in only: pay_versions(browser, tag, w, h, dark)
                 except Exception as e:

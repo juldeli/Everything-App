@@ -5,7 +5,7 @@ import { aiOn } from '../lib/ai';
 import { clearReminders } from '../lib/native';
 import { go } from '../lib/router';
 import { read, useStore, wipe } from '../lib/store';
-import { forgetKept } from '../lib/keep';
+import { forgetKept, settleHeld } from '../lib/keep';
 import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
@@ -109,7 +109,7 @@ export function You() {
                 <span className="r-title">Help test it</span>
                 <span className="r-sub">{MAKER} sees your apps, never what is in them.</span>
               </div>
-              <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => setHelp(on)} />
+              <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => (setHelp(on), settleHeld(on))} />
             </div>
           )}
           <div className="y-row">

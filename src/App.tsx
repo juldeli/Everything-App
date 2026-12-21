@@ -7,6 +7,7 @@ import { SETTINGS0, type Settings, trackScreen } from './lib/track';
 import { Age } from './screens/Age';
 import { Builder } from './screens/Builder';
 import { Help } from './screens/Help';
+import { settleHeld } from './lib/keep';
 import { Home, Start } from './screens/Home';
 import { Make } from './screens/Make';
 import { Pay } from './screens/Pay';
@@ -23,10 +24,18 @@ export function App() {
   const askAge = NATIVE && !settings.age; // the iPhone app asks once, before anything else
   // Then, once: will they help test it (Help.tsx)? Never under 13, never the maker's own device, never the preview, never
   // a look link (config.ts), which sends nothing.
-  const askHelp = !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13';
   const [p0, p1] = route.parts;
+  // Since 21 December it waits until they come back to their library with an app: nothing is asked before they have one.
+  const askHelp = !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13' && tools.length > 0 && (!p0 || p0 === 'x');
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
   const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && payOn() ? 'pay' : 'home';
+
+  // What was held before the helping question goes once there is an answer, however it was given (the question, the
+  // switch under You, "Delete what I sent", or the maker's own device saying yes by itself): sent after a yes, dropped
+  // after a no (keep.ts).
+  useEffect(() => {
+    if (settings.help) settleHeld(settings.help === 'yes');
+  }, [settings.help]);
 
   // A tool floods the screen with its own colour. The builder sets its own theme as you answer.
   useEffect(() => {
