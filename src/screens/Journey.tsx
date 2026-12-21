@@ -374,6 +374,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     ended.current = false;
     stop.current = new AbortController();
     track('app_make', { stage: 'start', kind: 'journey' });
+    // The share who finish building reads builder_start and builder_done (Sunday review, 20 Dec: they had not fired since
+    // 11 Dec, because only the older tap builder sent them). The journey sends both too.
+    track('builder_start', { mode: 'journey' });
     run('ask', ask.current, {});
     const clock = window.setInterval(() => {
       setSecs(Math.round((Date.now() - t0.current) / 1000));
@@ -583,6 +586,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       }
       ended.current = true;
       const own = Object.values(ans).filter((x) => x.own).length;
+      track('builder_done', { mode: 'journey', secs: Math.round((Date.now() - t0.current) / 1000), asked: qs.length });
       track('app_make', {
         stage: 'done',
         kind: 'journey',

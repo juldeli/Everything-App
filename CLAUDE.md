@@ -41,6 +41,8 @@ Never ship a change without `npm run build` and `npm test` both passing. Read th
 
 https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pages` branch). `npm run deploy` is the only way it changes: commit to `main` first, then deploy. If the recipe files changed since the last deploy it stops and asks for `npm run old:keep` first: run it, commit the file, deploy again. Real people use this link, so treat every deploy as a release. Tester links add `?i=CODE`.
 
+**Every version push also rewrites the project doc `claude/Handoff.md`'s "State right now" and "Waiting on Julian"** (Sunday review, 20 Dec; it fell behind three times), and the brain's Stage line.
+
 **Julian's standing rule, 10 December 2026: always publish.** As soon as a change passes `npm run build` and `npm test`, publish it without asking ("it doesn't cost us anything, so I can see it as soon as changes are made"). After every publish: open the app as a **new tab in the Claude browser pane** (`preview_start` with his own link, `https://juldeli.github.io/Everything-App/?owner=1&i=own-b868d8`), and **give him that URL in the reply** so he can open it in Chrome or anywhere else. This is about publishing the app. It does not cover giving anyone else a link, adding a link code, or anything that spends money: those still wait for his say.
 
 ## How it fits together

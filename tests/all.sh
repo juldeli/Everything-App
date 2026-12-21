@@ -27,5 +27,7 @@ python3 tests/laws.py > "$out/laws.txt" 2>&1 || fail=1
 for part in main logs live ai apps lint laws; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
+# The launch checklist (21 December): counted, never failing.
+echo "== launch: $(grep -c '^- \[x\]' tests/launch.md) of $(grep -c '^- \[[ x]\]' tests/launch.md) done (tests/launch.md)"
 rm -rf "$out"
 exit $fail

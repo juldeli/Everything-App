@@ -108,6 +108,8 @@ async function load(): Promise<void> {
 }
 
 export function track(event: string, props: Props = {}): void {
+  // The test walk reads what would be sent (never in a real browser: only when the browser is driven by a test).
+  if (typeof navigator !== 'undefined' && navigator.webdriver) ((window as unknown as { __tracked?: string[] }).__tracked ||= []).push(event);
   if (!canTrack()) return;
   if (ph) ph.capture(event, props);
   else {

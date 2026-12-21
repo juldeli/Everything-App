@@ -2009,6 +2009,8 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Done', exact=True).click()
     page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
+    seen_ev = page.evaluate('window.__tracked || []')
+    assert 'builder_start' in seen_ev and 'builder_done' in seen_ev, 'a finished build should send builder_start and builder_done (the share who finish building): ' + str(seen_ev[-12:])
     assert 'Rep Jar' in page.locator('.ap-hb').inner_text(), 'the app should take the name that was picked: ' + page.locator('.ap-hb').inner_text()
     assert page.locator('.ap-hb .hb-cap').evaluate("e => getComputedStyle(e).backdropFilter.indexOf('blur') >= 0"), 'the home bar should be glass floating over the app (0.43)'
     assert page.locator('.hb-home svg circle').count() == 1, 'home should be Everything\'s mark, the E and its coral dot (0.43)'
