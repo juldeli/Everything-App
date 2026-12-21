@@ -60,6 +60,7 @@ export function removeTool(id: string): void {
   remove('app:' + id); // an AI-written app keeps its document, and the one before it, beside the tool
   remove('app-prev:' + id);
   remove('app-setup:' + id);
+  remove('app-reveal:' + id);
 }
 
 /** A tool's own data, with a setter that takes the next value or an updater. */

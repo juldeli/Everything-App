@@ -6,7 +6,7 @@ import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/nat
 import { type Reason, sendReport } from '../lib/report';
 import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, saveAppHtml, undoApp } from '../lib/make';
 import { featuresOf, offOf, withOff } from '../lib/features';
-import { useStore, write } from '../lib/store';
+import { read, remove, useStore, write } from '../lib/store';
 import { keep } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
 import { go, type Route, useSettled } from '../lib/router';
@@ -68,7 +68,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
 
   const cfg = tool.cfg;
   // An app the AI wrote has a frame of its own: a slim bar with the way home, its name, and Change.
-  if (cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.wish} />;
+  if (cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.wish} fresh={route.q.fresh === '1'} />;
   return (
     <div className="scr">
       <div className="scr-top">
@@ -337,7 +337,7 @@ function useThemeColour(colour: string) {
   }, [colour]);
 }
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
-function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
+function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; fresh?: boolean }) {
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [change, setChange] = useState(false);
@@ -346,11 +346,18 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const [remind, setRemind] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
   const canChange = useAi();
+  // The reveal (orders C4): once, over a fresh app, its name and up to three of their own answers, then one button.
+  const [reveal, setReveal] = useState<string[] | null>(() => (fresh ? read<string[] | null>('app-reveal:' + tool.id, null) : null));
+  const endReveal = () => {
+    remove('app-reveal:' + tool.id);
+    setReveal(null);
+    track('app_reveal', { lines: reveal ? reveal.length : 0 });
+  };
   // Their first app on trial (orders B): the paywall comes once they have used it, never mid-action.
   const toolCount = useTools().length;
   const sheetsOpen = useRef(false);
   const saved = useTry(tool.id, toolCount, () => sheetsOpen.current, toast);
-  sheetsOpen.current = menu || sure || change || partsOpen || report || remind;
+  sheetsOpen.current = menu || sure || change || partsOpen || report || remind || !!reveal;
   // The sheets around the app (change, the menu, ideas, report) are Everything's own, in black and white (0.19). The bar
   // above it wears the app's own background and text colour, so it reads as the top of their app rather than a strip laid
   // over it, while its buttons keep Everything's shapes and places (0.21, Julian, 13 December: the black or white bar
@@ -454,6 +461,27 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
         <AppFrame tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? setReport(true) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
       ) : (
         <div className="ap-wrap ap-launch" aria-hidden="true" />
+      )}
+      {reveal && (
+        <div className="ap-reveal" role="dialog" aria-label={tool.name + ' is ready'}>
+          <div className="ap-rv-in" style={{ ['--rv' as string]: apBg || '#f2f2f7' } as React.CSSProperties}>
+            <p className="ap-rv-kick">Made for you</p>
+            <h2 className="ap-rv-name">{tool.name}</h2>
+            {reveal.length > 0 && (
+              <ul className="ap-rv-list">
+                {reveal.map((r) => (
+                  <li key={r}>
+                    <LineIcon name="check" size={16} />
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button type="button" className="ap-rv-go" onClick={endReveal}>
+              Open it
+            </button>
+          </div>
+        </div>
       )}
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className="t-menu">

@@ -3,6 +3,9 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
+import { payOn } from '../lib/plan';
+import { write } from '../lib/store';
+import { FOUND_Q, foundAsk } from '../lib/found';
 import { type ReactElement, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
 import {
@@ -341,7 +344,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   // then four more, one of them the parts again in other words). The first two, so a question never changes under them.
   // What this kind of thing is asked (lib/kinds.ts): known from the first line the AI sends, before any question.
   const st = brief.name ? stepsFor(brief, wish) : null;
-  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...keepQs(brief.qs.filter((q) => q.when === 'design'), st ? st.lookQs : 0).slice(0, featQ.current ? 2 : undefined), ...brief.qs.filter((q) => q.when === 'build')];
+  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...keepQs(brief.qs.filter((q) => q.when === 'design'), st ? st.lookQs : 0).slice(0, featQ.current ? 2 : undefined), ...brief.qs.filter((q) => q.when === 'build'), ...(foundAsk() ? [FOUND_Q] : [])];
   const firstBuild = 1 + qs.filter((q) => q.when === 'design').length;
   const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
   const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
@@ -613,6 +616,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       saveAppBrought(id, brought);
       saveAppFont(id, font ? font.id : '');
       saveAppAccent(id, accent || '');
+      // The reveal (orders C4, behind the plans switch): up to three of their own answers, shown as already inside it.
+      if (payOn()) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
       saveTool(tool.tool);
       sfx('win');
       confetti();
@@ -654,6 +659,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         auto: !!a.auto,
         none: !!a.none,
       });
+      if (q.id === FOUND_Q.id) track('found_us', { from: a.none ? 'none' : a.own ? 'own' : FOUND_Q.opts.find((o) => o.l === a.picks[0])?.i || '' });
       setAt(at + 1);
     }
   };
@@ -1105,7 +1111,12 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           ...(model.current.html ? featuresOf(model.current.html) : []).filter((f) => !fqw || (ans[fqw.id]?.picks || []).includes(f.label)).map((f) => f.label),
           ...qs.filter((x) => x !== fqw && x.when === 'design').flatMap((x) => ans[x.id]?.picks || []).map((p) => `Adding: ${p}`),
         ]
-      : brief.must;
+      : [
+          // Their own answers first, in their words (orders C3, behind the plans switch): what is being set from what they
+          // tapped, never invented science.
+          ...(payOn() ? qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).map((p) => `Putting in ${p.charAt(0).toLowerCase() + p.slice(1)}`) : []),
+          ...brief.must,
+        ];
     const shown = Math.min(going.length, 2 + (d.model ? Math.floor((Date.now() - c.t0) / 1500) : Math.floor(c.text.length / 2600)));
     waiting = true;
     const now = going[Math.max(0, shown - 1)];

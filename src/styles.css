@@ -2137,3 +2137,16 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .h-steps li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; font: 500 12.5px/15px var(--font); color: var(--ink2); }
 .h-steps b { flex: none; width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--h-ink); color: var(--bg, #fff); font: 700 11px/1 var(--font); }
 @media (max-height: 700px) { .h-v2 .h-make.h-promise { font-size: 22px; } .h-steps { margin-top: 8px; } }
+
+/* The reveal before a fresh app (orders C4, behind ?pay=1): its name and their own answers, one button. */
+.ap-reveal { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, #000 38%, transparent); animation: ap-rv-fade .28s ease-out both; }
+.ap-rv-in { width: min(100%, 340px); box-sizing: border-box; border-radius: 28px; padding: 28px 24px 22px; background: #fff; color: #111; box-shadow: 0 24px 60px rgba(0,0,0,.25); animation: ap-rv-rise .42s cubic-bezier(.2,.9,.25,1) both; }
+.ap-rv-kick { margin: 0 0 6px; font: 600 13px/16px var(--font); color: #6e6e73; }
+.ap-rv-name { margin: 0; font: 700 30px/1.1 var(--display); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.ap-rv-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.ap-rv-list li { display: flex; gap: 10px; align-items: flex-start; font: 400 16px/21px var(--font); }
+.ap-rv-list svg { flex: none; margin-top: 2px; color: #1f8a4c; }
+.ap-rv-go { margin-top: 22px; width: 100%; height: 50px; border: 0; border-radius: 25px; background: #111; color: #fff; font: 600 17px/1 var(--font); }
+@keyframes ap-rv-fade { from { opacity: 0; } }
+@keyframes ap-rv-rise { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .ap-reveal, .ap-rv-in { animation: none; } }
