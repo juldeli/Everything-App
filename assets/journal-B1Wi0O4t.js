@@ -593,7 +593,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var mcol = function (m) { return 'var(--m' + m + ')'; };
   var mtxt = function (m) { return 'color-mix(in oklab, var(--m' + m + ') 68%, var(--ink))'; };
   // our own faces: a round face in the mood's colour, eyes and mouth in a dark ink
-  function face(m) {
+  function face(m, live) {
     var ink = 'style="stroke:var(--face-ink)" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
     var dot = function (x) { return '<circle cx="' + x + '" cy="18" r="2.4" style="fill:var(--face-ink)"/>'; };
     var eyes = m === 5 ? '<path d="M12.5 18.6c1-1.9 3.6-1.9 4.6 0M22.9 18.6c1-1.9 3.6-1.9 4.6 0" ' + ink + '/>' : m === 1 ? '<path d="M11.6 14.8l4.8-2.2M28.4 14.8l-4.8-2.2" ' + ink + '/>' + dot(14.8).replace('cy="18"', 'cy="19"') + dot(25.2).replace('cy="18"', 'cy="19"') : dot(14.8) + dot(25.2);
@@ -602,10 +602,10 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
       : m === 3 ? '<path d="M14.4 26h11.2" ' + ink + '/>'
       : m === 2 ? '<path d="M14.2 27.6c3.2-2.8 8.4-2.8 11.6 0" ' + ink + '/>'
       : '<path d="M13.4 28.4c3.6-4 9.6-4 13.2 0" ' + ink + '/><path d="M28.6 21.4c1.4 2.2 1.6 3.6.6 4.4-.9.6-2-.2-1.9-1.4.1-1 .6-2 1.3-3z" style="fill:#7fc3ff"/>';
-    return '<svg class="jn-face" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:' + mcol(m) + '"/><circle cx="14" cy="11" r="7" fill="#fff" opacity=".13"/>' + eyes + mouth + '</svg>';
+    return '<svg class="jn-face" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:' + mcol(m) + '"/><circle cx="14" cy="11" r="7" fill="#fff" opacity=".13"/>' + (live ? '<g class="ui-blink" style="animation-delay:-' + (m * 1.3).toFixed(1) + 's">' + eyes + '</g>' : eyes) + mouth + '</svg>';
   }
-  function faceRow(sel, attr, big) {
-    return '<div class="jn-faces' + (big ? ' jn-big' : '') + '">' + [5, 4, 3, 2, 1].map(function (m) { return '<button type="button" class="jn-fbtn' + (sel === m ? ' on' : '') + '" ' + attr + '="' + m + '" aria-label="' + MOODS[m] + '"><span class="f">' + face(m) + '</span><b>' + MOODS[m] + '</b></button>'; }).join('') + '</div>';
+  function faceRow(sel, attr, big, live) {
+    return '<div class="jn-faces' + (big ? ' jn-big' : '') + '">' + [5, 4, 3, 2, 1].map(function (m) { return '<button type="button" class="jn-fbtn' + (sel === m ? ' on' : '') + '" ' + attr + '="' + m + '" aria-label="' + MOODS[m] + '"><span class="f">' + face(m, big || live) + '</span><b>' + MOODS[m] + '</b></button>'; }).join('') + '</div>';
   }
 
   /* ---------- activities, in groups (Daylio's way) ---------- */
@@ -695,7 +695,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var st = streak(), sb = $('#streak');
     sb.hidden = !st; sb.innerHTML = icon('flame') + plural(st, 'day'); sb.setAttribute('aria-label', st + ' days in a row');
     var t = today(), todays = S.entries.filter(function (e) { return dayOf(e.at) === t && e.mood; });
-    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2><p>' + esc(nice(Date.now())) + '</p>' + faceRow(0, 'data-quick', false);
+    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2><p>' + esc(nice(Date.now())) + '</p>' + faceRow(0, 'data-quick', false, true);
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
     if (S.opt.guide) {
       var amDone = guidedOn(t, 'am'), pmDone = guidedOn(t, 'pm'), wd = weekDone(), wday = new Date().getDay(), showWk = !!wd || wday === 0 || wday === 6;
