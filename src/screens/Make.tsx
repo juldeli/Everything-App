@@ -30,8 +30,8 @@ const FAIL: Record<string, string> = {
   budget: 'The AI has done all it can for today. It is back tomorrow.',
   code_limit: 'You have used today’s builds. It is back tomorrow.',
   device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
-  no_code: 'This link cannot use the AI builder.',
-  off: 'The AI builder is switched off at the moment.',
+  no_code: 'This link cannot make new apps.',
+  off: 'Making new apps is paused for now. Try again soon.',
   declined: 'That is not something this app will build.',
   adult: 'This kind of app is for over-18s.',
   stopped: 'Stopped.',
@@ -354,7 +354,7 @@ export function Make({ route }: { route: Route }) {
       </div>
       <div className="scr-foot">
         <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => run(text.trim())}>
-          {ai ? 'Start building' : 'The AI builder is not on for this link'}
+          {ai ? 'Start building' : 'This link cannot make new apps'}
         </Slab>
         {/* No way to the older tap builder here any more (Julian, 15 December): it made apps nobody wanted. It stays in the
             code for under-13s on the iPhone and as the fallback if Apple refuses the AI builder. */}

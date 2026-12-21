@@ -70,7 +70,7 @@ const no = (req: Request, why: string, status: number) => new Response(JSON.stri
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : '').slice(0, max);
 
 /** May this link code use AI right now? The same test as functions/ai. */
-async function gate(code: string, device: string): Promise<{ ok: true } | { ok: false; status: number; why: string }> {
+async function gate(code: string, device: string): Promise<{ ok: true; shared?: boolean } | { ok: false; status: number; why: string }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
     db.from('link_codes').select('code, owner, ai, daily_calls, device_calls').eq('code', code).maybeSingle(),
@@ -79,14 +79,28 @@ async function gate(code: string, device: string): Promise<{ ok: true } | { ok: 
   ]);
   if (codes.error || settings.error || today.error) return { ok: false, status: 500, why: 'server' };
   const row = codes.data as CodeRow | null;
-  const cfg = { on: true, daily_usd: 2, ...((settings.data?.value as { on?: boolean; daily_usd?: number }) || {}) };
+  const cfg = { on: true, daily_usd: 2, shared_cache: false, ...((settings.data?.value as { on?: boolean; daily_usd?: number; shared_cache?: boolean }) || {}) };
   if (!row || !row.ai) return { ok: false, status: 403, why: 'no_code' };
   if (!cfg.on) return { ok: false, status: 503, why: 'off' };
   const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
   if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit' };
   if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit' };
   if (Number(used?.spent || 0) >= cfg.daily_usd) return { ok: false, status: 429, why: 'budget' };
-  return { ok: true };
+  return { ok: true, shared: cfg.shared_cache === true };
+}
+
+// One shared block of rules first, cached, so the design and code steps of one build read the same cache (orders E3,
+// 21 Dec). Off until a judged round says it does not change the apps: settings.ai.shared_cache. With it off, the system
+// prompt goes as one block, exactly as before.
+function sysBlocks(system: string, shared: boolean) {
+  const tail = KIT + '\n\n' + CRAFT;
+  const at = shared ? system.lastIndexOf(tail) : -1;
+  if (at < 0) return [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }];
+  const head = (system.slice(0, at) + system.slice(at + tail.length)).trim();
+  return [
+    { type: 'text', text: tail, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: head, cache_control: { type: 'ephemeral' } },
+  ];
 }
 
 // What is winning on the App Store (Julian, 13 December 2026: "go on the App Store, look at what looksmaxing apps are
@@ -1272,6 +1286,7 @@ Deno.serve(async (req: Request) => {
   if (!key) return no(req, 'no_key', 503);
   const g = await gate(code, device);
   if (!g.ok) return no(req, g.why, g.status);
+  const shared = g.shared === true;
 
   const wish = str(b.wish, 1500).trim();
   const html = str(b.html, 240000);
@@ -1404,7 +1419,7 @@ Deno.serve(async (req: Request) => {
         max_tokens: max,
         stream: true,
         thinking: { type: 'between_tools' }, // on this model, that is how thinking is switched off: the wait is the writing alone
-        system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+        system: sysBlocks(system, shared),
         messages: [{ role: 'user', content: user }],
       }),
       signal: cut.signal,
@@ -1429,6 +1444,7 @@ Deno.serve(async (req: Request) => {
     async start(ctl) {
       let buf = '';
       let tin = 0;
+      let cw = 0, cr = 0; // cache written and read, kept apart (orders E3, 21 Dec)
       let tout = 0;
       let chars = 0;
       let stop = '';
@@ -1494,6 +1510,8 @@ Deno.serve(async (req: Request) => {
             if (ev.type === 'content_block_delta' && (ev.delta as Json)?.type === 'text_delta') piece += String((ev.delta as Json).text || '');
             else if (ev.type === 'message_start') {
               const u = ((ev.message as Json)?.usage || {}) as Record<string, number>;
+              cw = u.cache_creation_input_tokens || 0;
+              cr = u.cache_read_input_tokens || 0;
               tin = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * 0.05;
             } else if (ev.type === 'message_delta') {
               tout = Number((ev.usage as Json)?.output_tokens || tout);
@@ -1518,7 +1536,7 @@ Deno.serve(async (req: Request) => {
         /* the phone went away */
       }
       if (!tout) tout = Math.round(chars / 2); // cut off before the count arrived: a fair guess, so the cost is not written as nothing
-      await note({ ok: stop === 'end_turn', tokens_in: Math.round(tin), tokens_out: tout, cost_usd: tin * PRICE.in + tout * PRICE.out, err: stop === 'end_turn' ? null : stop || 'cut' });
+      await note({ ok: stop === 'end_turn', tokens_in: Math.round(tin), tokens_out: tout, cache_write: cw, cache_read: cr, cost_usd: tin * PRICE.in + tout * PRICE.out, err: stop === 'end_turn' ? null : stop || 'cut' });
       try {
         ctl.close();
       } catch {
