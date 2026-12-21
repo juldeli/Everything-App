@@ -1972,7 +1972,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
   /* ---------- our own drawn scenes ---------- */
   var sid = 0;
-  function scene(kind, c1, c2) {
+  function scene(kind, c1, c2, live) {
     var n = ++sid, g = '<defs><linearGradient id="sg' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><rect width="200" height="140" fill="url(#sg' + n + ')"/>';
     var d = '';
     if (kind === 'sunrise') d = '<circle cx="100" cy="98" r="34" fill="#fff3c4" opacity=".95"/><circle cx="100" cy="98" r="48" fill="#fff3c4" opacity=".25"/><path d="M0 104c30-12 60-10 90 0s70 14 110-4v40H0z" fill="#ffffff" opacity=".35"/><path d="M0 118c40-14 80-12 110-2s60 8 90 0v24H0z" fill="#ffffff" opacity=".55"/>';
@@ -1981,6 +1981,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     else if (kind === 'clouds') d = '<g fill="#fff"><path d="M40 70a16 16 0 0 1 30-6 12 12 0 0 1 20 10h-56a10 10 0 0 1 6-4z" opacity=".9"/><path d="M110 48a18 18 0 0 1 34-6 13 13 0 0 1 22 12h-64a11 11 0 0 1 8-6z" opacity=".75"/><path d="M80 108a14 14 0 0 1 26-5 10 10 0 0 1 17 9h-48a9 9 0 0 1 5-4z" opacity=".6"/></g>';
     else if (kind === 'night') d = '<g fill="#fff"><circle cx="30" cy="24" r="1.4"/><circle cx="70" cy="40" r="1.1"/><circle cx="120" cy="20" r="1.6"/><circle cx="170" cy="46" r="1.2"/><circle cx="96" cy="58" r="1"/><circle cx="150" cy="82" r="1.1"/><circle cx="20" cy="70" r="1"/></g><path d="M142 30a22 22 0 1 0 24 30 18 18 0 1 1-24-30z" fill="#fff3c4"/><path d="M0 114c40-16 90-18 130-6s50 8 70 2v30H0z" fill="#000" opacity=".22"/>';
     else if (kind === 'sunset') d = '<circle cx="100" cy="110" r="40" fill="#fff0c8" opacity=".9"/><path d="M0 112h200v28H0z" fill="#ffffff" opacity=".35"/><path d="M30 120h40M90 128h60M140 120h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>';
+    // The course card on Today is the main drawing: one slow living detail there (the sun breathes, the clouds drift, the stars twinkle).
+    if (live) d = kind === 'clouds' ? d.replace('<g fill="#fff">', '<g fill="#fff" class="ui-bob">') : kind === 'night' ? d.replace('<g fill="#fff">', '<g fill="#fff" class="ui-twinkle">') : d.replace('<circle ', '<circle class="ui-breathe" ');
     return '<svg viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + g + d + '</svg>';
   }
   var catScene = { courses: ['#ffd7a8', '#f29d5c', 'sunset'], guided: ['#9fb4ff', '#3d6fe0', 'hills'], breathe: ['#8fe0d2', '#2fa38f', 'waves'], sleep: ['#7d6bd6', '#22305e', 'night'], timer: ['#ffcf8a', '#ff8a5c', 'sunrise'], saved: ['#ffb6c8', '#e0607e', 'clouds'] };
@@ -2055,7 +2057,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     var el = $('#course'); if (!el) return;
     var c = courseNow(); if (!c || !(!UI.on || UI.on('courses'))) { el.innerHTML = ''; return; }
     var st = S.course[c.id] || { done: 0 }, n = st.done, g = gOf(c.days[n][0]), doneToday = st.last && ymd(new Date(st.last)) === ymd();
-    el.innerHTML = '<div class="md-course"><span class="art">' + scene(c.scene, c.c[0], c.c[1]) + '<small>' + (n ? 'Your course' : 'A course for you') + '</small></span><div class="tx"><b>' + esc(c.t) + '</b><span>' + (doneToday ? 'Day ' + n + ' done. Day ' + (n + 1) + ' is ready when you are.' : 'Day ' + (n + 1) + ' of ' + c.days.length + ': ' + esc(g.t) + ', ' + g.mins + ' min') + '</span>' +
+    el.innerHTML = '<div class="md-course"><span class="art">' + scene(c.scene, c.c[0], c.c[1], true) + '<small>' + (n ? 'Your course' : 'A course for you') + '</small></span><div class="tx"><b>' + esc(c.t) + '</b><span>' + (doneToday ? 'Day ' + n + ' done. Day ' + (n + 1) + ' is ready when you are.' : 'Day ' + (n + 1) + ' of ' + c.days.length + ': ' + esc(g.t) + ', ' + g.mins + ' min') + '</span>' +
       '<div class="md-cbar">' + c.days.map(function (d, i) { return '<i class="' + (i < n ? 'on' : i === n ? 'next' : '') + '"></i>'; }).join('') + '</div>' +
       '<button class="ui-btn block" type="button" id="course-go">' + icon('play') + ' ' + (n ? 'Start day ' + (n + 1) : 'Start day 1') + '</button></div></div>';
     $('#course-go').onclick = function () { startCourseDay(c, n); };
