@@ -287,10 +287,10 @@ export function FirstV({ v, onNext }: { v: V; onNext: () => void }) {
 
 /** What they are safe from, before any price (orders C6 and D, 21 Dec: a 3-day free trial on Yearly, Cal AI's way). */
 export const SAFE: [string, string][] = [
-  ['clock', 'Try Yearly free for 3 days'],
   ['check', 'No payment due now'],
-  ['bell', 'We’ll remind you the day before it ends'],
-  ['shield', 'We fix anything, free. Cancel any time.'],
+  ['bell', 'A reminder the day before it ends'],
+  ['shield', 'We fix anything, free'],
+  ['clock', 'Cancel any time'],
 ];
 export function RunUp({ v, onNext }: { v: V; onNext: () => void }) {
   const tools = useTools();
