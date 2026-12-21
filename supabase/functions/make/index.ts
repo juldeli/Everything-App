@@ -104,7 +104,7 @@ const TERMS_SYS = `Someone wants a phone app made for them. Give the words you w
 - One to three terms, each one to three plain English words, the way App Store apps describe themselves: first the kind of app, by the job it does ("calorie counter", "looksmax", "flashcards", "habit tracker"); then, if their words name a narrower focus inside that job, the focus as a kind of app of its own (a body part in a looks or fitness app: "glute workout"; a cuisine in a meal planner: "vegan recipes").
 - If they name an app they use, its name is a term.
 - Never a theme from outside the job that the app should only look like: a watch, a car, a team, a sport, a place or a brand it is dressed as is not what it does, and apps about those are not its rivals. Never names of people, and nothing private.
-- names: the name of each particular app or game their words ask to copy, exactly as they typed it, even one you have never heard of ("neateat app for recipes" names "neateat"); [] when they name none. A theme, a brand it is dressed as, a person or a plain kind of app ("a recipe app") is never a name.
+- names: the name of each particular app or game their words ask to copy, exactly as they typed it, even one you have never heard of ("neateat app for recipes" names "neateat"); [] when they name none. A theme, a brand it is dressed as, a person or a plain kind of app ("a recipe app") is never a name. When a word could be an app's own title rather than an ordinary word for what it does (an odd word, or an ordinary word used as a title, as in "slime glow fidget app"), include it: a wrong guess costs nothing, the App Store check decides.
 Examples:
 "gratitude journal with a rolex wimbledon theme" -> {"terms":["gratitude journal"],"names":[]}
 "workout tracker ferrari themed" -> {"terms":["workout tracker"],"names":[]}
@@ -112,7 +112,8 @@ Examples:
 "a meal planner, italian themed" -> {"terms":["meal planner","italian recipes"],"names":[]}
 "make me a quizlet for french" -> {"terms":["quizlet","flashcards"],"names":["quizlet"]}
 "neateat app for recipes" -> {"terms":["meal planner","recipe app"],"names":["neateat"]}
-"copy the zova app but for my mum" -> {"terms":["zova"],"names":["zova"]}`;
+"copy the zova app but for my mum" -> {"terms":["zova"],"names":["zova"]}
+"slime glow fidget app" -> {"terms":["slime simulator","fidget toys"],"names":["slime glow"]}`;
 // Lines of an App Store page that say nothing about what the app does.
 const STORE_JUNK = /subscri|auto-?renew|renews? automatically|free trial|privacy|terms of (use|service)|terms and conditions|payment will|charged to|cancel|apple id|itunes|eula|https?:|www\.|contact us|support@|@[a-z0-9-]+\./i;
 const gist = (d: string): string =>

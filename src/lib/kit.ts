@@ -5,6 +5,9 @@
 // app made with one keeps looking the way it did when a newer one comes.
 import css1 from '../../kit/v1/kit.css?raw';
 import js1 from '../../kit/v1/kit.js?raw';
+import depthCss from '../../kit/v1/depth.css?raw';
+import depthJs from '../../kit/v1/depth.js?raw';
+import { depthOn, kit3dBase } from './depth';
 
 const KITS: Record<string, { css: string; js: string }> = {
   '1': { css: css1, js: js1 },
@@ -27,11 +30,14 @@ export function kitOf(html: string): string {
  * The page with its kit written in where it says <!--KIT-->. A page without the mark, or of a version not known here, is
  * left as it is. Without scripts (a picture of a page still being written), only the kit's look goes in.
  */
-export function withKit(html: string, scripts = true): string {
+export function withKit(html: string, scripts = true, depth = depthOn()): string {
   const k = KITS[kitOf(html)];
   if (!k || !html.includes('<!--KIT-->')) return html;
+  // Depth (a test switch, 20 December 2026): its layer goes in after the kit, and the page is told where the pictures are.
+  const extra = depth ? `\n<style data-kit-depth>\n${depthCss}\n</style>` + (scripts ? `\n<script data-kit-depth>\n${depthJs}\n</script>` : '') : '';
+  if (depth) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(setAttr(tag, 'data-depth', '1'), 'data-kit3d', kit3dBase()));
   // A function, so nothing in the kit is read as a replacement pattern ($& and the like).
-  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : ''));
+  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : '') + extra);
 }
 
 const attr = (tag: string, name: string): string => {

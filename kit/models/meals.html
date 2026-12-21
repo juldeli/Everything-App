@@ -584,7 +584,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
       '<path d="M14 26v12a3 3 0 0 0 6 0V26M17 38v36" stroke="' + b + '" stroke-opacity=".45" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M86 74V26c-4 3-6 8-6 14v8h6" stroke="' + b + '" stroke-opacity=".45" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
   }
   function picOf(r) { return r.img || (r.lib && IMG[r.lib] && IMG[r.lib].src) || ''; }
-  function pic(r) { var s = picOf(r); return s ? '<div class="ml-ph"><img alt="" src="' + s + '"></div>' : plate(r); }
+  function pic(r) { var s = picOf(r); if (s) return '<div class="ml-ph"><img alt="" src="' + s + '"></div>'; var d = window.UI && UI.pic ? UI.pic(r.t) : ''; return d ? '<div class="ml-ph is-pic" style="--g1:' + HUE[hash(r.t) % 7] + '">' + d + '</div>' : plate(r); }
   var wanting = {}, IMG_BUSY = 0;
   function shrink(src, max) {
     return new Promise(function (res) {

@@ -5,6 +5,8 @@ kit.css and kit.js there. Used for review copies and for storing a model app in 
   python3 kit/build.py kit/models/flashcards.html kit/out/flashcards.html [--demo]
 
 --demo marks the page with data-demo="1", which fills an empty app with example sets for a design review only.
+--depth writes in the depth layer (kit/v1/depth.css and depth.js, a test switch) with the 3D pictures read from
+public/kit3d (or --depth=ADDRESS for another place).
 --plain switches off every optional part the page lists (ui-features), the way an app starts when someone asked for
 its kind in general and picked nothing."""
 import os, re, sys
@@ -20,14 +22,20 @@ def parts(src: str) -> list:
     return [f['id'] for f in json.loads(m.group(1))]
 
 
-def build(src: str, demo: bool = False, version: str = 'v1', plain: bool = False) -> str:
+def build(src: str, demo: bool = False, version: str = 'v1', plain: bool = False, depth: str = '') -> str:
     css = open(os.path.join(here, version, 'kit.css'), encoding='utf-8').read()
     js = open(os.path.join(here, version, 'kit.js'), encoding='utf-8').read()
     if '<!--KIT-->' not in src:
         raise SystemExit('the page has no <!--KIT--> mark in its head')
     if '</script' in js.lower() or '</style' in css.lower():
         raise SystemExit('the kit must not close its own tag')
-    out = src.replace('<!--KIT-->', '<style data-kit>\n' + css + '\n</style>\n<script data-kit>\n' + js + '\n</script>', 1)
+    extra = ''
+    if depth:  # the depth layer (a test switch, 20 December 2026), and where its 3D pictures are, as the phone does it
+        dcss = open(os.path.join(here, version, 'depth.css'), encoding='utf-8').read()
+        djs = open(os.path.join(here, version, 'depth.js'), encoding='utf-8').read()
+        extra = '\n<style data-kit-depth>\n' + dcss + '\n</style>\n<script data-kit-depth>\n' + djs + '\n</script>'
+        src = re.sub(r'<html([^>]*)>', lambda m: '<html' + m.group(1) + ' data-depth="1" data-kit3d="' + depth + '">', src, count=1)
+    out = src.replace('<!--KIT-->', '<style data-kit>\n' + css + '\n</style>\n<script data-kit>\n' + js + '\n</script>' + extra, 1)
     if demo:
         out = re.sub(r'<html([^>]*)>', lambda m: '<html' + m.group(1) + ' data-demo="1">', out, count=1)
     if plain and parts(src):
@@ -40,7 +48,8 @@ if __name__ == '__main__':
     if len(args) != 2:
         raise SystemExit(__doc__)
     src = open(args[0], encoding='utf-8').read()
-    out = build(src, demo='--demo' in sys.argv, plain='--plain' in sys.argv)
+    depth = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--depth=')), '../../public/kit3d/' if '--depth' in sys.argv else '')
+    out = build(src, demo='--demo' in sys.argv, plain='--plain' in sys.argv, depth=depth)
     os.makedirs(os.path.dirname(os.path.abspath(args[1])), exist_ok=True)
     open(args[1], 'w', encoding='utf-8').write(out)
     print(args[1], len(out), 'characters')

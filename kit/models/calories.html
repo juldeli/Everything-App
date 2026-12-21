@@ -855,7 +855,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   function macroChips(v) { return '<span class="cl-mchip" style="--k:var(--pro)">' + Math.round(v.p) + ' g protein</span><span class="cl-mchip" style="--k:var(--carb)">' + Math.round(v.c) + ' g carbs</span><span class="cl-mchip" style="--k:var(--fat)">' + Math.round(v.f) + ' g fat</span>'; }
   function itemRow(x) {
     var m = mealOf(x.meal);
-    var th = x.thumb ? '<span class="cl-thumb"><img src="' + esc(x.thumb) + '" alt=""></span>' : '<span class="cl-thumb" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface));color:' + m.c + '">' + icon(SRC_ICON[x.src] || 'fork') + '</span>';
+    var d = !x.thumb && window.UI && UI.pic ? UI.pic(x.name) : '';
+    var th = x.thumb ? '<span class="cl-thumb"><img src="' + esc(x.thumb) + '" alt=""></span>' : d ? '<span class="cl-thumb is-pic" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface))">' + d + '</span>' : '<span class="cl-thumb" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface));color:' + m.c + '">' + icon(SRC_ICON[x.src] || 'fork') + '</span>';
     return '<div class="ui-swipe" data-swipe="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><button class="cl-item" type="button" data-item="' + x.id + '">' + th +
       '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.amt ? esc(x.amt) + ' ' : '') + (num(x.p) || num(x.c) || num(x.f) ? '<i class="p">' + Math.round(num(x.p)) + 'g</i><i class="c">' + Math.round(num(x.c)) + 'g</i><i class="f">' + Math.round(num(x.f)) + 'g</i>' : x.amt ? '' : 'Quick add') + '</span></span>' +
       '<span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></button></div></div>';
@@ -932,11 +933,11 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     var html = MEALS.map(function (m) {
       var its = items.filter(function (x) { return x.meal === m.id; }).sort(function (a, b2) { return a.at - b2.at; }), again = '';
       if (!its.length) { var y = yest.filter(function (x) { return x.meal === m.id; }); if (y.length) again = '<button class="cl-again" type="button" data-again="' + m.id + '">' + icon('copy') + 'Same as yesterday<span>' + eS(sum(y, 'k')) + ' ' + eU() + '</span></button>'; }
-      return '<div class="cl-meal cl-card" data-meal="' + m.id + '"><div class="cl-mhead"><span class="cl-mart" style="background:color-mix(in srgb,' + m.c + ' 15%,var(--surface))">' + ART[m.id] + '</span><div class="cl-mmain"><b>' + m.name + '</b><span>' + (its.length ? eS(sum(its, 'k')) + ' ' + eU() : 'Nothing yet') + '</span></div>' +
+      return '<div class="cl-meal cl-card" data-meal="' + m.id + '"><div class="cl-mhead"><span class="cl-mart" style="background:color-mix(in srgb,' + m.c + ' 15%,var(--surface))">' + ((window.UI && UI.pic && UI.pic(m.name)) || ART[m.id]) + '</span><div class="cl-mmain"><b>' + m.name + '</b><span>' + (its.length ? eS(sum(its, 'k')) + ' ' + eU() : 'Nothing yet') + '</span></div>' +
         '<button class="cl-madd" type="button" data-add="' + m.id + '" aria-label="Add to ' + m.name.toLowerCase() + '">' + icon('add') + '</button></div>' + (its.length ? '<div class="cl-items">' + its.map(itemRow).join('') + '</div>' : '') + again + '</div>';
     }).join('');
     var burn = (dayData(k) || {}).burn || [];
-    html += '<div class="cl-meal cl-card" data-meal="x"><div class="cl-mhead"><span class="cl-mart" style="background:color-mix(in srgb,#f26b1d 13%,var(--surface))">' + ART.flame + '</span><div class="cl-mmain"><b>Exercise</b><span>' + (burn.length ? eS(sum(burn, 'k')) + ' ' + eU() + ' burned' : 'Nothing yet') + '</span></div>' +
+    html += '<div class="cl-meal cl-card" data-meal="x"><div class="cl-mhead"><span class="cl-mart" style="background:color-mix(in srgb,#f26b1d 13%,var(--surface))">' + ((window.UI && UI.pic && UI.pic('exercise')) || ART.flame) + '</span><div class="cl-mmain"><b>Exercise</b><span>' + (burn.length ? eS(sum(burn, 'k')) + ' ' + eU() + ' burned' : 'Nothing yet') + '</span></div>' +
       '<button class="cl-madd" type="button" data-burn aria-label="Add exercise">' + icon('add') + '</button></div>' + (burn.length ? '<div class="cl-items">' + burn.map(burnRow).join('') + '</div>' : '') + '</div>';
     $('#meals').innerHTML = html;
     $$('#meals [data-add]').forEach(function (bt) { bt.onclick = function () { openLog(bt.getAttribute('data-add')); }; });

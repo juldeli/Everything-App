@@ -3,6 +3,7 @@
 // The answer arrives as it is written, so the screen can show the app taking shape. What comes back is a web page
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
+import { kit3dBase } from './depth';
 import { MAKE_URL, NATIVE } from '../config';
 import { deviceId } from './ai';
 import { agreeToAi } from './consent';
@@ -646,7 +647,15 @@ export function nameOf(html: string): string {
 // No scroll bars, and no broken pictures: an <img> pointing at the internet can never load in the sealed frame (only inline
 // drawings and pictures handed over by the phone can), so it is hidden rather than shown as a broken box (0.19).
 // Also the finish every good app has, whatever the AI wrote (13 December, night): smooth type and balanced headings.
-const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"],img[src^="https:"],img[src^="//"]{display:none!important}html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}h1,h2,h3{text-wrap:balance}</style>`;
+// The kit's own 3D pictures (public/kit3d, 20 December 2026) are the one address a picture may come from, so they stay shown.
+const keep3d = (() => {
+  try {
+    return `:not([src^="${kit3dBase().replace(/"/g, '')}"])`;
+  } catch {
+    return '';
+  }
+})();
+const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"]${keep3d},img[src^="https:"]${keep3d},img[src^="//"]{display:none!important}html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}h1,h2,h3{text-wrap:balance}</style>`;
 // Fonts may come from this app's own fonts folder (a picked font), and nothing else may load from anywhere.
 const csp = () => {
   let fonts = '';
@@ -655,7 +664,14 @@ const csp = () => {
   } catch {
     fonts = '';
   }
-  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:${fonts}; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
+  // The kit's own 3D pictures may come from this app's kit3d folder too (20 December 2026), and from nowhere else.
+  let pics = '';
+  try {
+    pics = ' ' + new URL(kit3dBase()).href;
+  } catch {
+    pics = '';
+  }
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:${pics}; font-src data:${fonts}; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
 };
 // window.host: the app's only way out. It talks to the page around the frame, which keeps the values on the device
 // under this tool, brings rows in (importRows), and since 0.14.0 looks things up (web), asks the AI (ai, food) and gets
