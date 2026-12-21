@@ -10,7 +10,7 @@ export const TOP_TEN: Example[] = [
   { key: 'kit-habits', words: 'habit tracker', glow: '#89bdd2', tags: ['habit', 'habits', 'streak', 'streaks'], form: 'tracker', area: 'habits' },
   { key: 'kit-budget', words: 'budget planner', glow: '#8fd2a6', tags: ['budget', 'budgeting', 'money', 'spending', 'bills'], form: 'planner', area: 'money' },
   { key: 'kit-workouts', words: 'gym workout log', glow: '#89a5d2', tags: ['gym', 'workout', 'workouts', 'lifting', 'weights'], form: 'log', area: 'fitness' },
-  { key: 'kit-flashcards', words: 'flashcards for my French', glow: '#7d8cf0', tags: ['flashcards', 'flashcard', 'quizlet', 'vocab'], form: 'cards', area: 'study' },
+  { key: 'kit-flashcards', words: 'flashcards for my Spanish', glow: '#7d8cf0', tags: ['flashcards', 'flashcard', 'quizlet', 'vocab'], form: 'cards', area: 'study' },
   { key: 'kit-todo', words: 'to-do list', glow: '#f0a08a', tags: ['todo', 'to-do', 'tasks', 'task'], form: 'list', area: 'day' },
   { key: 'kit-meals', words: 'meal planner with a shopping list', glow: '#b7d289', tags: ['meal', 'meals', 'recipes', 'recipe', 'dinner', 'dinners'], form: 'planner', area: 'food' },
   { key: 'kit-periods', words: 'period tracker', glow: '#ec9fb0', tags: ['period', 'periods', 'cycle'], form: 'tracker', area: 'body' },

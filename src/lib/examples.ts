@@ -36,7 +36,7 @@ export const EXAMPLES: Example[] = [
   { key: 'kit-periods', words: 'period tracker', glow: '#ec9fb0', tags: ['period', 'periods', 'cycle'], form: 'tracker', area: 'body' },
   { key: 'cat1', words: 'study timer with a cat', wild: true, glow: '#edc16e', tags: ['cat', 'kitty', 'study', 'studying', 'timer'], form: 'timer', area: 'study' },
   { key: 'kit-fasting', words: 'fasting tracker', glow: '#ff8c4a', tags: ['fasting', 'fast'], form: 'tracker', area: 'food' },
-  { key: 'kit-flashcards', words: 'flashcards for my French', glow: '#7d8cf0', tags: ['flashcards', 'cards', 'quizlet', 'french', 'spanish', 'vocab'], form: 'cards', area: 'study' },
+  { key: 'kit-flashcards', words: 'flashcards for my Spanish', glow: '#7d8cf0', tags: ['flashcards', 'cards', 'quizlet', 'french', 'spanish', 'vocab'], form: 'cards', area: 'study' },
   { key: 'kit-sleep', words: 'sleep tracker', glow: '#8990d2', tags: ['sleep', 'sleeping', 'bedtime', 'nap'], form: 'tracker', area: 'sleep' },
   { key: 'dogtalk', words: 'what my dog is thinking', wild: true, glow: '#f0a24a', tags: ['dog', 'dogs', 'puppy', 'thinking', 'translator'], form: 'toy', area: 'pets' },
   { key: 'kit-quit', words: 'quit vaping tracker', glow: '#8990d2', tags: ['quit', 'quitting', 'vape', 'vaping', 'smoking', 'sober'], form: 'tracker', area: 'habits' },
