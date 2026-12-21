@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
   }
   if (!(await allowed(body.secret))) return reply({ ok: false, why: 'no' }, 403);
   // The key is the secret FAL_KEY; a couple of other names people use are read too. Only names are ever reported.
-  const NAMES = ['FAL_KEY', 'FAL_API_KEY', 'FAL_AI_KEY', 'FALAI_KEY'];
+  const NAMES = ['FAL_KEY', 'FAL_API_KEY', 'FAL_AI_KEY', 'FALAI_KEY', 'everything'];
   const name = NAMES.find((n) => (Deno.env.get(n) || '').length > 0) || '';
   const key = name ? Deno.env.get(name) || '' : '';
   if (body.action === 'ping') {
