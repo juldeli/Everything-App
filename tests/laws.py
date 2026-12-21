@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""The laws of layout, tested three ways (21 December 2026; Julian's orders, section 7).
+
+  python3 tests/laws.py sweep    every hand-made app, every tab, at two phone sizes, at rest and scrolled to the end:
+                                 how many times each law is broken (the laws must pass on everything live)
+  python3 tests/laws.py breaker  passing screens broken on purpose, one fault at a time: the checker must catch every one
+  python3 tests/laws.py exam     every visual fault Julian has reported, rebuilt as a broken screen: caught cold?
+  python3 tests/laws.py          all three; exits 1 if any law is broken, any break or exam fault is missed
+
+The checker is src/lib/laws.ts (lawsCheck) together with the older measured checks (src/lib/fussy.ts). A break that is
+missed means the checker is fixed, not the screen.
+"""
+import json, os, re, sys
+from datetime import datetime
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'kit', 'out')
+
+
+def js_of(path, name):
+    src = open(os.path.join(ROOT, path)).read()
+    m = re.search(r'export const ' + name + r' = String\.raw`(.*?)`;\s*$', src, re.S | re.M)
+    return m.group(1)
+
+
+LAWS = js_of('src/lib/laws.ts', 'LAWS_JS')
+FUSSY = js_of('src/lib/fussy.ts', 'FUSSY_JS')
+CHECK = LAWS + '\n' + FUSSY + r'''
+window.__check = function(root){var o=[];try{lawsCheck(root||null).forEach(function(f){o.push({law:f.law,at:f.at,say:f.say,focus:f.focus})})}catch(e){o.push({law:'error',at:String(e),say:String(e.stack||e)})}
+try{fussyCheck(root||null).forEach(function(f){o.push({law:'fussy:'+f.id,at:f.say.slice(0,80),say:f.say})})}catch(e){}return o};
+'''
+SIZES = [(390, 784), (375, 667)]
+CLOCK = datetime(2026, 12, 15, 12, 40)
+
+# Allowed on purpose, with the reason (each line is a choice, not a way round a law).
+ALLOW = {
+}
+
+
+def page_of(ctx, name, w, h):
+    pg = ctx.new_page()
+    pg.set_viewport_size({'width': w, 'height': h})
+    pg.goto('file://' + os.path.join(OUT, name))
+    pg.wait_for_timeout(700)
+    pg.add_script_tag(content=CHECK)
+    return pg
+
+
+def settle(pg):
+    pg.evaluate("""()=>{document.querySelectorAll('*').forEach(e=>{try{e.getAnimations().forEach(a=>{try{a.finish()}catch(x){}})}catch(x){}})}""")
+    pg.wait_for_timeout(120)
+
+
+def check(pg, root=None):
+    settle(pg)
+    return pg.evaluate('(r)=>window.__check(r?document.querySelector(r):null)', root)
+
+
+def scroll_end(pg):
+    pg.evaluate("""()=>{const m=document.elementFromPoint(innerWidth/2,innerHeight/2);const lay=(m&&m.closest('.ui-sheet.is-open,.ui-screen'))||document.body;
+      [document.scrollingElement,...lay.querySelectorAll('*')].forEach(e=>{if(e&&e.scrollHeight-e.clientHeight>4&&(e===document.scrollingElement||/auto|scroll/.test(getComputedStyle(e).overflowY))){e.style.scrollBehavior='auto';e.scrollTop=e.scrollHeight;e.dispatchEvent(new Event('scroll'))}})}""")
+    pg.wait_for_timeout(350)
+
+
+def scroll_top(pg):
+    pg.evaluate("""()=>{[document.scrollingElement,...document.querySelectorAll('*')].forEach(e=>{if(e&&e.scrollTop){e.style.scrollBehavior='auto';e.scrollTop=0;e.dispatchEvent(new Event('scroll'))}})}""")
+    pg.wait_for_timeout(250)
+
+
+def pages():
+    names = sorted(f for f in os.listdir(OUT) if f.endswith('.html') and '-depth' not in f and '-plain' not in f)
+    return names
+
+
+# ---------------------------------------------------------------------------------------------------- sweep
+def sweep(only=None):
+    found = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for name in pages():
+            if only and not any(name.startswith(o) for o in only):
+                continue
+            for (w, h) in SIZES:
+                ctx = b.new_context(device_scale_factor=1)
+                ctx.clock.install(time=CLOCK)
+                pg = page_of(ctx, name, w, h)
+                tabs = pg.evaluate("""()=>[...document.querySelectorAll('.ui-tab')].filter(t=>t.offsetWidth).map((t,i)=>i)""") or [None]
+                for ti in tabs:
+                    if ti is not None:
+                        pg.evaluate('(i)=>{const t=[...document.querySelectorAll(".ui-tab")].filter(t=>t.offsetWidth)[i];t&&t.click()}', ti)
+                        pg.wait_for_timeout(400)
+                    for where in ('rest', 'end'):
+                        if where == 'end':
+                            scroll_end(pg)
+                        for f in check(pg):
+                            if f['law'].startswith('fussy:'):
+                                continue
+                            k = (name.replace('.html', ''), f['law'], f['at'])
+                            if f"{k[0]}|{k[1]}|{k[2]}" in ALLOW:
+                                continue
+                            found.setdefault(k, (f['say'], f'{w}x{h} tab {ti} {where}'))
+                        scroll_top(pg)
+                ctx.close()
+        b.close()
+    by = {}
+    for (app, law, at), (say, where) in sorted(found.items()):
+        by.setdefault(law, []).append((app, at, where, say))
+    total = sum(len(v) for v in by.values())
+    print(f'SWEEP {total} laws broken')
+    for law, v in sorted(by.items(), key=lambda x: -len(x[1])):
+        print(f'  {law}: {len(v)}')
+        for app, at, where, say in v[:400]:
+            print(f'    {app} [{where}] {at}')
+    json.dump({f'{a}|{l}|{t}': s for (a, l, t), (s, w) in found.items()}, open('/tmp/laws-sweep.json', 'w'), indent=1)
+    return total
+
+
+# ---------------------------------------------------------------------------------------------------- breaker
+# Each break is a pair run on a passing screen: a small, correct piece put at the top of the page (it must add no fault,
+# or the checker raises false alarms), then the same piece with one thing broken (it must add a fault).
+# F(html, css) puts the piece in, 20 points in from both sides, as the first thing on the scrolling page.
+H = r"""
+function lay(){const m=document.elementFromPoint(innerWidth/2,innerHeight/2);return (m&&m.closest('.ui-screen'))||document.body}
+function host(){const l=lay();return [...l.querySelectorAll('*')].find(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.offsetHeight>200)||l}
+function F(html,css){let h=host();while(h.children.length===1&&h.firstElementChild.children.length)h=h.firstElementChild;if(h.children.length<=2&&h.firstElementChild&&h.firstElementChild.children.length>2)h=h.firstElementChild;const t=[...lay().querySelectorAll('h1,h2,.ui-largetitle')].find(e=>e.offsetWidth&&e.getBoundingClientRect().left>0);const side=t?Math.round(t.getBoundingClientRect().left):20;const d=document.createElement('div');d.id='brk';d.style.cssText='margin:16px '+side+'px;position:relative;'+(css||'');d.innerHTML=html;h.insertBefore(d,h.firstElementChild?h.firstElementChild.nextSibling:null);host().scrollTop=0;const r=d.getBoundingClientRect();if(r.top>innerHeight-200){d.remove();h.insertBefore(d,h.firstElementChild)}return d}
+"""
+CARD = 'background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);color:#1d1d1f;font:500 16px/1.3 system-ui'
+BTN = 'height:44px;padding:0 18px;border-radius:22px;border:0;background:#1d6b4f;color:#fff;font:600 16px/1 system-ui'
+CHIP = 'flex:none;height:36px;padding:0 14px;border-radius:18px;border:0;background:#e7ece9;color:#1d1d1f;font:600 15px/1 system-ui'
+TXT = 'font:500 16px/1.35 system-ui;color:#1d1d1f;margin:0'
+
+
+def f(html, css=''):
+    return 'F(' + json.dumps(html) + ',' + json.dumps(css) + ')'
+
+
+def cards(n, css2=''):
+    return ''.join(f'<div style="{CARD};margin-top:{0 if i == 0 else 12}px;{css2 if i == 1 else ""}">Card {i + 1} with words</div>' for i in range(n))
+
+
+BREAKS = [
+    ('button on the left edge', f(f'<button style="{BTN}">Save it</button>'), f(f'<button style="{BTN};margin-left:-18px">Save it</button>')),
+    ('button on the right edge', f(f'<div style="display:flex;justify-content:flex-end"><button style="{BTN}">Save it</button></div>'), f(f'<div style="display:flex;justify-content:flex-end"><button style="{BTN};margin-right:-18px">Save it</button></div>')),
+    ('chip row that scrolls, starting at the edge', f('<div style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px">' + ''.join(f'<button style="{CHIP}">{t}</button>' for t in ['All', 'Morning', 'Afternoon', 'Evening', 'Any time', 'Weekend'])+'</div>'), f('<div style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0">' + ''.join(f'<button style="{CHIP}">{t}</button>' for t in ['All', 'Morning', 'Afternoon', 'Evening', 'Any time', 'Weekend'])+'</div>')),
+    ('two cards overlap', f(cards(3)), f(cards(3, 'margin-top:-24px!important'))),
+    ('two rounded cards touch', f(cards(3)), f(cards(3, 'margin-top:1px!important'))),
+    ('a title cut off by its box', f(f'<h2 style="font:700 22px/1.2 system-ui;margin:0">Weekly plan</h2>'), f(f'<h2 style="font:700 22px/1.2 system-ui;margin:0;width:70px;overflow:hidden;white-space:nowrap">Weekly plan</h2>')),
+    ('a title cut short with dots', f(f'<h2 style="font:700 22px/1.2 system-ui;margin:0">Weekly plan</h2>'), f(f'<h2 style="font:700 22px/1.2 system-ui;margin:0;width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Weekly plan</h2>')),
+    ('words running off the side of their card', f(f'<div style="{CARD};overflow:hidden">Words in a card</div>'), f(f'<div style="{CARD};overflow:hidden;white-space:nowrap">Words that run right off the side of the card and out</div>')),
+    ('one word alone on the last line of a heading', f(f'<h2 style="font:700 22px/1.25 system-ui;margin:0;width:240px;text-wrap:balance">Your plan for the week is ready to start</h2>'), f(f'<h2 style="font:700 22px/1.25 system-ui;margin:0;width:236px;text-wrap:wrap">Your plan for the week is ready to go now</h2>')),
+    ('one thing in a row knocked off the line', f('<div style="display:flex;gap:12px;align-items:center">' + ''.join(f'<span style="{TXT}">{t}</span>' for t in ['Kcal', 'Protein', 'Carbs']) + '</div>'), f('<div style="display:flex;gap:12px;align-items:flex-start">' + ''.join(f'<span style="{TXT};{"margin-top:9px" if i == 1 else ""}">{t}</span>' for i, t in enumerate(['Kcal', 'Protein', 'Carbs'])) + '</div>')),
+    ('a button too small to tap', f(f'<button aria-label="Close" style="width:44px;height:44px;border-radius:22px;border:0;background:#e7ece9"></button>'), f(f'<button aria-label="Close" style="width:18px;height:18px;border-radius:9px;border:0;background:#e7ece9"></button>')),
+    ('two small buttons crowded together', f('<div style="display:flex;gap:16px">' + ''.join(f'<button aria-label="b{i}" style="width:32px;height:32px;border-radius:16px;border:0;background:#e7ece9"></button>' for i in range(2)) + '</div>'), f('<div style="display:flex;gap:2px">' + ''.join(f'<button aria-label="b{i}" style="width:32px;height:32px;border-radius:16px;border:0;background:#e7ece9"></button>' for i in range(2)) + '</div>')),
+    ('words too faint to read', f(f'<p style="{TXT}">Your notes for today</p>'), f(f'<p style="{TXT};color:#b8bcbc">Your notes for today</p>')),
+    ('a stretched phone', f('<div data-phone style="width:80px;aspect-ratio:71.5/149.6;border-radius:16px;background:#111"></div>'), f('<div data-phone style="width:80px;height:240px;border-radius:16px;background:#111"></div>')),
+    ('a squashed phone', f('<div data-phone style="width:80px;aspect-ratio:71.5/149.6;border-radius:16px;background:#111"></div>'), f('<div data-phone style="width:120px;height:120px;border-radius:16px;background:#111"></div>')),
+    ('words touching the inside of their card', f(f'<div style="{CARD}">Notes for today</div>'), f(f'<div style="{CARD};padding:16px 2px">Notes for today</div>')),
+    ('a card shoved off the side', f(f'<div style="{CARD}">A card</div>'), f(f'<div style="{CARD};transform:translateX(60px)">A card</div>')),
+    ('words on top of words', f(f'<p style="{TXT}">First line of words</p><p style="{TXT};margin-top:8px">Second line of words</p>'), f(f'<p style="{TXT}">First line of words</p><p style="{TXT};margin-top:-14px">Second line of words</p>')),
+    ('words covered by a box', f(f'<p style="{TXT}">Words to read here</p><div style="width:60px;height:20px;background:#e33;margin-top:8px"></div>'), f(f'<p style="{TXT}">Words to read here</p><div style="position:absolute;left:30px;top:0;width:60px;height:22px;background:#e33"></div>')),
+    ('words too small', f(f'<p style="{TXT}">Small print</p>'), f(f'<p style="{TXT};font-size:8px">Small print</p>')),
+    ('uneven gaps between like things', f('<div style="display:flex;gap:8px">' + ''.join(f'<button style="{CHIP}">{t}</button>' for t in ['One', 'Two', 'Three', 'Four']) + '</div>'), f('<div style="display:flex;gap:8px">' + ''.join(f'<button style="{CHIP};{"margin-left:18px" if i == 2 else ""}">{t}</button>' for i, t in enumerate(['One', 'Two', 'Three', 'Four'])) + '</div>')),
+    ('a coloured glow under a button', f(f'<button style="{BTN};box-shadow:0 4px 12px rgba(0,0,0,.18)">Start</button>'), f(f'<button style="{BTN};box-shadow:0 8px 24px rgba(40,200,120,.75)">Start</button>')),
+    ('a shadow cut off flat', f(f'<div style="padding:16px 0;margin:-16px 0"><div style="{CARD};box-shadow:0 8px 20px rgba(0,0,0,.3)">A box</div></div>'), f(f'<div style="overflow:hidden"><div style="{CARD};box-shadow:0 8px 20px rgba(0,0,0,.3)">A box</div></div>')),
+    ('two things share an id', f('<p id="brk1" style="' + TXT + '">One</p><p id="brk2" style="' + TXT + '">Two</p>'), f('<p id="brk1" style="' + TXT + '">One</p><p id="brk1" style="' + TXT + '">Two</p>')),
+    ('words nearly on the edge of the page', f(f'<p style="{TXT}">Words on the page</p>'), f(f'<p style="{TXT};margin-left:-14px">Words on the page</p>')),
+    ('a label pushed onto two lines', f(f'<button style="{BTN}">Start now</button>'), f(f'<button style="{BTN};width:70px;padding:0 4px;line-height:1.1">Start now</button>')),
+    ('words with no room in their pill', f(f'<button style="{CHIP}">Morning</button>'), f(f'<button style="{CHIP};padding:0 2px">Morning</button>')),
+    ('a card four points in from the others', f(cards(3)), f(cards(3, 'margin-left:4px'))),
+    ('a corner button not square to the corner', "F('<p>x</p>');document.body.insertAdjacentHTML('beforeend','<button aria-label=\"close\" style=\"position:fixed;top:16px;right:16px;width:40px;height:40px;border-radius:20px;border:0;background:#eee;z-index:50\"></button>')", "F('<p>x</p>');document.body.insertAdjacentHTML('beforeend','<button aria-label=\"close\" style=\"position:fixed;top:6px;right:30px;width:40px;height:40px;border-radius:20px;border:0;background:#eee;z-index:50\"></button>')"),
+    ('an icon off centre in its round button', f('<button aria-label="add" style="width:44px;height:44px;border-radius:22px;background:#1d6b4f;border:0;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14" stroke="#fff" stroke-width="2"/></svg></button>'), f('<button aria-label="add" style="width:44px;height:44px;border-radius:22px;background:#1d6b4f;border:0;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 20 20" style="position:relative;left:7px"><path d="M10 3v14M3 10h14" stroke="#fff" stroke-width="2"/></svg></button>')),
+    ('a row of labels not on one line', f('<div style="display:flex;gap:8px">' + ''.join(f'<div style="flex:1;text-align:center;{TXT}">{t}</div>' for t in ['This week', 'Best run', 'All time']) + '</div>'), f('<div style="display:flex;gap:8px">' + ''.join(f'<div style="flex:1;text-align:center;{TXT};{"width:40px;flex:none" if i == 1 else ""}">{t}</div>' for i, t in enumerate(['This week', 'Best run', 'All time'])) + '</div>')),
+    ('a card title crowded by a picture beside it', f(f'<div style="{CARD};display:flex;gap:16px;align-items:center"><b style="font:700 18px/1.2 system-ui">Plan</b><div style="width:80px;height:60px;border-radius:12px;background:#333;margin-left:auto"></div></div>'), f(f'<div style="{CARD};display:flex;gap:16px;align-items:center;position:relative"><b style="font:700 18px/1.2 system-ui">Plan the week</b><div style="position:absolute;left:40px;top:10px;width:160px;height:60px;border-radius:12px;background:#333"></div></div>')),
+]
+
+
+def breaker(bases=('habits-demo.html', 'calories-demo.html', 'journal-demo.html')):
+    total = caught = 0
+    missed, alarms = [], []
+    seen_by = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for base in bases:
+            ctx = b.new_context()
+            ctx.clock.install(time=CLOCK)
+            pg = page_of(ctx, base, 390, 784)
+            before = {(f['law'], f['at']) for f in check(pg)}
+            pg.close()
+            for label, good, bad in BREAKS:
+                res = {}
+                for kind, js in (('good', good), ('bad', bad)):
+                    pg = page_of(ctx, base, 390, 784)
+                    try:
+                        pg.evaluate('()=>{window.__lawsFocus="#brk";' + H + js + '}')
+                    except Exception as e:
+                        res[kind] = None
+                        pg.close()
+                        continue
+                    pg.wait_for_timeout(120)
+                    fs = check(pg)
+                    res[kind] = fs
+                    pg.close()
+                total += 1
+                g, bd = res.get('good'), res.get('bad')
+                if g is None or bd is None:
+                    missed.append((base, label, 'could not build'))
+                    continue
+                gk = {(f['law'], f['at']) for f in g}
+                fa = sorted({f['law'] + ':' + f['at'] for f in g if f.get('focus')})
+                if fa:
+                    alarms.append((base, label, fa[:3]))
+                hit = sorted({f['law'] + ':' + f['at'] for f in bd if f.get('focus') or (f['law'], f['at']) not in gk} - set(fa))
+                hit = [h for h in hit if not h.startswith('error')]
+                if hit:
+                    caught += 1
+                    seen_by.setdefault(label, set()).update(h.split(':')[0] for h in hit)
+                else:
+                    missed.append((base, label, ''))
+            ctx.close()
+        b.close()
+    print(f'BREAKER caught {caught} of {total} ({len(BREAKS)} kinds of break on {len(bases)} screens); false alarms on the correct pieces: {len(alarms)}')
+    for m in missed:
+        print('  MISSED', *m)
+    for a in alarms:
+        print('  FALSE ALARM', *a)
+    for k, v in seen_by.items():
+        print(f'  {k}: {", ".join(sorted(v))}')
+    return caught, total, missed + alarms
+
+
+# ---------------------------------------------------------------------------------------------------- exam
+# Every visual fault Julian has reported, rebuilt on a passing screen. None of these has a check written for it alone.
+SCR = "function scr(){const m=document.elementFromPoint(innerWidth/2,innerHeight/2);return (m&&m.closest('.ui-screen'))||document.body};function main(){const s=scr();return [...s.querySelectorAll('*')].find(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.offsetHeight>200)||s};"
+EXAM = [
+    ('habit tracker: "All" chip touching the left edge (21 Dec)', 'habits-demo.html', "const r=document.querySelector('.ui-chips.scroll');r.style.paddingLeft='0';r.style.paddingInlineStart='0';r.scrollLeft=0"),
+    ('journal: a line running through the raised + (19 Dec)', 'journal-demo.html', "const t=scr().querySelector('.ui-tabbar');const p=[...t.querySelectorAll('.ui-tab')].find(x=>getComputedStyle(x).transform!=='none'||x.getBoundingClientRect().top<t.getBoundingClientRect().top)||t.querySelectorAll('.ui-tab')[2];[...t.querySelectorAll('.ui-tab')].forEach(x=>x.style.zIndex='auto');t.style.isolation='auto';const s=document.createElement('style');s.textContent='.ui-tabbar::before{z-index:3!important}.ui-tab{z-index:auto!important}';document.head.appendChild(s)"),
+    ('journal: tab icons further apart at the ends than in the middle (18 Dec)', 'journal-demo.html', "const t=[...scr().querySelectorAll('.ui-tabbar .ui-tab')];t.forEach((x,i)=>{x.style.flex='none';x.style.width=(i===2?40:72)+'px'});scr().querySelector('.ui-tabbar').style.justifyContent='space-between'"),
+    ('journal: a green glow under the + (18 Dec)', 'journal-demo.html', "const p=[...scr().querySelectorAll('.ui-tabbar .ui-tab, .ui-fab, .ui-tabadd')].pop();(p.querySelector('span,div,svg')||p).style.boxShadow='0 8px 22px rgba(30,170,110,.7)';p.style.boxShadow='0 8px 22px rgba(30,170,110,.7)'"),
+    ('paywall: a stretched, too-long phone (20 Dec)', 'calories-demo.html', "const d=document.createElement('div');d.setAttribute('data-phone','');d.style.cssText='width:120px;height:330px;margin:10px 20px;background:#111;border-radius:22px';main().prepend(d)"),
+    ('library: a title crowded by the phone beside it (20 Dec)', 'habits-demo.html', "const c=document.querySelector('#sum');const ph=document.createElement('div');ph.style.cssText='position:absolute;right:16px;top:12px;width:170px;height:120px;background:#111;border-radius:18px;z-index:4';c.style.position='relative';c.appendChild(ph)"),
+    ('cards: words that end in dots ("Shopping list, a…", 14 Dec)', 'calories-demo.html', "const t=[...scr().querySelectorAll('p,span,div')].find(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim().length>8)&&e.offsetWidth>120);t.style.maxWidth='60px';t.style.overflow='hidden';t.style.whiteSpace='nowrap';t.style.textOverflow='ellipsis';t.style.display='block'"),
+    ('Make another: a lopsided two-line title, one word alone (20 Dec)', 'habits-demo.html', "const h=scr().querySelector('.ui-largetitle,h1');h.textContent='Shopping list for the whole week';h.style.textWrap='wrap';h.style.fontSize='30px';h.style.whiteSpace='normal';h.style.display='block';const tn=h.firstChild,v=tn.nodeValue;for(let w=340;w>120;w-=4){h.style.width=w+'px';const i=v.lastIndexOf(' ')+1,g=document.createRange();g.setStart(tn,i);g.setEnd(tn,v.length);const g2=document.createRange();g2.setStart(tn,v.lastIndexOf(' ',i-2)+1);g2.setEnd(tn,i-1);if(Math.abs(g.getBoundingClientRect().top-g2.getBoundingClientRect().top)>2)break}"),
+    ('first screen: squashed example picture (19 Dec)', 'calories-demo.html', "const d=document.createElement('div');d.setAttribute('data-phone','');d.style.cssText='width:200px;height:160px;margin:10px 20px;background:#222;border-radius:20px';main().prepend(d)"),
+    ('urge log: the number pushed off the centre of its ring by a drawing (13 Dec)', 'habits-demo.html', "const r=[...document.querySelectorAll('.ui-screen *')].find(e=>e.textContent.trim().match(/^\\d+\\s*\\/\\s*\\d+$/)&&e.offsetWidth<140);r.style.position='relative';r.style.top='20px'"),
+    ('urge log: breathing circle grown over the words above and below it (14 Dec)', 'habits-demo.html', "const h=document.querySelector('.ui-screen h2, .ui-screen .ui-title2, .ui-screen .ui-headline, .ui-screen .ui-title3');const c=document.createElement('div');c.style.cssText='width:120px;height:120px;border-radius:60px;background:#7cc;margin:-30px auto;transform:scale(1.4);position:relative;z-index:2';h.parentElement.insertBefore(c,h.nextSibling)"),
+    ('bar above an app: Home closer to the top than the side (13 Dec)', 'habits-demo.html', "const b=document.createElement('button');b.setAttribute('aria-label','Home');b.style.cssText='position:fixed;top:4px;left:24px;width:36px;height:36px;border-radius:18px;border:0;background:#eee;z-index:60';document.body.appendChild(b)"),
+    ('Christmas app: the "All" chip squashed and cut at its left and top (16 Dec)', 'journal-demo.html', "const c=document.createElement('div');c.style.cssText='display:flex;gap:8px;overflow:hidden;margin:8px 20px;height:26px';['All','Still to buy','Bought'].forEach(t=>{const b=document.createElement('button');b.className='ui-chip';b.textContent=t;b.style.cssText='flex:1 1 0;min-width:0;white-space:normal';c.appendChild(b)});c.firstChild.style.marginLeft='-10px';c.firstChild.style.marginTop='-6px';main().prepend(c)"),
+    ('to-do: the Add task row under the floating + (21 Dec)', 'todo-demo.html', "const f=document.querySelector('.ui-fab');const r=f.getBoundingClientRect();const b=document.createElement('button');b.textContent='Add task';b.style.cssText='position:fixed;z-index:1;left:'+(r.left-90)+'px;top:'+(r.top+6)+'px;width:140px;height:44px;border-radius:12px;border:0;background:#f2f2f2'; document.body.appendChild(b)"),
+    ('kit cards: words drawn on top of words (13 Dec)', 'calories-demo.html', "const h=document.querySelector('.ui-screen h1,.ui-screen .ui-largetitle,.ui-screen h2');const t=document.createElement('div');t.textContent='Day 1, in progress';t.style.cssText='position:absolute;z-index:5;font-size:16px;left:'+(h.getBoundingClientRect().left+10)+'px;top:'+(h.getBoundingClientRect().top+8+scrollY)+'px';document.body.appendChild(t)"),
+    ('library: words at the very edge of a card ("Shopping / list" lopsided, 20 Dec)', 'habits-demo.html', "const c=[...document.querySelectorAll('.ui-screen *')].find(e=>e.offsetWidth>300&&e.offsetHeight>100&&getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)');c.style.paddingLeft='2px';c.style.paddingRight='2px';const t=document.createElement('div');t.style.fontSize='18px';t.textContent='Shopping list';c.prepend(t)"),
+    ('to-do: past days in the week strip faded below reading (18 Dec)', 'todo-demo.html', "[...document.querySelectorAll('.ui-screen *')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&/^\\d{1,2}$/.test(n.nodeValue.trim()))).slice(0,3).forEach(e=>e.style.color='rgba(120,120,120,.35)')"),
+    ('settings: a second settings button beside the gear (16 Dec)', 'habits-demo.html', "const g=[...document.querySelectorAll('button')].find(b=>/setting/i.test(b.getAttribute('aria-label')||b.textContent));const b=g.cloneNode(true);b.style.marginLeft='-30px';g.parentElement.appendChild(b)"),
+    ('focus: a tap target too small to hit (15 Dec)', 'focus-demo.html', "const b=[...document.querySelectorAll('.ui-screen button')].find(x=>x.offsetWidth>30);b.style.cssText+=';width:20px!important;height:20px!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden'"),
+    ('chores: names not on the margin (18 Dec)', 'chores-demo.html', "const t=[...document.querySelectorAll('.ui-screen *')].find(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim().length>2)&&e.getBoundingClientRect().left<40&&e.getBoundingClientRect().left>10);t.style.position='relative';t.style.left=(6-t.getBoundingClientRect().left)+'px'"),
+]
+
+
+def exam():
+    caught = 0
+    missed = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for label, base, js in EXAM:
+            ctx = b.new_context()
+            ctx.clock.install(time=CLOCK)
+            pg = page_of(ctx, base, 390, 784)
+            before = {(f['law'], f['at']) for f in check(pg)}
+            pg.close()
+            pg = page_of(ctx, base, 390, 784)
+            try:
+                pg.evaluate('()=>{' + SCR + js + '}')
+            except Exception as e:
+                missed.append((label, 'could not rebuild: ' + str(e).splitlines()[0][:90]))
+                ctx.close()
+                continue
+            pg.wait_for_timeout(200)
+            fs = check(pg)
+            new = [f for f in fs if (f['law'], f['at']) not in before and f['law'] != 'error']
+            if new:
+                caught += 1
+                print(f'  caught: {label}  <- {", ".join(sorted({f["law"] for f in new}))}')
+            else:
+                missed.append((label, ''))
+            ctx.close()
+        b.close()
+    print(f'EXAM caught {caught} of {len(EXAM)}')
+    for m in missed:
+        print('  MISSED', *m)
+    return caught, len(EXAM), missed
+
+
+if __name__ == '__main__':
+    what = sys.argv[1] if len(sys.argv) > 1 else 'all'
+    bad = 0
+    if what in ('breaker', 'all'):
+        c, t, m = breaker()
+        bad += len(m)
+    if what in ('exam', 'all'):
+        c, t, m = exam()
+        bad += len(m)
+    if what in ('sweep', 'all'):
+        bad += sweep(sys.argv[2:] or None)
+    print('EXIT', 1 if bad else 0)
+    sys.exit(1 if bad else 0)

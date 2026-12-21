@@ -21,7 +21,10 @@ bash scripts/kit-build.sh
 python3 tests/apps.py > "$out/apps.txt" 2>&1 || fail=1
 # The look check finds every borrowed part on a page made of them, and none on the hand-made apps (16 December).
 python3 tests/lint.py > "$out/lint.txt" 2>&1 || fail=1
-for part in main logs live ai apps lint; do
+# The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every
+# visual fault Julian has reported, caught cold) and the sweep (no law broken on any hand-made app, any tab, two sizes).
+python3 tests/laws.py > "$out/laws.txt" 2>&1 || fail=1
+for part in main logs live ai apps lint laws; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
 rm -rf "$out"

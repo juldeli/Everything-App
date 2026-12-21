@@ -8,6 +8,7 @@ import { peekDoc, conceptOf, type Brought } from './make';
 import { walkApp } from './walk';
 import type { AppFont } from './fonts';
 import { FUSSY_JS } from './fussy';
+import { LAWS_JS } from './laws';
 
 export type Fault = { id: string; say: string };
 
@@ -123,8 +124,10 @@ pst.remove();
 if(od.length)add('text_on_drawing','Words are written across a drawing ('+od.map(q).join(', ')+'), so they are hard to read and the drawing is spoiled. Give the words an open, calm part of the scene, or move them beside or under the drawing; never across its details.');
 // 22 to 27. Small faults real apps never have (fussy.ts, shared with the tap check).
 try{fussyCheck(null).forEach(function(f){add(f.id,f.say)})}catch(e){}
+// The laws of layout (laws.ts, 21 December 2026): every element, measured from the page, whether or not anyone reported it.
+try{lawsCheck(document.body).forEach(function(f){add('law_'+f.law,f.say)})}catch(e){}
 `;
-const SCRIPT = BASE.replace('/*MORE*/', () => FUSSY_JS + '\n' + MORE);
+const SCRIPT = BASE.replace('/*MORE*/', () => FUSSY_JS + '\n' + LAWS_JS + '\n' + MORE);
 
 /** The whole unseen copy of the app with the measuring script in it (also used by the look check's own tests). */
 export function lintDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {

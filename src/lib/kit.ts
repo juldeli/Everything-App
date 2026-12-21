@@ -30,7 +30,7 @@ export function kitOf(html: string): string {
  * The page with its kit written in where it says <!--KIT-->. A page without the mark, or of a version not known here, is
  * left as it is. Without scripts (a picture of a page still being written), only the kit's look goes in.
  */
-export function withKit(html: string, scripts = true, depth = depthOn()): string {
+export function withKit(html: string, scripts = true, depth = depthOn(html)): string {
   const k = KITS[kitOf(html)];
   if (!k || !html.includes('<!--KIT-->')) return html;
   // Depth (a test switch, 20 December 2026): its layer goes in after the kit, and the page is told where the pictures are.

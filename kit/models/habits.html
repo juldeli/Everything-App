@@ -95,11 +95,11 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-sum .rg b { position: relative; font: 800 21px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .hb-sum .rg b small { font: 700 13px/1 var(--ui-font); opacity: .7; }
 .hb-sum h2 { font: 800 21px/26px var(--ui-display); letter-spacing: -0.015em; margin: 0; color: var(--accent-ink); }
-.hb-sum p { font: 500 14px/19px var(--ui-font); margin: 4px 0 0; color: color-mix(in srgb, var(--accent-ink) 84%, transparent); }
+.hb-sum p { font: 500 14px/19px var(--ui-font); margin: 4px 0 0; color: var(--accent-ink); }
 .hb-sum .art { position: absolute; right: -18px; bottom: -22px; width: 132px; height: 112px; pointer-events: none; opacity: .95; }
 .hb-sum .txt { position: relative; z-index: 1; min-width: 0; padding-right: 58px; }
 .hb-sum p.run { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-weight: 700; color: var(--accent-ink); }
-.hb-sum p.run span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-sum p.run span { min-width: 0; text-wrap: balance; }
 .hb-sum p.run svg.ui-i { width: 16px; height: 16px; flex: none; color: #ffd56b; }
 
 /* a habit's card, with its months as squares */
@@ -211,7 +211,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-hero .n { display: flex; align-items: baseline; gap: 10px; }
 .hb-hero .n b { font: 800 64px/1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .hb-hero .n span { font: 700 17px/22px var(--ui-font); opacity: .9; }
-.hb-hero p { margin: 8px 0 0; font: 500 14px/19px var(--ui-font); opacity: .86; position: relative; }
+.hb-hero p { margin: 8px 0 0; font: 500 14px/19px var(--ui-font); position: relative; }
 .hb-hero .fl { position: absolute; right: 14px; top: 14px; width: 70px; height: 70px; opacity: .22; }
 .hb-hero .fl svg.ui-i { width: 70px; height: 70px; stroke-width: 1.6; }
 .hb-hero .bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .25); margin-top: 16px; overflow: hidden; position: relative; }
@@ -271,15 +271,15 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-tr small svg.ui-i { width: 15px; height: 15px; flex: none; color: var(--hc); }
 .hb-tr small b { color: color-mix(in oklab, var(--hc) 66%, var(--ink)); font-weight: 700; }
 .hb-it.done .hb-tr { background: var(--hd, var(--hc)); color: var(--hk, #fff); }
-.hb-it.done .hb-tr small, .hb-it.done .hb-tr small b, .hb-it.done .hb-tr small svg.ui-i { color: color-mix(in srgb, var(--hk, #fff) 88%, transparent); }
+.hb-it.done .hb-tr small, .hb-it.done .hb-tr small b, .hb-it.done .hb-tr small svg.ui-i { color: var(--hk, #fff); }
 .hb-it.done .hb-tr .hb-ic { background: rgba(255, 255, 255, .2); color: var(--hk, #fff); }
 .hb-it.skip .hb-tr { background: var(--fill); box-shadow: none; }
 .hb-it.skip .hb-tr .nm { color: var(--ink2); }
 .hb-it.rest .hb-tr { opacity: .62; }
-.hb-act { position: absolute; right: 12px; top: 13px; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--hc-soft); color: var(--hc); font: 800 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; transition: transform var(--t-tick) var(--ease), background var(--t-row) linear; }
+.hb-act { position: absolute; right: 12px; top: 13px; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--hc-soft); color: color-mix(in srgb, var(--hc) 55%, var(--ink)); font: 800 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; transition: transform var(--t-tick) var(--ease), background var(--t-row) linear; }
 .hb-act:active { transform: scale(.86); transition-duration: 70ms; }
 .hb-act svg.ui-i { width: 24px; height: 24px; stroke-width: 2.4; }
-.hb-it.done .hb-act { background: #fff; color: var(--hc); }
+.hb-it.done .hb-act { background: #fff; color: var(--hd, var(--hc)); }
 .hb-it.pop .hb-act { animation: hb-pop 440ms var(--ease); }
 .hb-it.skip .hb-act { background: var(--surface); color: var(--ink3); }
 .hb-donefold { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px var(--side) 0; width: calc(100% - var(--side) * 2); height: 40px; border-radius: 20px; color: var(--ink2); font: 600 15px/20px var(--ui-font); background: var(--fill); }
@@ -611,8 +611,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   function onWhite(h) { return 1.05 / (lum(h) + 0.05); }
   function darker(h, k) { var v = parseInt(String(h).slice(1, 7), 16); return '#' + [v >> 16, (v >> 8) & 255, v & 255].map(function (c) { return ('0' + Math.round(c * (1 - k)).toString(16)).slice(-2); }).join(''); }
   var DEEP = {};
-  function deep(h) { if (!/^#[0-9a-f]{6}$/i.test(h || '')) return h; if (DEEP[h]) return DEEP[h]; var k = 0, c = h; while (onWhite(c) < 3.2 && k < 0.2) { k += 0.03; c = darker(h, k); } return (DEEP[h] = onWhite(c) >= 3.2 ? c : h); }
-  function inkOn(h) { return /^#[0-9a-f]{6}$/i.test(h || '') && onWhite(deep(h)) < 3.2 ? '#1d1d1f' : '#fff'; }
+  function deep(h) { if (!/^#[0-9a-f]{6}$/i.test(h || '')) return h; if (DEEP[h]) return DEEP[h]; var k = 0, c = h; while (onWhite(c) < 4.6 && k < 0.4) { k += 0.03; c = darker(h, k); } return (DEEP[h] = onWhite(c) >= 4.5 ? c : h); }
+  function inkOn(h) { return /^#[0-9a-f]{6}$/i.test(h || '') && onWhite(deep(h)) < 4.5 ? '#1d1d1f' : '#fff'; }
   var tone = function (h) { var c = h.color || COLORS[0]; return '--hc:' + c + ';--hc-soft:' + hexA(c, .14) + ';--hc-faint:' + hexA(c, .09) + ';--hd:' + deep(c) + ';--hk:' + inkOn(c); };
   var paint = function (el, h) { var c = h.color || COLORS[0]; el.style.setProperty('--hc', c); el.style.setProperty('--hc-soft', hexA(c, .14)); el.style.setProperty('--hc-faint', hexA(c, .09)); el.style.setProperty('--hd', deep(c)); el.style.setProperty('--hk', inkOn(c)); };
   var guess = function (n) { n = String(n || '').toLowerCase(); return /water|drink|hydrat/.test(n) ? 'drop' : /read|book/.test(n) ? 'book' : /walk|step|run|jog/.test(n) ? 'walk' : /gym|lift|workout|train|exercise|push|press/.test(n) ? 'dumbbell' : /sleep|bed/.test(n) ? 'bed' : /meditat|breath|calm|yoga|stretch/.test(n) ? 'leaf' : /journal|write|diary/.test(n) ? 'pen' : /pill|vitamin|medic|tablet/.test(n) ? 'pill' : /phone|screen|social/.test(n) ? 'phone' : /sun|outside|morning/.test(n) ? 'sun' : /guitar|piano|music|sing/.test(n) ? 'music' : /cook|eat|meal|veg|fruit/.test(n) ? 'fork' : /save|money|spend/.test(n) ? 'wallet' : 'target'; };
@@ -836,7 +836,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var el = $('#sum');
     if (!n) { el.innerHTML = '<div class="txt" style="padding-right:0"><h2>Nothing due ' + (sel === today() ? 'today' : 'this day') + '</h2><p>A day off. Your runs are safe.</p></div>' + restArt(); return; }
     el.innerHTML = '<div class="rg">' + ring('', 78, 8, f) + '<b>' + d + '<small>/' + n + '</small></b></div><div class="txt"><h2>' + (d === n ? 'All done' + (sel === today() ? ' for today' : '') : d + ' of ' + n + ' done') + '</h2><p>' + (d === n ? 'Every habit ticked off. Well done.' : plural(n - d, 'habit') + ' to go' + (sel === today() ? ' today.' : '.')) + '</p>' +
-      (lead && lead[1] ? '<p class="run">' + icon('flame') + '<span>Longest run: ' + esc(lead[0].name) + ', ' + plural(lead[1], lead[0].freq === 'weekly' ? 'week' : 'day') + '</span></p>' : '') + '</div>' + sprout(f);
+      (lead && lead[1] ? '<p class="run">' + icon('flame') + '<span>Best run: ' + esc(lead[0].name) + ', ' + plural(lead[1], lead[0].freq === 'weekly' ? 'week' : 'day') + '</span></p>' : '') + '</div>' + sprout(f);
   }
   function renderFilter() {
     var el = $('#filter'), used = {}; builds().forEach(function (h) { used[h.part || 'any'] = 1; });

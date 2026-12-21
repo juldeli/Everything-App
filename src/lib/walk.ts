@@ -12,6 +12,7 @@ import { peekDoc, STRIP, type Brought } from './make';
 import type { AppFont } from './fonts';
 import type { Fault } from './lint';
 import { FUSSY_JS } from './fussy';
+import { LAWS_JS } from './laws';
 
 // Runs inside the app's frame, as it is: plain JavaScript (async functions and promises, nothing newer).
 export const WALK = String.raw`<script>(function(){
@@ -64,7 +65,7 @@ var F={dead:[],wrap:[],clip:[],snap:[],err:[],spill:[],gear:[],own:[],band:[],tb
 // The small faults real apps never have (fussy.ts), on every screen and sheet a tap opens, measured once movement has
 // settled (a sheet half way in would read as faint words or a covered button).
 var FZ={};function settle(){instant(true);try{anims().forEach(function(a){try{if(a.effect.getTiming().iterations!==Infinity)a.finish()}catch(e){}})}catch(e){}}
-function fussy(sc){if(!sc)return;settle();var fs=[];try{fs=fussyCheck(sc)}catch(e){}instant(false);fs.forEach(function(f){if(!FZ[f.id])FZ[f.id]=f.say})}
+function fussy(sc){if(!sc)return;settle();var fs=[];try{fs=fussyCheck(sc)}catch(e){}try{lawsCheck(sc).forEach(function(f){fs.push({id:'law_'+f.law,say:f.say})})}catch(e){}instant(false);fs.forEach(function(f){if(!FZ[f.id])FZ[f.id]=f.say})}
 function add(k,t){if(t&&F[k].indexOf(t)<0&&F[k].length<6)F[k].push(t)}
 function own(s){var b=cs(s);var bg=b.backgroundColor;return (bg&&!/rgba\([^)]*,\s*0\)|transparent/.test(bg))||parseFloat(b.borderTopWidth)>0.4||parseFloat(b.borderLeftWidth)>0.4}
 function look(scope){
@@ -149,7 +150,7 @@ export function walkDoc(html: string, setup?: Record<string, unknown>, brought?:
   // In an automated browser the kit stands still for the checks (html.ui-still); here the movement is what is measured.
   const moving = `<script>try{Object.defineProperty(navigator,'webdriver',{get:function(){return false}})}catch(e){}document.documentElement.classList.add('in-strip')</` + `script>`;
   const doc = peekDoc(html, {}, setup, brought, font, accent, { moving: true }).replace(/<head[^>]*>/i, (h) => h + moving + STRIP);
-  return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK.replace('/*FUSSY*/', () => FUSSY_JS) + '</body>');
+  return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK.replace('/*FUSSY*/', () => FUSSY_JS + '\n' + LAWS_JS) + '</body>');
 }
 
 /** Walks the app unseen. Resolves to the faults found ([] when clean, or when it cannot finish in time). */
