@@ -10,7 +10,8 @@ import { useStore, write } from '../lib/store';
 import { keep } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
 import { go, type Route, useSettled } from '../lib/router';
-import { removeTool, saveTool } from '../lib/tools';
+import { removeTool, saveTool, useTools } from '../lib/tools';
+import { useTry } from '../lib/try';
 import { track } from '../lib/track';
 import { modelIdOf, tourOf } from '../lib/tour';
 import { cx, uid } from '../lib/util';
@@ -345,6 +346,11 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
   const [remind, setRemind] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
   const canChange = useAi();
+  // Their first app on trial (orders B): the paywall comes once they have used it, never mid-action.
+  const toolCount = useTools().length;
+  const sheetsOpen = useRef(false);
+  const saved = useTry(tool.id, toolCount, () => sheetsOpen.current, toast);
+  sheetsOpen.current = menu || sure || change || partsOpen || report || remind;
   // The sheets around the app (change, the menu, ideas, report) are Everything's own, in black and white (0.19). The bar
   // above it wears the app's own background and text colour, so it reads as the top of their app rather than a strip laid
   // over it, while its buttons keep Everything's shapes and places (0.21, Julian, 13 December: the black or white bar
@@ -445,7 +451,7 @@ function WrittenApp({ tool, wish }: { tool: Tool; wish: string }) {
       {/* The app's page starts once the screen has finished growing into place, like an iPhone showing an app's launch
           screen in its own colour first, so the animation never stutters (0.49). */}
       {settled ? (
-        <AppFrame tool={tool} wish={wish} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? setReport(true) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
+        <AppFrame tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? setReport(true) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
       ) : (
         <div className="ap-wrap ap-launch" aria-hidden="true" />
       )}

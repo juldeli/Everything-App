@@ -33,13 +33,15 @@ const LIMIT_SAID = { done: false };
 export type AppLook = { bg: string; s: boolean; n: boolean };
 export type HostInset = { top: number; cap: number };
 export type HostItem = { id: string; label: string };
-export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null }; onHostOp?: (op: 'report' | 'remove' | 'remind') => void }) {
+export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onSaved }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null }; onHostOp?: (op: 'report' | 'remove' | 'remind') => void; onSaved?: () => void }) {
   const lookRef = useRef(onLook);
   lookRef.current = onLook;
   const menuRef = useRef(onMenu);
   menuRef.current = onMenu;
   const opRef = useRef(onHostOp);
   opRef.current = onHostOp;
+  const savedRef = useRef(onSaved);
+  savedRef.current = onSaved;
   // The home bar floats over a page that leaves room for it (0.43): the app is told where it sits, first in the page itself
   // (so nothing jumps as it opens) and then exactly, once the bar has been measured.
   const [firstInset] = useState<HostInset | null>(() => inset || null);
@@ -209,6 +211,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp }: {
         if (fits) {
           kv.current = next;
           if (!timer.current) timer.current = window.setTimeout(flush, 400);
+          savedRef.current?.();
           if (helping()) {
             let n = 0;
             try {

@@ -3138,7 +3138,7 @@ PV_JS = """() => {
   const lefts = new Set([...root.querySelectorAll('.pv-h, .pv-sub, .pv-lines li, .pv-price, .pv-small, .pv-legal')].filter(seen).map((e) => Math.round(e.getBoundingClientRect().left)));
   if (lefts.size > 1) out.push('words on ' + lefts.size + ' left edges: ' + [...lefts].join(', '));
   // Apple 3.1.2: the renewal terms sit by the button wherever a plan can be bought; links are 44 points to tap.
-  if (root.querySelector('.pv-go') && root.querySelector('.pv-switch, .pv-big') && !/Renews every (year|month) until you cancel/.test((root.querySelector('.pv-terms') || {}).textContent || '')) out.push('no renewal terms by the button');
+  if (root.querySelector('.pv-go') && root.querySelector('.pv-switch, .pv-big') && !/[Rr]enews every (year|month) until you cancel/.test((root.querySelector('.pv-terms') || {}).textContent || '')) out.push('no renewal terms by the button');
   for (const a of root.querySelectorAll('.pv-legal a, .pv-legal button')) if (a.getBoundingClientRect().height < 44) out.push('a legal link under 44 points: ' + a.textContent);
   return out;
 }"""
@@ -3162,7 +3162,11 @@ def pay_versions(browser, tag, width, height, dark):
             r.check(f'cleaned paywall {v}, {where}', shot=True)
         check('first')
         if v != 'c':
+            # what they are safe from comes before any price (orders C6), then the plans with the 3-day trial on Yearly
+            page.locator('.pv-go').click(); page.wait_for_selector('.pv-runup'); page.wait_for_timeout(500); check('run-up')
+            assert 'No payment due now' in page.locator('.pv-runup').inner_text(), 'the run-up says nothing is due now'
             page.locator('.pv-go').click(); page.wait_for_selector('.pv-p2'); page.wait_for_timeout(500); check('plans')
+            assert '3 days free' in page.locator('.pv-plansub').inner_text(), 'Yearly says it starts with 3 days free'
             page.locator('.pv-big button').first.click(); page.wait_for_timeout(400); check('monthly')
         page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(400)
         page.locator('.h-next-item').first.click(); page.wait_for_selector('.pv-p2', timeout=6000); page.wait_for_timeout(500); check('second app')
@@ -3239,6 +3243,8 @@ def phones_sizes(browser, devices=None):
                 page.wait_for_selector('.pv', timeout=10000); page.wait_for_timeout(1100)
                 check(f'paywall {v}, first app')
                 if v != 'c':
+                    page.locator('.pv-go').click(); page.wait_for_selector('.pv-runup', timeout=8000); page.wait_for_timeout(1100)
+                    check(f'paywall {v}, run-up')
                     page.locator('.pv-go').click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
                     check(f'paywall {v}, plans')
                 page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)

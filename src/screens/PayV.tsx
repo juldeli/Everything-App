@@ -273,11 +273,51 @@ export function FirstV({ v, onNext }: { v: V; onNext: () => void }) {
       </div>
       <div className="pv-sheet">
         <div className="pv-stack">
-          <h1 className="pv-h">Your app is ready</h1>
+          <h1 className="pv-h">{app ? `You just made ${app.name}` : 'Your app is ready'}</h1>
           {v === 'a' ? <PerkRows /> : <PerkNums />}
         </div>
         <div className="pv-foot">
           <Go label="See plans" onClick={() => (sfx('pick'), onNext())} />
+          <Legal />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What they are safe from, before any price (orders C6 and D, 21 Dec: a 3-day free trial on Yearly, Cal AI's way). */
+export const SAFE: [string, string][] = [
+  ['clock', 'Try Yearly free for 3 days'],
+  ['check', 'No payment due now'],
+  ['bell', 'We’ll remind you the day before it ends'],
+  ['shield', 'We fix anything, free. Cancel any time.'],
+];
+export function RunUp({ v, onNext }: { v: V; onNext: () => void }) {
+  const tools = useTools();
+  const app = tools[tools.length - 1];
+  const hc = useHeroColour(app);
+  return (
+    <div className={cx('scr pv', 'pv-' + v, 'pv-p1', 'pv-runup')} style={{ ['--hc' as string]: hc } as React.CSSProperties}>
+      <div className="pv-top">
+        <Close w="first" />
+        <Hero tool={app} size="big" />
+      </div>
+      <div className="pv-sheet">
+        <div className="pv-stack">
+          <h1 className="pv-h">Keep it, free for 3 days</h1>
+          <ul className="pv-perks">
+            {SAFE.map(([icon, text]) => (
+              <li key={icon}>
+                <span className="pv-tile">
+                  <LineIcon name={icon} size={18} />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="pv-foot">
+          <Go label="Continue" onClick={() => (sfx('pick'), onNext())} />
           <Legal />
         </div>
       </div>
@@ -294,10 +334,10 @@ export function PlansV({ v, w, wish }: { v: V; w: string; wish?: string }) {
   const head = wish ? wishHead(wish) : v === 'c' ? 'Make more apps like this' : 'Keep making apps';
   const sub = (
     <p className="pv-sub pv-plansub" key={tier}>
-      {tier === 'year' ? `${PRICE.year.perMonth}. Up to 20 apps, new apps first.` : 'Up to 10 apps. Change any app 10 times a month.'}
+      {tier === 'year' ? `3 days free, then ${PRICE.year.perMonth}. Up to 20 apps.` : 'Up to 10 apps. Change any app 10 times a month.'}
     </p>
   );
-  const terms = <p className="pv-small pv-terms">{tier === 'year' ? 'Renews every year' : 'Renews every month'} until you cancel. Cancel anytime in Settings.</p>;
+  const terms = <p className="pv-small pv-terms">{tier === 'year' ? 'After 3 days free, renews every year' : 'Renews every month'} until you cancel. Cancel anytime in Settings.</p>;
   if (v === 'c')
     return (
       <div className={cx('scr pv', 'pv-c', 'pv-p2')} style={{ ['--hc' as string]: hc } as React.CSSProperties}>

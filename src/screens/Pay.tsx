@@ -22,7 +22,7 @@ import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, confetti, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
-import { FirstV, PlansV, type V, payVersion, wishHead } from './PayV';
+import { FirstV, PlansV, RunUp, type V, payVersion, wishHead } from './PayV';
 import { AppPeek, markStyle, useLook, useOneLine } from './Home';
 
 type Paid = Exclude<Tier, 'free'>;
@@ -71,8 +71,21 @@ function Screen({ w }: { w: string }) {
 /** A cleaned version's first paywall: page 1 then the plans (A, B), or C's one page. */
 function FirstPick({ v }: { v: V }) {
   const [page, setPage] = useState(1);
-  if (v === 'c' || page === 2) return <PlansV v={v} w="first" />;
+  // Page 1 (their app), then what they are safe from (orders C6, a setting: ?runup=0 leaves it out), then the price.
+  if (v === 'c' || page === 3) return <PlansV v={v} w="first" />;
+  if (page === 2) return runUpOn() ? <RunUp v={v} onNext={() => setPage(3)} /> : <PlansV v={v} w="first" />;
   return <FirstV v={v} onNext={() => setPage(2)} />;
+}
+
+/** The run-up screen before the price, a setting kept for the visit (on unless ?runup=0). */
+function runUpOn(): boolean {
+  try {
+    const q = new URLSearchParams(location.search).get('runup');
+    if (q === '0' || q === '1') sessionStorage.setItem('runup', q);
+    return sessionStorage.getItem('runup') !== '0';
+  } catch {
+    return true;
+  }
 }
 
 /** Leave the paywall: back to their apps, the wish they held kept for later. */
