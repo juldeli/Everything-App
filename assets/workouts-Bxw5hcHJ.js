@@ -70,7 +70,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 :root.wo-minion .has-tabbar .ui-scroll { padding-bottom: calc(150px + var(--safe-bottom)); }
 
 /* the top row */
-.wo-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 6px; }
+.wo-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 14px; }
 .wo-top h1 { margin: 0; min-width: 0; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wo-top .acts { display: flex; gap: 8px; flex: none; }
 .wo-top .ui-roundbtn { width: 36px; height: 36px; box-shadow: var(--lift); }
@@ -117,9 +117,9 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-rts { display: grid; gap: 12px; padding: 0 var(--side); }
 @media (min-width: 640px) { .wo-rts { grid-template-columns: 1fr 1fr; } }
 .wo-rt { position: relative; padding: 16px 16px 16px; transition: transform var(--t-tick) var(--ease); }
-.wo-rt-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.wo-rt-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wo-rt-h b { font: 700 18px/23px var(--ui-font); min-width: 0; }
-.wo-rt-h button { flex: none; width: 34px; height: 30px; margin: -4px -6px 0 0; border-radius: 10px; display: grid; place-items: center; color: var(--ink2); }
+.wo-rt-h button { flex: none; width: 44px; height: 44px; margin: -11px -12px -11px 0; border-radius: 10px; display: grid; place-items: center; color: var(--ink2); }
 .wo-rt-h button:active { background: var(--fill); }
 .wo-rt p { margin: 6px 0 14px; font: 400 15px/20px var(--ui-font); color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wo-rt .ui-btn { width: 100%; height: 44px; font-size: 16px; }
@@ -1381,7 +1381,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       if ((v = b.getAttribute('data-xinfo')) != null && v !== '') { exInfo(A.ex[+v].e); return; }
     };
   }
-  function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  function grow(t) { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 'px'; }
   var needs = { w: ['kg', 'reps'], r: ['reps'], t: ['sec'], d: ['km'] };
   function tick(p) {
     var A = S.active, it = A.ex[p.i], s = it.sets[p.j], x = exOf(it.e), row = $('[data-row="' + p.i + ':' + p.j + '"]');

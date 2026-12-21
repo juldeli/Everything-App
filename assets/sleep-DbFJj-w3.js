@@ -86,8 +86,8 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-ring { position: relative; width: 210px; height: 210px; margin: 0 auto; display: grid; place-items: center; }
 .sl-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(135deg); }
 .sl-ring .arc { transition: stroke-dashoffset 900ms cubic-bezier(.2, .8, .2, 1); }
-.sl-ring div small { display: block; font: 600 12px/16px var(--ui-font); color: var(--ink2); letter-spacing: .02em; }
-.sl-ring div b { display: block; font: 800 64px/1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.sl-ring div small { display: block; margin-bottom: 4px; font: 600 13px/16px var(--ui-font); color: var(--ink2); }
+.sl-ring div b { display: block; font: 800 64px/1.08 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .sl-ring div span { display: block; margin-top: 4px; font: 600 16px/21px var(--ui-font); color: var(--accent); }
 .sl-hero .why { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
 .sl-hero .why svg.ui-i { width: 15px; height: 15px; }
@@ -222,7 +222,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 /* 17 December 2026: the leaders' depth (SleepWatch, ShutEye, Pillow, Sleep Cycle, Rise, AutoSleep, BetterSleep) */
 .sl-wk { margin: 6px calc(var(--side) - 4px) 0; }
 .sl-nav { margin-top: 2px; }
-.sl-subs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: -8px -6px 4px; }
+.sl-subs { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: -8px -6px 4px; }
 .sl-subs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 14px; transition: background var(--t-tick) linear; }
 .sl-subs button:active { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .sl-subs small { font: 500 12px/16px var(--ui-font); color: var(--ink2); }
@@ -418,7 +418,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
       <div class="sl-in">
         <div class="sl-top"><h1 class="ui-largetitle">Wind down</h1></div>
         <p class="sl-pnote" style="margin-top:0">Slow breathing tells your body it's time to rest. Follow the circle.</p>
-        <div class="sl-breath" id="br"><span class="ringo"></span><span class="orb" id="br-orb"></span><div><b id="br-say">Ready</b><span id="br-left"></span></div></div>
+        <div class="sl-breath" id="br"><span class="ringo"></span><span class="orb" id="br-orb" data-glow></span><div><b id="br-say">Ready</b><span id="br-left"></span></div></div>
         <div class="sl-bopts" id="br-opts"></div>
         <div style="display:flex;justify-content:center;margin-top:14px"><button class="ui-btn" type="button" id="br-go" style="height:48px;padding:0 30px">Start</button></div>
         <div id="sounds-wrap">
@@ -662,7 +662,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
       $('#night').innerHTML = '<div class="sl-hero">' + sky(k.length + new Date(k).getDate()) +
         '<div class="sl-subs" id="why">' + subs.map(function (x) { var v = Math.round(x[1] * 100); return '<button type="button" aria-label="' + x[0] + ' ' + v + ' out of 100. See how your score is worked out"><small>' + x[0] + '</small><span>' + ringSvg(x[1], 18, 3, scoreCol(v)) + v + icon('forward', 'sm') + '</span></button>'; }).join('') + '</div>' +
         '<div class="sl-ring"><svg viewBox="0 0 210 210" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--dusk)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="105" cy="105" r="92" fill="none" style="stroke:var(--fill2)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '"/><circle class="arc" cx="105" cy="105" r="92" fill="none" stroke="url(#sg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (C * arc).toFixed(2) + '" data-to="' + (C * arc * (1 - sc.total / 100)).toFixed(2) + '"/></svg>' +
-        '<div><small>SLEEP SCORE</small><b>' + sc.total + '</b><span>' + sc.label + '</span></div></div>' +
+        '<div><small>Sleep score</small><b>' + sc.total + '</b><span>' + sc.label + '</span></div></div>' +
         '<div class="sl-three"><div><small>Asleep</small><b>' + hmParts(asleep(n)) + '</b></div><div><small>In bed</small><b>' + hmParts(inBed(n)) + '</b></div><div><small>Sleep debt</small><b>' + hmParts(debtAt(k).ms) + '</b></div></div></div>' +
         '<div class="sl-card sl-tl">' + timeline(n) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
         (naps.length ? '<div class="sl-naps">' + naps.map(function (x, i) { return '<button type="button" class="sl-nap" data-nap="' + i + '"><span class="ic">' + icon('sun') + '</span><span><b>Nap at ' + clock(x.t) + '</b><small>' + mins(x.mins) + (x.mins <= 30 ? '' : ', a long one') + '</small></span>' + icon('forward') + '</button>'; }).join('') + '</div>' : '') +

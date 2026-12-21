@@ -71,7 +71,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-top .acts { display: flex; gap: 8px; flex: none; }
 .bg-top .ui-roundbtn { width: 36px; height: 36px; box-shadow: var(--lift); }
 .bg-top .ui-roundbtn svg.ui-i { width: 20px; height: 20px; }
-.bg-month { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) - 8px); }
+.bg-month { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) - 8px); margin-top: 6px; }
 .bg-month b { font: 700 17px/22px var(--ui-font); }
 .bg-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 24px var(--side) 10px; }
 .bg-h h2 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -0.01em; }
@@ -107,7 +107,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 
 /* groups and categories */
 .bg-group { margin: 14px var(--side) 0; overflow: hidden; }
-.bg-ghead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px 6px; text-align: left; }
+.bg-ghead { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 12px 14px 12px; text-align: left; }
 .bg-ghead svg.chev { width: 16px; height: 16px; color: var(--ink3); transition: transform var(--t-row) var(--ease); }
 .bg-group.shut .bg-ghead { padding-bottom: 12px; }
 .bg-group.shut .bg-ghead svg.chev { transform: rotate(-90deg); }
@@ -164,10 +164,11 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-f input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; text-align: right; color: var(--ink); font: 400 16px/21px var(--ui-font); padding: 0; }
 .bg-f input::placeholder { color: var(--ink3); }
 .bg-catgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 var(--side); }
-.bg-cg { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 2px 8px; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 500 12px/15px var(--ui-font); color: var(--ink2); text-align: center; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.bg-cg { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px 8px; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 500 12px/15px var(--ui-font); color: var(--ink2); text-align: center; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 :root[data-dark] .bg-cg { background: var(--fill); }
 .bg-cg span.ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .bg-cg span.ic svg.ui-i { width: 18px; height: 18px; }
+.bg-cg .nm { max-width: 100%; text-wrap: balance; } .bg-cg .nm.long { font-size: 10.5px; letter-spacing: -0.01em; } /* a long category wraps inside its tile (21 Dec) */
 .bg-cg.on { background: var(--accent); color: var(--accent-ink); }
 .bg-cg.on span.ic { background: rgba(255, 255, 255, .22); color: var(--accent-ink); }
 .bg-cg:active { transform: scale(.95); transition-duration: 60ms; }
@@ -290,6 +291,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 
 /* a calendar of spending (Money Manager's way) */
 .bg-view { margin: 12px var(--side) 0; }
+#tx-qwrap { margin-top: 10px; }
 .bg-calhead { display: flex; align-items: center; justify-content: space-between; padding: 12px calc(var(--side) - 8px) 2px; }
 .bg-calhead b { font: 700 17px/22px var(--ui-font); }
 .bg-cal { margin: 6px var(--side) 0; padding: 10px 8px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 2px; }
@@ -849,7 +851,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       '<div class="bg-h"><h2>' + (AD.kind === 'in' ? 'Where it goes' : 'Category') + '</h2><span id="ad-left"></span></div>' +
       '<div class="bg-catgrid" id="ad-cats">' + tiles.map(function (c) {
         var on = AD.kind === 'in' ? (AD.cat || '') === c.id : AD.cat === c.id, av = c.id ? available(m, c.id) : ready(m);
-        return '<button type="button" class="bg-cg' + (on ? ' on' : '') + '" data-c="' + c.id + '"><span class="ic">' + icon(c.ic || 'list') + '</span><span class="nm">' + esc(c.name) + '</span><em>' + money(av, { whole: true }) + '</em></button>';
+        return '<button type="button" class="bg-cg' + (on ? ' on' : '') + '" data-c="' + c.id + '"><span class="ic">' + icon(c.ic || 'list') + '</span><span class="nm' + (/\\S{12,}/.test(c.name) ? ' long' : '') + '">' + esc(c.name) + '</span><em>' + money(av, { whole: true }) + '</em></button>';
       }).join('') + '</div>' +
       (S.accs.length && UI.on('acc') ? '<div class="bg-h"><h2>' + (AD.kind === 'in' ? 'Paid into' : 'Paid from') + '</h2></div><div class="bg-accpick" id="ad-acc">' + [{ id: '', name: 'No account' }].concat(S.accs).map(function (a) { var on = (AD.acc || '') === a.id; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-acc="' + a.id + '" aria-pressed="' + on + '">' + esc(a.name) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="bg-fields"><label class="bg-f"><span>' + (AD.kind === 'in' ? 'From' : 'Paid to') + '</span><input id="ad-payee" maxlength="40" autocomplete="off" enterkeyhint="next" placeholder="' + (AD.kind === 'in' ? 'Like Salary' : 'Like Supermarket') + '" value="' + esc(AD.payee) + '"></label>' +
@@ -1071,7 +1073,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
       var r = 60, C = 2 * Math.PI * r, off = 0, gap = parts.length > 1 ? 2.5 : 0, segs = '';
       parts.forEach(function (p, i) { var len = Math.max(0.5, p.v / R.out * C - gap); segs += '<circle cx="75" cy="75" r="' + r + '" fill="none" stroke-width="20" style="stroke:' + SLICE[i] + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>'; off += p.v / R.out * C; });
       $('#r-donut').innerHTML = '<div class="d"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="60" fill="none" stroke-width="20" style="stroke:var(--fill)"/>' + segs + '</svg><div><b>' + money(R.out, { whole: true }) + '</b><small>spent</small></div></div>' +
-        '<div class="bg-leg">' + parts.map(function (p, i) { return '<div' + (p.id && p.id !== 'none' ? ' data-rc="' + p.id + '" role="button" tabindex="0"' : '') + '><i style="background:' + SLICE[i] + '"></i><span>' + esc(p.name) + '</span><span>' + Math.round(p.v / R.out * 100) + '%</span></div>'; }).join('') + '</div>';
+        '<div class="bg-leg">' + parts.map(function (p, i) { return '<div><i style="background:' + SLICE[i] + '"></i><span>' + esc(p.name) + '</span><span>' + Math.round(p.v / R.out * 100) + '%</span></div>'; }).join('') + '</div>';
       $$('#r-donut [data-rc]').forEach(function (el) { el.onclick = function () { V.m = m; renderPlan(); openCat(el.getAttribute('data-rc')); }; });
     }
     // each day of the month

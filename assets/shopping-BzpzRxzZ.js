@@ -118,7 +118,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
 .sp-cat-h em svg { width: 16px; height: 16px; }
 .sp-cat-h b { font: 800 18px/24px var(--ui-display); letter-spacing: -0.01em; }
 .sp-cat-h span { margin-left: auto; font: 500 14px/18px var(--ui-font); color: var(--ink3); }
-.sp-cat-h.sm { margin: 16px 0 8px; }
+.sp-cat-h.sm { margin: 16px 0 8px; gap: 12px; } /* small headings keep their words on the big ones' line (21 Dec) */
 .sp-cat-h.sm em { width: 22px; height: 22px; border-radius: 7px; }
 .sp-cat-h.sm em svg { width: 14px; height: 14px; }
 .sp-cat-h.sm b { font: 700 15px/20px var(--ui-font); color: var(--ink2); letter-spacing: 0; }
@@ -130,7 +130,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
 .sp-tile:active { transform: scale(.94); }
 .sp-tile > svg { width: 34%; height: auto; max-width: 40px; flex: none; }
 .sp-tile .ph { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
-.sp-tile b { max-width: 100%; font: 700 14px/17px var(--ui-font); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.sp-tile b { max-width: 100%; font: 700 14px/17px var(--ui-font); overflow-wrap: anywhere; text-wrap: balance; }
 .sp-tile small { display: block; max-width: 100%; font: 600 12px/15px var(--ui-font); opacity: .92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-tile .pr { position: absolute; left: 7px; top: 7px; padding: 2px 6px; border-radius: 8px; background: rgba(0, 0, 0, .18); font: 700 11px/14px var(--ui-font); font-variant-numeric: tabular-nums; }
 .sp-tile.off { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }

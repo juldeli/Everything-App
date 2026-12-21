@@ -53,7 +53,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
-:root { --per: #e5446d; --per-soft: #fde3ea; --fert: #1ea995; --fert-soft: #dcf5f1; --ovu: #7c5cf0; --ovu-soft: #ece6ff; --lift: 0 1px 2px rgba(43, 21, 32, .04), 0 8px 22px rgba(43, 21, 32, .06); }
+:root { --per: #d6365f; --per-soft: #fde3ea; --fert: #1ea995; --fert-soft: #dcf5f1; --ovu: #7c5cf0; --ovu-soft: #ece6ff; --lift: 0 1px 2px rgba(43, 21, 32, .04), 0 8px 22px rgba(43, 21, 32, .06); }
 :root[data-dark] { --per-soft: color-mix(in srgb, var(--per) 26%, var(--surface)); --fert-soft: color-mix(in srgb, var(--fert) 24%, var(--surface)); --ovu-soft: color-mix(in srgb, var(--ovu) 26%, var(--surface)); --lift: none; }
 .pd-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle, .ui-title1, .ui-title2 { font-weight: 800; }
@@ -112,7 +112,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-sechead h2 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -0.02em; }
 .pd-sechead span { font: 500 13px/16px var(--ui-font); color: var(--ink2); }
 .pd-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 var(--side); }
-.pd-qb { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 4px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 13px/16px var(--ui-font); transition: transform var(--t-tick) var(--ease); min-width: 0; }
+.pd-qb { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 12.5px/16px var(--ui-font); transition: transform var(--t-tick) var(--ease); min-width: 0; }
 .pd-qb:active { transform: scale(.94); transition-duration: 60ms; }
 .pd-qb .t { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; }
 .pd-qb .t svg { width: 30px; height: 30px; }
@@ -217,7 +217,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-ic small::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
 .pd-ic b { font: 800 19px/24px var(--ui-display); letter-spacing: -0.01em; }
 .pd-ic span { font: 500 14px/19px var(--ui-font); color: var(--ink2); }
-.pd-gp { margin: 0; font: 500 15px/21px var(--ui-font); color: var(--ink); }
+.pd-gp { margin: 0; padding: 14px 16px; font: 500 15px/21px var(--ui-font); color: var(--ink); }
 </style>
 </head>
 <body>

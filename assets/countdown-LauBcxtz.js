@@ -168,10 +168,11 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
 .cd-two > * { flex: 1; min-width: 0; }
 .cd-more { padding: 22px var(--side) 0; }
 .cd-more .ui-title3 { margin: 0 0 10px; }
-.cd-qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cd-qtile { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 14px; border-radius: 16px; background: color-mix(in srgb, var(--qc) 12%, var(--surface)); color: var(--ink); font: 600 16px/20px var(--ui-font); text-align: left; transition: transform var(--t-tick) var(--ease); }
+.cd-qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cd-qtile { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 0 12px; border-radius: 16px; background: color-mix(in srgb, var(--qc) 12%, var(--surface)); color: var(--ink); font: 600 16px/20px var(--ui-font); text-align: left; transition: transform var(--t-tick) var(--ease); }
+.cd-qtile .l { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cd-qtile:active { transform: scale(.97); }
-.cd-qtile .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--qc); color: #fff; flex: none; }
+.cd-qtile .ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--qc); color: #fff; flex: none; }
 .cd-qtile .ic svg.ui-i { width: 19px; height: 19px; }
 .cd-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
@@ -606,7 +607,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     wire('#next'); wire('#list'); wire('#ups'); wireMore();
   }
   function moreTiles(n) {
-    return '<div class="cd-more"><h2 class="ui-title3">' + (n ? 'Something else to look forward to?' : 'Something to look forward to?') + '</h2><div class="cd-qgrid">' + QUICK.map(function (x, i) { return '<button class="cd-qtile" type="button" data-qq="' + i + '" style="--qc:' + x[2] + '"><span class="ic">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + (UI.on('hols') ? '<button class="cd-qtile" type="button" data-hols style="--qc:#f5b301"><span class="ic">' + icon('star') + '</span>Holidays</button>' : '') + (UI.on('up') ? '<button class="cd-qtile" type="button" data-qup style="--qc:#34c759"><span class="ic">' + icon('history') + '</span>Days since</button>' : '') + '</div></div>';
+    return '<div class="cd-more"><h2 class="ui-title3">' + (n ? 'Something else to look forward to?' : 'Something to look forward to?') + '</h2><div class="cd-qgrid">' + QUICK.map(function (x, i) { return '<button class="cd-qtile" type="button" data-qq="' + i + '" style="--qc:' + x[2] + '"><span class="ic">' + icon(x[1]) + '</span><span class="l">' + x[0] + '</span></button>'; }).join('') + (UI.on('hols') ? '<button class="cd-qtile" type="button" data-hols style="--qc:#f5b301"><span class="ic">' + icon('star') + '</span><span class="l">Holidays</span></button>' : '') + (UI.on('up') ? '<button class="cd-qtile" type="button" data-qup style="--qc:#34c759"><span class="ic">' + icon('history') + '</span><span class=\\"l\\">Days since</span></button>' : '') + '</div></div>';
   }
   function wireMore() {
     $$('[data-qq]').forEach(function (b) { b.onclick = function () { openEd(null); var c = $('#e-quick [data-q="' + b.getAttribute('data-qq') + '"]'); if (c) c.click(); }; });

@@ -239,7 +239,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-digits { margin-top: 10px; font: 300 56px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .iv-digits small { font-size: 34px; color: var(--ink2); }
 .iv-clkbtns { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
-.iv-cb { width: 82px; height: 82px; border-radius: 50%; display: grid; place-items: center; font: 600 17px/1 var(--ui-font); background: var(--fill); color: var(--ink); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fill); transition: transform var(--t-tick) var(--ease), background var(--t-tick) linear; }
+.iv-cb { width: 82px; height: 82px; border-radius: 50%; display: grid; place-items: center; font: 600 15px/1 var(--ui-font); background: var(--fill); color: var(--ink); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fill); transition: transform var(--t-tick) var(--ease), background var(--t-tick) linear; }
 .iv-cb:active { transform: scale(.93); }
 .iv-cb.go { background: color-mix(in srgb, #1fa67a 18%, var(--surface)); color: color-mix(in srgb, #1fa67a var(--deep), var(--mixk)); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, #1fa67a 18%, var(--surface)); }
 .iv-cb.stop { background: color-mix(in srgb, #e5484d 16%, var(--surface)); color: color-mix(in srgb, #e5484d var(--deep), var(--mixk)); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, #e5484d 16%, var(--surface)); }

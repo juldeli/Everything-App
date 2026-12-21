@@ -39,8 +39,8 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-next::before { content: ''; position: absolute; right: -40px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: color-mix(in srgb, var(--t) 12%, transparent); }
 .rv-next small { font: 700 13px/17px var(--ui-font); opacity: .85; position: relative; }
 .rv-next b { display: block; font: 800 24px/1.12 var(--ui-display); letter-spacing: -0.02em; position: relative; overflow-wrap: anywhere; }
-.rv-next span { display: block; font: 500 15px/20px var(--ui-font); opacity: .86; position: relative; }
-.rv-next .days { text-align: right; position: relative; grid-row: 1 / span 3; grid-column: 2; align-self: center; }
+.rv-next span { display: block; font: 500 15px/20px var(--ui-font); position: relative; }
+.rv-next .days { text-align: right; position: relative; grid-row: 1 / span 3; grid-column: 2; align-self: center; opacity: 1; }
 .rv-next .days em { display: block; font: 800 54px/1 var(--ui-display); font-style: normal; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .rv-next .days i { font-style: normal; font: 700 14px/18px var(--ui-font); opacity: .85; }
 

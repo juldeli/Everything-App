@@ -153,7 +153,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-help small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .md-help em { font: 800 17px/1 var(--ui-font); font-style: normal; color: var(--accent); font-variant-numeric: tabular-nums; }
 .md-badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
-.md-bd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: center; }
+.md-bd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: center; }
 .md-bd svg { width: 46px; height: 46px; }
 .md-bd b { font: 600 12px/15px var(--ui-font); }
 .md-bd small { font: 500 11px/14px var(--ui-font); color: var(--ink2); }

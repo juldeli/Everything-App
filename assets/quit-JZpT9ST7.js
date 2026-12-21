@@ -188,6 +188,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 .qt-preset { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 16px/20px var(--ui-font); color: var(--ink); text-align: left; min-width: 0; }
 .qt-preset .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex: none; color: #fff; }
 .qt-preset .ic svg.ui-i { width: 20px; height: 20px; }
+.qt-preset { gap: 10px; padding: 14px 12px; } .qt-preset .nm { min-width: 0; text-wrap: balance; } /* long names wrap inside the tile, never against its side (21 Dec) */
 #home.qt-new .ui-tabbar { display: none; }
 .qt-nowins [data-tab=wins] { display: none !important; }
 #home.qt-new .ui-scroll { padding-bottom: calc(32px + var(--safe-bottom)); }
@@ -321,8 +322,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 .qt-cost .ui-input { width: 100%; }
 .qt-photo { display: grid; place-items: center; width: calc(100% - var(--side) * 2); margin: 12px var(--side) 0; height: 150px; border-radius: 18px; background: var(--fill) center / cover no-repeat; color: var(--ink2); font: 600 15px/20px var(--ui-font); }
 .qt-epresets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 var(--side); }
-.qt-epresets button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; border-radius: 16px; background: var(--fill); color: var(--ink); font: 600 12px/15px var(--ui-font); min-width: 0; }
-.qt-epresets button span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qt-epresets button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; background: var(--fill); color: var(--ink); font: 600 12px/15px var(--ui-font); min-width: 0; }
+.qt-epresets button span:last-child { max-width: 100%; text-wrap: balance; text-align: center; } /* two short lines, never cut or against the side (21 Dec) */
 .qt-epresets button .ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
 .qt-epresets button .ic svg.ui-i { width: 18px; height: 18px; }
 .qt-epresets button.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
@@ -1047,7 +1048,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     celebrateSoon();
   }
   function renderPresets() {
-    $('#presets').innerHTML = PRESETS.map(function (p, i) { return '<button class="qt-preset" type="button" data-p="' + i + '"><span class="ic" style="background:' + p.c + '">' + icon(p.i) + '</span>' + esc(p.n) + '</button>'; }).join('');
+    $('#presets').innerHTML = PRESETS.map(function (p, i) { return '<button class="qt-preset" type="button" data-p="' + i + '"><span class="ic" style="background:' + p.c + '">' + icon(p.i) + '</span><span class="nm">' + esc(p.n) + '</span></button>'; }).join('');
     $$('#presets [data-p]').forEach(function (b) { b.onclick = function () { openEdit(null, PRESETS[+b.getAttribute('data-p')]); }; });
   }
   function renderChips() {

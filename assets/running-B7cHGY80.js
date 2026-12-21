@@ -56,7 +56,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-rb:active { transform: scale(.9); transition-duration: 60ms; }
 .rn-rb svg.ui-i { width: 21px; height: 21px; }
 .rn-sec { margin-top: 28px; }
-.rn-sh { display: flex; align-items: baseline; justify-content: space-between; padding: 0 var(--side); margin-bottom: 10px; }
+.rn-sh { display: flex; align-items: baseline; justify-content: space-between; padding: 0 var(--side); margin-bottom: 14px; }
 .rn-sh h2 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -.01em; }
 .rn-sh span { font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 

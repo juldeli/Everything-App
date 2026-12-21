@@ -86,7 +86,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-goal .stack { position: relative; width: 74px; height: 64px; flex: none; }
 
 /* currently reading */
-.bk-now { display: flex; gap: 16px; overflow-x: auto; padding: 4px var(--side) 10px; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); scrollbar-width: none; }
+.bk-now { display: flex; gap: 16px; overflow-x: auto; padding: 4px var(--side) 24px; margin-bottom: -14px; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); scrollbar-width: none; }
 .bk-now::-webkit-scrollbar { display: none; }
 .bk-cur { flex: none; width: 100%; display: flex; gap: 16px; scroll-snap-align: start; text-align: left; color: var(--ink); }
 .bk-cur.many { width: calc(100% - 34px); }
@@ -786,17 +786,19 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   function renderShelf() {
     var read = on('read').slice().sort(function (a, b) { return (b.done || '').localeCompare(a.done || ''); }), el = $('#shelf');
     $('#shelf-s').textContent = read.length ? plural(read.length, 'book') + ' read' : '';
-    if (!read.length) { el.innerHTML = '<div class="none">Books you finish stand here.<br>Tap + to add one you\\'ve read.</div><div class="bk-row" style="min-height:10px"></div><div class="bk-shelfpad"></div>'; return; }
+    if (!read.length) { ['role', 'tabindex', 'aria-label', 'data-art'].forEach(function (a) { el.removeAttribute(a); }); el.onclick = null; el.innerHTML = '<div class="none">Books you finish stand here.<br>Tap + to add one you\\'ve read.</div><div class="bk-row" style="min-height:10px"></div><div class="bk-shelfpad"></div>'; return; }
     var width = Math.max(280, el.clientWidth - 24 || 320), rows = [], cur = [], used = 0;
     read.slice(0, 40).forEach(function (b) { var w = Math.max(18, Math.min(34, Math.round((b.pages || 300) / 14))); if (used + w + 3 > width - 46 && cur.length) { rows.push(cur); cur = []; used = 0; } cur.push([b, w]); used += w + 3; });
     if (cur.length) rows.push(cur); rows = rows.slice(0, 3);
     el.innerHTML = rows.map(function (r, ri) {
       return '<div class="bk-row">' + r.map(function (x, i) {
         var b = x[0], h2 = hash(b.title + '|' + b.author), p = PAL[h2 % PAL.length], ht = 92 + (h2 >> 5) % 26, lean = ri === 0 && i === r.length - 1 && r.length > 4;
-        return '<button type="button" class="bk-spine' + (lean ? ' bk-lean' : '') + '" data-open="' + b.id + '" style="width:' + x[1] + 'px;height:' + ht + 'px;background:' + p[0] + ';color:' + p[1] + '" aria-label="' + esc(b.title) + '"><i style="top:8px"></i><i style="bottom:8px"></i><span>' + esc(b.title) + '</span></button>';
+        return '<span class="bk-spine' + (lean ? ' bk-lean' : '') + '" style="width:' + x[1] + 'px;height:' + ht + 'px;background:' + p[0] + ';color:' + p[1] + '"><i style="top:8px"></i><i style="bottom:8px"></i><span>' + esc(b.title) + '</span></span>';
       }).join('') + (ri === rows.length - 1 ? '<svg class="bk-plant" viewBox="0 0 34 60" aria-hidden="true"><path d="M17 40c-2-10-10-14-14-12 2 6 8 10 14 12zM17 40c1-12 8-18 13-17-1 7-7 13-13 17zM17 42c0-10-3-18-1-26 3 8 3 16 1 26z" fill="#4f8f5a"/><path d="M8 40h18l-2 18H10z" fill="#d9e2e6"/><path d="M8 40h18v3H8z" fill="#bfcbd1"/></svg>' : '') + '</div>';
     }).join('') + '<div class="bk-shelfpad"></div>';
-    $$('#shelf [data-open]').forEach(function (b) { b.onclick = function () { openBook(b.getAttribute('data-open')); }; });
+    // the shelf is a drawing of the books read; a tap opens the Read shelf, where each book is a full-size cell
+    el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'Books you\\'ve read'); el.setAttribute('data-art', '');
+    el.onclick = function () { S.shelf = 'read'; save(); renderGrid(); var t = $('#shelves'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   }
   function renderGrid() {
     if (S.shelf.indexOf('l:') === 0 && (!UI.on('lists') || !listOf(S.shelf.slice(2)))) S.shelf = 'want';

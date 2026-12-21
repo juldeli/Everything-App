@@ -44,7 +44,7 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 .mb-wx[data-k=storm], .mb-band[data-k=storm] { --sky1: #3d4660; --sky2: #6c7591; }
 .mb-wx[data-night], .mb-band[data-night] { --sky1: #1d2a54; --sky2: #3b4f86; }
 .mb-wx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 15px/20px var(--ui-font); }
-.mb-wx-head .pl { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 30px; margin: -5px 0 -5px -8px; padding: 0 10px 0 8px; border-radius: 15px; color: #fff; font: 600 15px/1 var(--ui-font); }
+.mb-wx-head .pl { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 44px; margin: -12px 0 -12px -8px; padding: 0 10px 0 8px; border-radius: 15px; color: #fff; font: 600 15px/1 var(--ui-font); }
 .mb-wx-head .pl:active { background: rgba(255, 255, 255, .16); }
 .mb-wx-head .pl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mb-wx-head .pl svg { width: 16px; height: 16px; flex: none; }
@@ -154,10 +154,11 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 .mb-team-top { display: flex; align-items: center; gap: 14px; padding: 16px; }
 .mb-crest { width: 52px; height: 58px; flex: none; }
 .mb-crest svg { width: 100%; height: 100%; display: block; }
-.mb-team-top b { display: block; font: 800 19px/24px var(--ui-display); }
+.mb-team-top b { display: block; font: 800 19px/24px var(--ui-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-team-top > span { min-width: 0; }
 .mb-team-top small { display: block; margin-top: 2px; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
 .mb-game { margin: 0 16px; padding: 12px 14px; border-radius: 16px; background: var(--fill); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; text-align: center; }
-.mb-game .side b { display: block; font: 700 15px/20px var(--ui-font); overflow-wrap: anywhere; }
+.mb-game .side b { display: block; font: 700 15px/20px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mb-game .side small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink3); }
 .mb-game .mid { font: 800 22px/26px var(--ui-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mb-game .mid small { display: block; font: 600 12px/16px var(--ui-font); color: var(--accent); }
