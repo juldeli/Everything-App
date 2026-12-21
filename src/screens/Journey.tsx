@@ -1175,7 +1175,13 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           {d.model && d.state === 'done' && <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(retitle(d.text, appName), {}, undefined, null, font || null, accent)} />}
         </span>
       </div>
-      <div className="scr-body">{body}</div>
+      {/* Each step comes in with a short fade and rise, so moving between questions is a move, not a swap (21 Dec: the
+          frame-by-frame recording from Make it to the app showed every step and the wait arriving in one frame). */}
+      <div className="scr-body">
+        <div className="jn-step" key={where.current.startsWith('question') ? where.current.split(' of ')[0] : where.current}>
+          {body}
+        </div>
+      </div>
       {foot && <div className="scr-foot">{foot}</div>}
       <FirstSheet
         spec={brief.first}

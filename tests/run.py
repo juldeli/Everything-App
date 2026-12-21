@@ -3032,7 +3032,7 @@ def kind_questions(browser, tag, width, height, dark):
     r.check('the wait, in the app\'s colours', shot=True)
     w = page.evaluate("""() => { const j = document.querySelector('.jn-waiting'); const cs = getComputedStyle(j);
       const st = document.querySelector('.jn-stage').getBoundingClientRect(), kp = document.querySelector('.kp').getBoundingClientRect(), ph = document.querySelector('.jn-bigphone').getBoundingClientRect();
-      return { bg: cs.backgroundImage, head: document.querySelector('.jn-wait .jn-ask').textContent, tick: !!document.querySelector('.jn-tick'), kp: Math.round(kp.height), ph: Math.round(ph.height), phw: Math.round(ph.width), stage: Math.round(st.height), strip: getComputedStyle(document.querySelector('.jn-strip')).display, h: innerHeight }; }""")
+      return { bg: getComputedStyle(j, '::before').backgroundImage, head: document.querySelector('.jn-wait .jn-ask').textContent, tick: !!document.querySelector('.jn-tick'), kp: Math.round(kp.height), ph: Math.round(ph.height), phw: Math.round(ph.width), stage: Math.round(st.height), strip: getComputedStyle(document.querySelector('.jn-strip')).display, h: innerHeight }; }""")
     assert w['head'].startswith('Building ') and w['tick'] and w['strip'] == 'none', 'the wait says what it builds and what is going in, without the strip above: ' + str(w)
     assert 'gradient' in w['bg'], 'the wait takes the app\'s colours, never a plain page: ' + w['bg'][:80]
     assert w['kp'] >= 140 and w['stage'] >= w['h'] * 0.24 and w['phw'] >= 150, 'the game and the phone get real room: ' + str(w)

@@ -2007,7 +2007,10 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .h-next.is-low .h-next-phone { top: calc(12px + var(--tt, 18px) + 8px); }
 /* ---------- The wait while an app is written: C, in their app's colours (Julian's pick, 20 Dec 2026) ---------- */
 .jn.jn-waiting { --ink: var(--wink); --ink2: color-mix(in srgb, var(--wink) 68%, var(--wbg)); --card: color-mix(in srgb, var(--wink) 10%, var(--wbg));
-  color: var(--wink); background: radial-gradient(130% 60% at 50% 34%, color-mix(in srgb, var(--wacc) 30%, var(--wbg)) 0%, transparent 70%), linear-gradient(180deg, var(--wbg), color-mix(in srgb, var(--wacc) 12%, var(--wbg))); }
+  color: var(--wink); position: relative; isolation: isolate; }
+/* The app's colours wash in over Everything's paper instead of arriving in one frame (21 Dec). */
+.jn.jn-waiting::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; animation: jn-wash .6s cubic-bezier(.2,.8,.2,1) both; background: radial-gradient(130% 60% at 50% 34%, color-mix(in srgb, var(--wacc) 30%, var(--wbg)) 0%, transparent 70%), linear-gradient(180deg, var(--wbg), color-mix(in srgb, var(--wacc) 12%, var(--wbg))); }
+@keyframes jn-wash { from { opacity: 0; } }
 .jn-waiting .jn-strip { display: none; }
 .jn-waiting .scr-top .t-name { opacity: 0; }
 .jn-waiting .scr-foot .k-slab { background: color-mix(in srgb, var(--wink) 10%, transparent); color: var(--wink); }
@@ -2114,3 +2117,16 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
    never more than 58% of it shows above the card's edge. */
 .h-ban .h-peek, .h-bans .h-ban .h-peek { top: max(16px, calc(100cqh + 32px - var(--pw) * 1.2135)) !important; }
 @media (max-height: 700px) { .h-ban .h-peek, .h-bans .h-ban .h-peek { top: max(14px, calc(100cqh + 28px - var(--pw) * 1.2135)) !important; } }
+
+/* ---------- Journey steps move in (21 Dec 2026) ---------- */
+.jn-step { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: jn-step .26s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes jn-step { from { opacity: 0; transform: scale(0.985); } }
+@media (prefers-reduced-motion: reduce) { .jn-step { animation-duration: .12s; } .jn-step { animation-name: jn-fade; } .jn.jn-waiting::before { animation-duration: .15s; } }
+@keyframes jn-fade { from { opacity: 0; } }
+/* A closing sheet slides back the way it came (21 Dec 2026). */
+.k-sheet-wrap.is-out { pointer-events: none; animation: k-fade-out 0.18s ease-in forwards; }
+.k-sheet-wrap.is-out .k-sheet { animation: k-up-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; }
+.k-sheet-wrap.is-top.is-out .k-sheet { animation-name: k-down-out; }
+@keyframes k-fade-out { to { opacity: 0; } }
+@keyframes k-up-out { to { transform: translateY(48px); opacity: 0; } }
+@keyframes k-down-out { to { transform: translateY(-48px); opacity: 0; } }

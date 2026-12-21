@@ -103,23 +103,43 @@ export function Sheet({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-  if (!open) return null;
+  // A sheet slides away when it closes instead of vanishing in one frame (21 Dec: the recording from Make it to the app
+  // showed the AI question disappear at once). What it showed is kept for the 180 ms it takes. Not in automated tests,
+  // which count sheets the moment they close (as screen changes are not animated there either).
+  const [leaving, setLeaving] = useState(false);
+  const last = useRef<{ children: ReactNode; title?: string; action?: ReactNode }>({ children, title, action });
+  if (open) last.current = { children, title, action };
+  const was = useRef(open);
+  useEffect(() => {
+    const quiet = (navigator as Navigator & { webdriver?: boolean }).webdriver || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (was.current && !open && !quiet) {
+      setLeaving(true);
+      const t = window.setTimeout(() => setLeaving(false), 180);
+      was.current = open;
+      return () => window.clearTimeout(t);
+    }
+    was.current = open;
+    if (open) setLeaving(false);
+  }, [open]);
+  if (!open && !leaving) return null;
+  const shown = open ? { children, title, action } : last.current;
   return createPortal(
     <div
-      className={cx('k-sheet-wrap', top && 'is-top', full && 'is-full')}
+      className={cx('k-sheet-wrap', top && 'is-top', full && 'is-full', !open && 'is-out')}
+      aria-hidden={!open || undefined}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="k-sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="k-sheet" role="dialog" aria-modal="true" aria-label={shown.title}>
         <div className="k-sheet-head">
-          <h2 className="h2 clip">{title}</h2>
-          {action}
+          <h2 className="h2 clip">{shown.title}</h2>
+          {shown.action}
           <IconBtn label="Close" sound="back" onClick={onClose}>
             <I.close />
           </IconBtn>
         </div>
-        <div className="k-sheet-body">{children}</div>
+        <div className="k-sheet-body">{shown.children}</div>
       </div>
     </div>,
     appEl(),
