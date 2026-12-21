@@ -1,4 +1,5 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
+import { PROMISE, STEPS, promiseOn } from '../lib/promise';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
@@ -936,6 +937,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
     go('make', { k: uid() });
   };
   const chips = suggest(wish);
+  const promise = promiseOn();
   return (
     <div className="scr h-start h-v2">
       <div className="scr-body">
@@ -956,8 +958,18 @@ export function Start({ preview = false }: { preview?: boolean }) {
         <div className="h-sglow" aria-hidden="true" style={{ ['--g' as string]: EXAMPLES[at].glow } as React.CSSProperties} />
         <Showcase at={at} onStep={step} />
         <Dots at={at} n={EXAMPLES.length} />
-        <h1 className="h-make">Make me a…</h1>
+        {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
         <AskBox wish={wish} setWish={setWish} hint={EXAMPLES[at].words} onGo={() => begin(wish)} />
+        {promise && !wish.trim() && (
+          <ol className="h-steps" aria-label="How it works">
+            {STEPS.map((t, i) => (
+              <li key={t}>
+                <b>{i + 1}</b>
+                {t}
+              </li>
+            ))}
+          </ol>
+        )}
         {/* Say what the buttons are for (Maxwell, 20 Dec: "it's unclear what the bottom four things are"). */}
         <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : '\u00a0'}</p>
         <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence">

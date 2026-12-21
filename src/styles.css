@@ -2130,3 +2130,10 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 @keyframes k-fade-out { to { opacity: 0; } }
 @keyframes k-up-out { to { transform: translateY(48px); opacity: 0; } }
 @keyframes k-down-out { to { transform: translateY(-48px); opacity: 0; } }
+
+/* One promise (orders A, 21 Dec), behind ?promise=1: the sentence as the headline, the three steps under the box. */
+.h-v2 .h-make.h-promise { font-size: 25px; line-height: 1.12; text-wrap: balance; }
+.h-steps { list-style: none; display: flex; gap: 6px; margin: 10px 0 0; padding: 0; flex: none; position: relative; z-index: 1; }
+.h-steps li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; font: 500 12.5px/15px var(--font); color: var(--ink2); }
+.h-steps b { flex: none; width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--h-ink); color: var(--bg, #fff); font: 700 11px/1 var(--font); }
+@media (max-height: 700px) { .h-v2 .h-make.h-promise { font-size: 22px; } .h-steps { margin-top: 8px; } }
