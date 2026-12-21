@@ -46,7 +46,9 @@ window.host = {
 REACH = r"""
 (el) => { const r = el.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = r.top + r.height / 2;
   const t = y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
-  if (!t || !(t === el || el.contains(t))) el.scrollIntoView({ block: 'center', inline: 'nearest' }); }
+  // a control cut by the bottom or top of the screen is scrolled into view first, as a person would (21 Dec: the water
+  // challenge card half below the screen was tapped in the gap under the floating tab bar)
+  if (!t || !(t === el || el.contains(t)) || r.bottom > innerHeight + 1 || r.top < -1) el.scrollIntoView({ block: 'center', inline: 'nearest' }); }
 """
 
 # What a control is: buttons and links, and anything drawn with a pointer that is the outermost such thing. Only what is on top at its centre.
@@ -737,7 +739,7 @@ ICON = r"""
     const mx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), my = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
     if (document.elementsFromPoint(mx, my).some((u) => !u.contains(b) && !b.contains(u) && (u.closest('svg') || /^(IMG|CANVAS|VIDEO)$/i.test(u.tagName) || getComputedStyle(u).backgroundImage !== 'none'))) continue;
     const layers = []; let pic = false;
-    for (let a = svg.parentElement; a && a.nodeType === 1; a = a.parentElement) { const st = getComputedStyle(a); if (st.backgroundImage && st.backgroundImage !== 'none') { pic = true; break; } const c = toColor(st.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 0.95) break; } }
+    for (let a = svg.parentElement; a && a.nodeType === 1; a = a.parentElement) { const st = getComputedStyle(a); if (st.backgroundImage && st.backgroundImage !== 'none') { pic = true; break; } let pf = null; for (const q of ['::before', '::after']) { const ps = getComputedStyle(a, q); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue; const pc = toColor(ps.backgroundColor); if (pc && pc.a >= 0.5 && parseFloat(ps.width) >= r.width * 0.8 && parseFloat(ps.height) >= r.height * 0.8) { pf = pc; break; } } if (pf) { layers.push(pf); if (pf.a >= 0.95) break; } /* a disc drawn by ::before behind the icon is its background (21 Dec) */ const c = toColor(st.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 0.95) break; } }
     if (pic) continue;
     let bg = { r: 255, g: 255, b: 255, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) bg = mix(layers[i], bg);
     ic.a *= o; const fg = mix(ic, bg), L1 = lum(fg), L2 = lum(bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);

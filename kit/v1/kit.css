@@ -57,6 +57,9 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-footnote { font: 400 13px/18px var(--ui-font); color: var(--ink2); margin: 0; letter-spacing: 0; }
 .ui-caption { font: 500 12px/16px var(--ui-font); color: var(--ink3); margin: 0; letter-spacing: 0; }
 .ui-largetitle, .ui-title1, .ui-title2, .ui-title3 { text-wrap: balance; }
+/* short headings and names never leave one word alone on their last line (the law of the lone word) */
+:where(h1, h2, h3, h4, h5, b, strong) { text-wrap: balance; }
+:where(button, [role="button"]) :where(span, div) { text-wrap: balance; }
 .ui-muted { color: var(--ink2); } .ui-faint { color: var(--ink3); } .ui-accent { color: var(--accent); }
 
 /* ---------- screens ---------- */
@@ -77,7 +80,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 /* nav bar: back on the left, a small title that appears once the large title scrolls away, actions on the right */
 .ui-nav {
   flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
-  min-height: calc(48px + var(--safe-top)); padding: var(--safe-top) 8px 0; background: var(--bg); position: relative; z-index: 2;
+  min-height: calc(60px + var(--safe-top)); padding: var(--safe-top) 8px 0; background: var(--bg); position: relative; z-index: 2;
 }
 .ui-nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .5px; background: var(--line); opacity: 0; transition: opacity var(--t-tick) linear; }
 .ui-nav.is-scrolled::after { opacity: 1; }
@@ -137,6 +140,8 @@ button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(-
 
 /* swipe a row left to reveal Delete */
 .ui-swipe { position: relative; overflow: hidden; }
+/* The Delete layer is hidden until the row moves: at rest its colour showed through the soft edge of a rounded corner (fresh-eyes review, 21 Dec). */
+.ui-swipe:not(.is-sw) .ui-swipe-act { visibility: hidden; }
 .ui-swipe-act { position: absolute; top: 0; bottom: 0; right: 0; width: 96px; display: grid; place-items: center; background: var(--bad); color: #fff; font: 600 15px/20px var(--ui-font); }
 .ui-swipe-row { position: relative; z-index: 1; transition: transform var(--t-row) var(--ease); touch-action: pan-y; }
 
@@ -210,7 +215,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-row input, .ui-row textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 17px/22px var(--ui-font); padding: 0; resize: none; }
 .ui-row input::placeholder, .ui-row textarea::placeholder { color: var(--ink3); }
 .ui-search { display: flex; align-items: center; gap: 6px; height: 38px; margin: 0 var(--side); padding: 0 10px; border-radius: 11px; background: var(--fill); color: var(--ink3); }
-.ui-search input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 17px/22px var(--ui-font); min-width: 0; }
+.ui-search input { flex: 1; align-self: stretch; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 17px/22px var(--ui-font); min-width: 0; }
 .ui-search input::placeholder { color: var(--ink3); }
 
 /* ---------- progress, numbers, charts ---------- */
@@ -281,7 +286,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
    pill, and the main action as its own circle beside it (.ui-tabadd; .fill for a solid accent one). */
-.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
+.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 93%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
 .ui-tabbar.float::before { display: none; }
 .ui-tabbar.float.with-add { right: calc(var(--side) + 70px); }
 .ui-tabbar.float .ui-tab { height: 52px; padding-top: 5px; border-radius: 999px; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
@@ -296,9 +301,9 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 /* ---------- a month of days ---------- */
 .ui-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) - 8px) 6px; }
 .ui-cal-head b { font: 600 17px/22px var(--ui-font); }
-.ui-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; padding: 0 calc(var(--side) - 6px); }
+.ui-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; padding: 0 calc(var(--side) - 6px); }
 .ui-cal-grid i { font: 500 12px/16px var(--ui-font); font-style: normal; color: var(--ink3); text-align: center; padding-bottom: 4px; }
-.ui-cal-d { height: 42px; display: grid; place-items: center; }
+.ui-cal-d { height: 44px; min-width: 44px; display: grid; place-items: center; }
 .ui-cal-d span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 500 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-cal-d:active span { transform: scale(.88); transition-duration: 60ms; }
 .ui-cal-d.on span { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -370,6 +375,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
 .ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+/* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
+.ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
@@ -530,6 +537,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
 .ui-chip.on { animation: ui-pop 280ms cubic-bezier(.3, 1.5, .5, 1); }
+html.ui-still .ui-chip.on { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
 .ui-rolled-up { animation: ui-roll-up 300ms cubic-bezier(.2, .9, .25, 1); }
 .ui-rolled-down { animation: ui-roll-down 300ms cubic-bezier(.2, .9, .25, 1); }

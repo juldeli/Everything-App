@@ -63,7 +63,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 :root:not([data-dark]) { --bg: #eef7fc; }
 .wa-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle { font-weight: 800; }
-.wa-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.wa-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .wa-top h1 { margin: 0; }
 .wa-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .wa-streak { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--lift); font: 700 15px/1 var(--ui-font); color: var(--ink); margin-bottom: 4px; }

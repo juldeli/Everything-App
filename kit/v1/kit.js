@@ -126,6 +126,15 @@
       while (worst(x) < 4.6 && t < 1) { t += 0.05; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * t; })); }
       if (x !== c) root.style.setProperty('--' + k, x);
     });
+    // and words on the accent (a chosen chip, the main button) read at 4.5 to 1: a pinned accent too pale for its words is
+    // deepened (or, under dark words, lightened) just enough
+    (function () {
+      var ac = root.style.getPropertyValue('--accent').trim() || p.accent, ai = root.style.getPropertyValue('--accent-ink').trim() || p.accentInk;
+      if (!/^#[0-9a-f]{6}$/i.test(ac || '') || !/^#[0-9a-f]{6}$/i.test(ai || '') || contrast(ac, ai) >= 4.5) return;
+      var a = hexRgb(ac), to = contrast(ai, '#000000') > contrast(ai, '#ffffff') ? [0, 0, 0] : [1, 1, 1], x = ac, t = 0;
+      while (contrast(x, ai) < 4.6 && t < 0.6) { t += 0.03; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (to[i] - a[i]) * t; })); }
+      root.style.setProperty('--accent', x);
+    })();
     var meta = doc.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.bg);
     return p;
@@ -460,10 +469,11 @@
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
+    var shut = function () { setTimeout(function () { if (!row._open && !on) wrap.classList.remove('is-sw'); }, 320); };
     row.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; on = true; axis = ''; base = row._open ? -96 : 0; });
     row.addEventListener('pointermove', function (e) {
       if (!on) return; var mx = e.clientX - x0, my = e.clientY - y0;
-      if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (axis === 'x') { row.style.transition = 'none'; try { row.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } } }
+      if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (axis === 'x') { row.style.transition = 'none'; wrap.classList.add('is-sw'); try { row.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } } }
       if (axis !== 'x') return; dx = Math.min(0, base + mx); row.style.transform = 'translateX(' + dx + 'px)';
     });
     var end = function () {
@@ -471,10 +481,10 @@
       if (axis !== 'x') return;
       if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
-      row._swiped = Date.now();
+      row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
-    row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; } }, true);
+    row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
     act.addEventListener('click', function () { onDelete(); });
   }
 
@@ -794,6 +804,157 @@
       r.style.paddingLeft = want + 'px'; r.style.paddingRight = want + 'px'; r.style.scrollPaddingLeft = want + 'px';
     });
   }
+  // Words always read (the law of contrast: 4.5 to 1, or 3 to 1 for large words). After each change of the page, any words
+  // whose own colour is too close to what is behind them are given a deeper (or lighter) shade of a colour that reads:
+  // their own colour pushed towards black or white, or, where light words sit on a light fill, a deep shade of the fill.
+  // Words over a picture, a gradient or a drawing are left alone, and so is fading done with opacity. The shade is worked
+  // out afresh on every pass, so a chip that becomes chosen, or a change to dark mode, is never left with an old colour.
+  var rdCv = null;
+  function rdRgba(s) {
+    if (!s || s === 'transparent') return null;
+    var m = /^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?\)$/.exec(s);
+    if (m) { var a = m[4] == null ? 1 : (/%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4]); return { r: +m[1], g: +m[2], b: +m[3], a: a }; }
+    try {
+      if (!rdCv) { rdCv = document.createElement('canvas'); rdCv.width = rdCv.height = 1; rdCv = rdCv.getContext('2d', { willReadFrequently: true }); }
+      rdCv.clearRect(0, 0, 1, 1); rdCv.fillStyle = 'rgba(0,0,0,0)'; rdCv.fillStyle = s; rdCv.fillRect(0, 0, 1, 1);
+      var d = rdCv.getImageData(0, 0, 1, 1).data; return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+    } catch (e) { return null; }
+  }
+  function rdOnto(t, u) { return { r: t.r * t.a + u.r * (1 - t.a), g: t.g * t.a + u.g * (1 - t.a), b: t.b * t.a + u.b * (1 - t.a), a: 1 }; }
+  function rdLum(c) { function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+  function rdCr(a, b) { var x = rdLum(a), y = rdLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function rdPseudoFill(b, el) {
+    var r = el.getClientRects()[0]; if (!r) return null;
+    for (var q = 0; q < 2; q++) {
+      var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
+      var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
+      var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      return pc;
+    }
+    return null;
+  }
+  function readable() {
+    // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
+    // has its transitions held off until its style has settled
+    var held = [];
+    function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
+    var done = doc.querySelectorAll('[data-rd]');
+    for (var i = 0; i < done.length; i++) { hold(done[i]); done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); done[i].removeAttribute('data-rd'); }
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    while ((n = w.nextNode())) {
+      if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
+      var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
+      if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
+      var st = getComputedStyle(el); if (st.visibility === 'hidden') continue;
+      var lay = [], pic = false, up = 1;
+      for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
+        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
+        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
+        // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
+        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) break; }
+      }
+      if (pic) continue;
+      var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
+      if (rdCr(fg, bg) >= need) continue;
+      // something drawn behind the words (not their own box) is a picture: leave it to the eye
+      var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
+      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+        var under = doc.elementsFromPoint(x, y);
+        for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
+      }
+      if (drawn) continue;
+      var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
+      var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
+      var base = (rdLum(fg) > rdLum(bg)) === (to === light) ? fg : bg, pick = null;
+      for (var t = 0.08; t <= 1.0001 && !pick; t += 0.04) {
+        var m = { r: base.r + (to.r - base.r) * t, g: base.g + (to.g - base.g) * t, b: base.b + (to.b - base.b) * t, a: 1 };
+        if (rdCr(rdOnto({ r: m.r, g: m.g, b: m.b, a: up }, bg), bg) >= need + 0.15) pick = m;
+      }
+      if (!pick) pick = to;
+      hold(el);
+      el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
+      if (op < 1) el.style.setProperty('opacity', '1');
+      el.setAttribute('data-rd', op < 1 ? 'o' : '');
+    }
+    held.forEach(function (e) { void getComputedStyle(e).color; });
+    held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+  }
+  // a colour or fill the app animates is measured again once it has arrived
+  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
+  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
+  // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
+  // afresh on every pass, so a shorter name later goes back to its own size.
+  function fitWords() {
+    var done = doc.querySelectorAll('[data-fit]');
+    for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-fit'); }
+    var all = doc.body.getElementsByTagName('*'), list = [];
+    for (var j = 0; j < all.length; j++) {
+      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+      var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
+      if (st.textOverflow !== 'ellipsis' && !clamp) continue;
+      if (!e.getClientRects().length) continue;
+      list.push([e, st, clamp]);
+    }
+    list.forEach(function (x) {
+      var e = x[0], st = x[1], clamp = x[2];
+      if (clamp) {
+        if (e.scrollHeight <= e.clientHeight) return;
+        e.style.setProperty('-webkit-line-clamp', 'unset'); e.style.setProperty('display', 'block'); e.style.setProperty('overflow', 'visible'); e.style.setProperty('max-height', 'none');
+        e.setAttribute('data-fit', ''); return;
+      }
+      if (e.scrollWidth <= e.clientWidth) return;
+      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
+      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+        e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-fit', '');
+        if (e.scrollWidth <= e.clientWidth) return;
+      }
+      e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
+      e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
+      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+    });
+  }
+  // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
+  // drawn round it (a "See all", an "Add" written as words) is given padding up to 44 points and the same negative
+  // margin, so the page does not move and nothing new is drawn; only the place a finger can land grows.
+  function tapFit() {
+    var done = doc.querySelectorAll('[data-tapfit]');
+    for (var i = 0; i < done.length; i++) { var d = done[i]; ['padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 'display'].concat(d.tagName === 'INPUT' ? ['height'] : []).forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-tapfit'); }
+    // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
+    var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
+    for (var j = 0; j < ts.length; j++) {
+      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
+      var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
+      var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
+      if (e.parentElement && e.parentElement.closest('.ui-stepper, .ui-seg')) continue; // a stepper's minus and plus are its own 44-wide halves (21 Dec)
+      var bg = rdRgba(st.backgroundColor);
+      if ((bg && bg.a > 0.05) || st.backgroundImage !== 'none' || parseFloat(st.borderTopWidth) > 0.4 || parseFloat(st.borderLeftWidth) > 0.4 || (st.boxShadow && st.boxShadow !== 'none')) continue;
+      todo.push([e, st, r]);
+    }
+    var all = [];
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    todo.forEach(function (x) {
+      var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
+      // never grow into another control: stop half way to the nearest one
+      all.forEach(function (o) {
+        var q = o[1]; if (o[0] === e || o[0].contains(e) || e.contains(o[0])) return;
+        if (q.right > r.left && q.left < r.right) { if (q.bottom <= r.top) dy = Math.min(dy, Math.max(0, (r.top - q.bottom) / 2 - 0.5)); else if (q.top >= r.bottom) dy = Math.min(dy, Math.max(0, (q.top - r.bottom) / 2 - 0.5)); }
+        if (q.bottom > r.top && q.top < r.bottom) { if (q.right <= r.left) dx = Math.min(dx, Math.max(0, (r.left - q.right) / 2 - 0.5)); else if (q.left >= r.right) dx = Math.min(dx, Math.max(0, (q.left - r.right) / 2 - 0.5)); }
+      });
+      if (dy < 0.5 && dx < 0.5) return;
+      if (st.display === 'inline') e.style.setProperty('display', 'inline-block');
+      if (dy && e.tagName === 'INPUT') e.style.setProperty('height', (r.height + 2 * dy) + 'px');
+      if (dy) { e.style.setProperty('padding-top', (parseFloat(st.paddingTop) + dy) + 'px'); e.style.setProperty('padding-bottom', (parseFloat(st.paddingBottom) + dy) + 'px'); e.style.setProperty('margin-top', (parseFloat(st.marginTop) - dy) + 'px'); e.style.setProperty('margin-bottom', (parseFloat(st.marginBottom) - dy) + 'px'); }
+      if (dx) { e.style.setProperty('padding-left', (parseFloat(st.paddingLeft) + dx) + 'px'); e.style.setProperty('padding-right', (parseFloat(st.paddingRight) + dx) + 'px'); e.style.setProperty('margin-left', (parseFloat(st.marginLeft) - dx) + 'px'); e.style.setProperty('margin-right', (parseFloat(st.marginRight) - dx) + 'px'); }
+      e.setAttribute('data-tapfit', '');
+    });
+  }
   function titleFit() {
     var scs = doc.querySelectorAll('section.ui-screen');
     for (var i = 0; i < scs.length; i++) {
@@ -807,7 +968,7 @@
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } }, 60); }
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   function snugWatch() {
     try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();

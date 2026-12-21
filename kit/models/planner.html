@@ -77,8 +77,9 @@ html.in-host #d-day { font-size: 26px; }
 html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-sugg { padding: 26px var(--side) 0; }
 .pl-sugg .ui-title3 { margin: 0 0 10px; }
-.pl-sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pl-sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pl-stile { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); color: var(--ink); font: 600 15px/19px var(--ui-font); text-align: left; transition: transform var(--t-tick) var(--ease); }
+.pl-stile .l { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-stile:active { transform: scale(.97); }
 .pl-stile .c { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
 .pl-stile .c svg.ui-i { width: 18px; height: 18px; }
@@ -115,9 +116,11 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-row .bd b { display: block; margin-top: 1px; font: 600 17px/22px var(--ui-font); overflow-wrap: anywhere; }
 .pl-row.done .bd b { color: var(--ink3); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .pl-row .bd em { display: inline-block; margin-top: 4px; font-style: normal; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
-.pl-row .ck { justify-self: center; margin-top: 6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2.2px currentColor; transition: background var(--t-tick) linear, transform var(--t-tick) var(--ease); }
-.pl-row .ck svg { width: 16px; height: 16px; opacity: 0; transform: scale(.5); transition: opacity var(--t-tick) linear, transform var(--t-row) var(--ease); }
-.pl-row.done .ck { background: currentColor; }
+/* the tick is a 44-point target with the 30-point ring drawn inside it */
+.pl-row .ck { position: relative; justify-self: center; margin: -1px -7px -7px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: transform var(--t-tick) var(--ease); }
+.pl-row .ck::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; box-shadow: inset 0 0 0 2.2px currentColor; transition: background var(--t-tick) linear; }
+.pl-row .ck svg { position: relative; width: 16px; height: 16px; opacity: 0; transform: scale(.5); transition: opacity var(--t-tick) linear, transform var(--t-row) var(--ease); }
+.pl-row.done .ck::before { background: currentColor; }
 .pl-row.done .ck svg { opacity: 1; transform: none; color: #fff; }
 .pl-row .ck:active { transform: scale(.88); transition-duration: 60ms; }
 .pl-gap { position: relative; display: grid; grid-template-columns: 58px 56px minmax(0, 1fr); align-items: center; min-height: 40px; }
@@ -690,7 +693,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       return '<div class="ui-swipe pl-sw" data-ib="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pl-it" role="button" tabindex="0"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic || 'check') + '</span><span style="min-width:0"><b>' + esc(t.title) + '</b><small>' + esc(dur(t.mins || 30) + ((t.subs || []).length ? ', ' + plural(t.subs.length, 'step') : '')) + '</small></span><span class="go">Plan it</span></div></div>';
     }).join('') + '</div>' : '<div class="pl-empty"><p>Your inbox is empty. Put anything here that needs doing but has no day yet.</p></div>';
     // A short inbox never leaves half the screen empty (Julian, 15 December): everyday things, one tap each.
-    if (list.length < 4) $('#ib-body').innerHTML += '<div class="pl-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="pl-sgrid">' + SUGG.map(function (x, i) { return '<button class="pl-stile" type="button" data-sg="' + i + '"><span class="c" style="background:' + col(x[2]) + '">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + '</div></div>';
+    if (list.length < 4) $('#ib-body').innerHTML += '<div class="pl-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="pl-sgrid">' + SUGG.map(function (x, i) { return '<button class="pl-stile" type="button" data-sg="' + i + '"><span class="c" style="background:' + col(x[2]) + '">' + icon(x[1]) + '</span><span class="l">' + x[0] + '</span></button>'; }).join('') + '</div></div>';
     $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); save(); renderInbox(); UI.toast('In your inbox'); }; });
     $$('#ib-body [data-ib]').forEach(function (w) {
       var id = w.getAttribute('data-ib');

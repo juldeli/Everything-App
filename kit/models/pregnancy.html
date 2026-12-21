@@ -106,7 +106,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 .pg-say p { margin: 2px 0 0; font: 500 16px/22px var(--ui-font); color: var(--ink); }
 
 /* tools in one tap */
-.pg-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 var(--side); }
+.pg-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .pg-tool { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 2px 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); color: var(--ink); font: 600 12.5px/15px var(--ui-font); text-align: center; }
 .pg-tool:active { transform: scale(.95); transition-duration: 60ms; }
 .pg-tool .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--dc) 16%, transparent); color: var(--dc); }
@@ -201,6 +201,8 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 .pg-first > p { margin: 0 0 14px; text-align: center; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .pg-first .art { width: 120px; height: 120px; margin: 0 auto; }
 .pg-first .art svg { width: 100%; height: 100%; }
+@media (max-height: 760px) { .pg-first { padding-top: 12px; } .pg-first .art { width: 84px; height: 84px; } .pg-first > p { margin-bottom: 10px; } } /* fits a phone 720 high without a small scroll (21 Dec) */
+@media (max-height: 700px) { .pg-first { margin-top: 8px; padding-top: 10px; } .pg-first .art { width: 40px; height: 40px; } .pg-first > p { margin-bottom: 8px; } } /* and 667 high */
 
 /* today's tip */
 .pg-tip { margin: 0 var(--side); padding: 14px 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -783,7 +785,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   /* ---------- tools ---------- */
   var TOOLS = [
     { id: 'mov', name: 'Movements', short: 'Kicks', sub: 'Get to know your baby’s pattern', ic: 'heart', c: '#d9587a' },
-    { id: 'con', name: 'Contractions', short: 'Contractions', sub: 'How long, and how far apart', ic: 'timer', c: '#e08a2f' },
+    { id: 'con', name: 'Contractions', short: 'Labour', sub: 'How long, and how far apart', ic: 'timer', c: '#e08a2f' },
     { id: 'bump', name: 'Bump photos', short: 'Bump', sub: 'One a week, watch it grow', ic: 'camera', c: '#7d6bd6' },
     { id: 'appt', name: 'Appointments', short: 'Visits', sub: 'Scans, checks and classes', ic: 'calendar', c: '#2b8fd6' },
     { id: 'health', name: 'How you feel', short: 'Health', sub: 'Symptoms, blood pressure and vitamins', ic: 'pill', c: '#2a9aa6' },

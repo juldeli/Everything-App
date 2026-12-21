@@ -27,8 +27,8 @@ MODEL: Money Goals, Loot, Piggy Goals, 52 Week Money Saving Challenge, Moneybox,
 :root { --gold: #f3b23c; --gold-ink: #7a5300; }
 :root[data-dark] { --gold-ink: #f5c86e; }
 .sv-in { max-width: 720px; margin: 0 auto; }
-.sv-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
-.sv-top .acts { display: flex; gap: 10px; margin-bottom: 4px; flex: none; }
+.sv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
+.sv-top .acts { display: flex; gap: 10px; flex: none; }
 .sv-sec { margin-top: 26px; }
 .sv-sh { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--side); margin-bottom: 10px; min-height: 30px; }
 .sv-sh h2 { margin: 0; font: 700 21px/26px var(--ui-display); letter-spacing: -0.015em; }
@@ -68,7 +68,7 @@ svg.jar { display: block; overflow: visible; }
 
 /* goals as a list of cards */
 .sv-lay { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--fill); gap: 2px; }
-.sv-lay button { width: 38px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--ink2); }
+.sv-lay button { width: 44px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--ink2); }
 .sv-lay button svg { width: 18px; height: 18px; }
 .sv-lay button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 .sv-goals { margin: 0 var(--side); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -248,6 +248,7 @@ svg.jar { display: block; overflow: visible; }
 .sv-idea { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--fill); text-align: left; color: var(--ink); font: 600 15px/19px var(--ui-font); min-width: 0; }
 .sv-idea span.ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex: none; color: #fff; }
 .sv-idea span.ic svg { width: 20px; height: 20px; }
+.sv-idea .l { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sv-chal { margin: 0 var(--side); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
 .sv-ch { display: flex; align-items: center; gap: 14px; padding: 12px 14px; width: 100%; text-align: left; color: var(--ink); min-height: 72px; }
 .sv-ch + .sv-ch { border-top: 1px solid var(--line); }
@@ -374,7 +375,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my goals</span><span class="ui-row-sub">Every payment in and out, as a spreadsheet</span></span></button>
         <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Every goal and every payment in and out. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
-      <p class="sv-explain" style="margin-top:16px">This keeps count of what you put aside. It can’t see or move money in your bank, so regular payments here are a record of the ones you set up with your bank.</p>
+      <p class="sv-explain" style="margin-top:6px">This keeps count of what you put aside. It can’t see or move money in your bank, so regular payments here are a record of the ones you set up with your bank.</p>
     </div></div>
   </section>
 </div>
@@ -705,7 +706,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       '<g transform="translate(56 30) scale(.86)">' + bare(jar(0.25, COLS[1], '', 'a')) + '</g><g transform="translate(116 14) scale(1.06)">' + bare(jar(0.6, COLS[0], '', 'b', null, true)) + '</g><g transform="translate(206 34) scale(.82)">' + bare(jar(0.9, COLS[4], '', 'c')) + '</g>' +
       '<g class="sv-drop"><circle cx="169" cy="20" r="8" fill="#f6cf62" stroke="#c99520" stroke-width="1.4"/><text x="169" y="24.5" text-anchor="middle" font-size="11" font-weight="800" fill="#b8860b" font-family="-apple-system,system-ui">' + esc(cur()) + '</text></g></svg>';
     return '<div class="sv-hello">' + art + '<h3>What are you saving for?</h3><p>Each goal is a jar that fills up as you put money in. Give it a date, and you’ll see what to put aside each week.</p><div class="sv-ideas">' +
-      [['plane', 'A holiday', 1], ['umbrella', 'Rainy day fund', 0], ['car', 'A car', 2], ['home', 'A first home', 3], ['gift', 'Christmas', 5], ['laptop', 'Something new', 6]].map(function (x) { return '<button type="button" class="sv-idea" data-idea="' + x[0] + '|' + esc(x[1]) + '|' + x[2] + '"><span class="ic" style="background:' + COLS[x[2]] + '">' + pic(x[0]) + '</span>' + esc(x[1]) + '</button>'; }).join('') + '</div></div>';
+      [['plane', 'A holiday', 1], ['umbrella', 'Rainy day fund', 0], ['car', 'A car', 2], ['home', 'A first home', 3], ['gift', 'Christmas', 5], ['laptop', 'Something new', 6]].map(function (x) { return '<button type="button" class="sv-idea" data-idea="' + x[0] + '|' + esc(x[1]) + '|' + x[2] + '"><span class="ic" style="background:' + COLS[x[2]] + '">' + pic(x[0]) + '</span><span class="l">' + esc(x[1]) + '</span></button>'; }).join('') + '</div></div>';
   }
   // small drawings of each challenge
   function chalArt(k) {

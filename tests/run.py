@@ -37,8 +37,10 @@ def to_describe(page):
 
 def serve():
     handler = functools.partial(Quiet, directory=str(DIST))
-    socketserver.TCPServer.allow_reuse_address = True
-    httpd = socketserver.TCPServer(('127.0.0.1', PORT), handler)
+    # One connection at a time let a single idle connection (a browser's preconnect) hold up every page after it (21 Dec).
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    socketserver.ThreadingTCPServer.daemon_threads = True
+    httpd = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 

@@ -35,6 +35,8 @@ CLOCK = datetime(2026, 12, 15, 12, 40)
 
 # Allowed on purpose, with the reason (each line is a choice, not a way round a law).
 ALLOW = {
+    # the sleep app's breathing circle glows on purpose, as its leaders' do (allowed for the app walk too: tests/apps-allow.json)
+    'sleep-demo|glow|#br-orb', 'sleep|glow|#br-orb',
 }
 
 
@@ -123,7 +125,7 @@ def sweep(only=None):
 H = r"""
 function lay(){const m=document.elementFromPoint(innerWidth/2,innerHeight/2);return (m&&m.closest('.ui-screen'))||document.body}
 function host(){const l=lay();return [...l.querySelectorAll('*')].find(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.offsetHeight>200)||l}
-function F(html,css){let h=host();while(h.children.length===1&&h.firstElementChild.children.length)h=h.firstElementChild;if(h.children.length<=2&&h.firstElementChild&&h.firstElementChild.children.length>2)h=h.firstElementChild;const t=[...lay().querySelectorAll('h1,h2,.ui-largetitle')].find(e=>e.offsetWidth&&e.getBoundingClientRect().left>0);const side=t?Math.round(t.getBoundingClientRect().left):20;const d=document.createElement('div');d.id='brk';d.style.cssText='margin:16px '+side+'px;position:relative;'+(css||'');d.innerHTML=html;h.insertBefore(d,h.firstElementChild?h.firstElementChild.nextSibling:null);host().scrollTop=0;const r=d.getBoundingClientRect();if(r.top>innerHeight-200){d.remove();h.insertBefore(d,h.firstElementChild)}return d}
+function F(html,css){let h=host();while(h.children.length===1&&h.firstElementChild.children.length)h=h.firstElementChild;if(h.children.length<=2&&h.firstElementChild&&h.firstElementChild.children.length>2)h=h.firstElementChild;const t=[...lay().querySelectorAll('h1,h2,.ui-largetitle')].find(e=>e.offsetWidth&&e.getBoundingClientRect().left>0);const side=t?Math.round(t.getBoundingClientRect().left):20;const d=document.createElement('div');d.id='brk';d.setAttribute('data-rd-off','');d.style.cssText='margin:16px '+side+'px;position:relative;'+(css||'');d.innerHTML=html;h.insertBefore(d,h.firstElementChild?h.firstElementChild.nextSibling:null);host().scrollTop=0;const r=d.getBoundingClientRect();if(r.top>innerHeight-200){d.remove();h.insertBefore(d,h.firstElementChild)}return d}
 """
 CARD = 'background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);color:#1d1d1f;font:500 16px/1.3 system-ui'
 BTN = 'height:44px;padding:0 18px;border-radius:22px;border:0;background:#1d6b4f;color:#fff;font:600 16px/1 system-ui'
@@ -233,6 +235,8 @@ def breaker(bases=('habits-demo.html', 'calories-demo.html', 'journal-demo.html'
 # Every visual fault Julian has reported, rebuilt on a passing screen. None of these has a check written for it alone.
 SCR = "function scr(){const m=document.elementFromPoint(innerWidth/2,innerHeight/2);return (m&&m.closest('.ui-screen'))||document.body};function main(){const s=scr();return [...s.querySelectorAll('*')].find(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.offsetHeight>200)||s};"
 EXAM = [
+    ('to-do: the quick-add title box collapsed to a sliver of its hint (fresh-eyes review, 21 Dec)', 'todo-demo.html', "const t=document.createElement('textarea');t.placeholder='Call Mum tomorrow at 5pm';t.rows=1;t.style.cssText='display:block;width:300px;height:9px;min-height:0;font:600 18px/24px sans-serif;border:0;padding:0;margin:10px 20px;overflow:hidden;resize:none';main().prepend(t)"),
+    ('habit tracker: the chosen day in the week rings, dark grey on its green disc (fresh-eyes review, 21 Dec)', 'habits-demo.html', "const i=document.querySelector('.ui-wday.sel .ui-wring i');i.setAttribute('data-rd-off','');i.style.color='#3d4a44'"),
     ('habit tracker: "All" chip touching the left edge (21 Dec)', 'habits-demo.html', "const r=document.querySelector('.ui-chips.scroll');r.style.paddingLeft='0';r.style.paddingInlineStart='0';r.scrollLeft=0"),
     ('journal: a line running through the raised + (19 Dec)', 'journal-demo.html', "const t=scr().querySelector('.ui-tabbar');const p=[...t.querySelectorAll('.ui-tab')].find(x=>getComputedStyle(x).transform!=='none'||x.getBoundingClientRect().top<t.getBoundingClientRect().top)||t.querySelectorAll('.ui-tab')[2];[...t.querySelectorAll('.ui-tab')].forEach(x=>x.style.zIndex='auto');t.style.isolation='auto';const s=document.createElement('style');s.textContent='.ui-tabbar::before{z-index:3!important}.ui-tab{z-index:auto!important}';document.head.appendChild(s)"),
     ('journal: tab icons further apart at the ends than in the middle (18 Dec)', 'journal-demo.html', "const t=[...scr().querySelectorAll('.ui-tabbar .ui-tab')];t.forEach((x,i)=>{x.style.flex='none';x.style.width=(i===2?40:72)+'px'});scr().querySelector('.ui-tabbar').style.justifyContent='space-between'"),

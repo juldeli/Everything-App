@@ -117,6 +117,9 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-footnote { font: 400 13px/18px var(--ui-font); color: var(--ink2); margin: 0; letter-spacing: 0; }
 .ui-caption { font: 500 12px/16px var(--ui-font); color: var(--ink3); margin: 0; letter-spacing: 0; }
 .ui-largetitle, .ui-title1, .ui-title2, .ui-title3 { text-wrap: balance; }
+/* short headings and names never leave one word alone on their last line (the law of the lone word) */
+:where(h1, h2, h3, h4, h5, b, strong) { text-wrap: balance; }
+:where(button, [role="button"]) :where(span, div) { text-wrap: balance; }
 .ui-muted { color: var(--ink2); } .ui-faint { color: var(--ink3); } .ui-accent { color: var(--accent); }
 
 /* ---------- screens ---------- */
@@ -137,7 +140,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 /* nav bar: back on the left, a small title that appears once the large title scrolls away, actions on the right */
 .ui-nav {
   flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
-  min-height: calc(48px + var(--safe-top)); padding: var(--safe-top) 8px 0; background: var(--bg); position: relative; z-index: 2;
+  min-height: calc(60px + var(--safe-top)); padding: var(--safe-top) 8px 0; background: var(--bg); position: relative; z-index: 2;
 }
 .ui-nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .5px; background: var(--line); opacity: 0; transition: opacity var(--t-tick) linear; }
 .ui-nav.is-scrolled::after { opacity: 1; }
@@ -197,6 +200,8 @@ button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(-
 
 /* swipe a row left to reveal Delete */
 .ui-swipe { position: relative; overflow: hidden; }
+/* The Delete layer is hidden until the row moves: at rest its colour showed through the soft edge of a rounded corner (fresh-eyes review, 21 Dec). */
+.ui-swipe:not(.is-sw) .ui-swipe-act { visibility: hidden; }
 .ui-swipe-act { position: absolute; top: 0; bottom: 0; right: 0; width: 96px; display: grid; place-items: center; background: var(--bad); color: #fff; font: 600 15px/20px var(--ui-font); }
 .ui-swipe-row { position: relative; z-index: 1; transition: transform var(--t-row) var(--ease); touch-action: pan-y; }
 
@@ -270,7 +275,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-row input, .ui-row textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 17px/22px var(--ui-font); padding: 0; resize: none; }
 .ui-row input::placeholder, .ui-row textarea::placeholder { color: var(--ink3); }
 .ui-search { display: flex; align-items: center; gap: 6px; height: 38px; margin: 0 var(--side); padding: 0 10px; border-radius: 11px; background: var(--fill); color: var(--ink3); }
-.ui-search input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 17px/22px var(--ui-font); min-width: 0; }
+.ui-search input { flex: 1; align-self: stretch; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 17px/22px var(--ui-font); min-width: 0; }
 .ui-search input::placeholder { color: var(--ink3); }
 
 /* ---------- progress, numbers, charts ---------- */
@@ -341,7 +346,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
    pill, and the main action as its own circle beside it (.ui-tabadd; .fill for a solid accent one). */
-.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
+.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 93%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
 .ui-tabbar.float::before { display: none; }
 .ui-tabbar.float.with-add { right: calc(var(--side) + 70px); }
 .ui-tabbar.float .ui-tab { height: 52px; padding-top: 5px; border-radius: 999px; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
@@ -356,9 +361,9 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 /* ---------- a month of days ---------- */
 .ui-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--side) - 8px) 6px; }
 .ui-cal-head b { font: 600 17px/22px var(--ui-font); }
-.ui-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; padding: 0 calc(var(--side) - 6px); }
+.ui-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; padding: 0 calc(var(--side) - 6px); }
 .ui-cal-grid i { font: 500 12px/16px var(--ui-font); font-style: normal; color: var(--ink3); text-align: center; padding-bottom: 4px; }
-.ui-cal-d { height: 42px; display: grid; place-items: center; }
+.ui-cal-d { height: 44px; min-width: 44px; display: grid; place-items: center; }
 .ui-cal-d span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 500 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-cal-d:active span { transform: scale(.88); transition-duration: 60ms; }
 .ui-cal-d.on span { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -430,6 +435,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
 .ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+/* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
+.ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
@@ -590,6 +597,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
 .ui-chip.on { animation: ui-pop 280ms cubic-bezier(.3, 1.5, .5, 1); }
+html.ui-still .ui-chip.on { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
 .ui-rolled-up { animation: ui-roll-up 300ms cubic-bezier(.2, .9, .25, 1); }
 .ui-rolled-down { animation: ui-roll-down 300ms cubic-bezier(.2, .9, .25, 1); }
@@ -789,6 +797,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       while (worst(x) < 4.6 && t < 1) { t += 0.05; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * t; })); }
       if (x !== c) root.style.setProperty('--' + k, x);
     });
+    // and words on the accent (a chosen chip, the main button) read at 4.5 to 1: a pinned accent too pale for its words is
+    // deepened (or, under dark words, lightened) just enough
+    (function () {
+      var ac = root.style.getPropertyValue('--accent').trim() || p.accent, ai = root.style.getPropertyValue('--accent-ink').trim() || p.accentInk;
+      if (!/^#[0-9a-f]{6}$/i.test(ac || '') || !/^#[0-9a-f]{6}$/i.test(ai || '') || contrast(ac, ai) >= 4.5) return;
+      var a = hexRgb(ac), to = contrast(ai, '#000000') > contrast(ai, '#ffffff') ? [0, 0, 0] : [1, 1, 1], x = ac, t = 0;
+      while (contrast(x, ai) < 4.6 && t < 0.6) { t += 0.03; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (to[i] - a[i]) * t; })); }
+      root.style.setProperty('--accent', x);
+    })();
     var meta = doc.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.bg);
     return p;
@@ -1123,10 +1140,11 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   function swipeRow(wrap, onDelete) {
     var row = wrap.querySelector('.ui-swipe-row'), act = wrap.querySelector('.ui-swipe-act');
     var x0 = 0, y0 = 0, dx = 0, base = 0, on = false, axis = '';
+    var shut = function () { setTimeout(function () { if (!row._open && !on) wrap.classList.remove('is-sw'); }, 320); };
     row.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; on = true; axis = ''; base = row._open ? -96 : 0; });
     row.addEventListener('pointermove', function (e) {
       if (!on) return; var mx = e.clientX - x0, my = e.clientY - y0;
-      if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (axis === 'x') { row.style.transition = 'none'; try { row.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } } }
+      if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (axis === 'x') { row.style.transition = 'none'; wrap.classList.add('is-sw'); try { row.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } } }
       if (axis !== 'x') return; dx = Math.min(0, base + mx); row.style.transform = 'translateX(' + dx + 'px)';
     });
     var end = function () {
@@ -1134,10 +1152,10 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       if (axis !== 'x') return;
       if (dx < -wrap.offsetWidth * 0.55) { row.style.transform = 'translateX(-100%)'; setTimeout(function () { onDelete(); }, 180); return; }
       row._open = dx < -48; row.style.transform = row._open ? 'translateX(-96px)' : '';
-      row._swiped = Date.now();
+      row._swiped = Date.now(); if (!row._open) shut();
     };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
-    row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; } }, true);
+    row.addEventListener('click', function (e) { if (row._swiped && Date.now() - row._swiped < 300) { e.stopPropagation(); e.preventDefault(); } else if (row._open) { e.stopPropagation(); e.preventDefault(); row._open = false; row.style.transform = ''; shut(); } }, true);
     act.addEventListener('click', function () { onDelete(); });
   }
 
@@ -1457,6 +1475,157 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       r.style.paddingLeft = want + 'px'; r.style.paddingRight = want + 'px'; r.style.scrollPaddingLeft = want + 'px';
     });
   }
+  // Words always read (the law of contrast: 4.5 to 1, or 3 to 1 for large words). After each change of the page, any words
+  // whose own colour is too close to what is behind them are given a deeper (or lighter) shade of a colour that reads:
+  // their own colour pushed towards black or white, or, where light words sit on a light fill, a deep shade of the fill.
+  // Words over a picture, a gradient or a drawing are left alone, and so is fading done with opacity. The shade is worked
+  // out afresh on every pass, so a chip that becomes chosen, or a change to dark mode, is never left with an old colour.
+  var rdCv = null;
+  function rdRgba(s) {
+    if (!s || s === 'transparent') return null;
+    var m = /^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?\)$/.exec(s);
+    if (m) { var a = m[4] == null ? 1 : (/%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4]); return { r: +m[1], g: +m[2], b: +m[3], a: a }; }
+    try {
+      if (!rdCv) { rdCv = document.createElement('canvas'); rdCv.width = rdCv.height = 1; rdCv = rdCv.getContext('2d', { willReadFrequently: true }); }
+      rdCv.clearRect(0, 0, 1, 1); rdCv.fillStyle = 'rgba(0,0,0,0)'; rdCv.fillStyle = s; rdCv.fillRect(0, 0, 1, 1);
+      var d = rdCv.getImageData(0, 0, 1, 1).data; return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+    } catch (e) { return null; }
+  }
+  function rdOnto(t, u) { return { r: t.r * t.a + u.r * (1 - t.a), g: t.g * t.a + u.g * (1 - t.a), b: t.b * t.a + u.b * (1 - t.a), a: 1 }; }
+  function rdLum(c) { function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+  function rdCr(a, b) { var x = rdLum(a), y = rdLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function rdPseudoFill(b, el) {
+    var r = el.getClientRects()[0]; if (!r) return null;
+    for (var q = 0; q < 2; q++) {
+      var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
+      var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
+      var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      return pc;
+    }
+    return null;
+  }
+  function readable() {
+    // our own changes never animate (a colour fading in would be measured half way and undone), so each element we touch
+    // has its transitions held off until its style has settled
+    var held = [];
+    function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
+    var done = doc.querySelectorAll('[data-rd]');
+    for (var i = 0; i < done.length; i++) { hold(done[i]); done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); done[i].removeAttribute('data-rd'); }
+    var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
+    while ((n = w.nextNode())) {
+      if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
+      var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
+      if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
+      var st = getComputedStyle(el); if (st.visibility === 'hidden') continue;
+      var lay = [], pic = false, up = 1;
+      for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
+        var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
+        if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
+        // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
+        // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
+        var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
+        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) break; }
+      }
+      if (pic) continue;
+      var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
+      var fc = rdRgba(st.color); if (!fc) continue; var op = parseFloat(st.opacity); if (!(op >= 0)) op = 1; if (up < 0.3) continue; var fa = fc.a; fc.a = fa * op * up; var fg = rdOnto(fc, bg);
+      var fs = parseFloat(st.fontSize), wt = parseInt(st.fontWeight, 10) || 400, need = (fs >= 24 || (fs >= 18.66 && wt >= 700)) ? 3 : 4.5;
+      if (rdCr(fg, bg) >= need) continue;
+      // something drawn behind the words (not their own box) is a picture: leave it to the eye
+      var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
+      if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
+        var under = doc.elementsFromPoint(x, y);
+        for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
+      }
+      if (drawn) continue;
+      var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
+      var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
+      var base = (rdLum(fg) > rdLum(bg)) === (to === light) ? fg : bg, pick = null;
+      for (var t = 0.08; t <= 1.0001 && !pick; t += 0.04) {
+        var m = { r: base.r + (to.r - base.r) * t, g: base.g + (to.g - base.g) * t, b: base.b + (to.b - base.b) * t, a: 1 };
+        if (rdCr(rdOnto({ r: m.r, g: m.g, b: m.b, a: up }, bg), bg) >= need + 0.15) pick = m;
+      }
+      if (!pick) pick = to;
+      hold(el);
+      el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
+      if (op < 1) el.style.setProperty('opacity', '1');
+      el.setAttribute('data-rd', op < 1 ? 'o' : '');
+    }
+    held.forEach(function (e) { void getComputedStyle(e).color; });
+    held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
+  }
+  // a colour or fill the app animates is measured again once it has arrived
+  doc.addEventListener('transitionend', function (e) { if (/color|opacity|background/.test(e.propertyName || '')) snugSoon(); }, true);
+  doc.addEventListener('animationend', function () { snugSoon(); }, true);
+  // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
+  // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
+  // afresh on every pass, so a shorter name later goes back to its own size.
+  function fitWords() {
+    var done = doc.querySelectorAll('[data-fit]');
+    for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-fit'); }
+    var all = doc.body.getElementsByTagName('*'), list = [];
+    for (var j = 0; j < all.length; j++) {
+      var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
+      var st = getComputedStyle(e), clamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
+      if (st.textOverflow !== 'ellipsis' && !clamp) continue;
+      if (!e.getClientRects().length) continue;
+      list.push([e, st, clamp]);
+    }
+    list.forEach(function (x) {
+      var e = x[0], st = x[1], clamp = x[2];
+      if (clamp) {
+        if (e.scrollHeight <= e.clientHeight) return;
+        e.style.setProperty('-webkit-line-clamp', 'unset'); e.style.setProperty('display', 'block'); e.style.setProperty('overflow', 'visible'); e.style.setProperty('max-height', 'none');
+        e.setAttribute('data-fit', ''); return;
+      }
+      if (e.scrollWidth <= e.clientWidth) return;
+      var fs = parseFloat(st.fontSize), lh = st.lineHeight;
+      for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
+        e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-fit', '');
+        if (e.scrollWidth <= e.clientWidth) return;
+      }
+      e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
+      e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
+      if (lh !== 'normal' && parseFloat(lh) > fs * 1.5) e.style.setProperty('line-height', '1.25');
+      if (parseFloat(st.height) && st.display !== 'inline') e.style.setProperty('height', 'auto');
+    });
+  }
+  // Every control gives a finger room (the law of tap targets: 44 points, Apple's minimum). A small control with nothing
+  // drawn round it (a "See all", an "Add" written as words) is given padding up to 44 points and the same negative
+  // margin, so the page does not move and nothing new is drawn; only the place a finger can land grows.
+  function tapFit() {
+    var done = doc.querySelectorAll('[data-tapfit]');
+    for (var i = 0; i < done.length; i++) { var d = done[i]; ['padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 'display'].concat(d.tagName === 'INPUT' ? ['height'] : []).forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-tapfit'); }
+    // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
+    var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
+    for (var j = 0; j < ts.length; j++) {
+      var e = ts[j]; if (e.closest('svg, [data-tapfit-off], [data-rd-off], .ui-swipe-act') || (e.parentElement && e.parentElement.closest('button, a[href], [role="button"]'))) continue;
+      var st = getComputedStyle(e); if (st.display === 'none' || st.position === 'absolute' || st.position === 'fixed') continue;
+      var r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.width >= 44 && r.height >= 44)) continue;
+      var pbg = e.parentElement ? rdRgba(getComputedStyle(e.parentElement).backgroundColor) : null; if (pbg && pbg.a > 0.05 && e.parentElement.getBoundingClientRect().height < 50 && e.parentElement.children.length > 1 && [].every.call(e.parentElement.children, function (k) { return k.tagName === 'BUTTON'; })) continue; // a segment of a filled control
+      if (e.parentElement && e.parentElement.closest('.ui-stepper, .ui-seg')) continue; // a stepper's minus and plus are its own 44-wide halves (21 Dec)
+      var bg = rdRgba(st.backgroundColor);
+      if ((bg && bg.a > 0.05) || st.backgroundImage !== 'none' || parseFloat(st.borderTopWidth) > 0.4 || parseFloat(st.borderLeftWidth) > 0.4 || (st.boxShadow && st.boxShadow !== 'none')) continue;
+      todo.push([e, st, r]);
+    }
+    var all = [];
+    for (var a = 0; a < ts.length; a++) { var ra = ts[a].getBoundingClientRect(); if (ra.width && ra.height) all.push([ts[a], ra]); }
+    todo.forEach(function (x) {
+      var e = x[0], st = x[1], r = x[2], dy = Math.max(0, (44 - r.height) / 2), dx = Math.max(0, (44 - r.width) / 2);
+      // never grow into another control: stop half way to the nearest one
+      all.forEach(function (o) {
+        var q = o[1]; if (o[0] === e || o[0].contains(e) || e.contains(o[0])) return;
+        if (q.right > r.left && q.left < r.right) { if (q.bottom <= r.top) dy = Math.min(dy, Math.max(0, (r.top - q.bottom) / 2 - 0.5)); else if (q.top >= r.bottom) dy = Math.min(dy, Math.max(0, (q.top - r.bottom) / 2 - 0.5)); }
+        if (q.bottom > r.top && q.top < r.bottom) { if (q.right <= r.left) dx = Math.min(dx, Math.max(0, (r.left - q.right) / 2 - 0.5)); else if (q.left >= r.right) dx = Math.min(dx, Math.max(0, (q.left - r.right) / 2 - 0.5)); }
+      });
+      if (dy < 0.5 && dx < 0.5) return;
+      if (st.display === 'inline') e.style.setProperty('display', 'inline-block');
+      if (dy && e.tagName === 'INPUT') e.style.setProperty('height', (r.height + 2 * dy) + 'px');
+      if (dy) { e.style.setProperty('padding-top', (parseFloat(st.paddingTop) + dy) + 'px'); e.style.setProperty('padding-bottom', (parseFloat(st.paddingBottom) + dy) + 'px'); e.style.setProperty('margin-top', (parseFloat(st.marginTop) - dy) + 'px'); e.style.setProperty('margin-bottom', (parseFloat(st.marginBottom) - dy) + 'px'); }
+      if (dx) { e.style.setProperty('padding-left', (parseFloat(st.paddingLeft) + dx) + 'px'); e.style.setProperty('padding-right', (parseFloat(st.paddingRight) + dx) + 'px'); e.style.setProperty('margin-left', (parseFloat(st.marginLeft) - dx) + 'px'); e.style.setProperty('margin-right', (parseFloat(st.marginRight) - dx) + 'px'); }
+      e.setAttribute('data-tapfit', '');
+    });
+  }
   function titleFit() {
     var scs = doc.querySelectorAll('section.ui-screen');
     for (var i = 0; i < scs.length; i++) {
@@ -1470,7 +1639,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } }, 60); }
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   function snugWatch() {
     try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
@@ -1728,6 +1897,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .td-nav span.n.hot { color: var(--p1); font-weight: 700; }
 .td-nav svg.ui-chev { width: 14px; height: 14px; color: var(--ink3); }
 .td-h { display: flex; align-items: center; justify-content: space-between; padding: 22px var(--side) 0; }
+.td-h + * { margin-top: 14px !important; }
 .td-h h2 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -0.01em; }
 .td-h button { font: 500 15px/20px var(--ui-font); color: var(--accent); }
 .td-goal { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
@@ -1746,7 +1916,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .td-band .more { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .18); color: inherit; flex: none; }
 
 /* tasks */
-.td-grp { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px var(--side) 6px; }
+.td-grp { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px var(--side) 10px; }
 .td-grp h3 { margin: 0; font: 700 15px/20px var(--ui-font); }
 .td-grp h3.over { color: var(--p1); }
 .td-grp button { font: 600 14px/18px var(--ui-font); color: var(--accent); }
@@ -1771,7 +1941,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .td-meta svg.ui-i { width: 13px; height: 13px; }
 .td-meta .over { color: var(--p1); } .td-meta .today { color: var(--today); } .td-meta .soon { color: var(--soon); } .td-meta .week { color: var(--week); }
 .td-meta i.dot { width: 7px; height: 7px; border-radius: 50%; }
-.td-star { width: 30px; height: 30px; display: grid; place-items: center; color: var(--ink3); }
+.td-star { width: 44px; height: 44px; margin: -7px; display: grid; place-items: center; color: var(--ink3); }
 .td-star.on { color: var(--accent); }
 .td-star svg.ui-i { width: 20px; height: 20px; }
 .td-addrow { display: flex; align-items: center; gap: 10px; width: fit-content; min-width: 50%; padding: 12px 14px; text-align: left; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
@@ -1799,15 +1969,15 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 
 /* quick add: Todoist's line that understands "tomorrow 4pm p1 #Groceries" */
 .td-qa { padding: 2px var(--side) 6px; }
-.td-qa .t { display: block; width: 100%; border: 0; outline: 0; background: none; padding: 2px 0; color: var(--ink); font: 600 18px/24px var(--ui-font); resize: none; overflow: hidden; }
+.td-qa .t { display: block; width: 100%; border: 0; outline: 0; background: none; padding: 2px 0; color: var(--ink); font: 600 18px/24px var(--ui-font); resize: none; overflow: hidden; min-height: 28px; }
 .td-qa .t::placeholder { color: var(--ink3); font-weight: 500; }
-.td-qa input.n { width: 100%; border: 0; outline: 0; background: none; padding: 4px 0 0; color: var(--ink2); font: 400 15px/20px var(--ui-font); }
-.td-qa .got { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 30px; }
+.td-qa input.n { width: 100%; border: 0; outline: 0; background: none; padding: 4px 0 0; min-height: 34px; color: var(--ink2); font: 400 15px/20px var(--ui-font); }
+.td-qa .got { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; min-height: 30px; }
 .td-pill { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); font: 500 13px/1 var(--ui-font); color: var(--ink2); white-space: nowrap; }
 .td-pill svg.ui-i { width: 15px; height: 15px; }
 .td-pill.on { box-shadow: none; background: var(--fill); color: var(--ink); }
 .td-qa .bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; box-shadow: inset 0 .5px 0 var(--line); }
-.td-qa .bar .sp { flex: 1; }
+.td-qa .bar .sp { flex: 1; } .td-qa .bar .td-hint { margin-top: 0; }
 .td-qa .send { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); transition: opacity var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .td-qa .send:disabled { opacity: .35; }
 .td-qa .send:active { transform: scale(.92); }
@@ -1821,9 +1991,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .td-dt .ui-list { margin-top: 12px; }
 /* the date sheet's quick days, calendar, time and repeat fit a phone 784 high without a little give */
 #sh-date .ui-row { min-height: 44px; --row-pad: 8px; }
-#sh-date .ui-cal-d { height: 40px; }
+#sh-date .ui-cal-d { height: 44px; }
 .td-pri { display: flex; gap: 8px; }
-.td-pri button { width: 40px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); }
+.td-pri button { min-width: 40px; padding: 0 10px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); }
 .td-pri button.on { box-shadow: inset 0 0 0 2px currentColor; }
 .td-pri button svg.ui-i { width: 18px; height: 18px; }
 @media (max-width: 380px) { .td-pri-l { display: none; } .td-pri { gap: 6px; } }
@@ -1840,15 +2010,16 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 .td-sub.done .td-ck svg { opacity: 1; color: #fff; }
 .td-sub span { flex: 1; min-width: 0; font: 400 16px/21px var(--ui-font); overflow-wrap: anywhere; }
 .td-sub.done span { color: var(--ink3); text-decoration: line-through; }
-.td-sub input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 0; text-align: left; color: var(--ink); font: 400 16px/21px var(--ui-font); }
+.td-sub input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 0; height: 44px; text-align: left; color: var(--ink); font: 400 16px/21px var(--ui-font); }
 .td-cols { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .td-cols button { width: 34px; height: 34px; border-radius: 50%; outline: 2.5px solid transparent; outline-offset: 2px; }
 .td-cols button.on { outline-color: var(--ink); }
 .td-sugg { padding: 26px var(--side) 0; }
 .td-sugg .ui-title3 { margin: 0 0 10px; }
-.td-sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.td-sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .td-stile { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); color: var(--ink); font: 600 15px/19px var(--ui-font); text-align: left; transition: transform var(--t-tick) var(--ease); }
 .td-stile:active { transform: scale(.97); }
+.td-stile .l { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .td-stile .c { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); flex: none; }
 .td-stile .c svg.ui-i { width: 18px; height: 18px; }
 
@@ -2271,7 +2442,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     html += list.length ? '<div class="td-list" style="margin-top:14px">' + list.map(function (t) { return row(t, { noList: true }); }).join('') + addRow({}) + '</div>'
       : '<div class="td-empty">' + ART + '<h3>Your inbox is clear</h3><p>Anything you add without a list lands here. Try typing “Call the dentist tomorrow at 10am”.</p></div><div class="td-list" style="margin-top:18px">' + addRow({}) + '</div>';
     // A short inbox never leaves half the screen empty (Julian, 15 December): everyday things, one tap each.
-    if (list.length < 7) html += '<div class="td-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="td-sgrid">' + SUGG.slice(0, list.length ? 4 : 6).map(function (x, i) { return '<button class="td-stile" type="button" data-sg="' + i + '"><span class="c">' + icon(x[1]) + '</span>' + x[0] + '</button>'; }).join('') + '</div></div>';
+    if (list.length < 7) html += '<div class="td-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="td-sgrid">' + SUGG.slice(0, list.length ? 4 : 6).map(function (x, i) { return '<button class="td-stile" type="button" data-sg="' + i + '"><span class="c">' + icon(x[1]) + '</span><span class="l">' + x[0] + '</span></button>'; }).join('') + '</div></div>';
     $('#ib-body').innerHTML = html; wire('#ib-body');
     $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), t: x[0], notes: '', due: null, time: null, pri: 4, list: null, rep: null, subs: [], done: null, star: false, at: Date.now() }); save(); renderAll(); UI.toast('Added to your inbox'); }; });
   }
@@ -2479,7 +2650,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     $('#qa-body').innerHTML = '<div class="td-qa"><textarea class="t" id="qa-t" rows="1" maxlength="200" placeholder="Call Mum tomorrow at 5pm p1" autocomplete="off" enterkeyhint="send" aria-label="Task">' + esc(QA.t) + '</textarea><input class="n" id="qa-n" maxlength="300" placeholder="Description" autocomplete="off" value="' + esc(QA.n) + '" aria-label="Description">' +
       '<div class="got" id="qa-got"></div><div class="bar"><span class="sp td-hint" id="qa-hint">Type a day, a time, p1 to p3 for priority, # for a list</span><button type="button" class="send" id="qa-go" aria-label="Add task" disabled>' + icon('forward') + '</button></div></div>';
     var t = $('#qa-t'), n = $('#qa-n');
-    var fit = function () { t.style.height = 'auto'; var h = t.scrollHeight; t.style.height = Math.min(h, 76) + 'px'; t.style.overflowY = h > 76 ? 'auto' : 'hidden'; };
+    var fit = function () { t.style.height = 'auto'; var h = Math.max(28, t.scrollHeight); t.style.height = Math.min(h, 76) + 'px'; t.style.overflowY = h > 76 ? 'auto' : 'hidden'; };
     t.oninput = function () { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n+\s*/g, ' '); QA.t = t.value; fit(); pills(); };
     fit();
     n.oninput = function () { QA.n = n.value; };
@@ -2577,12 +2748,12 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
       '<button type="button" class="ui-row" id="tk-date"><span class="ui-row-icon" style="color:var(--' + (d ? (d.c === 'over' ? 'p1' : d.c || 'ink2') : 'ink2') + ')">' + icon('calendar') + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(d ? d.t : 'Date') + '</span>' + (t.rep ? '<span class="ui-row-sub">' + esc(repTxt(t.rep)) + '</span>' : '') + '</span>' + icon('forward', 'ui-chev') + '</button>' +
       '<div class="ui-row" style="cursor:default"><span class="ui-row-icon" style="color:' + pcol(t.pri) + '">' + icon('flame') + '</span><span class="ui-row-main"><span class="ui-row-title td-pri-l">Priority</span></span><span class="td-pri">' + [1, 2, 3, 4].map(function (p) { return '<button type="button" data-pr="' + p + '" class="' + ((t.pri || 4) === p ? 'on' : '') + '" style="color:' + pcol(p) + '" aria-label="' + (p === 4 ? 'No priority' : 'Priority ' + p) + '">' + (p === 4 ? '<b style="font:600 12px/1 var(--ui-font);color:var(--ink2)">None</b>' : '<b style="font:700 13px/1 var(--ui-font);color:' + ptx(p) + '">P' + p + '</b>') + '</button>'; }).join('') + '</span></div>' +
       '<button type="button" class="ui-row" id="tk-list"><span class="ui-row-icon">' + (l ? '<i style="display:block;width:12px;height:12px;border-radius:50%;background:' + lcol(l.col) + '"></i>' : icon('import')) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(l ? l.name : 'Inbox') + '</span></span>' + icon('forward', 'ui-chev') + '</button>' + (l && l.secs && l.secs.length ? '<button type="button" class="ui-row" id="tk-sec"><span class="ui-row-icon">' + icon('list') + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc((l.secs.filter(function (x) { return x.id === t.sec; })[0] || { name: 'No section' }).name) + '</span><span class="ui-row-sub">Section</span></span>' + icon('forward', 'ui-chev') + '</button>' : '') + '</div>' +
-      '<div style="margin-top:20px;font:600 13px/17px var(--ui-font);color:var(--ink2)">Steps</div><div id="tk-subs">' + (t.subs || []).map(function (x, i) { return '<div class="td-sub' + (x.done ? ' done' : '') + '"><button type="button" class="td-ck" data-sk="' + i + '" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>' + esc(x.t) + '</span><button type="button" data-sx="' + i + '" aria-label="Remove step" style="color:var(--ink3)">' + icon('x', 'sm') + '</button></div>'; }).join('') +
-      '<div class="td-sub"><span style="flex:none;width:24px;display:grid;place-items:center;color:var(--accent)">' + icon('add', 'sm') + '</span><input id="tk-sub" maxlength="120" placeholder="Add a step" enterkeyhint="done" aria-label="Add a step"></div></div>' +
+      '<div class="td-steps" style="margin-top:20px"><div style="font:600 13px/17px var(--ui-font);color:var(--ink2)">Steps</div><div id="tk-subs">' + (t.subs || []).map(function (x, i) { return '<div class="td-sub' + (x.done ? ' done' : '') + '"><button type="button" class="td-ck" data-sk="' + i + '" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>' + esc(x.t) + '</span><button type="button" data-sx="' + i + '" aria-label="Remove step" style="color:var(--ink3)">' + icon('x', 'sm') + '</button></div>'; }).join('') +
+      '<div class="td-sub"><span style="flex:none;width:24px;display:grid;place-items:center;color:var(--accent)">' + icon('add', 'sm') + '</span><input id="tk-sub" maxlength="120" placeholder="Add a step" enterkeyhint="done" aria-label="Add a step"></div></div></div>' +
       (host && host.photo ? '<div id="tk-ph"><div style="margin-top:20px;font:600 13px/17px var(--ui-font);color:var(--ink2)">Photos</div><div class="td-phs">' + (t.photos || []).map(function (u, i) { return '<button type="button" data-phv="' + i + '" style="background-image:url(' + esc(u) + ')" aria-label="Photo ' + (i + 1) + '"></button>'; }).join('') + ((t.photos || []).length < 3 ? '<button type="button" class="add" id="tk-phadd">' + icon('camera') + 'Add</button>' : '') + '</div></div>' : '') +
       '<p style="margin:18px 0 0;font:400 13px/18px var(--ui-font);color:var(--ink3)">Added ' + esc(new Date(t.at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) + '</p><div style="height:28px"></div></div>';
     var name = $('#tk-name'), notes = $('#tk-notes');
-    var grow = function (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }; grow(name); grow(notes);
+    var grow = function (el) { el.style.height = 'auto'; if (el.scrollHeight) el.style.height = el.scrollHeight + 'px'; }; grow(name); grow(notes);
     name.oninput = function () { grow(name); var v = name.value.replace(/\n/g, ' ').trim(); if (v) { t.t = v.slice(0, 200); save(); } };
     name.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } };
     notes.oninput = function () { grow(notes); t.notes = notes.value.slice(0, 1000); save(); };

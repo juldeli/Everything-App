@@ -89,7 +89,7 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 .fc-art { position: absolute; right: -30px; top: -2px; width: 214px; height: 188px; pointer-events: none; }
 .fc-search { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; height: 52px; margin: -27px var(--side) 0; padding: 0 16px; border-radius: 16px; background: var(--surface); box-shadow: 0 8px 24px rgba(40, 46, 62, .10); color: var(--ink3); }
 @media (min-width: 760px) { .fc-search { max-width: 680px; margin-left: auto; margin-right: auto; } }
-.fc-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 400 16px/20px var(--ui-font); color: var(--ink); }
+.fc-search input { flex: 1; align-self: stretch; min-width: 0; border: 0; outline: 0; background: none; font: 400 16px/20px var(--ui-font); color: var(--ink); }
 .fc-search input::placeholder { color: var(--ink3); }
 .fc-search input::-webkit-search-cancel-button, .fc-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .fc-search .clr { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); }
@@ -173,6 +173,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-ibtn:active { background: var(--fill); transform: scale(.9); }
 .fc-ibtn.on { color: #f2b400; }
 .fc-ibtn svg.ui-i { width: 22px; height: 22px; }
+.fc-ecard .top .fc-ibtn { width: 44px; height: 44px; } /* two side by side need 44 each (21 Dec) */
 .fc-sorts { display: flex; gap: 8px; padding: 0 var(--side); margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
 .fc-sorts::-webkit-scrollbar { display: none; }
 .fc-sorts .ui-chip { flex: none; white-space: nowrap; }

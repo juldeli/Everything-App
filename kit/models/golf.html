@@ -27,9 +27,10 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 :root { --gold: #e0a400; --birdie: #d63a2f; --bogey: #3d6fb8; --double: #1f3b6b; --deep: #12452d; }
 .gf-in { max-width: 720px; margin: 0 auto; }
 .gf-sec { margin-top: 30px; }
-.gf-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 var(--side); margin-bottom: 10px; }
+.gf-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 var(--side); margin-bottom: 14px; }
 .gf-sh h2 { margin: 0; font: 700 21px/26px var(--ui-display); letter-spacing: -0.015em; }
 .gf-sh button, .gf-sh span { font: 500 15px/20px var(--ui-font); color: var(--accent); white-space: nowrap; }
+.gf-sh button { min-height: 44px; margin: -12px 0; display: inline-flex; align-items: center; }
 .gf-sh span { color: var(--ink3); }
 
 /* home: the green band */

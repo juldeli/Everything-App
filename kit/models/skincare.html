@@ -107,8 +107,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-tpl .bts svg { width: 22px; height: 30px; margin-left: -6px; }
 
 /* products */
-.sk-titlerow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 6px) var(--side) 0; }
-.sk-titlerow .ui-roundbtn { margin-bottom: 4px; }
+.sk-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 6px) var(--side) 0; }
+.sk-titlerow .ui-roundbtn { margin: 0; }
 .sk-plist { margin: 0 var(--side); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
 .sk-pr { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; min-height: 72px; text-align: left; color: var(--ink); }
 .sk-pr + .sk-pr { border-top: 1px solid var(--line); }

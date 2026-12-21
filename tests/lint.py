@@ -100,6 +100,8 @@ with sync_playwright() as p:
             wrong = [i for i in got if i.startswith('walk_')]
             if wrong: problems.append(f'{name}, a hand-made app, should pass the tap check: ' + ', '.join(wrong))
         print(('taps ' + name).ljust(24), ' '.join(got) or '(clean)')
+        if os.environ.get('LINT_SAY'):
+            for x in pg.evaluate('window.__walk.faults'): print('      ', x['id'], '|', str(x.get('say', x.get('msg', '')))[:220])
         pg.close()
     b.close()
 print(f'Look check: {len(problems)} problems')

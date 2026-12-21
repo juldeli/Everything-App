@@ -108,6 +108,7 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 
 /* entries */
 .jn-day { display: flex; align-items: baseline; justify-content: space-between; padding: 22px var(--side) 8px; }
+.jn-day:has(button) { align-items: center; }
 .jn-day h3 { margin: 0; font: 700 16px/21px var(--ui-font); }
 .jn-day span { font: 500 13px/18px var(--ui-font); color: var(--ink3); }
 .jn-list { display: grid; gap: 10px; padding: 0 var(--side); }
@@ -151,7 +152,7 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-prompt small { display: flex; align-items: center; gap: 6px; font: 600 13px/18px var(--ui-font); color: var(--accent); }
 .jn-prompt small svg.ui-i { width: 16px; height: 16px; }
 .jn-prompt p { margin: 6px 0 0; font: 700 19px/25px var(--ui-display); letter-spacing: -0.01em; padding-right: 8px; }
-.jn-prompt .bt { display: flex; gap: 8px; margin-top: 14px; }
+.jn-prompt .bt { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 8px; margin-top: 14px; }
 .jn-prompt .bt .ui-btn { flex: none; }
 .jn-otd { display: block; width: calc(100% - 2 * var(--side)); margin: 12px var(--side) 0; padding: 14px 16px; text-align: left; color: var(--ink); }
 .jn-otd .lbl { display: flex; align-items: center; gap: 6px; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
