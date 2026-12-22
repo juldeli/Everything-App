@@ -310,7 +310,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
    pill, and the main action as its own circle beside it (.ui-tabadd; .fill for a solid accent one). */
-.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 93%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
+.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 97%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
 .ui-tabbar.float::before { display: none; }
 .ui-tabbar.float.with-add { right: calc(var(--side) + 70px); }
 .ui-tabbar.float .ui-tab { height: 52px; padding-top: 5px; border-radius: 999px; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
@@ -780,6 +780,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   var ICONS = {
     settings: '<path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z"/><circle cx="12" cy="12" r="3.2"/>',
     add: '<path d="M12 5v14M5 12h14"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     forward: '<path d="M9 5l7 7-7 7"/>',
@@ -1362,6 +1363,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     [/copy|export|csv|spreadsheet|share/, 'copy', '#30b0c7'],
     [/bring in|import|statement/, 'import', '#007aff'],
     [/remind|notif|alert|nudge/, 'bell', '#ff3b30'],
+    [/\block|\bpin\b|passcode|private/, 'lock', '#34c759'],
+    [/in a row|streak|best run/, 'flame', '#ff9500'],
+    [/question|prompt/, 'chat', '#007aff'],
     [/sound|chime|read aloud|voice|speak/, 'speaker', '#ff2d55'],
     [/goal|target|aim|pace/, 'target', '#34c759'],
     [/week start|starts on|monday|sunday|calendar/, 'calendar', '#ff3b30'],
@@ -1380,6 +1384,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     [/people|serving|family/, 'people', '#af52de'],
     [/book|read/, 'book', '#a2845e'],
     [/habit|tag|list|categor|group/, 'list', '#5856d6'],
+    [/entr(y|ies)|pages|journal|writ/, 'pen', '#a2845e'],
+    [/\bsince\b|started|joined/, 'calendar', '#ff3b30'],
     [/show|hide|finished|completed|view|look/, 'sliders', '#8e8e93']
   ];
   function tileFor(words) { words = words.toLowerCase(); for (var i = 0; i < TILES.length; i++) if (TILES[i][0].test(words)) return TILES[i]; return [null, 'sliders', '#8e8e93']; }
@@ -1841,8 +1847,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 /* Only what is this app's own; everything else is the kit. */
 :root { --am: #e8893a; --am-soft: #fcefe2; --pm: #5b5fc7; --pm-soft: #ecedfb; --s5: #3aa76d; --s4: #8cc152; --s3: #f2b43c; --s2: #f08a4b; --s1: #e0554f; }
 .sk-in { max-width: 720px; margin: 0 auto; }
-.sk-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
-.sk-top p { margin: 0 0 2px; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
+.sk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 6px) var(--side) 0; }
+.sk-top p { margin: 2px 0 0; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .sk-top .acts { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; flex: none; }
 .sk-streak { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--shadow); font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink); }
 .sk-streak svg.ui-i { width: 18px; height: 18px; color: var(--am); }
@@ -2294,7 +2300,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
 <div class="ui-app" id="app">
   <section class="ui-screen has-tabbar" id="today">
     <div class="ui-scroll"><div class="sk-in">
-      <div class="sk-top"><div style="min-width:0"><p id="t-date"></p><h1 class="ui-largetitle" id="t-title">Today</h1></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about your skin" data-f="check" hidden></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
+      <div class="sk-top"><div style="min-width:0"><h1 class="ui-largetitle" id="t-title">Today</h1><p id="t-date"></p></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about your skin" data-f="check" hidden></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div class="sk-week" id="t-week"></div>
       <div id="t-body"></div>
     </div></div>

@@ -55,7 +55,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 :root { --sun: #ffb347; --dusk: #7d6bd6; --sea: #2fb3c9; --lift: 0 1px 2px rgba(27, 32, 51, .05), 0 12px 28px rgba(27, 32, 51, .08); }
 :root:not([data-dark]) { --bg: #f6f7fb; }
 .md-in { max-width: 720px; margin: 0 auto; }
-.md-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.md-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .md-top h1 { margin: 0; }
 .md-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .md-sec { margin-top: 30px; }

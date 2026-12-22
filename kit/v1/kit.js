@@ -145,6 +145,7 @@
   var ICONS = {
     settings: '<path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z"/><circle cx="12" cy="12" r="3.2"/>',
     add: '<path d="M12 5v14M5 12h14"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     forward: '<path d="M9 5l7 7-7 7"/>',
@@ -727,6 +728,9 @@
     [/copy|export|csv|spreadsheet|share/, 'copy', '#30b0c7'],
     [/bring in|import|statement/, 'import', '#007aff'],
     [/remind|notif|alert|nudge/, 'bell', '#ff3b30'],
+    [/\block|\bpin\b|passcode|private/, 'lock', '#34c759'],
+    [/in a row|streak|best run/, 'flame', '#ff9500'],
+    [/question|prompt/, 'chat', '#007aff'],
     [/sound|chime|read aloud|voice|speak/, 'speaker', '#ff2d55'],
     [/goal|target|aim|pace/, 'target', '#34c759'],
     [/week start|starts on|monday|sunday|calendar/, 'calendar', '#ff3b30'],
@@ -745,6 +749,8 @@
     [/people|serving|family/, 'people', '#af52de'],
     [/book|read/, 'book', '#a2845e'],
     [/habit|tag|list|categor|group/, 'list', '#5856d6'],
+    [/entr(y|ies)|pages|journal|writ/, 'pen', '#a2845e'],
+    [/\bsince\b|started|joined/, 'calendar', '#ff3b30'],
     [/show|hide|finished|completed|view|look/, 'sliders', '#8e8e93']
   ];
   function tileFor(words) { words = words.toLowerCase(); for (var i = 0; i < TILES.length; i++) if (TILES[i][0].test(words)) return TILES[i]; return [null, 'sliders', '#8e8e93']; }

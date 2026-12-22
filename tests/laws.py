@@ -37,6 +37,8 @@ CLOCK = datetime(2026, 12, 15, 12, 40)
 ALLOW = {
     # the sleep app's breathing circle glows on purpose, as its leaders' do (allowed for the app walk too: tests/apps-allow.json)
     'sleep-demo|glow|#br-orb', 'sleep|glow|#br-orb',
+    # the first tab's title is the app's own name, a small wordmark as Cal AI and Flo have; inside Everything it is hidden
+    'calories-demo|title_size|tab 1', 'calories-demo|title_size|tab 2', 'periods-demo|title_size|tab 1', 'periods-demo|title_size|tab 2',
 }
 
 
@@ -161,6 +163,8 @@ BREAKS = [
     ('a card shoved off the side', f(f'<div style="{CARD}">A card</div>'), f(f'<div style="{CARD};transform:translateX(60px)">A card</div>')),
     ('words on top of words', f(f'<p style="{TXT}">First line of words</p><p style="{TXT};margin-top:8px">Second line of words</p>'), f(f'<p style="{TXT}">First line of words</p><p style="{TXT};margin-top:-14px">Second line of words</p>')),
     ('words covered by a box', f(f'<p style="{TXT}">Words to read here</p><div style="width:60px;height:20px;background:#e33;margin-top:8px"></div>'), f(f'<p style="{TXT}">Words to read here</p><div style="position:absolute;left:30px;top:0;width:60px;height:22px;background:#e33"></div>')),
+    ('words hidden whole by a blank shape', f(f'<p style="{TXT}">Words to read here</p><div style="width:60px;height:20px;background:#e33;margin-top:8px"></div>'), f(f'<p style="{TXT}">Words to read here</p><div style="position:absolute;left:-4px;top:-4px;width:240px;height:40px;background:#e33"></div>')),
+    ('a shape that ignores taps lying over words', f(f'<div style="position:relative;height:60px"><div style="position:absolute;left:0;top:0;width:120px;height:60px;background:#7cc"></div><span style="position:absolute;left:12px;top:18px;pointer-events:none;{TXT}">Goal</span></div>'), f(f'<div style="position:relative;height:60px"><span style="position:absolute;left:12px;top:18px;{TXT}">Goal</span><div style="position:absolute;left:0;top:0;width:120px;height:60px;background:#7cc;pointer-events:none"></div></div>')),
     ('words too small', f(f'<p style="{TXT}">Small print</p>'), f(f'<p style="{TXT};font-size:8px">Small print</p>')),
     ('uneven gaps between like things', f('<div style="display:flex;gap:8px">' + ''.join(f'<button style="{CHIP}">{t}</button>' for t in ['One', 'Two', 'Three', 'Four']) + '</div>'), f('<div style="display:flex;gap:8px">' + ''.join(f'<button style="{CHIP};{"margin-left:18px" if i == 2 else ""}">{t}</button>' for i, t in enumerate(['One', 'Two', 'Three', 'Four'])) + '</div>')),
     ('a coloured glow under a button', f(f'<button style="{BTN};box-shadow:0 4px 12px rgba(0,0,0,.18)">Start</button>'), f(f'<button style="{BTN};box-shadow:0 8px 24px rgba(40,200,120,.75)">Start</button>')),
@@ -294,6 +298,69 @@ def exam():
     return caught, len(EXAM), missed
 
 
+# ---------------------------------------------------------------------------------------------------- sameness (laws 15 and 16)
+SAME = js_of('src/lib/laws.ts', 'SAME_JS')
+STYLES = 14  # the calorie app's own count, measured 22 December (all tabs, with example content)
+# Apps that had more than that when the law was written: they may lose styles, never gain any.
+BASE = json.load(open(os.path.join(ROOT, 'tests/styles-base.json')))
+
+
+def same_app(pg, plant=None, most=STYLES):
+    pg.add_script_tag(content=SAME)
+    if plant:
+        pg.evaluate('()=>{' + plant + '}')
+    n = pg.evaluate("()=>[...document.querySelectorAll('.ui-tab')].filter(t=>t.offsetWidth).length") or 0
+    tabs = []
+    for i in range(max(n, 1)):
+        if n:
+            pg.evaluate('(i)=>{const t=[...document.querySelectorAll(".ui-tab")].filter(t=>t.offsetWidth)[i];t&&t.click()}', i)
+            pg.wait_for_timeout(450)
+            if plant:
+                pg.evaluate('()=>{' + plant + '}')
+        settle(pg)
+        tabs.append({'tab': f'tab {i}', 'm': pg.evaluate('()=>sameMeasure()')})
+    return pg.evaluate('([t,s])=>sameJudge(t,s)', [tabs, most])
+
+
+def sameness(only=None):
+    bad = 0
+    counts = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for name in pages():
+            if not name.endswith('-demo.html') or (only and not any(name.startswith(o) for o in only)):
+                continue
+            ctx = b.new_context(device_scale_factor=1)
+            ctx.clock.install(time=CLOCK)
+            pg = page_of(ctx, name, 390, 784)
+            r = same_app(pg, most=max(STYLES, BASE.get(name.replace('-demo.html', ''), 0)))
+            counts[name] = r['styles']
+            for f in r['faults']:
+                if f"{name.replace('.html', '')}|{f['law']}|{f['at']}" in ALLOW:
+                    continue
+                bad += 1
+                print(f'  {name} {f["law"]} [{f["at"]}] {f["say"]}')
+            ctx.close()
+        # the breaker for these two laws: a title moved on one tab, and five more text styles, each must be caught
+        for label, plant, law in [
+            ('a title 6 points in on one tab', "const t=[...document.querySelectorAll('h1,.ui-largetitle')].filter(e=>e.offsetWidth&&e.getBoundingClientRect().top<200&&!e.dataset.brk);const tabs=[...document.querySelectorAll('.ui-tab')].filter(t=>t.offsetWidth);if(tabs[1]&&tabs[1].classList.contains('on'))t.forEach(e=>{e.dataset.brk=1;e.style.marginLeft='6px'})", 'title_left'),
+            ('five more text styles', "if(!document.getElementById('brk5')){const l=document.elementFromPoint(innerWidth/2,innerHeight/2).closest('.ui-screen')||document.body;const d=document.createElement('div');d.id='brk5';d.innerHTML=[9.5,14.5,19,23,25].map(s=>'<p style=\"font:500 '+s+'px system-ui;margin:4px 16px\">Odd size '+s+'</p>').join('');l.prepend(d)}", 'text_styles'),
+        ]:
+            ctx = b.new_context(device_scale_factor=1)
+            ctx.clock.install(time=CLOCK)
+            pg = page_of(ctx, 'calories-demo.html', 390, 784)
+            r = same_app(pg, plant)
+            hit = any(f['law'] == law for f in r['faults'])
+            print(f'  breaker: {label}: {"caught" if hit else "MISSED"}')
+            if not hit:
+                bad += 1
+            ctx.close()
+        b.close()
+    print('SAMENESS text styles per app:', ', '.join(f'{k.replace("-demo.html", "")} {v}' for k, v in sorted(counts.items(), key=lambda x: -x[1])))
+    print(f'SAMENESS {bad} broken')
+    return bad
+
+
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'
     bad = 0
@@ -305,5 +372,7 @@ if __name__ == '__main__':
         bad += len(m)
     if what in ('sweep', 'all'):
         bad += sweep(sys.argv[2:] or None)
+    if what in ('same', 'all'):
+        bad += sameness(sys.argv[2:] or None)
     print('EXIT', 1 if bad else 0)
     sys.exit(1 if bad else 0)

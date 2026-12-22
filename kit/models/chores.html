@@ -63,7 +63,7 @@ MODEL: NatWest Rooster Money, GoHenry, Joon, Homey, Chorsee, Neat Kid, S'moresUp
 :root:not([data-dark]) { --bg: #fff7ea; }
 html[data-dark] { --mixk: #fff; --deep: 70%; }
 .ch-in { max-width: 720px; margin: 0 auto; }
-.ch-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.ch-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .ch-top h1 { margin: 0; }
 .ch-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .ch-back { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--ink); color: var(--bg); font: 700 14px/1 var(--ui-font); margin-bottom: 4px; flex: none; }

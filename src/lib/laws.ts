@@ -38,9 +38,17 @@ function barOf(e){for(var a=e;a&&a.nodeType===1&&a!==document.body;a=a.parentEle
 function clip(e,r,self){var x={l:r.left,t:r.top,r:r.right,b:r.bottom};for(var a=self?e:e.parentElement;a&&a.nodeType===1;a=a.parentElement){var s=cs(a);if(s.overflowX!=='visible'||s.overflowY!=='visible'){var b=a.getBoundingClientRect();if(s.overflowX!=='visible'){x.l=Math.max(x.l,b.left);x.r=Math.min(x.r,b.right)}if(s.overflowY!=='visible'){x.t=Math.max(x.t,b.top);x.b=Math.min(x.b,b.bottom)}}if(cs(a).position==='fixed')break}return x}
 function sideScroller(e){for(var a=e.parentElement;a&&a.nodeType===1&&a!==document.body;a=a.parentElement){var s=cs(a);if(/auto|scroll/.test(s.overflowX)&&a.scrollWidth>a.clientWidth+2)return a}return null}
 function textRects(root,fn){var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=tw.nextNode())){var t=n.nodeValue.replace(/\s+/g,' ').trim();if(!t)continue;var pe=n.parentElement;if(!pe||pe.closest('script,style,noscript,textarea,select,option,svg,canvas,[data-art],.ui-toast,.ui-swipe-act,[data-laws-skip]')||!shown(pe))continue;var g=document.createRange();g.selectNodeContents(n);var rs=[].filter.call(g.getClientRects(),function(r){return r.width>1&&r.height>3});if(!rs.length)continue;if(fn(t,pe,rs,n)===false)return}}
+// What is painted at a point, whether or not it takes taps (a chart's goal label ignores taps and sits on top of its bar,
+// 22 Dec). PAINT makes everything answer for the length of a check: an svg never does itself, only its painted shapes.
+var PAINT='body *{pointer-events:auto!important}body svg{pointer-events:none!important}';
+var NOTAP=new Set();[].forEach.call(document.querySelectorAll('body *'),function(e){if(!e.closest('svg')&&cs(e).pointerEvents==='none')NOTAP.add(e)});
+function gone(h){for(var a=h;a&&a.nodeType===1;a=a.parentElement)if(parseFloat(cs(a).opacity)<0.05)return true;return false}
+function paints(h){if(h.tagName==='CANVAS'&&NOTAP.has(h)&&h.offsetWidth>=W*0.9&&h.offsetHeight>=H*0.8)return false;if(h.closest('svg')||/^(IMG|CANVAS|VIDEO)$/i.test(h.tagName))return true;var s=cs(h),c=rgba(s.backgroundColor);return !!(c&&c.a>0.3)||s.backgroundImage!=='none'}
+function topAt(x,y,pe){var l=document.elementsFromPoint(x,y);for(var i=0;i<l.length;i++){var h=l[i];if(h===pe||pe.contains(h)||h.contains(pe))return h;if(gone(h)||(NOTAP.has(h)&&!paints(h)))continue;return h}return null}
 // Words hidden on purpose under another layer (a swipe row's Delete under the row): every corner and the middle of their
-// box are under one thing that is neither them nor their box.
-function hiddenUnder(pe){var r=pe.getBoundingClientRect();if(r.width<2||r.height<2)return false;var ix=Math.min(r.width*0.25,12),iy=Math.min(r.height*0.25,8),pts=[[r.left+ix,r.top+iy],[r.right-ix,r.top+iy],[r.left+ix,r.bottom-iy],[r.right-ix,r.bottom-iy],[(r.left+r.right)/2,(r.top+r.bottom)/2]],top=null;for(var i=0;i<pts.length;i++){var x=pts[i][0],y=pts[i][1];if(x<0||y<0||x>=W||y>=H)return false;var h=document.elementFromPoint(x,y);if(!h||h===pe||pe.contains(h))return false;var o=h;while(o&&!o.contains(pe)&&o.parentElement&&!o.parentElement.contains(pe))o=o.parentElement;if(o&&o.contains(pe))return false;if(top===null)top=o;else if(top!==o)return false}return true}
+// box are under one thing that is neither them nor their box. That thing must be a real layer, with words or controls of its
+// own (or most of the screen): a blank shape hiding words whole is a fault (22 Dec: the exam's grown circle got through).
+function hiddenUnder(pe){var r=pe.getBoundingClientRect();if(r.width<2||r.height<2)return false;var ix=Math.min(r.width*0.25,12),iy=Math.min(r.height*0.25,8),pts=[[r.left+ix,r.top+iy],[r.right-ix,r.top+iy],[r.left+ix,r.bottom-iy],[r.right-ix,r.bottom-iy],[(r.left+r.right)/2,(r.top+r.bottom)/2]],top=null;for(var i=0;i<pts.length;i++){var x=pts[i][0],y=pts[i][1];if(x<0||y<0||x>=W||y>=H)return false;var h=topAt(x,y,pe);if(!h||h===pe||pe.contains(h))return false;var o=h;while(o&&!o.contains(pe)&&o.parentElement&&!o.parentElement.contains(pe))o=o.parentElement;if(o&&o.contains(pe))return false;if(top===null)top=o;else if(top!==o)return false}if(!top)return false;var tr=top.getBoundingClientRect();return !!top.textContent.trim()||!!top.querySelector('button,input,a[href]')||(tr.width>=W*0.9&&tr.height>=H*0.5)}
 function onScreen(r){return r.bottom>0&&r.top<H&&r.right>-W&&r.left<2*W}
 
 // LAW 1. The side margin. Nothing with words, a border or a fill sits nearer (a control with no fill is measured by what it shows) a screen edge than the margin (16
@@ -75,15 +83,17 @@ things.forEach(function(th){var e=th.e,r=th.r;if(!onScreen(r)||bleed(e))return;
   if(ox>2&&oy>2&&(boxy(a)||boxy(b)||a.textContent.trim()&&b.textContent.trim()))add('overlap','Two "'+name(a)+'" and "'+name(b)+'" overlap. Like things sit apart, on the spacing scale (8, 12, 16 or 24 points).',name(b),b);
   else if(boxy(a)&&boxy(b)){var gap=ox>2?Math.max(rb.top-ra.bottom,ra.top-rb.bottom):Math.max(rb.left-ra.right,ra.left-rb.right);var rad=parseFloat(cs(a).borderTopLeftRadius)>2&&parseFloat(cs(b).borderTopLeftRadius)>2&&Math.min(ra.width,ra.height,rb.width,rb.height)>=24;if(rad&&gap>-0.5&&gap<3.5)add('touch','"'+name(a)+'" and "'+name(b)+'" touch ('+Math.round(gap)+' points apart). Rounded cards keep a gap on the spacing scale (8 points or more), or join into one group with a shared line.',name(b),b)}}
 });
+// (a drawing covers words only where it is painted: the empty middle of a ring does not)
 // words covered: the top thing at a word's middle is not the word's own element, its box or something see-through
-var pst=document.createElement('style');pst.textContent='svg,svg *,img,canvas,video{pointer-events:auto!important}';document.head.appendChild(pst);
-try{textRects(LAY,function(t,pe,rs){if(!/[\p{L}\p{N}]/u.test(t))return;if(hiddenUnder(pe))return;var r=rs[0];var x=(Math.max(r.left,0)+Math.min(r.right,W))/2,y=(r.top+r.bottom)/2;if(x<0||x>=W||y<0||y>=H)return;var cc=clip(pe,r,false);if(y<cc.t||y>cc.b||x<cc.l||x>cc.r)return;var h=document.elementFromPoint(x,y);if(!h||h===pe||pe.contains(h)||h.contains(pe))return;if(h.closest('.ui-toast,.ui-backdrop'))return;
+var pst=document.createElement('style');pst.textContent=PAINT;document.head.appendChild(pst);
+try{textRects(LAY,function(t,pe,rs){if(!/[\p{L}\p{N}]/u.test(t))return;if(hiddenUnder(pe))return;var r=rs[0];var x=(Math.max(r.left,0)+Math.min(r.right,W))/2,y=(r.top+r.bottom)/2;if(x<0||x>=W||y<0||y>=H)return;var cc=clip(pe,r,false);if(y<cc.t||y>cc.b||x<cc.l||x>cc.r)return;var h=topAt(x,y,pe);if(!h||h===pe||pe.contains(h)||h.contains(pe))return;if(h.closest('.ui-toast,.ui-backdrop'))return;
  var fx=barOf(h);if(fx&&!fx.contains(pe)&&(!barOf(pe)||cs(barOf(pe)).position==='sticky'))return; // under a bar over the scrolling page: left to the covered-at-the-ends check
- var s=cs(h),c=rgba(s.backgroundColor),pic=/^(IMG|CANVAS|VIDEO|svg)$/i.test(h.tagName)||h.closest('svg');if(!pic&&!(c&&c.a>0.3)&&s.backgroundImage==='none'&&!h.textContent.trim())return;
- add('covered_words','"'+t.slice(0,24)+'" is covered by "'+name(h)+'". Nothing sits on top of words except the box they belong to; move one or make room for both.',t.slice(0,24),pe)})}finally{pst.remove()}
+ if(!paints(h)&&!h.textContent.trim())return;
+ add('covered_words','"'+t.slice(0,24)+'" is covered by "'+name(h)+'". Nothing sits on top of words except the box they belong to; move one or make room for both.',t.slice(0,24),pe)});
 // words on words
 var rects=[];textRects(LAY,function(t,pe,rs){rs.forEach(function(r){rects.push({t:t,pe:pe,r:r})})});
 for(var i=0;i<rects.length;i++)for(var j=i+1;j<rects.length;j++){var A=rects[i],B=rects[j];if(A.pe===B.pe||A.pe.contains(B.pe)||B.pe.contains(A.pe))continue;var ba=barOf(A.pe),bb=barOf(B.pe);if(ba!==bb&&(ba||bb))continue;var ox=Math.min(A.r.right,B.r.right)-Math.max(A.r.left,B.r.left),oy=Math.min(A.r.bottom,B.r.bottom)-Math.max(A.r.top,B.r.top);if(ox>2&&oy>Math.min(A.r.height,B.r.height)*0.35){var ca=clip(A.pe,A.r),cb=clip(B.pe,B.r);if(ca.r-ca.l<2||cb.r-cb.l<2)continue;/* only the parts of each that show (a word scrolled under a sheet's header is hidden by its scroll box, 21 Dec) */var vx=Math.min(ca.r,cb.r,A.r.right,B.r.right)-Math.max(ca.l,cb.l,A.r.left,B.r.left),vy=Math.min(ca.b,cb.b,A.r.bottom,B.r.bottom)-Math.max(ca.t,cb.t,A.r.top,B.r.top);if(!(vx>2&&vy>Math.min(A.r.height,B.r.height)*0.35))continue;if(hiddenUnder(A.pe)||hiddenUnder(B.pe))continue;add('words_on_words','"'+A.t.slice(0,18)+'" and "'+B.t.slice(0,18)+'" are drawn on top of each other. Give each its own space.',A.t.slice(0,18),A.pe)}}
+}finally{pst.remove()}
 })();
 
 // LAW 3a. A text box is at least one line of its own text tall (the to-do quick-add box measured itself while hidden and
@@ -174,4 +184,31 @@ textRects(LAY,function(t,pe,rs){if(!/[\p{L}\p{N}]/u.test(t))return;if(pe.closest
 (function(){[].forEach.call(LAY.querySelectorAll('button,a[href],[role=button]'),function(e){if(inArt(e)||!shown(e))return;if(e.textContent.trim())return;var svgs=[].filter.call(e.querySelectorAll('svg,img'),function(x){return !x.parentElement.closest('svg')&&shown(x)});if(svgs.length!==1)return;var b=e.getBoundingClientRect();if(b.width>72||b.height>72||b.width<16||!boxy(e)||!onScreen(b))return;var i=svgs[0].getBoundingClientRect();var dx=(i.left+i.right)/2-(b.left+b.right)/2,dy=(i.top+i.bottom)/2-(b.top+b.bottom)/2;if(Math.abs(dx)>1.5||Math.abs(dy)>1.5)add('icon_centre','The icon in "'+name(e)+'" sits '+Math.round(Math.max(Math.abs(dx),Math.abs(dy)))+' points off the centre of its button. Centre it (display: grid; place-items: center).',name(e),e)})})();
 
 return out}
+`;
+
+// The sameness laws (21 December 2026, Next round item 41, from Duolingo's 4 February 2026 refresh of its core tabs: one
+// title position, few text styles, even spacing). They hold across an app's tabs, so they are measured one tab at a time
+// (sameMeasure, at rest, scrolled to the top) and judged on the set (sameJudge):
+//  LAW 15. Every tab's title sits at the same left edge (within 1 point), the same height from the top (within 2) and the
+//          same size; a header button beside the title is centred on the title's line or on its block (title plus the
+//          line under it, within 6 points).
+//  LAW 16. One app uses at most STYLES text styles (a size and weight pair), counted over all its tabs. The calorie app
+//          has 14; an app that had more on 22 December may not gain any (tests/styles-base.json).
+export const SAME_JS = String.raw`function sameMeasure(){
+var W=innerWidth,H=innerHeight;function cs(e){return getComputedStyle(e)}
+var LAY=(function(){var m=document.elementFromPoint(W/2,H/2);return (m&&m.closest&&m.closest('.ui-screen,[role=dialog]'))||document.body})();
+function shown(e){for(var a=e;a&&a.nodeType===1;a=a.parentElement){var s=cs(a);if(s.display==='none'||s.visibility==='hidden'||parseFloat(s.opacity)<0.05||a.getAttribute('aria-hidden')==='true')return false}var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W}
+function art(e){return !!(e.closest&&e.closest('svg,canvas,[data-art],.ui-toast,.ui-tabbar,.ui-sheet:not(.is-open)'))}
+var title=null;[].forEach.call(LAY.querySelectorAll('h1,h2,.ui-largetitle,.ui-title'),function(e){if(art(e)||!shown(e))return;var t=e.textContent.replace(/\s+/g,' ').trim();if(!t)return;var r=e.getBoundingClientRect();if(r.top>200)return;var fs=parseFloat(cs(e).fontSize);if(fs<22)return;if(!title||fs>title.fs+0.5||(Math.abs(fs-title.fs)<=0.5&&r.top<title.t)){var rg=document.createRange();rg.selectNodeContents(e);var rr=rg.getClientRects()[0]||r;title={l:Math.round(rr.left*2)/2,t:Math.round(rr.top*2)/2,b:Math.round(rr.bottom*2)/2,fs:fs,el:e,text:t.slice(0,24)}}});
+// the block: the title with the line above or under it (its parent, while that holds only words)
+var btns=[];if(title){var blockT=title.t,blockB=title.b;var pa=title.el.parentElement;if(pa&&pa!==LAY&&!pa.querySelector('button,a[href],[role=button]')){var pr=pa.getBoundingClientRect();if(pr.height<90){blockT=pr.top;blockB=pr.bottom}}
+ [].forEach.call(LAY.querySelectorAll('button,[role=button],a[href]'),function(e){if(art(e)||!shown(e)||e.closest('.ui-tabbar,.ui-chips,.ui-seg,[data-bleed]'))return;var r=e.getBoundingClientRect();if(r.left<W*0.55||r.top>title.b-4||r.bottom<title.t+4||r.height>70||r.width>120)return;var c=(r.top+r.bottom)/2;var onLine=Math.abs(c-(title.t+title.b)/2)<=6,onBlock=Math.abs(c-(blockT+blockB)/2)<=6;btns.push({name:(e.getAttribute('aria-label')||e.textContent||e.id||'button').replace(/\s+/g,' ').trim().slice(0,20),ok:onLine||onBlock,off:Math.round(Math.min(Math.abs(c-(title.t+title.b)/2),Math.abs(c-(blockT+blockB)/2)))})})}
+var styles={};var tw=document.createTreeWalker(LAY,NodeFilter.SHOW_TEXT),n;while((n=tw.nextNode())){var t=n.nodeValue.replace(/\s+/g,' ').trim();if(!t||!/[\p{L}\p{N}]/u.test(t))continue;var pe=n.parentElement;if(!pe||art(pe)||pe.closest('script,style,textarea,select,option')||!shown(pe))continue;var s=cs(pe);var k=Math.round(parseFloat(s.fontSize))+'/'+(parseInt(s.fontWeight)>=600?'bold':'regular');styles[k]=(styles[k]||0)+1}
+return {title:title?{l:title.l,t:title.t,fs:title.fs,text:title.text}:null,btns:btns,styles:styles}}
+function sameJudge(tabs,STYLES){var out=[],ts=tabs.filter(function(x){return x.m&&x.m.title});
+if(ts.length>1){var a=ts[0].m.title;ts.slice(1).forEach(function(x){var b=x.m.title;if(Math.abs(b.l-a.l)>1)out.push({law:'title_left',at:x.tab,say:'The title "'+b.text+'" starts '+Math.abs(b.l-a.l).toFixed(1)+' points from where "'+a.text+'" starts on the first tab.'});if(Math.abs(b.t-a.t)>2)out.push({law:'title_top',at:x.tab,say:'The title "'+b.text+'" sits '+Math.abs(b.t-a.t).toFixed(1)+' points higher or lower than "'+a.text+'" on the first tab.'});if(Math.abs(b.fs-a.fs)>0.5)out.push({law:'title_size',at:x.tab,say:'The title "'+b.text+'" is '+b.fs+' points against '+a.fs+' on the first tab.'})})}
+tabs.forEach(function(x){(x.m&&x.m.btns||[]).forEach(function(b){if(!b.ok)out.push({law:'title_button',at:x.tab+' '+b.name,say:'The header button "'+b.name+'" is '+b.off+' points off the title\'s line.'})})});
+var all={};tabs.forEach(function(x){if(x.m)Object.keys(x.m.styles).forEach(function(k){all[k]=(all[k]||0)+x.m.styles[k]})});var n=Object.keys(all).length;
+if(n>STYLES)out.push({law:'text_styles',at:String(n),say:'The app uses '+n+' text styles (size and weight) across its tabs; at most '+STYLES+'.'});
+return {faults:out,styles:n,list:all}}
 `;

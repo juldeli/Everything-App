@@ -62,7 +62,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 :root { --peach: #ffb48a; --lift: 0 1px 2px rgba(45, 27, 38, .05), 0 10px 26px rgba(45, 27, 38, .08); }
 :root:not([data-dark]) { --bg: #fff6f3; }
 .pg-in { max-width: 720px; margin: 0 auto; }
-.pg-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.pg-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .pg-top h1 { margin: 0; }
 .pg-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .pg-top .acts { display: flex; gap: 10px; margin-bottom: 2px; }

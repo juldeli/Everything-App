@@ -50,7 +50,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 :root[data-dark] { --b: #ffa94d; --l: #4dabf7; --d: #51cf66; --s: #da77f2; --lift: none; }
 .ml-in { max-width: 720px; margin: 0 auto; }
 .num { font-variant-numeric: tabular-nums; }
-.ml-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.ml-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .ml-top h1 { margin: 0; min-width: 0; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; }
 .ml-top small { display: block; margin-top: 2px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
 .ml-acts { display: flex; gap: 8px; flex: none; }
@@ -101,7 +101,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 /* recipe cards */
 .ml-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 0 var(--side); }
 @media (min-width: 600px) { .ml-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.ml-card { display: block; width: 100%; text-align: left; transition: transform var(--t-tick) var(--ease-out); }
+.ml-card { display: block; align-self: start; width: 100%; text-align: left; transition: transform var(--t-tick) var(--ease-out); }
 .ml-card:active { transform: scale(.97); }
 .ml-card .ph { position: relative; aspect-ratio: 1 / 1; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--lift); }
 .ml-card .fav { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: var(--b); }
@@ -126,6 +126,11 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 .ml-hero .cap i { font: 600 13px/16px var(--ui-font); font-style: normal; opacity: .9; }
 .ml-hero .cap b { display: block; margin-top: 2px; font: 800 24px/29px var(--ui-display); letter-spacing: -0.02em; }
 .ml-hero .cap small { display: block; margin-top: 2px; font: 500 14px/18px var(--ui-font); opacity: .9; }
+.ml-hero.is-art .shade { display: none; }
+.ml-hero.is-art .ml-ph.is-pic img { inset: 9% 4% 9% 46%; width: auto; height: auto; max-width: none; object-fit: contain; }
+.ml-hero.is-art .ml-ph svg.plate { left: 40%; width: 60%; }
+.ml-hero.is-art .cap { right: 56%; top: 16px; bottom: 16px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--ink); }
+.ml-hero.is-art .cap i, .ml-hero.is-art .cap small { color: var(--ink2); opacity: 1; }
 .ml-filters { display: flex; gap: 8px; overflow-x: auto; padding: 14px var(--side) 0; scrollbar-width: none; }
 .ml-filters::-webkit-scrollbar { display: none; }
 .ml-filters .ui-chip { flex: none; }
@@ -885,7 +890,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
       var hv = lib.map(function (r) { var n = 0; DC.have.forEach(function (w) { if ((r.ing || []).some(function (i) { return i.n.toLowerCase().indexOf(w) >= 0; })) n++; }); return [r, n]; }).filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (x) { return x[0]; });
       h += '<div class="ml-h"><h2>Using ' + esc(DC.have.join(', ')) + '</h2><button type="button" id="dc-clear">Clear</button></div>' + (hv.length ? '<div class="ml-grid">' + hv.map(card).join('') + '</div>' : '<div class="ml-busy">No ideas use those yet.</div>');
     } else {
-      if (hero) h += '<button class="ml-hero" type="button" data-open="' + hero.id + '"><div style="position:absolute;inset:0" data-pic="' + hero.lib + '">' + pic(hero) + '</div><span class="shade"></span><span class="cap"><i>Tonight\'s pick</i><b>' + esc(hero.t) + '</b><small class="num">' + esc(metaTxt(hero)) + '</small></span></button>';
+      if (hero) h += '<button class="ml-hero' + (picOf(hero) ? '' : ' is-art') + '" type="button" data-open="' + hero.id + '"><div style="position:absolute;inset:0" data-pic="' + hero.lib + '">' + pic(hero) + '</div><span class="shade"></span><span class="cap"><i>Tonight\'s pick</i><b>' + esc(hero.t) + '</b><small class="num">' + esc(metaTxt(hero)) + '</small></span></button>';
       h += '<div class="ml-filters" id="dc-f">' + FILTERS.map(function (f) { return '<button class="ui-chip' + (DC.f === f[0] ? ' on' : '') + '" type="button" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div><div id="dc-list"></div>';
     }
     if (S.set.diet !== 'any' || (S.set.avoid || []).length) h += '<div class="ml-busy" style="padding:24px var(--side) 0;font-size:13px">Showing ideas that fit your settings: ' + esc([{ veg: 'vegetarian', vegan: 'vegan', pesc: 'pescatarian' }[S.set.diet] || ''].concat((S.set.avoid || []).map(function (a) { return 'no ' + a; })).filter(Boolean).join(', ')) + '.</div>';

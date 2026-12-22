@@ -48,7 +48,7 @@ MODEL: Interval Timer, Timer Plus, Seconds Pro, SmartWOD, Tabata Timer -->
 :root { --work: #ff5a36; --rest: #1fa67a; --prep: #3b6fd8; --cool: #7a5af8; --mixk: #000; --deep: 80%; }
 html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-in { max-width: 720px; margin: 0 auto; }
-.iv-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.iv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .iv-top h1 { margin: 0; }
 .iv-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .iv-acts { display: flex; gap: 10px; margin-bottom: 2px; }

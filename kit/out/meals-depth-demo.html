@@ -332,7 +332,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
    pill, and the main action as its own circle beside it (.ui-tabadd; .fill for a solid accent one). */
-.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 93%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
+.ui-tabbar.float { left: var(--side); right: var(--side); bottom: calc(10px + var(--safe-bottom)); padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 97%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: 0 8px 28px rgba(0, 0, 0, .12), 0 0 0 .5px var(--line); }
 .ui-tabbar.float::before { display: none; }
 .ui-tabbar.float.with-add { right: calc(var(--side) + 70px); }
 .ui-tabbar.float .ui-tab { height: 52px; padding-top: 5px; border-radius: 999px; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
@@ -802,6 +802,7 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
   var ICONS = {
     settings: '<path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z"/><circle cx="12" cy="12" r="3.2"/>',
     add: '<path d="M12 5v14M5 12h14"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     forward: '<path d="M9 5l7 7-7 7"/>',
@@ -1384,6 +1385,9 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     [/copy|export|csv|spreadsheet|share/, 'copy', '#30b0c7'],
     [/bring in|import|statement/, 'import', '#007aff'],
     [/remind|notif|alert|nudge/, 'bell', '#ff3b30'],
+    [/\block|\bpin\b|passcode|private/, 'lock', '#34c759'],
+    [/in a row|streak|best run/, 'flame', '#ff9500'],
+    [/question|prompt/, 'chat', '#007aff'],
     [/sound|chime|read aloud|voice|speak/, 'speaker', '#ff2d55'],
     [/goal|target|aim|pace/, 'target', '#34c759'],
     [/week start|starts on|monday|sunday|calendar/, 'calendar', '#ff3b30'],
@@ -1402,6 +1406,8 @@ html.in-strip .ui-host-namedrow { justify-content: flex-end; }
     [/people|serving|family/, 'people', '#af52de'],
     [/book|read/, 'book', '#a2845e'],
     [/habit|tag|list|categor|group/, 'list', '#5856d6'],
+    [/entr(y|ies)|pages|journal|writ/, 'pen', '#a2845e'],
+    [/\bsince\b|started|joined/, 'calendar', '#ff3b30'],
     [/show|hide|finished|completed|view|look/, 'sliders', '#8e8e93']
   ];
   function tileFor(words) { words = words.toLowerCase(); for (var i = 0; i < TILES.length; i++) if (TILES[i][0].test(words)) return TILES[i]; return [null, 'sliders', '#8e8e93']; }
@@ -2057,7 +2063,7 @@ html[data-depth] .ml-ph.is-pic .ui-pic { width: 100%; height: 100%; }
 :root[data-dark] { --b: #ffa94d; --l: #4dabf7; --d: #51cf66; --s: #da77f2; --lift: none; }
 .ml-in { max-width: 720px; margin: 0 auto; }
 .num { font-variant-numeric: tabular-nums; }
-.ml-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.ml-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .ml-top h1 { margin: 0; min-width: 0; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; }
 .ml-top small { display: block; margin-top: 2px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
 .ml-acts { display: flex; gap: 8px; flex: none; }
@@ -2108,7 +2114,7 @@ html[data-depth] .ml-ph.is-pic .ui-pic { width: 100%; height: 100%; }
 /* recipe cards */
 .ml-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 0 var(--side); }
 @media (min-width: 600px) { .ml-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.ml-card { display: block; width: 100%; text-align: left; transition: transform var(--t-tick) var(--ease-out); }
+.ml-card { display: block; align-self: start; width: 100%; text-align: left; transition: transform var(--t-tick) var(--ease-out); }
 .ml-card:active { transform: scale(.97); }
 .ml-card .ph { position: relative; aspect-ratio: 1 / 1; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--lift); }
 .ml-card .fav { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: var(--b); }
@@ -2133,6 +2139,11 @@ html[data-depth] .ml-ph.is-pic .ui-pic { width: 100%; height: 100%; }
 .ml-hero .cap i { font: 600 13px/16px var(--ui-font); font-style: normal; opacity: .9; }
 .ml-hero .cap b { display: block; margin-top: 2px; font: 800 24px/29px var(--ui-display); letter-spacing: -0.02em; }
 .ml-hero .cap small { display: block; margin-top: 2px; font: 500 14px/18px var(--ui-font); opacity: .9; }
+.ml-hero.is-art .shade { display: none; }
+.ml-hero.is-art .ml-ph.is-pic img { inset: 9% 4% 9% 46%; width: auto; height: auto; max-width: none; object-fit: contain; }
+.ml-hero.is-art .ml-ph svg.plate { left: 40%; width: 60%; }
+.ml-hero.is-art .cap { right: 56%; top: 16px; bottom: 16px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--ink); }
+.ml-hero.is-art .cap i, .ml-hero.is-art .cap small { color: var(--ink2); opacity: 1; }
 .ml-filters { display: flex; gap: 8px; overflow-x: auto; padding: 14px var(--side) 0; scrollbar-width: none; }
 .ml-filters::-webkit-scrollbar { display: none; }
 .ml-filters .ui-chip { flex: none; }
@@ -2892,7 +2903,7 @@ html[data-depth] .ml-ph.is-pic .ui-pic { width: 100%; height: 100%; }
       var hv = lib.map(function (r) { var n = 0; DC.have.forEach(function (w) { if ((r.ing || []).some(function (i) { return i.n.toLowerCase().indexOf(w) >= 0; })) n++; }); return [r, n]; }).filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (x) { return x[0]; });
       h += '<div class="ml-h"><h2>Using ' + esc(DC.have.join(', ')) + '</h2><button type="button" id="dc-clear">Clear</button></div>' + (hv.length ? '<div class="ml-grid">' + hv.map(card).join('') + '</div>' : '<div class="ml-busy">No ideas use those yet.</div>');
     } else {
-      if (hero) h += '<button class="ml-hero" type="button" data-open="' + hero.id + '"><div style="position:absolute;inset:0" data-pic="' + hero.lib + '">' + pic(hero) + '</div><span class="shade"></span><span class="cap"><i>Tonight\'s pick</i><b>' + esc(hero.t) + '</b><small class="num">' + esc(metaTxt(hero)) + '</small></span></button>';
+      if (hero) h += '<button class="ml-hero' + (picOf(hero) ? '' : ' is-art') + '" type="button" data-open="' + hero.id + '"><div style="position:absolute;inset:0" data-pic="' + hero.lib + '">' + pic(hero) + '</div><span class="shade"></span><span class="cap"><i>Tonight\'s pick</i><b>' + esc(hero.t) + '</b><small class="num">' + esc(metaTxt(hero)) + '</small></span></button>';
       h += '<div class="ml-filters" id="dc-f">' + FILTERS.map(function (f) { return '<button class="ui-chip' + (DC.f === f[0] ? ' on' : '') + '" type="button" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div><div id="dc-list"></div>';
     }
     if (S.set.diet !== 'any' || (S.set.avoid || []).length) h += '<div class="ml-busy" style="padding:24px var(--side) 0;font-size:13px">Showing ideas that fit your settings: ' + esc([{ veg: 'vegetarian', vegan: 'vegan', pesc: 'pescatarian' }[S.set.diet] || ''].concat((S.set.avoid || []).map(function (a) { return 'no ' + a; })).filter(Boolean).join(', ')) + '.</div>';
