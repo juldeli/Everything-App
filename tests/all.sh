@@ -5,6 +5,10 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 # First the two-second check of every question and every way of answering it; no browser needed.
 node scripts/check-catalog.mjs || exit 1
+# Then the server's safety work, with no network and nothing spent (22 December, about ten seconds), and the iPhone app's
+# own check: nothing hidden in it, its permissions, its locks.
+node scripts/server-check.mjs || exit 1
+node scripts/ios-check.mjs || exit 1
 out=$(mktemp -d)
 PORT=8791 python3 tests/run.py --only-main > "$out/main.txt" 2>&1 & a=$!
 PORT=8792 python3 tests/run.py --only-logs > "$out/logs.txt" 2>&1 & b=$!
@@ -24,10 +28,14 @@ python3 tests/lint.py > "$out/lint.txt" 2>&1 || fail=1
 # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every
 # visual fault Julian has reported, caught cold) and the sweep (no law broken on any hand-made app, any tab, two sizes).
 python3 tests/laws.py > "$out/laws.txt" 2>&1 || fail=1
-for part in main logs live ai apps lint laws; do
+# The seal round every mini app (22 December, the Apple approval order): 115 hostile apps opened through the real door in
+# Chrome and in WebKit, none of which may get out, then everything an app may still do (about 15 minutes).
+PORT=8795 python3 tests/escape.py > "$out/escape.txt" 2>&1 || fail=1
+PORT=8797 python3 tests/sealed.py > "$out/sealed.txt" 2>&1 || fail=1
+for part in main logs live ai apps lint laws escape sealed; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
-# The launch checklist (21 December): counted, never failing.
-echo "== launch: $(grep -c '^- \[x\]' tests/launch.md) of $(grep -c '^- \[[ x]\]' tests/launch.md) done (tests/launch.md)"
+# The launch checklist: the 64 rows of the Apple code checklist (22 December). Counted, never failing.
+echo "== launch: $(grep -cE '^- \[x\] [0-9]+\.[0-9]+ ' tests/launch.md) of $(grep -cE '^- \[[ x]\] [0-9]+\.[0-9]+ ' tests/launch.md) done (tests/launch.md)"
 rm -rf "$out"
 exit $fail

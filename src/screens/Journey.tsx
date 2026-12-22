@@ -32,6 +32,7 @@ import {
   setupText,
   setupValues,
   fixLook,
+  holdWish,
   type Brought,
   type FirstSpec,
   impText,
@@ -45,11 +46,16 @@ import {
   extrasText,
   peekDoc,
   scriptsParse,
+  checkApp,
+  declinedOf,
 } from '../lib/make';
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
 import { kitOf } from '../lib/kit';
+import { modelIsOff } from '../lib/off';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
+import { shelfOn } from '../lib/match';
+import { aiAgreed } from '../lib/consent';
 import { Keepy } from '../ui/keepy';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -114,6 +120,22 @@ const WHY: Record<string, string> = {
   code_limit: 'You have used today’s builds. It is back tomorrow.',
   device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
 };
+// The server could not be reached, or turned them away, before there was anything to show. The words of Make.tsx's own
+// screen for it (FAIL there), shown here when there is a shelf to offer beside them (22 December 2026; screens/Ready.tsx).
+const LOST: Record<string, string> = {
+  network: 'It could not reach the AI. Check your connection and try again.',
+  busy: 'The AI is busy right now. Try again in a minute.',
+  ai: 'The AI could not write it this time. Try again.',
+  budget: 'The AI has done all it can for today. It is back tomorrow.',
+  code_limit: 'You have used today’s builds. It is back tomorrow.',
+  device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
+  no_code: 'This link cannot make new apps.',
+  off: 'Making new apps is paused for now. Try again soon.',
+  blocked: 'New apps can’t be made on this phone.',
+  age: 'Making new apps is for 13 and over.',
+};
+LOST.server = LOST.ai; // the server had a fault of its own
+const LOST_AGAIN = ['network', 'busy', 'ai', 'server']; // worth another try now
 
 /** A look, drawn as a little phone screen in its own colours, type and corners: what they are choosing is what they see. */
 function LookCard({ look, on, onPick }: { look: Look; on: boolean; onPick: () => void }) {
@@ -325,8 +347,10 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
   const [accent, setAccent] = useState<string | null | undefined>(undefined);
   const [named, setNamed] = useState<string | undefined>(undefined);
   const [secs, setSecs] = useState(0);
+  const [lost, setLost] = useState(''); // why the server could not be used, when the shelf is offered beside it
+  const agreed = useRef(0); // when they had said yes to the AI: a slow answer is counted from then
   const stop = useRef(new AbortController());
-  const polish = useRef<{ state: 'idle' | 'run' | 'done'; t0: number; html: string; found: string[]; left: string[] }>({ state: 'idle', t0: 0, html: '', found: [], left: [] });
+  const polish = useRef<{ state: 'idle' | 'run' | 'done'; t0: number; html: string; found: string[]; left: string[]; adult?: boolean }>({ state: 'idle', t0: 0, html: '', found: [], left: [] });
   const t0 = useRef(Date.now());
   const thumbAt = useRef(0);
   const ended = useRef(false);
@@ -443,7 +467,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     if (brief.model && m.state === 'idle') {
       m.id = brief.model;
       m.state = 'loading';
-      void loadModel(brief.model).then((html) => {
+      void (modelIsOff(brief.model) ? Promise.resolve('') : loadModel(brief.model)).then((html) => {
         if (ended.current) return;
         m.html = html;
         m.state = html ? 'ready' : 'none';
@@ -546,33 +570,49 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
       const built = d.model ? retitle(plain, named || brief.name) : callIt(dressed);
       // The look check (0.35): an app the AI wrote is measured unseen for the faults that make it look generated, and
       // anything found is fixed as one edit before it opens. A ready-made app is hand-made and skips it.
+      // Anything the AI wrote is also read before it opens (22 December 2026), the extras of a ready-made app too: while the
+      // look check runs, so nobody waits longer, and again only if the look fix wrote something new. It is sent with the
+      // AI's own name for it: one they typed stays on this phone.
       const pol = polish.current;
-      if (!d.model && pol.state === 'idle') {
+      const wrote = !d.model || (made.html !== d.text && c.why !== 'extras');
+      if (wrote && pol.state === 'idle') {
         pol.state = 'run';
         pol.t0 = Date.now();
         const sig = stop.current.signal;
         void (async () => {
+          const reading = checkApp(wish, dressed, sig);
+          let again = '';
           // What it finds quotes the words on the screen and goes to the AI, so nothing of theirs is on the screen it sees:
           // their rows, what they typed into a set-up question and a name they typed are stand-ins (keep.ts).
           const rows = standInRows(brought);
           const setup = setupValues(brief, Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.own ? { ...a, own: standIn(a.own) } : a])));
           const shape = typedName && named ? standIn(named) : named;
-          const faults = await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
+          const faults = d.model ? [] : await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
           pol.found = faults.map((f) => f.id);
           if (faults.length) {
             const fixed = await fixLook(wish, dressed, shape ? renameApp(lintAsk(faults), shape, given) : lintAsk(faults), sig);
             if (fixed.ok) {
+              again = fixed.html;
               pol.html = callIt(fixed.html);
               // Measured again for the record only: standing still (fast), so it never keeps them waiting for a second walk.
               pol.left = (await lintApp(callIt(fixed.html, shape), setup, rows, font || null, accent || null, { walk: false })).map((f) => f.id);
             }
           }
-          track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
+          if (!d.model) track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
+          const no = (await reading) || (again ? await checkApp(wish, again, sig) : '');
+          if (no === 'adult') pol.adult = true;
+          else if (no) return fail(no, 'check');
           pol.state = 'done';
           tick();
         })();
       }
-      if (!d.model && pol.state !== 'done') return;
+      if (wrote && pol.state !== 'done') return;
+      // Read as an app for adults, though the first step had not marked it: the same question as for one that was.
+      if (pol.adult) {
+        const age = getSettings().age;
+        if (age === 'teen' || age === 'u13') return fail('adult', 'check');
+        if (age !== 'adult') return void (ask18 || setAsk18(true));
+      }
       const id = uid();
       const html = pol.html || built;
       const hues = lookObj ? [accent || lookObj.acc, lookObj.acc2] : conceptOf(html).colours.slice(1);
@@ -645,7 +685,12 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
   });
 
   /** A ready-made app with the extras they asked for: added as edits, or, if those do not fit, offered as ideas to tap in it. */
-  function fromModel(page: string, edits: string): { ok: true; html: string } {
+  function fromModel(page: string, edits: string): { ok: true; html: string } | { ok: false; why: string } {
+    // The extras were turned down: the help numbers when they were about hurting themselves or not eating, else the
+    // ready-made app as it is, without them.
+    const no = declinedOf(edits.trim());
+    if (no === 'declined_care') return { ok: false, why: no };
+    if (no) return { ok: true, html: page };
     if (!edits) return { ok: true, html: code.current.why === 'extras' ? withIdeas(page, extrasPicked(brief, ans)) : page };
     const e = applyEdits(page, edits);
     if (e.ok && /<\/html>\s*$/i.test(e.html.trim()) && scriptsParse(e.html) !== false) return { ok: true, html: e.html };
@@ -661,8 +706,37 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     if (keptWish.current) keep('stop', why.startsWith('declined') || why === 'adult' ? { data: { declined: true } } : { words: said, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
     // An app kept for adults turned down here says how old they are, so it is counted as any other wish turned down.
     track('app_make', { stage: 'fail', kind: 'journey', at, why: why === 'adult' ? 'declined' : why });
+    // The ready-made apps need no AI and no server (22 December 2026): "Not now" to the AI goes straight to them, and a
+    // server that cannot be reached, or turns them away, offers them beside its own words.
+    if (shelfOn() && why === 'consent') return toShelf();
+    if (shelfOn() && LOST[why]) return setLost(why);
     onFail(why);
   }
+  /** To the ready-made apps, their words with them. */
+  function toShelf() {
+    holdWish(wish);
+    go('ready', undefined, true);
+  }
+  const shelfLink = shelfOn() ? (
+    <Slab tone="flat" onClick={toShelf}>
+      Or pick a ready-made app
+    </Slab>
+  ) : null;
+  if (!agreed.current && aiAgreed()) agreed.current = Date.now();
+  // Nothing at all from the server for 8 seconds (the first look is usually in at three): it may still come.
+  const slow = ask.current.state === 'run' && !ask.current.text && !!agreed.current && Date.now() - Math.max(agreed.current, ask.current.t0) > 8000;
+  // Tried again from the step that failed, with everything they had answered.
+  const again = () => {
+    ended.current = false;
+    stop.current = new AbortController();
+    t0.current = Date.now();
+    if (ask.current.state === 'done') design.current = fresh();
+    else {
+      ask.current = fresh();
+      run('ask', ask.current, {});
+    }
+    setLost('');
+  };
 
   // A question can be gone back to only while its answer can still change what is made.
   const floor = code.current.state !== 'idle' ? Math.min(firstBuild, qs.length + 1) : look !== null ? 1 : 0;
@@ -781,6 +855,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
         <Slab size="lg" sound="back" onClick={onBack}>
           Leave it
         </Slab>
+        {shelfLink}
       </>
     );
   } else if (brief.which && ask.current.state === 'done') {
@@ -821,6 +896,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
         <p className="small muted">{st && !st.look ? (st.copy ? 'Giving it the look you asked for' : 'Getting it ready') : 'Reading what you asked'}</p>
       </div>
     );
+    if (slow) foot = shelfLink;
   } else if (at === 0) {
     body = (
       <div className="jn-q jn-looks-in">
@@ -1179,6 +1255,37 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
         </div>
       ) : null;
   }
+
+  if (lost)
+    return (
+      <div className="scr mk jn">
+        <div className="scr-top">
+          <IconBtn label="Back" sound="back" onClick={() => go('', undefined, true)}>
+            <I.back />
+          </IconBtn>
+          <div className="t-name">
+            <span className="clip">It did not finish</span>
+          </div>
+          <span style={{ width: 44 }} />
+        </div>
+        <div className="scr-body">
+          <div className="k-empty">
+            <p>{LOST[lost]}</p>
+          </div>
+        </div>
+        <div className="scr-foot">
+          {LOST_AGAIN.includes(lost) && (
+            <Slab tone="acc" size="lg" onClick={again}>
+              Try again
+            </Slab>
+          )}
+          <Slab size="lg" sound="back" onClick={onBack}>
+            Change what I asked for
+          </Slab>
+          {shelfLink}
+        </div>
+      </div>
+    );
 
   return (
     <div

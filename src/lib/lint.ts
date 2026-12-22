@@ -165,7 +165,36 @@ export function defaultPalette(html: string): Fault | null {
 export async function lintApp(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, opts?: { walk?: boolean }): Promise<Fault[]> {
   // The first screen standing still, and (unless asked not to) every control tapped (walk.ts), side by side.
   const [still, taps] = await Promise.all([standApp(html, setup, brought, font, accent), opts?.walk === false ? Promise.resolve([] as Fault[]) : walkApp(html, setup, brought, font, accent)]);
-  return [...still, ...taps.filter((t) => !still.some((x) => x.id === t.id))];
+  const theirs = theirWords(setup, brought);
+  return [...still, ...taps.filter((t) => !still.some((x) => x.id === t.id))].map((f) => ({ ...f, say: plainFault(f.say, theirs) }));
+}
+
+/** What the person typed or brought in while the app was made: the hidden copy shows it, so a fault could quote it. */
+export function theirWords(setup?: Record<string, unknown>, brought?: Brought[] | null): string[] {
+  const out = new Set<string>();
+  const eat = (v: unknown, deep: number): void => {
+    if (out.size > 5000 || deep > 5) return;
+    if (typeof v === 'string' || typeof v === 'number') {
+      const s = String(v).replace(/\s+/g, ' ').trim().toLowerCase();
+      if (s.length >= 3) out.add(s.slice(0, 90));
+    } else if (Array.isArray(v)) v.forEach((x) => eat(x, deep + 1));
+    else if (v && typeof v === 'object') Object.values(v).forEach((x) => eat(x, deep + 1));
+  };
+  eat(setup, 0);
+  (brought || []).forEach((b) => eat(b.rows, 0));
+  return [...out];
+}
+
+/**
+ * A fault without anything of theirs in it (22 December 2026): the faults go to the AI as one request for a change, and the
+ * screens where they type say their answers and rows are "not sent anywhere". Quotes may be cut short, so either way round.
+ */
+export function plainFault(say: string, theirs: string[]): string {
+  if (!theirs.length) return say;
+  return say.replace(/"([^"]{1,120})"/g, (all, q: string) => {
+    const s = q.replace(/\s+/g, ' ').trim().toLowerCase();
+    return theirs.some((t) => s.includes(t) || (s.length >= 3 && t.includes(s))) ? 'some words' : all;
+  });
 }
 
 function standApp(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): Promise<Fault[]> {

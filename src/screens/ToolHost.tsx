@@ -13,6 +13,7 @@ import { go, type Route, useSettled } from '../lib/router';
 import { removeTool, saveTool, useTools } from '../lib/tools';
 import { useTry } from '../lib/try';
 import { getSettings, ownName, track } from '../lib/track';
+import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { modelIdOf, tourOf } from '../lib/tour';
 import { cx, uid } from '../lib/util';
 import { AppFrame, type AppLook, type HostInset, type HostItem } from '../pieces/AppFrame';
@@ -71,7 +72,8 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
 
   const cfg = tool.cfg;
   // An app the AI wrote has a frame of its own: a slim bar with the way home, its name, and Change.
-  if (cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.wish} fresh={route.q.fresh === '1'} />;
+  // The iPhone app has no other kind (22 December 2026): the tools made by tapping are the web link's, and are left out of it.
+  if (NATIVE || cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.kind === 'app' ? cfg.wish : ''} fresh={route.q.fresh === '1'} />;
   return (
     // data-tap: a recording leaves out everything under the top bar (track.ts), because these tools draw what somebody saved
     // straight into this page (22 December 2026).
@@ -399,6 +401,9 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
   // A ready-made app's parts (lib/features.ts): switched on and off here in a tap, no AI.
   const parts = featuresOf(html);
   const off = offOf(html);
+  // Switched off for everyone (lib/off.ts): the app shows a line in its place (AppFrame.tsx), and can be removed or reported
+  // but not changed, because a changed app is another page, which the list does not know.
+  const shut = appIsOff(tool, html, useStore<AppsOff>(OFF_KEY, null));
   const apInk = apBg ? inkOn(apBg) : '';
   useThemeColour(apBg);
   useCalmFrame();
@@ -456,7 +461,7 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
         {/* The app's name on the left, so that corner is never empty, and the app no longer repeats it (Julian, 16 December). */}
         <span className="hb-name">{tool.name}</span>
         <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
-          {(canChange || parts.length > 0) && (
+          {!shut && (canChange || parts.length > 0) && (
             // "Customise": the word for reshaping the app, chosen over Change and Improve (Julian, 16 December).
             <button type="button" className="hb-change" onClick={() => (parts.length ? setPartsOpen(true) : setChange(true))}>
               Customise
@@ -524,7 +529,7 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
               <LineIcon name={/setting/i.test(it.label) ? 'sliders' : 'list'} size={22} /> <span data-own>{it.label}</span>
             </Slab>
           ))}
-          {!!prevHtml(tool.id) && (
+          {!shut && !!prevHtml(tool.id) && (
             <Slab
               size="lg"
               onClick={() => {

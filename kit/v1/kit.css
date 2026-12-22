@@ -37,7 +37,13 @@ body {
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow: hidden;
   -webkit-text-size-adjust: 100%; touch-action: manipulation;
   text-wrap: pretty; /* no word left alone on the last line of a paragraph */
+  /* as in any app on the phone, holding a finger on a word or a picture picks nothing up (typed text still selects) */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+a, img { -webkit-user-drag: none; }
+/* what sits at the foot of a screen stays behind the keyboard, as in Apple's own apps (the phone says when it is up) */
+html.kb .ui-tabbar, html.kb .ui-fab, html.kb .ui-tabadd { visibility: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-user-select: none; user-select: none; }
 input, textarea, select { font: inherit; color: inherit; font-size: 17px; }
 /* typing never makes words jump between lines (the body's pretty wrapping re-balanced a text box as each word was typed) */
@@ -251,6 +257,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 }
 .ui-sheet[hidden] { display: none; }
 .ui-sheet.is-open { transform: translateY(0); }
+.ui-sheet:focus, .ui-sheet:focus-visible { outline: none; }
 .ui-sheet.is-drag { transition: none; }
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }

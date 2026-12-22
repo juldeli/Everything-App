@@ -115,7 +115,41 @@ export async function send(body: Record<string, unknown>, onText: (soFar: string
   }
 }
 
-const declined = (html: string): string => (/^<!--\s*declined/i.test(html) ? (/declined:care/i.test(html) ? 'declined_care' : 'declined') : '');
+/**
+ * The mark that the AI would not build it, or '': in place of a page, or as the last line of one that had begun when Claude's
+ * own safety stop cut in (22 December 2026). Look for it before closeOf, which drops whatever comes after </html>.
+ */
+export const declinedOf = (text: string): '' | 'declined' | 'declined_care' => {
+  const m = /^<!--\s*declined(:care)?/i.exec(text) || /<!--\s*declined(:care)?\s*-->\s*$/i.exec(text);
+  return m ? (m[1] ? 'declined_care' : 'declined') : '';
+};
+
+/**
+ * Reads a finished app before it opens (22 December 2026): '' when it may, else why not, in the words the screens already
+ * have. Our server asks Haiku whether the app's words keep to the rules it was written by (kind "check" in
+ * supabase/functions/make). When nobody can say (no signal, too slow, the day's money spent) it opens: it is written already,
+ * and the server has noted that nobody read it.
+ */
+export async function checkApp(wish: string, html: string, signal?: AbortSignal): Promise<string> {
+  if (signal?.aborted) return '';
+  const ctl = new AbortController();
+  const stop = (): void => ctl.abort();
+  const late = setTimeout(stop, 25000); // the server asks twice at most, nine seconds each
+  signal?.addEventListener('abort', stop);
+  const r = await send({ kind: 'check', wish, html }, () => undefined, ctl.signal);
+  clearTimeout(late);
+  signal?.removeEventListener('abort', stop);
+  if (!r.ok) return r.why === 'blocked' || r.why === 'age' ? r.why : '';
+  try {
+    const j = JSON.parse(r.text) as { safe?: unknown; why?: unknown };
+    if (j.safe !== false) return '';
+    if (j.why === 'adult') return getSettings().age === 'adult' ? '' : 'adult';
+    return j.why === 'care' ? 'declined_care' : 'declined';
+  } catch {
+    return '';
+  }
+}
+
 /** A whole page is only taken if it is whole: it has a script and reaches its last line. */
 const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
 
@@ -194,7 +228,7 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSign
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
   const lead = t.slice(0, 600);
-  const said = lead.match(/<!--\s*declined(:care)?\s*-->/i);
+  const said = lead.match(/<!--\s*declined(:care)?\s*-->/i) || t.match(/<!--\s*declined(:care)?\s*-->\s*$/i);
   if (said) return { ok: false, why: said[1] ? 'declined_care' : 'declined' };
   if (/<!--\s*rewrite\s*-->/i.test(lead)) return { ok: false, why: 'rewrite' };
   const e = applyEdits(ask.html, t);
@@ -246,9 +280,9 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
   if (ask.kind === 'repair' && hand) return { ok: false, why: 'kit' };
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
-  let html = closeOf(pageOf(r.text));
-  const no = declined(html);
+  const no = declinedOf(pageOf(r.text));
   if (no) return { ok: false, why: no };
+  let html = closeOf(pageOf(r.text));
   // Written again on the kit: still the AI's, so the next change can be written again too.
   if (kitOf(html) && (ask.kind === 'build' || aiKitOf(page))) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-ai', '1'));
   return whole(html) ? { ok: true, html, how: 'page' } : { ok: false, why: 'cut' };
@@ -590,7 +624,7 @@ export function designOf(text: string): {
   ok: boolean;
 } {
   const html = pageOf(text);
-  const no = declined(html);
+  const no = declinedOf(html);
   const body = html.search(/<body[\s>]/i);
   return {
     html,
@@ -603,9 +637,9 @@ export function designOf(text: string): {
  * script written afterwards. If the second half came back as a whole page of its own, that page is the app.
  */
 export function joinApp(design: string, code: string): Made {
-  const c = closeOf(pageOf(code));
-  const no = declined(c);
+  const no = declinedOf(pageOf(code));
   if (no) return { ok: false, why: no };
+  const c = closeOf(pageOf(code));
   if (/^\s*<!doctype html/i.test(c) || /^\s*<html[\s>]/i.test(c)) return whole(c) ? { ok: true, html: c } : { ok: false, why: 'cut' };
   const d = pageOf(design);
   const at = d.search(/<body[\s>]/i);
@@ -678,7 +712,7 @@ const csp = () => {
 // under this tool, brings rows in (importRows), and since 0.14.0 looks things up (web), asks the AI (ai, food) and gets
 // a photo the person takes (photo), all answered in AppFrame.tsx. A script error is passed up too, so a broken app can
 // be sent for repair.
-const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(/^(button|a|summary)$/.test(tag)||/^(button|tab|switch|checkbox|menuitem)$/.test(r))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\([^)]*,\\s*0\\)|transparent/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
+const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\([^)]*,\\s*0\\)|transparent/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
 
 /**
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is

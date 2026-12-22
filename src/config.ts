@@ -12,12 +12,60 @@ export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 // limited per phone by the server.
 export const NATIVE = import.meta.env.VITE_NATIVE === '1';
 export const PUBLIC_CODE = 'app-ios';
+
+// What a link says after the ? (?name=value). Every test switch, the link code and the maker's mark are read here and
+// nowhere else (22 December 2026: Apple allows nothing hidden or dormant in the iPhone app, its rules 2.3.1 and 2.5.19).
+//
+// In the iPhone app it is null, fixed when the app is built. So `LINK?.says('x')` is worked out then too, and the switch,
+// its name and what it opens are left out of the app: there is nothing in it to turn on. One thing to know: a function that
+// always answers no is still called, so what it guards stays in. A part that is only for testing says !NATIVE where it is
+// used as well (screens/Pay.tsx). scripts/ios-check.mjs builds the iPhone app and fails if any of this gets back in.
+const says = (name: string): string | null => {
+  try {
+    return new URLSearchParams(location.search).get(name);
+  } catch {
+    return null; // no address to read: npm run check runs some of this without a browser
+  }
+};
+export const LINK = NATIVE
+  ? null
+  : {
+      /** What the link says for this name, or null when it does not mention it. */
+      says,
+      /** A switch kept for the tab: one of `values` on the link is remembered under `key` until the tab closes, and `off`
+       *  forgets it. The value kept, or '' when there is none. */
+      kept(name: string, key: string, values: string[], off?: string): string {
+        try {
+          const v = says(name);
+          if (v !== null && values.includes(v)) sessionStorage.setItem(key, v);
+          else if (v !== null && v === off) sessionStorage.removeItem(key);
+          return sessionStorage.getItem(key) || '';
+        } catch {
+          return ''; // no storage: as if the link had said nothing
+        }
+      },
+      /** Forgets a kept switch. */
+      forget(key: string): void {
+        try {
+          sessionStorage.removeItem(key);
+        } catch {
+          /* no storage: nothing kept */
+        }
+      },
+    };
+
+/**
+ * The App Store version's own screens and words (tests/launch.md, 22 December 2026). Always on in the iPhone app; on the web
+ * link only with ?apple=1 (?apple=0 ends it), so they can be looked at there before anyone decides to change it for testers.
+ */
+export const STORE = NATIVE || LINK?.kept('apple', 'apple', ['1'], '0') === '1';
+
 // A look link (?look=<id>,<id>…, CLAUDE.md "A look link", 0.22.6): the real app, opening on a library of test apps the
 // AI wrote, kept on the server in the table spike_apps, and of the ready-made apps by name or all of them (look=all,
 // 0.73.1; src/lib/look.ts). Settings are read from the device, but nothing is kept on it: it all lives in memory until
 // the page closes, so the person's own library is never touched. Nothing is tracked or sent to keep either. Made for
 // Julian to try apps the way they will really sit in his library.
-export const LOOK = !NATIVE && typeof location !== 'undefined' && new URLSearchParams(location.search).has('look');
+export const LOOK = !NATIVE && LINK?.says('look') != null;
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
 export const PRIVACY_URL = SITE + 'privacy.html';

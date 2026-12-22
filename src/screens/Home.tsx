@@ -5,7 +5,8 @@ import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
-import { myTurn, started, starting, stuckKey } from '../lib/guard';
+import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
+import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
@@ -19,6 +20,8 @@ import { retitle } from '../lib/models';
 import { kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
+import { shelfOn } from '../lib/match';
+import { Ready, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
 import { go, isMoving, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -34,7 +37,9 @@ export const startBuilder = (extra?: Record<string, string>) => go('new', { k: u
 export function Home() {
   const tools = useTools();
   const ai = useAi(); // known a moment after the app opens
+  const shelf = useShelf(tools.length === 0 && !ai); // the ready-made apps, where there is no AI (Ready.tsx)
 
+  if (tools.length === 0 && shelf !== null) return <Ready words={shelf} />;
   if (tools.length === 0 && ai) return <Start />;
 
   if (tools.length === 0) return <Empty ai={ai} />;
@@ -559,7 +564,10 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   const settled = useSettled();
   const [go2, setGo2] = useState(false);
   // An app that stopped everything the last time it started is not started again by its picture (lib/guard.ts).
-  const stuck = useStore<boolean>(stuckKey(tool.id), false);
+  // Nor is one that is switched off for everyone (lib/off.ts).
+  const offList = useStore<AppsOff>(OFF_KEY, null);
+  const off = useMemo(() => appIsOff(tool, html, offList), [tool, html, offList]);
+  const stuck = useStore<boolean>(stuckKey(tool.id), false) || off;
   const look = useLook(tool);
   const free = useRef<() => void>(() => undefined);
   const id = tool.id;
@@ -579,14 +587,14 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   }, [near, settled, go2, stuck, id]);
   useEffect(
     () => () => {
-      started(id);
+      ended(id);
       free.current();
     },
     [id],
   );
   const up = () => {
-    window.setTimeout(() => (setShown(true), free.current()), 60);
-    window.setTimeout(() => started(id), 1500);
+    // Crossed out before the next one starts, so a stop as one starts points at that one alone.
+    window.setTimeout(() => (setShown(true), started(id), free.current()), 60);
   };
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -884,8 +892,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
         {ai ? (
           <MakeBar />
         ) : (
-          <Slab tone="acc" size="lg" sound="pick" onClick={() => startBuilder()}>
-            Make a tool
+          <Slab tone="acc" size="lg" sound="pick" onClick={() => (shelfOn() ? go('ready') : startBuilder())}>
+            {shelfOn() ? 'Add an app' : 'Make a tool'}
           </Slab>
         )}
       </div>
@@ -1063,7 +1071,7 @@ function ProfileIcon() {
 }
 
 /** Your apps: four rounded squares, like the App Library's icon. */
-function LibIcon() {
+export function LibIcon() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
       <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" />

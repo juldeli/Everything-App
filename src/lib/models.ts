@@ -64,6 +64,46 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   savings: ['Each goal as a jar that fills, or with your own photo', 'Put money in, take it out or move it to another goal', 'Regular payments that add themselves', 'Every payment, to edit or remove', 'A party when a goal is reached', 'A list or a wall of jars'],
 };
 
+/**
+ * What the shelf lists each ready-made app by (22 December 2026, screens/Ready.tsx): the name, short line and own colour
+ * from its page's opening note, written here so that nobody has to load 32 pages to see them listed (tests/ready.py fails
+ * if one drifts from its page); and `ask`, the wish that is kept with an app made from there, for when they ask for a change.
+ */
+export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: string; ask: string }> = {
+  flashcards: { name: 'Flashcards', line: 'Flip, learn, test and match', acc: '#4255ff', ask: 'flashcards' },
+  habits: { name: 'Habits', line: 'Tick off your habits each day', acc: '#1e7a5a', ask: 'a habit tracker' },
+  calories: { name: 'Calories', line: "See what's left to eat today", acc: '#111111', ask: 'a calorie tracker' },
+  periods: { name: 'Period Tracker', line: "Know when your period's due", acc: '#e5446d', ask: 'a period tracker' },
+  workouts: { name: 'Workout Log', line: 'Log every set, beat last time', acc: '#1f7aec', ask: 'a gym workout log' },
+  journal: { name: 'Journal', line: 'How you feel, in a few taps', acc: '#1f9e6e', ask: 'a mood journal' },
+  sleep: { name: 'Sleep', line: 'Score your sleep each night', acc: '#f2a85b', ask: 'a sleep tracker' },
+  budget: { name: 'Budget', line: 'Give every pound a job', acc: '#3d4fd6', ask: 'a budget' },
+  weight: { name: 'Weight', line: 'Your trend towards your goal', acc: '#0f8b7d', ask: 'a weight tracker' },
+  planner: { name: 'Planner', line: 'Your day as a timeline', acc: '#ef6f6c', ask: 'a day planner' },
+  todo: { name: 'To Do', line: "Today's tasks and what's next", acc: '#dc4c3e', ask: 'a to-do list' },
+  meals: { name: 'Meal Plan', line: 'Plan the week, shop the list', acc: '#2b8a3e', ask: 'a meal planner and recipe book' },
+  quit: { name: 'Quit', line: 'Count the days since you quit', acc: '#5b4bdb', ask: 'an app to help me quit something' },
+  focus: { name: 'Focus', line: 'Grow a garden as you focus', acc: '#2f8f5b', ask: 'a focus timer' },
+  books: { name: 'Books', line: 'Track every book you read', acc: '#b3412e', ask: 'a reading tracker' },
+  baby: { name: 'Baby', line: 'Feeds, sleeps and nappies', acc: '#e8673a', ask: 'a baby tracker' },
+  fasting: { name: 'Fasting', line: 'Your fasting window, timed', acc: '#ff6b3d', ask: 'a fasting timer' },
+  water: { name: 'Water', line: 'Drink enough, one tap a cup', acc: '#1e8fd6', ask: 'a water tracker' },
+  running: { name: 'Running', line: 'Guided runs, couch to half', acc: '#ffc83d', ask: 'a running plan' },
+  countdown: { name: 'Countdowns', line: 'Days until what is next', acc: '#ff3b6b', ask: 'countdowns to the days that matter' },
+  pregnancy: { name: 'Pregnancy', line: 'Week by week to your due date', acc: '#d9587a', ask: 'a pregnancy tracker' },
+  meditate: { name: 'Meditation', line: 'Breathe, meditate, sleep better', acc: '#3d6fe0', ask: 'a meditation app' },
+  subs: { name: 'Subscriptions', line: 'What you pay, and when', acc: '#8c7cff', ask: 'a subscription tracker' },
+  revision: { name: 'Revision', line: 'Your revision, day by day', acc: '#0b7a75', ask: 'a revision timetable' },
+  shopping: { name: 'Shopping', line: 'Tap it on, tap it off', acc: '#e8453c', ask: 'a shopping list' },
+  intervals: { name: 'Intervals', line: 'Any routine, step by step', acc: '#ff5a36', ask: 'an interval timer' },
+  chores: { name: 'Chores', line: 'Jobs done, stars earned', acc: '#f27b13', ask: 'a chore chart for the kids' },
+  split: { name: 'Split', line: 'Who owes who, sorted', acc: '#12a37f', ask: 'an app to split costs with friends' },
+  brief: { name: 'Morning Brief', line: 'Your morning on one page', acc: '#2f6fd6', ask: 'a morning brief' },
+  golf: { name: 'Golf Scorecard', line: 'Every round, hole by hole', acc: '#1c6b45', ask: 'a golf scorecard' },
+  skincare: { name: 'Skincare Routine', line: 'Morning and evening, step by step', acc: '#b8476b', ask: 'a skincare routine' },
+  savings: { name: 'Savings Goals', line: 'Watch each goal fill up', acc: '#12805c', ask: 'savings goals' },
+};
+
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
 const LOAD: Record<ModelId, () => Promise<string>> = {
   flashcards: () => import('../../kit/models/flashcards.html?raw').then((m) => m.default),

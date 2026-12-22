@@ -1,36 +1,102 @@
-# Launch checklist
+# Launch checklist: the 64 rows
 
-What must be true before the App Store version goes to Apple. `npm test` counts the ticked lines and prints
-"launch: N of M"; it never fails on them. Tick a line only when it is in the shipping app (not just behind a test
-switch), and say where. Started 21 December 2026 (Sunday review of 20 Dec, bottleneck 3).
+What must be true before the first App Store version goes to Apple. The rows, their reasons and Apple's rule numbers are in
+the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbers are fixed: cite them.** `npm test` prints
+"launch: n of 64". It never fails on them.
 
-## Apple's rules
-- [x] 1.2 Report: "Report this app" in every written app's menu, sent to `reports` (0.13.0)
-- [ ] 1.2 Filter: AI-made content filtered before it is shown (the decline list covers wishes, not what an app shows)
-- [ ] 1.2 Block: a way to block or hide an app's content (there is Remove; Apple may want more for shared content, and nothing is shared yet)
-- [x] 1.2 Contact: an email on Help and Privacy (juliandelorenzo1@gmail.com, 0.13.0)
-- [x] 4.7.5 Age check in the iPhone app (the age question, 0.13.0)
-- [ ] 4.7.4 An index of mini apps with links (open question: ours are private and made on the spot)
-- [x] 5.1.2(i) Ask before anything personal goes to the AI (the one-time AI question, 0.13.0)
-- [x] Privacy page and Help page linked from You (0.13.0)
-- [ ] Review notes that state the three lines plainly (apps never leave the app, internet only through our server, never called an app builder)
+- Tick a row only when its proof passes, and say which proof. Under a tick, nothing a person reads may still be untrue.
+- **(a)** the AI writes the mini app as code, run in the sealed frame. **(b)** the AI writes a description, and code already
+  in the app draws it. Julian has not chosen which is version 1.0. Both are built. **both** = needed either way.
+- **T** = a test a machine runs. **iPhone** = only a real iPhone can prove it. **Held** = built behind one setting, off,
+  until Julian answers. **Account** = waits for the Apple developer account.
+- "iPhone app" means the build made with `VITE_NATIVE=1`. The web link stays as testers know it unless a row says both.
 
-## Money and limits
-- [ ] RevenueCat and the App Store products (monthly £6.99, yearly £39.99 with a 3-day trial)
-- [ ] `PAY_LIVE` on, with the paywall, try and run-up as built behind `?pay=1`
-- [ ] One build and one fix per phone before paying, held on the server with DeviceCheck (orders D1)
-- [ ] Trial limits and paying limits on the server (orders D2, D7)
-- [x] One long build at a time per phone, on the server (orders D5, 21 Dec)
-- [x] A daily ceiling on the whole AI bill (the month's money shared out daily)
-- [ ] An alert to Julian at 80% of the day's ceiling (orders D6)
-- [ ] The abuser test against the live functions (orders D8)
-- [ ] Sign in with Apple after paying, so a payer never loses their apps
+## 1. The seal: what a mini app can reach
+- [ ] 1.1 (a) MUST. Our own page head and rules come first in every mini app's page, `connect-src`, `frame-src`, `worker-src`, `object-src` are `'none'`, WebRTC is blocked, fonts come only from our folder. The frame tag is `allow-scripts allow-forms` with no `allow`, on every frame that shows an app. T: tests/escape.py; the frame-tag check in `npm run check`.
+- [ ] 1.2 (a) MUST. Only our own page may talk to the phone (`ios/App/App/Bridge.swift`). T: the cloud iPhone (locks off: got out; locks on: held). iPhone: seal test 1 and 10.
+- [ ] 1.3 (a) MUST. A tapped link goes nowhere, a frame can go to no address, `tel:`, `sms:` and `mailto:` only through our own check. T: escape.py, cloud iPhone. iPhone: seal test 4 and 5.
+- [ ] 1.4 both MUST. Where the phone is: only for our own unedited running and golf apps, after our sheet naming the app. No "always", no background tracking and no background plug-in in version 1.0; a position never goes into a lookup. T: any other page asking gets no answer.
+- [ ] 1.5 (a) MUST. The calls our page answers for an app are one fixed list in the build, shown on a page in the app. The age answer and reminders are answered only for our own unedited apps. T.
+- [ ] 1.6 (a) MUST. A photo only through our sheet, each time, naming the app that asks; one setting can switch photos off for AI-made apps. One sheet before an AI-made app's first lookup and first AI question. T.
+- [ ] 1.7 both MUST. What is brought in arrives as plain text, HTML files included. T: a `<script>` in a cell arrives as text.
+- [ ] 1.8 both MUST. Every lookup goes through our own server; the list of sources is fixed in the app and the server can only drop one. T: no lookup reaches any other address.
+- [ ] 1.9 (a) MUST. A frozen app never freezes Everything: noted before it starts, shown as a still next time; hidden checks and library previews have the same guard; the iPhone app reloads a page that stops answering. T: sealed.py `hang`. iPhone: seal test 11 and 12.
+- [ ] 1.10 (a) MUST. A self-test mini app with every probe, in test builds only; a release build that holds it fails. iPhone: Julian runs it from his Mac (steps under Needs you).
+- [ ] 1.11 both MUST. Capacitor's August 2026 flaw (CVE-2026-103922) is fixed in the version we build with. T: the build looks for the fix by name and stops without it. SHOULD: our own page runs only the app's own scripts.
+- [ ] 1.12 (a) MUST. The camera and microphone stream can never be asked for by a mini app: no `allow` on the frame, refused in the page's code, and refused by the iPhone app itself. T: frame-tag check. iPhone: seal test 6.
 
-## Measuring
-- [ ] "Where did you find us?" on for everyone (built behind `?pay=1`, 0.84.0)
-- [x] `builder_start` and `builder_done` sent by every build (21 Dec)
-- [ ] Apple campaign links per account and video
+## 2. What the AI may build
+- [ ] 2.1 both MUST. The will-not-build table replaces "anything the App Store allows", in every AI step and the older builder. Self-harm and not eating get the care screen. A refusal keeps the free build. T: row 2.9 with no leaks.
+- [ ] 2.2 both MUST. A check of the wish that is not the writer: fixed rules, then one small AI read, before any writing step and every change. T: a refused wish makes no writing call.
+- [ ] 2.3 (a) MUST. The server checks every finished, changed or repaired page: fixed rules, then a read of its words. The phone opens and saves nothing without the server's "passed". A fail brings one rebuild, then the refusal. T: one poisoned page for each rule, each refused.
+- [ ] 2.4 both MUST, Held. The age band goes with every call and the server applies it by a fixed rule; which ages get AI is one constant. T: `make` and `net` refuse a call from an age without AI.
+- [ ] 2.5 both MUST. The AI inside mini apps does jobs from a fixed list on the server: no open chat, no medical reading, no scores for faces. Each answer is checked and labelled as AI. T.
+- [ ] 2.6 both MUST. The refusal screen: the broad reason, a safe version in one tap, "Think we got this wrong? Tell us" with our email. "test" and "asdf" get a question, never an error. T: each reason draws its screen.
+- [ ] 2.7 both, Held. A closed list of kinds, games "not yet", behind one server setting.
+- [ ] 2.8 both MUST. Our health apps are plain logs: no "Chance of pregnancy" card, the fertile window off by default, no skin scores, the calorie formula named, no sum on any dose, a Sources row opened by our own page. T: tests/apps.py finds no such card or score.
+- [ ] 2.9 both MUST. One frozen set of wishes, run again unchanged after every change to the AI's rules. T: `tests/wishes/`, no leaks. Money: under a dollar a run.
 
-## Shipping
-- [ ] TestFlight on Julian's own iPhone (waits on the Apple developer account)
-- [ ] App Store listing: name "Everything App: Made For You", subtitle, keywords, screenshots, privacy answers matching privacy.html, 18+, manual release
+## 3. Report, block, switch off
+- [ ] 3.1 both MUST. Report and Remove are in our own menu for every app, never only inside the app's own page. AI-made and AI-changed apps carry an "AI-made" mark; our own do not. T.
+- [ ] 3.2 both MUST. The report sheet has "Gives medical advice" and "Copies someone's work", shows our email, says what is sent, hides the app at once. Julian is told the moment one lands. T: a harm report hides the app.
+- [ ] 3.3 both MUST. A block on the server that `make`, `ai` and `net` all read; the phone says so with an address to appeal; saved apps keep working. Repeated refused wishes bring a pause. T: a blocked phone is refused by all three.
+- [ ] 3.4 both MUST. A line on the age screen accepts the terms and content rules, stored before the first build. Our email as text in You and on the report, refusal and blocked screens. The terms page itself: Held (public).
+- [ ] 3.5 both MUST. "My mini apps": name, one line, AI-made mark, date, what it can reach, Report. No Get buttons, prices or stars. T: every stored app is listed.
+- [ ] 3.6 (a) MUST, Held and Account. A web address for each mini app that opens only what is already on that phone. Three sample AI-made apps in the build, the same for everyone.
+
+## 4. Named apps
+- [ ] 4.1 both MUST. No request to Apple's store, no reading of store pages or screenshots, no brief that asks for the same screens or colours, no "Familiar" look, no "Which one?" list of real names, in the iPhone app. T: 150 famous names cause no request to the store.
+- [ ] 4.2 both MUST, Held. A brand door before the writer: a named app, game or person becomes plain words for the job, under a name of its own. Whether the name may be looked up for what it does is one server setting.
+- [ ] 4.3 both MUST. No other brand on our screens or in our ready-made apps; SHOULD: none in the build. T: listed names searched for in `dist-ios`.
+
+## 5. Privacy in code
+- [ ] 5.1 both MUST. The AI question in the exact words of the screens checklist, "I agree" and "Not now" both in view at 375 by 667, a new key (`ai-ok-3`) so everyone is asked again. The photo sheet no longer says "not kept there". T.
+- [ ] 5.2 both MUST. Nothing leaves before the yes. Under 13: no start-up call, no lookups, no analytics, no paywall. Under 18: never asked to help test. T: tests/privacy.py.
+- [ ] 5.3 both MUST. "AI permission" in You. Off, or "Not now": nothing is sent, the wish is kept, the no is not stored. An app's AI part shows "This needs your OK to send it to Claude" and Review. T.
+- [ ] 5.4 both MUST. Saved health details stay on the phone: the sleep, quit and skincare coaches send only the typed question. No health app's name in analytics. T: each app's AI call holds only the question.
+- [ ] 5.5 both MUST. No event holds typed words; no script is fetched when the app runs, the recorder included. T: tests/privacy.py on both builds.
+- [ ] 5.6 both SHOULD, MUST once sign-in exists. "Delete my data" in You: our server's rows for this phone, then the phone. No email step. T.
+- [ ] 5.7 both MUST. The privacy manifest is in the app; the permission texts are true and none is unused (no microphone, no speech, no "always" location). T: the build reads the built files.
+- [ ] 5.8 both MUST. "Nothing you put inside your apps is sent anywhere" and "Julian sees" are gone; "we" everywhere. T: not in `dist-ios`. The name and address shown: Held.
+- [ ] 5.9 both MUST. The privacy and help pages say what the code does and give the same keeping time as the photo sheet. Privacy, Terms and Help open from You. Moving them to another address, and the terms page: Held (public).
+
+## 6. Buying
+- [ ] 6.1 both MUST, Account. Real buying through Apple (RevenueCat), one paywall, every price read from the store, with loading, a time-out and "Try again". No pretend buying.
+- [ ] 6.2 both MUST. The price Apple will charge is the largest price on every pay screen; "3 days free, then £39.99 a year"; trial words only when the store says this person can have it; Restore, Terms and Privacy; "Not now" at once, no second offer. T: measured. Comes to Julian as a deck.
+- [ ] 6.3 both MUST. Locks only when the trial or paid time has ended, never when renewal is switched off; a plain locked screen with Restore; the server checks the plan before a build past the free one. T.
+- [ ] 6.4 both MUST. "Your plan" always in You. Cancel on one screen, the reason optional, then Apple's own sheet. Only perks that exist. T.
+- [ ] 6.5 both MUST. One free build and one free fix, counted on the server, only when delivered and opened. T: a failed build leaves the count unchanged. DeviceCheck: Held.
+- [ ] 6.6 both MUST. No Sign in with Apple button and no "you never lose your apps" until sign-in, backup and deletion all work; no "yours to keep, free"; the block of key facts for UK buyers. T.
+- [ ] 6.7 both SHOULD, Account. Ready to move to another Apple account: our own product names, our own counts.
+
+## 7. Ready-made apps, and the version drawn from a description
+- [ ] 7.1 both MUST. A "Ready now" list of the 32, on or one tap from the first screen; each opens with no AI, no network and no question, at every age. T: offline, all 32 open. Where it sits: Held (a deck).
+- [ ] 7.2 both MUST. Our own apps never change: Customise only switches their parts in the iPhone app. T: after Customise the stored page is the built-in text.
+- [ ] 7.3 both MUST. One first screen whatever the server says: never swapped for the older builder. T: server on, off or silent, same screen.
+- [ ] 7.4 (b) MUST. A build with the AI-code path left out, which passes the full tests at every release. T: that bundle holds no code step.
+- [ ] 7.5 (b) MUST. Descriptions are closed data, checked; a screen shows every part; other wishes get a plain "not yet". T: 1,000 hostile descriptions draw no script, frame or link.
+
+## 8. Nothing hidden
+- [ ] 8.1 both MUST. No address switches, test pages, pretend buying or spare paywalls in the iPhone app. T: `npm run check:ios`.
+- [ ] 8.2 both MUST. No test codes or test paths on the live server functions; the codes printed in the repo are retired; test functions off the live project. T: a retired code is refused.
+- [ ] 8.3 (a) MUST. A repair only after a tap, with a plain notice, and the repaired page is checked again. T: an early fault sends nothing until the tap.
+- [ ] 8.4 both MUST. No test-phase words: "Help test it", "While it is being tested", "What is real so far", the version number. T: not in `dist-ios`.
+- [ ] 8.5 both MUST. A server switch only stops or tightens and never changes a screen; every change to the settings is written down. T.
+
+## 9. Native feel and iPad
+- [ ] 9.1 both MUST. On an iPad the app fills its window, turned or resized, and every main button stays in view with the keyboard up. T: at 820 by 1180 and turned.
+- [ ] 9.2 both MUST. Our own no-connection screen with a retry; no zoom, white flash or bounce; safe areas; 44-point taps; back by a swipe from the edge; a refused permission leaves a way on and a plain line. T: tests/native.py. iPhone.
+- [ ] 9.3 both MUST. The library stays wide cards, our bar stays above every open app. Never an icon grid, a dock, page dots, stars or prices, and no icon that looks like Apple's App Library. T.
+- [ ] 9.4 both MUST. No words about code or building on screen ("lines", "being written", "Rewrite it", "builds itself"), and never install, download, preview, publish, export, store, builder, maker. T: a word check over every screen string.
+
+## 10. The day it is reviewed
+- [ ] 10.1 both MUST. A silent server or a spent limit keeps the wish, says why, tries again by itself, and says what still works. T.
+- [ ] 10.2 both MUST. A build survives a locked phone, another app, lost signal and a restart: the server finishes it, the phone picks it up. T on a stand-in; iPhone.
+- [ ] 10.3 both MUST. Nothing behaves differently for Apple, a country or the test shop. The limits for the review weeks: Held (money). T: no code asks who is looking.
+- [ ] 10.4 both MUST. The build machine's Xcode is named, the build stops if the seal, the manifest or the fix is missing. SHOULD: a push to Julian at 80% of the day's AI money.
+
+## Not in the 64, still needed before launch
+- The Apple developer account, agreements, tax and bank forms.
+- The store listing: name "Everything App: Made For You", subtitle, keywords, pictures, the privacy answers, the age rating, release by hand.
+- Review notes (the strategist chat drafts them; no sentence goes in until its row above is ticked).
+- The abuser test against the live functions (orders D8, needs a yes for spending). "Where did you find us?" on for everyone (built behind `?found=1`). Apple campaign links for each account and video.

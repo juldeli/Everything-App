@@ -6,7 +6,7 @@
 // of approved public sources or asks Claude, with a daily limit for each phone. A few sources that turn servers away but
 // answer phones (live scores and league tables) are read here, on the phone, the way the daily brief already reads them.
 // Before anything first leaves the phone, the person is asked once (consent.ts).
-import { NET_URL } from '../config';
+import { NATIVE, NET_URL } from '../config';
 import { deviceId } from './ai';
 import { agreeToAi } from './consent';
 import { getSettings, silent, sourceName } from './track';
@@ -74,7 +74,9 @@ async function getJson(url: string): Promise<unknown> {
   }
 }
 
-const LOCAL: Record<string, (q: Json) => Promise<unknown>> = {
+// Not in the iPhone app (22 December 2026): there every lookup goes through our own server, so what an app can reach is one
+// list we can answer for (Apple's rule 4.7.2). The two sources below turn servers away, so that app does without them.
+const LOCAL: Record<string, (q: Json) => Promise<unknown>> = NATIVE ? {} : {
   // Fixtures and results (ESPN). Football leagues by ESPN's id (eng.1 is the Premier League), or nba, nfl, mlb, nhl.
   sports: async (q) => {
     const lg = leagueOf(q);
@@ -122,6 +124,7 @@ export async function netWeb(src: string, q: Json): Promise<NetResult> {
   // Only what there is to look things up in. The name comes from the app, and a muddled app could hand over something
   // somebody saved in it as if it were one (22 December 2026). The server turned those away, but it had read them by then.
   if (sourceName(src.trim()) === 'other') return { ok: false, why: 'no_source' };
+  if (NATIVE && (src === 'sports' || src === 'table')) return { ok: false, why: 'no_source' };
   const local = LOCAL[src];
   if (!local) return netCall({ kind: 'web', src, q });
   if (silent()) return { ok: false, why: 'age' };

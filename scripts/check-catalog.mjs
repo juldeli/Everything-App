@@ -812,6 +812,11 @@ try {
       same('a file with a header', csv.head, ['Id', 'Close time', 'Symbol', 'Profit (£)', 'Fees']);
       same('columns matched by name and kind', T.guessMap(csv, trades), { date: 1, symbol: 2, pnl: 3 });
       same('cleaned rows; an empty row is skipped', T.applyMap(csv, trades, { date: 1, symbol: 2, pnl: 3 }), [{ date: '2024-03-12T14:05', symbol: 'AAPL', pnl: 1234.5 }, { date: '2024-03-13T09:30', symbol: 'TSLA', pnl: -12.3 }]);
+      const T1 = [{ id: 'a', label: 'A', type: 'text', need: true, hints: [] }, { id: 'b', label: 'B', type: 'text', need: false, hints: [] }];
+      const bring = (a, b) => T.applyMap({ head: null, rows: [[a, b]] }, T1, { a: 0, b: 1 })[0];
+      same('a script in a cell arrives as words', bring('<script>top.x=1</script>', '<img src=x onerror=alert(1)>'), { a: '‹script›top.x=1‹/script›', b: '‹img src=x onerror=alert(1)›' });
+      same('so does a tag that never closes, a note, and one inside another', bring('<svg onload=alert(1)', '<!-- <<b>x</b> -->'), { a: '‹svg onload=alert(1)', b: '‹!-- <‹b›x‹/b› -->' });
+      same('sums and arrows are left as they are', bring('x < 5 and y > 3', 'a <- b, 3<4, <3'), { a: 'x < 5 and y > 3', b: 'a <- b, 3<4, <3' });
       same('a row missing a needed value is skipped', T.applyMap(T.headed(T.readText('Date,Profit\n12/03/2024,5\n,7'), trades), trades, { date: 0, pnl: 1 }).length, 1);
       same('a header without names, found by kind', T.headed(T.readText('When,How much\n12/03/2024,5\n13/03/2024,7'), trades).head, ['When', 'How much']);
       same('JSON rows', T.readJsonRows('[{"a":1,"b":"x"},{"a":2}]'), [['a', 'b'], ['1', 'x'], ['2', '']]);
@@ -820,7 +825,36 @@ try {
       same('Excel day numbers', [X.serialDate(45363, false), X.serialDate(45363.5868055556, false), X.serialDate(43901, true)], ['2024-03-12', '2024-03-12 14:05', '2024-03-12']);
       same('Excel date formats', [X.isDateFormat(14, ''), X.isDateFormat(0, ''), X.isDateFormat(164, 'dd/mm/yyyy hh:mm'), X.isDateFormat(165, '#,##0.00 "days"'), X.isDateFormat(166, '[Red]0.00')], [true, false, true, false, false]);
     }
-    if (!frameDoc('<p>no head at all</p><script>1</script>', true).startsWith('<meta http-equiv="Content-Security-Policy"')) problems.add('a page with no head must still be locked first');
+    // The seal (22 December 2026): the rules come before anything the app wrote, and no tag an app never needs is left in its
+    // page, wherever it is hidden. A browser and our filter can disagree about where a note, a style or a script ends, so
+    // each of these hides one where they do. tests/escape.py runs the same tricks in real browsers.
+    const sealed = (page) => frameDoc(page, true);
+    for (const page of ['<p>no head at all</p><script>1</script>', '<!-- NAME: X. The <head> is below --><html><head></head>', '<script>1</script><html><head>', '<svg onload=x><html data-x="<head>"><head>'])
+      if (!sealed(page).startsWith('<!doctype html><meta http-equiv="Content-Security-Policy"')) problems.add(`a page must be locked before anything of its own: ${page.slice(0, 40)}`);
+    const FRAME = '<iframe srcdoc="x"></iframe>';
+    for (const [what, page] of [
+      ['plain', FRAME],
+      ['in capitals', '<IFRAME srcdoc=x></IFRAME>'],
+      ['behind a note mark inside a style', `<style><!--</style>${FRAME}<style>--></style>`],
+      ['behind <script> written in a text box', `<textarea><script></textarea>${FRAME}<b title="</script>">y</b>`],
+      ['behind an attribute inside a style', `<style>b{}<a title="</style>${FRAME}<p title="">y</p>`],
+      ["inside a drawing's style", `<svg><style><p>${FRAME}</p></style></svg>`],
+      ["inside a drawing's script", `<svg><script><p>${FRAME}</p></script></svg>`],
+      ['joined up when a tag is taken out of its middle', `<<link>iframe srcdoc="x"></iframe>`],
+      ['behind a note that ends early', `<!--> ${FRAME} --><!-- x --!>${FRAME}`],
+      ['behind an odd quote mark', `<p title=a"b>x</p>${FRAME}<p title="x">y</p>`],
+      ['between two attributes that say <script>', `<p title="<script>">x</p>${FRAME}<p title="</script>">y</p>`],
+      ['never closed', '<p>x</p><iframe srcdoc="x" '],
+      ['the others', '<link rel=preconnect href=//x><base href=//x><object data=x></object><embed src=x><frameset><frame src=x></frameset><portal src=x></portal>'],
+      ['in a script of the page', `<script>var a='${FRAME.replace('</', '<\\/')}'</script>`],
+    ]) {
+      const left = /<\/?(?:link|base|i?frame|frameset|object|embed|applet|portal|fencedframe)(?=[\s/>]|$)/i.exec(sealed(page));
+      if (left) problems.add(`the seal must leave no tag an app never needs (${what}): it left ${left[0]}`);
+    }
+    // A sum in a script is not a tag: it must still be the same sum.
+    const sum = sealed('<body><script>for(var i=0;i<link.length;i++)n+=i<base&&i<object ?1:0;if(a<frame/2)b()</script>');
+    if (!sum.includes('for(var i=0;i<link.length;i++)n+=i<base&&i< object ?1:0;if(a< frame/2)b()')) problems.add('a sum in a script must stay a sum when the seal reads it');
+    if (/http-equiv=.?refresh/i.test(sealed('<meta http-equiv="refresh" content="0;url=x"><p>x</p>')) || sealed('<script type="speculationrules">{}</script><p>x</p>').includes('speculationrules')) problems.add('a page must not move itself on, or load others ahead of time');
   }
   // The sums behind the blocks, on four entries small enough to work out by hand.
   {

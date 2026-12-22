@@ -559,6 +559,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   function lensFor() { return S.mode === 'pomo' ? [] : [15, 25, 45, 60, 90]; }
   function renderHome() {
     var r = R(), tg = tagOf(r ? r.tag : S.tag), now = new Date();
+    UI.awake(!!r && r.phase === 'focus' && !r.hold); // the phone does not go to sleep (and the plant does not wilt) half way
     $('#home-sub').textContent = todayLine();
     $$('#mode [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.mode); b.disabled = !!r; b.style.opacity = r && b.getAttribute('data-v') !== S.mode ? .4 : ''; });
     var tk = r ? (r.task ? taskOf(r.task) : null) : curTask(), tON = UI.on('tags'), kON = UI.on('tasks');
@@ -1013,7 +1014,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   $('#st-copy').onclick = function () {
     var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }, lines = ['Date,Time,Minutes,Tag,Task,Plant,Finished,Note'];
     S.sessions.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (s) { var tk = s.task ? taskOf(s.task) : null; lines.push([ymd(new Date(s.t)), hhmm(new Date(s.t)), s.mins, q(tagOf(s.tag).name), tk ? q(tk.title) : '', plantOf(s.plant)[1], s.ok ? 'yes' : 'no', s.note ? q(s.note) : ''].join(',')); });
-    try { navigator.clipboard.writeText(lines.join('\n')); UI.toast('Copied ' + S.sessions.length + ' sessions'); } catch (e) { UI.toast('Couldn\'t copy here'); }
+    UI.copy(lines.join('\n'), 'Copied ' + S.sessions.length + ' sessions');
   };
   $('#st-wipe').onclick = function () {
     var old = S.sessions, oldT = S.tasks, oldK = S.task; S.sessions = []; S.tasks = []; S.task = ''; S.run = null; save(); renderSet(); renderHome();

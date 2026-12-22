@@ -98,28 +98,33 @@ export async function nativeBoot(): Promise<void> {
   }
 }
 
-/** Where the phone is during a run or a walk, in the iPhone app: kept going while the screen is locked (iOS background
- *  location, which the iPhone app declares), so a run is tracked the way a running app tracks it. Each fix goes only to
- *  the app that asked; nothing is sent anywhere. Returns a function that stops it, or null off the iPhone app. */
+/** Where the phone is during a run or a walk, in the iPhone app: the shell's own few lines (Place, in Bridge.swift), "while
+ *  using" only, so it measures while the app is open and the screen is kept on. Until 22 December 2026 a plug-in kept it going
+ *  with the screen locked, which needs "always" and background location: a mini app is not reason enough for that at Apple.
+ *  Each fix goes only to the app that asked; nothing is sent anywhere. Returns a function that stops it, or null off the
+ *  iPhone app. */
 export type Fix = { lat: number; lon: number; acc: number; alt: number | null; spd: number | null; t: number };
 export async function watchRun(onFix: (f: Fix) => void, onErr: (why: 'denied' | 'unavailable') => void): Promise<(() => void) | null> {
   if (!NATIVE) return null;
+  type Said = Partial<Fix> & { error?: 'denied' | 'unavailable' };
+  const { registerPlugin } = await import('@capacitor/core');
+  const shell = registerPlugin<{
+    placeStart(): Promise<void>;
+    placeStop(): Promise<void>;
+    addListener(e: 'place', f: (p: Said) => void): Promise<{ remove(): Promise<void> }>;
+  }>('EverythingShell');
   try {
-    const { registerPlugin } = await import('@capacitor/core');
-    type Loc = { latitude: number; longitude: number; accuracy: number; altitude: number | null; speed: number | null; time: number | null };
-    const BG = registerPlugin<{
-      addWatcher(o: Record<string, unknown>, cb: (p?: Loc, e?: { code?: string }) => void): Promise<string>;
-      removeWatcher(o: { id: string }): Promise<void>;
-    }>('BackgroundGeolocation');
-    const id = await BG.addWatcher(
-      { backgroundTitle: 'Tracking your run', backgroundMessage: 'Your app is measuring how far you go.', requestPermissions: true, stale: false, distanceFilter: 3 },
-      (p, e) => {
-        if (e) return onErr(e.code === 'NOT_AUTHORIZED' ? 'denied' : 'unavailable');
-        if (p) onFix({ lat: p.latitude, lon: p.longitude, acc: p.accuracy, alt: p.altitude, spd: p.speed, t: p.time || Date.now() });
-      },
-    );
-    return () => void BG.removeWatcher({ id }).catch(() => {});
+    const ear = await shell.addListener('place', (p) => {
+      if (p.error) return onErr(p.error);
+      if (typeof p.lat === 'number' && typeof p.lon === 'number') onFix({ lat: p.lat, lon: p.lon, acc: p.acc ?? 0, alt: p.alt ?? null, spd: p.spd ?? null, t: p.t || Date.now() });
+    });
+    await shell.placeStart();
+    return () => {
+      void ear.remove().catch(() => {});
+      void shell.placeStop().catch(() => {});
+    };
   } catch {
-    return null;
+    onErr('unavailable');
+    return () => {};
   }
 }

@@ -8,6 +8,7 @@
 // then they open as a new person sees them. Runs once at start-up, before anything is drawn, in place of the person's own
 // apps for this visit. The store keeps nothing on the device for a look link, so the apps are gone when the page closes
 // and the person's own library is never touched.
+import { LINK } from '../config';
 import { checkTool, type Tool } from '../recipe/types';
 import { write } from './store';
 import { closeOf, conceptOf, nameOf, nearestHue, pageOf } from './make';
@@ -17,14 +18,14 @@ const SPIKE = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/app-spike?i
 
 /** The order each ready-made app was brought up to the calorie standard (the calorie app set it, 17 and 18 December). */
 const ORDER: readonly ModelId[] = ['calories', 'quit', 'habits', 'periods', 'sleep', 'water', 'fasting', 'meditate', 'focus', 'journal', 'flashcards', 'workouts', 'budget', 'weight', 'baby', 'pregnancy', 'running', 'books', 'todo', 'planner', 'meals', 'revision', 'subs', 'savings', 'shopping', 'intervals', 'chores', 'split', 'countdown', 'brief', 'golf', 'skincare'];
-/** Every ready-made app for look=all: in that order, with any added since at the end. */
-export const ALL_MODELS: readonly ModelId[] = [...ORDER.filter((id) => MODEL_IDS.includes(id)), ...MODEL_IDS.filter((id) => !ORDER.includes(id))];
+/** Every ready-made app for look=all: in that order, with any added since at the end. (Marked as having no effect of its
+ *  own, so the iPhone app, which has no look links, does not carry the list.) */
+export const ALL_MODELS: readonly ModelId[] = /* @__PURE__ */ (() => [...ORDER.filter((id) => MODEL_IDS.includes(id)), ...MODEL_IDS.filter((id) => !ORDER.includes(id))])();
 
 export type LookItem = { spike: string } | { model: ModelId };
 
-/** What a look link names, in order and once each: up to forty test apps and ready-made apps. */
-export function lookItems(search: string): LookItem[] {
-  const raw = new URLSearchParams(search).get('look') || '';
+/** What a look link names (the part after look=), in order and once each: up to forty test apps and ready-made apps. */
+export function lookItems(raw: string): LookItem[] {
   const out: LookItem[] = [];
   const seen = new Set<string>();
   const add = (key: string, item: LookItem) => {
@@ -56,8 +57,8 @@ async function pageFor(item: LookItem, demo: boolean): Promise<{ html: string; w
 }
 
 export async function bootLook(): Promise<number> {
-  const items = lookItems(location.search);
-  const demo = new URLSearchParams(location.search).get('demo') !== '0';
+  const items = lookItems(LINK?.says('look') || '');
+  const demo = LINK?.says('demo') !== '0';
   const got = await Promise.all(
     items.map(async (item, i): Promise<Tool | null> => {
       try {

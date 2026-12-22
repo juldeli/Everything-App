@@ -6,8 +6,8 @@ name: iPhone app
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['src/**', 'tests/ios/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'package.json', 'package-lock.json', '.github/workflows/ios.yml']
+    branches: [main, iphone-test] # iphone-test: the lead's own tries, before main
+    paths: ['src/**', 'tests/ios/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'package.json', 'package-lock.json', 'scripts/ios-check.mjs', '.github/workflows/ios.yml']
 
 permissions:
   contents: write # only to put the latest pictures on the iphone-shots branch
@@ -33,8 +33,23 @@ jobs:
           VITE_NATIVE=1 npx vite build --outDir dist-ios
           npx cap sync ios
 
+      # Nothing hidden, the permission texts, the native locks, the privacy manifest and Capacitor's own security fix
+      # (scripts/ios-check.mjs). A build without any of them stops here.
+      - name: The iPhone app holds what it should, and nothing else
+        run: npm run check:ios
+
+      # The Xcode is named, never whatever the machine happens to have on the day (Apple refuses uploads from some of
+      # them). WANT is the one to use; every one on the machine is written into the notes, so the next can be chosen.
       - name: Which Xcode
-        run: xcodebuild -version
+        run: |
+          WANT=""
+          mkdir -p shots
+          { echo "On this machine:"; ls -d /Applications/Xcode*.app; sw_vers; } | tee shots/xcode-notes.txt
+          if [ -n "$WANT" ]; then
+            test -d "/Applications/Xcode_$WANT.app" || { echo "Xcode $WANT is not on this machine."; exit 1; }
+            sudo xcode-select -s "/Applications/Xcode_$WANT.app"
+          fi
+          { echo; echo "Used:"; xcodebuild -version; } | tee -a shots/xcode-notes.txt
 
       - name: Build for the iPhone simulator
         timeout-minutes: 25
@@ -61,6 +76,8 @@ jobs:
           done
           APP=build/Build/Products/Debug-iphonesimulator/App.app
           { echo; echo "Info.plist icon entries:"; plutil -p "$APP/Info.plist" | grep -A12 -i "icon" | head -40; } >> shots/icon-notes.txt 2>&1 || true
+          # What the finished app says it needs from the phone, read back out of the app itself.
+          { echo "Asked for in the finished app:"; plutil -p "$APP/Info.plist" | grep -E "UsageDescription|UIBackgroundModes|ITSApp|MinimumOS|DTXcode|DTSDKName"; ls "$APP" | grep -i -E "privacy|public|entitle"; } > shots/app-notes.txt 2>&1 || true
           { echo; echo "Icon pictures in Assets.car:"; xcrun --sdk iphonesimulator assetutil --info "$APP/Assets.car" \
             | python3 -c "import json,sys; [print(r.get('Name'), r.get('Appearance',''), r.get('PixelWidth',''), r.get('Idiom',''), r.get('AssetType','')) for r in json.load(sys.stdin)[1:] if 'Icon' in str(r.get('Name',''))]"; } >> shots/icon-notes.txt 2>&1 || true
           ls -la shots
@@ -130,7 +147,7 @@ jobs:
       # The latest pictures, on a branch of their own that is replaced each time (it never grows), so they can be looked
       # at on GitHub or fetched with git: git fetch origin iphone-shots.
       - name: Keep the latest pictures on the iphone-shots branch
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/iphone-test')
         run: |
           mkdir -p /tmp/out && cp shots/*.png /tmp/out/ 2>/dev/null; cp shots/*.txt shots/*.json /tmp/out/ 2>/dev/null || true
           cd /tmp/out

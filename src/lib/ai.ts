@@ -57,6 +57,9 @@ export function bootAi(): void {
   void post({ kind: 'ping' }, 8000).then((r) => {
     allowed = !silent() && !!r && r.ok === true && r.ai === true;
     if (r) write('ai-last', { code, ok: allowed });
+    // The apps switched off for everyone (lib/off.ts). The server leaves the list out when it could not read it: the last one
+    // stands then, so "not known" is never taken for "none".
+    if (r && r.blocked && typeof r.blocked === 'object') write('apps-off', r.blocked);
     heard.forEach((f) => f());
   });
 }

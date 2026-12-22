@@ -10,7 +10,7 @@
 //    (22 December 2026): see "What a recording leaves out" below.
 //  - Under 13, and in the iPhone app until the age question is answered, nothing is sent at all (silent()).
 //  - Nothing is fetched to run: the recorder is part of the app.
-import { LOOK, NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
+import { LINK, LOOK, NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
 import { read, write } from './store';
 import { isStandalone } from './util';
 
@@ -153,13 +153,12 @@ function lastLook(e: Sending): Sending {
 /** Read the link's code once at start-up, then start tracking if it is allowed. */
 export function bootTracking(): void {
   try {
-    const u = new URLSearchParams(location.search);
-    const inv = (u.get('i') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    const inv = (LINK?.says('i') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
     const s = getSettings();
     if (inv && inv !== s.invite) patchSettings({ invite: inv });
     // The maker's own device helps test it without being asked: it is his own data. A device marked his before the
     // question existed (0.18) never got the yes, so its switch under You showed off (Julian, 13 December): it gets it now.
-    const mine = u.get('owner') === '1' || s.owner;
+    const mine = LINK?.says('owner') === '1' || s.owner;
     if (mine && (!s.owner || !s.help)) patchSettings({ owner: true, ...(s.help ? {} : { help: 'yes', rec: true }) });
   } catch {
     /* no link code */
@@ -232,9 +231,10 @@ async function load(): Promise<void> {
  * which then has nothing to fetch. The stand-in the private preview uses has no recorder, and never records.
  */
 async function record(): Promise<void> {
+  if (NATIVE) return; // never in the iPhone app, and the recorder is not in it (22 December 2026; scripts/ios-check.mjs)
   try {
-    // Written out in full, not as PREVIEW, so the preview's build drops this line and never goes looking for the file.
-    if (import.meta.env.VITE_PREVIEW !== '1') await import('posthog-js/dist/posthog-recorder');
+    // Written out in full, not as PREVIEW and NATIVE, so those two builds drop this line and never go looking for the file.
+    if (import.meta.env.VITE_PREVIEW !== '1' && import.meta.env.VITE_NATIVE !== '1') await import('posthog-js/dist/posthog-recorder');
   } catch {
     return; // not to be had: no recording, and the app works the same
   }

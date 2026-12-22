@@ -913,7 +913,7 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
   $('#s-born').addEventListener('change', function () { if (!/^\d{4}-\d{2}-\d{2}$/.test(this.value)) return; S.baby = S.baby || { name: 'Baby' }; S.baby.born = this.value; save(); UI.toast('Saved'); });
   $('#s-copy').onclick = function () {
     var rows = ['When,What,Details'].concat(sorted().map(function (e) { var d = new Date(e.t); return ymd(d) + ' ' + hm(e.t) + ',' + KIND[e.k].name + ',"' + detail(e).replace(/"/g, "'") + '"'; }));
-    try { navigator.clipboard.writeText(rows.join('\n')); UI.toast('Copied ' + plural(S.ev.length, 'entry').replace('entrys', 'entries')); } catch (e) { UI.toast('Couldn’t copy here'); }
+    UI.copy(rows.join('\n'), 'Copied ' + plural(S.ev.length, 'entry').replace('entrys', 'entries'));
   };
   $('#s-wipe').onclick = function () {
     var old = JSON.parse(JSON.stringify(S)); S.baby = null; S.ev = []; S.run = {}; S.firsts = []; save(); UI.pop(); renderHome();
