@@ -73,8 +73,6 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-top .acts { display: flex; align-items: center; gap: 8px; flex: none; }
 .jn-top .ui-roundbtn { width: 36px; height: 36px; box-shadow: var(--lift); }
 .jn-top .ui-roundbtn svg.ui-i { width: 20px; height: 20px; }
-.jn-streak { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 16px; background: var(--surface); box-shadow: var(--lift); font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
-.jn-streak svg.ui-i { width: 17px; height: 17px; color: var(--m2); }
 .jn-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 26px var(--side) 10px; }
 .jn-h h2 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -0.01em; }
 .jn-h > span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
@@ -93,17 +91,22 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-fbtn.on span.f { transform: scale(1.14); }
 .jn-fbtn.on b { color: var(--ink); }
 .jn-big .jn-fbtn span.f { width: 58px; height: 58px; }
+/* days in a row: this week as dots under the faces, and how many (pick B, 21 December 2026) */
+:root { --dots: var(--m2); --dots-ink: #fff; }
+.jn-run { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%; margin-top: 16px; padding: 14px 4px 0; border-top: .5px solid var(--line); text-align: left; color: var(--ink); }
+.jn-run .n { display: inline-flex; align-items: center; gap: 5px; height: 24px; font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jn-run .n svg.ui-i { width: 17px; height: 17px; color: var(--dots); }
 
 /* morning and evening pages */
 .jn-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px var(--side) 0; }
 .jn-gcard { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 104px; padding: 14px; border-radius: var(--r-card); text-align: left; color: #fff; transition: transform var(--t-tick) var(--ease); }
 .jn-gcard:active { transform: scale(.97); transition-duration: 60ms; }
-.jn-gcard.am { background: linear-gradient(160deg, #ffb547 0%, #f2853a 100%); }
-.jn-gcard.pm { background: linear-gradient(160deg, #4d5ccf 0%, #2b3270 100%); }
+.jn-gcard.am { --pill: #8f3f0a; background: linear-gradient(160deg, #f2943a 0%, #dc6420 100%); }
+.jn-gcard.pm { --pill: #2b3270; background: linear-gradient(160deg, #4d5ccf 0%, #2b3270 100%); }
 .jn-gcard svg.art { position: absolute; right: -10px; bottom: -12px; width: 78px; height: 78px; opacity: .95; }
-.jn-gcard small { font: 600 12px/16px var(--ui-font); opacity: .85; }
+.jn-gcard small { font: 600 12px/16px var(--ui-font); }
 .jn-gcard b { font: 700 18px/23px var(--ui-display); }
-.jn-gcard span.st { margin-top: auto; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(255, 255, 255, .22); font: 600 13px/1 var(--ui-font); position: relative; }
+.jn-gcard span.st { margin-top: auto; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(255, 255, 255, .92); color: var(--pill); font: 600 13px/1 var(--ui-font); position: relative; }
 .jn-gcard span.st svg.ui-i { width: 15px; height: 15px; stroke-width: 2.6; }
 
 /* entries */
@@ -153,7 +156,8 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-prompt small svg.ui-i { width: 16px; height: 16px; }
 .jn-prompt p { margin: 6px 0 0; font: 700 19px/25px var(--ui-display); letter-spacing: -0.01em; padding-right: 8px; }
 .jn-prompt .bt { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 8px; margin-top: 14px; }
-.jn-prompt .bt .ui-btn { flex: none; }
+.jn-prompt .bt .ui-btn { flex: none; padding: 0 12px; }
+.jn-prompt .bt .ui-btn.plain { padding: 0 4px; }
 .jn-otd { display: block; width: calc(100% - 2 * var(--side)); margin: 12px var(--side) 0; padding: 14px 16px; text-align: left; color: var(--ink); }
 .jn-otd .lbl { display: flex; align-items: center; gap: 6px; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
 .jn-otd .lbl svg.ui-i { width: 16px; height: 16px; }
@@ -163,7 +167,7 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-otd .row b { display: block; font: 700 16px/21px var(--ui-font); text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jn-otd .row small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jn-otd p { margin: 10px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.jn-gcard.wk { grid-column: 1 / -1; min-height: 78px; background: linear-gradient(160deg, #31b886 0%, #1b8a62 100%); }
+.jn-gcard.wk { --pill: #14694a; grid-column: 1 / -1; min-height: 78px; background: linear-gradient(160deg, #31b886 0%, #1b8a62 100%); }
 .jn-gentry .hd .ic.wk { background: linear-gradient(160deg, #31b886, #1b8a62); }
 /* longer writing: a title, the words, photos */
 .jn-wentry { position: relative; display: block; padding: 14px 16px 12px; text-align: left; width: 100%; }
@@ -295,7 +299,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-cd b { font: 500 12px/14px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .jn-cd.today b { color: var(--accent); font-weight: 700; }
 .jn-cd.sel { background: var(--accent-soft); }
-.jn-cd.fut .e { opacity: .45; }
+.jn-cd.fut .e { background: radial-gradient(circle, color-mix(in srgb, var(--ink3) 45%, transparent) 3px, transparent 3.5px); }
+.jn-cd.fut b { color: var(--ink3); }
 .jn-cd:disabled { cursor: default; }
 .jn-msum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 14px var(--side) 0; }
 .jn-msum div { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 700 15px/18px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -307,6 +312,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-fig b { display: flex; align-items: center; gap: 6px; font: 700 22px/28px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-transform: capitalize; }
 .jn-fig b em { font-style: normal; font: 600 14px/18px var(--ui-font); color: var(--ink2); letter-spacing: 0; text-transform: none; }
 .jn-fig .f { width: 26px; height: 26px; flex: none; }
+.jn-figs p { grid-column: 1 / -1; margin: 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
 .jn-chart { margin: 0 var(--side); padding: 14px 12px 10px; }
 .jn-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .jn-donut { display: grid; place-items: center; position: relative; margin: 4px auto 0; width: 220px; }
@@ -339,11 +345,15 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-step { flex: none; width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; transition: transform var(--t-screen) var(--ease-sheet); padding-bottom: calc(30px + var(--safe-bottom)); scrollbar-width: none; }
 .jn-step::-webkit-scrollbar { display: none; }
 .jn-steps.two .jn-step { transform: translateX(-100%); }
-.jn-moodstep { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px var(--side) 0; min-height: 70%; }
+/* step one is one question and five faces, so its sheet is only that tall; it grows for the rest (22 December 2026) */
+#sh-new { transition: transform var(--t-screen) var(--ease-sheet), height var(--t-screen) var(--ease-sheet); }
+#sh-new.is-drag { transition: none; }
+#sh-new:has(.jn-steps:not(.two)) { height: calc(372px + var(--safe-bottom)); }
+.jn-moodstep { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 var(--side); min-height: 100%; }
 .jn-moodstep h2 { margin: 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
 .jn-when { display: inline-flex; align-items: center; gap: 6px; height: 34px; margin-top: 10px; padding: 0 12px; border-radius: 17px; background: var(--fill); font: 500 15px/1 var(--ui-font); color: var(--accent); }
 .jn-when svg.ui-i { width: 17px; height: 17px; }
-.jn-moodstep .jn-faces { width: 100%; max-width: 420px; margin-top: 34px; }
+.jn-moodstep .jn-faces { width: 100%; max-width: 420px; margin-top: 28px; }
 .jn-whenbox { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
 .jn-whenbox input { height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: 500 16px/20px var(--ui-font); }
 .jn-acthead { display: flex; align-items: center; gap: 12px; padding: 4px var(--side) 4px; }
@@ -354,11 +364,11 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-group { margin: 12px var(--side) 0; padding: 12px 10px 10px; }
 .jn-group h4 { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 8px; font: 700 15px/20px var(--ui-font); }
 .jn-group h4 span { font: 500 13px/18px var(--ui-font); color: var(--ink3); }
-.jn-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px 2px; }
+.jn-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px 6px; }
 .jn-act { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 2px 0; }
 .jn-act span.ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); transition: background var(--t-tick) linear, color var(--t-tick) linear, transform 200ms cubic-bezier(.2, .9, .3, 1.3); }
 .jn-act span.ic svg.ui-i { width: 22px; height: 22px; }
-.jn-act b { font: 500 12px/15px var(--ui-font); color: var(--ink2); text-align: center; }
+.jn-act b { font: 500 12px/15px var(--ui-font); color: var(--ink2); text-align: center; text-wrap: balance; }
 .jn-act.on span.ic { background: var(--accent); color: var(--accent-ink); transform: scale(1.06); }
 .jn-act.on b { color: var(--ink); font-weight: 600; }
 .jn-act:active span.ic { transform: scale(.9); transition-duration: 60ms; }
@@ -399,7 +409,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Journal</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="jn-in">
-        <div class="jn-top"><h1 class="ui-largetitle"><span data-appname>Journal</span></h1><div class="acts"><button class="jn-streak" type="button" id="streak" hidden></button><button class="ui-roundbtn" type="button" id="open-find" aria-label="Search"></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
+        <div class="jn-top"><h1 class="ui-largetitle"><span data-appname>Journal</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-find" aria-label="Search"></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
         <div class="jn-card jn-ask" id="ask"></div>
         <div class="jn-guide" id="guide"></div>
         <div id="prompt"></div>
@@ -609,7 +619,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     return '<div class="jn-faces' + (big ? ' jn-big' : '') + '">' + [5, 4, 3, 2, 1].map(function (m) { return '<button type="button" class="jn-fbtn' + (sel === m ? ' on' : '') + '" ' + attr + '="' + m + '" aria-label="' + MOODS[m] + '"><span class="f">' + face(m, big || live) + '</span><b>' + MOODS[m] + '</b></button>'; }).join('') + '</div>';
   }
 
-  /* ---------- activities, in groups (Daylio's way) ---------- */
+  /* ---------- activities, in groups ---------- */
   var GROUPS = [
     ['social', 'Social', [['family', 'Family', 'people'], ['friends', 'Friends', 'chat'], ['date', 'Date', 'heart'], ['party', 'Party', 'glass']]],
     ['health', 'Health', [['exercise', 'Exercise', 'dumbbell'], ['walk', 'Walk', 'walk'], ['ate_well', 'Ate well', 'leaf'], ['water', 'Water', 'drop']]],
@@ -633,25 +643,20 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   S.hidden = Array.isArray(S.hidden) ? S.hidden : [];
   S.opt = Object.assign({ guide: true, prompt: true }, S.opt || {});
   S.goals = Array.isArray(S.goals) ? S.goals : []; S.lock = typeof S.lock === 'string' ? S.lock : '';
-  var save = function () { UI.store.set(KEY, S); };
+  // With a PIN on, the phone may put a plain cover over this app among the open ones (22 December 2026): it takes its picture as the app
+  // is left, before a page can draw its lock. Said as the app opens and when the PIN goes on or off, where the phone can hear it.
+  var covered = false;
+  function tellCover() { var on = !!S.lock && UI.on('lock'); if (on === covered || !window.host || typeof window.host.cover !== 'function') return; covered = on; window.host.cover(on); }
+  var save = function () { UI.store.set(KEY, S); tellCover(); };
   var actOf = function (id) { return ACT[id] || S.mine.filter(function (a) { return a.id === id; })[0] || { id: id, name: String(id).replace(/_/g, ' '), ic: 'star', g: 'mine' }; };
   var sorted = function () { return S.entries.slice().sort(function (a, b) { return b.at - a.at; }); };
   var moodEntries = function () { return S.entries.filter(function (e) { return e.mood >= 1 && e.mood <= 5; }); };
 
-  /* ---------- days and streaks ---------- */
+  /* ---------- days, and how many in a row ---------- */
   function byDay() { var o = {}; S.entries.forEach(function (e) { var k = dayOf(e.at); (o[k] = o[k] || []).push(e); }); return o; }
   function dayMood(list) { var m = list.filter(function (e) { return e.mood; }); if (!m.length) return 0; return m.reduce(function (a, e) { return a + e.mood; }, 0) / m.length; }
-  function streak() {
-    var d = byDay(), k = today(), n = 0;
-    if (!d[k]) k = ymd(new Date(Date.now() - DAY));
-    while (d[k]) { n++; k = ymd(new Date(parse(k).getTime() - DAY + 3600e3 * 2)); if (n > 3660) break; }
-    return n;
-  }
-  function bestStreak() {
-    var keys = Object.keys(byDay()).sort(), best = 0, run = 0, prev = null;
-    keys.forEach(function (k) { run = prev && Math.round((parse(k) - parse(prev)) / DAY) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; });
-    return best;
-  }
+  // days in a row with anything written; the kit gives one missed day a week a freeze (22 December 2026)
+  function run() { return UI.streak(Object.keys(byDay())); }
 
   /* ---------- drawings (our own) ---------- */
   var ART = {
@@ -661,7 +666,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     book: '<svg class="art" viewBox="0 0 132 104" aria-hidden="true"><path d="M14 22c16-6 34-6 50 4v68c-16-10-34-10-50-4z" style="fill:var(--fill)"/><path d="M118 22c-16-6-34-6-50 4v68c16-10 34-10 50-4z" style="fill:var(--fill2)"/><g style="stroke:var(--surface)" stroke-width="3" stroke-linecap="round"><path d="M24 38c10-3 20-3 30 2M24 50c10-3 20-3 30 2M24 62c10-3 20-3 30 2M78 40c10-5 20-5 30-2M78 52c10-5 20-5 30-2"/></g><g transform="translate(88 56)"><circle r="16" style="fill:var(--m4)"/><circle cx="-5" cy="-3" r="2" style="fill:var(--face-ink)"/><circle cx="5" cy="-3" r="2" style="fill:var(--face-ink)"/><path d="M-6 4c3.4 4 8.6 4 12 0" fill="none" style="stroke:var(--face-ink)" stroke-width="2.4" stroke-linecap="round"/></g></svg>'
   };
 
-  /* ---------- morning and evening pages (Five Minute Journal's way), and a line for each day ---------- */
+  /* ---------- morning and evening pages, and a line for each day ---------- */
   var GUIDE = {
     am: { t: 'Morning pages', q: [['grat', 'I\'m grateful for', 3, 'A person, a thing, a small moment'], ['great', 'What would make today great?', 3, 'Something you can actually do today'], ['aff', 'Today I am', 1, 'Patient, brave, ready…']] },
     pm: { t: 'Evening pages', q: [['good', 'Good things that happened today', 3, 'However small'], ['better', 'What would have made today better?', 1, ''], ['learn', 'Something I learned', 1, '']] },
@@ -693,10 +698,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var shownN = 40;
   function renderEntries() {
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Journal'; });
-    var st = streak(), sb = $('#streak');
-    sb.hidden = !st; sb.innerHTML = icon('flame') + plural(st, 'day'); sb.setAttribute('aria-label', st + ' days in a row');
-    var t = today(), todays = S.entries.filter(function (e) { return dayOf(e.at) === t && e.mood; });
-    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2><p>' + esc(nice(Date.now())) + '</p>' + faceRow(0, 'data-quick', false, true);
+    var t = today(), r = run(), todays = S.entries.filter(function (e) { return dayOf(e.at) === t && e.mood; });
+    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2><p>' + esc(nice(Date.now())) + '</p>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + icon('flame') + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
+    if (r.total) { UI.dots($('#run-dots'), r, { icon: 'flame' }); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
     if (S.opt.guide) {
       var amDone = guidedOn(t, 'am'), pmDone = guidedOn(t, 'pm'), wd = weekDone(), wday = new Date().getDay(), showWk = !!wd || wday === 0 || wday === 6;
@@ -734,7 +738,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#pr-other').onclick = function () { PQ++; renderPrompt(); };
     $('#pr-free').onclick = function () { openWrite(null, ''); };
   }
-  // on this day: an entry from a year, a month or a week ago (Day One's and Journal's way)
+  // on this day: an entry from a year, a month or a week ago
   function renderOTD() {
     var el = $('#otd'), t = parse(today()), D = byDay();
     var mk = function (y, m, d) { var x = new Date(y, m, d); return x.getDate() === d ? ymd(x) : ''; };
@@ -858,11 +862,12 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     if (!NW || !NW.mood) return;
     var e = { id: NW.id, at: NW.at, mood: NW.mood, acts: NW.acts.slice(), feels: NW.feels.slice(), note: (NW.note || '').trim(), photos: (NW.photos || []).slice(0, 4) };
     var at = -1; S.entries.forEach(function (x, i) { if (x.id === e.id) at = i; });
-    var first = !S.entries.length;
+    var first = !S.entries.length, was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-new'); renderAll();
-    var st = streak();
-    UI.toast(at >= 0 ? 'Entry updated' : first ? 'Your first entry. See you tomorrow.' : st > 1 ? 'Saved. ' + st + ' days in a row.' : 'Saved');
+    var r = run();
+    UI.toast(at >= 0 ? 'Entry updated' : first ? 'Your first entry. See you tomorrow.' : r.n > 1 ? 'Saved. ' + r.n + ' days in a row.' : 'Saved');
+    if (at < 0) UI.milestone(was, r, { icon: 'flame' });
   }
   var NA = null;
   function newActivity(done) { NA = done; $('#nm-in').value = ''; UI.sheet('sh-name'); setTimeout(function () { $('#nm-in').focus(); }, 380); }
@@ -876,7 +881,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   $('#nm-in').onkeydown = function (ev) { if (ev.key === 'Enter') $('#nm-save').click(); };
 
 
-  /* ---------- longer writing: a title, the words, photos (Day One's and Journal's way) ---------- */
+  /* ---------- longer writing: a title, the words, photos ---------- */
   var WR = null;
   function openWrite(e, prompt) {
     WR = e ? clone(e) : { id: uid(), at: Date.now(), kind: 'write', title: '', text: '', photos: [], mood: 0, prompt: prompt || '' };
@@ -914,9 +919,11 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var e = { id: WR.id, at: WR.at, kind: 'write', title: (WR.title || '').trim().slice(0, 120), text: (WR.text || '').trim(), photos: WR.photos.slice(0, 4), mood: WR.mood || 0, prompt: WR.prompt || '' };
     var at = -1; S.entries.forEach(function (x, i) { if (x.id === e.id) at = i; });
     if (!e.title && !e.text && !e.photos.length) { if (at >= 0) { S.entries.splice(at, 1); save(); renderAll(); } UI.close('sh-write'); return; }
+    var was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-write'); renderAll();
-    var st = streak(); UI.toast(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (st > 1 ? '. ' + st + ' days in a row.' : '.'));
+    var r = run(); UI.toast(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (r.n > 1 ? '. ' + r.n + ' days in a row.' : '.'));
+    if (at < 0) UI.milestone(was, r, { icon: 'flame' });
   };
 
   /* ---------- search every entry ---------- */
@@ -948,7 +955,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   $('#fd-q').oninput = function () { FD.q = this.value; renderFind(); };
   $('#open-find').onclick = function () { renderFind(); UI.push('find'); };
 
-  /* ---------- goals: an activity, so many times a week (Daylio's way) ---------- */
+  /* ---------- goals: an activity, so many times a week ---------- */
   var weekKeys = function (back) { var w = parse(weekStart()); w.setDate(w.getDate() - 7 * (back || 0)); var out = []; for (var i = 0; i < 7; i++) { var d = new Date(w); d.setDate(w.getDate() + i); out.push(ymd(d)); } return out; };
   function timesIn(act, keys) { var D = byDay(); return keys.filter(function (k) { return (D[k] || []).some(function (e) { return (e.acts || []).indexOf(act) >= 0; }); }).length; }
   function goalRun(g) { var n = 0, w = timesIn(g.act, weekKeys(0)) >= g.per ? 0 : 1; while (n < 104 && timesIn(g.act, weekKeys(w)) >= g.per) { n++; w++; } return n; }
@@ -983,7 +990,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     save(); UI.close('sh-goal'); renderStats();
   };
 
-  /* ---------- what one activity does to your mood (Daylio's advanced stats) ---------- */
+  /* ---------- what one activity does to your mood ---------- */
   function openAct(id) {
     var a = actOf(id), all = moodEntries(), withA = all.filter(function (e) { return (e.acts || []).indexOf(id) >= 0; }), without = all.filter(function (e) { return (e.acts || []).indexOf(id) < 0; });
     var avg = function (l) { return l.length ? l.reduce(function (x, e) { return x + e.mood; }, 0) / l.length : 0; }, aw = avg(withA), ao = avg(without);
@@ -1075,13 +1082,14 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     Object.keys(GD.a).forEach(function (k) { var v = (GD.a[k] || []).map(function (x) { return (x || '').trim(); }); if (v.some(Boolean)) { a[k] = v; any = true; } });
     var at = -1; S.entries.forEach(function (x, i) { if (x.id === GD.id) at = i; });
     if (!any && !GD.mood) { if (at >= 0) { S.entries.splice(at, 1); save(); renderAll(); } UI.close('sh-guide'); return; }
-    var e = { id: GD.id, at: GD.at, kind: 'guided', part: GD.part, a: a, mood: GD.mood || 0 };
+    var e = { id: GD.id, at: GD.at, kind: 'guided', part: GD.part, a: a, mood: GD.mood || 0 }, was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-guide'); renderAll();
     UI.toast(GD.part === 'am' ? 'Have a good day' : GD.part === 'wk' ? 'Have a good week' : 'Sleep well');
+    if (at < 0) UI.milestone(was, run(), { icon: 'flame' });
   };
 
-  /* ---------- Calendar: a face on every day (DailyBean's way) ---------- */
+  /* ---------- Calendar: a face on every day ---------- */
   var CV = { m: new Date(), sel: today() };
   function renderCal() {
     var m = new Date(CV.m.getFullYear(), CV.m.getMonth(), 1), D = byDay(), t = today();
@@ -1118,8 +1126,10 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var avg = inM.length ? inM.reduce(function (a, e) { return a + e.mood; }, 0) / inM.length : 0, ra = Math.round(avg);
     var days = Object.keys(byDay()).filter(function (k) { var d = parse(k); return d >= m && d < end; }).length;
     var allM = S.entries.filter(function (e) { return e.at >= m.getTime() && e.at < end.getTime(); }), words = allM.reduce(function (a, e) { return a + wordsOf(e); }, 0);
-    $('#st-figs').innerHTML = '<div class="jn-fig"><small>Average mood</small><b>' + (ra ? '<span class="f">' + face(ra) + '</span>' + MOODS[ra] : '–') + '</b></div><div class="jn-fig"><small>Days written</small><b>' + days + '</b></div><div class="jn-fig"><small>Best run</small><b>' + bestStreak() + '<em>days</em></b></div>' +
-      '<div class="jn-fig"><small>Entries</small><b>' + allM.length + '</b></div><div class="jn-fig"><small>Words written</small><b>' + (words >= 10000 ? Math.round(words / 1000) + 'k' : words.toLocaleString('en-GB')) + '</b></div><div class="jn-fig"><small>Days in a row</small><b>' + streak() + '</b></div>';
+    // the month's own four figures first; the last two are about every day you have written, and their words say so (22 December 2026)
+    var r = run(), fig = function (l, v) { return '<div class="jn-fig"><small>' + l + '</small><b>' + v + '</b></div>'; };
+    $('#st-figs').innerHTML = fig('Average mood', ra ? '<span class="f">' + face(ra) + '</span>' + MOODS[ra] : '–') + fig('Days written', days) + fig('Entries', allM.length) +
+      fig('Words written', words >= 10000 ? Math.round(words / 1000) + 'k' : words.toLocaleString('en-GB')) + fig('In a row now', r.n + '<em>' + (r.n === 1 ? 'day' : 'days') + '</em>') + fig('Best run ever', r.best + '<em>' + (r.best === 1 ? 'day' : 'days') + '</em>') + (r.frozen ? '<p>' + r.note + '</p>' : '');
     renderGoals();
     $('#st-avg').textContent = inM.length ? (Math.round(avg * 10) / 10) + ' out of 5' : '';
     // the mood chart: each day's average, on a scale of faces
@@ -1170,8 +1180,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 
   /* ---------- More ---------- */
   function renderSet() {
-    var all = S.entries.length, md = moodEntries(), first = sorted().slice(-1)[0];
-    $('#s-sum').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Entries</span></span><span class="ui-row-value">' + all + '</span></div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Days in a row</span></span><span class="ui-row-value">' + streak() + ' (best ' + bestStreak() + ')</span></div>' + (first ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Writing since</span></span><span class="ui-row-value">' + esc(nice(first.at, { day: 'numeric', month: 'short', year: 'numeric' })) + '</span></div>' : '');
+    var all = S.entries.length, md = moodEntries(), first = sorted().slice(-1)[0], r = run();
+    $('#s-sum').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Entries</span></span><span class="ui-row-value">' + all + '</span></div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Days in a row</span></span><span class="ui-row-value">' + r.n + (r.best > r.n ? ' (best ' + r.best + ')' : '') + '</span></div>' + (first ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Writing since</span></span><span class="ui-row-value">' + esc(nice(first.at, { day: 'numeric', month: 'short', year: 'numeric' })) + '</span></div>' : '');
     $('#s-write').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Morning and evening pages</span></span><button class="ui-switch" type="button" role="switch" id="s-guide" aria-label="Morning and evening pages"></button></div><div class="ui-row" id="s-prompt-row"><span class="ui-row-main"><span class="ui-row-title">A question each day</span></span><button class="ui-switch" type="button" role="switch" id="s-prompt" aria-label="A question each day"></button></div>';
     UI.sw($('#s-guide'), !!S.opt.guide); UI.sw($('#s-prompt'), !!S.opt.prompt);
     $('#s-guide').onclick = function () { S.opt.guide = !S.opt.guide; UI.sw(this, S.opt.guide); save(); renderEntries(); };
@@ -1198,7 +1208,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   }
   $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied' : 'Select the text and copy it'); };
 
-  /* ---------- entries brought in (a Daylio export, or a spreadsheet) ---------- */
+  /* ---------- entries brought in ---------- */
   // a day and maybe a time, read as local time; a day with no time is taken as midday
   function stamp(when, time) {
     var s = String(when == null ? '' : when).trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
@@ -1271,7 +1281,6 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $('#open-set').innerHTML = icon('settings'); $('#open-find').innerHTML = icon('search');
   $('#open-set').onclick = function () { renderSet(); UI.show('set'); };
-  $('#streak').onclick = function () { renderStats(); UI.show('st'); };
   $('#cal-prev').innerHTML = icon('back'); $('#cal-next').innerHTML = icon('forward'); $('#st-prev').innerHTML = icon('back'); $('#st-next').innerHTML = icon('forward');
   $$('[data-new]').forEach(function (b) { b.onclick = function () { openEntry(null, 0); }; });
   $$('[data-tab]').forEach(function (b) {
@@ -1285,7 +1294,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var lastDay = today();
   var hidAt = 0;
   document.addEventListener('visibilitychange', function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt > 60e3) showLock(); hidAt = 0; if (today() !== lastDay) { lastDay = today(); CV.sel = today(); renderAll(); } });
-  renderEntries(); UI.show('en'); showLock();
+  renderEntries(); UI.show('en'); showLock(); tellCover();
 })();
 </script>
 <!--IDEAS: Show the same day last year at the top | Add a short note to each feeling | Count how many days you wrote this year-->

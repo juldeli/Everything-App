@@ -73,19 +73,24 @@ Deno.serve(async (req: Request) => {
   if (recent.error) return answer(req, { ok: false, why: 'server' }, 500);
   if ((recent.count || 0) >= 30) return answer(req, { ok: false, why: 'limit' }, 429);
 
-  const ins = await db
-    .from('reports')
-    .insert({
-      code,
-      device,
-      what,
-      reason,
-      note: str(b.note, 500).trim() || null,
-      name: str(b.name, 80).trim() || null,
-      body: str(b.body, 400000) || null,
-    })
-    .select('id')
-    .maybeSingle();
+  const save = (as: string) =>
+    db
+      .from('reports')
+      .insert({
+        code,
+        device,
+        what,
+        reason: as,
+        note: str(b.note, 500).trim() || null,
+        name: str(b.name, 80).trim() || null,
+        body: str(b.body, 400000) || null,
+      })
+      .select('id')
+      .maybeSingle();
+  let ins = await save(reason);
+  // A database that has not had 20261222_6_apple.sql yet turns the two newest reasons away. The report is kept all the same: the phone
+  // says the reason in words in the note.
+  if (ins.error && ['medical', 'copied'].includes(reason)) ins = await save('other');
   if (ins.error) return answer(req, { ok: false, why: 'server' }, 500);
   const id = (ins.data as { id?: number } | null)?.id;
   return answer(req, { ok: true, ...(id ? { id } : {}) });

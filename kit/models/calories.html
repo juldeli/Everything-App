@@ -60,7 +60,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
-/* First open (16 December): build your plan first, as Cal AI does ("Answer lifestyle questions to build your plan"). */
+/* First open (16 December): build your plan first */
 #ob .ui-scroll { display: flex; }
 .cl-ob { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: calc(var(--safe-top, 0px) + 28px) var(--side) 12px; text-align: center; }
 .cl-ob-art { width: min(220px, 56vw); aspect-ratio: 1; }
@@ -305,18 +305,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-streakp svg.art { width: 58px; height: 58px; flex: none; }
 .cl-streakp b { display: block; font: 700 22px/27px var(--ui-display); letter-spacing: -0.02em; }
 .cl-streakp p { margin: 2px 0 0; font: 400 14px/18px var(--ui-font); color: var(--ink2); }
-.cl-wkdots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
-.cl-wkdots span { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 600 12px/16px var(--ui-font); color: var(--ink3); }
-.cl-wkdots i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: transparent; }
-.cl-wkdots i.on { background: var(--flame); color: #fff; }
-.cl-wkdots i svg.ui-i { width: 16px; height: 16px; stroke-width: 2.6; }
+#p-dots { --dots: var(--flame); --dots-ink: #fff; --dots-w: 28px; margin-top: 14px; }
+.ui-mile { --dots: var(--flame); }
 .cl-bmi b { font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.cl-bmi .lab { font: 600 15px/20px var(--ui-font); margin-left: 8px; }
-.cl-bmiscale { position: relative; display: flex; gap: 3px; height: 8px; margin: 16px 0 6px; }
-.cl-bmiscale i { flex: 1; border-radius: 4px; }
-.cl-bmiscale em { position: absolute; top: -5px; width: 4px; height: 18px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); transform: translateX(-50%); }
-.cl-bmikeys { position: relative; height: 14px; font: 500 11px/14px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
-.cl-bmikeys span { position: absolute; top: 0; transform: translateX(-50%); }
 .cl-streakp .cl-fl { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, #f26b1d 12%, var(--surface)); }
 .cl-streakp .cl-fl svg { width: 34px; height: 34px; }
 .cl-set .ui-section-head h3 { font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 0; }
@@ -375,6 +366,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-iacts button.on svg.ui-i { color: #e9a400; }
 .cl-iacts button.bad, .cl-iacts button.bad svg.ui-i { color: var(--bad); }
 .cl-iacts button:active { transform: scale(.96); }
+/* the small way to where a fact comes from: as high as a finger, in line with the words above it */
+.cl-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -427,7 +420,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
         <div style="height:28px"></div>
       </div>
     </div>
-    <button class="ui-fab" type="button" id="fab" aria-label="Log food"></button>
+    <button class="ui-fab in-bar" type="button" id="fab" aria-label="Log food"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
@@ -454,6 +447,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
         <div style="height:24px"></div>
       </div>
     </div>
+    <button class="ui-fab in-bar" type="button" data-fab aria-label="Log food"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
       <button class="ui-tab on" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
@@ -470,13 +464,14 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     </header>
     <div class="ui-scroll">
       <div class="cl-in">
-        <div class="ui-titlebar"><h1 class="ui-largetitle">Foods</h1><div class="acts"><button class="ui-roundbtn fill" type="button" data-create aria-label="Create a food"></button></div></div>
+        <div class="ui-titlebar"><h1 class="ui-largetitle">Foods</h1><div class="acts"><button class="ui-roundbtn" type="button" data-create aria-label="Create a food"></button></div></div>
         <div class="cl-fsearch"><label class="ui-search"><span data-i="search"></span><input id="f-q" type="search" placeholder="Search your foods" autocomplete="off" enterkeyhint="search"></label></div>
         <div class="cl-seg"><div class="ui-seg" id="f-tab"><button type="button" data-v="recent">Recent</button><button type="button" data-v="saved">Saved</button><button type="button" data-v="mine">Made by you</button></div></div>
         <div id="f-body"></div>
         <div style="height:24px"></div>
       </div>
     </div>
+    <button class="ui-fab in-bar" type="button" data-fab aria-label="Log food"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
@@ -498,7 +493,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Units</h3></div><div class="ui-list" id="s-units"></div></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Counting</h3></div><div class="ui-list" id="s-count"></div><p class="ui-section-foot ui-footnote">When it's on, calories you burn are added to what's left for the day.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your log</h3></div><div class="ui-list" id="s-data"></div></div>
-        <p class="cl-foot">Food data: Open Food Facts. Meals read from a photo or your words are estimated by AI, so check them before you log them.</p>
+        <p class="cl-foot">Food data: Open Food Facts. Meals read from a photo or your words are estimated by AI, so check them before you log them. Goals, BMI and calories burned are estimates, not medical advice.</p>
         <div style="height:24px"></div>
       </div>
     </div>
@@ -561,7 +556,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   <div class="ui-sheet-body">
     <div class="ui-pad" id="code-photo-wrap"><button class="ui-btn block" type="button" id="code-photo"><span data-i="camera"></span>Take a photo of the barcode</button></div>
     <div class="cl-sublabel" id="code-or">Or type the numbers under it</div>
-    <div class="ui-pad"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input id="code-in" inputmode="numeric" pattern="[0-9]*" maxlength="14" placeholder="5000159461122" autocomplete="off"></label></div></div>
+    <div class="ui-pad"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input enterkeyhint="done" id="code-in" inputmode="numeric" pattern="[0-9]*" maxlength="14" placeholder="5000159461122" autocomplete="off"></label></div></div>
     <div class="cl-sheetbar"><button class="ui-btn tinted block" type="button" id="code-go" disabled>Look it up</button></div>
     <p class="cl-credit" id="code-msg"></p>
   </div>
@@ -572,9 +567,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="quick">Cancel</button><h2>Quick add</h2><button class="ui-navbtn strong" type="button" id="q-add" disabled>Add</button></div>
   <div class="ui-sheet-body">
-    <div class="ui-bigfield"><input id="q-kcal" inputmode="numeric" placeholder="0" maxlength="5"><span data-eu>kcal</span></div>
-    <div class="ui-pad" style="margin-top:8px"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input id="q-name" maxlength="60" placeholder="What was it? (optional)" autocomplete="off"></label></div></div>
-    <div class="cl-macin"><label style="--k:var(--pro)"><i>Protein g</i><input id="q-p" inputmode="decimal" placeholder="0"></label><label style="--k:var(--carb)"><i>Carbs g</i><input id="q-c" inputmode="decimal" placeholder="0"></label><label style="--k:var(--fat)"><i>Fat g</i><input id="q-f" inputmode="decimal" placeholder="0"></label></div>
+    <div class="ui-bigfield"><input enterkeyhint="done" id="q-kcal" inputmode="numeric" placeholder="0" maxlength="5"><span data-eu>kcal</span></div>
+    <div class="ui-pad" style="margin-top:8px"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input enterkeyhint="done" id="q-name" maxlength="60" placeholder="What was it? (optional)" autocomplete="off"></label></div></div>
+    <div class="cl-macin"><label style="--k:var(--pro)"><i>Protein g</i><input enterkeyhint="done" id="q-p" inputmode="decimal" placeholder="0"></label><label style="--k:var(--carb)"><i>Carbs g</i><input enterkeyhint="done" id="q-c" inputmode="decimal" placeholder="0"></label><label style="--k:var(--fat)"><i>Fat g</i><input enterkeyhint="done" id="q-f" inputmode="decimal" placeholder="0"></label></div>
     <div class="cl-mealpick"><div class="ui-chips" id="q-meal"></div></div>
   </div>
 </div>
@@ -585,7 +580,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="burn">Cancel</button><h2>Exercise</h2><button class="ui-navbtn strong" type="button" id="b-add">Add</button></div>
   <div class="ui-sheet-body">
     <div class="ui-pad"><div class="ui-chips" id="b-kind" style="flex-wrap:wrap"></div></div>
-    <div class="cl-macin" style="grid-template-columns:1fr 1fr;padding-top:16px"><label style="--k:var(--ink3)"><i>Minutes</i><input id="b-min" inputmode="numeric" maxlength="4" value="30"></label><label style="--k:var(--flame)"><i>Calories burned</i><input id="b-kcal" inputmode="numeric" maxlength="5"></label></div>
+    <div class="cl-macin" style="grid-template-columns:1fr 1fr;padding-top:16px"><label style="--k:var(--ink3)"><i>Minutes</i><input enterkeyhint="done" id="b-min" inputmode="numeric" maxlength="4" value="30"></label><label style="--k:var(--flame)"><i>Calories burned</i><input enterkeyhint="done" id="b-kcal" inputmode="numeric" maxlength="5"></label></div>
     <p class="ui-footnote ui-pad" style="margin-top:10px" id="b-note"></p>
   </div>
 </div>
@@ -613,9 +608,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="make">Cancel</button><h2>New food</h2><button class="ui-navbtn strong" type="button" id="m-save" disabled>Save</button></div>
   <div class="ui-sheet-body">
-    <div class="ui-section" style="margin-top:6px"><div class="ui-list"><label class="ui-row"><input id="m-name" maxlength="60" placeholder="Name, like Mum's lasagne" autocomplete="off"></label><label class="ui-row"><input id="m-serv" maxlength="30" placeholder="A serving, like 1 slice or 1 bowl" autocomplete="off"></label></div></div>
+    <div class="ui-section" style="margin-top:6px"><div class="ui-list"><label class="ui-row"><input enterkeyhint="done" id="m-name" maxlength="60" placeholder="Name, like Mum's lasagne" autocomplete="off"></label><label class="ui-row"><input enterkeyhint="done" id="m-serv" maxlength="30" placeholder="A serving, like 1 slice or 1 bowl" autocomplete="off"></label></div></div>
     <div class="ui-section" style="margin-top:20px"><div class="ui-section-head"><h3 class="ui-headline">In one serving</h3></div>
-      <div class="cl-macin" style="grid-template-columns:repeat(2,minmax(0,1fr));padding-top:0"><label style="--k:var(--ink)"><i>Calories <span data-eu>kcal</span></i><input id="m-kcal" inputmode="numeric" placeholder="0"></label><label style="--k:var(--pro)"><i>Protein g</i><input id="m-p" inputmode="decimal" placeholder="0"></label><label style="--k:var(--carb)"><i>Carbs g</i><input id="m-c" inputmode="decimal" placeholder="0"></label><label style="--k:var(--fat)"><i>Fat g</i><input id="m-f" inputmode="decimal" placeholder="0"></label></div>
+      <div class="cl-macin" style="grid-template-columns:repeat(2,minmax(0,1fr));padding-top:0"><label style="--k:var(--ink)"><i>Calories <span data-eu>kcal</span></i><input enterkeyhint="done" id="m-kcal" inputmode="numeric" placeholder="0"></label><label style="--k:var(--pro)"><i>Protein g</i><input enterkeyhint="done" id="m-p" inputmode="decimal" placeholder="0"></label><label style="--k:var(--carb)"><i>Carbs g</i><input enterkeyhint="done" id="m-c" inputmode="decimal" placeholder="0"></label><label style="--k:var(--fat)"><i>Fat g</i><input enterkeyhint="done" id="m-f" inputmode="decimal" placeholder="0"></label></div>
     </div>
   </div>
 </div>
@@ -642,6 +637,27 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   <div class="ui-sheet-head"><span></span><h2>Your log</h2><button class="ui-navbtn strong" type="button" data-close="out">Done</button></div>
   <div class="ui-sheet-body"><p class="ui-footnote ui-pad">Every food you've logged, one line each, ready to paste into a spreadsheet.</p><div class="ui-pad" style="margin-top:10px"><textarea class="ui-input" id="out-text" rows="14" readonly style="width:100%;font:400 12px/16px ui-monospace,Menlo,monospace;resize:none"></textarea></div><div class="cl-sheetbar"><button class="ui-btn block" type="button" id="out-copy">Copy</button></div></div>
 </div>
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" data-close="sh-src">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+<script type="application/json" id="ui-sources">
+[
+{"id":"mifflin","by":"American Journal of Clinical Nutrition, 1990","title":"A new predictive equation for resting energy expenditure in healthy individuals","for":"The Mifflin-St Jeor sum your goal comes from"},
+{"id":"mhcc-calories","by":"Mt. Hood Community College","title":"Assessing Caloric Balance","for":"The same sum in full, and what to multiply it by for how active you are"},
+{"id":"hall-kilo","by":"International Journal of Obesity","title":"What is the required energy deficit per unit weight loss?","for":"About 7,700 kcal for each kilo, a rule of thumb"},
+{"id":"harvard-calories","by":"Harvard Health Publishing","title":"Calorie counting made easy","for":"The least to eat in a day without a doctor’s help"},
+{"id":"phe-energy","by":"Public Health England","title":"Government Dietary Recommendations","for":"The daily figure for 11 to 18 year olds"},
+{"id":"umn-balance","by":"University of Minnesota","title":"Balancing Food Choices","for":"The ranges for protein, carbs and fat"},
+{"id":"nhs-overweight","by":"NHS","title":"Overweight and obesity in adults","for":"Losing 0.5 to 1 kg a week, and what BMI can’t tell"},
+{"id":"nhs-gain","by":"NHS","title":"Healthy ways to gain weight","for":"Adding 300 to 500 calories a day"},
+{"id":"nhs-malnutrition","by":"NHS","title":"Malnutrition","for":"Why no goal here loses weight under a BMI of 18.5"},
+{"id":"compendium","by":"Compendium of Physical Activities","title":"2024 Adult Compendium","for":"Calories burned: its figure for each activity, times your weight, times the hours"}
+]
+</script>
 <script>
 (async function () {
   'use strict';
@@ -684,7 +700,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     glassOn: '<svg viewBox="0 0 17 22" aria-hidden="true"><path d="M3.4 8.2h10.2l-1 10.9a1.2 1.2 0 0 1-1.2 1.1H5.6a1.2 1.2 0 0 1-1.2-1.1z" fill="#3d86f0"/><path d="M1.8 1.8h13.4l-1.6 17.4a1.6 1.6 0 0 1-1.6 1.5H5a1.6 1.6 0 0 1-1.6-1.5z" fill="none" stroke="#3d86f0" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     glassOff: '<svg viewBox="0 0 17 22" aria-hidden="true"><path d="M1.8 1.8h13.4l-1.6 17.4a1.6 1.6 0 0 1-1.6 1.5H5a1.6 1.6 0 0 1-1.6-1.5z" fill="none" style="stroke:var(--fill2)" stroke-width="1.5" stroke-linejoin="round"/></svg>'
   };
-  var SRC_ICON = { photo: 'camera', words: 'chat', search: 'search', code: 'barcode', quick: 'bolt', food: 'fork', again: 'copy' };
+  // a food with no photo gets a cup or a fork, never a picture of how it was logged (a flat white had a speech bubble)
+  var foodIcon = function (x) { return x.src === 'quick' && !x.fid ? 'bolt' : /coffee|flat white|latte|cappuccino|espresso|americano|mocha|\btea\b|chai|hot chocolate/i.test(x.name || '') ? 'cup' : /juice|smoothie|squash|cola|lemonade|\bwater\b|milkshake/i.test(x.name || '') ? 'glass' : 'fork'; };
 
   /* ---------- what is kept ---------- */
   var S = null;
@@ -748,6 +765,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       return it;
     };
     for (var i = 13; i >= 0; i--) {
+      if (i === 3) continue; // a day with nothing logged, so its freeze shows in the week along the top
       var k = add(t, -i), d = { items: [], water: 0, burn: [] };
       var b = F[Math.floor(rnd() * 4)], l = F[4 + Math.floor(rnd() * 4)], dn = F[8 + Math.floor(rnd() * 4)];
       d.items.push(mk(b, k, 8)); if (rnd() < 0.6 && b[1] !== 'Flat white') d.items.push(mk(F[1], k, 8.2));
@@ -797,8 +815,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   }
   var budget = function (t) { return S.goal ? num(S.goal.kcal) + (S.opt.burn ? t.burn : 0) : 0; };
   var logged = function (k) { var d = dayData(k); return !!(d && d.items && d.items.length); };
-  function streak() { var k = today(); if (!logged(k)) k = add(k, -1); var n = 0; while (logged(k) && n < 4000) { n++; k = add(k, -1); } return n; }
-  function bestStreak() { var best = 0, run = 0, prev = null; Object.keys(S.days).filter(logged).sort().forEach(function (k) { run = prev && add(prev, 1) === k ? run + 1 : 1; if (run > best) best = run; prev = k; }); return best; }
+  // days in a row with something eaten logged; the kit gives one missed day a week a freeze (22 December 2026)
+  function run() { return UI.streak(Object.keys(S.days).filter(logged)); }
   function latestWeight(upTo) { var ks = Object.keys(S.weights).filter(function (k) { return !upTo || k <= upTo; }).sort(); return ks.length ? { k: ks[ks.length - 1], kg: num(S.weights[ks[ks.length - 1]]) } : null; }
   var kgNow = function () { var w = latestWeight(); return w ? w.kg : S.prof && S.prof.kg ? S.prof.kg : null; };
 
@@ -830,7 +848,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   /* ---------- logging ---------- */
   var V = { day: today(), shown: null, range: 30, ftab: 'recent', fq: '' };
   function logItems(list, meal, k, how) {
-    k = k || V.day; var d = dayMake(k), base = k === today() ? Date.now() : parse(k).getTime() + 12 * 36e5, ids = [];
+    k = k || V.day; var was = run(), d = dayMake(k), base = k === today() ? Date.now() : parse(k).getTime() + 12 * 36e5, ids = [];
     list.forEach(function (x, n) {
       var it = { id: uid(), meal: meal, name: String(x.name || 'Food').slice(0, 80), k: Math.round(num(x.k)), p: r1(num(x.p)), c: r1(num(x.c)), f: r1(num(x.f)), amt: x.amt != null ? x.amt : '1 serving', src: x.src || how || 'food', at: base + n };
       ['thumb', 'parts', 'fid', 'brand', 'g'].forEach(function (key) { if (x[key] != null) it[key] = x[key]; });
@@ -842,7 +860,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     var names = list.length === 1 ? list[0].name : list.length + ' foods';
     var undo = function () { var dd = dayMake(k); dd.items = dd.items.filter(function (x) { return ids.indexOf(x.id) < 0; }); save(); renderAll(); };
     if (k !== V.day) V.day = k;
-    renderAll(); bump(ids);
+    renderAll(); bump(ids); UI.milestone(was, run(), { icon: 'flame' }); // the small sheet at 3, 7, 30 and 100 days, once each
     UI.toast(names + ' added to ' + mealOf(meal).name.toLowerCase(), { undo: undo });
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* fine */ }
   }
@@ -857,7 +875,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   function itemRow(x) {
     var m = mealOf(x.meal);
     var d = !x.thumb && window.UI && UI.pic ? UI.pic(x.name) : '';
-    var th = x.thumb ? '<span class="cl-thumb"><img src="' + esc(x.thumb) + '" alt=""></span>' : d ? '<span class="cl-thumb is-pic" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface))">' + d + '</span>' : '<span class="cl-thumb" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface));color:' + m.c + '">' + icon(SRC_ICON[x.src] || 'fork') + '</span>';
+    var th = x.thumb ? '<span class="cl-thumb"><img src="' + esc(x.thumb) + '" alt=""></span>' : d ? '<span class="cl-thumb is-pic" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface))">' + d + '</span>' : '<span class="cl-thumb" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface));color:' + m.c + '">' + icon(foodIcon(x)) + '</span>';
     return '<div class="ui-swipe" data-swipe="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><button class="cl-item" type="button" data-item="' + x.id + '">' + th +
       '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.amt ? esc(x.amt) + ' ' : '') + (num(x.p) || num(x.c) || num(x.f) ? '<i class="p">' + Math.round(num(x.p)) + 'g</i><i class="c">' + Math.round(num(x.c)) + 'g</i><i class="f">' + Math.round(num(x.f)) + 'g</i>' : x.amt ? '' : 'Quick add') + '</span></span>' +
       '<span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></button></div></div>';
@@ -869,14 +887,14 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   function renderHome() {
     var k = V.day, t = sums(k), isT = k === today();
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Calories'; });
-    var st = streak();
-    $('#streak').innerHTML = (st ? ART.flame : ART.flameDim) + '<span>' + st + '</span>';
-    $('#streak').setAttribute('aria-label', st + ' day streak');
+    var r = run(); $('#streak').hidden = !r.n; // never a nought to greet anyone with
+    $('#streak').innerHTML = ART.flame + '<span>' + r.n + '</span>';
+    $('#streak').setAttribute('aria-label', r.n + ' day streak');
     var end = add(k, 3); if (end > today()) end = today();
     if (V.end && k <= V.end && k > add(V.end, -7)) end = V.end;
     V.end = end;
     UI.week($('#week'), {
-      sel: k, end: end,
+      sel: k, end: end, run: r,
       frac: function (d) { var s = sums(d); if (!s.n) return null; return S.goal ? s.k / Math.max(1, budget(s)) : 1; },
       color: function (d) { var s = sums(d); return S.goal && s.k > budget(s) ? 'var(--warn)' : 'var(--accent)'; },
       onTap: function (d) { V.day = d; renderHome(); },
@@ -909,6 +927,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     // protein, carbs, fat
     var eaten = !S.goal || S.opt.show === 'eaten';
     var M = [['p', 'Protein', 'pro', ART.pro], ['c', 'Carbs', 'carb', ART.carb], ['f', 'Fat', 'fat', ART.fat]];
+    $('#trio').hidden = !S.goal && !(t.p || t.c || t.f); // no goal and nothing eaten yet: three noughts say nothing (22 December 2026)
     $('#trio').innerHTML = M.map(function (m) {
       var g = S.goal ? num(S.goal[m[0]]) : 0, e = t[m[0]], v = eaten ? e : g - e, over = !eaten && v < 0;
       return '<div class="ui-mini" role="button" tabindex="0" data-flip aria-label="' + Math.round(Math.abs(v)) + ' grams of ' + m[1].toLowerCase() + (eaten ? ' eaten' : over ? ' over' : ' left') + '"><b>' + Math.round(Math.abs(v)) + 'g</b><span' + (over ? ' class="over"' : '') + '>' + m[1] + (eaten ? ' eaten' : over ? ' over' : ' left') + '</span><div class="ui-ring cl-mring" data-ring="' + m[0] + '"><div>' + m[3] + '</div></div></div>';
@@ -997,7 +1016,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
         '<div class="cl-wnow"><b>' + wS(now.kg) + '</b>' + (inR.length > 1 && Math.abs(delta) >= 0.05 ? '<span class="cl-delta' + (good ? ' good' : '') + '">' + wD(delta) + ' in ' + rangeWord(R) + '</span>' : '') + '</div>' +
         '<div id="w-line"></div><div class="cl-wfigs"><div><b>' + wS(startKg) + '</b><span>Start</span></div><div><b>' + (target != null ? wS(target) : '–') + '</b><span>Goal</span></div><div><b>' + (target == null ? '–' : reached ? 'Reached' : wD(togo).replace(/^[+−]/, '')) + '</b><span>To go</span></div></div>';
       var pts = (inR.length ? inR : [now.k]).map(function (k) { return { t: parse(k).getTime(), v: num(S.weights[k]) }; });
-      UI.line($('#w-line'), { points: pts, goal: target, goalLabel: target != null ? 'Goal ' + wS(target) : null, fmt: wAxis, height: 170, from: parse(from).getTime(), to: parse(t).getTime() });
+      UI.line($('#w-line'), { points: pts, goal: target, goalLabel: target != null ? 'Goal ' + wS(target) : null, fmt: wAxis, per: S.units.w === 'kg' ? 1 : LB, height: 170, from: parse(from).getTime(), to: parse(t).getTime() });
     }
 
     // calories by day
@@ -1029,20 +1048,20 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       return '<div class="cl-mbar" style="--k:var(--' + m[2] + ')"><div class="top">' + m[0] + '<span>' + Math.round(v) + ' g' + (g ? ' of ' + Math.round(g) + ' g' : '') + '</span></div><div class="ui-progress"><i style="width:' + Math.min(100, g ? v / g * 100 : v / totG * 100).toFixed(1) + '%"></i></div></div>';
     }).join('') + '</div>';
 
-    // the streak
-    var st = streak(), best = Math.max(st, bestStreak()), mon = add(t, -((parse(t).getDay() + 6) % 7)), dots = '';
-    for (i = 0; i < 7; i++) { var dk = add(mon, i), on = logged(dk); dots += '<span>' + 'MTWTFSS'[i] + '<i class="' + (on ? 'on' : '') + '">' + (on ? icon('check') : '') + '</i></span>'; }
-    $('#p-streak').innerHTML = '<div class="cl-streakp"><span class="cl-fl">' + (st ? ART.flame : ART.flameDim) + '</span><div><b>' + (st === 1 ? '1 day' : st + ' days') + ' in a row</b><p>' + (logged(t) ? 'Logged today. See you tomorrow.' : st ? 'Log something today to keep it going.' : 'Log a meal to start a streak.') + (best > 1 ? ' Best: ' + best + ' days.' : '') + '</p></div></div><div class="cl-wkdots">' + dots + '</div>';
+    // days in a row, and this week as dots (pick B, 21 December 2026)
+    var r = run();
+    $('#p-streak').innerHTML = '<div class="cl-streakp"><span class="cl-fl">' + (r.n ? ART.flame : ART.flameDim) + '</span><div><b>' + (r.n ? (r.n === 1 ? '1 day' : r.n + ' days') + ' in a row' : 'Start a streak') + '</b><p>' + (r.frozen ? r.note + '. ' : '') + (r.today ? (r.frozen ? '' : 'Logged today. See you tomorrow. ') : r.n ? 'Log something today to keep it going. ' : 'Log a meal and today is day one. ') + (r.best > r.n && r.best > 1 ? 'Best: ' + r.best + ' days.' : '') + '</p></div></div><div class="wide" id="p-dots"></div>';
+    UI.dots($('#p-dots'), r);
 
     // BMI, for adults with a height
     var cm = S.prof && num(S.prof.cm), kg = kgNow(), B = $('#p-bmi');
     if (cm && kg && !(S.prof.age && S.prof.age < 18)) {
-      var bmi = kg / Math.pow(cm / 100, 2), cat = bmi < 18.5 ? ['Underweight', '#3d86f0'] : bmi < 25 ? ['Healthy weight', '#2f9e5b'] : bmi < 30 ? ['Overweight', '#d98a0b'] : ['Obese', '#e5484d'];
-      var pos = Math.max(1, Math.min(99, (bmi - 15) / 25 * 100));
+      // one plain number, how it is worked out and who it does not fit: no bands, no names for them (22 December 2026)
+      var bmi = kg / Math.pow(cm / 100, 2), m = (cm / 100).toFixed(2);
       B.hidden = false;
-      B.innerHTML = '<div class="cl-phead"><h3>BMI</h3><span>From your height and weight</span></div><div class="cl-bmi"><b>' + r1(bmi) + '</b><span class="lab" style="color:' + cat[1] + '">' + cat[0] + '</span></div>' +
-        '<div class="cl-bmiscale"><i style="flex:14;background:#3d86f0"></i><i style="flex:26;background:#2f9e5b"></i><i style="flex:20;background:#e8a317"></i><i style="flex:40;background:#e5484d"></i><em style="left:' + pos.toFixed(1) + '%"></em></div>' +
-        '<div class="cl-bmikeys"><span style="left:0;transform:none">15</span><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span><span style="right:0;left:auto;transform:none">40</span></div><p class="ui-footnote" style="margin-top:12px">A rough guide: it doesn\'t know about muscle, build or age.</p>';
+      B.innerHTML = '<div class="cl-phead"><h3>BMI</h3><span>An estimate</span></div><div class="cl-bmi"><b>' + bmi.toFixed(1) + '</b></div>' +
+        '<p class="ui-footnote" style="margin:10px 0 0">Your weight in kilos divided by your height in metres, twice: ' + r1(kg).toFixed(1) + ' ÷ ' + m + ' ÷ ' + m + '. It doesn’t fit everybody: it can’t tell muscle from fat, and the NHS goes by lower figures for people of some backgrounds. Not medical advice: ask your GP what is right for you.</p><button class="cl-srcb" type="button" data-srcs>Sources</button>';
+      B.querySelector('[data-srcs]').onclick = openSources;
     } else { B.hidden = true; B.innerHTML = ''; }
     $$('#prog [data-weigh]').forEach(function (b) { b.onclick = function () { openWeigh(); }; });
   }
@@ -1088,8 +1107,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Water a day</span></span><div class="ui-stepper"><button type="button" id="s-w-dn" aria-label="Less water">' + icon('minus', 'sm') + '</button><span id="s-w" style="min-width:64px">' + lS(S.water.goal) + '</span><button type="button" id="s-w-up" aria-label="More water">' + icon('add', 'sm') + '</button></div></div>';
     $('#s-units').innerHTML = segRow('Energy', 'e', [['kcal', 'kcal'], ['kj', 'kJ']]) + segRow('Weight', 'w', [['kg', 'kg'], ['st', 'st, lb'], ['lb', 'lb']]) + segRow('Height', 'h', [['cm', 'cm'], ['ft', 'ft, in']]);
     $('#s-count').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Add exercise to what\'s left</span></span><button class="ui-switch" type="button" role="switch" id="s-burn" aria-label="Add exercise to what\'s left" aria-checked="' + (S.opt.burn ? 'true' : 'false') + '"></button></div>';
-    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + '<button class="ui-row center" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
-    $$('#set [data-act]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'); if (a === 'out') openOut(); else openGoal(a); }; });
+    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + setRow('Sources', '', 'src') + '<button class="ui-row center" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
+    $$('#set [data-act]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'); if (a === 'out') openOut(); else if (a === 'src') openSources(); else openGoal(a); }; });
     $('#s-w-dn').onclick = function () { S.water.goal = Math.max(500, S.water.goal - 250); save(); renderSet(); renderHome(); };
     $('#s-w-up').onclick = function () { S.water.goal = Math.min(5000, S.water.goal + 250); save(); renderSet(); renderHome(); };
     $$('#set [data-unit] button').forEach(function (b) { b.onclick = function () { S.units[b.parentNode.getAttribute('data-unit')] = b.getAttribute('data-v'); heroShown = null; save(); renderSet(); renderAll(); }; });
@@ -1136,7 +1155,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   var cap = function (s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
   function autoName(parts) { var n = parts.map(function (x) { return x.name; }).filter(Boolean); return n.length <= 2 ? n.join(' and ') : n.slice(0, 2).join(', ') + ' and more'; }
   function totalsOf(parts) { return parts.reduce(function (a, x) { a.k += num(x.k); a.p += num(x.p); a.c += num(x.c); a.f += num(x.f); return a; }, { k: 0, p: 0, c: 0, f: 0 }); }
-  function sureText(s) { return s === 'high' ? 'A close estimate. Change anything that\'s off.' : s === 'low' ? 'A rough guess. Check the amounts before you log it.' : 'A good estimate. Check the amounts.'; }
+  function sureText(s) { return s === 'high' ? 'Estimated by AI, so it can be wrong. Change anything that\'s off.' : s === 'low' ? 'A rough guess by AI, so it can be wrong. Check the amounts before you log it.' : 'Estimated by AI, so it can be wrong. Check the amounts.'; }
   async function snap(meal) {
     if (!can('photo') || !can('food')) return;
     var p = null; try { p = await host.photo(); } catch (e) { p = null; }
@@ -1147,7 +1166,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   }
   async function readPhoto() {
     var E = EST; if (!E) return;
-    E.busy = 'photo'; E.fail = ''; renderEst();
+    E.busy = 'photo'; E.fail = E.no = ''; renderEst();
     var r = null; try { r = await host.food({ photo: E.pid }); } catch (e) { r = null; }
     if (EST !== E) return;
     if (r && r.barcode && !(r.items && r.items.length)) { UI.close('est'); lookCode(String(r.barcode), E.meal); return; }
@@ -1164,7 +1183,11 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   function fillEst(r) {
     var E = EST; if (!E) return;
     E.busy = '';
-    if (!r || !Array.isArray(r.items) || !r.items.length) { E.fail = E.src === 'photo' ? 'It couldn\'t find food in that photo.' : 'It couldn\'t work that one out.'; renderEst(); return; }
+    if (!r || !Array.isArray(r.items) || !r.items.length) { // turned down, with a sentence of ours; or never asked (no signal, or "Not now"); or nothing in it to eat
+      E.no = r && r.no ? String(r.no) : '';
+      E.fail = !r ? (E.src === 'photo' ? 'Your photo wasn\'t read' : 'Nothing was worked out') : E.src === 'photo' ? 'It couldn\'t find food in that photo.' : 'It couldn\'t work that one out.';
+      renderEst(); return;
+    }
     E.parts = r.items.slice(0, 12).map(function (x) { var g = num(x.grams), k = num(x.kcal); return { name: cap(x.name || 'Food'), g: g, k: k, p: num(x.protein), c: num(x.carbs), f: num(x.fat), g0: g, k0: k, p0: num(x.protein), c0: num(x.carbs), f0: num(x.fat) }; });
     E.sure = r.sure || 'medium'; E.note = String(r.note || '').slice(0, 200);
     E.name = E.parts.length === 1 ? E.parts[0].name : E.src === 'words' && E.text && E.text.length <= 60 ? cap(E.text) : autoName(E.parts);
@@ -1184,6 +1207,11 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       body.innerHTML = h + '<div class="cl-busy"><span class="cl-spin"></span><b>' + (E.busy === 'photo' ? 'Reading your photo' : 'Working it out') + '</b><p>' + (E.text ? '“' + esc(E.text) + '”' : 'This takes a few seconds.') + '</p></div>';
       return;
     }
+    if (E.no) {
+      body.innerHTML = h + '<div class="cl-busy"><p style="color:var(--ink)">' + esc(E.no) + '</p></div><div class="cl-sheetbar"><button class="ui-btn gray block" type="button" id="est-shut">Close</button></div>';
+      $('#est-shut').onclick = function () { UI.close('est'); };
+      return;
+    }
     if (E.fail) {
       body.innerHTML = h + '<div class="cl-busy"><b>' + esc(E.fail) + '</b><p>' + (E.src === 'photo' ? 'Try again, or say what it was instead.' : 'Try saying it another way, or search for it.') + '</p></div><div class="cl-sheetbar"><button class="ui-btn gray" type="button" id="est-other">' + (E.src === 'photo' ? 'Describe it' : 'Search instead') + '</button><button class="ui-btn" type="button" id="est-retry">Try again</button></div>';
       $('#est-retry').onclick = function () { if (E.src === 'photo') readPhoto(); else { UI.close('est'); setTimeout(function () { openSay(E.text); }, 280); } };
@@ -1192,9 +1220,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     }
     h += '<div class="cl-esttop"><div class="ui-bignum" id="est-k"></div></div><div class="cl-macros" id="est-m"></div>';
     h += '<div class="cl-sure">' + icon('sliders') + '<span>' + sureText(E.sure) + (E.note ? ' ' + esc(E.note) : '') + '</span></div>';
-    h += '<div class="cl-namefield"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input id="est-name" maxlength="80" placeholder="Name this meal" value="' + esc(E.name) + '" aria-label="Name"></label></div></div>';
+    h += '<div class="cl-namefield"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input enterkeyhint="done" id="est-name" maxlength="80" placeholder="Name this meal" value="' + esc(E.name) + '" aria-label="Name"></label></div></div>';
     h += '<div class="cl-parts"><div class="cl-parthead"><span>In it</span><span>Grams</span><span>' + eU() + '</span><span></span></div>' + E.parts.map(function (x, i) {
-      return '<div class="cl-part" data-pi="' + i + '"><input value="' + esc(x.name) + '" data-f="name" placeholder="What else?" aria-label="Food"><input class="n" inputmode="decimal" value="' + (x.g ? Math.round(x.g) : '') + '" data-f="g" placeholder="–" aria-label="Grams"><input class="n" inputmode="numeric" value="' + (x.k ? Math.round(eN(x.k)) : '') + '" data-f="k" placeholder="0" aria-label="' + eU() + '"><button class="x" type="button" data-rm="' + i + '" aria-label="Take out">' + icon('close') + '</button></div>';
+      return '<div class="cl-part" data-pi="' + i + '"><input enterkeyhint="done" value="' + esc(x.name) + '" data-f="name" placeholder="What else?" aria-label="Food"><input enterkeyhint="done" class="n" inputmode="decimal" value="' + (x.g ? Math.round(x.g) : '') + '" data-f="g" placeholder="–" aria-label="Grams"><input enterkeyhint="done" class="n" inputmode="numeric" value="' + (x.k ? Math.round(eN(x.k)) : '') + '" data-f="k" placeholder="0" aria-label="' + eU() + '"><button class="x" type="button" data-rm="' + i + '" aria-label="Take out">' + icon('close') + '</button></div>';
     }).join('') + '<button class="cl-addpart" type="button" id="est-add">' + icon('add') + 'Add something it missed</button></div>';
     h += '<div class="cl-mealpick"><div class="ui-chips" id="est-meal">' + mealChips(E.meal) + '</div></div>';
     h += '<div class="cl-sheetbar"><button class="ui-btn block" type="button" id="est-log">Log it</button></div>';
@@ -1229,7 +1257,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   }
 
   /* ---------- in their own words ---------- */
-  var EG = ['Two eggs on toast and a flat white', 'Chicken caesar wrap and a can of coke', 'Spaghetti bolognese, a big bowl', 'Jacket potato with beans and cheese', 'Porridge with a banana and honey'];
+  var EG = ['Two eggs on toast and a flat white', 'Chicken caesar wrap and a can of cola', 'Spaghetti bolognese, a big bowl', 'Jacket potato with beans and cheese', 'Porridge with a banana and honey'];
   function openSay(text) {
     var inp = $('#say-in'); inp.value = text || ''; $('#say-go').disabled = !inp.value.trim();
     $('#say-eg').innerHTML = EG.map(function (e) { return '<button class="ui-chip" type="button">' + esc(e) + '</button>'; }).join('');
@@ -1256,7 +1284,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     var r = null; try { r = await host.food({ photo: p.id }); } catch (e) { r = null; }
     btn.disabled = false;
     var digits = r && r.barcode ? String(r.barcode).replace(/\D/g, '') : '';
-    if (!digits) { $('#code-msg').textContent = 'It couldn\'t read a barcode in that photo. Try again from closer, or type the numbers.'; return; }
+    if (!digits) { $('#code-msg').textContent = r ? 'It couldn\'t read a barcode in that photo. Try again from closer, or type the numbers.' : 'Your photo wasn\'t read. Try again, or type the numbers.'; return; }
     $('#code-in').value = digits; lookCode(digits, LOGMEAL);
   };
   async function lookCode(code, meal) {
@@ -1337,7 +1365,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     var f = AMT.f, hasG = !!f.per100, hasS = !!(f.serv || f.sg);
     var quick = AMT.unit === 'g' ? [50, 100, 150, 200] : [0.5, 1, 1.5, 2];
     var h = '<div class="cl-amtsub" style="padding-top:4px"><b style="color:var(--ink);font-size:17px;font-weight:600">' + esc(f.name) + '</b>' + (f.brand ? '<br>' + esc(f.brand) : '') + '</div>';
-    h += '<div class="ui-bigfield"><input id="amt-n" inputmode="decimal" value="' + fmtN(AMT.n) + '" aria-label="How much"><span id="amt-u"></span></div>';
+    h += '<div class="ui-bigfield"><input enterkeyhint="done" id="amt-n" inputmode="decimal" value="' + fmtN(AMT.n) + '" aria-label="How much"><span id="amt-u"></span></div>';
     if (hasG && hasS) h += '<div class="cl-amt"><div class="ui-seg" id="amt-unit" style="min-width:220px"><button type="button" data-u="serv"' + (AMT.unit === 'serv' ? ' class="on"' : '') + '>Servings</button><button type="button" data-u="g"' + (AMT.unit === 'g' ? ' class="on"' : '') + '>Grams</button></div></div>';
     h += '<div class="cl-quick">' + quick.map(function (q) { return '<button class="ui-chip' + (num(AMT.n) === q ? ' on' : '') + '" type="button" data-q="' + q + '">' + (AMT.unit === 'g' ? q + ' g' : q === 0.5 ? '½' : q === 1.5 ? '1½' : q) + '</button>'; }).join('') + '</div>';
     h += '<div class="cl-esttop" style="justify-content:center;padding-top:18px"><div class="ui-bignum" style="font-size:34px" id="amt-k"></div></div><div class="cl-macros" style="justify-content:center" id="amt-m"></div>';
@@ -1372,7 +1400,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   };
 
   /* ---------- exercise ---------- */
-  var KINDS = [['Walking', 'walk', 3.5], ['Running', 'flame', 9.8], ['Gym', 'dumbbell', 5], ['Cycling', 'timer', 7.5], ['Swimming', 'drop', 7], ['Football', 'target', 8], ['Yoga', 'leaf', 2.5], ['Dancing', 'heart', 5.5]];
+  // calories an hour for each kilo, from the 2024 Compendium of Physical Activities (22 December 2026; its codes 17190, 12050,
+  // 02061, 01014, 18240, 15610, 02175 and 03033). It asks for its figures to be used as they are, so do not round them.
+  var KINDS = [['Walking', 'walk', 3.8], ['Running', 'flame', 9.3], ['Gym', 'dumbbell', 5], ['Cycling', 'timer', 7], ['Swimming', 'drop', 5.8], ['Football', 'target', 7], ['Yoga', 'leaf', 2.3], ['Dancing', 'heart', 5]];
   var B = { i: 0, touched: false };
   function burnGuess() { var kg = kgNow() || 70, mins = num($('#b-min').value); return Math.round(KINDS[B.i][2] * kg * mins / 60); }
   function openBurn() {
@@ -1380,7 +1410,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     $('#b-kind').innerHTML = KINDS.map(function (k, i) { return '<button class="ui-chip' + (i === B.i ? ' on' : '') + '" type="button" data-k="' + i + '">' + k[0] + '</button>'; }).join('');
     $$('#b-kind [data-k]').forEach(function (c) { c.onclick = function () { B.i = +c.getAttribute('data-k'); $$('#b-kind [data-k]').forEach(function (x) { x.classList.toggle('on', x === c); }); if (!B.touched) $('#b-kcal').value = Math.round(eN(burnGuess())); }; });
     $('#b-min').value = 30; $('#b-kcal').value = Math.round(eN(burnGuess()));
-    $('#b-note').textContent = kgNow() ? 'Worked out from your weight of ' + wS(kgNow()) + '. Change it if your watch says different.' : 'Worked out for an average adult. Log your weight for a closer number.';
+    $('#b-note').textContent = kgNow() ? 'An estimate for your weight of ' + wS(kgNow()) + ', from the Compendium of Physical Activities. Change it if your watch says different.' : 'An estimate for somebody who weighs ' + wS(70) + ', from the Compendium of Physical Activities. Log your weight for a closer number.';
     UI.sheet('burn');
   }
   $('#b-min').oninput = function () { this.value = this.value.replace(/\D/g, ''); if (!B.touched) $('#b-kcal').value = Math.round(eN(burnGuess())); };
@@ -1395,9 +1425,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   /* ---------- weight ---------- */
   var W = { when: today() };
   function wFields(kg) {
-    if (S.units.w === 'st') { var lb = kg ? kg * LB : 0, st = Math.floor(lb / 14), rest = kg ? r1(lb - st * 14) : ''; return '<input id="w-a" inputmode="numeric" style="width:2.2ch" value="' + (kg ? st : '') + '" placeholder="11" aria-label="Stone"><span>st</span><input id="w-b" inputmode="decimal" style="width:2.8ch" value="' + rest + '" placeholder="0" aria-label="Pounds"><span>lb</span>'; }
-    if (S.units.w === 'lb') return '<input id="w-a" inputmode="decimal" value="' + (kg ? r1(kg * LB) : '') + '" placeholder="154" aria-label="Pounds"><span>lb</span>';
-    return '<input id="w-a" inputmode="decimal" value="' + (kg ? r1(kg) : '') + '" placeholder="70.0" aria-label="Kilograms"><span>kg</span>';
+    if (S.units.w === 'st') { var lb = kg ? kg * LB : 0, st = Math.floor(lb / 14), rest = kg ? r1(lb - st * 14) : ''; return '<input enterkeyhint="done" id="w-a" inputmode="numeric" style="width:2.2ch" value="' + (kg ? st : '') + '" placeholder="11" aria-label="Stone"><span>st</span><input enterkeyhint="done" id="w-b" inputmode="decimal" style="width:2.8ch" value="' + rest + '" placeholder="0" aria-label="Pounds"><span>lb</span>'; }
+    if (S.units.w === 'lb') return '<input enterkeyhint="done" id="w-a" inputmode="decimal" value="' + (kg ? r1(kg * LB) : '') + '" placeholder="154" aria-label="Pounds"><span>lb</span>';
+    return '<input enterkeyhint="done" id="w-a" inputmode="decimal" value="' + (kg ? r1(kg) : '') + '" placeholder="70.0" aria-label="Kilograms"><span>kg</span>';
   }
   function readKg() { var a = num(($('#w-a') || {}).value), b2 = num(($('#w-b') || {}).value); var kg = S.units.w === 'st' ? (a * 14 + b2) / LB : S.units.w === 'lb' ? a / LB : a; return kg >= 25 && kg <= 350 ? kg : 0; }
   function openWeigh() {
@@ -1430,9 +1460,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   function renderItem() {
     var x = IT.x, v = itemVals(), fav = x.fid && S.foods[x.fid] && S.foods[x.fid].fav;
     var h = x.thumb ? '<div class="cl-shot" style="height:150px"><img src="' + esc(x.thumb) + '" alt=""></div>' : '';
-    h += '<div class="cl-namefield"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input id="i-name" maxlength="80" value="' + esc(IT.name) + '" aria-label="Name"></label></div></div>';
+    h += '<div class="cl-namefield"><div class="ui-list" style="border-radius:14px"><label class="ui-row"><input enterkeyhint="done" id="i-name" maxlength="80" value="' + esc(IT.name) + '" aria-label="Name"></label></div></div>';
     h += '<div class="ui-section" style="margin-top:18px"><div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">How much</span><span class="ui-row-sub" id="i-amt"></span></span><div class="ui-stepper"><button type="button" id="i-dn" aria-label="Less">' + icon('minus', 'sm') + '</button><span id="i-mult" style="min-width:48px"></span><button type="button" id="i-up" aria-label="More">' + icon('add', 'sm') + '</button></div></div></div></div>';
-    h += '<div class="cl-macin" style="grid-template-columns:repeat(2,minmax(0,1fr));padding-top:14px"><label style="--k:var(--ink)"><i>' + eWord() + '</i><input id="i-k" inputmode="numeric"></label><label style="--k:var(--pro)"><i>Protein g</i><input id="i-p" inputmode="decimal"></label><label style="--k:var(--carb)"><i>Carbs g</i><input id="i-c" inputmode="decimal"></label><label style="--k:var(--fat)"><i>Fat g</i><input id="i-f" inputmode="decimal"></label></div>';
+    h += '<div class="cl-macin" style="grid-template-columns:repeat(2,minmax(0,1fr));padding-top:14px"><label style="--k:var(--ink)"><i>' + eWord() + '</i><input enterkeyhint="done" id="i-k" inputmode="numeric"></label><label style="--k:var(--pro)"><i>Protein g</i><input enterkeyhint="done" id="i-p" inputmode="decimal"></label><label style="--k:var(--carb)"><i>Carbs g</i><input enterkeyhint="done" id="i-c" inputmode="decimal"></label><label style="--k:var(--fat)"><i>Fat g</i><input enterkeyhint="done" id="i-f" inputmode="decimal"></label></div>';
     if (x.parts && x.parts.length) h += '<div class="cl-sublabel">In it</div><div class="ui-list" style="margin:0 var(--side);border-radius:14px">' + x.parts.map(function (p) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(p.name) + '</span>' + (p.g ? '<span class="ui-row-sub">' + p.g + ' g</span>' : '') + '</span><span class="ui-row-value">' + eS(p.k) + ' ' + eU() + '</span></div>'; }).join('') + '</div>';
     h += '<div class="cl-mealpick"><div class="ui-chips" id="i-meal">' + mealChips(IT.meal) + '</div></div>';
     h += '<div class="cl-iacts"><button type="button" id="i-again">' + icon('copy') + '<span>Log again</span></button>' +
@@ -1472,40 +1502,54 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   /* ---------- the daily goal, worked out ---------- */
   var G = null;
   var ACTS = [[1.2, 'Mostly sitting', 'A desk job and not much exercise'], [1.375, 'A bit active', 'On your feet, or light exercise 1 to 3 days a week'], [1.55, 'Active', 'Exercise 3 to 5 days a week'], [1.725, 'Very active', 'Hard exercise most days, or a physical job']];
-  var PACES = [[0.25, 'Gently'], [0.5, 'Steadily'], [0.75, 'Faster'], [1, 'As fast as is safe']];
+  var PACES = [[0.25, 'Gently'], [0.5, 'Steadily'], [0.75, 'Faster'], [1, 'The fastest here']];
+  // the least a goal goes to, worked out or typed (22 December 2026): 1,200 for women and 1,500 for men without a doctor's help
+  // (Harvard Health); under 18, the government's daily figure for 11 to 18 year olds, so nobody still growing is set less
+  function leastOf(sex, age) { return age && age < 18 ? (sex === 'm' ? 2500 : 2000) : sex === 'm' ? 1500 : 1200; }
+  // protein, carbs and fat as 25, 45 and 30 in every 100 calories: inside the ranges the US Institute of Medicine gives adults
+  // (10 to 35, 45 to 65, 20 to 35). The same for a goal typed by hand.
+  function splitOf(k) { return { p: Math.round(k * 0.25 / 4), c: Math.round(k * 0.45 / 4), f: Math.round(k * 0.3 / 9) }; }
   var gSteps = function () { return G.mode === 'mine' ? ['mine'] : G.aim === 'keep' ? ['aim', 'you', 'act', 'res'] : ['aim', 'pace', 'you', 'act', 'res']; };
   function choice(v, title, sub, ic, on, tag) { return '<button class="cl-choice' + (on ? ' on' : '') + '" type="button" data-c="' + v + '">' + (ic ? '<span class="ic">' + icon(ic) + '</span>' : '') + '<span><b>' + title + '</b><small>' + sub + '</small></span>' + (tag ? '<span class="ui-tag good tag">' + tag + '</span>' : '') + '</button>'; }
   function wField(id, kg, label) {
-    if (S.units.w === 'st') { var lb = kg ? kg * LB : 0, st = Math.floor(lb / 14); return '<label>' + label + '<span class="two"><input id="' + id + '-a" inputmode="numeric" maxlength="2" value="' + (kg ? st : '') + '" placeholder="11"><em>st</em><input id="' + id + '-b" inputmode="decimal" maxlength="4" value="' + (kg ? Math.round(lb - st * 14) : '') + '" placeholder="0"><em>lb</em></span></label>'; }
-    if (S.units.w === 'lb') return '<label>' + label + '<span class="two"><input id="' + id + '-a" inputmode="decimal" maxlength="5" value="' + (kg ? Math.round(kg * LB) : '') + '" placeholder="154"><em>lb</em></span></label>';
-    return '<label>' + label + '<span class="two"><input id="' + id + '-a" inputmode="decimal" maxlength="5" value="' + (kg ? r1(kg) : '') + '" placeholder="70"><em>kg</em></span></label>';
+    if (S.units.w === 'st') { var lb = kg ? kg * LB : 0, st = Math.floor(lb / 14); return '<label>' + label + '<span class="two"><input enterkeyhint="done" id="' + id + '-a" inputmode="numeric" maxlength="2" value="' + (kg ? st : '') + '" placeholder="11"><em>st</em><input enterkeyhint="done" id="' + id + '-b" inputmode="decimal" maxlength="4" value="' + (kg ? Math.round(lb - st * 14) : '') + '" placeholder="0"><em>lb</em></span></label>'; }
+    if (S.units.w === 'lb') return '<label>' + label + '<span class="two"><input enterkeyhint="done" id="' + id + '-a" inputmode="decimal" maxlength="5" value="' + (kg ? Math.round(kg * LB) : '') + '" placeholder="154"><em>lb</em></span></label>';
+    return '<label>' + label + '<span class="two"><input enterkeyhint="done" id="' + id + '-a" inputmode="decimal" maxlength="5" value="' + (kg ? r1(kg) : '') + '" placeholder="70"><em>kg</em></span></label>';
   }
   function wRead(id) { var a = num(($('#' + id + '-a') || {}).value), b2 = num(($('#' + id + '-b') || {}).value); if (!a && !b2) return null; return S.units.w === 'st' ? (a * 14 + b2) / LB : S.units.w === 'lb' ? a / LB : a; }
   function hField() {
-    if (S.units.h === 'ft') { var inch = G.cm ? Math.round(G.cm / 2.54) : 0, ft = Math.floor(inch / 12); return '<label>Height<span class="two"><input id="g-ft" inputmode="numeric" maxlength="1" value="' + (G.cm ? ft : '') + '" placeholder="5"><em>ft</em><input id="g-in" inputmode="numeric" maxlength="2" value="' + (G.cm ? inch - ft * 12 : '') + '" placeholder="7"><em>in</em></span></label>'; }
-    return '<label>Height<span class="two"><input id="g-cm" inputmode="numeric" maxlength="3" value="' + (G.cm ? Math.round(G.cm) : '') + '" placeholder="170"><em>cm</em></span></label>';
+    if (S.units.h === 'ft') { var inch = G.cm ? Math.round(G.cm / 2.54) : 0, ft = Math.floor(inch / 12); return '<label>Height<span class="two"><input enterkeyhint="done" id="g-ft" inputmode="numeric" maxlength="1" value="' + (G.cm ? ft : '') + '" placeholder="5"><em>ft</em><input enterkeyhint="done" id="g-in" inputmode="numeric" maxlength="2" value="' + (G.cm ? inch - ft * 12 : '') + '" placeholder="7"><em>in</em></span></label>'; }
+    return '<label>Height<span class="two"><input enterkeyhint="done" id="g-cm" inputmode="numeric" maxlength="3" value="' + (G.cm ? Math.round(G.cm) : '') + '" placeholder="170"><em>cm</em></span></label>';
   }
   function hRead() { if (S.units.h === 'ft') { var f = num(($('#g-ft') || {}).value), i = num(($('#g-in') || {}).value); return f || i ? (f * 12 + i) * 2.54 : null; } var c = num(($('#g-cm') || {}).value); return c || null; }
+  // Mifflin-St Jeor (1990) for what the body uses at rest, times how active they are, and 7,700 kcal for each kilo. Under 18 it is
+  // not that sum, which was made from adults: it is the government's daily figure, whatever they are aiming for.
   function workOut() {
-    var kg = G.kg, cm = G.cm, age = num(G.age), teen = age < 18, aim = teen && G.aim === 'lose' ? 'keep' : G.aim;
-    var bmr = 10 * kg + 6.25 * cm - 5 * age + (G.sex === 'm' ? 5 : -161), tdee = bmr * G.act;
-    var delta = aim === 'keep' ? 0 : G.pace * 7700 / 7 * (aim === 'lose' ? -1 : 1), floor = G.sex === 'm' ? 1500 : 1200;
+    var kg = G.kg, cm = G.cm, age = num(G.age), teen = age < 18, thin = !teen && G.aim === 'lose' && kg / Math.pow(cm / 100, 2) < 18.5, aim = teen || thin ? 'keep' : G.aim;
+    var bmr = 10 * kg + 6.25 * cm - 5 * age + (G.sex === 'm' ? 5 : -161), least = leastOf(G.sex, age), tdee = teen ? least : bmr * G.act;
+    var delta = aim === 'keep' ? 0 : G.pace * 7700 / 7 * (aim === 'lose' ? -1 : 1);
     var kcal = tdee + delta, floored = false;
-    if (kcal < floor) { kcal = floor; floored = true; }
+    if (kcal < least) { kcal = least; floored = true; }
     kcal = Math.round(kcal / 10) * 10;
-    var p = Math.round(Math.min(kg * (aim === 'gain' ? 1.8 : 1.6), kcal * 0.35 / 4)), f = Math.round(kcal * 0.3 / 9), c = Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4));
-    var lowTarget = G.target && cm && G.target / Math.pow(cm / 100, 2) < 18.5;
-    return { kcal: kcal, k: kcal, p: p, c: c, f: f, tdee: Math.round(tdee), delta: Math.round(kcal - tdee), floored: floored, floor: floor, teen: teen && G.aim === 'lose', aim: aim, lowTarget: lowTarget };
+    var sp = splitOf(kcal), lowTarget = G.target && cm && G.target / Math.pow(cm / 100, 2) < 18.5;
+    return { kcal: kcal, k: kcal, p: sp.p, c: sp.c, f: sp.f, tdee: Math.round(tdee), delta: Math.round(kcal - tdee), floored: floored, floor: least, teen: teen, thin: thin, aim: aim, lowTarget: lowTarget };
   }
+  var leastSay = function (sex, k) { return eS(k) + ' ' + eU() + ', the least for ' + (sex === 'm' ? 'men' : 'women') + ' without a doctor\'s help'; };
   function whyText(R) {
     var pace = S.units.w === 'kg' ? G.pace + ' kg' : String(Math.round(G.pace * 2.2 * 10) / 10) + ' lb', s;
-    if (R.teen) s = 'Under 18, your body is still growing, so this goal keeps your weight steady instead of losing it. If you\'re worried about your weight, talk to your GP or school nurse.';
-    else if (R.aim === 'keep') s = 'Your body uses about ' + eS(R.tdee) + ' ' + eU() + ' a day, so eating about that keeps your weight steady.';
-    else if (R.aim === 'lose') s = 'Your body uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Eating about ' + eS(-R.delta) + ' less loses around ' + pace + ' a week.';
-    else s = 'Your body uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Eating about ' + eS(R.delta) + ' more adds around ' + pace + ' a week.';
-    if (R.floored && !R.teen) s += ' It\'s kept at ' + eS(R.floor) + ' ' + eU() + ', the least most adults should eat without a doctor\'s help, so it may go a little slower.';
-    if (R.lowTarget) s += ' Your goal weight is below a healthy weight for your height, so it isn\'t shown on your chart.';
+    if (R.teen) s = 'Under 18, your body is still growing, so this isn\'t a goal for losing weight. It\'s the government\'s daily figure for ' + (G.sex === 'm' ? 'boys' : 'girls') + ' aged 11 to 18. If you\'re worried about your weight, talk to your GP or school nurse.';
+    else if (R.thin) s = 'Your BMI is under 18.5 already, so this goal keeps your weight steady instead of losing it. Talk to your GP before you try to lose weight.';
+    else if (R.aim === 'keep') s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day, so eating about that should keep your weight steady.';
+    else if (R.aim === 'lose') s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Eating about ' + eS(-R.delta) + ' less should lose around ' + pace + ' a week.';
+    else s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Eating about ' + eS(R.delta) + ' more should add around ' + pace + ' a week.';
+    if (R.floored && !R.teen) s += ' It\'s kept at ' + leastSay(G.sex, R.floor) + ', so it may go a little slower.';
+    if (R.lowTarget && !R.teen) s += ' Your goal weight would be a BMI under 18.5, so it isn\'t shown on your chart.';
     return s + ' You can change it any time in Settings.';
+  }
+  // which sum it is, once, under the number it leads to
+  function sumText(R) {
+    if (R.teen) return 'Not medical advice. Protein, carbs and fat are 25, 45 and 30 in every 100 calories.';
+    return 'An estimate, not medical advice. It is the Mifflin-St Jeor sum, from your weight, height, age and sex, times ' + G.act + ' for how active you are' + (R.aim === 'keep' ? '' : ', with about ' + (S.units.w === 'kg' ? eS(7700) + ' ' + eU() + ' for each kilo' : eS(3500) + ' ' + eU() + ' for each pound')) + '. Protein, carbs and fat are 25, 45 and 30 in every 100 calories. Ask your doctor first if you\'re pregnant or breastfeeding, have a health condition or take medicine.';
   }
   function openGoal(mode) {
     var pr = S.prof || {};
@@ -1518,24 +1562,24 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     $('#g-title').textContent = G.mode === 'mine' ? 'Your goal' : 'Work out my goal';
     $('#g-bar').innerHTML = steps.length > 1 ? steps.map(function (s, i) { return '<i class="' + (i <= G.i ? 'on' : '') + '"></i>'; }).join('') : '';
     if (st === 'aim') {
-      body = '<div class="cl-steps"><h3>What are you aiming for?</h3><p>It sets how much to eat in a day.</p>' + [['lose', 'Lose weight', 'At a steady, safe pace', 'scale'], ['keep', 'Keep my weight', 'Eat what your body uses', 'target'], ['gain', 'Gain weight', 'Build up, or add muscle', 'dumbbell']].map(function (a) { return choice(a[0], a[1], a[2], a[3], G.aim === a[0]); }).join('') + '</div>';
+      body = '<div class="cl-steps"><h3>What are you aiming for?</h3><p>It sets how much to eat in a day.</p>' + [['lose', 'Lose weight', 'At a steady pace', 'scale'], ['keep', 'Keep my weight', 'Eat what your body uses', 'target'], ['gain', 'Gain weight', 'Build up, or add muscle', 'dumbbell']].map(function (a) { return choice(a[0], a[1], a[2], a[3], G.aim === a[0]); }).join('') + '</div>';
     } else if (st === 'pace') {
-      body = '<div class="cl-steps"><h3>How fast?</h3><p>' + (G.aim === 'lose' ? 'Slower is easier to keep up, and more likely to last.' : 'A slow gain is mostly muscle, not fat.') + '</p>' + PACES.map(function (p) { return choice(String(p[0]), p[1], (S.units.w === 'kg' ? p[0] + ' kg' : String(Math.round(p[0] * 2.2 * 10) / 10) + ' lb') + ' a week', null, G.pace === p[0], p[0] === 0.5 ? 'Most people' : ''); }).join('') + '</div>';
+      body = '<div class="cl-steps"><h3>How fast?</h3><p>' + (G.aim === 'lose' ? 'The NHS suggests ' + (S.units.w === 'kg' ? '0.5 to 1 kg' : '1 to 2 lb') + ' a week.' : 'The NHS suggests adults add around ' + eS(300) + ' to ' + eS(500) + ' ' + eU() + ' a day.') + '</p>' + PACES.slice(0, G.aim === 'lose' ? 4 : 2).map(function (p) { return choice(String(p[0]), p[1], (S.units.w === 'kg' ? p[0] + ' kg' : String(Math.round(p[0] * 2.2 * 10) / 10) + ' lb') + ' a week', null, G.pace === p[0], p[0] === 0.5 ? 'A good start' : ''); }).join('') + '</div>';
     } else if (st === 'you') {
       body = '<div class="cl-steps"><h3>About you</h3><p>Only used to work out what your body uses in a day. It stays on your phone.</p>' +
         '<div class="ui-seg" id="g-sex" style="margin-bottom:12px"><button type="button" data-v="f"' + (G.sex === 'f' ? ' class="on"' : '') + '>Female</button><button type="button" data-v="m"' + (G.sex === 'm' ? ' class="on"' : '') + '>Male</button></div>' +
-        '<div class="cl-fields"><label>Age<input id="g-age" inputmode="numeric" maxlength="3" value="' + (G.age || '') + '" placeholder="30"></label>' + hField() + wField('g-kg', G.kg, 'Weight now') + (G.aim !== 'keep' ? wField('g-tg', G.target, 'Goal weight') : '') + '</div>' +
+        '<div class="cl-fields"><label>Age<input enterkeyhint="done" id="g-age" inputmode="numeric" maxlength="3" value="' + (G.age || '') + '" placeholder="30"></label>' + hField() + wField('g-kg', G.kg, 'Weight now') + (G.aim !== 'keep' ? wField('g-tg', G.target, 'Goal weight') : '') + '</div>' +
         '<p class="ui-footnote" id="g-msg" style="margin-top:12px">' + (G.aim !== 'keep' ? 'A goal weight is optional. It shows on your chart.' : '') + '</p></div>';
     } else if (st === 'act') {
       body = '<div class="cl-steps"><h3>How active are you?</h3><p>On a normal week, not your best one.</p>' + ACTS.map(function (a) { return choice(String(a[0]), a[1], a[2], null, G.act === a[0]); }).join('') + '</div>';
     } else if (st === 'res') {
       var R = workOut(); G.res = R;
-      body = '<div class="cl-steps"><div class="cl-result"><p style="margin:8px 0 4px">Your daily goal</p><div class="ui-bignum">' + eS(R.kcal) + '</div><p>' + eU() + ' a day</p><div class="cl-macros">' + macroChips(R) + '</div></div><div class="cl-why">' + whyText(R) + '</div></div>';
+      body = '<div class="cl-steps"><div class="cl-result"><p style="margin:8px 0 4px">Your daily goal</p><div class="ui-bignum">' + eS(R.kcal) + '</div><p>' + eU() + ' a day</p><div class="cl-macros">' + macroChips(R) + '</div></div><div class="cl-why">' + whyText(R) + '</div><p class="ui-footnote" style="margin:12px 0 0">' + sumText(R) + '</p><button class="cl-srcb" type="button" data-srcs>Sources</button></div>';
       next = 'Use this goal';
     } else {
-      body = '<div class="cl-steps"><h3>Your daily goal</h3><p>Type the number you already go by.</p><div class="ui-bigfield" style="padding:4px 0 12px"><input id="g-k" inputmode="numeric" maxlength="5" value="' + (G.k ? Math.round(eN(G.k)) : '') + '" placeholder="2000"><span>' + eU() + '</span></div>' +
-        '<div class="cl-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Protein g<input id="g-p" inputmode="numeric" maxlength="4" value="' + (G.p ? Math.round(G.p) : '') + '"></label><label>Carbs g<input id="g-c" inputmode="numeric" maxlength="4" value="' + (G.c ? Math.round(G.c) : '') + '"></label><label>Fat g<input id="g-f" inputmode="numeric" maxlength="4" value="' + (G.f ? Math.round(G.f) : '') + '"></label></div>' +
-        '<button class="ui-btn tinted" type="button" id="g-split" style="margin-top:12px;height:38px;font-size:15px">Split it for me</button><p class="ui-footnote" id="g-msg" style="margin-top:12px"></p></div>';
+      body = '<div class="cl-steps"><h3>Your daily goal</h3><p>Type the number you already go by.</p><div class="ui-bigfield" style="padding:4px 0 12px"><input enterkeyhint="done" id="g-k" inputmode="numeric" maxlength="5" value="' + (G.k ? Math.round(eN(G.k)) : '') + '" placeholder="2000"><span>' + eU() + '</span></div>' +
+        '<div class="cl-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Protein g<input enterkeyhint="done" id="g-p" inputmode="numeric" maxlength="4" value="' + (G.p ? Math.round(G.p) : '') + '"></label><label>Carbs g<input enterkeyhint="done" id="g-c" inputmode="numeric" maxlength="4" value="' + (G.c ? Math.round(G.c) : '') + '"></label><label>Fat g<input enterkeyhint="done" id="g-f" inputmode="numeric" maxlength="4" value="' + (G.f ? Math.round(G.f) : '') + '"></label></div>' +
+        '<button class="ui-btn tinted" type="button" id="g-split" style="margin-top:12px;height:38px;font-size:15px">Split it for me</button><div id="g-ask" hidden style="margin-top:14px"><div class="ui-seg" id="g-sex"><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div></div><p class="ui-footnote" id="g-msg" style="margin-top:12px"></p></div>';
       next = 'Save';
     }
     // each step slides in from the side it was reached from (the kit's pane moves), never a swap with no movement
@@ -1552,7 +1596,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     });
     $$('#g-sex [data-v]').forEach(function (b) { b.onclick = function () { G.sex = b.getAttribute('data-v'); $$('#g-sex [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     if ($('#g-prev')) $('#g-prev').onclick = function () { G.i = Math.max(0, G.i - 1); renderGoal(); };
-    if ($('#g-split')) $('#g-split').onclick = function () { var k = eIn($('#g-k').value); if (!(k > 0)) { $('#g-msg').textContent = 'Type your daily number first.'; return; } $('#g-p').value = Math.round(k * 0.25 / 4); $('#g-c').value = Math.round(k * 0.45 / 4); $('#g-f').value = Math.round(k * 0.3 / 9); };
+    if ($('#g-split')) $('#g-split').onclick = function () { var k = eIn($('#g-k').value); if (!(k > 0)) { $('#g-msg').textContent = 'Type your daily number first.'; return; } var sp = splitOf(k); $('#g-p').value = sp.p; $('#g-c').value = sp.c; $('#g-f').value = sp.f; };
+    $$('#g-body [data-srcs]').forEach(function (b) { b.onclick = openSources; });
     if ($('#g-next')) $('#g-next').onclick = function () {
       if (st === 'you') {
         G.age = num($('#g-age').value); G.cm = hRead(); G.kg = wRead('g-kg'); G.target = G.aim !== 'keep' ? wRead('g-tg') : null;
@@ -1570,11 +1615,14 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
         return;
       }
       if (st === 'mine') {
-        var k = eIn($('#g-k').value), m = $('#g-msg');
-        if (!(k >= 1200)) { m.textContent = k > 0 ? 'That\'s below ' + eS(1200) + ' ' + eU() + ', the least most adults should eat in a day without a doctor\'s help.' : 'Type your daily number.'; m.style.color = 'var(--bad)'; return; }
+        // the same floor as a goal that is worked out. Between the two floors it has to know which one is theirs, so it asks.
+        var k = eIn($('#g-k').value), m = $('#g-msg'), age = num(G.age), least = leastOf(G.sex, age), bad = function (t) { m.textContent = t; m.style.color = 'var(--bad)'; };
+        if (!(k > 0)) return bad('Type your daily number.');
+        if (!G.sex && k >= 1200 && k < 1500) { $('#g-ask').hidden = false; return bad('The least here is ' + eS(1200) + ' ' + eU() + ' for women and ' + eS(1500) + ' for men without a doctor\'s help. Pick one, then save.'); }
+        if (k < least) return bad(age && age < 18 ? 'Under 18, it can\'t go below ' + eS(least) + ' ' + eU() + ', the government\'s daily figure for your age. If you\'re worried about your weight, talk to your GP or school nurse.' : 'That\'s below ' + leastSay(G.sex, least) + '.');
         if (k > 6000) { m.textContent = 'That looks too high for one day. Check the number.'; m.style.color = 'var(--bad)'; return; }
         var p = num($('#g-p').value), c = num($('#g-c').value), f = num($('#g-f').value);
-        if (!p && !c && !f) { p = Math.round(k * 0.25 / 4); c = Math.round(k * 0.45 / 4); f = Math.round(k * 0.3 / 9); }
+        if (!p && !c && !f) { var sp = splitOf(k); p = sp.p; c = sp.c; f = sp.f; }
         S.goal = { kcal: Math.round(k), p: p, c: c, f: f, how: 'mine' };
         heroShown = null; save(); UI.close('goal'); renderAll(); if (UI.top() === 'set') renderSet();
         UI.toast('Goal saved');
@@ -1589,6 +1637,18 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     UI.sheet('days');
   }
 
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "The health facts and sums here come from these pages, in our own shorter words. The rest is added up from what you log. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
+  }
+
   /* ---------- wiring ---------- */
   function renderAll() { renderHome(); if (UI.top() === 'prog') renderProg(); renderFoods(); }
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
@@ -1599,6 +1659,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $('#fab').onclick = function () { openLog(null); };
+  $$('[data-fab]').forEach(function (b) { b.innerHTML = icon('add'); b.onclick = function () { V.day = today(); openLog(null); }; });
   $('#open-set').onclick = function () { renderSet(); UI.push('set'); };
   $('#streak').onclick = function () { renderProg(); UI.show('prog'); };
   $('#day-pick').onclick = openDays;
@@ -1621,8 +1682,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   };
   var lastT = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; var t = today(); if (t !== lastT) { if (V.day === lastT) V.day = t; lastT = t; heroShown = null; renderAll(); } });
-  // First open, with nothing logged and no goal: build the plan first (16 December, a friend of Julian's, from Cal AI's
-  // page: "Answer lifestyle questions to build your plan, snap a photo of your meal, get your nutritional breakdown").
+  // First open, with nothing logged and no goal: build the plan first (16 December).
   // Whichever way they leave it, it is not shown again: the goal card on Today asks after that.
   function obArt() {
     var plate = '<circle cx="100" cy="100" r="58" fill="var(--surface)" style="filter:drop-shadow(0 6px 14px rgba(17,17,17,.10))"/><circle cx="100" cy="100" r="44" fill="none" stroke="var(--fill2)" stroke-width="1.5"/>';

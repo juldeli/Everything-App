@@ -12,7 +12,7 @@ import { agreeToAi } from './consent';
 import { send } from './make';
 import { MODEL_COPIES, MODEL_IDS, type ModelId } from './models';
 import { TOP_TEN } from './top-ten';
-import { getSettings } from './track';
+import { underAge } from './kept';
 
 /** One app to tap: which ready-made app it starts from ('' for none), its name, what it fixes, and what is asked for. */
 export type Idea = { model: ModelId | ''; name: string; line: string; wish: string };
@@ -246,7 +246,7 @@ const KINDS: Record<ModelId, Kind> = {
     near: ['todo', 'planner'],
     ways: [
       ['Focus Timer', 'A plant that grows while you work.', 'A focus timer that grows a plant while I work'],
-      ['Study Timer', '25 minutes on, 5 off, for as long as you need.', 'A pomodoro study timer with breaks'],
+      ['Study Timer', '25 minutes on, 5 off, for as long as you need.', 'A study timer in rounds, with breaks'],
       ['Phone Down', 'Leave the app and the plant wilts.', 'A focus timer that wilts the plant if I go back on my phone'],
     ],
   },
@@ -364,7 +364,7 @@ const KINDS: Record<ModelId, Kind> = {
     ],
     near: ['workouts', 'intervals'],
     ways: [
-      ['{far} Plan|Couch to 5K', 'Three runs a week that build up slowly.', 'A running plan for a {far}|A running plan from the couch to 5K'],
+      ['{far} Plan|First 5K', 'Three runs a week that build up slowly.', 'A running plan for a {far}|A running plan from nothing to 5K'],
       ['Running Coach', 'A voice in your ear tells you when to run and walk.', 'A running coach that talks me through each run'],
       ['Run Log', 'How far, how fast, and your best times.', 'A running log with my distances, pace and best times'],
     ],
@@ -372,16 +372,16 @@ const KINDS: Record<ModelId, Kind> = {
   sleep: {
     name: 'Sleep Log',
     wish: 'A sleep tracker',
-    line: 'Each night scored, and what helps you sleep.',
+    line: 'Each night next to your goal, and what helps.',
     app: /\bsleep (?:tracker|log|app|diary|score|sounds)\b/i,
     life: [
-      [/\b(tired all (?:day|the time)|always (?:tired|knackered|exhausted))\b/i, '*“{w}”: each night scored, and what helps.'],
-      [/\b(?:can[’']?t|never|don[’']?t|trouble|hard to) (?:get to |fall a|ever )?sleep\w*|\binsomnia\b|\bsleep\w* (?:better|properly|more|badly)\b|\blie awake\b|\bswitch off\b.{0,16}\bnight\b/i, '*Each night scored, what helps, and sounds to drop off to.'],
-      [/\btired\b|\bexhausted\b|\bknackered\b|\bnight shifts?\b|\bsleep\b/i, 'Each night scored, and what helps you sleep.'],
+      [/\b(tired all (?:day|the time)|always (?:tired|knackered|exhausted))\b/i, '*“{w}”: each night next to your goal, and what helps.'],
+      [/\b(?:can[’']?t|never|don[’']?t|trouble|hard to) (?:get to |fall a|ever )?sleep\w*|\binsomnia\b|\bsleep\w* (?:better|properly|more|badly)\b|\blie awake\b|\bswitch off\b.{0,16}\bnight\b/i, '*Each night logged, what helps, and sounds to drop off to.'],
+      [/\btired\b|\bexhausted\b|\bknackered\b|\bnight shifts?\b|\bsleep\b/i, 'Each night next to your goal, and what helps.'],
     ],
     near: ['meditate', 'journal'],
     ways: [
-      ['Sleep Score', 'Each night out of 100, logged in seconds.', 'A sleep tracker that scores each night out of 100'],
+      ['Sleep Goal', 'Each night next to your own goal, logged in seconds.', 'A sleep tracker that shows each night next to my own goal'],
       ['Sleep Sounds', 'Rain, waves or a fan, mixed and fading out.', 'A sleep app with sounds I can mix that fade out'],
       ['Sleep Diary', 'What you did that day, and how you slept.', 'A sleep diary that shows what helps me sleep and what does not'],
     ],
@@ -482,7 +482,7 @@ const KINDS: Record<ModelId, Kind> = {
     ways: [
       ['Skincare Routine', 'The right steps in the right order.', 'A skincare routine with the steps in the right order, morning and night'],
       ['Skin Diary', 'A photo each week, and what changed.', 'A skin diary with photos to compare'],
-      ['Product Check', 'Snap the ingredients. See if they suit you.', 'A skincare app that checks a product’s ingredients from a photo'],
+      ['Product Check', 'Snap the ingredients. See what each one is.', 'A skincare app that reads a product’s ingredients from a photo'],
     ],
   },
   books: {
@@ -678,7 +678,7 @@ const KINDS: Record<ModelId, Kind> = {
 // tracker third).
 
 /** The age they gave, when they were ever asked: the iPhone app asks everybody, the web link does not. */
-export const underAge = (): boolean => ['teen', 'u13'].includes(getSettings().age);
+export { underAge };
 
 /** What is kept back, and the words that name that very app. Then it is theirs to ask for, and the next step reads it like any
  *  wish. "How many calories should I eat" names no app. */

@@ -618,7 +618,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       if (per != null) return between(today(), g.date) < 0 ? ['warn', 'Your date has passed', null] : ['', 'Save ' + money(per, 2) + ' ' + FREQ[g.freq][1], null];
       var e2 = eta(g); if (e2) return ['', 'At this pace: ' + monthYear(e2), null];
     }
-    return ['', g.target ? money(g.target - saved(g)) + ' to go' : 'Saving with no limit', null];
+    return ['', !g.target ? 'Saving with no limit' : fresh(g) ? 'Nothing in yet' : money(g.target - saved(g)) + ' to go', null];
   }
   function sortGoals(list) {
     var s = S.set.sort;
@@ -684,22 +684,24 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function dueRow(x) {
     return '<button type="button" class="sv-wr' + (x.auto ? ' auto' : '') + '" data-due-g="' + x.g.id + '"' + (x.auto ? ' data-auto' : ' data-v="' + x.due + '"') + (x.n != null ? ' data-n="' + x.n + '"' : '') + '><span class="ic" style="background:' + x.g.col + '">' + pic(x.g.pic) + '</span><div><b>' + esc(x.g.name) + '</b><small>' + esc(x.sub) + '</small></div><em>' + (x.auto ? 'Adds itself' : money(x.due, 2)) + '</em></button>';
   }
+  // Until something is in it, a jar shows what it is for and never £0 and 0% (pick A, 21 December 2026)
+  var fresh = function (g) { return !!g.target && saved(g) <= 0; };
   function totalHtml() {
     var tot = S.goals.reduce(function (a, g) { return a + Math.max(0, saved(g)); }, 0), withT = S.goals.filter(function (g) { return g.target; }), tgt = withT.reduce(function (a, g) { return a + g.target; }, 0), tsv = withT.reduce(function (a, g) { return a + Math.min(g.target, Math.max(0, saved(g))); }, 0);
     var mk = today().slice(0, 7), mIn = S.goals.reduce(function (a, g) { return a + g.pays.filter(function (p) { return p.d.slice(0, 7) === mk && p.v > 0 && p.k !== 'move'; }).reduce(function (x, p) { return x + p.v; }, 0); }, 0);
     return '<button type="button" class="sv-total" id="h-total" data-f="total"><svg class="coins" viewBox="0 0 120 96" aria-hidden="true"><ellipse cx="78" cy="72" rx="22" ry="9" fill="#c99520"/><ellipse cx="78" cy="70" rx="22" ry="9" fill="#f3c24f" stroke="#c99520"/><ellipse cx="78" cy="62" rx="22" ry="9" fill="#f3c24f" stroke="#c99520"/><ellipse cx="78" cy="54" rx="22" ry="9" fill="#f6cf62" stroke="#c99520"/><ellipse cx="44" cy="74" rx="18" ry="7.5" fill="#f3c24f" stroke="#c99520"/><ellipse cx="44" cy="67" rx="18" ry="7.5" fill="#f6cf62" stroke="#c99520"/><circle cx="102" cy="30" r="13" fill="#f6cf62" stroke="#c99520"/><text x="102" y="35" text-anchor="middle" font-size="14" font-weight="800" fill="#b8860b" font-family="-apple-system,system-ui">' + esc(cur()) + '</text></svg>' +
-      '<small>Saved, across ' + S.goals.length + ' goal' + (S.goals.length === 1 ? '' : 's') + '</small><b>' + money(tot) + '</b><span class="sub">' + (tgt ? Math.floor(tsv / tgt * 100) + '% of the way to ' + money(tgt) : 'Keep going') + '</span>' + (tgt ? '<span class="bar" style="display:block"><i style="width:' + Math.min(100, tsv / tgt * 100).toFixed(1) + '%"></i></span>' : '') +
+      '<small>' + (tot || !tgt ? 'Saved' : 'To save') + ', across ' + S.goals.length + ' goal' + (S.goals.length === 1 ? '' : 's') + '</small><b>' + money(tot || !tgt ? tot : tgt) + '</b><span class="sub">' + (tgt && tot ? Math.floor(tsv / tgt * 100) + '% of the way to ' + money(tgt) : tgt ? 'Put any amount in to start' : 'Keep going') + '</span>' + (tgt && tot ? '<span class="bar" style="display:block"><i style="width:' + Math.min(100, tsv / tgt * 100).toFixed(1) + '%"></i></span>' : '') +
       '<span class="foot"><span class="pill">' + (mIn ? '+' + money(mIn) + ' this month' : 'Nothing in yet this month') + '</span><span class="more">See it all' + icon('forward') + '</span></span></button>';
   }
   function goalsHtml(list) { return S.set.lay === 'grid' ? '<div class="sv-tiles">' + list.map(goalTile).join('') + '</div>' : '<div class="sv-goals">' + list.map(goalCard).join('') + '</div>'; }
   function goalCard(g) {
     var f = frac(g), s = saved(g), h = hint(g);
-    var sub = g.target ? 'of ' + money(g.target) + (g.date && !g.kind && g.how === 'date' && !done(g) ? ' · by ' + short(g.date) : '') : 'No limit';
-    return '<button type="button" class="sv-g' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + jar(f == null ? 0.35 : f, g.col, 'jar', g.id, g.photo) + '<div><span class="nm"><b>' + esc(g.name) + '</b>' + (f != null ? '<span>' + Math.floor(Math.min(1, f) * 100) + '%</span>' : '') + '</span><strong>' + money(s) + '</strong><small>' + esc(sub) + '</small>' + (g.target ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '') + '<span class="hint ' + h[0] + '">' + (h[2] ? icon(h[2]) : '') + '<span>' + esc(h[1]) + '</span></span></div></button>';
+    var sub = g.target ? (fresh(g) ? 'to save' : 'of ' + money(g.target)) + (g.date && !g.kind && g.how === 'date' && !done(g) ? ' · by ' + short(g.date) : '') : 'No limit';
+    return '<button type="button" class="sv-g' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + jar(f == null ? 0.35 : f, g.col, 'jar', g.id, g.photo) + '<div><span class="nm"><b>' + esc(g.name) + '</b>' + (f != null && !fresh(g) ? '<span>' + Math.floor(Math.min(1, f) * 100) + '%</span>' : '') + '</span><strong>' + money(fresh(g) ? g.target : s) + '</strong><small>' + esc(sub) + '</small>' + (g.target ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '') + '<span class="hint ' + h[0] + '">' + (h[2] ? icon(h[2]) : '') + '<span>' + esc(h[1]) + '</span></span></div></button>';
   }
   function goalTile(g) {
     var f = frac(g);
-    return '<button type="button" class="sv-t' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + jar(f == null ? 0.35 : f, g.col, 'jar', 't' + g.id, g.photo) + '<b>' + esc(g.name) + '</b><strong>' + money(saved(g)) + '</strong><small>' + (g.target ? (done(g) ? 'Reached' : 'of ' + money(g.target)) : 'No limit') + '</small></button>';
+    return '<button type="button" class="sv-t' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + jar(f == null ? 0.35 : f, g.col, 'jar', 't' + g.id, g.photo) + '<b>' + esc(g.name) + '</b><strong>' + money(fresh(g) ? g.target : saved(g)) + '</strong><small>' + (g.target ? (done(g) ? 'Reached' : fresh(g) ? 'to save' : 'of ' + money(g.target)) : 'No limit') + '</small></button>';
   }
   function helloHtml() {
     var art = '<svg class="art" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect y="8" width="320" height="142" rx="20" fill="var(--accent-soft)"/>' +
@@ -726,18 +728,18 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var s = saved(g);
     if (!g.target) return 'Saving with no limit';
     if (done(g)) return 'Goal reached' + (g.fin ? ' on ' + short(g.fin) : '');
-    var left = money(g.target - s) + ' to go of ' + money(g.target);
+    var left = fresh(g) ? 'to save' : money(g.target - s) + ' to go of ' + money(g.target);
     if (g.kind === 'env') return left;
     if (g.date && (g.how === 'date' || g.kind)) { var d = between(today(), g.date); return left + ' · ' + (d > 1 ? d + ' days left' : d === 1 ? '1 day left' : d === 0 ? 'today' : 'date passed'); }
-    return left;
+    return fresh(g) ? 'to save. Put any amount in to start' : left;
   }
   function renderGoal() {
     var g = gById(GL); if (!g) return;
-    var s = saved(g), f = frac(g), html = '', pct = f == null ? '' : Math.floor(Math.min(1, f) * 100) + '%';
+    var s = saved(g), f = frac(g), html = '', pct = f == null || fresh(g) ? '' : Math.floor(Math.min(1, f) * 100) + '%', big = money(fresh(g) ? g.target : s);
     $('#gl-t').textContent = g.name;
-    var bar = g.target ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '';
-    if (g.photo) html += '<div class="sv-photo"><div class="pic"><img alt="" src="' + esc(g.photo) + '">' + (pct ? '<span class="pc">' + pct + '</span>' : '') + (g.credit ? '<span class="cr">' + esc(g.credit) + '</span>' : '') + '</div><div class="meta"><h1 class="ui-title1">' + esc(g.name) + '</h1><div class="amt">' + money(s) + '</div><p>' + esc(heroSub(g)) + '</p>' + bar + '</div></div>';
-    else html += '<div class="sv-hero" style="background:linear-gradient(180deg,' + g.col + '1f,' + g.col + '08)">' + jar(f == null ? 0.35 : f, g.col, 'jar', 'h' + g.id) + '<h1 class="ui-title1">' + esc(g.name) + '</h1><div class="amt">' + money(s) + '</div><p>' + esc(heroSub(g)) + (pct && !done(g) ? ' · ' + pct : '') + '</p>' + bar + '</div>';
+    var bar = g.target && !fresh(g) ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '';
+    if (g.photo) html += '<div class="sv-photo"><div class="pic"><img alt="" src="' + esc(g.photo) + '">' + (pct ? '<span class="pc">' + pct + '</span>' : '') + (g.credit ? '<span class="cr">' + esc(g.credit) + '</span>' : '') + '</div><div class="meta"><h1 class="ui-title1">' + esc(g.name) + '</h1><div class="amt">' + big + '</div><p>' + esc(heroSub(g)) + '</p>' + bar + '</div></div>';
+    else html += '<div class="sv-hero" style="background:linear-gradient(180deg,' + g.col + '1f,' + g.col + '08)">' + jar(f == null ? 0.35 : f, g.col, 'jar', 'h' + g.id) + '<h1 class="ui-title1">' + esc(g.name) + '</h1><div class="amt">' + big + '</div><p>' + esc(heroSub(g)) + (pct && !done(g) ? ' · ' + pct : '') + '</p>' + bar + '</div>';
     if (done(g)) html += '<div class="sv-done">' + pic('trophy') + '<span>You did it. ' + money(g.target) + ' saved for ' + esc(g.name) + '.</span></div>';
     html += '<div class="sv-btns"><button class="ui-btn" type="button" id="gl-in" style="background:' + g.col + ';color:' + inkOn(g.col) + '">' + icon('add') + 'Add money</button><button class="ui-btn gray" type="button" id="gl-out">Take out</button></div>';
     if (g.kind) html += chartHtml(g);
@@ -970,12 +972,12 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var g = gById(MF.gid), per = perPeriod(g), quick = [], others = S.goals.filter(function (o) { return o.id !== g.id && !o.kind; });
     if (MF.sign > 0) { if (per) quick.push([per, m2(per)]); if (g.reg && g.reg.v !== per) quick.push([g.reg.v, m2(g.reg.v)]); [5, 10, 20, 50].forEach(function (q) { if (!quick.some(function (x) { return x[0] === q; })) quick.push([q, m2(q)]); }); }
     else { var all = saved(g); quick = [10, 20, 50, 100].filter(function (q) { return q < all; }).slice(0, 3).map(function (q) { return [q, m2(q)]; }); if (all > 0) quick.push([all, 'All ' + m2(all)]); }
-    var html = '<div class="sv-amtbox"><span>' + esc(cur()) + '</span><input id="mf-v" type="text" inputmode="decimal" maxlength="9" placeholder="0" value="' + esc(MF.v) + '" aria-label="Amount"></div>';
+    var html = '<div class="sv-amtbox"><span>' + esc(cur()) + '</span><input enterkeyhint="done" id="mf-v" type="text" inputmode="decimal" maxlength="9" placeholder="0" value="' + esc(MF.v) + '" aria-label="Amount"></div>';
     if (!MF.fixed) html += '<div class="ui-chips" style="justify-content:center">' + quick.slice(0, 5).map(function (q) { return '<button type="button" class="ui-chip' + (parseAmt(MF.v) === q[0] ? ' on' : '') + '" data-q="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</div>';
     if (MF.sign > 0 && !MF.fixed) html += '<div class="sv-lab">Where it came from (if you like)</div><div class="ui-chips">' + IN_NOTES.map(function (t) { return '<button type="button" class="ui-chip' + (MF.note === t ? ' on' : '') + '" data-nt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
     if (MF.sign < 0) html += '<div class="sv-lab">Where it went</div><div class="ui-chips">' + OUT_NOTES.map(function (t) { return '<button type="button" class="ui-chip' + (MF.note === t && !MF.to ? ' on' : '') + '" data-nt="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + (others.length ? '<button type="button" class="ui-chip' + (MF.to ? ' on' : '') + '" id="mf-move">To another goal</button>' : '') + '</div>' +
       (MF.to ? '<div class="sv-lab">Which goal</div><div class="ui-chips">' + others.map(function (o) { return '<button type="button" class="ui-chip' + (MF.to === o.id ? ' on' : '') + '" data-to="' + o.id + '">' + esc(o.name) + '</button>'; }).join('') + '</div>' : '');
-    html += '<input class="ui-input" id="mf-note" type="text" maxlength="40" placeholder="' + (MF.sign > 0 ? 'A note, like birthday money' : 'A note, like a car repair') + '" value="' + esc(MF.note) + '" style="margin-top:10px">';
+    html += '<input enterkeyhint="done" class="ui-input" id="mf-note" type="text" maxlength="40" placeholder="' + (MF.sign > 0 ? 'A note, like birthday money' : 'A note, like a car repair') + '" value="' + esc(MF.note) + '" style="margin-top:10px">';
     html += '<div class="sv-lab">When</div><div class="ui-chips"><button type="button" class="ui-chip' + (MF.d === today() ? ' on' : '') + '" data-md="' + today() + '">Today</button><button type="button" class="ui-chip' + (MF.d === addDays(today(), -1) ? ' on' : '') + '" data-md="' + addDays(today(), -1) + '">Yesterday</button><input class="ui-input" type="date" id="mf-d" value="' + MF.d + '" max="' + today() + '" style="width:auto;flex:1;min-width:140px;height:34px"></div>';
     if (MF.sign > 0 && !MF.fixed && !g.kind && !g.reg) {
       html += '<div class="ui-list" style="margin:18px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Repeat it</span><span class="ui-row-sub">Adds itself, like a standing order</span></span><button class="ui-switch" type="button" role="switch" id="mf-rep" aria-label="Repeat it"></button></div></div>';
@@ -1024,7 +1026,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function renderReg() {
     var g = gById(RG.gid), t = today(), soon = [t, addDays(t, 1)];
     for (var i = 2; i < 8; i++) { var k = addDays(t, i); if (new Date(k + 'T12:00').getDay() === 5) soon.push(k); }
-    var html = '<div class="sv-amtbox"><span>' + esc(cur()) + '</span><input id="rg-v" type="text" inputmode="decimal" maxlength="9" placeholder="0" value="' + esc(RG.v) + '" aria-label="Amount"></div>' +
+    var html = '<div class="sv-amtbox"><span>' + esc(cur()) + '</span><input enterkeyhint="done" id="rg-v" type="text" inputmode="decimal" maxlength="9" placeholder="0" value="' + esc(RG.v) + '" aria-label="Amount"></div>' +
       '<div class="sv-lab">How often</div><div class="ui-seg" id="rg-every">' + ['week', 'fort', 'month'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (RG.every === k ? ' class="on"' : '') + '>' + FREQ[k][2] + '</button>'; }).join('') + '</div>' +
       '<div class="sv-lab">The next one</div><div class="ui-chips">' + soon.map(function (k, i) { return '<button type="button" class="ui-chip' + (RG.next === k ? ' on' : '') + '" data-rn="' + k + '">' + (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : nice(k, { weekday: 'long' })) + '</button>'; }).join('') + '<input class="ui-input" type="date" id="rg-d" value="' + RG.next + '" min="' + t + '" style="width:auto;flex:1;min-width:140px;height:34px"></div>' +
       '<p class="sv-help">' + (parseAmt(RG.v) ? '<strong>' + money(parseAmt(RG.v), 2) + '</strong> ' + esc(regWords({ every: RG.every, next: RG.next })) + ', starting ' + wk(RG.next) + '. ' : '') + 'It adds itself to ' + esc(g.name) + ' on the day, so it matches the standing order you set up with your bank.</p>' +
@@ -1104,35 +1106,35 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function gfSaved(p) { return p.isNew ? (parseAmt(p.first) || 0) : p.pays.reduce(function (a, x) { return a + x.v; }, 0); }
   function renderGF() {
     var p = GF, body = $('#gf-body'), sc = body.parentNode, y = sc.scrollTop, canPhoto = !!(host && typeof host.photo === 'function'), canFind = !!(host && typeof host.web === 'function'), html = '';
-    html += '<div class="sv-lab" style="margin-top:6px">What you’re saving for</div><input class="ui-input" id="gf-name" type="text" maxlength="32" placeholder="Like a summer holiday" value="' + esc(p.name) + '">';
+    html += '<div class="sv-lab" style="margin-top:6px">What you’re saving for</div><input enterkeyhint="done" class="ui-input" id="gf-name" type="text" maxlength="32" placeholder="Like a summer holiday" value="' + esc(p.name) + '">';
     html += '<div class="sv-lab">Its picture</div><div class="sv-pics" style="--c:' + p.col + '">' + CHOOSE.map(function (k) { return '<button type="button" class="sv-pic' + (p.pic === k ? ' on' : '') + '" data-pic="' + k + '" aria-label="' + k + '">' + pic(k) + '</button>'; }).join('') + '</div>';
     if (canPhoto || canFind || p.photo) {
       html += '<div class="sv-lab">A photo of it, if you like</div>';
       if (p.photo) html += '<div class="sv-found"><img alt="" src="' + esc(p.photo) + '"><div><small>' + (p.credit ? esc(p.credit) : 'It fills the jar as you save') + '</small><div class="b"><button class="ui-btn small gray" type="button" id="gf-unph">Remove photo</button></div></div></div>';
       else {
         html += '<div class="sv-opts">' + (canPhoto ? '<button type="button" class="sv-opt" id="gf-ph">' + icon('camera') + 'Use my photo</button>' : '') + (canFind ? '<button type="button" class="sv-opt' + (FIND.open ? ' on' : '') + '" id="gf-find">' + icon('search') + 'Find one</button>' : '') + '</div>';
-        if (FIND.open) html += '<div class="sv-find"><input class="ui-input" id="gf-q" type="text" maxlength="40" placeholder="Like Algarve beach" value="' + esc(FIND.q) + '"><button class="ui-btn small" type="button" id="gf-go">Search</button></div>' +
-          (FIND.busy ? '<p class="sv-help">Looking…</p>' : FIND.res ? '<div class="sv-found"><img alt="" src="' + esc(FIND.res.img) + '"><div><small>' + esc(FIND.res.credit || 'From Wikimedia Commons') + '</small><div class="b"><button class="ui-btn small" type="button" id="gf-use">Use this</button><button class="ui-btn small gray" type="button" id="gf-again">Other words</button></div></div></div>' : FIND.none ? '<p class="sv-help">Nothing found for that. Try the name of the place or the thing.</p>' : '');
+        if (FIND.open) html += '<div class="sv-find"><input enterkeyhint="search" class="ui-input" id="gf-q" type="text" maxlength="40" placeholder="Like Algarve beach" value="' + esc(FIND.q) + '"><button class="ui-btn small" type="button" id="gf-go">Search</button></div>' +
+          (FIND.busy ? '<p class="sv-help">Looking…</p>' : FIND.res ? '<div class="sv-found"><img alt="" src="' + esc(FIND.res.img) + '"><div><small>' + esc(FIND.res.credit || 'From Wikimedia Commons') + '</small><div class="b"><button class="ui-btn small" type="button" id="gf-use">Use this</button><button class="ui-btn small gray" type="button" id="gf-again">Other words</button></div></div></div>' : FIND.none ? '<p class="sv-help">' + (FIND.none === 'not' ? 'Nothing was looked up. Tap Search to try again.' : 'Nothing found for that. Try the name of the place or the thing.') + '</p>' : '');
       }
     }
     html += '<div class="sv-lab">Its colour</div><div class="sv-cols">' + COLS.map(function (c) { return '<button type="button" class="sv-col' + (p.col === c ? ' on' : '') + '" data-col="' + c + '" style="--c:' + c + '" aria-label="Colour"></button>'; }).join('') + '</div>';
     if (!p.kind) {
       html += '<div class="sv-lab">How much</div><div class="ui-seg" id="gf-lim"><button type="button" data-v="1"' + (!p.noLimit ? ' class="on"' : '') + '>A set amount</button><button type="button" data-v="0"' + (p.noLimit ? ' class="on"' : '') + '>No limit</button></div>' +
-        (!p.noLimit ? '<input class="ui-input" id="gf-target" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + ' How much in all" value="' + (p.target ? esc(p.target) : '') + '" style="margin-top:10px">' : '');
+        (!p.noLimit ? '<input enterkeyhint="done" class="ui-input" id="gf-target" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + ' How much in all" value="' + (p.target ? esc(p.target) : '') + '" style="margin-top:10px">' : '');
       if (!p.noLimit) {
         var left = (p.target || 0) - gfSaved(p), help = '';
         if (p.how === 'date' && p.date && p.target && left > 0) help = 'That’s <strong>' + money(Math.ceil(left / perUntil(p.date, p.freq) * 100) / 100, 2) + ' ' + FREQ[p.freq][1] + '</strong> to get there.';
         if (p.how === 'each' && p.each && p.target && left > 0) help = 'You’ll get there by <strong>' + nice(addPer(today(), Math.ceil(left / p.each), p.freq), { month: 'long', year: 'numeric' }) + '</strong>.';
         html += '<div data-f="plan"><div class="sv-lab">How you’ll get there</div><div class="sv-opts" id="gf-how">' + [['date', 'calendar', 'By a date'], ['each', 'repeat', 'So much each time']].map(function (x) { return '<button type="button" class="sv-opt' + (p.how === x[0] ? ' on' : '') + '" data-how="' + x[0] + '">' + icon(x[1]) + x[2] + '</button>'; }).join('') + '</div>' +
           (p.how === 'date' ? '<input class="ui-input" type="date" id="gf-date" value="' + (p.date || addDays(today(), 180)) + '" min="' + addDays(today(), 1) + '" style="margin-top:10px">' : '') +
-          (p.how === 'each' ? '<input class="ui-input" id="gf-each" type="text" inputmode="decimal" maxlength="8" placeholder="' + esc(cur()) + ' How much each time" value="' + (p.each ? esc(p.each) : '') + '" style="margin-top:10px">' : '') +
+          (p.how === 'each' ? '<input enterkeyhint="done" class="ui-input" id="gf-each" type="text" inputmode="decimal" maxlength="8" placeholder="' + esc(cur()) + ' How much each time" value="' + (p.each ? esc(p.each) : '') + '" style="margin-top:10px">' : '') +
           (p.how ? '<div class="sv-lab">How often you put money in</div><div class="ui-seg" id="gf-freq">' + ['week', 'fort', 'month'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (p.freq === k ? ' class="on"' : '') + '>' + FREQ[k][2] + '</button>'; }).join('') + '</div>' : '<p class="sv-help">Or leave it, and see when you’ll get there at the pace you save.</p>') +
           (help ? '<p class="sv-help">' + help + '</p>' : '') + '</div>';
       }
     }
     html += '<div data-f="isa"><div class="sv-lab" id="gf-kept">Where it’s kept</div><div class="sv-opts">' + Object.keys(KEPT).map(function (k) { return '<button type="button" class="sv-opt' + (p.kept === k ? ' on' : '') + '" data-kept="' + k + '">' + pic(KEPT[k][1]) + KEPT[k][0] + '</button>'; }).join('') + '</div>' +
-      (KEPT[p.kept] && KEPT[p.kept][2] ? '<div class="sv-lab">Its interest rate (AER)</div><input class="ui-input" id="gf-rate" type="text" inputmode="decimal" maxlength="5" placeholder="Like 4.2" value="' + (p.rate ? esc(p.rate) : '') + '"><p class="sv-help">The yearly rate your bank shows, as a percentage. Leave it empty if you’re not sure.</p>' : '') + '</div>';
-    if (p.isNew) html += '<div class="sv-lab">Already put aside, if you have</div><input class="ui-input" id="gf-first" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + '0" value="' + esc(p.first || '') + '">';
+      (KEPT[p.kept] && KEPT[p.kept][2] ? '<div class="sv-lab">Its interest rate (AER)</div><input enterkeyhint="done" class="ui-input" id="gf-rate" type="text" inputmode="decimal" maxlength="5" placeholder="Like 4.2" value="' + (p.rate ? esc(p.rate) : '') + '"><p class="sv-help">The yearly rate your bank shows, as a percentage. Leave it empty if you’re not sure.</p>' : '') + '</div>';
+    if (p.isNew) html += '<div class="sv-lab">Already put aside, if you have</div><input enterkeyhint="done" class="ui-input" id="gf-first" type="text" inputmode="decimal" maxlength="9" placeholder="' + esc(cur()) + '0" value="' + esc(p.first || '') + '">';
     html += '<div style="height:20px"></div>';
     body.innerHTML = html; sc.scrollTop = y;
     var on = function (sel, fn) { var el = $(sel); if (el) el.onclick = fn; };
@@ -1166,7 +1168,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     FIND.busy = true; FIND.res = null; FIND.none = false; renderGF();
     var a = null; try { a = await host.web('image', { q: w }); } catch (e) { a = null; }
     var img = a && a.found && a.image ? await shrink(a.image, 640) : '';
-    FIND.busy = false; if (img) FIND.res = { img: img, credit: a.credit || '' }; else FIND.none = true;
+    FIND.busy = false; if (img) FIND.res = { img: img, credit: a.credit || '' }; else FIND.none = a ? true : 'not'; // no answer at all ("Not now", no signal) is not "none found"
     if (GF) renderGF();
   }
   $('#gf-save').onclick = function () {

@@ -5,7 +5,7 @@ You write one JSON object. Code already on the phone draws the app from it and r
 `{"name","short":"30 letters at most","idea","look","art","set","ask","keep","lists","nums","screens","cheer","foot"}`
 
 ## What is kept
-`"keep":{"feeds":{"one":"feed","has":{"side":"Which side: pick Left | Right"},"row":[…]}}`. A name (`feeds`, `side`) is letters and numbers, used once in the whole app. Never: day week month year sofar all now today shown none me these it n.
+`"keep":{"feeds":{"one":"feed","has":{"side":"Which side: pick Left | Right"},"row":[…]}}`. A name (`feeds`, `side`, a column, a sum) is letters and numbers, used once in the whole app. Never one that sums already use: day week month year sofar all past now today shown none yes no me these it n.
 
 A field is `"Label: kind"`, with `?` after the kind when it may be left empty:
 `text 'hint'` · `note` · `pick A | B | +` (+ lets them add their own) · `picks A | B` (several) · `num kg 0..400 step 2.5 quick 5 10` · `money` · `mins` · `rate 5 Awful | Great` · `yes` · `date` · `at` (a moment) · `time` · `start` and `stop` (something that is timed) · `of children` (one of the children) · `many units` (several, each with a count n) · `lines` (one on each line) · `photo` · `= up - bed` (worked out).
@@ -17,10 +17,10 @@ Beside `has`: `one`, `many`, `row` [title, line under it, right side], `mark` (l
 ## Sums
 `"nums":{"left":"goal - sum(feeds[day], ml)"}`; use them anywhere by name. One that uses a thing's own fields, or `mine( )`, is worked out for the thing in hand. `+ - * / %  = != < >  and or not  a ? b : c  a ?? b` (b when a is empty), `'words'`, `thing.field`, `list[test]`.
 Inside `[ ]`: `day week month year sofar` (up to the day being looked at), `past 7`, or any test: `feeds[week and side = 'Left']`.
-`count sum(list, x) avg max min last first best(list, x) least distinct(list, x) mine(presents)` (this child's) `open(nights)` (still running) `run(test, 1)` (days in a row, forgiving one a week) `longest days(7) days(month) since until ago weekday month clock usual(nights, bed) steady pct(a, b) round clamp nth has(list, x) len plural(n, 'feed') group(word, list) lower`.
+`count(list) sum(list, x) avg max min last(list) first best(list, x) least distinct(list, x) mine(presents)` (this child's) `open(nights)` (still running) `run(test, 1)` (days in a row, forgiving one a week) `longest(test, 1)` (the best run so far, forgiving the same) `days(7) days(month) since until ago weekday ('Monday') month ('March') clock usual(nights, bed) steady pct(a, b) round clamp nth has(list, x) len plural(n, 'feed') group(word, list) lower`.
 Two moments or times give minutes; two dates give days.
 
-Words can hold sums: `"{since|hm} since the last feed"`. After `|`: `hm` 2h 14m, `timer`, `clock`, `day`, `date`, `in`, `ago`, `days`, `£`, `+£`, `0`, `0.0 kg`, `0%`. A line whose sums are all empty is not shown.
+Words can hold sums: `"{since|hm} since the last feed"`. After `|`, or as the `fmt` of a chart or of `tops`: `hm` 2h 14m, `timer`, `clock`, `day`, `date`, `in`, `ago`, `days`, `£`, `+£`, `0`, `0.0 kg`, `0%`. A line whose sums are all empty is not shown.
 
 ## Screens
 `"screens":[{"id","title","tab","under","icon","art","lead":[blocks],"blocks":[…],"dock":[…],"add":{"add":"feeds"}}]`. The first is what they open to; its lead is the one thing they came for. Leave its title out. `tab` is one short word. `add` is the + button, `dock` stays under the thumb.
@@ -31,18 +31,18 @@ A block starts with what it is. All take `title`, `if`, `more` (a screen):
 - `{"figures":[["{n}","what it is"]],"as":"rows"}` · `{"say":[{"if","words","icon","tone","do":action}]}` the first line that is true
 - `{"buttons":[actions],"as":"row|stack|round"}` · `{"taps":"nappies","by":"what"}` one tap logs one · `{"links":[screens]}` · `{"tip":"list"}` one a day · `{"art":"name"}`
 - `{"week":"sum of one day","goal","as":"rings|bars|dots","limit":true}` · `{"month":…,"as":"dots|heat|money|number","of":"trades"}`
-- `{"chart":"sum of one day","over":"30 | 12 weeks | 6 months","as":"bars|line|area|steps","goal"}`; with `"of":"feeds"` the sum is of each one, or, with `by`, split into colours · `{"chart":["bed","up"],"of":"nights"}` from and to on a clock · `{"hours":"feeds"}` · `{"ribbon":["feeds"]}` a day as a line
-- `{"list":"mine(presents)","sort":"-price","group":"child","gsum":"{sum(these, price)}","search","chips":[["Not bought","not got"]],"tick":"got","row","bar","star","first":8,"empty"}`; `"tick":"checks day"` ticks a thing off by writing one of `checks` for it that day
+- `{"chart":"sum of one day","over":"30","as":"bars|line|area|steps","goal"}`, or of one week or month: `{"chart":"sum(runs[week], km)","over":"12 weeks"}`, `[month]` and `"6 months"`; with `"of":"feeds"` the sum is of each one, or, with `by`, split into colours · `{"chart":["bed","up"],"of":"nights"}` from and to on a clock · `{"hours":"feeds"}` · `{"ribbon":["feeds"]}` a day as a line
+- `{"list":"mine(presents)","sort":"-price","group":"child","gsum":"{sum(these, price)}","search","chips":[["Not bought","not got"]],"tick":"got","row","bar","star","first":8,"empty"}`; `"tick":"checks day"` ticks a thing off by writing one of `checks` for it that day (so a check needs no other answer)
 - `{"tops":"presents","by":"child","value":"price","as":"ring"}` most first; `value` may be of `these`
 - `{"table":"teams[day]","cols":["r1","r2"],"double":"joker","tie":"off"}` scores · `{"days":"plan","by":"meal","score"}` a week to fill · `{"picks":"subjects","take":3,"score","why","mins","log":"sessions"}` today's few, chosen by the score
 - `{"session":"moves","parts":[{"name","where","sets","reps","rest"}],"how","why","log","lifts"}` step by step · `{"goals":"streak","at":[7,30],"unit":"day"}` · `{"photos":"checks"}` then and now
 
-An action: `log` (writes one down at once), `add` (opens it to fill in), `start`, `stop`, `edit`, `go`, `import`, `set`, `timer`, `calm` (ten minutes, breathing), `show` (the table, on a television), `gather` {from, of, lines, to, by, done} (a week of dinners into one shopping list); with `label`, `icon`, `with` {field: "=sum" or a word}, `if`, `hot`, `toast`.
+An action: `log` (writes one down at once), `add` (opens it to fill in), `start`, `stop`, `edit` (a thing: `me`, `last(feeds)`), `go` (a screen's id), `import`, `set` {goal: "=goal + 5"}, `timer` (minutes), `calm` (ten minutes, breathing), `show` (the table, on a television), `gather` {from, of, lines, to, by, done} (a week of dinners into one shopping list); with `label`, `icon`, `with` {field: "=sum" or a word}, `if`, `hot`, `toast`.
 
 ## The look
 `"look":{"seed","second","page","card","ink","band":"#rrggbb","mood":"light|dark","frame","nav","rows","heads","charts","corners","edge","pattern","align","weight","density","font","colors":{"Left":"#…"}}`
 - `frame`: page · band (lead on a block of colour, with an `edge`: flat scallop zigzag wave) · sheet · scene (a drawing behind the lead) · dock (one thing in the middle, big buttons at the thumb) · label · ledger · index · board
-- `nav`: tabs float top icons links none · `rows`: lines cards group tiles index table · `heads`: big small rule · `charts`: soft square thin sharp · `corners`: soft round sharp cut · `pattern`: gingham stripe grid rules · `align`: left middle · `weight`: bold heavy regular light · `density`: regular airy compact
+- `nav`: tabs float top icons links none (then `go` or `more` opens each other screen) · `rows`: lines cards group tiles index table · `heads`: big small rule · `charts`: soft square thin sharp · `corners`: soft round sharp cut · `pattern`: gingham stripe grid rules · `align`: left middle · `weight`: bold heavy regular light · `density`: regular airy compact
 - `font`: system onest plex archivo familjen newsreader sourceserif ebgaramond youngserif plexmono commit nunito fredoka
 Choose from the subject's own world, and never the same set twice. One accent (`seed`) that stands out from the page.
 

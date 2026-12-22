@@ -43,7 +43,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 {
 "id": "streak",
 "label": "Days in a row",
-"say": "This week, a streak, and pages or minutes a day",
+"say": "This week, with a freeze for one missed day, and pages or minutes a day",
 "icon": "flame",
 "hide": "#streak"
 },
@@ -427,7 +427,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
           <button class="ui-row" type="button" id="s-daily"><span class="ui-row-main"><span class="ui-row-title">Each day</span><span class="ui-row-sub">Pages or minutes, for your streak</span></span><span class="ui-row-value" id="s-daily-v"></span></button>
         </div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
-          <button class="ui-row" type="button" id="s-import"><span class="ui-row-main"><span class="ui-row-title">Bring in your books</span><span class="ui-row-sub">From a Goodreads or StoryGraph export</span></span></button>
+          <button class="ui-row" type="button" id="s-import"><span class="ui-row-main"><span class="ui-row-title">Bring in your books</span><span class="ui-row-sub">From a list, or a file saved from another app</span></span></button>
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my books</span></span></button>
           <button class="ui-row" type="button" id="s-wipe" data-confirm="Every book, quote, note and reading session. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
@@ -460,9 +460,9 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     <div style="display:flex;gap:16px;padding:6px var(--side) 0;align-items:flex-start">
       <button class="bk-cv" type="button" id="e-cv" style="width:96px" aria-label="Cover"></button>
       <div style="flex:1;display:grid;gap:8px;min-width:0">
-        <input class="ui-input" id="e-t" type="text" maxlength="140" placeholder="Title" autocomplete="off">
-        <input class="ui-input" id="e-a" type="text" maxlength="80" placeholder="Author" autocomplete="off">
-        <input class="ui-input" id="e-p" type="number" inputmode="numeric" min="1" max="5000" placeholder="Pages">
+        <input enterkeyhint="done" class="ui-input" id="e-t" type="text" maxlength="140" placeholder="Title" autocomplete="off">
+        <input enterkeyhint="done" class="ui-input" id="e-a" type="text" maxlength="80" placeholder="Author" autocomplete="off">
+        <input enterkeyhint="done" class="ui-input" id="e-p" type="number" inputmode="numeric" min="1" max="5000" placeholder="Pages">
       </div>
     </div>
     <div class="ui-pad" style="margin-top:10px"><button class="ui-btn sm gray" type="button" id="e-photo">Use a photo of the cover</button></div>
@@ -478,7 +478,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="u-cancel">Cancel</button><h2 id="u-title">What page are you on?</h2><button class="ui-navbtn strong" type="button" id="u-save">Save</button></div>
   <div class="ui-sheet-body">
-    <div class="bk-pg"><button type="button" id="u-dn" aria-label="Back a page">−</button><input id="u-pg" type="number" inputmode="numeric" min="0"><button type="button" id="u-up" aria-label="Forward a page">+</button></div>
+    <div class="bk-pg"><button type="button" id="u-dn" aria-label="Back a page">−</button><input enterkeyhint="done" id="u-pg" type="number" inputmode="numeric" min="0"><button type="button" id="u-up" aria-label="Forward a page">+</button></div>
     <p class="bk-pgl" id="u-l"></p>
     <div class="ui-pad" style="margin-top:16px"><button class="ui-btn tinted block" type="button" id="u-fin">I finished it</button></div>
     <div style="height:20px"></div>
@@ -538,7 +538,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="q-cancel">Cancel</button><h2>A quote</h2><button class="ui-navbtn strong" type="button" id="q-save">Save</button></div>
   <div class="ui-sheet-body">
     <div class="ui-pad" style="margin-top:6px"><textarea class="ui-input" id="q-text" rows="4" maxlength="800" placeholder="Copy out the line you want to keep" style="height:auto;padding-top:12px;font-family:var(--serif)"></textarea></div>
-    <div class="ui-pad" style="margin-top:10px"><input class="ui-input" id="q-page" type="number" inputmode="numeric" min="1" placeholder="Page (optional)"></div>
+    <div class="ui-pad" style="margin-top:10px"><input enterkeyhint="done" class="ui-input" id="q-page" type="number" inputmode="numeric" min="1" placeholder="Page (optional)"></div>
     <div class="ui-pad" style="margin-top:10px" id="q-del-wrap"><button class="ui-btn danger block" type="button" id="q-del">Delete quote</button></div>
     <div style="height:20px"></div>
   </div>
@@ -594,7 +594,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       mk('Winter Rooms', 'Clara Voss', 268, 'read', 3, d(6, 2)), mk('Tidewater', 'Noor Haddad', 310, 'read', 4, d(4, 19)), mk('The Map Room', 'Felix Arden', 455, 'read', 5, d(3, 3)),
       mk('Moth & Lantern', 'Iris Pell', 198, 'want'), mk('Second Summer', 'Tomás Reyes', 344, 'want'), mk('The Glass Orchard', 'Beatrix Lyle', 402, 'want'), mk('Under the Viaduct', 'Kofi Mensah', 276, 'dnf', 2, '', 88)
     ];
-    var b = S.books[0]; for (var i = 1; i <= 18; i++) b.sessions.push({ t: Date.now() - i * DAY + 21 * 36e5, mins: 18 + (i * 7) % 25, from: Math.max(0, 212 - i * 11), to: 212 - (i - 1) * 11 });
+    var b = S.books[0]; for (var i = 1; i <= 18; i++) if (i !== 2) b.sessions.push({ t: Date.now() - i * DAY + 21 * 36e5, mins: 18 + (i * 7) % 25, from: Math.max(0, 212 - i * 11), to: 212 - (i - 1) * 11 });
     S.books[1].sessions.push({ t: Date.now() - 2 * DAY, mins: 26, from: 0, to: 41 });
     b.quotes = [{ id: uid(), text: 'The road remembers everyone who walks it, but it only ever speaks of the last.', page: 141 }];
     b.note = 'Slow start, then I couldn\'t put it down. The chapter in the salt flats is the best thing I\'ve read this year.';
@@ -646,8 +646,10 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var y = new Date().getFullYear(), read = readThisYear(), n = read.length, g = S.goal;
     $('#lib-sub').textContent = S.books.length ? plural(S.books.length, 'book') + ' on your shelves' : 'Add the books you read';
     var dayOfYear = Math.floor((Date.now() - new Date(y, 0, 1)) / DAY) + 1, should = g * dayOfYear / (new Date(y, 11, 31) - new Date(y, 0, 1) + DAY) * DAY, diff = Math.round(n - should);
-    var pace = !on('read').length && !on('reading').length ? (g === 12 ? 'That\'s a book a month. Tap to change it.' : 'Tap to change it.') : n >= g ? 'Goal reached. Well read.' : diff > 0 ? plural(diff, 'book') + ' ahead of schedule' : diff < 0 ? plural(-diff, 'book') + ' behind schedule' : 'Right on schedule';
-    $('#goal').innerHTML = '<div class="stack">' + stackArt(Math.min(1, n / g)) + '</div><div class="txt"><b>' + n + ' of ' + g + ' books in ' + y + '</b><small>' + pace + '</small><div class="bar"><i id="goal-bar"></i></div></div>';
+    var pace = n >= g ? 'Goal reached. Well read.' : diff > 0 ? plural(diff, 'book') + ' ahead of schedule' : diff < 0 ? plural(-diff, 'book') + ' behind schedule' : 'Right on schedule';
+    // until the year's first finished book the line is the goal itself, never a zero (pick A, 21 December 2026)
+    if (!n) pace = on('reading').length ? 'Your goal. Finish one and it counts.' : g === 12 ? 'Your goal, a book a month. Tap to change it.' : 'Your goal. Tap to change it.';
+    $('#goal').innerHTML = '<div class="stack">' + stackArt(Math.min(1, n / g)) + '</div><div class="txt"><b>' + (n ? n + ' of ' + g + ' books in ' : plural(g, 'book') + ' in ') + y + '</b><small>' + pace + '</small>' + (n ? '<div class="bar"><i id="goal-bar"></i></div>' : '') + '</div>';
     $('#goal').onclick = function () { renderSet(); UI.push('set'); };
     requestAnimationFrame(function () { var b = $('#goal-bar'); if (b) b.style.width = Math.min(100, n / g * 100) + '%'; });
     var now = on('reading');
@@ -664,26 +666,26 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     renderStreak(); renderQuoteCard(); renderShelf(); renderGrid();
   }
 
-  /* ---------- days in a row (Bookly, Fable) ---------- */
+  /* ---------- days in a row ---------- */
   function sesDays() { var o = {}; S.books.forEach(function (b) { b.sessions.forEach(function (x) { var k = ymd(new Date(x.t)); o[k] = o[k] || { mins: 0, pages: 0 }; o[k].mins += x.mins || 0; o[k].pages += Math.max(0, x.to - x.from); }); if (b.done) { o[b.done] = o[b.done] || { mins: 0, pages: 0 }; } }); return o; }
   function readDays() { var o = sesDays(); Object.keys(S.days).forEach(function (k) { if (S.days[k] && !o[k]) o[k] = { mins: 0, pages: 0, mark: true }; }); return o; }
-  function streakOf(o) { var d = new Date(), n = 0; if (!o[ymd(d)]) d.setDate(d.getDate() - 1); while (o[ymd(d)]) { n++; d.setDate(d.getDate() - 1); } return n; }
-  function bestStreak(o) { var best = 0, run = 0, prev = null; Object.keys(o).sort().forEach(function (k) { var t = parse(k).getTime(); run = prev != null && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; prev = t; if (run > best) best = run; }); return best; }
+  // the kit works out the run, with one missed day a week covered by a freeze (22 December 2026)
+  function run() { return UI.streak(readDays()); }
   function dayAmt(o, k) { var x = o[k]; return x ? (S.daily && S.daily.kind === 'mins' ? x.mins : x.pages) : 0; }
   var unit = function (v) { return S.daily && S.daily.kind === 'mins' ? v + ' min' : plural(v, 'page'); };
   function renderStreak() {
-    var el = $('#streak'), o = readDays(), so = sesDays(), k = ymd(), n = streakOf(o), best = Math.max(n, bestStreak(o)), real = !!so[k], marked = !real && !!S.days[k];
+    var el = $('#streak'), o = readDays(), so = sesDays(), k = ymd(), r = run(), n = r.n, best = r.best, real = !!so[k], marked = !real && !!S.days[k];
     el.hidden = !S.books.length; if (el.hidden) return;
     var btn = real ? '<span class="done">' + icon('check') + 'Read today</span>' : marked ? '<button class="ui-btn gray" type="button" id="stk-btn">Marked today</button>' : '<button class="ui-btn" type="button" id="stk-btn">I read today</button>';
-    var sub = real || marked ? (n >= 2 && n >= best ? 'Your best run yet' : best > n ? 'Your best is ' + plural(best, 'day') : 'Come back tomorrow') : n ? 'Read today to keep it going' : 'A few pages a day is enough';
+    var sub = real || marked ? (n >= 2 && n >= best ? 'Your best run yet' : best > n ? 'Your best is ' + plural(best, 'day') : 'Come back tomorrow') : n ? 'Read today to keep it going' : best > 1 ? 'Your best is ' + plural(best, 'day') : 'A few pages a day is enough';
     var dg = '';
     if (S.daily) { var amt = dayAmt(so, k), f = Math.min(1, amt / S.daily.v); dg = '<button class="bk-dg" type="button" id="stk-dg"><span>Today</span><span class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></span><b>' + (f >= 1 ? 'Done' : amt + ' of ' + unit(S.daily.v)) + '</b></button>'; }
     else dg = '<button class="bk-dg" type="button" id="stk-dg"><span>Add a goal for each day</span><span class="bar" style="visibility:hidden"></span><b style="color:var(--accent)">Set</b></button>';
     el.innerHTML = '<div class="bk-stk"><span class="fl' + (n ? '' : ' off') + '">' + icon('flame') + '</span><span class="tx"><b>' + (n ? plural(n, 'day') + ' in a row' : 'Start a streak') + '</b><small>' + sub + '</small></span>' + btn + '</div><div id="stk-week"></div>' + dg;
-    UI.week($('#stk-week'), { frac: function (d) { if (!o[d]) return null; return S.daily ? Math.max(.12, Math.min(1, dayAmt(so, d) / S.daily.v)) : 1; }, onTap: openDay });
+    UI.week($('#stk-week'), { frac: function (d) { if (!o[d]) return null; return S.daily ? Math.max(.12, Math.min(1, dayAmt(so, d) / S.daily.v)) : 1; }, run: r, onTap: openDay });
     var b = $('#stk-btn'); if (b) b.onclick = function () {
       if (S.days[k]) { delete S.days[k]; save(); renderStreak(); UI.toast('Taken off today', { undo: function () { S.days[k] = 1; save(); renderStreak(); } }); }
-      else { S.days[k] = 1; save(); renderStreak(); var m = streakOf(readDays()); UI.toast(m > 1 ? plural(m, 'day') + ' in a row' : 'Today counts', { undo: function () { delete S.days[k]; save(); renderStreak(); } }); }
+      else { S.days[k] = 1; save(); renderStreak(); var m = run().n; UI.toast(m > 1 ? plural(m, 'day') + ' in a row' : 'Today counts', { undo: function () { delete S.days[k]; save(); renderStreak(); } }); }
     };
     $('#stk-dg').onclick = openDaily;
   }
@@ -701,7 +703,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     $('#d-title').textContent = parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = rows.map(function (r) { return '<div class="bk-drow">' + cv(r[0]) + '<span style="min-width:0"><b>' + esc(r[0].title) + '</b><small>' + esc(r[1]) + '</small></span></div>'; }).join('');
     if (S.days[k]) h += '<div class="bk-drow"><span class="ic" style="width:40px;text-align:center;color:var(--accent)">' + icon('check') + '</span><span><b>You marked this day as read</b><small>It counts for your streak</small></span></div>';
-    if (!h) h = '<p class="bk-empty" style="padding:6px 0 0">Nothing logged on this day.</p>';
+    if (!h) h = '<p class="bk-empty" style="padding:6px 0 0">Nothing logged on this day.' + (UI.on('streak') && run().state(k) === 'freeze' ? ' Your freeze for that week covered it.' : '') + '</p>';
     if (rows.length && (tm || tp)) h = '<p class="bk-empty" style="padding:0 0 6px">' + [tp ? plural(tp, 'page') : '', tm ? hm(tm) + ' timed' : ''].filter(Boolean).join(' · ') + '</p>' + h;
     var real = rows.length > 0;
     if (!real && k <= ymd()) h += S.days[k] ? '<button class="ui-btn gray block" type="button" id="d-mark" style="margin-top:14px">Take it off</button>' : '<button class="ui-btn tinted block" type="button" id="d-mark" style="margin-top:14px">I read on this day</button>';
@@ -717,7 +719,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var picks = DG.kind === 'pages' ? [10, 20, 30, 50] : [10, 15, 30, 60];
     $('#dg-body').innerHTML = '<div class="ui-seg" id="dg-k"><button type="button" data-v="pages"' + (DG.kind === 'pages' ? ' class="on"' : '') + '>Pages</button><button type="button" data-v="mins"' + (DG.kind === 'mins' ? ' class="on"' : '') + '>Minutes</button></div>' +
       '<p class="bk-tlab">How many each day?</p><div class="bk-chips" style="padding:0" id="dg-p">' + picks.map(function (v) { var o = DG.v === v; return '<button type="button" data-v="' + v + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + v + (DG.kind === 'pages' ? ' pages' : ' min') + '</button>'; }).join('') + '</div>' +
-      '<input class="ui-input" id="dg-n" inputmode="numeric" placeholder="Or your own number" value="' + (DG.v && picks.indexOf(DG.v) < 0 ? DG.v : '') + '" style="margin-top:12px">' +
+      '<input enterkeyhint="done" class="ui-input" id="dg-n" inputmode="numeric" placeholder="Or your own number" value="' + (DG.v && picks.indexOf(DG.v) < 0 ? DG.v : '') + '" style="margin-top:12px">' +
       '<p class="bk-empty" style="padding:10px 0 0">Pages come from Update page and the timer. Minutes come from the timer.</p>' +
       (S.daily ? '<button class="ui-btn gray block" type="button" id="dg-off" style="margin-top:14px;color:var(--bad)">No goal each day</button>' : '');
     $$('#dg-k [data-v]').forEach(function (b) { b.onclick = function () { DG.kind = b.getAttribute('data-v'); DG.v = 0; paintDaily(); }; });
@@ -731,7 +733,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     S.daily = { kind: DG.kind, v: Math.min(DG.kind === 'pages' ? 1000 : 600, v) }; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast(unit(S.daily.v) + ' a day');
   };
 
-  /* ---------- a quote from the shelf (Bookmory) ---------- */
+  /* ---------- a quote from the shelf ---------- */
   function allQuotes() { var a = []; S.books.forEach(function (b) { b.quotes.forEach(function (q) { a.push({ q: q, b: b }); }); }); return a.sort(function (x, y) { return (y.q.at || 0) - (x.q.at || 0); }); }
   function qColors(b) { var p = PAL[hash(b.title + '|' + b.author) % PAL.length]; return 'background:' + p[0] + ';color:' + p[1]; }
   function renderQuoteCard() {
@@ -751,7 +753,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   function openQuotes() { renderQuotes(); UI.push('qs'); }
   $('#q-more').onclick = openQuotes;
 
-  /* ---------- lists of your own (Reading List, Goodreads) ---------- */
+  /* ---------- lists of your own ---------- */
   var LCOL = ['#2f6f6a', '#1f3a5f', '#b3412e', '#e0a526', '#6a4fb6', '#d1497b'];
   var listOf = function (id) { return S.lists.filter(function (l) { return l.id === id; })[0] || null; };
   var LS = null;
@@ -759,7 +761,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     LS = { l: l || null, book: book || null, name: l ? l.name : '', c: l ? l.c : LCOL[S.lists.length % LCOL.length] };
     var paint = function () {
       $('#ls-t').textContent = LS.l ? 'Edit list' : 'A new list';
-      $('#ls-body').innerHTML = '<input class="ui-input" id="ls-name" type="text" maxlength="30" autocomplete="off" placeholder="Like Book club" value="' + esc(LS.name) + '"><p class="bk-tlab">Colour</p><div class="bk-chips" style="padding:0" id="ls-c">' + LCOL.map(function (c) { return '<button type="button" data-c="' + c + '" style="--c:' + c + ';width:34px;padding:0;justify-content:center" class="' + (LS.c === c ? 'on' : '') + '" aria-label="Colour" aria-pressed="' + (LS.c === c) + '"><i></i></button>'; }).join('') + '</div>' +
+      $('#ls-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="ls-name" type="text" maxlength="30" autocomplete="off" placeholder="Like Book club" value="' + esc(LS.name) + '"><p class="bk-tlab">Colour</p><div class="bk-chips" style="padding:0" id="ls-c">' + LCOL.map(function (c) { return '<button type="button" data-c="' + c + '" style="--c:' + c + ';width:34px;padding:0;justify-content:center" class="' + (LS.c === c ? 'on' : '') + '" aria-label="Colour" aria-pressed="' + (LS.c === c) + '"><i></i></button>'; }).join('') + '</div>' +
         (LS.l ? '<button class="ui-btn gray block" type="button" id="ls-del" style="margin-top:20px;color:var(--bad)">Delete this list</button><p class="bk-empty" style="padding:8px 0 0">The books stay on your shelves.</p>' : '');
       $$('#ls-c [data-c]').forEach(function (b) { b.onclick = function () { LS.name = $('#ls-name').value; LS.c = b.getAttribute('data-c'); paint(); }; });
       var d = $('#ls-del'); if (d) d.onclick = function () {
@@ -823,10 +825,12 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#a-scan').onclick = async function () {
     var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
     $('#a-msg').textContent = 'Reading the barcode…'; var r = null;
-    try { r = await host.ai('This is a photo of a book, usually its back cover. Read its ISBN: the 13 digits printed by the barcode, or a 10-character ISBN. Answer as JSON: {"isbn": "the digits only, or an empty string if you cannot read it"}', { photo: p, json: true, max: 120 }); } catch (e) { r = null; }
-    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { isbn: r }; } }
-    var isbn = String(r && (r.isbn || r.text) || '').replace(/[^0-9Xx]/g, '');
-    if (isbn.length !== 13 && isbn.length !== 10) { $('#a-msg').textContent = 'Couldn\'t read the barcode. Try again in good light, or search by title.'; return; }
+    // One of the phone's own jobs (22 December 2026): the photo goes, and nothing else. isbn is how the answer came before.
+    try { r = await host.ai('', { job: 'read', what: 'number', photo: p }); } catch (e) { r = null; }
+    if (r && r.no) { $('#a-msg').textContent = r.no; return; }
+    if (!r) { $('#a-msg').textContent = 'Nothing was read. Try again, or search by title.'; return; }
+    var isbn = [r.isbn].concat(r.lines || []).map(function (x) { return String(x || '').replace(/[^0-9Xx]/g, ''); }).filter(function (x) { return x.length === 13 || x.length === 10; })[0] || '';
+    if (!isbn) { $('#a-msg').textContent = 'Couldn\'t read the barcode. Try again in good light, or search by title.'; return; }
     $('#a-q').value = isbn; lastQ = ''; search();
   };
   $('#a-q').oninput = function () { clearTimeout(qT); qT = setTimeout(search, 450); };
@@ -837,6 +841,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     $('#a-msg').textContent = 'Searching…'; var r = null;
     try { r = await host.web('books', { q: q }); } catch (e) { r = null; }
     if (q !== $('#a-q').value.trim()) return;
+    if (!r) lastQ = ''; // nothing was looked up: the same words may be tried again
     var items = r && Array.isArray(r.items) ? r.items.filter(function (x) { return x && x.title; }) : [];
     $('#a-msg').textContent = !r ? 'Couldn\'t search just now. Tap Type it in.' : items.length ? 'From Open Library' : 'Nothing found. Try fewer words, or type it in.';
     $('#a-res').innerHTML = items.map(function (x, i) { var b = { title: x.title, author: x.author || '' }; return '<button class="bk-res" type="button" data-r="' + i + '">' + cv(b) + '<span style="min-width:0"><b>' + esc(x.title) + '</b><small>' + esc([x.author, x.year].filter(Boolean).join(', ')) + (x.pages ? ' · ' + x.pages + ' pages' : '') + '</small></span><span class="add">' + icon('add') + '</span></button>'; }).join('');
@@ -931,7 +936,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#b-upd').onclick = function () { openUpd(cur); };
   $('#b-qadd').onclick = function () { openQuote(cur, null); };
   function celebrate(b) {
-    var n = readThisYear().length; UI.toast('Finished! That\'s ' + plural(n, 'book') + ' this year.' + (n === S.goal ? ' Goal reached.' : ''), { ms: 5000 });
+    var n = readThisYear().length; UI.toast('Finished. That\'s ' + plural(n, 'book') + ' this year.' + (n === S.goal ? ' Goal reached.' : ''), { ms: 5000 });
     if (!b.rating && UI.top() === 'book') setTimeout(function () { var r = $('#b-rate'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
   }
 
@@ -1080,7 +1085,6 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var days = []; for (var i = 29; i >= 0; i--) { var k = ymd(new Date(Date.now() - i * DAY)); days.push({ label: String(parse(k).getDate()), v: 0, k: k, cls: i === 0 ? 'now' : '' }); }
     S.books.forEach(function (b) { b.sessions.forEach(function (s) { var k = ymd(new Date(s.t)), d = days.filter(function (x) { return x.k === k; })[0]; if (d) d.v += Math.max(0, s.to - s.from); }); });
     UI.bars($('#st-pages'), { items: days, height: 110, every: 7 });
-    var streak = 0; for (var j = days.length - 1; j >= 0; j--) { if (days[j].v > 0) streak++; else if (j < days.length - 1) break; }
     var tot = days.reduce(function (a, d) { return a + d.v; }, 0); $('#st-p-s').textContent = tot ? plural(tot, 'page') : '';
     var hist = [5, 4, 3, 2, 1].map(function (n) { return [n, read.filter(function (b) { return Math.floor(b.rating) === n; }).length]; }), mx = Math.max.apply(null, hist.map(function (h) { return h[1]; }).concat([1]));
     $('#st-rates').innerHTML = hist.map(function (h) { return '<div><span>' + '★★★★★'.slice(0, h[0]) + '</span><i><em style="width:' + (h[1] / mx * 100) + '%"></em></i><b>' + h[1] + '</b></div>'; }).join('');
@@ -1111,12 +1115,12 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     return '<svg viewBox="0 0 58 66" aria-hidden="true"><path d="M16 1h11l5 20H21z" fill="' + c + '" opacity=".75"/><path d="M42 1H31l-5 20h11z" fill="' + c + '"/><circle cx="29" cy="40" r="23" fill="' + c + '"/><circle cx="29" cy="40" r="18" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 2.5"/><text x="29" y="46" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="' + (txt.length > 2 ? 13 : 16) + '" fill="#fff">' + txt + '</text></svg>';
   }
   function renderMeds(rd) {
-    var x = { books: on('read').length, pages: on('read').reduce(function (a, b) { return a + (b.pages || 0); }, 0) + on('reading').reduce(function (a, b) { return a + (b.page || 0); }, 0), best: bestStreak(rd) }, got = 0, changed = false;
+    var x = { books: on('read').length, pages: on('read').reduce(function (a, b) { return a + (b.pages || 0); }, 0) + on('reading').reduce(function (a, b) { return a + (b.page || 0); }, 0), best: UI.streak(rd).best }, got = 0, changed = false;
     $('#st-meds').innerHTML = BADGES.map(function (m) { var g = m[4](x); if (g) { got++; if (!S.won[m[0]]) { S.won[m[0]] = ymd(); changed = true; } } return '<div class="bk-med' + (g ? ' on' : '') + '">' + medal(m[1], m[3], g) + m[2] + (g && S.won[m[0]] ? '<br><span style="font-weight:500;color:var(--ink3)">' + nice(parse(S.won[m[0]]), { day: 'numeric', month: 'short' }) + '</span>' : '') + '</div>'; }).join('');
     $('#st-b-s').textContent = got + ' of ' + BADGES.length; if (changed) save();
   }
 
-  /* ---------- the reading calendar (Bookly, Margins) ---------- */
+  /* ---------- the reading calendar ---------- */
   var CM = null;
   function openCal(k) { var d = k ? parse(k) : new Date(); CM = new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); UI.push('cal'); }
   function renderCal() {

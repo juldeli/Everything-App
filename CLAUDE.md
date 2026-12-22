@@ -29,12 +29,15 @@ npm run dev            # local dev server
 npm run build          # type-check, then build to dist/
 npm run check          # ten seconds, no browser: questions, every tool, the AI's shapes, the seal's text, old saved tools
 npm test               # everything below, needs a build first. Hours when the kit changed, minutes when it did not
+bash scripts/try.sh    # the same whole test in the cloud, its 40 parts side by side: about half an hour, free. Prints what came of it
+bash tests/part.sh     # the names of the parts; with a name after it, that one
 python3 tests/run.py --only-main|--only-logs|--only-live|--only-ai   # the walk, one part (add --shots for pictures)
 bash scripts/kit-build.sh             # builds the ready-made apps into kit/out (needed by the four below)
 python3 tests/apps.py APP APP         # taps every control of a ready-made app; no names walks all 67 pages (about 90 minutes)
 python3 tests/laws.py breaker|exam|sweep|same|all   # the laws of layout, and the test of the checker itself
+python3 tests/health.py               # what our health apps say, what each app sends to Claude, and all 32 opened with old saved data
 python3 tests/lint.py                 # the look check finds planted faults, and none on the ready-made apps
-python3 tests/escape.py               # 115 hostile apps against the seal, two browser engines (about 12 minutes)
+python3 tests/escape.py               # 116 hostile apps against the seal, two browser engines (about 12 minutes)
 python3 tests/sealed.py               # what a sealed app may still do
 npm run build:ios      # the iPhone app's pages into dist-ios and into ios/
 npm run old:keep       # before a deploy that changed the recipe files; commit the file it writes
@@ -60,7 +63,7 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 - **What each kind is asked** is one table (`src/lib/kinds.ts`). What brings people back to each kind is another (`src/lib/brings.ts`).
 - **Everything is kept on the phone** (`src/lib/store.ts`; on the iPhone also as files). `d:<id>` is what an app saved.
 - **The older tap builder** (`Builder.tsx`, `src/recipe/catalog.ts`) is for under 13s on the iPhone and for when there is no AI.
-- **The paywall is built and switched off** (`PAY_LIVE` in `src/lib/plan.ts`). **Test switches on a link:** `?pay=1` (with `&v=a|b|c|0`, `&runup=0`), `?found=1`, `?promise=1`, `?depth=0|1`, `?look=<ids>` or `look=all`, `?ask=1`, `?apple=1` (the App Store version, below), `?first=a|b|c` (three first screens to choose from, `&from=<kind>` for somebody sent by a video), `?rank=1` (suggestions ranked by a method), `?shelf=1` (the ready-made apps without the AI). They all go through `LINK` in `src/config.ts`, which is empty in the iPhone app (Apple 2.3.1 and 2.5.19: nothing hidden or dormant).
+- **The paywall is built and switched off** (`PAY_LIVE` in `src/lib/plan.ts`). **Test switches on a link:** `?pay=1` (with `&v=a|b|c|0`, and `&shop=`, `&as=`, `&keep=` for every case of buying: `docs/notes/paywall-and-phones.md`), `?found=1`, `?promise=1`, `?depth=0|1`, `?look=<ids>` or `look=all`, `?ask=1`, `?apple=1` (the App Store version, below), `?first=a|b|c` (three first screens to choose from, `&from=<kind>` for somebody sent by a video), `?rank=1` (suggestions ranked by a method), `?shelf=1` (the ready-made apps without the AI). They all go through `LINK` in `src/config.ts`, which is empty in the iPhone app (Apple 2.3.1 and 2.5.19: nothing hidden or dormant).
 
 ## The App Store version (since 0.86.0, 22 December 2026)
 
@@ -112,15 +115,15 @@ Apple approval is the top priority (Julian, 22 December, 01:51). An AI writes th
 
 **What our page does for an app** (`AppFrame.tsx`), each only as much as the app needs: phone numbers (`call`: a real tap, a plain number, the phone asks), keeping the screen on (`awake`), location (a question for each app in the iPhone app, and only our own running and golf apps can ask at all), the AI (a question for each app in the iPhone app, and only within 90 seconds of a tap; `?ask=1` shows both questions on the web), photos (our sheet, every time). A position never leaves inside a lookup or a question. What is sent to the AI about a fault never quotes the person's own words (`plainFault`, `plainErr`).
 
-**An app that freezes** is noted before it starts (`src/lib/guard.ts`) and shows as a still picture next time, so one bad app can never lock someone out of their library.
+**An app that freezes** is noted before it starts (`src/lib/guard.ts`) and shows as a still picture next time, so one bad app can never lock someone out of their library. On the iPhone the shell opens a new page by itself after ten silent seconds (`ios/App/App/SignOfLife.swift`).
 
 **Copying** is refused in a sealed frame by Chrome, so every Copy button failed on the web link; the lock falls back to the older way. In the kit: `UI.copy(text, 'Copied 12 entries')`, which says so only when it is true.
 
-**Tests:** `python3 tests/escape.py` opens 115 hostile apps through the real door in Chromium and WebKit; none may get out (`DIST=` a build, `--only=name,name`). `python3 tests/sealed.py` checks what an app may still do. `tests/ios/escape.html` tries the native bridge on a simulated iPhone in the cloud build, with the locks off (it must get out) and on. The quick check has the same tricks as text. A new way out goes in as a case first, then the fix. **Never put a hostile test app on the live server or in `kept`.** Playwright's `evaluate` counts as a tap: a test of "with no tap" must let the app's own timer act.
+**Tests:** `python3 tests/escape.py` opens 116 hostile apps through the real door in Chromium and WebKit; none may get out (`DIST=` a build, `--only=name,name`). `python3 tests/sealed.py` checks what an app may still do. `tests/ios/escape.html` tries the native bridge on a simulated iPhone in the cloud build, with the locks off (it must get out) and on. The quick check has the same tricks as text. A new way out goes in as a case first, then the fix. **Never put a hostile test app on the live server or in `kept`.** Playwright's `evaluate` counts as a tap: a test of "with no tap" must let the app's own timer act.
 
 ## This machine, and working with helpers
 
-- Two cores. Pictures and layout checks use an iPhone's fonts with `FONTCONFIG_FILE=/home/claude/sim/fonts.conf`. Playwright has Chromium and WebKit. `itunes.apple.com` and `mzstatic` answer from here (a 403 after a few quick searches); Supabase and github.io do not.
+- Two cores. Pictures and layout checks use an iPhone's fonts with `FONTCONFIG_FILE=tools/sim/fonts.conf`. Playwright has Chromium and WebKit. `itunes.apple.com` and `mzstatic` answer from here (a 403 after a few quick searches); Supabase and github.io do not.
 - One writer to `main` and to the live server. Each helper gets its own worktree and branch, a brief that names its one job, the files it may touch, what to hand back and when to stop, and never pushes, deploys, spends or writes to the database. Helpers cannot read the project docs (save what they need as files), and **WebFetch stops a helper dead until Julian approves it: tell them to use WebSearch or curl.**
 
 ## Where the rest is

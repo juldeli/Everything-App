@@ -363,7 +363,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Your usuals</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="sp-in">
       <div class="ui-head"><h1 class="ui-largetitle">Your usuals</h1></div>
-      <div class="ui-search sp-search" id="hs-sw"><span id="hs-sic"></span><input id="hs-q" type="search" placeholder="Search what you've bought" aria-label="Search what you've bought"></div>
+      <div class="ui-search sp-search" id="hs-sw"><span id="hs-sic"></span><input enterkeyhint="search" id="hs-q" type="search" placeholder="Search what you've bought" aria-label="Search what you've bought"></div>
       <div class="sp-seg"><div class="ui-seg" id="hs-seg"><button type="button" data-v="often">How often</button><button type="button" data-v="az">A to Z</button><button type="button" data-v="aisle">By aisle</button></div></div>
       <div id="hs-body"></div>
       <div style="height:40px"></div>
@@ -755,7 +755,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     'milk': ['Semi-skimmed', 'Whole', 'Skimmed', 'Lactose-free'], 'oat milk': ['Barista', 'Unsweetened', 'Organic'], 'bread': ['White', 'Wholemeal', 'Seeded', 'Sourdough', 'Gluten-free'], 'egg': ['Free-range', 'Large', 'Medium', 'Organic'],
     'butter': ['Salted', 'Unsalted', 'Spreadable'], 'cheese': ['Cheddar', 'Mozzarella', 'Feta', 'Grated'], 'yoghurt': ['Greek', 'Natural', 'Fruit', 'For the kids'], 'cream': ['Double', 'Single', 'Whipping', 'Crème fraîche'],
     'chicken': ['Breasts', 'Thighs', 'Whole', 'Drumsticks'], 'mince': ['Beef', 'Lean beef', 'Turkey', 'Plant-based'], 'sausage': ['Pork', 'Veggie', 'Chipolatas'], 'bacon': ['Smoked', 'Unsmoked', 'Streaky', 'Back'],
-    'pasta': ['Penne', 'Spaghetti', 'Fusilli', 'Lasagne sheets'], 'rice': ['Basmati', 'Long grain', 'Brown', 'Microwave'], 'potato': ['Baking', 'Baby', 'For mash', 'For roasting'], 'apple': ['Gala', 'Pink Lady', 'Braeburn', 'Granny Smith'],
+    'pasta': ['Penne', 'Spaghetti', 'Fusilli', 'Lasagne sheets'], 'rice': ['Basmati', 'Long grain', 'Brown', 'Microwave'], 'potato': ['Baking', 'Baby', 'For mash', 'For roasting'], 'apple': ['Gala', 'Cox', 'Braeburn', 'Granny Smith'],
     'tomato': ['Cherry', 'On the vine', 'Plum'], 'onion': ['Brown', 'Red', 'Spring'], 'pepper': ['Red', 'Mixed', 'Green'], 'coffee': ['Ground', 'Beans', 'Instant', 'Pods'], 'tea': ['Breakfast', 'Green', 'Decaf', 'Peppermint'],
     'orange juice': ['Smooth', 'With bits', 'Not from concentrate'], 'water': ['Still', 'Sparkling'], 'wine': ['Red', 'White', 'Rosé', 'Fizz'], 'crisp': ['Multipack', 'Sharing bag', 'Lightly salted'],
     'toilet roll': ['9 rolls', '12 rolls', 'Quilted', 'Recycled'], 'nappy': ['Size 2', 'Size 3', 'Size 4', 'Size 5', 'Pants'], 'dog food': ['Dry', 'Wet', 'Puppy'], 'cat food': ['Dry', 'Pouches', 'Kitten'],
@@ -1253,9 +1253,9 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var shops = recentShops(), shop0 = l.shop || ((S.trips.filter(function (t) { return t.list === l.id && t.shop; })[0] || {}).shop) || '', est = sum(bk);
     FN = { keep: true };
     $('#fn-body').innerHTML = '<div class="sp-fin">' + RECEIPT + '<div><b>' + bk.length + (bk.length === 1 ? ' thing' : ' things') + '</b><small>in the basket from ' + esc(l.name) + '</small></div></div>' +
-      '<span class="sp-lab">Where you shopped</span><input class="ui-input" id="fn-shop" type="text" maxlength="40" placeholder="The shop’s name, if you like" value="' + esc(shop0) + '">' +
+      '<span class="sp-lab">Where you shopped</span><input enterkeyhint="done" class="ui-input" id="fn-shop" type="text" maxlength="40" placeholder="The shop’s name, if you like" value="' + esc(shop0) + '">' +
       (shops.length ? '<div class="ui-chips" style="margin-top:10px" id="fn-shops">' + shops.map(function (s) { return '<button class="ui-chip' + (s === shop0 ? ' on' : '') + '" type="button" data-shop="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '') +
-      '<div id="fn-spent-sec" data-f="prices"><span class="sp-lab">What you spent</span><div class="sp-big"><span>' + S.cur$ + '</span><input id="fn-spent" type="text" inputmode="decimal" placeholder="0.00" aria-label="What you spent"></div>' + (est ? '<p class="sp-note">About ' + money(est) + ' from your prices. <button type="button" id="fn-use">Use it</button></p>' : '<p class="sp-note">From your receipt, if you like.</p>') + '</div>' +
+      '<div id="fn-spent-sec" data-f="prices"><span class="sp-lab">What you spent</span><div class="sp-big"><span>' + S.cur$ + '</span><input enterkeyhint="done" id="fn-spent" type="text" inputmode="decimal" placeholder="0.00" aria-label="What you spent"></div>' + (est ? '<p class="sp-note">About ' + money(est) + ' from your prices. <button type="button" id="fn-use">Use it</button></p>' : '<p class="sp-note">From your receipt, if you like.</p>') + '</div>' +
       (it.length ? '<div class="ui-list sp-inlist" style="margin-top:22px"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Keep what you didn’t get</span><span class="ui-row-sub">' + it.length + (it.length === 1 ? ' thing stays' : ' things stay') + ' on your list</span></span><button class="ui-switch" type="button" role="switch" id="fn-keep" aria-label="Keep what you didn’t get"></button></div></div>' : '') +
       '<div style="height:12px"></div>';
     $$('#fn-shops [data-shop]').forEach(function (b) { b.onclick = function () { $('#fn-shop').value = b.getAttribute('data-shop'); $$('#fn-shops .ui-chip').forEach(function (c) { c.classList.toggle('on', c === b); }); }; });
@@ -1316,13 +1316,13 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     $('#i-t').textContent = x.name;
     var others = inBk ? [] : S.lists.filter(function (l) { return l.id !== S.cur; }), lp = lastPrice(x.name);
     $('#i-body').innerHTML = '<div id="i-photo-sec" data-f="photos"><div class="sp-phrow" id="i-ph"></div></div>' +
-      '<span class="sp-lab">Name</span><input class="ui-input" id="i-name" type="text" maxlength="40" aria-label="Name" value="' + esc(x.name) + '">' +
+      '<span class="sp-lab">Name</span><input enterkeyhint="done" class="ui-input" id="i-name" type="text" maxlength="40" aria-label="Name" value="' + esc(x.name) + '">' +
       '<span class="sp-lab">How many</span><div class="sp-qty"><div class="ui-stepper"><button type="button" id="i-minus" aria-label="Fewer">' + icon('minus') + '</button><span id="i-q"></span><button type="button" id="i-plus" aria-label="More">' + icon('add') + '</button></div><small id="i-qs"></small></div>' +
       '<div class="ui-chips scroll sp-units" id="i-units"></div>' +
-      '<input class="ui-input" id="i-amt" type="text" maxlength="30" placeholder="Or say it: a big one, enough for four" style="margin-top:10px" value="' + esc(IF.text) + '" aria-label="How much, in your words">' +
+      '<input enterkeyhint="done" class="ui-input" id="i-amt" type="text" maxlength="30" placeholder="Or say it: a big one, enough for four" style="margin-top:10px" value="' + esc(IF.text) + '" aria-label="How much, in your words">' +
       '<div id="i-spec-sec"><span class="sp-lab">Which one?</span><div class="ui-chips sp-specs" id="i-specs"></div></div>' +
-      '<span class="sp-lab">Note</span><input class="ui-input" id="i-note" type="text" maxlength="80" placeholder="The ripe ones, the big bag…" value="' + esc(IF.note) + '" aria-label="Note">' +
-      '<div id="i-price-sec" data-f="prices"><span class="sp-lab" id="i-plab">Price</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input class="ui-input" id="i-p" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price" value="' + (x.p != null ? x.p.toFixed(2) : '') + '"></div><div class="ui-seg sp-pe" id="i-pe"><button type="button" data-v="0">For all of it</button><button type="button" data-v="1" id="i-pe1">Each</button></div>' + (lp ? '<p class="sp-was">Last time <b>' + priceWord(lp.v, lp.pe) + '</b>' + (lp.shop ? ' at ' + esc(lp.shop) : '') + ', ' + dateLine(lp.d) + '</p>' : '') + '</div>' +
+      '<span class="sp-lab">Note</span><input enterkeyhint="done" class="ui-input" id="i-note" type="text" maxlength="80" placeholder="The ripe ones, the big bag…" value="' + esc(IF.note) + '" aria-label="Note">' +
+      '<div id="i-price-sec" data-f="prices"><span class="sp-lab" id="i-plab">Price</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="i-p" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price" value="' + (x.p != null ? x.p.toFixed(2) : '') + '"></div><div class="ui-seg sp-pe" id="i-pe"><button type="button" data-v="0">For all of it</button><button type="button" data-v="1" id="i-pe1">Each</button></div>' + (lp ? '<p class="sp-was">Last time <b>' + priceWord(lp.v, lp.pe) + '</b>' + (lp.shop ? ' at ' + esc(lp.shop) : '') + ', ' + dateLine(lp.d) + '</p>' : '') + '</div>' +
       '<span class="sp-lab">Aisle</span><div class="ui-chips sp-cats" id="i-cats"></div>' +
       '<div id="i-fav-sec" data-f="recent"><div class="ui-list sp-inlist" style="margin-top:20px"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">One of your usuals</span><span class="ui-row-sub">Kept at the top of your usuals</span></span><button class="ui-switch" type="button" role="switch" id="i-fav" aria-label="One of your usuals"></button></div></div></div>' +
       (others.length ? '<div id="i-move-sec" data-f="lists"><span class="sp-lab">Move it to another list</span><div class="ui-chips sp-move" id="i-move">' + others.map(function (l) { return '<button class="ui-chip" type="button" data-mv="' + l.id + '"><em style="background:' + LCOLS[l.col || 0] + '"></em>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
@@ -1417,10 +1417,10 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     LE = { id: id, col: l ? (l.col || 0) : S.lists.length % LCOLS.length, pic: l ? (l.pic || 'cart') : 'cart', card: l ? (l.card || '') : '', order: (l && Array.isArray(l.order) && l.order.length ? l.order : CATS.map(function (c) { return c.id; })).slice() };
     CATS.forEach(function (c) { if (LE.order.indexOf(c.id) < 0) LE.order.push(c.id); });
     $('#le-t').textContent = l ? 'This list' : 'New list';
-    $('#le-body').innerHTML = '<span class="sp-lab">Name</span><input class="ui-input" id="le-name" type="text" maxlength="30" placeholder="Big shop, Party, Chemist…" aria-label="Name" value="' + esc(l ? l.name : '') + '">' +
+    $('#le-body').innerHTML = '<span class="sp-lab">Name</span><input enterkeyhint="done" class="ui-input" id="le-name" type="text" maxlength="30" placeholder="Big shop, Party, Chemist…" aria-label="Name" value="' + esc(l ? l.name : '') + '">' +
       '<div data-f="lists"><span class="sp-lab">Colour</span><div class="sp-cols" id="le-cols"></div><span class="sp-lab">Picture</span><div class="sp-pics" id="le-pics"></div></div>' +
-      '<span class="sp-lab">Where you shop</span><input class="ui-input" id="le-shop" type="text" maxlength="40" placeholder="The shop’s name, if you like" aria-label="Where you shop" value="' + esc(l ? l.shop || '' : '') + '">' +
-      '<div id="le-budget-sec" data-f="prices"><span class="sp-lab">Budget for a shop</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input class="ui-input" id="le-budget" type="text" inputmode="decimal" placeholder="No budget" aria-label="Budget" value="' + (l && l.budget ? l.budget : '') + '"></div><p class="sp-note">Your total shows against it as you go round.</p></div>' +
+      '<span class="sp-lab">Where you shop</span><input enterkeyhint="done" class="ui-input" id="le-shop" type="text" maxlength="40" placeholder="The shop’s name, if you like" aria-label="Where you shop" value="' + esc(l ? l.shop || '' : '') + '">' +
+      '<div id="le-budget-sec" data-f="prices"><span class="sp-lab">Budget for a shop</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="le-budget" type="text" inputmode="decimal" placeholder="No budget" aria-label="Budget" value="' + (l && l.budget ? l.budget : '') + '"></div><p class="sp-note">Your total shows against it as you go round.</p></div>' +
       '<div id="le-card-sec" data-f="cards"><span class="sp-lab">Loyalty card</span><div class="ui-chips" id="le-card"></div></div>' +
       '<span class="sp-lab">Your shop’s aisle order</span><p class="sp-note" style="margin:0 0 10px">Put the aisles in the order you walk round, and your list follows it.</p><div class="sp-order" id="le-order"></div><button class="ui-btn plain" type="button" id="le-reset" style="margin-top:6px">Back to the usual order</button>' +
       '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn gray block" type="button" id="le-del" style="color:var(--bad)">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
@@ -1475,7 +1475,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var canRead = !!(host && host.photo && host.ai);
     $('#p-body').innerHTML = '<textarea id="p-text" placeholder="One thing on each line, or paste a recipe’s ingredients" aria-label="What you need"></textarea>' +
       (canRead ? '<button class="ui-btn gray block" type="button" id="p-photo" style="margin-top:10px">' + icon('camera') + '<span>Read a photo of a list or recipe</span></button><p class="sp-note" id="p-msg"></p>' : '') +
-      '<span class="sp-lab">What’s it for?</span><input class="ui-input" id="p-for" type="text" maxlength="40" placeholder="Sunday roast, a birthday… if you like" aria-label="What it’s for">' +
+      '<span class="sp-lab">What’s it for?</span><input enterkeyhint="done" class="ui-input" id="p-for" type="text" maxlength="40" placeholder="Sunday roast, a birthday… if you like" aria-label="What it’s for">' +
       '<div id="p-prev"></div><div style="height:12px"></div>';
     $('#p-text').value = text || '';
     $('#p-text').oninput = function () { clearTimeout(pvT); pvT = setTimeout(preview, 180); };
@@ -1503,12 +1503,14 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   async function readPhoto() {
     var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
     var msg = $('#p-msg'); msg.textContent = 'Reading it…'; var r = null;
-    try { r = await host.ai('This is a photo of a shopping list or a recipe. Write out the things to buy, one on each line, with any amounts, like "2 tins chopped tomatoes". For a recipe, list its ingredients. Answer as JSON: {"lines": ["..."]}', { photo: p, json: true, max: 700 }); } catch (e) { r = null; }
-    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { lines: String(r).split('\n') }; } }
+    // One of the phone's own jobs (22 December 2026): the photo goes, and nothing else.
+    try { r = await host.ai('', { job: 'read', what: 'list', photo: p }); } catch (e) { r = null; }
+    if (r && r.no) { msg.textContent = r.no; return; }
+    if (!r) { msg.textContent = 'Nothing was read. Try again, or type it.'; return; }
     var lines = r && Array.isArray(r.lines) ? r.lines.map(String).filter(function (s) { return s.trim(); }).slice(0, 80) : [];
     if (!lines.length) { msg.textContent = 'Couldn’t read anything there. Try again in good light, or type it.'; return; }
     var t = $('#p-text'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + lines.join('\n');
-    msg.textContent = 'Read ' + lines.length + (lines.length === 1 ? ' thing' : ' things') + '. Check them below.'; preview();
+    msg.textContent = lines.length + (lines.length === 1 ? ' thing' : ' things') + ', read by AI, so it can be wrong. Check below.'; preview();
   }
   $('#p-add').onclick = function () {
     var sel = PV.filter(function (v) { return v.on; });
@@ -1679,9 +1681,9 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     $('#tp-t').textContent = t ? (t.shop || 'A shop') : 'Add a shop';
     var shops = recentShops();
     $('#tp-body').innerHTML = '<span class="sp-lab">When</span><input class="ui-input" id="tp-d" type="date" value="' + isoOf(t ? t.d : Date.now()) + '" max="' + isoOf(Date.now()) + '" aria-label="When">' +
-      '<span class="sp-lab">Where</span><input class="ui-input" id="tp-shop" type="text" maxlength="40" placeholder="The shop’s name" value="' + esc(t ? t.shop : (L().shop || '')) + '" aria-label="Where">' +
+      '<span class="sp-lab">Where</span><input enterkeyhint="done" class="ui-input" id="tp-shop" type="text" maxlength="40" placeholder="The shop’s name" value="' + esc(t ? t.shop : (L().shop || '')) + '" aria-label="Where">' +
       (shops.length ? '<div class="ui-chips" style="margin-top:10px" id="tp-shops">' + shops.map(function (s) { return '<button class="ui-chip" type="button" data-shop="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '') +
-      '<span class="sp-lab">What you spent</span><div class="sp-big"><span>' + S.cur$ + '</span><input id="tp-v" type="text" inputmode="decimal" placeholder="0.00" value="' + (t && t.spent != null ? t.spent.toFixed(2) : '') + '" aria-label="What you spent"></div>' +
+      '<span class="sp-lab">What you spent</span><div class="sp-big"><span>' + S.cur$ + '</span><input enterkeyhint="done" id="tp-v" type="text" inputmode="decimal" placeholder="0.00" value="' + (t && t.spent != null ? t.spent.toFixed(2) : '') + '" aria-label="What you spent"></div>' +
       (t && t.est ? '<p class="sp-note">Worked out from your prices. Change it to what your receipt says.</p>' : '') +
       (t && arr(t.items).length ? '<span class="sp-lab">What you got</span><p class="sp-note" style="margin:0">' + esc(t.items.join(', ')) + '</p>' : '') +
       (t ? '<button class="ui-btn gray block" type="button" id="tp-del" style="margin-top:22px;color:var(--bad)">Delete this shop</button>' : '') + '<div style="height:12px"></div>';
@@ -1745,8 +1747,8 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var c = id ? S.cards.filter(function (x) { return x.id === id; })[0] : null, canRead = !!(host && host.photo && host.ai);
     CF = { id: id, col: c ? (c.col || 0) : (S.cards.length + 2) % LCOLS.length, after: after || null };
     $('#cf-t').textContent = c ? c.shop : 'New card';
-    $('#cf-body').innerHTML = '<span class="sp-lab">Shop</span><input class="ui-input" id="cf-shop" type="text" maxlength="30" placeholder="The shop’s name" aria-label="Shop" value="' + esc(c ? c.shop : '') + '">' +
-      '<span class="sp-lab">Card number</span><input class="ui-input" id="cf-num" type="text" inputmode="numeric" maxlength="44" placeholder="The number on the card" aria-label="Card number" value="' + esc(c ? c.num : '') + '">' +
+    $('#cf-body').innerHTML = '<span class="sp-lab">Shop</span><input enterkeyhint="done" class="ui-input" id="cf-shop" type="text" maxlength="30" placeholder="The shop’s name" aria-label="Shop" value="' + esc(c ? c.shop : '') + '">' +
+      '<span class="sp-lab">Number on the card</span><input enterkeyhint="done" class="ui-input" id="cf-num" type="text" inputmode="numeric" maxlength="44" placeholder="Under the barcode" aria-label="Number on the card" value="' + esc(c ? c.num : '') + '">' +
       (canRead ? '<button class="ui-btn gray block" type="button" id="cf-read" style="margin-top:10px">' + icon('camera') + '<span>Read it from a photo of the card</span></button><p class="sp-note" id="cf-msg"></p>' : '') +
       '<span class="sp-lab">Colour</span><div class="sp-cols" id="cf-cols"></div>' +
       (c ? '<button class="ui-btn gray block" type="button" id="cf-del" style="margin-top:24px;color:var(--bad)">Delete this card</button>' : '') + '<div style="height:12px"></div>';
@@ -1755,11 +1757,13 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var rd = $('#cf-read'); if (rd) rd.onclick = async function () {
       var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
       var msg = $('#cf-msg'); msg.textContent = 'Reading the card…'; var r = null;
-      try { r = await host.ai('This is a photo of a loyalty card. Read its card number, usually printed under the barcode. Answer as JSON: {"number": "the number with no spaces, or an empty string if you cannot read it"}', { photo: p, json: true, max: 120 }); } catch (e) { r = null; }
-      if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { number: r }; } }
-      var n = String(r && (r.number || r.text) || '').replace(/[^0-9A-Za-z]/g, '');
+      try { r = await host.ai('', { job: 'read', what: 'number', photo: p }); } catch (e) { r = null; }
+      if (r && r.no) { msg.textContent = r.no; return; }
+      if (!r) { msg.textContent = 'Nothing was read. Try again, or type it.'; return; }
+      // the longest line with a number in it: the shop's name may be read as well. number is how the answer came before.
+      var n = [r.number].concat(r.lines || []).map(function (x) { return String(x || '').replace(/[^0-9A-Za-z]/g, ''); }).filter(function (x) { return /\d{4}/.test(x); }).sort(function (a, b) { return b.length - a.length; })[0] || '';
       if (n.length < 4) { msg.textContent = 'Couldn’t read the number. Try again in good light, or type it.'; return; }
-      $('#cf-num').value = n; msg.textContent = 'Check it matches your card.';
+      $('#cf-num').value = n; msg.textContent = 'Read by AI, so it can be wrong. Check it matches your card.';
     };
     var dl = $('#cf-del'); if (dl) dl.onclick = function () {
       var i = S.cards.indexOf(c); if (i < 0) return; var linked = S.lists.filter(function (l) { return l.card === c.id; });

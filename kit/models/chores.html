@@ -36,7 +36,7 @@ MODEL: NatWest Rooster Money, GoHenry, Joon, Homey, Chorsee, Neat Kid, S'moresUp
 {
 "id": "prog",
 "label": "Progress and badges",
-"say": "Stars each week, days in a row and badges to earn",
+"say": "Stars each week, how many jobs get done and badges to earn",
 "icon": "trophy",
 "hide": "[data-tab=prog]"
 },
@@ -134,7 +134,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
 .ch-all b { display: block; font: 800 22px/28px var(--ui-display); }
 .ch-all p { margin: 4px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .ch-done { display: flex; align-items: center; gap: 14px; margin: 14px var(--side) 0; padding: 14px 16px; border-radius: 22px; background: color-mix(in srgb, var(--star) 22%, var(--surface)); }
-.ch-done svg { width: 56px; height: 56px; flex: none; }
+.ch-done svg { width: 56px; height: 56px; flex: none; color: var(--star); }
 .ch-done b { display: block; font: 800 20px/25px var(--ui-display); }
 .ch-done span { display: block; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .ch-fam { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
@@ -313,7 +313,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
 .ch-kmh { margin: 18px 0 10px; font: 800 18px/23px var(--ui-display); }
 .ch-kmh:first-child { margin-top: 0; }
 .ch-kmdone { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 10px 8px; }
-.ch-kmdone svg { width: 110px; height: 110px; }
+.ch-kmdone svg { width: 110px; height: 110px; color: var(--star); }
 .ch-kmdone b { font: 800 26px/31px var(--ui-display); }
 .ch-kmdone span { font: 600 16px/21px var(--ui-font); color: var(--ink2); }
 
@@ -477,7 +477,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="k-cancel">Cancel</button><h2 id="k-t">Add a child</h2><button class="ui-navbtn strong" type="button" id="k-save">Add</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="k-name" type="text" maxlength="20" placeholder="Their name">
+    <input enterkeyhint="done" class="ui-input" id="k-name" type="text" maxlength="20" placeholder="Their name">
     <span class="ch-lab">Pick a face</span>
     <div class="ch-faces" id="k-faces"></div>
     <button class="ui-btn gray block" type="button" id="k-photo" style="margin-top:12px" hidden>Use a photo instead</button>
@@ -493,7 +493,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="j-cancel">Cancel</button><h2 id="j-t">Add a chore</h2><button class="ui-navbtn strong" type="button" id="j-save">Add</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="j-name" type="text" maxlength="30" placeholder="Make your bed, feed the cat…">
+    <input enterkeyhint="done" class="ui-input" id="j-name" type="text" maxlength="30" placeholder="Make your bed, feed the cat…">
     <div id="j-ideasw"><div class="ch-pick" id="j-ideas" style="margin-top:10px"></div><button class="ui-btn plain" type="button" id="j-more" style="padding:0;margin-top:6px">More ideas by age</button></div>
     <span class="ch-lab">Picture</span>
     <div class="ch-icons" id="j-icons"></div>
@@ -532,7 +532,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     <div id="g-whow"><span class="ch-lab" style="margin-top:4px">To</span><div class="ch-pick" id="g-who"></div></div>
     <span class="ch-lab">What for</span>
     <div class="ch-pick" id="g-why"></div>
-    <input class="ui-input" id="g-own" type="text" maxlength="40" placeholder="Or in your own words" style="margin-top:10px">
+    <input enterkeyhint="done" class="ui-input" id="g-own" type="text" maxlength="40" placeholder="Or in your own words" style="margin-top:10px">
     <span class="ch-lab">How many</span>
     <div class="ch-stars" id="g-n"></div>
     <div style="height:18px"></div>
@@ -544,7 +544,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="w-cancel">Cancel</button><h2 id="w-t">Add a reward</h2><button class="ui-navbtn strong" type="button" id="w-save">Add</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="w-name" type="text" maxlength="30" placeholder="Pick the film, a trip to the park…">
+    <input enterkeyhint="done" class="ui-input" id="w-name" type="text" maxlength="30" placeholder="Pick the film, a trip to the park…">
     <div class="ch-pick" id="w-ideas" style="margin-top:10px"></div>
     <span class="ch-lab">Picture</span>
     <div class="ch-icons" id="w-icons"></div>
@@ -565,10 +565,10 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     <div class="ui-seg" id="m-kind"><button type="button" data-k="add">Money in</button><button type="button" data-k="spend">Spent</button><button type="button" data-k="cash">Paid out</button></div>
     <p class="ui-muted" id="m-say" style="margin:10px 2px 0;font:500 14px/19px var(--ui-font)"></p>
     <span class="ch-lab">How much</span>
-    <div class="ch-amt"><span>£</span><input id="m-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="How much"></div>
+    <div class="ch-amt"><span>£</span><input enterkeyhint="done" id="m-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="How much"></div>
     <div class="ch-pick" id="m-chips" style="margin-top:10px"></div>
     <span class="ch-lab">What for</span>
-    <input class="ui-input" id="m-note" type="text" maxlength="40" placeholder="Birthday money from Gran">
+    <input enterkeyhint="done" class="ui-input" id="m-note" type="text" maxlength="40" placeholder="Birthday money from Gran">
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -579,7 +579,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-allow">Cancel</button><h2 id="a-t">Pocket money</h2><button class="ui-navbtn strong" type="button" id="a-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="ch-lab" style="margin-top:4px">Each week</span>
-    <div class="ch-amt"><span>£</span><input id="a-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Pocket money each week"></div>
+    <div class="ch-amt"><span>£</span><input enterkeyhint="done" id="a-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Pocket money each week"></div>
     <div class="ch-pick" id="a-chips" style="margin-top:10px"></div>
     <span class="ch-lab">Paid on</span>
     <div class="ch-wd" id="a-day"></div>
@@ -593,9 +593,9 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-jar">Cancel</button><h2 id="b-t">Saving for</h2><button class="ui-navbtn strong" type="button" id="b-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="b-name" type="text" maxlength="24" placeholder="New bike, Lego set…">
+    <input enterkeyhint="done" class="ui-input" id="b-name" type="text" maxlength="24" placeholder="New bike, roller skates…">
     <span class="ch-lab">It costs</span>
-    <div class="ch-amt"><span>£</span><input id="b-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="It costs"></div>
+    <div class="ch-amt"><span>£</span><input enterkeyhint="done" id="b-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="It costs"></div>
     <div id="b-movew"><span class="ch-lab">Put money in or take it out</span><div class="ch-pick" id="b-move"></div></div>
     <button class="ui-btn gray block" type="button" id="b-del" style="margin-top:20px;color:var(--bad)">Delete this jar</button>
     <div style="height:18px"></div>
@@ -607,7 +607,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-off">Cancel</button><h2>Days off</h2><button class="ui-navbtn strong" type="button" id="o-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <p class="ui-muted" style="margin:0 2px;font:500 15px/20px var(--ui-font)">Nothing is due on days off, and a run of days stays unbroken.</p>
+    <p class="ui-muted" style="margin:0 2px;font:500 15px/20px var(--ui-font)">Nothing is due on days off, and nothing counts as missed.</p>
     <span class="ch-lab">From</span>
     <input class="ui-input" id="o-from" type="date">
     <span class="ch-lab">Until</span>
@@ -697,8 +697,6 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     return '<svg class="ch-av" viewBox="0 0 100 100" style="width:' + (size || 100) + '%;height:' + (size || 100) + '%" aria-hidden="true">' + e + '<circle cx="50" cy="54" r="34" fill="' + f.head + '"' + (f.id === 'rabbit' || f.id === 'panda' ? ' stroke="#e6e0d8" stroke-width="1.5"' : '') + '/>' + (f.owl ? '<path d="M24 40 Q50 26 76 40 L76 70 Q50 92 24 70 Z" fill="' + f.earIn + '" opacity=".5"/>' : '') + (live ? '<g class="ui-blink" style="animation-delay:-' + live + 's">' + eyes + '</g>' : eyes) + mouth + (f.owl ? '' : cheeks) + '</svg>';
   }
   var avatar = function (k, size, live) { return k.photo ? '<img class="ch-av-ph" alt="" src="' + k.photo + '">' : face(k.face, size || 92, live); };
-  // a flame for days in a row (S'moresUp's streak)
-  var FLAME = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c4 10 16 16 16 32a16 16 0 0 1-32 0c0-8 4-13 8-17 0 6 3 9 6 10-2-8 0-17 2-25z" fill="#ff7a1a"/><path d="M32 30c3 5 9 8 9 15a9 9 0 0 1-18 0c0-5 3-8 5-10 0 3 2 5 3 5-1-4 0-7 1-10z" fill="#ffd166"/></svg>';
   // badges: a medal in the badge's colour with its picture
   function medal(c, ic, on) {
     return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 4h10l4 14-9 4zM44 4H34l-4 14 9 4z" fill="' + (on ? '#e64980' : '#c7c7cc') + '"/><path d="M24 4h4l3 12M40 4h-4l-3 12" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/><circle cx="32" cy="38" r="20" fill="' + c + '"/><circle cx="32" cy="38" r="15" fill="#fff" fill-opacity=".25"/><circle cx="32" cy="38" r="20" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"/><g transform="translate(20 26)" style="color:#fff">' + (ICONS[ic] || RIC[ic] || STAR).replace('<svg', '<svg width="24" height="24"') + '</g></svg>';
@@ -744,7 +742,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   /* ---------- what is due, and whose turn it is ---------- */
   var isOff = function (k) { return !!(S.off && S.off.from && k >= S.off.from && k <= (S.off.to || S.off.from)); };
   var dueOn = function (j, k) { return (j.days || [0, 1, 2, 3, 4, 5, 6]).indexOf(parse(k).getDay()) >= 0 && !isOff(k) && (!j.made || k >= j.made); };
-  // Taking turns (Chorsee's rotate): by each day it is due, or each week
+  // Taking turns: by each day it is due, or each week
   var TURNC = {};
   function turnOf(j, k) {
     var ck = j.id + k + (j.turn ? (j.turn.kids || []).join() + j.turn.every + j.turn.from : '') + (S.off ? S.off.from + S.off.to : '') + (j.days || []).join();
@@ -776,20 +774,16 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   var starsOf = function (kid) { return earnedStars(kid) - spentStars(kid); };
   // what a day asked of a child: done of due (up for grabs left out)
   function dayOf(kid, k) { var js = jobsFor(kid, k); return { due: js.length, done: js.filter(function (j) { return isDone(j, kid, k); }).length, wait: js.filter(function (j) { return isWait(j, kid, k); }).length }; }
-  // days in a row with every job done (days off and days with nothing due are skipped, not broken)
-  function streakOf(kid) {
-    var k = today(), n = 0, guard = 0, d0 = dayOf(kid, k);
-    if (!(d0.due && d0.done === d0.due)) k = add(k, -1);
-    while (guard++ < 400) { var d = dayOf(kid, k); if (isOff(k) || !d.due) { k = add(k, -1); if (guard > 60 && !n) break; continue; } if (d.done < d.due) break; n++; k = add(k, -1); }
-    return n;
-  }
+  // On how many days this week every job was done (22 December 2026). It adds up and never goes back to nothing: jobs come
+  // round on their own days, and one missed evening should not cost a child what they had earned.
+  function fullDays(kid) { var n = 0, td = today(), w0 = weekOf(td); for (var i = 0; i < 7; i++) { var k = add(w0, i); if (k > td) break; var d = dayOf(kid, k); if (d.due && d.done === d.due) n++; } return n; }
 
   /* ---------- pocket money: a balance for each child ---------- */
   function choreMoney(kid, from, to) { var n = 0; eachDone(function (k, jid, kd, e) { if (kd === kid && e.st !== 'wait' && (!from || k >= from) && (!to || k <= to)) n += e.m || 0; }); return n; }
   var ledOf = function (kid) { return S.led.filter(function (l) { return l.kid === kid; }); };
   var inJar = function (jar) { return -S.led.filter(function (l) { return l.k === 'jar' && l.jar === jar.id; }).reduce(function (a, l) { return a + l.amt; }, 0); };
   var balanceOf = function (kid) { return Math.round((choreMoney(kid) + ledOf(kid).reduce(function (a, l) { return a + l.amt; }, 0)) * 100) / 100; };
-  // the weekly pocket money, added on its day (GoHenry's allowance; "only for jobs done" is Chores & Allowance Bot's)
+  // the weekly pocket money, added on its day
   function nextPay(kid) { var a = S.allow[kid]; if (!a || !a.amt) return null; var d = new Date(); for (var i = 0; i < 8; i++) { var k = ymd(d); if (d.getDay() === a.day && k > (a.from || '') && !ledOf(kid).some(function (l) { return l.k === 'allow' && l.wk === k; })) return k; d.setDate(d.getDate() + 1); } return null; }
   function payFor(kid, k) {
     var a = S.allow[kid]; if (!a || !a.amt) return 0; if (!a.prop) return a.amt;
@@ -846,12 +840,12 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     S.spent = [{ id: uid(), kid: M, rid: S.rews[0].id, t: 'Pick the film', stars: 10, at: Date.now() - 6 * DAY }, { id: uid(), kid: L, rid: S.rews[1].id, t: '30 minutes more screen time', stars: 8, at: Date.now() - 3 * DAY }, { id: uid(), kid: M, rid: S.rews[3].id, t: 'Bake a cake together', stars: 20, at: Date.now() - 16 * DAY }];
     S.kids[0].goal = S.rews[4].id; S.kids[1].goal = S.rews[2].id;
     S.allow[M] = { amt: 3, day: 6, prop: false, from: add(td, -26) }; S.allow[L] = { amt: 2, day: 6, prop: false, from: add(td, -26) };
-    S.jars = [{ id: uid(), kid: M, t: 'New bike', target: 60, ic: 'car' }, { id: uid(), kid: L, t: 'Lego set', target: 25, ic: 'toy' }];
+    S.jars = [{ id: uid(), kid: M, t: 'New bike', target: 60, ic: 'car' }, { id: uid(), kid: L, t: 'Roller skates', target: 25, ic: 'toy' }];
     S.led.push({ id: uid(), kid: M, at: Date.now() - 12 * DAY, amt: 10, k: 'add', t: 'Birthday money from Gran' });
     S.led.push({ id: uid(), kid: M, at: Date.now() - 11 * DAY, amt: -12, k: 'jar', jar: S.jars[0].id, t: 'Saved in New bike' });
     S.led.push({ id: uid(), kid: M, at: Date.now() - 4 * DAY, amt: -6, k: 'jar', jar: S.jars[0].id, t: 'Saved in New bike' });
     S.led.push({ id: uid(), kid: L, at: Date.now() - 5 * DAY, amt: -1.5, k: 'spend', t: 'Football stickers' });
-    S.led.push({ id: uid(), kid: L, at: Date.now() - 8 * DAY, amt: -6, k: 'jar', jar: S.jars[1].id, t: 'Saved in Lego set' });
+    S.led.push({ id: uid(), kid: L, at: Date.now() - 8 * DAY, amt: -6, k: 'jar', jar: S.jars[1].id, t: 'Saved in Roller skates' });
     S.led.push({ id: uid(), kid: M, at: Date.now() - 9 * DAY, amt: -2, k: 'cash', t: 'Paid out' });
     save();
   }
@@ -863,7 +857,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   function kidsRow(el, all) {
     var td = today();
     $(el).innerHTML = (all && S.kids.length > 1 ? '<button class="ch-kid' + (SEL === 'all' ? ' on' : '') + '" type="button" data-k="all" aria-pressed="' + (SEL === 'all') + '"><span class="av" style="background:var(--fill)">' + icon('people').replace('<svg', '<svg style="width:28px;height:28px"') + '</span><b>Everyone</b><small>&nbsp;</small></button>' : '') +
-      S.kids.map(function (k) { var w = S.check ? jobsFor(k.id, td).filter(function (j) { return isWait(j, k.id, td); }).length + grabsOn(td).filter(function (j) { return isWait(j, k.id, td); }).length : 0; return '<button class="ch-kid' + (SEL === k.id ? ' on' : '') + '" type="button" data-k="' + k.id + '" aria-pressed="' + (SEL === k.id) + '"><span class="av" style="background:' + colOf(k) + '22">' + avatar(k) + (w ? '<em>' + w + '</em>' : '') + '</span><b>' + esc(k.name) + '</b><small>' + STAR + starsOf(k.id) + '</small></button>'; }).join('') +
+      S.kids.map(function (k) { var w = S.check ? jobsFor(k.id, td).filter(function (j) { return isWait(j, k.id, td); }).length + grabsOn(td).filter(function (j) { return isWait(j, k.id, td); }).length : 0; return '<button class="ch-kid' + (SEL === k.id ? ' on' : '') + '" type="button" data-k="' + k.id + '" aria-pressed="' + (SEL === k.id) + '"><span class="av" style="background:' + colOf(k) + '22">' + avatar(k) + (w ? '<em>' + w + '</em>' : '') + '</span><b>' + esc(k.name) + '</b><small>' + (earnedStars(k.id) ? STAR + starsOf(k.id) : '&nbsp;') + '</small></button>'; }).join('') +
       '<button class="ch-kid" type="button" data-k="+"><span class="av" style="background:var(--fill);color:var(--ink2)">' + icon('add').replace('<svg', '<svg style="width:26px;height:26px"') + '</span><b>Add</b><small>&nbsp;</small></button>';
     $$(el + ' [data-k]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); if (k === '+') { openKid(null); return; } var was = SEL; if (was === k && k !== 'all') { openKid(kidOf(k)); return; } SEL = k; renderAll(); slideIn(); }; });
   }
@@ -913,11 +907,11 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     }
     if (!SEL || (SEL !== 'all' && !kidOf(SEL))) SEL = S.kids[0].id;
     kidsRow('#t-kids', true);
-    // the week as rings: how much of each day was done (Neat Kid's week, Joon's day picker)
+    // the week as rings: how much of each day was done
     UI.week($('#t-wk'), { sel: k, frac: function (d) { var ks = SEL === 'all' ? S.kids : [kidOf(SEL)], due = 0, dn = 0; ks.forEach(function (x) { var o = dayOf(x.id, d); due += o.due; dn += o.done; }); return due ? dn / due : null; }, color: function () { return SEL === 'all' ? 'var(--accent)' : colOf(kidOf(SEL)); }, onTap: function (d) { var was = viewDay(); VD = d === td ? null : d; renderHome(); if (was !== viewDay()) slideIn(); }, onWeek: function () { } });
     checkPanel();
     var h = '';
-    if (isOff(k)) h += '<div class="ch-sec"><div class="ch-all" style="background:var(--surface);box-shadow:var(--lift)"><b>A day off</b><p>Nothing is due' + (S.off.to && S.off.to !== S.off.from ? ' until ' + esc(nice(S.off.to, { weekday: 'long', day: 'numeric', month: 'long' })) : ' today') + '. Runs of days stay unbroken.</p><button class="ui-btn gray block" type="button" id="t-offend" style="margin-top:12px">Back to normal</button></div></div>';
+    if (isOff(k)) h += '<div class="ch-sec"><div class="ch-all" style="background:var(--surface);box-shadow:var(--lift)"><b>A day off</b><p>Nothing is due' + (S.off.to && S.off.to !== S.off.from ? ' until ' + esc(nice(S.off.to, { weekday: 'long', day: 'numeric', month: 'long' })) : ' today') + ', and nothing counts as missed.</p><button class="ui-btn gray block" type="button" id="t-offend" style="margin-top:12px">Back to normal</button></div></div>';
     if (SEL === 'all') {
       h += S.kids.map(function (kd) {
         var js = jobsFor(kd.id, k), dn = js.filter(function (j) { return isDone(j, kd.id, k); }).length, c = colOf(kd);
@@ -926,12 +920,12 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
         return '<div class="ch-sec" style="margin-top:16px"><div class="ch-fam">' + row + '</div>' + list + '</div>';
       }).join('');
     } else {
-      var kid = kidOf(SEL), c = colOf(kid), js = jobsFor(kid.id, k), dn = js.filter(function (j) { return isDone(j, kid.id, k); }).length, sk = streakOf(kid.id);
+      var kid = kidOf(SEL), c = colOf(kid), js = jobsFor(kid.id, k), dn = js.filter(function (j) { return isDone(j, kid.id, k); }).length;
       var g = kid.goal && rewOf(kid.goal), have = starsOf(kid.id);
-      h += '<div class="ch-hero" style="--c:' + c + '"><div class="ch-hrow"><span class="av">' + avatar(kid) + '</span><span class="tx"><b>' + (js.length && dn === js.length ? 'All done, ' + esc(kid.name) : esc(kid.name) + '’s jobs') + '</b><span>' + (js.length ? dn + ' of ' + js.length + ' done' + (past ? '' : ' today') : 'Nothing ' + (past ? 'that day' : 'to do today')) + '</span></span><span class="st"><b>' + STAR + '<span>' + have + '</span></b><small>' + (have === 1 ? 'star' : 'stars') + '</small></span></div>' +
+      h += '<div class="ch-hero" style="--c:' + c + '"><div class="ch-hrow"><span class="av">' + avatar(kid) + '</span><span class="tx"><b>' + (js.length && dn === js.length ? 'All done, ' + esc(kid.name) : esc(kid.name) + '’s jobs') + '</b><span>' + (js.length ? (dn || past ? dn + ' of ' + js.length + ' done' + (past ? '' : ' today') : js.length + ' to do today') : 'Nothing ' + (past ? 'that day' : 'to do today')) + '</span></span>' + (earnedStars(kid.id) ? '<span class="st"><b>' + STAR + '<span>' + have + '</span></b><small>' + (have === 1 ? 'star' : 'stars') + '</small></span>' : '') + '</div>' +
         (js.length ? '<div class="ch-hbar"><i style="width:' + (dn / js.length * 100).toFixed(1) + '%"></i></div>' : '') +
         '<div class="ch-hbtns"><button type="button" id="t-star">' + STAR.replace('<svg', '<svg style="color:#fff3c4"') + 'Give a star</button><button type="button" id="t-board">' + icon('people') + esc(kid.name) + '’s board</button></div></div>';
-      if (!past && js.length && dn === js.length) h += '<div class="ch-done">' + FLAME + '<div><b>Done for the day</b><span>' + (sk > 1 ? sk + ' days in a row' : 'Every job ticked off') + (g && UI.on('rew') ? ' · ' + Math.max(0, g.cost - have) + ' stars to ' + esc(g.t.toLowerCase()) : '') + '</span></div></div>';
+      if (!past && js.length && dn === js.length) h += '<div class="ch-done">' + STAR + '<div><b>Done for the day</b><span>Every job ticked off' + (g && UI.on('rew') ? ' · ' + (have >= g.cost ? 'Enough stars for ' : g.cost - have + (g.cost - have === 1 ? ' star to ' : ' stars to ')) + esc(g.t.toLowerCase()) : '') + '</span></div></div>';
       if (!S.jobs.length) h += '<div class="ch-sec"><div class="ch-all" style="background:var(--surface);box-shadow:var(--lift)"><b>Add the first chore</b><p>Making the bed, feeding the pet, homework…</p><button class="ui-btn block" type="button" id="t-job" style="margin-top:12px">' + icon('add') + ' Add a chore</button><button class="ui-btn plain block" type="button" id="t-ideas" style="margin-top:4px">Ideas by age</button></div></div>';
       WHEN.forEach(function (w) { var l = js.filter(function (j) { return (j.when || 'am') === w[0]; }); if (!l.length) return; h += '<div class="ch-sec"><div class="ch-sh"><h2>' + w[1] + '</h2><span>' + l.filter(function (j) { return isDone(j, kid.id, k); }).length + ' of ' + l.length + '</span></div><div class="ch-list">' + l.map(function (j) { return jobTile(j, kid.id, k, c); }).join('') + '</div></div>'; });
       var bs = S.bonus.filter(function (b) { return b.kid === kid.id && ymd(new Date(b.at)) === k; });
@@ -994,7 +988,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     document.body.appendChild(b); setTimeout(function () { b.remove(); }, 900);
   }
 
-  /* ---------- their own board (Joon's and Neat Kid's child view) ---------- */
+  /* ---------- their own board ---------- */
   var BK = null;
   function openBoard(kid) {
     BK = kid; var km = $('#km'); km.hidden = false; renderBoard();
@@ -1018,7 +1012,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     var tile = function (j, grabbed) { var e = entry(j, kd.id, k), on = e && e.st !== 'wait', wait = e && e.st === 'wait'; return '<button class="ch-kt' + (on ? ' done' : '') + (wait ? ' wait' : '') + '" type="button" ' + (grabbed ? 'data-kg' : 'data-kj') + '="' + j.id + '" style="--c:' + c + '" aria-pressed="' + !!on + '"><span class="tk">' + (wait ? icon('clock') : icon('check')) + '</span><span class="ic">' + (ICONS[j.ic] || ICONS.home) + '</span><b>' + esc(j.t) + '</b><small>' + new Array(j.stars + 1).join(STAR) + '</small></button>'; };
     var h = '';
     var waitN = js.filter(function (j) { return isWait(j, kd.id, k); }).length, todayS = earnedStars(kd.id, k, k);
-    if (js.length && !left) h += '<div class="ch-kmdone">' + FLAME + '<b>All done</b><span>' + (waitN ? (waitN === 1 ? 'One job is' : waitN + ' jobs are') + ' waiting for a grown-up to check. ' : streakOf(kd.id) > 1 ? streakOf(kd.id) + ' days in a row. ' : '') + (todayS ? 'You earned ' + todayS + (todayS === 1 ? ' star' : ' stars') + ' today.' : '') + '</span></div>';
+    if (js.length && !left) h += '<div class="ch-kmdone">' + STAR + '<b>All done</b><span>' + (waitN ? (waitN === 1 ? 'One job is' : waitN + ' jobs are') + ' waiting for a grown-up to check. ' : '') + (todayS ? 'You earned ' + todayS + (todayS === 1 ? ' star' : ' stars') + ' today.' : '') + '</span></div>';
     WHEN.forEach(function (w) { var l = js.filter(function (j) { return (j.when || 'am') === w[0]; }); if (!l.length) return; h += '<div class="ch-kmh">' + w[1] + '</div><div class="ch-kmgrid">' + l.map(function (j) { return tile(j); }).join('') + '</div>'; });
     if (gs.length) h += '<div class="ch-kmh">Extra stars</div><div class="ch-kmgrid">' + gs.map(function (j) { return tile(j, true); }).join('') + '</div>';
     if (!js.length && !gs.length) h += '<div class="ch-kmdone"><b>Nothing to do today</b><span>Enjoy your day.</span></div>';
@@ -1033,7 +1027,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     x.onclick = function (ev) { if (!ev.isTrusted || ev.detail === 0) closeBoard(); };
   }
 
-  /* ---------- a bonus star (Reward Charts' stars for being good, Joon's bonus) ---------- */
+  /* ---------- a bonus star ---------- */
   var GS = null;
   function openStar(kid, forGrab) {
     GS = { kid: kid || (SEL && SEL !== 'all' ? SEL : S.kids[0] && S.kids[0].id), n: 1, why: '', grab: !!forGrab };
@@ -1063,7 +1057,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     UI.toast('+' + b.s + (b.s === 1 ? ' star' : ' stars') + ' for ' + kd.name + (nb ? ' · new badge: ' + nb : ''), { undo: function () { S.bonus = S.bonus.filter(function (x) { return x !== b; }); save(); renderAll(); } });
   };
 
-  /* ---------- the week's chart (Chores & Allowance Bot's and Chorsee's grid) ---------- */
+  /* ---------- the week's chart ---------- */
   var WS = null;
   function renderWeek() {
     if (!S.kids.length) { $('#w-kids').innerHTML = ''; $('#w-body').innerHTML = '<p style="padding:16px var(--side);color:var(--ink2);font:500 15px/20px var(--ui-font)">Add a child on Today to see their week.</p>'; $('#w-sub').textContent = ''; return; }
@@ -1091,47 +1085,45 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     if (!mineJ.length) h = '<p style="padding:16px var(--side);color:var(--ink2);font:500 15px/20px var(--ui-font)">No chores for ' + esc(kid.name) + ' yet.</p>';
     var wkStars = earnedStars(kid.id, days[0], days[6]), best = null, bestN = -1;
     days.forEach(function (k) { if (k > td) return; var o = dayOf(kid.id, k); if (o.done > bestN && o.due) { bestN = o.done; best = k; } });
-    h += '<div class="ch-wsum"><div><b>' + (could ? Math.round(got / could * 100) + '%' : '0%') + '</b><small>of jobs done</small></div><div><b>' + wkStars + '</b><small>stars ' + (cur ? 'so far' : 'that week') + '</small></div><div><b>' + (best && bestN > 0 ? parse(best).toLocaleDateString('en-GB', { weekday: 'short' }) : '-') + '</b><small>best day</small></div></div>';
+    if (got || !cur) h += '<div class="ch-wsum"><div><b>' + (could ? Math.round(got / could * 100) + '%' : '0%') + '</b><small>of jobs done</small></div><div><b>' + wkStars + '</b><small>stars ' + (cur ? 'so far' : 'that week') + '</small></div><div><b>' + (best && bestN > 0 ? parse(best).toLocaleDateString('en-GB', { weekday: 'short' }) : '-') + '</b><small>best day</small></div></div>';
     $('#w-sub').textContent = could ? got + ' of ' + could + ' done' + (cur ? ' so far' : '') : 'Nothing due yet';
-    $('#w-body').innerHTML = h + '<p style="padding:12px var(--side) 0;margin:0;color:var(--ink2);font:500 14px/19px var(--ui-font)">Tap a box to tick or untick a day. A dot means it isn’t on that day.</p>';
+    $('#w-body').innerHTML = h + (mineJ.length ? '<p style="padding:12px var(--side) 0;margin:0;color:var(--ink2);font:500 14px/19px var(--ui-font)">Tap a box to tick or untick a day. A dot means it isn’t on that day.</p>' : '');
+    if (!mineJ.length) return; // a child with no chores yet has no week to go back through, and the tab was dead for them (22 December 2026)
     $$('#w-body [data-w]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-w').split('|'), j = jobOf(p[0]); if (j && j.who === 'any') { var by = grabber(j, p[1]); if (by && by !== kid.id) return; } tick(p[0], kid.id, p[1], null, false); }; });
     var slide = function (dir) { var el = $('#w-chart'); if (el && el.animate && !still()) el.animate([{ opacity: 0, transform: 'translateX(' + (dir * 24) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
     $('#w-prev').onclick = function () { WS = add(ws, -7); renderWeek(); slide(-1); };
     $('#w-next').onclick = function () { if (cur) return; WS = add(ws, 7); if (WS >= weekOf(td)) WS = null; renderWeek(); slide(1); };
   }
 
-  /* ---------- badges (S'moresUp's and Joon's) ---------- */
+  /* ---------- badges ---------- */
   var BADGES = [
     { id: 'first', t: 'First star', say: 'A first job done', c: '#ffb703', ic: 'star' },
     { id: 'ten', t: 'Helping hand', say: '10 jobs done', c: '#f27b13', ic: 'hand' },
     { id: 'fifty', t: 'Super helper', say: '50 jobs done', c: '#e64980', ic: 'sparkle' },
     { id: 'early', t: 'Early bird', say: 'Mornings done on 5 days', c: '#3b82f6', ic: 'bed' },
-    { id: 'run3', t: 'On a roll', say: '3 days in a row', c: '#2fb36e', ic: 'recycle' },
-    { id: 'run7', t: 'Week on fire', say: '7 days in a row', c: '#ff7a1a', ic: 'star' },
+    { id: 'run3', t: 'On a roll', say: 'Every job done on 3 days', c: '#2fb36e', ic: 'recycle' },
+    { id: 'run7', t: 'Week on fire', say: 'Every job done on 7 days', c: '#ff7a1a', ic: 'star' },
     { id: 'kind', t: 'Kind heart', say: '3 bonus stars', c: '#7c5cff', ic: 'heart' },
     { id: 'team', t: 'Team player', say: 'Did a job up for grabs', c: '#0ea5a4', ic: 'toy' },
     { id: 'saver', t: 'Goal getter', say: 'Swapped stars for a reward', c: '#d97706', ic: 'gift' }
   ];
-  // goes back through a child's history: how many jobs, the best run, and the day each badge was first earned
+  // goes back through a child's history: how many jobs, how many days with every job done, and the day each badge was first earned
   function history(kid) {
     var d = {}, ev = [], td = today();
     eachDone(function (k, jid, kd, e) { if (kd !== kid || e.st === 'wait') return; var j = jobOf(jid); ev.push({ k: k, grab: !!(j && j.who === 'any') }); });
     ev.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     if (ev[0]) d.first = ev[0].k; if (ev[9]) d.ten = ev[9].k; if (ev[49]) d.fifty = ev[49].k;
     var g = ev.filter(function (x) { return x.grab; })[0]; if (g) d.team = g.k;
-    var m = 0, run = 0, best = 0, k = ev[0] ? ev[0].k : td, guard = 0;
+    var m = 0, all = 0, k = ev[0] ? ev[0].k : td, guard = 0;
     while (k <= td && guard++ < 1200) {
       var js = jobsFor(kid, k), am = js.filter(function (j) { return j.when === 'am'; });
       if (am.length && am.every(function (j) { return isDone(j, kid, k); }) && ++m === 5) d.early = k;
-      if (!isOff(k) && js.length) {
-        if (js.every(function (j) { return isDone(j, kid, k); })) { run++; best = Math.max(best, run); if (run === 3 && !d.run3) d.run3 = k; if (run === 7 && !d.run7) d.run7 = k; }
-        else if (k < td) run = 0;
-      }
+      if (!isOff(k) && js.length && js.every(function (j) { return isDone(j, kid, k); })) { all++; if (all === 3) d.run3 = k; if (all === 7) d.run7 = k; }
       k = add(k, 1);
     }
     var kn = 0; S.bonus.filter(function (b) { return b.kid === kid; }).sort(function (a, b) { return a.at - b.at; }).some(function (b) { kn += b.s; if (kn >= 3) { d.kind = ymd(new Date(b.at)); return true; } return false; });
     var sp = S.spent.filter(function (x) { return x.kid === kid; }).sort(function (a, b) { return a.at - b.at; })[0]; if (sp) d.saver = ymd(new Date(sp.at));
-    return { d: d, jobs: ev.length, best: best };
+    return { d: d, jobs: ev.length, all: all };
   }
   // remembers the day each badge was earned, and returns the name of one earned just now
   function badges(kid) {
@@ -1141,7 +1133,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     if (got || Object.keys(h.d).length) save(); return got;
   }
 
-  /* ---------- progress (Joon's progress, Star Reward Charts' records) ---------- */
+  /* ---------- progress ---------- */
   function renderProg() {
     if (!S.kids.length) { $('#p-kids').innerHTML = ''; $('#p-sub').textContent = ''; $('#p-body').innerHTML = '<p style="padding:16px var(--side);color:var(--ink2);font:500 15px/20px var(--ui-font)">Add a child on Today first.</p>'; return; }
     if (!SEL || SEL === 'all' || !kidOf(SEL)) SEL = S.kids[0].id;
@@ -1149,13 +1141,13 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     var kd = kidOf(SEL), c = colOf(kd), td = today(), w0 = weekOf(td), lw0 = add(w0, -7), lw6 = add(w0, -1);
     var thisW = earnedStars(kd.id, w0, td), lastW = earnedStars(kd.id, lw0, add(lw0, between(w0, td))), diff = thisW - lastW;
     var due = 0, dn = 0; for (var i = 0; i < 7; i++) { var k = add(w0, i); if (k > td) break; var o = dayOf(kd.id, k); due += o.due; dn += o.done; }
-    var sk = streakOf(kd.id), facts = history(kd.id);
+    var full = fullDays(kd.id), facts = history(kd.id);
     badges(kd.id);
     $('#p-sub').textContent = facts.jobs + (facts.jobs === 1 ? ' job done' : ' jobs done') + ' · ' + earnedStars(kd.id) + ' stars earned in all';
     var h = '<div class="ch-sec" style="margin-top:14px"><div class="ch-figs">' +
       '<div><b>' + STAR + thisW + '</b><small>stars this week</small>' + (lastW || thisW ? '<em' + (diff < 0 ? ' class="down"' : '') + '>' + (diff >= 0 ? '+' + diff : '−' + Math.abs(diff)) + ' on this time last week</em>' : '') + '</div>' +
       '<div><b>' + (due ? Math.round(dn / due * 100) : 0) + '%</b><small>of jobs done this week</small></div>' +
-      '<div><b>' + FLAME.replace('<svg', '<svg style="width:24px;height:24px"') + sk + '</b><small>' + (sk === 1 ? 'day in a row' : 'days in a row') + '</small>' + (facts.best > sk ? '<em class="down">Best ' + facts.best + '</em>' : '') + '</div>' +
+      '<div><b>' + full + '</b><small>' + (full === 1 ? 'day' : 'days') + ' with every job done this week</small>' + (facts.all > full ? '<em class="down">' + facts.all + ' in all</em>' : '') + '</div>' +
       '<div><b>' + STAR + starsOf(kd.id) + '</b><small>stars to spend</small></div></div></div>';
     // stars each day for two weeks, jobs and bonus stars
     var items = []; for (var j = 13; j >= 0; j--) { var d = add(td, -j), jobsS = 0; eachDone(function (k2, jid, k3, e) { if (k2 === d && k3 === kd.id && e.st !== 'wait') jobsS += e.s || 0; }); var bon = S.bonus.filter(function (b) { return b.kid === kd.id && ymd(new Date(b.at)) === d; }).reduce(function (a, b) { return a + b.s; }, 0); items.push({ label: parse(d).toLocaleDateString('en-GB', { weekday: 'narrow' }), v: jobsS + bon, parts: [{ v: jobsS, c: c }, { v: bon, c: '#ffb703' }] }); }
@@ -1175,7 +1167,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     UI.bars($('#p-bars'), { items: items, height: 130, fmt: function (v) { return v + (v === 1 ? ' star' : ' stars'); } });
   }
 
-  /* ---------- rewards (Neat Kid's and Star Reward Charts' treats, Rooster Money's goals) ---------- */
+  /* ---------- rewards ---------- */
   function renderRew() {
     $('#r-add').innerHTML = icon('add');
     $$('[data-rewlab]').forEach(function (el) { el.textContent = UI.on('rew') ? 'Rewards' : 'Money'; });
@@ -1216,14 +1208,14 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   }
   function celebrate(el) { burst(el); try { if (navigator.vibrate) navigator.vibrate([20, 40, 20]); } catch (e) { /* fine */ } }
 
-  /* ---------- pocket money (Rooster Money's balance and goals, GoHenry's allowance) ---------- */
+  /* ---------- pocket money ---------- */
   function moneyBlock(kd) {
     var bal = balanceOf(kd.id), a = S.allow[kd.id], np = nextPay(kd.id), w0 = weekOf(today()), jobsW = choreMoney(kd.id, w0, today());
     var jars = S.jars.filter(function (j) { return j.kid === kd.id && !j.done; }), inJars = jars.reduce(function (s, j) { return s + inJar(j); }, 0);
     var h = '<div id="r-moneyw"><div class="ch-sec"><div class="ch-sh"><h2>Pocket money</h2><button class="lnk" type="button" id="r-all">See all</button></div><div class="ch-bal"><div class="top"><div><b>' + money(bal) + '</b><small>' + esc(kd.name) + '’s to spend' + (inJars ? ' · ' + money(inJars) + ' in jars' : '') + '</small></div></div>';
     h += '<div class="next">' + (jobsW ? money(jobsW) + ' from jobs this week' : 'Nothing from jobs yet this week') + (a && a.amt && np ? ' · ' + money(np === today() ? payFor(kd.id, np) : a.amt) + ' pocket money ' + (np === today() ? 'today' : 'on ' + DAYN[parse(np).getDay()]) : '') + '</div>';
     h += '<div class="btns"><button type="button" data-mk="add">' + icon('add') + 'Money in</button><button type="button" data-mk="spend">' + icon('cart') + 'Spent</button><button type="button" data-mk="cash">' + RIC.coin + 'Paid out</button></div>' + (a && a.amt ? '' : '<button class="ui-btn plain block" type="button" id="r-setallow" style="margin-top:8px">Pocket money each week</button>') + '</div></div>';
-    h += '<div class="ch-sec"><div class="ch-sh"><h2>Saving for</h2><button class="lnk" type="button" id="r-jar">Add a jar</button></div>' + (jars.length ? '<div class="ch-jars">' + jars.map(function (j) { var s = inJar(j), f = j.target ? s / j.target : 0; return '<div class="ch-jar"><button class="edit" type="button" data-jar="' + j.id + '" aria-label="Change ' + esc(j.t) + '"></button>' + jarSvg(f, colOf(kd)) + '<b>' + esc(j.t) + '</b><small>' + money(s) + ' of ' + money(j.target) + '</small><button class="add" type="button" data-jadd="' + j.id + '">' + (s >= j.target ? 'Bought it' : 'Put money in') + '</button></div>'; }).join('') + '</div>' : '<div class="ch-all" style="background:var(--surface);box-shadow:var(--lift)"><b>A jar to save in</b><p>A bike, a Lego set, a trip. Put money in bit by bit and watch it fill.</p></div>') + '</div>';
+    h += '<div class="ch-sec"><div class="ch-sh"><h2>Saving for</h2><button class="lnk" type="button" id="r-jar">Add a jar</button></div>' + (jars.length ? '<div class="ch-jars">' + jars.map(function (j) { var s = inJar(j), f = j.target ? s / j.target : 0; return '<div class="ch-jar"><button class="edit" type="button" data-jar="' + j.id + '" aria-label="Change ' + esc(j.t) + '"></button>' + jarSvg(f, colOf(kd)) + '<b>' + esc(j.t) + '</b><small>' + money(s) + ' of ' + money(j.target) + '</small><button class="add" type="button" data-jadd="' + j.id + '">' + (s >= j.target ? 'Bought it' : 'Put money in') + '</button></div>'; }).join('') + '</div>' : '<div class="ch-all" style="background:var(--surface);box-shadow:var(--lift)"><b>A jar to save in</b><p>A bike, roller skates, a trip. Put money in bit by bit and watch it fill.</p></div>') + '</div>';
     var led = ledOf(kd.id).slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 4);
     if (led.length) h += '<div class="ch-sec"><div class="ch-sh"><h2>Lately</h2></div><div class="ch-led"><div class="ui-list" style="margin:0">' + led.map(ledRow).join('') + '</div></div></div>';
     return h + '</div>';
@@ -1243,7 +1235,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
       };
     });
   }
-  // everything paid in and out for one child (Chorsee's balance history)
+  // everything paid in and out for one child
   function renderLed(kid) {
     var kd = kidOf(kid); if (!kd) return; $('#l-t').textContent = $('#l-h').textContent = kd.name + '’s money'; $('#l-big').textContent = money(balanceOf(kid)) + ' to spend';
     var rows = ledOf(kid).slice(), byWeek = {};
@@ -1375,7 +1367,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     var opts = (S.kids.length > 1 ? WHO.slice(0, S.kids.length > 1 ? 3 : 1) : []).concat(S.kids.map(function (k) { return [k.id, k.name, 'Just ' + k.name, null, k]; }));
     $('#j-who').innerHTML = opts.map(function (o) { var on = JF.who === o[0]; return '<button type="button" data-w="' + o[0] + '" aria-pressed="' + on + '"' + (on ? ' class="on"' : '') + '>' + (o[4] ? '<span style="width:24px;height:24px;flex:none;display:block">' + avatar(o[4], 100) + '</span>' : (o[0] === 'any' ? STAR.replace('<svg', '<svg style="color:var(--star)"') : icon(o[3]))) + '<span>' + esc(o[1]) + '<small>' + esc(o[2]) + '</small></span></button>'; }).join('');
     $$('#j-who [data-w]').forEach(function (b) { b.onclick = function () { JF.who = b.getAttribute('data-w'); paintJob(); }; });
-    // taking turns: who is in the turns, in order, and how often it moves on (Chorsee's rotate)
+    // taking turns: who is in the turns, in order, and how often it moves on
     if (JF.who === 'turns') {
       var tk = JF.turn.kids.filter(function (id) { return kidOf(id); });
       $('#j-turnw').innerHTML = '<div class="ch-turns"><p>Turns go in this order. Tap to leave someone out.</p><div class="ch-pick" id="j-tk">' + S.kids.map(function (k) { var i = tk.indexOf(k.id); return '<button type="button" data-t="' + k.id + '"' + (i >= 0 ? ' class="on"' : '') + ' aria-pressed="' + (i >= 0) + '">' + (i >= 0 ? (i + 1) + '. ' : '') + esc(k.name) + '</button>'; }).join('') + '</div><div class="ui-seg" id="j-every" style="margin-top:10px"><button type="button" data-e="day">Each time</button><button type="button" data-e="week">Each week</button></div></div>';
@@ -1406,7 +1398,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   };
   $('#j-del').onclick = function () { var j = JE, i = S.jobs.indexOf(j); if (i < 0) return; S.jobs.splice(i, 1); TURNC = {}; save(); UI.close('sh-job'); renderAll(); renderSet(); UI.toast(j.t + ' deleted', { undo: function () { S.jobs.splice(i, 0, j); TURNC = {}; save(); renderAll(); renderSet(); } }); };
 
-  /* ---------- ideas by age (Neat Kid's and Joon's ready-made chores) ---------- */
+  /* ---------- ideas by age ---------- */
   var AGE = 1;
   function openIdeas() { paintIdeas(); UI.sheet('sh-ideas'); }
   function paintIdeas() {
@@ -1436,7 +1428,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   $('#w-save').onclick = function () { var n = $('#w-name').value.trim(); if (!n) { UI.need('#w-name', 'What’s the reward?'); return; } var o = RE || { id: uid() }; o.t = n.slice(0, 30); o.cost = RF.cost; o.ic = RF.ic; o.who = RF.who; if (!RE) S.rews.push(o); save(); UI.close('sh-rew'); renderAll(); UI.toast(RE ? 'Saved' : n + ' added'); };
   $('#w-del').onclick = function () { var r = RE, i = S.rews.indexOf(r); if (i < 0) return; var goals = S.kids.filter(function (k) { return k.goal === r.id; }); S.rews.splice(i, 1); goals.forEach(function (k) { k.goal = null; }); save(); UI.close('sh-rew'); renderAll(); UI.toast(r.t + ' deleted', { undo: function () { S.rews.splice(i, 0, r); goals.forEach(function (k) { k.goal = r.id; }); save(); renderAll(); } }); };
 
-  /* ---------- days off (Chores & Allowance Bot's pause for holidays) ---------- */
+  /* ---------- days off ---------- */
   function openOff() {
     $('#o-from').value = S.off ? S.off.from : today(); $('#o-to').value = S.off ? (S.off.to || S.off.from) : today();
     $('#o-quick').innerHTML = [['Just today', 0], ['This weekend', -1], ['A week', 6], ['Two weeks', 13]].map(function (x) { return '<button type="button" data-q="' + x[1] + '">' + x[0] + '</button>'; }).join('');

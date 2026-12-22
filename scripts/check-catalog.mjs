@@ -590,6 +590,58 @@ try {
         same('a picked colour drops the pinned accent from both pins', kitAccent('<html data-seed="#111111" data-pin="bg:#fff;accent:#111111" data-pin-dark="bg:#000;accent:#222222">', '#3355ee').includes('accent:'), false);
       }
       {
+        // What brings people back (22 December 2026; Julian for the third time: no feature goes into every app). One table,
+        // src/lib/brings.ts, says which kind may count days in a row, slide up the small sheet at 3, 7, 30 and 100 days, or
+        // offer a daily reminder. Read here beside every ready-made page; tests/streaks.py taps through the same in a browser.
+        const { BRINGS, NOT_A_STREAK, bringsLine } = await server.ssrLoadModule('/src/lib/brings.ts');
+        const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
+        const { SORTS } = await server.ssrLoadModule('/src/lib/kinds.ts');
+        same('the table of what brings people back has a row for every ready-made app and every general sort, and no other', Object.keys(BRINGS).sort(), [...MODEL_IDS, ...SORTS].sort());
+        for (const [id, r] of Object.entries(BRINGS)) {
+          const b = r.brings, each = b.length > 0 && new Set(b).size === b.length && b.every((x) => ['streak', 'target', 'due', 'week', 'none'].includes(x));
+          same(`the ${id} row says what brings people back, how often and why`, [each, ['yes', 'own', 'no'].includes(r.sheet), typeof r.remind, r.often.length > 5 && r.why.length > 20, bringsLine(id).startsWith(id + ': ')], [true, true, 'boolean', true, true]);
+          // Days in a row only where it is done every day: never beside a number of times a week, never with nothing. The
+          // sheet counts days in a row, so it needs them; a kind nothing brings back each day is never reminded each day.
+          same(`the ${id} row makes sense`, [b.includes('streak') && b.includes('week'), b.includes('none') && b.length > 1, r.sheet === 'yes' && !b.includes('streak'), r.remind && (b.includes('none') || b[0] === 'week')], [false, false, false, false]);
+          same(`the ${id} row's words are plain`, [r.often, r.why].filter((x) => /[!\u2014]/.test(x)), []);
+        }
+        for (const id of MODEL_IDS) {
+          // the page without the notes we write to ourselves
+          let page = readFileSync(root + `kit/models/${id}.html`, 'utf8').replace(/<!--[\s\S]*?-->/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1');
+          const has = BRINGS[id].brings.includes('streak');
+          for (const n of NOT_A_STREAK[id] || []) {
+            same(`"${n.words}" is still in the ready-made ${id} app, with its reason in brings.ts`, [page.includes(n.words), n.why.length > 5, has], [true, true, false]);
+            page = page.split(n.words).join(' ');
+          }
+          same(`the ready-made ${id} app has no days in a row, as its row in brings.ts says`, has ? [] : [...page.matchAll(/.{0,30}(?:streak|in a row|\bUI\.dots\().{0,30}/gi)].map((m) => m[0].trim()), []);
+          same(`the ready-made ${id} app counts days in a row with the kit, or not at all`, /\bUI\.streak\(/.test(page), has);
+          same(`the ready-made ${id} app has the small sheet only if its row allows it`, /\bUI\.milestone\(/.test(page), BRINGS[id].sheet === 'yes');
+          // Opened new, nobody is greeted by a nought (pick A). A clock may stand at 0:00 before it is started, and the four
+          // named here are counters filled in before they are seen. What a script writes is read in the browser (streaks.py).
+          const still = page.slice(page.indexOf('<body')).replace(/<script[\s\S]*?<\/script>/g, ' ');
+          same(`the ready-made ${id} app's page never has a lone 0 or 0% written on it`, [...still.matchAll(/<(\w+)([^>]*)>\s*[£$€]?0\s*%?\s*<\/\1>/g)].map((m) => m[0]).filter((h) => !/\sid="(fl-learn|fl-know|q-days|l-v)"/.test(h)), []);
+        }
+        // The kit's sums, on days worked out by hand: one freeze a week, Monday to Sunday, covers one missed day.
+        const kitJs = readFileSync(root + 'kit/v1/kit.js', 'utf8');
+        const cut = (from, to) => kitJs.slice(kitJs.indexOf(from), kitJs.indexOf(to, kitJs.indexOf(from)));
+        const sums = cut('  function ymd(d)', '  // o: {month: Date, mark(key)') + cut('  function dayNo(k)', '  // UI.dots(el, run, o) draws');
+        const on = (day) => new Function('Date', sums + '\nreturn streak;')(class extends Date {
+          constructor(...a) { if (a.length) super(...a); else super(day + 'T12:40:00'); }
+          static now() { return new Date(day + 'T12:40:00').getTime(); }
+        });
+        const dec = (...ds) => ds.map((d) => '2026-12-' + String(d).padStart(2, '0'));
+        const told = (day, days, o, ask = []) => { const r = on(day)(days, o); return [r.n, r.best, r.total, r.spare, r.frozen, ...ask.map((k) => r.state('2026-12-' + String(k).padStart(2, '0')))]; };
+        const week = dec(7, 8, 9, 10, 11); // Monday to Friday
+        same('days in a row: five days, and today is not missed until it is over', [told('2026-12-11', week), told('2026-12-12', week, null, [12])], [[5, 5, 5, true, ''], [5, 5, 5, true, '', 'today']]);
+        same('days in a row: one missed day is covered by the week\'s freeze', told('2026-12-13', [...week, ...dec(13)], null, [11, 12, 13, 14]), [6, 6, 6, false, '2026-12-12', 'done', 'freeze', 'done', 'next']);
+        same('days in a row: a second one in the same week ends it, and the best is kept', [told('2026-12-17', [...week, ...dec(13, 14)], null, [15, 16, 17]), told('2026-12-17', [...week, ...dec(13, 14, 17)])], [[0, 7, 7, false, '', 'freeze', 'missed', 'today'], [1, 7, 8, false, '']]);
+        same('days in a row: a new freeze each Monday', told('2026-12-15', [...week, ...dec(13, 15)], null, [12, 14]), [7, 7, 7, false, '2026-12-14', 'freeze', 'freeze']);
+        same('days in a row: a day it is not meant for neither counts nor breaks', told('2026-12-14', [...week, ...dec(14)], { off: (k) => [0, 6].includes(new Date(k + 'T12:00').getDay()) }, [12, 13]), [6, 6, 6, true, '', 'off', 'off']);
+        same('days in a row: any order, repeats and a day to come', told('2026-12-09', dec(9, 7, 8, 7, 20)), [3, 3, 3, true, '']);
+        same('days in a row: the nights the clocks change', [on('2026-10-27')(['2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27']).n, on('2026-03-30')(['2026-03-28', '2026-03-29', '2026-03-30']).n], [4, 3]);
+        same('days in a row: nothing yet', [told('2026-12-11', []), on('2026-12-11')([]).note], [[0, 0, 0, true, ''], '']);
+      }
+      {
         // First-time tips (0.51): every ready-made app has a few, each pointing at something its page really has.
         const { MODEL_TOUR, modelIdOf, tourOf, tipsOfNote, unseenTips, TOUR_SCRIPT } = await server.ssrLoadModule('/src/lib/tour.ts');
         const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
@@ -802,6 +854,10 @@ try {
           const everyBox = [...STARTS.filter((x) => !/calor|weight/i.test(x)), 'tracker', 'planner', 'timer', 'ca', 'cal', 'mac', 'di', 'fa', 'fas', 'tracker for ', 'tracker for my ', 'something for my dinner '];
           write('settings', { ...(had || {}), age: 'teen' });
           const teen = everyBox.flatMap(heavy);
+          // Nor the first screen's sliding phones, nor the library's Make another.
+          const { examplesFor, nextIdeas } = await server.ssrLoadModule('/src/lib/examples.ts');
+          const off = (l) => l.map((e) => e.words).filter((x) => /calor|macro|fast|weight|diet/i.test(x));
+          same('under 18: the first screen and Make another', [off(examplesFor()), off(nextIdeas([], 8)), off(nextIdeas(['habit tracker', 'budget', 'gym log', 'flashcards', 'to-do list', 'meals', 'water'], 8)), examplesFor().length > 10], [[], [], [], true]);
           const asked = suggest('calorie ').map((c) => c.next.trim());
           write('settings', { ...(had || {}), age: 'adult' });
           const adult = everyBox.flatMap(heavy);
@@ -809,6 +865,20 @@ try {
           same('under 18: no button about calories, weight or fasting', teen, []);
           if (adult.length < 4) problems.add(`the check for under 18s has nothing to find: an adult sees only ${JSON.stringify(adult)}`);
           same('under 18, the word typed by themselves: answered as ever', asked, ['calorie tracker']);
+        }
+        {
+          // Nothing we count names a health app (lib/track.ts, row 5.4 of tests/launch.md), whichever way it is called.
+          const { fit, aboutHealth } = await server.ssrLoadModule('/src/lib/track.ts');
+          same(
+            'no count names a health app',
+            [fit('app_make', { stage: 'done', model: 'periods' }), fit('app_tour', { model: 'quit', how: 'off' }), fit('tool_tab', { def: 'weight', tab: 'chart' }), fit('idea_tap', { key: 'kit-pregnancy', place: 2, top: 5 }), fit('app_part', { model: 'periods', id: 'fertile', on: true }), fit('start_chip', { label: 'for my period' }), fit('request', { at: 'fit:sleep' })],
+            [{ stage: 'done', model: 'health' }, { model: 'health', how: 'off' }, { def: 'health' }, { key: 'health', place: 2 }, { model: 'health', on: true }, { label: 'health' }, { at: 'fit:health' }],
+          );
+          same('and the others still say which', [fit('app_make', { model: 'budget' }), fit('idea_tap', { key: 'kit-golf', place: 1, top: 0 }), fit('start_chip', { label: 'for chores' })], [{ model: 'budget' }, { key: 'kit-golf', place: 1, top: 0 }, { label: 'for chores' }]);
+          same('the age is in none', fit('age_set', { age: 'teen' }), null);
+          same('nor that somebody\'s words worried us', fit('app_make', { stage: 'fail', why: 'declined_care' }), { stage: 'fail', why: 'declined' });
+          const health = ['calories', 'weight', 'fasting', 'periods', 'pregnancy', 'baby', 'sleep', 'skincare', 'meditate', 'quit', 'water', 'workouts'];
+          same('each of our health apps is one', health.filter((m) => !aboutHealth(m)), []);
         }
         {
           // The shelf's search (lib/match.ts): a real word is never taken for one of ours spelt wrong (22 December 2026: "hamster"
@@ -850,6 +920,8 @@ try {
     {
       const T = await server.ssrLoadModule('/src/lib/table.ts');
       const X = await server.ssrLoadModule('/src/lib/xlsx.ts');
+      const sheetOf = (n) => '<worksheet><sheetData>' + '<row><c><v>1</v></c></row>'.repeat(n) + '</sheetData></worksheet>';
+      same('read: a sheet is cut to the rows that are kept before it is read', [30000, 20001, 5].map((n) => [X.firstRows(sheetOf(n)).split('</row>').length - 1, X.firstRows(sheetOf(n)) === sheetOf(Math.min(n, 20001))]), [[20001, true], [20001, true], [5, true]]);
       same('read: Quizlet export (tab, no header)', T.readText('la casa\tthe house\nel perro\tthe dog\n'), [['la casa', 'the house'], ['el perro', 'the dog']]);
       same('read: CSV with quotes', T.readText('Date,Symbol,Profit\n12/03/2024,AAPL,"1,234.50"\n13/03/2024,"TSLA, Inc",(12.30)'), [['Date', 'Symbol', 'Profit'], ['12/03/2024', 'AAPL', '1,234.50'], ['13/03/2024', 'TSLA, Inc', '(12.30)']]);
       same('read: semicolons', T.readText('Datum;Gewinn\n12.03.2024;12,50\n13.03.2024;-3,20'), [['Datum', 'Gewinn'], ['12.03.2024', '12,50'], ['13.03.2024', '-3,20']]);
@@ -1167,6 +1239,68 @@ try {
     for (const w of ['gym', 'a timer', '5k', 'dnd', 'test my French', 'app for my dog', 'poi', '16:8', '日記', 'habit tracker']) if (vague(w)) problems.add(`"${w}" is a real wish, and it would be stopped (vague in lib/no.ts)`);
   }
 
+  /* ---- what our own 32 apps say and ask (22 December 2026; rows 2.5, 2.8, 4.3 and 5.4 of tests/launch.md). tests/health.py opens
+     them and looks at every screen; this reads the pages, and what our lists say the apps do. ---- */
+  {
+    const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
+    const { SOURCES, sourceOf } = await server.ssrLoadModule('/src/lib/sources.ts');
+    const { jobOf } = await server.ssrLoadModule('/supabase/functions/net/jobs.ts');
+    const read = (f) => readFileSync(join(root, f), 'utf8');
+    const noNotes = (s) => s.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[\n;{}),])[ \t]*\/\/[^\n]*/g, '$1');
+    // A score or a verdict on a body, a claim no health service makes, or a sum that sounds like a measurement.
+    const NEVER = [
+      [/\b(?:skin|sleep|health|body|recovery|readiness|wellness) ?score\b/i, 'a score of a body'], [/\bsleep debt\b/i, 'a debt of sleep'], [/\b\d{1,3}% match\b|\bmatch out of 100\b/i, 'a match with a person\u2019s skin'],
+      [/\b(?:chance|odds|likelihood) of (?:getting |falling )?pregnan/i, 'a chance of pregnancy'], [/\b(?:Obese|Underweight|Overweight|Morbidly)\b|\byou(?:\u2019|')re (?:obese|overweight|underweight)\b/, 'a band that judges a weight'],
+      [/\b(?:ketosis|autophagy|growth hormone|detox(?:es|ing)?|fat[- ]burning|burning fat|boosts? your (?:metabolism|immune))\b/i, 'a claim about what the body does'],
+      [/\bclinically (?:proven|tested)\b|\bscientifically\b|\bproven to\b/i, 'a claim of proof'], [/\b(?:cures?|heals?) (?:your|acne|anxiety|insomnia|pain|spots)\b/i, 'a cure'],
+      [/\bmuscles? (?:is|are|you(?:\u2019|')ve) (?:rested|recovered|ready)\b|\brested muscles\b/i, 'how rested a muscle is'], [/(?<!won\u2019t )\bclogs? pores\b/i, 'a flag nobody publishes'],
+    ];
+    const say = (file, text) => { for (const [re, why] of NEVER) { const m = re.exec(text); if (m) problems.add(`${file} has ${why}: "${text.slice(Math.max(0, m.index - 50), m.index + 60).replace(/\s+/g, ' ')}"`); } };
+    // Other companies' names, from the one list scripts/ios-check.mjs reads the finished app with.
+    const list = read('scripts/ios-check.mjs');
+    const names = [new RegExp(`(?<![\\w-])(?:${/const ANY = "([^"]+)"/.exec(list)[1]})(?![\\w-])`, 'i'), new RegExp(`(?<![\\w-])(?:${/const CASED = '([^']+)'/.exec(list)[1]})(?![\\w-])`)];
+    const MATCHES = /\|(?:juul|elf \?bar|insta|tiktok|snapchat|youtube|twitter|reddit|netflix|spotify|disney|uber|airbnb)(?=[|/)])/g; // what a person typed is matched with these, on the web link only (vite.config.ts)
+    const HEALTH = ['periods', 'weight', 'calories', 'fasting', 'water', 'sleep', 'quit', 'skincare', 'baby', 'pregnancy'];
+    const used = new Set();
+    let asks = 0;
+    for (const id of MODEL_IDS) {
+      const file = `kit/models/${id}.html`;
+      const page = read(file);
+      const json = /<script type="application\/json" id="ui-sources">([\s\S]*?)<\/script>/.exec(page)?.[1] || '';
+      const code = noNotes(page.replace(json, ''));
+      say(file, code);
+      for (const re of names) { const m = re.exec(page.replace(/\nMODEL:[^\n]*-->/, '').replace(MATCHES, '')); if (m) problems.add(`${file} names another company's app, or a person: ${m[0]}`); }
+      // Every question to Claude names one of the server's jobs, and holds nothing put together from what is saved.
+      for (let at = code.indexOf('host.ai('); at >= 0; at = code.indexOf('host.ai(', at + 1)) {
+        let deep = 0, end = at + 7;
+        do { if (code[end] === '(') deep += 1; if (code[end] === ')') deep -= 1; end += 1; } while (deep && end < code.length);
+        const call = code.slice(at, end);
+        asks += 1;
+        const job = /\bjob: '(\w+)'/.exec(call)?.[1];
+        if (!jobOf(job)) problems.add(`${file} asks Claude with no job, and gets no answer in the App Store version: ${call.slice(0, 90)}`);
+        if (/JSON\.stringify|\.map\(|\.join\(|\bS\./.test(call.replace(/until: S\.set\.sleep/, ''))) problems.add(`${file} sends Claude something it has saved: ${call.slice(0, 120)}`);
+      }
+      if (!json) { if (HEALTH.includes(id)) problems.add(`${file} says things about the body and has no Sources`); continue; }
+      const rows = JSON.parse(json);
+      for (const r of rows) {
+        const s = sourceOf(r.id);
+        if (!s || s.by !== r.by || s.title !== r.title || !r.for) problems.add(`${file} names a source that is not in src/lib/sources.ts as it stands there: ${r.id}, "${r.by}", "${r.title}"`);
+        used.add(r.id);
+      }
+      if (new Set(rows.map((r) => r.id)).size !== rows.length) problems.add(`${file} names a source twice`);
+      if (!/id="sh-src"/.test(page) || !/openSources/.test(page)) problems.add(`${file} has sources and nowhere to read them`);
+      if (/https?:\/\//.test(json)) problems.add(`${file} holds the address of a source: only its id goes in a page`);
+      if (HEALTH.includes(id) && !/not medical advice/i.test(code)) problems.add(`${file} says things about the body and never says it is not medical advice`);
+    }
+    for (const [id, s] of Object.entries(SOURCES)) {
+      if (!used.has(id)) problems.add(`src/lib/sources.ts holds ${id}, and no page of ours names it`);
+      if (!/^https:\/\/[a-z0-9.-]+\//.test(s.url)) problems.add(`src/lib/sources.ts: ${id} has no address of its own`);
+    }
+    if (sourceOf('https://example.org') || sourceOf('constructor') || sourceOf(null)) problems.add('sourceOf opens something that is not on the list (src/lib/sources.ts)');
+    if (asks < 12) problems.add(`only ${asks} questions to Claude were read in our own pages: the check of them measures nothing`);
+    for (const f of ['models', 'tour', 'suggest', 'examples', 'top-ten']) say(`src/lib/${f}.ts`, noNotes(read(`src/lib/${f}.ts`)));
+  }
+
   /* ---- our pages, our address and the version the App Store shows say one thing (22 December 2026; rows 3.4, 5.8, 5.9, 8.4) ---- */
   {
     const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -1198,6 +1332,307 @@ try {
         if (!who || !said.includes(who)) problems.add(`${f} reaches ${host}, and the privacy page (public/privacy.html) does not name ${who || 'it'}`);
       }
     for (const f of ['public/privacy.html', 'src/ui/consent.tsx', 'src/pieces/PhotoSheet.tsx']) if (!read(f).includes('within 30 days')) problems.add(`${f} does not say how long Anthropic keeps what it is sent, as the other two do`);
+  }
+  {
+    // Apps made from descriptions (22 December 2026; src/lib/planapp.ts reads one, src/lib/plans.ts keeps, dresses and changes it).
+    // What it draws has to open for good: an app is kept as its description, so one that opened yesterday opens in this version.
+    globalThis.location ??= { origin: 'http://127.0.0.1', pathname: '/', hash: '', search: '' };
+    const { planApp, mendJson } = await server.ssrLoadModule('/src/lib/planapp.ts');
+    const { drawn, dressPlan, homeFor, isPlan, lostNames, namePlan, placeRows, planBody, planMade, planRemind, planSteps, savePlan, prevPlan, undoPlan, keptAs, pageFor, needPlans } = await server.ssrLoadModule('/src/lib/plans.ts');
+    const { readBrief } = await server.ssrLoadModule('/src/lib/make.ts');
+    const { write } = await server.ssrLoadModule('/src/lib/store.ts');
+    const at = (p) => new URL('../' + p, import.meta.url);
+    const texts = ['kit/plan/plans', 'kit/plan/unseen'].flatMap((d) => readdirSync(at(d)).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), readFileSync(at(`${d}/${f}`), 'utf8')]));
+    const bad = (t) => problems.add('a described app: ' + t);
+    const is = (what, got, want) => JSON.stringify(got) === JSON.stringify(want) || bad(`${what} gives ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+    const why = (x) => { const r = planApp(typeof x === 'string' ? x : JSON.stringify(x)); return r.ok ? r.notes.join('; ') : r.why; };
+    // What draws them comes only on a phone that needs it (needPlans): one asked for too early is not taken for a broken one for good.
+    const early = JSON.stringify(JSON.parse(texts[0][1]));
+    if (drawn(early) || planMade(early).ok) bad('one is drawn before what draws it is there');
+    await needPlans();
+    if (!drawn(early) || !planMade(early).ok) bad('one asked for too early is never drawn');
+    for (const [k, t] of texts) {
+      const r = planApp(t);
+      if (!r.ok || r.notes.length) bad(`${k} opened when it was written, and now: ${r.ok ? r.notes.join('; ') : r.why}`);
+      else if (r.json !== JSON.stringify(JSON.parse(t)) || !isPlan(r.json) || planMade(r.json) !== planMade(r.json) || !/<html [^>]*data-plan="1"/.test(drawn(r.json))) bad(`${k} is not kept as it was written, or is drawn afresh each time`);
+    }
+    const P = JSON.parse(texts.find(([k]) => k === 'christmas')[1]);
+    const T = JSON.stringify(P);
+    const more = (o) => ({ ...structuredClone(P), ...o });
+    // JSON with a slip in it is the same app; one cut off half way is not opened with half of it gone.
+    for (const [what, x] of Object.entries({ 'a comma too many': T.replace(']}', ',]}'), 'a line break in its words': T.replace('Pot"', '\nPot"'), 'a bracket too few': T.slice(0, -1), 'words round it': `Here:\n${T}\nIt has {two} lists.`, "our server's note in front": `<!--say {"left":"Done, with one change."}-->\n${T}`, 'a comment in it': T.replace('{', '{/* mine */') }))
+      if (!planApp(x).ok) bad(`${what} is not mended: ${planApp(x).why}`);
+    if (planApp(T.slice(0, T.length * 0.7)).ok || mendJson(T.slice(0, 900)) !== T.slice(0, 900)) bad('one that was cut off is opened with half of it gone');
+    // Everything that is wrong is said at once, because it may go back once; a sum that hangs on a wrong one is not a fault of its own.
+    const four = structuredClone(P);
+    Object.assign(four.keep.payins.has, { week: 'Week: num', size: 'How much' });
+    Object.assign(four.nums, { first1: 'nothere + 1', then1: 'first1 * 2' });
+    delete four.name;
+    const said = why(four);
+    for (const w of ['no name', '"week" cannot be', '"size" has no kind', '"first1" cannot']) if (!said.includes(w)) bad(`with four faults it does not say "${w}": ${said}`);
+    if (said.includes('then1') || said.length > 1200) bad(`what follows from a fault is said as another one: ${said}`);
+    // What would be let in and be wrong is said too.
+    is('one long answer', /one long answer/.test(why(more({ set: { ...P.set, kind: 'Kind: pick A, B, C' } }))), true);
+    is('a date in a sum', /date written in it/.test(why(more({ nums: { ...P.nums, gap1: '2026-12-25 - today' } }))), true);
+    is('a screen nothing opens', /nothing opens the screen "x1"/.test(why(more({ screens: [...P.screens, { id: 'x1', off: true, title: 'X', blocks: [{ list: 'payins' }] }] }))), true);
+    // What they picked is in it, and a drawing that spelt the colour out follows; a card their words cannot be read on is left alone.
+    const look = { id: 'l1', name: 'Mint', line: '', bg: '#e9f7f0', card: '#ffffff', ink: '#12302a', acc: '#0b7a55', acc2: '#e2662f', font: 'serif', corner: 'soft' };
+    const spelt = JSON.stringify(more({ look: { ...P.look, seed: '#ABCDEF', card: '#222222' }, art: { a: { view: '100 100', draw: ['circle 50 50 40 #abcdef'] } } }));
+    const worn = JSON.parse(dressPlan(spelt, { look, accent: '#7711aa', font: 'ebgaramond', name: 'Tin' }));
+    is('dressing one', [worn.look.seed, worn.look.page, worn.look.ink, worn.look.card, worn.look.mood, worn.look.font, worn.art.a.draw[0], worn.name], ['#7711aa', '#e9f7f0', '#12302a', '#ffffff', 'light', 'ebgaramond', 'circle 50 50 40 #7711aa', 'Tin']);
+    is('a card that cannot be read on', JSON.parse(dressPlan(spelt, { look: { ...look, card: '#0b2a22' } })).look.card, '#222222');
+    is('a font it does not know', JSON.parse(dressPlan(T, { font: 'departure' })).look.font, P.look.font);
+    // A name: a word of the app's own stays, a name of two words is changed where the app speaks of itself.
+    const two = JSON.parse(namePlan(JSON.stringify(more({ name: 'Night Feeds', foot: 'Night Feeds keeps count.', screens: [{ ...P.screens[0], title: 'Night Feeds' }, ...P.screens.slice(1)] })), 'Bean'));
+    is('a new name', [two.name, two.foot, two.screens[0].title], ['Bean', 'Bean keeps count.', 'Bean']);
+    is('a name that is a plain word', JSON.parse(namePlan(JSON.stringify(more({ name: 'Presents' })), 'Bean')).screens, P.screens);
+    // Undo is the description before, with the name it has now.
+    write('tools', [{ id: 'plan0001', name: 'Bean', made: 1, o: {} }]);
+    savePlan('plan0001', T);
+    savePlan('plan0001', JSON.stringify(more({ name: 'Bean', foot: 'New.' })));
+    is('undo', [undoPlan('plan0001'), JSON.parse(keptAs('plan0001')).foot, JSON.parse(keptAs('plan0001')).name, JSON.parse(prevPlan('plan0001')).foot, pageFor('plan0001') === drawn(keptAs('plan0001'))], [true, P.foot, 'Bean', 'New.', true]);
+    // A change that would lose something with something saved in it, and those that would not.
+    const old = planApp(T).plan;
+    const saved = { e: { payins: [{ id: 'a', amount: 20, on: '2026-12-01', from: 'Mum' }], children: [{ id: 'c', name: 'Ava', budget: 150 }], presents: [] }, set: { goal: 900 } };
+    const into = (fn) => { const o = structuredClone(P); fn(o); const r = planApp(JSON.stringify(o)); return r.ok ? r.plan : bad(`a change for this check is no app: ${r.why}`) || old; };
+    const lost = (fn, ask = 'make it blue') => lostNames(old, into(fn), saved, ask);
+    const renamed = (o, a, b) => Object.assign(o, JSON.parse(JSON.stringify(o).replaceAll(a, b)));
+    is('nothing lost', [lost((o) => { o.foot = 'x'; }), lost((o) => { o.keep.payins.has.note = 'Note: note?'; }), lost((o) => { o.keep.payins.has.from = 'Who from: text?'; })], ['', '', '']);
+    for (const [what, fn, part] of [['a list under another name', (o) => renamed(o, 'payins', 'money1'), '"payins"'], ['a field under another name', (o) => { delete o.keep.payins.has.from; o.keep.payins.has.who1 = 'Where from: text?'; o.keep.payins.row = ['{amount}', '', '{on}']; }, '"payins.from"'], ['a field of another kind', (o) => { o.keep.children.has.name = 'Name: num'; }, '"children.name" was a text']])
+      if (!lost(fn).includes(part)) bad(`${what} is not noticed: "${lost(fn)}"`);
+    if (/Mum|Ava|900|150/.test(lost((o) => renamed(o, 'payins', 'money1')))) bad('the reason that goes to the AI quotes what was saved');
+    is('something they asked to go', lost((o) => { delete o.keep.payins.has.from; o.keep.payins.row = ['{amount}', '', '{on}']; }, 'take out where it came from'), '');
+    // Where rows they typed in go: to the list they are for, whichever it is, and nowhere when there is none.
+    const cols = [{ id: 'name', label: 'Name', type: 'text', need: true, hints: [] }, { id: 'budget', label: 'To spend', type: 'number', need: false, hints: [] }];
+    is('rows for the second list', placeRows(T, cols, [{ name: 'x', rows: [{ name: 'Ava', budget: 9 }] }]), [{ name: 'x', to: 'children', rows: [{ name: 'Ava', budget: 9 }] }]);
+    is('rows no list is for', homeFor(planApp(texts.find(([k]) => k === 'sleep')[1]).plan, cols), null);
+    // What the AI is asked with: the texts agreed with our server, and nothing of the phone's.
+    const b = readBrief([{ t: 'app', name: 'Pot', kind: 'savings' }, { t: 'q', id: 'a', when: 'build', ask: 'How often?', pick: 'one', opts: [{ l: 'Weekly' }, { l: 'Monthly' }] }].map((x) => JSON.stringify(x)).join('\n') + '\n', true);
+    const body = planBody(b, look, { a: { picks: ['Weekly'], own: '' } }, '', 'tracker');
+    is('what brings people back to it', [body.row, planBody(b, look, {}, 'sleep', 'tracker').row, planBody(b, look, {}, 'nothing like it', 'other').row].map((r) => r.split(':')[0]), ['tracker', 'sleep', 'other']);
+    is('a daily reminder is offered where its row has one', [planRemind('sleep', 'list'), planRemind('meals', 'tracker'), planRemind('', 'tracker'), planRemind('', 'list')], [true, false, true, false]);
+    is('what goes with a wish', Object.keys(body).filter((k) => body[k] !== undefined), ['app', 'answers', 'must', 'look', 'row', 'last', 'country', 'today']);
+    is('the look that goes with it', [body.look, body.answers.includes('Weekly')], [{ name: 'Mint', seed: '#0b7a55', page: '#e9f7f0', ink: '#12302a', mood: 'light', font: 'newsreader' }, true]);
+    // The wait names only what has come.
+    is('half of one', planSteps(T.slice(0, T.indexOf('"nums"'))).filter((x) => !['Its look', 'Its drawing', 'What it keeps'].includes(x)), []);
+    if (planSteps(T).length < 5) bad(`the wait has only ${planSteps(T).length} things to say`);
+  }
+
+  /* ---- buying (22 December 2026; rows 6.1 to 6.6 of tests/launch.md). The screens themselves are in tests/pay.py. ---- */
+  {
+    const read = (f) => readFileSync(join(root, f), 'utf8');
+    const P = await server.ssrLoadModule('/src/lib/plan.ts');
+    const S = await server.ssrLoadModule('/src/lib/shop.ts');
+    const { factsOf, wishHead, exFor } = await server.ssrLoadModule('/src/screens/PayV.tsx');
+    const { wishOf } = await server.ssrLoadModule('/src/lib/first.ts');
+    const { planSays } = await server.ssrLoadModule('/src/screens/Locked.tsx');
+    const F = await server.ssrLoadModule('/supabase/functions/_shared/free.ts');
+    const is = (what, got, want) => JSON.stringify(got) !== JSON.stringify(want) && problems.add(`buying: ${what} gives ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
+    const DAY = 86_400_000;
+    const now = Date.UTC(2026, 11, 22, 12);
+
+    // What Julian decided (19 and 21 December): how much each plan holds, and what comes before one.
+    is('what the plans hold', [P.HOLDS, P.BEFORE], [{ month: { apps: 10, edits: 10, swaps: 3 }, year: { apps: 20, edits: 10, swaps: 2 } }, { apps: 1, edits: 1 }]);
+
+    // Open or locked, every case in the row. A plan that began ten days ago, unless it says otherwise.
+    const y = (o) => ({ tier: 'year', at: now - 10 * DAY, until: now + 5 * DAY, renews: true, seen: now - DAY, ...o });
+    const CASES = [
+      ['nobody ever paid', { tier: 'free', at: 0 }, false, 'never', 0],
+      ['free days running', y({ trial: true, until: now + 2 * DAY }), true, 'trial', now + 2 * DAY],
+      ['free days, switched off, days left', y({ trial: true, renews: false, until: now + 2 * DAY }), true, 'trial-off', now + 2 * DAY],
+      ['free days, switched off, their last moment', y({ trial: true, renews: false, until: now + 1 }), true, 'trial-off', now + 1],
+      ['free days over', y({ trial: true, renews: false, until: now }), false, 'trial-over', now],
+      ['paid', y({}), true, 'paid', now + 5 * DAY],
+      ['renewal off, time left', y({ renews: false }), true, 'off', now + 5 * DAY],
+      ['renewal off, time gone', y({ renews: false, until: now - 1 }), false, 'lapsed', now - 1],
+      ['a payment late, two days on', y({ late: true, until: now - 2 * DAY }), true, 'late', now + 14 * DAY],
+      ['a payment late, and Apple says until when', y({ late: true, until: now - 2 * DAY, grace: now + DAY }), true, 'late', now + DAY],
+      ['a payment late, and that day is past', y({ late: true, until: now - 4 * DAY, grace: now - DAY }), false, 'unpaid', now - 4 * DAY],
+      ['a payment late for sixteen days', y({ late: true, until: now - 16 * DAY }), false, 'unpaid', now - 16 * DAY],
+      ['the first payment after free days never went through', y({ trial: true, late: true, until: now - 1 }), false, 'unpaid', now - 1],
+      ['money given back with time left', y({ refunded: true }), false, 'refunded', now + 5 * DAY],
+      ['offline since before it renewed, three days', y({ until: now - 3 * DAY, seen: now - 9 * DAY }), true, 'unheard', now + 4 * DAY],
+      ['offline since before it renewed, eight days', y({ until: now - 8 * DAY, seen: now - 30 * DAY }), false, 'stale', now - 8 * DAY],
+      ['offline for two months, inside its year', y({ seen: now - 60 * DAY }), true, 'paid', now + 5 * DAY],
+      ['switched off, then offline: no days are added', y({ renews: false, until: now - 1, seen: now - 9 * DAY }), false, 'lapsed', now - 1],
+      ['the clock put back after it ended', y({ renews: false, until: now + DAY, seen: now + 2 * DAY }), false, 'lapsed', now + DAY],
+      ['a pretend plan from an older version, with no end', { tier: 'year', at: now - 9 * DAY, demo: true }, true, 'paid', 0],
+    ];
+    for (const [what, state, open, why, until] of CASES) {
+      const a = P.access(state, now);
+      is(what, [a.open, a.why, a.until, a.tier], [open, why, until, open ? 'year' : 'free']);
+      // It locks once. Nothing but news from the shop opens it again, whatever the time.
+      let shut = false;
+      for (let t = now - 40 * DAY; t < now + 90 * DAY; t += DAY / 2) {
+        const o = P.access(state, t).open;
+        if (o && shut) problems.add(`buying: ${what}: locked, and then open again by itself`);
+        shut = !o;
+      }
+      // And every one of them is said in plain words, with a day where there is one.
+      const says = planSays(a);
+      if (!says.line || /undefined|NaN|Invalid|1970/.test(JSON.stringify(says))) problems.add(`buying: ${what}: the plan page says ${JSON.stringify(says)}`);
+    }
+
+    // Which apps that opens. Nothing is ever taken away: this only says which of them open.
+    const three = ['a', 'b', 'c'];
+    const over = P.access(y({ renews: false, until: now - 1 }), now);
+    const none = P.access({ tier: 'free', at: 0 }, now);
+    is('with a plan, all of them open', P.openApps(P.access(y({}), now), three, true, 'none'), three);
+    is('before the first paywall, the first app opens', P.openApps(none, ['a'], false, 'none'), ['a']);
+    is('after "Not now" (pay to keep)', P.openApps(none, ['a'], true, 'none'), []);
+    is('after "Not now" (one stays open)', P.openApps(none, ['a'], true, 'one'), ['a']);
+    is('apps from before there were plans', P.openApps(none, three, true, 'none'), three);
+    is('after a plan has ended (pay to keep)', P.openApps(over, three, true, 'none'), []);
+    is('after a plan has ended (one stays open)', P.openApps(over, three, true, 'one'), ['a']);
+    // The small ones that are open to everybody (?small=1): they never count, whatever else is so.
+    is('small ones, after "Not now"', P.openApps(none, ['s', 'a'], true, 'none', ['s']), ['s']);
+    is('small ones beside the first app', P.openApps(none, ['s', 'a', 't'], true, 'one', ['s', 't']), ['s', 'a', 't']);
+    is('small ones are not apps from before there were plans', P.openApps(none, ['s', 't', 'a'], true, 'none', ['s', 't']), ['s', 't']);
+    is('small ones after a plan has ended', P.openApps(over, ['a', 's', 'b'], true, 'none', ['s']), ['s']);
+    is('no app is small until Julian says', [P.SMALL_OPEN, P.smallKind('shopping'), P.counted([{ id: 'a' }]).length], [false, false, 1]);
+
+    // Swaps: only once the library is full, and only what was made since then.
+    const month = new Date().toISOString().slice(0, 7);
+    const lib = (...ids) => ids.map((id) => ({ id }));
+    is('swaps', [P.swapped(null, lib('a', 'b'), 2), P.swapped({ month, ids: ['a', 'b'], swaps: 0 }, lib('a', 'b'), 2), P.swapped({ month, ids: ['a', 'b'], swaps: 1 }, lib('b', 'c'), 2), P.swapped({ month: '2020-01', ids: ['a', 'b'], swaps: 9 }, lib('b', 'c'), 2)], [0, 0, 2, 0]);
+
+    // What a price is called, in the buyer's own money.
+    const item = (plan, price, amount, money, free = null) => ({ plan, price, amount, money, every: { n: 1, unit: plan }, monthly: '', free });
+    const uk = { year: item('year', '£39.99', 39.99, 'GBP', { n: 3, unit: 'day' }), month: item('month', '£6.99', 6.99, 'GBP'), facts: true };
+    is('the words of a price', [S.inFull(uk.year), S.inFull(uk.month), S.byDay(uk.year), S.byDay(uk.month), S.saving(uk)], ['3 days free, then £39.99 a year', '£6.99 a month', 'about 11p a day', 'about 23p a day', 'Save 52%']);
+    is('no free days', [S.inFull({ ...uk.year, free: null }), S.freeDays({ ...uk.year, free: null }), S.freeDays({ ...uk.year, free: { n: 1, unit: 'week' } })], ['£39.99 a year', '', '1 week free']);
+    is('a day in other money', [S.byDay(item('year', '39,99 €', 39.99, 'EUR')), S.byDay(item('year', '¥6,000', 6000, 'JPY')), S.byDay(item('year', '₹3,999.00', 3999, 'INR')), S.byDay(item('month', 'CHF 6.90', 6.9, 'CHF')), S.byDay(item('year', '$39.99', 39.99, 'USD')), S.byDay(item('month', '0,05 €', 0.05, 'EUR'))], ['about 0,11 € a day', 'about ¥16 a day', 'about ₹10.96 a day', 'about CHF 0.23 a day', 'about 11¢ a day', '']);
+    is('a saving is never made up', [S.saving(null), S.saving({ year: uk.year, facts: false }), S.saving({ year: item('year', '£80.00', 80, 'GBP'), month: uk.month, facts: false }), S.saving({ year: item('year', '£83.00', 83, 'GBP'), month: uk.month, facts: false })], ['', '', '', '']);
+    // The key facts for a buyer in the United Kingdom, in the words decided for them (briefs, "Pay screens").
+    const facts = factsOf({ ...uk.year, monthly: '£3.33' }, now).join(' ').replace(/\u00a0/g, ' ');
+    for (const w of ['Yearly: up to 20 apps kept.', '3 days free, then £39.99 a year (that is £3.33 a month). First charge on 25 December.', 'Renews every year until you cancel. The least you will pay is £39.99.', 'Cancel any time in Your plan or in your Apple subscriptions. Cancel before 24 December and you pay nothing. No notice period.', 'on 23 December.', 'You can change your mind within 14 days of starting, within 14 days of the first charge and within 14 days of each yearly renewal. Details in the Terms.'])
+      if (!facts.includes(w)) problems.add(`buying: the key facts do not say "${w}": ${facts}`);
+    for (const p of [{ ...uk.year, free: null }, uk.month]) if (/free|remind|pay nothing/i.test(factsOf(p, now).join(' '))) problems.add(`buying: the key facts name free days that this buyer cannot have: ${factsOf(p, now).join(' ')}`);
+
+    // What the shop says, read as our own few facts.
+    const iso = (t) => new Date(t).toISOString();
+    const sub = (o) => ({ purchaseDate: iso(now - 3 * DAY), expiresDate: iso(now + 5 * DAY), periodType: 'NORMAL', willRenew: true, unsubscribeDetectedAt: null, billingIssuesDetectedAt: null, gracePeriodExpiresDate: null, refundedAt: null, ...o });
+    const buyer = (subs) => ({ requestDate: iso(now), subscriptionsByProductIdentifier: subs });
+    const reads = (o, plan = 'year') => P.access(S.stateOf(buyer({ [S.PRODUCT[plan]]: sub(o) })), now).why;
+    is('what the shop says', [reads({}), reads({ periodType: 'TRIAL' }), reads({ periodType: 'TRIAL', willRenew: false, unsubscribeDetectedAt: iso(now - DAY) }), reads({ willRenew: false, unsubscribeDetectedAt: iso(now) }), reads({ expiresDate: iso(now - DAY), willRenew: false, billingIssuesDetectedAt: iso(now - DAY) }), reads({ refundedAt: iso(now) }), reads({ refundedAt: iso(now - 9 * DAY) }), reads({ expiresDate: iso(now - DAY), willRenew: false }), P.access(S.stateOf(buyer({})), now).why], ['paid', 'trial', 'trial-off', 'off', 'late', 'refunded', 'paid', 'lapsed', 'never']);
+    is('two plans: the one that runs longest', S.stateOf(buyer({ [S.PRODUCT.year]: sub({ expiresDate: iso(now - DAY), willRenew: false }), [S.PRODUCT.month]: sub({}) })).tier, 'month');
+    const intro = { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 3 };
+    is('free days only for somebody the shop says can have them', [0, 1, 2, 3, undefined].map((s) => !!S.freeOf({ introPrice: intro }, s)).concat(!!S.freeOf({ introPrice: { ...intro, price: 1.99 } }, 2), !!S.freeOf({ introPrice: null }, 2)), [false, false, true, false, false, false, false]);
+    is('how often it is charged', [S.spanOf('P1Y'), S.spanOf('P3M'), S.spanOf('P1M'), S.spanOf(null), S.spanOf('PT5M')], [{ n: 1, unit: 'year' }, { n: 3, unit: 'month' }, { n: 1, unit: 'month' }, null, null]);
+    is('why a purchase did not happen', [{ code: '1' }, { code: '9', userCancelled: true }, { code: '20' }, { code: 10 }, { code: '35' }, { code: '3' }, { code: '7' }, new Error('x'), null].map(S.whyOf), ['no', 'no', 'wait', 'away', 'away', 'shut', 'failed', 'failed', 'failed']);
+
+    // A wish from the new first screens says something about the person on a second line. No pay screen shows it, or is misled by it.
+    const both = wishOf('A calorie tracker.', 'I am vegetarian and want to lose 5 kg');
+    is('the heading of a wish', [both, 'calorie tracker', 'Make me a gym log', 'i want an app that wakes me', 'track my water', wishOf('', 'My money is gone')].map(wishHead), ['Make your calorie tracker', 'Make your calorie tracker', 'Make your gym log', 'Make your next app', 'Make your next app', 'Make your next app']);
+    is('the picture of a wish', [exFor(both)?.key, exFor('calorie tracker')?.key, exFor('something nobody has a picture of')?.key ?? null], [exFor('calorie tracker')?.key, 'kit-calories', null]);
+
+    // The names of the products move with the app's own name; no price is written in our code but the stand-in's.
+    const appId = /appId:\s*'([^']+)'/.exec(read('capacitor.config.ts'))?.[1];
+    for (const id of Object.values(S.PRODUCT)) if (!appId || !id.startsWith(appId + '.')) problems.add(`buying: the product ${id} does not start with the app's own name, ${appId}`);
+    if (!/const PRODUCTS = '([^']+)'/.exec(read('supabase/functions/_shared/free.ts'))?.[1]?.startsWith(appId + '.')) problems.add('buying: our server looks for products under another name than the app has (PRODUCTS in _shared/free.ts)');
+    const bare = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:"'`])\/\/.*$/gm, '$1');
+    for (const f of ['src/lib/plan.ts', 'src/lib/try.ts', 'src/lib/shop.ts', ...['Pay', 'PayV', 'Locked', 'You', 'YouStore'].map((n) => `src/screens/${n}.tsx`)]) {
+      const code = f.endsWith('shop.ts') ? bare(f).replace(/function pretendGoods\(\)[\s\S]*?\n\}/, '') : bare(f);
+      const m = /[£€¥]\s?\d|\$\d+[.,]\d|\d+[.,]99\b/.exec(code);
+      if (m) problems.add(`buying: ${f} has a price written in it ("${m[0]}"): only the shop says what something costs`);
+    }
+    // Said nowhere on the pay screens and in You, because this build does not make them true (row 6.6).
+    for (const f of ['Pay', 'PayV', 'Locked', 'You', 'YouStore'].map((n) => `src/screens/${n}.tsx`)) {
+      const m = /sign in with apple|never lose|yours to keep|phone.s backup|for life|half price|get new apps first|a badge\b/i.exec(bare(f));
+      if (m) problems.add(`buying: ${f} says "${m[0]}", which nothing here makes true yet`);
+    }
+    // The tests' own copy of the iPhone app, with plans on and a made-up key, is never the one that goes to Apple.
+    for (const f of ['.github/workflows/ios.yml', 'package.json']) if (/tests-pay/.test(read(f))) problems.add(`buying: ${f} makes the iPhone app with --mode tests-pay, which is only for tests/pay.py`);
+    // Switched on, it needs all of this. A build that could not sell must not be sent.
+    if (P.PAY_LIVE) {
+      if (!/^appl_/.test(S.SHOP_KEY)) problems.add('buying: PAY_LIVE is on with no key for the shop (SHOP_KEY in src/lib/shop.ts)');
+      if (!JSON.parse(read('package.json')).dependencies['@revenuecat/purchases-capacitor']) problems.add('buying: PAY_LIVE is on without @revenuecat/purchases-capacitor, so nothing can be bought');
+      if (!read('public/privacy.html').includes('RevenueCat')) problems.add('buying: PAY_LIVE is on, and the privacy page does not name RevenueCat');
+      if (!read('ios/App/App/PrivacyInfo.xcprivacy').includes('NSPrivacyCollectedDataTypePurchaseHistory')) problems.add('buying: PAY_LIVE is on, and PrivacyInfo.xcprivacy does not say that purchases are collected');
+    }
+
+    // The free app and the free change, counted by our server (supabase/functions/_shared/free.ts), on lists in place of its tables.
+    const tables = { settings: [{ key: 'ai', value: {} }], free_used: [], plans: [] };
+    const trips = [];
+    const db = {
+      from(t) {
+        let hit = [...tables[t]];
+        let one = false;
+        const q = {
+          select: () => (trips.push(t), q),
+          eq: (k, v) => ((hit = hit.filter((r) => r[k] === v)), q),
+          maybeSingle: () => ((one = true), q),
+          insert: async (r) => (tables[t].some((x) => ['device', 'what', 'one'].every((k) => x[k] === r[k])) ? { error: { code: '23505' } } : (tables[t].push(r), { error: null })),
+          upsert: async (r) => ((tables[t] = [...tables[t].filter((x) => x.device !== r.device), r]), { error: null }),
+          then: (yes) => Promise.resolve({ data: one ? hit[0] || null : hit, error: null }).then(yes),
+        };
+        return q;
+      },
+    };
+    // Every step the app writer has is placed here on purpose: one it learns later (plan and replan, 22 December 2026) would else
+    // be a way round the count.
+    const steps = /if \(!\[(.+?)\]\.includes\(kind\)\) return no\(req, 'bad_request'/.exec(readFileSync(root + 'supabase/functions/make/index.ts', 'utf8'))?.[1].match(/'(\w+)'/g)?.map((x) => x.slice(1, -1)) || [];
+    const past = (left) => steps.filter((k) => F.mayGo(k, left)).sort().join(' ');
+    is('the steps that go on past the free ones', [steps.length > 9, past({ builds: 0, fixes: 0 }), past({ builds: 0, fixes: 1 })], [true, 'check repair suggest wish', 'change check edit repair replan suggest wish']);
+    const me = 'phone1';
+    const stops = async (kind, code = 'app-ios') => F.freeStop(db, kind, code, me);
+    const says = (o = {}, code = 'app-ios') => F.freeAnswer(db, o, code, me);
+    F.freeSet({ on: true });
+    is('the count, switched off', [await stops('code'), await stops('change'), trips.length, await says({ opened: [{ what: 'build', one: 'app1' }] }), tables.free_used.length], ['', '', 0, { ok: true, on: false }, 0]);
+    tables.settings[0].value = { free: { builds: 1, fixes: 1 } };
+    F.freeSet(tables.settings[0].value);
+    const { Deno: hadDeno } = globalThis;
+    const hadFetch = globalThis.fetch;
+    let shop = { subscriber: { subscriptions: {} } };
+    let asked = 0;
+    globalThis.Deno = { env: { get: (k) => (k === 'REVENUECAT_KEY' ? 'a-key' : undefined) } };
+    globalThis.fetch = async () => ((asked += 1), shop ? new Response(JSON.stringify(shop)) : new Response('', { status: 500 }));
+    const quiet = console.error;
+    console.error = () => undefined;
+    try {
+      is('the free app: every step of it goes on', await Promise.all(['ask', 'design', 'code', 'edit', 'repair', 'check'].map((k) => stops(k))), ['', '', '', '', '', '']);
+      // Turned down, failed or stopped: the phone tells nothing, so nothing has changed. The same steps go on again.
+      is('after a build that never opened', [await stops('ask'), await stops('code'), await says()], ['', '', { ok: true, on: true, builds: 1, fixes: 1, plan: false }]);
+      is('once it has opened', await says({ opened: [{ what: 'build', one: 'app1' }] }), { ok: true, on: true, builds: 0, fixes: 1, plan: false });
+      is('told twice, it counts once', [(await says({ opened: [{ what: 'build', one: 'app1' }, { what: 'build', one: 'app1' }] })).builds, tables.free_used.length], [0, 1]);
+      is('then another app needs a plan, and the one change does not', await Promise.all(['ask', 'design', 'code', 'whole', 'change', 'edit', 'repair', 'check'].map((k) => stops(k))), ['plan', 'plan', 'plan', 'plan', '', '', '', '']);
+      is('a change that failed leaves it', [await stops('edit'), (await says()).fixes], ['', 1]);
+      is('the change has opened', (await says({ opened: [{ what: 'fix', one: 'app1:x' }] })).fixes, 0);
+      is('then a change needs a plan too, and what is under way is finished', await Promise.all(['change', 'edit', 'repair', 'check'].map((k) => stops(k))), ['plan', 'plan', '', '']);
+      is('nobody else is stopped', [await stops('code', 'test5'), await F.freeStop(db, 'code', 'app-ios', 'phone2')], ['', '']);
+      is('junk is not written down', [(await says({ opened: [{ what: 'gift', one: 'x' }, { what: 'fix', one: 'a b' }, 7, null, { what: 'fix' }] })).ok, tables.free_used.length, F.openedOf('x').length], [true, 2, 0]);
+      is('under 13 nothing is written down', await says({ age: 'u13', opened: [{ what: 'build', one: 'z' }] }), { ok: true, on: false });
+      // A plan: our server asks the shop, never the phone.
+      const name = '$RCAnonymousID:' + 'ab12'.repeat(8);
+      is('a phone that only says it has paid', [(await says({ shop: 'me' })).plan, await stops('code'), asked], [false, 'plan', 0]);
+      shop = { subscriber: { subscriptions: { [S.PRODUCT.year]: { purchase_date: iso(Date.now() - DAY), expires_date: iso(Date.now() + 2 * DAY), period_type: 'trial', refunded_at: null, billing_issues_detected_at: null, grace_period_expires_date: null } } } };
+      is('a phone with a plan', [(await says({ shop: name })).plan, await stops('code'), await stops('change'), asked], [true, '', '', 1]);
+      tables.plans[0].checked = iso(Date.now() - 2 * DAY);
+      shop = null;
+      is('the shop does not answer: nobody is turned away', await stops('code'), '');
+      tables.plans[0].until = iso(Date.now() - DAY);
+      is('nor when its day is past', await stops('code'), '');
+      shop = { subscriber: { subscriptions: {} } };
+      is('the shop says it has ended', await stops('code'), 'plan');
+      globalThis.Deno.env.get = () => undefined;
+      is('without the key, nobody is turned away', await stops('code'), '');
+    } finally {
+      console.error = quiet;
+      globalThis.fetch = hadFetch;
+      if (hadDeno) globalThis.Deno = hadDeno;
+      else delete globalThis.Deno;
+      F.freeSet(null);
+    }
+    // The phone and our server make the same of the same buyer, at every moment.
+    for (let i = 0; i < 400; i += 1) {
+      const maybe = (t) => (rnd() < 0.3 ? iso(t) : null);
+      const [bought, ends] = [now - rnd() * 20 * DAY, now + (rnd() - 0.6) * 30 * DAY];
+      const [off, late, grace, back] = [maybe(now), maybe(now), maybe(ends + rnd() * 20 * DAY), rnd() < 0.1 ? iso(bought + (rnd() - 0.5) * 9 * DAY) : null];
+      const type = rnd() < 0.4 ? 'TRIAL' : 'NORMAL';
+      const phone = P.access(S.stateOf(buyer({ [S.PRODUCT.year]: sub({ purchaseDate: iso(bought), expiresDate: iso(ends), periodType: type, willRenew: !off && !late, unsubscribeDetectedAt: off, billingIssuesDetectedAt: late, gracePeriodExpiresDate: grace, refundedAt: back }) })), now).open;
+      const ours = F.untilOf({ subscriber: { subscriptions: { [S.PRODUCT.year]: { purchase_date: iso(bought), expires_date: iso(ends), period_type: type.toLowerCase(), billing_issues_detected_at: late, grace_period_expires_date: grace, refunded_at: back } } } }) > now;
+      if (phone !== ours) problems.add(`buying: the phone says ${phone ? 'open' : 'locked'} and our server the other way: ends ${iso(ends)}, now ${iso(now)}, ${type}, late ${!!late}, grace ${grace}, money back ${back}, bought ${iso(bought)}`);
+    }
   }
 } finally {
   await server.close();

@@ -171,7 +171,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 .sb-every input { width: 64px; text-align: center; }
 .sb-cur { font: 700 36px/1 var(--ui-display); color: var(--ink2); }
 
-/* how far through its time each one is, round its tile (Subee) */
+/* how far through its time each one is, round its tile */
 .sb-card .sb-tile { position: relative; }
 .sb-tile .sb-cyc { position: absolute; left: -4px; top: -4px; width: 54px; height: 54px; overflow: visible; pointer-events: none; }
 .sb-cyc rect { fill: none; stroke-width: 2.5; }
@@ -251,14 +251,14 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="a-cancel">Cancel</button><h2 id="a-t">New subscription</h2><button class="ui-navbtn strong" type="button" id="a-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="a-name" type="text" maxlength="40" placeholder="Name, like your music app" autocomplete="off">
+    <input enterkeyhint="done" class="ui-input" id="a-name" type="text" maxlength="40" placeholder="Name, like your music app" autocomplete="off">
     <span class="sb-lab">What is it?</span>
     <div class="sb-cats" id="a-cats"></div>
     <span class="sb-lab" id="a-plab">Price</span>
-    <div class="ui-bigfield" style="padding-top:2px"><span class="sb-cur" id="a-cur">£</span><input id="a-price" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price"></div>
+    <div class="ui-bigfield" style="padding-top:2px"><span class="sb-cur" id="a-cur">£</span><input enterkeyhint="done" id="a-price" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price"></div>
     <span class="sb-lab">How often</span>
     <div class="ui-seg" id="a-often"><button type="button" data-v="w">Weekly</button><button type="button" data-v="m">Monthly</button><button type="button" data-v="y">Yearly</button><button type="button" data-v="x">Other</button></div>
-    <div class="sb-every" id="a-every" hidden>Every <input class="ui-input" id="a-n" type="number" min="1" max="99" value="3" inputmode="numeric"> <div class="ui-seg" id="a-unit" style="flex:1"><button type="button" data-v="w">weeks</button><button type="button" data-v="m">months</button><button type="button" data-v="y">years</button></div></div>
+    <div class="sb-every" id="a-every" hidden>Every <input enterkeyhint="done" class="ui-input" id="a-n" type="number" min="1" max="99" value="3" inputmode="numeric"> <div class="ui-seg" id="a-unit" style="flex:1"><button type="button" data-v="w">weeks</button><button type="button" data-v="m">months</button><button type="button" data-v="y">years</button></div></div>
     <div class="ui-list" style="margin-top:18px">
       <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">It’s a free trial</span><span class="ui-row-sub">We’ll show when it ends</span></span><button class="ui-switch" type="button" role="switch" id="a-trial" aria-label="It’s a free trial"></button></div>
     </div>
@@ -269,11 +269,11 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     <span class="sb-lab">Colour</span>
     <div class="sb-cols" id="a-cols"></div>
     <span class="sb-lab">Paid with</span>
-    <input class="ui-input" id="a-card" type="text" maxlength="40" placeholder="The card or account, like Debit card ending 4417">
+    <input enterkeyhint="done" class="ui-input" id="a-card" type="text" maxlength="40" placeholder="The card or account, like Debit card ending 4417">
     <span class="sb-lab">Where it’s paid</span>
     <div class="sb-via" id="a-via"></div>
     <span class="sb-lab">Note</span>
-    <input class="ui-input" id="a-note" type="text" maxlength="160" placeholder="Shared with family, cancel before July…">
+    <input enterkeyhint="done" class="ui-input" id="a-note" type="text" maxlength="160" placeholder="Shared with family, cancel before July…">
     <div style="height:24px"></div>
   </div></div>
 </div>
@@ -480,7 +480,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     if ((s.hist || []).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>Price changes</h2></div><div class="ui-list" style="margin:0 var(--side)">' + s.hist.slice().reverse().map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(money(x.from)) + ' → ' + esc(money(x.to)) + '</span><span class="ui-row-sub">' + parse(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span><span class="ui-row-value" style="color:' + (x.to > x.from ? 'var(--bad)' : 'var(--good)') + '">' + (x.to > x.from ? '+' : '') + esc(money(x.to - x.from)) + '</span></div>'; }).join('') + '</div></div>';
     if (!s.off && on('use')) h += '<div class="sb-sec" id="s-use"><div class="sb-sh"><h2>How much do you use it?</h2></div><div class="sb-use"><div class="ui-seg" id="s-useg"><button type="button" data-u="3">A lot</button><button type="button" data-u="2">Sometimes</button><button type="button" data-u="1">Hardly ever</button></div>' + (s.use === 1 ? '<p>' + esc(money(perMonth(s) * 12, true)) + ' a year for something you hardly use. Worth a look.</p>' : s.use === 3 ? '<p>That’s ' + esc(money(perMonth(s) * 12 / 52)) + ' a week for something you use a lot.</p>' : '') + '</div></div>';
     var via = VIA.filter(function (v) { return v.id === s.via; })[0];
-    if (!s.off) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)"><button class="ui-row" type="button" id="s-how"><span class="ui-row-main"><span class="ui-row-title">How to cancel</span><span class="ui-row-sub">' + (via ? 'Paid through ' + esc(via.t) : 'Steps for where it’s paid') + '</span></span></button></div></div>';
+    if (!s.off) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)"><button class="ui-row" type="button" id="s-how"><span class="ui-row-main"><span class="ui-row-title">How to cancel</span><span class="ui-row-sub">' + (via ? esc(via.w) : 'Steps for where it’s paid') + '</span></span></button></div></div>';
     if (s.card || s.note) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)">' + (s.card ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Paid with</span></span><span class="ui-row-value">' + esc(s.card) + '</span></div>' : '') + (s.note ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(s.note) + '</span></span></div>' : '') + '</div></div>';
     h += '<div class="sb-sec" style="padding:0 var(--side);display:grid;gap:10px">' + (s.off ? '<button class="ui-btn block" type="button" id="s-again">Start paying again</button>' : '<button class="ui-btn gray block" type="button" id="s-cancel">I’ve cancelled it</button>') + '<button class="ui-btn gray block" type="button" id="s-del" style="color:var(--bad)">Delete</button></div><div style="height:40px"></div>';
     $('#s-body').innerHTML = h;
@@ -502,14 +502,14 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   $('#l-done').onclick = function () { UI.close('sh-list'); };
 
 
-  /* ---------- how to cancel, by where it's paid (Subee, Subpilot) ---------- */
+  /* ---------- how to cancel, by where it's paid ---------- */
   var VIA = [
-    { id: 'app', t: 'App Store', steps: ['Open Settings on your iPhone and tap your name at the top.', 'Tap Subscriptions, then this one.', 'Tap Cancel subscription. You keep it until the end of the time you’ve paid for.'] },
-    { id: 'play', t: 'Google Play', steps: ['Open the Play Store and tap your profile picture.', 'Tap Payments and subscriptions, then Subscriptions.', 'Pick this one and tap Cancel subscription.'] },
-    { id: 'site', t: 'Their website or app', steps: ['Sign in on their website or in their app.', 'Look under Account, Membership or Billing for a way to cancel.', 'Keep the confirmation email or take a screenshot, and check your next statement.'] },
-    { id: 'dd', t: 'Direct Debit', steps: ['Tell the company you want to end it, by phone, email or on their website.', 'You can also cancel the Direct Debit in your bank’s app, but that only stops the payments: if you’re in a contract, you may still owe them.', 'If a payment is ever taken by mistake, the Direct Debit Guarantee means your bank refunds it straight away.'] },
-    { id: 'paypal', t: 'PayPal', steps: ['In PayPal, go to Settings, then Payments.', 'Open Manage automatic payments and pick this one.', 'Cancel it there. If you have an account with the company, cancel with them too.'] },
-    { id: 'deal', t: 'A contract', steps: ['Check when your minimum term ends: leaving early can cost a fee.', 'For a mobile, text PAC to 65075 for a code that keeps your number when you switch, or STAC to 75075 to leave without it.', 'For broadband, your new provider can usually switch you over for you.'] }
+    { id: 'app', t: 'App Store', w: 'Paid through the App Store', steps: ['Open Settings on your iPhone and tap your name at the top.', 'Tap Subscriptions, then this one.', 'Tap Cancel subscription. You keep it until the end of the time you’ve paid for.'] },
+    { id: 'play', t: 'On another phone', w: 'Paid on another phone', steps: ['On that phone, open its app shop and tap your profile picture.', 'Tap Payments and subscriptions, then Subscriptions.', 'Pick this one and tap Cancel subscription.'] },
+    { id: 'site', t: 'Their website or app', w: 'Paid on their website or in their app', steps: ['Sign in on their website or in their app.', 'Look under Account, Membership or Billing for a way to cancel.', 'Keep the confirmation email or take a screenshot, and check your next statement.'] },
+    { id: 'dd', t: 'Direct Debit', w: 'Paid by Direct Debit', steps: ['Tell the company you want to end it, by phone, email or on their website.', 'You can also cancel the Direct Debit in your bank’s app, but that only stops the payments: if you’re in a contract, you may still owe them.', 'If a payment is ever taken by mistake, the Direct Debit Guarantee means your bank refunds it straight away.'] },
+    { id: 'paypal', t: 'An online wallet', w: 'Paid from an online wallet', steps: ['In the wallet’s app or website, go to Settings, then Payments.', 'Open the list of automatic payments and pick this one.', 'Cancel it there. If you have an account with the company, cancel with them too.'] },
+    { id: 'deal', t: 'A contract', w: 'Part of a contract', steps: ['Check when your minimum term ends: leaving early can cost a fee.', 'For a mobile, text PAC to 65075 for a code that keeps your number when you switch, or STAC to 75075 to leave without it.', 'For broadband, your new provider can usually switch you over for you.'] }
   ];
   var HS = null;
   function openHow(s) { HS = s; paintHow(); UI.sheet('sh-how'); }
@@ -634,7 +634,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     return n;
   }
   $('#st-import').onclick = async function () {
-    var r = null; try { r = await host.importRows({ what: 'your subscriptions', from: 'From a spreadsheet or another app’s export: one subscription on each row, with its name and price, and how often and the next payment if you have them. Choose the file here, or paste the rows.', fields: FIELDS }); } catch (e) { r = null; }
+    var r = null; try { r = await host.importRows({ what: 'your subscriptions', from: 'From a spreadsheet, or a file saved from another app: one subscription on each row, with its name and price, and how often and the next payment if you have them. Choose the file here, or paste the rows.', fields: FIELDS }); } catch (e) { r = null; }
     if (!r || !Array.isArray(r.rows)) return;
     var n = addRows(r.rows); save(); renderHome(); UI.toast(n ? n + (n === 1 ? ' subscription' : ' subscriptions') + ' brought in' : 'Nothing new to bring in');
   };

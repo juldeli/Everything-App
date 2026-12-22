@@ -711,6 +711,15 @@ NOTITLE = r"""
 
 # One id names one thing, also for what the script writes (18 December: the running app's shoe sheet had a Save button
 # called sh-save, so the run sheet, also sh-save, never opened). npm run check looks at the markup; this at each screen.
+TWICE = r"""
+// The small title over a screen waits out of sight until the big one has gone under the bar. Seen while it waits, one name stands
+// on the screen twice (the settings of skincare and habits, until 22 December 2026).
+() => [...document.querySelectorAll('.ui-nav:not(.is-scrolled):not(.show-title) .ui-nav-title')].filter((t) => {
+  const r = t.getBoundingClientRect(); if (!t.textContent.trim() || !r.width || r.bottom < 0 || r.top > innerHeight || getComputedStyle(t).visibility === 'hidden') return false;
+  let o = 1; for (let b = t; b; b = b.parentElement) o *= parseFloat(getComputedStyle(b).opacity);
+  return o > 0.05;
+}).map((t) => `"${t.textContent.trim().slice(0, 24)}" stands on the screen twice, small above and large below`)
+"""
 DUPID = r"""
 () => { const seen = {}, out = []; for (const e of document.querySelectorAll('[id]')) { if (e.closest('svg')) continue; const k = e.id; if (seen[k]) { if (out.indexOf(k) < 0) out.push(k); } else seen[k] = 1; } return out.slice(0, 4).map((k) => 'two things share the id ' + k); }
 """
@@ -851,7 +860,7 @@ LINE = r"""
 LOOKS = [(SPILL, 'words run out of their box: '), (CORNERS, 'corners do not match: '), (CENTRE, 'icon not centred: '), (TINY, ''), (EMPTY, ''),
          (EDGE, 'words too near the side of the screen: '), (OFF, 'a control runs off the side of the screen: '), (ROW, ''), (COVER, 'hidden: '),
          (GLOW, ''), (CUTSHADOW, ''), (FAINT, 'words too faint to read: '), (CRAMP, 'words cramped in their pill: '),
-         (TEXTON, 'words on top of words: '), (ALIGN, ''), (NOTITLE, ''), (DUPID, ''), (ICON, ''), (TEXTWRAP, ''), (SMALL, ''), (LINE, '')]
+         (TEXTON, 'words on top of words: '), (ALIGN, ''), (NOTITLE, ''), (TWICE, ''), (DUPID, ''), (ICON, ''), (TEXTWRAP, ''), (SMALL, ''), (LINE, '')]
 # what looks at what is on screen, measured again a screenful at a time to the end of the page (19 December: the running
 # app's week dots, below the fold, were never measured)
 DOWN = [x for x in LOOKS if x[0] in (SPILL, CORNERS, CENTRE, EDGE, OFF, ROW, GLOW, CUTSHADOW, FAINT, CRAMP, TEXTON, ALIGN, ICON, SMALL)]

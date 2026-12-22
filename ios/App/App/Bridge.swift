@@ -33,6 +33,7 @@ final class EverythingViewController: CAPBridgeViewController {
         if let capacitor { messages.add(OurPageOnly(next: capacitor), name: "bridge") }
         asks = OurAnswers(next: web.uiDelegate as? NSObject)
         web.uiDelegate = asks
+        SignOfLife.shared.listen(to: web) // a page that stops answering is let go, and a new one opened (SignOfLife.swift)
     }
 }
 

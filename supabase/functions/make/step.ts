@@ -23,9 +23,10 @@ export type Ready =
 /** The words the phone shows when nobody could read a wish or a finished app. */
 export const TRY_AGAIN = 'Try again';
 
-/** Steps that write a page, and so need a pass. */
-const WRITES = ['design', 'code', 'whole', 'draw', 'build'];
-const titleOf = (html: string): string => (/<title>([^<]{1,60})<\/title>/i.exec(html)?.[1] || '').trim();
+/** Steps that write a page, or a whole description (plan.ts), and so need a pass. */
+const WRITES = ['design', 'code', 'whole', 'draw', 'build', 'plan'];
+/** The name of an app they have: in its page's title, or in its description. */
+const titleOf = (app: string): string => (/<title>([^<]{1,60})<\/title>/i.exec(app)?.[1] || /^\{[^{}[\]]{0,400}?"name":"([^"\\]{1,60})"/.exec(app)?.[1] || '').trim();
 
 /** `fix`: the words of a change, whole: what to put right in a finished app can be longer than a person's own change. */
 export async function readStep(kind: string, p: Pieces, html: string, pass: string, o: { device: string; secret: string; ask: Asker; rules: Rules; fix?: string }): Promise<Ready> {
@@ -39,7 +40,7 @@ export async function readStep(kind: string, p: Pieces, html: string, pass: stri
     const first = JSON.stringify({ t: 'pass', pass: await makePass(o.secret, o.device, p.wish, r), ...(say ? { row: r.row?.id, left: say } : {}) }) + '\n';
     return { go: true, pieces: { ...p, wish: r.job }, leave: say && r.row ? leaveOut(r.row, r.left) : '', first, read: r };
   }
-  if (kind === 'change' || kind === 'edit') {
+  if (kind === 'change' || kind === 'edit' || kind === 'replan') {
     // Our own words about a finished app that was turned down, signed with the answer that turned it down.
     const ours = pass && o.fix ? await openPass(o.secret, pass, o.device, o.fix) : null;
     if (ours?.sort === 'fix') return { go: true, pieces: { ...p, wish: ours.job, ask: o.fix || '' }, leave: ours.row ? leaveOut(ours.row, ours.left) : '', first: '', read: null };

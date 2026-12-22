@@ -22,7 +22,7 @@ MODEL: Interval Timer, Timer Plus, Seconds Pro, SmartWOD, Tabata Timer -->
 {
 "id": "hist",
 "label": "History",
-"say": "Every workout on a calendar, your streak and how it felt",
+"say": "Every workout on a calendar, your weekly goal and how it felt",
 "icon": "calendar",
 "hide": "[data-tab=hist]"
 },
@@ -58,7 +58,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-sh span { font: 600 15px/20px var(--ui-font); color: var(--ink2); flex: none; }
 .iv-more { flex: none; font: 600 16px/20px var(--ui-font); color: var(--accent); padding: 4px 0 4px 8px; }
 
-/* the quick timer: work, rest, rounds and exercises, and a big play button (Interval Timer's first screen) */
+/* the quick timer: work, rest, rounds and exercises, and a big play button */
 .iv-qt { margin: 16px var(--side) 0; border-radius: 28px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 14px 34px rgba(0, 0, 0, .07); overflow: hidden; }
 .iv-qband { position: relative; padding: 16px 20px 50px; background: var(--accent); color: var(--accent-ink); overflow: hidden; }
 .iv-qart { position: absolute; right: -26px; top: 8px; width: 168px; height: 168px; opacity: .2; pointer-events: none; }
@@ -87,7 +87,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-pill b { font-weight: 700; }
 .iv-pill:active { transform: scale(.96); }
 
-/* workout clocks: AMRAP, EMOM and For time (SmartWOD's coloured buttons) */
+/* workout clocks: AMRAP, EMOM and For time */
 .iv-wods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .iv-wod { --wc: #f76b15; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 108px; padding: 12px; border-radius: 20px; background: var(--wc); color: #fff; text-align: left; overflow: hidden; transition: transform var(--t-tick) var(--ease); }
 .iv-wod:active { transform: scale(.96); }
@@ -232,7 +232,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-wodtop p b { display: block; color: var(--ink); font: 800 20px/24px var(--ui-display); }
 .iv-note { display: block; width: 100%; min-height: 70px; margin-top: 8px; resize: none; border: 0; border-radius: 14px; background: var(--fill); padding: 12px; font: 400 16px/22px var(--ui-font); color: var(--ink); outline: none; }
 
-/* the clock: a stopwatch and a quick countdown (Seconds) */
+/* the clock: a stopwatch and a quick countdown */
 .iv-clk { display: flex; flex-direction: column; align-items: center; padding: 6px var(--side) 0; }
 .iv-dialw { position: relative; width: min(74vw, 36vh, 290px); aspect-ratio: 1; margin-top: 8px; }
 .iv-dialw svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -528,11 +528,12 @@ html.ui-still .iv-conf { display: none; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="e-cancel">Cancel</button><h2 id="e-t">New timer</h2><button class="ui-navbtn strong" type="button" id="e-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="e-name" type="text" maxlength="30" placeholder="Name it, like Morning makeup">
+    <input enterkeyhint="done" class="ui-input" id="e-name" type="text" maxlength="30" placeholder="Name it, like Morning makeup">
     <div class="iv-cols" id="e-cols"></div>
     <div class="iv-say">
       <textarea id="e-say" rows="3" maxlength="600" aria-label="Say what the timer should do" placeholder="Or just say it: “10 seconds to get ready, foundation 1 minute, concealer 45 seconds, then powder 30 seconds”"></textarea>
       <div class="iv-sayrow"><span id="e-sayhint"></span><button class="ui-btn sm" type="button" id="e-sayb">Make the steps</button></div>
+      <p class="ui-footnote" id="e-sayai" style="margin:8px 0 0" hidden>If this phone can’t work it out, what you wrote goes to Claude, an AI.</p>
     </div>
     <div id="e-secs"></div>
     <button class="ui-btn gray block iv-addsec" type="button" id="e-addsec"></button>
@@ -550,7 +551,7 @@ html.ui-still .iv-conf { display: none; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="p-off">Off</button><h2 id="p-t">How long</h2><button class="ui-navbtn strong" type="button" id="p-done">Done</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <div class="iv-tbig"><button type="button" id="p-less" aria-label="Less"></button><input id="p-val" type="text" inputmode="numeric" autocomplete="off" aria-label="The value"><button type="button" id="p-more" aria-label="More"></button></div>
+    <div class="iv-tbig"><button type="button" id="p-less" aria-label="Less"></button><input enterkeyhint="done" id="p-val" type="text" inputmode="numeric" autocomplete="off" aria-label="The value"><button type="button" id="p-more" aria-label="More"></button></div>
     <div class="iv-ruler"><div class="iv-rtrack" id="p-track"></div><span class="iv-rmark"></span></div>
     <div class="iv-tchips" id="p-chips"></div>
     <p class="iv-thint" id="p-hint"></p>
@@ -630,7 +631,7 @@ html.ui-still .iv-conf { display: none; }
   var clampS = function (v, d) { v = Math.round(+v); return v > 0 ? Math.min(10800, v) : d; };
 
   /* ---------- colours ---------- */
-  // Each step has its own colour; rests are green, getting ready blue and cooling down violet (Timer Plus, Interval Timer).
+  // Each step has its own colour; rests are green, getting ready blue and cooling down violet.
   var COL = { prep: '#3b6fd8', rest: '#1fa67a', setrest: '#0f8a8a', cyclerest: '#0f8a8a', cool: '#7a5af8' };
   var STEPCOL = ['#ff5a36', '#e5484d', '#d6409f', '#8e4ec6', '#5b4fd8', '#0f8a8a', '#a05a2c', '#57606f'];
   // a timer's own colour, for its card, its history and the calendar
@@ -774,7 +775,7 @@ html.ui-still .iv-conf { display: none; }
     return s.steps.length + ' steps' + (rep > 1 ? ', ' + rep + ' rounds' : '') + (s.restEach ? ' · ' + len(s.restEach) + ' rests' : '');
   }
 
-  /* ---------- the quick timer: work, rest, rounds, exercises (Interval Timer's first screen) ---------- */
+  /* ---------- the quick timer: work, rest, rounds, exercises ---------- */
   function quickT() {
     var q = S.quick, steps = [];
     for (var i = 0; i < q.ex; i++) steps.push({ id: 'q' + i, name: q.ex > 1 ? 'Exercise ' + (i + 1) : 'Work', secs: q.work, col: q.ex > 1 ? i % STEPCOL.length : 0 });
@@ -783,7 +784,7 @@ html.ui-still .iv-conf { display: none; }
   function quickDesc() { var q = S.quick; return (q.ex > 1 ? q.rounds + (q.rounds === 1 ? ' round of ' : ' rounds of ') + q.ex + ' exercises · ' : q.rounds + (q.rounds === 1 ? ' round · ' : ' rounds · ')) + mmss(q.work) + ' on' + (q.rest ? ', ' + mmss(q.rest) + ' off' : ''); }
 
   /* ---------- sound, voice, buzz ---------- */
-  // Sounds are made by the phone (Seconds, SmartWOD and Tabata Timer each offer a few): a beep, a bell, a referee's
+  // Sounds are made by the phone: a beep, a bell, a referee's
   // whistle, a boxing bell or a wood block, for the last seconds ('tick'), each change ('go') and the end ('end').
   var SOUNDS = [['beep', 'Beep'], ['bell', 'Bell'], ['whistle', 'Whistle'], ['box', 'Boxing bell'], ['wood', 'Wood block']];
   var actx = null, wake = null, muted = false;
@@ -824,13 +825,8 @@ html.ui-still .iv-conf { display: none; }
   var startOfDay = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   var weekStart = function (t) { var d = new Date(startOfDay(t)), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d.getTime(); };
   function thisWeek() { var w0 = weekStart(Date.now()); return S.hist.filter(function (h) { return h.at >= w0; }); }
-  // days in a row with a workout, counting today or, if nothing yet today, yesterday back
-  function streak() {
-    var days = {}; S.hist.forEach(function (h) { days[ymd(new Date(h.at))] = 1; });
-    var d = new Date(), n = 0; if (!days[ymd(d)]) d.setDate(d.getDate() - 1);
-    while (days[ymd(d)]) { n++; d.setDate(d.getDate() - 1); }
-    return n;
-  }
+  // weeks with as many workouts as the weekly goal (22 December 2026): a hard workout needs its rest days, so no days in a row
+  function goalWeeks() { var by = {}; S.hist.forEach(function (h) { var w = weekStart(h.at); by[w] = (by[w] || 0) + 1; }); return Object.keys(by).filter(function (w) { return by[w] >= S.goal; }).length; }
   function doneOf(tid) { var hs = S.hist.filter(function (h) { return h.tid === tid; }); return { n: hs.length, last: hs.reduce(function (a, h) { return Math.max(a, h.at); }, 0) }; }
   function whenWord(t) {
     var d = Math.round((startOfDay(Date.now()) - startOfDay(t)) / DAY);
@@ -1043,7 +1039,7 @@ html.ui-still .iv-conf { display: none; }
     if (EF.col == null) EF.col = 0;
     $('#e-t').textContent = title || (mine ? 'Your timer' : fromLib ? (t.name || 'Ready-made') : 'New timer');
     $('#e-start').innerHTML = icon('play') + ' Start';
-    $('#e-name').value = EF.name || ''; $('#e-say').value = ''; $('#e-say').style.height = ''; $('#e-delw').hidden = !mine;
+    $('#e-name').value = EF.name || ''; $('#e-say').value = ''; $('#e-sayai').textContent = SAYAI; $('#e-say').style.height = ''; $('#e-delw').hidden = !mine;
     paintCols(); paintEdit(); UI.sheet('sh-edit');
   }
   function paintCols() {
@@ -1062,7 +1058,7 @@ html.ui-still .iv-conf { display: none; }
     return '<div class="iv-srow" data-id="' + x.id + '">' +
       '<span class="iv-grip" role="button" tabindex="-1" aria-label="Drag to move ' + esc(x.name || 'this step') + '">' + icon('list') + '</span>' +
       '<button class="iv-dot" type="button" data-dot style="background:' + dotCol(x) + '" aria-label="Change its colour"></button>' +
-      '<input class="iv-sname" type="text" maxlength="30" data-name value="' + esc(x.name) + '" placeholder="Step ' + (i + 1) + '" aria-label="Step ' + (i + 1) + ' name">' +
+      '<input enterkeyhint="done" class="iv-sname" type="text" maxlength="30" data-name value="' + esc(x.name) + '" placeholder="Step ' + (i + 1) + '" aria-label="Step ' + (i + 1) + ' name">' +
       '<button class="iv-stime" type="button" data-time aria-label="How long">' + mmss(x.secs) + '</button>' +
       '<button class="iv-sx" type="button" data-x aria-label="Remove ' + esc(x.name || 'this step') + '">' + icon('close') + '</button></div>';
   }
@@ -1071,7 +1067,7 @@ html.ui-still .iv-conf { display: none; }
   var times = function (n) { return n === 1 ? 'Once' : n === 2 ? 'Twice' : n + ' times'; };
   function secBlock(s, k, multi) {
     var head = multi
-      ? '<div class="iv-sech"><input type="text" maxlength="24" data-sname value="' + esc(s.name) + '" placeholder="Section ' + (k + 1) + '" aria-label="Section ' + (k + 1) + ' name"><button class="iv-sx" type="button" data-sdel aria-label="Remove section ' + (k + 1) + '">' + icon('delete') + '</button></div>'
+      ? '<div class="iv-sech"><input enterkeyhint="done" type="text" maxlength="24" data-sname value="' + esc(s.name) + '" placeholder="Section ' + (k + 1) + '" aria-label="Section ' + (k + 1) + ' name"><button class="iv-sx" type="button" data-sdel aria-label="Remove section ' + (k + 1) + '">' + icon('delete') + '</button></div>'
       : '<div class="iv-labrow"><span class="iv-lab">Steps</span><span data-count></span></div>';
     var opts = multi ? '<div class="ui-list iv-inlist">' + numRow(s.rep, 'data-srep', 'Go through it', times(s.rep), 'Fewer times', 'More times') + optRow(s, 'restEach', 'Rest after each step', '') + (s.rep > 1 && s.steps.length > 1 ? optRow(s, 'restRound', 'Rest between rounds', '') : '') + '</div>' : '';
     return '<div class="iv-blk' + (multi ? ' multi' : '') + '" data-s="' + s.id + '">' + head + '<div class="iv-steps">' + s.steps.map(stepRow).join('') + '</div><button class="ui-btn gray block iv-addstep" type="button" data-addstep>' + icon('add') + ' Add a step</button>' + opts + '</div>';
@@ -1260,6 +1256,8 @@ html.ui-still .iv-conf { display: none; }
   // the box grows with what they say, so nothing they said scrolls out of sight
   var grow = function () { var ta = $('#e-say'); ta.style.height = 'auto'; ta.style.height = Math.min(190, Math.max(76, ta.scrollHeight)) + 'px'; };
   $('#e-say').addEventListener('input', grow);
+  var SAYAI = $('#e-sayai').textContent;
+  $('#e-sayai').hidden = !canAsk;
   $('#e-sayhint').innerHTML = icon('mic') + '<span>Tap the microphone on your keyboard to speak it</span>';
   $('#e-sayb').onclick = async function () {
     var ta = $('#e-say'), text = ta.value.trim(), btn = this;
@@ -1271,9 +1269,14 @@ html.ui-still .iv-conf { display: none; }
     if (!canAsk) { UI.need(ta, 'Say how long each part is, like “foundation 1 minute”'); return; }
     btn.disabled = true; btn.textContent = 'Reading it…';
     var r = null;
-    try { r = await host.ai('Turn this description of a timer into JSON only, in this shape: {"name": a short name or "", "steps": [{"name": "...", "secs": seconds}], "rep": how many times to go through all the steps (1 if not said), "restEach": seconds of rest after each step (0 if none), "restRound": seconds of rest between rounds (0 if none), "prep": seconds to get ready at the start (0 if none), "cool": seconds of cool down at the end (0 if none)}. Description: ' + text.slice(0, 600), { json: true }); } catch (e) { r = null; }
+    // One of the phone's own jobs (22 December 2026): only what they said goes. It calls the rounds and the time to get ready
+    // rounds and ready; rep and prep are this page's own words for them, and how the answer came before.
+    try { r = await host.ai(text.slice(0, 600), { job: 'steps' }); } catch (e) { r = null; }
     btn.disabled = false; btn.textContent = 'Make the steps';
-    if (!useSaid(r && typeof r === 'object' ? r : null, 'Made') && !useSaid(mine, 'Made')) UI.need(ta, 'Couldn’t read that. Try “name, how long”, like “foundation 1 minute”');
+    if (r && r.no) { UI.need(ta, r.no); return; }
+    if (r && typeof r === 'object') { if (r.rep == null) r.rep = r.rounds; if (r.prep == null) r.prep = r.ready; }
+    if (useSaid(r && typeof r === 'object' ? r : null, 'Made')) { $('#e-sayai').textContent = 'These steps were written by AI, so it can be wrong. Check them.'; return; }
+    if (!useSaid(mine, 'Made')) UI.need(ta, 'Couldn’t read that. Try “name, how long”, like “foundation 1 minute”');
   };
 
   /* ---------- running: the big countdown in each part's colour ---------- */
@@ -1323,7 +1326,7 @@ html.ui-still .iv-conf { display: none; }
     if (big && R.last !== sec2) {
       R.last = sec2; big.textContent = left >= 60 ? mmss(sec2) : String(sec2); big.classList.toggle('long', big.textContent.length > 4);
       if (sec2 <= S.set.cd && sec2 > 0 && !R.paused) { big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop'); play('tick'); }
-      // halfway and 10 seconds left, called out in longer parts (Tabata Timer's halfway beep)
+      // halfway and 10 seconds left, called out in longer parts
       if (S.set.calls && !R.paused && p.secs >= 30) {
         if (R.half !== R.idx && w.into >= p.secs / 2 && left > 11) { R.half = R.idx; say('Halfway'); }
         if (R.ten !== R.idx && sec2 === 10 && p.secs >= 25) { R.ten = R.idx; say('10 seconds'); }
@@ -1372,21 +1375,21 @@ html.ui-still .iv-conf { display: none; }
     var run = $('#run'); if (still() || !run.animate) { run.hidden = true; return; }
     var a = run.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in' }); a.onfinish = function () { run.hidden = true; };
   }
-  // the end: confetti, what was done, your streak, and how it felt (Interval Timer and SmartWOD)
+  // the end: confetti, what was done, the week so far, and how it felt
   function showDone(h, secs, dp) {
     R.done = true; $('#run').style.setProperty('--pc', COL.rest);
-    var on = UI.on('hist'), sk = streak(), wk = thisWeek().length, conf = '';
+    var on = UI.on('hist'), wk = thisWeek().length, conf = '';
     var CC = ['#ffd23f', '#ffffff', '#ff8fab', '#7bdff2', '#b8f2a6', '#ffb347'];
     if (!still()) for (var i = 0; i < 26; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + ((Math.random() - .5) * 160).toFixed(0) + 'px;--rot:' + (360 + Math.random() * 540).toFixed(0) + 'deg;animation-delay:' + (Math.random() * .5).toFixed(2) + 's"></i>';
     var wodm = R.mode !== 'steps';
     var figs = wodm
       ? (R.mode === 'amrap' ? '<div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div><div><b>' + mmss(secs - R.prep) + '</b><small>time</small></div>' : '<div><b>' + mmss(Math.max(0, secs - R.prep)) + '</b><small>your time</small></div><div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div>')
       : '<div><b>' + mmss(secs) + '</b><small>time</small></div><div><b>' + dp.n + '</b><small>' + ((R.t.secs || []).length > 1 || (R.t.secs[0] && R.t.secs[0].steps.length > 1) ? (dp.n === 1 ? 'step' : 'steps') : (dp.n === 1 ? 'round' : 'rounds')) + '</small></div>';
-    figs += on ? '<div><b>' + sk + '</b><small>' + (sk === 1 ? 'day in a row' : 'days in a row') + '</small></div>' : '<div><b>' + wk + '</b><small>this week</small></div>';
+    figs += '<div><b>' + wk + (on && S.goal ? ' of ' + S.goal : '') + '</b><small>this week</small></div>';
     var splits = wodm && R.splits.length ? '<div class="iv-dsplits">' + splitRows(R.splits) + '</div>' : '';
     $('#r-up').innerHTML = ''; $('#r-bar').hidden = true; $('#r-left').textContent = '';
     $('#r-mid').innerHTML = '<div class="iv-conf" aria-hidden="true">' + conf + '</div><div class="iv-done"><svg viewBox="0 0 120 120" style="width:min(30vw,16vh,120px);height:auto;margin:0 auto 12px;display:block" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="rgba(255,255,255,.18)"/><circle cx="60" cy="60" r="40" fill="#fff"/><path d="M42 61l12 12 24-26" fill="none" stroke="' + COL.rest + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>' + (wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div>' + splits +
-      (on && h ? '<div class="iv-dfeel"><p>How did it feel?</p><div class="iv-feel" id="r-feel"></div><input type="text" id="r-note" maxlength="200" placeholder="Add a note" value="' + esc(h.note || '') + '"></div>' : '') + '</div>';
+      (on && h ? '<div class="iv-dfeel"><p>How did it feel?</p><div class="iv-feel" id="r-feel"></div><input enterkeyhint="done" type="text" id="r-note" maxlength="200" placeholder="Add a note" value="' + esc(h.note || '') + '"></div>' : '') + '</div>';
     if (on && h) {
       feelRow('#r-feel', h.feel || 0, function (v) { if (v) h.feel = v; else delete h.feel; save(); });
       $('#r-note').oninput = function () { var v = this.value.trim(); if (v) h.note = v; else delete h.note; save(); };
@@ -1403,7 +1406,7 @@ html.ui-still .iv-conf { display: none; }
   $('#r-mute').onclick = function () { muted = !muted; paintMute(); if (muted) { try { speechSynthesis.cancel(); } catch (e) { /* fine */ } } UI.toast(muted ? 'Sound off for this one' : 'Sound on'); };
   document.addEventListener('visibilitychange', function () { if (document.hidden || !R || R.paused || R.done) return; keepAwake(true); if (R.mode === 'steps') step(); else wodStep(); });
 
-  /* ---------- workout clocks: AMRAP, For time and EMOM (SmartWOD) ---------- */
+  /* ---------- workout clocks: AMRAP, For time and EMOM ---------- */
   var WK = 'amrap';
   function openWod(k) { WK = k; paintWod(); UI.sheet('sh-wod'); }
   function paintWod() {
@@ -1476,7 +1479,7 @@ html.ui-still .iv-conf { display: none; }
     var f = $('#w-fin'); if (f) f.onclick = function () { if (!R.sure) { R.sure = true; paintWodCtl(); setTimeout(function () { if (R && R.sure && !R.done) { R.sure = false; paintWodCtl(); } }, 3000); return; } var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.round(wodWork() - done); if (lap >= 5) R.splits.push(lap); finish(true); };
   }
 
-  /* ---------- the clock: a stopwatch with laps and a quick countdown (Seconds) ---------- */
+  /* ---------- the clock: a stopwatch with laps and a quick countdown ---------- */
   var CP = 0, swRaf = 0, cdT = null;
   var fmtSw = function (ms) { ms = Math.max(0, ms); var cs = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000); return mmss(s) + '<small>.' + ('0' + cs).slice(-2) + '</small>'; };
   var fmtSwT = function (ms) { return fmtSw(ms).replace(/<\/?small>/g, ''); };
@@ -1575,18 +1578,19 @@ html.ui-still .iv-conf { display: none; }
   var DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   function renderHist() {
     var hs = S.hist.slice().sort(function (a, b) { return b.at - a.at; });
-    $('#y-empty').innerHTML = hs.length ? '' : '<div class="ui-empty"><svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true"><rect x="10" y="16" width="100" height="74" rx="14" style="fill:var(--surface)"/><rect x="10" y="16" width="100" height="22" rx="11" style="fill:var(--accent)"/><rect x="10" y="27" width="100" height="11" style="fill:var(--accent)"/><g style="fill:var(--fill)"><circle cx="30" cy="54" r="6"/><circle cx="50" cy="54" r="6"/><circle cx="90" cy="54" r="6"/><circle cx="30" cy="74" r="6"/><circle cx="70" cy="74" r="6"/><circle cx="90" cy="74" r="6"/></g><circle cx="70" cy="54" r="7" fill="#1fa67a"/><circle cx="50" cy="74" r="7" fill="#ff5a36"/><path d="M66.5 54l2.6 2.6 4.6-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 class="ui-title" style="margin:6px 0 0">Every workout lands here</h2><p class="ui-muted" style="margin:0;max-width:290px">Finish a timer and it goes on the calendar, with your streak and how it felt.</p></div>';
+    $('#y-empty').innerHTML = hs.length ? '' : '<div class="ui-empty"><svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true"><rect x="10" y="16" width="100" height="74" rx="14" style="fill:var(--surface)"/><rect x="10" y="16" width="100" height="22" rx="11" style="fill:var(--accent)"/><rect x="10" y="27" width="100" height="11" style="fill:var(--accent)"/><g style="fill:var(--fill)"><circle cx="30" cy="54" r="6"/><circle cx="50" cy="54" r="6"/><circle cx="90" cy="54" r="6"/><circle cx="30" cy="74" r="6"/><circle cx="70" cy="74" r="6"/><circle cx="90" cy="74" r="6"/></g><circle cx="70" cy="54" r="7" fill="#1fa67a"/><circle cx="50" cy="74" r="7" fill="#ff5a36"/><path d="M66.5 54l2.6 2.6 4.6-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 class="ui-title" style="margin:6px 0 0">Every workout lands here</h2><p class="ui-muted" style="margin:0;max-width:290px">Finish a timer and it goes on the calendar, with how it felt.</p></div>';
     $('#y-body').hidden = !hs.length;
-    var wk = thisWeek(), sk = streak();
+    var wk = thisWeek();
     $('#y-sub').textContent = hs.length ? hs.length + (hs.length === 1 ? ' workout' : ' workouts') + ' · ' + hm(hs.reduce(function (a, h) { return a + h.secs; }, 0)) + ' in all' : '';
     if (!hs.length) return;
-    // the weekly goal (Interval Timer's streak, Workout Timer's week)
+    // the weekly goal (Workout Timer's week)
     var g = S.goal, nW = wk.length, w0 = weekStart(Date.now()), days = {};
     wk.forEach(function (h) { days[Math.floor((startOfDay(h.at) - w0) / DAY)] = 1; });
     $('#y-goal').innerHTML = '<span class="ui-ring" id="y-ring"><div><b>' + nW + '</b><small>' + (g ? 'OF ' + g : 'THIS WEEK') + '</small></div></span><div style="flex:1;min-width:0"><p><b>' + (g ? (nW >= g ? 'Weekly goal done' : (g - nW) + ' more to hit your goal') : 'No weekly goal yet') + '</b>' + (g ? nW + ' of ' + g + ' workouts this week' : 'Tap to set how many a week') + '</p><div class="iv-wk7">' + DOW.map(function (d, i) { return '<i' + (days[i] ? ' class="on"' : '') + ' title="' + d + '"></i>'; }).join('') + '</div></div>';
     UI.ring($('#y-ring'), g ? Math.min(1, nW / g) : 0, 78, 9, nW >= g && g ? '#1fa67a' : undefined);
     var all = hs.reduce(function (a, h) { return a + h.secs; }, 0), wkT = wk.reduce(function (a, h) { return a + h.secs; }, 0);
-    $('#y-figs').innerHTML = '<div class="ui-figure"><b>' + sk + '</b><span>' + (sk === 1 ? 'day in a row' : 'days in a row') + '</span></div><div class="ui-figure"><b>' + hm(wkT) + '</b><span>this week</span></div><div class="ui-figure"><b>' + hs.length + '</b><span>all time</span></div>';
+    var gw = g ? goalWeeks() : 0, mo = new Date(); mo = new Date(mo.getFullYear(), mo.getMonth(), 1).getTime(); if (!g) gw = hs.filter(function (h) { return h.at >= mo; }).length;
+    $('#y-figs').innerHTML = '<div class="ui-figure"><b>' + gw + '</b><span>' + (g ? (gw === 1 ? 'week' : 'weeks') + ' at goal' : 'this month') + '</span></div><div class="ui-figure"><b>' + hm(wkT) + '</b><span>this week</span></div><div class="ui-figure"><b>' + hs.length + '</b><span>all time</span></div>';
     paintBars(); paintCal(); paintTop(); paintList();
   }
   function binOf(h) { return h.name || 'Timer'; }

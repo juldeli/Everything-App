@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NATIVE, STORE } from '../config';
 import { ours } from '../lib/host';
 import { aiKitOf } from '../lib/kit';
-import { useStore } from '../lib/store';
+import { useAppPage } from '../lib/plans';
 import { modelIdOf } from '../lib/tour';
 import { AI_DEF } from '../recipe/plan';
 import type { Tool } from '../recipe/types';
@@ -16,7 +16,7 @@ import type { Tool } from '../recipe/types';
  * thousandths of a second each), so a long library does that once its cards are on the screen, and until then says nothing.
  */
 export function useAiMade(tool: Tool): boolean {
-  const html = useStore<string>('app:' + tool.id, '');
+  const html = useAppPage(tool.id); // however it is kept: as a page, or as a description (lib/plans.ts)
   const looks = useMemo(() => !!html && !aiKitOf(html) && !!modelIdOf(html), [html]);
   const [seen, setSeen] = useState<{ html: string; ai: boolean } | null>(null);
   useEffect(() => {

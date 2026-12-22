@@ -1,16 +1,16 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
 import { PROMISE, STEPS, promiseOn } from '../lib/promise';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { APP_NAME, MAKER, NATIVE, PREVIEW, RANK, STORE } from '../config';
+import { APP_NAME, MAKER, NATIVE, PLAN_WAY, PREVIEW, RANK, STORE } from '../config';
 import { useAi } from '../lib/ai';
-import { firstSeen, getPlan, payOn } from '../lib/plan';
+import { PAYS, counted, firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent, takeWish } from '../lib/make';
 import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { useHidden } from '../lib/report';
 import { useAiMade } from '../pieces/AiMade';
 import { fontById, loadFont, useFontReady } from '../lib/fonts';
-import { EXAMPLES, type Example, exampleImg, matchExample, nextIdeas } from '../lib/examples';
+import { type Example, exampleImg, examplesFor, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import { exampleScreen } from '../lib/example-tops';
 import { PLACES, rank } from '../lib/rank';
@@ -23,10 +23,12 @@ import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
 import { createPortal } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
+import { drawn, isPlan, keptAs, setPlan, useAppPage, useKept } from '../lib/plans';
 import { retitle } from '../lib/models';
 import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
+import { LockMark, PlanLine } from './Locked';
 import { shelfOn } from '../lib/match';
 import { Ready, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
@@ -170,7 +172,7 @@ function Empty({ ai }: { ai: boolean }) {
 
 /** What a tool looks like in the library: its colours, its font and its mark (its first letter and a dot, like ours). */
 function useLook(tool: Tool) {
-  const html = useStore<string>('app:' + tool.id, '');
+  const html = useAppPage(tool.id);
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
   // The iPhone app has only written apps and our own (ToolHost.tsx says the same).
@@ -453,7 +455,8 @@ function NameSheet({ tool, onDone }: { tool: Tool | null; onDone: () => void }) 
         const name = text.replace(/\s+/g, ' ').trim().slice(0, 28);
         if (!t || !name || name === t.name) return onDone();
         const html = appHtml(t.id);
-        if (html) write('app:' + t.id, kitOf(html) && !aiKitOf(html) ? retitle(html, name) : renameApp(html, t.name, name));
+        if (PLAN_WAY && isPlan(keptAs(t.id))) setPlan(t.id, { name });
+        else if (html) write('app:' + t.id, kitOf(html) && !aiKitOf(html) ? retitle(html, name) : renameApp(html, t.name, name));
         saveTool({ ...t, name });
         track('tool_renamed', { def: t.def });
         toast('Renamed');
@@ -553,6 +556,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
         {look.idea && <span className="h-ban-idea">{look.idea}</span>}
       </span>
       {look.app && <AppPeek tool={tool} n={n || 0} />}
+      <LockMark id={tool.id} /> {/* PAY: only on a locked one */}
     </button>
   );
 }
@@ -561,7 +565,8 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
 /** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
 const PEEK_W = 340;
 export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
-  const html = useStore<string>('app:' + tool.id, '');
+  const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
+  const html = drawn(stored);
   const data = useStore<Record<string, unknown>>('d:' + tool.id, {});
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
@@ -579,7 +584,7 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   // An app that stopped everything the last time it started is not started again by its picture (lib/guard.ts).
   // Nor is one that is switched off for everyone (lib/off.ts).
   const offList = useStore<AppsOff>(OFF_KEY, null);
-  const off = useMemo(() => appIsOff(tool, html, offList), [tool, html, offList]);
+  const off = useMemo(() => appIsOff(tool, stored, offList), [tool, stored, offList]);
   // Nor one they reported (lib/report.ts): a still picture until they show it again.
   const hidden = useHidden(tool.id);
   const stuck = useStore<boolean>(stuckKey(tool.id), false) || off || hidden;
@@ -860,7 +865,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const [byMove] = useState(isMoving);
   // Once, when they come back from their first app on the free plan: the first paywall (off until plans are real).
   useEffect(() => {
-    if (!payOn() || firstSeen() || getPlan().tier !== 'free' || all.length !== 1) return;
+    if (!PAYS) return;
+    if (!payOn() || firstSeen() || getPlan().tier !== 'free' || counted(all).length !== 1) return;
     const id = window.setTimeout(() => go('pay', { w: 'first' }), 450);
     return () => window.clearTimeout(id);
   }, [all.length]);
@@ -894,6 +900,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
             </span>
           </button>
         </div>
+        <PlanLine /> {/* PAY: one line, only when there is something to know about the plan */}
         {/* Every app as a wide card with a live peek inside it, the list scrolling when there are more than fit. Never a
             grid of icons with names under them: that reads as a second home screen inside the iPhone, which Apple's review
             guideline 2.5.8 turns away ("apps that create alternate desktop/home screen environments"; Julian, 15 December). */}
@@ -968,7 +975,8 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const held = useRef(0);
   const [install, setInstall] = useState(false);
   const installFirst = !NATIVE && !PREVIEW && isIOS() && !isStandalone();
-  const hit = matchExample(wish);
+  const [shown] = useState(examplesFor);
+  const hit = matchExample(wish, shown);
   const at = hit >= 0 ? hit : cur;
   useCalmFrame(); // also loads the brand font
   // A new example every 3 seconds, unless the words in the box match one: then it stays on that one.
@@ -980,13 +988,13 @@ export function Start({ preview = false }: { preview?: boolean }) {
     const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const id = window.setInterval(() => {
       if (Date.now() < held.current) return; // they swiped a moment ago: leave it where they put it
-      setCur((c) => (c + 1) % EXAMPLES.length);
+      setCur((c) => (c + 1) % shown.length);
     }, slow ? 4500 : 3000);
     return () => window.clearInterval(id);
-  }, [hit]);
+  }, [hit, shown]);
   const step = (dir: number) => {
     held.current = Date.now() + 7000;
-    setCur((c) => (((hit >= 0 ? hit : c) + dir) % EXAMPLES.length + EXAMPLES.length) % EXAMPLES.length);
+    setCur((c) => (((hit >= 0 ? hit : c) + dir) % shown.length + shown.length) % shown.length);
     if (hit >= 0) setWish('');
   };
   const begin = (text: string) => {
@@ -1022,11 +1030,11 @@ export function Start({ preview = false }: { preview?: boolean }) {
         </div>
         {/* A soft light in the colour of the app on show, behind it, changing with it: the page is alive with the apps'
             colours, while Everything's own parts stay black and white (Julian, 16 December: "boring vibes"). */}
-        <div className="h-sglow" aria-hidden="true" style={{ ['--g' as string]: EXAMPLES[at].glow } as React.CSSProperties} />
-        <Showcase at={at} onStep={step} />
-        <Dots at={at} n={EXAMPLES.length} />
+        <div className="h-sglow" aria-hidden="true" style={{ ['--g' as string]: shown[at].glow } as React.CSSProperties} />
+        <Showcase shown={shown} at={at} onStep={step} />
+        <Dots at={at} n={shown.length} />
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
-        <AskBox wish={wish} setWish={setWish} hint={EXAMPLES[at].words} onGo={() => begin(wish)} />
+        <AskBox wish={wish} setWish={setWish} hint={shown[at].words} onGo={() => begin(wish)} />
         <MakingLine making={making} />
         {promise && !wish.trim() && (
           <ol className="h-steps" aria-label="How it works">
@@ -1153,8 +1161,8 @@ export function LibIcon() {
  */
 /** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
  *  from the edges of the screen, all melting into the page half way down. */
-function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void }) {
-  const n = EXAMPLES.length;
+function Showcase({ shown, at, onStep }: { shown: Example[]; at: number; onStep: (dir: number) => void }) {
+  const n = shown.length;
   const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; id: number; dx: number; on: boolean } | null>(null);
@@ -1196,7 +1204,7 @@ function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void })
   return (
     <div ref={box} className="h-show" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Apps made with Everything" role="region">
       <div className="h-track">
-        {EXAMPLES.map((e, i) => {
+        {shown.map((e, i) => {
           let d = (i - at + n) % n;
           if (d > n / 2) d -= n;
           if (Math.abs(d) <= 2) seen.current.add(i);
@@ -1398,7 +1406,7 @@ export function launch(btn: Element | null | undefined, then: () => void) {
 
 /** A written app's tile, after Wabi: an icon in the app's own colours and font, its first letter as the mark. */
 function AppTile({ tool }: { tool: Tool }) {
-  const html = useStore<string>('app:' + tool.id, '');
+  const html = useAppPage(tool.id);
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
   const c = conceptOf(html.slice(0, 1500)).colours;

@@ -1,7 +1,7 @@
 // The one-time question before anything goes to the AI (see src/lib/consent.ts). Plain words, two buttons.
 import '../you.css';
 import { PRIVACY_URL, STORE } from '../config';
-import { COACHES_SEND_SAVED, aiAgreed, answerAi, useAskingAi } from '../lib/consent';
+import { aiAgreed, answerAi, useAskingAi } from '../lib/consent';
 import { acceptTerms, useTermsOk } from '../lib/terms';
 import { NeedsOk } from '../pieces/NeedsOk';
 import { PageText } from '../screens/Page';
@@ -57,14 +57,9 @@ function StoreAsk({ asking }: { asking: boolean }) {
               Some apps ask Claude for help, like reading a photo of your meal or answering your question. Then that photo or question is sent too. Apps can also look things up,
               like the weather or a food. Then only what you search for is sent.
             </p>
-            {COACHES_SEND_SAVED ? (
-              <p>
-                What goes to Claude goes through our own server. We add nothing that says who you are. In a sleep, quit or skincare app, the coach also sends details you saved
-                there.
-              </p>
-            ) : (
-              <p>What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone.</p>
-            )}
+            {/* True since 22 December 2026 (row 5.4): the coaches in our sleep, quit and skincare apps send the typed question alone. What is
+                saved goes only when somebody asks about it: "Explain this card", or their own words in an app the AI wrote. */}
+            <p>What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone, unless you ask Claude about it.</p>
             <p>
               Anthropic deletes what we send within 30 days, unless it is flagged for breaking Anthropic’s rules or the law needs it kept longer. It is not used to train Claude.
             </p>

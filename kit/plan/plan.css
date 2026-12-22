@@ -310,6 +310,14 @@
 [data-weight="light"] .pl-num small, [data-weight="regular"] .pl-num small { font-weight: 400; } [data-weight="regular"] .ui-largetitle, [data-weight="regular"] .pl-h h2 { font-weight: 400; } [data-weight="light"] .ui-largetitle { font-weight: 300; } [data-weight="light"] .pl-h h2 { font-weight: 500; } [data-weight="heavy"] .ui-largetitle, [data-weight="heavy"] .pl-h h2 { font-weight: 800; letter-spacing: -.035em; } [data-weight="heavy"] .ui-largetitle { font-size: 40px; line-height: 44px; } [data-weight="heavy"] .pl-btn { font-weight: 700; }
 [data-mono] { --tight: -.06em; } [data-mono] .pl-num { font-size: 60px; } [data-mono] .pl-num.l2 { font-size: 50px; } [data-mono] .pl-num.l3 { font-size: 36px; } [data-mono] .pl-num.l4 { font-size: 28px; } [data-mono] .pl-two .pl-num { font-size: 58px; } [data-mono] .pl-two .pl-num.l2 { font-size: 36px; } [data-mono] .pl-two .pl-num.l3 { font-size: 22px; } [data-mono] .pl-rt, [data-mono] .pl-say p, [data-mono] .pl-rv { font-size: 15px; }
 
+/* A sentence is set like one in every frame, every type and beside every drawing. At the size of a number in the index frame, or in a typewriter
+   font beside a drawing, it ran off the edge of a small phone (22 December 2026). Whatever is still too wide, the engine makes smaller. */
+.pl-scr[data-frame] .pl-lead .pl-num.is-words.l4, .pl-scr[data-frame] .pl-lead .pl-num.is-words.l5 { font-size: 32px; letter-spacing: -.02em; }
+.pl-scr[data-frame] .pl-lead .pl-two .pl-num.is-words.l4 { font-size: 28px; } .pl-scr[data-frame] .pl-lead .pl-two .pl-num.is-words.l5 { font-size: 22px; }
+[data-mono] .pl-two .pl-num.l4, [data-mono] .pl-two .pl-num.l5 { font-size: 22px; } [data-mono] .pl-scr[data-frame] .pl-lead .pl-two .pl-num.is-words { font-size: 20px; }
+.pl-scr[data-frame="index"] .pl-lead .pl-big:has(> .is-words) { flex-direction: column; gap: 4px; } .pl-scr[data-frame="index"] .pl-lead .pl-big:has(> .is-words) .pl-lab { order: 0; }
+.pl-empty + .pl-btns.is-first { margin-top: 12px; } .pl-btns.is-first .pl-btn { flex: 0 1 auto; padding: 0 22px; }
+
 /* ---------- a few things first ---------- */
 .pl-ask { margin: calc(var(--safe-top) + 14px) var(--side) 6px; padding: 18px; border-radius: var(--r-card); background: var(--surface); } .in-strip .pl-ask { margin-top: 6px; } .pl-ask h2 { margin: 0; font: 700 22px/28px var(--ui-display); letter-spacing: -.018em; } .pl-ask > p { margin: 4px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink2); } .pl-ask .pl-f { margin-top: 18px; } .pl-ask > .pl-btn { width: 100%; margin-top: 20px; }
 .pl-ask.is-going { overflow: hidden; transition: height 280ms var(--ease), opacity 180ms linear, margin 280ms var(--ease), padding 280ms var(--ease); }
@@ -337,6 +345,8 @@
 
 /* ---------- settings ---------- */
 .pl-setl { padding: 0 var(--side); } .pl-setl .pl-f { padding: 14px 0; } .pl-setl .pl-f + .pl-f { margin: 0; border-top: 1px solid var(--line); } .pl-step2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .pl-step2 label { display: inline-flex; align-items: baseline; gap: 5px; justify-content: center; min-width: 96px; } .pl-step2 label b, .pl-step2 input { font: 700 22px/28px var(--ui-display); font-variant-numeric: tabular-nums; } .pl-step2 input { min-width: 1.6em; border: 0; outline: 0; background: none; text-align: center; height: 44px; padding: 0; color: var(--ink); } .pl-step2 label span { font: 400 15px/20px var(--ui-font); color: var(--ink2); } .pl-foot { padding: 14px var(--side) 0; } #set .pl-seth { padding: 0 var(--side); }
+/* In Everything, Report and Remove come after this, and they follow straight on: as tall as the screen, it left a hole above them (22 December 2026). */
+#set .pl-in { min-height: 0; }
 
 @media (max-width: 380px) { .pl-rows.as-index .pl-rt { font-size: 17px; } .pl-scr[data-frame="board"] .pl-tn { font-size: 17px; } .as-money .pl-md b, .as-number .pl-md b { font-size: 13px; } }
 /* a small phone: the same things, closer together */

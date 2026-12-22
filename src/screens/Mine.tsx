@@ -3,32 +3,35 @@
 // is, the mark when it is AI-made, when it came, what it can use (lib/host.ts) and Report. One tap from the library.
 // Plain rows, always: never icons in a grid, which reads as a second home screen (2.5.8), and never a "Get", a price or stars.
 import '../sheets.css';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { reach } from '../lib/host';
 import { useHidden } from '../lib/report';
 import { back, go } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { useStore } from '../lib/store';
+import { drawn, isPlan, useKept } from '../lib/plans';
 import { useTools } from '../lib/tools';
 import { AiMade, useAiMade } from '../pieces/AiMade';
 import { ReportSheet } from '../pieces/Report';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
-import { I, IconBtn, Slab } from '../ui/kit';
+import { I, IconBtn, Slab, toast } from '../ui/kit';
 import { markStyle, useLook } from './Home';
 import { useCalmFrame } from './Journey';
+import { APP_LINKS } from '../config';
+import { SAMPLES, copyText, follow, linkOf } from '../lib/links';
 
 const day = (t: number): string => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 /** "a, b and c". */
 const list = (all: string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`);
 
 function Row({ tool, onReport }: { tool: Tool; onReport: () => void }) {
-  const html = useStore<string>('app:' + tool.id, '');
+  const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
+  const html = drawn(stored);
   const look = useLook(tool);
   const ai = useAiMade(tool);
   const hidden = useHidden(tool.id);
   const app = tool.cfg.kind === 'app';
-  const can = app ? reach(html) : [];
+  const can = app ? reach(html, isPlan(stored)) : [];
   return (
     <li className="mi-row" data-id={tool.id}>
       <button type="button" className="mi-open" onClick={() => (sfx('tap'), go('t/' + tool.id))} aria-label={'Open ' + tool.name}>
@@ -51,9 +54,13 @@ function Row({ tool, onReport }: { tool: Tool; onReport: () => void }) {
           </span>
         </span>
       </button>
-      <button type="button" className="mi-report" aria-label={'Report ' + tool.name} title="Report" onClick={() => (sfx('tap'), onReport())}>
-        <LineIcon name="flag" size={20} />
-      </button>
+      {APP_LINKS ? (
+        <LinkAndReport tool={tool} onReport={onReport} />
+      ) : (
+        <button type="button" className="mi-report" aria-label={'Report ' + tool.name} title="Report" onClick={() => (sfx('tap'), onReport())}>
+          <LineIcon name="flag" size={20} />
+        </button>
+      )}
     </li>
   );
 }
@@ -101,8 +108,77 @@ export function Mine() {
             </Slab>
           </div>
         )}
+        {APP_LINKS && <Examples />}
       </div>
       {on && <ReportSheet tool={on} open={open} onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+/* ---------- with links on (APP_LINKS, lib/links.ts, 22 December 2026) ---------- */
+
+const SMALL = { appearance: 'none', display: 'grid', placeItems: 'center', width: 48, height: 48, padding: 0, border: 0, background: 'none', color: 'var(--ink2)' } as const;
+
+/** The two small buttons of a row, one above the other, so that its words keep the room they had. The first copies the app's own web address
+ *  (App Review Guideline 4.7.4), which opens it on this phone. That of one of ours opens on others too, as it comes: nothing they saved. */
+function LinkAndReport({ tool, onReport }: { tool: Tool; onReport: () => void }) {
+  const copy = async () => {
+    const link = linkOf(tool);
+    const ok = await copyText(link.url);
+    toast(!ok ? 'The link could not be copied' : link.everywhere ? 'Link copied. Others get an empty one' : 'Link copied. It opens only on this phone');
+  };
+  return (
+    <span style={{ flex: 'none', display: 'flex', flexDirection: 'column' }}>
+      <button type="button" style={SMALL} aria-label={'Copy the link to ' + tool.name} title="Copy its link" onClick={() => (sfx('tap'), void copy())}>
+        <LineIcon name="link" size={20} />
+      </button>
+      <button type="button" className="mi-report" aria-label={'Report ' + tool.name} title="Report" onClick={() => (sfx('tap'), onReport())}>
+        <LineIcon name="flag" size={20} />
+      </button>
+    </span>
+  );
+}
+
+/** Three apps the AI wrote, the same on every phone, for anyone who wants to see what one is like. One tap adds it and opens it. */
+function Examples() {
+  const [open, setOpen] = useState(false);
+  const end = useRef<HTMLUListElement>(null);
+  // They come out under the foot of the screen, so the page goes to its end with them.
+  useEffect(() => {
+    const page = open && end.current?.closest('.scr-body');
+    if (page) page.scrollTop = page.scrollHeight;
+  }, [open]);
+  return (
+    <>
+      <button type="button" className="mi-safe" aria-expanded={open} onClick={() => (sfx('tap'), setOpen(!open))}>
+        <span>Three examples made by the AI</span>
+        <span style={{ display: 'grid', transform: open ? 'rotate(90deg)' : 'none' }}>
+          <I.next />
+        </span>
+      </button>
+      {open && (
+        <ul className="mi-list" ref={end} style={{ marginTop: 12 }}>
+          {SAMPLES.map((s) => (
+            <li key={s.id} className="mi-row" data-sample={s.id}>
+              <button type="button" className="mi-open" onClick={() => (sfx('tap'), void follow(s.id))} aria-label={'Open ' + s.name}>
+                <span className="mi-mark h-mk" style={markStyle(s.acc)} aria-hidden="true">
+                  <span className="h-icon2-mark">
+                    {s.name.charAt(0)}
+                    <i />
+                  </span>
+                </span>
+                <span className="mi-text">
+                  <span className="mi-name">
+                    <b>{s.name}</b>
+                    <span className="sh-ai">AI-made</span>
+                  </span>
+                  <span className="mi-line">{s.line}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

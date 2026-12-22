@@ -10,7 +10,7 @@ What it cannot show, because nothing here is an iPhone: what a phone does with w
 the clock, the grey bar, the screen staying on), and how much room it says it keeps at its edges.
 
 Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
-import functools, http.server, json, os, pathlib, re, sys, threading, time
+import functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -61,7 +61,7 @@ PHONE = r"""(() => {
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
     PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
-      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake placeStart placeStop'), P('EverythingAllows', 'camera')],
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake placeStart placeStop'), P('EverythingAllows', 'camera cover')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
       calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);
@@ -566,7 +566,7 @@ def t_build(b, e, s):
     w.page.wait_for_selector('.ap-frame', timeout=30000)
     ok(serv.count('code') == 2, f"the writing should have gone twice, not {serv.count('code')} times")
     w.wait(500)
-    ok(held()[-1] is False and w.read('wish-now') is None, f"the screen is still held on, or the wish still kept, once the app is there: {held()} {w.read('wish-now')}")
+    ok(held()[-1] is False and w.read('build-now') is None, f"the screen is still held on, or the build still kept, once the app is there: {held()} {w.read('build-now')}")
     w.ctx.close()
     # Three tries, then the words there have always been, and a tap tries again. Other questions than before are all asked.
     serv = Writer(cut={'ask': 3})
@@ -582,7 +582,8 @@ def t_build(b, e, s):
 
 
 def t_wish(b, e, s):
-    """10: the phone ends our page while an app is being made. What they asked for is back in the box, and nothing starts."""
+    """10: the phone ends our page while an app is being made. It opens again on the same app, at the same step, and nothing that was
+    here is asked for again (tests/survive.py has the rest: every step of it, with a server that goes on by itself)."""
     serv = Writer()
     w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
     start(w, 'a counter for my press-ups')
@@ -590,16 +591,16 @@ def t_wish(b, e, s):
     w.wait(700)
     n = len(serv.asked)
     w.page.reload()
-    upto(w, '.mk-text')
-    w.wait(700)
-    ok(w.page.input_value('.mk-text') == 'a counter for my press-ups', 'the wish did not come back: "' + w.page.input_value('.mk-text') + '"')
-    ok([x for x in serv.asked[n:] if x != 'ping'] == [], f'something started by itself: {serv.asked[n:]}')
-    # Stopped by hand: the next start is a clean one.
-    w.page.click('.scr-foot .k-slab')
     upto(w, '.jn-look')
-    w.page.click('button[aria-label="Stop"]')
+    ok('Tally is still being made' in w.page.inner_text('body'), 'nothing says that it is still being made')
     w.wait(700)
-    ok(w.read('wish-now') is None and w.page.evaluate("!('wish-now.json' in JSON.parse(localStorage.getItem('__files')))"), 'a build stopped by hand is still remembered')
+    ok([x for x in serv.asked[n:] if x != 'ping'] == [], f'something that was here was asked for again: {serv.asked[n:]}')
+    # Stopped by hand: the words are in the box, and the next start is a clean one.
+    w.page.click('button[aria-label="Stop"]')
+    upto(w, '.mk-text')
+    ok(w.page.input_value('.mk-text') == 'a counter for my press-ups', 'the wish did not come back: "' + w.page.input_value('.mk-text') + '"')
+    w.wait(700)
+    ok(w.read('build-now') is None and w.page.evaluate("!('build-now.json' in JSON.parse(localStorage.getItem('__files')))"), 'a build stopped by hand is still remembered')
     # What an app saved a moment ago is written as it is put away, not a while later.
     f = w.enter('aiapp1')
     f.evaluate("window.host.set('note', 'kept')")
@@ -1025,6 +1026,67 @@ def t_words(b, e, s):
     w = Phone(b, e, s, lambda which, body: {'ok': True, 'key': True, 'ai': False, 'why': 'no_code'} if which == 'ai' else {'ok': True}).plant()
     upto(w, '.mg-line')
     ok('link' not in w.page.inner_text('.mg-line').lower(), 'the line by the box says: ' + w.page.inner_text('.mg-line'))
+    return w
+
+
+def t_renew(b, e, s):
+    """A fix to one of our own apps reaches whoever has it already (lib/renew.ts): after an update its page is the newest one, with their
+    name, their colours and their switched-off parts in it and all they saved untouched. One changed with AI, one the AI wrote and one
+    that is open at that moment stay as they are."""
+    if s != SIZES[0]:
+        return None
+    old = lambda name: subprocess.run(['git', '-C', str(ROOT), 'show', f'cf217e5:kit/models/{name}.html'], capture_output=True, text=True, check=True).stdout.strip()  # 0.86.0
+    plain, water = old('sleep'), old('water')
+    newest = lambda name: re.sub(r'\nMODEL:[^\n]*-->', '\n-->', model(name)).strip()  # as the iPhone app carries it: without the names of others (vite.config.ts)
+    ok(plain != model('sleep').strip() and water != model('water').strip(), 'the pages of 0.86.0 are the ones of today, so this shows nothing')
+    look = 'bg:#1a1030;surface:#2a1c48;surface2:#2a1c48;ink:#f4effc'
+    theirs = (water.replace('<title>Water</title>', '<title>Mum’s water &amp; tea</title>').replace('<!-- NAME: Water\n', '<!-- NAME: Mum’s water & tea\n').replace('PALETTE: #eef7fc, #1e8fd6, #ffffff, #0e2a3d, #5fd0f0', 'PALETTE: #1a1030, #ff8a5c, #2a1c48, #f4effc, #5fd0f0')
+              .replace('content="#eef7fc"', 'content="#1a1030"').replace('data-seed="#1e8fd6" data-mood="light"', 'data-seed="#ff8a5c" data-mood="dark"').replace(' data-kit="1">', f' data-kit="1" data-off="caffeine challenges" data-pin-dark="{look}">', 1))
+    changed = plain.replace('Score your sleep each night', 'Your nights, by Claude')
+    ok(changed != plain, 'the test changed nothing in the page')
+    saved = {'sleep:v1': {'goal': 480, 'nights': [{'d': '2026-12-20', 'in': 1380, 'out': 420}]}}
+    own = app('<h1>Words</h1>', '', 'Words')
+    w = Phone(b, e, s).plant([('sl1', 'Sleep', plain), ('wa1', 'Mum’s water & tea', theirs), ('ch1', 'Sleep', changed), ('ai1', 'Words', own), ('op1', 'Sleep', plain)], [['d:sl1', saved]], hash='t/op1')
+    w.wait(3500)
+    ok(w.read('app:sl1') == newest('sleep'), 'our own app still has the page of the version before')
+    got, now = w.read('app:wa1'), newest('water')
+    ok(got != theirs, 'an app with their own name and look was left as it was')
+    for bit, what in ((f'data-pin-dark="{look}"', 'the look they picked'), ('data-seed="#ff8a5c"', 'the colour they picked'), ('data-mood="dark"', 'dark'), ('data-off="caffeine challenges"', 'the parts they switched off'), ('<title>Mum’s water &amp; tea</title>', 'its name'),
+                      ('NAME: Mum’s water & tea\n', 'its name in the note'), ('PALETTE: #1a1030, #ff8a5c', 'its colours in the note'), ('content="#1a1030"', 'the colour of the top bar')):
+        ok(got.count(bit) == 1, f'the newest page lost {what}, or has it {got.count(bit)} times')
+    ok(got.split('<script type="application/json"')[1] == now.split('<script type="application/json"')[1], 'the rest of the page is not the newest one')
+    ok(w.read('app:ch1') == changed and w.read('app:ai1') == own, 'an app that an AI wrote or changed was touched')
+    ok(w.read('app:op1') == plain, 'the page of an app was changed while it was open')
+    ok(w.read('d:sl1') == saved and w.read('app-prev:sl1') is None, 'what they saved was touched, or there is something to undo that they never did')
+    w.go('')
+    w.page.reload()
+    w.page.wait_for_selector('.scr', timeout=15000)
+    w.wait(3500)
+    ok(w.read('app:op1') == newest('sleep'), 'the one that was open is not the newest the next time either')
+    ok(w.read('app:wa1') == got, 'a second start changed it again')
+    f = w.enter('wa1')
+    ok('Mum’s water & tea' in f.evaluate('document.title'), 'it does not open')
+    return w
+
+
+def t_cover(b, e, s):
+    """20: a journal with a PIN is a plain page among the open apps. The shell puts it there (Cover in ios/App/App/Feel.swift) once our page
+    has said that the open app has one, and only one of our own apps may say so."""
+    if s != SIZES[0]:
+        return None
+    liar = app('<h1>Words</h1>', "host.cover(true);parent.postMessage({__host:1,op:'cover',v:true},'*')", 'Words')
+    w = Phone(b, e, s).plant([('jour1', 'Journal', model('journal')), ('jour2', 'Diary', model('journal')), ('lies1', 'Words', liar)], [['d:jour1', {'journal:v1': {'lock': '1a2b3c', 'entries': []}}]])
+    told = lambda: [c[1].get('on') for c in w.calls('EverythingAllows.cover')]
+    w.enter('jour1')
+    ok(told() == [True], f'with a PIN on, the shell heard {told()}')
+    w.go('')
+    ok(told() == [True, False], f'when the journal was left, the shell heard {told()}')
+    w.enter('jour2')
+    w.go('')
+    w.enter('lies1')
+    ok(told() == [True, False], f'a journal with no PIN and an app the AI wrote made it {told()}')
+    swift = (ROOT / 'ios/App/App/SceneDelegate.swift').read_text()
+    ok('sceneWillResignActive' in swift and 'Cover.put(over: window)' in swift and 'Cover.takeOff()' in swift, 'the shell no longer puts the cover on, or takes it off')
     return w
 
 

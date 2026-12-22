@@ -10,7 +10,7 @@ import type { Tool } from '../recipe/types';
 import { deviceId } from './ai';
 import { withoutName } from './keep';
 import { withKit } from './kit';
-import { appHtml } from './make';
+import { keptAs } from './plans';
 import { read, useStore, write } from './store';
 import { getTools } from './tools';
 import { getSettings, ownName, silent, track } from './track';
@@ -53,14 +53,14 @@ export async function sendReport(r: { what: 'app' | 'tool'; reason: Reason; name
 }
 
 /**
- * What a report of an app holds: its page, as the AI or we wrote it, or a tapped tool's plan. A name they typed "stays on this
+ * What a report of an app holds: its page, as the AI or we wrote it, its description when it was made from one, or a tapped tool's plan. A name they typed "stays on this
  * phone" (Journey.tsx), so the name the AI gave goes in its place, and what they saved in it is kept somewhere else altogether
  * ("d:<id>") and is never read here.
  */
 export function reportOf(tool: Tool): { what: 'app' | 'tool'; name: string; body: string } {
   const name = ownName(tool) ? tool.o.given || '' : tool.name;
   if (tool.cfg.kind !== 'app') return { what: 'tool', name, body: JSON.stringify(tool.plan || tool.cfg) };
-  return { what: 'app', name, body: withKit(withoutName(tool, appHtml(tool.id)).html) };
+  return { what: 'app', name, body: withKit(withoutName(tool, keptAs(tool.id)).html) };
 }
 
 /**

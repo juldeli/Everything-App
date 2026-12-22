@@ -1630,8 +1630,8 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 .app .hb-cap .hb-gear svg { width: 23px; height: 23px; fill: none; }
 .app .hb-cap .hb-home { padding: 0 9px 0 8px; }
 .app .hb-cap .hb-home svg { width: 26px; height: 23px; }
-.app .ap-idealist .hb-undo { justify-content: flex-start; gap: 10px; margin-top: 6px; }
-.app .ap-idealist .hb-undo svg { flex: none; width: 20px; height: 20px; } /* it had no size, and lay over half of the button above it (22 December 2026) */
+.app .ap-idealist .hb-undo, .app .ap-parts .hb-undo { justify-content: flex-start; gap: 10px; margin-top: 6px; }
+.app .ap-idealist .hb-undo svg, .app .ap-parts .hb-undo svg { flex: none; width: 20px; height: 20px; } /* it had no size, and lay over half of the button above it (22 December 2026) */
 
 /* ---------- The first screen, livelier (0.45, Julian, 16 December) ---------- */
 @property --g { syntax: '<color>'; inherits: false; initial-value: #c7c7cc; }
@@ -1708,6 +1708,8 @@ html[data-vt='open']::view-transition-new(root) { animation-duration: 0.34s; }
 /* An app that stopped everything last time (lib/guard.ts): its letter on its own colour, not the app running. */
 .h-peek-still { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 44px; line-height: 1; }
 /* Customise for a ready-made app (0.49): its parts as switches, on and off in a tap; the AI change one row away. */
+/* More rows than a small phone has room for: they scroll under the title, and none is cut off by the end of the sheet (22 December 2026). */
+.ap-parts { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -18px; padding: 0 18px; }
 .ap-parts-h { margin: 2px 14px 8px; /* on the line of the rows under it (22 December 2026) */ font-size: 13px; font-weight: 600; color: var(--ink2); }
 .ap-parts-list { display: flex; flex-direction: column; border-radius: 16px; background: var(--card, #fff); padding: 0 14px; }
 html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }

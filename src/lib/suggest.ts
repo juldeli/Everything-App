@@ -4,6 +4,7 @@
 // for ("with a cat that sits with me"). Worked out on the phone from fixed lists: nothing typed here leaves it.
 import { RANK } from '../config';
 import { ends } from './rank';
+import { kept } from './kept';
 import { getSettings } from './track';
 
 export type Chip = {
@@ -70,7 +71,7 @@ const TOPICS: Topic[] = [
   { words: ['period', 'periods', 'cycle'], kinds: ['tracker'], plain: ['that predicts my next', 'with symptoms'], wild: ['with a calm moon garden', 'with a sleepy cat'] },
   { words: ['calorie', 'calories', 'food', 'eating', 'macros', 'protein', 'diet'], kinds: ['tracker'], plain: ['from a photo of my plate', 'with protein'], wild: ['that feeds a monster', 'with a judgy chef'] },
   { words: ['baby', 'feeds', 'feeding', 'nappies', 'nappy', 'newborn'], kinds: ['tracker'], plain: ['with feeds and nappies', 'with sleep times'], wild: ['with a sleepy moon', 'that makes a baby book'] },
-  { words: ['sleep', 'sleeping', 'bedtime', 'nap', 'naps'], kinds: ['tracker', 'coach'], plain: ['with a sleep score', 'with my bedtime'], wild: ['with sleepy animals', 'where the stars come out'] },
+  { words: ['sleep', 'sleeping', 'bedtime', 'nap', 'naps'], kinds: ['tracker', 'coach'], plain: ['with a chart of my week', 'with my bedtime'], wild: ['with sleepy animals', 'where the stars come out'] },
   { words: ['meal', 'meals', 'dinner', 'dinners', 'recipes', 'recipe', 'cooking', 'cook'], kinds: ['planner', 'timer'], plain: ['with a shopping list', 'for fussy kids'], wild: ["from what's in my fridge", 'with a sassy chef'] },
   { words: ['school', 'homework', 'lessons', 'class', 'classes', 'gcse', 'gcses', 'a-level', 'uni', 'university'], kinds: ['planner', 'flashcards', 'timer'], plain: ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], wild: [] },
   { words: ['week', 'day', 'days', 'routine'], kinds: ['planner'], plain: ['with the school run', 'for the whole family'], wild: ['like a board game', 'that builds a tiny town'] },
@@ -93,7 +94,7 @@ const TOPICS: Topic[] = [
   { words: ['cat', 'cats', 'kitten'], kinds: ['tracker', 'game', 'collection'], plain: ['with feeds', 'with vet visits'], wild: ['with a cat that naps on it', 'with her secret diary'] },
   { words: ['plant', 'plants', 'garden', 'gardening', 'houseplants'], kinds: ['tracker', 'planner'], plain: ['with watering days', 'that checks a sick leaf'], wild: ['where my plants talk', 'that grows a jungle'] },
   { words: ['rock', 'rocks', 'crystal', 'crystals', 'stones', 'fossils'], kinds: ['collection'], plain: ['with where I found them', 'with photos'], wild: ['that names each stone', 'on a museum shelf'] },
-  { words: ['pill', 'pills', 'medicine', 'medication', 'vitamins'], kinds: ['tracker'], plain: ['to tick off each day', 'with what I took'], wild: ['with a pet to keep happy', 'with a sticker a dose'] },
+  { words: ['pill', 'pills', 'medicine', 'medication', 'vitamins'], kinds: ['tracker'], plain: ['to tick off each day', 'with what I took'], wild: ['with a pet to keep happy', 'with a sticker a day'] },
   { words: ['habit', 'habits', 'streak', 'goals'], kinds: ['tracker'], plain: ['with streaks', 'with a weekly view'], wild: ['where a knight levels up', 'with a pixel garden'] },
   { words: ['book', 'books', 'novels'], kinds: ['tracker', 'list'], plain: ['with pages a day', 'with my ratings'], wild: ['on a cosy library shelf', 'where books become stars'] },
   { words: ['film', 'films', 'movie', 'movies', 'tv', 'shows'], kinds: ['list', 'tracker'], plain: ['with my ratings', 'to watch next'], wild: ['as a tier list', 'with popcorn stamps'] },
@@ -138,11 +139,6 @@ const VOCAB: string[] = (() => {
   ['something', 'helper'].forEach(add);
   return out;
 })();
-
-// Under 18 nothing here brings up calories, losing weight or fasting, which are kept from them (ADULTS in the server's rules, and
-// the same on the first screens, lib/first-words.ts). Whoever types one of these words has named it themselves.
-const KEPT = /calor|macro|fast(ing)?\b|eating window|\bdiet|weight/i;
-const kept = (label: string, typed: string): boolean => KEPT.test(label) && !KEPT.test(typed) && ['teen', 'u13'].includes(getSettings().age);
 
 const wordsOf = (s: string): string[] => s.toLowerCase().match(/[a-z0-9']+/g) ?? [];
 

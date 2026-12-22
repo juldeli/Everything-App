@@ -79,6 +79,10 @@ def main():
                 try:
                     p.page.wait_for_selector('.h-bans .h-ban', timeout=9000)
                     p.page.wait_for_timeout(900)
+                    # The cards rise into place: on a busy machine they had not begun to after 900 ms (22 December 2026).
+                    for _ in range(20):
+                        if len(p.page.evaluate(LOOK)['cards']) == n: break
+                        p.page.wait_for_timeout(200)
                     s = p.page.evaluate(LOOK)
                     if len(s['cards']) != n: fault(where, f'{len(s["cards"])} cards for {n} apps')
                     for c in s['cards']:

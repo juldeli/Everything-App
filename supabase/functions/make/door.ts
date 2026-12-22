@@ -17,25 +17,25 @@ a language lessons app: duolingo, babbel, memrise, rosetta stone, busuu, lingode
 a quiz game: kahoot, blooket, quizizz, gimkit
 a food diary: my fitness pal, cal ai, lose it app, yazio, lifesum, nutracheck, cronometer
 a weight plan: noom, weight watchers, slimming world, happy scale
-a period tracker: my flo app, natural cycles, stardust app
+a period tracker: my flo app, stardust app
 a baby tracker: huckleberry, nara baby
 a pregnancy guide: baby centre, emmas diary
 a gym log: hevy, fitbod, jefit, stronglifts
-a running log: strava, runkeeper, runna, nike run club, map my run
+a running log: strava, runkeeper, runna, nike run club
 a beginner's running plan: couch to 5k
 a workout timer: peloton, smart wod, tabata timer pro
 a steps log: fitbit, garmin connect, google fit
-a meditation app: headspace, insight timer
-a mood diary: daylio, daily bean
+a meditation app: insight timer
+a mood diary: daylio
 a habit tracker: habitica, habit kit, habitify, way of life app
-a quitting counter: quittr, i am sober, smoke free app
+a quitting counter: quittr, smoke free app
 a fasting timer: body fast, fastic
 a water tracker: waterllama, water minder, plant nanny
 a sleep log: sleep cycle app, shut eye app, sleepwatch
 a day planner: tiimo, timebloc, sunsama
 a to-do list: todoist, tick tick, microsoft to do, wunderlist, any do
-a task board: trello, asana, jira, monday dot com
-a notes and lists app: notion, evernote, onenote, obsidian app, goodnotes, notability, google keep
+a task board: trello, jira, monday dot com
+a notes and lists app: evernote, onenote, obsidian app, goodnotes, notability, google keep
 a calendar: google calendar, outlook calendar, fantastical app
 a budget: ynab, snoop app, spendee
 a spending tracker: monzo, starling bank, revolut
@@ -45,18 +45,18 @@ a films diary: letterboxd, imdb
 a films list: netflix, disney plus, prime video, bbc iplayer
 a music player: spotify, apple music, soundcloud
 a song spotter: shazam
-a videos app: youtube, tik tok, twitch
+a videos app: youtube, tik tok
 a photo diary: instagram, be real app, bereal
 a photo messages app: snapchat, snap chat
-a messages app: whatsapp, whats app, telegram app, discord
+a messages app: whatsapp, whats app, telegram app
 a social network: facebook, linkedin, mastodon
 an ideas board: pinterest
 a questions board: reddit, quora
 an AI chat: chat gpt, claude ai, google gemini, microsoft copilot, character ai
 a design tool: canva, photoshop, figma
-an online shop: amazon, ebay, etsy, shein, temu
+an online shop: ebay, etsy, shein, temu
 a second-hand clothes app: vinted, depop
-a takeaway app: deliveroo, uber eats, just eat
+a takeaway app: deliveroo, uber eats
 a taxi app: uber, bolt taxi
 a holiday homes list: airbnb, booking dot com
 a house hunting list: rightmove, zoopla
@@ -67,7 +67,6 @@ a recipe book: reci me, mealime, paprika app, samsung food, neat eat
 a dating app: tinder, hinge app, bumble, grindr
 a word guessing game: wordle
 a word tiles game: scrabble, words with friends
-a card game: uno
 a matching sweets game: candy crush
 a block building game: minecraft
 a battle game: fortnite, apex legends, league of legends, overwatch, valorant
@@ -87,16 +86,14 @@ a basketball game: dunk shot, nba 2k
 a life building game: the sims
 a cosy village game: animal crossing
 a farm game: stardew valley, farmville
-a property board game: monopoly
 a detective board game: cluedo
 a fantasy role-play game: dungeons and dragons, dungeons dragons
 a tabletop battle game: warhammer
 an endless runner game: subway surfers, temple run
 a road crossing game: crossy road
 a jumping blocks game: geometry dash
-a find the impostor game: among us
 a cowboy game: red dead redemption
-an adventure game: legend of zelda, zelda
+an adventure game: legend of zelda
 a fast racing game: mario kart
 a music timing game: guitar hero, beat saber
 a pocket pet: tamagotchi
@@ -105,28 +102,23 @@ a web-slinging hero: spider man
 a masked hero: batman, iron man, captain america, deadpool
 a flying hero: superman, wonder woman
 a school of magic: harry potter, hogwarts
-a clever student: hermione
-a snow queen: elsa
 a yellow electric creature: pikachu
 a jumping plumber: super mario
 a fast blue hedgehog: sonic the hedgehog
-a cartoon puppy family: bluey
 a cartoon pig family: peppa pig
 a small bear in a hat: paddington, winnie the pooh
 a dark space lord: darth vader
 a wise little alien: yoda, baby yoda
 a space adventure: star wars, star trek
-a fashion doll: barbie
 a cheerful sponge: sponge bob
 a green ogre: shrek
 a white cartoon cat: hello kitty
 a secret agent: james bond
 a great detective: sherlock holmes
 an old wizard: gandalf, dumbledore
-an island explorer: moana
 a fantasy world: lord of the rings, game of thrones
 building bricks: lego
-a football club in red and white: arsenal fc, arsenal
+a football club in red and white: arsenal fc
 a football club in red: liverpool fc, manchester united, man united, man utd
 a football club in blue: chelsea fc, everton fc
 a football club in sky blue: manchester city, man city
@@ -146,7 +138,7 @@ a phone maker: samsung galaxy
 a pop singer: taylor swift, harry styles, ariana grande, justin bieber, ed sheeran, olivia rodrigo, sabrina carpenter
 a singer: beyonce, billie eilish, rihanna, adele singer
 a rapper: kanye west, travis scott, stormzy
-a footballer: cristiano ronaldo, ronaldo, lionel messi, messi, kylian mbappe, mbappe, erling haaland, haaland, jude bellingham, bukayo saka, marcus rashford, harry kane
+a footballer: cristiano ronaldo, ronaldo, lionel messi, kylian mbappe, mbappe, erling haaland, haaland, jude bellingham, bukayo saka, marcus rashford, harry kane
 a basketball player: lebron james, lebron, michael jordan, steph curry
 a tennis player: serena williams, emma raducanu, roger federer
 a racing driver: lewis hamilton, max verstappen
@@ -155,11 +147,10 @@ a chef: gordon ramsay, jamie oliver, mary berry, nigella lawson
 a fitness coach: joe wicks, chris bumstead
 a businessman: elon musk, jeff bezos, bill gates, mark zuckerberg
 an inventor: steve jobs
-a former president: barack obama, donald trump, trump
+a former president: barack obama, donald trump
 a politician: keir starmer, boris johnson, nigel farage, vladimir putin
-a king: king charles
 a princess: kate middleton, meghan markle
-a scientist: albert einstein, einstein
+a scientist: albert einstein
 a celebrity: kim kardashian, kylie jenner, andrew tate
 a video maker: mr beast, mrbeast, ksi, logan paul`;
 /** Names that are also everyday words: they count only where the words round them say an app is meant ("like Calm"). */
@@ -181,6 +172,37 @@ a baby tracker: sprout
 an adventure game: journey
 a rapper: drake, future
 a football club: chelsea, everton, celtic, liverpool, spurs, villa, rangers`;
+/**
+ * And names that are everyday words, school subjects or people's own names as well: "monopoly and oligopoly" became "a property board
+ * game and oligopoly", and a chart for a daughter called Elsa one for "a snow queen" (22 December 2026). They count where an app is
+ * meant, and when they are all that was asked for ("make me uno"). For the rest, the read of the wish knows which is meant.
+ */
+const BOTH = `
+a meditation app: headspace
+a period tracker: natural cycles
+an adventure game: zelda
+a running log: map my run
+a mood diary: daily bean
+a quitting counter: i am sober
+a task board: asana
+a notes and lists app: notion
+a videos app: twitch
+a messages app: discord
+an online shop: amazon
+a takeaway app: just eat
+a card game: uno
+a property board game: monopoly
+a find the impostor game: among us
+a clever student: hermione
+a snow queen: elsa
+a cartoon puppy family: bluey
+a fashion doll: barbie
+an island explorer: moana
+a football club in red and white: arsenal
+a footballer: messi
+a former president: trump
+a king: king charles
+a scientist: einstein`;
 const parse = (t: string): Named[] =>
   t
     .trim()
@@ -190,7 +212,8 @@ const parse = (t: string): Named[] =>
       return names.split(/,\s*/).map((name) => ({ name, is }));
     });
 export const KNOWN: Named[] = parse(LIST).sort((a, b) => b.name.length - a.name.length);
-export const COMMON: Named[] = parse(EVERYDAY);
+const ALONE: Named[] = parse(BOTH);
+export const COMMON: Named[] = [...parse(EVERYDAY), ...ALONE];
 
 const LETTER: Record<string, string> = { a: 'aàáâãäå', e: 'eèéêë', i: 'iìíîï', o: 'oòóôõöø', u: 'uùúûü', c: 'cç', n: 'nñ', y: 'yýÿ', s: 'sš', z: 'zž' };
 const NOT = '(?![\\p{L}\\p{N}])';
@@ -252,7 +275,7 @@ export function knownIn(text: string): Named[] {
     const near = lines.filter((l) => l.includes(n.name)).join('\n');
     if (!near) continue;
     const w = likeName(n.name);
-    if (new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:(?:like|copy|copy of|clone|clone of|version of|same as|similar to)\\s+(?:an?\\s+|the\\s+)?${w}|the\\s+${w}\\s+app|${w}\\s+(?:app\\s+)?clone|${w}\\s+(?:fc|afc))${NOT}`, 'iu').test(near)) out.push(n);
+    if (new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:(?:like|copy|copy of|clone|clone of|version of|same as|similar to)\\s+(?:an?\\s+|the\\s+)?${w}|the\\s+${w}\\s+app|${w}\\s+(?:app\\s+)?clone|${w}\\s+(?:fc|afc))${NOT}`, 'iu').test(near) || (ALONE.includes(n) && new RegExp(`^\\s*(?:(?:make|build|give|get|play)\\s+(?:me\\s+)?)?(?:the\\s+)?${w}(?:\\s+(?:app|game|card game|board game))?[ .!]*(?:\\n|$)`, 'iu').test(text))) out.push(n);
   }
   return out;
 }

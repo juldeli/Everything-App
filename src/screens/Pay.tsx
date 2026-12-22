@@ -1,26 +1,33 @@
-// The paywall and the plan page (Julian's picks, 19 December 2026; claude/Pay flow plan.md).
+// The paywall and the plan page (Julian's picks, 19 December 2026; claude/Pay flow plan.md; Apple's side of them 22 December, rows
+// 6.1 to 6.6 of tests/launch.md).
 //
-//   #/pay?w=first  after their first app: page 1 (their app, big, and what a plan gives), then page 2 (the plans)
-//   #/pay?w=more   making another app on the free plan: full screen, named after what they asked for, with the plans
-//   #/pay?w=done   after paying: a small celebration, then make what they asked for, or something else (never forced)
-//   #/pay?w=plan   the plan page (from You): what they have, Restore, Manage, Cancel (ask why first)
+//   #/pay?w=first  after their first app: what they are safe from and what it costs, then the plans (PayV.tsx, A)
+//   #/pay?w=more   one more app than they have room for: the plans, named after what they asked for (PayV.tsx, C); or, on a plan
+//                  whose library is full, how to make room
+//   #/pay?w=open   from a locked app (screens/Locked.tsx): the plans
+//   #/pay?w=fix    one more change than comes before paying: the plans
+//   #/pay?w=done   after paying: what they have now and the day their free days end, then what they asked for (never forced)
+//   #/pay?w=plan   the plan page, always in You while there are plans: what they have, Restore, Change, Cancel
 //
-// Nothing here can charge anyone yet: plans are off (PAY_LIVE) and ?pay=1 shows them with pretend buying (lib/plan.ts).
+// Nothing here can charge anyone yet: plans are off (PAY_LIVE in lib/plan.ts), the iPhone app holds none of these screens until
+// they are on, and ?pay=1 shows them on the web link with pretend buying.
 //
-// What is only there for that test says !NATIVE (22 December 2026), so the iPhone app holds none of it: the "Test only"
-// line, the choice between the paywalls of PayV.tsx, half price, and ending the pretend plan. The screens themselves are in
-// it, for when buying is real; until PAY_LIVE is on, nothing opens them.
+// What is only there for that test says !NATIVE (22 December 2026), so the iPhone app will never hold it: the "Test only" line,
+// ending the pretend plan, and the paywalls that were not picked, the older one at the end of this file among them.
+import '../pay2.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LINK, NATIVE, PRIVACY_URL, RANK } from '../config';
-import { EXAMPLES, exampleImg } from '../lib/examples';
-import { TOP_TEN } from '../lib/top-ten';
+import { NATIVE, RANK } from '../config';
+import { exampleImg } from '../lib/examples';
 import { exampleScreen } from '../lib/example-tops';
+import { appOf } from '../lib/first';
 import { holdWish, peekWish, takeWish } from '../lib/make';
+import { HOLDS, PAYS, appleSheet, appsAllowed, counted, editsUsed, endDemo, getAccess, getPlan, keeps, knownGoods, manage, markFirstSeen, payDemo, remindTrial, swapsUsed, syncPlan, useAccess, whyNot } from '../lib/plan';
+import { MANAGE_URL, type PlanId, byDay, dayOf, each, freeDays, inFull, lastFree, remindAt, saving } from '../lib/shop';
 import { PLACES, rank } from '../lib/rank';
 import { whoIs } from '../lib/ranked';
-import { PERKS, PRICE, type Tier, appsAllowed, buy, editsUsed, endDemo, markFirstSeen, payDemo, restore, usePlan } from '../lib/plan';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
+import { tellServer } from '../lib/try';
 import { useTools } from '../lib/tools';
 import { track } from '../lib/track';
 import { cx, uid } from '../lib/util';
@@ -28,16 +35,17 @@ import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, confetti, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
-import { FirstV, PlansV, RunUp, type V, payVersion, wishHead } from './PayV';
+import { FirstV, Legal, NAME, PlansV, RunUp, type V, askedFor, exFor, notNow, payVersion, sayRestore, useBuy, useGoods, wishHead } from './PayV';
 import { AppPeek, markStyle, useLook, useOneLine } from './Home';
+import { Full, planSays } from './Locked';
 
-type Paid = Exclude<Tier, 'free'>;
-const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-const MANAGE_URL = 'https://apps.apple.com/account/subscriptions';
-const NAME: Record<Paid, string> = { month: 'Monthly', year: 'Yearly' };
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 export function Pay({ route }: { route: Route }) {
+  return PAYS ? <Pages route={route} /> : null;
+}
+
+function Pages({ route }: { route: Route }) {
   useCalmFrame();
   const w = route.q.w || 'first';
   const [viewed] = useState(() => (track('pay_view', { w, demo: payDemo() ? 1 : 0 }), true));
@@ -59,46 +67,316 @@ export function Pay({ route }: { route: Route }) {
   return (
     <>
       {!NATIVE && payDemo() && <span className="pw-test">Test only, nothing is charged</span>}
-      <Screen w={w} />
+      <Which w={w} of={route.q.t || ''} />
     </>
   );
 }
 
-function Screen({ w }: { w: string }) {
-  if (!NATIVE) {
-    const v = payVersion(w);
-    if (v && w === 'first') return <FirstPick v={v} />;
-    if (v && w === 'more') return <PlansV v={v} w="more" wish={peekWish() || undefined} />;
-  }
-  if (w === 'plan') return <PlanPage />;
-  if (w === 'done') return <Done />;
-  if (w === 'more') return <More />;
-  return <First />;
+function Which({ w, of }: { w: string; of: string }) {
+  const tools = useTools();
+  const [why] = useState(() => (w === 'more' ? whyNot() : '')); // as it was when they came: buying does not swap the page under them
+  const [has] = useState(() => getAccess().open);
+  if (w === 'done') return <Done of={of} />;
+  // Somebody with a plan has nothing to buy here: room to make, or their plan as it is.
+  if (why === 'full' || why === 'swaps') return <Full why={why} />;
+  if (w === 'plan' || (has && w !== 'up')) return <PlanPage />;
+  const v = payVersion(w);
+  if (!NATIVE && !v) return w === 'more' ? <More /> : <First />;
+  const tool = tools.find((t) => t.id === of);
+  if (w === 'more') return <PlansV v={v || 'c'} w={w} wish={peekWish() || undefined} />;
+  if (w === 'open') return <PlansV v="a" w={w} tool={tool} head="Open your apps again" />;
+  if (w === 'fix') return <PlansV v="a" w={w} tool={tool} head="Keep changing it" />;
+  if (w === 'up') return <PlansV v="c" w={w} head={`Room for ${HOLDS.year.apps} apps`} />;
+  return <FirstPick v={v || 'a'} />;
 }
 
-/** A cleaned version's first paywall: page 1 then the plans (A, B), or C's one page. */
+/**
+ * The paywall after their first app. What ships is two pages at most: the one that says what they are safe from and what it will
+ * cost, and the plans. Without free days there is nothing to say first, so the plans come at once; and so they do when the shop has
+ * not answered yet, rather than a page that changes under them.
+ */
 function FirstPick({ v }: { v: V }) {
-  const [page, setPage] = useState(1);
-  // Page 1 (their app), then what they are safe from (orders C6, a setting: ?runup=0 leaves it out), then the price.
-  if (v === 'c' || page === 3) return <PlansV v={v} w="first" />;
-  if (page === 2) return runUpOn() ? <RunUp v={v} onNext={() => setPage(3)} /> : <PlansV v={v} w="first" />;
-  return <FirstV v={v} onNext={() => setPage(2)} />;
+  const [year] = useState(() => knownGoods()?.year);
+  const pages = ['plans'];
+  if (year?.free && v !== 'c') pages.unshift('cost');
+  // A link that asks for one by name shows the page it once began with too (tests/run.py walks it).
+  if (!NATIVE && askedFor() && v !== 'c') pages.unshift('app');
+  const [n, setN] = useState(0);
+  const next = () => setN((x) => x + 1);
+  if (!NATIVE && pages[n] === 'app') return <FirstV v={v} onNext={next} />;
+  if (pages[n] === 'cost' && year) return <RunUp v={v} p={year} onNext={next} />;
+  return <PlansV v={v} w="first" />;
 }
 
-/** The run-up screen before the price, a setting kept for the visit (on unless ?runup=0). */
-function runUpOn(): boolean {
-  return LINK?.kept('runup', 'runup', ['1', '0']) !== '0';
-}
-
-/** Leave the paywall: back to their apps, the wish they held kept for later. */
-const notNow = (w: string) => {
-  sfx('back');
-  track('pay_not_now', { w });
-  takeWish(); // a wish left here must never start a build later by itself
-  go('', undefined, true);
+/* ---------- after paying ---------- */
+/** An idea by its short name, for a button: "meal planner with a shopping list" is a meal planner. '' when it has none. */
+const shortName = (words: string): string => {
+  const s = words.replace(/ (?:with|for|that) .*$/, '');
+  return s.split(' ').length > 3 || / of /.test(s) ? '' : s;
 };
+function Done({ of }: { of: string }) {
+  const a = useAccess();
+  const tools = useTools();
+  const { goods } = useGoods();
+  const changing = tools.some((t) => t.id === of); // they were changing this one, and what they asked for is still held
+  // What they had asked for. With the ranker, somebody who had asked for nothing is offered what goes best with their apps.
+  const [asked] = useState(() => peekWish());
+  const [next] = useState(() => (RANK && !asked && !changing ? rank(whoIs(tools), PLACES.paid).find((i) => shortName(i.words)) : undefined));
+  const wish = asked || (next ? shortName(next.words) : '');
+  const [note, setNote] = useState<'' | 'yes' | 'no'>('');
+  const open = a.open && a.tier !== 'free';
+  const trial = a.why === 'trial';
+  useEffect(() => {
+    if (!open) {
+      go('', undefined, true);
+      return;
+    }
+    void tellServer(); // our server asks the shop about it now, so the next app is not stopped for want of a plan
+    const t = window.setTimeout(() => (confetti(), sfx('win')), 250);
+    return () => window.clearTimeout(t);
+  }, [open]);
+  // The note on the phone before the free days end. The phone is asked for it only now, once they have bought, with the words
+  // that say what it is for on the screen behind its question. What follows a no is said here, and is done (screens/Locked.tsx).
+  useEffect(() => {
+    if (!trial) return;
+    const t = window.setTimeout(() => void remindTrial(true).then((ok) => setNote(ok ? 'yes' : 'no')), 1400);
+    return () => window.clearTimeout(t);
+  }, [trial]);
+  if (!open) return <div className="scr" />;
+  const tier = a.tier as PlanId;
+  const room = appsAllowed(tier);
+  const p = goods?.[tier];
+  return (
+    <div className="scr pw pw-done">
+      <div className="pw-body">
+        <span className="pw-badge" aria-hidden="true">
+          <LineIcon name="check" size={34} />
+        </span>
+        <h1 className="pw-title">You’re on {NAME[tier]}</h1>
+        <p className="pw-sub">
+          Room for {room} apps. {Math.max(0, room - counted(tools).length)} to go.
+        </p>
+        {trial && (
+          <div className="pl-days">
+            <b>Free until {dayOf(a.until)}</b>
+            <p>
+              {p ? `Then ${p.price} ${each(p)}. ` : ''}Cancel before {dayOf(lastFree(a.until))} and you pay nothing.
+            </p>
+            <p className="pl-note">
+              <LineIcon name="bell" size={18} />
+              <span>
+                {note === 'no'
+                  ? 'Without notes from us, the day stands at the top of your apps until then.'
+                  : `We’ll remind you on ${dayOf(remindAt(getPlan().at, a.until))}, with a note on this phone.`}
+              </span>
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="pw-foot">
+        {/* Never forced: what they asked for first, then anything else (Julian, slide 13). */}
+        {wish && (
+          <button type="button" className="pw-go" onClick={() => (next && holdWish(next.words), sfx('pick'), go('make', { k: uid() }, true))}>
+            {wishHead(wish) === 'Make your next app' ? 'Make it' : wishHead(wish)}
+          </button>
+        )}
+        {changing && (
+          <button type="button" className="pw-go" onClick={() => (sfx('pick'), go('make', { edit: of, k: uid() }, true))}>
+            Carry on with your change
+          </button>
+        )}
+        <button
+          type="button"
+          className={wish || changing ? 'pw-alt' : 'pw-go'}
+          onClick={() => {
+            sfx('pick');
+            takeWish();
+            go('start', undefined, true);
+          }}
+        >
+          {wish ? 'Make something else' : 'Make your next app'}
+        </button>
+        <button type="button" className="pw-link" onClick={() => (takeWish(), go('', undefined, true))}>
+          Back to your apps
+        </button>
+      </div>
+    </div>
+  );
+}
 
-/* ---------- page 1: their app, big, and what a plan gives ---------- */
+/* ---------- the plan page ---------- */
+
+/** One row that goes somewhere. */
+function Line({ icon, tile, title, onClick, href }: { icon: string; tile: string; title: string; onClick?: () => void; href?: string }) {
+  const inside = (
+    <>
+      <span className="y-ico" style={{ ['--t' as string]: tile }}>
+        <LineIcon name={icon} size={18} />
+      </span>
+      <span className="r-main">
+        <span className="r-title">{title}</span>
+      </span>
+      <I.next />
+    </>
+  );
+  return href ? (
+    <a className="y-row y-link" href={href} target="_blank" rel="noreferrer" onClick={(e) => openApple(e)}>
+      {inside}
+    </a>
+  ) : (
+    <button type="button" className="y-row y-link" onClick={onClick}>
+      {inside}
+    </button>
+  );
+}
+/** Apple's own page for a subscription: its sheet over the app where the app can open it, else its address, as the link it is. */
+function openApple(e: React.MouseEvent): void {
+  if (!appleSheet()) return;
+  e.preventDefault();
+  void manage();
+}
+
+function PlanPage() {
+  const a = useAccess();
+  const tools = useTools();
+  const { goods } = useGoods();
+  const [leaving, setLeaving] = useState(false);
+  const edits = editsUsed();
+  useEffect(() => void syncPlan(true), []);
+  const tier = a.open && a.tier !== 'free' ? a.tier : null;
+  const room = appsAllowed(a.tier);
+  const says = planSays(a, tier ? goods?.[tier] : undefined);
+  const goesOn = tier && ['trial', 'paid', 'late', 'unheard'].includes(a.why); // there is a renewal to end
+  return (
+    <div className="scr pw pw-page you">
+      <div className="scr-top">
+        <IconBtn label="Back" sound="back" onClick={() => go('you', undefined, true)}>
+          <I.back />
+        </IconBtn>
+        <h1 className="h2 y-title">Your plan</h1>
+      </div>
+      <div className="scr-body pl-page">
+        <div className="pw-card">
+          <b className="pw-card-name">{tier ? NAME[tier] : 'No plan'}</b>
+          <p className="pl-say">{says.line}</p>
+          {says.more && <p className="pl-more">{says.more}</p>}
+          {says.link && (
+            <a className="pl-link" href={says.link.href} target="_blank" rel="noreferrer">
+              {says.link.text}
+            </a>
+          )}
+          {tier && (
+            <>
+              <Meter name="Apps" n={counted(tools).length} of={room} />
+              <Meter name="Changes this month" n={edits} of={HOLDS[tier].edits} />
+              {counted(tools).length >= room - 1 && <Meter name="Swaps this month" n={swapsUsed()} of={HOLDS[tier].swaps} />}
+            </>
+          )}
+          {!tier && (
+            <button type="button" className="pw-go" onClick={() => (sfx('pick'), go('pay', { w: a.why === 'never' ? 'more' : 'open' }))}>
+              See plans
+            </button>
+          )}
+        </div>
+        <div className="y-group">
+          <Line icon="repeat" tile="#34c759" title="Restore purchases" onClick={() => void sayRestore()} />
+          {tier && <Line icon="sliders" tile="#8e8e93" title="Change plan" href={MANAGE_URL} />}
+        </div>
+        {goesOn && (
+          <div className="y-group">
+            <button type="button" className="y-row y-link y-danger" onClick={() => (sfx('tap'), setLeaving(true))}>
+              <span className="y-ico" style={{ ['--t' as string]: '#ff3b30' }}>
+                <I.close />
+              </span>
+              <span className="r-main">
+                <span className="r-title">Cancel</span>
+              </span>
+            </button>
+          </div>
+        )}
+        {!NATIVE && tier && payDemo() && (
+          <button type="button" className="pw-link" onClick={() => (endDemo(), toast('Test plan ended'))}>
+            End the test plan
+          </button>
+        )}
+      </div>
+      <Leave open={leaving} onClose={() => setLeaving(false)} />
+    </div>
+  );
+}
+
+function Meter({ name, n, of }: { name: string; n: number; of: number }) {
+  return (
+    <div className="pw-meter">
+      <span>
+        {name}{' '}
+        <b>
+          {Math.min(n, of)} of {of}
+        </b>
+      </span>
+      <i style={{ ['--f' as string]: Math.min(1, n / of) } as React.CSSProperties} />
+    </div>
+  );
+}
+
+const WHY: [string, string][] = [
+  ['miss', 'It didn’t make what I wanted'],
+  ['cost', 'It costs too much'],
+  ['later', 'I don’t need it right now'],
+  ['else', 'Something else'],
+];
+/**
+ * Cancelling, on one screen (row 6.4): what happens to their apps and on which day, a reason if they care to give one, and Apple's
+ * own sheet, where it is ended. Two taps from the plan page. Never the words "Cancel in Apple" (Julian, slide 14).
+ * AN OFFER WOULD GO between the reasons and the buttons, one at most, and only one that is really set up in the App Store. There is
+ * none, so there is nothing there.
+ */
+function Leave({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const a = useAccess();
+  const [why, setWhy] = useState('');
+  const day = a.until ? dayOf(a.until) : '';
+  return (
+    <Sheet open={open} onClose={onClose} title="Cancel your plan">
+      <div className="pl-leave">
+        <p>
+          {day ? `Your apps stay open until ${day}. ` : ''}After that, {keeps() === 'one' ? 'your first app stays open and the rest are locked' : 'they are locked'}, with everything in them kept.
+          {a.why === 'trial' && ` Cancel before ${dayOf(lastFree(a.until))} and you pay nothing.`}
+        </p>
+        <p className="pl-ask">Tell us why, if you like</p>
+        <div className="pw-why" role="group" aria-label="Why, if you like">
+          {WHY.map(([id, text]) => (
+            <button key={id} type="button" className="pw-opt" aria-pressed={why === id} onClick={() => (sfx('tap'), setWhy(why === id ? '' : id))}>
+              {text}
+            </button>
+          ))}
+        </div>
+        <p className="pl-last">Apple handles the last step. Your subscription opens next, and you cancel it there.</p>
+        <a
+          className="pw-go pw-cont"
+          href={MANAGE_URL}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => {
+            if (why) track('pay_cancel_why', { why });
+            track('pay_cancel_go', {});
+            openApple(e);
+            onClose();
+          }}
+        >
+          Continue
+        </a>
+        <button type="button" className="pw-alt" onClick={onClose}>
+          Keep my plan
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------------
+   The older paywall (0.76), only on the web link behind ?pay=1&v=0: tests/run.py still walks it. Not picked, so never in the
+   iPhone app. Its prices come from the stand-in shop too, and it promises only what the build does.
+   --------------------------------------------------------------------------------------------------------------------------- */
 function First() {
   const tools = useTools();
   const [page, setPage] = useState<1 | 2>(1);
@@ -115,12 +393,12 @@ function First() {
       <div className="pw-body">
         {app && <AppHero tool={app} />}
         <h1 className="pw-title">Your app is ready</h1>
-        <p className="pw-sub">It’s yours to keep, free. With a plan, make more.</p>
+        <p className="pw-sub">With a plan, make more.</p>
         <ul className="pw-list">
           {[
-            ['grid', 'Make up to 20 apps with Yearly'],
+            ['grid', `Make up to ${HOLDS.year.apps} apps with Yearly`],
             ['pencil', 'Change any app by saying what to change'],
-            ['shield', 'If an app isn’t right, we fix it free'],
+            ['clock', 'Cancel any time in Your plan'],
           ].map(([icon, text]) => (
             <li key={icon}>
               <span className="pw-ico">
@@ -168,33 +446,10 @@ function AppHero({ tool }: { tool: Tool }) {
   );
 }
 
-/* ---------- page 2: the plans, as a switch ---------- */
 function Plans({ w, onBack, wish }: { w: string; onBack?: () => void; wish?: string }) {
-  const [tier, setTier] = useState<Paid>('year'); // yearly is on, monthly is seen first (Julian's anchor)
-  const [busy, setBusy] = useState(false);
-  const pick = (t: Paid) => {
-    if (t === tier) return;
-    sfx('tap');
-    setTier(t);
-    track('pay_plan', { tier: t, w });
-  };
-  const start = async () => {
-    if (busy) return;
-    setBusy(true);
-    track('pay_buy', { tier, w, demo: payDemo() ? 1 : 0 });
-    const ok = await buy(tier);
-    setBusy(false);
-    if (!ok) return toast('Plans come with the App Store version');
-    // They may have left with Not now while it was busy: never drag them back (the audit, 20 Dec).
-    if (location.hash.startsWith('#/pay')) go('pay', { w: 'done' }, true);
-  };
-  const doRestore = async () => {
-    sfx('tap');
-    const ok = await restore();
-    toast(ok ? 'Your plan is back' : 'No plan to restore on this Apple ID');
-    if (ok) go('', undefined, true);
-  };
-  const p = PRICE[tier];
+  const { goods } = useGoods();
+  const { tier, pick, start, busy } = useBuy(w, goods);
+  const p = goods?.[tier];
   return (
     <div className={cx('scr pw pw-plans', 'is-' + tier)}>
       <div className="pw-top">
@@ -218,41 +473,39 @@ function Plans({ w, onBack, wish }: { w: string; onBack?: () => void; wish?: str
           </button>
           <button type="button" aria-pressed={tier === 'year'} className={cx(tier === 'year' && 'is-on')} onClick={() => pick('year')}>
             Yearly
-            <em className="pw-save">{PRICE.year.save}</em>
+            <em className="pw-save">{saving(goods)}</em>
           </button>
         </div>
         <div className="pw-price" key={tier}>
           <span className="pw-billed">
-            <b>{p.billed}</b> {p.per}
+            <b>{p?.price}</b> {p && each(p)}
           </span>
-          <span className="pw-per">{tier === 'year' ? `${PRICE.year.perMonth} · ${PRICE.year.perDay}` : PRICE.month.perDay}</span>
+          <span className="pw-per">{p && [freeDays(p), byDay(p)].filter(Boolean).join(' · ')}</span>
         </div>
         <Perks tier={tier} />
       </div>
       <div className="pw-foot">
-        <button type="button" className="pw-go" disabled={busy} onClick={() => void start()}>
+        <button type="button" className="pw-go" disabled={busy || !p} onClick={() => void start()}>
           {busy ? 'One moment…' : `Start ${NAME[tier].toLowerCase()} plan`}
         </button>
-        <p className="pw-renew">Renews every {tier === 'year' ? 'year' : 'month'} until you cancel. Cancel any time in Settings.</p>
-        <div className="pw-legal">
-          <button type="button" onClick={() => void doRestore()}>
-            Restore
-          </button>
-          <a href={TERMS_URL} target="_blank" rel="noreferrer">
-            Terms
-          </a>
-          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-            Privacy
-          </a>
-        </div>
+        <p className="pw-renew">{p && `${cap(inFull(p))}. Renews every ${p.every.unit} until you cancel, any time in Your plan.`}</p>
+        <Legal />
       </div>
     </div>
   );
 }
 
-/** What the chosen plan gives. On Monthly the yearly extras still show, locked, so Yearly stands out. As many as fit
+/** What a plan gives, in the order the older paywall lists it. `year` marks what only Yearly has. */
+const PERKS: { icon: string; text: (t: PlanId) => string; year?: boolean }[] = [
+  { icon: 'grid', text: (t) => `Up to ${HOLDS[t].apps} apps, anything you want` },
+  { icon: 'pencil', text: (t) => `Change any app, ${HOLDS[t].edits} times a month` },
+  { icon: 'repeat', text: (t) => `Swap apps, ${HOLDS[t].swaps} a month once full` },
+  { icon: 'layers', text: () => `Room for ${HOLDS.year.apps - HOLDS.month.apps} apps more than Monthly`, year: true },
+];
+
+/** What the chosen plan gives. On Monthly what only Yearly has still shows, locked, so Yearly stands out. As many as fit
  *  are shown; the rest are one tap away, so the page never scrolls (rule 3). */
-function Perks({ tier }: { tier: Paid }) {
+function Perks({ tier }: { tier: PlanId }) {
   const ref = useRef<HTMLUListElement>(null);
   const [fit, setFit] = useState(PERKS.length);
   const [all, setAll] = useState(false);
@@ -310,9 +563,11 @@ function Perks({ tier }: { tier: Paid }) {
   );
 }
 
-/** The second-app paywall names what they asked for, with its picture when it is one of the examples. */
-function WishHead({ wish }: { wish: string }) {
-  const ex = [...TOP_TEN, ...EXAMPLES].find((e) => e.words.toLowerCase() === wish.trim().toLowerCase());
+/** The second-app paywall names what they asked for, with its picture when it is one of the examples. Never what they said about
+ *  themselves (the second line of a wish from the new first screens, lib/first.ts). */
+function WishHead({ wish: whole }: { wish: string }) {
+  const wish = appOf(whole);
+  const ex = exFor(wish);
   return (
     <div className="pw-wish" style={ex ? ({ ['--g' as string]: ex.glow } as React.CSSProperties) : undefined}>
       <span className="pw-wish-text">
@@ -334,248 +589,4 @@ function WishHead({ wish }: { wish: string }) {
 function More() {
   const [wish] = useState(() => peekWish());
   return <Plans w="more" wish={wish || undefined} />;
-}
-
-/* ---------- after paying ---------- */
-/** An idea by its short name, for a button: "meal planner with a shopping list" is a meal planner. '' when it has none. */
-const shortName = (words: string): string => {
-  const s = words.replace(/ (?:with|for|that) .*$/, '');
-  return s.split(' ').length > 3 || / of /.test(s) ? '' : s;
-};
-function Done() {
-  const plan = usePlan();
-  const tools = useTools();
-  // What they had asked for. With the ranker, somebody who had asked for nothing is offered what goes best with their apps.
-  const [asked] = useState(() => peekWish());
-  const [next] = useState(() => (RANK && !asked ? rank(whoIs(tools), PLACES.paid).find((i) => shortName(i.words)) : undefined));
-  const wish = asked || (next ? shortName(next.words) : '');
-  const free = plan.tier === 'free';
-  useEffect(() => {
-    if (free) {
-      go('', undefined, true);
-      return;
-    }
-    const t = window.setTimeout(() => confetti(), 250);
-    return () => window.clearTimeout(t);
-  }, [free]);
-  if (plan.tier === 'free') return <div className="scr" />;
-  const tier: Paid = plan.tier;
-  const left = Math.max(0, appsAllowed(tier) - tools.length);
-  return (
-    <div className="scr pw pw-done">
-      <div className="pw-body">
-        <span className="pw-badge" aria-hidden="true">
-          <LineIcon name="check" size={34} />
-        </span>
-        <h1 className="pw-title">You’re on {NAME[tier]}</h1>
-        <p className="pw-sub">
-          Room for {appsAllowed(tier)} apps. {left} to go.
-          {tier === 'year' ? ' Thank you for being one of the first.' : ''}
-        </p>
-      </div>
-      <div className="pw-foot">
-        {/* Never forced: what they asked for first, then anything else (Julian, slide 13). */}
-        {wish && (
-          <button type="button" className="pw-go" onClick={() => (next && holdWish(next.words), sfx('pick'), go('make', { k: uid() }, true))}>
-            {wishHead(wish) === 'Make your next app' ? 'Make it' : wishHead(wish)}
-          </button>
-        )}
-        <button
-          type="button"
-          className={wish ? 'pw-alt' : 'pw-go'}
-          onClick={() => {
-            sfx('pick');
-            takeWish();
-            go('start', undefined, true);
-          }}
-        >
-          {wish ? 'Make something else' : 'Make your next app'}
-        </button>
-        <button type="button" className="pw-link" onClick={() => (takeWish(), go('', undefined, true))}>
-          Back to your apps
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- the plan page ---------- */
-type Why = 'miss' | 'cost' | 'later' | 'else';
-const WHY: [Why, string][] = [
-  ['miss', 'It didn’t make what I wanted'],
-  ['cost', 'It costs too much'],
-  ['later', 'I don’t need it right now'],
-  ['else', 'Something else'],
-];
-
-function PlanPage() {
-  const plan = usePlan();
-  const tools = useTools();
-  const [step, setStep] = useState<null | 'why' | Why | 'how'>(null);
-  const paid = plan.tier !== 'free';
-  const allowed = appsAllowed(plan.tier);
-  const used = tools.length;
-  const edits = editsUsed();
-  return (
-    <div className="scr pw pw-page you">
-      <div className="scr-top">
-        <IconBtn label="Back" sound="back" onClick={() => go('you', undefined, true)}>
-          <I.back />
-        </IconBtn>
-        <h1 className="h2 y-title">Your plan</h1>
-      </div>
-      <div className="scr-body">
-        <div className="pw-card">
-          <span className="pw-kicker">{paid ? 'Your plan' : 'Free plan'}</span>
-          <b className="pw-card-name">{paid ? NAME[plan.tier as Paid] : 'Free'}</b>
-          <span className="pw-card-price">{paid ? `${PRICE[plan.tier as Paid].billed} ${PRICE[plan.tier as Paid].per}` : 'One app, free for good'}</span>
-          <div className="pw-meter">
-            <span>
-              Apps <b>{used} of {allowed}</b>
-            </span>
-            <i style={{ ['--f' as string]: Math.min(1, used / allowed) } as React.CSSProperties} />
-          </div>
-          {paid && (
-            <div className="pw-meter">
-              <span>
-                Changes this month <b>{Math.min(edits, 10)} of 10</b>
-              </span>
-              <i style={{ ['--f' as string]: Math.min(1, edits / 10) } as React.CSSProperties} />
-            </div>
-          )}
-          {!paid && (
-            <button type="button" className="pw-go" onClick={() => (sfx('pick'), go('pay', { w: 'more' }))}>
-              See plans
-            </button>
-          )}
-        </div>
-        <div className="y-group">
-          <button
-            type="button"
-            className="y-row y-link"
-            onClick={() => {
-              sfx('tap');
-              void restore().then((ok) => toast(ok ? 'Your plan is up to date' : 'No plan to restore on this Apple ID'));
-            }}
-          >
-            <span className="y-ico" style={{ ['--t' as string]: '#007aff' }}>
-              <LineIcon name="download" size={18} />
-            </span>
-            <span className="r-main">
-              <span className="r-title">Restore purchases</span>
-            </span>
-            <I.next />
-          </button>
-          {paid && (
-            <a className="y-row y-link" href={MANAGE_URL} target="_blank" rel="noreferrer">
-              <span className="y-ico" style={{ ['--t' as string]: '#8e8e93' }}>
-                <LineIcon name="sliders" size={18} />
-              </span>
-              <span className="r-main">
-                <span className="r-title">Change plan</span>
-              </span>
-              <I.next />
-            </a>
-          )}
-        </div>
-        {paid && (
-          <div className="y-group">
-            <button type="button" className="y-row y-link y-danger" onClick={() => (sfx('tap'), setStep('why'))}>
-              <span className="y-ico" style={{ ['--t' as string]: '#ff3b30' }}>
-                <I.close />
-              </span>
-              <span className="r-main">
-                <span className="r-title">Cancel</span>
-              </span>
-            </button>
-          </div>
-        )}
-        <p className="y-foot">If you cancel, one app stays open and the rest are kept safe until you come back.</p>
-      </div>
-
-      <Sheet open={step === 'why'} onClose={() => setStep(null)} title="Why are you leaving?">
-        <div className="pw-why">
-          {WHY.map(([id, text]) => (
-            <button
-              key={id}
-              type="button"
-              className="pw-opt"
-              onClick={() => {
-                sfx('tap');
-                track('pay_cancel_why', { why: id });
-                setStep(id === 'else' || (id === 'cost' && !payDemo()) ? 'how' : id);
-              }}
-            >
-              {text}
-              <I.next />
-            </button>
-          ))}
-        </div>
-      </Sheet>
-      <Sheet open={step === 'miss'} onClose={() => setStep(null)} title="Let us make it right">
-        <p>Tell us what you wanted and we’ll make it for you, free.</p>
-        <button type="button" className="pw-go" onClick={() => (sfx('pick'), takeWish(), go('make', { k: uid() }))}>
-          Describe it
-        </button>
-        <button type="button" className="pw-link" onClick={() => setStep('how')}>
-          I still want to cancel
-        </button>
-      </Sheet>
-      {/* Half price needs an offer set up in the App Store, so it shows only in the test (?pay=1). */}
-      {!NATIVE && (
-        <Sheet open={step === 'cost'} onClose={() => setStep(null)} title="Stay for half price">
-          <p>Keep everything for half the price for the next 3 months.</p>
-          <button
-            type="button"
-            className="pw-go"
-            onClick={() => {
-              sfx('pick');
-              track('pay_cancel_offer', { took: 1 });
-              setStep(null);
-              toast('Half price comes with the App Store version');
-            }}
-          >
-            Keep it at half price
-          </button>
-          <button type="button" className="pw-link" onClick={() => setStep('how')}>
-            I still want to cancel
-          </button>
-        </Sheet>
-      )}
-      <Sheet open={step === 'later'} onClose={() => setStep(null)} title="Your apps stay safe">
-        <p>If you cancel, one app stays open and the rest wait for you, with everything in them.</p>
-        <button type="button" className="pw-go" onClick={() => setStep(null)}>
-          Keep my plan
-        </button>
-        <button type="button" className="pw-link" onClick={() => setStep('how')}>
-          I still want to cancel
-        </button>
-      </Sheet>
-      {/* The last step (strategist chat, 19 Dec 22:21, after the deck): if they still say no, Apple's own subscription sheet
-          opens over the app (StoreKit's manage-subscriptions sheet in the iPhone app; Apple's page on the web). Never the
-          words "Cancel in Apple" (Julian, slide 14). */}
-      <Sheet open={step === 'how'} onClose={() => setStep(null)} title="Before you go">
-        <p>Apple handles the last step. Your subscription opens next, and you can cancel it there.</p>
-        <button type="button" className="pw-go" onClick={() => setStep(null)}>
-          Keep my plan
-        </button>
-        <a className="pw-alt pw-cont" href={MANAGE_URL} target="_blank" rel="noreferrer" onClick={() => track('pay_cancel_go', {})}>
-          Continue
-        </a>
-        {!NATIVE && payDemo() && (
-          <button
-            type="button"
-            className="pw-link"
-            onClick={() => {
-              endDemo();
-              setStep(null);
-              toast('Test plan ended');
-            }}
-          >
-            End the test plan
-          </button>
-        )}
-      </Sheet>
-    </div>
-  );
 }

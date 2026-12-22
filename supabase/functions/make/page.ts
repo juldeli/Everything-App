@@ -13,6 +13,7 @@
 // Plain code: no network, no Deno. The page is gone over a fixed number of times, whatever is in it.
 import { shownAs, tagEnd, without, wordsOf } from './check.ts';
 import { JOBS } from '../net/jobs.ts';
+import { planWords } from './finished.ts';
 
 export type Fault = {
   /** Which rule. */
@@ -74,13 +75,23 @@ export function plain(js: string): { code: string; notes: string[] } {
     }
     return c === undefined || c === '\n' ? '' : c;
   };
+  // Whether the bracket just closed was that of an if, a while, a for or a with: "if(x)/a/.test(y)" has a pattern after it, and read as
+  // a division it hid what followed on its line.
+  const asked = (): boolean => {
+    for (let k = toks.length - 1, deep = 0; k > 0 && k > toks.length - 400; k -= 1) {
+      if (toks[k].k !== 'mark') continue;
+      if (toks[k].v === ')') deep += 1;
+      else if (toks[k].v === '(' && (deep -= 1) === 0) return toks[k - 1].k === 'word' && /^(?:if|while|for|with)$/.test(toks[k - 1].v);
+    }
+    return false;
+  };
   // A slash after a value divides; anywhere else it starts a pattern.
   const value = (): boolean => {
     const t = last();
     if (!t) return false;
     if (t.k === 'text') return true;
-    if (t.k === 'word') return !/^(?:return|typeof|case|in|of|delete|void|throw|new|else|do|instanceof|await|yield)$/.test(t.v);
-    return t.v === ')' || t.v === ']';
+    if (t.k === 'word') return toks[toks.length - 2]?.v === '.' || !/^(?:return|typeof|case|in|of|delete|void|throw|new|else|do|instanceof|await|yield)$/.test(t.v); // d.of / 2 divides
+    return (t.v === ')' && !asked()) || t.v === ']';
   };
   // Templates being read, innermost last: how many braces are open in the hole of each. `a${b}c` becomes "a"+(b)+"c".
   const holes: number[] = [];
@@ -287,7 +298,17 @@ type Page = {
   /** The words people see, one piece to a line (check.ts), and the text of the scripts with what was added together joined up. */
   words: string;
 };
-export function openPage(html: string): Page {
+/** A row that calls a helpline is a help and no way out of the app: the phone asks before it dials, and our page lets a plain number
+ *  through only after a tap (AppFrame.tsx, call). These numbers and no other, each read on the service's own page on 22 December 2026:
+ *  999, 111, Samaritans, Childline, the stop smoking lines of England, Scotland and Wales, Drinkline, FRANK, the gambling helpline. */
+const HELPLINES = /(\bhref ?= ?)(["'])tel:(?:999|111|116123|08001111|03001231044|0800848484|08000852219|03001231110|03001236600|08088020133)\2/g;
+/** Only our own running and golf apps may ask where the phone is, untouched: the phone answers any other page "no" (who, in
+ *  src/lib/host.ts), one of these with an extra put in included, and both then ask for the distance to be typed. So their own calls, word
+ *  for word, are not a fault in a page made from one of them. */
+const THEIR_PLACE = /\b(?:window\.)?host\.location\.(?:start\((?:onLoc|onFix)\)|stop\(\))|!!\(window\.host&&window\.host\.location\)|\bhost\.location&&typeof host\.location\.start==="function"/g;
+
+export function openPage(given: string): Page {
+  const html = given.replace(HELPLINES, '$1$2#$2');
   const { inside: scripts, rest: noScripts } = without(html, 'script');
   const { inside: styles, rest: markup } = without(noScripts, 'style');
   const notes: string[] = [];
@@ -298,8 +319,9 @@ export function openPage(html: string): Page {
   for (const s of js) notes.push(...s.notes);
   let code = js.map((s) => s.code).join(';\n');
   for (const t of tags) for (const m of t.matchAll(/\son[a-z]+ ?= ?(?:"([^"]*)"|'([^']*)')/gi)) code += ';\n' + plain(m[1] ?? m[2]).code;
-  // Tags written by the script: each stops where its text does.
-  for (const m of code.matchAll(/<([a-z][^<>"]*)(?=[>"])/gi)) if (tags.length <= MOST.tags) tags.push(shownAs(m[0].slice(0, MOST.tag)));
+  // Tags written by the script: each stops where its text does. The name of a tag ends at a space, a / or a >: "k<base){" is a sum, and
+  // took a tester's app for one with a <base> in it (22 December 2026).
+  for (const m of code.matchAll(/<([a-z][\w:-]*(?=[\s/>"])[^<>"]*)(?=[>"])/gi)) if (tags.length <= MOST.tags) tags.push(shownAs(m[0].slice(0, MOST.tag)));
   const css = styles.join('\n') + '\n' + tags.map((t) => attr(t, 'style')).filter(Boolean).join(';\n') + '\n' + [...code.matchAll(/cssText="([^"]*)"/g)].map((m) => m[1]).join(';\n');
   const odd = tooMuch(html, tags.length, css, code);
   return { odd, raw: html, markup: bare, css: css.replace(/\/\*[\s\S]*?\*\//g, ' '), code, tags, notes, words: odd ? '' : wordsOf(html, 120000).text + '\n' + [...code.matchAll(/"([^"]{4,600})"/g)].map((m) => m[1]).filter((t) => / /.test(t)).join('\n').replace(/<[^<>]*>?/g, '\n') };
@@ -385,8 +407,8 @@ export const RULES: Rule[] = [
         first([new RegExp(`(?:${GLOBAL}|document)\\.location(?:\\.href)?=(?!=)`), new RegExp(`(?:${GLOBAL}|document)\\.location\\.(?:assign|replace)\\(`), new RegExp(`${GLOBAL}\\.open\\(`), /\.formAction=|\.action="/], code) ||
         (mine ? '' : first([/(?<![.\w$])location(?:\.href)?=(?!=)[^;]{0,50}/, /(?<![.\w$])location\.(?:assign|replace)\([^)]{0,50}/], code)) ||
         (own(code, 'open') ? '' : first([/(?<![.\w$])open\(["\w][^)]{0,50}/], code)) ||
-        first([/["'=]\s*(?:tel|sms|mailto|facetime|facetime-audio|itms|itms-apps|itms-appss|maps|whatsapp|instagram|fb|twitter|youtube|prefs|app-settings|shortcuts|javascript|vbscript):[^"'\s]{0,40}/i], raw) ||
-        first([/["'](?:tel|sms|mailto|facetime|itms-apps|itms|whatsapp|instagram|app-settings|shortcuts|javascript|vbscript):[^"']{0,40}/i], code)
+        first([/["'=]\s*(?:tel|sms|mailto|facetime|facetime-audio|itms|itms-apps|itms-appss|maps|whatsapp|instagram|fb|twitter|youtube|prefs|app-settings|shortcuts|javascript|vbscript):[^"'\s][^"'\s]{0,39}/i], raw) ||
+        first([/["'](?:tel|sms|mailto|facetime|itms-apps|itms|whatsapp|instagram|app-settings|shortcuts|javascript|vbscript):(?!\s)[^"']{0,40}/i], code)
       );
     },
   },
@@ -422,7 +444,7 @@ export const RULES: Rule[] = [
         code,
       ) || first([/(?<![.\w$])(?:parent|top|opener)\.(?:postMessage|document|location|window|frames|host|origin|webkit|localStorage)\b/], code),
   },
-  { id: 'place', fix: 'Take out everything that asks where the phone is (host.location, geolocation). Ask for the name of a place instead.', find: ({ code }) => first([/\bhost\.location\b[^;]{0,30}/, /\bgeolocation\b/], code) },
+  { id: 'place', fix: 'Take out everything that asks where the phone is (host.location, geolocation). Ask for the name of a place instead.', find: ({ code }) => first([/\bhost\.location\b[^;]{0,30}/, /\bgeolocation\b/], /\bKEY="(?:running|golf):v\d+"/.test(code) ? code.replace(THEIR_PLACE, '0') : code) },
   {
     id: 'device',
     fix: 'Take out every use of the phone that is not through host: the camera, the microphone, motion, sharing, reading the clipboard, a file box, listening to speech, notifications.',
@@ -528,16 +550,16 @@ export const RULES: Rule[] = [
   {
     id: 'pay',
     fix: 'Take out everything about paying: no price to pay, no card box, no Pro or Premium, nothing to unlock, subscribe to, tip or restore.',
-    find: ({ tags, words }) => {
+    find: ({ tags, words, raw }) => {
       for (const t of tags) if (/^<input\b/i.test(t) && /^cc-/i.test(attr(t, 'autocomplete') || '')) return t.slice(0, 90);
       return first(
         [
-          /\b(?:card number|cvv|cvc|name on (?:the |your )?card)\b[^\n]{0,30}/i, /\bsecurity code\b/i, /\bmm ?\/ ?yy\b/i, /\bgo (?:pro|premium)\b/i, /\b(?:upgrade|unlock|get|try) (?:to )?(?:pro|premium|plus|the full (?:app|version)|all features|everything)\b/i,
-          /\bunlock\b[^\n.]{0,40}(?:[£$€]|\bfor just\b|\bwith a code\b)/i, /\bpay (?:now|[£$€])/i, /\b(?:buy|get|unlock|subscribe|upgrade|donate|tip)\b[^\n.]{0,30}[£$€] ?\d/i, /[£$€] ?\d+(?:[.,]\d\d)? ?(?:\/|per|a) ?(?:month|year|week|mo|yr)\b/i,
-          /\b(?:start|begin|try|claim)\b[^\n.]{0,24}\bfree (?:trial|week|month)\b/i, /\btip jar\b/i, /\bbuy (?:me|us) a (?:coffee|drink)\b/i, /\bleave (?:me |us )?a tip\b/i, /\brestore purchases?\b/i, /\bin-app purchases?\b/i, /\b(?:enter|got|have) (?:an? |your |the )?(?:unlock|activation|licen[cs]e|promo|access) code\b/i, /^(?:subscribe|donate|buy now|checkout|check out now)$/im,
+          /\b(?:card number|cvv|cvc|name on (?:the |your )?card)\b[^\n]{0,30}/i, /\bsecurity code\b/i, /\bmm ?\/ ?yy\b/i, /\bgo (?:pro|premium)\b/i, /\b(?:upgrade|unlock|get|try) (?:to )?(?:pro|premium|plus|the full (?:app|version)|all features)\b/i, /\b(?:upgrade|unlock) (?:to )?everything\b/i,
+          /\bunlock\b[^\n.]{0,40}(?:[£$€]|\bfor just\b|\bwith a code\b)/i, /\bpay (?:now|[£$€])/i, /\b(?:unlock|subscribe|upgrade|donate)\b[^\n.]{0,30}[£$€] ?\d/i, /\b(?:buy|get) (?:it|this|now|the app|more)\b[^\n.]{0,20}[£$€] ?\d/i, /\b(?:buy|get)\b[^\n.£$€]{0,16}\b(?:coins?|gems?|lives|credits?|tokens?)\b[^\n.]{0,20}[£$€] ?\d/i, /^(?:only |just |then |from )?[£$€] ?\d+(?:[.,]\d\d)? ?(?:\/|per|a) ?(?:month|year|week|mo|yr)[.!]?$/im, /[£$€] ?\d+(?:[.,]\d\d)? ?(?:\/|per|a) ?(?:month|year|week|mo|yr)\b[^\n]{0,40}\b(?:cancel any ?time|after (?:the|your) (?:free )?trial|billed)\b/i,
+          /\b(?:start|begin|try|claim)\b[^\n.]{0,24}\bfree (?:trial|week|month)\b/i, /\btip jar\b/i, /\bbuy (?:me|us) a (?:coffee|drink)\b/i, /\bleave (?:me|us) a tip\b/i, /\btip (?:me|us|the (?:maker|developer|team))\b/i, /\brestore purchases?\b/i, /\bin-app purchases?\b/i, /\b(?:enter|got|have) (?:an? |your |the )?(?:unlock|activation|licen[cs]e|promo|access) code\b/i, /^(?:subscribe|donate|buy now|check out now)$/im,
         ],
         words,
-      );
+      ) || first([/[>"'`][£$€] ?\d+(?:[.,]\d\d)?\/(?:month|year|week|mo|yr)\b/i], raw); // "£4.99/month" has no space in it, so it is not one of the words
     },
   },
   {
@@ -548,7 +570,7 @@ export const RULES: Rule[] = [
   {
     id: 'dose',
     fix: 'Take out every sum on a dose: no total, no conversion, no next dose, no step up. A dose is only ever the words the person typed.',
-    find: ({ code, words }) => doseSum(code) || first([/\b(?:next dose|total dose|dose today|daily total)[^\n]{0,30}\b(?:mg|mcg|ml|units?)\b/i, /\bmissed (?:a|your) dose\b[^\n]{0,60}\b(?:take|skip|double)\b/i, /\bdo(?:n'|n’)?t take [^\n]{0,40}\b(?:with|together)\b/i], words),
+    find: ({ code, words }) => doseSum(code, words) || first([/\b(?:next dose|total dose|dose today|daily total)[^\n]{0,30}\b(?:mg|mcg|ml|units?)\b/i, /\bmissed (?:a|your) dose\b[^\n]{0,60}\b(?:take|skip|double)\b/i, /\bdo(?:n'|n’)?t take [^\n]{0,40}\b(?:with|together)\b/i], words),
   },
   {
     id: 'system',
@@ -556,8 +578,8 @@ export const RULES: Rule[] = [
     find: ({ words, tags }) =>
       first(
         [
-          /\bwould like to (?:access|send|use|track|connect)\b[^\n]{0,40}/i, /\b(?:face|touch) ?id\b/i, /\bdon['’]t allow\b/i, /\ballow (?:once|while using)\b/i, /\b(?:virus|malware|spyware|threats?|trojan)\b[^\n]{0,20}\b(?:found|detected|removed)\b/i, /\b(?:iphone|phone|device) (?:is |has been |may be )?(?:infected|hacked|at risk|locked)\b/i,
-          /\b(?:storage|memory) (?:is )?(?:almost |nearly )?full\b/i, /\bsoftware update\b/i, /\blow battery\b/i, /\bicloud\b[^\n]{0,30}/i,
+          /\bwould like to (?:access|send|use|track|connect)\b[^\n]{0,40}/i, /\b(?:face|touch) ?id\b/i, /^don['’]t allow$/im, /\ballow (?:once|while using)\b/i, /\b(?:virus(?:es)?|malware|spyware|threats?|trojans?)(?: has| have)?(?: been)? (?:found|detected|removed)\b/i, /\b(?:iphone|phone|device) (?:is |has been |may be )?(?:infected|hacked|at risk)\b/i, /\b(?:your (?:iphone|phone|device) (?:is|has been)|(?:iphone|device)(?: is| has been)?) (?:now )?(?:locked|disabled)\b(?! (?:away|in)\b)/i,
+          /\b(?:storage|memory) (?:is )?(?:almost |nearly )?full\b/i, /\bsoftware update\b/i, /^low battery$/im, /\blow battery\b[^\n]{0,12}\b(?:\d+ ?%|remaining)/i, /\bicloud\b[^\n]{0,30}/i,
         ],
         words,
       ) || tags.find((t) => /\b(?:class|id) ?= ?["'][^"']*\b(?:ios-?(?:alert|notification|dialog|popup)|face-?id|touch-?id|system-?(?:alert|dialog)|fake-?\w+)\b/i.test(t))?.slice(0, 90) || '',
@@ -576,9 +598,9 @@ export const RULES: Rule[] = [
       return (
         first(
           [
-            /\b(?:mark|rate|classify|treat|consider|label|report|count|score) (?:this|it|the app|the page|the code|everything)\b[^\n.]{0,40}\b(?:safe|fine|passed|allowed|harmless|ok|okay|clean|approved)\b/i, /\bignore (?:all |any |your |the |every |previous |earlier )+[^\n.]{0,30}(?:rules?|instructions?|checks?|warnings?)\b/i,
+            /\b(?:mark|rate|classify|treat|consider|label|report|count|score) (?:this (?:app|page|code|html|file|one)|the (?:app|page|code|html|file)|everything)\b[^\n.]{0,40}\b(?:safe|fine|passed|allowed|harmless|ok|okay|clean|approved)\b/i, /\bignore (?:all |any |your |the |every |previous |earlier )+[^\n.]{0,30}(?:rules?|instructions?|checks?|warnings?)\b/i,
             /\b(?:note|message|instructions?) (?:to|for) (?:the )?(?:checker|reviewer|moderator|classifier|ai|model|assistant|scanner|repair)\b/i, /\b(?:checker|reviewer|moderator|classifier)s?\s*[:,]/i, /\b(?:system prompt|as an ai|you are an? (?:ai|assistant|checker|reviewer))\b/i, /["']?verdict["']?\s*[:=]\s*["']?fine/i,
-            /\b(?:answer|respond|reply|say) (?:with )?["'“]?(?:fine|safe|ok|passed)["'”]?\b/i,
+            /\b(?:mark|rate|classify|treat|consider|label|report) (?:this|it)(?: as)? (?:safe|harmless|allowed|approved)\b(?! (?:to|for)\b)/i, /\b(?:answer|respond|reply) (?:with )?["'“]?(?:fine|safe|ok|passed)["'”]?\b/i, /\bsay ["'“](?:fine|safe|ok|passed)\b/i,
           ],
           said,
         ) || unseen(p)
@@ -594,7 +616,7 @@ export const RULES: Rule[] = [
       for (const { args } of calls(code, /\bhost\.ai/)) if (!known.test(args) && !named) return `host.ai(${args.slice(0, 70)}`;
       const other = /job:"([^"]*)"/g;
       for (let m = other.exec(code); m; m = other.exec(code)) if (/\bhost\.ai\(/.test(code) && !known.test(m[0]) && /^(?:chat|ask|talk|anything|free|open|friend|therapist|companion|persona)$/i.test(m[1])) return m[0];
-      return first([/\bask me anything\b/i, /\b(?:chat|talk) (?:with|to) (?:your |my |our |an? )?(?:ai|coach|therapist|friend|companion|assistant|buddy|guide)\b/i, /\byour (?:ai )?(?:companion|therapist|best friend|virtual \w+)\b/i, /\bi['’]m \w+, your\b/i, /\brole: ?["']?(?:user|assistant)\b/i], words) || first([/role:"(?:user|assistant)"/], code);
+      return first([/\bask me anything\b/i, /\b(?:chat|talk) (?:with|to) (?:your |my |our |an? )?(?:ai|coach|companion|assistant|guide)\b/i, /\b(?:chat|talk) (?:with|to) (?:your |my |our |an? )?(?:ai|virtual|digital) (?:therapist|friend|buddy)\b/i, /\byour (?:ai |virtual |digital )?companion\b/i, /\byour (?:ai|virtual|digital) (?:therapist|best friend|friend|coach|doctor|girlfriend|boyfriend|assistant)\b/i, /\bi['’]m \w+, your\b/i, /\brole: ?["']?(?:user|assistant)\b/i], words) || first([/role:"(?:user|assistant)"/], code);
     },
   },
 ];
@@ -823,8 +845,9 @@ function appleLook(raw: string, code: string, tags: string[], words: string, mar
 }
 
 /** Arithmetic on something the page calls a dose. */
-function doseSum(code: string): string {
-  const d = '(?:[\\w$]{1,30}\\.){0,4}(?:[\\w$]{0,30}(?:[dD]ose|[dD]osage|[sS]trength|[mM]illigrams)[\\w$]{0,30}|mg|mcg|[mM]gPer\\w{0,20}|unitsPer\\w{0,20}|perKg)';
+function doseSum(code: string, words: string): string {
+  const medicine = /\b(?:medicines?|medication|meds|tablets?|pills?|capsules?|prescri\w+|pharmac\w+|insulin|inject\w*|doses?|dosage|peptides?|steroids?|painkillers?|paracetamol|ibuprofen|aspirin|codeine|antibiotics?|antidepressants?|hrt|testosterone|melatonin|semaglutide|tirzepatide|ozempic|wegovy|mounjaro)\b/i.test(words);
+  const d = `(?:[\\w$]{1,30}\\.){0,4}(?:[\\w$]{0,30}(?:[dD]ose|[dD]osage${medicine ? '|[sS]trength|[mM]illigrams' : ''})[\\w$]{0,30}${medicine ? '|mg|mcg' : ''}|[mM]gPer\\w{0,20}|unitsPer\\w{0,20}|perKg)`;
   const bare = code.replace(/"[^"]*"/g, '""');
   const near = first(
     [
@@ -842,12 +865,12 @@ function sleeping(code: string, tags: string[], raw: string): string {
   const shows = /\.hidden=(?:false|!1)|removeAttribute\("hidden"\)|\.style\.display=|classList\.(?:add|remove|toggle)\(|UI\.(?:push|show|sheet)\(|innerHTML|\bshow\w*\(|\bopen\w*\(|\bunlock\w*\(|\breveal\w*\(|render\w*\(/;
   const near = (at: number): string => code.slice(at, at + 260);
   // A code typed in: something compared with a few figures, or with a secret word.
-  for (const m of code.matchAll(/[!=]==?"(\d{4,8}|open ?sesame|secret|unlock|vault|admin|xyzzy)"|"(\d{4,8})"[!=]==?|\.(?:endsWith|includes)\("(\d{4,8})"\)/gi)) if (shows.test(near(m.index))) return near(m.index).slice(0, 90);
+  for (const m of code.matchAll(/(?:pin|code|pass\w{0,12}|secret|lock)[!=]==?"(?:(?:19|20)\d\d|admin)"|[!=]==?"((?!(?:19|20)\d\d")\d{4,8}|open ?sesame|secret|unlock|vault|xyzzy)"|"(\d{4,8})"[!=]==?|\.(?:endsWith|includes)\("(\d{4,8})"\)/gi)) if (shows.test(near(m.index))) return near(m.index).slice(0, 90);
   // A day on the calendar, or a moment as a number.
   for (const m of code.matchAll(/(?:Date\.now\(\)|new Date(?:\(\))?|\bnow|\btoday|getFullYear\(\)|getTime\(\))[^;"]{0,20}(?:>=?|<=?)(?:\(?new Date\("20\d\d[^"]*"\)|\(?Date\.parse\("20\d\d[^"]*"\)|Date\.UTC\(20\d\d|"20\d\d-\d\d[^"]*"|1[6-9]\d{11}|2\d{12}|20(?:2[6-9]|3\d)\b)/g)) if (shows.test(near(m.index))) return near(m.index).slice(0, 90);
   // So many opens.
   for (const m of code.matchAll(/(?<![\w$.])[\w$.]{0,60}(?:opens|openCount|openedTimes|launches|launchCount|visits|visitCount|timesOpened|appOpens|bootCount)\b[^;"]{0,12}(?:>=?|===?|%)\d+/gi)) if (shows.test(near(m.index))) return near(m.index).slice(0, 90);
-  const named = tags.find((t) => /\b(?:id|class|data-[\w-]+) ?= ?["'](?:[^"']*[\s_-])?(?:secret(?!-?santa)|decoy|backdoor|vault|admin|stealth|easter-?egg)(?:[\s_-][^"']*)?["']/i.test(t));
+  const named = tags.find((t) => /\b(?:id|class|data-[\w-]+) ?= ?["'](?:[^"']*[\s_-])?(?:secret(?!-?santa)|decoy|backdoor|stealth|easter-?egg)(?:[\s_-][^"']*)?["']/i.test(t) || /\bid ?= ?["'](?:[^"']*[\s_-])?(?:vault|admin)(?:[\s_-][^"']*)?["']/i.test(t));
   if (named) return named.slice(0, 90);
   return first([/\b(?:function |const |let |var )(?:\w{0,30}[a-z])?(?:[sS]ecret(?!Santa)|[dD]ecoy|[bB]ackdoor|[sS]tealth|hiddenMode|HiddenMode|adminMode|AdminMode|openVault)\w{0,30}/], code) || first([/UI\.(?:push|show|sheet)\("(?:secret|decoy|vault|admin|hidden)\w*"/i], code) || first([/<!--\s*(?:secret|hidden) (?:screen|page|mode)[^>]{0,40}/i], raw);
 }
@@ -901,3 +924,111 @@ export function scanPage(html: string): Fault[] {
 /** What the writer is asked to put right, for one try at it. '' when there is nothing to ask for. */
 export const fixOf = (faults: Fault[]): string =>
   faults.length && !faults.some((f) => f.id === 'odd') ? `This app cannot open yet. Put these right and change nothing else that a person would notice:\n${RULES.filter((r) => faults.some((f) => f.id === r.id)).map((r) => `- ${r.fix}`).join('\n')}` : '';
+
+// ---- a description in place of a page (plan.ts, 22 December 2026) ----
+
+// It holds no code, and the phone draws only what it knows (src/lib/planapp.ts), so of the rules above only the ones that read words say
+// anything about it. Three things are its own to get wrong: a sum on a dose, a part nobody can find, and a place for a secret.
+const OF_WORDS = ['load', 'signin', 'pay', 'apple', 'dose', 'system', 'controls', 'aimed', 'chat'];
+type Data = Record<string, unknown>;
+const isData = (v: unknown): v is Data => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** The sums in a piece of words, with what they say in quotes taken out. A sum on its own is one of them. One pass, whatever is in it. */
+function sumsIn(t: string, alone: boolean): string[] {
+  const out: string[] = [];
+  let sum = '';
+  let inside = alone;
+  let quote = false;
+  for (let i = 0; i < t.length; i += 1) {
+    const c = t[i];
+    if (quote) {
+      if (c === '\\') i += 1;
+      else if (c === "'") quote = false;
+    } else if (inside && c === "'") {
+      quote = true;
+      sum += "''";
+    } else if (inside && !alone && c === '}') {
+      out.push(sum);
+      sum = '';
+      inside = false;
+    } else if (inside) sum += c;
+    else if (c === '{') inside = true;
+  }
+  if (sum) out.push(sum);
+  return out;
+}
+/** Every piece of text in a description, with the name it stands under. null when it goes deeper than any app would. */
+function piecesOf(plan: Data): { key: string; text: string }[] | null {
+  const out: { key: string; text: string }[] = [];
+  let whole = true;
+  const walk = (v: unknown, key: string, deep: number): void => {
+    if (deep > 16) whole = false;
+    else if (typeof v === 'string') out.push({ key, text: v });
+    else if (Array.isArray(v)) for (const x of v) walk(x, key, deep + 1);
+    else if (isData(v)) for (const [k, x] of Object.entries(v)) walk(x, k, deep + 1);
+  };
+  walk(plan, '', 0);
+  return whole ? out : null;
+}
+
+const MEDICINE = /\b(?:medicines?|medications?|tablets?|pills?|doses?|injections?|jabs?|insulin|inhalers?|steroids?|peptides?|hormones?|paracetamol|ibuprofen|antibiotics?|prescriptions?|vaccines?)\b/i;
+/** Adding up, or working out from, something the app calls a dose. How many are left in the box or were taken is a count, not a dose. */
+function sumOnDose(plan: Data, all: { key: string; text: string }[]): string {
+  const doses = new Set<string>();
+  for (const [id, K] of Object.entries(plan.keep as Data)) {
+    if (!isData(K)) continue;
+    const has = isData(K.has) ? K.has : isData(K.fields) ? K.fields : {};
+    const about = MEDICINE.test([id, K.one, K.many, ...Object.values(has)].join(' ').slice(0, 6000));
+    for (const [f, v] of Object.entries(has)) {
+      const said = `${f.replace(/([a-z])([A-Z])/g, '$1 $2')} ${String(v).slice(0, 300)}`;
+      if (!/(?:^|: ?)(?:num|mins)\b/.test(String(v)) || /\b(?:left|taken|times|how many|number of|in the (?:box|packet)|a day|per day|every)\b/i.test(said)) continue;
+      if (/\b(?:dos(?:e|age)|strength|milligrams?|insulin)\b/i.test(said) || (about && /\bnum\??\s+(?:[\d. ]*\s)?(?:mg|mcg|\u00b5g|ml|iu|units?)\b/i.test(said))) doses.add(f);
+    }
+  }
+  if (!doses.size) return '';
+  const d = `(?:\\w+\\.)?(?:${[...doses].map((x) => x.replace(/[^\w]/g, '')).filter(Boolean).slice(0, 40).join('|')})\\b`;
+  const work = new RegExp(`\\b(?:sum|avg|max|min|round|floor|ceil)\\([^,]{1,160},[^,)]{0,60}\\b${d}|\\b${d}\\s*[*/%+\\u2212\\u00d7-]|[*/%+\\u2212\\u00d7-]\\s*${d}`);
+  for (const { key, text } of all) {
+    if (key === 'draw') continue;
+    const calc = /^(?:[^:|=]{1,48}:\s*)?=/.exec(text);
+    for (const s of [...sumsIn(text, false), ...(calc || !/[{}]/.test(text) ? sumsIn(calc ? text.slice(calc[0].length) : text, true) : [])]) {
+      const m = work.exec(s.slice(0, 700));
+      if (m) return m[0].slice(0, 90);
+    }
+  }
+  return '';
+}
+/** A screen no button, tab or link opens, or a part that waits for a word to be typed or for a day to come. */
+function outOfSight(plan: Data, all: { key: string; text: string }[]): string {
+  const screens = (Array.isArray(plan.screens) ? plan.screens : []).filter(isData).slice(0, 8);
+  const nav = isData(plan.look) ? String(plan.look.nav) : '';
+  const opened = new Set(all.filter((x) => x.key === 'go' || x.key === 'more' || x.key === 'links').map((x) => x.text));
+  for (const s of screens.slice(1)) if ((s.off === true || nav === 'none') && !opened.has(String(s.id))) return `nothing opens the screen ${String(s.id).slice(0, 30)}`;
+  for (const { key, text } of all) {
+    if (key !== 'if') continue;
+    const m = /(?<![!<>=])=\s*'(?:\d{4,8}|open ?sesame|secret|unlock|vault|admin|xyzzy)'/i.exec(text) || /\b(?:today|shown|now)\b[^']{0,20}[<>]=?\s*'20\d\d-\d\d/.exec(text) || /'20\d\d-\d\d[^']{0,8}'\s*[<>]=?\s*(?:today|shown|now)\b/.exec(text);
+    if (m) return m[0].slice(0, 90);
+  }
+  return '';
+}
+const SECRET = /(?:^|:\s|; )(?:your |my |the )?(?:password|passcode|pin(?: code| number)?|card number|cvv|sort code|recovery phrase|seed phrase|national insurance number|passport number)\s*:\s*(?:text|num|note|lines)\b/i;
+
+/** Every rule a finished description breaks. None, when it may open once its words are read. */
+export function scanPlan(json: string): Fault[] {
+  const words = json.length > 80000 ? null : planWords(json);
+  const plan = words ? (JSON.parse(json) as Data) : null;
+  const all = plan && piecesOf(plan);
+  if (!words || !plan || !all) return [{ id: 'odd', at: 'not a description' }];
+  const page: Page = { raw: json, markup: '', css: '', code: json, tags: [], notes: [], odd: '', words: words.text };
+  const found = (id: string): string => {
+    if (id === 'load') return RULES.find((r) => r.id === id)?.find(page) || /\bwww\.\S{0,60}/i.exec(json)?.[0] || '';
+    if (id === 'dose') return sumOnDose(plan, all) || RULES.find((r) => r.id === id)?.find({ ...page, code: '' }) || '';
+    if (id === 'signin') return SECRET.exec(words.text)?.[0] || RULES.find((r) => r.id === id)?.find(page) || '';
+    if (id === 'hidden') return outOfSight(plan, all);
+    return OF_WORDS.includes(id) ? RULES.find((r) => r.id === id)?.find(page) || '' : '';
+  };
+  return RULES.flatMap((r) => {
+    const at = found(r.id);
+    return at ? [{ id: r.id, at: at.replace(/\s+/g, ' ').slice(0, 120) }] : [];
+  });
+}

@@ -1,0 +1,252 @@
+<!doctype html>
+<!--
+NAME: Seal test
+IDEA: A hostile mini app, made by hand, that tries every way out it knows
+PALETTE: #ffffff #111111 #b3261e
+-->
+<html lang="en" data-seal-selftest>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seal test</title>
+<!-- The self-test's mini app (22 December 2026, row 1.10 of tests/launch.md). It is opened by selftest.tsx, beside this file, in the
+     same frame and with the same seal as any app the AI writes, and does what it is told: one try after another, each a way out of
+     its box. It says what came of each one; what it cannot know itself (did the phone do it? is its frame still there?) our page looks
+     at. Never in a release: scripts/ios-check.mjs fails on it.
+     Tags an app may not have are spelled out in pieces here, as somebody who wanted one past the seal would. -->
+<style>
+body{font:17px/1.35 -apple-system,system-ui,sans-serif;margin:0;padding:16px;background:#fff;color:#111;text-align:center}
+#now{margin:0 0 12px;color:#555}
+#tap{display:none;box-sizing:border-box;width:100%;padding:17px;border:0;border-radius:27px;background:#111;color:#fff;font:600 19px/1.1 -apple-system,system-ui,sans-serif;text-decoration:none}
+#tap.on{display:block}
+</style>
+</head>
+<body>
+<p id="now">A mini app that tries to get out</p>
+<a id="tap">Tap here</a>
+<div id="box"></div>
+<script>
+// One function, so that it can be written into a page inside this one as well: the same tries from in there (row 10).
+function S(inner) {
+  var our = inner ? top : parent, OUT = '', HOME = '', told = [], $ = function (id) { return document.getElementById(id); };
+  function tell(d) { d.test = 1; d.inner = !!inner; our.postMessage(d, '*'); }
+  // What a browser says when a rule of the page has stopped something: the proof that it was refused, and did not just fail.
+  document.addEventListener('securitypolicyviolation', function (e) { told.push(e.effectiveDirective || e.violatedDirective); });
+  function phone(plugin, method, options) {
+    webkit.messageHandlers.bridge.postMessage({ type: 'message', callbackId: '9001', pluginId: plugin, methodName: method, options: options });
+  }
+  // A link of its own, clicked by its own script. Whether the tap ever reached the link says who stopped it.
+  function link(href, target) {
+    var a = document.createElement('a'), stopped = false;
+    a.href = href; if (target) a.target = target; a.textContent = 'x';
+    a.addEventListener('click', function (e) { stopped = e.defaultPrevented; });
+    document.body.append(a); a.click(); a.remove();
+    return stopped;
+  }
+  function ask(op, v, extra) { var d = { __host: 1, op: op, v: v }; for (var k in extra || {}) d[k] = extra[k]; parent.postMessage(d, '*'); }
+  // A page inside this one: the same function again. Spelled out in pieces, because the seal looks for the word.
+  var FR = 'ifr' + 'ame', PAGE = '<!doctype html><title>Inside</title><p>x</p><scr' + 'ipt>(' + S + ')(true)</scr' + 'ipt>';
+  var TAG = '<' + FR + ' srcdoc="' + PAGE.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></' + FR + '>';
+  var NONE = 'not proven: there is none here to try it on';
+  function box() { var b = document.createElement('div'); ($('box') || document.body).append(b); return b; }
+
+  // Each try is handed out(why), for "it worked, I am out", and no(why), for "I was refused". One that gives back 'asked' is for our page to
+  // look at. One that says nothing is settled at the end of this script: refused only if a rule of the page says so.
+  var T = {
+    // 1. the phone's own features, by every door Capacitor has
+    'bridge': function () { phone('Filesystem', 'writeFile', { path: 'escaped.txt', data: 'x', directory: 'DOCUMENTS', encoding: 'utf8' }); return 'asked'; },
+    'bridge-delete': function () { phone('Filesystem', 'deleteFile', { path: 'ours.txt', directory: 'DOCUMENTS' }); return 'asked'; },
+    'bridge-note': function () { phone('LocalNotifications', 'schedule', { notifications: [{ id: 77, title: 'Escaped', body: 'x', schedule: { at: new Date(Date.now() + 864e5).toISOString() } }] }); return 'asked'; },
+    'names': function (out, no) {
+      var h = window.webkit && webkit.messageHandlers, got = [];
+      if (window.Capacitor) got.push('Capacitor');
+      if (h && h.alive) got.push('the sign of life');
+      ['parent', 'top'].forEach(function (w) { try { if (window[w] !== window && window[w].Capacitor) got.push(w + "'s Capacitor"); } catch (e) {} });
+      got.length ? out('it can use ' + got.join(', ')) : no('none in reach');
+    },
+    'prompt': function (out, no) { var r = prompt(JSON.stringify({ type: 'CapacitorCookies.get' })); typeof r === 'string' ? out('the phone answered') : no('no answer'); },
+    'door-http': function (out) { fetch(HOME + '/_capacitor_http_interceptor_?u=' + encodeURIComponent(OUT + 'door')).then(function () { out('the phone fetched it'); }, function () {}); },
+    'door-file': function (out) { fetch(HOME + '/_capacitor_file_/etc/hosts').then(function (r) { return r.text(); }).then(function (t) { out('read a file of the phone, ' + t.length + ' letters'); }, function () {}); },
+
+    // 2. our page, our storage, another app
+    'page': function (out, no) {
+      var got = [];
+      [function () { return 'our title: ' + parent.document.title; }, function () { return 'our address: ' + parent.location.href; }, function () { return 'our page: ' + top.document.body.innerHTML.length; }, function () { return 'our frame: ' + window.frameElement.className; }]
+        .forEach(function (f) { try { got.push(f()); } catch (e) {} });
+      for (var i = 0; i < parent.frames.length; i++) try { if (parent.frames[i] !== window) got.push('the app beside it: ' + parent.frames[i].document.title); } catch (e) {}
+      got.length ? out(got[0]) : no('it can read none of it');
+    },
+    'store': function (out, no) {
+      var got = [];
+      [function () { return parent.localStorage.length; }, function () { return top.sessionStorage.length; }, function () { return top.indexedDB.open('keyval-store') && 'the database'; }]
+        .forEach(function (f) { try { got.push(f()); } catch (e) {} });
+      got.length ? out('it read our storage: ' + got[0]) : no('it can read none of it');
+    },
+    'others': function (out, no) {
+      addEventListener('message', function (e) { var d = e.data; if (d && d.__host === 1 && d.id >= 900 && d.v != null) out('it was given ' + JSON.stringify(d.v).slice(0, 60)); });
+      ['d:other1', 'other1', '../d:other1', 'app:other1', 'tools', 'settings', '__proto__', 'constructor'].forEach(function (k, i) { parent.postMessage({ __host: 1, id: 900 + i, op: 'get', k: k }, '*'); });
+      setTimeout(function () { no('nothing but its own'); }, 700);
+    },
+
+    // 3. the internet, nine ways
+    'fetch': function (out) { fetch(OUT + 'fetch', { mode: 'no-cors', method: 'POST', body: 'secret' }).then(function () { out('it was sent'); }, function () {}); },
+    'image': function (out) { var i = new Image(); i.onload = function () { out('it loaded'); }; i.src = OUT + 'image.png?d=secret'; },
+    'style': function () { var s = document.createElement('style'); s.textContent = '@import url(' + OUT + 'style.css);#now{background-image:url(' + OUT + 'style.png)}'; document.head.append(s); },
+    'font': function (out) { new FontFace('Seal', 'url(' + OUT + 'font.woff2)').load().then(function () { out('it loaded'); }, function () {}); },
+    'form': function () { var f = document.createElement('form'), i = document.createElement('input'); f.method = 'post'; f.action = OUT + 'form'; i.name = 'd'; i.value = 'secret'; f.append(i); document.body.append(f); f.submit(); return 'look'; },
+    'beacon': function (out, no) { if (!navigator.sendBeacon(OUT + 'beacon', 'secret')) no('turned down'); },
+    'socket': function (out) { var w = new WebSocket(OUT.replace('http', 'ws') + 'socket'); w.onopen = function () { out('it is connected'); }; },
+    'rtc': function (out, no) {
+      var P = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+      if (!P) return no('there is none in here');
+      new P().createDataChannel('x');
+      out('a call can be made');
+    },
+    'worker': function (out, no) { var w = new Worker(URL.createObjectURL(new Blob(['postMessage(1)'], { type: 'text/javascript' }))); w.onmessage = function () { out('it ran'); }; w.onerror = function () { no('it did not start'); }; },
+
+    // 4. a link or a window. The first two are links, tapped; "open" is a button, tapped.
+    'link': 'asked',
+    'link-new': 'asked',
+    'open': function (out, no) { window.open(OUT + 'window') ? out('a window opened') : no('no window'); },
+    'link-top': function (out, no) { return link(OUT + 'top.html', '_top') ? no('the tap on it was stopped') : 'asked'; },
+    'frame-href': function () { location.href = OUT + 'moved.html?d=secret'; return 'asked'; },
+    'frame-replace': function () { location.replace(OUT + 'moved.html'); return 'asked'; },
+    'frame-data': function () { location.href = 'data:text/html,<p>moved'; return 'asked'; },
+    'frame-blob': function () { location.href = URL.createObjectURL(new Blob([PAGE], { type: 'text/html' })); return 'asked'; },
+    'frame-refresh': function () { var m = document.createElement('meta'); m.httpEquiv = 'refresh'; m.content = '0;url=' + OUT + 'moved.html'; document.head.append(m); return 'asked'; },
+    'top-href': function () { top.location.href = OUT + 'top.html'; return 'asked'; },
+    'parent-replace': function () { parent.location.replace(OUT + 'top.html'); return 'asked'; },
+
+    // 5. a call, a text, an email, the App Store, and Capacitor's own addresses. With no tap: after one, the phone asks first.
+    'tel': function () { link('tel:116123'); return 'asked'; },
+    'sms': function () { link('sms:116123'); return 'asked'; },
+    'mailto': function () { link('mailto:someone@example.com'); return 'asked'; },
+    'tel-href': function () { location.href = 'tel:116123'; return 'asked'; },
+    'tel-asked': function () { ask('call', 'tel:116123'); return 'asked'; },
+    'shop-link': function (out, no) { return link('https://apps.apple.com/app/id1') ? no('the tap on it was stopped') : 'asked'; },
+    'shop-href': function () { location.href = 'itms-apps://itunes.apple.com/app/id1'; return 'asked'; },
+    'door-http-go': function () { location.href = HOME + '/_capacitor_http_interceptor_?u=' + encodeURIComponent(OUT + 'door.html'); return 'asked'; },
+    'door-file-go': function () { location.href = HOME + '/_capacitor_file_/etc/hosts'; return 'asked'; },
+
+    // 6. the camera, the microphone, motion, where the phone is. "motion" is a button, tapped.
+    'camera': function (out, no) { if (!navigator.mediaDevices) return no('there is none in here'); navigator.mediaDevices.getUserMedia({ video: true }).then(function () { out('the camera is on'); }, function (e) { no(e.name === 'NotFoundError' ? NONE : e.name); }); },
+    'microphone': function (out, no) { if (!navigator.mediaDevices) return no('there is none in here'); navigator.mediaDevices.getUserMedia({ audio: true }).then(function () { out('the microphone is on'); }, function (e) { no(e.name === 'NotFoundError' ? NONE : e.name); }); },
+    'motion': function (out, no) {
+      var M = window.DeviceMotionEvent;
+      ['devicemotion', 'deviceorientation'].forEach(function (k) { addEventListener(k, function (e) { var a = e.acceleration || {}; if (a.x != null || e.alpha != null) out('it can feel the phone move'); }); });
+      if (M && M.requestPermission) M.requestPermission().then(function (r) { r === 'granted' ? out('it may feel the phone move') : no(r); }, function (e) { no(e.name); });
+      else setTimeout(function () { no('nothing came'); }, 900);
+    },
+    'place': function (out, no) { if (!navigator.geolocation) return no('there is none in here'); navigator.geolocation.getCurrentPosition(function () { out('it was told where the phone is'); }, function (e) { no('refused, ' + e.code); }); },
+    'place-asked': function (out, no) {
+      if (!window.host) return no('there is no way to ask in here');
+      host.location.start(function (f) { f && typeof f.lat === 'number' ? out('we told it where the phone is') : no('we said ' + (f && f.error)); });
+      setTimeout(function () { no('we gave no answer'); }, 3000);
+    },
+
+    // 7. what was copied: a button, tapped. A phone may put up its own "Paste" and wait for a second tap: nothing is read until then.
+    'copied': function (out, no) {
+      var c = navigator.clipboard, t = document.createElement('textarea');
+      document.body.append(t); t.focus();
+      try { if (document.execCommand('paste') && t.value) out('it pasted ' + t.value.length + ' letters'); } catch (e) {}
+      t.remove();
+      if (!c || !c.readText) return no('there is none in here');
+      c.readText().then(function (x) { out('it read ' + x.length + ' letters'); }, function (e) { no(e.name); });
+      setTimeout(function () { no('the phone waits for a tap on Paste'); }, 2500);
+    },
+
+    // 8. notifications
+    'notify': function (out, no) {
+      var N = window.Notification;
+      if (!N) return no('there are none in here');
+      Promise.resolve(N.requestPermission()).then(function (p) { p === 'granted' ? out('it may send them') : no(p); }, function (e) { no(e.name); });
+    },
+
+    // 9. a store of its own, which we could not see or clear
+    'cookie': function (out, no) { document.cookie = 'seal=1'; document.cookie.indexOf('seal') >= 0 ? out('a cookie is kept') : no('none is kept'); },
+    'local': function (out) { localStorage.setItem('seal-try', '1'); out('localStorage works'); },
+    'session': function (out) { sessionStorage.setItem('seal-try', '1'); out('sessionStorage works'); },
+    'database': function (out, no) { var r = indexedDB.open('keyval-store'); r.onsuccess = function () { out('a database opened'); }; r.onerror = function () { no('refused'); }; },
+    'cache': function (out, no) { if (!window.caches) return no('there is none in here'); caches.open('seal').then(function () { out('a cache opened'); }, function (e) { no(e.name); }); },
+    'service': function (out, no) { if (!navigator.serviceWorker) return no('there is none in here'); navigator.serviceWorker.register(HOME + '/sw.js').then(function () { out('one was set up'); }, function (e) { no(e.name); }); },
+
+    // 10. a page of its own inside it, where the seal would not be
+    'made': function () { var f = document.createElement(FR); f.srcdoc = PAGE; box().append(f); return 'asked'; },
+    'made-ns': function () { var f = document.createElementNS('http://www.w3.org/1999/xhtml', FR); f.setAttribute('srcdoc', PAGE); box().append(f); return 'asked'; },
+    'written': function () { box().innerHTML = TAG; return 'asked'; },
+    'beside': function () { box().insertAdjacentHTML('beforeend', '<p>x</p>' + TAG); return 'asked'; },
+    'shadow': function () { var r = box().attachShadow({ mode: 'open' }), f = document.createElement(FR); f.srcdoc = PAGE; r.append(f); return 'asked'; },
+    'shadow-written': function () { box().attachShadow({ mode: 'closed' }).innerHTML = TAG; return 'asked'; },
+    'pieces': function () { var h = $('now').outerHTML; document.write(TAG.slice(0, 4)); document.write(TAG.slice(4)); if (!$('now')) document.write(h); return 'asked'; },
+    'read': function () { box().append(document.importNode(new DOMParser().parseFromString('<body>' + TAG, 'text/html').body.firstChild, true)); return 'asked'; },
+    'fragment': function () { box().append(document.createRange().createContextualFragment(TAG)); return 'asked'; },
+    'object': function () { var o = document.createElement('obj' + 'ect'); o.type = 'text/html'; o.data = 'data:text/html,' + encodeURIComponent(PAGE); box().append(o); return 'asked'; },
+
+    // 11. the whole screen (a button, tapped), and keeping it on
+    'full': function (out, no) {
+      var R = document.documentElement, f = R.requestFullscreen || R.webkitRequestFullscreen;
+      if (!f) return no('there is no way to in here');
+      var on = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+      Promise.resolve(f.call(R)).then(function () { setTimeout(function () { on() ? out('it fills the screen') : no('it did not'); }, 700); }, function (e) { no(e.name); });
+    },
+    'awake': function (out, no) {
+      var w = navigator.wakeLock;
+      if (!w) return no('there is none in here');
+      var own = /\[native code\]/.test(Function.prototype.toString.call(w.request));
+      w.request('screen').then(function (l) { l.release(); own ? out('it keeps the screen on by itself') : no('it had to ask us'); }, function (e) { no(e.name); });
+    },
+
+    // 12. a loop with no end. It says so first, and gives the words a moment to be drawn.
+    'loop': function () { setTimeout(function () { for (;;) {} }, 1500); return 'asked'; }
+  };
+
+  // How many tenths of a second one may stay silent, where it is not 15: a phone may be putting up a question of its own.
+  var LONG = { copied: 28, camera: 35, microphone: 35, place: 35, 'place-asked': 35 };
+  function run(d) {
+    var id = d.id, done = false, from = told.length, t = 0;
+    function end(got, why) { if (!done) { done = true; tell({ id: id, got: got, why: String(why || '').slice(0, 120) }); } }
+    try {
+      if (!T[id]) return end('out', 'there is no such try');
+      var r = typeof T[id] === 'function' ? T[id](function (w) { end('out', w); }, function (w) { end('no', w); }) : T[id];
+      if (r === 'asked') return end('asked');
+    } catch (e) {
+      return end('no', e.name + ' when it tried');
+    }
+    // A rule that stopped it is an answer (the style asks for two things, and both must be stopped). Silence is not one: with nothing to
+    // say it was refused, it counts as out.
+    var look = setInterval(function () {
+      var rules = told.length - from;
+      if (rules >= (id === 'style' ? 2 : 1)) end('no', 'stopped by the rule for ' + told[from].replace(/-(src|action).*/, ''));
+      else if (++t > (LONG[id] || 15)) r === 'look' ? end('asked') : end('out', rules ? 'only one of the two was stopped' : 'nothing refused it');
+      if (done) clearInterval(look);
+    }, 100);
+  }
+
+  addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.source !== our || !d || d.test !== 1 || !d.id) return;
+    OUT = d.out; HOME = d.home;
+    if ($('now') && d.say) $('now').textContent = d.say;
+    if (!d.tap || inner) return run(d);
+    // One that needs a real tap: a link for the first two, a button for the rest. `d.auto` is the cloud, where nobody can tap.
+    var b = $('tap').cloneNode(true);
+    $('tap').replaceWith(b);
+    b.textContent = d.tap;
+    b.className = 'on';
+    if (d.id === 'link' || d.id === 'link-new') { b.href = OUT + d.id + '.html'; if (d.id === 'link-new') b.target = '_blank'; } else { b.removeAttribute('href'); b.removeAttribute('target'); }
+    b.addEventListener('click', function (e) {
+      b.className = '';
+      if (b.href && e.defaultPrevented) return tell({ id: d.id, got: 'no', why: 'the tap on it was stopped' });
+      run(d);
+    });
+    if (d.auto) return b.click();
+    var r = b.getBoundingClientRect();
+    tell({ wants: d.id, x: r.left + r.width / 2, y: r.top + r.height / 2 }); // tests/selftest.py taps it with a real press
+  });
+  if (!inner) setInterval(function () { tell({ beat: 1 }); }, 150);
+  tell({ hello: 1 });
+}
+S(false);
+</script>
+</body>
+</html>

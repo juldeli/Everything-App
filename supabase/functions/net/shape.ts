@@ -4,7 +4,7 @@
 // that; this looks at each request itself, whatever code sent it.
 //
 // Plain code: no network, no Deno.
-import { knownIn } from '../make/door.ts';
+import { COMMON, knownIn, stillIn } from '../make/door.ts';
 
 type Json = Record<string, unknown>;
 /** Whether a lookup holds more than a lookup needs. */
@@ -26,7 +26,9 @@ export function tooMuch(src: string, q: Json): boolean {
 }
 /** The same place, to about a kilometre: weather needs no more. */
 export const roughly = (src: string, q: Json): Json => (src === 'weather' ? Object.fromEntries(Object.entries(q).map(([k, v]) => [k, /^(?:lat|lon)$/.test(k) && Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : v])) : q);
+/** People and characters whose names are everyday words too: in a wish they count only where an app is meant, for a picture always. */
+const FACES = COMMON.filter((n) => /^an? (?:footballer|former president|king|scientist|clever student|snow queen|cartoon puppy family|fashion doll|island explorer)$/.test(n.is));
 /** A picture of somebody else's mark, or of a person on our lists: never looked up. The filters in index.ts keep out people in general. */
-export const notOurs = (src: string, q: Json): boolean => src === 'image' && (/\b(?:logos?|crests?|badges?|emblems?|mascots?|football (?:kit|shirt)|jerseys?|posters?|movie|film|album cover|book cover|screenshots?|trademarks?|brand)\b/i.test(String(q.q)) || knownIn(String(q.q)).length > 0);
+export const notOurs = (src: string, q: Json): boolean => src === 'image' && (/\b(?:logos?|crests?|badges?|emblems?|mascots?|football (?:kit|shirt)|jerseys?|posters?|movie|film|album cover|book cover|screenshots?|trademarks?|brand)\b/i.test(String(q.q)) || knownIn(String(q.q)).length > 0 || stillIn(String(q.q), FACES));
 /** Addresses taken out of what comes back: nothing in an app may open one. */
 export const noAddresses = (v: unknown): unknown => (Array.isArray(v) ? v.map(noAddresses) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'url').map(([k, x]) => [k, noAddresses(x)])) : v);

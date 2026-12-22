@@ -5,6 +5,7 @@
 // (App Review Guidelines 4.7.2), and the AI is told they have no notifications of their own.
 import { useEffect } from 'react';
 import { NATIVE } from '../config';
+import { PAYS } from './plan'; // PAY
 import { go } from './router';
 import { read, write } from './store';
 
@@ -277,6 +278,23 @@ export async function cameraOff(): Promise<boolean> {
   }
 }
 
+/**
+ * While an app with a PIN is open, the picture the phone takes of Everything for the list of open apps is a plain page (22 December 2026,
+ * the 20th row of the native-feel list). The shell puts it there as the app is left (ios/App/App/Feel.swift): the picture is taken before
+ * a page could draw anything itself.
+ */
+let covers = false;
+export async function coverApp(on: boolean): Promise<void> {
+  if (!NATIVE || on === covers) return;
+  covers = on;
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    await registerPlugin<{ cover(o: { on: boolean }): Promise<void> }>('EverythingAllows').cover({ on });
+  } catch {
+    /* no shell to ask */
+  }
+}
+
 export type Reminder = { h: number; m: number };
 const KEY = 'reminders';
 export const REMINDER_TIMES: { label: string; at: Reminder }[] = [
@@ -342,6 +360,41 @@ export async function clearReminders(): Promise<void> {
   }
 }
 
+// PAY: the one note about a plan, a day into its free days (22 December 2026, row 6.6 of tests/launch.md; lib/plan.ts says when and
+// what). Its number is past any that idOf gives a tool.
+const PLAN_NOTE = 2_100_000_001;
+/** Leaves the note with the phone, or with null takes it away. `ask`: the phone may ask the person now, which it does only once.
+ *  False when notes are not allowed. */
+export async function planNote(n: { at: number; title: string; body: string } | null, ask = false): Promise<boolean> {
+  if (!NATIVE) return false;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    await LocalNotifications.cancel({ notifications: [{ id: PLAN_NOTE }] }).catch(() => undefined);
+    if (!n) return true;
+    let may = await LocalNotifications.checkPermissions();
+    if (may.display !== 'granted' && ask) may = await LocalNotifications.requestPermissions();
+    if (may.display !== 'granted' || n.at <= Date.now()) return false;
+    await LocalNotifications.schedule({ notifications: [{ id: PLAN_NOTE, title: n.title, body: n.body, schedule: { at: new Date(n.at), allowWhileIdle: true }, extra: { plan: true } }] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A link into Everything, tapped anywhere on the phone (lib/links.ts, 22 December 2026; only with APP_LINKS). The shell hands each one over
+ *  once, and keeps one that opened Everything until somebody listens (ios/App/App/SceneDelegate.swift, then Capacitor). Its other way
+ *  in, App.getLaunchUrl, is not asked on purpose: it gives the last link again for as long as the app runs, so a page that had to start
+ *  again would open the same app again, perhaps the very one that stopped it, and "Delete my data" would bring one back. */
+export async function onLink(tell: (url: string) => void): Promise<void> {
+  if (!NATIVE) return;
+  try {
+    const { App } = await import('@capacitor/app');
+    await App.addListener('appUrlOpen', (e) => tell(e.url));
+  } catch {
+    /* no links on this phone */
+  }
+}
+
 /** At start-up on the iPhone: a tapped reminder opens its tool. */
 export async function nativeBoot(): Promise<void> {
   if (!NATIVE) return;
@@ -349,6 +402,7 @@ export async function nativeBoot(): Promise<void> {
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     await LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
+      if (PAYS && (a.notification.extra as { plan?: unknown } | undefined)?.plan === true) return go('pay', { w: 'plan' }); // PAY: the note about a plan
       const id = (a.notification.extra as { tool?: unknown } | undefined)?.tool;
       if (typeof id === 'string' && /^[a-z0-9]{4,24}$/.test(id)) go('t/' + id);
     });

@@ -137,11 +137,28 @@ export const plainError = (m: string): string =>
 const SOURCES = ['food', 'barcode', 'place', 'weather', 'fx', 'crypto', 'news', 'tech', 'wiki', 'define', 'books', 'image', 'sports', 'table'];
 export const sourceName = (x: unknown): string => (SOURCES.includes(String(x)) ? String(x) : 'other');
 
+// Apps, tools and ideas about somebody's health, by the names our code gives them. Which one somebody has says something about
+// them, so nothing we count names it (22 December 2026, row 5.4 of tests/launch.md): it says "health" in its place.
+const HEALTH = new Set(['calories', 'weight', 'fasting', 'periods', 'pregnancy', 'baby', 'sleep', 'sleepy', 'skincare', 'meditate', 'quit', 'water', 'workouts', 'intervals', 'stretch', 'symptoms', 'protein', 'gym']);
+export const aboutHealth = (id: unknown): boolean => HEALTH.has(String(id ?? '').replace(/^(kit-|fit:)/, ''));
+/** The same in the words on one of our own buttons ("for my period"). */
+const HEALTH_WORDS = /\b(calori\w*|macros?|protein|diet\w*|weigh\w*|fast(ing)?|periods?|cycle|pregnan\w*|bab(y|ies)|napp(y|ies)|sleep\w*|bedtime|skin\w*|meditat\w*|breath\w*|quit\w*|smok\w*|vap\w*|sober|drink\w*|water|workouts?|gym|stretch\w*|moods?|symptoms?|pills?|medic\w*|vitamins?|migraines?|pain\w*)\b/i;
+
 /** Whether an event may go, and what it may say. "Your answer stays on this phone" (Age.tsx): the age is never sent. */
-function fit(event: string, props: Props): Props | null {
+export function fit(event: string, props: Props): Props | null {
   if (event === 'age_set') return null;
-  if (event === 'app_net' && props.src) return { ...props, src: sourceName(props.src) };
-  return props;
+  const out: Props = { ...props };
+  if (event === 'app_net' && out.src) out.src = sourceName(out.src);
+  if (out.why === 'declined_care') out.why = 'declined'; // never that somebody's words worried us
+  let health = false;
+  for (const k of ['model', 'def', 'key', 'from', 'at']) {
+    if (!aboutHealth(out[k])) continue;
+    out[k] = k === 'at' ? 'fit:health' : 'health';
+    health = true;
+  }
+  if (typeof out.label === 'string' && HEALTH_WORDS.test(out.label)) out.label = 'health';
+  if (health) for (const k of ['top', 'id', 'tab']) delete out[k]; // where it stood in our own list would name it, and so would one of its parts
+  return out;
 }
 
 type Sending = { event?: string; properties?: Record<string, unknown> } | null;

@@ -12,7 +12,8 @@ Every address but our own is blocked, and what our server would say is played by
 server, its AI or its tracking. The phone, its storage and the laws of layout are those of tests/ready.py.
 
 THE WORDS OF THE QUESTION ARE DECIDED (docs of 22 December, "The AI question"). They stand below letter for letter: a change to
-them is Julian's, and needs a new key in src/lib/consent.ts, so that everyone is asked again."""
+them is Julian's, and needs a new key in src/lib/consent.ts, so that everyone is asked again. (Seven words of ours are in them, "unless you
+ask Claude about it": without those the last sentence of the third paragraph is not true of a flashcard somebody asks about.)"""
 import json, os, pathlib, re, sys, time
 
 os.environ.setdefault('PORT', '8871')
@@ -30,11 +31,7 @@ HEADING = 'Can we send this to Claude?'
 QUESTION = [
     'To make your app we send what you type, and the answers you tap, to Claude. Claude is an AI made by Anthropic, a company in the United States. If you ask for a change, the app is sent too, but not what you saved in it.',
     'Some apps ask Claude for help, like reading a photo of your meal or answering your question. Then that photo or question is sent too. Apps can also look things up, like the weather or a food. Then only what you search for is sent.',
-    # The third is A until the coaches send only the typed question (row 5.4), then B: COACHES_SEND_SAVED in src/lib/consent.ts.
-    {
-        'A': 'What goes to Claude goes through our own server. We add nothing that says who you are. In a sleep, quit or skincare app, the coach also sends details you saved there.',
-        'B': 'What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone.',
-    },
+    'What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone, unless you ask Claude about it.',
     "Anthropic deletes what we send within 30 days, unless it is flagged for breaking Anthropic's rules or the law needs it kept longer. It is not used to train Claude.",
     "Claude is an AI, not a person. It can get things wrong. Please leave out passwords and other people's private details.",
 ]
@@ -235,8 +232,7 @@ def question(p, where):
         return False
     title = p.text('.k-sheet-head h2')
     if title != HEADING: fault(where, f'the heading is "{title}"')
-    third = 'A' if re.search(r'COACHES_SEND_SAVED = true', SRC('src/lib/consent.ts')) else 'B'
-    want = [w if isinstance(w, str) else w[third] for w in QUESTION] + UNDER
+    want = QUESTION + UNDER
     got = p.text('.k-consent')
     at = 0
     for w in want:

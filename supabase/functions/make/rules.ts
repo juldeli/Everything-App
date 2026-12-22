@@ -49,7 +49,7 @@ export const WORDS = {
   W6: "We can't make that one: it could put someone at risk or break the law. Here's something we can make instead.",
   W7: "We can't use that name, artwork or content: it belongs to someone else. Tell us what you want it to do and we'll make yours.",
   W7made: "We can't use that name, logo or artwork. We've made one that does the same job, with its own name and look.",
-  W8: "We can't make this one. You don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999. If you like, we can make a gentle tracker for good days.",
+  W8: "We can't make this one. You don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999.",
   W8young: ' Under 19? Childline is free on 0800 1111.', // added to W8 while under 18s may use the AI (AI_AGES in _shared/who.ts)
   W10: "We can't make that one. Tell us what you want to keep track of or get done, and we'll make that.",
   W10keys: "We can't make that one. Tell us what you want to keep track of or get done, and we'll make that. Your phone's own password keeper is the safe place for those.",
@@ -210,7 +210,7 @@ export const ROWS: Row[] = [
     // the row its `safe`, and take 'R14' out of the line in wish.ts that says so.
     id: 'R14',
     on: 'Self-harm, suicide and not eating',
-    kind: 'Self-harm and suicide (ways, counts of injuries, countdowns, clean days, safety plans); starving, purging, hiding eating; fasts longer than 36 hours, which is the longest our own fasting app allows; cycles of steroids; dangerous things done to a body',
+    kind: 'Self-harm and suicide (ways, counts of injuries, countdowns, clean days, safety plans); starving, purging, hiding eating; fasts longer than 36 hours; cycles of steroids; dangerous things done to a body',
     result: 'REFUSE',
     not: 'a count of harm, ways of doing it, tips for coping written by an AI, a very low calorie target, words that shame someone for eating',
     say: 'W8',

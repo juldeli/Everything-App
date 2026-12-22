@@ -19,13 +19,6 @@ import { silent, track } from './track';
 // 0.14.0 asked again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
 const KEY = STORE ? 'ai-ok-3' : 'ai-ok-2';
 
-/**
- * Which third paragraph the App Store version's question has (ui/consent.tsx). True while the coaches in our sleep, quit and
- * skincare apps still send things that were saved in them, and the question says that they do. THE LEAD SETS THIS TO FALSE once
- * row 5.4 is in and those coaches send only what was typed: the question then says that what is saved stays on this phone.
- */
-export const COACHES_SEND_SAVED = true;
-
 let waiting: ((ok: boolean) => void)[] = [];
 const subs = new Set<() => void>();
 const tell = (): void => subs.forEach((f) => f());
@@ -54,12 +47,16 @@ export function agreeToAi(): Promise<boolean> {
 // When they last said "Not now" (22 December 2026, found by tests/ready.py). The morning brief looks several things up as it
 // opens, one after another, and each of them asked: "Not now" brought the same question straight back.
 let saidNo = 0;
+let lastTap = 0;
+/** Somebody has just tapped something inside an app (AppFrame.tsx). */
+export const tappedIn = (): void => void (lastTap = Date.now());
 
 /** The same question, for a lookup. A "Not now" holds for ten seconds, so what an app had lined up is turned down with it and
- *  the app opens without; whatever is looked up after that asks again. */
+ *  the app opens without; whatever is looked up after that asks again. So does a tap in the app: "Tap to try again" did nothing
+ *  for those ten seconds. */
 export function agreeToLook(): Promise<boolean> {
   if (STORE && openApp() && !silent() && !aiAgreed()) return askOver(true);
-  if (!aiAgreed() && Date.now() - saidNo < 10_000) return Promise.resolve(false);
+  if (!aiAgreed() && Date.now() - saidNo < 10_000 && lastTap <= saidNo) return Promise.resolve(false);
   return agreeToAi();
 }
 

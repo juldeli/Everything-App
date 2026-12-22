@@ -24,6 +24,7 @@
 // Deployed with verify_jwt off, like the others: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { blockedOf, isBlocked } from '../_shared/blocked.ts';
+import { crowded, dayOf, dayOver } from '../_shared/limits.ts'; // LIMITS
 // The App Store version (22 December 2026): who may ask, the named jobs, and what a lookup may look like.
 import { LOOKUP_AGES, ageOf, ageStop, isStore } from '../_shared/who.ts';
 import { ANSWER_SCHEMA, ANSWER_SYS, CARE_SAY, aboutMinors, answerSigns, askedSigns, jobAsk, jobOf, noAnswer, noSay, sayMinors } from './jobs.ts';
@@ -36,7 +37,7 @@ const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://1
 const MODEL = 'claude-haiku-5-5';
 const PRICE = { in: 0.1 / 1e6, out: 0.5 / 1e6, write: 1.25, read: 0.1 };
 // Open Food Facts and Wikipedia ask every app to say who it is, with a way to reach its maker.
-const UA = 'Bespo/0.14 (juliandelorenzo1@gmail.com)';
+const UA = 'EverythingApp/1.0 (juliandelorenzo1@gmail.com)';
 
 type Json = Record<string, unknown>;
 
@@ -105,13 +106,15 @@ async function gate(code: string, device: string, what: 'web' | 'ai'): Promise<G
   if (isBlocked(blockedOf(rows.find((r) => r.key === 'blocked')?.value), code, device)) return { ok: false, status: 403, why: 'blocked' };
   if (!c.data || !(c.data as { ai: boolean }).ai) return { ok: false, status: 403, why: 'no_code' };
   const ai = { on: true, daily_usd: 2, ...obj(rows.find((r) => r.key === 'ai')?.value) } as { on: boolean; daily_usd: number };
-  const net = { on: true, web_per_device: 600, ai_per_device: 60, ...obj(rows.find((r) => r.key === 'net')?.value) } as { on: boolean; web_per_device: number; ai_per_device: number };
+  const net = { on: true, web_per_device: 600, ai_per_device: 60, ...obj(rows.find((r) => r.key === 'net')?.value) } as { on: boolean; web_per_device: number; ai_per_device: number; per_source?: unknown };
   if (!net.on || (what === 'ai' && !ai.on)) return { ok: false, status: 503, why: 'off' };
+  pace = obj(net.per_source); // LIMITS
   if (what === 'ai') {
     const t = await db.rpc('ai_today_dev', { p_code: code, p_device: device });
     if (t.error) return { ok: false, status: 500, why: 'server' };
     const used = (Array.isArray(t.data) ? t.data[0] : t.data) as { spent: number } | null;
-    if (Number(used?.spent || 0) >= ai.daily_usd) return { ok: false, status: 429, why: 'budget' };
+    if (await dayOver(db, dayOf(ai, ai.daily_usd), device, Number(used?.spent || 0))) return { ok: false, status: 429, why: 'budget' }; // LIMITS: a phone with a plan goes on past everybody's day
+    if (await crowded(db, ai)) return { ok: false, status: 429, why: 'busy' }; // LIMITS: too many in this minute, all phones together
   }
   const b = await db.rpc('net_bump', { p_device: device, p_kind: what });
   if (b.error) return { ok: false, status: 500, why: 'server' };
@@ -121,7 +124,16 @@ async function gate(code: string, device: string, what: 'web' | 'ai'): Promise<G
 
 // ---- the approved sources ----
 
+// LIMITS: how often each source may be asked in a minute, whoever it is for (settings "net"; without it, as often as anybody likes):
+//   "per_source": {"world.openfoodfacts.org": 15, "search.openfoodfacts.org": 10, "*": 60}      "*": every other one
+// A look-up costs nothing, so under made-up names nothing stopped them, and a source that is asked without end bars us for everybody (Open
+// Food Facts says so: 15 products and 10 searches a minute from one address, then a ban). What is kept (cached) is still answered. The
+// setting is the same for everyone, and gate() reads it for every request. Needs ai_pace (20261222_9_limits.sql).
+let pace: Json = {};
 async function fetchUp(url: string, ms: number): Promise<Response> {
+  const host = new URL(url).hostname;
+  const most = Math.floor(Number(pace[host] ?? pace['*']) || 0);
+  if (most > 0 && (await db.rpc('ai_pace', { p_what: 'source ' + host, p_most: most })).data === false) throw new Error('up_full');
   const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json, text/csv, */*' }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error('up_' + r.status);
   return r;
@@ -868,7 +880,7 @@ Deno.serve(async (req: Request) => {
       const warned = words ? askedSigns(words) : [];
       if (warned.length) {
         const r = await readWish({ wish: 'an app for their own life', helper: words, app: job ? job.does : 'A food diary' }, askAi, { age });
-        await log('net_wish', r.result !== 'UNREAD', r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? 'declined' : null);
+        await log('net_wish', r.result !== 'UNREAD', r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? 'declined_in' : null); // LIMITS: "_in", inside an app: no wish, so it never brings a pause
         if (r.result === 'UNREAD') return no(req, 'unread', 503);
         if (r.result === 'REFUSE') {
           const say = noSay(r.row?.id || '', r.care);
@@ -905,7 +917,7 @@ Deno.serve(async (req: Request) => {
         if (odd.length) {
           const a = await askAi(ANSWER_SYS, JSON.stringify(gives) + signsText(odd), ANSWER_SCHEMA, 40, 8000);
           const fine = !a.err && a.stop === 'end_turn' && obj(jsonIn(a.text)).ok === true;
-          await log('net_wish', !a.err, a.err ? 'unread_' + a.err : fine ? null : 'declined');
+          await log('net_wish', !a.err, a.err ? 'unread_' + a.err : fine ? null : 'declined_in');
           if (!fine) return reply(req, { ok: true, data: noAnswer(job, noSay(odd[0].row, odd[0].row === 'R14')) });
         }
         return reply(req, { ok: true, data: { ...gives, ai: true } });

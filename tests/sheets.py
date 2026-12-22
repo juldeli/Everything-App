@@ -3,7 +3,7 @@ tests/launch.md, tried in a browser on the built app with every server stood in 
 
   python3 tests/sheets.py                 everything (needs a build in dist/, or DIST=...; about four minutes)
   python3 tests/sheets.py --only=list     parts whose name starts with this: list, safe, photo, once, menu, report, blocked,
-                                          refused, mine, repair, customise, mic, laws, iphone, web
+                                          refused, mine, repair, customise, undo, mic, laws, iphone, web
   python3 tests/sheets.py --shots=DIR     only saves a picture of every new screen, at two sizes, light and dark, with apps the AI really wrote
   python3 tests/sheets.py --engine=webkit in the iPhone's own engine
   DIST=/some/dist IOS=/some/dist-ios OLD=/a/dist/from/before python3 tests/sheets.py
@@ -252,7 +252,7 @@ def part_safe(browser):
     if sorted(on_page) != sorted(rows_in_code()): fault('safe', f'the page shows {on_page} and the list holds {rows_in_code()}')
     empty = p.page.evaluate("[...document.querySelectorAll('.sf-row')].filter((r) => !r.querySelector('b').textContent.trim() || !r.querySelector('b + span').textContent.trim()).map((r) => r.dataset.op)")
     if empty: fault('safe', f'rows with no words: {empty}')
-    lead = 'A mini app can use what you save in it, a photo you hand it each time, and look-ups through our server. Nothing else on your phone.'
+    lead = 'A mini app can use what you save in it, a photo or a list you hand it each time, and look-ups through our server. It can’t read anything else on your phone.'
     if lead not in p.words('.sf'): fault('safe', 'the decided opening lines are not there, word for word')
     p.page.evaluate("document.querySelector('.sf-scr .scr-body').scrollTop = 1e6")
     f = p.enter('aiapp001')
@@ -969,6 +969,58 @@ def part_iphone(browser):
 
 
 # ------------------------------------------------------------------------------------------------ the web link, as testers know it
+def part_undo(browser):
+    """After a change, the way back is where the note says it is, whatever the app has in it (22 December 2026): on the web link under
+    Customise, because the gear there opens the app's own settings. An app with ideas in it, or one of ours, had none there."""
+    ideas = '<!-- IDEAS: Add a chart of the week | Sort them by last watered | A photo of each plant -->'
+    now, was = [app(f'<h1 id="v">Plants {v}</h1>{ideas}') for v in ('two', 'one')]
+    water = page_of('water')
+    for size in (SE, PRO):
+        p = Phone(browser, size=size, query='?i=t-secret', tools=[tool('aiapp001', 'Plant Diary', 1), tool('waterap1', 'Water')], pages={'aiapp001': now, 'waterap1': water}, things={'app-prev:aiapp001': was})
+        where = f'undo {size[0]}x{size[1]}'
+        p.enter('aiapp001')
+        p.page.locator('.hb-change').click()
+        p.page.wait_for_timeout(400)
+        row = p.page.locator('.k-sheet .hb-undo')
+        if row.count() != 1: fault(where, 'an app with ideas in it has no way back under Customise')
+        else:
+            if p.page.locator('.k-sheet .hb-idea').count() != 2: fault(where, f'{p.page.locator(".k-sheet .hb-idea").count()} ideas stand beside it, not two')
+            b = row.bounding_box()
+            if b['y'] + b['height'] > size[1] or b['height'] < 44: fault(where, f'it is not whole on the screen, or too small to tap: {b}')
+            row.click()
+            p.page.wait_for_timeout(700)
+            if 'Plants one' not in p.inner().locator('body').inner_text(): fault(where, 'it does not put the version before back')
+        p.enter('waterap1')
+        p.page.locator('.hb-change').click()
+        p.page.wait_for_timeout(300)
+        if p.page.locator('.k-sheet .hb-undo').count(): fault(where, 'it is there before anything was changed')
+        p.page.locator('.k-sheet .k-switch').nth(0).click()
+        p.page.wait_for_timeout(400)
+        row = p.page.locator('.k-sheet .hb-undo')
+        if row.count() != 1: fault(where, 'one of our own apps has no way back under Customise')
+        else:
+            row.scroll_into_view_if_needed()
+            row.click()
+            p.page.wait_for_timeout(600)
+            if p.read('app:waterap1') != water: fault(where, 'it does not put our own app back as it was')
+        p.done(where)
+    # Customise on the smallest phone: every row of it can be reached, in our own apps with the longest lists. In 28 of the 32 its last row
+    # stood past the end of the sheet, and in the App Store version in four (22 December 2026).
+    for q in ('?i=t-secret', '?i=t-secret&apple=1'):
+        long = ('brief', 'golf', 'quit', 'savings', 'workouts')
+        p = Phone(browser, size=SE, query=q, tools=[tool(m + 'app1', m.title()) for m in long], pages={m + 'app1': page_of(m) for m in long})
+        for m in long:
+            p.enter(m + 'app1')
+            p.page.locator('.hb-change').click()
+            p.page.wait_for_timeout(300)
+            p.page.locator('.k-sheet .k-switch').nth(0).click()
+            p.page.wait_for_timeout(300)
+            end, row = p.page.evaluate("() => { const l = document.querySelector('.ap-parts').lastElementChild; l.scrollIntoView({ block: 'nearest' }); return [document.querySelector('.k-sheet'), l].map((e) => e.getBoundingClientRect().bottom); }")
+            if row > end - 8: fault('undo', f'{m} on the smallest phone, {q}: the last row of Customise ends {row - end:.0f} points past the end of the sheet')
+        p.done('undo')
+    say('undo: on the web link the last change is taken back from Customise, in an app with ideas and in one of ours, on two sizes of phone; every row of Customise can be reached on the smallest')
+
+
 def part_web(browser):
     """Without ?apple=1 nothing here shows: the same words as before, and the same pictures as a build from before."""
     tools = [tool('waterap1', 'Water', 9), tool('aiapp001', 'Plant Diary', 1)]
@@ -1061,7 +1113,7 @@ def part_web(browser):
 
 
 PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'mine': part_mine, 'repair': part_repair,
-         'customise': part_customise, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
+         'customise': part_customise, 'undo': part_undo, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
 
 
 def main():

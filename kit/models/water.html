@@ -15,7 +15,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 {
 "id": "streak",
 "label": "Streak",
-"say": "Days in a row you hit your goal",
+"say": "Days in a row, with a freeze for one missed day a week",
 "icon": "flame",
 "hide": "#streak"
 },
@@ -59,28 +59,34 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
-:root { --aqua: #5fd0f0; --deep: #1e8fd6; --lift: 0 1px 2px rgba(14, 42, 61, .05), 0 10px 26px rgba(14, 42, 61, .08); }
+:root { --dots: #ff8a3d; --dots-ink: #fff; --aqua: #5fd0f0; --deep: #1e8fd6; --lift: 0 1px 2px rgba(14, 42, 61, .05), 0 10px 26px rgba(14, 42, 61, .08); }
 :root:not([data-dark]) { --bg: #eef7fc; }
 .wa-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle { font-weight: 800; }
 .wa-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .wa-top h1 { margin: 0; }
 .wa-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
-.wa-streak { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--lift); font: 700 15px/1 var(--ui-font); color: var(--ink); margin-bottom: 4px; }
-.wa-streak svg.ui-i { width: 17px; height: 17px; color: #ff8a3d; }
+/* days in a row: this week as dots, and how many (pick B, 21 December 2026) */
+.wa-run { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px var(--side) 0; }
+.wa-streak { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; margin-top: -2px; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 700 15px/1 var(--ui-font); color: var(--ink); }
+.wa-streak svg.ui-i { width: 17px; height: 17px; color: var(--dots); }
 
 /* the glass: the main thing, filled to today's share */
 .wa-hero { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 6px var(--side) 0; }
 .wa-num b { display: block; font: 800 56px/1 var(--ui-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .wa-num b small { font-size: 22px; font-weight: 700; color: var(--ink2); margin-left: 3px; letter-spacing: 0; }
 .wa-num span { display: block; margin-top: 6px; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
+.wa-num span:first-child { margin: 0 0 4px; }
 .wa-num .pct { display: inline-flex; margin-top: 12px; height: 30px; align-items: center; padding: 0 12px; border-radius: 15px; background: color-mix(in srgb, var(--deep) 14%, transparent); color: var(--deep); font: 800 15px/1 var(--ui-font); }
 .wa-num .pct.done { background: var(--deep); color: #fff; }
 .wa-glass { width: min(150px, 38vw); aspect-ratio: 150 / 210; position: relative; }
 .wa-glass svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* on a short phone a smaller glass keeps "Drinks today" clear of the note that comes up after a tap (22 December 2026) */
+@media (max-height: 699px) { .wa-glass { width: 108px; } }
 @media (prefers-reduced-motion: no-preference) { .wa-glass .wave { animation: wa-wave 3.2s linear infinite; } .wa-glass .wave2 { animation-duration: 4.6s; animation-direction: reverse; } }
 @keyframes wa-wave { to { transform: translateX(-80px); } }
 .wa-glass .level { transition: transform 700ms cubic-bezier(.32, .72, 0, 1); }
+:root[data-dark] .wa-glass .shine { opacity: .14; }
 
 /* cups, one tap each */
 .wa-cups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px var(--side) 0; }
@@ -139,9 +145,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-amt b { min-width: 130px; text-align: center; font: 800 46px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 .wa-amt b small { font-size: 18px; color: var(--ink2); margin-left: 3px; }
 .wa-lab { display: block; margin: 14px 0 6px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
-.wa-goalcalc { margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--fill); font: 500 14px/19px var(--ui-font); }
 
-/* 17 December 2026: the leaders' depth (Water Reminder, Waterllama, WaterMinder, Plant Nanny) */
+/* 17 December 2026: as deep as the leaders of the kind */
 .wa-boostrow { display: flex; gap: 8px; padding: 14px var(--side) 0; }
 .wa-boostrow:empty { display: none; }
 .wa-boost { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 14px/1 var(--ui-font); color: var(--ink); white-space: nowrap; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
@@ -182,12 +187,13 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-dknut { min-height: 18px; margin: 10px 0 0; text-align: center; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
 .wa-types button span { display: block; text-align: center; padding: 0 2px; }
 .wa-hseg { margin: 0 var(--side) 12px; }
-.wa-lg { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wa-lg { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px 12px; margin-top: 10px; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wa-lg.two { grid-template-columns: repeat(2, auto); }
 .wa-lg:empty { display: none; }
 .wa-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 #h-caf .ui-bars-col.over i { background: var(--bad); }
 
-/* challenges (Waterllama's and WaterMinder's), each with our own badge */
+/* challenges, each with our own badge */
 .wa-chs { display: grid; gap: 10px; padding: 0 var(--side); }
 .wa-ch { padding: 14px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
 .wa-ch .top { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; }
@@ -213,6 +219,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-won .b svg { width: 52px; height: 52px; display: block; margin: 0 auto 6px; }
 .wa-won .b b { display: block; font: 600 13px/17px var(--ui-font); }
 .wa-won .b small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+/* the small way to where a fact comes from: as high as a finger, in line with the words above it */
+.wa-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -222,7 +230,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll">
       <div class="wa-in">
-        <div class="wa-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div><span class="wa-streak" id="streak"></span></div>
+        <div class="wa-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div></div>
+        <div class="wa-run" id="streak" hidden><div id="run-dots"></div><span class="wa-streak" id="run-n"></span></div>
         <div class="wa-hero"><div class="wa-num" id="num" data-roll></div><div class="wa-glass" id="glass"></div></div>
         <div class="wa-boostrow" id="boost"></div>
         <div class="wa-cups" id="cups"></div>
@@ -287,16 +296,16 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
         <div class="wa-top"><h1 class="ui-largetitle">Settings</h1></div>
         <div class="ui-section" style="margin-top:18px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-goal"><span class="ui-row-main"><span class="ui-row-title">Daily goal</span></span><span class="ui-row-value" id="s-goal-v"></span></button>
-          <button class="ui-row" type="button" id="s-cups"><span class="ui-row-main"><span class="ui-row-title">Cups on Today</span></span><span class="ui-row-value" id="s-cups-v"></span></button>
+          <button class="ui-row" type="button" id="s-cups"><span class="ui-row-main"><span class="ui-row-title">Cups on Today</span></span><span class="ui-row-value" id="s-cups-v" style="font-size:15px"></span></button>
         </div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Units</h3></div><div class="ui-pad"><div class="ui-seg" id="s-unit"><button type="button" data-v="ml">ml</button><button type="button" data-v="oz">fl oz</button></div></div></div>
-        <div class="ui-section" id="s-caff-w" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Caffeine limit</h3></div><div class="ui-pad"><div class="ui-seg" id="s-caff"><button type="button" data-c="400">400 mg</button><button type="button" data-c="200">200 mg</button><button type="button" data-c="0">Off</button></div></div><p class="ui-footnote" style="padding:8px var(--side) 0;margin:0">The NHS suggests no more than 200 mg a day if you're pregnant.</p></div>
+        <div class="ui-section" id="s-caff-w" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Caffeine limit</h3></div><div class="ui-pad"><div class="ui-seg" id="s-caff"><button type="button" data-c="400">400 mg</button><button type="button" data-c="200">200 mg</button><button type="button" data-c="0">Off</button></div></div><p class="ui-footnote" style="padding:8px var(--side) 0;margin:0">Up to 400 mg a day is not a worry for healthy adults, says the European Food Safety Authority. If you're pregnant, the NHS says no more than 200 mg.</p></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-list">
+          <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy every drink</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
           <button class="ui-row" type="button" id="s-wipe" data-confirm="Every drink you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
-        <p class="ui-footnote" style="padding:14px var(--side) 0">The NHS suggests 6 to 8 glasses of fluid a day, more when it is hot or you are active. Tea, coffee, milk and squash all count; drinks with alcohol do not count here.</p>
-        
+        <p class="ui-footnote" style="padding:14px var(--side) 0">The NHS says to aim for 6 to 8 glasses a day, and that you may need more when it is hot, when you are active for a long time, or when you are ill. Water, milk, tea and coffee all count. "Hot day" and "I exercised" each add 500 ml: a round number of ours, so change your goal if it doesn't suit you. This is a log, not medical advice. If your doctor has told you how much to drink, keep to that.</p>
       </div>
     </div>
     <nav class="ui-tabbar float">
@@ -330,11 +339,10 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="wa-amt"><button class="ui-iconbtn" type="button" id="gl-m" aria-label="Less"></button><b id="gl-amt"></b><button class="ui-iconbtn" type="button" id="gl-p" aria-label="More"></button></div>
     <div class="ui-chips" id="gl-pre" style="justify-content:center"></div>
-    <span class="wa-lab">Or work it out from your weight</span>
-    <input class="ui-input" id="gl-kg" type="number" inputmode="decimal" min="25" max="250" placeholder="Your weight in kg">
-    <span class="wa-lab">How active are you?</span>
-    <div class="ui-seg" id="gl-act"><button type="button" data-a="0">Not much</button><button type="button" data-a="1">Some</button><button type="button" data-a="2">A lot</button></div>
-    <div class="wa-goalcalc" id="gl-calc" hidden></div>
+    <span class="wa-lab">Or start from what dietitians say</span>
+    <div class="ui-chips" id="gl-adv" style="flex-wrap:wrap"></div>
+    <p class="ui-footnote" style="margin:12px 0 0">The British Dietetic Association's averages for drinks in a day, from age 14. An estimate, not medical advice: you may need more in the heat or when you exercise. If your doctor has set you a limit, keep to it.</p>
+    <button class="wa-srcb" type="button" data-srcs>Sources</button>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -346,12 +354,30 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   <div class="ui-sheet-body"><div class="ui-pad" id="nut-body"></div><div style="height:18px"></div></div>
 </div>
 
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" data-close="sh-src">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+
 <!-- cups -->
 <div class="ui-sheet" id="sh-cups" hidden role="dialog" aria-label="Your cups">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="cp-cancel">Cancel</button><h2>Your cups</h2><button class="ui-navbtn strong" type="button" id="cp-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad"><p class="ui-footnote" style="margin:0 0 12px">The sizes you drink most, in ml. One tap on Today adds one.</p><div id="cp-list"></div><div style="height:18px"></div></div></div>
 </div>
+
+<script type="application/json" id="ui-sources">
+[
+{"id":"nhs-drinks","by":"NHS","title":"Water, drinks and hydration","for":"6 to 8 glasses a day, what counts, and 150 ml of juice"},
+{"id":"bda-fluid","by":"British Dietetic Association","title":"Fluid (water and drinks) and hydration","for":"How much to drink in a day"},
+{"id":"efsa-caffeine","by":"European Food Safety Authority","title":"Caffeine","for":"400 mg a day for healthy adults, and an espresso"},
+{"id":"nhs-pregnancy-foods","by":"NHS","title":"Foods to avoid in pregnancy","for":"200 mg a day when pregnant, and the caffeine in tea, coffee, cola and energy drinks"},
+{"id":"nhs-sugar","by":"NHS","title":"Sugar: the facts","for":"30 g of free sugars a day"}
+]
+</script>
 
 <script>
 (async function () {
@@ -367,11 +393,13 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   var addDays = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var nice = function (k, o) { return parse(k).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
 
-  // every kind of drink: name, colour, how it's drawn, caffeine (mg per 100 ml) and free sugars (g per 100 ml) from the
-  // NHS's figures (a mug of instant coffee about 100 mg, tea 75 mg, a can of cola 40 mg, an energy drink 80 mg), usual size
+  // every kind of drink: name, colour, how it's drawn, caffeine (mg per 100 ml) and free sugars (g per 100 ml), usual size.
+  // The caffeine is the NHS's (a cup of instant coffee 100 mg, black or green tea 75, a can of cola 40, a 250 ml energy
+  // drink 80) and for an espresso the European Food Safety Authority's (60 ml, 80 mg); a latte is one espresso in milk. Green
+  // tea was counted at under half of that until 22 December 2026, which is the wrong way to be out for somebody pregnant.
   var KINDS = [
     ['water', 'Water', '#1e8fd6', 'glass', 0, 0, 250], ['sparkling', 'Sparkling water', '#4fb6e8', 'bottle', 0, 0, 330],
-    ['tea', 'Tea', '#b5743a', 'mug', 30, 0, 250], ['green', 'Green tea', '#7fae3a', 'mug', 12, 0, 250],
+    ['tea', 'Tea', '#b5743a', 'mug', 30, 0, 250], ['green', 'Green tea', '#7fae3a', 'mug', 30, 0, 250],
     ['coffee', 'Coffee', '#6f4a2f', 'mug', 40, 0, 250], ['espresso', 'Espresso', '#4a2f1d', 'cup', 210, 0, 30],
     ['latte', 'Latte', '#c69c6d', 'mug', 22, 0, 300], ['decaf', 'Decaf coffee', '#8b6a52', 'mug', 1, 0, 250],
     ['choc', 'Hot chocolate', '#7b4a32', 'mug', 2, 7, 250], ['milk', 'Milk', '#8aa0b4', 'glass', 0, 0, 250],
@@ -396,7 +424,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     var y = (33 - 24 * f).toFixed(1);
     return '<svg viewBox="0 0 30 36" aria-hidden="true"><clipPath id="cl' + k + '"><path d="M6 6h18l-2.2 26a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8z"/></clipPath><rect x="0" y="' + y + '" width="30" height="36" fill="' + c + '" opacity=".85" clip-path="url(#cl' + k + ')"/><path d="M6 6h18l-2.2 26a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   }
-  // the glass on Today: it fills in layers, one colour for each drink, in the order you had them (Waterllama's way)
+  // the glass on Today: it fills in layers, one colour for each drink, in the order you had them
   function glass() {
     var wave = function (cls, dy, fill, op) { var d = 'M-80 ' + dy; for (var x = -80; x < 240; x += 40) d += ' q10 -7 20 0 t20 0'; d += ' V230 H-80 Z'; return '<path class="' + cls + '" d="' + d + '" fill="' + fill + '" opacity="' + op + '"/>'; };
     return '<svg viewBox="0 0 150 210" aria-hidden="true"><defs><linearGradient id="wg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="230"></linearGradient>' +
@@ -405,7 +433,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
       '<g clip-path="url(#gc)"><g class="level" style="transform:translateY(204px)">' + wave('wave wave2', 4, 'var(--aqua)', .45) + wave('wave', 8, 'url(#wg)', 1) +
       '<circle cx="50" cy="60" r="3" fill="#fff" opacity=".5"/><circle cx="96" cy="96" r="2" fill="#fff" opacity=".45"/><circle cx="70" cy="140" r="2.5" fill="#fff" opacity=".4"/></g></g>' +
       '<path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z" fill="none" stroke="color-mix(in srgb, var(--deep) 45%, transparent)" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M30 24l9 150" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>' +
+      '<path class="shine" d="M30 24l9 150" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>' +
       [.25, .5, .75].map(function (m) { var y = 196 - m * 172; return '<path d="M118 ' + y.toFixed(1) + 'h10" stroke="color-mix(in srgb, var(--deep) 40%, transparent)" stroke-width="2" stroke-linecap="round"/>'; }).join('') +
       '<g class="done" transform="translate(118 0)" style="display:none"><circle cx="16" cy="16" r="15" fill="#ffc83d"/><path d="M9 16l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
   }
@@ -424,12 +452,13 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   function demo() {
     var now = Date.now(), seed = 11, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }, kinds = ['water', 'water', 'water', 'tea', 'coffee', 'water', 'juice', 'water', 'squash', 'latte', 'water', 'cola', 'sparkling'];
     for (var d = 40; d >= 0; d--) {
+      if (d === 1 || (d > 11 && d < 15)) continue; // yesterday was missed, so its freeze shows; three days off ended the run before
       var day = new Date(now - d * DAY), n = d === 0 ? 4 : 5 + Math.floor(rnd() * 4);
       if (d === 12 || d === 27) n = 3;
       for (var i = 0; i < n; i++) { var t = new Date(day); t.setHours(7 + Math.floor(i * 13 / n), Math.floor(rnd() * 59), 0, 0); if (t.getTime() > now - 10 * MIN) continue; var k = i === 0 ? 'water' : kinds[Math.floor(rnd() * kinds.length)]; if (d < 5 && FIZZ.indexOf(k) >= 0) k = 'water'; S.drinks.push({ id: uid(), t: t.getTime(), ml: k === 'cola' ? 330 : [250, 330, 250, 500, 150][Math.floor(rnd() * 5)], k: k }); }
     }
     S.boost[ymd(new Date(now - 3 * DAY))] = { hot: 1 }; S.boost[ymd(new Date(now - 6 * DAY))] = { ex: 1 };
-    S.ch.waterfirst = { start: ymd(new Date(now - 3 * DAY)) };
+    S.ch.fizzfree = { start: ymd(new Date(now - 3 * DAY)) };
     S.won.push({ id: 'morning', on: ymd(new Date(now - 15 * DAY)) });
   }
 
@@ -440,11 +469,12 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   function idx() { if (!IDX) { IDX = {}; S.drinks.forEach(function (d) { var k = ymd(new Date(d.t)); (IDX[k] = IDX[k] || []).push(d); }); } return IDX; }
   function drinksOn(k) { return idx()[k] || []; }
   function dayTotal(k) { return drinksOn(k).reduce(function (s, d) { return s + d.ml; }, 0); }
-  // today's goal rises on a hot day or after exercise (WaterMinder and Waterllama change it for the weather and activity)
+  // today's goal rises on a hot day or after exercise (500 ml is our own round number: settings says so)
   function goalFor(k) { var b = S.boost[k] || {}; return S.goal + (b.hot ? 500 : 0) + (b.ex ? 500 : 0); }
   function caffeineOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).caf * d.ml / 100; }, 0)); }
   function sugarOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).sug * d.ml / 100; }, 0)); }
-  function streak() { var n = 0, d = new Date(); if (dayTotal(ymd(d)) < goalFor(ymd(d))) d.setDate(d.getDate() - 1); while (dayTotal(ymd(d)) >= goalFor(ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n; }
+  // days in a row with a drink logged; the kit gives one missed day a week a freeze (22 December 2026)
+  function run() { return UI.streak(Object.keys(idx())); }
   function ring(frac, size, w, col) {
     var r = (size - w) / 2, C = 2 * Math.PI * r;
     return '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" style="stroke:var(--fill)" stroke-width="' + w + '"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" style="stroke:' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
@@ -468,8 +498,10 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     checkChallenges();
     var k = today(), tot = dayTotal(k), goal = goalFor(k), f = tot / goal, left = goal - tot, b = S.boost[k] || {};
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    var st = streak(), sk = $('#streak'); sk.hidden = !st; sk.innerHTML = icon('flame') + st + (st === 1 ? ' day' : ' days');
-    $('#num').innerHTML = '<b>' + amtN(tot) + '<small>' + unitL() + '</small></b><span>' + (left > 0 ? amt(left) + ' to go of ' + amt(goal) : 'Goal of ' + amt(goal) + ' reached') + '</span><span class="pct' + (f >= 1 ? ' done' : '') + '">' + Math.round(f * 100) + '%</span>';
+    var r = run(); $('#streak').hidden = !r.total; UI.dots($('#run-dots'), r, { icon: 'flame' });
+    $('#run-n').hidden = !r.n; $('#run-n').innerHTML = icon('flame') + r.n + (r.n === 1 ? ' day' : ' days');
+    // until the first drink of the day the big number is the goal, never a zero (pick A, 21 December 2026)
+    $('#num').innerHTML = !tot ? '<span>Today\'s goal</span><b>' + amtN(goal) + '<small>' + unitL() + '</small></b><span>Tap a glass to start</span>' : '<b>' + amtN(tot) + '<small>' + unitL() + '</small></b><span>' + (left > 0 ? amt(left) + ' to go of ' + amt(goal) : 'Goal of ' + amt(goal) + ' reached') + '</span><span class="pct' + (f >= 1 ? ' done' : '') + '">' + Math.round(f * 100) + '%</span>';
     $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(500) + '</small></button>'; }).join('');
     $$('#boost [data-b]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-b'), cur = Object.assign({}, S.boost[k] || {}); if (cur[id]) delete cur[id]; else cur[id] = 1; if (Object.keys(cur).length) S.boost[k] = cur; else delete S.boost[k]; save(); renderHome(); UI.toast('Today\'s goal: ' + amt(goalFor(k))); }; });
     paintGlass();
@@ -477,7 +509,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     $$('#cups [data-cup]').forEach(function (bt) { bt.onclick = function () { addDrink(S.cups[+bt.getAttribute('data-cup')], 'water', bt); }; });
     renderUsual(); renderNut(k); renderChNow();
     var list = drinksOn(k).slice().sort(function (a, b2) { return b2.t - a.t; });
-    $('#d-s').textContent = list.length + (list.length === 1 ? ' drink' : ' drinks');
+    $('#d-s').textContent = list.length ? list.length + (list.length === 1 ? ' drink' : ' drinks') : '';
     var addRow = '<button class="wa-row" type="button" id="add-other"><span class="ic" style="--dc:var(--deep)">' + icon('add') + '</span><span class="m"><b>Another drink</b><small>Tea, coffee, juice, any size</small></span></button>';
     $('#list').innerHTML = addRow + list.map(function (d) { var T = kind(d.k); return '<div class="ui-swipe wa-sw" data-id="' + d.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row wa-row" type="button" data-d="' + d.id + '"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(d.ml) + (T.caf ? ', ' + Math.round(T.caf * d.ml / 100) + ' mg caffeine' : '') + '</small></span><time>' + hm(d.t) + '</time></button></div>'; }).join('');
     $('#add-other').onclick = function () { openDrink(null); };
@@ -485,7 +517,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     $$('#list .wa-sw').forEach(function (w) { UI.swipeRow(w, function () { removeDrink(w.getAttribute('data-id')); }); });
     fitGlass();
   }
-  // your usual drinks, one tap each (Water Reminder's recent drinks): the kinds and sizes you have most, other than your cups
+  // your usual drinks, one tap each: the kinds and sizes you have most, other than your cups
   function renderUsual() {
     var count = {}, from = Date.now() - 30 * DAY;
     S.drinks.forEach(function (d) { if (d.t < from || (d.k === 'water' && S.cups.indexOf(d.ml) >= 0)) return; var key = d.k + ':' + d.ml; count[key] = (count[key] || 0) + 1; });
@@ -493,7 +525,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     $('#usual').innerHTML = top.length ? '<div class="wa-sh wa-sh2"><h3>Your usual</h3></div><div class="wa-usual">' + top.map(function (x) { var p = x.split(':'), T = kind(p[0]); return '<button type="button" class="wa-us" data-k="' + p[0] + '" data-ml="' + p[1] + '" style="--dc:' + T.c + '"><span class="ic">' + cupArt(p[0], .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(+p[1]) + '</small></span>' + icon('add') + '</button>'; }).join('') + '</div>' : '';
     $$('#usual [data-k]').forEach(function (bt) { bt.onclick = function () { addDrink(+bt.getAttribute('data-ml'), bt.getAttribute('data-k'), bt); }; });
   }
-  // caffeine and sugar from today's drinks (Water Reminder's nutrition), against the NHS's limits
+  // caffeine and sugar from today's drinks, against the limits in Sources
   function renderNut(k) {
     var caf = caffeineOn(k), sug = sugarOn(k), el = $('#nut');
     if ((!caf && !sug) || !nutOn()) { el.innerHTML = ''; return; }
@@ -505,7 +537,9 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     var k = today(), list = drinksOn(k).filter(function (d) { var T = kind(d.k); return T.caf || T.sug; }).sort(function (a, b) { return a.t - b.t; });
     $('#nut-body').innerHTML = '<div class="wa-nutfigs"><div><b>' + caffeineOn(k) + ' mg</b><span>Caffeine today</span></div><div><b>' + sugarOn(k) + ' g</b><span>Sugar from drinks</span></div></div>' +
       (list.length ? '<div class="wa-list" style="margin:16px 0 0">' + list.map(function (d) { var T = kind(d.k), c = Math.round(T.caf * d.ml / 100), s = Math.round(T.sug * d.ml / 100); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + ', ' + amt(d.ml) + '</b><small>' + [c ? c + ' mg caffeine' : '', s ? s + ' g sugar' : ''].filter(Boolean).join(', ') + '</small></span><time>' + hm(d.t) + '</time></div>'; }).join('') + '</div>' : '') +
-      '<p class="ui-footnote" style="margin:16px 0 0">The NHS suggests adults keep caffeine under 400 mg a day, and under 200 mg if you\'re pregnant. Free sugars should be no more than 30 g a day for adults, and fruit juice and smoothies no more than 150 ml a day in total. Amounts here are averages: drinks vary.</p>';
+      '<p class="ui-footnote" style="margin:16px 0 0">An estimate from average amounts: drinks vary, and squash is counted as no added sugar. Up to 400 mg of caffeine a day is not a worry for healthy adults, says the European Food Safety Authority. If you\'re pregnant, the NHS says no more than 200 mg. For sugar, the NHS says adults should have no more than 30 g of free sugars a day, and no more than 150 ml of fruit juice and smoothies. Not medical advice.</p>' +
+      '<button class="wa-srcb" type="button" data-srcs>Sources</button>';
+    $('#nut-body [data-srcs]').onclick = openSources;
     UI.sheet('sh-nut');
   }
   // A page fits or scrolls by a real amount, never a few points (16 December: a third drink made today's page give by
@@ -516,21 +550,23 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     clearTimeout(fitT);
     fitT = setTimeout(function () {
       var sc = $('#home .ui-scroll'), g = $('#glass'); if (!sc || !g || !sc.offsetParent) return;
-      var full = Math.min(150, innerWidth * 0.38), now = g.getBoundingClientRect().width || full;
+      var full = innerHeight < 700 ? 108 : Math.min(150, innerWidth * 0.38), now = g.getBoundingClientRect().width || full;
       var over = sc.scrollHeight - sc.clientHeight + (full - now) * 1.4;
-      var w = over > 0 && over < 60 ? Math.max(96, Math.floor(full - over / 1.4 - 2)) : 0;
+      var w = over > 0 && over < 60 ? Math.max(Math.min(96, full), Math.floor(full - over / 1.4 - 2)) : 0;
       if (Math.abs((w || full) - now) > 0.5) g.style.width = w ? w + 'px' : '';
     }, 120);
   }
   window.addEventListener('resize', fitGlass);
   function addDrink(ml, k, btn) {
-    var day = today(), before = dayTotal(day), d = { id: uid(), t: Date.now(), ml: ml, k: k };
-    S.drinks.push(d); save();
+    var day = today(), before = dayTotal(day), was = run(), d = { id: uid(), t: Date.now(), ml: ml, k: k };
+    S.drinks.push(d); save(); reached(was);
     if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); dropFrom(btn, kind(k).c); }
     renderHome();
     var after = dayTotal(day), caf = caffeineOn(day);
     UI.toast(before < goalFor(day) && after >= goalFor(day) ? 'Goal reached. Well done.' : nutOn() && S.caff && kind(k).caf && caf > S.caff ? 'That\'s ' + caf + ' mg of caffeine today, over ' + S.caff + ' mg' : '+' + amt(ml) + ' ' + kind(k).name.toLowerCase(), { undo: function () { S.drinks = S.drinks.filter(function (x) { return x !== d; }); save(); renderHome(); } });
   }
+  // the small sheet at 3, 7, 30 and 100 days in a row, once each
+  function reached(was) { if (UI.on('streak')) UI.milestone(was, run(), { icon: 'flame' }); }
   // a drop falls from the cup into the glass
   function dropFrom(btn, col) {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -573,7 +609,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     var t = new Date($('#dk-when').value).getTime(); if (!isFinite(t)) t = Date.now();
     if (t > Date.now() + MIN) { UI.need('#dk-when', 'That is in the future'); return; }
     if (DK.d) { DK.d.k = DK.k; DK.d.ml = Math.round(DK.ml); DK.d.t = t; save(); UI.close('sh-drink'); renderHome(); if (UI.top() === 'hist') renderHist(); UI.toast('Saved'); return; }
-    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { S.drinks.push({ id: uid(), t: t, ml: Math.round(DK.ml), k: DK.k }); save(); renderHome(); UI.toast('Added at ' + hm(t)); }
+    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { var was = run(); S.drinks.push({ id: uid(), t: t, ml: Math.round(DK.ml), k: DK.k }); save(); renderHome(); UI.toast('Added at ' + hm(t)); reached(was); }
   };
   $('#dk-del').onclick = function () { var id = DK.d.id; UI.close('sh-drink'); removeDrink(id); };
 
@@ -583,11 +619,11 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   function renderHist() {
     var all = S.drinks, days = {}; all.forEach(function (d) { var k = ymd(new Date(d.t)); days[k] = (days[k] || 0) + d.ml; });
     var keys = Object.keys(days), hit = keys.filter(function (k) { return days[k] >= goalFor(k); }).length;
-    var best = 0, run = 0, d = new Date(); d.setDate(d.getDate() - 400); for (var i = 0; i <= 400; i++) { var k = ymd(d); if ((days[k] || 0) >= goalFor(k)) { run++; best = Math.max(best, run); } else if (k !== ymd()) run = 0; d.setDate(d.getDate() + 1); }
+    var r = run(), two = UI.on('streak') ? [[r.n, r.n === 1 ? 'day in a row' : 'days in a row'], [r.best, 'best run']] : [[keys.length, keys.length === 1 ? 'day logged' : 'days logged'], [hit, 'days at your goal']];
     var last30 = 0, n30 = 0; for (var j = 0; j < 30; j++) { var v = days[ymd(new Date(Date.now() - j * DAY))]; if (v) { last30 += v; n30++; } }
     $('#h-sub').textContent = keys.length ? 'Goal reached on ' + hit + ' of ' + keys.length + ' days' : 'Your days show here';
-    $('#h-figs').innerHTML = '<div class="wa-fig"><b>' + streak() + '</b><span>days in a row</span></div><div class="wa-fig"><b>' + best + '</b><span>best run</span></div><div class="wa-fig"><b>' + (n30 ? amtN(last30 / n30) : '–') + '</b><span>' + unitL() + ' a day, 30 days</span></div>';
-    // each day's bar made of what you drank (WaterMinder's colours)
+    $('#h-figs').innerHTML = two.map(function (x) { return '<div class="wa-fig"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '<div class="wa-fig"><b>' + (n30 ? amtN(last30 / n30) : '–') + '</b><span>' + unitL() + ' a day, 30 days</span></div>';
+    // each day's bar made of what you drank, in each drink's colour
     var items = [], sum = 0, used = {};
     for (var w = HV.n - 1; w >= 0; w--) {
       var dd = new Date(Date.now() - w * DAY), tk = ymd(dd), per = {}, tv = 0;
@@ -596,7 +632,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
       items.push({ label: HV.n === 7 ? (w === 0 ? 'Today' : dd.toLocaleDateString('en-GB', { weekday: 'short' })) : String(dd.getDate()), v: S.unit === 'oz' ? tv / OZ : tv, parts: KINDS.filter(function (x) { return per[x[0]]; }).map(function (x) { return { v: per[x[0]], color: x[2] }; }) });
     }
     UI.bars($('#h7'), { items: items, goal: S.unit === 'oz' ? S.goal / OZ : S.goal, goalLabel: 'Goal', fmt: function (v) { return Math.round(v) + ' ' + unitL(); }, height: 130, every: HV.n === 7 ? 1 : 5 });
-    $('#h7-lg').innerHTML = KINDS.filter(function (x) { return used[x[0]]; }).slice(0, 6).map(function (x) { return '<span><i style="background:' + x[2] + '"></i>' + esc(x[1]) + '</span>'; }).join('');
+    var lg = KINDS.filter(function (x) { return used[x[0]]; }).slice(0, 6); $('#h7-lg').classList.toggle('two', lg.length === 4);
+    $('#h7-lg').innerHTML = lg.map(function (x) { return '<span><i style="background:' + x[2] + '"></i>' + esc(x[1]) + '</span>'; }).join('');
     $('#h7-s').textContent = 'About ' + amtN(sum / HV.n) + ' ' + unitL() + ' a day';
     renderCal(days);
     // caffeine a day, against your limit
@@ -620,7 +657,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   $('#m-prev').onclick = function () { M.setMonth(M.getMonth() - 1); renderHist(); };
   $('#m-next').onclick = function () { var now = new Date(); if (M.getFullYear() === now.getFullYear() && M.getMonth() === now.getMonth()) return; M.setMonth(M.getMonth() + 1); renderHist(); };
 
-  /* ---------- challenges (Waterllama's and WaterMinder's): a few days of one small change ---------- */
+  /* ---------- challenges: a few days of one small change ---------- */
   var CH = [
     { id: 'habit21', name: '21-day habit', sub: 'Reach your goal 21 days in a row', days: 21, art: 'drop' },
     { id: 'morning', name: 'Morning glass', sub: 'A drink before 9am, 10 days running', days: 10, art: 'sun' },
@@ -701,30 +738,26 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     $$('#s-caff [data-c]').forEach(function (b) { var on = +b.getAttribute('data-c') === S.caff; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = function () { S.caff = +b.getAttribute('data-c'); save(); renderSet(); renderHome(); }; });
   }
   var GL = 2000;
-  $('#s-goal').onclick = function () { GL = S.goal; $('#gl-kg').value = S.prof.kg || ''; paintGoal(); calcGoal(false); UI.sheet('sh-goal'); };
+  $('#s-goal').onclick = function () { GL = S.goal; paintGoal(); UI.sheet('sh-goal'); };
   function paintGoal() {
     $('#gl-amt').innerHTML = amtN(GL) + '<small>' + unitL() + '</small>';
     $('#gl-pre').innerHTML = [1500, 2000, 2500, 3000].map(function (v) { return '<button class="ui-chip' + (GL === v ? ' on' : '') + '" type="button" data-g="' + v + '">' + amt(v) + '</button>'; }).join('');
     $$('#gl-pre [data-g]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-g'); paintGoal(); }; });
-    $$('#gl-act [data-a]').forEach(function (b) { var on = +b.getAttribute('data-a') === (S.prof.act || 0); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    $('#gl-adv').innerHTML = ADVISED.map(function (x) { return '<button class="ui-chip' + (GL === x[1] ? ' on' : '') + '" type="button" data-adv="' + x[1] + '">' + x[0] + ', ' + amt(x[1]) + '</button>'; }).join('');
+    $$('#gl-adv [data-adv]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-adv'); paintGoal(); }; });
   }
-  // from their weight and how active they are: about 33 ml a kg, more for activity (Waterllama and WaterMinder ask the same)
-  function calcGoal(use) {
-    var kg = parseFloat($('#gl-kg').value), c = $('#gl-calc');
-    if (!(kg >= 25 && kg <= 250)) { c.hidden = true; return; }
-    var ml = Math.max(1500, Math.min(4000, Math.round((kg * 33 + (S.prof.act || 0) * 350) / 50) * 50));
-    S.prof.kg = kg; if (use) { GL = ml; paintGoal(); }
-    c.hidden = false; c.textContent = 'About ' + amt(ml) + ' a day, a common rule of thumb (around 33 ml per kg, plus some for exercise). On hot days, tap Hot day on Today.';
-  }
+  // what dietitians say drinks should come to in a day: the British Dietetic Association's averages (1,600 ml for women and
+  // 2,000 for men from 14 up, 300 more when pregnant, 600 to 700 more when breastfeeding). It was a sum of 33 ml for each
+  // kilo with more for exercise until 22 December 2026, and no health body we could find says that sum. A weight typed in for
+  // it stays where it was saved and is not used.
+  var ADVISED = [['Women', 1600], ['Men', 2000], ['Pregnant', 1900], ['Breastfeeding', 2200]];
   $('#gl-m').innerHTML = icon('minus'); $('#gl-p').innerHTML = icon('add');
   $('#gl-m').onclick = function () { GL = Math.max(1000, GL - 100); paintGoal(); };
   $('#gl-p').onclick = function () { GL = Math.min(5000, GL + 100); paintGoal(); };
-  $('#gl-kg').addEventListener('input', function () { calcGoal(true); });
-  $$('#gl-act [data-a]').forEach(function (b) { b.onclick = function () { S.prof.act = +b.getAttribute('data-a'); paintGoal(); calcGoal(true); }; });
   $('#gl-cancel').onclick = function () { UI.close('sh-goal'); };
   $('#gl-save').onclick = function () { S.goal = GL; save(); UI.close('sh-goal'); renderSet(); renderHome(); UI.toast('Goal: ' + amt(GL)); };
   $('#s-cups').onclick = function () {
-    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ml</span><input class="ui-input" type="number" inputmode="numeric" min="25" max="2000" data-cp="' + i + '" value="' + Math.round(ml) + '">'; }).join('');
+    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ml</span><input enterkeyhint="done" class="ui-input" type="number" inputmode="numeric" min="25" max="2000" data-cp="' + i + '" value="' + Math.round(ml) + '">'; }).join('');
     UI.sheet('sh-cups');
   };
   $('#cp-cancel').onclick = function () { UI.close('sh-cups'); };
@@ -741,6 +774,19 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     var old = JSON.parse(JSON.stringify(S)); S.drinks = []; S.boost = {}; S.ch = {}; S.won = []; save(); renderSet(); renderHome();
     UI.toast('Everything deleted', { ms: 6000, undo: function () { S = old; save(); renderSet(); renderHome(); } });
   };
+
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is added up from what you log. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
+  }
+  $('#s-src').onclick = openSources; $$('[data-srcs]').forEach(function (b) { b.onclick = openSources; });
 
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });

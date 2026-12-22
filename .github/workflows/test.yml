@@ -1,0 +1,121 @@
+# The whole test (tests/part.sh), its parts side by side on GitHub's own Linux machines: about half an hour, where one small machine needs half
+# a day (22 December 2026). It costs nothing, because this repository is public. It runs on the branch "try" only: a version is pushed there
+# first, and goes to main once every part has passed. What each part said, and the list of our own apps' pages that passed, come back on the
+# branch test-results, because a run's own log cannot be read without signing in to GitHub.
+#
+# Nothing here has a key, and nothing here reaches our live app or our server: every test stands in for them.
+name: The whole test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [try]
+
+permissions:
+  contents: write # only to put what came of it on the branch test-results
+
+concurrency:
+  group: the-whole-test
+  cancel-in-progress: true # a newer try makes the one before it worthless
+
+env:
+  PLAYWRIGHT: 1.63.0 # the one the tests are written with
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The web link's pages, the iPhone app's, and our own apps with the kit in them
+        run: |
+          npm run build
+          VITE_NATIVE=1 npx vite build --logLevel warn --outDir dist-ios --emptyOutDir
+          bash scripts/kit-build.sh
+          tar -czf built.tgz dist dist-ios kit/out
+      - uses: actions/upload-artifact@v5
+        with:
+          name: built
+          path: built.tgz
+          retention-days: 3
+      - id: parts
+        run: echo "parts=$(bash tests/part.sh --cloud | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+
+  part:
+    needs: build
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false # every fault there is, not only the first
+      matrix:
+        part: ${{ fromJSON(needs.build.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # some of them open what an older version made
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with:
+          name: built
+      - run: tar -xzf built.tgz
+      - name: The two browsers, and letters as wide as an iPhone's
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq fonts-inter
+          pip install -q "playwright==$PLAYWRIGHT" pillow numpy
+          python3 -m playwright install --with-deps chromium webkit
+      - name: ${{ matrix.part }}
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir -p said
+          t=$SECONDS
+          bash tests/part.sh "$PART" > "said/$PART.txt" 2>&1 && echo passed > "said/$PART.how" || echo "did NOT pass" > "said/$PART.how"
+          echo "$((SECONDS - t)) seconds" >> "said/$PART.how"
+          cp tests/apps-pass.json "said/$PART.pass.json"
+          tail -c 6000 "said/$PART.txt"
+          grep -q '^passed' "said/$PART.how"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: said-${{ matrix.part }}
+          path: said
+          retention-days: 7
+
+  results:
+    needs: part
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: said-*
+          path: said
+          merge-multiple: true
+      - name: Put it all on the branch test-results
+        run: |
+          python3 scripts/test-results.py said out
+          cd out
+          git init -q -b test-results
+          git config user.name "The whole test"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "What came of ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:test-results
+          cat summary.txt

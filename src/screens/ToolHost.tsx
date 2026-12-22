@@ -1,11 +1,14 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
 import { ClockInk, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport, useHidden } from '../lib/report';
-import { ours } from '../lib/host';
+import { mayRemind, ours } from '../lib/host';
 import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, saveAppHtml, takeAsk, undoApp } from '../lib/make';
+import { drawn, isPlan, keptAs, planRemind, useKept } from '../lib/plans';
+import { sortOf } from '../lib/kinds';
+import { match } from '../lib/match';
 import { featuresOf, offOf, withOff } from '../lib/features';
 import { read, remove, useStore, write } from '../lib/store';
 import { keep, withoutName } from '../lib/keep';
@@ -22,6 +25,7 @@ import { CareWords } from './Builder';
 import { useCalmFrame } from './Journey';
 import { AiMade } from '../pieces/AiMade';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
+import { Lockable } from './Locked';
 import { SafeWords } from './Safe';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
@@ -44,7 +48,16 @@ const sideOf = (html: string) => {
   return n >= 12 && n <= 24 ? n : 16;
 };
 
+/** PAY: one of their apps, or the page in its place while it is locked (screens/Locked.tsx, 22 December 2026). */
 export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
+  return (
+    <Lockable tool={tool}>
+      <OpenTool tool={tool} route={route} />
+    </Lockable>
+  );
+}
+
+function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [fix, setFix] = useState(false);
@@ -411,7 +424,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   // above it wears the app's own background and text colour, so it reads as the top of their app rather than a strip laid
   // over it, while its buttons keep Everything's shapes and places (0.21, Julian, 13 December: the black or white bar
   // "stands out kind of weirdly"). The phone's own top bar takes the app's colour too while it is open.
-  const html = useStore<string>('app:' + tool.id, appHtml(tool.id));
+  const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
+  const html = drawn(stored);
   // What the app really shows at its top (reported by the frame: its own page colour, dark mode included), else its note.
   // In the iPhone app it opens in the colour it had the last time, light or dark, so it never changes a moment after (22 December 2026).
   const [tops] = useState(() => (NATIVE ? read<Record<string, string>>('app-top:' + tool.id, {}) : {}));
@@ -433,7 +447,13 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const canAsk = canChange && !(STORE && ours(html));
   // Switched off for everyone (lib/off.ts): the app shows a line in its place (AppFrame.tsx), and can be removed or reported
   // but not changed, because a changed app is another page, which the list does not know.
-  const shut = appIsOff(tool, html, useStore<AppsOff>(OFF_KEY, null));
+  const shut = appIsOff(tool, stored, useStore<AppsOff>(OFF_KEY, null));
+  // May the phone offer a daily reminder? Its kind says (lib/brings.ts). A described app holds no word of its kind, so its wish does.
+  const daily = useMemo(() => {
+    if (!NATIVE || !isPlan(stored)) return NATIVE && mayRemind(html);
+    const near = match(wish);
+    return planRemind(near.sure ? near.ids[0] : '', sortOf({ kind: '', sort: '' }, wish));
+  }, [stored, html, wish]);
   const apInk = apBg ? inkOn(apBg) : '';
   useThemeColour(apBg);
   useCalmFrame();
@@ -448,6 +468,22 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
     holdAsk(tool.id, idea);
     go('make', { edit: tool.id, k: uid() });
   };
+  /** Puts the version before the last change back, from whichever sheet is open. Nothing where there is none. */
+  const undoRow = (close: () => void) =>
+    prevHtml(tool.id) ? (
+      <Slab
+        size="lg"
+        className="hb-undo"
+        onClick={() => {
+          undoApp(tool.id);
+          close();
+          track('app_undo', {});
+          toast('Put back. Undo again to return');
+        }}
+      >
+        <I.undo /> Undo the last change
+      </Slab>
+    ) : null;
   // The home bar (0.43, Julian, 15 December): one capsule of glass floating at the top right, over the app itself, so
   // there is no strip of its own with empty space beside it, and nothing changes colour as the app scrolls under it.
   // A page that leaves room for it (every ready-made app, and AI apps that say so) runs from the top; an older page
@@ -582,7 +618,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               <I.undo /> Undo the last change
             </Slab>
           )}
-          {NATIVE && (
+          {NATIVE && (rem || daily) && (
             <Slab
               size="lg"
               onClick={() => {
@@ -657,18 +693,20 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         placeholder="Say it in your own words. For example: make it brighter, add a weekly chart, let me sort by date."
         maxLength={600}
         multiline
-        cta={STORE ? 'Change it' : 'Rewrite it'}
+        cta={STORE || isPlan(stored) ? 'Change it' : 'Rewrite it'}
         dictate
         note={
           STORE
             ? 'Your words and the app go to Claude, which makes the change. What you saved in it is not sent and stays as it is. You can undo the change.'
+            : isPlan(stored)
+            ? 'This goes to our AI, which makes the change. What you saved in it is not sent and stays as it is. You can undo the change.'
             : 'This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change.'
         }
         extra={
           ideas.length > 0 || prevHtml(tool.id) ? (
             <div className="ap-idealist">
               {ideas.length > 0 && <p className="ap-ideas-h">Or tap an idea</p>}
-              {ideas.map((x, i) => (
+              {(prevHtml(tool.id) ? ideas.slice(0, 2) : ideas).map((x, i) => (
                 // A ready-made app's ideas are what they asked for while it was made, their own words among them; the rest are the AI's.
                 <Slab key={x} size="lg" className="hb-idea" data-own={modelIdOf(html) ? '' : undefined} onClick={() => (setChange(false), addIdea(x, i))}>
                   <LineIcon name="bulb" size={20} /> {x}
@@ -686,21 +724,9 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
                   Hide these ideas
                 </button>
               )}
-              {/* Undo here only when there are no ideas, so the sheet always fits; the gear's sheet always has it. */}
-              {ideas.length === 0 && !!prevHtml(tool.id) && (
-                <Slab
-                  size="lg"
-                  className="hb-undo"
-                  onClick={() => {
-                    undoApp(tool.id);
-                    setChange(false);
-                    track('app_undo', {});
-                    toast('Put back. Undo again to return');
-                  }}
-                >
-                  <I.undo /> Undo the last change
-                </Slab>
-              )}
+              {/* Always here: on the web link the gear opens the app's own settings, so somebody whose app had ideas could not find
+                  it (22 December 2026). Beside it stand two ideas at most, so that the sheet still fits the smallest phone. */}
+              {undoRow(() => setChange(false))}
             </div>
           ) : undefined
         }
@@ -731,7 +757,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
                       const now = appHtml(tool.id);
                       const was = offOf(now);
                       saveAppHtml(tool.id, withOff(now, v ? was.filter((x) => x !== f.id) : [...was, f.id]));
-                      track('app_part', { id: f.id, on: v });
+                      track('app_part', { model: modelIdOf(html) || 'ai', id: f.id, on: v });
                       toast(v ? f.label + ' is in' : f.label + ' is out');
                     }}
                   />
@@ -744,6 +770,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               <LineIcon name="pencil" size={20} /> Something else? Say what to change
             </Slab>
           )}
+          {!STORE && undoRow(() => setPartsOpen(false))}
           {tour && (
             <button type="button" className="ap-tips-again" onClick={() => (setPartsOpen(false), tipsAgain())}>
               Show the tips again
@@ -759,7 +786,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           </div>
         </Sheet>
       )}
-      {!STORE && <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={ownName(tool) ? tool.o.given || '' : tool.name} body={() => withKit(withoutName(tool, appHtml(tool.id)).html)} />}
+      {!STORE && <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={ownName(tool) ? tool.o.given || '' : tool.name} body={() => withKit(withoutName(tool, keptAs(tool.id)).html)} />}
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );

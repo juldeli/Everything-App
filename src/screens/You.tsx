@@ -14,7 +14,7 @@ import { markStyle, useLook } from './Home';
 import { RestoreRow, StoreRows } from './YouStore';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
-import { payOn, usePlan } from '../lib/plan';
+import { PAYS, payOn, usePlan } from '../lib/plan';
 
 const ICON = import.meta.env.BASE_URL + 'icon-192.png';
 
@@ -73,17 +73,20 @@ export function You() {
             </button>
           )}
         </div>
-        {payOn() && (
-          <div className="y-group">
-            <button type="button" className="y-row y-link" onClick={() => go('pay', { w: 'plan' })}>
-              <span className="y-ico" style={{ ['--t' as string]: '#ff9500' }}><LineIcon name="star" size={18} /></span>
-              <span className="r-main"><span className="r-title">Your plan</span></span>
-              <span className="y-val">{planName}</span>
-              <I.next />
-            </button>
-            {STORE && <RestoreRow />}
-          </div>
-        )}
+        {/* A question with two answers, so that the iPhone app leaves all of it out until plans are on (lib/plan.ts, PAYS). */}
+        {PAYS
+          ? payOn() && (
+              <div className="y-group">
+                <button type="button" className="y-row y-link" onClick={() => go('pay', { w: 'plan' })}>
+                  <span className="y-ico" style={{ ['--t' as string]: '#ff9500' }}><LineIcon name="star" size={18} /></span>
+                  <span className="r-main"><span className="r-title">Your plan</span></span>
+                  <span className="y-val">{planName}</span>
+                  <I.next />
+                </button>
+                {STORE && <RestoreRow />}
+              </div>
+            )
+          : null}
         {STORE ? <StoreRows /> : <WebRows />}
       </div>
     </div>

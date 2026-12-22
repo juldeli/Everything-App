@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -28,6 +28,9 @@ const previewHtml = (): Plugin => ({
 // or dormant). The switches a link can carry are left out by src/config.ts (LINK); this does the rest, and
 // scripts/ios-check.mjs fails if any of it comes back.
 const native = process.env.VITE_NATIVE === '1';
+// Which way a new app is made (DESIGN in src/config.ts, 22 December 2026): a page the AI writes, or a description it writes and we
+// draw. In the iPhone app the other way is left out, so it is written into every build in full, never left to be worked out.
+const design = process.env.VITE_DESIGN === 'plan' ? 'plan' : 'code';
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
  *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films of
  *  the three first screens on trial (src/lib/first.ts), until one of them is chosen. */
@@ -45,6 +48,9 @@ const iphoneApp = (): Plugin => {
     // The older builder (tools made by tapping) is the web link's. Its lists work themselves out as they load, which would keep
     // them in this app though nothing here reads them: a file of these that nothing uses is left out whole.
     transform: (code, id) => (/\/src\/(?:recipe|pieces)\/[\w-]+\.tsx?$/.test(id.split('?')[0]) ? { code, map: null, moduleSideEffects: false } : undefined),
+    // An app that makes no apps from descriptions has nothing in it that draws one (DESIGN in src/config.ts, 22 December 2026): not the
+    // checker, and not the engine it brings (kit/plan). In its place is this, which nothing there calls.
+    load: (id) => (design === 'code' && /\/src\/lib\/planapp\.ts$/.test(id) ? "export const PLAN_FONTS = [];\nexport const planApp = () => ({ ok: false, why: '', notes: [] });\n" : undefined),
     transformIndexHtml: (html) => html.replace(/\s*<link rel="manifest"[^>]*>/, ''),
     // Vite copies public/ before it writes the app, so by now they are there to take out. Only ever in a build.
     writeBundle() {
@@ -53,13 +59,54 @@ const iphoneApp = (): Plugin => {
   };
 };
 
+// VITE_SELFTEST=1 (with VITE_NATIVE=1) builds the self-test in place of the app: this same page and this same build, with the first line
+// of its code swapped for tests/ios/selftest.tsx, which says what it is (22 December 2026, row 1.10 of tests/launch.md). Only
+// scripts/selftest-build.mjs asks for it. Never in a release: scripts/ios-check.mjs fails when this is set, or finds any of it.
+const selftest = process.env.VITE_SELFTEST === '1';
+const selfTest = (): Plugin => ({
+  name: 'self-test',
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('/src/main.tsx', '/tests/ios/selftest.tsx').replace('<title>Everything</title>', '<title>Seal test</title>') },
+});
+
+/** Notes and names in what is written into a mini app as text: a build takes the notes out of our own code, and leaves text as it
+ *  is. In the iPhone app (22 December 2026, rows 4.3 and 9.4 of tests/launch.md)
+ *  - the design kit (kit/v1), what draws an app from its description (kit/plan), the tips and the checks of a page come without their
+ *    notes, some of which name people and apps;
+ *  - each of our 32 pages comes without the one line that names the apps it was measured against, and without the companies' names
+ *    it only matches typed words with ("uber" in a cost, "tiktok" in a habit to quit). The same for our two lists of what people
+ *    type on the first screen and the shelf (src/lib/first-words.ts, src/lib/match.ts).
+ *  Nothing on a screen changes. Such a page is still known as ours: src/lib/ours-list.ts holds both. scripts/ios-check.mjs fails
+ *  when a name comes back, or when any code went with the notes. */
+const MATCHED = /\|(?:juul|elf \?bar|insta|tiktok|snapchat|youtube|twitter|reddit|netflix|spotify|disney|uber|airbnb)(?=[|/)])/g;
+const TYPED = /, (?:netflix|spotify|disney|amazon prime|prime video|apple music|youtube premium|rocket money|rooster money|duolingo|couch to 5k|c25k|instagram|tiktok|snapchat|facebook|youtube)(?=[,'])|\|\\b(?:tiktok|instagram|netflix|spotify|headspace)\\b|\|tiktok(?=\))/g;
+const noNotes = (code: string): string => code.replace(/^[ \t]*(?:\/\/[^\n]*|\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*)\n/gm, '');
+const withoutNames = (file: string, text: string): string =>
+  file.endsWith('.html') ? text.replace(/\nMODEL:[^\n]*-->/, '\n-->').replace(MATCHED, '') : file.endsWith('.css') ? text.replace(/\/\*[\s\S]*?\*\//g, ' ') : noNotes(text);
+const nameless = (): Plugin => ({
+  name: 'nameless',
+  enforce: 'pre', // before vite's own reading of ?raw
+  load(id) {
+    const [file, how] = id.split('?');
+    if (how !== 'raw' || !/\/(?:kit\/models\/[\w-]+\.html|kit\/(?:v1|plan)\/[\w-]+\.(?:css|js)|src\/lib\/tour-run\.js)$/.test(file)) return;
+    return { code: `export default ${JSON.stringify(withoutNames(file, readFileSync(file, 'utf8')))}`, moduleType: 'js' };
+  },
+  transform(code, id) {
+    const file = id.split('?')[0];
+    if (/\/src\/lib\/(?:laws|fussy|walk|lint)\.ts$/.test(file)) return { code: noNotes(code), map: null };
+    if (/\/src\/lib\/(?:match|first-words)\.ts$/.test(file)) return { code: code.replace(TYPED, ''), map: null };
+  },
+});
+
 /** The tracking library. In the preview, a stand-in. In the iPhone app, its maker's own build that cannot fetch a script from
  *  their site: the usual one fetches its screen recorder, and Apple does not allow code that arrives after its review. */
 const posthog = preview ? fileURLToPath(new URL('./src/lib/ph-stub.ts', import.meta.url)) : 'posthog-js/no-external';
 
 export default defineConfig({
   base: './',
-  plugins: [react(), ...(process.env.SINGLE ? [viteSingleFile()] : []), ...(preview ? [previewHtml()] : []), ...(native ? [iphoneApp()] : [])],
+  define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(design) },
+  plugins: [react(), ...(process.env.SINGLE ? [viteSingleFile()] : []), ...(preview ? [previewHtml()] : []), ...(native ? [nameless(), iphoneApp()] : []), ...(selftest ? [selfTest()] : [])],
+  // The self-test needs none of the pictures, films and pages in public/.
+  publicDir: selftest ? false : 'public',
   resolve: preview ? { alias: { 'posthog-js': posthog } } : native ? { alias: [{ find: /^posthog-js$/, replacement: posthog }] } : undefined,
   build: { target: 'es2022', chunkSizeWarningLimit: 900 },
 });

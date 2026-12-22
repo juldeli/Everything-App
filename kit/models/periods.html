@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- NAME: Period Tracker
-IDEA: When your next period is due, your fertile days, and how you feel through your cycle.
+IDEA: When your next period is due, and how you feel through your cycle.
 SHORT: Know when your period's due
 PALETTE: #fff4f6, #e5446d, #ffffff, #2b1520, #7c5cf0
 MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
@@ -23,14 +23,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 {
 "id": "fert",
 "label": "Fertile window",
-"say": "Your likely fertile days and ovulation, marked",
+"say": "Estimated fertile days, once you switch them on in Settings",
 "icon": "leaf",
 "hide": ".ui-row:has([data-sw=fert])"
 },
 {
 "id": "phase",
 "label": "Your phase explained",
-"say": "What this part of your cycle means for you",
+"say": "What usually happens in this part of your cycle",
 "icon": "note",
 "hide": "#phase"
 },
@@ -44,7 +44,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 {
 "id": "temp",
 "label": "Temperature",
-"say": "Track your basal body temperature",
+"say": "Your temperature each morning, as a line",
 "icon": "sun",
 "hide": ".ui-row:has([data-sw=bbt])"
 }
@@ -78,7 +78,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-wd.fert span { color: color-mix(in oklab, var(--fert) 72%, var(--ink)); background: var(--fert-soft); }
 .pd-wd.ovu span { color: #fff; background: var(--ovu); }
 .pd-wd.today span::after { content: ""; position: absolute; bottom: -7px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
-.pd-wd.logged span i { position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
+.pd-wd.logged span i { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
 
 /* the cycle ring */
 .pd-hero { position: relative; display: grid; place-items: center; margin: 10px auto 0; width: min(318px, calc(100vw - 2 * var(--side))); aspect-ratio: 1; }
@@ -129,6 +129,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-fig b em { font: 600 15px/1 var(--ui-font); font-style: normal; color: var(--ink2); margin-left: 3px; letter-spacing: 0; }
 .pd-fig .ui-tag { margin-top: 8px; }
 .pd-rows .pd-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-top: .5px solid var(--line); }
+.pd-card > .pd-rows:first-child > .pd-row:first-child { border-top: 0; }
 .pd-row .dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .pd-row .dot svg.ui-i { width: 18px; height: 18px; }
 .pd-row .m { flex: 1; min-width: 0; }
@@ -208,11 +209,12 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-set .ui-section-head h3 { font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 0; }
 .pd-foot { padding: 14px calc(var(--side) + 4px) 0; font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 
-/* 17 December 2026: cards for the day, as Flo shows its daily insights */
+/* 17 December 2026: cards for the day */
 .pd-cards { display: flex; gap: 10px; overflow-x: auto; padding: 14px var(--side) 24px; margin-bottom: -20px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 var(--side); }
 .pd-cards::-webkit-scrollbar { display: none; }
 .pd-ic { flex: none; width: 232px; min-height: 140px; padding: 14px 16px; border-radius: 22px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .06); text-align: left; color: var(--ink); scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; }
 .pd-ic:active { transform: scale(.98); transition-duration: 60ms; }
+.pd-ic:only-child { flex: 1; width: auto; min-height: 0; }
 .pd-ic small { display: flex; align-items: center; gap: 6px; font: 600 13px/17px var(--ui-font); color: var(--k); }
 .pd-ic small::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
 .pd-ic b { font: 800 19px/24px var(--ui-display); letter-spacing: -0.01em; }
@@ -319,11 +321,11 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     <div class="ui-scroll">
       <div class="pd-in pd-set">
         <div class="ui-head"><h1 class="ui-largetitle">Settings</h1></div>
-        <div class="ui-section"><div class="ui-section-head"><h3>Your cycle</h3></div><div class="ui-list" id="s-cycle"></div><p class="ui-section-foot ui-footnote">Used until you've logged a few periods. After that, predictions come from your own dates.</p></div>
+        <div class="ui-section"><div class="ui-section-head"><h3>Your cycle</h3></div><div class="ui-list" id="s-cycle"></div><p class="ui-section-foot ui-footnote">Used until you've logged a few periods. After that, your next period is the first day of your last one plus the average of your last six cycles. It's an estimate.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3>Showing</h3></div><div class="ui-list" id="s-show"></div></div>
         <div class="ui-section"><div class="ui-section-head"><h3>What you track</h3></div><div class="ui-list" id="s-track"></div><p class="ui-section-foot ui-footnote">Only what's switched on shows when you log a day.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3>Your data</h3></div><div class="ui-list" id="s-data"></div></div>
-        <p class="pd-foot">Everything stays on your phone. Predictions are estimates and aren't a way to prevent pregnancy. If your periods are very painful, very heavy, or stop, talk to your GP.</p>
+        <p class="pd-foot">Everything stays on your phone. Predictions are estimates, not medical advice, and never a way to prevent pregnancy. If your periods are very painful, very heavy, or stop, talk to your GP.</p>
         <div style="height:24px"></div>
       </div>
     </div>
@@ -344,6 +346,28 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   <div class="ui-sheet-head"><span></span><h2>For your doctor</h2><button class="ui-navbtn strong" type="button" data-close="report">Done</button></div>
   <div class="ui-sheet-body"><p class="ui-footnote ui-pad">Copy this and paste it into a message, or show it at your appointment.</p><div class="ui-pad" style="margin-top:10px"><textarea class="ui-input" id="report-text" rows="16" readonly style="width:100%;font:400 13px/18px var(--ui-font);resize:none"></textarea></div><div class="ui-pad" style="margin-top:14px"><button class="ui-btn block" type="button" id="report-copy">Copy</button></div></div>
 </div>
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" data-close="sh-src">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+<script type="application/json" id="ui-sources">
+[
+{"id":"nhs-periods","by":"NHS","title":"Periods","for":"How long a cycle and a period usually last"},
+{"id":"nhs-irregular-periods","by":"NHS","title":"Irregular periods","for":"What is usual, how days are counted, and when to see a GP"},
+{"id":"nhs-cycle","by":"NHS","title":"Periods and fertility in the menstrual cycle","for":"What happens in each part of the cycle, and when an egg is released"},
+{"id":"nhs-period-pain","by":"NHS","title":"Period pain","for":"Easing cramps, and when to get help"},
+{"id":"nhs-pms","by":"NHS","title":"PMS (premenstrual syndrome)","for":"How some people feel before a period"},
+{"id":"nhs-period-problems","by":"NHS","title":"Period problems","for":"When PMS usually starts"},
+{"id":"nhs-missed-periods","by":"NHS","title":"Missed or late periods","for":"When to see a GP about them"},
+{"id":"nhs-headaches","by":"NHS","title":"Headaches","for":"Easing a headache"},
+{"id":"nhs-bloating","by":"NHS","title":"Bloating","for":"Easing bloating"},
+{"id":"nhs-back-pain","by":"NHS","title":"Back pain","for":"Easing backache"},
+{"id":"nhs-breast-pain","by":"NHS","title":"Breast pain","for":"Easing sore breasts"}
+]
+</script>
 <script>
 (async function () {
   'use strict';
@@ -421,7 +445,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   var GUT = [['gnausea', 'Nausea', tummy('nausea')], ['gconst', 'Constipated', tummy('const')], ['gdiarr', 'Diarrhoea', tummy('diarr')], ['ggas', 'Wind', tummy('gas')]];
   var TESTS = [['ovpos', 'Ovulation test: positive', stick(true, 'ov')], ['ovneg', 'Ovulation test: negative', stick(false, 'ov')], ['prpos', 'Pregnancy test: positive', stick(true, 'pr')], ['prneg', 'Pregnancy test: negative', stick(false, 'pr')]];
   var PILL = [['pilltaken', 'Took it', pill('taken')], ['pilllate', 'Took it late', pill('late')], ['pillmiss', 'Missed it', pill('miss')]];
-  // what can be tracked, in the order the day's sheet shows it (Clue's way: they choose)
+  // what can be tracked, in the order the day's sheet shows it (they choose)
   var TRACK = [['sym', 'Symptoms', 'Cramps, headaches and more'], ['mood', 'Mood', 'How you feel'], ['dis', 'Discharge', 'What it\'s like'], ['energy', 'Energy', 'Low, okay or full of it'], ['sleep', 'Sleep', 'How you slept'], ['skin', 'Skin', 'Clear, oily or dry'], ['crave', 'Cravings', 'Sweet, salty, carbs'], ['gut', 'Digestion', 'Nausea, constipation and more'], ['tests', 'Tests', 'Ovulation and pregnancy tests'], ['pill', 'The pill', 'Took it, late, or missed']];
   var ALL = {}; FLOW.concat(SYMP, MOOD, DIS, ENERGY, SLEEP, SKIN, CRAVE, GUT, TESTS, PILL).forEach(function (x) { ALL[x[0]] = x; });
   var ART = {
@@ -445,7 +469,9 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   if (fresh) S = {};
   S.periods = Array.isArray(S.periods) ? S.periods.filter(function (p) { return p && /^\d{4}-\d\d-\d\d$/.test(p.s); }) : [];
   S.logs = S.logs && typeof S.logs === 'object' ? S.logs : {};
-  S.set = Object.assign({ cycle: 28, len: 5, luteal: 14, temp: 'c', fert: true, bbt: false }, S.set || {});
+  // Fertile days are off until somebody switches them on in Settings (22 December 2026). Whoever had them keeps them: what is
+  // saved says so, and a save from before that was kept had them on.
+  S.set = Object.assign({ cycle: 28, len: 5, luteal: 14, temp: 'c', fert: !fresh, bbt: false }, S.set || {});
   S.set.track = Object.assign({ sym: true, mood: true, dis: true, energy: true, sleep: true, skin: false, crave: false, gut: false, tests: false, pill: false }, S.set.track || {});
   if (!UI.on('fert')) S.set.fert = false;
   if (!UI.on('temp')) S.set.bbt = false;
@@ -586,10 +612,10 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 
   /* ---------- Today ---------- */
   var PH = {
-    per: ['Your period', 'Cramps and tiredness are common now. Warmth, rest and gentle movement can help.', 'per', 'var(--per-soft)'],
-    fol: ['After your period', 'Oestrogen is rising. Many people feel their energy and mood lift in these days.', 'fol', 'var(--fert-soft)'],
-    ovu: ['Fertile window', 'The days you\'re most likely to get pregnant, ending the day after ovulation. An estimate from your dates.', 'ovu', 'var(--ovu-soft)'],
-    lut: ['Before your period', 'Progesterone is rising. Near the end, some people get bloating, sore breasts or low mood.', 'lut', 'color-mix(in srgb,#e9a23b 16%,var(--surface))']
+    per: ['Your period', 'Bleeding is usually heaviest in the first two days, and cramps are common. Warmth and gentle exercise can help.', 'per', 'var(--per-soft)'],
+    fol: ['After your period', 'Oestrogen is rising, and your body is getting ready to release an egg.', 'fol', 'var(--fert-soft)'],
+    ovu: ['Fertile window', 'Around when an egg is released. The NHS says that is hard to pinpoint, so these days are only an estimate from your dates.', 'ovu', 'var(--ovu-soft)'],
+    lut: ['Before your period', 'Some people get PMS in the two weeks before a period: bloating, sore breasts, tiredness or low mood.', 'lut', 'color-mix(in srgb,#e9a23b 16%,var(--surface))']
   };
   function chips(bits) { return bits.map(function (b) { var x = ALL[b]; return '<span class="pd-tagchip">' + x[2] + x[1] + '</span>'; }).join(''); }
   function ringSVG() {
@@ -629,11 +655,11 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   var SU = { when: null, pick: '', len: 5, cyc: 28 };
   function renderSetup() {
     var step = function (id, v) { return '<div class="ui-stepper"><button type="button" data-st="' + id + '" data-d="-1" aria-label="Fewer">' + icon('minus', 'sm') + '</button><span id="su-' + id + '" style="min-width:64px">' + v + ' days</span><button type="button" data-st="' + id + '" data-d="1" aria-label="More">' + icon('add', 'sm') + '</button></div>'; };
-    $('#hero').innerHTML = '<div class="pd-card pd-setup"><div class="pd-art">' + ART.cal + '</div><h2>Let\'s get to know your cycle</h2><p>Three quick taps and it can tell you when your next period is due.</p>' +
+    $('#hero').innerHTML = '<div class="pd-card pd-setup"><div class="pd-art">' + ART.cal + '</div><h2>Let\'s get to know your cycle</h2><p>Three quick taps and it can estimate when your next period is due.</p>' +
       '<div class="pd-q"><b>When did your last period start?</b><div class="ui-chips" id="su-when">' + [['0', 'Today'], ['1', 'Yesterday'], ['pick', 'Pick a day'], ['none', 'I don\'t know']].map(function (o) { return '<button class="ui-chip' + (SU.when === o[0] ? ' on' : '') + '" type="button" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<div style="margin-top:10px" id="su-pick-wrap"' + (SU.when === 'pick' ? '' : ' hidden') + '><input class="ui-input" type="date" id="su-pick" max="' + today() + '" value="' + SU.pick + '"></div></div>' +
       '<div class="pd-q"><div class="row"><b style="margin:0">How long does it last?</b>' + step('len', SU.len) + '</div></div>' +
-      '<div class="pd-q"><div class="row"><b style="margin:0">How long is your cycle?</b>' + step('cyc', SU.cyc) + '</div><p class="ui-footnote" style="margin-top:8px">From the first day of one period to the first day of the next. Not sure? 28 days is a good start.</p></div>' +
+      '<div class="pd-q"><div class="row"><b style="margin:0">How long is your cycle?</b>' + step('cyc', SU.cyc) + '</div><p class="ui-footnote" style="margin-top:8px">From the first day of one period to the first day of the next. Not sure? The average is around 28 days.</p></div>' +
       '<button class="ui-btn block" type="button" id="su-go"' + (SU.when && (SU.when !== 'pick' || SU.pick) ? '' : ' disabled') + '>Start tracking</button></div>';
     $$('#su-when [data-v]').forEach(function (b) { b.onclick = function () { SU.when = b.getAttribute('data-v'); renderSetup(); if (SU.when === 'pick') setTimeout(function () { try { $('#su-pick').showPicker(); } catch (e) { /* fine */ } }, 50); }; });
     $('#su-pick').onchange = function () { SU.pick = this.value && this.value <= today() ? this.value : ''; $('#su-go').disabled = !SU.pick; };
@@ -676,7 +702,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     // your cycle
     var lp = last(), cyc = R.cyc, len = R.len, own = ownData();
     $('#cyc-day').textContent = lp && st.kind !== 'none' ? 'Day ' + (diff(lp.s, t) + 1) : '';
-    var tag = own ? (irregular() ? '<span class="ui-tag warn">Varies a lot</span>' : '<span class="ui-tag good">Regular</span>') : '<span class="ui-tag">From your settings</span>';
+    var tag = own ? (irregular() ? '<span class="ui-tag warn">Varies a lot</span>' : '<span class="ui-tag good">Steady</span>') : '<span class="ui-tag">From your settings</span>';
     var rows = '';
     if (lp) {
       var nx = R.next, ovu = add(nx, -S.set.luteal); if (ovu < t && !R.late) ovu = add(ovu, R.cyc);
@@ -688,30 +714,25 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     $('#phase').hidden = !ph;
     if (ph) { var P = PH[ph]; $('#phase').innerHTML = '<div class="pd-phase"><span class="pic" style="background:' + P[3] + '">' + ART.phase[P[2]] + '</span><div><b>' + P[0] + '</b><p>' + P[1] + '</p></div></div>'; }
   }
-  // Ways to feel better, in our own words, from the NHS's advice on period pain and PMS.
+  // Ways to feel better, each from the NHS's page on it (Sources), in our own words.
   var EASE = {
-    cramps: ['Easing cramps', 'Warmth on your tummy or a warm bath, gentle exercise like walking or swimming, and painkillers such as ibuprofen or paracetamol can help. Check the label.'],
-    head: ['Easing a headache', 'Drink some water, rest somewhere dim and quiet, and eat something if you haven\'t for a while. Painkillers can help: check the label.'],
-    bloat: ['Easing bloating', 'Smaller meals, less salt, plenty of water and a short walk often help.'],
-    tired: ['When you\'re tired', 'An earlier night, a short walk in daylight and regular meals can lift your energy.'],
-    back: ['Easing backache', 'Warmth on your lower back, gentle stretches and moving about help more than lying still.'],
-    tender: ['Sore breasts', 'A well-fitting, supportive bra, including at night, can make them more comfortable.']
+    cramps: ['Easing cramps', 'A warm bath, a heat pad or hot water bottle on your tummy, gentle exercise like walking or swimming, and painkillers such as paracetamol or ibuprofen can help. Check the label.'],
+    head: ['Easing a headache', 'Drink plenty of water, don\'t skip meals and try to relax. Painkillers such as paracetamol or ibuprofen can help. Check the label.'],
+    bloat: ['Easing bloating', 'Smaller meals more often, plenty of water and some exercise can help.'],
+    tired: ['When you\'re tired', 'Plenty of sleep, regular exercise and smaller meals more often can help.'],
+    back: ['Easing backache', 'Staying active, gentle stretches and a heat pack or hot water bottle wrapped in a tea towel can help.'],
+    tender: ['Sore breasts', 'A properly fitted bra in the day and a soft one to sleep in can help.']
   };
   function renderCards(t, l) {
     var el = $('#cards'); if (!el) return;
     var cards = [], ph = last() ? phaseOf(t) : '';
-    if (S.set.fert && ph) {
-      var R = marks(), nx = R.next, ovu = add(nx, -S.set.luteal); if (ovu < t && !R.late) ovu = add(ovu, R.cyc);
-      var lvl = t === ovu ? 'Highest' : ph === 'ovu' ? 'Higher' : 'Lower', col = lvl === 'Lower' ? '#1ea995' : '#7c5cf0';
-      cards.push('<button class="pd-ic" type="button" data-cd="cal" style="--k:' + col + '"><small>Chance of pregnancy</small><b>' + lvl + '</b><span>' + (lvl === 'Lower' ? 'Outside your estimated fertile days.' : 'In your estimated fertile window.') + ' Not a way to prevent pregnancy.</span></button>');
-    }
     var sym = (l.sym || []).filter(function (s) { return EASE[s]; })[0];
     if (sym) cards.push('<button class="pd-ic" type="button" data-cd="ease" data-s="' + sym + '" style="--k:#e9733a"><small>Feel better</small><b>' + EASE[sym][0] + '</b><span>' + EASE[sym][1] + '</span></button>');
-    else if (ph) cards.push('<button class="pd-ic" type="button" data-cd="phase" style="--k:#e5446d"><small>Your body today</small><b>' + PH[ph][0] + '</b><span>' + PH[ph][1] + '</span></button>');
+    else if (ph && !UI.on('phase')) cards.push('<button class="pd-ic" type="button" data-cd="phase" style="--k:#e5446d"><small>Your body today</small><b>' + PH[ph][0] + '</b><span>' + PH[ph][1] + '</span></button>');
     var tracked = TRACK.filter(function (x) { return S.set.track[x[0]]; }).length;
     cards.push('<button class="pd-ic" type="button" data-cd="track" style="--k:#3b7bf0"><small>Track more</small><b>' + tracked + ' of ' + TRACK.length + ' things</b><span>Choose what you log each day: sleep, skin, tests, the pill and more.</span></button>');
     el.innerHTML = cards.join('');
-    $$('#cards [data-cd]').forEach(function (b) { b.onclick = function () { var w = b.getAttribute('data-cd'); if (w === 'cal') { renderCal(); UI.show('cal'); } else if (w === 'track') { renderSet(); UI.push('set'); setTimeout(function () { var x = $('#s-track'), sc = $('#set .ui-scroll'); if (x && sc) sc.scrollTo({ top: Math.max(0, x.offsetTop - 60), behavior: 'smooth' }); }, 380); } else openLog(today(), w === 'ease' ? 'sym' : null); }; });
+    $$('#cards [data-cd]').forEach(function (b) { b.onclick = function () { var w = b.getAttribute('data-cd'); if (w === 'track') { renderSet(); UI.push('set'); setTimeout(function () { var x = $('#s-track'), sc = $('#set .ui-scroll'); if (x && sc) sc.scrollTo({ top: Math.max(0, x.offsetTop - 60), behavior: 'smooth' }); }, 380); } else openLog(today(), w === 'ease' ? 'sym' : null); }; });
   }
   function row(col, ic, title, value, sub) { return '<div class="pd-row"><span class="dot" style="background:color-mix(in srgb,' + col + ' 14%,var(--surface));color:' + col + '">' + icon(ic) + '</span><div class="m"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div><div class="v">' + value + '</div></div>'; }
 
@@ -748,7 +769,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   function renderIns() {
     setTimeout(renderMore, 0);
     refresh(); var R = marks(), cs = goodCycles(), t = today(), lens = cs.map(function (c) { return c.len; });
-    var own = ownData(), tag = own ? (irregular() ? '<span class="ui-tag warn">Varies a lot</span>' : '<span class="ui-tag good">Regular</span>') : '<span class="ui-tag">Not enough yet</span>';
+    var own = ownData(), tag = own ? (irregular() ? '<span class="ui-tag warn">Varies a lot</span>' : '<span class="ui-tag good">Steady</span>') : '<span class="ui-tag">Not enough yet</span>';
     $('#ins-figs').innerHTML = '<div class="pd-figs"><div class="pd-fig"><small>Average cycle</small><b>' + R.cyc + '<em>days</em></b>' + tag + '</div><div class="pd-fig"><small>Average period</small><b>' + R.len + '<em>days</em></b></div></div>' +
       (lens.length ? '<div class="pd-rows">' + row('#e5446d', 'chart', 'Shortest and longest', Math.min.apply(null, lens) + ' to ' + Math.max.apply(null, lens) + ' days', 'From ' + plural(lens.length, 'cycle')) + '</div>' : '');
     var H = $('#ins-hist'), list = cycles().slice(-12).reverse(), lp = last();
@@ -779,14 +800,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   function renderMore() {
     var el = $('#ins-more'); if (!el) return;
     var R = marks(), cs = goodCycles(), html = '', own = ownData();
-    var cyc = R.cyc, len = R.len, cOk = cyc >= 21 && cyc <= 40, lOk = len >= 2 && len <= 7;
-    html += '<div class="pd-sechead"><h2>Is this usual?</h2><span>NHS ranges</span></div><div class="pd-card"><div class="pd-rows">' +
-      row(cOk ? '#1ea995' : '#e9733a', 'calendar', 'Cycle length', cyc + ' days', cOk ? 'Usual is 21 to 40' : 'Outside 21 to 40') +
-      row(lOk ? '#1ea995' : '#e9733a', 'drop', 'Period length', len + ' days', lOk ? 'Usual is 2 to 7' : 'Outside 2 to 7') + '</div>' +
-      '<p class="pd-note" style="margin:10px 2px 0">' + (own ? 'From your own dates.' : 'From your settings until you\'ve logged a few periods.') + ' A cycle counts from the first day of one period to the day before the next.</p></div>';
+    var cyc = R.cyc, len = R.len, cOk = cyc >= 21 && cyc <= 35, lOk = len >= 2 && len <= 7;
+    html += '<div class="pd-sechead"><h2>What is usual</h2><span>From the NHS</span></div><div class="pd-card"><div class="pd-rows">' +
+      row(cOk ? '#1ea995' : '#e9733a', 'calendar', 'Cycle length', cyc + ' days', 'Usual is 21 to 35 days') +
+      row(lOk ? '#1ea995' : '#e9733a', 'drop', 'Period length', len + ' days', 'Usual is 2 to 7 days') + '</div>' +
+      '<p class="pd-note" style="padding:8px 16px 14px">' + (own ? 'From your own dates.' : 'From your settings until you\'ve logged a few periods.') + ' A cycle counts from the first day of one period to the day before the next.</p></div>';
     if (S.set.bbt) {
       var pts = Object.keys(S.logs).filter(function (k) { return S.logs[k].temp && diff(k, today()) <= 70; }).sort().map(function (k) { return { t: parse(k).getTime(), v: num(S.logs[k].temp) }; }).filter(function (p) { return p.v > 30; });
-      html += '<div class="pd-sechead"><h2>Your temperature</h2><span>' + (pts.length ? 'Last 10 weeks' : '') + '</span></div><div class="pd-card">' + (pts.length >= 2 ? '<div id="ins-temp"></div><p class="pd-note" style="margin:8px 2px 0">Taken first thing, before you get up. It often rises a little after ovulation and stays up until your period.</p>' : '<div class="pd-empty">' + ART.empty + '<p>Log your temperature first thing on a few mornings, and the line shows here.</p></div>') + '</div>';
+      html += '<div class="pd-sechead"><h2>Your temperature</h2><span>' + (pts.length ? 'Last 10 weeks' : '') + '</span></div><div class="pd-card">' + (pts.length >= 2 ? '<div id="ins-temp"></div><p class="pd-note" style="margin:8px 2px 0">Taken first thing, before you get up.</p>' : '<div class="pd-empty">' + ART.empty + '<p>Log your temperature first thing on a few mornings, and the line shows here.</p></div>') + '</div>';
       el.innerHTML = html + gpCard();
       if (pts.length >= 2) UI.line($('#ins-temp'), { points: pts, height: 150, fmt: function (v) { return (Math.round(v * 100) / 100) + '°'; } });
       return;
@@ -794,7 +815,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     el.innerHTML = html + gpCard();
   }
   function gpCard() {
-    return '<div class="pd-sechead"><h2>When to see a GP</h2></div><div class="pd-card"><p class="pd-gp">The NHS says to see a GP if your periods suddenly change, are very heavy or very painful, if you bleed between periods or after sex, or if they stop and you\'re not pregnant. You can also call NHS 111.</p></div>';
+    return '<div class="pd-sechead"><h2>When to see a GP</h2></div><div class="pd-card"><p class="pd-gp">The NHS says to see a GP if your periods become more painful, heavier or irregular, last longer than 7 days, if you bleed between periods or after sex, or if you miss three, one after another. If the pain is severe and painkillers haven\'t helped, call NHS 111.</p></div>';
   }
   function reportText() {
     var R = marks(), cs = goodCycles(), lines = [], name = document.title || 'Period Tracker';
@@ -839,7 +860,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
       (on('gut') ? '<div class="pd-lgroup" id="lg-gut"><b>Digestion</b>' + grid('gut', GUT, function (v) { return has(l.gut, v); }, '#e9733a', 'color-mix(in srgb,#e9733a 13%,var(--surface2))') + '</div>' : '') +
       (on('tests') ? '<div class="pd-lgroup" id="lg-tests"><b>Tests</b>' + grid('tests', TESTS, function (v) { return has(l.tests, v); }, '#1ea995', 'var(--fert-soft)') + '</div>' : '') +
       (on('pill') ? '<div class="pd-lgroup" id="lg-pill"><b>The pill</b>' + grid('pill', PILL, function (v) { return l.pill === v; }, PU, 'color-mix(in srgb,' + PU + ' 13%,var(--surface2))') + '</div>' : '') +
-      (S.set.bbt ? '<div class="pd-lgroup"><b>Temperature<small>Taken first thing</small></b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row pd-temp"><input id="lg-temp" inputmode="decimal" placeholder="' + (S.set.temp === 'f' ? '97.7' : '36.5') + '" value="' + (l.temp || '') + '"><span>°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span></label></div></div>' : '') +
+      (S.set.bbt ? '<div class="pd-lgroup"><b>Temperature<small>Taken first thing</small></b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row pd-temp"><input enterkeyhint="done" id="lg-temp" inputmode="decimal" placeholder="' + (S.set.temp === 'f' ? '97.7' : '36.5') + '" value="' + (l.temp || '') + '"><span>°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span></label></div></div>' : '') +
       '<div class="pd-lgroup"><b>Notes</b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row" style="align-items:flex-start;min-height:88px"><textarea id="lg-note" rows="3" maxlength="400" placeholder="Anything else about today"></textarea></label></div></div><div class="ui-pad" style="margin-top:6px"><button class="ui-btn gray block" type="button" id="lg-choose">Choose what you track</button></div><div style="height:28px"></div>';
     body.scrollTop = top;
     $('#lg-note').value = l.note || '';
@@ -867,13 +888,13 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var sw = function (title, id, sub) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + title + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><button class="ui-switch" type="button" role="switch" data-sw="' + id + '" aria-label="' + title + '" aria-checked="' + (S.set[id] ? 'true' : 'false') + '"></button></div>'; };
     $('#s-track').innerHTML = TRACK.map(function (t) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + t[1] + '</span><span class="ui-row-sub">' + t[2] + '</span></span><button class="ui-switch" type="button" role="switch" data-tk="' + t[0] + '" aria-label="Track ' + t[1].toLowerCase() + '" aria-checked="' + (S.set.track[t[0]] ? 'true' : 'false') + '"></button></div>'; }).join('');
     $$('#s-track [data-tk]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tk'); S.set.track[g] = !S.set.track[g]; UI.sw(b, S.set.track[g]); save(); }; });
-    $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 21, 45) + step('Period length', 'len', S.set.len, 2, 10) + step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'Usually 14. Change it only if a doctor told you yours.');
-    $('#s-show').innerHTML = sw('Fertile window and ovulation', 'fert') + sw('Temperature', 'bbt', 'For tracking your basal body temperature') + (S.set.bbt ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Temperature in</span></span><div class="ui-seg" id="s-temp"><button type="button" data-v="c"' + (S.set.temp === 'c' ? ' class="on"' : '') + '>°C</button><button type="button" data-v="f"' + (S.set.temp === 'f' ? ' class="on"' : '') + '>°F</button></div></div>' : '');
-    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe" data-confirm="Every period and every day you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
+    $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 21, 45) + step('Period length', 'len', S.set.len, 2, 10) + (S.set.fert ? step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'The NHS says around 10 to 16 days. This counts 14 unless you change it.') : '');
+    $('#s-show').innerHTML = sw('Fertile window and ovulation', 'fert', 'Estimates, never a way to avoid pregnancy') + sw('Temperature', 'bbt', 'Taken when you wake up') + (S.set.bbt ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Temperature in</span></span><div class="ui-seg" id="s-temp"><button type="button" data-v="c"' + (S.set.temp === 'c' ? ' class="on"' : '') + '>°C</button><button type="button" data-v="f"' + (S.set.temp === 'f' ? ' class="on"' : '') + '>°F</button></div></div>' : '');
+    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe" data-confirm="Every period and every day you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'), lo = { cycle: 21, len: 2, luteal: 10 }[id], hi = { cycle: 45, len: 10, luteal: 16 }[id]; S.set[id] = Math.max(lo, Math.min(hi, S.set[id] + d)); save(); refresh(); renderSet(); renderAll(); }; });
     $$('#set [data-sw]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-sw'); S.set[id] = !S.set[id]; save(); refresh(); renderSet(); renderAll(); }; });
     $$('#s-temp [data-v]').forEach(function (b) { b.onclick = function () { S.set.temp = b.getAttribute('data-v'); save(); renderSet(); }; });
-    $('#s-report').onclick = openReport;
+    $('#s-report').onclick = openReport; $('#s-src').onclick = openSources;
     $('#s-wipe').onclick = function () {
       var keep = JSON.parse(JSON.stringify(S));
       S.periods = []; S.logs = {}; S.setup = false; save(); refresh(); renderSet(); renderAll();
@@ -881,6 +902,19 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     };
   }
   function openReport() { $('#report-text').value = reportText(); UI.sheet('report'); }
+
+
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is worked out from the dates you put in. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
+  }
 
   /* ---------- wiring ---------- */
   function renderAll() { renderHome(); if (UI.top() === 'cal') renderCal(); if (UI.top() === 'ins') renderIns(); }

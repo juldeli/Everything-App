@@ -63,3 +63,66 @@ export function readFinished(text: string): Finished | null {
 /** What the writer is asked to put right when the words were stopped, for one try at it. */
 export const wordsFix = (f: Finished): string =>
   f.row && !f.care ? `This app cannot open yet. Take this out of it, everywhere and by any name, and change nothing else that a person would notice: ${f.row.on ? f.row.on + ': ' : ''}${f.row.not}.${f.words ? ` It is in these words of the app: ${JSON.stringify(f.words)}.` : ''}` : '';
+
+// ---- an app that is a description (plan.ts, 22 December 2026) ----
+
+type Json = Record<string, unknown>;
+const obj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
+// What stands under these names is a sum, a name or a choice from a list, not words. A sum can still say words, in quotes: then it is
+// read too. Any name that is not here, a new one or a made-up one, is taken for words, so nothing goes unread.
+const NOT_WORDS = new Set(
+  'id icon mark as at over fmt frame off wide quiet ahead always first limit cols links from art if tone hot ring meter marks of goal sort group by value where score take mins sets reps rest tick bar star double tie total only chart week month hours ribbon list tops table picks days photos session taps tip log stop edit go timer calm show how why lifts day colors'.split(' '),
+);
+
+/**
+ * The words of a description, in place of the words of a page: every line its screens, buttons and lists can say, as it was written (a
+ * sum stands in braces where its answer will be), then what it keeps and what it works out from that. Nothing is left out of a long
+ * one. null when it is no description.
+ */
+export function planWords(json: string): Words | null {
+  let plan: unknown;
+  try {
+    plan = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!obj(plan) || !obj(plan.keep)) return null;
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  const add = (raw: string): void => {
+    const t = raw.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!/\p{L}/u.test(t) || seen.has(t.toLowerCase())) return;
+    seen.add(t.toLowerCase());
+    lines.push(t);
+  };
+  let whole = true;
+  const walk = (v: unknown, key: string, deep: number): void => {
+    if (deep > 16) whole = false; // nothing the phone would draw is as deep as that
+    else if (typeof v === 'string') (!NOT_WORDS.has(key) && v[0] !== '=') || v.includes("'") ? add(v) : undefined;
+    else if (Array.isArray(v)) for (const x of v) walk(x, typeof x === 'string' ? key : '', deep + 1);
+    else if (obj(v))
+      for (const [k, x] of Object.entries(v)) {
+        if (key === 'rows') add(k); // the name of a group in a built-in list
+        walk(x, k, deep + 1);
+      }
+  };
+  const { look: _look, art, keep, set, nums, ...rest } = plan;
+  void _look; // colours, and words from our own lists
+  walk(rest, '', 0);
+  for (const a of obj(art) ? Object.values(art) : []) for (const s of obj(a) && Array.isArray(a.draw) ? a.draw : []) if (typeof s === 'string' && /^\s*text\b/.test(s)) add(s);
+  const asks = (has: unknown): string => (obj(has) ? Object.entries(has).map(([k, v]) => `${k}: ${String(v).slice(0, 900)}`).join('; ') : '');
+  const kept: string[] = [];
+  for (const [id, K] of Object.entries(keep as Json)) {
+    if (!obj(K)) continue;
+    const { has, fields, one, many, ...more } = K;
+    walk(more, id, 1);
+    kept.push(`${id}${one ? `, each a ${String(one).slice(0, 40)}` : ''}${many ? `, many ${String(many).slice(0, 40)}` : ''}. ${asks(has ?? fields)}`);
+  }
+  if (obj(set)) kept.push(`settings. ${asks(set)}`);
+  const sums = obj(nums) ? Object.entries(nums).map(([k, v]) => `${k} = ${String(v).slice(0, 400)}`) : [];
+  if (!whole) return null;
+  const text = ['(This app is written as data. Where { } stands in a line, what it works out is shown there.)', ...lines, 'WHAT IT ASKS FOR AND KEEPS', ...kept, 'WHAT IT WORKS OUT FROM THAT', ...sums]
+    .join('\n')
+    .replace(/[<>]/g, (c) => (c === '<' ? '\u2039' : '\u203a'));
+  return { text, left: 0, asksAge: false };
+}

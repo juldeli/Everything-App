@@ -21,9 +21,9 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 },
 {
 "id": "figs",
-"label": "Streak and averages",
-"say": "Days in a row, your average and your longest",
-"icon": "flame",
+"label": "Weeks and averages",
+"say": "Weeks at your goal, your average and your longest",
+"icon": "chart",
 "hide": ".fs-sec:has(#figs)"
 },
 {
@@ -32,13 +32,6 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 "say": "Every fast, to look back on or edit",
 "icon": "list",
 "hide": "[aria-label=History]"
-},
-{
-"id": "body",
-"label": "Your body, roughly",
-"say": "What's going on in your body as the hours pass, as a rough guide",
-"icon": "heart",
-"hide": "#stage"
 },
 {
 "id": "water",
@@ -149,15 +142,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-lab { display: block; margin: 14px 0 6px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
 .fs-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-/* 17 December 2026: the leaders' depth (Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window) */
-.fs-stage { display: flex; align-items: center; gap: 12px; width: calc(100% - 2 * var(--side)); max-width: 420px; margin: 14px auto 0; padding: 10px 14px; border-radius: 18px; background: var(--surface); color: var(--ink); text-align: left; }
-.fs-stage .ic { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ember) 20%, transparent); color: var(--ember); }
-.fs-stage .ic svg.ui-i { width: 19px; height: 19px; }
-.fs-stage .m { flex: 1; min-width: 0; }
-.fs-stage small { display: block; font: 600 12px/16px var(--ui-font); color: var(--ink2); }
-.fs-stage b { display: block; font: 700 16px/21px var(--ui-font); }
-.fs-stage em { display: block; font: 500 13px/17px var(--ui-font); font-style: normal; color: var(--ink2); }
-.fs-stage > svg.ui-i { width: 16px; height: 16px; color: var(--ink3); flex: none; }
+/* 17 December 2026: more depth */
 .fs-water { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 14px var(--side) 0; padding: 12px 14px; border-radius: 18px; background: var(--surface); }
 .fs-water small { display: block; font: 600 12px/16px var(--ui-font); color: var(--ink2); }
 .fs-water b { display: block; font: 700 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -178,16 +163,6 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-tip p { margin: 0 0 12px; font: 400 16px/23px var(--ui-font); }
 .fs-tip p.src { font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 .fs-tl { position: relative; display: grid; gap: 4px; }
-.fs-st { display: grid; grid-template-columns: 54px 16px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; }
-.fs-st .h { font: 700 14px/20px var(--ui-font); color: var(--ink2); text-align: right; font-variant-numeric: tabular-nums; }
-.fs-st i { width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); }
-.fs-st.past i { background: var(--ember); border-color: var(--ember); }
-.fs-st.now i { background: var(--bg); border-color: var(--ember); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ember) 25%, transparent); }
-.fs-st b { display: block; font: 700 16px/21px var(--ui-font); }
-.fs-st small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
-/* on a shorter phone the six stages and the note fit without a little give */
-@media (max-height: 700px) { .fs-st { padding: 5px 0; } .fs-st small { font-size: 13px; line-height: 18px; } }
-.fs-st.now b { color: var(--ember); }
 .fs-figs.six { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; }
 .fs-cmp { margin: 14px var(--side) 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); font: 500 14px/19px var(--ui-font); color: var(--ink2); }
 .fs-cmp:empty { display: none; }
@@ -226,7 +201,6 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
         <div class="fs-top"><div><h1 class="ui-largetitle">Fasting</h1><p id="home-sub"></p></div><div class="fs-rbs"><button class="fs-rb" type="button" data-hist aria-label="History"></button><button class="fs-rb" type="button" data-settings aria-label="Settings"></button></div></div>
         <div class="fs-plan"><button type="button" id="plan-btn"></button></div>
         <div class="fs-dial" id="dial"></div>
-        <div id="stage"></div>
         <div class="fs-se"><button type="button" id="st-btn"><small id="st-lab">Started</small><b id="st-val"></b></button><button type="button" id="en-btn" disabled><small id="en-lab">Goal</small><b id="en-val"></b></button></div>
         <div class="fs-go"><button class="ui-btn block" type="button" id="go"></button></div>
         <div id="water"></div>
@@ -269,9 +243,10 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
         <div class="ui-section" id="s-unit-w" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Weight in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-unit"><button type="button" data-u="kg">kg</button><button type="button" data-u="st">st and lb</button><button type="button" data-u="lb">lb</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy every fast</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
+          <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
           <button class="ui-row" type="button" id="s-wipe" data-confirm="Every fast, and the one running now. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
-        <p class="ui-footnote" style="padding:14px var(--side) 0">Fasting is not for everyone. Talk to your GP first if you are under 18, pregnant or breastfeeding, have diabetes or take medicine, or have had an eating disorder. Stop if you feel unwell. If food is becoming hard to think about, Beat's helpline is 0808 801 0677.</p>
+        <p class="ui-footnote" style="padding:14px var(--side) 0">This is a timer, not medical advice, and fasting is not for everyone. It isn't recommended if you're under 18, pregnant or breastfeeding, or have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first. Stop if you feel unwell. If food is becoming hard to think about, Beat's helpline in England is 0808 801 0677, and Good to know has the others.</p>
         <div style="height:30px"></div>
       </div>
     </div>
@@ -285,7 +260,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="fs-plans" id="pl-list"></div>
     <span class="fs-lab">Or your own, in hours</span>
-    <div class="ui-row2" style="display:flex;gap:10px"><input class="ui-input" id="pl-own" type="number" inputmode="numeric" min="10" max="36" placeholder="10 to 36"></div>
+    <div class="ui-row2" style="display:flex;gap:10px"><input class="ui-input" id="pl-own" type="number" inputmode="numeric" min="10" placeholder="10 to 20" enterkeyhint="done"></div>
     <div id="pl-note"></div>
     <div style="height:18px"></div>
   </div></div>
@@ -300,13 +275,6 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     <input class="ui-input" id="tm-in" type="datetime-local">
     <div style="height:18px"></div>
   </div></div>
-</div>
-
-<!-- your body, roughly -->
-<div class="ui-sheet" id="sh-body" hidden role="dialog" aria-label="Your body, roughly">
-  <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><span style="width:60px"></span><h2>Your body, roughly</h2><button class="ui-navbtn" type="button" data-close="sh-body">Done</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><div class="fs-tl" id="body-list"></div><p class="ui-footnote" style="margin:14px 0 0">A rough guide from what's generally known about fasting. Everyone is different, and these times vary a lot. It isn't medical advice.</p><div style="height:18px"></div></div></div>
 </div>
 
 <!-- a weight -->
@@ -334,12 +302,27 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     <span class="fs-lab" style="margin-top:0">Started</span><input class="ui-input" id="en-st" type="datetime-local"><span class="fs-lab">Ended</span><input class="ui-input" id="en-en" type="datetime-local">
     <span class="fs-lab">How did it feel?</span>
     <div class="fs-feel" id="en-feel"></div>
-    <span class="fs-lab">A note</span><input class="ui-input" id="en-note" type="text" maxlength="80" placeholder="Optional">
+    <span class="fs-lab">A note</span><input enterkeyhint="done" class="ui-input" id="en-note" type="text" maxlength="80" placeholder="Optional">
     <div id="en-del-w" hidden><button class="ui-btn gray block" type="button" id="en-del" style="margin-top:16px;color:var(--bad)">Delete this fast</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
 
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" data-close="sh-src">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+<script type="application/json" id="ui-sources">
+[
+{"id":"hd-fasting","by":"healthdirect, Australia’s public health service","title":"Intermittent fasting","for":"Who it isn’t for, water, eating normally, and when to stop"},
+{"id":"mgb-fasting","by":"Mass General Brigham","title":"Intermittent Fasting Benefits, Risks, and How it Works","for":"What you can drink"},
+{"id":"nhs-drinks","by":"NHS","title":"Water, drinks and hydration","for":"6 to 8 cups or glasses a day"},
+{"id":"beat-helpline","by":"Beat, the eating disorder charity","title":"I need support now","for":"The helplines and when they are open"}
+]
+</script>
 <script>
 (async function () {
   'use strict';
@@ -354,11 +337,9 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
   var hrs = function (ms) { var m = Math.round(ms / MIN); return Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + pad(m % 60) + 'm' : ''); };
   var local = function (t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   var fromLocal = function (v) { var t = v ? new Date(v).getTime() : NaN; return isFinite(t) ? t : NaN; };
-  var PLANS = [[12, '12:12', 'Starting out', 'Eat in 12 hours'], [13, '13:11', 'Gentle start', 'A long night'], [14, '14:10', 'Easy', 'Eat in 10 hours'], [16, '16:8', 'The classic', 'Eat in 8 hours'], [18, '18:6', 'Stepping up', 'Eat in 6 hours'], [20, '20:4', 'Hard', 'Eat in 4 hours'], [23, 'One meal', 'Very hard', 'One meal a day']];
-  // what's going on in the body as a fast goes on: a rough guide, in plain words (BodyFast, Zero and FastEasy show stages)
-  var STAGES = [[0, 'Digesting', 'Your body is still using your last meal.'], [4, 'Blood sugar settling', 'Insulin falls as your last meal is used up.'], [8, 'Using its stores', 'Your body turns to the sugar stored in your liver.'],
-    [12, 'Using more fat', 'With those stores lower, your body uses more fat for energy.'], [16, 'Ketones rising', 'Your liver may make more ketones from fat. Some people find hunger eases.'], [24, 'A long fast', 'Hunger often comes in waves and passes. Drink water, and stop if you feel unwell.']];
-  var stageAt = function (h) { var st = STAGES[0]; STAGES.forEach(function (x) { if (h >= x[0]) st = x; }); return st; };
+  var PLANS = [[12, '12:12', 'Starting out', 'Eat in 12 hours'], [13, '13:11', 'Gentle start', 'A long night'], [14, '14:10', 'Easy', 'Eat in 10 hours'], [16, '16:8', 'The classic', 'Eat in 8 hours'], [18, '18:6', 'Stepping up', 'Eat in 6 hours'], [20, '20:4', 'Hard', 'Eat in 4 hours']], MOST = 20;
+  // Nothing longer than that is offered (22 December 2026). Whoever already has a longer plan keeps it, by the name it had.
+  var WAS = [23, 'One meal', 'The one you have', 'One meal a day'];
   var featOn = function (id) { return !UI.on || UI.on(id); };
   var FEEL = [['great', 'Great'], ['good', 'Good'], ['ok', 'OK'], ['hungry', 'Hungry'], ['rough', 'Rough']];
 
@@ -393,14 +374,15 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
       S.fasts.push({ id: uid(), s: day.getTime(), e: day.getTime() + len, goal: 16, feel: FEEL[Math.floor(rnd() * 3)][0] });
     }
     var st = new Date(now - DAY); st.setHours(20, 30, 0, 0); S.run = { s: st.getTime(), goal: 16 };
-    S.water[ymd()] = 3;
+    S.water[ymd()] = 3; S.weekly = 4;
     [82.4, 82.1, 81.9, 81.6, 81.2, 81.3, 80.8].forEach(function (kg, i) { S.weights.push({ id: uid(), t: now - (36 - i * 6) * DAY, kg: kg }); });
     if (now - S.run.s > 30 * HR) S.run.s = now - 11 * HR;
   }
 
   /* ---------- the timer ---------- */
   var tick = 0, chimed = false;
-  function planOf(h) { return PLANS.filter(function (p) { return p[0] === h; })[0]; }
+  function planOf(h) { return PLANS.concat([WAS]).filter(function (p) { return p[0] === h; })[0]; }
+  function longOne() { return S.run && S.run.goal > MOST ? S.run.goal : S.plan > MOST ? S.plan : 0; } // a longer plan they had before
   function planName(h) { var p = planOf(h); return p ? p[1] : h + ' hours'; }
   function renderHome() {
     var r = S.run, now = Date.now();
@@ -408,10 +390,10 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     $('#plan-btn').disabled = false;
     var goalMs = (r ? r.goal : S.plan) * HR, el = r ? now - r.s : 0, done = r && el >= goalMs;
     var last = S.fasts.slice().sort(function (a, b) { return b.e - a.e; })[0], win = windowOf(last), f = r ? Math.min(1, el / goalMs) : win ? Math.min(1, (now - last.e) / (win - last.e)) : 0;
-    $('#home-sub').textContent = r ? (done ? 'Goal reached. End it whenever you are ready.' : 'Fasting since ' + when(r.s)) : last ? 'Eating window. Last fast ' + hrs(last.e - last.s) : 'Start your first fast when you finish eating';
+    $('#home-sub').textContent = r ? (done ? (el > DAY ? 'That is over a day. End it, and set when you ate.' : 'Goal reached. End the fast when you eat.') : 'Fasting since ' + when(r.s)) : last ? 'Eating window. Last fast ' + hrs(last.e - last.s) : 'Start your first fast when you finish eating';
     $('#dial').className = 'fs-dial' + (r ? ' on' : ' eat') + (done ? ' done' : '');
-    $('#dial').innerHTML = ring(f, r) + '<div class="mid">' + (r ? FLAME : PLATE) + '<div class="lab">' + (r ? (done ? 'Past your goal' : 'Elapsed') : win ? (win > now ? 'Eating window' : 'Window closed') : 'Ready when you are') + '</div><div class="time" id="t-big">' + (r ? clock(el) : win ? clock(Math.max(0, win - now)) : '0:00:00') + '</div><div class="sub" id="t-sub">' + (r ? (done ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go') : win ? (win > now ? 'Closes at <b>' + hm(win) + '</b>' : 'Start your next fast') : 'Your plan: ' + esc(planName(S.plan))) + '</div></div>';
-    renderStage(); renderWater();
+    $('#dial').innerHTML = ring(f, r) + '<div class="mid">' + (r ? FLAME : PLATE) + '<div class="lab">' + (r ? (done ? 'Past your goal' : 'Elapsed') : win ? (win > now ? 'Eating window' : 'Window closed') : 'Ready when you are') + '</div><div class="time" id="t-big">' + (r ? clock(el) : win > now ? clock(win - now) : S.plan + ' hours') + '</div><div class="sub" id="t-sub">' + (r ? (done ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go') : win ? (win > now ? 'Closes at <b>' + hm(win) + '</b>' : 'Start your next fast') : 'Your plan: ' + esc(planName(S.plan))) + '</div></div>';
+    renderWater();
     $('#st-lab').textContent = r ? 'Started' : 'Last ate';
     $('#st-val').textContent = r ? when(r.s) : last ? when(last.e) : '–';
     $('#st-btn').disabled = !r;
@@ -432,7 +414,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
   }
   function paintTick() {
     var r = S.run, now = Date.now(), b = $('#t-big'), s = $('#t-sub'); if (!b) return;
-    if (!r) { var last = S.fasts.slice().sort(function (a, c) { return c.e - a.e; })[0], win = windowOf(last); if (win) b.textContent = clock(Math.max(0, win - now)); return; }
+    if (!r) { var last = S.fasts.slice().sort(function (a, c) { return c.e - a.e; })[0], win = windowOf(last); if (win > now) b.textContent = clock(win - now); else if (win && /:/.test(b.textContent)) renderHome(); return; }
     var goalMs = r.goal * HR, el = now - r.s;
     if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.toast('You reached ' + planName(r.goal) + '. Nicely done.'); } return; }
     b.textContent = clock(el); s.innerHTML = el >= goalMs ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go';
@@ -449,37 +431,23 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 
   // the eating window after a fast: the day's hours left over from the plan (16:8 leaves 8), counted from when it ended
   function windowOf(last) { if (!last || S.run) return null; var w = last.e + Math.max(1, 24 - S.plan) * HR; return Date.now() - w > 12 * HR ? null : w; }
-  // roughly what the body is doing, under the ring while a fast runs
-  function renderStage() {
-    var el = $('#stage'); if (!el) return;
-    if (!S.run || !featOn('body')) { el.innerHTML = ''; return; }
-    var h = (Date.now() - S.run.s) / HR, st = stageAt(h), nx = STAGES.filter(function (x) { return x[0] > h; })[0];
-    el.innerHTML = '<button type="button" class="fs-stage" id="stage-btn"><span class="ic">' + icon('heart') + '</span><span class="m"><small>Your body, roughly</small><b>' + esc(st[1]) + '</b><em>' + (nx ? esc(nx[1]) + ' in about ' + hrs((nx[0] - h) * HR) : esc(st[2])) + '</em></span>' + icon('forward') + '</button>';
-    $('#stage-btn').onclick = openBody;
-  }
-  function openBody() {
-    var h = S.run ? (Date.now() - S.run.s) / HR : -1;
-    $('#body-list').innerHTML = STAGES.map(function (x, i) { var nx = STAGES[i + 1], cls = h < 0 ? '' : h >= x[0] && (!nx || h < nx[0]) ? 'now' : h >= x[0] ? 'past' : ''; return '<div class="fs-st ' + cls + '"><span class="h">' + x[0] + 'h</span><i></i><span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></div>'; }).join('');
-    UI.sheet('sh-body');
-  }
-  // water while you fast (BodyFast, Zero and FastEasy all have it): glasses of 250 ml, one tap each
+  // water while you fast: glasses of 250 ml, one tap each. The NHS says 6 to 8 cups or glasses of fluid a day
   function renderWater() {
     var el = $('#water'); if (!el) return;
     if (!featOn('water')) { el.innerHTML = ''; return; }
     var k = ymd(), n = S.water[k] || 0, goal = 8, g = '';
     for (var i = 0; i < Math.max(goal, n); i++) g += '<svg viewBox="0 0 14 18" aria-hidden="true"><path d="M1.5 1.5h11l-1.3 14.2a1 1 0 0 1-1 .8H3.8a1 1 0 0 1-1-.8z" fill="' + (i < n ? '#3aa0e8' : 'none') + '" stroke="' + (i < n ? '#3aa0e8' : 'var(--ink3)') + '" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-    el.innerHTML = '<div class="fs-water"><div><small>Water today</small><b>' + n + (n === 1 ? ' glass' : ' glasses') + (n ? ', ' + String(Math.round(n * 25) / 100) + ' l' : '') + '</b><div class="fs-glasses">' + g + '</div></div><div class="fs-wbtns"><button type="button" id="w-m" aria-label="One glass less"' + (n ? '' : ' disabled style="opacity:.35"') + '>' + icon('minus') + '</button><button type="button" class="add" id="w-p" aria-label="Add a glass of water">' + icon('add') + '</button></div></div>';
+    el.innerHTML = '<div class="fs-water"><div><small>' + (n ? 'Water today' : 'Water, today\'s goal') + '</small><b>' + (n || goal) + (n === 1 ? ' glass' : ' glasses') + (n ? ', ' + String(Math.round(n * 25) / 100) + ' l' : '') + '</b><div class="fs-glasses">' + g + '</div></div><div class="fs-wbtns"><button type="button" id="w-m" aria-label="One glass less"' + (n ? '' : ' disabled style="opacity:.35"') + '>' + icon('minus') + '</button><button type="button" class="add" id="w-p" aria-label="Add a glass of water">' + icon('add') + '</button></div></div>';
     $('#w-p').onclick = function () { S.water[k] = (S.water[k] || 0) + 1; save(); renderWater(); UI.toast(S.water[k] === goal ? 'Eight glasses today. Well done.' : 'A glass of water added'); };
     $('#w-m').onclick = function () { if (!S.water[k]) return; S.water[k]--; if (!S.water[k]) delete S.water[k]; save(); renderWater(); };
   }
-  // good to know (BodyFast's daily coaching, Zero's guidance), in our own words
+  // good to know, in our own words, from the pages in Sources
   var TIPS = [
-    ['drop', 'Drink plenty of water', 'Water, black coffee and plain tea are fine', ['Water, black coffee, plain tea and herbal tea are all fine while you fast, and help with hunger. Anything with calories, like milk in your tea or a sugary drink, ends the fast.', 'Aim for a glass every few hours, more if it\'s hot or you exercise.']],
-    ['bolt', 'Hunger comes in waves', 'It usually passes in 15 to 20 minutes', ['Hunger tends to rise around your usual meal times and then fades. A glass of water, a walk or something to keep your hands busy often carries you through it.', 'If you feel shaky, faint or unwell rather than just hungry, eat something and stop the fast.']],
-    ['moon', 'Let sleep do the work', 'Much of a 16-hour fast can be overnight', ['Finishing your last meal a few hours before bed means most of the fast happens while you sleep. A 16:8 fast can be an evening meal at 8pm and a late breakfast at noon.']],
-    ['fork', 'Break your fast gently', 'Start with something light', ['After a long fast, start with a normal-sized meal with some protein, fibre and vegetables rather than a feast. Eating well in your window matters more than how long you fast.']],
-    ['dumbbell', 'Exercise and fasting', 'Keep it gentle at first', ['Walking and light exercise are fine for most people while fasting. Save hard workouts for your eating window until you know how your body copes, and drink water.']],
-    ['heart', 'Not for everyone', 'When to talk to your GP first', ['Talk to your GP before fasting if you\'re under 18, pregnant or breastfeeding, have diabetes or take medicine, or have had an eating disorder.', 'If food is becoming hard to think about, Beat\'s helpline is 0808 801 0677.']]
+    ['drop', 'Drink plenty of water', 'At any time, fasting or not', ['You can drink water whenever you like, and you may need more than usual so you don\'t get dehydrated. Black coffee, plain tea and herbal tea are fine too. Milk, sugar and sugary drinks are not part of a fast.']],
+    ['fork', 'Eat normally in your window', 'With a focus on good food', ['The hours you eat in are for normal, nutritious meals. Fasting isn\'t a reason to eat whatever you like, or to eat too little.']],
+    ['moon', 'What a 16:8 day looks like', 'Much of it can be overnight', ['If you finish your evening meal at 8pm and have a late breakfast at noon, that is 16 hours, and you sleep through most of it.']],
+    ['heart', 'When to stop', 'If you don\'t feel right', ['It is common to feel hungry at first, and some people get headaches. If you feel weak, anxious or irritable, or can\'t concentrate or do your usual things, stop fasting and talk to your GP.']],
+    ['person', 'Not for everyone', 'When to talk to your GP first', ['Fasting isn\'t recommended if you\'re under 18, an older adult or underweight, if you\'re pregnant or breastfeeding, or if you have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first.', 'If food is becoming hard to think about, Beat\'s helplines are free on weekdays from 3pm to 8pm: 0808 801 0677 in England, 0808 801 0432 in Scotland, 0808 801 0433 in Wales and 0808 801 0434 in Northern Ireland.']]
   ];
   function renderTips() {
     $('#tips').innerHTML = TIPS.map(function (t, i) { return '<button type="button" class="fs-tiprow" data-tip="' + i + '"><span class="ic">' + icon(t[0]) + '</span><span><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></span>' + icon('forward') + '</button>'; }).join('');
@@ -496,30 +464,31 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
       var runNow = isToday && S.run ? (Date.now() - S.run.s) / HR : 0, show = Math.max(len, runNow);
       html += '<div class="fs-day"><b>' + (show ? Math.floor(show) + 'h' : '') + '</b><div class="bar"><span class="goal" style="bottom:' + (S.plan / top * 100) + '%"></span>' + (show ? '<i class="' + (f && len < f.goal && !runNow ? 'miss' : '') + '" style="height:' + Math.min(100, show / top * 100) + '%"></i>' : '') + '</div><small class="' + (isToday ? 'today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</small></div>';
     }
-    $('#week').innerHTML = html; $('#wk-s').textContent = n + ' of ' + S.weekly + ' this week';
+    $('#week').innerHTML = html; $('#wk-s').textContent = n ? n + ' of ' + S.weekly + ' this week' : 'Goal ' + S.weekly + ' this week';
   }
-  function streak() {
-    var n = 0, d = new Date(); if (!fastOn(ymd(d))) d.setDate(d.getDate() - 1);
-    while (true) { var f = fastOn(ymd(d)); if (!f || f.e - f.s < f.goal * HR * .9) break; n++; d.setDate(d.getDate() - 1); }
-    return n;
-  }
+  // Weeks with as many fasts at their goal as they set themselves (22 December 2026). No days in a row here: fasting is so
+  // many times a week, and an app must never push anyone to eat less every single day. A week goes by its Monday.
+  function monday(t) { var d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); }
+  function goalWeeks() { var by = {}, seen = {}; S.fasts.forEach(function (f) { var k = ymd(new Date(f.e)), w = monday(f.e); if (f.e - f.s >= f.goal * HR && !seen[k]) { seen[k] = 1; by[w] = (by[w] || 0) + 1; } }); return by; }
+  function weekGoal() { var by = goalWeeks(); return Object.keys(by).filter(function (w) { return by[w] >= S.weekly; }).length; }
   function renderFigs() {
     var list = S.fasts, total = list.length, avg = total ? list.reduce(function (s, f) { return s + f.e - f.s; }, 0) / total : 0, best = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
-    $('#figs').innerHTML = '<div class="fs-fig"><b>' + streak() + '</b><span>days in a row</span></div><div class="fs-fig"><b>' + (total ? hrs(avg) : '–') + '</b><span>average fast</span></div><div class="fs-fig"><b>' + (total ? hrs(best) : '–') + '</b><span>longest</span></div>';
+    var wg = weekGoal(); $('#figs').parentElement.hidden = !total; // nothing to count before the first fast
+    $('#figs').innerHTML = '<div class="fs-fig"><b>' + wg + '</b><span>' + (wg === 1 ? 'week' : 'weeks') + ' at goal</span></div><div class="fs-fig"><b>' + (total ? hrs(avg) : '–') + '</b><span>average fast</span></div><div class="fs-fig"><b>' + (total ? hrs(best) : '–') + '</b><span>longest</span></div>';
   }
 
   /* ---------- plans ---------- */
   var PL = 16;
   function openPlan() { PL = S.run ? S.run.goal : S.plan; $('#pl-own').value = planOf(PL) ? '' : PL; paintPlans(); UI.sheet('sh-plan'); }
   function paintPlans() {
-    $('#pl-list').innerHTML = PLANS.map(function (p) { return '<button class="fs-pl' + (p[0] === PL ? ' on' : '') + '" type="button" data-h="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span><small>' + p[3] + '</small></button>'; }).join('');
+    $('#pl-list').innerHTML = PLANS.concat(longOne() === WAS[0] ? [WAS] : []).map(function (p) { return '<button class="fs-pl' + (p[0] === PL ? ' on' : '') + '" type="button" data-h="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span><small>' + p[3] + '</small></button>'; }).join('');
     $$('#pl-list [data-h]').forEach(function (b) { b.onclick = function () { PL = +b.getAttribute('data-h'); $('#pl-own').value = ''; paintPlans(); }; });
-    $('#pl-note').innerHTML = PL > 20 ? '<p class="fs-note">Longer fasts are hard on the body. Talk to your GP first if you have a health condition, take medicine, are under 18 or pregnant.</p>' : '';
+    $('#pl-note').innerHTML = '<p class="fs-note">' + (PL > MOST ? 'Fasts over ' + MOST + ' hours are not offered here now. Yours stays until you pick another. Talk to your GP about long fasts.' : 'Fasting isn\'t recommended if you\'re under 18, pregnant or breastfeeding, or have or have had an eating disorder. If you have a health condition or take medicine, talk to your GP first.') + '</p>';
   }
-  $('#pl-own').addEventListener('input', function () { var v = parseInt(this.value, 10); if (v >= 10 && v <= 36) { PL = v; paintPlans(); } });
+  $('#pl-own').addEventListener('input', function () { var v = parseInt(this.value, 10); if (v >= 10 && (v <= MOST || v === longOne())) { PL = v; paintPlans(); } });
   $('#pl-cancel').onclick = function () { UI.close('sh-plan'); };
   $('#pl-save').onclick = function () {
-    var own = $('#pl-own').value; if (own && !(+own >= 10 && +own <= 36)) { UI.need('#pl-own', 'Pick 10 to 36 hours'); return; }
+    var own = $('#pl-own').value; if (own && !(+own >= 10 && (+own <= MOST || +own === longOne()))) { UI.need('#pl-own', 'Pick 10 to 20 hours'); return; }
     S.plan = PL; if (S.run) { S.run.goal = PL; chimed = Date.now() - S.run.s >= PL * HR; } save(); UI.close('sh-plan'); renderHome(); UI.toast('Plan: ' + planName(PL));
   };
   $('#plan-btn').onclick = openPlan;
@@ -584,21 +553,22 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
   }
 
   /* ---------- history ---------- */
-  // the six figures (Intermittent Fasting Tracker's), and this month against last
-  function streakBest() {
+  // the six figures, and this month against last
+  function longestRun() {
     var best = 0, run = 0, d = new Date(); d.setDate(d.getDate() - 400);
     for (var i = 0; i <= 400; i++) { var f = fastOn(ymd(d)); if (f && f.e - f.s >= f.goal * HR * .9) { run++; best = Math.max(best, run); } else if (ymd(d) !== ymd()) run = 0; d.setDate(d.getDate() + 1); }
     return best;
   }
   function renderHistFigs() {
     var list = S.fasts, n = list.length, tot = list.reduce(function (s, f) { return s + f.e - f.s; }, 0), longest = list.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0);
-    $('#h-figs').innerHTML = [[n, 'fasts'], [Math.round(tot / HR) + 'h', 'fasted in all'], [n ? hrs(tot / n) : '–', 'average'], [n ? hrs(longest) : '–', 'longest'], [streak(), 'days in a row'], [streakBest(), 'best run']].map(function (x) { return '<div class="fs-fig"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+    var wg = weekGoal(); $('#h-figs').hidden = !n;
+    $('#h-figs').innerHTML = [[n, 'fasts'], [Math.round(tot / HR) + 'h', 'fasted in all'], [n ? hrs(tot / n) : '–', 'average'], [n ? hrs(longest) : '–', 'longest'], [(goalWeeks()[monday(Date.now())] || 0) + ' of ' + S.weekly, 'this week'], [wg, (wg === 1 ? 'week' : 'weeks') + ' at goal']].map(function (x) { return '<div class="fs-fig"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
     var now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), m1 = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
     var a = list.filter(function (f) { return f.e >= m0; }), b = list.filter(function (f) { return f.e >= m1 && f.e < m0; });
     var avg = function (l) { return l.reduce(function (s, f) { return s + f.e - f.s; }, 0) / l.length; };
     $('#h-cmp').innerHTML = a.length && b.length ? 'This month your fasts average <b>' + hrs(avg(a)) + '</b>, ' + (avg(a) >= avg(b) ? 'longer than' : 'shorter than') + ' last month\'s ' + hrs(avg(b)) + '.' : '';
   }
-  // when you fasted, day by day on a 24-hour clock (BodyFast's chart)
+  // when you fasted, day by day on a 24-hour clock
   function renderWhen() {
     var W = 330, Hh = 200, L = 34, T = 6, B = 20, n = 14, cw = (W - L - 4) / n, y = function (m) { return T + m / 1440 * (Hh - T - B); }, now = Date.now();
     var all = S.fasts.slice(); if (S.run) all.push({ s: S.run.s, e: now, run: 1 });
@@ -613,22 +583,23 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     $('#h-when').innerHTML = svg + '</svg><div class="fs-lg"><span><i style="background:var(--ember)"></i>Fasting</span><span><i style="background:color-mix(in srgb, var(--eat) 40%, transparent)"></i>Eating</span></div>';
   }
   // milestones, each with our own badge
-  var BADGES = [['n1', 'First fast', 1, 'n'], ['n5', '5 fasts', 5, 'n'], ['n10', '10 fasts', 10, 'n'], ['n25', '25 fasts', 25, 'n'], ['n50', '50 fasts', 50, 'n'], ['n100', '100 fasts', 100, 'n'], ['s7', 'A week in a row', 7, 's'], ['s30', 'A month in a row', 30, 's'], ['h18', 'An 18-hour fast', 18, 'l'], ['h24', 'A 24-hour fast', 24, 'l'], ['t100', '100 hours in all', 100, 't'], ['t500', '500 hours in all', 500, 't']];
+  var BADGES = [['n1', 'First fast', 1, 'n'], ['n5', '5 fasts', 5, 'n'], ['n10', '10 fasts', 10, 'n'], ['n25', '25 fasts', 25, 'n'], ['n50', '50 fasts', 50, 'n'], ['n100', '100 fasts', 100, 'n'], ['w1', 'A week at your goal', 1, 'w'], ['w4', '4 weeks at your goal', 4, 'w'], ['h18', 'An 18-hour fast', 18, 'l'], ['h24', 'A 24-hour fast', 24, 'l'], ['t100', '100 hours in all', 100, 't'], ['t500', '500 hours in all', 500, 't']];
   function badgeArt(id, on) {
-    var col = { n: '#ff6b3d', s: '#ffb347', l: '#e2492a', t: '#4cc38a' }[id[0] === 'h' ? 'l' : id[0]] || '#ff6b3d', num = id.replace(/\D/g, '');
+    var col = { n: '#ff6b3d', w: '#ffb347', l: '#e2492a', t: '#4cc38a' }[id[0] === 'h' ? 'l' : id[0]] || '#ff6b3d', num = id.replace(/\D/g, '');
     return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l5.6 4.1 6.9-.4 2.3 6.5 5.6 4.1-2.1 6.6 2.1 6.6-5.6 4.1-2.3 6.5-6.9-.4L24 45l-5.6-4.1-6.9.4-2.3-6.5-5.6-4.1 2.1-6.6-2.1-6.6 5.6-4.1 2.3-6.5 6.9.4z" fill="' + col + '"/><circle cx="24" cy="24" r="13" fill="' + (on ? '#fff' : '#f4efe6') + '" opacity=".92"/>' +
-      (id[0] === 's' ? '<path d="M24 14c.6 3 4.5 5 4.5 9.6A4.5 4.5 0 0 1 24 28a4.5 4.5 0 0 1-4.5-4.4c0-2.2 1.2-3.6 2.2-4.7.2 1.4.8 2.2 1.8 2.6-.4-3.2.5-6.3.5-7.5z" fill="' + col + '"/><text x="24" y="35" text-anchor="middle" style="font:800 7px var(--ui-font)" fill="' + col + '">' + num + 'd</text>'
+      (id[0] === 'w' ? '<path d="M24 14c.6 3 4.5 5 4.5 9.6A4.5 4.5 0 0 1 24 28a4.5 4.5 0 0 1-4.5-4.4c0-2.2 1.2-3.6 2.2-4.7.2 1.4.8 2.2 1.8 2.6-.4-3.2.5-6.3.5-7.5z" fill="' + col + '"/><text x="24" y="35" text-anchor="middle" style="font:800 7px var(--ui-font)" fill="' + col + '">' + num + 'w</text>'
         : '<text x="24" y="' + (num.length > 2 ? 28 : 29) + '" text-anchor="middle" style="font:800 ' + (num.length > 2 ? 11 : 14) + 'px var(--ui-font)" fill="' + col + '">' + num + (id[0] === 'h' || id[0] === 't' ? 'h' : '') + '</text>') + '</svg>';
   }
   function renderBadges() {
-    var n = S.fasts.length, best = streakBest(), longest = S.fasts.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0) / HR, tot = S.fasts.reduce(function (s, f) { return s + f.e - f.s; }, 0) / HR, got = 0;
-    $('#h-bd').innerHTML = BADGES.map(function (b) {
-      var v = b[3] === 'n' ? n : b[3] === 's' ? best : b[3] === 'l' ? longest : tot, on = v >= b[2]; if (on) got++;
+    var n = S.fasts.length, best = Math.max(weekGoal(), Math.floor(longestRun() / 7)), longest = S.fasts.reduce(function (m, f) { return Math.max(m, f.e - f.s); }, 0) / HR, tot = S.fasts.reduce(function (s, f) { return s + f.e - f.s; }, 0) / HR, got = 0;
+    var shown = BADGES.filter(function (b) { return b[0] !== 'h24' || longest >= 24; }); // not something to aim for: only for whoever has it
+    $('#h-bd').innerHTML = shown.map(function (b) {
+      var v = b[3] === 'n' ? n : b[3] === 'w' ? best : b[3] === 'l' ? longest : tot, on = v >= b[2]; if (on) got++;
       return '<div class="fs-bd' + (on ? '' : ' no') + '">' + badgeArt(b[0], on) + '<b>' + esc(b[1]) + '</b><small>' + (on ? 'Done' : (b[3] === 'l' ? 'Longest ' + Math.floor(v) + 'h' : Math.floor(v) + ' of ' + b[2])) + '</small></div>';
     }).join('');
-    $('#h-bd-s').textContent = got + ' of ' + BADGES.length;
+    $('#h-bd-s').textContent = got + ' of ' + shown.length;
   }
-  // weight alongside the fasts (Intermittent Fasting Tracker, Window, Zero)
+  // weight alongside the fasts
   var wtText = function (kg) { if (S.unit === 'lb') return (Math.round(kg * 2.20462 * 10) / 10) + ' lb'; if (S.unit === 'st') { var lb = Math.round(kg * 2.20462); return Math.floor(lb / 14) + ' st ' + (lb % 14) + ' lb'; } return (Math.round(kg * 10) / 10) + ' kg'; };
   function renderWeight() {
     var el = $('#wt'); if (!el) return;
@@ -645,8 +616,8 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     WT = w || null; var kg = w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
     $('#wt-t').textContent = w ? 'Edit weight' : 'Log weight';
     var lb = kg ? Math.round(kg * 2.20462 * 10) / 10 : '';
-    $('#wt-in').innerHTML = S.unit === 'st' ? '<input class="small" id="wt-a" type="number" inputmode="numeric" min="3" max="50" value="' + (kg ? Math.floor(Math.round(lb) / 14) : '') + '"><span>st</span><input class="small" id="wt-b" type="number" inputmode="decimal" min="0" max="13.9" step="0.1" value="' + (kg ? Math.round(lb) % 14 : '') + '"><span>lb</span>'
-      : '<input id="wt-a" type="number" inputmode="decimal" step="0.1" min="20" max="' + (S.unit === 'lb' ? 700 : 320) + '" value="' + (kg ? (S.unit === 'lb' ? lb : Math.round(kg * 10) / 10) : '') + '"><span>' + S.unit + '</span>';
+    $('#wt-in').innerHTML = S.unit === 'st' ? '<input enterkeyhint="done" class="small" id="wt-a" type="number" inputmode="numeric" min="3" max="50" value="' + (kg ? Math.floor(Math.round(lb) / 14) : '') + '"><span>st</span><input enterkeyhint="done" class="small" id="wt-b" type="number" inputmode="decimal" min="0" max="13.9" step="0.1" value="' + (kg ? Math.round(lb) % 14 : '') + '"><span>lb</span>'
+      : '<input enterkeyhint="done" id="wt-a" type="number" inputmode="decimal" step="0.1" min="20" max="' + (S.unit === 'lb' ? 700 : 320) + '" value="' + (kg ? (S.unit === 'lb' ? lb : Math.round(kg * 10) / 10) : '') + '"><span>' + S.unit + '</span>';
     $('#wt-when').value = ymd(w ? new Date(w.t) : new Date()); $('#wt-when').max = ymd(); $('#wt-del-w').hidden = !w;
     UI.sheet('sh-wt');
   }
@@ -667,7 +638,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     var items = [], hit = 0, days = 0;
     for (var i = 29; i >= 0; i--) { var d = new Date(Date.now() - i * DAY), k = ymd(d), f = fastOn(k), len = f ? (f.e - f.s) / HR : 0; if (f) { days++; if (len >= f.goal) hit++; } items.push({ label: d.toLocaleDateString('en-GB', { day: 'numeric' }), v: len, parts: [{ v: 1, color: f && len < f.goal ? 'color-mix(in srgb, var(--ink) 30%, transparent)' : 'var(--ember)' }] }); }
     UI.bars($('#h30'), { items: items, goal: S.plan, goalLabel: planName(S.plan), fmt: function (v) { return Math.round(v * 10) / 10 + 'h'; }, height: 130, every: 5 });
-    $('#h30-s').textContent = hit + ' of ' + days + ' reached the goal';
+    $('#h30-s').textContent = days ? hit + ' of ' + days + ' reached the goal' : '';
     if (!list.length) { $('#h-list').innerHTML = '<div class="fs-none">Nothing yet. Start a fast from the timer, or add one you did with +.</div>'; return; }
     $('#h-list').innerHTML = list.map(function (f) {
       var len = f.e - f.s, fr = Math.min(1, len / (f.goal * HR)), C = 2 * Math.PI * 15;
@@ -698,6 +669,20 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     var old = JSON.parse(JSON.stringify(S)); S.fasts = []; S.run = null; S.water = {}; S.weights = []; save(); renderSet(); renderHome();
     UI.toast('Everything deleted', { ms: 6000, undo: function () { S = old; save(); renderSet(); renderHome(); } });
   };
+
+
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is worked out from the times you put in. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
+  }
+  $('#s-src').onclick = openSources;
 
   /* ---------- moving around ---------- */
   $$('[data-hist]').forEach(function (b) { b.innerHTML = icon('history'); b.onclick = function () { UI.push('hist'); renderHist(); }; });

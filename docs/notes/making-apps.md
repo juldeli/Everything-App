@@ -346,3 +346,35 @@ Julian, 13:54 (typed): read `claude/Company brain.md` and `claude/Handoff from s
 - **Item 18** (words for our own App Store page, paywall and web page) is set down in "The App Store build" above, for when they are built.
 - **Idea words always fit (0.73.3):** the design review found "running log where zombies chase me" ending in dots in the narrow idea tile at 375 wide. An idea's words are now set a little smaller, never under 11 points, until they show in full (`IdeaWords` in `Home.tsx`, refitted when the tile changes size). The walk's `look_all` checks three libraries at both sizes; `look=running,workouts` always shows an idea over 30 letters, however many rows fit.
 
+## A build that lives through a locked phone (22 December 2026, rows 10.1 and 10.2)
+
+The phone's half is `src/lib/hold.ts`; the server's is in `server.md`. An iPhone stops our page when it locks or another app comes to
+the front, so a step no longer hangs on its line.
+
+- **One step** (`seeThrough`, used by `send` in `make.ts`): asked for once, under a name. When the line breaks, the app comes back to the
+  front or the signal returns, the rest of that same step is asked for (1 second, growing to 8) for as long as the server says
+  "writing". A line that says nothing for 25 seconds is checked the same way. Only a step the server has said that it has is waited
+  for. A server that does not know `job` yet is found out by itself, and then it goes the old way.
+- **The whole build** (`holdBuild`, `heldBuild`, key `build-now`): the wish, the looks and questions, the answers, the name and what they
+  brought in, written down as they happen, on this phone only. `wakeBuild` opens the app on it: "Press-ups is still being made". It goes
+  when the app is saved and when the build is left, and one that is more than a day old is thrown away as Everything opens. A change to an app is kept the same way (its words).
+- **A look check that froze the phone** (`lib/guard.ts`) is not run a second time on the way back, or it would freeze it again.
+- **What is said when it cannot be made just now** is in one place, `whyNow` in `src/lib/ai.ts`: why, that it is kept, that it tries again by
+  itself (`useAgain`: signal back, app in front, then each minute, five times at most, asking first what costs nothing), and what
+  still works. Do not write such a line anywhere else.
+- **Tests:** `python3 tests/survive.py` (23 cases, two engines, about ten minutes). `--only=code,stop`, `--shots=folder` for the pictures.
+- **On a real iPhone, in this order** (a wish that is not a ready-made app, each on a new build): 1. lock it for a minute while the
+  app is being written; 2. another app for a minute; 3. aeroplane mode for ten seconds; 4. swipe Everything away and open it again;
+  5. Stop, then look that nothing goes on (`select kind, state, at from builds`); 6. leave it for ten minutes behind heavy apps.
+
+## An app as a description (design b, 22 December 2026; rows 7.4 and 7.5, off)
+
+- **Two ways, one setting.** `DESIGN` in `src/config.ts` says how a new app is made: `'code'` (a page the AI writes, today's way) or `'plan'` (data the AI writes, drawn by `kit/plan/engine.js`). It is fixed when the app is built (`VITE_DESIGN=plan`); the web link also takes `?design=b` for the tab, and `?design=a` ends it. The iPhone app holds only the chosen way (`npm run check:ios` builds both and looks for anything of the other). Which one is version 1.0 is Julian's choice.
+- **What is kept.** A described app is kept as its JSON under `app-plan:<id>`, the version before a change under `app-plan-prev:<id>`, and its page is made each time it opens, so a better engine reaches every app already made. Read any app through `src/lib/plans.ts`: `pageFor(id)` for its page, `keptAs(id)` for what is kept and what may be sent.
+- **Fetched only where it is needed.** What reads and draws a description is 97 KB, packed. `bootPlans()` (`src/main.tsx`) fetches it before the first screen on a phone that has such an app or makes one; on every other phone it never comes (the first version put it into everybody's first load).
+- **The way through.** Every question is asked first, then one `plan` request, one `back` with the reason when it cannot be opened or a part had to be left out, then one of our own apps or the screen that says so. A wish for one of our 32 kinds opens our own app as it is, in the look they picked. A change is one `replan`, used only if everything with something saved in it still has its name and kind; else one more try, else the app stays as it was. Name, colour and font go into the JSON with no AI. A fault in one is ours: counted (`app_fault`), never sent for repair.
+- **Days in a row** (`run(test, 1)`, `longest(test, 1)`) are counted exactly as `UI.streak` counts them in our own apps: one missed day a week, Monday to Sunday, forgiven, from the first day on. `node kit/plan/sums.mjs` holds the two against each other on 500 diaries (430 of them disagreed before).
+- **On the server:** `replan` with the pass for something the check wants out is let through when the day's money is gone, as `edit` is, and both steps count as seven cents while they are being written.
+- **Tests:** `python3 tests/planflow.py` (the whole way in the real app), `python3 tests/plan.py` (the engine, and 1,000 hostile descriptions), `node kit/plan/sums.mjs`.
+- **Not known yet:** how often a real answer opens the first time, how long it takes, and how the apps compare. That is the paid trial (`node kit/plan/prompt.mjs trial`), which waits for Julian's yes.
+

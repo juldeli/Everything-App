@@ -1,4 +1,4 @@
-// An app from a description (22 December 2026, a prototype: nothing in the app uses it yet). The AI writes data (what is
+// An app from a description (22 December 2026; which way new apps are made is DESIGN in config.ts). The AI writes data (what is
 // kept, how it adds up, which screens show it, how it looks: kit/plan/FORMAT.md), and code that is already inside
 // Everything draws it: kit/plan/core.js and engine.js, on the design kit. This file is the door between the two. It trusts
 // nothing: every name, number, colour, formula and drawing is read, checked and copied out afresh, so what reaches the
@@ -14,7 +14,8 @@ import { contrast, readable } from './make';
 type Json = Record<string, unknown>;
 type Block = Json & { kind: string };
 export type PlanMade =
-  | { ok: true; html: string; font: AppFont | null; notes: string[]; plan: PlanData }
+  /** json: the description as the AI wrote it, on one line, which is what is kept and sent; plan: what was read out of it. */
+  | { ok: true; html: string; font: AppFont | null; notes: string[]; plan: PlanData; json: string }
   | { ok: false; why: string; notes: string[] };
 
 /** The words a description may use for the kit's drawings (the same names as in kit/v1/kit.js; tests/plan.py checks). */
@@ -46,11 +47,55 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined 
 const bad = (why: string): never => C.bad(why);
 const said = (e: unknown): string => (e instanceof C.Bad ? e.message : 'it could not be read');
 
+/**
+ * JSON as an AI writes it, made JSON (22 December 2026), so that the one try at putting a description right is kept for real faults: a comma
+ * too many, a line break inside words, a comment, words after the end, and one or two brackets forgotten at the end. Words are never
+ * touched. Something cut off half way is given back as it is: closing it would open an app with half of it gone, and nobody told.
+ */
+export function mendJson(text: string): string {
+  const s = text.slice(Math.max(0, text.indexOf('{')));
+  const open: string[] = [];
+  let out = '';
+  let comma = -1; // where the last comma stands, while nothing but spaces has come after it
+  const add = (t: string): void => {
+    if (t === ',') comma = out.length;
+    else if (t.trim()) comma = -1;
+    out += t;
+  };
+  const dropComma = (): void => {
+    if (comma >= 0) out = out.slice(0, comma);
+    comma = -1;
+  };
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < s.length && s[j] !== '"') j += s[j] === '\\' ? 2 : 1;
+      // eslint-disable-next-line no-control-regex
+      add(s.slice(i, j + 1).replace(/[\u0000-\u001f]+/g, ' '));
+      i = j;
+    } else if (c === '/' && s[i + 1] === '*') i = s.indexOf('*/', i) < 0 ? s.length : s.indexOf('*/', i) + 1;
+    else if (c === '/' && s[i + 1] === '/') i = s.indexOf('\n', i) < 0 ? s.length : s.indexOf('\n', i);
+    else if (c === '{' || c === '[') {
+      open.push(c === '{' ? '}' : ']');
+      add(c);
+    } else if (c === '}' || c === ']') {
+      dropComma();
+      if (open.pop() !== c) return text; // the brackets do not match: no guess is safe
+      add(c);
+      if (!open.length) return out;
+    } else add(c);
+  }
+  dropComma();
+  return open.length <= 2 && /[}\]"]\s*$/.test(out) ? out + open.reverse().join('') : text;
+}
+
 /** What the AI sent, as data: its words before and after the braces are ignored, and nothing in it is ever run. */
 function readJson(src: unknown): Json {
   if (isObj(src)) return src;
   if (typeof src !== 'string') bad('there is no description');
-  const s = src as string;
+  // Our server can put a note in front of it (<!--say {...}-->, lib/pass.ts), with braces of its own.
+  const s = (src as string).replace(/^\s*(?:<!--[\s\S]*?-->\s*)+/, '');
   if (s.length > 80000) bad('the description is far too long');
   const a = s.indexOf('{');
   const b = s.lastIndexOf('}');
@@ -59,7 +104,11 @@ function readJson(src: unknown): Json {
   try {
     v = JSON.parse(s.slice(a, b + 1));
   } catch (e) {
-    bad('the description is not JSON (' + String((e as Error).message || e).slice(0, 90) + ')');
+    try {
+      v = JSON.parse(mendJson(s.slice(a)));
+    } catch {
+      bad('the description is not JSON (' + String((e as Error).message || e).slice(0, 90) + ')');
+    }
   }
   return isObj(v) ? v : bad('the description is not JSON');
 }
@@ -121,8 +170,37 @@ function tones(page: string, ink0: string, accent0: string, card0: string, min =
 class Reader {
   P: PlanData = { name: '', short: '', idea: '', look: {}, colors: {}, art: {}, set: [], setMap: {}, ask: null, keep: {}, lists: {}, nums: {}, screens: [], cheer: '', foot: '' };
   notes: string[] = [];
+  /** What makes it no app, each in a line. The reading goes on after one: a description may go back to the AI once, so it has to be told
+   *  everything it got wrong, and not the first of it alone (22 December 2026). */
+  faults: string[] = [];
+  /** The names that could not be read. Whatever is wrong with a sum that uses one follows from that, and is not a fault of its own. */
+  private lame = new Set<string>();
   total = 0;
   lost = 0;
+  fault(s: string): void {
+    if (!this.faults.includes(s)) this.faults.push(s);
+  }
+  /** Reads one thing. When it cannot be read, that is noted with the name it would have had, and the reading goes on. */
+  each(name: string, fn: () => void): void {
+    try {
+      fn();
+    } catch (e) {
+      this.fault(said(e));
+      if (name) this.lame.add(name);
+    }
+  }
+  /** The same, with what it is about said in front of what is wrong with it. */
+  named(what: string, fn: () => void): void {
+    try {
+      fn();
+    } catch (e) {
+      bad(what + ': ' + said(e));
+    }
+  }
+  /** Whether words or a formula use a name that could not be read. */
+  hangs(...src: unknown[]): boolean {
+    return src.some((x) => typeof x === 'string' && [...this.lame].some((n) => x.split(/[^A-Za-z0-9_]+/).includes(n)));
+  }
   note(s: string): void {
     if (this.notes.length < 60) this.notes.push(s.slice(0, 220));
   }
@@ -181,10 +259,13 @@ class Reader {
   fields(src: unknown, where: string, max: number): Field[] {
     const out: Field[] = [];
     if (!isObj(src)) return out;
-    for (const id of Object.keys(src).slice(0, max)) {
-      if (!goodId(id)) bad('"' + id.slice(0, 24) + '" cannot be the name of a field in ' + where + (BARRED.has(id) ? ' (formulas already use it)' : ''));
-      out.push(C.readField(id, src[id]));
-    }
+    for (const id of Object.keys(src).slice(0, max))
+      this.each(id, () => {
+        if (!goodId(id)) bad('"' + id.slice(0, 24) + '" cannot be the name of a field in ' + where + (BARRED.has(id) ? ' (formulas already use it)' : ''));
+        const f = C.readField(id, src[id]);
+        out.push(f);
+        if (f.opts?.length === 1 && !f.more && /,/.test(f.opts[0])) this.note(where + '.' + id + ': "' + f.opts[0].slice(0, 40) + '" is one long answer; answers have | between them');
+      });
     return out;
   }
   data(d: Json): void {
@@ -199,7 +280,7 @@ class Reader {
     let rows = 0;
     Object.keys(lists)
       .slice(0, 8)
-      .forEach((id) => {
+      .forEach((id) => this.each(id, () => {
         claim(id, 'a list');
         const src = isObj(lists[id]) ? (lists[id] as Json) : { rows: lists[id] };
         const cols = list(src.cols)
@@ -238,29 +319,34 @@ class Reader {
           if (i && cells.every((x) => !x[i] || /^-?\d+(\.\d+)?$/.test(x[i]))) out.forEach((r) => (r[c] = r[c] === '' ? null : Number(r[c])));
         });
         P.lists[id] = { cols, rows: out as PlanData['lists'][string]['rows'], one: C.tidy(src.one, 24) };
-      });
+      }));
 
     const keep = isObj(d.keep) ? d.keep : {};
-    const ids = Object.keys(keep).slice(0, 9);
-    if (!ids.length) bad('nothing is kept: "keep" is empty');
-    ids.forEach((id) => {
+    const all = Object.keys(keep).slice(0, 9);
+    if (!all.length) bad('nothing is kept: "keep" is empty');
+    all.forEach((id) => this.each(id, () => {
       claim(id, 'something kept');
       const src = isObj(keep[id]) ? (keep[id] as Json) : {};
+      const had = this.faults.length;
       const fields = this.fields(isObj(src.has) ? src.has : src.fields, id, 18);
-      if (!fields.some((f) => f.k !== 'calc')) bad('"' + id + '" keeps nothing: "has" is empty');
+      if (!fields.some((f) => f.k !== 'calc') && this.faults.length === had) bad('"' + id + '" keeps nothing: "has" is empty');
       const map: Record<string, Field> = {};
       fields.forEach((f) => (map[f.id] = f));
       if (fields.filter((f) => f.k === 'start').length > 1 || fields.filter((f) => f.k === 'stop').length > 1) bad('"' + id + '" has two starts or two stops');
       if (fields.some((f) => f.k === 'stop') && !fields.some((f) => f.k === 'start')) bad('"' + id + '" has a stop and no start');
       const one = C.tidy(src.one, 24).toLowerCase() || id.replace(/s$/, '').toLowerCase();
       P.keep[id] = { one, many: C.tidy(src.many, 28).toLowerCase() || (id.toLowerCase() !== one ? C.spaced(id).toLowerCase() : C.manyOf(one)), name: null, day: null, ahead: src.ahead === true, icon: this.icon(src.icon), fields, map };
-    });
+    }));
+    const ids = all.filter((id) => C.own(P.keep, id)); // those that could be read
 
     const set = isObj(d.set) ? d.set : {};
     P.set = this.fields(set, 'the settings', 16).filter((f) => {
-      claim(f.id, 'a setting');
-      if (/^(pick|picks|num|money|mins|yes|date|time|text|rate)$/.test(f.k)) return true;
-      return bad('the setting "' + f.id + '" is a ' + f.k + ', which a setting cannot be');
+      const had = this.faults.length;
+      this.each(f.id, () => {
+        claim(f.id, 'a setting');
+        if (!/^(pick|picks|num|money|mins|yes|date|time|text|rate)$/.test(f.k)) bad('the setting "' + f.id + '" is a ' + f.k + ', which a setting cannot be');
+      });
+      return this.faults.length === had;
     });
     P.set.forEach((f) => {
       f.usual = this.usual(f);
@@ -270,31 +356,34 @@ class Reader {
     const nums = isObj(d.nums) ? d.nums : {};
     Object.keys(nums)
       .slice(0, 80)
-      .forEach((id) => {
+      .forEach((id) => this.each(id, () => {
         claim(id, 'a sum');
         const s = typeof nums[id] === 'number' ? String(nums[id]) : nums[id];
         if (typeof s !== 'string' || !s.trim()) bad('the sum "' + id + '" says nothing');
         P.nums[id] = (s as string).trim().replace(/^=\s*/, '');
-      });
+      }));
 
     // now that every name is known: what points at what, and that each sum can be worked out somewhere
     ids.forEach((id) => {
       const K = P.keep[id];
       const src = (isObj(keep[id]) ? keep[id] : {}) as Json;
       K.fields.forEach((f) => {
-        if ((f.k === 'of' || f.k === 'many') && !C.own(P.keep, f.to || '') && !C.own(P.lists, f.to || '')) bad('"' + f.id + '" in ' + id + ' is one of "' + f.to + '", and there is no such thing');
-        if (f.from && !C.own(P.lists, f.from)) bad('"' + f.id + '" in ' + id + ' picks from "' + f.from + '", and there is no such list');
-        if (f.when) C.kindOf(C.treeOf(f.when).a, P, { c: id, up: null }, []);
-        if (f.k === 'calc') C.fieldKind(f, P, id, []);
-        if (f.is && /^= ?/.test(f.is)) {
-          const t = C.treeOf(f.is.replace(/^= ?/, ''));
-          if (t.e) bad(t.e);
-          C.kindOf(t.a, P, { c: null, up: null }, []);
-        }
-        if (f.k === 'pick' && f.is && f.opts && !/^(last|=)/.test(f.is) && !f.opts.includes(f.is) && !f.more) {
-          this.note(id + '.' + f.id + ': "' + f.is.slice(0, 20) + '" is not one of its answers');
-          delete f.is;
-        }
+        if (this.hangs(f.to, f.from, f.when, f.f, f.is)) return;
+        this.each(f.id, () => {
+          if (f.k === 'calc') return void this.named('"' + f.id + '" in ' + id, () => C.fieldKind(f, P, id, []));
+          if ((f.k === 'of' || f.k === 'many') && !C.own(P.keep, f.to || '') && !C.own(P.lists, f.to || '')) bad('"' + f.id + '" in ' + id + ' is one of "' + f.to + '", and there is no such thing');
+          if (f.from && !C.own(P.lists, f.from)) bad('"' + f.id + '" in ' + id + ' picks from "' + f.from + '", and there is no such list');
+          if (f.when) this.named('"' + f.id + '" in ' + id, () => C.kindOf(C.treeOf(f.when as string).a, P, { c: id, up: null }, []));
+          if (f.is && /^= ?/.test(f.is)) {
+            const t = C.treeOf(f.is.replace(/^= ?/, ''));
+            if (t.e) bad(t.e);
+            C.kindOf(t.a, P, { c: null, up: null }, []);
+          }
+          if (f.k === 'pick' && f.is && f.opts && !/^(last|=)/.test(f.is) && !f.opts.includes(f.is) && !f.more) {
+            this.note(id + '.' + f.id + ': "' + f.is.slice(0, 20) + '" is not one of its answers');
+            delete f.is;
+          }
+        });
       });
       const has = (v: unknown): v is string => typeof v === 'string' && C.own(K.map, v);
       const link = K.fields.find((f) => f.k === 'of');
@@ -306,8 +395,10 @@ class Reader {
       K.from = typeof src.from === 'string' && C.own(P.lists, src.from) ? src.from : undefined;
       K.import = this.words(src.import, 90) || undefined;
     });
+    const wrong = new Map<string, string>(); // each sum that cannot be worked out anywhere, and why
     Object.keys(P.nums).forEach((id) => {
       let why = '';
+      if (/(?:^|[^\w'-])20\d\d-\d\d-\d\d(?!')/.test(P.nums[id])) this.note('the sum "' + id + '" has a date written in it, which is read as one number less another: make it a setting of the kind date');
       for (const c of [null, ...ids, ...Object.keys(P.lists)]) {
         try {
           const t = C.treeOf(P.nums[id]);
@@ -318,8 +409,12 @@ class Reader {
           why = why || said(e);
         }
       }
-      bad('the sum "' + id + '" cannot be worked out: ' + why);
+      wrong.set(id, why);
     });
+    // A sum that only uses another one that is wrong is right again once that is: only the ones it starts with are said.
+    const starts = [...wrong].filter(([id]) => !P.nums[id].split(/[^A-Za-z0-9_]+/).some((w) => w !== id && wrong.has(w)));
+    (starts.length ? starts : [...wrong]).forEach(([id, why]) => this.hangs(P.nums[id]) || this.fault('the sum "' + id + '" cannot be worked out: ' + why));
+    wrong.forEach((_why, id) => this.lame.add(id));
 
     // how each thing reads in a list, and its own page (read later, once every block can be checked)
     [...ids.map((id) => [id, P.keep[id], keep[id]] as const), ...Object.keys(P.lists).map((id) => [id, P.lists[id], lists[id]] as const)].forEach(([id, K, raw]) => {
@@ -594,6 +689,11 @@ class Reader {
     walk(P.screens);
     walk(Object.values(P.keep).map((K) => K.page));
     walk(Object.values(P.lists).map((K) => K.page));
+    // A screen that no tab, button or link opens is one that nobody will ever see.
+    const said1 = JSON.stringify([P.screens, Object.values(P.keep).map((K) => K.page), Object.values(P.lists).map((K) => K.page)]);
+    P.screens.slice(1).forEach((s) => {
+      if ((s.off || (P.look as Json).nav === 'none') && !new RegExp('"(?:go|more)":"' + s.id + '"').test(said1) && !new RegExp('"links":\\[[^\\]]*"' + s.id + '"').test(said1)) this.note('nothing opens the screen "' + s.id + '": give it a button that goes there, or a tab');
+    });
     if (!P.screens[0].title && !P.screens[0].lead.length) bad('the first screen has nothing at its top');
   }
   ask(d: unknown): void {
@@ -615,18 +715,32 @@ class Reader {
   read(d: Json): PlanData {
     const { P } = this;
     P.name = this.words(d.name, 28);
-    if (!P.name) bad('the app has no name');
+    if (!P.name) this.fault('the app has no name');
     P.short = this.words(d.short, 30);
     P.idea = this.words(d.idea, 120) || P.short;
     this.look(d.look);
-    this.data(d);
-    this.art(d.art);
-    this.screens(d.screens);
-    this.ask(d.ask);
-    if (d.cheer !== undefined) P.cheer = this.maybe('cheer', d.cheer, () => this.fx(d.cheer, { c: null, up: null }, 'num')) || '';
-    P.foot = this.words(d.foot, 260);
-    if (this.lost > 1 && this.lost > this.total / 4) bad(this.lost + ' of its ' + this.total + ' blocks made no sense: ' + this.notes.slice(0, 3).join('; '));
+    this.each('', () => this.data(d));
+    const had = this.faults.length;
+    this.each('', () => {
+      this.art(d.art);
+      this.screens(d.screens);
+      this.ask(d.ask);
+      if (d.cheer !== undefined) P.cheer = this.maybe('cheer', d.cheer, () => this.fx(d.cheer, { c: null, up: null }, 'num')) || '';
+      P.foot = this.words(d.foot, 260);
+      if (this.lost > 1 && this.lost > this.total / 4) bad(this.lost + ' of its ' + this.total + ' blocks made no sense: ' + this.notes.slice(0, 3).join('; '));
+    });
+    // What is wrong with the screens of an app whose data could not be read may only follow from that.
+    if (had) this.faults.length = had;
+    if (this.faults.length) bad(this.reason());
     return P;
+  }
+  /** Everything that is wrong, in one line for the AI: up to five faults, then the parts that would be left out as well. */
+  reason(): string {
+    const more = this.faults.length > 5 ? [this.faults.length - 5 + ' more like these'] : [];
+    const empty = this.lame.size ? /: there (?:is nothing|are no)\b/ : /^$/; // left with nothing in it by a name that could not be read
+    const also = this.notes.filter((n) => !this.hangs(n) && !empty.test(n) && !this.faults.some((f) => f.includes(n))).slice(0, 3);
+    const all = [...this.faults.slice(0, 5), ...more, ...also];
+    return all.length > 1 ? all.map((x, i) => i + 1 + ') ' + x).join('; ') : all[0];
   }
 }
 
@@ -729,6 +843,8 @@ const BLOCK: Record<string, Make> = {
     if (o.as === 'range' && !Array.isArray(o.chart)) bad('a range chart needs two times');
     o.of = c || undefined;
     o.over = typeof b.over === 'number' ? String(b.over) : /^\d{1,3}(\s*(day|week|month)s?)?$/.test(String(b.over ?? '')) ? String(b.over) : undefined;
+    const bars = /(week|month)/.exec(String(o.over ?? ''))?.[1];
+    if (bars && /\[\s*day\s*\]/.test(String(o.chart))) R.note(w + ': each bar is a ' + bars + ', and it counts [day], one day of it: write [' + bars + ']');
     if (c && b.by !== undefined) {
       o.by = R.fx(b.by, inner);
       // split by an answer, the sum is of each one: "count(nappies[day])" there would count the whole day once for every nappy
@@ -778,6 +894,9 @@ const BLOCK: Record<string, Make> = {
       if ((f && f.k === 'yes') || into) {
         o.tick = t;
         o.per = into && !f ? one(per, ['day', 'week', 'month', 'year']) : undefined;
+        // A tick fills nothing in, so what it writes down can have no answer that is always there.
+        const asks = into && !f ? R.P.keep[t].fields.find((q) => !q.opt && q.is === undefined && /^(text|pick|picks|num|money|mins|rate|time)$/.test(q.k)) : undefined;
+        if (asks) R.note(w + ': a tick writes down one of "' + t + '" without its "' + asks.id + '": give that a usual answer, or let it be left out');
       } else R.note(w + ': "' + t.slice(0, 24) + '" cannot be ticked');
     }
     o.row = R.row(b.row, inner, w);
@@ -954,8 +1073,9 @@ function pageFor(P: PlanData, demo: unknown): string {
 export function planApp(src: unknown, opts: { demo?: unknown } = {}): PlanMade {
   const R = new Reader();
   try {
-    const P = R.read(readJson(src));
-    return { ok: true, html: pageFor(P, opts.demo), font: fontById(P.look.font), notes: R.notes, plan: P };
+    const d = readJson(src);
+    const P = R.read(d);
+    return { ok: true, html: pageFor(P, opts.demo), font: fontById(P.look.font), notes: R.notes, plan: P, json: JSON.stringify(d) };
   } catch (e) {
     return { ok: false, why: e instanceof C.Bad ? e.message : 'it could not be read', notes: R.notes };
   }

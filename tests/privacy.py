@@ -490,6 +490,7 @@ def grown_up(browser):
         p.tap('Customise'); p.wait(500); under = page.evaluate(COVERED_JS)  # now there is a version before it to go back to
         if 'Undo the last change' not in page.locator('.k-sheet').inner_text(): problems.append(f'{who}: after a change, the box for the next one does not offer to undo it')
         if under: problems.append(f'{who}: in the box for a change, a button lies under something else: {under}')
+        # with ideas of the AI's in the box too, it is still there, and the box still fits (22 December 2026: it was left out, and the gear opens the app's own settings)
         page.keyboard.press('Escape'); p.wait(300)
     p.step('ask for a change to it', change)
     # An app that breaks in its first seconds is sent to the AI by itself, page and all.

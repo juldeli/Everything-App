@@ -7,13 +7,14 @@ import { PRIVACY_URL, SUPPORT_URL } from '../config';
 import { setAiPermission, useAiPermission } from '../lib/consent';
 import { EMAIL } from '../lib/contact';
 import { deleteMyData } from '../lib/forget';
-import { payOn, restore, usePlan } from '../lib/plan';
+import { PAYS, payOn, usePlan } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
 import { SETTINGS0, type Settings, getSettings, patchSettings, setTracking } from '../lib/track';
 import { LineIcon } from '../ui/icons';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
+import { sayRestore } from './PayV';
 
 /** The tile's colour, as on the web link's rows. */
 const tint = (c: string) => ({ ['--t' as string]: c });
@@ -59,7 +60,7 @@ function SwitchRow({ icon, tile, title, sub, on, onChange }: { icon: string; til
 
 /** In the plan's own group, under "Your plan" (You.tsx), while plans can be bought at all. */
 export function RestoreRow() {
-  return <Row icon="repeat" tile="#34c759" title="Restore purchases" onClick={() => void restore().then((ok) => toast(ok ? 'Your plan is up to date' : 'No plan to restore on this Apple ID'))} />;
+  return <Row icon="repeat" tile="#34c759" title="Restore purchases" onClick={() => void sayRestore()} />;
 }
 
 export function StoreRows() {
@@ -124,7 +125,7 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
       <p>
         This deletes what our server keeps for this phone, then <b>every app here and everything saved in them</b>. It cannot be undone.
       </p>
-      {payOn() && plan.tier !== 'free' && <p>It does not end your plan. Apple keeps billing you until you cancel in your Apple subscriptions.</p>}
+      {PAYS ? payOn() && plan.tier !== 'free' && <p>It does not end your plan. Apple keeps billing you until you cancel in your Apple subscriptions.</p> : null}
       <p className="muted small">
         Your age answer stays, so the app still works the right way for you.
         {/* They are at PostHog, under a random name that this phone forgets (lib/forget.ts). Under 13 nothing was ever counted. */}

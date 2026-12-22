@@ -1,91 +1,386 @@
-// Plans and the paywall (Next round items 22 and 24, Julian's picks of 19 December 2026 in claude/Pay flow plan.md).
+// Plans and the paywall (Next round items 22 and 24, Julian's picks of 19 December 2026 in claude/Pay flow plan.md; Apple's side of
+// it on 22 December, rows 6.1 to 6.6 of tests/launch.md).
 //
-// Free: one app, forever. Monthly £6.99: up to 10. Yearly £39.99: up to 20, plus the yearly extras. No free trial.
+// Monthly: up to 10 apps. Yearly: up to 20, and 3 days free first for whoever the shop says can have them. 10 changes a month.
+// Before paying: one app and one change to it. What a plan costs is written nowhere here: only the shop says it (lib/shop.ts).
 //
-// Real purchases need the App Store (RevenueCat, once the developer account is ready), so the paywall is OFF everywhere
-// (PAY_LIVE) and nothing is ever locked. It can be looked at with ?pay=1 on a link: then the paywall shows where it
-// will, and buying is pretend, kept on this phone only, so every screen after it can be seen too (rule 6: only promise
-// what works; nobody is ever charged or locked out by this build).
+// Real purchases need the App Store (the developer account, then RevenueCat), so the paywall is OFF (PAY_LIVE) and nothing is
+// ever locked. On the web link it can be looked at with ?pay=1: the paywall shows where it will, and buying is pretend, kept on
+// this phone only under keys of its own, so every screen after it can be seen too (nobody is ever charged by that build).
 //
-// The iPhone app holds none of the pretend part (22 December 2026, PRETEND below): not the switch, the buying, the plan it
-// keeps or its words. Until PAY_LIVE is on there, plans do not exist.
+// The iPhone app holds none of the pretend part (22 December 2026): not the switch, the buying, the plan it keeps or its words.
+// And until PAY_LIVE is on, it holds no paywall, no plan page and no locked page either (PAYS below).
 import { LINK, NATIVE } from '../config';
-import { read, useStore, write } from './store';
+import { oursOf } from './host';
+import type { ModelId } from './models';
+import { planNote } from './native';
+import { type Bought, type Goods, type PlanId, dayOf, each, goodsAtOnce, lastFree, noNotes, pretendState, remindAt, theShop } from './shop';
+import { read, remove, useStore, write } from './store';
 import { getTools } from './tools';
+import { silent, track } from './track';
 
+/**
+ * THE SWITCH. The lead writes true here, and nowhere else, when all of this is there: the two products in App Store Connect, the
+ * key in SHOP_KEY (lib/shop.ts), and the plug-in in package.json (npm run check fails when it is on without them). It only ever
+ * means the iPhone app: the web link has no shop.
+ */
 export const PAY_LIVE = false;
-
-export type Tier = 'free' | 'month' | 'year';
-export type PlanState = { tier: Tier; at: number; demo?: boolean };
-const FREE: PlanState = { tier: 'free', at: 0 };
-
-export const PRICE = {
-  month: { billed: '£6.99', per: 'a month', perDay: 'about 23p a day', apps: 10, edits: 10, swaps: 3 },
-  year: { billed: '£39.99', per: 'a year', perMonth: '£3.33 a month', perDay: 'about 11p a day', apps: 20, edits: 10, swaps: 2, save: 'Save 52%' },
-} as const;
+/** This build sells plans. (`--mode tests-pay` makes the tests' own copy of the iPhone app, tests/pay.py. A mode, because one that was
+ *  not given is known when the app is built, so the rest is left out; a setting that was not given is only looked for as it runs.) */
+export const LIVE = NATIVE && (PAY_LIVE || import.meta.env.MODE === 'tests-pay');
+/** This build has pretend plans, for ?pay=1. Fixed when it is built, so the bundler leaves them out of the iPhone app. */
+export const PRETEND = !NATIVE;
+/** This build has anything about plans in it at all: LIVE or PRETEND, written out, because the bundler only leaves a page out when it
+ *  can work its switch out by itself (tests/pay.py, part "off", looks for what is left). */
+export const PAYS = !NATIVE || PAY_LIVE || import.meta.env.MODE === 'tests-pay';
 
 /** ?pay=1 turns the pretend paywall on for this visit (kept for the session, so moving between screens keeps it). */
 export function payDemo(): boolean {
-  return LINK?.kept('pay', 'pay-demo', ['1'], '0') === '1';
+  return PRETEND && LINK?.kept('pay', 'pay-demo', ['1'], '0') === '1';
 }
-/** Whether this build has pretend plans at all. Fixed when it is built, so the bundler leaves them out of the iPhone app. */
-const PRETEND = !NATIVE && !PAY_LIVE;
+/** Whether plans exist on this device right now. Never under 13, nor in the iPhone app before it knows (row 5.2): no paywall,
+ *  nothing locked, and the shop is never asked for anything. */
+export const payOn = (): boolean => PAYS && (LIVE || payDemo()) && !silent();
 
-/** Whether plans exist at all on this device right now. */
-export const payOn = (): boolean => PAY_LIVE || payDemo();
+/* ---------- what each plan holds ---------- */
 
-const KEY = () => (PRETEND && payDemo() ? 'plan-demo' : 'plan');
-export const getPlan = (): PlanState => read<PlanState>(KEY(), FREE);
-export const usePlan = (): PlanState => useStore<PlanState>(KEY(), FREE);
-export const appsAllowed = (t: Tier): number => (t === 'free' ? 1 : PRICE[t].apps);
+export type Tier = 'free' | PlanId;
+/** Our own limits (Julian, 19 and 21 December). Swaps: apps changed for others in a month once the library is full. */
+export const HOLDS = { month: { apps: 10, edits: 10, swaps: 3 }, year: { apps: 20, edits: 10, swaps: 2 } } as const;
+/** Before paying: one app, and one change to it. */
+export const BEFORE = { apps: 1, edits: 1 } as const;
+export const appsAllowed = (t: Tier): number => (t === 'free' ? BEFORE.apps : HOLDS[t].apps);
 
-/** Making one more app needs a plan: plans are on, and the library is already at its size. */
-export function needsPlan(): boolean {
-  if (!payOn()) return false;
-  const p = getPlan();
-  // A pretend plan on a test phone that already has more apps than any plan allows (Julian's own) never locks.
-  if (PRETEND && payDemo() && p.demo && p.tier !== 'free') return false;
-  return getTools().length >= appsAllowed(p.tier);
-}
+/**
+ * JULIAN DECIDES THIS ONE. What stays open without a plan: after "Not now" on the first paywall, and once free days or a plan
+ * have ended.
+ *   'none'  pay to keep: every app is locked, with everything in it kept, until there is a plan ("lock after Not now", 21 December)
+ *   'one'   the first app they made stays open and the rest are locked (19 December)
+ * Every line on the pay screens that depends on it asks keeps(), so changing this word changes them all. To look at the other one:
+ * ?pay=1&keep=one, or keep=none.
+ */
+export const KEEPS: 'none' | 'one' = 'none';
+export const keeps = (): 'none' | 'one' => ((PRETEND && (LINK?.kept('keep', 'pay-keep', ['none', 'one'], '0') as 'none' | 'one' | '')) || KEEPS);
 
-/** Changes asked for this month (counted for the plan page; never a surprise wall). */
-const month = () => new Date().toISOString().slice(0, 7);
-const EK = () => (PRETEND && payDemo() ? 'plan-demo-edits:' : 'plan-edits:') + month();
-export const editsUsed = (): number => read<number>(EK(), 0);
-export function countEdit(): void {
-  if (payOn()) write(EK(), editsUsed() + 1);
-}
+/**
+ * JULIAN DECIDES THIS ONE TOO (22 December 2026). Whether five small ready-made apps are open to everybody, with or without a plan, and
+ * never count: so whatever somebody answers on the pay screens, something in Everything opens, for them as for Apple's tester. They are
+ * ones nobody would pay for alone. Everything else is as KEEPS says. To look at it: ?pay=1&small=1.
+ */
+export const SMALL_OPEN = false;
+const SMALL: readonly ModelId[] = ['shopping', 'todo', 'countdown', 'split', 'intervals'];
+const smallOpen = (): boolean => SMALL_OPEN || (PRETEND && LINK?.kept('small', 'pay-small', ['1'], '0') === '1');
+/** Whether a ready-made app of this kind is one of them. */
+export const smallKind = (m: ModelId | null): boolean => !!m && SMALL.includes(m) && smallOpen();
+/** Whether this app is one of them: as it came, with nothing in it changed by the AI. */
+export const isSmall = (id: string): boolean => smallOpen() && smallKind(oursOf(read<string>('app:' + id, '')));
+/** The apps that count. */
+export const counted = <T extends { id: string }>(tools: T[]): T[] => (smallOpen() ? tools.filter((t) => !isSmall(t.id)) : tools);
 
-/** Pretend buying, for ?pay=1 only. The real one comes with the App Store version (RevenueCat). */
-export async function buy(tier: Exclude<Tier, 'free'>): Promise<boolean> {
-  if (!PRETEND || !payDemo()) return false; // no store yet: only the pretend plan exists, and only with ?pay=1
-  await new Promise((r) => setTimeout(r, 900));
-  write(KEY(), { tier, at: Date.now(), demo: true } satisfies PlanState);
-  return true;
-}
-export async function restore(): Promise<boolean> {
-  await new Promise((r) => setTimeout(r, 700));
-  return getPlan().tier !== 'free';
-}
-/** Pretend cancelling (the real one happens in the iPhone's Settings). */
-export const endDemo = (): void => {
-  if (PRETEND && payDemo()) write(KEY(), FREE);
+/* ---------- what this phone has, and what that opens ---------- */
+
+/**
+ * What this phone was last told about its plan. Only the shop says it, and it is kept here so that the app knows without a signal.
+ * Times are in milliseconds. The first three are all there was before 22 December 2026, so any of the others may be missing.
+ */
+export type PlanState = {
+  tier: Tier; // what was bought last, or 'free' when nothing ever was
+  at: number; // when this stretch of it began: the free days, the month, the year
+  demo?: boolean; // pretend, for ?pay=1
+  until?: number; // when that stretch ends
+  trial?: boolean; // it is the free days
+  renews?: boolean; // it goes on by itself then
+  late?: boolean; // a payment did not go through, and Apple is trying again
+  grace?: number; // and Apple keeps it open until then
+  refunded?: boolean; // the money went back
+  seen?: number; // when the shop said all this
+};
+export const FREE: PlanState = { tier: 'free', at: 0 };
+
+export const DAY = 86_400_000;
+/**
+ * How long an app stays open past its day when we cannot know, or when it may still come right.
+ *  - offline, 7 days: the plan should have renewed and the phone has not reached the shop since. A week is a holiday without a
+ *    signal. Longer would be free weeks for whoever shuts the shop out, and there is little to gain by it: with no signal
+ *    nothing can be made or changed, which is what costs us.
+ *  - late, 16 days: a payment that failed, while Apple tries again. The middle one of the three waits Apple offers (3, 16 or 28
+ *    days, "Billing Grace Period" in App Store Connect, to be set to 16 there). When Apple gives the day itself, that day counts.
+ */
+export const HOLD = { offline: 7, late: 16 } as const;
+
+/** Why it is open or locked. 'never': no plan yet. 'unheard': past its day and not heard of since. 'stale': that for too long. */
+export type Why = 'never' | 'trial' | 'trial-off' | 'trial-over' | 'paid' | 'off' | 'late' | 'unpaid' | 'unheard' | 'stale' | 'lapsed' | 'refunded';
+export type Access = {
+  open: boolean; // a plan is open now
+  why: Why;
+  tier: Tier; // whose limits count now: 'free' unless it is open
+  until: number; // the day that matters: when it ends, renews or ended, or until when it is held open. 0 when there is none
 };
 
-/** The first-app paywall shows once, when they come back from their first app (after they have used it). */
+/**
+ * WHAT IS OPEN AND WHAT IS LOCKED: the one place that decides it (row 6.3 of tests/launch.md). Nothing in it but what was last
+ * heard and the time, so every case can be tried without a phone (npm run check has the table). It locks only when a day has come:
+ * never because somebody switched the renewal off, and never because a payment is late or the phone has no signal, until the days
+ * in HOLD are gone.
+ */
+export function access(s: PlanState, now: number): Access {
+  const is = (open: boolean, why: Why, until = s.until || 0): Access => ({ open, why, tier: open ? s.tier : 'free', until });
+  if (s.tier === 'free') return is(false, 'never', 0);
+  if (s.refunded) return is(false, 'refunded');
+  if (!s.until) return is(true, 'paid'); // a pretend plan from before 22 December, which had no end
+  const t = Math.max(now, s.seen || 0); // a clock that has been put back does not bring a plan back
+  if (s.late) {
+    // The first payment after free days gets only the days Apple gives it: a card that never worked is not a late payment.
+    const held = Math.max(s.until, s.grace || (s.trial ? 0 : s.until + HOLD.late * DAY));
+    return t < held ? is(true, 'late', held) : is(false, 'unpaid');
+  }
+  if (t < s.until) return is(true, s.renews === false ? (s.trial ? 'trial-off' : 'off') : s.trial ? 'trial' : 'paid');
+  if (s.renews !== false && (s.seen || 0) < s.until) {
+    const held = s.until + HOLD.offline * DAY;
+    return t < held ? is(true, 'unheard', held) : is(false, 'stale');
+  }
+  return is(false, s.trial ? 'trial-over' : 'lapsed');
+}
+
+/**
+ * Which of their apps open, out of all of them, oldest first. Nothing is ever deleted: a locked app is one that does not open.
+ * `asked`: the first paywall has been on the screen. More than one app without ever a plan means they were made before there were
+ * plans, and those stay open. `small`: which of them are open to everybody.
+ */
+export function openApps(a: Access, ids: string[], asked: boolean, keep: 'none' | 'one' = keeps(), small: string[] = []): string[] {
+  if (a.open) return ids;
+  const theirs = ids.filter((id) => !small.includes(id));
+  if (a.why === 'never' && (!asked || theirs.length > 1)) return ids;
+  return ids.filter((id) => small.includes(id) || (keep === 'one' && id === theirs[0]));
+}
+
+const KEY = () => (PRETEND && payDemo() ? 'plan-demo' : 'plan');
+let acted = false; // something was bought or ended on this visit: from then on ?as= no longer counts
+const linked = (): PlanState | null => (PRETEND && !acted && payDemo() ? pretendState(LINK?.says('as') || '') : null);
+export const getPlan = (): PlanState => linked() || read<PlanState>(KEY(), FREE);
+export function usePlan(): PlanState {
+  const kept = useStore<PlanState>(KEY(), FREE);
+  const s = linked() || kept;
+  // For whoever only asks which plan there is (You): one that has ended is none. Not one with a payment owed: Apple may still take it.
+  return s.late || access(s, Date.now()).open ? s : { ...s, tier: 'free' };
+}
+export const getAccess = (): Access => access(getPlan(), Date.now());
+export function useAccess(): Access {
+  const kept = useStore<PlanState>(KEY(), FREE);
+  return access(linked() || kept, Date.now());
+}
+
+/** Why this app is locked now, or null when it opens. */
+export function useLock(id: string): Access | null {
+  if (!PAYS) return null; // fixed when it is built, so the hooks below are always there or never
+  const tools = useStore<{ id: string }[]>('tools', NO_TOOLS);
+  const asked = useStore<boolean>(FK(), false);
+  const a = useAccess();
+  if (!payOn()) return null;
+  const ids = tools.map((t) => t.id);
+  return openApps(a, ids, asked, keeps(), smallOpen() ? ids.filter(isSmall) : []).includes(id) ? null : a;
+}
+const NO_TOOLS: { id: string }[] = [];
+
+/* ---------- what somebody may still make ---------- */
+
+/** What our server last said is left of the free app and the free change (lib/try.ts asks it). Off: it counts nothing yet. */
+export type Left = { on: boolean; builds: number; fixes: number };
+export const LEFT = 'free-left';
+const left = (): Left => (LIVE ? read<Left>(LEFT, NO_LEFT) : NO_LEFT);
+const NO_LEFT: Left = { on: false, builds: BEFORE.apps, fixes: BEFORE.edits };
+
+/** Why one more app cannot be made now, or '' when it can. 'plan': it takes a plan. 'full': the plan's library is full. 'swaps':
+ *  and this month's swaps are used. */
+export function whyNot(): '' | 'plan' | 'full' | 'swaps' {
+  if (!PAYS || !payOn()) return '';
+  const s = getPlan();
+  const a = access(s, Date.now());
+  const tools = counted(getTools());
+  const n = tools.length;
+  if (!a.open) return n >= BEFORE.apps || (left().on && left().builds < 1) ? 'plan' : '';
+  // A pretend plan on a test phone that already has more apps than any plan allows (Julian's own) is never full.
+  if (PRETEND && s.demo && n > HOLDS.year.apps) return '';
+  const all = appsAllowed(a.tier);
+  if (n >= all) return 'full';
+  return swapped(noteFull(all), tools, all) >= HOLDS[a.tier as PlanId].swaps ? 'swaps' : '';
+}
+/** Making one more app is not possible as things are: the pay screens say why, and what to do. */
+export const needsPlan = (): boolean => whyNot() !== '';
+
+/** One more change to an app takes a plan: the one that comes before paying is used. */
+export function needsPlanToChange(): boolean {
+  if (!PAYS || !payOn() || getAccess().open) return false;
+  return left().on ? left().fixes < 1 : read<number>(CK(), 0) >= BEFORE.edits;
+}
+
+/** Changes made this month, for the plan page. Counted once, when the changed app is open again (lib/try.ts): a change that was
+ *  turned down, failed or was stopped is none. */
+const month = () => new Date().toISOString().slice(0, 7);
+const EK = () => (PRETEND && payDemo() ? 'plan-demo-edits:' : 'plan-edits:') + month();
+const CK = () => (PRETEND && payDemo() ? 'plan-demo-changes' : 'plan-changes'); // and all of them, for the one before paying
+export const editsUsed = (): number => read<number>(EK(), 0);
+let changed = false;
+/** A change has come back from the AI (screens/Make.tsx says so twice, before and after it has been checked). It counts when it opens. */
+export function countEdit(): void {
+  changed = payOn();
+}
+const pages = new Map<string, string>(); // a short mark of each app's page, as it was when it was last on the screen
+const mark = (page: string): string => {
+  let h = 7;
+  for (let i = 0; i < page.length; i += 1) h = (h * 31 + page.charCodeAt(i)) | 0;
+  return page.length + ':' + h;
+};
+/** An app is on the screen. True when it is there with a change in it that has just been made. */
+export function openedChanged(id: string, page: string): boolean {
+  const was = pages.get(id);
+  const now = mark(page);
+  const yes = changed && was !== undefined && was !== now;
+  changed = false;
+  pages.set(id, now);
+  if (yes) {
+    write(EK(), editsUsed() + 1);
+    write(CK(), read<number>(CK(), 0) + 1);
+  }
+  return yes;
+}
+
+/* Swaps: once the library is full, an app can be removed and another made in its place, a few times a month. What is kept is which
+   apps were there when it was last full, and how many swaps that month had before then. */
+type Full = { month: string; ids: string[]; swaps: number };
+const UK = () => (PRETEND && payDemo() ? 'plan-demo-full' : 'plan-full');
+/** How many swaps have been used this month. */
+export function swapped(full: Full | null, tools: { id: string }[], all: number): number {
+  if (!full || full.month !== month()) return 0;
+  const since = tools.filter((t) => !full.ids.includes(t.id)).length; // made since it was last full: each is one swap
+  return full.swaps + (full.ids.length >= all ? since : 0);
+}
+/** Looks whether the library is full, and keeps it when it is. Called as apps open and before one is made. */
+export function noteFull(all = appsAllowed(getAccess().tier)): Full | null {
+  const kept = read<Full | null>(UK(), null);
+  const tools = counted(getTools());
+  if (!getAccess().open || tools.length < all) return kept;
+  const now: Full = { month: month(), ids: tools.map((t) => t.id), swaps: swapped(kept, tools, all) };
+  if (!kept || kept.month !== now.month || kept.swaps !== now.swaps || kept.ids.join() !== now.ids.join()) write(UK(), now);
+  return now;
+}
+export function swapsUsed(): number {
+  const a = getAccess();
+  return a.open ? swapped(read<Full | null>(UK(), null), counted(getTools()), appsAllowed(a.tier)) : 0;
+}
+
+/* ---------- the shop, for the screens ---------- */
+
+/** What the shop says is kept, whoever asked. When it knows nothing of a plan we had (ended long ago, or moved), ours has ended. */
+function hear(s: PlanState): void {
+  const was = read<PlanState>(KEY(), FREE);
+  if (s.tier === 'free' && was.tier === 'free') return;
+  if (s.seen && was.seen && s.seen < was.seen) return; // an older answer, kept by the plug-in for when there is no signal
+  const now = s.seen || Date.now();
+  if (s.tier !== 'free') remove(DUE);
+  write<PlanState>(KEY(), s.tier === 'free' ? { ...was, renews: false, late: false, until: Math.min(was.until || now, now), seen: now } : s);
+  if (LIVE && was.trial && getAccess().why !== 'trial') void planNote(null); // nothing left to remind them of
+}
+const shop = () => (PAYS ? theShop(hear) : null);
+/** Something was bought and is still to come: a parent has to say yes, or the shop had not written it down yet. Until it is here the
+ *  shop is asked again, though there is no plan yet to ask about. */
+const DUE = 'plan-due';
+
+let shelf: Goods | null = null;
+/** What is on the shelf, when it is known already. */
+export const knownGoods = (): Goods | null => shelf || (PAYS ? goodsAtOnce() : null);
+/** What is on the shelf, or null when the shop cannot be reached. Asked ahead of the first paywall, so its prices are there. */
+export async function getGoods(): Promise<Goods | null> {
+  if (!payOn()) return null;
+  const g = (await shop()?.goods()) ?? null;
+  if (g) shelf = g;
+  return g;
+}
+
+export async function buy(plan: PlanId): Promise<Bought> {
+  if (!payOn()) return 'failed';
+  const how = (await shop()?.buy(plan)) ?? 'failed';
+  if (how === 'yes') {
+    acted = true;
+    shelf = null; // whoever has had the free days cannot have them again: asked afresh next time
+  }
+  if (LIVE && (how === 'wait' || how === 'odd')) write(DUE, true);
+  track('pay_done', { how, tier: plan });
+  return how;
+}
+
+/** Everything this person ever bought, looked through again. 'away': the shop could not be reached. */
+export async function restorePlan(): Promise<'back' | 'none' | 'away'> {
+  const s = payOn() ? ((await shop()?.restore()) ?? null) : null;
+  if (s && s.tier !== 'free') {
+    acted = true;
+    hear(s);
+  }
+  const how = !s ? 'away' : getAccess().open ? 'back' : 'none';
+  track('pay_restore', { how });
+  return how;
+}
+/** The same as a yes or a no, for the row in You (screens/YouStore.tsx). */
+export const restore = async (): Promise<boolean> => (await restorePlan()) === 'back';
+
+/** Whether Apple's own sheet can open over the app here; if not, its address is followed as a link. */
+export const appleSheet = (): boolean => PAYS && (shop()?.sheet() ?? false);
+export async function manage(): Promise<void> {
+  await shop()?.manage();
+  await syncPlan(true); // what they did there shows here at once
+}
+/** The name the shop knows this phone by, for our server to ask it about the same plan ('' when there is none). */
+export const shopName = async (): Promise<string> => (LIVE && payOn() && getPlan().tier !== 'free' ? ((await shop()?.name()) ?? '') : '');
+
+/* The note on the phone before the free days end (row 6.6). Asked for only after buying, by the page they land on. */
+export type Note = { until: number; ok: boolean };
+const NO_NOTE: Note = { until: 0, ok: false };
+const NK = () => (PRETEND && payDemo() ? 'plan-demo-note' : 'plan-note');
+/** Whether the phone has the note for the free days that run now. When it has not, the library says the day itself (Locked.tsx). */
+export function useNote(): boolean {
+  const n = useStore<Note>(NK(), NO_NOTE);
+  return n.ok && Math.abs(n.until - getAccess().until) < DAY;
+}
+/** Leaves the note with the phone, asking the person first where `ask` allows it. False when the phone may not show any. */
+export async function remindTrial(ask: boolean): Promise<boolean> {
+  const a = getAccess();
+  if (a.why !== 'trial') return false;
+  const p = knownGoods()?.[a.tier as PlanId];
+  const ok = LIVE
+    ? await planNote(
+        {
+          at: remindAt(getPlan().at, a.until),
+          title: `Your free days end on ${dayOf(a.until)}`,
+          body: `${p ? `Then it is ${p.price} ${each(p)}. ` : ''}Cancel before ${dayOf(lastFree(a.until))}, in Your plan, and you pay nothing.`,
+        },
+        ask,
+      )
+    : !noNotes();
+  write<Note>(NK(), { until: a.until, ok });
+  track('pay_note', { ok });
+  return ok;
+}
+
+let lastSync = 0;
+/** Asks the shop again how things stand, where there is a plan to ask about: as a screen that shows it opens, and when they come
+ *  back to the app from Apple's page. At most once a minute, unless `now`. */
+export async function syncPlan(now = false): Promise<void> {
+  if (!LIVE || !payOn() || (getPlan().tier === 'free' && !read<boolean>(DUE, false))) return;
+  if (!now && Date.now() - lastSync < 60_000) return;
+  lastSync = Date.now();
+  const s = (await shop()?.state(now)) ?? null;
+  if (s) hear(s);
+}
+if (LIVE && typeof document !== 'undefined') document.addEventListener('visibilitychange', () => void (document.hidden || syncPlan(true)));
+
+/** Ends the pretend plan (the real one ends on Apple's page). */
+export const endDemo = (): void => {
+  if (!PRETEND || !payDemo()) return;
+  acted = true;
+  write(KEY(), FREE);
+};
+
+/** The first-app paywall shows once: when they have used their first app, or when they come back from it (lib/try.ts). */
 const FK = () => (PRETEND && payDemo() ? 'pay-demo-first' : 'pay-first');
 export const firstSeen = (): boolean => read<boolean>(FK(), false);
 export const markFirstSeen = (): void => write(FK(), true);
-
-/** What a plan gives, in the order the paywall lists it. `year` marks the yearly extras. */
-export const PERKS: { icon: string; text: (t: Exclude<Tier, 'free'>) => string; year?: boolean }[] = [
-  { icon: 'grid', text: (t) => `Up to ${PRICE[t].apps} apps, anything you want` },
-  { icon: 'pencil', text: (t) => `Change any app, ${PRICE[t].edits} times a month` },
-  { icon: 'repeat', text: (t) => `Swap apps, ${PRICE[t].swaps} a month once full` },
-  { icon: 'shield', text: () => 'If an app isn’t right, we fix it free' },
-  { icon: 'bolt', text: () => 'New apps and features first', year: true },
-  { icon: 'lock', text: () => 'Your price stays the same for life', year: true },
-  { icon: 'trophy', text: () => 'A founding member badge', year: true },
-  { icon: 'sparkle', text: () => 'Everything’s own icon and colours', year: true },
-  { icon: 'chat', text: () => 'A vote on which apps come next', year: true },
-];

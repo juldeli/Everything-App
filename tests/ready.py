@@ -363,6 +363,8 @@ class Phone:
         said = self.ping if url.endswith('/functions/v1/ai') else self.make if re.search(r'/functions/v1/make(-[a-d])?$', url) else 'down'
         if isinstance(said, dict) and 'why' not in said: said = said.get(json.loads(route.request.post_data or '{}').get('kind'), 'down')
         if said == 'hang': return self.held.append(route)
+        # What was begun is asked for first (src/lib/hold.ts): this server knows of nothing, so the phone begins again.
+        if said in ('lines', 'design') and json.loads(route.request.post_data or '{}').get('kind') in ('pick-up', 'drop'): return route.fulfill(status=200, content_type='application/json', headers=OPEN, body=json.dumps({'ok': True, 'state': 'failed', 'why': 'none'}))
         if said in ('lines', 'design'): return route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers=OPEN, body=ASK_LINES if said == 'lines' else DESIGN)
         if isinstance(said, dict): return route.fulfill(status=429, content_type='application/json', headers=OPEN, body=json.dumps({'ok': False, **said}))
         if said in PING: return route.fulfill(status=200, content_type='application/json', headers=OPEN, body=PING[said])
@@ -661,6 +663,17 @@ def part_shows(browser):
         p.opened('under 13', 'chores')
         if p.asked[n:]: fault('under 13', f'something was sent: {p.asked[n:][:3]}')
         p.done('under 13')
+        # 13 to 17: all but the three that the AI would not make for them either (losing weight, going without food).
+        p = Phone(browser, ios=True, address='', ping='down', seed={'settings': {'age': 'teen', 'seen': True, 'invite': 'app-ios', 'track': False}})
+        p.page.evaluate("() => { location.hash = '#/ready'; }")
+        p.shelf(7000)
+        shown = p.page.evaluate("() => [...document.querySelectorAll('.rd-row')].map((r) => r.dataset.model)")
+        grown = [m for m in ('calories', 'weight', 'fasting') if m in shown]
+        if len(shown) != 29 or grown: fault('13 to 17', f'{len(shown)} apps, {grown or "none"} of the three left off among them')
+        p.page.fill('.rd-find input', 'calorie tracker')
+        p.page.wait_for_timeout(800)
+        if 'calories' in p.page.evaluate(STATE)['ids']: fault('13 to 17', 'the search finds the calorie counter')
+        p.done('13 to 17')
         # and an adult with no signal on the same build, with no ?shelf=1: the first screen stays, and says why (row 7.3; the rest
         # of that is in tests/first.py, "one"), and the shelf is one tap from it
         p = Phone(browser, ios=True, address='', ping='down')
@@ -672,8 +685,21 @@ def part_shows(browser):
         if p.page.locator('.rd-row').count() != 32: fault('iPhone, no signal', f'{p.page.locator(".rd-row").count()} apps')
         p.tap('golf')
         p.opened('iPhone, no signal', 'golf')
+        # A part that nothing can fill in the iPhone app is not in it (22 December 2026, lib/features.ts): matches and league tables.
+        p.page.evaluate("() => { location.hash = '#/ready'; }")
+        p.shelf(7000)
+        p.tap('brief')
+        p.opened('iPhone, no signal', 'brief')
+        for _ in range(6):
+            p.page.wait_for_timeout(300)
+            if p.page.locator('.k-consent').is_visible(): p.page.click('.k-consent button:has-text("Not now")')
+        seen = p.page.query_selector('.scr.ap iframe.ap-frame').content_frame().evaluate("() => document.body.innerText")
+        if 'team' in seen.lower() or 'Your day' not in seen or 'Get today' not in seen: fault('iPhone, the morning brief', f'"Your team" can never fill in there, and it opens with their own day and one button for the weather and the news: {seen[:160]!r}')
+        p.page.click('.hb-change')
+        p.page.wait_for_timeout(400)
+        if 'team' in p.page.inner_text('.k-sheet').lower(): fault('iPhone, the morning brief', 'Customise offers a part that can never fill')
         p.done('iPhone, no signal')
-        say('shows: the iPhone build: under 13 (26 apps, none of the six left off, nothing sent) and no signal (32 apps)')
+        say('shows: the iPhone build: under 13 (26 apps, none of the six left off, nothing sent), 13 to 17 (29 apps) and no signal (32 apps)')
     else:
         fault('under 13', f'not tried: no iPhone build in {IOS} (VITE_NATIVE=1 npx vite build --outDir dist-ios)')
 
@@ -729,8 +755,10 @@ def part_all32(browser):
         p.tap(i)
         opened += p.opened('all 32', i)
         slowest = max(slowest, p.page.evaluate('() => performance.now()') - t)
-        # One that looks things up as it opens has to ask first (consent.ts): "Not now", and it has to carry on.
-        # (The morning brief makes several lookups, and until consent.ts remembers a "Not now" it asks for each.)
+        # None of ours asks anything as it opens (22 December 2026, row 7.1 of tests/launch.md). The morning brief looked the
+        # weather and the news up at once, so the first thing it showed was our question about look-ups: now it opens whole with
+        # what is on the phone, and looks nothing up until its own button is tapped. One that does ask still has to carry on
+        # after "Not now".
         n = 0
         p.page.wait_for_timeout(200)
         while n < 30 and p.page.locator('.k-consent').is_visible():
@@ -740,12 +768,26 @@ def part_all32(browser):
         if n:
             asks.append(f'{i} ({n} {"time" if n == 1 else "times"})')
             p.opened('all 32', i)
+        if i == 'brief':
+            # Its one button asks about look-ups, and a second tap asks again even straight after "Not now" (22 December 2026): once
+            # it did nothing for ten seconds.
+            brief = p.page.query_selector('.scr.ap iframe.ap-frame').content_frame()
+            for tap in ('the first tap', 'a second tap, straight after "Not now",'):
+                brief.wait_for_selector('#wx-get', state='visible', timeout=6000).click(timeout=4000)
+                p.page.wait_for_timeout(700)
+                if not p.page.locator('.k-consent').is_visible(): fault('all 32', f'the morning brief: {tap} on "Get today\'s weather and news" asks nothing')
+                while p.page.locator('.k-consent').is_visible():
+                    p.page.click('.k-consent button:has-text("Not now")')
+                    p.page.wait_for_timeout(450)
+            p.page.wait_for_timeout(600)
+            if 'Nothing was looked up' not in brief.evaluate('() => document.body.innerText'): fault('all 32', 'the morning brief says nowhere that nothing was looked up')
         p.page.evaluate("() => { location.hash = '#/ready'; }")
         p.shelf(5000)
     if len(p.store('tools')) != 32: fault('all 32', f'{len(p.store("tools"))} apps in the library')
     if p.page.locator('.rd-list section .rd-mine').count() != 32: fault('all 32', 'some are not known as theirs afterwards')
     p.done('all 32')
-    say(f'all32: {opened} of {len(ids)} open from one tap, every outside address blocked; the slowest took {slowest / 1000:.1f} s from the tap to words on its screen; asks before it looks anything up as it opens: {", ".join(asks) or "none"}')
+    for a in asks: fault('all 32', f'{a} asks something as it opens, before anybody has tapped anything in it')
+    say(f'all32: {opened} of {len(ids)} open from one tap, every outside address blocked, and {"none" if not asks else len(asks)} asks anything as it opens; the slowest took {slowest / 1000:.1f} s from the tap to words on its screen')
 
 
 def js_of(path, name):

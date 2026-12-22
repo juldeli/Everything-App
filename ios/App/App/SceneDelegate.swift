@@ -18,6 +18,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
+    /// A locked journal is not to be read in the list of open apps (Cover, in Feel.swift).
+    func sceneWillResignActive(_ scene: UIScene) {
+        Cover.put(over: window)
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        Cover.takeOff()
+    }
+
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }

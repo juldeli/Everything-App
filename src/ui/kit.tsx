@@ -496,7 +496,7 @@ export function toast(text: string): void {
   toastTimer = window.setTimeout(() => {
     toastMsg = null;
     toastSubs.forEach((f) => f());
-  }, 2200);
+  }, Math.max(2200, text.length * 45)); // a longer one stays long enough to be read
 }
 export function ToastHost() {
   const m = useSyncExternalStore(

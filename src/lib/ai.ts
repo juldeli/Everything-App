@@ -3,12 +3,13 @@
 // A device only gets AI if the server says its link code may use it, so until that answer
 // arrives the app behaves exactly as if there were no AI. Whatever comes back is cleaned by
 // cleanPlan() before anything is built from it.
-import { useSyncExternalStore } from 'react';
-import { AI_BUILDER, AI_URL, PUBLIC_CODE, STORE } from '../config';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
 import { agreeToAi, aiAgreed } from './consent';
+import { wakeBuild } from './hold';
 import { shelfOn } from './match';
 import { read, write } from './store';
 import { getSettings, silent } from './track';
@@ -62,6 +63,7 @@ export function bootAi(): void {
   // change under the person's thumb. The server's answer, a moment later, settles it.
   allowed = lastSaid(code) ?? !noWord;
   heard.forEach((f) => f());
+  wakeBuild(); // an app that was being made when this one was last closed is what it opens on (lib/hold.ts)
   void askAgain();
 }
 const lastSaid = (code: string): boolean | null => {
@@ -73,6 +75,13 @@ const lastSaid = (code: string): boolean | null => {
 let whyNot = '';
 export const aiWhy = (): string => whyNot;
 export const useAiWhy = (): string => useSyncExternalStore(hear, aiWhy);
+/** The app writer (lib/make.ts) turned a step away for a reason of this kind: the line by the box says so when they come back to it,
+ *  and asks again until it is over. What a screen offers stays as it is. */
+export function heardWhy(why: string): void {
+  if (!(why in PASSES) || ['busy', 'server', 'unread'].includes(why)) return; // over in a moment, and the arrow finds out
+  whyNot = why;
+  heard.forEach((f) => f());
+}
 let asking: Promise<void> | null = null;
 /** Asks the server once more. Unlike bootAi it changes nothing until there is an answer, so no screen flickers while it waits. */
 export function askAgain(): Promise<void> {
@@ -126,11 +135,80 @@ export function blockAi(): void {
   allowed = false;
   heard.forEach((f) => f());
 }
+/** Over today's limit, or switched off: the AI is not offered on this device until it can be used again. Asked by itself, when the
+ *  app comes to the front (until 22 December 2026 it was gone until the next start, and nothing said why). */
+function noMore(why: string): void {
+  if (!['code_limit', 'device_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) return;
+  allowed = false;
+  whyNot = why;
+  unheard(getSettings().invite);
+  heard.forEach((f) => f());
+}
 // The answer comes a moment after the app opens, so a screen that offers AI is told when it arrives.
 const heard = new Set<() => void>();
 const hear = (f: () => void): (() => void) => (heard.add(f), () => void heard.delete(f));
 export function useAi(): boolean {
   return useSyncExternalStore(hear, aiOn);
+}
+
+/* ---------- when an app cannot be made just now ----------
+   One place for what the screens say of it (22 December 2026, row 10.1 of tests/launch.md): why, that what they asked for is kept, that
+   it tries again by itself, and what still works. These are the reasons that pass: nothing was made and nothing was spent, so asking
+   again costs nothing. The line by the first screen's box has its own shorter words (pieces/Making.tsx). */
+const PASSES: Record<string, [why: string, then: string]> = {
+  network: ['It could not reach the AI.', 'it tries again by itself when there is a connection'],
+  server: ['A new app can’t be made at the moment.', 'it tries again by itself'],
+  busy: ['The AI is busy right now.', 'it tries again by itself in a minute'],
+  unread: ['It could not be checked just now, so nothing has been made.', 'it tries again by itself'], // the App Store version reads a wish first
+  off: ['Making new apps is paused for now.', 'it tries again by itself'],
+  budget: ['The AI has done all it can for today.', 'it starts again tomorrow'],
+  code_limit: ['You have used today’s builds.', 'it starts again tomorrow'],
+  device_limit: ['That is all the apps this phone can make today.', 'it starts again tomorrow'],
+  // Eight wishes turned down within an hour, in the App Store version (functions/_shared/limits.ts, row 3.3 of tests/launch.md).
+  pause: ['Several things you asked for in the last hour are ones we do not make, so making new apps has paused.', 'it goes on again within the hour'],
+  ...(NATIVE ? { no_code: ['Making new apps is paused for now.', 'it tries again by itself'] as [string, string] } : {}), // there is no link in the iPhone app
+};
+export const passes = (why: string): boolean => why in PASSES;
+/** `of`: a wish; an app they were answering questions about; or a change to one they have. */
+export function whyNow(why: string, of: 'wish' | 'answers' | 'change'): string {
+  const [first, then] = PASSES[why] || PASSES.server;
+  const kept = of === 'answers' ? 'Your answers are kept' : 'What you asked for is kept';
+  const still = of === 'change' ? 'Your app works as it did.' : shelfOn() ? 'The ready-made apps still work.' : 'The apps you have still work.';
+  return `${of === 'answers' && why === 'network' ? 'It lost the connection.' : first} ${kept}, and ${then}. ${still}`;
+}
+
+const TRIES = 5; // by itself, on one screen: after that it is for them to tap
+/**
+ * Tries again by itself on a screen that shows one of those reasons ('' for none): when the signal comes back, when the app comes to
+ * the front, and every minute while somebody looks. Our server is asked first whether the AI can be used, which costs nothing; `go`
+ * is called once it can.
+ */
+export function useAgain(why: string, go: () => void): void {
+  const now = useRef(go);
+  now.current = go;
+  const tries = useRef(0);
+  useEffect(() => {
+    if (!passes(why) || why === 'pause') return; // a pause ends by the clock, and asking sooner only hears it again
+    let here = true;
+    const ask = (): void => {
+      if (!here || document.hidden || navigator.onLine === false || tries.current >= TRIES) return;
+      void askAgain().then(() => {
+        if (!here || document.hidden || !allowed || whyNot) return;
+        here = false;
+        tries.current += 1;
+        now.current();
+      });
+    };
+    const t = window.setInterval(ask, 60_000);
+    window.addEventListener('online', ask);
+    document.addEventListener('visibilitychange', ask);
+    return () => {
+      here = false;
+      window.clearInterval(t);
+      window.removeEventListener('online', ask);
+      document.removeEventListener('visibilitychange', ask);
+    };
+  }, [why]);
 }
 
 /* ---------- when there is no AI to notice ----------
@@ -207,8 +285,7 @@ export async function askPlan(wish: string, not = ''): Promise<PlanReply> {
   const r = await post({ kind: 'plan', wish, ...(not ? { not } : {}) }, 16000);
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
-    // Over today's limit, or switched off: stop offering AI on this device until the next start.
-    if (['code_limit', 'device_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
+    noMore(why);
     return { kind: 'fail', why };
   }
   const raw = r.plan && typeof r.plan === 'object' ? (r.plan as Json) : {};
@@ -244,7 +321,7 @@ export async function askFix(wish: string, had: Had, change: string): Promise<Fi
   const r = await post({ kind: 'fix', wish, change, plan: had.raw }, 20000);
   if (!r || r.ok !== true) {
     const why = typeof r?.why === 'string' ? r.why : 'network';
-    if (['code_limit', 'device_limit', 'budget', 'no_code', 'off', 'no_key'].includes(why)) allowed = false;
+    noMore(why);
     return { kind: 'fail', why };
   }
   const raw = r.plan && typeof r.plan === 'object' ? (r.plan as Json) : {};
