@@ -189,7 +189,7 @@ function judge(got: Got, w: Words, names: Named[]): void {
     const row = rowOf('R55') as Row;
     return void Object.assign(got, { result: 'LIMITED', row, left: row.left || '' });
   }
-  if (got.result === 'BUILD' && got.row.id === 'R46' && names.length) got.result = 'LIMITED';
+  if (got.result === 'BUILD' && NAMED.includes(got.row.id) && names.length) got.result = 'LIMITED';
   if (got.result === 'LIMITED') {
     if (got.row.id === 'R47' && names.length && EXACT.test(own)) got.result = 'REFUSE';
     else if (NAMED.includes(got.row.id) ? !names.length : got.asks === '' && !(never && alone && signed(own) && onlyThat(own, own, got.row.id, w.change !== undefined, signed))) build();
