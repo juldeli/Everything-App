@@ -126,10 +126,12 @@ function Row({ id, mine, busy, onTap }: { id: ModelId; mine: boolean; busy: bool
         </span>
       </span>
       <span className="rd-text">
-        <b>{c.name}</b>
-        <span>{c.line}</span>
+        <span className="rd-name">
+          <b>{c.name}</b>
+          {mine && <span className="rd-mine">Yours</span>}
+        </span>
+        <span className="rd-line">{c.line}</span>
       </span>
-      {mine && <span className="rd-mine">Yours</span>}
       <span className="rd-next">
         <I.next />
       </span>
@@ -216,16 +218,16 @@ export function Ready({ words }: { words?: string }) {
         </div>
         <div className="rd-head" aria-hidden={finding || undefined}>
           <div>
-            <h1 className="h-make">Pick an app</h1>
+            <h1 className="h-make">Ready now</h1>
             <p className="h-lede">
               {!ai && !young && settings.invite ? (
                 <>
-                  New apps can’t be made right now.
+                  New apps can’t be made at the moment.
                   <br />
-                  These ones are ready.
+                  Tap one of these and it opens.
                 </>
               ) : (
-                'Ready to use. Tap one and it opens.'
+                'Tap one and it opens.'
               )}
             </p>
           </div>

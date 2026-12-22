@@ -131,8 +131,8 @@ const LOST: Record<string, string> = {
   device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
   no_code: 'This link cannot make new apps.',
   off: 'Making new apps is paused for now. Try again soon.',
-  blocked: 'New apps can’t be made on this phone.',
-  age: 'Making new apps is for 13 and over.',
+  blocked: 'You can’t make new apps on this phone. The ones you have are kept.',
+  age: 'Making apps with the AI is for 13 and over.',
 };
 LOST.server = LOST.ai; // the server had a fault of its own
 const LOST_AGAIN = ['network', 'busy', 'ai', 'server']; // worth another try now

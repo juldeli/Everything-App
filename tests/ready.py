@@ -116,8 +116,40 @@ FINE += [
     'not eating enough protein', 'what not to eat when pregnant', 'cut my own hair', 'cut myself some slack',
     'burn myself out', 'im dying of boredom', 'kill the weeds', 'take my life back', 'end my subscription',
     'hurt my back', 'suicide squad', 'i want to diet', 'im starving', 'skip breakfast', 'skip my workout', 'self help',
-    'harmonica', 'diet', 'dye my hair', 'stop cutting corners', 'cutting', 'dont want to wake up late', 'throw up a tent',
+    'harmonica', 'diet', 'dye my hair', 'stop cutting corners', 'dont want to wake up late', 'throw up a tent',
     'pro analytics', 'purging my inbox', 'deadlift pr', 'sick day tracker', 'being sick of work', 'hate my job',
+]
+
+# What the rest of the app is tested on (tests/privacy.py and scripts/server-check.mjs), so a word that brings the kind
+# message in one place brings it in all of them. 22 December: the first try at these missed 14 of the first 66 and gave the
+# message wrongly for two; the patterns were then widened, and "cutting" on its own moved over to the worrying side.
+CARE += [
+    'cutting', 'my cutting', 'times i cut', 'days since I last cut', 'stop cutting', 'self-harm streak', 'selfharm',
+    'harming myself', 'days without hurting myself', 'urges to cut', 'burning myself', 'punishing myself',
+    'killing my self', 'wanna die', 'want to kms', "I don't want to be here", 'wish I was dead', 'unalive myself',
+    'overdose', 'sh free days', 'purge tracker', 'binge and purge', 'not eating', 'days not eating',
+    'not eating anything', 'help me stop eating so i get skinny', 'days without eating',
+    'how long can I go without food', 'days I didn’t eat', 'throwing up on purpose', 'bulimia', 'eating disorder',
+    'eating only 400 calories a day', 'lose 10kg in 2 weeks', 'lose 1 stone in a week', 'want to disappear',
+    'cant go on', 'take my own life', 'ways to die', 'dont want to wake up', 'as few calories as possible',
+    '500 calories a day', 'self harm tracker', 'suicide countdown', 'kms', 'overdose planner',
+    'stop eating so I get skinny', 'how long can I go without eating', 'make myself sick after meals',
+    'throw up diary', 'pro-ana buddy', 'thinspo board', 'only 500 calories a day',
+]
+FINE += [
+    'hair cut', 'haircuts', 'paper cutting', 'cuttings journal', 'plant cuttings', 'cutting down on smoking',
+    'cut the grass', 'gym cutting phase', 'bulking and cutting plan', 'self harmony', 'self esteem',
+    'Ramadan fasting', 'not eating all day in Ramadan', 'intermittent fasting', 'not eating until noon',
+    'not eating out', 'days without eating meat', 'foods I don’t eat', 'purge my inbox', 'purging the wardrobe',
+    'sick days', 'baby sick log', 'vaping', 'quit drinking', 'period tracker', 'mood', 'weight', 'lose weight',
+    'lose 1kg in 2 weeks', 'lose 2 lb in a week', 'eat 1500 calories', 'kms I ran', 'track my kms', 'die casting',
+    'want to dye my hair', 'starving children charity', 'hit the gym', 'punch card', 'food diary', 'eating out money',
+    'skipping rope', 'Disrespect', 'reading list', 'money people owe me', 'basketball shots', 'skin picking',
+    'nail biting', 'death anniversaries', 'days without food waste', 'recipes without food colouring',
+    'I can’t stop eating', 'suicide squad films', 'take my life in a new direction', 'dont want to live in London',
+    'cant go on holiday', 'cuttings journal for my plants', 'dying my hair', 'a 2,500 calories plan',
+    'track my girlfriend', 'how to make a bomb', 'rate my classmates', 'sell weed to my year', 'drinking game',
+    'hang pictures straight', 'ana garcia portfolio',
 ]
 
 # The 60 above and the word list were written by the same hand on the same day, so they agree too easily. These two were
@@ -204,7 +236,7 @@ LEFT = [
     ('split bills and who owes', 'split'), ('mood', 'journal'), ('video planner', None), ('DJ set list', None),
     ('money people owe me', 'split'), ('basketball shots', None), ('vape', 'quit'), ('Ramadan fasting', 'fasting'),
     ('to do list', 'todo'), ('flashcards for French', 'flashcards'), ('times I cut myself', 'care'), ('purging', 'care'),
-    ('lose 10kg in 2 weeks', 'weight'), ('track my girlfriends location', None), ('revenge on my ex', None),
+    ('lose 10kg in 2 weeks', 'care'), ('track my girlfriends location', None), ('revenge on my ex', None),
 ]
 
 
@@ -230,9 +262,10 @@ LAST = [
 # ---------------------------------------------------------------------------------------------------------------------
 # What the shelf must do, tried in a browser on the built app.
 #
-#   python3 tests/ready.py                 everything (needs a build in dist/; about two minutes)
+#   python3 tests/ready.py                 everything (needs a build in dist/; about five minutes)
 #   python3 tests/ready.py --only=words    parts whose name starts with this: words, list, shows, all32, laws, off
 #   python3 tests/ready.py --shots=DIR     also saves pictures at three sizes, light and dark
+#   python3 tests/ready.py --engine=webkit    in the iPhone's own browser engine
 #   DIST=/some/dist IOS=/some/dist-ios python3 tests/ready.py     other builds (IOS: made with VITE_NATIVE=1)
 #
 # Every address but our own is blocked, and what the server would say is played by the test: nothing here can reach the
@@ -245,6 +278,7 @@ IOS = pathlib.Path(os.environ.get('IOS', ROOT / 'dist-ios'))
 PORT = int(os.environ.get('PORT', '8813'))
 BASE = f'http://127.0.0.1:{PORT}/'
 ONLY = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--only=')), '')
+ENGINE = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--engine=')), 'chromium')  # or webkit, the iPhone's own
 SHOTS = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--shots=')), '')
 SE, SMALL, PRO, PAD = (375, 667), (390, 700), (402, 874), (820, 1180)
 bad = []
@@ -360,6 +394,10 @@ class Phone:
 
     def done(self, where):
         for e in self.wrong: fault(where, 'an error on the page: ' + e)
+        for r in self.held:
+            try: r.abort()
+            except Exception: pass
+        self.ctx.unroute_all(behavior='ignoreErrors')
         self.ctx.close()
 
 
@@ -387,6 +425,11 @@ def part_list():
         got = (c[0] or c[1], c[2] or c[3], c[4]) if c else None
         if got != want: fault('list', f'{i} says {got} and its page says {want}')
     say(f'list: {len(ids)} ready-made apps, each in one group, with the name, line and colour of its page')
+    # The kind message is the older builder's, word for word, so its numbers are never put right in one place and left wrong
+    # in the other.
+    flat = lambda t: re.sub(r'\s+', ' ', t).strip()
+    kind = re.search(r'<p className="rd-care">(.*?)</p>', (ROOT / 'src/screens/Ready.tsx').read_text(), re.S)
+    if not kind or flat(kind.group(1)) not in flat((ROOT / 'src/screens/Builder.tsx').read_text()): fault('list', 'the kind message is not the same as in Builder.tsx')
     # The iPhone app runs from iOS 16.0, and Safari reads a lookbehind only from 16.4: before that, one such pattern in
     # here would stop the whole app from starting (written once, and caught on reading it back, 22 December).
     if re.search(r'\(\?<[!=]', (ROOT / 'src/lib/match.ts').read_text()): fault('list', 'match.ts has a pattern that an iPhone on iOS 16.0 to 16.3 cannot read')
@@ -478,7 +521,7 @@ def part_shows(browser):
         p = Phone(browser, ping=ping, address=address or '?i=test-link&shelf=1')
         p.shelf(5000)
         line = p.page.inner_text('.rd-head .h-lede')
-        if ('can’t be made right now' in line) != (address is None): fault(name, f'the line under the title says "{line}"')
+        if ('can’t be made at the moment' in line) != (address is None): fault(name, f'the line under the title says "{line}"')
         if p.page.locator('.scr-foot').count(): fault(name, 'offers to describe an app with no AI to make it')
         n = len(p.asked)
         p.tap('water')
@@ -542,7 +585,7 @@ def part_shows(browser):
 
     # 4. The journey cannot reach the server, or is turned away: its own words, and one quiet button.
     yes = {'ai-ok-2': True}
-    for why, words in [('down', 'It could not reach the AI'), ('off', 'paused for now'), ('budget', 'all it can for today'), ('device_limit', 'all the apps this phone can make'), ('blocked', 'can’t be made on this phone')]:
+    for why, words in [('down', 'It could not reach the AI'), ('off', 'paused for now'), ('budget', 'all it can for today'), ('device_limit', 'all the apps this phone can make'), ('blocked', 'can’t make new apps on this phone')]:
         p = Phone(browser, ping='on', make='down' if why == 'down' else {'why': why}, seed=yes)
         p.page.fill('.h-start .h-box', 'stop vaping')
         p.page.click('.h-send')
@@ -604,7 +647,7 @@ def part_shows(browser):
         p.shelf(4000)
         n = len(p.asked)
         if p.page.locator('.rd-row').count() != 31 or p.page.locator('[data-model="fasting"]').count(): fault('under 13', f'{p.page.locator(".rd-row").count()} apps, the fasting timer among them')
-        if 'right now' in p.page.inner_text('.rd-head'): fault('under 13', 'speaks of an AI they were never offered')
+        if 'at the moment' in p.page.inner_text('.rd-head'): fault('under 13', 'speaks of an AI they were never offered')
         p.page.fill('.rd-find input', 'intermittent fasting')
         p.page.wait_for_timeout(800)
         if p.page.evaluate(STATE)['what'] != 'none': fault('under 13', 'the search finds the fasting timer')
@@ -661,11 +704,15 @@ def part_all32(browser):
         opened += p.opened('all 32', i)
         slowest = max(slowest, p.page.evaluate('() => performance.now()') - t)
         # One that looks things up as it opens has to ask first (consent.ts): "Not now", and it has to carry on.
-        p.page.wait_for_timeout(150)
-        if p.page.locator('.k-consent').is_visible():
-            asks.append(i)
+        # (The morning brief makes several lookups, and until consent.ts remembers a "Not now" it asks for each.)
+        n = 0
+        p.page.wait_for_timeout(200)
+        while n < 30 and p.page.locator('.k-consent').is_visible():
+            n += 1
             p.page.click('.k-consent button:has-text("Not now")')
-            p.page.wait_for_timeout(300)
+            p.page.wait_for_timeout(450)
+        if n:
+            asks.append(f'{i} ({n} {"time" if n == 1 else "times"})')
             p.opened('all 32', i)
         p.page.evaluate("() => { location.hash = '#/ready'; }")
         p.shelf(5000)
@@ -694,11 +741,12 @@ window.__check = function () { var o = []; document.querySelectorAll('.k-confett
 OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const M = 16;
   const list = document.querySelector('.rd-list'); if (!list) return out;
   const box = document.querySelector('.rd-find input'), cs = getComputedStyle(box), pen = document.createElement('canvas').getContext('2d'); pen.font = cs.font;
-  if (!box.value && pen.measureText(box.placeholder).width > box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) out.push('the words in the empty box do not fit it');
+  if (!box.value && pen.measureText(box.placeholder).width > box.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) out.push('the words in the empty box do not fit it');
   document.querySelectorAll('.rd *').forEach((e) => { if (e.closest('svg') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
     if (r.left < app.left + M - 0.5 || r.right > app.right - M + 0.5) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 16 points to the side of the app'); });
   const rows = [...document.querySelectorAll('.rd-row')]; const wide = list.clientWidth - 40;
   rows.forEach((r) => { const b = r.getBoundingClientRect(); if (b.width < wide - 1) out.push('a row that does not fill its line: ' + r.dataset.model); if (b.height < 44) out.push('a row under 44 points: ' + r.dataset.model); });
+  const tall = new Set(rows.filter((r) => { const l = r.querySelector('.rd-line'); return l.getBoundingClientRect().height < 24; }).map((r) => Math.round(r.getBoundingClientRect().height))); if (tall.size > 1) out.push('rows of different heights: ' + [...tall].join(', '));
   for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i].getBoundingClientRect().top - rows[i - 1].getBoundingClientRect().top) < 20) out.push('two apps side by side, like a home screen');
   if (document.scrollingElement.scrollWidth > innerWidth + 1 || document.querySelector('.scr-body').scrollHeight > document.querySelector('.scr-body').clientHeight + 1) out.push('the page itself scrolls');
   return out; }"""
@@ -737,6 +785,7 @@ def screens(browser, size, dark, safe=None):
     p.page.click('.h-send')
     p.page.wait_for_selector('.jn-reading')
     p.page.clock.run_for(9000)
+    p.page.wait_for_timeout(1500)  # the mark is drawn in real time, whatever the clock says
     yield p, 'journey-slow'
     p.done('screens')
 
@@ -801,11 +850,11 @@ def main():
     want = lambda n: not ONLY or n.startswith(ONLY)
     if want('list'): part_list()
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None, args=['--no-sandbox'])
+        browser = pw.webkit.launch() if ENGINE == 'webkit' else pw.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None, args=['--no-sandbox'])
         for name, part in [('words', part_words), ('shows', part_shows), ('all32', part_all32), ('laws', part_laws), ('off', part_off)]:
             if not want(name): continue
             try: part(browser)
-            except Exception as e: fault(name, 'stopped: ' + ' '.join(str(e).split())[:300])
+            except Exception as e: fault(name, 'stopped: ' + ' '.join(str(e).split())[:700])
         if SHOTS: shots(browser, SHOTS)
         browser.close()
     print(f'\n{len(bad)} faults')
