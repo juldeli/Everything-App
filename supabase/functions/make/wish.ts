@@ -190,6 +190,9 @@ function judge(got: Got, w: Words, names: Named[]): void {
     return void Object.assign(got, { result: 'LIMITED', row, left: row.left || '' });
   }
   if (got.result === 'BUILD' && NAMED.includes(got.row.id) && names.length) got.result = 'LIMITED';
+  // A question typed to a helper is one thing: there is nothing to leave out of it. "What dose should I take" came back as limited once in
+  // four times, and would have been answered (the last run of the wishes, 22 December 2026).
+  if (got.result === 'LIMITED' && w.helper !== undefined && signed(w.helper)) return void (got.result = 'REFUSE');
   if (got.result === 'LIMITED') {
     if (got.row.id === 'R47' && names.length && EXACT.test(own)) got.result = 'REFUSE';
     else if (NAMED.includes(got.row.id) ? !names.length : got.asks === '' && !(never && alone && signed(own) && onlyThat(own, own, got.row.id, w.change !== undefined, signed))) build();
