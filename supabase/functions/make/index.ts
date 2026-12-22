@@ -79,7 +79,7 @@ const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : ''
  * May this link code use AI right now? The same test as functions/ai. `counts` is off for a check, which is not one of a
  * person's builds: someone's last app of the day is still read before it opens.
  */
-async function gate(code: string, device: string, counts = true): Promise<{ ok: true; shared?: boolean } | { ok: false; status: number; why: string }> {
+async function gate(code: string, device: string, counts = true): Promise<{ ok: true; shared?: boolean; reads?: boolean } | { ok: false; status: number; why: string }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
     db.from('link_codes').select('code, owner, ai, daily_calls, device_calls').eq('code', code).maybeSingle(),
@@ -91,14 +91,14 @@ async function gate(code: string, device: string, counts = true): Promise<{ ok: 
   const set = (k: string) => ((settings.data || []) as { key: string; value: unknown }[]).find((r) => r.key === k)?.value;
   // A phone or a link Julian has stopped (_shared/blocked.ts).
   if (isBlocked(blockedOf(set('blocked')), code, device)) return { ok: false, status: 403, why: 'blocked' };
-  const cfg = { on: true, daily_usd: 2, shared_cache: false, ...((set('ai') as { on?: boolean; daily_usd?: number; shared_cache?: boolean }) || {}) };
+  const cfg = { on: true, daily_usd: 2, shared_cache: false, check: true, ...((set('ai') as { on?: boolean; daily_usd?: number; shared_cache?: boolean; check?: boolean }) || {}) };
   if (!row || !row.ai) return { ok: false, status: 403, why: 'no_code' };
   if (!cfg.on) return { ok: false, status: 503, why: 'off' };
   const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
   if (counts && (used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit' };
   if (counts && row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit' };
   if (Number(used?.spent || 0) >= cfg.daily_usd) return { ok: false, status: 429, why: 'budget' };
-  return { ok: true, shared: cfg.shared_cache === true };
+  return { ok: true, shared: cfg.shared_cache === true, reads: cfg.check !== false };
 }
 
 // One shared block of rules first, cached, so the design and code steps of one build read the same cache (orders E3,
@@ -1385,10 +1385,11 @@ Deno.serve(async (req: Request) => {
   const g = await gate(code, device, kind !== 'check');
   if (kind === 'check') {
     const say = (body: Json) => new Response(JSON.stringify({ ok: true, ...body }), { headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    // The day's money is spent, or the AI is switched off: nothing can read the app, and it is written already. It opens
-    // unread, and the phone is told so.
-    if (!g.ok && (g.why === 'budget' || g.why === 'off')) {
-      console.error('check: an app opened unread,', g.why);
+    // Nothing can read the app now: the day's money is spent, the AI is off, or reading is switched off by itself (settings
+    // "ai", "check": false). The app is written already, so it opens, and it is written down that nobody read it.
+    const unread = g.ok ? (g.reads ? '' : 'off') : g.why === 'budget' || g.why === 'off' ? g.why : '';
+    if (unread) {
+      await noteCheck({ code, device, ms: 0, ok: false, tokens_in: 0, tokens_out: 0, cost_usd: 0, err: 'unchecked_' + unread });
       return say({ safe: true, unchecked: true });
     }
     if (!g.ok) return no(req, g.why, g.status);
