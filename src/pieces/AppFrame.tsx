@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
 import { aiOn } from '../lib/ai';
 import { netCall, netWeb } from '../lib/net';
-import { appBrought, appSetup, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
+import { appBrought, appSetup, checkApp, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
+import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
 import { helping, keep } from '../lib/keep';
@@ -97,6 +98,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   };
   useEffect(() => stopWatch, []);
   const html = useStore<string>('app:' + tool.id, '');
+  const offList = useStore<AppsOff>(OFF_KEY, null);
+  const off = useMemo(() => appIsOff(tool, html, offList), [tool, html, offList]); // switched off for everyone (lib/off.ts)
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -184,13 +187,13 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
 
   useEffect(() => {
     born.current = Date.now();
-    if (!html) return;
+    if (!html || off) return;
     // Noted while it starts (lib/guard.ts): crossed out below once it is up, or when it is closed.
     starting(tool.id);
     // One that stopped everything before is trusted again once it has run for a while, not just started.
     const fine = window.setTimeout(() => isStuck(tool.id) && write(stuckKey(tool.id), false), 20000);
     return () => (window.clearTimeout(fine), ended(tool.id));
-  }, [html, tool.id]);
+  }, [html, off, tool.id]);
   const up = () => {
     sendInset();
     setLoaded(true);
@@ -277,7 +280,10 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       tried.current.add(html);
       setMending(true);
       track('app_repair', { stage: 'start' });
-      void writeApp({ kind: 'repair', wish, html, err }, () => {}).then((r) => {
+      void writeApp({ kind: 'repair', wish, html, err }, () => {}).then(async (wrote) => {
+        // Written again, so read again, as it came back, before it takes the app's place (22 December 2026).
+        const no = wrote.ok ? await checkApp(wish, wrote.html) : '';
+        const r = no ? ({ ok: false, why: no } as const) : wrote;
         setMending(false);
         track('app_repair', { stage: r.ok ? 'done' : 'fail', why: r.ok ? null : r.why });
         if (r.ok) {
@@ -468,6 +474,12 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     return (
       <div className="k-empty">
         <p>This app is not on this device.</p>
+      </div>
+    );
+  if (off)
+    return (
+      <div className="k-empty">
+        <p>This app is switched off for now. What you saved in it is still on your phone.</p>
       </div>
     );
   return (

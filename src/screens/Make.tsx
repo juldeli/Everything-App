@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
 import { BigPhone, Journey, useCalmFrame } from './Journey';
-import { appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, fixLook, frameDoc, holdWish, hasScreen, inkOn, nameOf, peekWish, renameApp, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
+import { appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, conceptOf, fixLook, frameDoc, holdWish, hasScreen, inkOn, nameOf, peekWish, renameApp, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
 import { lintApp, lintAsk } from '../lib/lint';
 import { countEdit, needsPlan } from '../lib/plan';
 import { fontById } from '../lib/fonts';
@@ -34,6 +34,8 @@ const FAIL: Record<string, string> = {
   off: 'Making new apps is paused for now. Try again soon.',
   declined: 'That is not something this app will build.',
   adult: 'This kind of app is for over-18s.',
+  blocked: 'You can’t make new apps on this phone. The ones you have are kept.',
+  age: 'Making apps with the AI is for 13 and over.',
   stopped: 'Stopped.',
   // A change to an app built on the design kit that did not fit as quick edits (it is never written again whole).
   edits: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
@@ -110,7 +112,7 @@ export function Make({ route }: { route: Route }) {
       if (!r.ok) {
         track('app_make', { stage: 'fail', kind, why: r.why, secs: took });
         // For people helping test it (lib/keep.ts): a change that did not happen, and why. Never one the AI turned down.
-        if (old && !r.why.startsWith('declined') && r.why !== 'consent') keep('change', { tool: old.id, words: wish, data: { ok: false, why: r.why, secs: took } });
+        if (old && !r.why.startsWith('declined') && r.why !== 'adult' && r.why !== 'consent') keep('change', { tool: old.id, words: wish, data: { ok: false, why: r.why, secs: took } });
         if (old && (r.why === 'stopped' || r.why === 'consent')) return go('t/' + old.id, undefined, true);
         setWhy(r.why);
         return setPhase('fail');
@@ -134,6 +136,11 @@ export function Make({ route }: { route: Route }) {
         const setup = standInSetup(appSetup(id0), r.html), rows = standInRows(appBrought(id0));
         const shape = ownName(old) && old.o.given ? standIn(old.name) : '';
         const seen = (page: string) => (shape ? renameApp(page, old.name, shape) : page);
+        // Read before it takes the app's place (22 December 2026), while the checks run: until then the app is as it was.
+        const reads = (page: string) => checkApp(oldWish + '\n' + wish, withoutName(old, page).html, stop.current?.signal);
+        const reading = reads(r.html);
+        // Stopped while it was being read: the app stays as it was, so nothing that nobody has read is ever saved.
+        const read = (x: Made): void => (stop.current?.signal.aborted ? undefined : done(x, true));
         void Promise.all([
           lintApp(seen(r.html), setup, rows, font, acc),
           lintApp(seen(before), setup, rows, font, acc),
@@ -146,8 +153,12 @@ export function Make({ route }: { route: Route }) {
             if (fixed.ok) html = bare.back(fixed.html);
           }
           track('app_lint', { after: 'change', found: broke.map((f) => f.id).join(','), fixed: html !== r.html ? 1 : 0 });
-          done({ ...r, html }, true);
-        }).catch(() => done(r, true));
+          const no = (await reading) || (html !== r.html ? await reads(html) : '');
+          read(no ? { ok: false, why: no } : { ...r, html });
+        }).catch(async () => {
+          const no = await reading;
+          read(no ? { ok: false, why: no } : r);
+        });
         return;
       }
       sfx('win');
@@ -325,7 +336,7 @@ export function Make({ route }: { route: Route }) {
           </div>
         </div>
         <div className="scr-foot">
-          {!care && why !== 'declined' && !['no_code', 'off', 'budget', 'code_limit', 'device_limit', 'adult'].includes(why) && (
+          {!care && why !== 'declined' && !['no_code', 'off', 'budget', 'code_limit', 'device_limit', 'adult', 'blocked', 'age'].includes(why) && (
             <Slab tone="acc" size="lg" onClick={() => run(old ? ask : text.trim())}>
               Try again
             </Slab>

@@ -46,9 +46,12 @@ import {
   extrasText,
   peekDoc,
   scriptsParse,
+  checkApp,
+  declinedOf,
 } from '../lib/make';
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
 import { kitOf } from '../lib/kit';
+import { modelIsOff } from '../lib/off';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
 import { shelfOn } from '../lib/match';
@@ -347,7 +350,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
   const [lost, setLost] = useState(''); // why the server could not be used, when the shelf is offered beside it
   const agreed = useRef(0); // when they had said yes to the AI: a slow answer is counted from then
   const stop = useRef(new AbortController());
-  const polish = useRef<{ state: 'idle' | 'run' | 'done'; t0: number; html: string; found: string[]; left: string[] }>({ state: 'idle', t0: 0, html: '', found: [], left: [] });
+  const polish = useRef<{ state: 'idle' | 'run' | 'done'; t0: number; html: string; found: string[]; left: string[]; adult?: boolean }>({ state: 'idle', t0: 0, html: '', found: [], left: [] });
   const t0 = useRef(Date.now());
   const thumbAt = useRef(0);
   const ended = useRef(false);
@@ -464,7 +467,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     if (brief.model && m.state === 'idle') {
       m.id = brief.model;
       m.state = 'loading';
-      void loadModel(brief.model).then((html) => {
+      void (modelIsOff(brief.model) ? Promise.resolve('') : loadModel(brief.model)).then((html) => {
         if (ended.current) return;
         m.html = html;
         m.state = html ? 'ready' : 'none';
@@ -567,33 +570,49 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
       const built = d.model ? retitle(plain, named || brief.name) : callIt(dressed);
       // The look check (0.35): an app the AI wrote is measured unseen for the faults that make it look generated, and
       // anything found is fixed as one edit before it opens. A ready-made app is hand-made and skips it.
+      // Anything the AI wrote is also read before it opens (22 December 2026), the extras of a ready-made app too: while the
+      // look check runs, so nobody waits longer, and again only if the look fix wrote something new. It is sent with the
+      // AI's own name for it: one they typed stays on this phone.
       const pol = polish.current;
-      if (!d.model && pol.state === 'idle') {
+      const wrote = !d.model || (made.html !== d.text && c.why !== 'extras');
+      if (wrote && pol.state === 'idle') {
         pol.state = 'run';
         pol.t0 = Date.now();
         const sig = stop.current.signal;
         void (async () => {
+          const reading = checkApp(wish, dressed, sig);
+          let again = '';
           // What it finds quotes the words on the screen and goes to the AI, so nothing of theirs is on the screen it sees:
           // their rows, what they typed into a set-up question and a name they typed are stand-ins (keep.ts).
           const rows = standInRows(brought);
           const setup = setupValues(brief, Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.own ? { ...a, own: standIn(a.own) } : a])));
           const shape = typedName && named ? standIn(named) : named;
-          const faults = await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
+          const faults = d.model ? [] : await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
           pol.found = faults.map((f) => f.id);
           if (faults.length) {
             const fixed = await fixLook(wish, dressed, shape ? renameApp(lintAsk(faults), shape, given) : lintAsk(faults), sig);
             if (fixed.ok) {
+              again = fixed.html;
               pol.html = callIt(fixed.html);
               // Measured again for the record only: standing still (fast), so it never keeps them waiting for a second walk.
               pol.left = (await lintApp(callIt(fixed.html, shape), setup, rows, font || null, accent || null, { walk: false })).map((f) => f.id);
             }
           }
-          track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
+          if (!d.model) track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
+          const no = (await reading) || (again ? await checkApp(wish, again, sig) : '');
+          if (no === 'adult') pol.adult = true;
+          else if (no) return fail(no, 'check');
           pol.state = 'done';
           tick();
         })();
       }
-      if (!d.model && pol.state !== 'done') return;
+      if (wrote && pol.state !== 'done') return;
+      // Read as an app for adults, though the first step had not marked it: the same question as for one that was.
+      if (pol.adult) {
+        const age = getSettings().age;
+        if (age === 'teen' || age === 'u13') return fail('adult', 'check');
+        if (age !== 'adult') return void (ask18 || setAsk18(true));
+      }
       const id = uid();
       const html = pol.html || built;
       const hues = lookObj ? [accent || lookObj.acc, lookObj.acc2] : conceptOf(html).colours.slice(1);
@@ -666,7 +685,12 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
   });
 
   /** A ready-made app with the extras they asked for: added as edits, or, if those do not fit, offered as ideas to tap in it. */
-  function fromModel(page: string, edits: string): { ok: true; html: string } {
+  function fromModel(page: string, edits: string): { ok: true; html: string } | { ok: false; why: string } {
+    // The extras were turned down: the help numbers when they were about hurting themselves or not eating, else the
+    // ready-made app as it is, without them.
+    const no = declinedOf(edits.trim());
+    if (no === 'declined_care') return { ok: false, why: no };
+    if (no) return { ok: true, html: page };
     if (!edits) return { ok: true, html: code.current.why === 'extras' ? withIdeas(page, extrasPicked(brief, ans)) : page };
     const e = applyEdits(page, edits);
     if (e.ok && /<\/html>\s*$/i.test(e.html.trim()) && scriptsParse(e.html) !== false) return { ok: true, html: e.html };

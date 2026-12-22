@@ -6,6 +6,7 @@ import { useAi } from '../lib/ai';
 import { firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
 import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
+import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
@@ -563,7 +564,10 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   const settled = useSettled();
   const [go2, setGo2] = useState(false);
   // An app that stopped everything the last time it started is not started again by its picture (lib/guard.ts).
-  const stuck = useStore<boolean>(stuckKey(tool.id), false);
+  // Nor is one that is switched off for everyone (lib/off.ts).
+  const offList = useStore<AppsOff>(OFF_KEY, null);
+  const off = useMemo(() => appIsOff(tool, html, offList), [tool, html, offList]);
+  const stuck = useStore<boolean>(stuckKey(tool.id), false) || off;
   const look = useLook(tool);
   const free = useRef<() => void>(() => undefined);
   const id = tool.id;
