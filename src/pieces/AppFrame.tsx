@@ -4,6 +4,7 @@
 // here too (lib/net.ts and PhotoSheet), each with a limit per minute so a faulty app cannot run up a bill in a loop.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
+import { LINK } from '../config';
 import { aiOn } from '../lib/ai';
 import { netCall, netWeb } from '../lib/net';
 import { appBrought, appSetup, checkApp, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
@@ -35,7 +36,7 @@ const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than 
 // is stopped here, and the server has a daily limit for each phone as well.
 const PER_MIN = { web: 40, ai: 10 };
 // First-time tips (lib/tour.ts). The test walk taps through apps without them, unless its address asks for them.
-const toursOn = () => !(typeof navigator !== 'undefined' && navigator.webdriver) || /[?&]tours=1(&|#|$)/.test(location.search + '&');
+const toursOn = () => !(typeof navigator !== 'undefined' && navigator.webdriver) || LINK?.says('tours') === '1';
 const LIMIT_SAID = { done: false };
 // How much one app may say in a second (tests/escape.py: twenty thousand messages). A real app sends a handful, or a few
 // hundred as it saves a lot at once; past this they are dropped, so a runaway app cannot bury the phone.
@@ -136,8 +137,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     if (op === 'look' || op === 'menu') m.drawn++;
     return m.all > PER_SEC.all || ((op === 'look' || op === 'menu') && m.drawn > PER_SEC.drawn);
   };
-  // Whether this app may know where the phone is (lib/ask.ts): the sheet is open until the person answers.
+  // Whether this app may know where the phone is (lib/ask.ts), until it is closed: the sheet is open until the person answers.
   const [place, setPlace] = useState(false);
+  const placeOk = useRef(false);
   const locate = useRef<() => void>(() => undefined);
   // Whether this app may ask the AI (lib/ask.ts, AskAiSheet): the app's question waits until the person answers.
   const [askAi, setAskAi] = useState(false);
@@ -388,8 +390,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
             if (typeof p.lat === 'number' && typeof p.lon === 'number') lastFix.current = { lat: p.lat, lon: p.lon };
             win.postMessage({ __host: 1, op: 'loc', v }, '*');
           };
-          // In the iPhone app the run keeps being tracked with the screen locked (native.ts); elsewhere the browser's own
-          // location, while the page is open.
+          // In the iPhone app the shell's own few lines (native.ts); elsewhere the browser's own location. Either way only
+          // while the app is open.
           void watchRun(
             (f) => fix(f),
             (why) => fix({ error: why }),
@@ -406,7 +408,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
             );
           });
         };
-        if (!askEach() || read<boolean>('app-place:' + tool.id, false)) return begin();
+        if (!askEach() || placeOk.current) return begin(); // asked each time the app is opened
         if (!mayOpen()) return win.postMessage({ __host: 1, op: 'loc', v: { error: 'denied' } }, '*');
         locate.current = begin;
         setPlace(true);
@@ -533,7 +535,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           setPlace(false);
           track('app_place', { ok });
           if (ok) {
-            write('app-place:' + tool.id, true);
+            placeOk.current = true;
             locate.current();
           } else {
             closedIt();

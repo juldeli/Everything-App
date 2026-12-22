@@ -8,6 +8,9 @@
 //   - a test page, something only the web link uses, or a file it does not know
 //   - a script or a style that comes from another site, at once or later
 //   - no privacy manifest, one Apple would not accept, or one that is not in the app target of the Xcode project
+//   - a permission text for something the app does not do, background location, or one that is missing
+//   - a native lock that is gone (ios/App/App/Bridge.swift), Capacitor without its fix of August 2026, a build that would
+//     load the app from an address, or a plug-in that swaps its code after Apple has seen it
 //
 //   npm run check:ios    (a few seconds; npm run build:ios runs it too)
 import { execFileSync } from 'node:child_process';
@@ -20,7 +23,6 @@ import { build } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const problems = [];
-const notes = [];
 
 /* ---------- what the app may hold ---------- */
 
@@ -47,12 +49,8 @@ const OURS = [
   { re: /\blocation\.search\b|\.searchParams\b|\bdocument\.(?:URL|documentURI)\b|\bnew URL\((?:window\.|document\.)?location\b/g, say: 'reads the address', names: near },
   { re: /\bsessionStorage\b(?:\.\w+\(\s*["'`]([\w-]+))?/g, say: 'keeps a switch for the tab' },
   // vite.config.ts hands this app an empty address, so a switch that did not go through LINK shows up as one of these.
-  { re: /\bnew URLSearchParams\((?:""|''|``)\)|\/\[\?&\]\w+=/g, say: 'reads the address without going through LINK (src/config.ts)', names: near, left: true },
+  { re: /\bnew URLSearchParams\((?:""|''|``)\)|\/\[\?&\]\w+=/g, say: 'reads the address without going through LINK (src/config.ts)', names: near },
 ];
-
-// Two files that still read the address themselves. The iPhone app hands them an empty one, so neither can do anything
-// there, and they are named below instead of failing. When their lines go through LINK, take them off this list.
-const WAITING = { 'src/lib/track.ts': '?i= and ?owner=', 'src/pieces/AppFrame.tsx': '?tours=' };
 
 // A script or a style from another site. React makes script tags too, but only ones the app's own pages ask for.
 const FOREIGN = [
@@ -83,10 +81,10 @@ function whereFrom(chunk, out) {
 function lookAt(name, chunk, out) {
   const from = whereFrom(chunk, out);
   const found = new Map(); // one line for each file and fault, however often it does it
-  const add = (at, say, what = '', left = false) => {
+  const add = (at, say, what = '') => {
     const w = from(at);
     const key = (w.file || name) + '\n' + say;
-    const f = found.get(key) || { file: w.file || name, built: name, say, lines: new Set(), what: new Set(), left };
+    const f = found.get(key) || { file: w.file || name, built: name, say, lines: new Set(), what: new Set() };
     if (w.line) f.lines.add(w.line);
     for (const x of [what].flat()) if (x) f.what.add(x);
     found.set(key, f);
@@ -100,7 +98,7 @@ function lookAt(name, chunk, out) {
       // Which switch: the names read nearby, in the same file of ours.
       const at = Math.max(0, m.index - 160);
       const names = r.names ? [...chunk.code.slice(at, m.index + 420).matchAll(r.names)].filter((n) => from(at + n.index).file === file).map((n) => `?${n[1] || n[2]}=`) : m[1] ? [`"${m[1]}"`] : [];
-      add(m.index, r.say, names, r.left);
+      add(m.index, r.say, names);
     }
   const test = 'holds something only for testing';
   for (const w of TEST_WORDS) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) add(i, test, `"${w}"`);
@@ -110,8 +108,7 @@ function lookAt(name, chunk, out) {
   for (const f of found.values()) {
     const lines = [...f.lines].sort((a, b) => a - b).slice(0, 6).join(', ');
     const said = `${f.file}${lines ? ':' + lines : ''}${f.file === f.built ? '' : ` (in ${f.built})`} ${f.say}${f.what.size ? ': ' + [...f.what].join(', ') : ''}`;
-    if (f.left && WAITING[f.file]) notes.push(`${f.file}:${lines} still reads ${WAITING[f.file]} itself. It gets an empty address here, so it can do nothing; its lines should go through LINK.`);
-    else problems.push(said);
+    problems.push(said);
   }
 }
 
@@ -174,7 +171,8 @@ function theManifest() {
   const A = 'NSPrivacyAccessedAPIType';
   const list = (k) => (Array.isArray(m[k]) ? m[k] : (bad(`has no list called ${k}`), []));
   if (m.NSPrivacyTracking !== false) bad('must say NSPrivacyTracking is false: nothing here tracks people');
-  if (list('NSPrivacyTrackingDomains').length) bad('lists tracking domains, and there are none');
+  // Left out altogether: uploads with an empty list have been turned down.
+  if ('NSPrivacyTrackingDomains' in m) bad('has a list of tracking domains, and there are none');
   const types = list(T + 's');
   if (!types.length) bad('says no data is collected, and some is');
   const seen = new Set();
@@ -213,13 +211,46 @@ function theProject() {
   else if (!file || !inPhase?.includes(file)) problems.push(`${PROJECT} does not copy PrivacyInfo.xcprivacy into the app (the app target's Resources)`);
 }
 
+/* ---------- what the iPhone app asks for, and its own locks ---------- */
+
+const PLIST = 'ios/App/App/Info.plist';
+const PLUTIL = (file) => JSON.parse(execFileSync('python3', ['-I', '-c', 'import json,plistlib,sys; print(json.dumps(plistlib.load(open(sys.argv[1], "rb"))))', file], { encoding: 'utf8' }));
+// Every permission text the app has, and none it does not use (Apple's rules 5.1.1 and 2.5.4).
+const ASKS = ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSPhotoLibraryUsageDescription'];
+
+function thePhone() {
+  const p = PLUTIL(join(root, PLIST));
+  const bad = (t) => problems.push(`${PLIST} ${t}`);
+  for (const k of Object.keys(p)) if (/UsageDescription$/.test(k) && !ASKS.includes(k)) bad(`asks for something the app does not do: ${k}`);
+  for (const k of ASKS) if (!p[k]) bad(`has no words for ${k}`);
+  if (p.UIBackgroundModes) bad(`runs in the background (${p.UIBackgroundModes}), and nothing here needs to`);
+  if (p.NSAppTransportSecurity) bad('loosens the rule that everything goes over https');
+
+  // The locks a page cannot give itself. tests/ios/escape.html tries them; this only stops one being taken out unseen.
+  const swift = readFileSync(join(root, 'ios/App/App/Bridge.swift'), 'utf8');
+  const locks = { 'only our own page may talk to the phone': /guard message\.frameInfo\.isMainFrame else \{ return \}/, 'a frame goes to no address': /override func shouldOverrideLoad/, 'no live camera or microphone': /requestMediaCapturePermissionFor[\s\S]{0,400}?decisionHandler\(\.deny\)/ };
+  for (const [what, re] of Object.entries(locks)) if (!re.test(swift)) problems.push(`ios/App/App/Bridge.swift has lost a lock: ${what}`);
+  if (!/EverythingViewController\(\)/.test(readFileSync(join(root, 'ios/App/App/CapacitorView.swift'), 'utf8'))) problems.push('ios/App/App/CapacitorView.swift does not open our own web view, so none of its locks are on');
+
+  // CVE-2026-103922: a frame could have the shell fetch any address for it. Fixed by a check that carries this name.
+  const cap = join(root, 'node_modules/@capacitor/ios/Sources/Capacitor');
+  const fixed = existsSync(cap) && files(cap).some((f) => f.endsWith('.swift') && readFileSync(join(cap, f), 'utf8').includes('httpInterceptorStartIdentifier'));
+  if (!fixed) problems.push('node_modules/@capacitor/ios has no fix for CVE-2026-103922 (it should name httpInterceptorStartIdentifier): update Capacitor');
+
+  const config = readFileSync(join(root, 'capacitor.config.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  if (/\bserver\s*:/.test(config)) problems.push('capacitor.config.ts loads the app from an address: what Apple saw could be swapped for something else');
+  if (!/CapacitorHttp:\s*\{\s*(?:disabled:\s*true|enabled:\s*false)/.test(config)) problems.push('capacitor.config.ts leaves CapacitorHttp on');
+  const uses = Object.keys(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies || {});
+  for (const u of uses) if (/live-?update|code-?push|capgo|appflow|capawesome.*update/i.test(u)) problems.push(`${u} swaps the app's code after Apple has seen it`);
+}
+
 const types = theManifest();
 theProject();
+thePhone();
 const app = await theApp();
 
-for (const n of notes) console.log('To do: ' + n);
 if (problems.length) {
   console.log(`The iPhone app holds things it should not, or lacks what it needs:\n  ${problems.join('\n  ')}\n${problems.length} problem${problems.length === 1 ? '' : 's'}.`);
   process.exit(1);
 }
-console.log(`iPhone app: nothing hidden (${app.files} files, ${app.chunks} of them code). Privacy manifest: in the app, ${types} kinds of data, no tracking.`);
+console.log(`iPhone app: nothing hidden (${app.files} files, ${app.chunks} of them code). Privacy manifest: in the app, ${types} kinds of data, no tracking. ${ASKS.length} permission texts, no background, the locks and Capacitor's fix are in.`);
