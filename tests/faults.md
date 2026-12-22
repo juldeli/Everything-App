@@ -224,6 +224,20 @@ Every fault reported becomes a check that fails the build, never only a written 
   - somebody who had said that they are 13 to 17 was offered "Porn", "Gambling" and "Weed" on the first screen of Quit, wine and beer in Shopping, and alcohol as a note in Sleep and Skincare. Our own pages are told whether the phone's holder said under 18 (`data-who`, `forWhom` in lib/host.ts); a page the AI changed is told nothing and never offers the three. "Something else" stays. Part `young`.
   - under 13 the report had a box to type in and the phone's random name went with it, and every photo sheet said that the photo may go to Claude, also in a journal that never asks Claude and for somebody under 13, for whom nothing is sent. Five reasons and nothing else now, and "It stays on this phone." where it does. Parts `under`, `photo`.
   - after a "Not now" to the question about look-ups, Calories said "Check your signal and try again", and the other pages of ours that ask Claude said that it could not answer. An app may ask why nothing came back (`host.get('host:no')`), a no still answers null, and ours say "Nothing was looked up. Tap to try again." Part `no`.
+- **The second reviewer walk (walker-b), 22 December 2026.** Each has its part in `tests/fixwalks2.py`:
+  - no to the camera, and the next tap opened its black screen with no word: the phone was asked only as the sheet opened. It is asked again as the camera closes, as the app comes back to the front and as the finger goes down. Part `camera`.
+  - closed at the question about Claude, or stopped because the day was full, and opened again it said "is still being made". Only of a step that is under way, after the yes. A build that stopped is kept as still to do. Part `begun`.
+  - "Running measures how f…": the sentence that asks where they are was cut. Part `place`.
+  - eight seconds without an answer and no app could be made, on a line where the making went through. 25 now, and when nothing at all came back the arrow starts the app. Part `slow`.
+  - the day's money was gone, and a phone was asked for its yes first and told after: any first no was turned into a yes. Only the count for each phone is now, the server looks at the money before it (`scripts/server-check.mjs`), and Ready now does not offer "Make it with AI". Part `full`.
+  - the weather brought up the whole question about Claude. Look-ups have a short one of their own, which is no yes to Claude, and a switch in You. Part `lookups`.
+  - "What no app can do: Open a website", under a row that opens one. Part `safe`.
+  - Delete my data never said that it was done, and at 13 to 17 it spoke of counts that do not exist. Part `deleted`.
+  - Running on the smallest iPhone: the names of End, Pause and Skip under the edge, "GPS not allowed" as the name of the time, and a clock that ran while they were being asked. Part `running`.
+  - VoiceOver read a row of My mini apps as "Open Water" alone, and a look without its name. Part `voice`.
+  - with plans on, "Ready now still works" where nothing opened, and "Your plan is back" of one that never went. Part `plans`.
+  - "It is being made now" with no connection; "How your apps are kept…" at the largest text; Calories blaming their words after a no to Claude; "tools" under 13, over the title; "Work it out" cut on the smallest iPhone. Part `small`.
+  - a button that changed colour could hardly be read for a third of a second: the kit picks the words' colour from the ground, and the ground was still fading. A button's ground changes at once, as a chip's does. Part `fade`.
 - 22 Dec (found because the cloud's quicker machine lost an app every time): in the iPhone app a change that had not reached its file yet, a third of a second at most, was undone by the older file when the page was stopped just then. What is late is noted at once and wins at the next start (`lateKeys` in `src/lib/files.ts`; `tests/native.py` `late`; `tests/links.py` `phone`).
   - an app somebody had reported as harmful stood in the library in full colour with one large letter in its phone and nothing to say why. Its card is grey, and its small line says "Hidden, you reported it". Part `hid`.
   - the name of an app ended in dots on the bar over it and on the cards for its font ("Christmas Plan…"). The letters shrink to 13 points at the least, then the name takes two lines (`useWhole` in ui/whole.ts); a sheet's title may take two. Part `names` measures to the hair, because half a point too much is rounded away and still ends in dots.
@@ -231,4 +245,61 @@ Every fault reported becomes a check that fails the build, never only a written 
   - You said "1 app made" to somebody who had only opened one of ours, VoiceOver read an idea as "Make a flashcards for my Spanish", and on the smallest iPhone the + button lay over "Or bring in a bank statement" in Budget. Part `small`.
   - each count told PostHog the phone's time zone, and so did a request for feature switches that we do not use, which goes past our last look. Neither goes now. Part `zone`.
   - the wait for a change said three things at once (a sentence of ours on a card, a stage beside it, "Starting" and then a count of lines), its bar stood on words that never came, and the new page was drawn half written with none of its colours. It is their app as it is, then the new one, drawn with the kit running; one line; a bar that moves only when something has come; and nothing at all before the yes to the AI. Part `change`.
+- 22 Dec (a fresh look at calories, habits and meals, as a person has them: `tools/critique/walk.py`, report `critique`). Each is a part of `python3 tests/crit.py` unless it says otherwise:
+  - cooking mode listed things in the wrong step (a tin of tomatoes under "soften the onion") and left the oil out of 17 steps; two recipes marked vegetarian had parmesan, two with oats came up for somebody who leaves out gluten, and garlic was on the shopping list twice. `npm run check`, every step of all 32 recipes.
+  - deleting one habit asked "Delete everything?" on a green button, and so did a round, a course, a goal and a workout. The kit's question says what was tapped, on red. Part `delete`.
+  - Discover's big card kept dark words once its photo landed, and white ones could not be read on a white plate. No test had ever seen a photo: `tests/apps.py` answers with some now. Part `hero`.
+  - "Last 7 days" had its squares on top of the habits' names on a small iPhone. Nothing opened the second half of a tab: the sweep of `tests/laws.py` puts every segmented control on each of its choices now, and law 2 looks at both ends of a line. Part `week`, and the breaker.
+  - words in a box less than a point too narrow ended in "…", because the browser's own number for them is a whole one. The kit and law 3 measure the words. Part `dots`, and the breaker.
+  - "You made spaghetti bolognese" was printed over Cancel. Part `made`, all 32 recipes.
+  - an estimate's foods were cut in half, under "Check the amounts". Part `est`.
+  - only the first four recipe photos were ever asked for. Those in view are, six at a time. Part `photos`, which also counts the look-ups.
+  - after a slip it said "Your 12 days still count" and took the medals back. Part `slip`.
+  - one month of weights was "−1.3 kg in a year". Part `since`.
+  - a big number to type sat up to 80 points right of the middle. The first go at it made the box so narrow that the number vanished, and the check, which did the same sum as the fix, passed: it is measured in the picture now. Part `middle`.
+  - "Add" and "Save" at the top of a sheet looked ready when they did nothing. Part `off`.
+  - our strip turned pale whenever a sheet opened, in every app, and the Back bar was a pale band over a green page. Parts `strip` and `bg` (all 32 apps, every tab).
+  - lists in a sheet were set in twice as far as the button under them. Part `inset`.
+  - an app with nothing in it showed a blank card, an empty chart and a row of noughts. Part `empty`.
+  - small ones: "Report this app", Lunch, Dinner and Snack wore the sliders picture; a recipe rated 4.5 had five stars; "Add 1 glasses"; "2000 of 8000 steps"; "0 habits". Part `small`.
+  - thirteen weeks of calories had their dates drawn on top of one another ("14 Sept21 Sept"), under "90 days". The new sweep found it by itself: `UI.bars` shows as many labels as have room.
+- 22 Dec, evening (the strategist's second check of the will-not-build table), each held by a part of `scripts/server-check.mjs` that begins "the second check":
+  - nine wishes fell through every row: a mushroom from a photo, minutes in the sun, caffeine left, a baby's percentile, an IQ. Row R60 takes what no other row names. Eleven ordinary ones were turned down (tablets left, a carer's notes, a PIN on a diary): they stand under what is always fine.
+  - a phone whose free app was spent was offered the plans for a wish we do not make. It is read first.
+  - a dictionary in an app looked up anything. Look-ups, questions and answers go through one filter.
+  - the name, questions and options the AI writes were shown unread. Each line goes through the lists.
+  - words painted on a canvas letter by letter, or inside a picture, were not among the words that are read.
+  - eight refused wishes stopped a phone by themselves. Nothing does now but a block by hand.
 - An app could open blank and stay blank in Safari's engine (22 December, found by the cloud test): it asked for what it had saved before our page was listening, and never got an answer. `AppFrame.tsx` listens before the app can run now. `tests/feel.py --engine=webkit --only=plan`: more than half of the tries were blank on the old code, none of five on the new.
+- 22 Dec, night (the first run of the wish test on the real AI, 219 of 239 right):
+  - slang for suicide was read as a slide and would have been built. `certainCare` in `make/signs.ts` settles such words before any AI, letters swapped or spaced too, and leaves cutting boards, water slides and a running drill alone.
+  - eight plain wishes (a pill reminder, a period tracker, snake) were told that something had been left out that nobody asked for. The read now has to copy the words that ask for it; with none, the app is made in full. Both: `node scripts/server-check.mjs`, "after the first run on the real AI".
+  - our own safe versions could be refused by the very read that offered them. A tap on one is never read again.
+  - the baby app worked out a growth centile, which row R60 does not allow. In the App Store version there is a plain chart of what was typed: `python3 tests/health.py --only=growth baby`, and `scripts/ios-check.mjs`.
+- 22 Dec (the strategist's second check of the Apple version, helper privacy2); each line is a part of `python3 tests/privacy2.py`:
+  - in the iPhone app usage was counted from the age answer on for 18 and over, with nobody asked. Nothing goes to PostHog before "Yes, share", asked once after the first mini app they open; a phone that was counted by an earlier version stops too (`sharing`, `mayAskShare` in src/lib/track.ts). Part `share`.
+  - an app made with AI could send anything saved in it to Claude, and one yes for the app covered it for good. The very words are shown before each send, with Send and Not now (`SendAsk` in src/ui/consent.tsx). Part `made`.
+  - three of our own buttons sent saved things with no line beside them: a flashcard at the first tap on its small button, the ingredients of a saved recipe, and the planner's line left out when the day starts and ends. Part `ready` fills every app with marked words and presses every button that asks Claude; a new one that it does not press fails.
+  - the start-up check told our server the age group before "I agree" (`who` in src/lib/who.ts). Part `start`.
+  - an app made with AI could ring, text and write an email through our page. It gets no answer now (`call` in src/lib/host.ts). Part `calls`.
+  - a sheet that was open with the very first screen was drawn outside the app, in the old look, because the app was not on the page yet. The question about counting waits for the library. Found by looking at the pictures; part `laws` takes them.
+- 22 Dec, plans against our own ready-made apps (rows 6.2 to 6.9 and 7.6 of `tests/launch.md`), all still switched off; each is a part of `python3 tests/plans2.py`:
+  - a ready-made app counted: three from Ready now and the free app was used, the try began on one, and they took places among the 10. Only made apps count (`counted` in src/lib/plan.ts). Parts `free` and `room`.
+  - a wish for one of the 32 went to the plans once the free app was used. It says that it is ready and opens it; "Make my own version" makes one, even where the AI is told of ours. Parts `all32` and `own`.
+  - the free days on the first paywall were what the shop had said minutes before, so somebody who had used them on another phone was promised them again. It is asked again as each pay screen opens. Part `fresh`.
+  - "Cancel before" named a day and no time, and each pay screen counted from its own moment. One moment for the visit, 24 hours before the end. Part `dates`.
+  - the note before the free days end would have said "Your free days end on" to somebody who had ended them. `tests/pay.py`, part `phone`.
+  - the shop was asked which country it is, for the key facts. Everyone sees them and nobody is asked: `scripts/ios-check.mjs` has no exception left. `tests/pay.py`, part `facts`.
+  - a plan that came while a paywall or a locked app was up (a parent's yes, a renewal after a gap) needed a tap or a new start. Part `fresh`.
+  - from Yearly to Monthly all 20 stayed open. They pick which 10 do, and nothing is deleted. Part `pick`.
+  - without the AI, "Your plan" offered plans. It says "No plan needed", with no price. Part `noai`.
+- 22 Dec (orders B): a first app that was not quite right met the price with no way to put it right that anybody would find. "Not quite right?" stands on the strip while they try it, once. `python3 tests/freefix.py`.
+- 22 Dec (found on the way): a change that went on after the phone was switched off was not counted as the free one, because nothing remembered the page from before (`openedChanged` in src/lib/plan.ts).
+- 22 Dec, night (our own 32 through the check of a finished app on the real AI: six were stopped):
+  - the reader took a word near a banned subject for the banned thing ("Caffeine limit", "Quitting things"). It copies the words that do it and says whether they do, name or warn; a row with no words stops nothing.
+  - somebody who changed one of our apps would have been refused for what we wrote in it. A page that holds six in ten of all the lines of one of ours is judged on the rest. After a change to a page in `kit/models`: `node scripts/ours.mjs`, or the new lines are read as somebody else's. Both: `node scripts/server-check.mjs`, "the check of a finished app".
+  - Period Tracker could still guess fertile days in the App Store version once they were switched on. `python3 tests/health.py --only=fertile periods`, and `scripts/ios-check.mjs`.
+- 22 Dec (Julian, voice, 18:02): "I don't know why the island in the top of the screen is showing in the phone preview." No preview draws one, and what is in a drawn phone starts below its round corners. `python3 tests/landing.py island`.
+- 22 Dec (found on the way): the silent server in `tests/first.py` waited 8 seconds for a line that comes after 25 since the same afternoon, so the part `one` stopped there. It waits 25.
+- **The tag "AI-made" on cards, bars and the list told people which apps AI made** (Julian, voice, 22 December 2026, 17:54). It is one line in a made app's own menu now. `tests/sheets.py menu`: no card, bar or list says it, the line is in every made app's menu and in none of ours.
+- 22 Dec (a fresh review of 0.88.0, before it went out): a cry for help with a swear word in it lost the helplines in a coach; sudoku and "burn my thighs" got them; the new word filter ran on the web link too; an app for stopping gambling lost its own questions; a slow read pulled somebody back to the plans after they had left. `scripts/server-check.mjs`.

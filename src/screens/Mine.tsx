@@ -10,7 +10,6 @@ import { back, go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { drawn, isPlan, useKept } from '../lib/plans';
 import { useTools } from '../lib/tools';
-import { AiMade, useAiMade } from '../pieces/AiMade';
 import { ReportSheet } from '../pieces/Report';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
@@ -28,13 +27,15 @@ function Row({ tool, onReport }: { tool: Tool; onReport: () => void }) {
   const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
   const html = drawn(stored);
   const look = useLook(tool);
-  const ai = useAiMade(tool);
   const hidden = useHidden(tool.id);
   const app = tool.cfg.kind === 'app';
   const can = app ? reach(html, isPlan(stored)) : [];
+  const small = `${hidden ? 'Hidden, because you reported it. ' : ''}Added ${day(tool.made)}.${can.length > 0 ? ` Can use ${list(can)}.` : ''}`;
+  // Everything the row says, for VoiceOver (22 December 2026): "Open Water" alone left out what it can use.
+  const read = [`Open ${tool.name}`, look.idea?.replace(/\.$/, ''), small].filter(Boolean).join('. ');
   return (
     <li className="mi-row" data-id={tool.id}>
-      <button type="button" className="mi-open" onClick={() => (sfx('tap'), go('t/' + tool.id))} aria-label={'Open ' + tool.name}>
+      <button type="button" className="mi-open" onClick={() => (sfx('tap'), go('t/' + tool.id))} aria-label={read}>
         {/* The app's own mark in its own colour, as on its card in the library. */}
         <span className="mi-mark h-mk" style={markStyle(look.app ? look.acc : '#8e8e93')} aria-hidden="true">
           <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
@@ -45,13 +46,9 @@ function Row({ tool, onReport }: { tool: Tool; onReport: () => void }) {
         <span className="mi-text">
           <span className="mi-name">
             <b>{tool.name}</b>
-            <AiMade tool={tool} />
           </span>
           {look.idea && <span className="mi-line">{look.idea}</span>}
-          <span className="mi-small">
-            {hidden ? 'Hidden, because you reported it. ' : ''}
-            {app && !ai ? 'Added' : 'Made'} {day(tool.made)}.{can.length > 0 && ` Can use ${list(can)}.`}
-          </span>
+          <span className="mi-small">{small}</span>
         </span>
       </button>
       {APP_LINKS ? (
@@ -170,7 +167,6 @@ function Examples() {
                 <span className="mi-text">
                   <span className="mi-name">
                     <b>{s.name}</b>
-                    <span className="sh-ai">AI-made</span>
                   </span>
                   <span className="mi-line">{s.line}</span>
                 </span>

@@ -11,6 +11,7 @@ import type { Plan } from '../recipe/types';
 import { agreeToAi, aiAgreed } from './consent';
 import { wakeBuild } from './hold';
 import { shelfOn } from './match';
+import { readyOpen } from './plan';
 import { read, write } from './store';
 import { getSettings, silent } from './track';
 import { uid } from './util';
@@ -45,8 +46,9 @@ async function post(body: Json, ms: number): Promise<Json | null> {
     const j: unknown = await r.json();
     if (!j || typeof j !== 'object') return null;
     // The code everyone shares is counted for each phone, so our server turns a phone with no name away. That is not a no: the
-    // first thing they make asks again, with the name.
-    if (!named && getSettings().invite === PUBLIC_CODE && (j as Json).ok === true) return { ...(j as Json), ai: true };
+    // first thing they make asks again, with the name. Only that no: the day's money, or a pause, is the same for every phone, and
+    // turned into a yes it was said only after they had typed and agreed (22 December 2026).
+    if (!named && getSettings().invite === PUBLIC_CODE && (j as Json).ok === true && (j as Json).why === 'device_limit') return { ...(j as Json), ai: true, why: undefined };
     return j as Json;
   } catch {
     return null; // offline, blocked or too slow: the caller falls back to taps
@@ -74,6 +76,10 @@ const lastSaid = (code: string): boolean | null => {
 // word for it, 'network' with no signal, 'server' when it did not answer or did not say. '' while it can.
 let whyNot = '';
 export const aiWhy = (): string => whyNot;
+let mute = false; // the last time it was asked, nothing came back at all
+/** Nothing came back, and that is all there is against it: no last no from our server, and a signal. Then a tap on the arrow starts the app,
+ *  because on a slow line the making itself goes through (22 December 2026). */
+export const aiMute = (): boolean => mute && whyNot === 'server' && navigator.onLine !== false && lastSaid(getSettings().invite) !== false;
 export const useAiWhy = (): string => useSyncExternalStore(hear, aiWhy);
 /** The app writer (lib/make.ts) turned a step away for a reason of this kind: the line by the box says so when they come back to it,
  *  and asks again until it is over. What a screen offers stays as it is. */
@@ -87,8 +93,10 @@ let asking: Promise<void> | null = null;
 export function askAgain(): Promise<void> {
   const code = getSettings().invite;
   if (!AI_BUILDER || !code || silent()) return Promise.resolve();
-  asking ||= post({ kind: 'ping' }, 8000).then((r) => {
+  // 25 seconds, as long as a slow line needs: after eight it said that no app could be made, and one could (22 December 2026).
+  asking ||= post({ kind: 'ping' }, 25000).then((r) => {
     asking = null;
+    mute = !r;
     // Nothing back is not a no (22 December 2026). One missed answer, in a lift or on a bad day for the server, used to take the
     // box, the ideas and Customise away until the app was closed. A server that could not look it up has not said no either,
     // whatever else is in its answer ("server": index.ts of the function `ai`).
@@ -173,8 +181,8 @@ export const passes = (why: string): boolean => why in PASSES;
 export function whyNow(why: string, of: 'wish' | 'answers' | 'change'): string {
   const [first, then] = PASSES[why] || PASSES.server;
   const kept = of === 'answers' ? 'Your answers are kept' : 'What you asked for is kept';
-  const still = of === 'change' ? 'Your app works as it did.' : shelfOn() ? 'The ready-made apps still work.' : 'The apps you have still work.';
-  return `${of === 'answers' && why === 'network' ? 'It lost the connection.' : first} ${kept}, and ${then}. ${still}`;
+  const still = of === 'change' ? 'Your app works as it did.' : !readyOpen() ? '' : shelfOn() ? 'The ready-made apps still work.' : 'The apps you have still work.';
+  return `${of === 'answers' && why === 'network' ? 'It lost the connection.' : first} ${kept}, and ${then}. ${still}`.trim();
 }
 
 const TRIES = 5; // by itself, on one screen: after that it is for them to tap

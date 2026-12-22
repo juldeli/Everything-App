@@ -6,8 +6,8 @@
 // ever deleted by a plan ending, so nothing here may sound as if it could be.
 import '../pay2.css';
 import { useEffect, useRef, useState } from 'react';
-import { type Access, HOLDS, PAYS, appsAllowed, counted, getAccess, isSmall, keeps, payOn, syncPlan, useAccess, useLock, useNote } from '../lib/plan';
-import { BILLING_URL, type Product, dayOf, each, lastFree } from '../lib/shop';
+import { type Access, HOLDS, PAYS, appsAllowed, counted, getAccess, isSmall, keeps, payOn, pickApps, picksOf, syncPlan, tooMany, useAccess, useLock, useNote, usePicks } from '../lib/plan';
+import { BILLING_URL, type PlanId, type Product, dayOf, each, lastFree, momentOf } from '../lib/shop';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { getTools, useTools } from '../lib/tools';
@@ -18,7 +18,7 @@ import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Slab, toast } from '../ui/kit';
 import { markStyle, useLook } from './Home';
 import { useCalmFrame } from './Journey';
-import { sayRestore } from './PayV';
+import { NAME, sayRestore } from './PayV';
 
 export type Says = { line: string; more?: string; link?: { text: string; href: string } };
 const KEPT = 'Your apps are kept on this phone, with everything in them.';
@@ -29,9 +29,10 @@ export function planSays(a: Access, p?: Product): Says {
   const day = a.until ? dayOf(a.until) : '';
   switch (a.why) {
     case 'trial':
-      return { line: `Free until ${day}.`, more: `${p ? `Then ${p.price} ${each(p)}. ` : ''}Cancel before ${dayOf(lastFree(a.until))} and you pay nothing.` };
+      return { line: `Free until ${day}.`, more: `${p ? `Then ${p.price} ${each(p)}. ` : ''}Cancel before ${momentOf(lastFree(a.until), true)} and you pay nothing.` };
     case 'trial-off':
-      return { line: `Free until ${day}. It ends then, and you will not be charged.`, more: KEPT };
+      // Never as if it were still a trial that goes on (22 December 2026): they have ended it.
+      return { line: `You have cancelled, and you will not be charged. Your apps stay open until ${day}.`, more: KEPT };
     case 'paid':
       return { line: day ? `Renews on ${day}.` : 'Your plan is open.' };
     case 'off':
@@ -51,7 +52,7 @@ export function planSays(a: Access, p?: Product): Says {
     case 'refunded':
       return { line: 'Your plan was refunded, so it has ended.', more: KEPT };
     default:
-      return { line: keeps() === 'one' ? 'Your first app stays open. A plan makes room for more.' : `A plan opens your apps, and makes room for up to ${HOLDS.year.apps}.` };
+      return { line: keeps() === 'one' ? 'Your first app stays open. With a plan you keep more.' : `A plan opens your apps, and you keep up to ${HOLDS.year.apps}.` };
   }
 }
 
@@ -68,6 +69,8 @@ function whatHappened(name: string, a: Access): [string, string] {
       return ['Your plan was refunded', `So it has ended. ${kept}`];
     case 'stale':
       return ['We could not check your plan', `Connect to the internet, and ${name} opens again if your plan is still running. Everything in it is kept on this phone.`];
+    case 'room':
+      return [`${name} is not one of your ${appsAllowed(a.tier)}`, `${NAME[a.tier as PlanId]} keeps up to ${appsAllowed(a.tier)} apps open, and you chose which. ${name} is kept on this phone, with everything in it.`];
     case 'never':
       return [`${name} is saved`, 'Everything in it is kept on this phone. A\u00a0plan opens it.'];
     default:
@@ -83,8 +86,16 @@ export function Locked({ tool, why }: { tool: Tool; why: Access }) {
   useCalmFrame();
   useEffect(() => {
     track('pay_locked', { why: why.why });
-    void syncPlan(); // it may have been renewed since this phone last heard
+    void syncPlan(true); // it may have been renewed since this phone last heard
+    // A gap at a renewal, or no signal just then: it is asked again while this page is up, and the app opens by itself (22 December 2026).
+    const again = () => void (document.hidden || syncPlan(true));
+    const t = window.setInterval(again, 20_000);
+    window.addEventListener('online', again);
+    return () => (window.clearInterval(t), window.removeEventListener('online', again));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const picked = usePicks();
+  const room = tooMany({ ...why, open: true }, tools);
+  if (why.why === 'room' && room && !picksOf(picked, counted(tools), room).length) return <Pick of={tool.id} />;
   const [head, text] = whatHappened(tool.name, why);
   const link = planSays(why).link;
   // What stays open is worth saying: the first app they made, or a small one they have.
@@ -121,7 +132,7 @@ export function Locked({ tool, why }: { tool: Tool; why: Access }) {
           <h1 className="sh-say">{head}</h1>
           <p>
             {text}
-            {first && first.id !== tool.id && ` ${first.name} stays open.`}
+            {why.why !== 'room' && first && first.id !== tool.id && ` ${first.name} stays open.`}
           </p>
           {link && (
             <a className="pl-link" href={link.href} target="_blank" rel="noreferrer">
@@ -131,7 +142,18 @@ export function Locked({ tool, why }: { tool: Tool; why: Access }) {
         </div>
       </div>
       <div className="scr-foot">
-        {why.why === 'stale' ? (
+        {why.why === 'room' ? (
+          <>
+            <Slab tone="acc" size="lg" onClick={() => (sfx('pick'), go('pay', { w: 'keep', t: tool.id }))}>
+              Choose again
+            </Slab>
+            {why.tier === 'month' && (
+              <Slab size="lg" onClick={() => (sfx('pick'), go('pay', { w: 'up' }))}>
+                See Yearly, to keep up to {HOLDS.year.apps}
+              </Slab>
+            )}
+          </>
+        ) : why.why === 'stale' ? (
           <>
             <Slab tone="acc" size="lg" disabled={busy} onClick={() => void again()}>
               {busy ? 'One moment' : 'Check again'}
@@ -145,9 +167,11 @@ export function Locked({ tool, why }: { tool: Tool; why: Access }) {
             See plans
           </Slab>
         )}
-        <Slab size="lg" tone={why.why === 'stale' ? 'flat' : 'card'} onClick={() => void sayRestore()}>
-          Restore purchases
-        </Slab>
+        {why.why !== 'room' && (
+          <Slab size="lg" tone={why.why === 'stale' ? 'flat' : 'card'} onClick={() => void sayRestore()}>
+            Restore purchases
+          </Slab>
+        )}
       </div>
     </div>
   );
@@ -163,6 +187,7 @@ export function Lockable({ tool, children }: { tool: Tool; children: React.React
 function Watched({ tool, children }: { tool: Tool; children: React.ReactNode }) {
   const now = useLock(tool.id);
   const open = useRef(!now);
+  useEffect(() => void syncPlan(), []); // whoever has a plan: a fresh word from the shop as an app opens
   if (!now) open.current = true;
   return open.current || !now ? <>{children}</> : <Locked tool={tool} why={now} />;
 }
@@ -196,8 +221,12 @@ export function PlanLine() {
 function Lines() {
   const a = useAccess();
   const note = useNote();
+  const tools = useTools();
+  const picked = usePicks();
   useEffect(() => void syncPlan(), []);
   if (!payOn()) return null;
+  const room = tooMany(a, tools);
+  const pick = room > 0 && !picksOf(picked, counted(tools), room).length;
   const day = a.until ? dayOf(a.until) : '';
   const text =
     a.why === 'late'
@@ -206,6 +235,8 @@ function Lines() {
         ? `We could not check your plan. Connect to the internet before ${day}.`
         : a.why === 'trial' && !note
           ? `Your free days end on ${day}.`
+          : pick
+            ? `Choose the ${room} apps that stay open.`
           : a.why === 'never' || a.open
             ? ''
             : a.why === 'stale'
@@ -213,8 +244,8 @@ function Lines() {
               : 'Your plan has ended. Your apps are kept.';
   if (!text) return null;
   return (
-    <button type="button" className={cx('pl-line', a.why === 'late' && 'is-late')} onClick={() => (sfx('tap'), go('pay', { w: 'plan' }))}>
-      <LineIcon name={a.why === 'late' || a.why === 'unheard' || a.why === 'stale' ? 'repeat' : 'clock'} size={18} />
+    <button type="button" className={cx('pl-line', a.why === 'late' && 'is-late')} onClick={() => (sfx('tap'), go('pay', { w: pick && a.why !== 'late' && a.why !== 'unheard' ? 'keep' : 'plan' }))}>
+      <LineIcon name={a.why === 'late' || a.why === 'unheard' || a.why === 'stale' ? 'repeat' : a.open && pick ? 'grid' : 'clock'} size={18} />
       <span>{text}</span>
       <I.next />
     </button>
@@ -242,7 +273,7 @@ export function Full({ why }: { why: 'full' | 'swaps' }) {
       </div>
       <div className="scr-body">
         <div className="sh-mid">
-          <h1 className="sh-say">{why === 'full' ? `You have ${counted(getTools()).length} of ${appsAllowed(tier)} apps` : `You have swapped ${swaps} apps this month`}</h1>
+          <h1 className="sh-say">{why === 'full' ? counted(getTools()).length > appsAllowed(tier) ? `${NAME[tier]} keeps up to ${appsAllowed(tier)} apps, and you have ${counted(getTools()).length}` : `You have ${counted(getTools()).length} of ${appsAllowed(tier)} apps` : `You have swapped ${swaps} apps this month`}</h1>
           <p>
             {why === 'full'
               ? `To make another, remove one you no longer use: press and hold it in your library. You can do that ${swaps} times a month.`
@@ -256,9 +287,77 @@ export function Full({ why }: { why: 'full' | 'swaps' }) {
         </Slab>
         {tier === 'month' && (
           <Slab size="lg" onClick={() => (sfx('pick'), go('pay', { w: 'up' }, true))}>
-            See Yearly, with room for {HOLDS.year.apps}
+            See Yearly, to keep up to {HOLDS.year.apps}
           </Slab>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * More apps than the plan holds (row 6.9, 22 December 2026): from Yearly to Monthly nothing is deleted, and here they pick the 10 that stay
+ * open. It stands in the place of any app they open until they have picked, and in Your plan for whoever wants others later. `of`: the app
+ * they came from, which is picked already where there is room for it.
+ */
+export function Pick({ of }: { of: string }) {
+  const a = useAccess();
+  const tools = counted(useTools());
+  const picked = usePicks();
+  const room = appsAllowed(a.tier);
+  const [on, setOn] = useState(() => {
+    const had = picksOf(picked, tools, room);
+    return tools.some((t) => t.id === of) && !had.includes(of) && had.length < room ? [...had, of] : had;
+  });
+  useCalmFrame();
+  const flip = (id: string) => {
+    if (on.includes(id)) setOn(on.filter((x) => x !== id));
+    else if (on.length < room) setOn([...on, id]);
+    else return toast(`That is ${room}. Tap one to leave it out first`);
+    sfx('tap');
+  };
+  const done = () => {
+    pickApps(on);
+    sfx('pick');
+    toast('Done. The others are kept, and you can choose again in Your plan');
+    if (location.hash.startsWith('#/pay')) go('', undefined, true);
+    else if (!on.includes(of)) go('', undefined, true);
+  };
+  return (
+    <div className="scr mk sh-no pl-locked">
+      <div className="scr-top">
+        <IconBtn label="Home" sound="back" onClick={() => go('')}>
+          <I.home />
+        </IconBtn>
+        <div className="t-name">
+          <span className="clip">Your library</span>
+        </div>
+        <span style={{ width: 44 }} />
+      </div>
+      <div className="scr-body pl-pick">
+        <h1 className="sh-say">Choose the {room} that stay open</h1>
+        <p>
+          {NAME[a.tier === 'free' ? 'month' : a.tier]} keeps up to {room} apps, and you have {tools.length}. Nothing is deleted: the others are kept on this phone, with everything in them.
+        </p>
+        <div className="pl-picks" role="group" aria-label="Your apps">
+          {tools
+            .slice()
+            .reverse()
+            .sort((x, y) => Number(y.id === of) - Number(x.id === of)) // the one they came from is on the screen, chosen already
+            .map((t) => (
+              <button key={t.id} type="button" role="checkbox" aria-checked={on.includes(t.id)} className="pl-pickrow" onClick={() => flip(t.id)}>
+                <span className="clip" data-own>
+                  {t.name}
+                </span>
+                <i aria-hidden="true">{on.includes(t.id) && <LineIcon name="check" size={18} />}</i>
+              </button>
+            ))}
+        </div>
+      </div>
+      <div className="scr-foot">
+        <Slab tone="acc" size="lg" disabled={!on.length} onClick={done}>
+          {on.length ? `Keep ${on.length === 1 ? 'this one' : `these ${on.length}`} open` : `Choose up to ${room}`}
+        </Slab>
       </div>
     </div>
   );

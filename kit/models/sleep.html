@@ -426,7 +426,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
       <div class="sl-in">
         <div style="padding:2px var(--side) 0"><h1 style="margin:0;font:800 28px/34px var(--ui-display);letter-spacing:-0.02em">Settings</h1></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your sleep</h3></div><div class="ui-list" id="s-goal"></div><p class="ui-section-foot ui-footnote">The NHS says adults need 7 to 9 hours, and children 9 to 13.</p></div>
-        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your nights</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">What you save stays on this phone. The coach is sent only the question you type to it, never your nights. Everything here comes from what you log, not from sensors. It is a diary, not medical advice.</p></div>
+        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your nights</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">What you save stays on this phone. <span id="s-coach">The coach is sent only the question you type to it, never your nights. </span>Everything here comes from what you log, not from sensors. It is a diary, not medical advice.</p></div>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -753,7 +753,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     }
     return out.slice(0, 3);
   }
-  var canTalk = function () { return !!(host && typeof host.ai === 'function'); };
+  var canTalk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); }; // no box that asks an AI in the App Store version (lib/host.ts)
   function renderForYou() {
     var list = insights(), coach = canTalk();
     if (!list.length && !coach) { $('#foryou').innerHTML = ''; return; }
@@ -1111,6 +1111,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     }
     return '<svg viewBox="0 0 ' + W + ' 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + sky + st + art + '</svg>';
   }
+  $('#s-coach').hidden = !canTalk();
   function renderGuides() {
     $('#guides').innerHTML = GUIDES.map(function (g) { return '<button type="button" class="sl-guide" data-guide="' + g.id + '"><span class="art">' + guideArt(g.id) + '</span><span><b>' + esc(g.name) + '</b><small>' + esc(g.sub) + ', ' + Math.round(g.secs / 60) + ' min</small></span><span class="go">' + icon('play') + '</span></button>'; }).join('');
     $$('#guides [data-guide]').forEach(function (b) { b.onclick = function () { openGuide(b.getAttribute('data-guide')); }; });

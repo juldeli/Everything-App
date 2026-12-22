@@ -23,7 +23,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
 SHOTS = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--shots=')), None)  # a picture of every screen measured, for looking over by eye
-CHECK = 'c14'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c15'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -34,9 +34,12 @@ HOST = """
 window.__calls = 0;
 window.host = {
   photo: async () => { __calls++; return { id: 'p1', thumb: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', w: 1, h: 1 }; },
-  food: async () => { __calls++; return { items: [{ name: 'Toast', grams: 40, kcal: 110, protein: 4, carbs: 20, fat: 1 }], totals: { kcal: 110, protein: 4, carbs: 20, fat: 1 }, sure: 'medium' }; },
+  // three foods with names as long as Claude gives (22 December 2026): one called "Toast" hid that longer ones were cut in half
+  food: async () => { __calls++; return { items: [{ name: 'Eggs, fried', grams: 110, kcal: 216, protein: 15, carbs: 1, fat: 17 }, { name: 'Wholemeal toast with butter', grams: 90, kcal: 262, protein: 8, carbs: 33, fat: 11 }, { name: 'Flat white, whole milk', grams: 220, kcal: 110, protein: 6, carbs: 9, fat: 6 }], total: { kcal: 588, protein: 29, carbs: 43, fat: 34 }, totals: { kcal: 588, protein: 29, carbs: 43, fat: 34 }, sure: 'medium', note: 'Butter was counted at one teaspoon a slice.' }; },
   ai: async () => { __calls++; return null; },
-  web: async () => { __calls++; return null; },
+  // a photo is a photo, bright, dark or busy (22 December 2026): with none, no test ever saw the meal planner as people have it
+  web: async (src, q) => { __calls++; if (src !== 'image') return null; const words = String((q && q.q) || ''), n = [...words].reduce((a, c) => a + c.charCodeAt(0), 0), c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = ['#f3eee4', '#261b16', '#966e46'][n % 3]; x.fillRect(0, 0, 400, 300); x.fillStyle = ['#fffffd', '#463a34', '#e8e2d6'][n % 3]; x.beginPath(); x.arc(200, 160, 120, 0, 7); x.fill(); ['#c44826', '#de9634', '#5e8030'].forEach((k, i) => { x.fillStyle = k; x.beginPath(); x.arc(150 + i * 50, 150 + (i % 2) * 30, 34, 0, 7); x.fill(); });
+    return { found: true, title: words, image: c.toDataURL('image/jpeg', 0.7), w: 400, h: 300, credit: 'A. Cook, CC BY-SA 4.0, Wikimedia Commons', page: '', source: 'Wikimedia Commons' }; },
   importRows: async () => { __calls++; return null; },
   adult: async () => { __calls++; return true; },
 };

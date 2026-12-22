@@ -14,7 +14,7 @@ import { firstScreen } from './lib/first';
 import { Make } from './screens/Make';
 import { Page, isPage } from './screens/Page';
 import { Pay } from './screens/Pay';
-import { payOn } from './lib/plan';
+import { payOn, plansHere } from './lib/plan';
 import { uid } from './lib/util';
 import { shelfOn } from './lib/match';
 import { Ready } from './screens/Ready';
@@ -47,7 +47,7 @@ export function App() {
     if (shut) shelfOn() ? go('ready', undefined, true) : go('new', { k: uid() }, true);
   }, [shut, settings.age, p0]);
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
-  const name = p0 === 'new' ? (NATIVE ? 'ready' : 'builder') : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && payOn() ? 'pay' : p0 === 'ready' && (APP_LINKS || shelfOn()) ? 'ready' : STORE && (p0 === 'mine' || p0 === 'safe') ? p0 : APP_LINKS && p0 === 'm' ? 'link' : 'home';
+  const name = p0 === 'new' ? (NATIVE ? 'ready' : 'builder') : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && (payOn() || (plansHere() && route.q.w === 'plan')) ? 'pay' : p0 === 'ready' && (APP_LINKS || shelfOn()) ? 'ready' : STORE && (p0 === 'mine' || p0 === 'safe') ? p0 : APP_LINKS && p0 === 'm' ? 'link' : 'home';
   // Our terms and rules, to read (the App Store version). Before the age question too, whose line about them leads there.
   const page = STORE && p0 === 'page' && isPage(p1) ? p1 : null;
 

@@ -1,6 +1,6 @@
-// The mark on an app the AI wrote or changed: on the bar above it, on its card in the library and in "My mini apps" (22 December
-// 2026, row 3.1 of tests/launch.md). One of our own ready-made apps carries none while it is as it came (ours() in lib/host.ts);
-// the moment the AI has changed a word of one, it does. Only in the App Store version.
+// One quiet line in the menu of an app the AI wrote or changed, beside Report: "Made for you with AI." No card, bar or list says
+// which apps AI made (Julian, voice, 22 December 2026, 17:54: people never hear which are ready-made; rows 3.1 and 3.5 of
+// tests/launch.md). One of our own has no line while it is as it came (ours() in lib/host.ts). Only in the App Store version.
 import '../sheets.css';
 import { useEffect, useMemo, useState } from 'react';
 import { NATIVE, STORE } from '../config';
@@ -29,6 +29,7 @@ export function useAiMade(tool: Tool): boolean {
   return !!html && (looks ? seen?.html === html && seen.ai : true);
 }
 
-export function AiMade({ tool }: { tool: Tool }) {
-  return useAiMade(tool) ? <span className="sh-ai">AI-made</span> : null;
+/** Whether it is shown is worked out by the screen, before its menu opens, so the line never comes in late under a finger. */
+export function AiMade({ on }: { on: boolean }) {
+  return on ? <p className="sh-ai">Made for you with AI.</p> : null;
 }

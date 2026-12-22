@@ -9,6 +9,8 @@ import { cameraOff } from '../lib/native';
 import { track } from '../lib/track';
 import { Sheet, Slab } from '../ui/kit';
 
+const CAMERA_OFF = 'The camera is off for this app. You can turn it on in your phone’s Settings, or choose a photo.';
+
 /** `name`: the app that asks, as it is called in the library (22 December 2026, row 1.6 of tests/launch.md). Whether an app made with AI
  *  may ask at all is one setting: AI_PHOTOS in lib/host.ts. `read`: whether this app can have the photo read by Claude. A photo for a
  *  journal cannot, nor any photo under 13, and there the sheet says where it stays instead (22 December 2026). */
@@ -23,8 +25,32 @@ export function PhotoSheet({ open, name, read, onDone }: { open: boolean; name: 
     setBusy(false);
     setErr('');
     if (open) track('app_photo', { stage: 'open' });
-    if (open) void cameraOff().then((x) => (off.current = x));
+    if (!open) return;
+    let here = true;
+    // Asked again whenever they may have just answered the phone's own question, or been to its Settings (22 December 2026): asked only as
+    // this opened, a no given a moment ago brought the camera's black screen on the next tap, and no word.
+    const look = () =>
+      void cameraOff().then((x) => {
+        if (!here) return;
+        off.current = x;
+        setErr((was) => (x && back ? CAMERA_OFF : !x && was === CAMERA_OFF ? '' : was));
+      });
+    let back = false; // from the phone's camera with no photo: said at once
+    const closed = () => ((back = true), look());
+    const seen = () => document.hidden || look();
+    look();
+    document.addEventListener('cancel', closed); // the camera, or the list of photos, closed with nothing picked
+    document.addEventListener('visibilitychange', seen);
+    window.addEventListener('focus', seen);
+    return () => {
+      here = false;
+      document.removeEventListener('cancel', closed);
+      document.removeEventListener('visibilitychange', seen);
+      window.removeEventListener('focus', seen);
+    };
   }, [open]);
+  // And once more as the finger goes down, which is in time for the tap: the phone opens its camera only straight after one.
+  const down = () => void cameraOff().then((x) => (off.current = x));
 
   const pick = async (f: File | undefined) => {
     if (!f) return;
@@ -48,7 +74,7 @@ export function PhotoSheet({ open, name, read, onDone }: { open: boolean; name: 
           {name || 'This app'} wants a photo, for example of your meal or a page.{' '}
           {read ? 'If the app reads it, the photo is sent to Claude (Anthropic), which deletes it within 30 days unless it is flagged or the law needs it kept longer.' : 'It stays on this phone.'}
         </p>
-        <Slab tone="acc" size="lg" wide sound="pick" disabled={busy} onClick={() => (off.current ? setErr('The camera is off for this app. You can turn it on in your phone’s Settings, or choose a photo.') : take.current?.click())}>
+        <Slab tone="acc" size="lg" wide sound="pick" disabled={busy} onPointerDown={down} onClick={() => (off.current ? setErr(CAMERA_OFF) : take.current?.click())}>
           {busy ? 'Getting it ready…' : 'Take a photo'}
         </Slab>
         <Slab size="lg" wide disabled={busy} onClick={() => choose.current?.click()}>

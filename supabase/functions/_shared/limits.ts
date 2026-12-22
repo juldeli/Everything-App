@@ -17,12 +17,14 @@
 //                            app, suggestions, and what is asked inside apps. A quarter of a cent each, so they are not written down
 //                            beforehand, and this is what bounds how far a day can go past its limit by them
 //
-// ONE IS ON BY ITSELF, for the App Store version alone (row 3.3 of tests/launch.md): "pause": {"after": 8, "minutes": 60}. Eight wishes that
-// were turned down, from one phone and within an hour, and it makes nothing new for the next hour. With other numbers there, those; with
-// "web": true beside them, the web link too; "pause": false switches it off. It needs nothing from the SQL file.
+//   "pause": {"after": 8, "minutes": 60}
+//                            eight wishes that were turned down, from one phone and within an hour, and it makes nothing new for the next
+//                            hour, in the App Store version; with "web": true beside them, on the web link too. It needs nothing from the
+//                            SQL file. It was on by itself until the evening of 22 December 2026 (the strategist's second check): with no
+//                            setting nobody is ever paused, refused wishes are only counted, and a phone is stopped by hand (_shared/blocked.ts)
 //
 // THE DAY'S OWN MONEY is held in make/index.ts, setting or none: new builds stop a dollar short of it, and what is being written counts as
-// spent. While any of the last five is on, the database takes that look itself, one caller at a time (ai_begin): a step is written down before the AI is asked, with the most it can cost. So calls that begin together can neither pass the
+// spent. While any of the five from "gap" to "small" is on, the database takes that look itself, one caller at a time (ai_begin): a step is written down before the AI is asked, with the most it can cost. So calls that begin together can neither pass the
 // day's limit nor shut each other out, "Delete my data" does not hide what is being written, and a worker that is cut off leaves its cost.
 //
 // Run supabase/migrations/20261222_9_limits.sql first: with a limit on that the database knows nothing of, nothing can be made (why
@@ -94,9 +96,9 @@ export async function dayOver(db: Db, day: Day, device: string, spent: number): 
 
 /** The lines of ai_calls that a refusal leaves: a wish or an answer that was read, words beside a child, a finished app. */
 const READS = ['net_wish', 'net_minor', 'net_check'];
-/** The setting: on by itself in the App Store version, on the web link only when it says "web". Null: there is none. */
+/** The setting, for the App Store version, and for the web link when it says "web". Null: there is none, and nobody is paused. */
 export function pauseOf(v: unknown, store: boolean): { after: number; minutes: number } | null {
-  if (v === false || !(store || obj(v).web === true)) return null;
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !(store || obj(v).web === true)) return null;
   return { after: Math.floor(above(obj(v).after)) || 8, minutes: above(obj(v).minutes) || 60 };
 }
 /**

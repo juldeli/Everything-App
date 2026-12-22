@@ -350,7 +350,7 @@ def library(apps, more=None):
     """The phone's files with these apps in them, as the app keeps them (src/lib/files.ts): one for each thing, under its name."""
     terms = re.search(r"TERMS_VERSION = '([^']+)'", (ROOT / 'src/lib/terms.ts').read_text()).group(1)
     tool = lambda i, n: {'v': 1, 'id': i, 'def': 'app', 'name': n, 'look': {'hue': 'leaf', 'mode': 'auto', 'emoji': '\u2728', 'shape': 1}, 'made': 1766361600000, 'a': {}, 'o': {'given': n}, 'cfg': {'kind': 'app', 'wish': 'a test app'}}
-    kept = {'settings': {'invite': 'app-ios', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult'}, 'terms-ok': {'v': terms, 'at': 1}, 'ai-ok-3': True,
+    kept = {'settings': {'invite': 'app-ios', 'seen': True, 'help': 'no', 'share': 'no', 'track': False, 'sound': False, 'age': 'adult'}, 'terms-ok': {'v': terms, 'at': 1}, 'ai-ok-3': True,
             'tools': [tool(i, n) for i, n, _ in apps], **{'app:' + i: html for i, _, html in apps}, **(more or {})}
     return {'ea/' + k.replace(':', '%3A') + '.json': json.dumps(v) for k, v in kept.items()}
 

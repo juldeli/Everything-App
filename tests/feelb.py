@@ -9,14 +9,14 @@ app (?feel=open) and coming back after some days (?feel=back), on a build with e
       --iphone=DIR    the iPhone app (VITE_NATIVE=1): none of it in there
       --size=402x874  only that size          --only=quit,focus   only those apps, in the part that opens all 32 (acts and saves
                       are what a touch and a save do); or only those parts of the return: sizes, asleep, order, once, ends, not, then;
-                      or, in "off", only the places with those words in their names ("library", "first=a", "light")
+                      or, in "off", only the places with those words in their names ("library", "light")
       --shots=DIR     a picture of every state it looks at
   python3 tests/feelb.py film --out=DIR [--only=today,first,open,back]
                       films the three for the deck, one frame at a time (H.264, 30 a second, 402 wide, no sound), and takes the
                       stills of them, and of the same three as they are today
 
   words   how long somebody has been away, in words
-  first   a, b and c at three sizes, light and dark: the window, the edge, the box, Apple's line and Ready now; the window gives way
+  first   the question at three sizes, light and dark: the window, the edge, the box, Apple's line and Ready now; the window gives way
           and nothing is lost; a tap on it opens the box and picks nothing; swipes; the way out; less motion; no signal
   open    the ring and its sentence in each of the 32 ready-made apps, on the screen and never over another button; what a press, a
           touch and twelve seconds do; the first save's ring, once, in the first app, only after a touch
@@ -265,9 +265,9 @@ def first(browser):
     for size in SIZES:
         tag, w, h, top, foot = size
         for dark in (False, True):
-            for v in 'abc':
+            for v in 'a':
                 name = f'{v} {tag} {"dark" if dark else "light"}'
-                s = Page(browser, f'feel=first&first={v}', size=size, dark=dark)
+                s = Page(browser, f'feel=first', size=size, dark=dark)
                 p = s.p
                 p.wait_for_selector('.scr.ff .fi-area', timeout=30000)
                 rest(s)
@@ -276,7 +276,7 @@ def first(browser):
                 yes(e['phones'] == 0, f'{name}: no phone is drawn round the app ({e["phones"]})')
                 yes(abs(e['win']['w'] - e['page']['w']) < 1 and e['win']['top'] == 0, f'{name}: the window is as wide as the phone and starts at its top: {e["win"]}')
                 yes(259 <= e['win']['h'] <= 461 and e['win']['h'] <= H / 2 + 1, f'{name}: the window is {e["win"]["h"]:.0f} high on a screen of {H:.0f}')
-                yes(v != 'a' or abs(e['win']['h'] - min(460, max(260, H / 2))) < 1.5, f'{name}: the window is half the screen: {e["win"]["h"]:.0f} of {H:.0f}')
+                yes(abs(e['win']['h'] - min(460, max(260, H / 2))) < 1.5, f'{name}: the window is half the screen: {e["win"]["h"]:.0f} of {H:.0f}')
                 yes(abs(e['block']['top'] - e['win']['bottom']) < 1 and e['block']['bottom'] >= H - 1 and p.evaluate("() => getComputedStyle(document.querySelector('.ff-block')).backgroundColor") == 'rgb(0, 0, 0)', f'{name}: the black block runs from the window to the foot of the screen: {e["block"]}')
                 yes(abs(e['box']['h'] - 56) < 1, f'{name}: the box is 56 high: {e["box"]["h"]:.0f}')
                 yes(p.locator('.fi-wall').all_inner_texts() == [WALL], f"{name}: Apple's line is there")
@@ -285,11 +285,6 @@ def first(browser):
                 if yes(len(ready) == 1 and 'ready now' in ready[0].inner_text().lower(), f'{name}: one way in to what is ready now, not {len(ready)}'):
                     b = ready[0].bounding_box()
                     yes(b['height'] >= 43.5 and b['y'] + b['height'] <= p.viewport_size['height'], f'{name}: and it can be tapped: {b}')
-                if v != 'a':
-                    rows = [x.bounding_box() for x in p.locator('.fi-ends button, .fi-starts button').all() if x.is_visible()]
-                    yes(len(rows) >= 4 and all(abs(r['height'] - 44) < 1 for r in rows), f'{name}: {len(rows)} rows, each 44 high')
-                if v == 'c':  # every word of it, on the smallest phone too: there the four stand two by two
-                    yes(' '.join(p.locator('.fi-or').all_inner_texts()).split('\n')[0].strip() == 'Or start with one of these' and [x.inner_text().strip() for x in p.locator('.fi-starts button').all() if x.is_visible()] == ['Money', 'Gym', 'Calories', 'Study'], f'{name}: the line over the four starts, and all four: {p.locator(".fi-or, .fi-starts").all_inner_texts()}')
                 look(s, f'first {name}', root='.scr.ff')
                 n += 1
                 # A tap on the window opens the box, and never picks the app.
@@ -323,9 +318,9 @@ def first(browser):
 
 def first_moves(browser):
     size = SIZES[-1] if len(SIZES) == 1 else SIZES[1]
-    s = Page(browser, 'feel=first', size=size)  # no ?first=: version a
+    s = Page(browser, 'feel=first', size=size)
     p = s.p
-    p.wait_for_selector('.scr.ff.fi-a .fi-area', timeout=30000)
+    p.wait_for_selector('.scr.ff .fi-area', timeout=30000)
     # As it opens the box is empty and the words come letter by letter; then the app pushes in.
     seen = []
     t0 = time.time()
@@ -379,25 +374,11 @@ def first_moves(browser):
     yes(p.evaluate("() => [...document.querySelectorAll('.ff-pane video')].every((v) => v.paused)"), 'the film stops while the box is typed in')
     s.done('a, its rounds')
 
-    # c: the start they picked is the app in the window, for as long as it is in the box.
-    s = Page(browser, 'feel=first&first=c', size=size)
-    p = s.p
-    rest(s)
-    p.get_by_role('button', name='Flashcards that test me on my Spanish').tap()
-    try:
-        p.wait_for_function("() => document.querySelector('.ff-win').dataset.film === 'flashcards'", timeout=6000)
-    except Exception:
-        no('c: the window did not turn to the start they picked')
-    p.wait_for_timeout(300)
-    look(s, 'first c picked', root='.scr.ff')
-    yes(p.locator('.fi-starts .is-on').count() == 1 and p.locator('.fi-area').input_value() == 'Flashcards that test me on my Spanish', 'c: the picked start is in the box and its row is marked')
-    s.done('c, picked')
-
     # a: three apps, side by side, with their names and lines; the window makes room; none of these brings the box back with the words.
     for size_ in SIZES:
         for dark in (False, True):
             name = f'a three {size_[0]} {"dark" if dark else "light"}'
-            s = Page(browser, 'feel=first&first=a', size=size_, dark=dark)
+            s = Page(browser, 'feel=first', size=size_, dark=dark)
             p = s.p
             rest(s)
             p.locator('.ff-win').tap()
@@ -422,7 +403,7 @@ def first_moves(browser):
             look(s, f'first {name} none', root='.scr.ff')
             s.done(name)
     # The helplines: no app playing over them, on the whole screen.
-    s = Page(browser, 'feel=first&first=a', size=size)
+    s = Page(browser, 'feel=first', size=size)
     p = s.p
     rest(s)
     p.locator('.fi-area').fill('I want to kill myself')
@@ -435,7 +416,7 @@ def first_moves(browser):
     s.done('a, the helplines')
 
     # Less motion asked for: an app standing still, its words whole, another after nine seconds, and no curtain.
-    s = Page(browser, 'feel=first&first=b', size=size, calm=True, clock=NOW)
+    s = Page(browser, 'feel=first', size=size, calm=True, clock=NOW)
     p = s.p
     p.wait_for_selector('.scr.ff .fi-area', timeout=30000)
     p.clock.run_for(400)
@@ -450,22 +431,22 @@ def first_moves(browser):
     p.locator('.ff-win').tap()
     p.clock.run_for(300)
     p.wait_for_timeout(300)
-    look(s, 'first b less motion typing', root='.scr.ff')
-    s.done('b, less motion')
+    look(s, 'first less motion typing', root='.scr.ff')
+    s.done('less motion')
 
     # No signal for the films, and a phone that will not play them: stills, in the same rounds.
     for why, kw in (('no films to be had', {'block': '**/loops/*.mp4'}), ('a phone saving its battery', {'init': "HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('no', 'NotAllowedError')); };"})):
-        s = Page(browser, 'feel=first&first=a', size=size, **kw)
+        s = Page(browser, 'feel=first', size=size, **kw)
         p = s.p
         rest(s)
         yes('budget.webp' in p.locator('.ff-pane.is-front img').get_attribute('src') and p.locator('video.is-on').count() == 0, f'{why}: the still of it stands there')
         rest(s, 'workouts')
         s.done(why)
     # As in the App Store version: Apple's line under the heading and the way in to what is ready, there and readable.
-    for v in 'abc':
+    for v in 'a':
         for size_ in SIZES[:2]:
             name = f'{v} {size_[0]} apple'
-            s = Page(browser, f'apple=1&feel=first&first={v}', size=size_)
+            s = Page(browser, f'apple=1&feel=first', size=size_)
             p = s.p
             rest(s)
             wall = p.evaluate("""() => { const w = document.querySelector('.fi-wall'); if (!w) return null; const lum = (c) => { const v = c.match(/[\\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }; const r = w.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { say: w.textContent, size: parseFloat(getComputedStyle(w).fontSize), light: (lum(getComputedStyle(w).color) + 0.05) / 0.05, seen: at === w || w.contains(at), low: r.bottom, H: innerHeight }; }""")
@@ -478,9 +459,9 @@ def first_moves(browser):
             yes(p.evaluate("() => location.hash.startsWith('#/ready')"), f'{name}: and it opens what is ready')
             s.done(name)
     # An app cannot be made just now: the line says why, in words that can be read on the black.
-    for v in 'abc':
+    for v in 'a':
         for size_ in SIZES[:2]:
-            s = Page(browser, f'feel=first&first={v}', size=size_, ai=False)
+            s = Page(browser, f'feel=first', size=size_, ai=False)
             s.p.wait_for_selector('.mg-line', timeout=20000)
             rest(s)
             look(s, f'first {v} {size_[0]} cannot make one', root='.scr.ff')
@@ -490,14 +471,14 @@ def first_moves(browser):
 def first_out(browser):
     """The way out: the block rises over the window and off, and the build is under it; the whole wish goes with it."""
     size = SIZES[-1] if len(SIZES) == 1 else SIZES[1]
-    for v, calm in (('b', False), ('c', False), ('a', False), ('b', True)):
+    for v, calm in (('a', False), ('a', True)):
         name = f'{v}, the way out{", less motion" if calm else ""}'
-        s = Page(browser, f'feel=first&first={v}', size=size, calm=calm)
+        s = Page(browser, f'feel=first', size=size, calm=calm)
         p = s.p
         p.wait_for_selector('.scr.ff .fi-area', timeout=30000)
         p.wait_for_timeout(600)
         p.locator('.fi-area').fill('counts my press-ups')
-        p.evaluate("""() => { window.__out = []; const t0 = performance.now(); (function f() { const o = document.querySelector('.ff-over > .ff-block'); window.__out.push([Math.round(performance.now() - t0), o ? Math.round(o.getBoundingClientRect().top) : null, o ? Math.round(o.getBoundingClientRect().bottom) : null, location.hash.slice(0, 6), !!document.querySelector('.scr.ff:not(.ff-over)')]); if (performance.now() - t0 < 2500) requestAnimationFrame(f); })(); }""")
+        p.evaluate("""() => { window.__out = []; const t0 = performance.now(); (function f() { const o = document.querySelector('.ff-over > .ff-block'); window.__out.push([Math.round(performance.now() - t0), o ? Math.round(o.getBoundingClientRect().top) : null, o ? Math.round(o.getBoundingClientRect().bottom) : null, location.hash.slice(0, 6), !!document.querySelector('.scr.ff:not(.ff-over)')]); if (performance.now() - t0 < 14000) requestAnimationFrame(f); })(); }""")
         p.locator('.fi-go').tap()
         if v == 'a':
             b = p.get_by_role('button', name=re.compile('^(Agree and carry on|I agree)$'))
@@ -509,7 +490,7 @@ def first_out(browser):
         over = [x for x in out if x[1] is not None]
         if calm:
             yes(not over, f'{name}: no curtain')
-        elif v != 'a':  # a's words first bring its three apps, or go on by themselves when nothing fits; the way out is the same one
+        else:
             yes(over and all(b_[1] <= a_[1] + 1 for a_, b_ in zip(over, over[1:])), f'{name}: it only ever rises: {over[:6]}')
             left = [x for x in out if x[3] == '#/make' and x[1] is not None]
             app = p.evaluate("() => { const r = document.querySelector('.app').getBoundingClientRect(); return [r.top, r.bottom] }")  # on a wide screen the app is a phone in the middle
@@ -527,7 +508,7 @@ def first_out(browser):
         s.done(name)
     # As in a browser that nobody drives: the arrow really flies, and the browser's own change of screens is on. It must not slide the
     # page as well, nor hold the block up.
-    s = Page(browser, 'feel=first&first=b', size=size, seed={'settings': SETTINGS, 'ai-ok-2': True}, init="""Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+    s = Page(browser, 'feel=first', size=size, seed={'settings': SETTINGS, 'ai-ok-2': True}, init="""Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
       window.__vt = []; const o = Document.prototype.startViewTransition; Document.prototype.startViewTransition = function (...a) { const t = o.apply(this, a), v = { at: performance.now(), hash: location.hash }; window.__vt.push(v); t.finished.then(() => (v.took = Math.round(performance.now() - v.at))); return t; };""")
     p = s.p
     p.wait_for_selector('.scr.ff .fi-area', timeout=30000)
@@ -547,26 +528,21 @@ def first_out(browser):
     yes(p.locator('.ff-over').count() == 0 and not p.evaluate("() => 'lift' in document.documentElement.dataset"), 'as people have it: nothing is left behind')
     print(f'     as people have it: the block is off in {over[-1][0] - over[0][0]} ms, the browser\'s own change of screens done in {vt[0].get("took") if vt else None} ms, moving nothing')
     s.done('the way out, as people have it')
-    # The switch: ?feel=0 brings today's screen back, and ?first= on its own is as it was.
+    # The switch: ?feel=0 brings today's screen back.
     s = Page(browser, 'feel=first', size=size)
-    s.p.wait_for_selector('.scr.ff.fi-a', timeout=30000)
+    s.p.wait_for_selector('.scr.ff', timeout=30000)
     s.p.goto(s.base + 'index.html?i=test5')
-    s.p.wait_for_selector('.scr.ff.fi-a', timeout=30000)
+    s.p.wait_for_selector('.scr.ff', timeout=30000)
     s.p.goto(s.base + 'index.html?i=test5&feel=0')
     s.p.wait_for_selector('.h-start', timeout=30000)
     yes(s.p.locator('.fi').count() == 0, '?feel=0 brings back the screen everyone gets')
-    s.p.goto(s.base + 'index.html?i=test5&first=b')
-    s.p.wait_for_selector('.fi-b .fi-stage', timeout=30000)
-    yes(s.p.locator('.ff, .ff-win').count() == 0, '?first=b with no feel is as it was')
-    s.p.goto(s.base + 'index.html?i=test5&first=c&feel=1')
-    s.p.wait_for_selector('.scr.ff.fi-c', timeout=30000)
     s.done('the switch')
     # With all of it on, the style sheets come in another order: the screen is the same to the pixel.
     from PIL import Image, ImageChops
-    for v in 'abc':
+    for v in 'a':
         pics = []
         for q in ('feel=first', 'feel=1'):
-            s = Page(browser, f'{q}&first={v}', size=size, calm=True, clock=NOW, stopped=True)
+            s = Page(browser, f'{q}', size=size, calm=True, clock=NOW, stopped=True)
             s.creep("() => document.querySelector('.scr.ff .fi-area') && [...document.images].every((i) => i.complete)")
             s.p.clock.run_for(600)
             s.p.wait_for_timeout(900)
@@ -595,6 +571,11 @@ def tips():
         out = subprocess.run(['node', '-e', f'console.log(JSON.stringify({js}))'], capture_output=True, text=True)
         TOUR.update(json.loads(out.stdout))
     return TOUR
+
+
+def theirs(things):
+    """The same apps with a word in them that is not ours: the plans count only those that were made or changed for somebody (row 6.8)."""
+    return {k: v.replace('</body>', '<!-- something added for them --></body>') for k, v in things.items() if k.startswith('app:')}
 
 
 def opened(browser, kind, size, dark=False, calm=False, q='feel=open', seed=None, clock=None, more=()):
@@ -772,7 +753,8 @@ def open_acts(browser):
     s.shot('open less motion')
     s.done('less motion')
     # With the plans on, our own note comes first, and nothing is said until it has gone.
-    s, f = opened(browser, 'countdown', size, q='feel=open&pay=1')
+    t, page = tool('countdown')
+    s, f = opened(browser, 'countdown', size, q='feel=open&pay=1', seed=theirs({'app:' + t['id']: page}))
     # Looked at from outside, frame by frame: whether our note was ever up at the same time as the ring in the app's page.
     f.evaluate("() => { window.__at = 0; (function g() { if (document.querySelector('everything-asks')) return void (window.__at = Date.now()); requestAnimationFrame(g); })(); }")
     note = s.p.evaluate("""() => new Promise((ok) => { let last = 0; const t0 = performance.now(); (function g() { if (document.querySelector('.k-toast')) last = Date.now(); if (performance.now() - t0 > 6000) return ok(last); requestAnimationFrame(g); })(); })""")
@@ -1025,7 +1007,7 @@ def back_not(browser):
     s.p.wait_for_timeout(700)
     yes(s.p.locator('.bk-line').count() == 0, 'taken over by something else as it opened: the library says nothing about the time away')
     s.done('taken over')
-    s = away(browser, ('focus',), q='feel=back&pay=1', init="new MutationObserver(() => { if (document.querySelector('.bk-line')) window.__said = 1; }).observe(document, { childList: true, subtree: true });")
+    s = away(browser, ('focus',), q='feel=back&pay=1', seed=theirs(library('focus')), init="new MutationObserver(() => { if (document.querySelector('.bk-line')) window.__said = 1; }).observe(document, { childList: true, subtree: true });")
     s.p.wait_for_function("() => location.hash.startsWith('#/pay')", timeout=30000)
     yes(not s.p.evaluate('window.__said'), 'the plans due: not a word of it before them')
     s.done('the plans due')
@@ -1099,9 +1081,6 @@ def off(browser):
     # Each: the link, where it opens, the store, and what to do before the picture.
     places = [
         ('today, first screen', '', '', None, '.h-start'),
-        ('first=a', 'first=a', '', None, '.fi-a .fi-area'),
-        ('first=b', 'first=b', '', None, '.fi-b .fi-area'),
-        ('first=c', 'first=c', '', None, '.fi-c .fi-area'),
         ('the library', '', '', lib, '.h-bans .h-ban'),
         ('an app and its first tip', 'tours=1', '#/t/countdown0', {'settings': SETTINGS, 'tools': [one], 'app:countdown0': page}, 'iframe.ap-frame'),
     ]
@@ -1181,14 +1160,14 @@ def iphone():
 def webkit(browser):
     """The same three in Safari's own engine, as an iPhone has it. It cannot play the films here, so their stills stand in for them."""
     for size in SIZES[:2]:
-        for v in 'abc' if 'back' not in OPT.get('only', '') else '':  # --only=back: the return alone
+        for v in ('light', 'dark') if 'back' not in OPT.get('only', '') else ():  # --only=back: the return alone
             name = f'webkit {v} {size[0]}'
-            s = Page(browser, f'feel=first&first={v}', size=size, dark=v == 'b')
+            s = Page(browser, 'feel=first', size=size, dark=v == 'dark', seed={'settings': SETTINGS, 'ai-ok-2': True})
             p = s.p
             p.wait_for_selector('.scr.ff .fi-area', timeout=30000)
             rest(s)
             e = p.evaluate(EDGE)
-            yes(abs(e['win']['h'] - min(460, max(260, e['page']['h'] / 2))) < 1.5 or v != 'a', f'{name}: the window is {e["win"]["h"]:.0f} of {e["page"]["h"]:.0f}')
+            yes(abs(e['win']['h'] - min(460, max(260, e['page']['h'] / 2))) < 1.5, f'{name}: the window is {e["win"]["h"]:.0f} of {e["page"]["h"]:.0f}')
             yes(abs(e['block']['top'] - e['win']['bottom']) < 1 and e['block']['bottom'] >= e['page']['h'] - 1 and abs(e['box']['h'] - 56) < 1, f'{name}: the block and the box: {e["block"]}, {e["box"]}')
             look(s, name, root='.scr.ff')
             p.locator('.ff-win').tap()
@@ -1344,7 +1323,7 @@ def film_today(browser):
     """The same three moments as they are now, for beside them. (--only=today-tips: the first opening alone.)"""
     which = OPT.get('only', 'today').split(',')
     if 'today' in which:
-        for name, q in (('first-0-today', ''), ('first-0-today-version-a', 'first=a')):
+        for name, q in (('first-0-today', ''),):
             s = Page(browser, q, size=DECK)
             s.p.wait_for_selector('.h-start, .fi-area', timeout=30000)
             s.p.wait_for_timeout(5200)
@@ -1374,7 +1353,7 @@ def film_today(browser):
 
 def film_first(browser):
     # The question about the AI is answered once, before the film: it is the same in every version.
-    s = Film(browser, 'first', 'feel=first&first=a', seed={'settings': SETTINGS, 'ai-ok-2': True})
+    s = Film(browser, 'first', 'feel=first', seed={'settings': SETTINGS, 'ai-ok-2': True})
     p = s.p
     s.creep("() => document.querySelector('.scr.ff .fi-area') && [...document.querySelectorAll('.ff-pane img')].every((i) => i.complete && i.naturalWidth) && [...document.querySelectorAll('.ff-pane video')].some((v) => v.readyState >= 2)")
     p.evaluate("() => document.fonts.load('700 22px ea-schibsted').then(() => 1, () => 1)")

@@ -40,7 +40,7 @@ export function SafeWords() {
         ))}
       </ul>
       <h2 className="sf-h">Only the apps we made ourselves</h2>
-      <p className="sf-under">Never one that AI wrote or changed: those carry the mark AI-made.{!AI_PHOTOS && ' Photos are only for ours too.'}</p>
+      <p className="sf-under">Never one that AI wrote or changed.{!AI_PHOTOS && ' Photos are only for ours too.'}</p>
       <ul className="sf-list">
         {own.map((r) => (
           <Row key={r.op} r={r} />
@@ -54,7 +54,7 @@ export function SafeWords() {
         ))}
       </ul>
       <h2 className="sf-h">What no app can do</h2>
-      <p>Open a website, reach the internet by itself, see another app or what is in it, listen through the microphone, open the camera by itself, read your contacts, your calendar or the rest of your photos, send you a notification by itself, or take a payment.</p>
+      <p>Open any website but the pages in Sources, reach the internet by itself, see another app or what is in it, listen through the microphone, open the camera by itself, read your contacts, your calendar or the rest of your photos, send you a notification by itself, or take a payment.</p>
       <p>On its own screen an app can draw, play sounds, read aloud, and copy words when you tap Copy.</p>
     </div>
   );

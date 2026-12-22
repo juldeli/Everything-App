@@ -113,7 +113,7 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
 // What our server says became of the report (functions/report, op "state"). Nothing while that is not known.
 const STATE: Record<string, string> = { sent: 'We have your report and will look at it.', seen: 'We have looked at it.', answered: 'We have looked at it and dealt with it.' };
 
-/** Where a reported app was: why it is not there, and the way back to it. Nothing in it has been touched. */
+/** Where a reported app was: why it is not there, and the way back to it. Nothing in it has been touched. (Its words: 22 December 2026, row 3.2.) */
 export function HiddenApp({ tool }: { tool: Tool }) {
   const [sure, setSure] = useState(false);
   const [state, setState] = useState('');
@@ -132,14 +132,14 @@ export function HiddenApp({ tool }: { tool: Tool }) {
       </div>
       <div className="scr-body">
         <div className="sh-mid">
-          <h1 className="sh-say">You reported this, so it is hidden</h1>
+          <h1 className="sh-say">Hidden after your report</h1>
           <p>What you saved in it is still on your phone.</p>
           {STATE[state] && <p role="status">{STATE[state]}</p>}
         </div>
       </div>
       <div className="scr-foot">
         <Slab tone="acc" size="lg" onClick={() => (hideApp(tool.id, false), track('app_hidden', { on: false }))}>
-          Show it again
+          Show again
         </Slab>
         <Slab
           size="lg"
@@ -152,7 +152,7 @@ export function HiddenApp({ tool }: { tool: Tool }) {
             toast('Removed');
           }}
         >
-          {sure ? 'Tap again to remove it and everything in it' : 'Remove it'}
+          {sure ? 'Tap again to remove it and everything in it' : 'Remove'}
         </Slab>
       </div>
     </div>

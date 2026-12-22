@@ -122,7 +122,7 @@ class Phone:
             self.ctx.new_cdp_session(self.page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
         # (A sealed frame has no service workers to keep out, and the line that keeps them out trips over that: the test's own doing.)
         self.page.on('pageerror', lambda e: None if re.search(r"service worker is disabled because the context is sandboxed", str(e), re.I) else self.wrong.append(str(e)[:200]))
-        keep = {'settings': {'invite': 'app-ios' if iphone else 't-secret', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult' if iphone else '', **(settings or {})}, **YES,
+        keep = {'settings': {'invite': 'app-ios' if iphone else 't-secret', 'seen': True, 'help': 'no', 'share': 'no', 'track': False, 'sound': False, 'age': 'adult' if iphone else '', **(settings or {})}, **YES,
                 'tools': [tool(a[0], a[1], len(apps) - i, *a[3:]) for i, a in enumerate(apps)], **{'app:' + a[0]: a[2] for a in apps if a[2]}, **(things or {})}
         if new: keep = {}
         self.page.goto(self.home + 'seed')
@@ -467,19 +467,19 @@ def part_samples(browser):
         for s in SAMPLES:
             p.press('Three examples made by the AI')
             rows = p.page.evaluate("() => [...document.querySelectorAll('[data-sample]')].map((r) => r.innerText.replace(/\\s+/g, ' ').trim())")
-            want = [f'{x["name"][0]} {x["name"]} AI-made {x["line"]}' for x in SAMPLES]
+            want = [f'{x["name"][0]} {x["name"]} {x["line"]}' for x in SAMPLES]
             if [re.sub(r'^(\w)\.? ', r'\1 ', r) for r in rows] != want: fault('samples', f'the rows say {rows}')
             seen = p.page.evaluate("() => { const r = [...document.querySelectorAll('[data-sample]')].pop().getBoundingClientRect(); return r.bottom <= innerHeight + 1; }")
             if not seen: fault('samples', 'the rows come out under the foot of the screen')
             p.press('Open ' + s['name'])
             ids[s['id']] = p.opened('samples', name=s['name'])
-            if p.words('.hb-id .sh-ai') != 'AI-made': fault('samples', f'{s["name"]} has no mark on its bar')
+            if p.page.locator('.sh-ai').count(): fault('samples', f'{s["name"]} says on its bar who made it')
             t = next((t for t in p.tools() if t['id'] == ids[s['id']]), {})
             if t.get('name') != s['name'] or t.get('cfg') != {'kind': 'app', 'wish': s['ask']}: fault('samples', f'saved as {t}')
             p.go('mine')
             p.page.wait_for_selector('.mi-row')
-        marks = p.page.evaluate("() => [...document.querySelectorAll('.mi-row[data-id]')].map((r) => [r.querySelector('b').textContent, !!r.querySelector('.sh-ai')])")
-        if sorted(marks) != sorted([[s['name'], True] for s in SAMPLES] + [['Water', False]]): fault('samples', f'the marks in the list are {marks}')
+        marks = p.page.evaluate("() => [...document.querySelectorAll('.mi-row[data-id]')].map((r) => [r.querySelector('b').textContent, !!r.querySelector('.sh-ai') || /AI-made/.test(r.innerText)])")
+        if sorted(marks) != sorted([[s['name'], False] for s in SAMPLES] + [['Water', False]]): fault('samples', f'the list says who made them: {marks}')
         # Its own link, and the same one again: never a second copy.
         for s in SAMPLES:
             got, told = copy(p, s['name'])
@@ -507,7 +507,7 @@ def part_samples(browser):
         p.open('m/' + s['id'])
         if p.opened('samples, once theirs is changed', name=s['name']) in ('', id): fault('samples', 'the example itself is not to be had once theirs was changed and has a link of its own')
         p.done('samples')
-    say('samples: three rows behind one quiet one, each opens with the mark AI-made on its bar and in the list, once and no more; the same from its link on an empty phone; one that is changed gets a link of its own')
+    say('samples: three rows behind one quiet one, each opens, once and no more; the same from its link on an empty phone; one that is changed gets a link of its own')
 
 
 ODD = ['nothere', 'k3f9wq7mzx2cbn8h5tpr', 'x' * 100_000, '%', '%E0%A4%A', '<script>window.__got=1</script>', '%3Cimg%20src%3Dx%20onerror%3D%22window.__got%3D1%22%3E', '"><img src=x onerror="window.__got=1">', "water');window.__got=1;//", 'javascript:window.__got=1',
@@ -653,12 +653,13 @@ def part_phone(browser):
 
 
 def part_plans(browser):
-    """With plans on (?pay=1, the web link's pretend shop) a link gives no more than the shelf does."""
-    p = Phone(browser, 'm/water', query='?i=t-secret&apple=1&pay=1', apps=[('aiapp001', 'Plant Diary', written())])
+    """With plans on (?pay=1, the web link's pretend shop) a link gives no more than the shelf does: one of ours opens, and takes no place, until
+    the first paywall has been answered without a plan."""
+    p = Phone(browser, 'm/water', query='?i=t-secret&apple=1&pay=1', apps=[('aiapp001', 'Plant Diary', written())], things={'pay-demo-first': True})
     p.wait(900)
     if not p.hash().startswith('pay') or len(p.tools()) != 1: fault('plans', f'one app more than the plan allows came by a link ({p.hash()!r}, {len(p.tools())} apps)')
     p.done('plans')
-    say('plans: with one app and no plan, a link to a second leads to the plans, as a tap on the shelf does')
+    say('plans: after the first paywall and with no plan, a link to one of ours leads to the plans, as a tap on the shelf does')
 
 
 # --------------------------------------------------------------------------------------------------------- what leaves the phone
@@ -686,7 +687,7 @@ def part_quiet(browser):
     wire = privacy.Wire(ctx, 'web')
     page = ctx.new_page()
     page.goto(privacy.HOME + 'web/privacy.html')
-    page.evaluate(PUT, {'settings': {'invite': 't-secret', 'seen': True, 'help': 'yes', 'rec': True, 'track': True, 'sound': False}, **YES, 'tools': [tool('aiapp001', 'Plant Diary', 1)], 'app:aiapp001': written(), 'app-link:aiapp001': names[3]})
+    page.evaluate(PUT, {'settings': {'invite': 't-secret', 'seen': True, 'help': 'yes', 'rec': True, 'track': True, 'age': 'adult', 'share': 'yes', 'sound': False}, **YES, 'tools': [tool('aiapp001', 'Plant Diary', 1)], 'app:aiapp001': written(), 'app-link:aiapp001': names[3]})
     for i, name in enumerate(names):
         if i != 1: page.goto('about:blank')  # opened afresh; the second one is tapped while the page is open
         page.goto(privacy.HOME + 'web/index.html?i=t-secret&apple=1#/m/' + name)

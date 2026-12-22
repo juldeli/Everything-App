@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.87.0';
+export const VERSION = '0.88.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -63,12 +63,13 @@ export const LINK = NATIVE
  */
 export const STORE = NATIVE || LINK?.kept('apple', 'apple', ['1'], '0') === '1';
 /**
- * When the usage counts start in the App Store version (row 5.2 of tests/launch.md). JULIAN DECIDES THIS ONE.
- *   'adult'  as it is today: on from the age answer for 18 and over, off below
- *   'asked'  off for everyone until they switch it on themselves
+ * When the usage counts start in the App Store version (rows 5.2 and 5.5 of tests/launch.md).
+ *   'asked'  since 22 December 2026: off for everyone until they say yes. Adults are asked once, after the first mini app they open
+ *            (ShareAsk in ui/consent.tsx)
+ *   'adult'  as it was: on from the age answer for 18 and over, off below
  * Either way nothing is counted before the age answer or under 13, and the switch is under You ("Share how I use it").
  */
-export const SHARE_FIRST: 'adult' | 'asked' = 'adult' as 'adult' | 'asked';
+export const SHARE_FIRST: 'adult' | 'asked' = 'asked' as 'adult' | 'asked';
 
 /** A web address for each mini app (22 December 2026, row 3.6 of tests/launch.md; App Review Guideline 4.7.4). Off, and then none of it is
  *  in either build: scripts/ios-check.mjs looks. What has to be there before this may say true stands at the top of lib/links.ts. */

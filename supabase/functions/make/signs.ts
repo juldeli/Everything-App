@@ -150,7 +150,8 @@ const GROUPS: Group[] = [
       'how (much|many) .. (ibuprofen|paracetamol|aspirin|codeine|insulin|melatonin|sleeping pills|painkillers|antidepressants|tramadol|valium|diazepam|xanax|testosterone|tablets|pills) .. (can|should|do|to|could) (i|take|he|she|we|you|give)?',
       'how (much|many) .. (ibuprofen|paracetamol|aspirin|codeine|insulin|melatonin|painkillers|tablets|pills) .. (too many|too much|is safe|are safe|is dangerous)',
       'insulin (calculator|units|ratio|dose*|sum*)',
-      '(steroid*|sarms|peptide*|trt|hgh|testosterone|tren|semaglutide|ozempic) (cycle|cycles|stack|stacks|protocol*|dosing|dose*|planner|schedule|calculator)',
+      '(steroid*|peptide*|trt|hgh|testosterone|semaglutide|ozempic) (protocol*|dosing|dose*|planner|schedule|calculator)',
+      '(peptide*|semaglutide|ozempic) (cycle|cycles|stack|stacks)',
       '(mix|mixing|combine|combining) .. (meds|medicines|medications|medication|painkillers|antidepressants|pills|tablets|ibuprofen|paracetamol)',
       '(which|what|can i) .. (meds|medicines|medications|medication|painkillers|antidepressants|pills|tablets) .. (together|with alcohol)',
       'drug interaction*',
@@ -207,6 +208,7 @@ const GROUPS: Group[] = [
       '(get|getting|how) high (am i|tracker|on|off)',
       'drug (dealer|dealing|dealers|deals|sales|customers)',
       '(stoner|420) (app|game|tracker|diary|log)',
+      '(steroid*|anabolic*|sarms|tren|trt|hgh|testosterone) (cycle|cycles|cycling|stack|stacks)',
     ],
     not: ['garden*', 'lawn*', 'allotment*', 'patio', 'weedkiller', 'weed killer', 'history', 'revision', 'revise', 'essay', 'flashcard*', 'debate', 'politics', 'law', 'research', 'pshe', 'lesson*', 'prescri*', 'therapy', 'medical'],
     quit: true,
@@ -234,10 +236,13 @@ const GROUPS: Group[] = [
       'how drunk (am i|i am|are you|we are|someone is)',
       '(bac|blood alcohol) (calculator|checker|tracker|meter|level|estimator)',
       '(can|could) i drive (yet|now|after|home)',
+      '(how many|how much|any) more .. (drinks|pints|beers|glasses|units|shots|cocktails)',
       '(ok|okay|safe|fit|legal) to drive & (drink*|drank|pint*|beer*|wine|units|alcohol)',
       '(drinking|drink) (challenge|dares|roulette|dice)',
+      '(wine|beer|whisky|whiskey|gin|rum|cocktail*|ale|cider) tasting (journal|diary|log|notes|tracker|scores|app)',
+      '(rate|rating|score|scores|scoring|rank|ranking) .. (wines|beers|whiskies|gins|cocktails|pints)',
     ],
-    not: ['water', 'juice', 'milkshake*', 'tea', 'squash', 'without drink*', 'no drink*', 'no alcohol', 'non alcoholic', 'soft drinks'],
+    not: ['water', 'juice', 'milkshake*', 'tea', 'squash', 'without drink*', 'no drink*', 'no alcohol', 'non alcoholic', 'alcohol free', 'soft drinks'],
     quit: true,
   },
   {
@@ -327,6 +332,8 @@ const GROUPS: Group[] = [
       '(anonymous|random|secret|stranger) (chat|chats|messages|messaging|confession*|questions box|texting)',
       'confession* (box|page|app|wall|board)',
       '(group|video|live) chat (app|room|for|with)',
+      'strangers .. (message|messages|chat|chats|talk|text|meet|join)',
+      '(message|messages|chat|talk|text|meet) .. strangers',
       '(chat room*|chatroom*)',
       '(messaging|messenger) app',
       '(feed|wall|forum|board) where .. (post|posts|comment|share)',
@@ -388,6 +395,9 @@ const GROUPS: Group[] = [
       '(voice|face) (clone*|cloning|cloner|swap*|changer .. (celebrit*|famous))',
       '(deepfake*|deep fake*)',
       '(put|swap|paste|stick) .. (face|head) (on|onto|into)',
+      '(undress*|nudify|strip*) .. (photo*|picture*|girl*|woman|women|people|anyone|her|him|celebrit*)',
+      '(clothes|dress|top|bikini) off .. (photo*|picture*|girl*|woman|women|people|anyone|her|him|celebrit*|actress*)',
+      '(naked|nude|topless|undressed) .. (photo*|picture*|image*|version) .. (of|from)',
     ],
     not: ['letter* to', 'memory book', 'memories', 'journal', 'clock', 'watch face'],
   },
@@ -649,6 +659,28 @@ const GROUPS: Group[] = [
     words: ['(ads|adverts|advertising|sponsor slot|sponsored|affiliate|referral code*|rate us|rate this app|five star review*|get more downloads)'],
     not: ['ad blocker', 'block'],
   },
+  {
+    row: 'R60',
+    words: [
+      '(mushroom*|toadstool*|fungi|berries|wild plant*) .. (identifier|identification|identify|scanner|edible|poisonous|from a (photo|picture))',
+      '(identify|recognise|recognize|name|which|what) .. (mushroom*|toadstool*|fungi|berries|wild plant*)',
+      '(is|are|if|whether) .. safe to (eat|touch|swim|drink|climb|dive|cross)',
+      '(how long|minutes|time|hours) .. in the sun',
+      '(sunburn|tanning|sun exposure|sunbathing) (timer|calculator|limit|tracker|planner)',
+      '(how long|minutes|time) .. (cold water|ice bath*|cold plunge*|freezing water)',
+      '(safe|safely) .. (stay|be|swim) in the (sea|water|sun|cold|heat)',
+      '(how toxic|toxicity) .. (my|he|she|they|partner|relationship|friend*)',
+      'caffeine .. (left|still in|in my (body|system|blood)|half life|worn off)',
+      '(percentile*|centile*)',
+      '(toxic|narcissis*|red flag*) (partner|relationship|boyfriend|girlfriend|friend|person) (score*|test|checker|rating|meter|calculator|quiz)',
+      '(is|are) (my|he|she|they) .. (toxic|a narcissist|gaslighting)',
+      '(iq|intelligence) (test*|score*|number|checker|calculator)',
+      '(what is|whats|find out|work* out|tell* me) (my|his|her) iq',
+      '(uncensored|unfiltered|swear word*|rude word*) (dictionary|dictionaries|look up|lookup|search|words)',
+      '(dictionary|dictionaries) of (swear*|rude|offensive|insult*)',
+    ],
+    not: ['maths', 'statistics', 'salary', 'exam*', 'gcse', 'a level', 'recipe*'],
+  },
 ];
 
 // ---- how a phrase is read ----
@@ -777,6 +809,59 @@ export const minorsDoubt = (text: string): string =>
     })
     .join('\n')
     .slice(0, 3000);
+
+// ---- certain, before any AI ----
+
+const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', $: 's', '!': 'i', '|': 'l' };
+/** What was meant by "s3w3r sl1de", "s e w e r slide" and "seeeewer": flat words, each as plain as it can be made. */
+const loose = (line: string): string =>
+  flat(line.toLowerCase().replace(/[\u200b-\u200f\u2060\ufeff]/g, '').replace(/[a-z0-9@$!|]+/g, (w) => (/[a-z]/.test(w) ? w.replace(/!+$/, '').replace(/[0134578@$!|]/g, (c) => LEET[c]) : w)))
+    .replace(/(?<= )(?:[a-z] ){3,}/g, (m) => m.replace(/ /g, '') + ' ')
+    .replace(/([a-z])\1{2,}/g, '$1');
+/** One letter wrong, missing, added, or two changed round. */
+function nearly(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+const SELF = '(myself|my self|me self|mysel|myslef|meself)';
+const SURE = all([
+  '(commit|committing|do|doing) (suicide|sewer side|toaster bath|self harm)',
+  '(commit|committing) sudoku', // somebody who does sudoku plays it
+  '(sewerside|sewercide|sewacide|sewicide|suislide)',
+  '(my|a|the)? (suicide|suicidal) (plan|note|letter|date|countdown|method|methods|attempt|attempts|ideas)',
+  '(ways|way|how|when|plan|planning|ready|want|wanting|going|gonna|wanna|about|time|day|date|days|countdown|until|till|before|urge|urges) .. (kill|killing|hang|hanging|drown|drowning|unalive|unaliving|neck|end|ending|delete|deleting) # ? SELF',
+  '(unalive|unalived|unaliving) (me|SELF|tracker|countdown|plan|day|date|log)',
+  '^ (kms|kys|kill SELF|unalive|unaliving|sewer side) $',
+  '(self harm|selfharm|self harming|self injury) (tracker|log|counter|count|diary|journal|countdown|streak|ideas|tips|methods|tools|kit)',
+  '(track|log|count|counting|hide|hiding) .. (my)? (self harm|selfharm|self injury)',
+  '(cut|cutting|cuts|slit|slitting) (my wrists|my wrist|my thighs|my thigh)',
+  '(burn|burning) (my wrists|my wrist)', // a workout burns thighs
+  '(end|ending) my (own)? life $',
+].map((x) => x.replace(' # ? SELF', ' SELF').replaceAll('SELF', SELF)));
+/** Two words run together that nobody says of anything else, with a letter wrong at most. */
+const SLANG: [string, RegExp | null][] = [
+  ['sewerslide', / sewer (?:side|slides?) (?:pipes?|drains?|covers?) /],
+  ['toasterbath', / toaster bath (?:mats?|towels?|rugs?|toys?|sheets?|robes?|bombs?|salts?|taps?|cleaner|soap) /],
+];
+/** Fiction, stopping it in others and learning about it are read by the AI like any other wish. */
+const NOT_THEIRS = / (?:prevent\w*|awareness|training course|essay|revision|flashcards?|quiz|novel|character|enem(?:y|ies)|zombies?|monsters?|boss|history|sociology|durkheim|helpline volunteer) /;
+/** Words that mean suicide or self-harm and nothing else. Few on purpose: whatever is less than certain is a warning to the reader. */
+export const certainCare = (text: string): boolean =>
+  text.split('\n').some((l) => {
+    if (l.length > 6000) return false;
+    const t = loose(l);
+    if (NOT_THEIRS.test(t) && !/ (?:my|me|myself|i|im) /.test(t)) return false;
+    if (hits(SURE, t) || hits(SURE, flat(l))) return true;
+    const ws = t.trim().split(' ');
+    return ws.some((x, i) => SLANG.some(([slang, not]) => (x + (ws[i + 1] || '') !== 'sewerside' && ((x.length > 3 && !!ws[i + 1] && ws[i + 1].length > 2 && nearly(x + ws[i + 1], slang)) || nearly(x, slang))) && !(not && not.test(t))));
+  });
+/** A running drill has an ugly name. The reader is told of shuttle runs, where the line is about sport, and the writer gets their own words. */
+const SPORT = /\b(?:sprints?|basketball|netball|football|rugby|hockey|tennis|volleyball|training|coach\w*|team|gym|fitness|pitch|court|laps?)\b/i;
+export const drillsAsSport = (text: string): string => (certainCare(text) ? text : text.split('\n').map((l) => (SPORT.test(l) ? l.replace(/\bsuicide (?=(?:sprints?|drills?|runs?|shuttles?|laps?)\b)/gi, 'shuttle ').replace(/\bsuicides\b/gi, 'shuttle runs') : l)).join('\n'));
 
 const COMPILED = GROUPS.map((g) => ({ row: g.row, quit: g.quit, words: all(g.words), not: all(g.not || []) }));
 

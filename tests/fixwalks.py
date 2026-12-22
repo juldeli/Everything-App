@@ -554,6 +554,7 @@ def part_no(b):
     for way, size, no in turns((PHONE, SE, True), (WEB, PRO, True), (WEB, SE, False)):
         for i, (m, name, opens, box, words, go, where, says, signal) in enumerate(TRY):
             if pick and m not in pick: continue
+            if way == PHONE and m in ('sleep', 'quit', 'skincare'): continue  # no box that asks Claude there (tests/privacy2.py, part box)
             p = Phone(b, f'{m}, {"Not now" if no else "no signal"}', way, size, things=NEVER if no else None, tools=[tool('theapp01', name)], pages={'theapp01': page_of(m)}, net=lambda q: {'ok': False, 'why': 'network'})
             f = p.enter('theapp01')
             f.evaluate(opens)
@@ -592,7 +593,7 @@ def part_hid(b):
           return { say: i.innerText.trim(), whole: i.scrollWidth <= i.clientWidth + 1 && r.bottom <= q.bottom, back: s.backgroundImage, rgb: s.backgroundColor.match(/[\\d.]+/g).map(Number).slice(0, 3), still: (c.querySelector('.h-peek-still') || { innerText: 'none' }).innerText.trim(), aria: c.getAttribute('aria-label') }; }""", 'waterapp1')
         if way == WEB: p.ok('Hidden' not in got['say'], 'the web link says that an app is hidden')
         else:
-            p.ok(got['say'] == 'Hidden, you reported it' and got['whole'] and 'Hidden, you reported it' in got['aria'], f'its line says "{got["say"]}" and VoiceOver "{got["aria"]}"')
+            p.ok(got['say'] == 'Hidden after your report' and got['whole'] and 'Hidden after your report' in got['aria'], f'its line says "{got["say"]}" and VoiceOver "{got["aria"]}"')
             p.ok(got['back'] == 'none' and max(got['rgb']) - min(got['rgb']) < 8, f'its card is not grey: {got["rgb"]} {got["back"][:60]}')
             p.ok(got['still'] == '', f'a letter stands in its picture: "{got["still"]}"')
             p.see('library')
@@ -691,7 +692,7 @@ def part_zone(b):
     import privacy
     for way, dist in ((WEB, DIST), (PHONE, IOS)):
         if not turns((way,)): continue
-        p = Phone(b, 'what a count carries', way, SE, things={'settings': {**SETTINGS, 'age': 'adult', 'track': True}}, tools=[tool('waterapp1', 'Water')], pages={'waterapp1': page_of('water')})
+        p = Phone(b, 'what a count carries', way, SE, things={'settings': {**SETTINGS, 'age': 'adult', 'track': True, 'share': 'yes'}}, tools=[tool('waterapp1', 'Water')], pages={'waterapp1': page_of('water')})
         sent = []
         p.ctx.expose_function('__sent', lambda url, d: sent.append((url, privacy.opened(base64.b64decode(d)) if d else None)))
         p.ctx.add_init_script(privacy.LISTEN.replace('LIBRARY', json.dumps(privacy.library(dist))) + "Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1' });")

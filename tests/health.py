@@ -1,6 +1,6 @@
 """What our own 32 apps say about the body, what they send to Claude, and whether they open what people saved in them before
 (22 December 2026, rows 2.5, 2.8, 4.3 and 5.4 of tests/launch.md). Chromium, on the ready-made pages in kit/out, on a clock that
-stands at one moment. Five parts:
+stands at one moment. Seven parts:
 
   saved    every one of the 32 opened with what an older version of it saved: a few weeks in each, kept from the pages as they
            were before this round (tests/health-saves.json.gz), and the shapes from further back that are written out below. Every
@@ -17,7 +17,13 @@ stands at one moment. Five parts:
   sources  Settings, then Sources, in each app that states a health fact: every row is on the fixed list (src/lib/sources.ts) and a
            tap sends its id and nothing else; where nothing can open a page the rows are plain text
 
-  python3 tests/health.py [--only=saved,words,asks,lookups,sources] [app ...]      (needs scripts/kit-build.sh; about four minutes)
+  growth   the baby app as the App Store version opens it (data-growth="plain", forWhom in src/lib/host.ts): no centile, no line to hold a
+           baby against and no question about a girl or a boy, on any screen; the weights and lengths typed in still stand on a plain
+           chart. And as the web link opens it: all of that is there, as it was
+
+  fertile  the period app: no guessed fertile day in the App Store version, whatever was saved, and as ever on the web link
+
+  python3 tests/health.py [--only=saved,words,asks,lookups,sources,growth,fertile] [app ...]      (needs scripts/kit-build.sh; about four minutes)
   KIT_OUT=/some/pages python3 tests/health.py                 other pages, such as the ones from before
   python3 tests/health.py --links                             asks every address in src/lib/sources.ts whether it is still there (curl)
   python3 tests/health.py --keep=/pages/as/they/were          writes what those pages save into tests/health-saves.json.gz"""
@@ -27,7 +33,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = pathlib.Path(os.environ.get('KIT_OUT', ROOT / 'kit' / 'out'))
 PORT = int(os.environ.get('PORT', '8908'))
 arg = lambda name: next((a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith(f'--{name}=')), '')
-ONLY = arg('only').split(',') if arg('only') else ['saved', 'words', 'asks', 'lookups', 'sources']
+ONLY = arg('only').split(',') if arg('only') else ['saved', 'words', 'asks', 'lookups', 'sources', 'growth', 'fertile']
 NAMES = [a for a in sys.argv[1:] if not a.startswith('-')]
 ALL = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith('-v1'))
 SAVES = ROOT / 'tests' / 'health-saves.json.gz'
@@ -445,6 +451,71 @@ def part_sources(browser):
     print(f'sources: {n} apps, {rows} rows, each on the fixed list of {len(SOURCES)}', flush=True)
 
 
+def part_growth(browser):
+    if NAMES and 'baby' not in NAMES: return
+    against = re.compile(r'centile|growth chart|growth standard|girl or a boy|for the growth|outside the lines|\b(?:2nd|9th|25th|50th|75th|91st|98th)\b', re.I)
+    seen = {}
+    marked = lambda a: a.replace('<html', '<html data-growth="plain"', 1)
+    # The iPhone app's file has nothing between its marks (withoutLines in vite.config.ts; scripts/ios-check.mjs looks at the real one).
+    cut = lambda a: re.sub(r'/\*lines>\*/[\s\S]*?/\*<lines\*/|<!--lines>-->[\s\S]*?<!--<lines-->|\n\{"id":"(?:who|rcpch)-growth"[^\n]*', '', marked(a)).replace('Centile lines, and weight in', 'Weight in')
+    page = {'plain': marked, 'phone': cut}
+    for how in ('plain', 'phone', 'web'):
+        p = Phone(browser, 'baby', page='baby-demo')
+        if how in page:
+            p.pg.route('**/baby*.html', lambda r: (lambda a: r.fulfill(response=a, body=page[how](a.text())))(r.fetch()))
+            p.open()
+        said = [p.everything()]
+        p.open()
+        p.tap('[data-ins]')
+        said.append(p.seen())
+        line = p.js("() => document.querySelectorAll('#in-grow svg').length")
+        p.tap('#in-gr-open')
+        shapes = {}
+        for k in ('w', 'l', 'h'):
+            p.tap(f'#gr-k [data-v="{k}"]')
+            said.append(p.seen())
+            shapes[k] = p.js("() => { const s = document.querySelector('#gr-body .bb-gchart svg'); return s ? [s.querySelectorAll('path').length, s.querySelectorAll('circle').length, document.querySelectorAll('#gr-body .bb-grow').length] : null; }")
+        p.tap('#gr-body [data-srcs]')
+        said.append(p.seen())
+        p.close()
+        first = Phone(browser, 'baby')  # nobody added yet: the question on the way in
+        if how in page:
+            first.pg.route('**/baby*.html', lambda r: (lambda a: r.fulfill(response=a, body=page[how](a.text())))(r.fetch()))
+            first.open()
+        said.append(first.seen())
+        first.close()
+        seen[how] = (sorted(set(m.lower() for m in against.findall('\n'.join(said)))), line, shapes)
+    for how in page:
+        words, line, shapes = seen[how]
+        check(not words, f'baby, {how}: it still says {words}')
+        check(line == 1, f'baby, {how}: no weight line in Insights')
+        for k, s in shapes.items(): check(bool(s) and s[0] <= 1 and s[1] > 0 and s[1] == s[2], f'baby, {how}, {k}: the chart should be one line and a dot for each entry: {s}')
+    check(len(seen['web'][0]) > 5 and all(s and s[0] > 7 for s in seen['web'][2].values()), f'baby, web link: the centile lines should be as they were: {seen["web"]}')
+    print(f'growth: App Store version {seen["plain"][2]}, the iPhone\'s own file {seen["phone"][2]}, web {seen["web"][2]}', flush=True)
+
+
+def part_fertile(browser):
+    """Period Tracker guesses fertile days on the web link, where somebody switched them on, and never in the App Store version."""
+    if NAMES and 'periods' not in NAMES: return
+    guess = re.compile(r'fertile|ovulation(?! (?:test|and pregnancy test))', re.I)
+    days = {'periods:v1': {'periods': [{'s': '2026-10-17', 'e': '2026-10-21'}, {'s': '2026-11-14', 'e': '2026-11-18'}, {'s': '2026-12-12', 'e': '2026-12-16'}], 'logs': {}, 'setup': True, 'set': {'cycle': 28, 'len': 5, 'luteal': 14, 'temp': 'c', 'fert': True, 'bbt': False}}}
+    off = lambda a: re.sub(r'<html\b', '<html data-off="fert"', a, count=1)
+    cut = lambda a: re.sub(r'\{\n"id": "fert",[\s\S]*?\n\},\n', '', re.sub(r'/\*lines>\*/[\s\S]*?/\*<lines\*/', '', a))  # as vite.config.ts does for the iPhone app
+    page = {'store': off, 'phone': cut, 'web': lambda a: a}
+    found = {}
+    for how, change in page.items():
+        p = Phone(browser, 'periods', saved=days)
+        p.pg.route('**/periods.html', lambda r: (lambda a: r.fulfill(response=a, body=change(a.text())))(r.fetch()))
+        p.open()
+        said = p.everything()
+        marks = p.js("() => document.querySelectorAll('.fert, .ovu, .pd-bar i.f, .pd-bar i.o').length")
+        found[how] = (sorted(set(m.lower() for m in guess.findall(said))), marks)
+        p.close()
+    for how in ('store', 'phone'): check(found[how] == ([], 0), f'periods, {how}: it still guesses fertile days: {found[how]}')
+    check(len(found['web'][0]) > 1, f'periods, web link: the days somebody switched on should be there: {found["web"]}')
+    print(f'fertile: {found}', flush=True)
+
+
 def part_links():
     from concurrent.futures import ThreadPoolExecutor
     ua = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'
@@ -468,7 +539,7 @@ else:
         browser = pw.chromium.launch()
         if arg('keep'): keep(browser, PAGES)
         else:
-            for name, part in [('saved', part_saved), ('words', part_words), ('asks', part_asks), ('lookups', part_lookups), ('sources', part_sources)]:
+            for name, part in [('saved', part_saved), ('words', part_words), ('asks', part_asks), ('lookups', part_lookups), ('sources', part_sources), ('growth', part_growth), ('fertile', part_fertile)]:
                 if name in ONLY: part(browser)
         browser.close()
 print(f'health: {good} checks held, {len(bad)} did not' + ('' if not bad else ':\n  ' + '\n  '.join(bad[:60])))

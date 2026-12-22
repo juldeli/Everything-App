@@ -847,11 +847,11 @@ def part_store(b):
         if [q.get('pass') for q in p.to('make') if q['kind'] in ('plan', 'check')] != ['wish-pass'] * 2: fault(name, f"the pass did not go with it: {[(q['kind'], q.get('pass')) for q in p.to('make')]}")
         if p.to('make', 'plan')[0].get('age') is None: fault(name, 'the age did not go with it')
         if 'in the pot' not in seen(f): fault(name, 'it did not open')
-        if p.page.locator('.sh-ai').count() != 1: wait_for(name, 'the mark "AI-made" over a described app (src/pieces/AiMade.tsx, in the patch for the lead)')
+        if p.page.locator('.sh-ai').count(): fault(name, 'the bar over a described app says who made it')
         p.go('mine')
         p.page.wait_for_selector('.mi-row')
         row = p.words('.mi-row')
-        if 'AI-made' not in row or 'look-ups' in row: wait_for(name, f'the line in "My mini apps": "{row[:110]}" (src/screens/Mine.tsx, src/lib/host.ts, in the patch for the lead)')
+        if 'Added' not in row or 'AI-made' in row or 'look-ups' in row: wait_for(name, f'the line in "My mini apps": "{row[:110]}" (src/screens/Mine.tsx, src/lib/host.ts, in the patch for the lead)')
         p.done(name)
         # Stopped for one thing: put right once, in our server's own words and with its own pass, then read again.
         reads = iter([stopped, passed])

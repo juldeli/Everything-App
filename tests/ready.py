@@ -539,18 +539,18 @@ def part_shows(browser):
         p.done(name)
         say(f'shows: {name}: the shelf shows, an app opens')
 
-    # 2. The server never answers: 8 seconds in, whatever they were typing comes with them.
+    # 2. The server never answers: 25 seconds in (lib/ai.ts, 22 December 2026; it was 8), whatever they were typing comes with them.
     p = Phone(browser, ping='hang', clock=True)
     p.page.wait_for_selector('.h-start .h-box')
     p.page.fill('.h-start .h-box', 'count my calories')
-    # The page's clock goes on by itself as well, so a busy machine adds a second or two of its own: looked at after five.
-    p.page.clock.run_for(5000)
-    if p.page.locator('.rd').count(): fault('no answer in 8 seconds', 'the shelf shows before 8 seconds')
-    p.page.clock.run_for(3400)
+    # The page's clock goes on by itself as well, so a busy machine adds a second or two of its own: looked at after fifteen.
+    p.page.clock.run_for(15000)
+    if p.page.locator('.rd').count(): fault('no answer in 25 seconds', 'the shelf shows before 25 seconds')
+    p.page.clock.run_for(10400)
     p.shelf(3000)
-    if p.page.input_value('.rd-find input') != 'count my calories': fault('no answer in 8 seconds', 'their words did not come with them')
+    if p.page.input_value('.rd-find input') != 'count my calories': fault('no answer in 25 seconds', 'their words did not come with them')
     s = p.page.evaluate(STATE)
-    if s['what'] != 'fits' or s['ids'][:1] != ['calories']: fault('no answer in 8 seconds', f'shows {s["ids"]} for "count my calories"')
+    if s['what'] != 'fits' or s['ids'][:1] != ['calories']: fault('no answer in 25 seconds', f'shows {s["ids"]} for "count my calories"')
     # The answer comes later after all, or the signal does: the page stays, with a way to describing an app.
     p.ping = 'on'
     p.page.evaluate("() => window.dispatchEvent(new Event('online'))")
@@ -560,7 +560,7 @@ def part_shows(browser):
     p.page.click('.rd .scr-foot button')
     try: p.page.wait_for_selector('.h-start .h-box', timeout=4000)
     except Exception: fault('the AI comes back', '"Describe my own app" does not lead to the first screen')
-    p.done('no answer in 8 seconds')
+    p.done('no answer in 25 seconds')
     say('shows: no answer in 8 seconds: the shelf shows with their words found; the AI comes back: the way to it is there')
 
     # 3. "Not now" to the AI question, from the first screen.

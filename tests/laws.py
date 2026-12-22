@@ -78,6 +78,8 @@ def pages():
 
 
 # ---------------------------------------------------------------------------------------------------- sweep
+# The segmented controls that can be seen: which, how many choices, and the one that is on.
+SEGS = """()=>[...document.querySelectorAll('.ui-seg')].filter(s=>s.offsetWidth&&!s.closest('.ui-sheet,[hidden]')).map((s,i)=>{s.setAttribute('data-sweepseg',i);const b=[...s.querySelectorAll('button')];return [i,b.length,b.findIndex(x=>x.classList.contains('on'))]}).filter(x=>x[1]>1&&x[1]<6&&x[2]>=0)"""
 def sweep(only=None):
     found = {}
     with sync_playwright() as p:
@@ -105,6 +107,20 @@ def sweep(only=None):
                                 continue
                             found.setdefault(k, (f['say'], f'{w}x{h} tab {ti} {where}'))
                         scroll_top(pg)
+                    # the other halves of a tab (22 December 2026): "Last 7 days" in the habits app was never opened, and its squares lay
+                    # on the names. Every segmented control on the page is put on each of its choices, and then back.
+                    segs = pg.evaluate(SEGS)
+                    for si, n, was in segs:
+                        for bi in [i for i in range(n) if i != was] + [was]:
+                            pg.evaluate('([s,b])=>{const g=[...document.querySelectorAll("[data-sweepseg]")].find(x=>x.getAttribute("data-sweepseg")===String(s));const t=g&&g.querySelectorAll("button")[b];t&&t.click()}', [si, bi])
+                            pg.wait_for_timeout(260)
+                            if bi == was:
+                                continue
+                            for f in check(pg):
+                                k = (name.replace('.html', ''), f['law'], f['at'])
+                                if f['law'].startswith('fussy:') or f"{k[0]}|{k[1]}|{k[2]}" in ALLOW:
+                                    continue
+                                found.setdefault(k, (f['say'], f'{w}x{h} tab {ti} choice {bi + 1} of {n}'))
                 ctx.close()
         b.close()
     by = {}
@@ -143,6 +159,10 @@ def cards(n, css2=''):
     return ''.join(f'<div style="{CARD};margin-top:{0 if i == 0 else 12}px;{css2 if i == 1 else ""}">Card {i + 1} with words</div>' for i in range(n))
 
 
+# Words in a box that is a little wider or narrower than they are, by less than the browser's own whole numbers show.
+NEAR = "function near(d){" + f(f'<div data-fit-off><b id="near" style="display:inline-block;font:600 16px/1.35 system-ui;color:#1d1d1f;white-space:nowrap">Porridge with banana and honey</b></div>') + ";const e=document.getElementById('near');e.style.cssText+=';overflow:hidden;text-overflow:ellipsis;width:'+(e.getBoundingClientRect().width+d)+'px'};"
+
+
 BREAKS = [
     ('button on the left edge', f(f'<button style="{BTN}">Save it</button>'), f(f'<button style="{BTN};margin-left:-18px">Save it</button>')),
     ('button on the right edge', f(f'<div style="display:flex;justify-content:flex-end"><button style="{BTN}">Save it</button></div>'), f(f'<div style="display:flex;justify-content:flex-end"><button style="{BTN};margin-right:-18px">Save it</button></div>')),
@@ -165,6 +185,8 @@ BREAKS = [
     ('words covered by a box', f(f'<p style="{TXT}">Words to read here</p><div style="width:60px;height:20px;background:#e33;margin-top:8px"></div>'), f(f'<p style="{TXT}">Words to read here</p><div style="position:absolute;left:30px;top:0;width:60px;height:22px;background:#e33"></div>')),
     ('words hidden whole by a blank shape', f(f'<p style="{TXT}">Words to read here</p><div style="width:60px;height:20px;background:#e33;margin-top:8px"></div>'), f(f'<p style="{TXT}">Words to read here</p><div style="position:absolute;left:-4px;top:-4px;width:240px;height:40px;background:#e33"></div>')),
     ('a shape that ignores taps lying over words', f(f'<div style="position:relative;height:60px"><div style="position:absolute;left:0;top:0;width:120px;height:60px;background:#7cc"></div><span style="position:absolute;left:12px;top:18px;pointer-events:none;{TXT}">Goal</span></div>'), f(f'<div style="position:relative;height:60px"><span style="position:absolute;left:12px;top:18px;{TXT}">Goal</span><div style="position:absolute;left:0;top:0;width:120px;height:60px;background:#7cc;pointer-events:none"></div></div>')),
+    ('squares to tap lying over the end of a name', f(f'<div style="position:relative;height:44px"><span style="position:absolute;left:0;top:10px;{TXT}">Drink more water</span><button aria-label="Monday" style="position:absolute;left:180px;top:0;width:44px;height:44px;border:0;border-radius:11px;background:#cfe3da"></button></div>'), f(f'<div style="position:relative;height:44px"><span style="position:absolute;left:0;top:10px;{TXT}">Drink more water</span><button aria-label="Monday" style="position:absolute;left:104px;top:0;width:44px;height:44px;border:0;border-radius:11px;background:#cfe3da"></button></div>')),
+    ('words that end in dots by less than a point', NEAR + "near(0.6)", NEAR + "near(-0.3)"),
     ('words too small', f(f'<p style="{TXT}">Small print</p>'), f(f'<p style="{TXT};font-size:8px">Small print</p>')),
     ('uneven gaps between like things', f('<div style="display:flex;gap:8px">' + ''.join(f'<button style="{CHIP}">{t}</button>' for t in ['One', 'Two', 'Three', 'Four']) + '</div>'), f('<div style="display:flex;gap:8px">' + ''.join(f'<button style="{CHIP};{"margin-left:18px" if i == 2 else ""}">{t}</button>' for i, t in enumerate(['One', 'Two', 'Three', 'Four'])) + '</div>')),
     ('a coloured glow under a button', f(f'<button style="{BTN};box-shadow:0 4px 12px rgba(0,0,0,.18)">Start</button>'), f(f'<button style="{BTN};box-shadow:0 8px 24px rgba(40,200,120,.75)">Start</button>')),

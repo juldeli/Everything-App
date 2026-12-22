@@ -237,6 +237,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-part { display: grid; grid-template-columns: minmax(0, 1fr) 66px 70px 30px; gap: 8px; align-items: center; padding: 10px 8px 10px 14px; }
 .cl-part + .cl-part { border-top: .5px solid var(--line); }
 .cl-part input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font: 400 16px/22px var(--ui-font); color: var(--ink); padding: 4px 0; }
+/* a food's name has its own line: "Wholemeal toast with butter" was cut in half beside its numbers (22 December 2026) */
+.cl-part input[data-f=name] { grid-column: 1 / -1; }
+.cl-part input[data-f=g] { grid-column: 2; }
 .cl-part input.n { text-align: right; font-variant-numeric: tabular-nums; background: var(--surface); border-radius: 8px; padding: 6px 8px; }
 :root[data-dark] .cl-part input.n { background: var(--bg); }
 .cl-part .unit { font: 500 12px/14px var(--ui-font); color: var(--ink3); text-align: right; margin-top: 2px; }
@@ -356,6 +359,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-stepbar i.on { background: var(--accent); }
 .cl-sheetbar { padding: 14px var(--side) calc(10px + var(--safe-bottom)); display: flex; gap: 10px; }
 .cl-sheetbar .ui-btn { flex: 1; }
+#say .cl-sheetbar { position: sticky; bottom: 0; background: var(--bg); } /* on a short phone the button was cut by the bottom of the screen (22 December 2026) */
 
 /* settings */
 .cl-set .ui-row-value { font-variant-numeric: tabular-nums; }
@@ -997,7 +1001,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   }
 
   /* ---------- Progress ---------- */
-  var rangeWord = function (R) { return R === 365 ? 'a year' : R + ' days'; };
+  // the day the first weight in view was taken: "in a year" was said of one month of weights (22 December 2026)
+  var sinceDay = function (k) { return parse(k).toLocaleDateString('en-GB', k.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); };
   function macroParts(s) {
     var p = s.p * 4, c = s.c * 4, f = s.f * 9;
     return [{ v: p, color: 'var(--pro)' }, { v: c, color: 'var(--carb)' }, { v: f, color: 'var(--fat)' }];
@@ -1016,7 +1021,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       var good = (aim === 'lose' && delta < 0) || (aim === 'gain' && delta > 0), startKg = num(S.weights[ws[0]]);
       var togo = target != null ? Math.abs(now.kg - target) : null, reached = target != null && ((aim === 'lose' && now.kg <= target) || (aim === 'gain' && now.kg >= target));
       P.innerHTML = '<div class="cl-phead"><h3>Weight</h3><button class="ui-btn md tinted" type="button" data-weigh>Log weight</button></div>' +
-        '<div class="cl-wnow"><b>' + wS(now.kg) + '</b>' + (inR.length > 1 && Math.abs(delta) >= 0.05 ? '<span class="cl-delta' + (good ? ' good' : '') + '">' + wD(delta) + ' in ' + rangeWord(R) + '</span>' : '') + '</div>' +
+        '<div class="cl-wnow"><b>' + wS(now.kg) + '</b>' + (inR.length > 1 && Math.abs(delta) >= 0.05 ? '<span class="cl-delta' + (good ? ' good' : '') + '">' + wD(delta) + ' since ' + sinceDay(inR[0]) + '</span>' : '') + '</div>' +
         '<div id="w-line"></div><div class="cl-wfigs"><div><b>' + wS(startKg) + '</b><span>Start</span></div><div><b>' + (target != null ? wS(target) : '–') + '</b><span>Goal</span></div><div><b>' + (target == null ? '–' : reached ? 'Reached' : wD(togo).replace(/^[+−]/, '')) + '</b><span>To go</span></div></div>';
       var pts = (inR.length ? inR : [now.k]).map(function (k) { return { t: parse(k).getTime(), v: num(S.weights[k]) }; });
       UI.line($('#w-line'), { points: pts, goal: target, goalLabel: target != null ? 'Goal ' + wS(target) : null, fmt: wAxis, per: S.units.w === 'kg' ? 1 : LB, height: 170, from: parse(from).getTime(), to: parse(t).getTime() });
@@ -1038,9 +1043,12 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       });
     }
     var avg = logd.length ? logd.reduce(function (a, k) { return a + sums(k).k; }, 0) / logd.length : 0;
-    $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3><span>' + (logd.length ? 'Average ' + eS(avg) + ' ' + eU() + ' a day' : 'Nothing logged yet') + '</span></div><div id="k-bars"></div>' +
+    // nothing in view: the picture and one line, as the weight card has, not an empty chart and three noughts (22 December 2026)
+    $('#p-mac').hidden = !logd.length;
+    if (!logd.length) $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3></div><div class="cl-pempty">' + ART.plate + '<div><p>' + (Object.keys(S.days || {}).some(logged) ? 'Nothing logged in the last ' + (R === 365 ? 'year' : R + ' days') + '.' : 'Log a meal and your days show up here.') + '</p></div></div>';
+    else $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3><span>' + 'Average ' + eS(avg) + ' ' + eU() + ' a day' + '</span></div><div id="k-bars"></div>' +
       '<div class="ui-legend" style="margin-top:14px"><span><i class="ui-dot" style="background:var(--pro)"></i>Protein</span><span><i class="ui-dot" style="background:var(--carb)"></i>Carbs</span><span><i class="ui-dot" style="background:var(--fat)"></i>Fat</span>' + (R > 30 ? '<span>Each bar is a week\'s daily average</span>' : '') + '</div>';
-    UI.bars($('#k-bars'), { items: items, goal: S.goal ? eN(S.goal.kcal) : null, goalLabel: S.goal ? 'Goal ' + eS(S.goal.kcal) : null, fmt: comma, height: 150 });
+    if (logd.length) UI.bars($('#k-bars'), { items: items, goal: S.goal ? eN(S.goal.kcal) : null, goalLabel: S.goal ? 'Goal ' + eS(S.goal.kcal) : null, fmt: comma, height: 150 });
 
     // protein, carbs and fat
     var n = logd.length || 1, av = { p: 0, c: 0, f: 0 };
@@ -1110,7 +1118,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Water a day</span></span><div class="ui-stepper"><button type="button" id="s-w-dn" aria-label="Less water">' + icon('minus', 'sm') + '</button><span id="s-w" style="min-width:64px">' + lS(S.water.goal) + '</span><button type="button" id="s-w-up" aria-label="More water">' + icon('add', 'sm') + '</button></div></div>';
     $('#s-units').innerHTML = segRow('Energy', 'e', [['kcal', 'kcal'], ['kj', 'kJ']]) + segRow('Weight', 'w', [['kg', 'kg'], ['st', 'st, lb'], ['lb', 'lb']]) + segRow('Height', 'h', [['cm', 'cm'], ['ft', 'ft, in']]);
     $('#s-count').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Add exercise to what\'s left</span></span><button class="ui-switch" type="button" role="switch" id="s-burn" aria-label="Add exercise to what\'s left" aria-checked="' + (S.opt.burn ? 'true' : 'false') + '"></button></div>';
-    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + setRow('Sources', '', 'src') + '<button class="ui-row center" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
+    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + setRow('Sources', '', 'src') + '<button class="ui-row" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-act]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'); if (a === 'out') openOut(); else if (a === 'src') openSources(); else openGoal(a); }; });
     $('#s-w-dn').onclick = function () { S.water.goal = Math.max(500, S.water.goal - 250); save(); renderSet(); renderHome(); };
     $('#s-w-up').onclick = function () { S.water.goal = Math.min(5000, S.water.goal + 250); save(); renderSet(); renderHome(); };
@@ -1173,6 +1181,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     var r = null; try { r = await host.food({ photo: E.pid }); } catch (e) { r = null; }
     if (EST !== E) return;
     if (r && r.barcode && !(r.items && r.items.length)) { UI.close('est'); lookCode(String(r.barcode), E.meal); return; }
+    E.asked = !r && await saidNo(); if (EST !== E) return;
     fillEst(r);
   }
   async function readWords(text, meal) {
@@ -1180,7 +1189,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
     renderEst(); UI.sheet('est', { onClose: function () { EST = null; } });
     var E = EST, r = null;
     try { r = await host.food({ text: text }); } catch (e) { r = null; }
-    if (EST !== E) return;
+    E.asked = !r && await saidNo(); if (EST !== E) return; // they said not now to Claude: not a fault of their words (22 December 2026)
     fillEst(r);
   }
   function fillEst(r) {
@@ -1216,7 +1225,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       return;
     }
     if (E.fail) {
-      body.innerHTML = h + '<div class="cl-busy"><b>' + esc(E.fail) + '</b><p>' + (E.src === 'photo' ? 'Try again, or say what it was instead.' : 'Try saying it another way, or search for it.') + '</p></div><div class="cl-sheetbar"><button class="ui-btn gray" type="button" id="est-other">' + (E.src === 'photo' ? 'Describe it' : 'Search instead') + '</button><button class="ui-btn" type="button" id="est-retry">Try again</button></div>';
+      body.innerHTML = h + '<div class="cl-busy"><b>' + esc(E.fail) + '</b><p>' + (E.asked ? 'It needs your OK to ask Claude, and that was not given. Try again to say yes.' : E.src === 'photo' ? 'Try again, or say what it was instead.' : 'Try saying it another way, or search for it.') + '</p></div><div class="cl-sheetbar"><button class="ui-btn gray" type="button" id="est-other">' + (E.src === 'photo' ? 'Describe it' : 'Search instead') + '</button><button class="ui-btn" type="button" id="est-retry">Try again</button></div>';
       $('#est-retry').onclick = function () { if (E.src === 'photo') readPhoto(); else { UI.close('est'); setTimeout(function () { openSay(E.text); }, 280); } };
       $('#est-other').onclick = function () { var t = E.text; UI.close('est'); setTimeout(function () { if (E.src === 'photo') openSay(''); else openFind(t || ''); }, 280); };
       return;

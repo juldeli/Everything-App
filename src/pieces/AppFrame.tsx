@@ -29,19 +29,25 @@ import { AskAiSheet } from './AskAiSheet';
 import { BlockedSheet } from './No';
 import { FaultLine, leftAlone, remedy } from './Fault';
 import { LeftLine } from './Left';
-import { toast } from '../ui/kit';
+import { Sheet, Slab, toast } from '../ui/kit';
 import { coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
 import { askEach } from '../lib/ask';
 import { agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
 import { keepAwake } from '../lib/awake';
 import { aiKitOf } from '../lib/kit';
-import { forWhom, hostSays, ours, reach, withoutReminder } from '../lib/host';
+import { forWhom, hostSays, noBox, ours, reach, withoutReminder } from '../lib/host';
+import { type Going, OPENED, SendAsk } from '../ui/consent';
 import { sourceOf } from '../lib/sources';
 import { ended, isStuck, started, starting, stuckKey } from '../lib/guard';
 import { feels } from '../lib/feel';
 import type { Opening } from './Back';
 
 type Kv = Record<string, unknown>;
+// A job's few choices that go beside the words (lib/pass.ts), as SendAsk shows them. The name of the job itself is one of ours.
+const beside = (job: Record<string, unknown>): string[] =>
+  Object.entries({ What: job.what, How: job.way, Into: job.to, About: job.about, From: job.from, Until: job.until, 'How many': job.n, Taken: Array.isArray(job.taken) ? job.taken.join(', ') : undefined })
+    .filter(([, v]) => v !== undefined && v !== '')
+    .map(([k, v]) => `${k}: ${v}`);
 const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than a personal tool needs
 // How often one app may ask for things from outside, per minute. A real app needs a handful; a fault that asks in a loop
 // is stopped here, and the server has a daily limit for each phone as well.
@@ -185,10 +191,16 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // In the App Store version (22 December 2026): one question for an app made with AI, before the first thing it looks up or asks;
   // a line, and nothing sent, when it did not start properly; and why Claude cannot be asked when this phone is blocked.
   const both = STORE && !ours(html);
+  // What it is about to send to Claude, shown before each time (row 5.10), one at a time; and an address one of ours wants to write to (row 1.3).
+  const [going, setGoing] = useState<Going | null>(null);
+  const sendIt = useRef<((ok: boolean) => void) | null>(null);
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
+  const keptBack = useRef(0); // when they last said "Not now" to that
+  const [to, setTo] = useState('');
   const [fault, setFault] = useState('');
   const mendNow = useRef<(err: string) => void>(() => undefined);
   const [blocked, setBlocked] = useState(false);
-  useEffect(() => () => (askedAi.current?.(false), keepAwake(false), void coverApp(false)), []);
+  useEffect(() => () => (askedAi.current?.(false), sendIt.current?.(false), keepAwake(false), void coverApp(false)), []);
   const reply = (id: number, v: unknown) => frame.current?.contentWindow?.postMessage({ __host: 1, id, v }, '*');
   const [first, setFirst] = useState<Opening | null>(null); // only with ?feel=open; its page waits for it
   useEffect(() => void FEEL?.then((m) => setFirst(m.opening(tool.id))), [tool.id]);
@@ -246,6 +258,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     sendInset();
     tellNewApp();
     setLoaded(true);
+    if (STORE && !read<boolean>(OPENED, false)) write(OPENED, true); // the question about counting waits for this (ui/consent.tsx)
     window.setTimeout(() => started(tool.id), 1500);
   };
   // What the person brought in while the app was being written, handed over until the app has saved anything of its
@@ -298,9 +311,11 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       const words = String((op === 'ai' ? v.ask : v.text) || '').slice(0, op === 'ai' ? 6000 : 1500);
       const job = op === 'ai' ? jobOf(v.job) : {}; // one of our server's named jobs (lib/pass.ts)
       if ((pid && !image) || (!image && !words.trim())) return null;
+      if (job.job === 'coach' && noBox(html)) return null; // no typing to an AI in a quit, sleep or skincare app
       // Only shortly after a tap, never with where the phone is in it, and only once this app has been allowed to.
       if (Date.now() - tappedAt.current > TAP || tellsWhere(words + ' ' + JSON.stringify(job), lastFix.current)) return null;
       if (!(await mayAsk(false))) return (noWas.current = true), null;
+      if (both && !(await maySend({ words, with: beside(job), image }))) return (noWas.current = true), null;
       if (!allow('ai')) return null;
       // adult: the person has said they are 18 or over (here or in the iPhone app's age question), so the AI may score how
       // they look. Set by the phone from its own settings, never by the written app.
@@ -349,6 +364,29 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         return ok;
       });
       return asking.current;
+    };
+    // The words themselves, before they go (SendAsk). Two at once are shown one after the other; after a "Not now", what the app asks by
+    // itself is kept back too, until the person taps in it again.
+    const maySend = (g: Going): Promise<boolean> => {
+      const one = async (): Promise<boolean> => {
+        if (keptBack.current && !(tapIn.current > keptBack.current && Date.now() - tapIn.current < 5000)) return false;
+        if (!keptAs(tool.id) || !mayOpen()) return false;
+        if (restLeft() > 0) await new Promise((r) => window.setTimeout(r, restLeft()));
+        const ok = await new Promise<boolean>((yes) => {
+          sendIt.current = yes;
+          setGoing(g);
+        });
+        sendIt.current = null;
+        setGoing(null);
+        if (!ok) {
+          keptBack.current = Date.now();
+          closedIt();
+        }
+        return ok;
+      };
+      const mine = sending.current.then(one, one);
+      sending.current = mine;
+      return mine;
     };
     const mend = (err: string) => {
       // A described app is drawn by our own code, so a fault in one is ours to put right in the next version (22 December 2026): it is
@@ -412,6 +450,12 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       const may = planned && NOT_DRAWN.includes(d.op || '') ? 'no' : hostSays(d.op, html);
       if (may === 'none') return;
       if (may === 'no') {
+        // A number or an address in an app made with AI: the app gets no answer, and the person a line (row 1.3, version 1.0).
+        if (d.op === 'call') {
+          if (act?.isActive && Date.now() - lastCall.current > 1500) toast('Apps made with AI can\u2019t call or write to anyone');
+          lastCall.current = Date.now();
+          return;
+        }
         if (d.op === 'photo') toast('Apps made with AI can’t take photos here');
         return win.postMessage(d.op === 'loc' ? { __host: 1, op: 'loc', v: { error: 'denied' } } : { __host: 1, id: d.id, v: null }, '*');
       }
@@ -542,6 +586,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         if ((act && !act.isActive) || Date.now() - lastCall.current < 1500) return;
         if (!/^(tel|sms):[+\d][\d\s().-]{1,20}$/i.test(to) && !/^mailto:[^\s@?&]+@[^\s@?&]+$/i.test(to)) return;
         lastCall.current = Date.now();
+        // The phone shows a number before it rings, but opens a message or an email at once: there the whole address is shown first.
+        if (STORE && !/^tel:/i.test(to)) return setTo(to);
         track('app_call', { kind: to.split(':')[0].toLowerCase() });
         window.location.href = to.replace(/[\s().-]/g, (c) => (/^mailto/i.test(to) ? c : ''));
       } else if (d.op === 'open') {
@@ -694,6 +740,20 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         }}
       />
       <AskAiSheet open={askAi} name={tool.name} both={both} onDone={(ok) => askedAi.current?.(ok)} />
+      {STORE && <SendAsk name={tool.name} going={going} onDone={(ok) => sendIt.current?.(ok)} />}
+      {STORE && (
+        <Sheet open={!!to} onClose={() => setTo('')} title={/^mailto/i.test(to) ? 'Write an email?' : 'Send a message?'}>
+          <div className="p2-body">
+            <p className="p2-to">{to.replace(/^\w+:/, '')}</p>
+            <a className="k-slab is-acc sz-lg" href={/^mailto/i.test(to) ? to : to.replace(/[\s().-]/g, '')} onClick={() => setTo('')}>
+              Open it
+            </a>
+            <Slab size="lg" sound="back" onClick={() => setTo('')}>
+              Not now
+            </Slab>
+          </div>
+        </Sheet>
+      )}
       {STORE && <BlockedSheet open={blocked} onClose={() => setBlocked(false)} />}
       {CODE_WAY && fault && !mending && <FaultLine id={tool.id} html={html} onFix={() => mendNow.current(fault)} onDone={() => setFault('')} />}
       {STORE && !fault && !mending && <LeftLine id={tool.id} />}

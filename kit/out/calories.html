@@ -158,6 +158,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-nav-r { display: flex; align-items: center; justify-self: end; gap: 2px; }
 .ui-navbtn { display: inline-flex; align-items: center; gap: 2px; min-width: 44px; height: 44px; padding: 0 8px; color: var(--accent); font: 400 17px/22px var(--ui-font); border-radius: 12px; transition: opacity var(--t-tick) linear; }
 .ui-navbtn:active { opacity: .45; transition-duration: 0ms; }
+.ui-navbtn[disabled] { opacity: .38; }
 .ui-navbtn.strong { font-weight: 600; }
 .ui-navbtn svg.ui-i { width: 24px; height: 24px; }
 .ui-navbtn.back { padding-left: 2px; }
@@ -228,7 +229,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
-  transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear, background var(--t-tick) linear; white-space: nowrap;
+  transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
@@ -336,6 +337,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 :root[data-dark] .ui-sheet { background: var(--surface); }
 :root[data-dark] .ui-sheet .ui-list { background: var(--fill); }
 .ui-pad { padding-left: var(--side); padding-right: var(--side); }
+.ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
   min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
@@ -916,6 +918,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     x: '<path d="M7 7l10 10M17 7 7 17"/>',
     list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />',
     book: '<path d="M4.5 5.5a2 2 0 0 1 2-2H19.5v15H6.5a2 2 0 0 0-2 2zM4.5 20.5a2 2 0 0 0 2 2h13v-4"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5c4-2 7 2 13 .3v8.7c-6 1.7-9-2.3-13-.3"/>',
     sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M8 14.5v5"/>',
     copy: '<path d="M9 9h10.5v11.5H9zM15 9V4.5H4.5V15H9"/>',
     clock: '<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2"/>',
@@ -1139,7 +1142,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
-    openSheets.push(el); dragSheet(el); into(el);
+    openSheets.push(el); dragSheet(el); into(el); bigFit();
     var body = el.querySelector('.ui-sheet-body'); if (body && !(opts && opts.keepScroll)) body.scrollTop = 0;
     // a toast about what happened before the sheet would sit over its buttons: let it go; one just shown moves above the sheet
     if (toastEl && toastEl.classList.contains('is-open')) { if (Date.now() - toastAt > 400) hideToast(); else placeToast(); }
@@ -1478,6 +1481,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var items = o.items || [], fmt = o.fmt || function (v) { return Math.round(v); };
     var top = Math.max(o.goal || 0, Math.max.apply(null, items.map(function (x) { return x.v || 0; }).concat([0]))) * 1.12 || 1;
     var every = o.every || (items.length > 14 ? Math.ceil(items.length / 7) : 1);
+    // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
+    if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
     var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
@@ -1603,6 +1608,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
   // Settings with depth: see kit.css. Rows get a coloured tile picked from their words; the page gets a card at the top.
   var TILES = [
+    [/^\s*report this/, 'flag', '#ff9500'],
+    [/^\s*(breakfast|lunch|dinner|snacks?)\b/, 'fork', '#34c759'],
     [/delete|erase|wipe|start again|reset|remove all/, 'delete', '#ff3b30'],
     [/^\s*(add|new|quit something|another)|something else/, 'add', '#34c759'],
     [/copy|export|csv|spreadsheet|share/, 'copy', '#30b0c7'],
@@ -1673,6 +1680,25 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       }
     }
   }
+  // A big number to type is as wide as what is in it, so it and its unit stand in the middle: the box was five digits wide with its
+  // number pushed to the right (22 December 2026). Measured with a copy of the words, never by counting letters.
+  var bigCopy = null;
+  function bigFit() {
+    var all = doc.querySelectorAll('.ui-bigfield input');
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i]; if (!e.offsetWidth) continue;
+      var st = getComputedStyle(e); if (!/right|end/.test(st.textAlign)) continue; // one that fills its row keeps its place
+      var words = e.value || e.placeholder || '0', key = words + '|' + st.fontSize + st.fontWeight + st.fontFamily + st.letterSpacing; if (e._big === key) continue; e._big = key;
+      if (!bigCopy) { bigCopy = doc.createElement('span'); bigCopy.setAttribute('aria-hidden', 'true'); bigCopy.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:pre;pointer-events:none'; }
+      ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'fontVariantNumeric'].forEach(function (p) { bigCopy.style[p] = st[p]; }); // one by one: "font" reads as nothing once the digits are set to one width
+      bigCopy.textContent = words;
+      root.appendChild(bigCopy); var w = bigCopy.getBoundingClientRect().width; bigCopy.remove();
+      e.style.boxSizing = 'border-box'; e.style.paddingRight = '4px'; e.style.width = Math.ceil(w + 7) + 'px'; // the last digit is drawn a little past its own width
+    }
+  }
+  doc.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.ui-bigfield')) bigFit(); });
+  doc.addEventListener('click', function () { setTimeout(bigFit, 0); }); // a plus or a minus writes in the box without a word
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { [].forEach.call(doc.querySelectorAll('.ui-bigfield input'), function (e) { e._big = ''; }); bigFit(); }, function () { /* fine */ });
   var snugQ = 0;
   // A screen opened from another always says what it is (18 December: two of the pregnancy app's screens opened on a Back
   // button and a list, their names waiting in a bar that only shows them once scrolled). When the page has no big words
@@ -1778,6 +1804,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
+  // Whether words are wider than their box. scrollWidth is a whole number: words of 196.3 points in a box of 196 ended in "…" and
+  // looked as if they fitted (22 December 2026), so the words themselves are measured.
+  function wide(e, st) {
+    if (/^(vertical|sideways)/.test(st.writingMode)) return false; // a book's spine: its words run down, and how wide they are is not how long
+    if (e.scrollWidth > e.clientWidth) return true;
+    if (st.whiteSpace !== 'nowrap' && st.whiteSpace !== 'pre') return false;
+    var g = doc.createRange(); g.selectNodeContents(e);
+    return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
+  }
   function fitWords() {
     var done = doc.querySelectorAll('[data-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-fit'); }
@@ -1796,11 +1831,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         e.style.setProperty('-webkit-line-clamp', 'unset'); e.style.setProperty('display', 'block'); e.style.setProperty('overflow', 'visible'); e.style.setProperty('max-height', 'none');
         e.setAttribute('data-fit', ''); return;
       }
-      if (e.scrollWidth <= e.clientWidth) return;
+      if (!wide(e, st)) return;
       var fs = parseFloat(st.fontSize), lh = st.lineHeight;
       for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-fit', '');
-        if (e.scrollWidth <= e.clientWidth) return;
+        if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
@@ -1857,7 +1892,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
   // something with it (the box was emptied for the next thing, or another box has the cursor by now).
   doc.addEventListener('keydown', function (e) {
@@ -2052,7 +2087,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
     e.preventDefault(); e.stopImmediatePropagation();
-    confirmSheet({ title: el.getAttribute('data-confirm-title') || '', text: el.getAttribute('data-confirm'), ok: el.getAttribute('data-confirm-ok') || '' }, function () { el._confirmed = true; el.click(); });
+    // The question and its button say what was tapped: deleting one habit asked "Delete everything?" (22 December 2026)
+    var own = (((el.querySelector('.ui-row-title') || el).textContent || '').trim() || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').replace(/[.?]+$/, ''); if (own.length > 28) own = '';
+    confirmSheet({ title: el.getAttribute('data-confirm-title') || (own ? own + '?' : 'Delete this?'), text: el.getAttribute('data-confirm'), ok: el.getAttribute('data-confirm-ok') || own || 'Delete' }, function () { el._confirmed = true; el.click(); });
   }, true);
 
   // Motion: a segmented control's choice slides to where it is tapped, and a number that changes rolls to its new value
@@ -2387,6 +2424,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .cl-part { display: grid; grid-template-columns: minmax(0, 1fr) 66px 70px 30px; gap: 8px; align-items: center; padding: 10px 8px 10px 14px; }
 .cl-part + .cl-part { border-top: .5px solid var(--line); }
 .cl-part input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font: 400 16px/22px var(--ui-font); color: var(--ink); padding: 4px 0; }
+/* a food's name has its own line: "Wholemeal toast with butter" was cut in half beside its numbers (22 December 2026) */
+.cl-part input[data-f=name] { grid-column: 1 / -1; }
+.cl-part input[data-f=g] { grid-column: 2; }
 .cl-part input.n { text-align: right; font-variant-numeric: tabular-nums; background: var(--surface); border-radius: 8px; padding: 6px 8px; }
 :root[data-dark] .cl-part input.n { background: var(--bg); }
 .cl-part .unit { font: 500 12px/14px var(--ui-font); color: var(--ink3); text-align: right; margin-top: 2px; }
@@ -2506,6 +2546,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .cl-stepbar i.on { background: var(--accent); }
 .cl-sheetbar { padding: 14px var(--side) calc(10px + var(--safe-bottom)); display: flex; gap: 10px; }
 .cl-sheetbar .ui-btn { flex: 1; }
+#say .cl-sheetbar { position: sticky; bottom: 0; background: var(--bg); } /* on a short phone the button was cut by the bottom of the screen (22 December 2026) */
 
 /* settings */
 .cl-set .ui-row-value { font-variant-numeric: tabular-nums; }
@@ -3147,7 +3188,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
 
   /* ---------- Progress ---------- */
-  var rangeWord = function (R) { return R === 365 ? 'a year' : R + ' days'; };
+  // the day the first weight in view was taken: "in a year" was said of one month of weights (22 December 2026)
+  var sinceDay = function (k) { return parse(k).toLocaleDateString('en-GB', k.slice(0, 4) === today().slice(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); };
   function macroParts(s) {
     var p = s.p * 4, c = s.c * 4, f = s.f * 9;
     return [{ v: p, color: 'var(--pro)' }, { v: c, color: 'var(--carb)' }, { v: f, color: 'var(--fat)' }];
@@ -3166,7 +3208,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var good = (aim === 'lose' && delta < 0) || (aim === 'gain' && delta > 0), startKg = num(S.weights[ws[0]]);
       var togo = target != null ? Math.abs(now.kg - target) : null, reached = target != null && ((aim === 'lose' && now.kg <= target) || (aim === 'gain' && now.kg >= target));
       P.innerHTML = '<div class="cl-phead"><h3>Weight</h3><button class="ui-btn md tinted" type="button" data-weigh>Log weight</button></div>' +
-        '<div class="cl-wnow"><b>' + wS(now.kg) + '</b>' + (inR.length > 1 && Math.abs(delta) >= 0.05 ? '<span class="cl-delta' + (good ? ' good' : '') + '">' + wD(delta) + ' in ' + rangeWord(R) + '</span>' : '') + '</div>' +
+        '<div class="cl-wnow"><b>' + wS(now.kg) + '</b>' + (inR.length > 1 && Math.abs(delta) >= 0.05 ? '<span class="cl-delta' + (good ? ' good' : '') + '">' + wD(delta) + ' since ' + sinceDay(inR[0]) + '</span>' : '') + '</div>' +
         '<div id="w-line"></div><div class="cl-wfigs"><div><b>' + wS(startKg) + '</b><span>Start</span></div><div><b>' + (target != null ? wS(target) : '–') + '</b><span>Goal</span></div><div><b>' + (target == null ? '–' : reached ? 'Reached' : wD(togo).replace(/^[+−]/, '')) + '</b><span>To go</span></div></div>';
       var pts = (inR.length ? inR : [now.k]).map(function (k) { return { t: parse(k).getTime(), v: num(S.weights[k]) }; });
       UI.line($('#w-line'), { points: pts, goal: target, goalLabel: target != null ? 'Goal ' + wS(target) : null, fmt: wAxis, per: S.units.w === 'kg' ? 1 : LB, height: 170, from: parse(from).getTime(), to: parse(t).getTime() });
@@ -3188,9 +3230,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       });
     }
     var avg = logd.length ? logd.reduce(function (a, k) { return a + sums(k).k; }, 0) / logd.length : 0;
-    $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3><span>' + (logd.length ? 'Average ' + eS(avg) + ' ' + eU() + ' a day' : 'Nothing logged yet') + '</span></div><div id="k-bars"></div>' +
+    // nothing in view: the picture and one line, as the weight card has, not an empty chart and three noughts (22 December 2026)
+    $('#p-mac').hidden = !logd.length;
+    if (!logd.length) $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3></div><div class="cl-pempty">' + ART.plate + '<div><p>' + (Object.keys(S.days || {}).some(logged) ? 'Nothing logged in the last ' + (R === 365 ? 'year' : R + ' days') + '.' : 'Log a meal and your days show up here.') + '</p></div></div>';
+    else $('#p-kcal').innerHTML = '<div class="cl-phead"><h3>' + eWord() + '</h3><span>' + 'Average ' + eS(avg) + ' ' + eU() + ' a day' + '</span></div><div id="k-bars"></div>' +
       '<div class="ui-legend" style="margin-top:14px"><span><i class="ui-dot" style="background:var(--pro)"></i>Protein</span><span><i class="ui-dot" style="background:var(--carb)"></i>Carbs</span><span><i class="ui-dot" style="background:var(--fat)"></i>Fat</span>' + (R > 30 ? '<span>Each bar is a week\'s daily average</span>' : '') + '</div>';
-    UI.bars($('#k-bars'), { items: items, goal: S.goal ? eN(S.goal.kcal) : null, goalLabel: S.goal ? 'Goal ' + eS(S.goal.kcal) : null, fmt: comma, height: 150 });
+    if (logd.length) UI.bars($('#k-bars'), { items: items, goal: S.goal ? eN(S.goal.kcal) : null, goalLabel: S.goal ? 'Goal ' + eS(S.goal.kcal) : null, fmt: comma, height: 150 });
 
     // protein, carbs and fat
     var n = logd.length || 1, av = { p: 0, c: 0, f: 0 };
@@ -3260,7 +3305,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Water a day</span></span><div class="ui-stepper"><button type="button" id="s-w-dn" aria-label="Less water">' + icon('minus', 'sm') + '</button><span id="s-w" style="min-width:64px">' + lS(S.water.goal) + '</span><button type="button" id="s-w-up" aria-label="More water">' + icon('add', 'sm') + '</button></div></div>';
     $('#s-units').innerHTML = segRow('Energy', 'e', [['kcal', 'kcal'], ['kj', 'kJ']]) + segRow('Weight', 'w', [['kg', 'kg'], ['st', 'st, lb'], ['lb', 'lb']]) + segRow('Height', 'h', [['cm', 'cm'], ['ft', 'ft, in']]);
     $('#s-count').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Add exercise to what\'s left</span></span><button class="ui-switch" type="button" role="switch" id="s-burn" aria-label="Add exercise to what\'s left" aria-checked="' + (S.opt.burn ? 'true' : 'false') + '"></button></div>';
-    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + setRow('Sources', '', 'src') + '<button class="ui-row center" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
+    $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + setRow('Sources', '', 'src') + '<button class="ui-row" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-act]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'); if (a === 'out') openOut(); else if (a === 'src') openSources(); else openGoal(a); }; });
     $('#s-w-dn').onclick = function () { S.water.goal = Math.max(500, S.water.goal - 250); save(); renderSet(); renderHome(); };
     $('#s-w-up').onclick = function () { S.water.goal = Math.min(5000, S.water.goal + 250); save(); renderSet(); renderHome(); };
@@ -3323,6 +3368,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var r = null; try { r = await host.food({ photo: E.pid }); } catch (e) { r = null; }
     if (EST !== E) return;
     if (r && r.barcode && !(r.items && r.items.length)) { UI.close('est'); lookCode(String(r.barcode), E.meal); return; }
+    E.asked = !r && await saidNo(); if (EST !== E) return;
     fillEst(r);
   }
   async function readWords(text, meal) {
@@ -3330,7 +3376,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     renderEst(); UI.sheet('est', { onClose: function () { EST = null; } });
     var E = EST, r = null;
     try { r = await host.food({ text: text }); } catch (e) { r = null; }
-    if (EST !== E) return;
+    E.asked = !r && await saidNo(); if (EST !== E) return; // they said not now to Claude: not a fault of their words (22 December 2026)
     fillEst(r);
   }
   function fillEst(r) {
@@ -3366,7 +3412,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       return;
     }
     if (E.fail) {
-      body.innerHTML = h + '<div class="cl-busy"><b>' + esc(E.fail) + '</b><p>' + (E.src === 'photo' ? 'Try again, or say what it was instead.' : 'Try saying it another way, or search for it.') + '</p></div><div class="cl-sheetbar"><button class="ui-btn gray" type="button" id="est-other">' + (E.src === 'photo' ? 'Describe it' : 'Search instead') + '</button><button class="ui-btn" type="button" id="est-retry">Try again</button></div>';
+      body.innerHTML = h + '<div class="cl-busy"><b>' + esc(E.fail) + '</b><p>' + (E.asked ? 'It needs your OK to ask Claude, and that was not given. Try again to say yes.' : E.src === 'photo' ? 'Try again, or say what it was instead.' : 'Try saying it another way, or search for it.') + '</p></div><div class="cl-sheetbar"><button class="ui-btn gray" type="button" id="est-other">' + (E.src === 'photo' ? 'Describe it' : 'Search instead') + '</button><button class="ui-btn" type="button" id="est-retry">Try again</button></div>';
       $('#est-retry').onclick = function () { if (E.src === 'photo') readPhoto(); else { UI.close('est'); setTimeout(function () { openSay(E.text); }, 280); } };
       $('#est-other').onclick = function () { var t = E.text; UI.close('est'); setTimeout(function () { if (E.src === 'photo') openSay(''); else openFind(t || ''); }, 280); };
       return;

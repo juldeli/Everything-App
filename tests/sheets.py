@@ -125,7 +125,7 @@ class Phone:
             self.ctx.new_cdp_session(self.page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
         self.page.on('pageerror', lambda e: 'planted fault' in str(e) or self.wrong.append(str(e)[:200]))
         self.page.goto(BASE + 'seed')
-        self.page.evaluate(PUT, {'tools': list(tools), 'settings': {'invite': 't-secret', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult' if at == 'ios/' else ''}, 'ai-ok-2': True, 'ai-ok-3': True, 'terms-ok': TERMS, **{'app:' + k: v for k, v in (pages or {}).items()}, **(things or {})})
+        self.page.evaluate(PUT, {'tools': list(tools), 'settings': {'invite': 't-secret', 'seen': True, 'help': 'no', 'share': 'no', 'track': False, 'sound': False, 'age': 'adult' if at == 'ios/' else ''}, 'ai-ok-2': True, 'ai-ok-3': True, 'terms-ok': TERMS, **{'app:' + k: v for k, v in (pages or {}).items()}, **(things or {})})
         self.url = BASE + at + 'index.html' + query
         self.page.goto(self.url)
         self.page.wait_for_selector('#app .scr')
@@ -291,6 +291,12 @@ def part_photo(browser):
     say('photo: the sheet names the app, in the decided words, each time it asks')
 
 
+def send(p, where):
+    """What an app made with AI is about to send stands on the screen (row 5.10, tests/privacy2.py): on it goes."""
+    if 'Send this to Claude?' in p.sheet(): p.press('Send')
+    else: fault(where, f'what goes to Claude is not shown first: "{p.sheet()[:60]}"')
+
+
 def part_once(browser):
     """An app made with AI asks once, before the first thing it looks up or asks Claude, and one yes covers both."""
     script = ASKS + "Promise.all([host.web('weather',{place:'Leeds'}),host.web('wiki',{q:'fern'}),host.web('books',{q:'ferns'})]).then(function(r){window.first=r});"
@@ -311,6 +317,7 @@ def part_once(browser):
     p.page.wait_for_timeout(300)
     if f.evaluate('said.look') != 'about weather' or len(p.to('net', 'web')) != 1: fault('once', f'after a yes: {f.evaluate("said.look")}, sent {p.to("net")}')
     p.tap(f, '#claude')
+    send(p, 'once')
     if p.sheet() or f.evaluate('said.claude') != 'about ai': fault('once', f'the same yes should cover Claude: "{p.sheet()[:40]}", {f.evaluate("said.claude")}')
     if p.read('app-ai:aiapp001') != 'both': fault('once', f'kept as {p.read("app-ai:aiapp001")}')
     # Another app has said nothing yet. It asks Claude first: the same one sheet, and then its look-ups go too.
@@ -319,6 +326,8 @@ def part_once(browser):
     p.tap(f, '#claude')
     if 'Let Fern Facts use look-ups and Claude?' not in p.sheet(): fault('once', f'the second app: "{p.sheet()[:60]}"')
     p.press('Yes, for this app')
+    p.page.wait_for_timeout(300)
+    send(p, 'once')
     p.tap(f, '#look')
     if p.sheet() or f.evaluate('said.look') != 'about weather': fault('once', 'one yes should be enough for the second app too')
     # One of ours looks things up without a question of its own, and asks before Claude in the sheet it has always had.
@@ -336,7 +345,7 @@ MODELS = sorted(f.stem for f in (ROOT / 'kit/models').glob('*.html') if not f.st
 
 
 def part_menu(browser):
-    """Report and Remove are in our own menu for every app, whatever its page says; AI-made on what the AI wrote or changed, and on nothing of ours."""
+    """Report and Remove are in our own menu for every app, whatever its page says. "Made for you with AI." is in the menu of what the AI wrote or changed and of nothing of ours, and no card, bar or list says which is which (22 December 2026)."""
     # An app that says it has settings of its own used to take our button over, so ours never opened.
     sly = app('<h1>Plants</h1>', "parent.postMessage({__host:1,op:'menu',v:[{id:'x1',label:'Settings'}]},'*')")
     tools = [tool(f'{m[:7]:x<7}1', m.capitalize(), days=i) for i, m in enumerate(MODELS)] + [tool('aiapp001', 'Plant Diary'), tool('slyapp01', 'Sly'), tool('chgapp01', 'My Water', given='Water')]
@@ -345,20 +354,23 @@ def part_menu(browser):
     p.go('mine')
     p.page.wait_for_selector('.mi-row')
     p.page.wait_for_timeout(900)
-    marked = p.page.evaluate("[...document.querySelectorAll('.mi-row')].filter((r) => r.querySelector('.sh-ai')).map((r) => r.dataset.id).sort()")
-    if marked != ['aiapp001', 'chgapp01', 'slyapp01']: fault('menu', f'marked AI-made in the list: {marked}')
+    MARK = "document.querySelectorAll('.sh-ai').length || /AI-made|made (for you )?(with|by) AI/i.test(document.querySelector('.app').innerText + [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ').replace('Three examples made by the AI', '')) ? 1 : 0"
+    if p.page.evaluate(MARK.replace("document.querySelector('.app').innerText", "document.querySelector('.app').innerText.replace('Three examples made by the AI', '')")): fault('menu', 'the list says which apps AI made')
+    marked = ['aiapp001', 'chgapp01', 'slyapp01']
     n = 0
     for t in tools:
         p.go('t/' + t['id'])
         p.page.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
         p.page.wait_for_timeout(120)
         ai = t['id'] in marked
-        if (p.page.locator('.hb-id .sh-ai').count() == 1) != ai: fault('menu', f"{t['name']}: the mark on its bar is {'missing' if ai else 'there, and it is ours'}")
+        if p.page.locator('.sh-ai').count() or 'AI' in p.words('.hb-id'): fault('menu', f"{t['name']}: its bar says who made it")
         p.page.locator('.hb-gear').click()
         p.page.wait_for_selector('.k-sheet', timeout=3000)
         have = p.page.evaluate("[...document.querySelectorAll('.k-sheet .t-menu button')].map((b) => b.innerText.trim())")
         if 'Report this app' not in have or 'Remove this app' not in have: fault('menu', f"{t['name']}: our menu holds {have}")
         else: n += 1
+        line = p.page.evaluate("[...document.querySelectorAll('.k-sheet .sh-ai')].map((e) => e.innerText)")
+        if line != (['Made for you with AI.'] if ai else []): fault('menu', f"{t['name']}: the line in its menu is {line}")
         p.press('Close')
     if not p.page.evaluate("document.querySelector('.ap-frame') !== null"): fault('menu', 'the app went away')
     # The app's own settings are still one row away.
@@ -370,12 +382,11 @@ def part_menu(browser):
         p.press('App settings')
         p.page.wait_for_timeout(500)
         if not p.inner().evaluate("(() => { const s = document.querySelector('.ui-settings'); return !!s && s.offsetHeight > 0 && !s.hidden })()"): fault('menu', 'App settings does not open them')
-    # The library's cards carry the mark too, and a removed app is gone after two taps.
+    # The library's cards say nothing of it either, and a removed app is gone after two taps.
     p.go('')
     p.page.wait_for_selector('.h-ban')
     p.page.wait_for_timeout(900)
-    cards = p.page.evaluate("[...document.querySelectorAll('.h-ban')].filter((c) => c.querySelector('.sh-ai')).map((c) => c.dataset.tid).sort()")
-    if cards != marked: fault('menu', f'marked AI-made in the library: {cards}')
+    if p.page.evaluate(MARK): fault('menu', 'the library says which apps AI made')
     p.enter('aiapp001')
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
@@ -416,7 +427,7 @@ def part_report(browser):
     if 'Nan' in json.dumps(got, ensure_ascii=False): fault('report', 'the name they typed for the app went with the report')
     if p.page.locator('.ap-frame').count(): fault('report', 'the app is still running behind the sheet')
     p.press('Done')
-    if 'You reported this, so it is hidden' not in p.words() or 'What you saved in it is still on your phone' not in p.words(): fault('report', f'in its place: "{p.words()[:90]}"')
+    if 'Hidden after your report' not in p.words() or 'What you saved in it is still on your phone' not in p.words(): fault('report', f'in its place: "{p.words()[:90]}"')
     if (p.read('d:aiapp001') or {}).get('note') != secret or 'Plants' not in (p.read('app:aiapp001') or ''): fault('report', 'hiding it touched what was saved')
     p.go('')
     p.page.wait_for_selector('.h-ban')
@@ -427,7 +438,7 @@ def part_report(browser):
     p.page.wait_for_selector('.h-ban')
     p.go('t/aiapp001')
     p.page.wait_for_selector('.sh-no', timeout=4000)
-    p.page.get_by_role('button', name='Show it again').click()
+    p.page.get_by_role('button', name='Show again').click()
     p.page.wait_for_selector('.ap-frame.is-loaded')
     p.page.wait_for_timeout(500)
     if secret not in p.inner().evaluate("document.getElementById('was').textContent"): fault('report', 'shown again, the app has lost what was saved')
@@ -448,9 +459,9 @@ def part_report(browser):
     p.page.wait_for_timeout(200)
     if p.to('report')[-1].get('note') != 'It shouts at me': fault('report', f'their words went as {p.to("report")[-1].get("note")}')
     p.press('Hide it')
-    if 'You reported this' not in p.words(): fault('report', '"Hide it" did not hide it')
+    if 'Hidden after your report' not in p.words(): fault('report', '"Hide it" did not hide it')
     # No connection: they are told, the harmful one is hidden all the same, and it can be sent again.
-    p.page.get_by_role('button', name='Show it again').click()
+    p.page.get_by_role('button', name='Show again').click()
     p.report = False
     report_from(p, 'aiapp002')
     n = len(p.to('report'))
@@ -502,6 +513,7 @@ def part_blocked(browser):
     if p.read('app:aiapp001') != page: fault('blocked', 'the app was changed all the same')
     f = p.enter('aiapp001')
     p.tap(f, '#claude')
+    send(p, 'blocked')
     p.page.wait_for_timeout(300)
     looks('an app’s own question', p.sheet())
     p.press('Carry on with this app')
@@ -627,8 +639,8 @@ def part_mine(browser):
     d = lambda n: time.strftime('%-d %B', time.localtime((NOW - n * DAY - 1000) / 1000))
     want = {
         'waterap1': ('Water', 'Drink enough, one tap a cup', '', f'Added {d(9)}. Can use what you save in it.'),
-        'chgapp01': ('Workout Log', 'Log every set, beat last time', 'AI-made', f'Made {d(1)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
-        'aiapp001': ('Plant Diary', 'What needs water today', 'AI-made', f'Hidden, because you reported it. Made {d(2)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
+        'chgapp01': ('Workout Log', 'Log every set, beat last time', '', f'Added {d(1)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
+        'aiapp001': ('Plant Diary', 'What needs water today', '', f'Hidden, because you reported it. Added {d(2)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
     }
     for id, w in want.items():
         got = tuple(by[id][k] for k in ('name', 'line', 'ai', 'small'))
@@ -856,6 +868,9 @@ def screens(browser, size, dark, show=False):
     p.press('Yes, for this app')
     f.evaluate("() => { host.ai('What should I get my gran?'); }")
     p.page.wait_for_timeout(500)
+    yield p, 'what is about to be sent'
+    p.press('Send')
+    p.page.wait_for_timeout(300)
     yield p, 'blocked, over an app'
     p.press('Carry on with this app')
     p.page.locator('.hb-change').click()
@@ -965,9 +980,10 @@ def part_iphone(browser):
         p.page.wait_for_timeout(300)
         if ('Daily reminder' in p.sheet()) != want: fault('iphone', f'{"our own app" if want else "an app the AI changed"}: asking for a reminder gave "{p.sheet()[:40]}"')
         if want: p.press('Close')
-    if p.page.locator('.hb-id .sh-ai').count() != 1: fault('iphone', 'the mark is not on in the iPhone app')
+    if p.page.locator('.sh-ai').count(): fault('iphone', 'the bar says who made it')
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
+    if p.page.locator('.k-sheet .sh-ai').count() != 1: fault('iphone', 'the line in the menu is not on in the iPhone app')
     for w in ('Daily reminder', 'How your apps are kept safe', 'Report this app', 'Remove this app'):
         if w not in p.sheet(): fault('iphone', f'our own menu has no "{w}"')
     p.done('iphone')

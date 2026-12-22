@@ -22,8 +22,8 @@ export type Product = {
   monthly: string; // the same by the month, as the shop writes it, or '' when it does not say
   free: Span | null; // free days first: only when the shop says that this person can have them
 };
-/** What is on the shelf. `facts`: the law where this buyer's shop is asks for the block of key facts beside the button. */
-export type Goods = { year?: Product; month?: Product; facts: boolean };
+/** What is on the shelf. Which country's shop it is nobody asks: the block of key facts is there for every buyer (22 December 2026). */
+export type Goods = { year?: Product; month?: Product };
 /** How a try at buying ended. 'wait': somebody has to approve it first (a parent). 'shut': this phone may not buy. */
 export type Bought = 'yes' | 'no' | 'wait' | 'away' | 'shut' | 'odd' | 'failed';
 
@@ -83,7 +83,6 @@ export type Plugin = {
   configure(o: { apiKey: string; diagnosticsEnabled: boolean; deviceIdentifierCollectionMode: string }): Promise<void>;
   getProducts(o: { productIdentifiers: string[] }): Promise<{ products: Item[] }>;
   checkTrialOrIntroductoryPriceEligibility(o: { productIdentifiers: string[] }): Promise<Record<string, { status: number }>>;
-  getStorefront(): Promise<{ countryCode: string }>;
   purchaseStoreProduct(o: { product: Item }): Promise<{ customerInfo: Customer }>;
   restorePurchases(): Promise<{ customerInfo: Customer }>;
   getCustomerInfo(): Promise<{ customerInfo: Customer }>;
@@ -109,7 +108,8 @@ export function freeOf(item: Item, status: number | undefined): Span | null {
   return i && unit && i.price === 0 && i.periodNumberOfUnits > 0 && status === 2 ? { n: i.periodNumberOfUnits, unit } : null;
 }
 
-/** What the shop says about this person, as our own few facts (PlanState in plan.ts). Of two plans, the one that runs longest. */
+/** What the shop says about this person, as our own few facts (PlanState in plan.ts). Yearly ranks above Monthly: while a year still
+ *  runs it is the plan, whatever else was bought; else the one that runs longest. */
 export function stateOf(c: Customer): PlanState {
   const seen = time(c.requestDate);
   let best: PlanState = { ...FREE, seen };
@@ -132,7 +132,7 @@ export function stateOf(c: Customer): PlanState {
       seen,
     };
     const end = (x: PlanState): number => (x.tier === 'free' || x.refunded ? 0 : Math.max(x.until || 0, x.grace || 0));
-    if (best.tier === 'free' || end(it) > end(best)) best = it;
+    if (best.tier === 'free' || (end(best) <= seen && end(it) > end(best))) best = it;
   }
   return best;
 }
@@ -178,14 +178,11 @@ function apple(tell: (s: PlanState) => void): Shop {
       try {
         const { p } = await plugin();
         const productIdentifiers = [PRODUCT.year, PRODUCT.month];
-        const [{ products }, may, where] = await Promise.all([
+        const [{ products }, may] = await Promise.all([
           p.getProducts({ productIdentifiers }),
           p.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers }).catch(() => ({}) as Record<string, { status: number }>),
-          p.getStorefront().catch(() => ({ countryCode: '' })),
         ]);
-        // The only place anything asks which country's shop this is, and all it decides: whether the block of key facts, which
-        // the law in the United Kingdom asks for beside the button, is shown (row 6.6). Everything else is the same for everyone.
-        const out: Goods = { facts: /^GBR?$/.test(where.countryCode) };
+        const out: Goods = {};
         for (const plan of ['year', 'month'] as const) {
           const it = products.find((x) => x.identifier === PRODUCT[plan]);
           const every = spanOf(it?.subscriptionPeriod);
@@ -265,7 +262,6 @@ function pretendGoods(): Goods | null {
   return {
     year: { plan: 'year', price: year, amount: 39.99, money, every: { n: 1, unit: 'year' }, monthly: a, free: says('nofree') || getPlan().tier !== 'free' ? null : { n: 3, unit: 'day' } },
     month: { plan: 'month', price: month, amount: 6.99, money, every: { n: 1, unit: 'month' }, monthly: month, free: null },
-    facts: !says('fr') && !says('us'),
   };
 }
 
@@ -377,6 +373,19 @@ export const firstCharge = (p: Product, from = Date.now()): number => from + (p.
 export const lastFree = (ends: number): number => ends - 86_400_000;
 /** When we remind them: a day after the free days began (or a third of the way, where they are fewer than three). */
 export const remindAt = (began: number, ends: number): number => Math.min(began + 86_400_000, began + (ends - began) / 3);
+
+/**
+ * The moment every pay screen counts from (22 December 2026, row 6.2): one for the whole visit, so the day of the reminder, the last moment to
+ * cancel and the day of the charge are the same on each of them. It moves on after ten minutes, and as a new day begins.
+ */
+let from = 0;
+export function payNow(): number {
+  const t = Date.now();
+  if (t - from > 600_000 || t < from || new Date(t).getDate() !== new Date(from).getDate()) from = t;
+  return from;
+}
+/** "24 December, 17:28": a moment, for "Cancel before". `long` has the day of the week in it. */
+export const momentOf = (t: number, long = false): string => `${long ? dayOf(t) : dayOf(t).replace(/^[A-Z][a-z]+day /, '')}, ${new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`.replace(/, /, ',\u00a0');
 
 /** "Friday 25 December", with the year when it is not this one. The number and the month never part at the end of a line. */
 export const dayOf = (t: number, now = Date.now()): string => {

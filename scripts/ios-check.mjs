@@ -51,7 +51,7 @@ const NEVER = {
 const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
-const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
+const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
 const near = /\.(?:get|has|says|kept)\(["'`]([\w-]{1,20})["'`]|\[\?&\]([\w-]{1,20})=/g;
@@ -75,7 +75,7 @@ const HOSTS = [
 
 // Words and names of buying. While plans are off (PAY_LIVE in src/lib/plan.ts) the iPhone app holds none of it: a pay page that
 // is there and never shows is the hidden kind of thing Apple turns away (22 December 2026). PAYS is what leaves each piece out.
-const BUYING = ['Where did you find us?', 'Your plan', 'Restore purchases', 'try_end', 'pay_restore', 'pay_view', 'pay_buy', 'Your first app stays open', 'Keep it if you like it', 'It does not end your plan', 'free-tell'];
+const BUYING = ['Where did you find us?', 'Your plan', 'Restore purchases', 'try_end', 'pay_restore', 'pay_view', 'pay_buy', 'Your first app stays open', 'Keep it if you like it', 'It does not end your plan', 'free-tell', 'Not quite right?', 'What is not right?', 'This fix is free', 'try_fix', 'have_it', 'We have this one ready', 'Make my own version', 'own-version', 'plan-keep', 'No plan needed'];
 const PLANS_ON = /export const PAY_LIVE = true;/.test(readFileSync(join(root, 'src/lib/plan.ts'), 'utf8'));
 // A web address for each mini app (row 3.6). While that is off (APP_LINKS in src/config.ts) the app holds none of it: not its words, nor
 // the name it is kept under, nor the three examples that the AI wrote.
@@ -277,13 +277,28 @@ async function thePages() {
   try {
     const { MODEL_IDS } = await web.ssrLoadModule('/src/lib/models.ts');
     const { ours } = await web.ssrLoadModule('/src/lib/host.ts');
+    const inApp = (await app.ssrLoadModule('/src/lib/host.ts')).forWhom;
     const raw = async (server, file) => String((await server.ssrLoadModule(`/${file}?raw`)).default);
     for (const id of MODEL_IDS) {
       const file = `kit/models/${id}.html`;
       const [a, b] = [readFileSync(join(root, file), 'utf8'), await raw(app, file)];
       if (/^MODEL:/m.test(b)) problems.push(`${file} still says which apps it was measured against`);
+      // Row R60: here the baby app works out no centile, also once an extra has been put in it. tests/health.py, part growth, looks at the screens.
+      if (id === 'baby') {
+        const told = (page) => /<html\b[^>]* data-growth="plain"/.test(page);
+        if (!told(inApp(b)) || !told(inApp(b.replace('</body>', '<p>An extra</p></body>')))) problems.push(`${file} would show a growth centile in this app (forWhom in src/lib/host.ts)`);
+        const left = /centile|lines>|<lines|0\.3487|-2\.054|who-growth|growth charts are|girl or a boy/i.exec(b);
+        if (left) problems.push(`${file} still holds what it takes to work out a growth centile, "${left[0]}" (withoutLines in vite.config.ts)`);
+        if (!/centile/.test(a) || !/\/\*lines>\*\/[\s\S]*?\/\*<lines\*\//.test(a)) problems.push(`${file} has lost its growth charts, or the marks round them, on the web link`);
+      }
+      // Row R13: no fertile day is guessed here. A test somebody took is theirs to log.
+      if (id === 'periods') {
+        const left = /fertile|lines>|<lines|ovulation(?! (?:test|and pregnancy test))/i.exec(b);
+        if (left) problems.push(`${file} still holds what it takes to guess a fertile day, "${left[0]}" (withoutLines in vite.config.ts)`);
+        if (!/Fertile window/.test(a) || !/\/\*lines>\*\//.test(a)) problems.push(`${file} has lost its fertile window, or the marks round it, on the web link`);
+      }
       if (!ours(b)) problems.push(`${file} is not known as ours in this app: run node scripts/ours.mjs and commit the list`);
-      if (a.replace(/\nMODEL:[^\n]*-->/, '\n-->').length - b.length > 160) problems.push(`${file} lost more than names on its way into this app`);
+      if (!['baby', 'periods'].includes(id) && a.replace(/\nMODEL:[^\n]*-->/, '\n-->').length - b.length > 160) problems.push(`${file} lost more than names on its way into this app`);
       for (const m of b.matchAll(/<script(?![^>]*\bjson)[^>]*>([\s\S]*?)<\/script>/gi)) try { parseAst(m[1]); } catch (e) { problems.push(`${file} no longer runs in this app: ${String(e.message).split('\n')[0]}`); }
     }
     const same = (what, a, b) => { try { if (bones(a) !== bones(b)) problems.push(`${what} is not the same code in this app: something went with its notes`); } catch (e) { problems.push(`${what} cannot be read: ${String(e.message).split('\n')[0]}`); } };
@@ -449,7 +464,6 @@ const KNOWN_WHY = {
   'src/lib/util.ts': /navigator\.(?:userAgent|platform)/, // the web link: how to put it on a home screen, iPhone or not
   'src/pieces/Brief.tsx': /countryCode/, // a town somebody typed is looked for in one country (the place's, not the person's)
   'supabase/functions/net/index.ts': /countryCode/, // the same
-  'src/lib/shop.ts': /storefront|countryCode/i, // the law in the United Kingdom asks for a block of key facts beside the button (row 6.6), and nothing else reads it
 };
 const LIVE = ['make', 'ai', 'net', 'keep', 'report', '_shared']; // the functions real people reach
 function theSame() {

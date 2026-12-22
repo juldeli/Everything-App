@@ -94,7 +94,7 @@ class Phone:
         # As if the questions about the AI had been answered long ago, and with one app in the library.
         self.page.goto(self.site.split('?')[0].replace('index.html', 'privacy.html'))
         code = 'app-ios' if ios else 'web-tester'
-        jobs = [['settings', {'invite': code, 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult' if ios else ''}], *N.YES, ['ai-last', {'code': code, 'ok': True}],
+        jobs = [['settings', {'invite': code, 'seen': True, 'help': 'no', 'share': 'no', 'track': False, 'sound': False, 'age': 'adult' if ios else ''}], *N.YES, ['ai-last', {'code': code, 'ok': True}],
                 ['tools', [N.tool('oldapp1', 'Words'), *tools]], ['app:oldapp1', N.app('<h1>Words</h1>' + '<p>A line of it, so that it is as long as a real one.</p>' * 14, '', 'Words')], *pages]
         self.page.evaluate(N.STORE, jobs)
         if ios:

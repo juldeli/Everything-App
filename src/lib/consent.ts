@@ -19,6 +19,10 @@ import { silent, track } from './track';
 // 0.14.0 asked again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
 const KEY = STORE ? 'ai-ok-3' : 'ai-ok-2';
 
+// A yes to look-ups alone, in the App Store version (22 December 2026). They go to our own server and never to Claude, so they have a short
+// question of their own (ui/consent.tsx). It never counts as a yes to Claude; a yes to Claude, whose question names look-ups, covers them.
+const LOOK_KEY = 'look-ok';
+
 let waiting: ((ok: boolean) => void)[] = [];
 const subs = new Set<() => void>();
 const tell = (): void => subs.forEach((f) => f());
@@ -26,6 +30,9 @@ const listen = (f: () => void): (() => void) => (subs.add(f), () => void subs.de
 
 /** Whether they have said yes to the AI. In the App Store version that takes a yes to the terms as well (terms.ts). */
 export const aiAgreed = (): boolean => read<boolean>(KEY, false) === true && (!STORE || termsOk());
+
+/** Whether what an app looks up may go to our server. */
+const lookAgreed = (): boolean => aiAgreed() || (STORE && read<boolean>(LOOK_KEY, false) === true);
 
 /** The question itself, and its answer. */
 function ask(): Promise<boolean> {
@@ -55,7 +62,7 @@ export const tappedIn = (): void => void (lastTap = Date.now());
  *  the app opens without; whatever is looked up after that asks again. So does a tap in the app: "Tap to try again" did nothing
  *  for those ten seconds. */
 export function agreeToLook(): Promise<boolean> {
-  if (STORE && openApp() && !silent() && !aiAgreed()) return askOver(true);
+  if (STORE) return silent() ? Promise.resolve(false) : lookAgreed() ? Promise.resolve(true) : openApp() ? askOver(true) : askLook();
   if (!aiAgreed() && Date.now() - saidNo < 10_000 && lastTap <= saidNo) return Promise.resolve(false);
   return agreeToAi();
 }
@@ -74,6 +81,29 @@ export function answerAi(ok: boolean): void {
 
 /** Whether the question is showing now. */
 export const useAskingAi = (): boolean => useSyncExternalStore(listen, () => waiting.length > 0);
+
+let looking: ((ok: boolean) => void)[] = [];
+function askLook(): Promise<boolean> {
+  return new Promise((res) => {
+    looking.push(res);
+    if (looking.length === 1) tell();
+  });
+}
+/** The answer to the short question about look-ups. A no is not kept. */
+export function answerLook(ok: boolean): void {
+  if (ok) write(LOOK_KEY, true);
+  const all = looking;
+  looking = [];
+  tell();
+  all.forEach((f) => f(ok));
+}
+export const useAskingLook = (): boolean => useSyncExternalStore(listen, () => looking.length > 0);
+/** "Look-ups" under You, there while "AI permission" is off: that is the yes that covers both. */
+export function setLookPermission(on: boolean): void {
+  if (on) void askLook();
+  else write(LOOK_KEY, false);
+}
+export const useLookPermission = (): boolean => useStore<boolean>(LOOK_KEY, false) === true;
 
 /* ---------- the switch under You ---------- */
 
@@ -138,7 +168,7 @@ export function reviewNeed(): void {
   if (!n) return;
   need = null;
   tell();
-  void ask().then((ok) => {
+  void (n.look ? askLook() : ask()).then((ok) => {
     if (!ok) closed = { app: n.app, at: Date.now() };
     n.tell.forEach((f) => f(ok));
   });

@@ -1,30 +1,38 @@
-// The door to three first screens on trial (orders F, 22 December 2026, Julian: "we need more context from them originally").
-//   ?first=a   Say it, then tap: one open question, then three apps fitted to the answer.
-//   ?first=b   Finish the sentence: "I want an app that…", six endings, room to add something about yourself.
-//   ?first=c   The control: the promise, the box and four starts with a picture of what each makes.
-//   ?first=0   back to the screen everyone gets.
-//   ?from=calories (with one of the three)   came from a video about that: its app is shown first, in the video's own words.
-// Kept for the tab only. Nothing of them is downloaded until one is asked for, so the screen people get today is exactly
-// what it was, and the iPhone app has none of this in it: not the switch (LINK is null there, src/config.ts), nor the
-// screens, their words or their films (python3 tests/first.py iphone). To make one of them the first screen for everybody,
-// have firstOn answer its letter and load Screen always.
+// The door to the two landing screens on trial (22 December 2026, Julian: "shapes coming out and then reforming"; they take the place of
+// the three first screens called a, b and c, which he turned down the same day).
+//   ?land=1   shape: each app folds into a thing of its own, which twists into the next one's and unfolds
+//   ?land=2   liquid: the app breaks into drops that run together and settle as the next
+//   ?land=3   shards: its cards and buttons lift off, spin and land as the next one's
+//   ?land=0   back to the screen everyone gets.
+//   ?from=calories (with one of them)   came from a video about that: the question then opens with the video's own words.
+// The first screen (screens/Land.tsx) shows the apps, with one line and one button; the button opens the question (screens/First.tsx).
+// Kept for the tab only. Nothing of them is downloaded until one is asked for, so the screen people get today is exactly what it was,
+// and the iPhone app has none of this in it: not the switch (LINK is null there, src/config.ts), nor the screens, their words or their
+// pictures (python3 tests/first.py iphone). To make one of them the first screen for everybody, have landOn answer its number and load
+// Landing always.
 import { createElement, lazy, Suspense, type ReactElement } from 'react';
-import { LINK } from '../config';
+import { LINK, NATIVE } from '../config';
 import { feels } from './feel';
 
-export type Version = 'a' | 'b' | 'c';
+export type Style = '1' | '2' | '3';
 
-/** Which of the three is on, or '' for the screen everyone gets. */
-export const firstOn = (): '' | Version => (LINK?.kept('first', 'first', ['a', 'b', 'c'], '0') || (feels('first') ? 'a' : '')) as '' | Version;
+/** Which way of changing from app to app is on, or '' for the screen everyone gets. */
+export const landOn = (): '' | Style => (LINK?.kept('land', 'land', ['1', '2', '3'], '0') || '') as '' | Style;
+/** One of the first screens on trial is on: the landing screens, or the question alone with a feel of its own (?feel=first). */
+export const firstOn = (): boolean => !NATIVE && (!!landOn() || feels('first'));
 /** The kind of app the video that sent them was about ('' if none). */
 export const sentBy = (): string => (LINK?.says('from') || '').toLowerCase();
 
 // Written out in full, not as NATIVE or LINK: only then does the iPhone build drop the line and never go looking for the file.
-const Screen = import.meta.env.VITE_NATIVE === '1' ? null : lazy(() => import('../screens/First'));
-/** One of the three, when a link asks for it; otherwise null, and today's screen is shown. */
+const Landing = import.meta.env.VITE_NATIVE === '1' ? null : lazy(() => import('../screens/Land'));
+const Question = import.meta.env.VITE_NATIVE === '1' ? null : lazy(() => import('../screens/First'));
+/** The first screen on trial, when a link asks for one; otherwise null, and today's screen is shown. */
 export function firstScreen(): ReactElement | null {
-  const v = firstOn();
-  return v && Screen ? createElement(Suspense, { fallback: createElement('div', { className: 'scr' }) }, createElement(Screen, { v, from: sentBy() })) : null;
+  if (!Landing || !Question || !firstOn()) return null;
+  const style = landOn();
+  // The question with a feel of its own is a page of its own: it is never put behind the landing screen.
+  const page = style && !feels('first') ? createElement(Landing, { style, from: sentBy() }) : createElement(Question, { from: sentBy() });
+  return createElement(Suspense, { fallback: createElement('div', { className: 'scr' }) }, page);
 }
 
 // ---------- What they say travels to the build ----------

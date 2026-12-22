@@ -18,7 +18,8 @@ import { keep, withoutName } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
 import { go, type Route, useSettled } from '../lib/router';
 import { removeTool, saveTool, useTools } from '../lib/tools';
-import { useTry } from '../lib/try';
+import { fixStep, useFreeFix, useTry } from '../lib/try';
+import { PAYS } from '../lib/plan';
 import { getSettings, ownName, track } from '../lib/track';
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { modelIdOf, tourOf } from '../lib/tour';
@@ -28,7 +29,8 @@ import { CareWords } from './Builder';
 import { dropReveal, type Handed, takeReveal, useCalmFrame } from './Journey';
 import { drawBall } from '../ui/keepy';
 import { useWhole } from '../ui/whole';
-import { AiMade } from '../pieces/AiMade';
+import { AiMade, useAiMade } from '../pieces/AiMade';
+import { LeftNote } from '../pieces/Left';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
 import { Lockable } from './Locked';
 import { SafeWords } from './Safe';
@@ -42,6 +44,9 @@ import { AI_DEF } from '../recipe/plan';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { Blob, I, IconBtn, Sheet, Slab, Switch, TextSheet, toast } from '../ui/kit';
+
+// "Not quite right?" on the strip (orders B, 21 December 2026). Only where there are plans: the iPhone app holds none of it while they are off.
+if (PAYS) void import('../freefix.css');
 
 // The app's own side margin, so Home lines up with the left edge of the app's name: a kit page says it by its density
 // (airy is 20), and a written page usually sets --side or a 20px edge itself; 16 otherwise.
@@ -63,6 +68,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
 }
 
 function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
+  const made = useAiMade(tool);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [fix, setFix] = useState(false);
@@ -196,6 +202,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
               <LineIcon name="flag" size={22} /> Report this tool
             </Slab>
           )}
+          <AiMade on={made} />
           <Slab
             size="lg"
             sound="back"
@@ -774,6 +781,7 @@ function pictureOf(id: string, html: string): string {
 }
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
 function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish: string; fresh?: boolean; onReport?: () => void }) {
+  const made = useAiMade(tool);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   // Back from "Not now" to a change, or from the numbers to call: the box is open again with their words in it (22 December 2026).
@@ -807,6 +815,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const sheetsOpen = useRef(false);
   // Nor over the sheets the app opens (AppFrame.tsx): what is being pasted in, or the photo being chosen, would be lost with the screen.
   const saved = useTry(tool.id, toolCount, () => sheetsOpen.current || !!document.querySelector('.k-sheet'), toast);
+  // While they try it, the strip asks whether it is right, and one fix is free (lib/try.ts).
+  const notRight = useFreeFix(tool.id);
   sheetsOpen.current = menu || sure || change || partsOpen || report || remind || safe || !!reveal || !!rv;
   // The sheets around the app (change, the menu, ideas, report) are Everything's own, in black and white (0.19). The bar
   // above it wears the app's own background and text colour, so it reads as the top of their app rather than a strip laid
@@ -919,7 +929,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         {STORE ? (
           <span className="hb-id">
             <span className="hb-name" ref={nameRef}>{tool.name}</span>
-            <AiMade tool={tool} />
           </span>
         ) : (
           <span className="hb-name" ref={nameRef}>{tool.name}</span>
@@ -927,8 +936,26 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
           {!shut && (canAsk || parts.length > 0) && (
             // "Customise": the word for reshaping the app, chosen over Change and Improve (Julian, 16 December).
-            <button type="button" className="hb-change" onClick={() => (parts.length ? setPartsOpen(true) : setChange(true))}>
-              Customise
+            // While they try their first app the same place says "Not quite right?" (orders B): as large, so nothing moves as it comes or goes.
+            // One of our own has no AI in the App Store version: there it opens its parts, which cost nothing, and the fix is not used.
+            <button
+              type="button"
+              className={cx('hb-change', PAYS && notRight && 'ff')}
+              onClick={() => {
+                if (PAYS && notRight && canAsk) return fixStep('open'), setChange(true);
+                parts.length ? setPartsOpen(true) : setChange(true);
+              }}
+            >
+              {PAYS && notRight ? (
+                <>
+                  <span className="ff-room" aria-hidden="true">
+                    Customise
+                  </span>
+                  <span className="ff-say">Not quite right?</span>
+                </>
+              ) : (
+                'Customise'
+              )}
             </button>
           )}
           <button
@@ -994,6 +1021,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
       )}
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
         <div className={cx('t-menu', STORE && 'sh-menu sh-wrap')}>
+          {STORE && <LeftNote id={tool.id} />}
           {items.filter((it) => STORE || it.label !== 'Settings').map((it) => (
             <Slab
               key={it.id}
@@ -1061,6 +1089,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           >
             <LineIcon name="flag" size={22} /> Report this app
           </Slab>
+          <AiMade on={made} />
           <Slab
             size="lg"
             sound="back"
@@ -1086,12 +1115,13 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         onClose={() => setChange(false)}
         onSave={(text) => {
           setChange(false);
+          if (PAYS && notRight) fixStep('sent');
           holdAsk(tool.id, text);
           go('make', { edit: tool.id, k: uid() });
         }}
-        title="What should change?"
+        title={PAYS && notRight ? 'What is not right?' : 'What should change?'}
         initial={kept}
-        placeholder="Say it in your own words. For example: make it brighter, add a weekly chart, let me sort by date."
+        placeholder={PAYS && notRight ? 'Say what is wrong in your own words, all of it at once. This fix is free.' : 'Say it in your own words. For example: make it brighter, add a weekly chart, let me sort by date.'}
         maxLength={600}
         multiline
         cta={STORE || isPlan(stored) ? 'Change it' : 'Rewrite it'}
@@ -1104,7 +1134,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
             : 'This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change.'
         }
         extra={
-          ideas.length > 0 || prevHtml(tool.id) ? (
+          !(PAYS && notRight) && (ideas.length > 0 || prevHtml(tool.id)) ? (
             <div className="ap-idealist">
               {ideas.length > 0 && <p className="ap-ideas-h">Or tap an idea</p>}
               {(prevHtml(tool.id) ? ideas.slice(0, 2) : ideas).map((x, i) => (

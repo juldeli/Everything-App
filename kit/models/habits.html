@@ -296,7 +296,10 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-heat i.p { background: color-mix(in srgb, var(--hc) 42%, var(--surface)); }
 .hb-heat i.s { background: transparent; box-shadow: inset 0 0 0 1px var(--fill2); }
 .hb-wk { margin: 0 var(--side); padding: 14px 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
-.hb-wk .row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 32px); align-items: center; gap: 4px; padding: 6px 0; }
+/* a habit's name has a line of its own above its seven squares: beside them it had 25 points left on a small iPhone (22 December 2026) */
+.hb-wk .row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; gap: 4px; padding: 10px 0; }
+.hb-wk .row > .nm { grid-column: 1 / -1; margin-bottom: 4px; }
+.hb-wk .row.head > :first-child { display: none; }
 .hb-wk .row + .row { border-top: .5px solid var(--line); }
 .hb-wk .row.head { padding-top: 0; }
 .hb-wk .row.head span { font: 600 11px/14px var(--ui-font); color: var(--ink3); text-align: center; }
@@ -305,13 +308,13 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-wk .nm i { width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--hc-soft); color: var(--hc); }
 .hb-wk .nm i svg.ui-i { width: 15px; height: 15px; }
 .hb-wk .nm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hb-wk button.c { width: 30px; height: 30px; border-radius: 9px; justify-self: center; display: grid; place-items: center; background: var(--hc-faint); color: #fff; font: 700 11px/1 var(--ui-font); }
+.hb-wk button.c { width: 100%; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--hc-faint); color: #fff; font: 700 11px/1 var(--ui-font); }
 .hb-wk button.c svg.ui-i { width: 16px; height: 16px; stroke-width: 2.6; }
 .hb-wk button.c.d { background: var(--hd, var(--hc)); color: var(--hk, #fff); }
 .hb-wk button.c.p { background: color-mix(in srgb, var(--hc) 45%, var(--surface)); }
 .hb-wk button.c.z { background: var(--dots-ice); color: var(--dots-cold); }
 .hb-wk button.c.s { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fill2); color: var(--ink3); }
-.hb-wk span.c { width: 30px; height: 30px; justify-self: center; border-radius: 9px; box-shadow: inset 0 0 0 1.5px var(--fill); }
+.hb-wk span.c { width: 100%; height: 40px; border-radius: 11px; box-shadow: inset 0 0 0 1.5px var(--fill); }
 /* progress */
 .hb-pseg { margin: 18px var(--side) 0; }
 .hb-score { display: flex; align-items: center; gap: 18px; margin: 18px var(--side) 0; padding: 18px; border-radius: 24px; background: var(--surface); box-shadow: var(--lift); }
@@ -422,7 +425,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         <div class="hb-oseg"><div class="ui-seg" data-panes="o-panes"><button type="button" class="on">20 weeks</button><button type="button">Last 7 days</button></div></div>
         <div id="o-panes">
           <div class="ui-pane"><div class="hb-list" id="o-cards" style="margin-top:16px"></div></div>
-          <div class="ui-pane" hidden><p class="hb-note" id="o-wk-say" style="padding:16px var(--side) 10px;margin:0;font:500 14px/19px var(--ui-font);color:var(--ink2)">Tap a square to fill in a day you missed.</p><div class="hb-wk" id="o-wk"></div></div>
+          <div class="ui-pane" hidden><p class="hb-note" id="o-wk-say" style="padding:16px var(--side) 10px;margin:0;font:500 14px/19px var(--ui-font);color:var(--ink2)">Tap a square to fill in a day you missed.</p><div class="hb-wk" id="o-wk"></div><div id="o-wk-none"></div></div>
         </div>
         <div class="hb-sec" id="o-arch-sec" hidden><div class="hb-sechead"><h2>Archived</h2><span id="o-arch-n"></span></div><div class="ui-list" id="o-arch" style="margin:0 var(--side);border-radius:22px;box-shadow:var(--lift);overflow:hidden"></div></div>
       </div>
@@ -594,7 +597,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
   var today = function () { return ymd(new Date()); };
   var money = function (n) { return '£' + (n >= 100 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(2)); };
-  var num = function (v) { return Math.round(v * 10) / 10 === Math.round(v) ? String(Math.round(v)) : (Math.round(v * 10) / 10).toLocaleString('en-GB'); };
+  var num = function (v) { return (Math.round(v * 10) / 10).toLocaleString('en-GB'); }; // 8,000 steps, as the calorie app writes them
   var ICONS = ['book', 'walk', 'dumbbell', 'leaf', 'drop', 'bed', 'pen', 'pill', 'heart', 'sun', 'nosmoke', 'glass', 'phone', 'target', 'moon', 'flame', 'clock', 'timer', 'music', 'cup', 'fork', 'cart', 'wallet', 'people'];
   var COLORS = ['#1f9d6b', '#3b7bf0', '#8a63f2', '#e5508a', '#f27a2b', '#d99a00', '#0fa3b5', '#e5484d'];
   var PARTS = [['morning', 'Morning', 'sun'], ['afternoon', 'Afternoon', 'clock'], ['evening', 'Evening', 'moon'], ['any', 'Any time', 'repeat']];
@@ -822,7 +825,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     else if (h.freq === 'weekly') sub = weekCount(h, wkStart(k)) + ' of ' + h.n + ' this week';
     else sub = freqText(h);
     var fl = st ? '<span style="display:inline-flex;align-items:center;gap:3px;flex:none">' + icon('flame') + '<b>' + st + '</b></span><span>&nbsp;·&nbsp;</span>' : '';
-    var lab = sk ? 'Unskip ' + h.name : dn && done(h, k) ? (h.type === 'check' ? 'Untick ' + h.name : 'Change ' + h.name) : h.type === 'count' ? 'Add ' + num(stepOf(h)) + ' ' + unitOf(h) : h.type === 'time' ? 'Start the timer for ' + h.name : 'Tick off ' + h.name;
+    var lab = sk ? 'Unskip ' + h.name : dn && done(h, k) ? (h.type === 'check' ? 'Untick ' + h.name : 'Change ' + h.name) : h.type === 'count' ? 'Add ' + num(stepOf(h)) + ' ' + (stepOf(h) === 1 ? unitOf(h).replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^aeiou])ies$/, '$1y').replace(/([^s])s$/, '$1') : unitOf(h)) : h.type === 'time' ? 'Start the timer for ' + h.name : 'Tick off ' + h.name;
     return '<div class="hb-it' + (dn ? ' done' : '') + (sk ? ' skip' : '') + '" data-h="' + h.id + '" style="' + tone(h) + '"><button class="hb-tr" type="button" data-log="' + h.id + '"><span class="fill" style="width:' + (dn ? 100 : f * 100).toFixed(1) + '%"></span>' + hbIc(h) + '<span class="tx"><span class="nm">' + esc(h.name) + '</span><small>' + fl + '<span>' + sub + '</span></small></span></button><button class="hb-act" type="button" data-act="' + h.id + '" aria-label="' + esc(lab) + '">' + actHTML(h, k) + '</button></div>';
   }
   function renderHome() {
@@ -903,7 +906,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     $('#quits').innerHTML = qs.map(function (h) {
       var n = daysFree(h), m = milestone(n), sv = saved(h);
       return '<button class="hb-quit" type="button" data-q="' + h.id + '" style="' + tone(h) + '"><span style="display:flex;align-items:center;gap:12px">' + hbIc(h) + '<span style="min-width:0;flex:1"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sub">Next: ' + esc(nextText(m)) + '</span></span></span><span class="hb-qn"><b>' + n + '</b><span>' + (n === 1 ? 'day' : 'days') + ' free</span>' + (sv ? '<em>' + money(sv) + ' saved</em>' : '') + '</span>' +
-        '<span class="hb-medals">' + MS.slice(0, 7).map(function (x) { var got = n >= x; return '<span class="hb-medal' + (got ? ' got' : '') + (x === m.next ? ' next' : '') + '">' + medal(h.color || COLORS[0], medalText(msShort(x), got), got) + '</span>'; }).join('') + '</span></button>';
+        '<span class="hb-medals">' + MS.slice(0, 7).map(function (x) { var got = Math.max(n, bestRun(h)) >= x; return '<span class="hb-medal' + (got ? ' got' : '') + (!got && x === m.next ? ' next' : '') + '">' + medal(h.color || COLORS[0], medalText(msShort(x), got), got) + '</span>'; }).join('') + '</span></button>';
     }).join('');
     $$('#quits [data-q]').forEach(function (b) { b.onclick = function () { openQuit(b.getAttribute('data-q')); }; });
   }
@@ -911,7 +914,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   /* ---------- your habits ---------- */
   function renderOver() {
     var bs = builds(), arch = S.habits.filter(function (h) { return h.archived; }), t = today();
-    $('#o-sub').textContent = plural(bs.length, 'habit') + (quits().length && UI.on('quit') ? ', ' + plural(quits().length, 'thing') + ' quit' : '');
+    $('#o-sub').textContent = [bs.length ? plural(bs.length, 'habit') : '', quits().length && UI.on('quit') ? plural(quits().length, 'thing') + ' quit' : ''].filter(Boolean).join(', ');
     $('#o-cards').innerHTML = bs.length ? bs.map(function (h) {
       var st = streak(h), r = Math.round(rate(h, add(t, -29), t) * 100);
       return '<button class="hb-card" type="button" data-open="' + h.id + '" style="' + tone(h) + '"><span style="display:flex;align-items:center;gap:12px">' + hbIc(h) + '<span style="min-width:0;flex:1"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sub">' + (st ? icon('flame') + '<b>' + st + '</b>&nbsp;· ' : '') + esc(freqText(h)) + (goalText(h) ? ', ' + esc(goalText(h)) : '') + '</span></span><span class="hb-pct" style="font:700 15px/20px var(--ui-font);color:color-mix(in oklab, var(--hc) 66%, var(--ink));font-variant-numeric:tabular-nums">' + r + '%</span></span>' + heat(h, 20) + '</button>';
@@ -920,6 +923,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     $$('#o-cards [data-q]').forEach(function (b) { b.onclick = function () { openQuit(b.getAttribute('data-q')); }; });
     // the last seven days as a grid, to fill in
     var days = []; for (var i = 6; i >= 0; i--) days.push(add(t, -i));
+    $('#o-wk').hidden = $('#o-wk-say').hidden = !bs.length; $('#o-wk-none').innerHTML = bs.length ? '' : '<div class="hb-none">' + restArt() + '<b>No habits yet</b><p>Add one with the plus.</p></div>';
     $('#o-wk').innerHTML = bs.length ? '<div class="row head"><span></span>' + days.map(function (k) { return '<span class="' + (k === t ? 't' : '') + '">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'][wd(k) - 1] + '<br>' + parse(k).getDate() + '</span>'; }).join('') + '</div>' +
       bs.map(function (h) {
         var rr = run(h);
@@ -1016,10 +1020,10 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     $('#q-clock').textContent = 'and ' + plural(hrs, 'hour') + ', ' + plural(mins, 'minute');
     requestAnimationFrame(function () { $('#q-bar').style.width = Math.round(m.frac * 100) + '%'; });
     $('#q-ms').textContent = 'Next: ' + nextText(m);
-    var sv = saved(h);
+    var sv = saved(h), best = Math.max(n, bestRun(h));
     $('#q-figs').innerHTML = [[sv ? money(sv) : bestRun(h), sv ? 'Saved' : 'Best run'], [urges.length, 'Urges beaten'], [slips.length, slips.length === 1 ? 'Slip' : 'Slips']].map(function (f) { return '<div class="hb-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
-    $('#q-ms-n').textContent = MS.filter(function (x) { return x <= n; }).length + ' of ' + MS.length;
-    $('#q-medals').innerHTML = MS.map(function (x) { var got = n >= x, next = x === m.next; return '<span class="hb-medal' + (got ? ' got' : '') + (next ? ' next' : '') + '">' + medal(h.color || COLORS[0], medalText(msShort(x), got), got) + '<span>' + msName(x) + '</span></span>'; }).join('');
+    $('#q-ms-n').textContent = MS.filter(function (x) { return x <= best; }).length + ' of ' + MS.length; // a slip starts the count again and takes no medal back (22 December 2026)
+    $('#q-medals').innerHTML = MS.map(function (x) { var got = best >= x, next = !got && x === m.next; return '<span class="hb-medal' + (got ? ' got' : '') + (next ? ' next' : '') + '">' + medal(h.color || COLORS[0], medalText(msShort(x), got), got) + '<span>' + msName(x) + '</span></span>'; }).join('');
     var slipDays = {}; slips.forEach(function (s) { slipDays[ymd(new Date(s))] = 1; });
     var startK = ymd(new Date(h.since)), t = today();
     UI.calendar($('#q-cal'), { month: h._month || new Date(), mark: function (k) { return slipDays[k] ? 'slip' : k >= startK && k <= t ? 'free' : ''; } });

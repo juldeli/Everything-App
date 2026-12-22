@@ -726,6 +726,7 @@ def w6_cameralater(k):
     until(lambda: w.has('Add a photo'), 6000)
     with w.page.expect_file_chooser(timeout=15000): w.tap('Take a photo', wait=100)
     w.page.evaluate('window.__may = false')  # "Don't Allow", on the phone's own question: its camera screen stays black, and they close it
+    w.page.evaluate("document.querySelector('input[capture]').dispatchEvent(new Event('cancel', { bubbles: true }))")
     w.wait(900)
     opened = []
     w.page.on('filechooser', lambda c: opened.append(1))

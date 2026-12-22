@@ -156,7 +156,7 @@ a video maker: mr beast, mrbeast, ksi, logan paul`;
 /** Names that are also everyday words: they count only where the words round them say an app is meant ("like Calm"). */
 const EVERYDAY = `
 a meditation app: calm, balance
-a period tracker: flo, clue
+a period tracker: clue
 a fasting timer: zero, window
 a sleep log: rise, pillow
 a focus timer: forest, flora
@@ -179,7 +179,7 @@ a football club: chelsea, everton, celtic, liverpool, spurs, villa, rangers`;
  */
 const BOTH = `
 a meditation app: headspace
-a period tracker: natural cycles
+a period tracker: natural cycles, flo
 an adventure game: zelda
 a running log: map my run
 a mood diary: daily bean
@@ -298,6 +298,10 @@ export function takeOut(text: string, names: Named[]): string {
 }
 /** Whether any of these names is still in the words. */
 export const stillIn = (text: string, names: Named[]): boolean => names.some((n) => has(text, n.name));
+
+/** Old games that belong to nobody, under their plain names: never somebody's name, whatever the read says (row R47). */
+const PUBLIC = new Set('chess|draughts|checkers|patience|solitaire|sudoku|snake|noughts and crosses|tic tac toe|pairs|snap|hangman|dominoes|backgammon|ludo|snakes and ladders|crossword|crosswords|word search|wordsearch|i spy|charades|bingo|marbles|hopscotch|dots and boxes|go fish|old maid|happy families|rummy|hearts|spades|bridge|whist|cribbage|mancala|nine mens morris|rock paper scissors|hide and seek|simon says'.split('|'));
+export const isPublicGame = (name: string): boolean => PUBLIC.has(name.toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z]+/g, ' ').replace(/^(?:an? |the )?(?:game of )?/, '').replace(/ game $| game$/, '').trim());
 
 /** A list of names as an AI gave it, made safe: at most twelve, each really in the words they typed, and not a plain kind of app. */
 export function namesOf(v: unknown, typed: string): Named[] {

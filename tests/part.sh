@@ -17,8 +17,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws streaks escape sealed selftest health privacy ready native survive first consent sheets library pay plan planflow links feel feelb feelc fixwalks reviewer)
-CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first consent sheets library pay plan planflow links feel-chromium feel-webkit feelb feelc fixwalks reviewer-chromium reviewer-webkit)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 reviewer)
+CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 reviewer-chromium reviewer-webkit)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -66,6 +66,8 @@ case "$name" in
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
   # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
   laws) kit; python3 tests/laws.py ;;
+  # What a fresh look found in calories, habits and meals (22 December), the apps opened as people have them: photos, long names, empty.
+  crit) built; kit; PORT=8811 python3 tests/crit.py $engine ;;
   # What brings people back (22 December): real taps from day to day in the eight apps that count days in a row, no app that opens on a
   # nought, every tab on day one, look-ups that bring nothing, and what the version before saved.
   streaks) kit; python3 tests/streaks.py ;;
@@ -87,10 +89,12 @@ case "$name" in
   # A build lives through a locked phone, another app, no signal and being switched off, and a full or silent server costs nobody their wish:
   # the real app against the real app writer, with a stand-in for the AI.
   survive) built; phone; PORT=8891 python3 tests/survive.py $engine ;;
-  # The first screens on trial (?first=a, b and c), and the one first screen of the App Store version whatever the server says: what they
-  # suggest and send, their words and films, the way to the ready-made apps, and that the iPhone app holds none of the three. "look", their
+  # The question on trial (behind ?land=1, 2 and 3), and the one first screen of the App Store version whatever the server says: what it
+  # suggests and sends, its words and films, the way to the ready-made apps, and that the iPhone app holds none of the screens on trial. "look", their
   # laws and pictures at three sizes, is a part of its own.
   first) built; phone; PORT=8816 python3 tests/first.py words iphone wish films ready one fitted --iphone="$IOS" ;;
+  # The first landing screen on trial: the four apps standing, the three ways one turns into the next, and what stops them.
+  landing) built; phone; PORT=9133 python3 tests/landing.py look turn button still island ;;
   # The App Store version's own screens: what we ask, say, switch off and delete; report, block, refuse and the list of mini apps; the
   # library's cards.
   consent) built; phone; PORT=8871 python3 tests/consent.py ;;
@@ -114,6 +118,12 @@ case "$name" in
   feel) built; phone; IOS="$IOS" PORT=8953 python3 tests/feel.py $engine ;;
   feelb) built; phone; PORT=8961 python3 tests/feelb.py --dist="$WEB" --iphone="$IOS" ;;
   feelc) built; phone; PORT=8971 python3 tests/feelc.py --dist="$WEB" --iphone="$IOS" ;;
+  fixwalks2) built; phone; DIST="$WEB" IOS="$IOS" PORT=9051 python3 tests/fixwalks2.py ;;
+  # Ready-made against made apps, the dates and words of the plans; then the one free fix (22 December 2026).
+  plans2) built; PORT=9111 python3 tests/plans2.py ;;
+  freefix) built; PORT=9112 python3 tests/freefix.py ;;
+  # Nothing leaves without saying so, and a report that can be undone (22 December 2026).
+  privacy2) built; phone; IOS="$IOS" PORT=9121 python3 tests/privacy2.py ;;
   # The iPhone app walked as Apple's reviewer walks it: what a machine can see of it, and a picture of every screen for a person to look at.
   # What a first reviewer stopped at, each measured (22 December 2026).
   fixwalks) built; phone; DIST="$WEB" IOS="$IOS" PORT=9041 python3 tests/fixwalks.py ;;

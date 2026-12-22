@@ -1206,7 +1206,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $$('#why [data-r]').forEach(function (b) { b.onclick = function () { openWhy(S.reasons.filter(function (r) { return r.id === b.getAttribute('data-r'); })[0]); }; });
     $('#why-new').onclick = function () { openWhy(null); };
   }
-  var canTalk = function () { return !!(host && typeof host.ai === 'function'); };
+  var canTalk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); }; // no box that asks an AI in the App Store version (lib/host.ts)
   function renderSupport(it) {
     var lines = helpFor(it).map(function (a) { return a.querySelector('.ui-row-title').textContent; });
     var rows = [];

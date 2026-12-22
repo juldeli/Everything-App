@@ -1,4 +1,4 @@
-// The Report button: anything the AI made can be reported, and Julian reads every report.
+// The Report button: anything the AI made can be reported, and we look at every report within 24 hours.
 //
 // Apple asks for this in apps where an AI makes things (App Review Guidelines 1.2, which since October 2026 names "AI
 // content creation apps"), and Anthropic asks for a way to report problems in apps young people use. A report goes to

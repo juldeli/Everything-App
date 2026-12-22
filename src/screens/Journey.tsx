@@ -5,6 +5,7 @@
 // theirs, not waiting. See supabase/functions/make.
 import { DESIGN, NATIVE, STORE } from '../config';
 import { PAYS, payOn } from '../lib/plan';
+import { ownVersion } from './HaveIt';
 import { write } from '../lib/store';
 import { FOUND_Q, foundAsk } from '../lib/found';
 import { aboutOf, askedParts, firstOn } from '../lib/first';
@@ -179,7 +180,7 @@ const LOST_AGAIN = ['network', 'busy', 'ai', 'server', 'unread']; // worth anoth
 function LookCard({ look, on, onPick }: { look: Look; on: boolean; onPick: () => void }) {
   const r = RADIUS[look.corner];
   return (
-    <button type="button" className={cx('jn-look', on && 'on')} onClick={onPick}>
+    <button type="button" className={cx('jn-look', on && 'on')} aria-label={`${look.name}. ${look.line}`} aria-pressed={on} onClick={onPick}>
       <span
         className="jn-mock"
         style={{
@@ -588,7 +589,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const keptWish = useRef(!!from?.told);
   const where = useRef('reading');
   // A ready-made app this one starts from (lib/models.ts): loading, ready, or not to be had (then it is written as usual).
-  const model = useRef<{ id: ModelId | ''; state: 'idle' | 'loading' | 'ready' | 'none'; html: string }>({ id: '', state: 'idle', html: '' });
+  // With "Make my own version" (HaveIt.tsx) there is none on purpose: they were shown it, and want one made for them.
+  const model = useRef<{ id: ModelId | ''; state: 'idle' | 'loading' | 'ready' | 'none'; html: string }>({ id: '', state: PAYS && ownVersion(wish) ? 'none' : 'idle', html: '' });
   // Its parts, when they asked for the kind in general (0.49, Julian, 16 December): "a flashcards app" starts plain and the
   // first question asks what else goes in, from what the ready-made one already has. A wish that names the app it is
   // modelled on ("make me a Quizlet") gets everything, so is not asked.
@@ -692,7 +694,9 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       hideWords(...Object.values(ans).map((a) => a.own), typeof look === 'string' ? look : '', named && ![brief.name, ...brief.alt].includes(named) ? named : '');
       passIn({ kind: 'ask', wish }, () => undefined)(ask.current.text);
       track('app_make', { stage: 'back', kind: 'journey' });
-      if (aiAgreed()) toast(`${named || brief.name || 'Your app'} is still being made`);
+      // Only of a step that really is under way, and never before the yes to the AI (22 December 2026): it stood above the question itself,
+      // and over an app whose making had just been said to have stopped.
+      if (aiAgreed() && [ask.current, design.current, code.current].some((r) => r.state === 'run' && r.sent)) toast(`${named || brief.name || 'Your app'} is still being made`);
       for (const r of [ask.current, design.current, code.current]) {
         const { state, sent, tries, t0: began } = r;
         if (state !== 'run' || !sent) continue;
@@ -725,10 +729,14 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   // Everything they have answered and everything that has come back, kept on this phone as it happens: a phone that is switched off
   // in the middle opens on it again (lib/hold.ts). It goes when the app is saved or this screen is left.
   const steps = [ask.current, design.current, code.current];
-  useEffect(() => {
-    if (ended.current) return;
+  const holdNow = () => {
     const [a, d, c] = steps.map((r): HeldStep => ({ ...r, text: r.state === 'done' || r.why === 'unopened' ? r.text : '', sent: r.state === 'run' ? r.sent : undefined }));
+    // Stopped for a reason that passes: whatever had not come is simply still to do, and nothing of it is under way.
+    if (ended.current) for (const s of [a, d, c]) if (s.state !== 'done') Object.assign(s, { text: '', state: 'idle', why: '', tries: 0, sent: undefined });
     holdBuild({ id: tid.current, k, wish, quiet, secs: Math.round((Date.now() - t0.current) / 1000), told: keptWish.current, ask: a, design: d, code: c, look, ans, n: at, brought, impDone, font: font ? font.id : font, accent, named, feat: featQ.current });
+  };
+  useEffect(() => {
+    if (!ended.current) holdNow();
   }, [...steps.flatMap((r) => [r, r.state, r.tries]), look, ans, at, brought, impDone, font, accent, named, featQ.current, keptWish.current]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Each redraw: start whatever can now start, and finish when everything is in.
@@ -1294,7 +1302,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     // server that cannot be reached, or turns them away, offers them beside its own words.
     if (shelfOn() && why === 'consent') return toShelf();
     // A blocked phone gets one screen, with our email and the way back, whatever it was doing (pieces/No.tsx, 22 December 2026).
-    if (passes(why) || (shelfOn() && LOST[why] && !(STORE && why === 'blocked'))) return setLost(why);
+    if (passes(why) || (shelfOn() && LOST[why] && !(STORE && why === 'blocked'))) return void (holdNow(), setLost(why));
     onFail(why);
   }
   /** To the ready-made apps, their words with them. */
@@ -1682,7 +1690,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     body = (
       <div className="jn-q">
         <h2 className="jn-ask">Pick its font</h2>
-        <p className="small muted">{there ? 'It is made. Now make it yours.' : STORE || DESIGN === 'plan' ? 'It is being made now. Make it yours while you wait.' : 'It is being written now. Make it yours while you wait.'}</p>
+        <p className="small muted">{there ? 'It is made. Now make it yours.' : cut ? 'It goes on when your connection is back. Make it yours while you wait.' : STORE || DESIGN === 'plan' ? 'It is being made now. Make it yours while you wait.' : 'It is being written now. Make it yours while you wait.'}</p>
         <div className="jn-fonts">
           {options.map((f) => (
             <button
@@ -1984,7 +1992,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           <span className="mk-bar" aria-hidden="true">
             <i style={{ width: pct + '%' }} />
           </span>
-          <span className="small muted">{picking ? 'Tap the one you use, and it starts.' : failed ? 'Everything you answered is kept.' : DESIGN === 'plan' && cut ? '' : DESIGN === 'plan' && c.state === 'idle' ? (brief.model && model.current.state !== 'none' ? 'A few taps and it opens.' : 'A few taps, then it takes about 20 seconds to make.') : c.state === 'done' ? 'It opens when you have finished choosing.' : choosing ? (STORE ? 'It goes on if your phone locks.' : 'Stay on this screen.') : STORE ? 'It is being made while you choose. It goes on if your phone locks.' : 'Stay on this screen. It is being built while you choose.'}</span>
+          <span className="small muted">{picking ? 'Tap the one you use, and it starts.' : failed || cut ? 'Everything you answered is kept.' : DESIGN === 'plan' && c.state === 'idle' ? (brief.model && model.current.state !== 'none' ? 'A few taps and it opens.' : 'A few taps, then it takes about 20 seconds to make.') : c.state === 'done' ? 'It opens when you have finished choosing.' : choosing ? (STORE ? 'It goes on if your phone locks.' : 'Stay on this screen.') : STORE ? 'It is being made while you choose. It goes on if your phone locks.' : 'Stay on this screen. It is being built while you choose.'}</span>
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} data-phone style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">

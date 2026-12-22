@@ -32,7 +32,6 @@
 .app[data-jn] .ff .fi-box:focus-within { box-shadow: none; } /* the coral mark says where the words go */
 .ff .fi-area { min-height: 56px; padding: 17px 64px 17px 22px; border-radius: 28px; font: 400 17px/22px var(--font); letter-spacing: 0; caret-color: var(--coral); transition: height 0.25s cubic-bezier(0.38, 0.7, 0.125, 1); }
 .ff .is-full .fi-area { padding-right: 104px; }
-.ff .fi-after { padding: 17px 104px 17px 22px; font: 400 17px/22px var(--font); letter-spacing: 0; }
 .ff .fi-btns, .ff .is-full .fi-btns { top: 6px; bottom: 6px; right: 6px; width: auto; flex-direction: row; align-items: flex-end; justify-content: flex-end; }
 .fi.ff .fi-go { width: 44px; height: 44px; }
 .ff .fi-note { color: var(--ink2); }
@@ -47,27 +46,9 @@
 .ff-rest { visibility: hidden; }
 @keyframes ff-mark { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
 
-/* Under the box: b's endings and c's starts are rows, with no coloured tiles. */
-.ff [hidden] { display: none !important; }
 .fi.ff .fi-quiet { display: flex; margin-top: 2px; }
-.fi.ff .fi-or { display: flex; height: 40px; margin: 0; }
-.fi.ff .fi-ends, .fi.ff .fi-starts { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
-.fi.ff .fi-or + .fi-starts { margin-top: 2px; }
-.fi.ff .fi-starts.is-pairs { display: grid; grid-template-columns: 1fr 1fr; }
-.fi.ff :is(.fi-ends, .fi-starts) button { flex: none; width: 100%; height: 44px; min-height: 44px; display: flex; align-items: center; border: 0; background: #1c1c1e; color: #fff; font: 400 17px/22px var(--font); font-size: min(17px, 5cqw); letter-spacing: -0.005em; text-align: left; transition: background-color 0.12s; }
-.fi.ff :is(.fi-ends, .fi-starts) button:active { opacity: 1; transform: none; background: #3a3a3c; }
-.fi.ff :is(.fi-ends, .fi-starts) button.is-on { background: #fff; color: #000; font-weight: 600; }
-.fi.ff .fi-ends button { padding: 0 14px 0 16px; }
-.fi.ff .fi-ends button:not(.fi-ready) svg { display: none; }
-.fi.ff .fi-ends button > span { white-space: nowrap; }
-.fi.ff .fi-starts button { gap: 14px; padding: 0; }
-.ff .fi-pic, .ff .fi-starts .is-on .fi-pic { flex: none; width: 44px; height: 44px; margin: 0; border-radius: 0; background: #fff; box-shadow: none; container-type: normal; }
-.ff .fi-pic .fi-phone { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
-.ff .fi-pic .fi-screen { inset: 0; border-radius: 0; }
-.ff .fi-pic .fi-screen > img { inset: auto; left: calc(22px - var(--x, 0.5) * var(--w, 120px)); top: calc(22px - var(--y, 0.3) * var(--w, 120px) * 2.1635); width: var(--w, 120px); height: auto; object-fit: fill; animation: none; }
-.ff .fi-island { display: none; }
 
-/* a: three apps side by side, the moving picture on top. */
+/* Three apps side by side, the moving picture on top. */
 .fi.ff .fi-told { margin: 0 0 8px -12px; }
 .fi.ff .fi-cards { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; }
 .fi.ff .fi-card { flex: none; min-height: 0; max-height: none; display: flex; flex-direction: column-reverse; justify-content: flex-end; border-radius: 0; background: none; box-shadow: none; container-type: normal; overflow: visible; color: #fff; animation: none; }
@@ -145,7 +126,7 @@ html[data-dark='1'] .h-ban[data-nap]::before { background: #2c2c2e; }
 html[data-dark='1'] .h-ban[data-nap] .h-ban-in { --nap: #a5a5ac; }
 html[data-dark='1'] .h-ban[data-nap] .h-peek-screen { background: #3a3a3c; }
 
-/* Waking: its colour spreads from the drawn phone to the card's edges, and its picture (never the phone's island, which is over it)
+/* Waking: its colour spreads from the drawn phone to the card's edges, and its picture
    flashes white and cools into today's. */
 .h-ban[data-nap='up']::after { animation: bk-spread 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes bk-spread { to { clip-path: circle(var(--pr) at var(--px) var(--py)); } }

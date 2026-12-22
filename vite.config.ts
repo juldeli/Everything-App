@@ -32,9 +32,9 @@ const native = process.env.VITE_NATIVE === '1';
 // draw. In the iPhone app the other way is left out, so it is written into every build in full, never left to be worked out.
 const design = process.env.VITE_DESIGN === 'plan' ? 'plan' : 'code';
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
- *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films of
- *  the three first screens on trial (src/lib/first.ts), until one of them is chosen. */
-const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'loops'];
+ *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films and
+ *  pictures of the first screens on trial (src/lib/first.ts), until one of them is chosen. */
+const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'loops', 'land'];
 
 const iphoneApp = (): Plugin => {
   let out = '';
@@ -82,13 +82,23 @@ const TYPED = /, (?:netflix|spotify|disney|amazon prime|prime video|apple music|
 const noNotes = (code: string): string => code.replace(/^[ \t]*(?:\/\/[^\n]*|\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*)\n/gm, '');
 const withoutNames = (file: string, text: string): string =>
   file.endsWith('.html') ? text.replace(/\nMODEL:[^\n]*-->/, '\n-->').replace(MATCHED, '') : file.endsWith('.css') ? text.replace(/\/\*[\s\S]*?\*\//g, ' ') : noNotes(text);
+/** The growth lines of the baby app and the guessed fertile days of the period app: the App Store version has neither (rows R60 and R13 of
+ *  supabase/functions/make/rules.ts), so what it takes is not in the iPhone app at all, asleep or awake. The page says where they start and end. The
+ *  two sources of the one and the switch of the other go with them. */
+const withoutLines = (text: string): string =>
+  text
+    .replace(/[ \t]*\/\*lines>\*\/[\s\S]*?\/\*<lines\*\/\n?|[ \t]*<!--lines>-->[\s\S]*?<!--<lines-->\n?/g, '')
+    .replace(/^\{"id":"(?:who|rcpch)-growth".*\n/gm, '')
+    .replace(/^\{\n"id": "fert",[\s\S]*?\n\},\n/m, '')
+    .replace('"for":"Centile lines, and weight in the first 3 weeks"', '"for":"Weight in the first 3 weeks"')
+    .replace('Weight, length and head against the charts in the red book', 'Weight, length and head over time, as you typed them');
 const nameless = (): Plugin => ({
   name: 'nameless',
   enforce: 'pre', // before vite's own reading of ?raw
   load(id) {
     const [file, how] = id.split('?');
     if (how !== 'raw' || !/\/(?:kit\/models\/[\w-]+\.html|kit\/(?:v1|plan)\/[\w-]+\.(?:css|js)|src\/lib\/tour-run\.js)$/.test(file)) return;
-    return { code: `export default ${JSON.stringify(withoutNames(file, readFileSync(file, 'utf8')))}`, moduleType: 'js' };
+    return { code: `export default ${JSON.stringify((/\/kit\/models\/(?:baby|periods)\.html$/.test(file) ? withoutLines : (t: string) => t)(withoutNames(file, readFileSync(file, 'utf8'))))}`, moduleType: 'js' };
   },
   transform(code, id) {
     const file = id.split('?')[0];

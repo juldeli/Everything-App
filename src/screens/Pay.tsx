@@ -7,6 +7,7 @@
 //   #/pay?w=open   from a locked app (screens/Locked.tsx): the plans
 //   #/pay?w=fix    one more change than comes before paying: the plans
 //   #/pay?w=done   after paying: what they have now and the day their free days end, then what they asked for (never forced)
+//   #/pay?w=keep   more apps than the plan holds: which of them stay open (Locked.tsx, Pick)
 //   #/pay?w=plan   the plan page, always in You while there are plans: what they have, Restore, Change, Cancel
 //
 // Nothing here can charge anyone yet: plans are off (PAY_LIVE in lib/plan.ts), the iPhone app holds none of these screens until
@@ -21,13 +22,14 @@ import { exampleImg } from '../lib/examples';
 import { exampleScreen } from '../lib/example-tops';
 import { appOf } from '../lib/first';
 import { holdWish, peekWish, takeWish } from '../lib/make';
-import { HOLDS, PAYS, appleSheet, appsAllowed, counted, editsUsed, endDemo, getAccess, getPlan, keeps, knownGoods, manage, markFirstSeen, payDemo, remindTrial, swapsUsed, syncPlan, useAccess, whyNot } from '../lib/plan';
-import { MANAGE_URL, type PlanId, byDay, dayOf, each, freeDays, inFull, lastFree, remindAt, saving } from '../lib/shop';
+import { HOLDS, PAYS, appleSheet, appsAllowed, counted, editsUsed, endDemo, getAccess, getPlan, keeps, knownGoods, manage, markFirstSeen, payDemo, payOn, remindTrial, shopBusy, swapsUsed, syncPlan, tooMany, useAccess, whyNot } from '../lib/plan';
+import { useAiPermission } from '../lib/consent';
+import { MANAGE_URL, type PlanId, byDay, dayOf, each, freeDays, inFull, lastFree, momentOf, remindAt, saving } from '../lib/shop';
 import { PLACES, rank } from '../lib/rank';
 import { whoIs } from '../lib/ranked';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { tellServer } from '../lib/try';
+import { tellServer, tryEnded } from '../lib/try';
 import { useTools } from '../lib/tools';
 import { track } from '../lib/track';
 import { cx, uid } from '../lib/util';
@@ -37,7 +39,7 @@ import { I, IconBtn, Sheet, confetti, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 import { FEEL, FirstV, Legal, NAME, PlansV, RunUp, type Step, Still, type V, askedFor, exFor, notNow, payVersion, sayRestore, useBuy, useGoods, useStill, wishHead } from './PayV';
 import { AppPeek, markStyle, useLook, useOneLine } from './Home';
-import { Full, planSays } from './Locked';
+import { Full, Pick, planSays } from './Locked';
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
@@ -51,8 +53,15 @@ function Pages({ route }: { route: Route }) {
   const [viewed] = useState(() => (track('pay_view', { w, demo: payDemo() ? 1 : 0 }), true));
   void viewed;
   // Marked seen only once it really shows (the review: marking before could lose it).
-  const [marked] = useState(() => (w === 'first' && markFirstSeen(), true));
+  const [marked] = useState(() => (w === 'first' && (tryEnded(), markFirstSeen()), true));
   void marked;
+  // A plan that comes by itself while a paywall is up, from a parent's yes or another phone, counts at once (row 6.3): no tap.
+  const { open } = useAccess();
+  const was = useRef(open);
+  useEffect(() => {
+    if (open && !was.current && !shopBusy() && ['first', 'more', 'open', 'fix'].includes(w)) go('pay', { w: 'done', ...(route.q.t ? { t: route.q.t } : {}) }, true);
+    was.current = open;
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   // A held wish never outlives the paywall (the audit, 20 Dec: going back by the phone's gesture kept it, and a later
   // paywall named it, or a build started by itself). Only the done screen and the builder may still take it.
   useEffect(
@@ -77,6 +86,7 @@ function Which({ w, of }: { w: string; of: string }) {
   const [why] = useState(() => (w === 'more' ? whyNot() : '')); // as it was when they came: buying does not swap the page under them
   const [has] = useState(() => getAccess().open);
   if (w === 'done') return <Done of={of} />;
+  if (w === 'keep' && tooMany(getAccess(), tools)) return <Pick of={of} />;
   // Somebody with a plan has nothing to buy here: room to make, or their plan as it is.
   if (why === 'full' || why === 'swaps') return <Full why={why} />;
   if (w === 'plan' || (has && w !== 'up')) return <PlanPage />;
@@ -86,7 +96,7 @@ function Which({ w, of }: { w: string; of: string }) {
   if (w === 'more') return <PlansV v={v || 'c'} w={w} wish={peekWish() || undefined} />;
   if (w === 'open') return <PlansA w={w} tool={tool} head="Open your apps again" />;
   if (w === 'fix') return <PlansA w={w} tool={tool} head="Keep changing it" />;
-  if (w === 'up') return <PlansV v="c" w={w} head={`Room for ${HOLDS.year.apps} apps`} />;
+  if (w === 'up') return <PlansV v="c" w={w} head={`Keep up to ${HOLDS.year.apps} apps`} />;
   return <FirstPick v={v || 'a'} />;
 }
 
@@ -97,16 +107,18 @@ function Which({ w, of }: { w: string; of: string }) {
  */
 function FirstPick({ v }: { v: V }) {
   const still = FEEL ? useStill() : false;
-  const [year] = useState(() => knownGoods()?.year);
+  const [known] = useState(() => knownGoods()?.year);
+  const { goods } = useGoods(); // the shop is asked again for this visit: where it no longer gives free days, no page says that it does
+  const year = goods?.year || known;
   const pages: Step[] = ['plans'];
-  if (year?.free && v !== 'c') pages.unshift('cost');
+  if (known?.free && v !== 'c') pages.unshift('cost');
   // A link that asks for one by name shows the page it once began with too (tests/run.py walks it).
   if (!NATIVE && askedFor() && v !== 'c') pages.unshift('app');
   const [n, setN] = useState(0);
   const next = () => setN((x) => x + 1);
   if (FEEL && v === 'a' && still !== false) return still ? <Still w="first" steps={pages} year={year} /> : <div className="scr" />;
   if (!NATIVE && pages[n] === 'app') return <FirstV v={v} onNext={next} />;
-  if (pages[n] === 'cost' && year) return <RunUp v={v} p={year} onNext={next} />;
+  if (pages[n] === 'cost' && year?.free) return <RunUp v={v} p={year} onNext={next} />;
   return <PlansV v={v} w="first" />;
 }
 
@@ -163,13 +175,13 @@ function Done({ of }: { of: string }) {
         </span>
         <h1 className="pw-title">You’re on {NAME[tier]}</h1>
         <p className="pw-sub">
-          Room for {room} apps. {Math.max(0, room - counted(tools).length)} to go.
+          Keep up to {room} apps. You have {counted(tools).length}.
         </p>
         {trial && (
           <div className="pl-days">
             <b>Free until {dayOf(a.until)}</b>
             <p>
-              {p ? `Then ${p.price} ${each(p)}. ` : ''}Cancel before {dayOf(lastFree(a.until))} and you pay nothing.
+              {p ? `Then ${p.price} ${each(p)}. ` : ''}Cancel before {momentOf(lastFree(a.until), true)} and you pay nothing.
             </p>
             <p className="pl-note">
               <LineIcon name="bell" size={18} />
@@ -255,6 +267,11 @@ function PlanPage() {
   const tier = a.open && a.tier !== 'free' ? a.tier : null;
   const room = appsAllowed(a.tier);
   const says = planSays(a, tier ? goods?.[tier] : undefined);
+  const young = !payOn(); // under 13: the shop is never asked for anything
+  const ai = useAiPermission();
+  // Nothing of the AI's here, so there is nothing to have a plan for: no price, and nothing to buy (row 6.4).
+  const none = young || (!tier && a.why === 'never' && !ai && !counted(tools).length);
+  const over = tooMany(a, tools);
   const goesOn = tier && ['trial', 'paid', 'late', 'unheard'].includes(a.why); // there is a renewal to end
   return (
     <div className="scr pw pw-page you">
@@ -266,9 +283,9 @@ function PlanPage() {
       </div>
       <div className="scr-body pl-page">
         <div className="pw-card">
-          <b className="pw-card-name">{tier ? NAME[tier] : 'No plan'}</b>
-          <p className="pl-say">{says.line}</p>
-          {says.more && <p className="pl-more">{says.more}</p>}
+          <b className="pw-card-name">{none ? 'No plan needed' : tier ? NAME[tier] : 'No plan'}</b>
+          <p className="pl-say">{none ? 'Plans are for apps made with AI. You have none, so there is nothing to pay for.' : says.line}</p>
+          {!none && says.more && <p className="pl-more">{says.more}</p>}
           {says.link && (
             <a className="pl-link" href={says.link.href} target="_blank" rel="noreferrer">
               {says.link.text}
@@ -281,16 +298,23 @@ function PlanPage() {
               {counted(tools).length >= room - 1 && <Meter name="Swaps this month" n={swapsUsed()} of={HOLDS[tier].swaps} />}
             </>
           )}
-          {!tier && (
+          {!tier && !none && (
             <button type="button" className="pw-go" onClick={() => (sfx('pick'), go('pay', { w: a.why === 'never' ? 'more' : 'open' }))}>
               See plans
             </button>
           )}
         </div>
-        <div className="y-group">
-          <Line icon="repeat" tile="#34c759" title="Restore purchases" onClick={() => void sayRestore()} />
-          {tier && <Line icon="sliders" tile="#8e8e93" title="Change plan" href={MANAGE_URL} />}
-        </div>
+        {over > 0 && (
+          <div className="y-group">
+            <Line icon="grid" tile="#007aff" title="Choose which apps stay open" onClick={() => (sfx('tap'), go('pay', { w: 'keep' }))} />
+          </div>
+        )}
+        {!young && (
+          <div className="y-group">
+            <Line icon="repeat" tile="#34c759" title="Restore purchases" onClick={() => void sayRestore()} />
+            {tier && <Line icon="sliders" tile="#8e8e93" title="Change plan" href={MANAGE_URL} />}
+          </div>
+        )}
         {goesOn && (
           <div className="y-group">
             <button type="button" className="y-row y-link y-danger" onClick={() => (sfx('tap'), setLeaving(true))}>
@@ -349,7 +373,7 @@ function Leave({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div className="pl-leave">
         <p>
           {day ? `Your apps stay open until ${day}. ` : ''}After that, {keeps() === 'one' ? 'your first app stays open and the rest are locked' : 'they are locked'}, with everything in them kept.
-          {a.why === 'trial' && ` Cancel before ${dayOf(lastFree(a.until))} and you pay nothing.`}
+          {a.why === 'trial' && ` Cancel before ${momentOf(lastFree(a.until), true)} and you pay nothing.`}
         </p>
         <p className="pl-ask">Tell us why, if you like</p>
         <div className="pw-why" role="group" aria-label="Why, if you like">
@@ -402,10 +426,10 @@ function First() {
       <div className="pw-body">
         {app && <AppHero tool={app} />}
         <h1 className="pw-title">Your app is ready</h1>
-        <p className="pw-sub">With a plan, make more.</p>
+        <p className="pw-sub">With a plan, keep more.</p>
         <ul className="pw-list">
           {[
-            ['grid', `Make up to ${HOLDS.year.apps} apps with Yearly`],
+            ['grid', `Keep up to ${HOLDS.year.apps} apps with Yearly`],
             ['pencil', 'Change any app by saying what to change'],
             ['clock', 'Cancel any time in Your plan'],
           ].map(([icon, text]) => (
@@ -506,10 +530,10 @@ function Plans({ w, onBack, wish }: { w: string; onBack?: () => void; wish?: str
 
 /** What a plan gives, in the order the older paywall lists it. `year` marks what only Yearly has. */
 const PERKS: { icon: string; text: (t: PlanId) => string; year?: boolean }[] = [
-  { icon: 'grid', text: (t) => `Up to ${HOLDS[t].apps} apps, anything you want` },
+  { icon: 'grid', text: (t) => `Keep up to ${HOLDS[t].apps} apps, anything you want` },
   { icon: 'pencil', text: (t) => `Change any app, ${HOLDS[t].edits} times a month` },
   { icon: 'repeat', text: (t) => `Swap apps, ${HOLDS[t].swaps} a month once full` },
-  { icon: 'layers', text: () => `Room for ${HOLDS.year.apps - HOLDS.month.apps} apps more than Monthly`, year: true },
+  { icon: 'layers', text: () => `Keep ${HOLDS.year.apps - HOLDS.month.apps} more apps than Monthly`, year: true },
 ];
 
 /** What the chosen plan gives. On Monthly what only Yearly has still shows, locked, so Yearly stands out. As many as fit
@@ -582,7 +606,7 @@ function WishHead({ wish: whole }: { wish: string }) {
       <span className="pw-wish-text">
         <span className="pw-kicker">Your next app</span>
         <b>{cap(wish.length > 60 ? wish.slice(0, 58).trimEnd() + '…' : wish)}</b>
-        <span className="pw-wish-sub">Your free app is in use. A plan makes room for more.</span>
+        <span className="pw-wish-sub">Your free app is in use. With a plan you keep more.</span>
       </span>
       {ex && (
         <span className="pw-wish-phone" data-phone aria-hidden="true">

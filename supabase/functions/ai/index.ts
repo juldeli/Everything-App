@@ -84,9 +84,11 @@ async function gate(code: string, device: string): Promise<{ ok: true; row: Code
   if (!cfg.on) return { ok: false, status: 503, why: 'off', blocked };
   const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
   if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit', blocked };
-  if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit', blocked };
   const day = dayOf(cfg, cfg.daily_usd, row); // LIMITS
-  if (await dayOver(db, day, device, Number(used?.spent || 0))) return { ok: false, status: 429, why: 'budget', blocked }; // LIMITS: a phone with a plan goes on past everybody's day
+  // The day's money first (22 December 2026): it is the same no for every phone, and one that has not said its name yet is always turned away
+  // by the count for each phone, which hid it. LIMITS: a phone with a plan goes on past everybody's day.
+  if (await dayOver(db, day, device, Number(used?.spent || 0))) return { ok: false, status: 429, why: 'budget', blocked };
+  if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit', blocked };
   return { ok: true, row, cfg, day, blocked };
 }
 /** The block list on its own, for a ping that never got as far as the gate's settings; null when it could not be read. */

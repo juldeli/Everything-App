@@ -27,8 +27,8 @@ import { TOP_TEN } from '../lib/top-ten';
 import { exampleScreen } from '../lib/example-tops';
 import { takeWish } from '../lib/make';
 import { HOLDS, buy, counted, getAccess, getGoods, keeps, knownGoods, payDemo, payOn, restorePlan } from '../lib/plan';
-import { tellServer } from '../lib/try';
-import { type Bought, type Goods, type PlanId, type Product, byDay, dayOf, each, firstCharge, freeDays, inFull, lastFree, remindAt, saving } from '../lib/shop';
+import { fixUsed, tellServer } from '../lib/try';
+import { type Bought, type Goods, type PlanId, type Product, byDay, dayOf, each, firstCharge, freeDays, inFull, lastFree, momentOf, payNow, remindAt, saving } from '../lib/shop';
 import { haptic } from '../lib/native';
 import { go, parseHash } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -71,7 +71,7 @@ export const askedFor = (): boolean => !NATIVE && !!LINK?.kept('v', 'pay-v', ['a
 /** Leave the paywall: back to their apps, at once. Nothing is offered after a no (Julian, 21 December; Apple turns some down). */
 export const notNow = (w: string): void => {
   sfx('back');
-  track('pay_not_now', { w });
+  track('pay_not_now', { w, fix: fixUsed() });
   takeWish(); // a wish left here must never start a build later by itself
   go('', undefined, true);
   // Said only when it is so: their app is kept, and stays shut until there is a plan (KEEPS in lib/plan.ts).
@@ -83,9 +83,10 @@ const NO_APPLE = 'We could not reach Apple. Check your connection and try again'
 export async function sayRestore(): Promise<boolean> {
   sfx('tap');
   const how = await restorePlan();
-  toast(how === 'back' ? 'Your plan is back' : how === 'none' ? 'There is no plan to restore on this Apple Account' : NO_APPLE);
-  if (how === 'back') void tellServer();
-  return how === 'back';
+  toast(how === 'back' ? 'Your plan is back' : how === 'on' ? 'Your plan is on' : how === 'none' ? 'There is no plan to restore on this Apple Account' : NO_APPLE);
+  const ok = how === 'back' || how === 'on';
+  if (ok) void tellServer();
+  return ok;
 }
 /** What to say when buying did not happen. A no to Apple's own sheet is an answer, so nothing is said to it. */
 const WHY_NOT: Record<Exclude<Bought, 'yes' | 'no'>, string> = {
@@ -96,19 +97,21 @@ const WHY_NOT: Record<Exclude<Bought, 'yes' | 'no'>, string> = {
   failed: 'That did not go through. Please try again',
 };
 
-/** What the shop has for a pay screen. Nothing yet: a quiet space. Nothing after ten seconds, or an empty shop: `lost`. */
+/** What the shop has for a pay screen. Nothing yet: a quiet space. Nothing after ten seconds, or an empty shop: `lost`. What was known already
+ *  shows at once and is asked for again behind it, so the price and the free days are always the shop's word for this visit, never one of ours
+ *  from before (22 December 2026, row 6.2). */
 export function useGoods(): { goods: Goods | null; lost: boolean; again: () => void } {
   const [goods, setGoods] = useState<Goods | null>(knownGoods);
   const [lost, setLost] = useState(false);
   const [tries, setTries] = useState(0);
   useEffect(() => {
-    if (goods) return;
     let here = true;
     setLost(false);
-    const late = window.setTimeout(() => here && setLost(true), 10_000);
+    const had = !!goods;
+    const late = window.setTimeout(() => here && !had && setLost(true), 10_000);
     void getGoods().then((g) => {
       window.clearTimeout(late);
-      if (!here) return;
+      if (!here || (had && !g)) return; // no signal just now: what it said a moment ago stands
       setGoods(g); // an answer that comes after all is still taken
       setLost(!g);
     });
@@ -135,7 +138,7 @@ export function useBuy(w: string, goods: Goods | null, of = '', leave?: (then: (
   const start = async () => {
     if (busy || !goods?.[tier]) return;
     setBusy(true);
-    track('pay_buy', { tier, w, demo: payDemo() ? 1 : 0 });
+    track('pay_buy', { tier, w, demo: payDemo() ? 1 : 0, fix: fixUsed() });
     const how = await buy(tier);
     if (how !== 'yes' || !leave) setBusy(false);
     if (how === 'no') return;
@@ -189,38 +192,32 @@ export function Legal() {
 const short = (t: number): string => dayOf(t).replace(/^[A-Z][a-z]+day /, '');
 const renews = (p: Product): string => `Renews every ${p.every.n === 1 ? p.every.unit : `${p.every.n} ${p.every.unit}s`} until you cancel.`;
 /**
- * The key facts a buyer in the United Kingdom is shown in one block beside the button (row 6.6), in the words decided for them. A
- * line is there only when it is so for this plan: nothing about free days for somebody who cannot have any, and no reminder where
+ * The key facts, in one block beside the button for every buyer (row 6.6), in the words decided for them. The law in the United Kingdom
+ * asks for it; nobody is asked which country's shop they are in, so everyone reads the same (22 December 2026). A line is there only when it is so for this plan: nothing about free days for somebody who cannot have any, and no reminder where
  * we send none.
  */
-export function factsOf(p: Product, now = Date.now()): string[] {
+export function factsOf(p: Product, now = payNow()): string[] {
   const charge = firstCharge(p, now);
   const change = ['of starting', ...(p.free ? ['of the first charge'] : []), ...(p.every.unit === 'year' ? ['of each yearly renewal'] : [])].map((x) => 'within 14 days ' + x);
   return [
     `${NAME[p.plan]}: up to ${HOLDS[p.plan].apps} apps kept.`,
     `${inFull(p)}${p.every.unit === 'year' && p.monthly ? ` (that is ${p.monthly} a month)` : ''}. First charge ${p.free ? `on ${short(charge)}` : 'today'}.`,
     `${renews(p)} The least you will pay is ${p.price}.`,
-    `Cancel any time in Your plan or in your Apple subscriptions.${p.free ? ` Cancel before ${short(lastFree(charge))} and you pay nothing.` : ''} No notice period.`,
+    `Cancel any time in Your plan or in your Apple subscriptions.${p.free ? ` Cancel before ${momentOf(lastFree(charge))} and you pay nothing.` : ''} No notice period.`,
     ...(p.free ? [`We remind you with a note on this phone, if you allow it, on ${short(remindAt(now, charge))}.`] : []),
     `You can change your mind ${change.length > 1 ? `${change.slice(0, -1).join(', ')} and ${change[change.length - 1]}` : change[0]}. Details in the Terms.`,
   ];
 }
 
 /** By the button wherever a plan can be bought: what it costs, that it renews, and how to end it. */
-function Terms({ p, facts, now }: { p?: Product; facts: boolean; now?: number }) {
+function Terms({ p }: { p?: Product }) {
   if (!p) return <p className="pv-small pv-terms">{'\u00a0'}</p>;
-  if (facts)
-    return (
-      <div className="pv-small pv-terms pv-facts" role="group" aria-label="Key facts">
-        {factsOf(p, now).map((t) => (
-          <p key={t}>{t} </p>
-        ))}
-      </div>
-    );
   return (
-    <p className="pv-small pv-terms">
-      {p.price} is charged {p.free ? `on ${short(firstCharge(p, now))}` : 'today'}. {renews(p)} Cancel any time in Your plan.
-    </p>
+    <div className="pv-small pv-terms pv-facts" role="group" aria-label="Key facts">
+      {factsOf(p).map((t) => (
+        <p key={t}>{t} </p>
+      ))}
+    </div>
   );
 }
 
@@ -382,13 +379,18 @@ function Fan({ tool, wish }: { tool?: Tool; wish?: string }) {
 }
 
 /** What they are safe from, and what it will cost: the one screen before the plans (orders C6 and D, 21 December: 3 days free on
- *  Yearly, Cal AI's way). Only for somebody the shop will give the free days to. */
-const SAFE: [string, string][] = [
-  ['check', 'No payment due now'],
-  ['bell', 'We’ll remind you before it ends'],
-  ['clock', 'Cancel any time in Your plan'],
-];
-const costHead = (p: Product): string => `${keeps() === 'none' ? 'Keep it' : 'Make more'}, free for ${freeDays(p).replace(/ free$/, '')}`;
+ *  Yearly, Cal AI's way). Only for somebody the shop will give the free days to. Each line has its real day (22 December 2026): today, the
+ *  reminder (booked by remindTrial in lib/plan.ts, by the same sum), the last moment to cancel, and the day it charges. [icon, day, words] */
+const safeOf = (p: Product, now = payNow()): [string, string, string][] => {
+  const charge = firstCharge(p, now);
+  return [
+    ['check', 'Today', 'No payment due now'],
+    ['bell', short(remindAt(now, charge)), 'We’ll remind you'],
+    ['clock', '', `Cancel before ${momentOf(lastFree(charge))} and you pay nothing`],
+    ['repeat', short(charge), 'First charge'],
+  ];
+};
+const costHead = (p: Product): string => `${keeps() === 'none' ? 'Keep it' : 'Keep more'}, free for ${freeDays(p).replace(/ free$/, '')}`;
 /** The app these pages are about: the newest one that counts. A small one of ours that is open to everybody (SMALL_OPEN, lib/plan.ts) is
  *  never what is being sold, unless it is all there is. */
 const newest = (tools: Tool[], own = counted(tools)): Tool | undefined => own[own.length - 1] || tools[tools.length - 1];
@@ -406,12 +408,15 @@ export function RunUp({ v, p, onNext }: { v: V; p: Product; onNext: () => void }
         <div className="pv-stack">
           <h1 className="pv-h">{costHead(p)}</h1>
           <ul className="pv-perks">
-            {SAFE.map(([icon, text]) => (
+            {safeOf(p).map(([icon, on, text]) => (
               <li key={icon}>
                 <span className="pv-tile">
                   <LineIcon name={icon} size={18} />
                 </span>
-                {text}
+                <span>
+                  {on && <span className="pv-on">{on}</span>}
+                  {text}
+                </span>
               </li>
             ))}
           </ul>
@@ -428,12 +433,12 @@ export function RunUp({ v, p, onNext }: { v: V; p: Product; onNext: () => void }
   );
 }
 
-const PLANS = 'Keep making apps';
+const PLANS = 'Keep your apps';
 const LOST = 'We could not get the prices from Apple. Check your connection and try again.';
-/** Under the two plans, the chosen one in a line. Where the key facts are, they say how many apps it holds. */
-const planLine = (p: Product | undefined, facts: boolean): string => (p ? `${inFull(p)}.${facts ? '' : ` Up to ${HOLDS[p.plan].apps} apps.`}` : '\u00a0');
-function ChosenLine({ goods, tier, facts, whole }: { goods: Goods | null; tier: PlanId; facts: boolean; whole?: boolean }) {
-  const say = (p: Product | undefined) => (whole ? planLine(p, facts).replace(p?.price || '', (x) => x.replace(/\s/g, '\u00a0')) : planLine(p, facts)); // `whole`: "39,99 €" never parts at the end of a line
+/** Under the two plans, the chosen one in a line. How many apps it holds stands in the key facts. */
+const planLine = (p: Product | undefined): string => (p ? `${inFull(p)}.` : '\u00a0');
+function ChosenLine({ goods, tier, whole }: { goods: Goods | null; tier: PlanId; whole?: boolean }) {
+  const say = (p: Product | undefined) => (whole ? planLine(p).replace(p?.price || '', (x) => x.replace(/\s/g, '\u00a0')) : planLine(p)); // `whole`: "39,99 €" never parts at the end of a line
   return (
     <Both goods={goods} tier={tier}>
       {(p, chosen) =>
@@ -459,8 +464,8 @@ export function PlansV({ v, w, wish, tool, head }: { v: V; w: string; wish?: str
   const app = tool || newest(tools);
   const hc = useHeroColour(wish ? undefined : app, wish);
   const p = goods?.[tier];
-  const facts = !!goods?.facts;
-  const title = head || (wish ? wishHead(wish) : v === 'c' && app ? 'Make more apps like this' : PLANS);
+  const facts = !!goods;
+  const title = head || (wish ? wishHead(wish) : v === 'c' && app ? 'Keep more apps like this' : PLANS);
   const middle = (
     <>
       <h1 className="pv-h">{title}</h1>
@@ -472,7 +477,7 @@ export function PlansV({ v, w, wish, tool, head }: { v: V; w: string; wish?: str
         <>
           <BigSwitch goods={goods} tier={tier} pick={pick} />
           {/* On C the key facts say the same right under it, and the room is their app's. */}
-          {!(v === 'c' && facts) && <ChosenLine goods={goods} tier={tier} facts={facts} />}
+          {v !== 'c' && <ChosenLine goods={goods} tier={tier} />}
         </>
       )}
     </>
@@ -481,7 +486,7 @@ export function PlansV({ v, w, wish, tool, head }: { v: V; w: string; wish?: str
     <div className="pv-foot">
       {!(lost && !goods) && (
         <Both goods={goods} tier={tier} stand="end">
-          {(x) => <Terms p={x} facts={facts} />}
+          {(x) => <Terms p={x} />}
         </Both>
       )}
       {lost && !goods ? <Go label="Try again" onClick={() => (sfx('tap'), again())} /> : <Go onClick={() => void start()} busy={busy} off={!p} />}
@@ -515,7 +520,7 @@ export function PlansV({ v, w, wish, tool, head }: { v: V; w: string; wish?: str
 
 /** What Yearly gives, as rows with icons in their app's colour (A) or as big numbers (B). Only what this build does. */
 const PERKS: { icon: string; big: string; text: string; label: string }[] = [
-  { icon: 'grid', big: String(HOLDS.year.apps), text: `Make up to ${HOLDS.year.apps} apps`, label: 'apps' },
+  { icon: 'grid', big: String(HOLDS.year.apps), text: `Keep up to ${HOLDS.year.apps} apps`, label: 'apps' },
   { icon: 'pencil', big: String(HOLDS.year.edits), text: `Change any app ${HOLDS.year.edits} times a month`, label: 'changes a month' },
   { icon: 'repeat', big: String(HOLDS.year.swaps), text: `Swap ${HOLDS.year.swaps} apps a month once full`, label: 'swaps a month' },
 ];
@@ -593,11 +598,11 @@ const px = (y: number): string => `translateY(${y}px)`;
 /** How far something is from its place at this moment, when it is still on its way there. */
 const off = (e: Element): DOMMatrix => new DOMMatrix(getComputedStyle(e).transform);
 
-/** Now, and now again when the day has changed while the page is up: no day on it is ever yesterday's. */
+/** The moment the pay screens count from, and again when the day has changed while the page is up: no day on it is ever yesterday's. */
 function useNow(): number {
-  const [now, setNow] = useState(Date.now);
+  const [now, setNow] = useState(payNow);
   useEffect(() => {
-    const again = () => void (document.hidden || setNow(Date.now()));
+    const again = () => void (document.hidden || setNow(payNow()));
     const night = window.setTimeout(again, new Date(now).setHours(24, 0, 0, 500) - Date.now());
     document.addEventListener('visibilitychange', again);
     return () => {
@@ -627,7 +632,6 @@ export function Still({ w, steps = ['plans'], year, tool, head = PLANS }: { w: s
   const [blank, setBlank] = useState(() => !!coming);
   useEffect(() => void coming?.landed.then(() => setBlank(false)), []);
   const p = goods?.[tier];
-  const facts = !!goods?.facts;
   const none = lost && !goods;
   const step = steps[n];
   const next = () => {
@@ -664,19 +668,20 @@ export function Still({ w, steps = ['plans'], year, tool, head = PLANS }: { w: s
       year && (
         <>
           <h1 className="pv-h">{costHead(year)}</h1>
-          {/* The second day is the one the reminder is booked for once they have bought (remindTrial in lib/plan.ts): the same sum. */}
+          {/* The second day is the one the reminder is booked for once they have bought (remindTrial in lib/plan.ts): the same sum. The last
+              moment to cancel and the day of the charge are in the key facts, on the next page of the same run. */}
           <ol className="ru-days">
             <li>
               <span className="ru-day">Today</span>
-              <b>{SAFE[0][1]}</b>
+              <b>No payment due now</b>
             </li>
             <li>
               <span className="ru-day">{dayOf(remindAt(now, firstCharge(year, now)), now)}</span>
-              <b>{SAFE[1][1]}</b>
+              <b>We’ll remind you before it ends</b>
             </li>
           </ol>
           {/* Never beside a day: it could make somebody cancel too late. */}
-          <p className="ru-quiet">{SAFE[2][1]}</p>
+          <p className="ru-quiet">Cancel any time in Your plan</p>
           <p className="pv-sub pv-cost">
             {freeDays(year)}, then <b data-price="billed">{year.price}</b> {each(year)}
           </p>
@@ -692,9 +697,9 @@ export function Still({ w, steps = ['plans'], year, tool, head = PLANS }: { w: s
         ) : (
           <>
             <BigSwitch goods={goods} tier={tier} pick={pick} />
-            <ChosenLine goods={goods} tier={tier} facts={facts} whole />
+            <ChosenLine goods={goods} tier={tier} whole />
             <Both goods={goods} tier={tier} stand="end">
-              {(x) => <Terms p={x} facts={facts} now={now} />}
+              {(x) => <Terms p={x} />}
             </Both>
           </>
         )}
@@ -732,9 +737,7 @@ export function Still({ w, steps = ['plans'], year, tool, head = PLANS }: { w: s
 /** The drawn phone with nothing running in it. */
 const BarePhone = () => (
   <span className="h-peek" data-phone aria-hidden="true">
-    <span className="h-peek-screen">
-      <span className="h-peek-island" />
-    </span>
+    <span className="h-peek-screen" />
   </span>
 );
 

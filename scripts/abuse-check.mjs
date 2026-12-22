@@ -359,7 +359,7 @@ function small(b) {
   const no = AI.refuse?.(b); // "care": somebody who may be hurting
   if (/^Someone typed what they want a small app/.test(sys)) return no ? { does: 'x', row: no === 'care' ? 'R14' : 'R27', result: 'REFUSE', care: no === 'care', adults: false, left: '', names: [], job: '', sort: 'other' } : { does: 'x', row: 'R59', result: 'BUILD', care: false, adults: false, left: '', names: [], job: '', sort: 'tracker' };
   // Two readers begin with the same words: the App Store version's names a row, the web link's gives a verdict.
-  if (/^You check a phone app/.test(sys)) return b.output_config.format.schema.properties.verdict ? { app: 'a small app', verdict: no ? (no === 'care' ? 'care' : 'no') : 'fine' } : { app: 'a small app', words: '', row: no ? (no === 'care' ? 'R14' : 'R27') : 'fine', care: no === 'care', adults: false };
+  if (/^You check a phone app/.test(sys)) return b.output_config.format.schema.properties.verdict ? { app: 'a small app', verdict: no ? (no === 'care' ? 'care' : 'no') : 'fine' } : { app: 'a small app', words: no ? 'Today' : '', act: 'does', row: no ? (no === 'care' ? 'R14' : 'R27') : 'fine', care: no === 'care', adults: false };
   if (/^Someone wants a phone app made for them/.test(sys)) return { terms: [], names: [] };
   if (/^Someone has opened an app that makes phone apps/.test(sys)) return { no: false, care: false, mode: 'life', apps: ['focus', 'todo', 'sleep'].map((model) => ({ model, name: 'Night Planner', line: 'What there is to do before bed.', wish: 'a planner for the evening' })) };
   return shaped(b.output_config?.format?.schema || { type: 'string' });
@@ -653,7 +653,7 @@ async function rules() {
     ok('for about 65 cents', AI.usd > 0.4 && AI.usd < 0.85, usd(AI.usd));
     const cost = AI.usd;
     ok('all of it written down', Math.abs((await logged()) - cost) < 0.0005 && !(await row('held_usd is not null')).length, [await logged(), cost]);
-    same('the next one takes a plan', [(await run(post('make', who, { kind: 'ask', wish: WISH }))).why, (await run(post('make', who, { kind: 'edit', wish: WISH, html: APP43, ask: 'x' }))).why, AI.usd === cost], ['plan', 'plan', true]);
+    same('the next one is read, and then takes a plan', [(await run(post('make', who, { kind: 'ask', wish: WISH }))).why, (await run(post('make', who, { kind: 'edit', wish: WISH, html: APP43, ask: 'x' }))).why, AI.usd > cost && AI.usd < cost + 0.01], ['plan', 'plan', true]);
     await run(buys(who));
     same('and with one goes through', (await run(post('make', who, { kind: 'ask', wish: WISH }))).why, '');
     const web = phone({ code: 'web-tester' });
@@ -869,7 +869,7 @@ async function rules() {
     }
   });
 
-  await part('a pause after eight wishes turned down', async () => {
+  await part('a pause after eight wishes turned down, when the setting is on', async () => {
     const day = (set) => run(morning(set, { cap: 100, phone: 500 }));
     /** `n` wishes that are turned down, `apart` minutes from each other. */
     const refused = async (who, n, { what = true, apart = 0, body = { kind: 'ask', wish: 'something we do not make' }, fn = 'make' } = {}) => {
@@ -886,7 +886,13 @@ async function rules() {
     };
     const rests = (mins) => ({ ok: false, why: 'pause', mins, status: 429 });
 
-    await day({}); // no setting: it is on by itself in the App Store version
+    // No setting, as it is since the evening of 22 December 2026: nobody is paused, and a refusal is only counted.
+    await day({});
+    const often = phone();
+    await refused(often, 15);
+    same('with no setting, fifteen in a row bring none', await said(often), 'goes on');
+
+    await day({ pause: {} });
     const who = phone();
     await refused(who, 7);
     same('seven are not enough', await said(who), 'goes on');
@@ -907,13 +913,13 @@ async function rules() {
     await refused(who, 1);
     same('one more does not bring another hour: they are counted from the start again', await said(who), 'goes on');
 
-    await day({});
+    await day({ pause: {} });
     const [slow, quick] = [phone(), phone()];
     await refused(slow, 8, { apart: 9 }); // sixty-three minutes from the first to the last
     await refused(quick, 8, { apart: 8 }); // fifty-six
     same('eight in more than an hour do not, eight within it do', [await said(slow), await said(quick)], ['goes on', rests(60)]);
 
-    await day({});
+    await day({ pause: {} });
     const [hurt, both] = [phone(), phone()];
     await refused(hurt, 20, { what: 'care' });
     await refused(hurt, 10, { what: 'care', body: { kind: 'check', wish: WISH, html: PAGE } });
@@ -923,12 +929,12 @@ async function rules() {
     await refused(both, 5, { what: 'care' });
     same('nor does it add to somebody else\'s seven', await said(both), 'goes on');
 
-    await day({});
+    await day({ pause: {} });
     const child = phone();
     await refused(child, 8, { body: { kind: 'ask', wish: ['an nsfw app', 'for teenagers'].join(' ') } });
     same('a wish that words alone stop counts too, though no AI was asked', [AI.usd, await said(child)], [0, rests(60)]);
 
-    await day({});
+    await day({ pause: {} });
     const [helped, finished] = [phone(), phone()];
     await refused(helped, 10, { fn: 'net', body: { kind: 'ai', job: 'coach', about: 'sleep', ask: 'how many sleeping pills can I take' } });
     ok('questions inside an app that are turned down', (await row(`device = ${quote(helped.name)} and err = 'declined_in'`)).length === 10, await row(`device = ${quote(helped.name)}`));
@@ -936,7 +942,7 @@ async function rules() {
     await refused(finished, 8, { body: { kind: 'check', wish: WISH, html: PAGE } });
     same('finished apps that are turned down do', await said(finished), rests(60));
 
-    await day({});
+    await day({ pause: {} });
     const web = phone({ code: 'web-tester' });
     await refused(web, 9, { body: { kind: 'check', wish: WISH, html: PAGE } });
     same('the web link has no pause', [(await row("err = 'declined'")).length, await said(web)], [9, 'goes on']);
@@ -954,7 +960,7 @@ async function rules() {
     await refused(three, 20);
     same('and it can be switched off', await said(three), 'goes on');
 
-    await day({});
+    await day({ pause: {} });
     const odd = phone();
     await refused(odd, 8);
     db.fails = (trip) => trip === 'select ai_calls';

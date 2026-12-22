@@ -1,0 +1,12 @@
+/* What is asked before anything leaves (22 December 2026): the question about counting, the words an app made with AI is about to send,
+   and an address one of ours wants to write to. Drawn by ui/consent.tsx and pieces/AppFrame.tsx, in the App Store version only. */
+.p2-body { display: flex; flex-direction: column; gap: 10px; }
+.p2-body > p { margin: 0 0 6px; }
+/* The very words, on a ground of their own: they scroll, and the two buttons stay in view on the smallest iPhone. */
+.p2-going { max-height: 34vh; overflow-y: auto; margin: 0 0 6px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, currentColor 7%, transparent); -webkit-overflow-scrolling: touch; }
+.p2-going p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.p2-going p + p { margin-top: 8px; }
+.p2-going img { display: block; max-width: 100%; max-height: 22vh; margin: 0 auto 8px; border-radius: 10px; }
+.p2-to { font-weight: 600; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.p2-body a.k-slab { text-decoration: none; }
+.k-sheet:has(.p2-share) .k-sheet-head { padding: 10px 0 6px; } /* its question takes two lines */

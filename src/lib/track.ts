@@ -11,7 +11,7 @@
 //  - Under 13, and in the iPhone app until the age question is answered, nothing is sent (silent()). The one exception
 //    is a report somebody chooses to send, whose sheet says what goes (report.ts).
 //  - Nothing is fetched to run: the recorder is part of the app.
-import { LINK, LOOK, NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
+import { LINK, LOOK, NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, SHARE_FIRST, STORE, VERSION } from '../config';
 import { read, write } from './store';
 import { isStandalone } from './util';
 
@@ -24,9 +24,10 @@ export type Settings = {
   seen: boolean; // has seen the notice
   age: '' | 'u13' | 'teen' | 'adult'; // asked once by the iPhone app; '' on the web link, which does not ask
   help: '' | 'yes' | 'no'; // helping test it (Help.tsx): '' until asked; the maker's own device is a yes
+  share: '' | 'yes' | 'no'; // the App Store version's own question about counting (ShareAsk in ui/consent.tsx): '' until answered
 };
 
-export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false, age: '', help: '' };
+export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false, age: '', help: '', share: '' };
 
 export const getSettings = (): Settings => ({ ...SETTINGS0, ...read<Partial<Settings>>('settings', SETTINGS0) });
 
@@ -61,7 +62,18 @@ export const silent = (): boolean => {
   return age === 'u13' || (NATIVE && !age);
 };
 
-const canTrack = (): boolean => !PREVIEW && !LOOK && !!POSTHOG_KEY && getSettings().track && !silent();
+/**
+ * In the App Store version nothing is counted before somebody has said yes to it (22 December 2026, row 5.5 of tests/launch.md, reopened):
+ * not on a new phone, and not on one where counting was on from an earlier version, which never asked. The yes is ShareAsk's
+ * (ui/consent.tsx) or the switch under You. The web link goes on as it was.
+ */
+const ASKS = STORE && SHARE_FIRST === 'asked';
+/** Whether how somebody uses the app is counted now, for the switch under You as well. */
+export const sharing = (s: Settings): boolean => s.track && (!ASKS || s.share === 'yes');
+/** Whether the question is still to be put: to adults only, and once. (The web link trying the App Store version asks no age, and is taken for an adult, as in who.ts.) */
+export const mayAskShare = (s: Settings): boolean => ASKS && !PREVIEW && !LOOK && !s.share && (s.age === 'adult' || (!NATIVE && !s.age));
+
+const canTrack = (): boolean => !PREVIEW && !LOOK && !!POSTHOG_KEY && sharing(getSettings()) && !silent();
 
 /* ---------- what a recording leaves out ----------
    The recorder copies the page as text. Until 22 December 2026 that took in each app's whole frame, with everything saved
@@ -144,7 +156,7 @@ export const aboutHealth = (id: unknown): boolean => HEALTH.has(String(id ?? '')
 /** The same in the words on one of our own buttons ("for my period"). */
 const HEALTH_WORDS = /\b(calori\w*|macros?|protein|diet\w*|weigh\w*|fast(ing)?|periods?|cycle|pregnan\w*|bab(y|ies)|napp(y|ies)|sleep\w*|bedtime|skin\w*|meditat\w*|breath\w*|quit\w*|smok\w*|vap\w*|sober|drink\w*|water|workouts?|gym|stretch\w*|moods?|symptoms?|pills?|medic\w*|vitamins?|migraines?|pain\w*)\b/i;
 
-/** Whether an event may go, and what it may say. "Your answer stays on this phone" (Age.tsx): the age is never sent. */
+/** Whether an event may go, and what it may say. The age is never counted (Age.tsx). */
 export function fit(event: string, props: Props): Props | null {
   if (event === 'age_set') return null;
   const out: Props = { ...props };
@@ -300,10 +312,10 @@ export function setTracking(on: boolean): void {
     } catch {
       /* ignore */
     }
-    patchSettings({ track: false, rec: false, seen: true, ...(getSettings().help === 'yes' ? { help: 'no' } : {}) });
+    patchSettings({ track: false, rec: false, seen: true, share: 'no', ...(getSettings().help === 'yes' ? { help: 'no' } : {}) });
     return;
   }
-  patchSettings({ track: true, seen: true });
+  patchSettings({ track: true, seen: true, share: 'yes' });
   try {
     ph?.opt_in_capturing();
   } catch {

@@ -52,11 +52,13 @@ def model(name):
 
 
 LONG = ['Water', 'Workouts', 'Sleep', 'Budget', 'Books', 'Habits', 'Journal', 'Weight', 'Golf', 'Meals', 'Focus', 'Savings', 'Quit', 'Running', 'Subs', 'Skincare', 'Chores', 'Planner', 'Fasting', 'Todo']
-PAGES = {n: model(n.lower()) for n in LONG[:4]}
+# Our own ready-made apps never count (row 6.8), so these are ones the AI has changed: the same pages with a word more in them.
+changed = lambda page: page.replace('</body>', '<!-- something added for them --></body>')
+PAGES = {n: changed(model(n.lower())) for n in LONG[:4]}
 
 
 def tools(n, old=0):
-    """n apps, oldest first, the first four of them our own real pages."""
+    """n apps that were made, oldest first."""
     at = int(time.time() * 1000)
     out = {'tools': [{'v': 1, 'id': f'app{i:02d}', 'def': 'app', 'name': LONG[i], 'look': {'hue': 'sky', 'mode': 'auto', 'emoji': '\u2728', 'shape': 1}, 'made': at - (n - i) * DAY - old, 'a': {}, 'o': {}, 'cfg': {'kind': 'app', 'wish': LONG[i].lower()}} for i in range(n)]}
     for i in range(n): out[f'app:app{i:02d}'] = PAGES.get(LONG[i], PAGES['Water'])
@@ -66,8 +68,13 @@ def tools(n, old=0):
 # A page the AI wrote. (One of our own costs nothing, so our server does not count it.)
 WRITTEN = native.app('<h1 id="v">Egg timer</h1><button id="b">Add one</button><p>Something to read while the eggs boil, and how long each one has had so far today.</p>' + '<p>Soft takes six minutes from the boil, and hard takes ten.</p>' * 4, "b.onclick = () => host.set('n', 1)", 'Egg Timer')
 
-GROWN = {'settings': {'age': 'adult', 'seen': True, 'invite': 'test-link', 'track': False, 'help': 'no', 'sound': False}, 'ai-ok-2': True, 'ai-ok-3': True}
+GROWN = {'settings': {'age': 'adult', 'share': 'no', 'seen': True, 'invite': 'test-link', 'track': False, 'help': 'no', 'sound': False}, 'ai-ok-2': True, 'ai-ok-3': True}
 SEEN = {'pay-demo-first': True}
+
+
+def plain(t):
+    """Words as they are compared here: a time of day is HH:MM, because it is that of the test (tests/plans2.py looks at the time itself)."""
+    return re.sub(r', \d\d:\d\d\b', ', HH:MM', re.sub(r'\s+', ' ', t)).replace('\u2019', "'").strip()
 
 
 class Phone(ready.Phone):
@@ -107,7 +114,7 @@ class Phone(ready.Phone):
         return self.page.evaluate("location.hash.replace(/^#\\/?/, '')")
 
     def text(self, sel='#app .scr'):
-        return re.sub(r'\s+', ' ', self.page.inner_text(sel)).replace('\u2019', "'").strip()
+        return plain(self.page.inner_text(sel))
 
     def has(self, sel, wait=4000):
         try:
@@ -164,7 +171,7 @@ def prices(p, where, billed, trial):
     text = p.text('.pv, .pw')
     lines = re.findall(r'\d+ (?:days?|weeks?) free, then .{0,40}', text)
     for x in lines:
-        if trial is True and not re.search(r'free, then ' + re.escape(billed) + r' a year(?! \(that is)|free, then ' + re.escape(billed) + r' a year \(that is \S+ a month\)', x): fault(where, f'what follows the free days is not what will be charged: "{x}"')
+        if trial is True and not re.search(r'free, then ' + re.escape(billed) + r' a year(?! \(that is)|free, then ' + re.escape(billed) + r' a year \(that is [^)]+ a month\)', x): fault(where, f'what follows the free days is not what will be charged: "{x}"')
     if trial is True and not lines: fault(where, f'the free days and what follows them are not said: {text[:160]}')
     if trial == 'other': text = ' '.join(p.text(s) for s in ('.pv-plansub', '.pv-terms') if p.page.locator(s).count())
     free = re.search(r'\bfree\b|\btrial\b|no payment due|remind you', text, re.I)
@@ -208,7 +215,9 @@ def part_prices(browser):
                 for f in p.page.evaluate(pv): fault(where, f)
                 for f in p.page.evaluate(phones): fault(where, f'a drawn phone: {f}')
             look('one page before the plans', year, True, plans=False)
-            if "We'll remind you before it ends" not in p.text('.pv'): fault(tag, '"We’ll remind you before it ends" is not on the page before the plans')
+            for line in ('Today No payment due now', f"{day(1, True)} We'll remind you", f'Cancel before {day(2, True)}, HH:MM and you pay nothing', f'{day(3, True)} First charge'):
+                if p.page.locator('.ru-days').count(): break  # with ?feel=runup (tests/feelc.py) that page has two days of its own
+                if line not in p.text('.pv-perks'): fault(tag, f'"{line}" is not on the page before the plans: {p.text(".pv-perks")}')
             p.press('Continue')
             if not p.has('.pv-p2'): fault(tag, 'after one page, the plans do not come')
             look('the plans, yearly', year, True)
@@ -233,7 +242,7 @@ def part_prices(browser):
     p = Phone(browser, size=PRO, shop='fr', at='start')
     p.page.locator('.h-box').first.fill('an app for my dog walks and who took her out last')
     p.press('Make it')
-    if not p.has('.pv-c .pv-fan', 9000): fault('prices, their own words', f'a second app in their own words leads to {p.text()[:120]}')
+    if not p.has('.pv-c', 9000): fault('prices, their own words', f'a second app in their own words leads to {p.text()[:120]}')
     elif p.page.locator('.pv-fan-card.is-mid > *').count() != 1: fault('prices, their own words', 'there is a hole between the two phones of the second paywall')
     p.done('prices, their own words')
     say(f'prices: {n} pay screens on two sizes of phone, in three kinds of money: the price that will be charged has the largest letters of any price ({", ".join(f"{s:g}" for s in sorted(x for x in sizes if x))} points)')
@@ -262,6 +271,8 @@ def part_wish(browser):
             if mine.strip() in x or 'vegetarian' in x: fault(where, f'what they said about themselves is on it: {x[:200]}')
         if not v:
             p.press('Make your calorie tracker')
+            if p.has('.pl-have', 6000): p.press('Make my own version')  # we have one ready, and with a plan it opens: that is said first (row 7.6)
+            else: fault(where, f'the calorie app we have ready is not offered: {p.text()[:120]}')
             for _ in range(30):
                 if sent: break
                 p.wait(300)
@@ -343,10 +354,10 @@ def part_shop(browser):
     say('shop: a quiet wait, "Try again" after ten seconds or when there is nothing, and plain words for each way a purchase or Restore can end')
 
 
-# --------------------------------------------------------------------------------------------- the key facts, United Kingdom only
+# --------------------------------------------------------------------------------------------- the key facts, for every buyer
 def part_facts(browser):
     want = ['Yearly: up to 20 apps kept.', f'3 days free, then £39.99 a year (that is £3.33 a month). First charge on {day(3, True)}.', 'Renews every year until you cancel. The least you will pay is £39.99.',
-            f'Cancel any time in Your plan or in your Apple subscriptions. Cancel before {day(2, True)} and you pay nothing. No notice period.', f'We remind you with a note on this phone, if you allow it, on {day(1, True)}.',
+            f'Cancel any time in Your plan or in your Apple subscriptions. Cancel before {day(2, True)}, HH:MM and you pay nothing. No notice period.', f'We remind you with a note on this phone, if you allow it, on {day(1, True)}.',
             'You can change your mind within 14 days of starting, within 14 days of the first charge and within 14 days of each yearly renewal. Details in the Terms.']
     for size in SIZES:
         for w in ('first', 'more', 'open'):
@@ -365,21 +376,28 @@ def part_facts(browser):
             got = p.text('.pv-facts')
             if 'Monthly: up to 10 apps kept. £6.99 a month. First charge today.' not in got or 'The least you will pay is £6.99.' not in got or re.search(r'free|remind|pay nothing|yearly renewal', got): fault(where, f'the key facts of Monthly: {got}')
             p.done(where)
-    p = Phone(browser, size=PRO, shop='fr', at='pay?w=more')
-    p.wait(600)
-    if p.page.locator('.pv-facts').count() or 'No notice period' in p.text(): fault('facts', 'a buyer in France is shown the block for the United Kingdom')
-    if not re.search(rf'39,99 € is charged on {day(3, True)}\. Renews every year until you cancel\.', p.text('.pv-terms')): fault('facts', f'in France the line by the button says: {p.text(".pv-terms")}')
-    p.done('facts')
-    say('facts: the block of key facts is there for a buyer in the United Kingdom, right above the button on both sizes, and not for one in France')
+    # Nobody is asked which country's shop they are in: the same screens, whatever the money.
+    was = {}
+    for shop in ('', 'us', 'fr'):
+        for w in ('first', 'more', 'open'):
+            p = Phone(browser, size=PRO, shop=shop, at=f'pay?w={w}&t=app00')
+            p.wait(500)
+            if w == 'first': p.press('Continue')
+            p.wait(700)
+            got = re.sub(r'[£$]\s?(\d+)\.(\d+)|(\d+),(\d+)\s?€', lambda m: f'<{m[1] or m[3]}.{m[2] or m[4]}>', p.text('.pv'))
+            got = re.sub(r'about (?:\d+[p¢]|0,\d\d €|<[\d.]+>) a day', 'about a day', got)
+            if was.setdefault(w, got) != got: fault('facts', f'{w}: a buyer in "{shop}" reads another screen: {got} / {was[w]}')
+            p.done('facts')
+    say('facts: the block of key facts is there for every buyer, right above the button on both sizes, and the screens for the United Kingdom, the United States and France differ in nothing but the money')
 
 
 # ---------------------------------------------------------------------------------------------------- what is open and what is locked
 # state: (is a plan open, the page in a locked app's place, the line at the top of the library, what the plan page says). In the
 # free days the library says the day only while there is no note on the phone, as here; part "phone" has both.
 STATES = {
-    'never': (False, 'is saved', '', 'No plan A plan opens your apps, and makes room for up to 20.'),
-    'trial': (True, '', f'Your free days end on {day(2)}.', f'Yearly Free until {day(2)}. Then £39.99 a year. Cancel before {day(1)} and you pay nothing.'),
-    'trial-off': (True, '', '', f'Yearly Free until {day(2)}. It ends then, and you will not be charged. Your apps are kept on this phone, with everything in them.'),
+    'never': (False, 'is saved', '', 'No plan A plan opens your apps, and you keep up to 20.'),
+    'trial': (True, '', f'Your free days end on {day(2)}.', f'Yearly Free until {day(2)}. Then £39.99 a year. Cancel before {day(1)}, HH:MM and you pay nothing.'),
+    'trial-off': (True, '', '', f'Yearly You have cancelled, and you will not be charged. Your apps stay open until {day(2)}. Your apps are kept on this phone, with everything in them.'),
     'trial-over': (False, f'Your free days have ended They ended on {day(-2)}.', 'Your plan has ended. Your apps are kept.', f'No plan Your free days ended on {day(-2)}. Your apps are kept'),
     'paid': (True, '', '', f'Yearly Renews on {day(325)}.'),
     'month': (True, '', '', f'Monthly Renews on {day(20)}.'),
@@ -451,6 +469,7 @@ def part_small(browser):
     page = {'app:shop1': model('shopping')}
     small = lambda at: {'v': 1, 'id': 'shop1', 'def': 'app', 'name': 'Shopping List', 'look': {'hue': 'leaf', 'mode': 'auto', 'emoji': '\u2728', 'shape': 1}, 'made': at, 'a': {}, 'o': {}, 'cfg': {'kind': 'app', 'wish': 'a shopping list'}}
     lib = tools(1)
+    lib['app:app00'] = changed(model('water'))
     at = lib['tools'][0]['made']
     more = {**lib, **page, 'tools': [small(at - DAY), *lib['tools']]}
     p = Phone(browser, size=PRO, more=more, sw='&small=1&shelf=1')
@@ -462,7 +481,7 @@ def part_small(browser):
     if not p.has('.ap-frame'): fault('small', 'the shopping list does not open')
     p.go('t/app00')
     if not p.has('.pl-locked') or 'Shopping List stays open.' not in p.text('.pl-locked'): fault('small', f'the locked page does not say what stays open: {p.text()[:200]}')
-    # From the list of ready-made apps: another small one opens at once, and one that counts leads to the plans.
+    # From the list of ready-made apps: another small one opens at once, and one that is not open to everybody leads to the plans.
     p.go('ready')
     p.page.wait_for_selector('.rd')
     p.wait(300)
@@ -490,8 +509,8 @@ def part_small(browser):
     p.wait(600)
     if 'Apps 1 of 20' not in p.text(): fault('small', f'the plan page counts it: {p.text()[:200]}')
     p.done('small')
-    # Off, as it is until he says: it is an app like any other.
-    p = Phone(browser, size=PRO, more={**page, 'tools': [small(at)], 'pay-demo-first': True}, at='t/shop1')
+    # Off, as it is until he says: it opens with the apps they made, and locks with them. It counts for nothing either way (tests/plans2.py).
+    p = Phone(browser, size=PRO, more=more, at='t/shop1')
     if not p.has('.pl-locked'): fault('small', 'with the switch off, the shopping list is open after "Not now"')
     p.done('small')
     say('small: five small ready-made apps are open to everybody and count for nothing, and only when it is switched on')
@@ -602,7 +621,7 @@ def part_count(browser):
         p.done('count')
         # Our server counts too. Its word that one more takes a plan leads to the plans, with what they asked for still held.
         p = Phone(browser, size=PRO, apps=0, seen=False, writer=lambda b: {'ok': False, 'why': 'plan'}, at='start')
-        p.page.locator('.h-box').first.fill('a tally of my press-ups')
+        p.page.locator('.h-box').first.fill('a tally of jokes my dad tells')
         p.press('Make it')
         if not p.has('.pv', 15000) or 'w=more' not in p.hash(): fault('count', f'our server says it takes a plan, and the screen is {p.text()[:160]}')
         p.done('count')
@@ -661,7 +680,7 @@ class Iphone(native.Phone):
         return {'ok': True, 'key': True, 'ai': True} if which == 'ai' else {'ok': True}
 
     def text(self, sel='#app .scr'):
-        return re.sub(r'\s+', ' ', self.page.inner_text(sel)).replace('\u2019', "'").strip()
+        return plain(self.page.inner_text(sel))
 
     def press(self, name):
         b = self.page.get_by_role('button', name=name, exact=True)
@@ -692,12 +711,13 @@ def part_phone(browser):
     if p.names('LocalNotifications.request'): fault(where, 'notes are asked for before anything has been bought')
     p.press('Continue')
     p.wait(700)
-    if 'Yearly: up to 20 apps kept.' not in p.text('.pv'): fault(where, 'a buyer in the shop of the United Kingdom is not shown the key facts')
+    if 'Yearly: up to 20 apps kept.' not in p.text('.pv'): fault(where, 'the key facts are not shown')
     p.press('Continue')
     p.page.wait_for_selector('.pw-done')
     bought = [c[1] for c in p.calls('Purchases.purchaseStoreProduct')]
     if [b.get('product', {}).get('identifier') for b in bought] != ['com.juldeli.everything.yearly']: fault(where, f'what was bought: {bought}')
     set_up = p.calls('Purchases.configure')
+    if p.names('Purchases.getStorefront'): fault(where, 'the shop was asked which country it is')
     if len(set_up) != 1 or set_up[0][1].get('appUserID') or set_up[0][1].get('diagnosticsEnabled') is not False: fault(where, f'the shop was set up as {set_up}')
     if p.names('LocalNotifications.request'): fault(where, 'notes are asked for before the page that says what they are for')
     p.wait(1900)
@@ -708,7 +728,7 @@ def part_phone(browser):
         hours = p.page.evaluate("() => { const n = __calls.filter((c) => c[0] === 'LocalNotifications.schedule').flatMap((c) => c[1].notifications).find((n) => n.extra && n.extra.plan); return (new Date(n.schedule.at) - Date.now()) / 36e5; }")
         if not 22 < hours < 25: fault(where, f'the note comes after {hours:.0f} hours, not a day')
         left[0] = {k: v.replace('\u00a0', ' ') if isinstance(v, str) else v for k, v in left[0].items()}
-        if left[0]['title'] != f'Your free days end on {day(3)}' or left[0]['body'] != f'Then it is £39.99 a year. Cancel before {day(2)}, in Your plan, and you pay nothing.': fault(where, f'the note says {left[0]["title"]} / {left[0]["body"]}')
+        if left[0]['title'] != 'About your free trial' or left[0]['body'] != f'Your free trial was due to end on {day(3)}. If you have not cancelled, £39.99 a year starts then.': fault(where, f'the note says {left[0]["title"]} / {left[0]["body"]}')
     if f'Free until {day(3)}' not in p.text() or f'remind you on {day(1)}' not in p.text(): fault(where, f'after buying: {p.text()}')
     if not p.told or p.told[-1].get('shop') != '$RCAnonymousID:' + 'ab12' * 8: fault(where, f'our server is not told which buyer to ask the shop about: {p.told}')
     # The note is on the phone, so the library has nothing to say about it. Tapped a day later, it opens Your plan.
@@ -725,7 +745,7 @@ def part_phone(browser):
     p.press('Continue')
     p.wait(1200)
     if p.names('EverythingShell.managePlan') != ['EverythingShell.managePlan']: fault(where, 'Apple’s own sheet did not open')
-    if f'Free until {day(3)}. It ends then, and you will not be charged.' not in p.text('.pw-card'): fault(where, f'after ending it there, the plan page says: {p.text(".pw-card")}')
+    if f'You have cancelled, and you will not be charged. Your apps stay open until {day(3)}.' not in p.text('.pw-card'): fault(where, f'after ending it there, the plan page says: {p.text(".pw-card")}')
     if not p.calls('LocalNotifications.cancel') or [c[0] for c in p.calls('LocalNotifications')][-1] != 'LocalNotifications.cancel': fault(where, 'the note about free days that have been ended is still to come')
     # Nothing at the shop for a while: what was last known holds.
     p.page.evaluate('__set({ on: false })')
@@ -754,7 +774,7 @@ def part_phone(browser):
     shut_down(p, 'phone, no notes')
 
     # One of our own ready-made apps costs nothing, so it is not counted; and an app that is locked has not opened.
-    p = Iphone(browser, free={'builds': 1, 'fixes': 1}, at='t/app00')
+    p = Iphone(browser, more=[['app:app00', model('water')]], free={'builds': 1, 'fixes': 1}, at='t/app00')
     p.page.wait_for_selector('.ap-frame')
     p.wait(900)
     if [o for t in p.told for o in t.get('opened') or []]: fault('phone, counted', f'a ready-made app was counted: {p.told}')
@@ -811,9 +831,9 @@ def part_phone(browser):
 
 
 def part_ipad(browser):
-    """The iPhone app on an iPad, which it fills from edge to edge: the same rules for every pay screen, and the key facts by country."""
+    """The iPhone app on an iPad, which it fills from edge to edge: the same rules for every pay screen, and the key facts whatever the country."""
     pv, phones, n = const('PV_JS'), const('PHONES_JS'), 0
-    for where, facts in (('GBR', True), ('FRA', False)):
+    for where, facts in (('GBR', True), ('FRA', True)):
         p = Iphone(browser, size=PAD, shop={'where': where}, at='t/app00')
         p.page.wait_for_selector('.ap-frame')
         p.wait(900)
@@ -828,10 +848,10 @@ def part_ipad(browser):
             leaving(p, tag)
             for f in p.page.evaluate(pv): fault(tag, f)
             for f in p.page.evaluate(phones): fault(tag, f'a drawn phone: {f}')
-            if i and bool(p.page.locator('.pv-facts').count()) != facts: fault(tag, f'the key facts are {"missing" if facts else "there, and this buyer is not in the United Kingdom"}')
+            if i and bool(p.page.locator('.pv-facts').count()) != facts: fault(tag, 'the key facts are missing')
             n += 1
         shut_down(p, 'ipad')
-    say(f'ipad: {n} pay screens on an iPad keep to the same rules, and only a buyer in the United Kingdom is shown the key facts')
+    say(f'ipad: {n} pay screens on an iPad keep to the same rules, and every buyer is shown the key facts')
 
 
 def shut_down(p, where):
@@ -860,7 +880,7 @@ def part_off(browser):
     left = []
     for f in sorted((IOS / 'assets').glob('*.js')):
         code = f.read_text()
-        left += [f'{f.name}: "{w}"' for w in ('Renews every', 'Your free days have ended', 'No payment due now', 'remind you before', 'com.juldeli.everything.yearly', 'account/subscriptions', 'Cancel your plan', 'See plans', 'plan-demo', 'You just made') if w in code]
+        left += [f'{f.name}: "{w}"' for w in ('Renews every', 'Your free days have ended', 'No payment due now', 'remind you before', 'com.juldeli.everything.yearly', 'account/subscriptions', 'Not quite right?', 'What is not right?', 'Make my own version', 'No plan needed', 'plan-keep', 'own-version', 'Cancel your plan', 'See plans', 'plan-demo', 'You just made') if w in code]
     if left: fault('off', 'the iPhone app that goes to Apple with plans off still holds ' + ', '.join(left))
     say('off: the iPhone app while plans are off has no pay screen, no plan page, no lock and none of their words in it')
 
@@ -886,6 +906,8 @@ def screens(browser, size, dark):
     p.page.wait_for_selector('.h-next-item')
     p.wait(500)
     p.page.locator('.h-next-item').first.click()
+    p.page.wait_for_selector('.pl-have, .pv')
+    if p.page.locator('.pl-have').count(): p.press('Make my own version')
     p.page.wait_for_selector('.pv')
     p.wait(700)
     yield p, 'c second app, one of our ideas'
@@ -957,6 +979,25 @@ def screens(browser, size, dark):
     p.wait(700)
     yield p, 'c room for 20'
     p.done('laws')
+    p = Phone(browser, size=size, dark=dark, apps=13, more={'plan-demo': {'tier': 'month', 'at': int(time.time() * 1000), 'demo': True}}, at='t/app02')
+    p.page.wait_for_selector('.pl-pick')
+    p.wait(500)
+    yield p, 'choose the 10 that stay open'
+    p.open('', more=None)
+    p.wait(1700)
+    yield p, 'library, the 10 to choose'
+    p.done('laws')
+    p = Phone(browser, size=size, dark=dark, apps=0, seen=False, more={'ai-ok-2': False, 'ai-ok-3': False}, at='pay?w=plan')
+    p.wait(500)
+    yield p, 'plan, no AI'
+    p.open('start')
+    p.page.wait_for_selector('.h-box')
+    p.page.locator('.h-box').first.fill('a habit tracker')
+    p.press('Make it')
+    p.page.wait_for_selector('.pl-have')
+    p.wait(500)
+    yield p, 'we have this one ready'
+    p.done('laws')
 
 
 def pad_screens(browser, size, dark):
@@ -998,7 +1039,7 @@ def pad_screens(browser, size, dark):
 # What the laws say of screens as they were before, or that a rule of Apple's or of Julian's asks for. Each with its reason.
 LEAVE = [
     ('', 'contrast | Continue |'), ('', 'contrast | Try again |'), ('', 'contrast | Save 52% |'),  # white on Julian's coral, his pick for the button and the saving
-    ('a plans', 'overlap |'), ('c second app, uk', 'overlap |'), ('c room for 20', 'overlap |'),  # the key facts on the smallest iPhone: sentences of one paragraph, so their boxes meet
+    ('a plans', 'overlap |'), ('c second app', 'overlap |'), ('c room for 20', 'overlap |'),  # the key facts on the smallest iPhone: sentences of one paragraph, so their boxes meet
     ('ipad, library', 'corner |'), ('ipad, library', 'covered_words | Make me a…'), ('ipad, library', 'under 44 points to tap: "Everything"'),  # as below
     ('library', 'corner |'),  # the round buttons at the top of the library, as they were
     ('library', 'covered_words | Make me a…'),  # the light that lies over the bar, and lets every tap and word through

@@ -60,7 +60,8 @@ export const HOST: readonly HostRow[] = [
   { op: 'ai', part: 'use', icon: 'sparkle', who: 'any', ask: 'first', name: 'Ask Claude', say: 'An AI made by Anthropic. Your question goes to it, with what it needs to answer, and only soon after a tap.', can: 'Claude', by: /\bhost\.(?:ai|food)\b/ },
   { op: 'food', part: 'use', icon: 'food', who: 'any', ask: 'first', name: 'Read a meal', say: 'Claude reads it from your words or your photo, and only soon after a tap.' },
   { op: 'import', part: 'use', icon: 'note', who: 'any', ask: 'each', name: 'Bring in a list', say: 'You paste it or choose the file, in our own sheet. It arrives as plain words and numbers.' },
-  { op: 'call', part: 'use', icon: 'chat', who: 'any', ask: 'phone', name: 'A phone number or an address', say: 'Only when you tap one in the app.' },
+  // Not for an app made with AI in version 1.0 (22 December 2026): it gets no answer at all (AppFrame.tsx).
+  { op: 'call', part: 'use', icon: 'chat', who: 'ours', ask: 'phone', name: 'A phone number or an address', say: 'Only one you tap, like a helpline, with no words of ours in a message.' },
   { op: 'open', part: 'use', icon: 'globe', who: 'any', ask: '', name: 'A page in Sources', say: 'Only one on our own list, like a page of the NHS, in your browser, and only when you tap it.' },
   { op: 'awake', part: 'use', icon: 'sun', who: 'any', ask: '', name: 'Keep the screen on', say: 'Only while it is open, for a timer or a recipe.' },
   { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'where you are', by: /\bhost\.location\b/ },
@@ -120,8 +121,25 @@ export const oursOf = (html: string): ModelId | null => (ours(html) ? modelIdOf(
  * they are under 18, else "grown" (the web link does not ask). So a list of choices leaves out what is not for a child (22 December 2026: the
  * first screen of Quit offered "Porn", "Gambling" and "Weed" to somebody of 13), with no question and nothing to wait for. An app the AI wrote
  * or changed is told nothing: Quit leaves the three out then too, and the others show what they always did.
+ *
+ * And in the App Store version a word for the baby app, ours or one made from it: data-growth="plain". Then it works out no centile and draws
+ * no lines to hold a baby against, only the weights and lengths that were typed in (row R60 of the server's rules.ts, 22 December 2026). The web
+ * link says nothing, and the app is as it was.
  */
-export const forWhom = (html: string): string => (ours(html) ? html.replace(/<html\b/i, `<html data-who="${['teen', 'u13'].includes(getSettings().age) ? 'young' : 'grown'}"`) : html);
+export const forWhom = (html: string): string => {
+  const who = ours(html) ? ` data-who="${['teen', 'u13'].includes(getSettings().age) ? 'young' : 'grown'}"` : '';
+  // The App Store version says so on the page of any app that began as one of ours (22 December 2026): quit, sleep and skincare then have
+  // no box that asks Claude (noBox below), and planner and flashcards say beside the button what goes to it.
+  const store = STORE && modelIdOf(html) ? ' data-store="1"' : '';
+  const growth = STORE && /['"]baby:v\d+['"]/.test(html) ? ' data-growth="plain"' : '';
+  return who || store || growth ? html.replace(/<html\b/i, `<html${who}${store}${growth}`) : html;
+};
+
+/**
+ * Whether this is a quit, sleep or skincare app, ours or one the AI has changed: in the App Store version nobody types to an AI in one
+ * (22 December 2026, row 2.5). Its page has no box for it there, and AppFrame.tsx turns the coach's job away whatever the page does.
+ */
+export const noBox = (html: string): boolean => STORE && ['quit', 'sleep', 'skincare'].includes(modelIdOf(html) || '');
 
 /* ---------- who may ---------- */
 
@@ -145,7 +163,9 @@ export function hostSays(op: unknown, html: string): 'yes' | 'no' | 'none' {
 export function reach(html: string, drawn = false): string[] {
   if (drawn) return HOST.filter((r) => r.op === 'set' || (r.op === 'photo' && html.includes('"k":"photo"'))).map((r) => r.can as string);
   const whose = oursOf(html);
-  return HOST.filter((r) => r.can && mayUse(r, whose) && (!whose || !r.by || r.by.test(html))).map((r) => r.can as string);
+  // Quit and sleep ask Claude for nothing but their coach, which the App Store version does not have. Skincare still reads a pack's photo.
+  const mute = STORE && (whose === 'quit' || whose === 'sleep');
+  return HOST.filter((r) => r.can && mayUse(r, whose) && (!whose || !r.by || r.by.test(html)) && !(mute && r.op === 'ai')).map((r) => r.can as string);
 }
 
 /**

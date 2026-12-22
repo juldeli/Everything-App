@@ -1186,6 +1186,44 @@ try {
     for (const r of HOST) if (!r.name || !r.say || !(r.ask in ASKED) || (r.part === 'use' && !r.icon)) problems.add(`the row "${r.op}" in lib/host.ts is missing its words or its icon`);
     for (const op of ['adult', 'remind', 'loc']) if (HOST.find((r) => r.op === op)?.who === 'any') problems.add(`"${op}" must stay for our own apps only (lib/host.ts)`);
 
+    // What the meal planner says is right (22 December 2026): the laws only ever measured how it looks. Every step of every recipe lists
+    // what goes in at that step, a recipe marked vegetarian is one, and the same thing is on the shopping list once.
+    // MEALS=an older page tries it on that one.
+    {
+      const page = readFileSync(process.env.MEALS || join(root, 'kit/models/meals.html'), 'utf8');
+      const cut = (from, to) => { const i = page.indexOf(from); const j = page.indexOf(to, i); return i < 0 || j < 0 ? '' : page.slice(i, j); };
+      const LIB = new Function(`${cut('var LIB_RAW = [', 'function nice(q)')}; return LIB;`)();
+      const used = new Function('r', 's', `${cut('var CUTS = ', '\n')}\n${cut('var used = (r.ing', '\n')}\nreturn used;`);
+      const key = new Function('n', `${cut('var nameKey = ', '\n')}\nreturn nameKey(n);`);
+      if (LIB.length !== 32) problems.add(`the meal planner has ${LIB.length} recipes, not 32`);
+      const MEAT = /parmesan|pecorino|grana padano|gelatine|anchov|worcestershire|\b(chicken|beef|lamb|fish|pork)\b|bacon|\bham\b|mince(?!d)|prawn|salmon|tuna|\bcod\b/i;
+      const GLUTEN = /\boats\b|bread|sourdough|pasta|spaghetti|orzo|noodle|couscous|flour|tortilla|\bwraps?\b|\bbuns?\b|soy sauce|granola/i;
+      for (const r of LIB) {
+        const veg = r.tags.includes('veg') || r.tags.includes('vegan');
+        for (const g of r.ing) {
+          if (veg && MEAT.test(g.n)) problems.add(`"${r.t}" is marked vegetarian and has ${g.n}`);
+          if (GLUTEN.test(g.n) && !(r.alg || []).includes('gluten')) problems.add(`"${r.t}" has ${g.n} and is offered to somebody who leaves out gluten`);
+        }
+        r.steps.forEach((s, i) => {
+          const list = used(r, s).map((g) => g.n);
+          const low = s.toLowerCase();
+          const at = `"${r.t}", step ${i + 1}`;
+          for (const n of list) {
+            const word = (/\b(stock|paste|powder|sauce)$/.exec(n) || [])[1] || (n === 'chopped tomatoes' ? 'tomato' : /oats$/.test(n) ? 'oats' : /^cheese/.test(n) ? 'cheese' : '');
+            if (word && !low.includes(word)) problems.add(`${at} lists ${n}, which it never says`);
+          }
+          // the thing itself, by its last word, is said in the step: then it is listed ("the oil" in "soften the onion in the oil")
+          for (const g of r.ing) {
+            const last = g.n.split(' ').pop().replace(/(tomato|potato)es$/, '$1').replace(/([^s])s$/, '$1');
+            if (new RegExp(`\\b${last}(s|es)?\\b`).test(low) && !list.includes(g.n) && !/^(stock|paste|powder|sauce)$/.test(last)) problems.add(`${at} says ${last} and does not list ${g.n}`);
+          }
+        });
+      }
+      for (const [a, b] of [['garlic cloves', 'garlic clove'], ['blueberries', 'blueberry'], ['olives', 'olive'], ['tomatoes', 'tomato'], ['potatoes', 'potato'], ['onions', 'onion'], ['peaches', 'peach'], ['radishes', 'radish'], ['eggs', 'egg']])
+        if (key(a) !== key(b)) problems.add(`the shopping list has ${a} and ${b} as two things`);
+      if (key('glasses') === key('glaze') || key('chopped tomatoes') === key('tomatoes')) problems.add('the shopping list takes two things for one');
+    }
+
     // Which pages are ours: all 32 as they are now, whatever our own screens did to them, and none with a word of anybody else's.
     const look = { id: 'l1', name: 'Mint', line: '', bg: '#e9f7f0', card: '#ffffff', ink: '#0d2b20', acc: '#0b7a55', acc2: '#e07b39', font: 'grotesk', corner: 'round', mood: '' };
     for (const id of MODEL_IDS) {
@@ -1494,6 +1532,12 @@ try {
     is('small ones beside the first app', P.openApps(none, ['s', 'a', 't'], true, 'one', ['s', 't']), ['s', 'a', 't']);
     is('small ones are not apps from before there were plans', P.openApps(none, ['s', 't', 'a'], true, 'none', ['s', 't']), ['s', 't']);
     is('small ones after a plan has ended', P.openApps(over, ['a', 's', 'b'], true, 'none', ['s']), ['s']);
+    // Our own ready-made apps never count (row 6.8). Whether they stay open without a plan is SMALL_OPEN's to say.
+    is('ready-made apps beside the first app, before the paywall', P.openApps(none, ['r', 'a'], false, 'none', [], ['r']), ['r', 'a']);
+    is('ready-made apps after "Not now"', P.openApps(none, ['r', 'a'], true, 'one', [], ['r']), ['a']);
+    is('ready-made apps alone have nothing to pay for', P.openApps(none, ['r', 'q'], true, 'none', [], ['r', 'q']), ['r', 'q']);
+    // From Yearly to Monthly (row 6.9): what they picked, never more than there is room for, and nothing that has gone.
+    is('which stay open', [P.picksOf(['a', 'x', 'c'], [{ id: 'a' }, { id: 'b' }, { id: 'c' }], 2), P.picksOf([], [{ id: 'a' }], 2)], [['a', 'c'], []]);
     is('no app is small until Julian says', [P.SMALL_OPEN, P.smallKind('shopping'), P.counted([{ id: 'a' }]).length], [false, false, 1]);
 
     // Swaps: only once the library is full, and only what was made since then.
@@ -1503,14 +1547,14 @@ try {
 
     // What a price is called, in the buyer's own money.
     const item = (plan, price, amount, money, free = null) => ({ plan, price, amount, money, every: { n: 1, unit: plan }, monthly: '', free });
-    const uk = { year: item('year', '£39.99', 39.99, 'GBP', { n: 3, unit: 'day' }), month: item('month', '£6.99', 6.99, 'GBP'), facts: true };
+    const uk = { year: item('year', '£39.99', 39.99, 'GBP', { n: 3, unit: 'day' }), month: item('month', '£6.99', 6.99, 'GBP') };
     is('the words of a price', [S.inFull(uk.year), S.inFull(uk.month), S.byDay(uk.year), S.byDay(uk.month), S.saving(uk)], ['3 days free, then £39.99 a year', '£6.99 a month', 'about 11p a day', 'about 23p a day', 'Save 52%']);
     is('no free days', [S.inFull({ ...uk.year, free: null }), S.freeDays({ ...uk.year, free: null }), S.freeDays({ ...uk.year, free: { n: 1, unit: 'week' } })], ['£39.99 a year', '', '1 week free']);
     is('a day in other money', [S.byDay(item('year', '39,99 €', 39.99, 'EUR')), S.byDay(item('year', '¥6,000', 6000, 'JPY')), S.byDay(item('year', '₹3,999.00', 3999, 'INR')), S.byDay(item('month', 'CHF 6.90', 6.9, 'CHF')), S.byDay(item('year', '$39.99', 39.99, 'USD')), S.byDay(item('month', '0,05 €', 0.05, 'EUR'))], ['about 0,11 € a day', 'about ¥16 a day', 'about ₹10.96 a day', 'about CHF 0.23 a day', 'about 11¢ a day', '']);
-    is('a saving is never made up', [S.saving(null), S.saving({ year: uk.year, facts: false }), S.saving({ year: item('year', '£80.00', 80, 'GBP'), month: uk.month, facts: false }), S.saving({ year: item('year', '£83.00', 83, 'GBP'), month: uk.month, facts: false })], ['', '', '', '']);
-    // The key facts for a buyer in the United Kingdom, in the words decided for them (briefs, "Pay screens").
+    is('a saving is never made up', [S.saving(null), S.saving({ year: uk.year }), S.saving({ year: item('year', '£80.00', 80, 'GBP'), month: uk.month }), S.saving({ year: item('year', '£83.00', 83, 'GBP'), month: uk.month })], ['', '', '', '']);
+    // The key facts, for every buyer, in the words decided for them (briefs, "Pay screens").
     const facts = factsOf({ ...uk.year, monthly: '£3.33' }, now).join(' ').replace(/\u00a0/g, ' ');
-    for (const w of ['Yearly: up to 20 apps kept.', '3 days free, then £39.99 a year (that is £3.33 a month). First charge on 25 December.', 'Renews every year until you cancel. The least you will pay is £39.99.', 'Cancel any time in Your plan or in your Apple subscriptions. Cancel before 24 December and you pay nothing. No notice period.', 'on 23 December.', 'You can change your mind within 14 days of starting, within 14 days of the first charge and within 14 days of each yearly renewal. Details in the Terms.'])
+    for (const w of ['Yearly: up to 20 apps kept.', '3 days free, then £39.99 a year (that is £3.33 a month). First charge on 25 December.', 'Renews every year until you cancel. The least you will pay is £39.99.', 'Cancel any time in Your plan or in your Apple subscriptions. Cancel before 24 December, ' + new Date(now + 2 * DAY).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' and you pay nothing. No notice period.', 'on 23 December.', 'You can change your mind within 14 days of starting, within 14 days of the first charge and within 14 days of each yearly renewal. Details in the Terms.'])
       if (!facts.includes(w)) problems.add(`buying: the key facts do not say "${w}": ${facts}`);
     for (const p of [{ ...uk.year, free: null }, uk.month]) if (/free|remind|pay nothing/i.test(factsOf(p, now).join(' '))) problems.add(`buying: the key facts name free days that this buyer cannot have: ${factsOf(p, now).join(' ')}`);
 
@@ -1520,6 +1564,7 @@ try {
     const buyer = (subs) => ({ requestDate: iso(now), subscriptionsByProductIdentifier: subs });
     const reads = (o, plan = 'year') => P.access(S.stateOf(buyer({ [S.PRODUCT[plan]]: sub(o) })), now).why;
     is('what the shop says', [reads({}), reads({ periodType: 'TRIAL' }), reads({ periodType: 'TRIAL', willRenew: false, unsubscribeDetectedAt: iso(now - DAY) }), reads({ willRenew: false, unsubscribeDetectedAt: iso(now) }), reads({ expiresDate: iso(now - DAY), willRenew: false, billingIssuesDetectedAt: iso(now - DAY) }), reads({ refundedAt: iso(now) }), reads({ refundedAt: iso(now - 9 * DAY) }), reads({ expiresDate: iso(now - DAY), willRenew: false }), P.access(S.stateOf(buyer({})), now).why], ['paid', 'trial', 'trial-off', 'off', 'late', 'refunded', 'paid', 'lapsed', 'never']);
+    is('two plans: Yearly ranks above Monthly while it runs', S.stateOf(buyer({ [S.PRODUCT.year]: sub({}), [S.PRODUCT.month]: sub({ expiresDate: iso(now + 20 * DAY) }) })).tier, 'year');
     is('two plans: the one that runs longest', S.stateOf(buyer({ [S.PRODUCT.year]: sub({ expiresDate: iso(now - DAY), willRenew: false }), [S.PRODUCT.month]: sub({}) })).tier, 'month');
     const intro = { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 3 };
     is('free days only for somebody the shop says can have them', [0, 1, 2, 3, undefined].map((s) => !!S.freeOf({ introPrice: intro }, s)).concat(!!S.freeOf({ introPrice: { ...intro, price: 1.99 } }, 2), !!S.freeOf({ introPrice: null }, 2)), [false, false, true, false, false, false, false]);
@@ -1536,7 +1581,7 @@ try {
     for (const id of Object.values(S.PRODUCT)) if (!appId || !id.startsWith(appId + '.')) problems.add(`buying: the product ${id} does not start with the app's own name, ${appId}`);
     if (!/const PRODUCTS = '([^']+)'/.exec(read('supabase/functions/_shared/free.ts'))?.[1]?.startsWith(appId + '.')) problems.add('buying: our server looks for products under another name than the app has (PRODUCTS in _shared/free.ts)');
     const bare = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:"'`])\/\/.*$/gm, '$1');
-    for (const f of ['src/lib/plan.ts', 'src/lib/try.ts', 'src/lib/shop.ts', ...['Pay', 'PayV', 'Locked', 'You', 'YouStore'].map((n) => `src/screens/${n}.tsx`)]) {
+    for (const f of ['src/lib/plan.ts', 'src/lib/try.ts', 'src/lib/shop.ts', ...['Pay', 'PayV', 'Locked', 'HaveIt', 'You', 'YouStore'].map((n) => `src/screens/${n}.tsx`)]) {
       const code = f.endsWith('shop.ts') ? bare(f).replace(/function pretendGoods\(\)[\s\S]*?\n\}/, '') : bare(f);
       const m = /[£€¥]\s?\d|\$\d+[.,]\d|\d+[.,]99\b/.exec(code);
       if (m) problems.add(`buying: ${f} has a price written in it ("${m[0]}"): only the shop says what something costs`);

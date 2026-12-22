@@ -2,7 +2,7 @@
 // it on 22 December, rows 6.1 to 6.6 of tests/launch.md).
 //
 // Monthly: up to 10 apps. Yearly: up to 20, and 3 days free first for whoever the shop says can have them. 10 changes a month.
-// Before paying: one app and one change to it. What a plan costs is written nowhere here: only the shop says it (lib/shop.ts).
+// Before paying: one app and one change to it. Only apps made for them count, never our own ready-made ones (row 6.8). What a plan costs is written nowhere here: only the shop says it (lib/shop.ts).
 //
 // Real purchases need the App Store (the developer account, then RevenueCat), so the paywall is OFF (PAY_LIVE) and nothing is
 // ever locked. On the web link it can be looked at with ?pay=1: the paywall shows where it will, and buying is pretend, kept on
@@ -10,11 +10,11 @@
 //
 // The iPhone app holds none of the pretend part (22 December 2026): not the switch, the buying, the plan it keeps or its words.
 // And until PAY_LIVE is on, it holds no paywall, no plan page and no locked page either (PAYS below).
-import { LINK, NATIVE } from '../config';
+import { LINK, LOOK, NATIVE } from '../config';
 import { oursOf } from './host';
 import type { ModelId } from './models';
 import { planNote } from './native';
-import { type Bought, type Goods, type PlanId, dayOf, each, goodsAtOnce, lastFree, noNotes, pretendState, remindAt, theShop } from './shop';
+import { type Bought, type Goods, type PlanId, dayOf, each, goodsAtOnce, noNotes, pretendState, remindAt, theShop } from './shop';
 import { read, remove, useStore, write } from './store';
 import { getTools } from './tools';
 import { silent, track } from './track';
@@ -41,6 +41,8 @@ export function payDemo(): boolean {
 /** Whether plans exist on this device right now. Never under 13, nor in the iPhone app before it knows (row 5.2): no paywall,
  *  nothing locked, and the shop is never asked for anything. */
 export const payOn = (): boolean => PAYS && (LIVE || payDemo()) && !silent();
+/** Whether there are plans here for anybody, somebody under 13 among them, for whom "Your plan" says that none is needed (row 6.4). */
+export const plansHere = (): boolean => PAYS && (LIVE || payDemo());
 
 /* ---------- what each plan holds ---------- */
 
@@ -63,19 +65,30 @@ export const KEEPS: 'none' | 'one' = 'none';
 export const keeps = (): 'none' | 'one' => ((PRETEND && (LINK?.kept('keep', 'pay-keep', ['none', 'one'], '0') as 'none' | 'one' | '')) || KEEPS);
 
 /**
- * JULIAN DECIDES THIS ONE TOO (22 December 2026). Whether five small ready-made apps are open to everybody, with or without a plan, and
- * never count: so whatever somebody answers on the pay screens, something in Everything opens, for them as for Apple's tester. They are
- * ones nobody would pay for alone. Everything else is as KEEPS says. To look at it: ?pay=1&small=1.
+ * JULIAN DECIDES THIS ONE TOO (22 December 2026). Our own ready-made apps never count, whatever this says: not as the free app, not in the
+ * try, not towards the 10 and the 20 (row 6.8). This is about whether they need a plan to open:
+ *   false   they open until the first paywall has been answered, and then with a plan, as the apps made for them do
+ *   'five'  five small ones are open to everybody, always: whatever somebody answers on the pay screens, something in Everything opens,
+ *           for them as for Apple's tester. They are ones nobody would pay for alone.
+ *   'all'   all 32 are (row 7.6).
+ * To look at them: ?pay=1&small=1, or small=all.
  */
-export const SMALL_OPEN = false;
+export const SMALL_OPEN: false | 'five' | 'all' = false;
 const SMALL: readonly ModelId[] = ['shopping', 'todo', 'countdown', 'split', 'intervals'];
-const smallOpen = (): boolean => SMALL_OPEN || (PRETEND && LINK?.kept('small', 'pay-small', ['1'], '0') === '1');
-/** Whether a ready-made app of this kind is one of them. */
-export const smallKind = (m: ModelId | null): boolean => !!m && SMALL.includes(m) && smallOpen();
-/** Whether this app is one of them: as it came, with nothing in it changed by the AI. */
-export const isSmall = (id: string): boolean => smallOpen() && smallKind(oursOf(read<string>('app:' + id, '')));
-/** The apps that count. */
-export const counted = <T extends { id: string }>(tools: T[]): T[] => (smallOpen() ? tools.filter((t) => !isSmall(t.id)) : tools);
+const openTo = (): false | 'five' | 'all' => {
+  const says = PRETEND ? LINK?.kept('small', 'pay-small', ['1', 'all'], '0') : '';
+  return says === 'all' ? 'all' : says === '1' ? 'five' : SMALL_OPEN;
+};
+/** Whether a ready-made app of this kind is open to everybody. */
+export const smallKind = (m: ModelId | null): boolean => !!m && (openTo() === 'all' || (openTo() === 'five' && SMALL.includes(m)));
+/** Which of our ready-made apps this is, as it came, with nothing in it changed by the AI; or null. On a look link (?look=, the web link
+ *  only) they stand in for apps that were made, or no pay screen could be looked at there. */
+const readyKind = (id: string): ModelId | null => (LOOK ? null : oursOf(read<string>('app:' + id, '')));
+export const isReady = (id: string): boolean => !!readyKind(id);
+/** Whether this app is a ready-made one that is open to everybody. */
+export const isSmall = (id: string): boolean => smallKind(readyKind(id));
+/** The apps that count: those made for them. */
+export const counted = <T extends { id: string }>(tools: T[]): T[] => tools.filter((t) => !isReady(t.id));
 
 /* ---------- what this phone has, and what that opens ---------- */
 
@@ -110,8 +123,8 @@ export const DAY = 86_400_000;
  */
 export const HOLD = { offline: 7, late: 16, renewal: 1 } as const;
 
-/** Why it is open or locked. 'never': no plan yet. 'unheard': past its day and not heard of since. 'stale': that for too long. */
-export type Why = 'never' | 'trial' | 'trial-off' | 'trial-over' | 'paid' | 'off' | 'late' | 'unpaid' | 'unheard' | 'stale' | 'lapsed' | 'refunded';
+/** Why it is open or locked. 'room': the plan is open and holds fewer apps than they have, and this is not one they chose. 'never': no plan yet. 'unheard': past its day and not heard of since. 'stale': that for too long. */
+export type Why = 'room' | 'never' | 'trial' | 'trial-off' | 'trial-over' | 'paid' | 'off' | 'late' | 'unpaid' | 'unheard' | 'stale' | 'lapsed' | 'refunded';
 export type Access = {
   open: boolean; // a plan is open now
   why: Why;
@@ -148,12 +161,13 @@ export function access(s: PlanState, now: number): Access {
 /**
  * Which of their apps open, out of all of them, oldest first. Nothing is ever deleted: a locked app is one that does not open.
  * `asked`: the first paywall has been on the screen. More than one app without ever a plan means they were made before there were
- * plans, and those stay open. `small`: which of them are open to everybody.
+ * plans, and those stay open. `small`: which of them are open to everybody. `ready`: which are ready-made, and so never count; with none
+ * made for them there is nothing to have a plan for yet, so those stay open too.
  */
-export function openApps(a: Access, ids: string[], asked: boolean, keep: 'none' | 'one' = keeps(), small: string[] = []): string[] {
+export function openApps(a: Access, ids: string[], asked: boolean, keep: 'none' | 'one' = keeps(), small: string[] = [], ready: string[] = []): string[] {
   if (a.open) return ids;
-  const theirs = ids.filter((id) => !small.includes(id));
-  if (a.why === 'never' && (!asked || theirs.length > 1)) return ids;
+  const theirs = ids.filter((id) => !small.includes(id) && !ready.includes(id));
+  if (a.why === 'never' && (!asked || theirs.length !== 1)) return ids;
   return ids.filter((id) => small.includes(id) || (keep === 'one' && id === theirs[0]));
 }
 
@@ -173,15 +187,41 @@ export function useAccess(): Access {
   return access(linked() || kept, Date.now());
 }
 
+/* Fewer places than apps (row 6.9): from Yearly to Monthly nothing is deleted, and the person picks which 10 stay open. */
+const RK = () => (PRETEND && payDemo() ? 'plan-demo-keep' : 'plan-keep');
+const NO_IDS: string[] = [];
+/** How many made apps this plan holds, when they have more than that; else 0. (A pretend plan on a test phone that already has more than any
+ *  plan allows, Julian's own, holds them all.) */
+export function tooMany(a: Access, tools: { id: string }[], demo = !!(PRETEND && getPlan().demo)): number {
+  const n = counted(tools).length;
+  return a.open && n > appsAllowed(a.tier) && !(demo && n > HOLDS.year.apps) ? appsAllowed(a.tier) : 0;
+}
+/** Those they picked that are still there, at most as many as there is room for. */
+export const picksOf = (picked: string[], made: { id: string }[], room: number): string[] => picked.filter((id) => made.some((t) => t.id === id)).slice(0, room);
+export const usePicks = (): string[] => useStore<string[]>(RK(), NO_IDS);
+export function pickApps(ids: string[]): void {
+  write(RK(), ids);
+  track('pay_keep', { n: ids.length });
+}
+
 /** Why this app is locked now, or null when it opens. */
 export function useLock(id: string): Access | null {
   if (!PAYS) return null; // fixed when it is built, so the hooks below are always there or never
   const tools = useStore<{ id: string }[]>('tools', NO_TOOLS);
   const asked = useStore<boolean>(FK(), false);
   const a = useAccess();
+  const picked = usePicks();
   if (!payOn()) return null;
+  const room = tooMany(a, tools);
+  if (room && !isReady(id) && !picksOf(picked, counted(tools), room).includes(id)) return { ...a, open: false, why: 'room' };
   const ids = tools.map((t) => t.id);
-  return openApps(a, ids, asked, keeps(), smallOpen() ? ids.filter(isSmall) : []).includes(id) ? null : a;
+  return openApps(a, ids, asked, keeps(), ids.filter(isSmall), ids.filter(isReady)).includes(id) ? null : a;
+}
+/** Whether a ready-made app of this kind would open locked, so that the plans come first. Never as one more app: it takes no place. */
+export function readyNeedsPlan(m: ModelId): boolean {
+  if (!PAYS || !payOn() || smallKind(m)) return false;
+  const ids = getTools().map((t) => t.id);
+  return !openApps(getAccess(), [...ids, 'new'], firstSeen(), keeps(), ids.filter(isSmall), [...ids.filter(isReady), 'new']).includes('new');
 }
 const NO_TOOLS: { id: string }[] = [];
 
@@ -211,6 +251,13 @@ export function whyNot(): '' | 'plan' | 'full' | 'swaps' {
 /** Making one more app is not possible as things are: the pay screens say why, and what to do. */
 export const needsPlan = (): boolean => whyNot() !== '';
 
+/** Whether an app tapped in Ready now would open: only then do our words say that Ready now still works (22 December 2026). After "Not now"
+ *  to the plans it would open locked, and where the small ones alone are open the words do not promise the rest. */
+export function readyOpen(): boolean {
+  if (!PAYS || !payOn()) return true;
+  return whyNot() === '' && (getAccess().open || !firstSeen() || keeps() === 'one');
+}
+
 /** One more change to an app takes a plan: the one that comes before paying is used. */
 export function needsPlanToChange(): boolean {
   if (!PAYS || !payOn() || getAccess().open) return false;
@@ -224,6 +271,8 @@ const EK = () => (PRETEND && payDemo() ? 'plan-demo-edits:' : 'plan-edits:') + m
 const CK = () => (PRETEND && payDemo() ? 'plan-demo-changes' : 'plan-changes'); // and all of them, for the one before paying
 export const editsUsed = (): number => read<number>(EK(), 0);
 let changed = false;
+/** Whether the one free change has been used, for a screen that shows it. */
+export const useChanges = (): number => useStore<number>(CK(), 0);
 /** A change has come back from the AI (screens/Make.tsx says so twice, before and after it has been checked). It counts when it opens. */
 export function countEdit(): void {
   changed = payOn();
@@ -235,8 +284,8 @@ const mark = (page: string): string => {
   return page.length + ':' + h;
 };
 /** An app is on the screen. True when it is there with a change in it that has just been made. */
-export function openedChanged(id: string, page: string): boolean {
-  const was = pages.get(id);
+export function openedChanged(id: string, page: string, before = ''): boolean {
+  const was = pages.get(id) ?? (before ? mark(before) : undefined); // `before`: the page it had, for a change that went on after the phone was switched off
   const now = mark(page);
   const yes = changed && was !== undefined && was !== now;
   changed = false;
@@ -300,9 +349,14 @@ export async function getGoods(): Promise<Goods | null> {
   return g;
 }
 
+let busy = 0;
+/** Something is being bought or restored now: whoever asked says what came of it. */
+export const shopBusy = (): boolean => busy > 0;
+
 export async function buy(plan: PlanId): Promise<Bought> {
   if (!payOn()) return 'failed';
-  const how = (await shop()?.buy(plan)) ?? 'failed';
+  busy += 1;
+  const how = (await shop()?.buy(plan).finally(() => (busy -= 1))) ?? 'failed';
   if (how === 'yes') {
     acted = true;
     shelf = null; // whoever has had the free days cannot have them again: asked afresh next time
@@ -313,18 +367,22 @@ export async function buy(plan: PlanId): Promise<Bought> {
 }
 
 /** Everything this person ever bought, looked through again. 'away': the shop could not be reached. */
-export async function restorePlan(): Promise<'back' | 'none' | 'away'> {
-  const s = payOn() ? ((await shop()?.restore()) ?? null) : null;
+export async function restorePlan(): Promise<'back' | 'on' | 'none' | 'away'> {
+  const had = getAccess().open; // it never went, so it has not come back
+  busy += 1;
+  const s = await Promise.resolve(payOn() ? shop()?.restore() : null)
+    .then((x) => x ?? null)
+    .finally(() => (busy -= 1));
   if (s && s.tier !== 'free') {
     acted = true;
     hear(s);
   }
-  const how = !s ? 'away' : getAccess().open ? 'back' : 'none';
+  const how = !s ? 'away' : getAccess().open ? (had ? 'on' : 'back') : 'none';
   track('pay_restore', { how });
   return how;
 }
 /** The same as a yes or a no, for the row in You (screens/YouStore.tsx). */
-export const restore = async (): Promise<boolean> => (await restorePlan()) === 'back';
+export const restore = async (): Promise<boolean> => ['back', 'on'].includes(await restorePlan());
 
 /** Whether Apple's own sheet can open over the app here; if not, its address is followed as a link. */
 export const appleSheet = (): boolean => PAYS && (shop()?.sheet() ?? false);
@@ -348,13 +406,14 @@ export function useNote(): boolean {
 export async function remindTrial(ask: boolean): Promise<boolean> {
   const a = getAccess();
   if (a.why !== 'trial') return false;
-  const p = knownGoods()?.[a.tier as PlanId];
+  const p = (LIVE ? await getGoods() : knownGoods())?.[a.tier as PlanId]; // its price as the shop writes it now
+  // Read a day later, or after the free days: true whether they have cancelled since or not, and whenever it is read.
   const ok = LIVE
     ? await planNote(
         {
           at: remindAt(getPlan().at, a.until),
-          title: `Your free days end on ${dayOf(a.until)}`,
-          body: `${p ? `Then it is ${p.price} ${each(p)}. ` : ''}Cancel before ${dayOf(lastFree(a.until))}, in Your plan, and you pay nothing.`,
+          title: 'About your free trial',
+          body: `Your free trial was due to end on ${dayOf(a.until)}. If you have not cancelled, ${p ? `${p.price} ${each(p)}` : 'your plan'} starts then.`,
         },
         ask,
       )
@@ -365,10 +424,11 @@ export async function remindTrial(ask: boolean): Promise<boolean> {
 }
 
 let lastSync = 0;
-/** Asks the shop again how things stand, where there is a plan to ask about: as a screen that shows it opens, and when they come
- *  back to the app from Apple's page. At most once a minute, unless `now`. */
+/** Asks the shop again how things stand: as a screen that shows it opens, and every time they come back to the app. Only where there is a
+ *  plan to ask about, one still to come, or somebody who has been on a paywall and may have bought on another phone since: nobody else has
+ *  come near the shop. At most once a minute, unless `now`. */
 export async function syncPlan(now = false): Promise<void> {
-  if (!LIVE || !payOn() || (getPlan().tier === 'free' && !read<boolean>(DUE, false))) return;
+  if (!LIVE || !payOn() || (getPlan().tier === 'free' && !read<boolean>(DUE, false) && !firstSeen())) return;
   if (!now && Date.now() - lastSync < 60_000) return;
   lastSync = Date.now();
   const s = (await shop()?.state(now)) ?? null;

@@ -35,6 +35,9 @@ html[data-depth] .ui-screen > .ui-scroll {
   background: linear-gradient(180deg, var(--d-wash) 0, color-mix(in oklab, var(--d-wash) 45%, var(--bg)) 220px, var(--bg) 420px) no-repeat;
   background-attachment: local;
 }
+/* The bar with Back on it is the colour the page has at its top, and so is our strip above it, which keeps that colour while the page
+   scrolls: it was a pale band between a green strip and a green page (22 December 2026). */
+html[data-depth] .ui-screen > .ui-nav:not(.float) { background: var(--d-wash); }
 
 /* Surfaces: lists, cards and tiles sit above the page. */
 html[data-depth] .ui-list { box-shadow: var(--d1); }
@@ -51,11 +54,11 @@ html[data-depth] .ui-chip.on { background: linear-gradient(180deg, color-mix(in 
 html[data-depth] .ui-roundbtn { box-shadow: var(--d1); }
 
 /* The main buttons: a gentle top light, a raised shadow, and they sink when pressed. Quieter buttons stay flat. */
-html[data-depth] .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) {
+html[data-depth] .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger):not(.ui-confirm-ok) {
   background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 82%, #fff) 0, var(--accent) 100%);
   box-shadow: 0 1px 0 var(--d-hi) inset, 0 6px 14px -6px rgba(22, 22, 34, .38);
 }
-html[data-depth] .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger):active { box-shadow: var(--d-press); transform: translateY(1px) scale(.985); opacity: 1; }
+html[data-depth] .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger):not(.ui-confirm-ok):active { box-shadow: var(--d-press); transform: translateY(1px) scale(.985); opacity: 1; }
 html[data-depth] .ui-fab {
   background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 80%, #fff) 0, var(--accent) 100%);
   box-shadow: 0 1px 0 var(--d-hi) inset, var(--d3);

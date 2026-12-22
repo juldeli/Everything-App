@@ -41,6 +41,24 @@ try {
     list[id] = all.join(' ');
   }
   const text = `// Written by scripts/ours.mjs: do not change it by hand. The page of each of our own apps, and of every version of it that has been\n// in the app, by its short name (printOf in host.ts).\nexport const OURS: Record<string, string> = {\n${Object.entries(list).map(([id, all]) => `  ${id}: '${all}',`).join('\n')}\n};\n`;
+  // What each says, line by line, for the read of a finished app on the server: a page that began as one of these is judged on what was
+  // added to it (began, in supabase/functions/make/finished.ts). A line that has been ours stays on the list.
+  const says = 'supabase/functions/make/ours-lines.ts';
+  const { allWords, lineKey } = await server.ssrLoadModule('/supabase/functions/make/finished.ts');
+  const { LINES } = await server.ssrLoadModule('/' + says).catch(() => ({ LINES: {} }));
+  const keys = {};
+  let more = 0;
+  for (const id of MODEL_IDS) {
+    const page = `kit/models/${id}.html`;
+    const was = (LINES[id]?.all || '').match(/.{7}/g) || [];
+    const [a, b] = [readFileSync(join(root, page), 'utf8'), (await phone.ssrLoadModule(`/${page}?raw`)).default].map((h) => allWords(h).text.split('\n').map(lineKey));
+    const all = [...new Set([...was, ...a, ...b])];
+    const n = new Set(b).size; // as few as the iPhone's page has
+    if (all.length !== was.length || LINES[id]?.n !== n) more += 1;
+    keys[id] = { n, all: all.join('') };
+  }
+  if (more) writeFileSync(join(root, says), `// Written by scripts/ours.mjs: do not change it by hand. Every line that each of our own apps says, by the start of its SHA-256, and how many\n// different ones the page has today.\nexport const LINES: Record<string, { n: number; all: string }> = {\n${Object.entries(keys).map(([id, k]) => `  ${id}: { n: ${k.n}, all: '${k.all}' },`).join('\n')}\n};\n`);
+  console.log(more ? `${says}: ${more} apps say something new. Commit it.` : `${says}: nothing to add.`);
   if (added) writeFileSync(join(root, file), text);
   console.log(added ? `${file}: ${added} added. Commit it.` : `${file}: nothing to add.`);
 } finally {

@@ -2,11 +2,11 @@
 //
 // In the App Store version there is one first screen, whatever the server says: with the AI on, off, full, silent or out of
 // reach it is the same page, with its box and its way to the ready-made apps. When an app cannot be made, a line by the box says
-// so and why, the words stay where they are, and it is asked again by itself until it can. The three first screens on trial
+// so and why, the words stay where they are, and it is asked again by itself until it can. The first screens on trial
 // (lib/first.ts) do the same. On today's web link nothing changes: there `why` is always ''.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { STORE } from '../config';
-import { aiOn, aiWhy, askAgain, useAi, useAiWhy } from './ai';
+import { aiMute, aiOn, aiWhy, askAgain, useAi, useAiWhy } from './ai';
 import { firstOn } from './first';
 import { getSettings } from './track';
 
@@ -74,8 +74,8 @@ export function useMaking(): Making {
     await Promise.all([askAgain(), new Promise((r) => window.setTimeout(r, 500))]);
     if (!here.current) return false;
     setTrying(false);
-    return navigator.onLine !== false && aiOn() && !aiWhy();
+    return navigator.onLine !== false && ((aiOn() && !aiWhy()) || aiMute());
   }, []);
 
-  return { can: !one || (ai && !why), why, trying, again };
+  return { can: !one || (ai && !why) || (why === 'server' && aiMute()), why, trying, again };
 }

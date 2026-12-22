@@ -29,7 +29,7 @@ import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccen
 import { MODEL_CARD, type ModelId, isModel, loadModel } from './models';
 import { onLink } from './native';
 import { modelIsOff } from './off';
-import { needsPlan, smallKind } from './plan';
+import { needsPlan, readyNeedsPlan } from './plan';
 import { go, openLink } from './router';
 import { read, write } from './store';
 import { getTools, saveTool } from './tools';
@@ -162,7 +162,7 @@ export async function follow(link: string, replace = false): Promise<void> {
     return toast('That one is not in Ready now on this phone');
   }
   const app = sample || MODEL_CARD[model as ModelId];
-  if (!smallKind(model) && needsPlan()) {
+  if (sample ? needsPlan() : readyNeedsPlan(model as ModelId)) {
     holdWish(app.ask);
     return go('pay', { w: 'more' }, replace);
   }

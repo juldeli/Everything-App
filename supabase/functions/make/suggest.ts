@@ -37,6 +37,8 @@ habits: a habit tracker
 periods: a period tracker
 meditate: guided meditations and breathing`;
 export const READY_IDS = READY.split('\n').map((l) => l.split(':')[0]);
+/** What a ready-made app is, in our own words. */
+export const aboutReady = (id: string): string => READY.split('\n').find((l) => l.startsWith(id + ':'))?.slice(id.length + 2) || id;
 
 export const SUGGEST_SYS = `Someone has opened an app that makes phone apps for people, each one made for the one person who asked. They were asked "What do you want help with?" and wrote or said a few words. Suggest three apps for them to tap. The one they tap is made straight away, so each must be something they would really use this week.
 
@@ -89,7 +91,7 @@ export const SUGGEST_SCHEMA = {
 // ---- under 18 ----
 // Losing weight, calories and fasting are kept from anyone under 18 (ADULTS in rules.ts), so they are not suggested to them
 // either (22 December 2026). The phone holds its own three to the same (KEPT in src/lib/first-words.ts).
-const KEPT = ['calories', 'weight', 'fasting'];
+export const KEPT = ['calories', 'weight', 'fasting'];
 /** What the AI is told about somebody under 18, after what they said. */
 export const UNDER_18 =
   'THEY ARE UNDER 18: never suggest an app about calories, weight or fasting, and say nothing on any card about losing weight or getting thinner, whatever they wrote. When that is what they wrote about, suggest a gym log, a meal planner with no word of calories in it, and water or sleep.';

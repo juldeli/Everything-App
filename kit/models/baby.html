@@ -44,6 +44,7 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby
 "id": "growth",
 "label": "Growth charts",
 "say": "Weight, length and head against the charts in the red book",
+"plain": "Weight, length and head over time, as you typed them",
 "icon": "trend",
 "hide": "#in-gr-open"
 },
@@ -198,6 +199,7 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
 .bb-gchart { margin: 12px var(--side) 0; padding: 12px 8px 8px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
 .bb-gchart svg { display: block; width: 100%; height: auto; }
 .bb-gnote { margin: 12px var(--side) 0; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+html[data-growth="plain"] .bb-lines { display: none !important; }
 .bb-gsex { margin: 16px var(--side) 0; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
 .bb-gsex p { margin: 0 0 12px; font: 500 15px/21px var(--ui-font); color: var(--ink); }
 .bb-grow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; width: 100%; padding: 12px 14px; background: var(--surface); text-align: left; color: var(--ink); }
@@ -282,7 +284,7 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
             <p>Feeds, sleeps and nappies in one tap. It keeps everything on this phone.</p>
             <label for="f-name">Their name</label><input enterkeyhint="done" class="ui-input" id="f-name" type="text" maxlength="24" autocomplete="off" placeholder="First name">
             <label for="f-born">Born on</label><input class="ui-input" id="f-born" type="date">
-            <label>For the growth charts</label><div class="ui-seg" id="f-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div>
+            <!--lines>--><label class="bb-lines">For the growth charts</label><div class="ui-seg bb-lines" id="f-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div><!--<lines-->
             <button class="ui-btn block" type="button" id="f-go" style="margin-top:18px">Start</button>
           </div>
           <div style="height:30px"></div>
@@ -343,7 +345,7 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
         <div class="bb-top" style="padding-top:4px"><h1 class="ui-largetitle">Settings</h1></div>
         <div class="ui-section" style="margin-top:18px"><div class="ui-section-head"><h3 class="ui-headline">Baby</h3></div>
           <div class="ui-pad"><input enterkeyhint="done" class="ui-input" id="s-name" type="text" maxlength="24" placeholder="Name"><div style="height:10px"></div><input class="ui-input" id="s-born" type="date"></div></div>
-        <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">For the growth charts</h3></div><div class="ui-pad"><div class="ui-seg" id="s-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div></div>
+        <!--lines>--><div class="ui-section bb-lines" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">For the growth charts</h3></div><div class="ui-pad"><div class="ui-seg" id="s-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div></div><!--<lines-->
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Bottles and pumping in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-vol"><button type="button" data-v="ml">ml</button><button type="button" data-v="oz">oz</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Weight in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-wt"><button type="button" data-v="kg">kg</button><button type="button" data-v="lb">lb and oz</button></div></div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-list">
@@ -933,7 +935,7 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
     UI.bars($('#in-nap'), { items: st.map(function (x) { return { label: lab(x.k), v: x.s.nappies, parts: [{ v: x.s.nappies - Math.min(x.s.wet, x.s.dirty), color: 'var(--nappy)' }, { v: Math.min(x.s.wet, x.s.dirty), color: '#c08a1e' }] }; }), height: 110 });
     $('#in-nap-s').textContent = 'About ' + Math.round(avg(function (s) { return s.nappies; })) + ' a day';
     var gr = S.ev.filter(function (e) { return e.k === 'grow' && e.kg; }).sort(function (a, b) { return a.t - b.t; });
-    if (gr.length && UI.on('growth') && tableOf('w')) { var lg2 = gr[gr.length - 1], pc = centile('w', lg2.kg, lg2.t); $('#in-grow').innerHTML = growChart('w', true) + '<p class="bb-pnote">' + esc(wtTxt(lg2.kg)) + (pc != null ? ', ' + cenTxt(pc) + ', an estimate' : '') + '. ' + (Date.now() - lg2.t < 2 * DAY ? 'Measured lately.' : 'Measured ' + ago(lg2.t).toLowerCase() + '.') + '</p>'; }
+    if (gr.length && UI.on('growth') && tableOf('w')) { var lg2 = gr[gr.length - 1], pc = placeOf('w', lg2.kg, lg2.t); $('#in-grow').innerHTML = growChart('w', true) + '<p class="bb-pnote">' + esc(wtTxt(lg2.kg)) + (pc != null ? ', ' + cenTxt(pc) + ', an estimate' : '') + '. ' + (Date.now() - lg2.t < 2 * DAY ? 'Measured lately.' : 'Measured ' + ago(lg2.t).toLowerCase() + '.') + '</p>'; }
     else if (gr.length) { UI.line($('#in-grow'), { points: gr.map(function (e) { return { t: e.t, v: S.set.wt === 'lb' ? e.kg * 2.2046 : e.kg }; }), fmt: function (v) { return S.set.wt === 'lb' ? (Math.round(v * 10) / 10) + ' lb' : (Math.round(v * 100) / 100) + ' kg'; }, height: 150 }); }
     else $('#in-grow').innerHTML = '<p class="bb-none" style="padding:6px 2px">Add a weight from the red book or a weigh-in to see the line.</p>';
   }
@@ -1028,25 +1030,54 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
   $('#in-gr-open').onclick = function () { renderGrow(); UI.push('grow'); };
   $('#in-fs-open').onclick = function () { renderFirsts(); UI.push('firsts'); };
 
+  var PLAIN = document.documentElement.getAttribute('data-growth') === 'plain';
+  function monthsOld(t) { return S.baby && S.baby.born ? (t - parse(S.baby.born).getTime()) / DAY / 30.4375 : null; }
+  var LINES = null;
+  /*lines>*/
+  // The App Store version works out no centile and draws no lines to hold a baby against: only what was typed in, on a plain chart. The phone says
+  // so on the page (forWhom in src/lib/host.ts), and in the iPhone app what stands between the two marks here is not there at all (vite.config.ts).
   /* ---------- growth: the WHO standards (0 to 24 months) that the UK's red book charts are based on, and the WHO's own way of placing a
      measurement on them (its L, M and S for each month). An estimate for a parent to look at, never a judgement ---------- */
   var WHO = {"wb":[[0.3487,3.3464,0.14602],[0.2297,4.4709,0.13395],[0.197,5.5675,0.12385],[0.1738,6.3762,0.11727],[0.1553,7.0023,0.11316],[0.1395,7.5105,0.1108],[0.1257,7.934,0.10958],[0.1134,8.297,0.10902],[0.1021,8.6151,0.10882],[0.0917,8.9014,0.10881],[0.082,9.1649,0.10891],[0.073,9.4122,0.10906],[0.0644,9.6479,0.10925],[0.0563,9.8749,0.10949],[0.0487,10.0953,0.10976],[0.0413,10.3108,0.11007],[0.0343,10.5228,0.11041],[0.0275,10.7319,0.11079],[0.0211,10.9385,0.11119],[0.0148,11.143,0.11164],[0.0087,11.3462,0.11211],[0.0029,11.5486,0.11261],[-0.0028,11.7504,0.11314],[-0.0083,11.9514,0.11369],[-0.0137,12.1515,0.11426]],"wg":[[0.3809,3.2322,0.14171],[0.1714,4.1873,0.13724],[0.0962,5.1282,0.13],[0.0402,5.8458,0.12619],[-0.005,6.4237,0.12402],[-0.043,6.8985,0.12274],[-0.0756,7.297,0.12204],[-0.1039,7.6422,0.12178],[-0.1288,7.9487,0.12181],[-0.1507,8.2254,0.12199],[-0.17,8.48,0.12223],[-0.1872,8.7192,0.12247],[-0.2024,8.9481,0.12268],[-0.2158,9.1699,0.12283],[-0.2278,9.387,0.12294],[-0.2384,9.6008,0.12299],[-0.2478,9.8124,0.12303],[-0.2562,10.0226,0.12306],[-0.2637,10.2315,0.12309],[-0.2703,10.4393,0.12315],[-0.2762,10.6464,0.12323],[-0.2815,10.8534,0.12335],[-0.2862,11.0608,0.1235],[-0.2903,11.2688,0.12369],[-0.2941,11.4775,0.1239]],"lb":[[1.0,49.8842,0.03795],[1.0,54.7244,0.03557],[1.0,58.4249,0.03424],[1.0,61.4292,0.03328],[1.0,63.886,0.03257],[1.0,65.9026,0.03204],[1.0,67.6236,0.03165],[1.0,69.1645,0.03139],[1.0,70.5994,0.03124],[1.0,71.9687,0.03117],[1.0,73.2812,0.03118],[1.0,74.5388,0.03125],[1.0,75.7488,0.03137],[1.0,76.9186,0.03154],[1.0,78.0497,0.03174],[1.0,79.1458,0.03197],[1.0,80.2113,0.03222],[1.0,81.2487,0.0325],[1.0,82.2587,0.03279],[1.0,83.2418,0.0331],[1.0,84.1996,0.03342],[1.0,85.1348,0.03376],[1.0,86.0477,0.0341],[1.0,86.941,0.03445],[1.0,87.8161,0.03479]],"lg":[[1.0,49.1477,0.0379],[1.0,53.6872,0.0364],[1.0,57.0673,0.03568],[1.0,59.8029,0.0352],[1.0,62.0899,0.03486],[1.0,64.0301,0.03463],[1.0,65.7311,0.03448],[1.0,67.2873,0.03441],[1.0,68.7498,0.0344],[1.0,70.1435,0.03444],[1.0,71.4818,0.03452],[1.0,72.771,0.03464],[1.0,74.015,0.03479],[1.0,75.2176,0.03496],[1.0,76.3817,0.03514],[1.0,77.5099,0.03534],[1.0,78.6055,0.03555],[1.0,79.671,0.03576],[1.0,80.7079,0.03598],[1.0,81.7182,0.0362],[1.0,82.7036,0.03643],[1.0,83.6654,0.03666],[1.0,84.604,0.03688],[1.0,85.5202,0.03711],[1.0,86.4153,0.03734]],"hb":[[1.0,34.4618,0.03686],[1.0,37.2759,0.03133],[1.0,39.1285,0.02997],[1.0,40.5135,0.02918],[1.0,41.6317,0.02868],[1.0,42.5576,0.02837],[1.0,43.3306,0.02817],[1.0,43.9803,0.02804],[1.0,44.53,0.02796],[1.0,44.9998,0.02792],[1.0,45.4051,0.0279],[1.0,45.7573,0.02789],[1.0,46.0661,0.02789],[1.0,46.3395,0.02789],[1.0,46.5844,0.02791],[1.0,46.806,0.02792],[1.0,47.0088,0.02795],[1.0,47.1962,0.02797],[1.0,47.3711,0.028],[1.0,47.5357,0.02803],[1.0,47.6919,0.02806],[1.0,47.8408,0.0281],[1.0,47.9833,0.02813],[1.0,48.1201,0.02817],[1.0,48.2515,0.02821]],"hg":[[1.0,33.8787,0.03496],[1.0,36.5463,0.0321],[1.0,38.2521,0.03168],[1.0,39.5328,0.0314],[1.0,40.5817,0.03119],[1.0,41.459,0.03102],[1.0,42.1995,0.03087],[1.0,42.829,0.03075],[1.0,43.3671,0.03063],[1.0,43.83,0.03053],[1.0,44.2319,0.03044],[1.0,44.5844,0.03035],[1.0,44.8965,0.03027],[1.0,45.1752,0.03019],[1.0,45.4265,0.03012],[1.0,45.6551,0.03006],[1.0,45.865,0.02999],[1.0,46.0598,0.02993],[1.0,46.2424,0.02987],[1.0,46.4152,0.02982],[1.0,46.5801,0.02977],[1.0,46.7384,0.02972],[1.0,46.8913,0.02967],[1.0,47.0391,0.02962],[1.0,47.1822,0.02957]]};
-  function monthsOld(t) { return S.baby && S.baby.born ? (t - parse(S.baby.born).getTime()) / DAY / 30.4375 : null; }
-  function tableOf(k) { var sx = S.baby && S.baby.sex; if (sx !== 'boy' && sx !== 'girl') return null; return WHO[k + (sx === 'boy' ? 'b' : 'g')]; }
   function lmsAt(tb, m) { var i = Math.max(0, Math.min(23, Math.floor(m))), f = Math.max(0, Math.min(1, m - i)), a = tb[i], b = tb[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
   function zOf(x, q) { return Math.abs(q[0]) < 1e-6 ? Math.log(x / q[1]) / q[2] : (Math.pow(x / q[1], q[0]) - 1) / (q[0] * q[2]); }
   function xOf(z, q) { return Math.abs(q[0]) < 1e-6 ? q[1] * Math.exp(q[2] * z) : q[1] * Math.pow(1 + q[0] * q[2] * z, 1 / q[0]); }
   function phi(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
-  function centile(k, v, t) { var tb = tableOf(k), m = monthsOld(t); if (!tb || m == null || m < 0 || m > 24 || !(v > 0)) return null; return phi(zOf(v, lmsAt(tb, m))) * 100; }
   var ord = function (n) { var r = n % 100; return n + (r > 10 && r < 14 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'); };
-  function cenTxt(p) { if (p == null) return ''; if (p < 0.4) return 'below the 0.4th centile'; if (p > 99.6) return 'above the 99.6th centile'; return 'around the ' + ord(Math.max(1, Math.min(99, Math.round(p)))) + ' centile'; }
+  if (!PLAIN) LINES = {
+    table: function (k) { var sx = S.baby && S.baby.sex; if (sx !== 'boy' && sx !== 'girl') return null; return WHO[k + (sx === 'boy' ? 'b' : 'g')]; },
+    place: function (k, v, t) { var tb = tableOf(k), m = monthsOld(t); if (!tb || m == null || m < 0 || m > 24 || !(v > 0)) return null; return phi(zOf(v, lmsAt(tb, m))) * 100; },
+    say: function (p) { if (p == null) return ''; if (p < 0.4) return 'below the 0.4th centile'; if (p > 99.6) return 'above the 99.6th centile'; return 'around the ' + ord(Math.max(1, Math.min(99, Math.round(p)))) + ' centile'; },
+    ends: function (tb, x0, x1) { var lo = Infinity, hi = -Infinity; for (var m = x0; m <= x1 + 1e-9; m += 0.25) { var q = lmsAt(tb, m); lo = Math.min(lo, xOf(-2.054, q)); hi = Math.max(hi, xOf(2.054, q)); } return [lo, hi]; },
+    draw: function (tb, x0, x1, X, Y, right) {
+      var g = '', Z = [[-2.054, '2nd'], [-1.341, '9th'], [-0.674, '25th'], [0, '50th'], [0.674, '75th'], [1.341, '91st'], [2.054, '98th']];
+      var curve = function (z) { var d = ''; for (var mm = x0; mm <= x1 + 1e-9; mm += 0.25) d += (d ? 'L' : 'M') + X(mm).toFixed(1) + ' ' + Y(xOf(z, lmsAt(tb, mm))).toFixed(1); return d; };
+      var band = function (za, zb, op) { var up = '', dn = []; for (var mm = x0; mm <= x1 + 1e-9; mm += 0.25) { up += (up ? 'L' : 'M') + X(mm).toFixed(1) + ' ' + Y(xOf(zb, lmsAt(tb, mm))).toFixed(1); dn.unshift('L' + X(mm).toFixed(1) + ' ' + Y(xOf(za, lmsAt(tb, mm))).toFixed(1)); } return '<path d="' + up + dn.join('') + 'Z" fill="var(--grow)" opacity="' + op + '"/>'; };
+      g += band(-2.054, 2.054, 0.08) + band(-1.341, 1.341, 0.09) + band(-0.674, 0.674, 0.11);
+      var lastY = -99;
+      Z.slice().reverse().forEach(function (z) {
+        g += '<path d="' + curve(z[0]) + '" fill="none" stroke="var(--grow)" stroke-width="' + (z[0] === 0 ? 1.6 : 0.9) + '" opacity="' + (z[0] === 0 ? 0.85 : 0.5) + '"' + (z[0] === 0 ? ' stroke-dasharray="4 3"' : '') + '/>';
+        var ly = Y(xOf(z[0], lmsAt(tb, x1))); if (ly - lastY >= 10) { g += '<text x="' + (right + 4) + '" y="' + (ly + 3).toFixed(1) + '" font-size="9" fill="var(--ink3)" font-family="system-ui">' + z[1] + '</text>'; lastY = ly; }
+      });
+      return g;
+    },
+    label: ' against the growth charts',
+    saved: 'Saved. The charts now match',
+    warn: function (p) { return p != null && (p < 0.4 || p > 99.6) ? '<div class="bb-warn">This is outside the lines on the chart. Show it to your health visitor or GP, who can measure again.</div>' : ''; },
+    note: 'An estimate from the WHO growth standards, which the red book’s charts are based on. The bands run from the 2nd to the 98th centile, and make no allowance for being born early. The NHS says a baby may go up or down by one centile line, and to talk to your health visitor if they cross two. ',
+    ask: function () { return '<div class="bb-gsex"><p>Is ' + esc(S.baby ? S.baby.name : 'your baby') + ' a girl or a boy? The charts are different for each.</p><div class="ui-seg" id="gr-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div>'; }
+  };
+  /*<lines*/
+  function tableOf(k) { return LINES ? LINES.table(k) : null; }
+  function placeOf(k, v, t) { return LINES ? LINES.place(k, v, t) : null; }
+  function cenTxt(p) { return LINES ? LINES.say(p) : ''; }
   var GK = { w: { name: 'Weight', key: 'kg', fmt: function (v) { return wtTxt(v); } }, l: { name: 'Length', key: 'cm', fmt: function (v) { return (Math.round(v * 10) / 10) + ' cm'; } }, h: { name: 'Head', key: 'head', fmt: function (v) { return (Math.round(v * 10) / 10) + ' cm'; } } };
   var GV = { k: 'w' };
   function growChart(k, small) {
     var tb = tableOf(k), K = GK[k], pts = S.ev.filter(function (e) { return e.k === 'grow' && e[K.key] > 0; }).sort(function (a, b) { return a.t - b.t; }).map(function (e) { return { m: monthsOld(e.t), v: e[K.key] }; }).filter(function (p) { return p.m != null && p.m >= 0 && p.m <= 24; });
     var age = Math.max(0, monthsOld(Date.now()) || 0), last = pts.length ? pts[pts.length - 1].m : 0, x1 = Math.min(24, Math.max(small ? 4 : 6, Math.ceil(Math.max(age, last)) + 2)), x0 = 0;
-    var W = 340, H = small ? 170 : 240, pl = 30, pr = 34, pt = 10, pb = 22, lo = Infinity, hi = -Infinity, m, Z = [[-2.054, '2nd'], [-1.341, '9th'], [-0.674, '25th'], [0, '50th'], [0.674, '75th'], [1.341, '91st'], [2.054, '98th']];
-    if (tb) for (m = x0; m <= x1 + 1e-9; m += 0.25) { var q = lmsAt(tb, m); lo = Math.min(lo, xOf(-2.054, q)); hi = Math.max(hi, xOf(2.054, q)); }
+    var W = 340, H = small ? 170 : 240, pl = 30, pr = 34, pt = 10, pb = 22, lo = Infinity, hi = -Infinity;
+    if (tb) { var en = LINES.ends(tb, x0, x1); lo = en[0]; hi = en[1]; }
     pts.forEach(function (p) { if (p.m <= x1) { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); } });
     if (!isFinite(lo)) return '';
     var pad2 = (hi - lo) * 0.05; lo -= pad2; hi += pad2;
@@ -1054,37 +1085,31 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
     var conv = function (v) { return k === 'w' && S.set.wt === 'lb' ? v * 2.2046 : v; }, span = conv(hi) - conv(lo), st = span > 40 ? 10 : span > 16 ? 4 : span > 8 ? 2 : span > 4 ? 1 : 0.5;
     for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(k === 'w' && S.set.wt === 'lb' ? gv / 2.2046 : gv); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="9" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
     if (tb) {
-      var curve = function (z) { var d = ''; for (var mm = x0; mm <= x1 + 1e-9; mm += 0.25) d += (d ? 'L' : 'M') + X(mm).toFixed(1) + ' ' + Y(xOf(z, lmsAt(tb, mm))).toFixed(1); return d; };
-      var band = function (za, zb, op) { var up = '', dn = []; for (var mm = x0; mm <= x1 + 1e-9; mm += 0.25) { up += (up ? 'L' : 'M') + X(mm).toFixed(1) + ' ' + Y(xOf(zb, lmsAt(tb, mm))).toFixed(1); dn.unshift('L' + X(mm).toFixed(1) + ' ' + Y(xOf(za, lmsAt(tb, mm))).toFixed(1)); } return '<path d="' + up + dn.join('') + 'Z" fill="var(--grow)" opacity="' + op + '"/>'; };
-      g += band(-2.054, 2.054, 0.08) + band(-1.341, 1.341, 0.09) + band(-0.674, 0.674, 0.11);
-      var lastY = -99;
-      Z.slice().reverse().forEach(function (z) {
-        g += '<path d="' + curve(z[0]) + '" fill="none" stroke="var(--grow)" stroke-width="' + (z[0] === 0 ? 1.6 : 0.9) + '" opacity="' + (z[0] === 0 ? 0.85 : 0.5) + '"' + (z[0] === 0 ? ' stroke-dasharray="4 3"' : '') + '/>';
-        var ly = Y(xOf(z[0], lmsAt(tb, x1))); if (ly - lastY >= 10) { g += '<text x="' + (W - pr + 4) + '" y="' + (ly + 3).toFixed(1) + '" font-size="9" fill="var(--ink3)" font-family="system-ui">' + z[1] + '</text>'; lastY = ly; }
-      });
+      g += LINES.draw(tb, x0, x1, X, Y, W - pr);
     }
     var stepM = x1 <= 6 ? 1 : x1 <= 12 ? 2 : 3;
     for (var mx = 0; mx <= x1; mx += stepM) g += '<text x="' + X(mx).toFixed(1) + '" y="' + (H - 6) + '" font-size="9" text-anchor="middle" fill="var(--ink3)" font-family="system-ui">' + (mx === 0 ? 'Birth' : mx + 'm') + '</text>';
     if (pts.length > 1) g += '<path d="' + pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.m).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
     pts.forEach(function (p, i) { g += '<circle cx="' + X(p.m).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 4.5 : 3.2) + '" fill="' + (i === pts.length - 1 ? 'var(--ink)' : 'var(--surface)') + '" stroke="var(--ink)" stroke-width="2"/>'; });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(K.name) + ' against the growth charts">' + g + '</svg>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(K.name) + (tb ? LINES.label : ' as you typed it') + '">' + g + '</svg>';
   }
   function renderGrow() {
     $$('#gr-k [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === GV.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('#gr-sub').textContent = S.baby ? S.baby.name + ', ' + ageText() : '';
     var K = GK[GV.k], list = S.ev.filter(function (e) { return e.k === 'grow' && e[K.key] > 0; }).sort(function (a, b) { return b.t - a.t; }), h = '';
-    if (!tableOf(GV.k)) h += '<div class="bb-gsex"><p>Is ' + esc(S.baby ? S.baby.name : 'your baby') + ' a girl or a boy? The charts are different for each.</p><div class="ui-seg" id="gr-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div>';
+    if (LINES && !tableOf(GV.k)) h += LINES.ask();
     if (!list.length) h += '<div class="bb-first" style="padding-top:18px"><h2 style="font-size:22px;line-height:27px">No ' + K.name.toLowerCase() + ' yet</h2><p>Add one from the red book or a weigh-in, and it goes on the chart.</p><button class="ui-btn" type="button" id="gr-first">Add a measurement</button></div>';
     else {
-      var e0 = list[0], prev = list[1], pc = centile(GV.k, e0[K.key], e0.t), ch = prev ? e0[K.key] - prev[K.key] : null, days = prev ? Math.round((e0.t - prev.t) / DAY) : 0;
+      var e0 = list[0], prev = list[1], pc = placeOf(GV.k, e0[K.key], e0.t), ch = prev ? e0[K.key] - prev[K.key] : null, days = prev ? Math.round((e0.t - prev.t) / DAY) : 0;
       h += '<div class="bb-gcard"><div class="v"><b>' + esc(K.fmt(e0[K.key])) + '</b>' + (pc != null ? '<span>' + esc(cenTxt(pc).replace(/^around/, 'About')) + '</span>' : '') + '</div><p>' + esc(new Date(e0.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })) + (ch != null ? ', ' + (ch >= 0 ? '+' : '−') + esc(K.fmt(Math.abs(ch))) + ' in ' + plural(Math.max(1, days), 'day') : '') + '</p>' +
-        (pc != null && (pc < 0.4 || pc > 99.6) ? '<div class="bb-warn">This is outside the lines on the chart. Show it to your health visitor or GP, who can measure again.</div>' : '') + '</div>';
-      if (tableOf(GV.k)) h += '<div class="bb-gchart">' + growChart(GV.k, false) + '</div>';
-      h += '<p class="bb-gnote">' + (tableOf(GV.k) ? 'An estimate from the WHO growth standards, which the red book’s charts are based on. The bands run from the 2nd to the 98th centile, and make no allowance for being born early. The NHS says a baby may go up or down by one centile line, and to talk to your health visitor if they cross two. ' : '') + (GV.k === 'w' ? 'It is normal to lose some weight in the first few days, and most babies are at or above their birth weight by 3 weeks. ' : '') + 'If you are worried about how your baby is growing, talk to your health visitor or GP. <button type="button" data-srcs style="color:var(--accent);font-weight:600">Sources</button></p>';
-      h += '<div class="bb-glist">' + list.map(function (e) { var p = centile(GV.k, e[K.key], e.t), mo = monthsOld(e.t); return '<button type="button" class="bb-grow" data-g="' + e.id + '"><b>' + esc(K.fmt(e[K.key])) + '</b><small class="r">' + esc(p != null ? cenTxt(p).replace(/^around the /, '') : mo != null && mo > 24 ? 'Over 2 years' : '') + '</small><small>' + esc(new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small><small class="r">' + esc(mo != null && mo >= 0 ? (mo < 1 ? plural(Math.max(0, Math.round(mo * 30.4375 / 7)), 'week') : plural(Math.floor(mo), 'month')) : '') + '</small></button>'; }).join('') + '</div>';
+        (LINES ? LINES.warn(pc) : '') + '</div>';
+      var ch1 = PLAIN || tableOf(GV.k) ? growChart(GV.k, false) : '';
+      if (ch1) h += '<div class="bb-gchart">' + ch1 + '</div>';
+      h += '<p class="bb-gnote">' + (tableOf(GV.k) ? LINES.note : '') + (GV.k === 'w' ? 'It is normal to lose some weight in the first few days, and most babies are at or above their birth weight by 3 weeks. ' : '') + 'If you are worried about how your baby is growing, talk to your health visitor or GP. <button type="button" data-srcs style="color:var(--accent);font-weight:600">Sources</button></p>';
+      h += '<div class="bb-glist">' + list.map(function (e) { var p = placeOf(GV.k, e[K.key], e.t), mo = monthsOld(e.t); return '<button type="button" class="bb-grow" data-g="' + e.id + '"><b>' + esc(K.fmt(e[K.key])) + '</b><small class="r">' + esc(p != null ? cenTxt(p).replace(/^around the /, '') : mo != null && mo > 24 ? 'Over 2 years' : '') + '</small><small>' + esc(new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small><small class="r">' + esc(mo != null && mo >= 0 ? (mo < 1 ? plural(Math.max(0, Math.round(mo * 30.4375 / 7)), 'week') : plural(Math.floor(mo), 'month')) : '') + '</small></button>'; }).join('') + '</div>';
     }
     $('#gr-body').innerHTML = h;
-    $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); UI.toast('Saved. The charts now match'); }; });
+    $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); UI.toast(LINES ? LINES.saved : 'Saved'); }; });
     $$('#gr-body [data-srcs]').forEach(function (b) { b.onclick = openSources; });
     var gf = $('#gr-first'); if (gf) gf.onclick = function () { openLog('grow', null); };
     $$('#gr-body [data-g]').forEach(function (b) { b.onclick = function () { var e = S.ev.filter(function (x) { return x.id === b.getAttribute('data-g'); })[0]; if (e) openLog('grow', e); }; });
@@ -1094,7 +1119,7 @@ html.bb-night .bb-tile, html.bb-night .bb-next, html.bb-night .bb-av, html.bb-ni
 
   /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
   function openSources() {
-    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent).filter(function (s) { return !PLAIN || !/growth$/.test(s.id); }).map(function (s) { if (PLAIN && s.id === 'nhs-baby-weight') s.for = 'Weight in the first 3 weeks'; return s; });
     $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is counted from what you log. Checked in December 2026.";
     $('#src-list').innerHTML = list.map(function (s) {
       var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';

@@ -143,6 +143,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-nav-r { display: flex; align-items: center; justify-self: end; gap: 2px; }
 .ui-navbtn { display: inline-flex; align-items: center; gap: 2px; min-width: 44px; height: 44px; padding: 0 8px; color: var(--accent); font: 400 17px/22px var(--ui-font); border-radius: 12px; transition: opacity var(--t-tick) linear; }
 .ui-navbtn:active { opacity: .45; transition-duration: 0ms; }
+.ui-navbtn[disabled] { opacity: .38; }
 .ui-navbtn.strong { font-weight: 600; }
 .ui-navbtn svg.ui-i { width: 24px; height: 24px; }
 .ui-navbtn.back { padding-left: 2px; }
@@ -213,7 +214,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
-  transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear, background var(--t-tick) linear; white-space: nowrap;
+  transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
 .ui-btn:active { transform: scale(.97); opacity: .86; transition-duration: 60ms; }
 .ui-btn[disabled] { opacity: .38; pointer-events: none; }
@@ -321,6 +322,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 :root[data-dark] .ui-sheet { background: var(--surface); }
 :root[data-dark] .ui-sheet .ui-list { background: var(--fill); }
 .ui-pad { padding-left: var(--side); padding-right: var(--side); }
+.ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
   min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
@@ -901,6 +903,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     x: '<path d="M7 7l10 10M17 7 7 17"/>',
     list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />',
     book: '<path d="M4.5 5.5a2 2 0 0 1 2-2H19.5v15H6.5a2 2 0 0 0-2 2zM4.5 20.5a2 2 0 0 0 2 2h13v-4"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5c4-2 7 2 13 .3v8.7c-6 1.7-9-2.3-13-.3"/>',
     sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M8 14.5v5"/>',
     copy: '<path d="M9 9h10.5v11.5H9zM15 9V4.5H4.5V15H9"/>',
     clock: '<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2"/>',
@@ -1124,7 +1127,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
-    openSheets.push(el); dragSheet(el); into(el);
+    openSheets.push(el); dragSheet(el); into(el); bigFit();
     var body = el.querySelector('.ui-sheet-body'); if (body && !(opts && opts.keepScroll)) body.scrollTop = 0;
     // a toast about what happened before the sheet would sit over its buttons: let it go; one just shown moves above the sheet
     if (toastEl && toastEl.classList.contains('is-open')) { if (Date.now() - toastAt > 400) hideToast(); else placeToast(); }
@@ -1463,6 +1466,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var items = o.items || [], fmt = o.fmt || function (v) { return Math.round(v); };
     var top = Math.max(o.goal || 0, Math.max.apply(null, items.map(function (x) { return x.v || 0; }).concat([0]))) * 1.12 || 1;
     var every = o.every || (items.length > 14 ? Math.ceil(items.length / 7) : 1);
+    // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
+    if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
     var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
@@ -1588,6 +1593,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
   // Settings with depth: see kit.css. Rows get a coloured tile picked from their words; the page gets a card at the top.
   var TILES = [
+    [/^\s*report this/, 'flag', '#ff9500'],
+    [/^\s*(breakfast|lunch|dinner|snacks?)\b/, 'fork', '#34c759'],
     [/delete|erase|wipe|start again|reset|remove all/, 'delete', '#ff3b30'],
     [/^\s*(add|new|quit something|another)|something else/, 'add', '#34c759'],
     [/copy|export|csv|spreadsheet|share/, 'copy', '#30b0c7'],
@@ -1658,6 +1665,25 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       }
     }
   }
+  // A big number to type is as wide as what is in it, so it and its unit stand in the middle: the box was five digits wide with its
+  // number pushed to the right (22 December 2026). Measured with a copy of the words, never by counting letters.
+  var bigCopy = null;
+  function bigFit() {
+    var all = doc.querySelectorAll('.ui-bigfield input');
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i]; if (!e.offsetWidth) continue;
+      var st = getComputedStyle(e); if (!/right|end/.test(st.textAlign)) continue; // one that fills its row keeps its place
+      var words = e.value || e.placeholder || '0', key = words + '|' + st.fontSize + st.fontWeight + st.fontFamily + st.letterSpacing; if (e._big === key) continue; e._big = key;
+      if (!bigCopy) { bigCopy = doc.createElement('span'); bigCopy.setAttribute('aria-hidden', 'true'); bigCopy.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:pre;pointer-events:none'; }
+      ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'fontVariantNumeric'].forEach(function (p) { bigCopy.style[p] = st[p]; }); // one by one: "font" reads as nothing once the digits are set to one width
+      bigCopy.textContent = words;
+      root.appendChild(bigCopy); var w = bigCopy.getBoundingClientRect().width; bigCopy.remove();
+      e.style.boxSizing = 'border-box'; e.style.paddingRight = '4px'; e.style.width = Math.ceil(w + 7) + 'px'; // the last digit is drawn a little past its own width
+    }
+  }
+  doc.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.ui-bigfield')) bigFit(); });
+  doc.addEventListener('click', function () { setTimeout(bigFit, 0); }); // a plus or a minus writes in the box without a word
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { [].forEach.call(doc.querySelectorAll('.ui-bigfield input'), function (e) { e._big = ''; }); bigFit(); }, function () { /* fine */ });
   var snugQ = 0;
   // A screen opened from another always says what it is (18 December: two of the pregnancy app's screens opened on a Back
   // button and a list, their names waiting in a bar that only shows them once scrolled). When the page has no big words
@@ -1763,6 +1789,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   // Words show in full (the law: nothing ends in "…"). Words set to cut short that would be cut are first set a little
   // smaller (down to 86%), then allowed onto a second line; a clamp of lines that would hide words is lifted. Worked out
   // afresh on every pass, so a shorter name later goes back to its own size.
+  // Whether words are wider than their box. scrollWidth is a whole number: words of 196.3 points in a box of 196 ended in "…" and
+  // looked as if they fitted (22 December 2026), so the words themselves are measured.
+  function wide(e, st) {
+    if (/^(vertical|sideways)/.test(st.writingMode)) return false; // a book's spine: its words run down, and how wide they are is not how long
+    if (e.scrollWidth > e.clientWidth) return true;
+    if (st.whiteSpace !== 'nowrap' && st.whiteSpace !== 'pre') return false;
+    var g = doc.createRange(); g.selectNodeContents(e);
+    return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
+  }
   function fitWords() {
     var done = doc.querySelectorAll('[data-fit]');
     for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-fit'); }
@@ -1781,11 +1816,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         e.style.setProperty('-webkit-line-clamp', 'unset'); e.style.setProperty('display', 'block'); e.style.setProperty('overflow', 'visible'); e.style.setProperty('max-height', 'none');
         e.setAttribute('data-fit', ''); return;
       }
-      if (e.scrollWidth <= e.clientWidth) return;
+      if (!wide(e, st)) return;
       var fs = parseFloat(st.fontSize), lh = st.lineHeight;
       for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
         e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-fit', '');
-        if (e.scrollWidth <= e.clientWidth) return;
+        if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
       e.style.setProperty('white-space', 'normal'); e.style.setProperty('text-overflow', 'clip'); e.style.setProperty('overflow', 'visible');
@@ -1842,7 +1877,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
   // something with it (the box was emptied for the next thing, or another box has the cursor by now).
   doc.addEventListener('keydown', function (e) {
@@ -2037,7 +2072,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
     e.preventDefault(); e.stopImmediatePropagation();
-    confirmSheet({ title: el.getAttribute('data-confirm-title') || '', text: el.getAttribute('data-confirm'), ok: el.getAttribute('data-confirm-ok') || '' }, function () { el._confirmed = true; el.click(); });
+    // The question and its button say what was tapped: deleting one habit asked "Delete everything?" (22 December 2026)
+    var own = (((el.querySelector('.ui-row-title') || el).textContent || '').trim() || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').replace(/[.?]+$/, ''); if (own.length > 28) own = '';
+    confirmSheet({ title: el.getAttribute('data-confirm-title') || (own ? own + '?' : 'Delete this?'), text: el.getAttribute('data-confirm'), ok: el.getAttribute('data-confirm-ok') || own || 'Delete' }, function () { el._confirmed = true; el.click(); });
   }, true);
 
   // Motion: a segmented control's choice slides to where it is tapped, and a number that changes rolls to its new value
@@ -2272,7 +2309,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 
 /* the guided run: a dark screen of its own */
 #go { background: var(--night); color: #fff; }
-#go .ui-scroll { display: flex; flex-direction: column; }
+#go .ui-scroll { display: flex; flex-direction: column; padding-bottom: 0; } /* the buttons have a foot of their own */
 .rn-gtop { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
 .rn-gtop b { font: 700 17px/22px var(--ui-font); color: var(--run); display: inline-flex; align-items: center; gap: 8px; }
 .rn-live { width: 8px; height: 8px; border-radius: 50%; background: #34d27b; box-shadow: 0 0 0 0 rgba(52, 210, 123, .6); animation: rn-live 1.6s ease-out infinite; }
@@ -2287,7 +2324,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .rn-route.small { height: 40px; width: 40px; border-radius: 12px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rn-live { animation: none; } }
 .rn-gtop button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
-.rn-dial { position: relative; width: min(330px, 84vw, 46vh); aspect-ratio: 1; margin: 14px auto 0; }
+.rn-dial { position: relative; width: min(330px, 84vw, 36vh); aspect-ratio: 1; margin: 12px auto 0; }
 .rn-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .rn-dial .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .rn-dial .ph { font: 800 22px/26px var(--ui-display); letter-spacing: -.01em; }
@@ -2297,7 +2334,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .rn-dial .sweep { transition: stroke-dashoffset 250ms linear; }
 .rn-nextup { text-align: center; margin-top: 14px; font: 500 16px/21px var(--ui-font); color: rgba(255, 255, 255, .75); min-height: 21px; }
 .rn-nextup b { color: #fff; }
-.rn-ctl { display: flex; align-items: center; justify-content: center; gap: 28px; margin: auto 0 0; padding: 22px var(--side) calc(var(--safe-bottom) + 26px); }
+.rn-gps { text-align: center; margin: 8px var(--side) 0; font: 500 14px/19px var(--ui-font); color: rgba(255, 255, 255, .7); }
+.rn-gps:empty { display: none; }
+@media (max-height: 700px) { /* the smallest iPhone: End, Pause and Skip were cut by the bottom of the screen (22 December 2026) */
+  .rn-dial { margin-top: 6px; }
+  .rn-dial .big { font-size: 46px; }
+  .rn-dial .ph { font-size: 19px; line-height: 23px; }
+  .rn-dial .left { margin-top: 4px; }
+  .rn-figs3 { margin-top: 12px; }
+  .rn-figs3 div { padding: 8px 6px; }
+  .rn-nextup { margin-top: 8px; }
+  .rn-tip { margin-top: 6px; }
+  #go .rn-ctl { padding: 12px var(--side) calc(var(--safe-bottom) + 12px); }
+}
+.rn-ctl { display: flex; align-items: center; justify-content: center; gap: 28px; margin: auto 0 0; padding: 14px var(--side) calc(var(--safe-bottom) + 20px); }
 .rn-ctl button { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
 .rn-ctl button.main { width: 84px; height: 84px; background: var(--run); color: #1a1400; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .5); }
 .rn-ctl button svg.ui-i { width: 26px; height: 26px; }
@@ -2507,6 +2557,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       <div class="rn-gtop"><button type="button" id="g-min" aria-label="Back"></button><b><i class="rn-live" id="g-live"></i><span id="g-title"></span></b><button type="button" id="g-voice" aria-label="Voice coach"></button></div>
       <div class="rn-dial" id="dial"></div>
       <div class="rn-figs3" id="g-live-figs"></div>
+      <p class="rn-gps" id="g-gps" role="status"></p>
       <div class="rn-nextup" id="nextup"></div>
       <p class="rn-tip" id="g-tip"></p>
       <div class="rn-ctl">
@@ -2838,12 +2889,19 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function startGuided(n) {
     var segs = n ? n.segs : null;
     UI.awake(true); // the coach talks to the end, whatever the phone's sleep setting
-    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '' };
+    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '', hold: true };
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { /* fine */ }
     $('#g-title').textContent = n ? (n.title || 'Week ' + (n.w + 1) + ' · Run ' + (n.r + 1)) : 'Free run';
     $('#g-tip').textContent = n ? 'Start your music now if you like. Keep this screen open to hear the coach.' : 'Run as long as you like, then tap End.';
-    trackStart();
-    UI.push('go'); tick(); clearInterval(tickT); tickT = setInterval(tick, 250);
+    // The clock begins once the question about where they are has been answered, whatever the answer (22 December 2026), or when they tap Start.
+    G.pauseAt = G.start;
+    UI.push('go'); clearInterval(tickT); tickT = setInterval(tick, 250);
+    trackStart(); if (G.gps !== 'wait') letGo();
+    tick();
+  }
+  function letGo() {
+    if (!G || !G.hold) return;
+    var n = G.n, segs = G.segs; G.hold = false; G.start = Date.now(); G.pauseAt = 0; tick();
     if (n) { speak((n.title ? n.title + '. ' : 'Week ' + (n.w + 1) + ', run ' + (n.r + 1) + '. ') + KIND[segs[0][0]].say); } else speak('Run started');
   }
 
@@ -2857,6 +2915,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
   function onLoc(v) {
     if (!G) return;
+    if (G.hold) setTimeout(letGo, 0);
     if (!v || v.error) { G.gps = v && v.error === 'denied' ? 'denied' : 'lost'; return; }
     if (v.acc > 40) { if (G.gps !== 'ok') G.gps = 'wait'; return; }
     G.gps = 'ok';
@@ -2906,15 +2965,16 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function figs(t) {
     var km = G.km, gps = G.gps;
     var d = gps === 'ok' || km > 0 ? dist(km) : gps === 'wait' ? 'Finding' : '–', p = km > .05 ? pace(t, km).replace(/ \/(km|mi)$/, '') : '–';
-    var gl = { ok: 'GPS on', wait: 'Finding GPS', off: 'No GPS', denied: 'GPS not allowed', lost: 'GPS lost' }[gps] || 'GPS';
-    return '<div><b>' + d + '</b><small>' + (S.unit === 'mi' ? 'miles' : 'distance') + '</small></div><div><b>' + p + '</b><small>pace /' + (S.unit === 'mi' ? 'mi' : 'km') + '</small></div><div><b>' + clock(t) + '</b><small>' + gl + '</small></div>';
+        return '<div><b>' + d + '</b><small>' + (S.unit === 'mi' ? 'miles' : 'distance') + '</small></div><div><b>' + p + '</b><small>pace /' + (S.unit === 'mi' ? 'mi' : 'km') + '</small></div><div><b>' + clock(t) + '</b><small>time</small></div>';
   }
+  // On a line of its own: under the time it read as the name of the time (22 December 2026).
+  function gpsSay() { return G.hold ? 'It starts when GPS is ready, or tap Start.' : { wait: 'Finding GPS', off: S.gps && canGps ? 'No GPS' : '', denied: 'GPS not allowed, so no distance', lost: 'GPS lost' }[G.gps] || ''; }
   var lastSay = -1;
   function tick() {
     if (!G) { clearInterval(tickT); return; }
     var t = elapsed(), mid = '';
     if (G.free) {
-      mid = '<div class="ph">' + (G.pauseAt ? 'Paused' : 'Running') + '</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.km > .05 ? dist(G.km) : Math.floor(t / 60) + (Math.floor(t / 60) === 1 ? ' minute' : ' minutes')) + '</div>';
+      mid = '<div class="ph">' + (G.hold ? 'Ready' : G.pauseAt ? 'Paused' : 'Running') + '</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.km > .05 ? dist(G.km) : Math.floor(t / 60) + (Math.floor(t / 60) === 1 ? ' minute' : ' minutes')) + '</div>';
       $('#nextup').innerHTML = '';
     } else {
       var w = where(t);
@@ -2925,20 +2985,21 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       }
       var k = KIND[G.segs[w.i][0]], nx = G.segs[w.i + 1];
       if (Math.ceil(w.left) === 10 && lastSay !== w.i && nx) { lastSay = w.i; speak('Ten seconds, then ' + KIND[nx[0]].name.toLowerCase()); }
-      mid = '<div class="ph" style="color:' + KIND_HEX[G.segs[w.i][0]] + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
+      mid = '<div class="ph" style="color:' + KIND_HEX[G.segs[w.i][0]] + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt && !G.hold ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
       $('#nextup').innerHTML = nx ? 'Next: <b>' + KIND[nx[0]].name + '</b> for ' + len(nx[1]) : '<b>Last part. Nearly there.</b>';
     }
     $('#dial').innerHTML = dial(t) + '<div class="mid">' + mid + '</div>';
     $('#g-live-figs').innerHTML = figs(t);
+    var gs = gpsSay(); if ($('#g-gps').textContent !== gs) $('#g-gps').textContent = gs;
     $('#g-live').className = 'rn-live' + (G.pauseAt ? ' off' : '');
     // the buttons are only touched when what they show changes, so a tap never lands on a button being rebuilt
-    var pl = G.pauseAt ? 'p' : 'r';
-    if (G.play !== pl) { G.play = pl; $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', G.pauseAt ? 'Carry on' : 'Pause'); $('#g-play-l').textContent = G.pauseAt ? 'Carry on' : 'Pause'; }
+    var pl = G.hold ? 'h' : G.pauseAt ? 'p' : 'r', on = G.hold ? 'Start' : G.pauseAt ? 'Carry on' : 'Pause';
+    if (G.play !== pl) { G.play = pl; $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', on); $('#g-play-l').textContent = on; }
     var vo = S.voice ? '1' : '.45';
     if ($('#g-voice').style.opacity !== vo) { $('#g-voice').innerHTML = icon('speaker'); $('#g-voice').style.opacity = vo; }
   }
-  $('#g-play').onclick = function () { if (!G) return; if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
-  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
+  $('#g-play').onclick = function () { if (!G) return; if (G.hold) { letGo(); return; } if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
+  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } if (G.hold) letGo(); var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
   $('#g-voice').onclick = function () { S.voice = !S.voice; save(); tick(); UI.toast(S.voice ? 'Voice coach on' : 'Voice coach off'); };
   $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 3) { stopGuided(); UI.pop(); UI.toast('Run stopped before it began'); return; } finishGuided(false); };
   $('#g-min').onclick = $('#g-end').onclick;

@@ -1,6 +1,5 @@
 /* Buying (22 December 2026, rows 6.1 to 6.6 of tests/launch.md). How the paywalls look is Julian's pick and stays in styles.css. Here
-   are only the sizes and the order of the prices that Apple asks for, "Not now" in words, the block of key facts for a buyer in the
-   United Kingdom, and the few new pages: a locked app, a full library, the plan and cancelling. Names start with pl-.
+   are only the sizes and the order of the prices that Apple asks for, "Not now" in words, the block of key facts, and the few new pages: a locked app, a full library, the plan and cancelling. Names start with pl-.
 
    Sizes on a pay screen: 28 (what will be charged, and the heading), 24, 17, 15, 13, and two weights. The price that will be charged
    has the largest letters of any price; free days, a day's price and the saving are smaller, and lower down. */
@@ -37,6 +36,9 @@
 .pv .pv-cost { color: var(--ink); }
 .pv .pv-cost b { font: 700 28px/1.1 var(--display); letter-spacing: -.02em; white-space: nowrap; }
 .pv .pv-plansub { text-wrap: balance; }
+/* Its four lines each have their day over them, small. */
+.pv .pv-on { display: block; font: 400 13px/1.25 var(--font); color: var(--ink2); }
+.pv.pv-runup .pv-perks li { font-size: 15px; line-height: 1.3; }
 
 /* The key facts, one block beside the button. */
 .pv .pv-facts { display: flex; flex-direction: column; gap: 4px; }
@@ -127,3 +129,16 @@ html[data-dark='1'] .app[data-jn] .pl-page .y-danger .r-title { color: #ff6f66; 
   .pw-done .pw-foot { width: min(100%, 560px); margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .pv .pv-wait { animation: none; } }
+
+/* ---------- more apps than the plan holds (row 6.9): which of them stay open ---------- */
+.app[data-jn] .pl-pick { gap: 12px; padding-top: 8px; padding-bottom: 12px; overflow-y: auto; overscroll-behavior: contain; }
+.pl-pick > * { flex: none; }
+.app[data-jn] .pl-pick .sh-say { margin: 0; font-family: var(--display); font-size: 25px; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
+.app[data-jn] .pl-pick p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+.pl-picks { flex: none; border-radius: 18px; background: var(--card); overflow: hidden; }
+.pl-pickrow { appearance: none; border: 0; width: 100%; min-height: 48px; padding: 8px 12px 8px 16px; display: flex; align-items: center; gap: 12px; background: none; color: var(--ink); font: 400 17px/1.3 var(--font); text-align: left; cursor: pointer; }
+.pl-pickrow + .pl-pickrow { box-shadow: inset 0 .5px 0 var(--line); }
+.pl-pickrow > span { flex: 1; min-width: 0; }
+.pl-pickrow > i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--ink2); }
+.pl-pickrow[aria-checked='true'] > i { background: var(--ink); color: var(--paper); box-shadow: none; }
+.app[data-jn] .pl-mid p b { color: var(--ink); font-weight: 600; }

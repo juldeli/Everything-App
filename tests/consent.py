@@ -87,7 +87,7 @@ def tool(id, name):
 
 APPS = {'tools': [tool('aa1', 'Egg Timer'), tool('bb2', 'Morning Page')], 'app:aa1': TRIES, 'app:bb2': BRIEF, 'd:aa1': {'eggs': 3}}
 TERMS = {'v': const('src/lib/terms.ts', 'TERMS_VERSION') if (ROOT / 'src/lib/terms.ts').exists() else '', 'at': 1}
-GROWN = {'settings': {'age': 'adult', 'seen': True, 'invite': 'app-ios', 'track': False, 'help': ''}, 'terms-ok': TERMS}
+GROWN = {'settings': {'age': 'adult', 'seen': True, 'invite': 'app-ios', 'track': False, 'help': '', 'share': 'no'}, 'terms-ok': TERMS}  # share: the question about counting has been answered (tests/privacy2.py asks it)
 TEEN = {**GROWN, 'settings': {**GROWN['settings'], 'age': 'teen'}}
 
 
@@ -252,7 +252,7 @@ def part_ask(browser):
     """Rows 5.1 and 5.2: the question, and what a no and a yes do."""
     for ios, name, address in [(True, 'the iPhone app', ''), (False, 'the web link with ?apple=1', '?i=test-link&apple=1')]:
         # An old yes, to the question before this one, does not count.
-        p = Phone(browser, ios=ios, address=address, ping='on', make='lines', seed={**GROWN, **({} if ios else {'settings': {'help': 'no'}}), 'ai-ok-2': True})
+        p = Phone(browser, ios=ios, address=address, ping='on', make='lines', seed={**GROWN, **({} if ios else {'settings': {'help': 'no', 'share': 'no'}}), 'ai-ok-2': True})
         p.page.wait_for_selector('.h-start .h-box')
         p.page.wait_for_timeout(300)
         pings = [b for n, b in p.sent if n == 'ai' and b.get('kind') == 'ping']
@@ -282,7 +282,7 @@ def part_ask(browser):
                 if p.store('ai-ok-3') is not True: fault(name, f'I agree: kept as {p.store("ai-ok-3")!r}')
         p.done(name)
         # and once only
-        p = Phone(browser, ios=ios, address=address, ping='on', make='lines', seed={**GROWN, **({} if ios else {'settings': {'help': 'no'}}), 'ai-ok-3': True})
+        p = Phone(browser, ios=ios, address=address, ping='on', make='lines', seed={**GROWN, **({} if ios else {'settings': {'help': 'no', 'share': 'no'}}), 'ai-ok-3': True})
         p.wish('a counter for my press-ups')
         if not p.has('.jn-look'): fault(name, 'someone who agreed is asked again, or stopped')
         p.done(name)
@@ -294,7 +294,7 @@ def part_app(browser):
     for ios, name, address in [(True, 'an app, iPhone', ''), (False, 'an app, ?apple=1', '?i=test-link&apple=1')]:
         for off, key in [('switched off', {'ai-ok-3': False}), ('never given', {})][0 if ios else 1:]:
             where = f'{name}, permission {off}'
-            p = Phone(browser, ios=ios, address=address + '#/t/aa1', ping='on', seed={**APPS, **GROWN, **({} if ios else {'settings': {'help': 'no'}}), **key})
+            p = Phone(browser, ios=ios, address=address + '#/t/aa1', ping='on', seed={**APPS, **GROWN, **({} if ios else {'settings': {'help': 'no', 'share': 'no'}}), **key})
             f = p.app()
             # Its AI part
             f.click('#ask')
@@ -345,12 +345,15 @@ def part_app(browser):
             p.page.click('.k-consent button:has-text("I agree")')
             # The question each app has of its own there, and on the web link once the App Store version's sheets have it too.
             if ios or p.has('.k-sheet:has-text("Yes, for this app")', 900): p.page.click('.k-sheet button:has-text("Yes, for this app")')
+            # What an app made with AI sends is shown first, every time (row 5.10).
+            if p.has('.k-sheet:has-text("Send this to Claude?")', 2000): p.page.click('.k-sheet button:text-is("Send")')
+            else: fault(where, 'what it sends is not shown before it goes')
             try: f.wait_for_function("() => /Seven minutes/.test(document.getElementById('out').textContent)", timeout=15000)
             except Exception: fault(where, f'after "I agree" the app is told {f.inner_text("#out")!r}')
             p.done(where)
         # One that looks things up as it opens: one note, and closing it is the end of it until they do something.
         where = f'{name}, looks things up as it opens'
-        p = Phone(browser, ios=ios, address=address + '#/t/bb2', ping='on', seed={**APPS, **GROWN, **({} if ios else {'settings': {'help': 'no'}})})
+        p = Phone(browser, ios=ios, address=address + '#/t/bb2', ping='on', seed={**APPS, **GROWN, **({} if ios else {'settings': {'help': 'no', 'share': 'no'}})})
         f = p.app()
         if p.has('.nk'): p.page.click('.nk [aria-label="Close"]')
         else: fault(where, 'nothing is said')
@@ -370,6 +373,8 @@ def part_you(browser):
     p.page.wait_for_selector('.you')
     rows = p.page.evaluate(ROWS)
     want = ['AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
+    # "Look-ups" is there only while the AI is off (22 December 2026): a yes to Claude covers them.
+    if not p.page.locator('.y-row:has-text("AI permission") [aria-checked="true"]').count(): want.insert(1, 'Look-ups')
     if [r['t'] for r in rows] != want: fault('you', f'the rows are {[r["t"] for r in rows]}')
     by = {r['t']: r for r in rows}
     ai = by.get('AI permission') or {}

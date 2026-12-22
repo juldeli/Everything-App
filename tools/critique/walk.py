@@ -1,9 +1,11 @@
 """Walks one app through its named states and saves a picture of each.
-   python3 walk.py APP demo|new WxH light|dark [first,last]      pictures in /tmp/critique/shots/APP/demo-402-light/"""
+   python3 walk.py APP demo|new WxH light|dark [first,last]      needs a build (npm run build); pictures in
+   /tmp/critique-walk/shots/APP/demo-402-light/, or under OUT=. What our own laws say of each screen goes into laws.jsonl beside them."""
 import json, os, re, sys, time
 SKIP = os.environ.get('SKIP', '')
 sys.dont_write_bytecode = True
-sys.path.insert(0, '/tmp/critique')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+OUT = os.environ.get('OUT', '/tmp/critique-walk')
 import phone, standin, ours
 from playwright.sync_api import sync_playwright
 
@@ -137,7 +139,7 @@ class Walk:
         self.ph.shot(f'{self.dir}/{self.n:02d}-{name}.png')
         try: said = self.f.evaluate(ours.LAWS)
         except Exception as e: said = ['error ' + str(e)[:80]]
-        with open('/tmp/critique/laws.jsonl', 'a') as fh: fh.write(json.dumps({'where': self.dir.split('shots/')[-1], 'state': name, 'laws': said}) + '\n')
+        with open(OUT + '/laws.jsonl', 'a') as fh: fh.write(json.dumps({'where': self.dir.split('shots/')[-1], 'state': name, 'laws': said}) + '\n')
 
     def run(self, steps, only=None):
         for name, acts in steps:
@@ -158,7 +160,7 @@ if __name__ == '__main__':
         stop = sys.argv[6] if len(sys.argv) > 6 else ''
         ph.enter()
         if mood == 'night': print('dark look from the start:', getattr(ph, 'flipped', None), ph.f.evaluate("() => document.documentElement.hasAttribute('data-dark')"))
-        w = Walk(ph, f'/tmp/critique/shots/{app}/{which}-{size[0]}-{mood}')
+        w = Walk(ph, f'{OUT}/shots/{app}/{which}-{size[0]}-{mood}')
         steps = STEPS[app][which]
         if start: i = [s[0] for s in steps].index(start); w.n = i; steps = steps[i:]
         if stop: steps = steps[:[s[0] for s in steps].index(stop)]

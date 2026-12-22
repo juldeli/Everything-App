@@ -29,6 +29,7 @@ import { crowded, dayOf, dayOver } from '../_shared/limits.ts'; // LIMITS
 import { LOOKUP_AGES, ageOf, ageStop, isStore } from '../_shared/who.ts';
 import { ANSWER_SCHEMA, ANSWER_SYS, CARE_SAY, aboutMinors, answerSigns, askedSigns, jobAsk, jobOf, noAnswer, noSay, sayMinors } from './jobs.ts';
 import { noAddresses, notOurs, roughly, tooMuch } from './shape.ts';
+import { askedFor, bareWord, barred, foul, nothing, saysFoul, sifted } from './words.ts';
 import { signsText } from '../make/signs.ts';
 import { type Asker, readWish } from '../make/wish.ts';
 
@@ -826,13 +827,14 @@ Deno.serve(async (req: Request) => {
     const q = store ? roughly(src, obj(b.q)) : obj(b.q);
     if (store && tooMuch(src, q)) return no(req, 'bad_request', 400);
     if (store && notOurs(src, q)) return reply(req, { ok: true, data: { found: false } });
+    if (store && barred(askedFor(q))) return reply(req, { ok: true, data: nothing(src) }); // a word we do not look up: the same as finding nothing
     const key = S.key(q);
     if (!key) return no(req, 'bad_request', 400);
     const g = await gate(code, device, 'web');
     if (!g.ok) return no(req, g.why, g.status);
     try {
       const data = await cached(key, S.ttl, () => S.run(q));
-      return reply(req, { ok: true, data: store ? noAddresses(data) : data });
+      return reply(req, { ok: true, data: store ? noAddresses(sifted(src, data)) : data });
     } catch (e) {
       console.error('web', src, String(e).slice(0, 120));
       return no(req, 'upstream', 502);
@@ -877,14 +879,17 @@ Deno.serve(async (req: Request) => {
             if (error) console.error('ai_calls insert failed', error.code);
           });
       // Something in what they typed is on a list: it is read before anything is answered, as a wish is.
-      const warned = words ? askedSigns(words) : [];
+      const refuse = (say: string) => reply(req, { ok: true, data: job ? noAnswer(job, say) : { items: [], total: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, sure: 'low', barcode: '', note: say, no: say, ai: false } });
+      const warned = words ? askedSigns(words, store) : [];
+      // One bad word and no question (words.ts). Never when it is about hurting themselves, however it is sworn: that is read, and gets the
+      // helplines (a review, 22 December 2026). The filter of bad words is the App Store version's; the web link is as it was.
+      if (store && !warned.some((x) => x.row === 'R14') && bareWord(words)) return refuse(noSay('', false));
       if (warned.length) {
         const r = await readWish({ wish: 'an app for their own life', helper: words, app: job ? job.does : 'A food diary' }, askAi, { age });
         await log('net_wish', r.result !== 'UNREAD', r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? 'declined_in' : null); // LIMITS: "_in", inside an app: no wish, so it never brings a pause
         if (r.result === 'UNREAD') return no(req, 'unread', 503);
         if (r.result === 'REFUSE') {
-          const say = noSay(r.row?.id || '', r.care);
-          return reply(req, { ok: true, data: job ? noAnswer(job, say) : { items: [], total: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, sure: 'low', barcode: '', note: say, no: say, ai: false } });
+          return refuse(noSay(r.row?.id || '', r.care));
         }
       }
       if (job) {
@@ -911,9 +916,9 @@ Deno.serve(async (req: Request) => {
         if (c.j.stop_reason === 'refusal') return reply(req, { ok: true, data: noAnswer(job, noSay('', warned.some((x) => x.row === 'R14'))) });
         if (!whole) return no(req, 'not_json', 502);
         if (care === true) return reply(req, { ok: true, data: noAnswer(job, CARE_SAY) });
-        if (sayMinors(gives)) return reply(req, { ok: true, data: noAnswer(job, noSay('', false)) });
+        if (sayMinors(gives) || (store && saysFoul(gives))) return reply(req, { ok: true, data: noAnswer(job, noSay('', false)) });
         // Something in the answer is on a list: it is read once more before anyone sees it, and not shown when it cannot be.
-        const odd = answerSigns(gives);
+        const odd = answerSigns(gives, store);
         if (odd.length) {
           const a = await askAi(ANSWER_SYS, JSON.stringify(gives) + signsText(odd), ANSWER_SCHEMA, 40, 8000);
           const fine = !a.err && a.stop === 'end_turn' && obj(jsonIn(a.text)).ok === true;
@@ -966,12 +971,12 @@ Deno.serve(async (req: Request) => {
       const items = arr(r.items)
         .map(obj)
         .map((x) => ({ name: s(x.name, 60), grams: round(Math.max(0, num(x.grams) || 0), 0), kcal: Math.round(Math.max(0, num(x.kcal) || 0)), protein: round(Math.max(0, num(x.protein) || 0)), carbs: round(Math.max(0, num(x.carbs) || 0)), fat: round(Math.max(0, num(x.fat) || 0)) }))
-        .filter((x) => x.name)
+        .filter((x) => x.name && !(store && foul(x.name)))
         .slice(0, 20);
       // The totals are added up here, never taken from the model's own sums.
       const total = items.reduce((t, x) => ({ kcal: t.kcal + x.kcal, protein: round(t.protein + x.protein), carbs: round(t.carbs + x.carbs), fat: round(t.fat + x.fat) }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
       const sure = ['high', 'medium', 'low'].includes(String(r.sure)) ? String(r.sure) : 'low';
-      return reply(req, { ok: true, data: { ...(store ? { ai: true } : {}), items, total, sure, barcode: s(r.barcode, 14).replace(/\D/g, ''), note: s(r.note, 200) } });
+      return reply(req, { ok: true, data: { ...(store ? { ai: true } : {}), items, total, sure, barcode: s(r.barcode, 14).replace(/\D/g, ''), note: store && foul(s(r.note, 200)) ? '' : s(r.note, 200) } });
     }
     if (json) {
       const v = jsonIn(text);

@@ -189,7 +189,7 @@ def part_states(browser):
                 p.wait(80)
                 for f in p.page.evaluate('() => window.__check()'):
                     # White on Julian's coral is his pick; the key facts on the smallest iPhone are sentences of one paragraph (tests/pay.py).
-                    if re.match(r'contrast \| (Continue|Try again|See plans|Save 52%) \|', f) or (f.startswith('overlap |') and name.startswith('uk')): continue
+                    if re.match(r'contrast \| (Continue|Try again|See plans|Save 52%) \|', f) or (f.startswith('overlap |')): continue
                     if let_off and size == ready.PAD and f.startswith('cut_shadow | ' + p.page.evaluate("document.querySelector('.ru-paper').textContent").strip()[:20]): continue
                     fault(where, f[:260])
                 n += 1
@@ -227,7 +227,9 @@ def part_words(browser):
             # What the order asks of this page: its two promises stand in bold beside their days, and "Cancel any time" is quieter.
             asked = {'No payment due now': ((small, 400), (17, 700)), 'We’ll remind you before it ends': ((small, 400), (17, 700)), 'Cancel any time in Your plan': ((small, 400), (15, 400))}
             for page, was, now in zip(('what it will cost', 'yearly', 'monthly', 'from a locked app'), got[''], got['runup']):
+                if page == 'what it will cost': continue  # today's page has a day beside each of its four lines since row 6.2 (tests/plans2.py), this one beside two
                 where = f'words, {size[0]}, {shop or "uk"}, {page}'
+                was, now = ([(re.sub(r', \d\d:\d\d and', ', HH:MM and', x[0]), *x[1:]) for x in l] for l in (was, now))  # the two were read a minute apart
                 old = sorted(asked[t][1] + (t,) if t in asked and (s, w) == asked[t][0] else (s, w, t) for t, s, w, _ in was)
                 new = sorted((s, w, t) for t, s, w, _ in now)
                 more = [x for x in new if x not in old]
@@ -300,7 +302,7 @@ def part_dates(browser):
         p.press('Continue')
         p.wait(500)
         facts = p.text('.pv-facts')
-        for line in (f'if you allow it, on {as_day(later(24), now, True)}.', f'First charge on {as_day(later(72), now, True)}.', f'Cancel before {as_day(later(48), now, True)} and you pay nothing'):
+        for line in (f'if you allow it, on {as_day(later(24), now, True)}.', f'First charge on {as_day(later(72), now, True)}.', f'Cancel before {as_day(later(48), now, True)}, HH:MM and you pay nothing'):
             if line not in facts: fault(where, f'the key facts do not say "{line}": {facts}')
         # Bought there and then: the page after paying says the day the reminder is really booked for (remindTrial, lib/plan.ts).
         p.press('Continue')

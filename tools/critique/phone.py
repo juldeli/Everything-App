@@ -1,8 +1,8 @@
-"""Opens our ready-made apps inside the built Everything (dist of /home/claude/w/critique), as a person would, for looking
+"""Opens our ready-made apps inside the built Everything (dist of this copy, or DIST=), as a person would, for looking
 at. Nothing leaves this machine: every address but ours is answered here or stopped, and written down."""
 import functools, http.server, json, os, re, socketserver, threading
 
-DIST = os.environ.get('DIST', '/home/claude/w/critique/dist')
+DIST = os.environ.get('DIST') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) + '/dist'
 PORT = int(os.environ.get('PORT', '9011'))
 BASE = f'http://127.0.0.1:{PORT}/'
 SE, PRO = (375, 667), (402, 874)

@@ -9,7 +9,8 @@ import { deviceId } from './ai';
 import { getSettings } from './track';
 
 type Who = { code: string; device: string; store?: true; age?: string };
+/** `named` is false for the start-up check before they have agreed to anything (post in ai.ts): then neither the name nor the age group goes. */
 export function who(named = true): Who {
   const s = getSettings();
-  return { code: s.invite, device: named ? deviceId() : '', ...(STORE ? { store: true as const, age: s.age || (NATIVE ? undefined : 'adult') } : {}) };
+  return { code: s.invite, device: named ? deviceId() : '', ...(STORE ? { store: true as const, ...(named ? { age: s.age || (NATIVE ? undefined : 'adult') } : {}) } : {}) };
 }

@@ -9,8 +9,8 @@
 import { useEffect, useRef } from 'react';
 import { aiAgreed } from './consent';
 import { ours } from './host';
-import { appHtml, send } from './make';
-import { LEFT, LIVE, type Left, PAYS, counted, firstSeen, getGoods, getPlan, isSmall, keeps, noteFull, openedChanged, payOn, shopName } from './plan';
+import { appHtml, prevHtml, send } from './make';
+import { LEFT, LIVE, type Left, PAYS, counted, firstSeen, getGoods, getPlan, isReady, keeps, needsPlanToChange, noteFull, openedChanged, payOn, shopName, useChanges } from './plan';
 import { go } from './router';
 import { read, write } from './store';
 import { getTools } from './tools';
@@ -24,9 +24,35 @@ export const TRY = {
   hint: (): string => (keeps() === 'none' ? 'Try it. Keep it if you like it.' : 'Try it. Your first app stays open.'),
 };
 
-/** Is this app on trial: plans showing, free plan, first paywall not yet seen, and it is their only app that counts? */
+/** Is this app on trial: plans showing, free plan, first paywall not yet seen, and it is their only app that counts? A ready-made one never
+ *  is (row 6.8): however many of those they open, the try is of the first app made for them. */
 export function onTrial(id: string, tools: { id: string }[]): boolean {
-  return payOn() && getPlan().tier === 'free' && !firstSeen() && counted(tools).length === 1 && !isSmall(id);
+  return payOn() && getPlan().tier === 'free' && !firstSeen() && counted(tools).length === 1 && !isReady(id);
+}
+
+/* ---------- the one free fix (orders B, 21 December 2026) ----------
+   While they try it, "Not quite right?" stands on the strip over their first app (screens/ToolHost.tsx). They say what is wrong once; when the
+   app with that put right has opened (openedChanged in plan.ts), it is used, the words go for good, and the try starts again on the new one,
+   because its screen does. A fix that fails, is turned down or is stopped changes nothing here. */
+
+/** Whether the words stand on the strip of this app now. */
+export function useFreeFix(id: string): boolean {
+  if (!PAYS) return false; // fixed when it is built, so the hooks below are always there or never
+  useChanges(); // redrawn as the fix is used
+  return onTrial(id, getTools()) && !needsPlanToChange();
+}
+/** 1 once the free fix is used, for what is counted beside a tap. */
+export const fixUsed = (): number => (PAYS && payOn() && needsPlanToChange() ? 1 : 0);
+/** What becomes of the fix, as one word and never theirs: opened the sheet, sent, or the app with it in opened. */
+export const fixStep = (step: 'open' | 'sent' | 'done'): void => track('try_fix', { step });
+
+/** How the try that is ending ended. Leaving for the library starts no timer, so with nothing here it was that. */
+let ending: { how: 'saved' | 'ceiling'; secs: number } | null = null;
+/** The first paywall is on the screen (screens/Pay.tsx): which of its three ends the try came to, and whether the fix was used. */
+export function tryEnded(): void {
+  if (firstSeen()) return;
+  track('try_end', { ...(ending || { how: 'left' }), fix: fixUsed() });
+  ending = null;
 }
 
 const nothing = (): void => undefined;
@@ -49,7 +75,7 @@ export function useTry(id: string, toolCount: number, busy: () => boolean, say: 
       return;
     }
     fired.current = true;
-    track('try_end', { how, secs: Math.round((Date.now() - t0.current) / 1000) });
+    ending = { how, secs: Math.round((Date.now() - t0.current) / 1000) };
     go('pay', { w: 'first' });
   };
   useEffect(() => opened(id), [id]);
@@ -87,7 +113,9 @@ function opened(id: string): void {
   if (!payOn()) return;
   noteFull();
   const page = appHtml(id);
-  const changed = openedChanged(id, page);
+  const trying = onTrial(id, getTools());
+  const changed = openedChanged(id, page, prevHtml(id));
+  if (changed && trying) fixStep('done');
   if (!LIVE) return;
   // Our own ready-made pages cost nothing to open, so only what the AI wrote is told.
   if (changed) waiting({ what: 'fix', one: id + ':' + Date.now().toString(36) });

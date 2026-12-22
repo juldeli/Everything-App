@@ -3,6 +3,7 @@
 //   ?feel=open    the first opening of a made app, and the first thing saved in it (pieces/AppFrame.tsx)
 //   ?feel=first   the first screen, round the three on trial (screens/First.tsx)
 // None is in the iPhone app, and none has a buzz in it: a web page cannot buzz an iPhone, and order H names four other places.
+import { forWhom } from '../lib/host';
 import '../feelb.css';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -13,7 +14,8 @@ import { fontById } from '../lib/fonts';
 import { ended, isStuck, started, starting } from '../lib/guard';
 import { appBrought, appSetup, peekDoc, peekWish } from '../lib/make';
 import type { ModelId } from '../lib/models';
-import { firstSeen, getPlan, payOn } from '../lib/plan';
+import { counted, firstSeen, getPlan, payOn } from '../lib/plan';
+import { getTools } from '../lib/tools';
 import { parseHash } from '../lib/router';
 import { read, write } from '../lib/store';
 import { TOUR_SCRIPT, type TourSeen, modelIdOf, unseenTips } from '../lib/tour';
@@ -55,7 +57,7 @@ function look(apps: number): number {
   const since = test > 0 ? now - test * DAY : read<number>(HERE, 0);
   write(HERE, now);
   if (!since || now - since < AWAY || !apps || peekWish()) return 0;
-  if (payOn() && !firstSeen() && getPlan().tier === 'free' && apps === 1) return 0; // the plans come up instead (Library, in Home.tsx)
+  if (payOn() && !firstSeen() && getPlan().tier === 'free' && counted(getTools()).length === 1) return 0; // the plans come up instead (Library, in Home.tsx)
   return since;
 }
 /** The library is on the screen when Everything is opened again without having been closed. */
@@ -150,7 +152,7 @@ function Return({ since, onDone }: { since: number; onDone: () => void }) {
       // As AppPeek lays its page out (Home.tsx): 340 points wide, and below the drawn screen's round corner.
       const scale = into.clientWidth / 340;
       const down = Math.max(54, Math.ceil(((parseFloat(getComputedStyle(into).borderTopLeftRadius) || 0) + 5) / scale));
-      const doc = peekDoc(html, kept, appSetup(id), appBrought(id), fontById(read<string | null>('app-font:' + id, null)), read<string | null>('app-accent:' + id, null), { head: clockAt(since) });
+      const doc = peekDoc(forWhom(html), kept, appSetup(id), appBrought(id), fontById(read<string | null>('app-font:' + id, null)), read<string | null>('app-accent:' + id, null), { head: clockAt(since) });
       c.dataset.then = '';
       return [{ id, doc, into, scale, down }];
     });
@@ -325,7 +327,7 @@ function asks(): void {
   type Box = { x: number; y: number; w: number; h: number; r: number };
   const ASK = -7171; // the numbers its questions to the phone go under; the page's own count up from 1
   const MAY = -7172;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // asked each time: it can be switched on while an app is open
   const LEAVE = 'cubic-bezier(.4,0,1,1)';
   let wait = '';
   let tips: Tip[] = [];
@@ -490,7 +492,7 @@ function asks(): void {
     up = { el, tip, host, ring, plate, t: performance.now(), dips: 0, said: false, plain: false, b, r: rect(el) };
     tips = all ? tips.filter((t) => t !== tip) : [];
     post({ v: 'seen', k: tip.sel });
-    if (still) ring.animate([{ opacity: 0 }, { opacity: 1 }], 150);
+    if (still()) ring.animate([{ opacity: 0 }, { opacity: 1 }], 150);
     else ring.animate([{ transform: 'scale(2.4)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
     requestAnimationFrame(watch);
   };
@@ -498,13 +500,13 @@ function asks(): void {
   const dip = (e: HTMLElement) => {
     const r = rect(e);
     const to = Math.max(0.92, 1 - 14 / Math.max(r.width, r.height));
-    if (!still) e.animate([{ scale: '1' }, { scale: String(to) }, { scale: '1' }], { duration: 260, easing: 'cubic-bezier(.3,0,.2,1)' });
+    if (!still()) e.animate([{ scale: '1' }, { scale: String(to) }, { scale: '1' }], { duration: 260, easing: 'cubic-bezier(.3,0,.2,1)' });
   };
   /** The plate is put up 100 ms after the ring has arrived; the dip comes then, and 4 and 8 seconds later; after 12 it all goes. */
   const watch = () => {
     const u = up;
     if (!u) return;
-    const t = performance.now() - u.t - (still ? 150 : 520);
+    const t = performance.now() - u.t - (still() ? 150 : 520);
     if (!shown(u.el) || sheet()) {
       if (t < 3000) tips = [u.tip, ...tips]; // the page moved on by itself before anybody could read it: once more, when it is quiet
       return close(false);
@@ -525,7 +527,7 @@ function asks(): void {
     if (t >= 100 && !u.said && !u.plain) {
       u.said = true;
       u.plate.textContent = u.tip.say;
-      if (place(u.b, u.el, u.plate)) u.plate.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: still ? 150 : 160, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+      if (place(u.b, u.el, u.plate)) u.plate.animate(still() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: still() ? 150 : 160, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
       else u.plate.style.visibility = 'hidden';
     }
     requestAnimationFrame(watch);
@@ -536,12 +538,12 @@ function asks(): void {
     if (!u) return;
     up = null;
     gone = Date.now();
-    const o = { duration: still ? 120 : 160, easing: LEAVE, fill: 'forwards' as const };
+    const o = { duration: still() ? 120 : 160, easing: LEAVE, fill: 'forwards' as const };
     const [cx, cy] = [u.b.x + u.b.w / 2, u.b.y + u.b.h / 2];
     const p = rect(u.plate);
     const seen = getComputedStyle(u.plate).opacity;
-    u.ring.animate([{ opacity: 1 }, { opacity: 0, transform: pressed && !still ? `scale(${Math.max(0.4, 1 - 24 / Math.min(u.b.w, u.b.h))})` : 'none' }], o);
-    u.plate.animate([{ opacity: seen, transform: 'none' }, { opacity: 0, transform: pressed && !still ? `translate(${(cx - p.left - p.width / 2) * 0.6}px,${(cy - p.top - p.height / 2) * 0.6}px) scale(.5)` : 'none' }], o);
+    u.ring.animate([{ opacity: 1 }, { opacity: 0, transform: pressed && !still() ? `scale(${Math.max(0.4, 1 - 24 / Math.min(u.b.w, u.b.h))})` : 'none' }], o);
+    u.plate.animate([{ opacity: seen, transform: 'none' }, { opacity: 0, transform: pressed && !still() ? `translate(${(cx - p.left - p.width / 2) * 0.6}px,${(cy - p.top - p.height / 2) * 0.6}px) scale(.5)` : 'none' }], o);
     setTimeout(() => u.host.remove(), 180);
   };
 
@@ -936,7 +938,7 @@ export function Stage({ films, opened, hold, quiet, words, say, onFilm, onTap, a
       const el = block.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      [...el.querySelectorAll<HTMLElement>('.fi-ends > button, .fi-starts > button, .fi-card')]
+      [...el.querySelectorAll<HTMLElement>('.fi-card')]
         .filter((x) => x.offsetHeight > 0)
         .forEach((x, i) => {
           const q = x.getBoundingClientRect();
@@ -1079,39 +1081,3 @@ export function lift(scr: HTMLElement | null, then: () => void): void {
       delete root.dataset.lift;
     });
 }
-
-/** How many rows fit under the box while the window keeps at least 260 points. b: whether "Ready now" is one of them or has to go up
- *  to the corner. c: whether its four starts stand two by two, so that the line over them and Ready now beside it still fit. */
-export function useRows(scr: RefObject<HTMLDivElement | null>, on: boolean, all: number, line: number): { rows: number; corner: boolean; pairs: boolean } {
-  const [fit, setFit] = useState({ rows: all, corner: false, pairs: false });
-  useLayoutEffect(() => {
-    const el = scr.current;
-    if (!on || !el) return;
-    const measure = () => {
-      const block = el.querySelector<HTMLElement>('.ff-block');
-      const list = el.querySelector<HTMLElement>('.fi-ends, .fi-starts');
-      if (!block || !list || el.classList.contains('is-typing')) return; // the box is at its tallest then, and the keyboard is over them
-      const had = el.querySelector<HTMLElement>('.fi-or')?.offsetHeight || 0;
-      const used = list.getBoundingClientRect().top - block.getBoundingClientRect().top - had + parseFloat(getComputedStyle(block).paddingBottom);
-      const least = el.clientHeight < 620 ? Math.max(130, el.clientHeight * 0.28) : 260;
-      const room = (more: number) => Math.floor((el.clientHeight - least - used - more + 2) / 46);
-      const pairs = !!line && room(line) < all && room(line) >= all / 2;
-      const whole = pairs || (line ? room(line) >= all : room(0) > all); // in b Ready now is one row more, in c it is on the line over the four
-      const next = { rows: whole ? all : Math.min(all, Math.max(2, room(0))), corner: !whole, pairs };
-      setFit((f) => (f.rows === next.rows && f.corner === next.corner && f.pairs === next.pairs ? f : next));
-    };
-    measure();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }); // after every change: the line that says why nothing can be made takes room too
-  return fit;
-}
-
-/** Where to look in each app's still for the one thing that says what it is, for a picture 44 points square: across, down, and how
- *  wide the still is then drawn. */
-const SPOT: Partial<Record<string, readonly [number, number, number]>> = { budget: [0.196, 0.2555, 184], workouts: [0.093, 0.236, 400], calories: [0.785, 0.37, 162], flashcards: [0.13, 0.641, 400], focus: [0.501, 0.38, 84], meals: [0.135, 0.216, 230] };
-export const spot = (kind: string): Record<string, string> => {
-  const [x, y, w] = SPOT[kind] || [];
-  return w ? { '--x': String(x), '--y': String(y), '--w': w + 'px' } : {};
-};

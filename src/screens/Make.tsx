@@ -7,14 +7,14 @@ import { keepAwake } from '../lib/awake';
 import { useMaking } from '../lib/making';
 import { heldBuild, heldChange, holdChange, leaveBuild, lineDown, makingHere } from '../lib/hold';
 import { BigPhone, Journey, useCalmFrame } from './Journey';
-import { appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, clearApp, conceptOf, fixLook, holdAsk, holdWish, nameOf, peekDoc, peekWish, renameApp, saveAppHtml, seeApp, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
+import { beforePlans, appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, clearApp, conceptOf, fixLook, holdAsk, holdWish, nameOf, peekDoc, peekWish, renameApp, saveAppHtml, seeApp, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
 import { changePlan, clearPlan, isPlan, keptAs, namePlan, planMade, planName, planShare, savePlan } from '../lib/plans';
 import { lintApp, lintAsk } from '../lib/lint';
 import { useAiPermission } from '../lib/consent';
 import { forWhom, ours } from '../lib/host';
 import { forgetNo, lastNo, vague } from '../lib/no';
 import { WISH_BOX, WISH_CUT, wishThatFits } from '../lib/wish-room';
-import { countEdit, getAccess, needsPlan, needsPlanToChange } from '../lib/plan';
+import { PAYS, countEdit, getAccess, needsPlan, needsPlanToChange } from '../lib/plan';
 import { fontById } from '../lib/fonts';
 import { rank } from '../lib/rank';
 import { whoIs } from '../lib/ranked';
@@ -34,6 +34,7 @@ import { Blocked, Care, Refused } from '../pieces/No';
 import { DictField, I, IconBtn, Slab, confetti, toast } from '../ui/kit';
 import { useWhole } from '../ui/whole';
 import { useBeam } from './Home';
+import { HaveIt, readyFor } from './HaveIt';
 
 // Two everyday ideas, then two surprises, from the first screen's examples (0.16).
 const IDEAS = ['flashcards for my French', 'period tracker that predicts my next', 'study timer with a cat beside me', 'running log where zombies chase me'];
@@ -68,7 +69,9 @@ export function Make({ route }: { route: Route }) {
   const [ask] = useState(() => (editId ? takeAsk(editId) || heldChange(editId) : ''));
   const [held] = useState(() => (editId || !route.q.k ? null : heldBuild(route.q.k)));
   // A new app on a full library goes to the plans first, the wish still held for after (lib/plan.ts; off until plans are real).
-  const [gated] = useState(() => !editId && !held && !needsCare(peekWish()) && needsPlan());
+  // One that we have ready says so first (row 7.6; HaveIt.tsx): it takes no place, so it comes before the plans.
+  const [have, setHave] = useState(() => (PAYS && !editId && !held ? readyFor(peekWish()) : null));
+  const [gated, setGated] = useState(() => !editId && !held && !have && !needsCare(peekWish()) && needsPlan());
   const [first] = useState(() => (forgetNo(), editId || gated ? '' : held ? held.wish : takeWish())); // typed on the first screen: start straight away
   const [text, setText] = useState(first);
   const [checking, setChecking] = useState(false);
@@ -82,8 +85,8 @@ export function Make({ route }: { route: Route }) {
   // Somebody who may be hurting gets the numbers to call first (22 December 2026, found by a walk as Apple's reviewer): before the question
   // about Claude, the plans page, any request and any count. The phone knows such words by itself, as Ready now does.
   const [hurting] = useState(() => needsCare(editId ? ask : first));
-  const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(hurting ? 'fail' : editId && ask ? 'writing' : first && !empty ? 'journey' : 'ask');
-  const [round, setRound] = useState(first && !empty ? 1 : 0); // a fresh journey each time they start again
+  const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(hurting ? 'fail' : editId && ask ? 'writing' : first && !empty && !have ? 'journey' : 'ask');
+  const [round, setRound] = useState(first && !empty && !have ? 1 : 0); // a fresh journey each time they start again
   // Whether the wish was sent off from this page, which says Julian does not see it (22 December 2026): then he does not.
   const [here, setHere] = useState(!!held?.quiet);
   const [soFar, setSoFar] = useState('');
@@ -101,13 +104,31 @@ export function Make({ route }: { route: Route }) {
 
   useEffect(() => {
     if (!gated) return;
-    hideWish(peekWish());
-    go('pay', { w: 'more' }, true);
-  }, [gated]);
+    const words = peekWish();
+    hideWish(words);
+    let here = true;
+    void beforePlans(words).then((no) => {
+      if (!here) return;
+      if (!no) return go('pay', { w: 'more' }, true);
+      takeWish();
+      setText(words);
+      setWhy(no);
+      setPhase('fail');
+      setGated(false);
+    });
+    return () => void (here = false);
+  }, [gated]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Our server counts the free app and the free change too, and turns away one more without a plan (why "plan"). Somebody who has a
-   *  plan that it has not heard of yet: it is told now, and they are asked to try again. */
+   *  plan that it has not heard of yet: it is told now, asks the shop itself, and the same is asked for once more, with no tap. */
+  const toldNow = useRef(false);
+  const onScreen = useRef(true);
+  useEffect(() => ((onScreen.current = true), () => void (onScreen.current = false)), []);
   const toPlans = (words: string): void => {
     if (getAccess().open) {
+      if (!toldNow.current) {
+        toldNow.current = true;
+        return void tellServer().then(() => onScreen.current && run(words));
+      }
       void tellServer();
       setWhy('busy');
       return setPhase('fail');
@@ -130,14 +151,21 @@ export function Make({ route }: { route: Route }) {
       return setPhase('ask');
     }
     setEmpty(false);
+    const ready = PAYS && !old ? readyFor(wish) : null;
+    if (ready) return setHave(ready);
     // A new app is built on the journey: looks and questions, answered while it is made. A change is one rewrite.
     if (!old && needsPlan()) {
-      hideWish(wish);
       holdWish(wish);
-      return go('pay', { w: 'more' }, true);
+      return setGated(true); // read first, then the plans (above)
     }
     // One change comes before paying (22 December 2026, row 6.5): the next goes to the plans first, its words still held.
-    if (old && needsPlanToChange()) return toPlans(wish);
+    if (old && needsPlanToChange())
+      return void beforePlans(oldWish, wish).then((no) => {
+        if (!onScreen.current) return; // they went back while it was read
+        if (!no) return toPlans(wish);
+        setWhy(no);
+        setPhase('fail');
+      });
     if (!old) {
       setRound((n) => n + 1);
       return setPhase('journey');
@@ -348,7 +376,33 @@ export function Make({ route }: { route: Route }) {
     go(old ? 't/' + old.id : '', undefined, true);
   };
 
-  if (gated) return <div className="scr" />;
+  if (gated)
+    return (
+      <div className="scr mk">
+        <div className="scr-top">
+          <IconBtn label="Back" sound="back" onClick={back}>
+            <I.back />
+          </IconBtn>
+        </div>
+        <div className="scr-body">
+          <div className="k-empty" role="status">
+            {STORE && <p>Reading what you asked for</p>}
+          </div>
+        </div>
+      </div>
+    );
+  if (PAYS && have)
+    return (
+      <HaveIt
+        id={have}
+        wish={text.trim()}
+        onBack={() => (setHave(null), setPhase('ask'))}
+        onOwn={() => {
+          setHave(null);
+          run(text.trim());
+        }}
+      />
+    );
   if (phase === 'journey')
     return (
       <Journey

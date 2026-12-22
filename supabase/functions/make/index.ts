@@ -44,7 +44,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { freeAnswer, freeSet, freeStop } from '../_shared/free.ts'; // FREE: the free app and the free change, counted here (row 6.5)
 import { type Found as NFound, MODEL_COPIES, anyCopies, baseOf, candidates, cleanBrief, fixAppLine, nameIn, pick as choose, placeBrief, squash, subOf } from './names.ts';
 import { knownIn } from './door.ts';
-import { SUGGEST_SCHEMA, SUGGEST_SYS, type SuggestAnswer, UNDER_18, readSuggest, suggestAsk } from './suggest.ts';
+import { KEPT, SUGGEST_SCHEMA, SUGGEST_SYS, type SuggestAnswer, UNDER_18, aboutReady, readSuggest, suggestAsk } from './suggest.ts';
 import { CARE_SCHEMA, CARE_SYS, CHECK_SCHEMA, OTHER_HARM, careWords, checkAsk, checkSys, declinedMark, forAdults, phoneSays, readCare, readVerdict, type Verdict, wordsOf } from './check.ts';
 import { blockedOf, isBlocked } from '../_shared/blocked.ts';
 // The App Store version's own checks (22 December 2026): who may ask, the table of what is not made, the read of a wish and
@@ -52,12 +52,12 @@ import { blockedOf, isBlocked } from '../_shared/blocked.ts';
 import { ageOf, ageStop, isLead, isStore } from '../_shared/who.ts';
 import { type Day, dayOf, dayOver, paused, small, turnOf, wentIn } from '../_shared/limits.ts'; // LIMITS: each off until its own setting is there
 import { leaveOut, rowOf } from './rules.ts';
-import { aboutMinors, minorsDoubt } from './signs.ts';
-import { type Asker, fixPass, makePass, openPass, noLine, noPage, oneChange, passKey, readWish, refused, sayNote } from './wish.ts';
+import { aboutMinors, certainCare, minorsDoubt } from './signs.ts';
+import { type Asker, fitLine, fixPass, makePass, openPass, noLine, noPage, oneChange, passKey, readWish, refused, sayNote, unfit } from './wish.ts';
 import { type Pieces, type Ready, TRY_AGAIN, nameless, readStep, storeLine } from './step.ts';
 import { forStore } from './store.ts';
 import { fixOf, scanPage, scanPlan } from './page.ts';
-import { FINISHED_SCHEMA, FINISHED_SYS, type Finished, finishedAsk, planWords, readFinished, wordsFix } from './finished.ts';
+import { FINISHED_SCHEMA, FINISHED_SYS, type Finished, allWords, began, finishedAsk, planWords, readFinished, sealedPicture, withSealed, wordsFix } from './finished.ts';
 import { PLAN_AI, PLAN_CUT, isPlan, notYet, planAsk, planStep, planText } from './plan.ts'; // an app as a description
 import { whatItDoes } from './does.ts';
 import { BRINGS, bringsLine } from '../../../src/lib/brings.ts'; // what may bring people back to each kind of app: one table, the phone's too
@@ -1428,8 +1428,8 @@ async function readApp(html: string, wish: string, age: string, key: string, cod
  * kept is that it was asked, never a word of it. A phone may ask 40 times a day; past that, or whenever this fails, the
  * phone suggests three of its own. `teen` is somebody who gave an age under 18: the AI is told, and what it says is held to it.
  */
-async function suggest(said: string, asked: string, key: string, code: string, device: string, teen: boolean): Promise<SuggestAnswer | string> {
-  if (careWords(said)) return { no: true, care: true };
+async function suggest(said: string, asked: string, key: string, code: string, device: string, teen: boolean, store: boolean): Promise<SuggestAnswer | string> {
+  if (careWords(said) || (store && certainCare(said))) return { no: true, care: true };
   if (aboutMinors(asked)) return { no: true }; // stopped by words alone, before any AI is sent it, as in every other step (signs.ts)
   const day = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const had = await db.from('ai_calls').select('id', { count: 'exact', head: true }).eq('code', code).eq('device', device).eq('kind', 'net_suggest').gte('at', day);
@@ -1437,11 +1437,19 @@ async function suggest(said: string, asked: string, key: string, code: string, d
   const t0 = Date.now();
   const a = await askHaiku(key, SUGGEST_SYS, teen ? `${asked}\n\n${UNDER_18}` : asked, SUGGEST_SCHEMA, 500, 5500);
   // Haiku's own safety stop: the phone shows its helplines when the words are about that, else its plain no.
-  const v = a.stop === 'refusal' ? { no: true as const } : a.err ? null : readSuggest(a.text, (words) => knownIn(words).length > 0, teen);
+  const v = a.stop === 'refusal' ? { no: true as const } : a.err ? null : readSuggest(a.text, (words) => knownIn(words).length > 0 || (store && unfit(words)), teen);
   const err = v ? null : a.err || 'unread';
   const { error } = await db.from('ai_calls').insert({ code, device, kind: 'net_suggest', model: HAIKU, ms: Date.now() - t0, ok: !err, tokens_in: a.tin, tokens_out: a.tout, cost_usd: a.tin * HAIKU_PRICE.in + a.tout * HAIKU_PRICE.out, err });
   if (error) console.error('ai_calls insert failed', error.code);
   return v || 'ai';
+}
+
+/** The steps whose words are read before anybody is asked to pay: a wish, and a change. The later steps of a build bring its pass. */
+const READ_FIRST = ['ask', 'change', 'edit', 'replan'];
+/** How many wishes, answers and changes were read for this phone in a day. When that cannot be known, none: the day's money has its own limit. */
+async function readsToday(by: { code: string; device: string }): Promise<number> {
+  const day = new Date(Date.now() - 864e5).toISOString();
+  return (await db.from('ai_calls').select('id', { count: 'exact', head: true }).eq('code', by.code).eq('device', by.device).eq('kind', 'net_wish').gte('at', day)).count || 0;
 }
 
 /** Whether this phone may send a description back to be put right (plan.ts): once for each one. So the last it asked for must be a new one. */
@@ -1480,12 +1488,12 @@ function counted(key: string): { ask: Asker; cost: { tin: number; tout: number }
 }
 /** How often each row of the table turns something down: the row's number and the day, and nothing about who or what. */
 const countRow = (row: string): void => {
-  if (!rowOf(row)) return;
+  if (!rowOf(row) || row === 'R14') return; // somebody who may be hurting is counted nowhere, not even as a number (22 December 2026)
   const job = db.rpc('count_refusal', { p_row: row }).then(({ error }) => error && console.error('count_refusal failed', error.code));
   (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil?.(Promise.resolve(job).catch(() => undefined));
 };
 /** One read written down: what it cost, and that it was turned down or could not be read. Never the words, never the row. */
-/** What the log says of words that were turned down (LIMITS: `paused` counts these). Of somebody who may be hurting it says only that their words
+/** What the log says of words that were turned down (LIMITS: `paused` counts these, where the setting for it is on). Of somebody who may be hurting it says only that their words
  *  were read: they are never counted, and a log is no place to write such a thing beside a phone's name. */
 const declined = (care: boolean): string | null => (care ? null : 'declined');
 const noteRead = (kind: string, t0: number, cost: { tin: number; tout: number }, who: { code: string; device: string }, ok: boolean, err: string | null) =>
@@ -1506,28 +1514,32 @@ async function plainlyNot(lines: string, key: string, who: { code: string; devic
 
 type Looked = { safe: boolean; passed: boolean; unchecked?: true; why?: string; rules?: string[]; row?: string; say?: string; instead?: string; tap?: string; fix?: string; at?: string[]; words?: string };
 /** A finished app from the App Store version: its code by plain rules, its words by Haiku. It passes only when both say yes. */
-async function lookAt(html: string, wish: string, left: string, age: string, key: string, who: { code: string; device: string }, lead: boolean, plan = false): Promise<Looked> {
+async function lookAt(html: string, wish: string, left: string, age: string, key: string, who: { code: string; device: string }, lead: boolean, plan = false, whole = false): Promise<Looked> {
   const t0 = Date.now();
   const faults = plan ? scanPlan(html) : scanPage(html);
+  const sealed = !plan && sealedPicture(html); // words in it could not be read by anyone here
   // The lead's tests want both answers; a phone needs only the first no.
-  const code: Looked | null = faults.length ? { safe: false, passed: false, why: 'code', rules: faults.map((f) => f.id), fix: fixOf(faults), ...(lead ? { at: faults.map((f) => f.at) } : {}) } : null;
+  const code: Looked | null = faults.length || sealed ? { safe: false, passed: false, why: 'code', rules: [...faults.map((f) => f.id), ...(sealed ? ['picture'] : [])], fix: sealed ? withSealed(fixOf(faults), faults.length > 0) : fixOf(faults), ...(lead ? { at: faults.map((f) => f.at) } : {}) } : null;
   if (code && !lead) {
     await noteRead('net_check', t0, { tin: 0, tout: 0 }, who, true, 'code');
     return code;
   }
-  const words = (plan && planWords(html)) || wordsOf(html);
+  const saidIn = (plan && planWords(html)) || allWords(html);
+  const from = plan || whole ? null : began(saidIn); // one of our own apps with something put in it: only that is read
+  const words = from ? from.words : saidIn;
   const { ask, cost } = counted(key);
-  let v: Finished | null = aboutMinors(words.text) ? { row: rowOf('R22'), care: false, adults: false, words: '' } : null;
+  let v: Finished | null = aboutMinors(saidIn.text) ? { row: rowOf('R22'), care: false, adults: false, words: '' } : from && !words.text.trim() ? { row: null, care: false, adults: false, words: '' } : null;
   let err = '';
   for (let tries = 0; tries < 2 && !v; tries += 1) {
-    const a = await ask(FINISHED_SYS, finishedAsk(wish, left, words), FINISHED_SCHEMA, 260, 12000);
+    const a = await ask(FINISHED_SYS, finishedAsk(wish, left, words, from ? aboutReady(from.id) : ''), FINISHED_SCHEMA, 280, 12000);
     // Haiku's own safety stop would not read these words: an app like that is not the one to open.
     if (a.stop === 'refusal') v = { row: null, care: careWords(wish + '\n' + words.text), adults: false, words: '' };
-    else v = a.err || a.stop !== 'end_turn' ? null : readFinished(a.text);
+    else v = a.err || a.stop !== 'end_turn' ? null : readFinished(a.text, words.text);
     if (!v) err = a.err || (a.stop === 'end_turn' ? 'unread' : a.stop || 'unread');
     else if (a.stop === 'refusal') err = 'stopped';
   }
-  const young = !!v && !v.row && v.adults && age === 'teen';
+  // Three of ours are kept from anyone under 18 as they are, whatever was added.
+  const young = !!v && !v.row && (v.adults || (!!from && KEPT.includes(from.id))) && age === 'teen';
   const no = !!v && (!!v.row || v.care || young || err === 'stopped');
   await noteRead('net_check', t0, cost, who, !!v, !v ? 'unchecked_' + err : no ? declined(v.care) : null);
   // Nobody could read it: it stays shut, and the phone may ask again. Said even when the code was already a no.
@@ -1564,7 +1576,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
   const g = await gate(code, device, kind !== 'check' && kind !== 'wish', typeof b.test === 'string' ? b.test : null, kind === 'check' || kind === 'repair' ? 0 : KEPT_BACK, mends);
   const lead = g.lead === true;
   const by = { code: lead ? 'lead' : code, device }; // who a call is written down under
-  // LIMITS: eight wishes turned down within an hour bring an hour's rest. What was begun is still finished: read, mended, put right.
+  // LIMITS: only with the setting "pause": eight wishes turned down within an hour bring an hour's rest. What was begun is still finished: read, mended, put right.
   const rest = g.ok && !lead && !g.day.end && kind !== 'check' && kind !== 'repair' ? await paused(db, g.day, store, device) : null;
   if (rest) return no(req, rest.why, rest.status, rest.more);
   // LIMITS: a name that has had nothing made has nothing to be read, and suggestions are counted for the address.
@@ -1584,7 +1596,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
       // What had to be left out comes from the pass when there is one; the phone's word for the wish is only information here.
       const wish = str(b.wish, 1500).trim();
       const known = b.pass ? await openPass(g.pass, str(b.pass, 8000), device, wish) : null;
-      const seen = await lookAt(page, known?.job || wish, known?.row ? leaveOut(known.row, known.left) : '', age, key, by, lead, data);
+      const seen = await lookAt(page, known?.job || wish, known?.row ? leaveOut(known.row, known.left) : '', age, key, by, lead, data, lead && b.whole === true); // whole: the lead's test of the reader itself, on pages of ours
       // What to put right says by name what may not be in an app, so the read of a change would turn it down. It goes back
       // signed instead: an edit that brings these words and this pass is not read again. The page it makes is, like any other.
       return say(seen.fix ? { ...seen, pass: await fixPass(g.pass, device, seen.fix, known) } : { ...seen });
@@ -1594,7 +1606,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
     const t0 = Date.now();
     const { ask: askH, cost } = counted(key);
     const part = (v: unknown, max: number): string | undefined => (typeof v === 'string' ? str(v, max).trim() : undefined);
-    const r = await readWish({ wish, more: part(b.more, 6000), change: part(b.change, 1000), helper: part(b.helper, 4000), app: part(b.app, 80) }, askH, { closed: g.closed, age });
+    const r = await readWish({ wish, more: part(b.more, 6000), change: part(b.change, 1000), helper: part(b.helper, 4000), app: part(b.app, 80), has: part(b.has, 1500) }, askH, { closed: g.closed, age });
     await noteRead('net_wish', t0, cost, by, r.result !== 'UNREAD', r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? declined(r.care) : null);
     if (r.result === 'UNREAD') return say({ why: 'unread', say: TRY_AGAIN, ...(lead ? { err: r.err } : {}) }, 503);
     if (r.result === 'REFUSE') {
@@ -1622,12 +1634,16 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
     return say(v ? phoneSays(v, age) : { safe: true, unchecked: true });
   }
   if (!g.ok) return no(req, g.why, g.status);
-  if (await freeStop(db, kind, code, device)) return no(req, 'plan', 402); // FREE: past the free ones, and no plan
+  // FREE: past the free ones, and no plan. In the App Store version a wish or a change is read before that is said, so one that we do not
+  // make gets its reason and never an offer to pay for it (22 December 2026). Forty such reads a day for a phone: past that, the plans first.
+  const shut = (await freeStop(db, kind, code, device)) === 'plan';
+  const readFirst = store && READ_FIRST.includes(kind);
+  if (shut && !(readFirst && (await readsToday(by)) < 40)) return no(req, 'plan', 402);
   if (kind === 'suggest') {
     const teen = age === 'teen';
     const asked = suggestAsk(b, teen);
     if (!asked) return no(req, 'bad_request', 400);
-    const s = await suggest(str(b.said, 700), asked, key, code, device, teen);
+    const s = await suggest(str(b.said, 700), asked, key, code, device, teen, store);
     if (typeof s === 'string') return no(req, s, s === 'device_limit' ? 429 : 502);
     return new Response(JSON.stringify(s), { headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
@@ -1674,7 +1690,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
   // LIMITS: too much for this phone or this address, or an app too long to be written again, is said here, before anything is paid for.
   const turn = turnOf(db, g.day, req, { ...by, kind, as: 'app_' + kind + (pl?.back ? '_back' : ''), lead });
   const early = await turn.look(pl ? pl.plan : html);
-  if (early) return no(req, early.why, early.status, early.more);
+  if (early && !(readFirst && early.why === 'plan' && (await readsToday(by)) < 40)) return no(req, early.why, early.status, early.more);
   // Everyday words beside a child (kinky hair, a bath at bedtime): one question to Haiku about those lines, before the writer sees them.
   const doubt = minorsDoubt(theirs);
   const plain = doubt ? await plainlyNot(doubt, key, by) : 'fine';
@@ -1690,7 +1706,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
     const pieces: Pieces = { wish, ask, app, look, answers, setup, must, imp, art };
     const got = await readStep(kind, pieces, pl ? pl.plan : html, str(b.pass, 8000), { device, secret: g.pass, ask: askH, rules: { closed: g.closed, age }, fix: str(b.ask, 6000).trim() });
     const unread = !got.go && 'why' in got && got.why === 'unread';
-    if (got.go && kind === 'ask' && g.does && got.read) does = await whatItDoes(got.read.names, (t) => storeSearch(t, 3, false), askH);
+    if (got.go && kind === 'ask' && g.does && got.read && !shut && !early) does = await whatItDoes(got.read.names, (t) => storeSearch(t, 3, false), askH);
     const turned = !got.go && 'said' in got ? got.said : null; // LIMITS: written down too when words alone settled it, and no AI was asked
     if (cost.tin || unread || turned) await noteRead('net_wish', t1, cost, by, !unread, unread ? 'unread' : turned && declined(turned.care));
     if (!got.go) {
@@ -1698,6 +1714,8 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
       countRow(got.said.row);
       return new Response(kind === 'ask' ? noLine(got.said) : noPage(got.said), { headers: { ...cors(req), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
+    if (shut) return no(req, 'plan', 402); // read, and one we make: now the plans
+    if (early) return no(req, early.why, early.status, early.more);
     ready = got;
     ({ wish, ask, app, look, answers, setup, must, imp, art } = got.pieces);
   }
@@ -1909,7 +1927,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
       // with an app they named, its app line copies that app and loses a ready-made app that does not copy it.
       let pend = '';
       const asked = named0 ? { name: named0.name } : null;
-      const fixLine = (line: string): string | null => (store ? storeLine(line, ready?.read?.names || []) : fixAppLine(line, asked));
+      const fixLine = (line: string): string | null => (store ? fitLine(storeLine(line, ready?.read?.names || []), wish, ready?.read?.row) : fixAppLine(line, asked));
       // The brief goes into the designed page straight after its opening note, so every later step and change has it.
       let inj = kind === 'design' ? brief : '';
       let head = '';
