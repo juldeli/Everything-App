@@ -9,7 +9,7 @@
 import { NET_URL } from '../config';
 import { deviceId } from './ai';
 import { agreeToAi } from './consent';
-import { getSettings } from './track';
+import { getSettings, silent } from './track';
 
 type Json = Record<string, unknown>;
 export type NetResult = { ok: true; data: unknown } | { ok: false; why: string };
@@ -25,6 +25,7 @@ const num = (v: unknown): number | null => {
 
 /** One request to the server. Never throws. */
 export async function netCall(body: Json, ms = 45000): Promise<NetResult> {
+  if (silent()) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent
   if (!(await agreeToAi())) return { ok: false, why: 'consent' };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
@@ -120,6 +121,7 @@ const LOCAL: Record<string, (q: Json) => Promise<unknown>> = {
 export async function netWeb(src: string, q: Json): Promise<NetResult> {
   const local = LOCAL[src];
   if (!local) return netCall({ kind: 'web', src, q });
+  if (silent()) return { ok: false, why: 'age' };
   if (!(await agreeToAi())) return { ok: false, why: 'consent' };
   try {
     return { ok: true, data: await local(q) };
