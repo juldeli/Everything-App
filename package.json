@@ -13,7 +13,8 @@
     "test": "bash tests/all.sh",
     "deploy": "bash scripts/deploy.sh",
     "lab:bundle": "npm exec --yes --package=esbuild -- esbuild tests/lab/lab.ts --bundle --format=esm --platform=browser --target=es2022 --minify-whitespace --minify-syntax \"--define:import.meta.env={}\" --outfile=tests/lab/lab.bundle.js --log-level=warning",
-    "build:ios": "tsc --noEmit && VITE_NATIVE=1 vite build --outDir dist-ios && npm run cap -- sync ios",
+    "check:ios": "node scripts/ios-check.mjs",
+    "build:ios": "tsc --noEmit && npm run check:ios && VITE_NATIVE=1 vite build --outDir dist-ios && npm run cap -- sync ios",
     "cap": "npx -y -p node@24 node node_modules/@capacitor/cli/bin/capacitor"
   },
   "dependencies": {
