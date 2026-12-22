@@ -23,6 +23,7 @@
 //
 // Deployed with verify_jwt off, like the others: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { blockedOf, isBlocked } from '../_shared/blocked.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Haiku 5.5, US dollars per token, as in functions/ai.
@@ -91,10 +92,12 @@ type Gate = { ok: true } | { ok: false; status: number; why: string };
 async function gate(code: string, device: string, what: 'web' | 'ai'): Promise<Gate> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(device)) return { ok: false, status: 400, why: 'no_device' };
-  const [c, set] = await Promise.all([db.from('link_codes').select('ai').eq('code', code).maybeSingle(), db.from('settings').select('key, value').in('key', ['ai', 'net'])]);
+  const [c, set] = await Promise.all([db.from('link_codes').select('ai').eq('code', code).maybeSingle(), db.from('settings').select('key, value').in('key', ['ai', 'net', 'blocked'])]);
   if (c.error || set.error) return { ok: false, status: 500, why: 'server' };
-  if (!c.data || !(c.data as { ai: boolean }).ai) return { ok: false, status: 403, why: 'no_code' };
   const rows = (set.data || []) as { key: string; value: Json }[];
+  // A phone or a link Julian has stopped (22 December 2026).
+  if (isBlocked(blockedOf(rows.find((r) => r.key === 'blocked')?.value), code, device)) return { ok: false, status: 403, why: 'blocked' };
+  if (!c.data || !(c.data as { ai: boolean }).ai) return { ok: false, status: 403, why: 'no_code' };
   const ai = { on: true, daily_usd: 2, ...obj(rows.find((r) => r.key === 'ai')?.value) } as { on: boolean; daily_usd: number };
   const net = { on: true, web_per_device: 600, ai_per_device: 60, ...obj(rows.find((r) => r.key === 'net')?.value) } as { on: boolean; web_per_device: number; ai_per_device: number };
   if (!net.on || (what === 'ai' && !ai.on)) return { ok: false, status: 503, why: 'off' };
