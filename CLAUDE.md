@@ -698,6 +698,25 @@ From the visual plan (`claude/Visual plan 20 Dec.md`; Julian, 20 December 02:25:
 - **Blind scores** (a separate agent, our two versions in a random order beside the leader, out of 10): calories flat 6.5, depth 7, Cal AI 8; habits flat 6.5, depth 7.5, Habit Tracker 7; meals flat 5.5, depth 7, ReciMe 7.5. Its gap list: real food photos, more colour per habit row, less chrome above the content.
 - **The AI art test** (`supabase/functions/art`, test only, guarded by the lab secret): makes one picture on fal (cheap: FLUX schnell, $0.003; good: Recraft V3, $0.04), returns it as base64, keeps what was spent in `settings.art` and refuses past $1 whatever the row says. Reads the secret `FAL_KEY` (or FAL_API_KEY, FAL_AI_KEY, FALAI_KEY), never returns or logs it; `action: 'ping'` reports only whether a key exists and the names of secrets with "fal" in them. **On 21 December no such secret existed: Julian has to add it in Supabase (Edge Functions, Secrets) before the test can run.** The plan: the habit tracker, five pictures (a sprout in a pot, an empty pot with seeds, a wooden medal, a glass of water, running shoes), one style, two tries on each model, about 43 cents.
 
+## The seal round every mini app (0.85, 22 December 2026, the Apple approval order)
+
+Apple approval is the top priority (Julian, 22 December, 01:51). An AI writes these pages, so nothing in them is trusted. Four layers, each of which holds without the others:
+
+1. **The frame:** `sandbox="allow-scripts allow-forms"`, never `allow-same-origin`, no `allow` attribute.
+2. **The page rules**, the first thing in every page (`seal()` in `src/lib/seal.ts`; before 0.85 they went in after the first `<head>` in the text, so a script before the head ran free). Our own page says `frame-src 'none'` (`index.html`), so a frame can go to no address.
+3. **The lock** (`LOCK_JS` in `seal.ts`), a script that runs before the app's own: no WebRTC, no frames, links or objects of its own (made, written, or in a shadow root), no phone's file picker (our photo sheet opens instead), a history of its own, notifications "denied". It keeps hold of the browser's own functions before the app can replace them. **It never checks with something an app could have changed** (`.test()`, `.toLowerCase()`): add to it only with `A(fn, this, args)`.
+4. **The iPhone's own locks** (`ios/App/App/Bridge.swift`): only our main page may talk to the phone, and frames go nowhere.
+
+`withoutBarred` takes the tags an app never needs out of its text. A browser and that reader can disagree about where a note, a style or a script ends, so the names are made harmless wherever they stand, a barred tag leaves a space behind (or its neighbours could join up into one), and in a script only a space is added, because `i<base` may be a sum.
+
+**What our page does for an app** (`AppFrame.tsx`), each only as much as the app needs: phone numbers (`call`: a real tap, a plain number, the phone asks), keeping the screen on (`awake`), location (a question for each app in the iPhone app, and only our own running and golf apps can ask at all), the AI (a question for each app in the iPhone app, and only within 90 seconds of a tap; `?ask=1` shows both questions on the web), photos (our sheet, every time). A position never leaves inside a lookup or a question. What is sent to the AI about a fault never quotes the person's own words (`plainFault`, `plainErr`).
+
+**An app that freezes** is noted before it starts (`src/lib/guard.ts`) and shows as a still picture next time, so one bad app can never lock someone out of their library.
+
+**Copying** is refused in a sealed frame by Chrome, so every Copy button failed on the web link; the lock falls back to the older way. In the kit: `UI.copy(text, 'Copied 12 entries')`, which says so only when it is true.
+
+**Tests:** `python3 tests/escape.py` opens 115 hostile apps through the real door in Chromium and WebKit; none may get out (`DIST=` a build, `--only=name,name`). `python3 tests/sealed.py` checks what an app may still do. `tests/ios/escape.html` tries the native bridge on a simulated iPhone in the cloud build, with the locks off (it must get out) and on. The quick check has the same tricks as text. A new way out goes in as a case first, then the fix. **Never put a hostile test app on the live server or in `kept`.** Playwright's `evaluate` counts as a tap: a test of "with no tap" must let the app's own timer act.
+
 ## The laws of layout (0.82, 21 December 2026)
 
 Julian, 02:25: the habit tracker's "All" chip touched the left edge of the phone and every check passed it; "whatever your rework is going to do, it better be different". Order: `claude/Build chat orders 20 Dec evening.md`, section 7.
