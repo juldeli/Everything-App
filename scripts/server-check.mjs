@@ -601,9 +601,11 @@ else
       set('blocked', { devices: ['phone123456'] });
       same('a blocked phone', await phone.checkApp('a water log', PAGE), 'blocked');
       same('a page already stopped is not asked about', await reads([]).then(() => phone.checkApp('x', PAGE, AbortSignal.abort())), '');
+      // Whether the phone says how old they are is not decided here (a screen promises the answer stays on the phone). Where it
+      // does, the answer is one the screens have.
       day('teen');
       S.stream = () => said(ASK_ADULT);
-      same('how old they are goes along, and the answer is one the screens have', [await phone.send({ kind: 'ask', wish: 'drinking game' }, () => undefined), sent[0].age], [{ ok: false, why: 'adult' }, 'teen']);
+      same('a teenager turned away at the first step', await phone.send({ kind: 'ask', wish: 'drinking game', age: 'teen' }, () => undefined), { ok: false, why: 'adult' });
 
       // Claude's own refusal, wherever it comes.
       const HEAD = '<!doctype html><!--\nNAME: X\n--><html><head><style>a{}</style></head><body><p>half';
