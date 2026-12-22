@@ -46,24 +46,27 @@ const undecided = (): boolean => {
   return !PREVIEW && !LOOK && !s.help && !silent();
 };
 
+/** A page ready to be sent: the name in it now, a way to put the person's own back, and whether theirs could be taken out. */
+export type Unnamed = { html: string; name: string; back: (x: string) => string; clean: boolean };
 /**
  * An app's page as it may leave the phone: without a name the person typed for it, because the box they typed it in says
  * "It stays on this phone". The name the AI gave the app goes back in its place, and back() puts theirs in again (a page
- * the AI has changed comes home that way). A name that is also a word the app's own code uses cannot be swapped cleanly
- * ("Map"), and an app made before 22 December has no record of whose name it is: both go as they are.
+ * the AI has changed comes home that way). A name of one word is sent as "Cards App", so that when the AI writes the word
+ * "Cards" somewhere new, it is not taken for the app's name on the way home. A name that is also a word the app's own code
+ * uses cannot be swapped ("Map"), and an app made before 22 December has no record of whose name it is: both go as they are.
  */
-export function withoutName(t: Tool | undefined, html: string): { html: string; back: (x: string) => string; clean: boolean } {
-  const as = (x: string, clean: boolean) => ({ html: x, back: (y: string) => y, clean });
+export function withoutName(t: Tool | undefined, html: string): Unnamed {
+  const as = (x: string, clean: boolean): Unnamed => ({ html: x, name: t?.name || '', back: (y) => y, clean });
   const given = t?.o.given || '';
   if (!t || !given) return as(html, !t);
   // A ready-made app carries its name in its title and opening note only.
-  if (kitOf(html) && !aiKitOf(html)) return ownName(t) ? { html: retitle(html, given), back: (x) => retitle(x, t.name), clean: true } : as(html, true);
+  if (kitOf(html) && !aiKitOf(html)) return ownName(t) ? { html: retitle(html, given), name: given, back: (x) => retitle(x, t.name), clean: true } : as(html, true);
   // Typed while it was made, then changed in the library: the first one can still be inside.
   const page = t.o.named && t.o.named !== t.name ? renameApp(html, t.o.named, t.name) : html;
   if (!ownName(t)) return as(page, true);
-  const bare = renameApp(page, t.name, given);
-  const back = (x: string) => renameApp(x, given, t.name);
-  return back(bare) === page && scriptsParse(bare) !== false ? { html: bare, back, clean: true } : as(page, false);
+  const name = /\s/.test(given) ? given : given + ' App';
+  const bare = renameApp(page, t.name, name);
+  return scriptsParse(bare) === false ? as(page, false) : { html: bare, name, back: (x) => renameApp(x, name, t.name), clean: true };
 }
 
 /**
@@ -76,7 +79,8 @@ export function standIn(text: string): string {
   let run = 0;
   return text.replace(/\p{L}/gu, (c) => (c === c.toLowerCase() ? 'x' : 'X')).replace(/\d|\D/g, (c) => (/\d/.test(c) ? (run++ ? '0' : '1') : ((run = 0), c)));
 }
-/** Rows for that check: as many, as long, with their days as far on or as far back, and none of the person's in them. */
+/** Rows for that check: as many (up to 2,000 a list, far more than a first screen shows), as long, with their days still to
+ *  come or gone by as they were, and none of the person's words, numbers or dates in them. */
 export function standInRows(all: Brought[]): Brought[] {
   const today = dayKey();
   const cell = (v: string | number | null, i: number): string | number | null => {
@@ -86,7 +90,7 @@ export function standInRows(all: Brought[]): Brought[] {
     if (!d) return standIn(v);
     return (d[1] === today ? today : addDays(today, (d[1] > today ? 1 : -1) * (7 + (i % 21)))) + (d[2] ? 'T10:00' : '');
   };
-  return all.map((x) => ({ name: standIn(x.name), rows: x.rows.map((r, i) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, cell(v, i)]))) }));
+  return all.map((x) => ({ name: standIn(x.name), rows: x.rows.slice(0, 2000).map((r, i) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, cell(v, i)]))) }));
 }
 /** Set-up answers for that check: one the app's own page spells out is an option the AI wrote, and stays; the rest are typed. */
 export function standInSetup(setup: Record<string, unknown>, page: string): Record<string, unknown> {

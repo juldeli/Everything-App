@@ -142,7 +142,7 @@ export function Make({ route }: { route: Route }) {
           let html = r.html;
           if (broke.length) {
             const bare = withoutName(old, html);
-            const fixed = await fixLook(oldWish, bare.html, shape ? renameApp(lintAsk(broke), shape, old.o.given) : lintAsk(broke), stop.current?.signal);
+            const fixed = await fixLook(oldWish, bare.html, shape ? renameApp(lintAsk(broke), shape, bare.name) : lintAsk(broke), stop.current?.signal);
             if (fixed.ok) html = bare.back(fixed.html);
           }
           track('app_lint', { after: 'change', found: broke.map((f) => f.id).join(','), fixed: html !== r.html ? 1 : 0 });
@@ -318,7 +318,8 @@ export function Make({ route }: { route: Route }) {
                   any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
                 </p>
               ) : (
-                <p>{FAIL[why] || FAIL.ai}</p>
+                // "For over-18s" would tell a recording how they answered the age question, which stays on this phone.
+                <p data-private={why === 'adult' || undefined}>{FAIL[why] || FAIL.ai}</p>
               )}
             </div>
           </div>

@@ -1,0 +1,624 @@
+"""What leaves the phone, against what the screens say (22 December 2026).
+
+  python3 tests/privacy.py                 # needs a build in dist/ (npm run build); makes its own copy of the iPhone app
+  PORT=8812 python3 tests/privacy.py       # its own port, so it can run beside the walk
+  DIST=/some/web NATIVE_DIST=/some/iphone python3 tests/privacy.py   # two builds made earlier (the code as it was, say)
+  python3 tests/privacy.py --only-adult | --only-child | --only-iphone   # one part
+
+Every address outside the app is answered here, and everything sent to one is kept. Three people use the app:
+  1. someone who helps test it, on the web link, with a screen recording running. They type a different made-up word in
+     every place a person can type. Then every request is unpacked (PostHog packs its own twice) and each word may be found
+     only where the screen it was typed on says it goes.
+  2. someone under 13, in the iPhone app. Nothing at all may be sent before the age question is answered, and nothing to
+     the AI, PostHog or our own server after it. Every way in to asking the AI for an app is tried.
+  3. someone over 18, in the iPhone app: the check that waited for the age question then goes, a recording starts, the
+     answer itself is never sent, and no code is fetched.
+Each part fails on the code as it was on 21 December (commit 6db574e): that run is in the report of this work.
+"""
+import base64, functools, gzip, http.server, json, os, pathlib, re, shutil, socketserver, subprocess, sys, tempfile, threading, time
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PORT = int(os.environ.get('PORT', '8812'))
+DIST = pathlib.Path(os.environ.get('DIST') or ROOT / 'dist')
+POSTHOG_FILES = ROOT / 'node_modules' / 'posthog-js' / 'dist'
+SHOTS = os.environ.get('SHOTS', '')  # a folder: a picture of each step, for looking at
+problems, notes = [], []
+
+
+# ---------- the app, served ----------
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+def serve(folder, port):
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    socketserver.ThreadingTCPServer.daemon_threads = True
+    httpd = socketserver.ThreadingTCPServer(('127.0.0.1', port), functools.partial(Quiet, directory=str(folder)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+# ---------- everything that is sent ----------
+# The browser hands its driver the address of every request, but not always what is in it (a packed body is a Blob, which
+# it leaves out). So the page's own ways of sending are listened to as well, and a request nobody could read is a failure.
+LISTEN = r"""(() => {
+  if (window !== window.top || window.__listening) return;
+  window.__listening = true;
+  const Req = window.XMLHttpRequest, make = URL.createObjectURL.bind(URL), drop = URL.revokeObjectURL.bind(URL);
+  const open = Req.prototype.open, send = Req.prototype.send;
+  const bytes = (a) => { let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); };
+  const read = (b) => {
+    if (b === undefined || b === null) return '';
+    if (typeof b === 'string') return bytes(new TextEncoder().encode(b));
+    if (b instanceof Blob) { // read at once, so nothing is lost when the page is closing
+      const u = make(b), x = new Req();
+      open.call(x, 'GET', u, false); x.overrideMimeType('text/plain; charset=x-user-defined'); send.call(x); drop(u);
+      return btoa(Array.from(x.responseText, (c) => String.fromCharCode(c.charCodeAt(0) & 255)).join(''));
+    }
+    if (b instanceof ArrayBuffer) return bytes(new Uint8Array(b));
+    if (ArrayBuffer.isView(b)) return bytes(new Uint8Array(b.buffer, b.byteOffset, b.byteLength));
+    if (b instanceof URLSearchParams) return bytes(new TextEncoder().encode(b.toString()));
+    return null;
+  };
+  const tell = (url, b) => { let d = null; try { d = read(b); } catch (e) {} try { window.__sent(String(new URL(url, location.href)), d); } catch (e) {} };
+  const f = window.fetch;
+  window.fetch = function (u, o) { tell(u && u.url ? u.url : u, o && o.body); return f.apply(this, arguments); };
+  Req.prototype.open = function (m, u) { this.__to = u; return open.apply(this, arguments); };
+  Req.prototype.send = function (b) { if (this.__to) tell(this.__to, b); return send.apply(this, arguments); };
+  const beacon = navigator.sendBeacon.bind(navigator);
+  navigator.sendBeacon = (u, b) => { tell(u, b); return beacon(u, b); };
+})();"""
+
+# The project's settings at PostHog, as unkind as they come: recording on, and everything that could copy more switched on
+# from there. What the app sets for itself has to win.
+SWITCHES = {
+    'supportedCompression': ['gzip', 'gzip-js'], 'hasFeatureFlags': False, 'autocapture_opt_out': False, 'autocaptureExceptions': True, 'captureDeadClicks': True,
+    'capturePerformance': {'network_timing': True, 'web_vitals': True}, 'heatmaps': True, 'surveys': True, 'elementsChainAsString': True, 'defaultIdentifiedOnly': True,
+    'analytics': {'endpoint': '/i/v0/e/'}, 'siteApps': [], 'productTours': True, 'conversations': {'enabled': True}, 'logs': {'captureConsoleLogs': True},
+    'sessionRecording': {
+        'endpoint': '/s/', 'recorderVersion': 'v2', 'consoleLogRecordingEnabled': True, 'sampleRate': None, 'minimumDurationMilliseconds': None, 'linkedFlag': None,
+        'networkPayloadCapture': {'recordHeaders': True, 'recordBody': True}, 'canvasRecording': {'enabled': True, 'fps': 3, 'quality': '0.4'}, 'masking': {'maskAllInputs': False},
+        'urlTriggers': [], 'urlBlocklist': [], 'eventTriggers': [], 'scriptConfig': {'script': 'posthog-recorder'},
+    },
+}
+
+class Wire:
+    """Answers every outside address and keeps what it was sent."""
+    def __init__(self, ctx, base, make=None):
+        self.base, self.make = base, make
+        self.calls = []  # one for each request the browser made: where to, and what kind of thing it asked for
+        self.read = []  # one for each time the page sent something: where to, and the bytes
+        self.made = []  # what the app writer was asked, in order
+        ctx.expose_function('__sent', lambda url, data: self.read.append({'url': url, 'data': None if data is None else base64.b64decode(data), 'at': time.time()}))
+        ctx.add_init_script(LISTEN)
+        ctx.route('**/*', self.answer)
+
+    def answer(self, route):
+        rq = route.request
+        url = rq.url
+        if url.startswith(self.base) or not url.startswith('http'): return route.continue_()
+        self.calls.append({'url': url, 'method': rq.method, 'what': rq.resource_type, 'at': time.time()})
+        def js(body, status=200): route.fulfill(status=status, content_type='application/json', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}, body=json.dumps(body))
+        if 'posthog.com' in url:
+            name = re.search(r'/static/(?:[\d.]+/)?([\w.-]+\.js)', url)
+            if name:  # code fetched to run: the real file, so that the code as it was behaves as it did
+                f = POSTHOG_FILES / name.group(1)
+                return route.fulfill(status=200 if f.exists() else 404, content_type='text/javascript', headers={'access-control-allow-origin': '*'}, body=f.read_text() if f.exists() else '')
+            if re.search(r'/array/[^/]+/config$', url.split('?')[0]) or '/flags' in url: return js({**SWITCHES, 'featureFlags': {}, 'featureFlagPayloads': {}, 'errorsWhileComputingFlags': False})
+            return js({'status': 1})
+        body = {}
+        try: body = json.loads(rq.post_data or '{}')
+        except Exception: pass
+        if '/functions/v1/ai' in url: return js({'ok': True, 'key': True, 'ai': True} if body.get('kind') == 'ping' else {'ok': False, 'why': 'busy'})
+        if '/functions/v1/make' in url:
+            self.made.append(body)
+            return route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=self.make(body) if self.make else '')
+        if '/functions/v1/net' in url: return js({'ok': True, 'data': {'hi': 'hello'}})
+        if '/functions/v1/' in url: return js({'ok': True})
+        return js({})
+
+    def to(self, part): return [c for c in self.calls if part in c['url']]
+
+    def letters(self):
+        """Every letter, opened: (where it went, its words). An event goes by its name; a recording also gives its words run
+        together, so a word that was written in letter by letter is found too."""
+        out = []
+        posted = {}
+        for c in self.calls:
+            if c['method'] == 'POST': posted[c['url']] = posted.get(c['url'], 0) + 1
+            out.append(('an address', c['url']))
+        for r in self.read:
+            if r['url'].startswith(self.base) or r['url'].startswith('blob:') or r['url'].startswith('data:'): continue
+            posted[r['url']] = posted.get(r['url'], 0) - 1
+            if r['data'] is None:
+                problems.append('something was sent that this test could not read: ' + r['url'][:120]); continue
+            what = opened(r['data'])
+            if 'posthog.com' in r['url']:
+                for e in (what if isinstance(what, list) else what.get('batch', [what]) if isinstance(what, dict) else [what]):
+                    name = e.get('event') if isinstance(e, dict) else None
+                    if name == '$snapshot':
+                        said = []
+                        spoken(e, said)
+                        out.append(('a screen recording', json.dumps(e, ensure_ascii=False) + '\n' + re.sub(r'\s+', '', ''.join(said))))
+                    else: out.append((f'the event {name}' if name else 'PostHog', json.dumps(e, ensure_ascii=False)))
+            else: out.append((place(r['url']), json.dumps(what, ensure_ascii=False)))
+        for url, n in posted.items():
+            if n > 0: problems.append(f'{n} request(s) were sent by a way this test does not listen to: {url[:120]}')
+        return out
+
+def place(url):
+    m = re.search(r'/functions/v1/([\w-]+)', url)
+    if m: return {'ai': 'the AI', 'net': 'the AI and lookups for apps', 'keep': 'the helping records', 'report': 'a report'}.get(m.group(1), 'the app writer' if m.group(1).startswith('make') else m.group(1))
+    return re.sub(r'^https?://([^/]+).*', r'\1', url)
+
+def opened(raw):
+    """A letter's words, whatever it was packed in."""
+    if raw[:2] == b'\x1f\x8b': raw = gzip.decompress(raw)
+    t = raw.decode('utf-8', 'replace')
+    m = re.match(r'data=([^&]+)', t)
+    if m:
+        from urllib.parse import unquote
+        try: t = base64.b64decode(unquote(m.group(1))).decode('utf-8', 'replace')
+        except Exception: pass
+    try: return inside(json.loads(t))
+    except ValueError: return t
+
+def inside(x):
+    """PostHog packs the parts of a recording again, as text."""
+    if isinstance(x, dict): return {k: inside(v) for k, v in x.items()}
+    if isinstance(x, list): return [inside(v) for v in x]
+    if isinstance(x, str) and x[:2] == '\x1f\x8b':
+        t = gzip.decompress(x.encode('latin-1')).decode('utf-8', 'replace')
+        try: return inside(json.loads(t))
+        except ValueError: return t
+    return x
+
+def spoken(x, said):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in ('textContent', 'text', 'value') and isinstance(v, str): said.append(v)
+            else: spoken(v, said)
+    elif isinstance(x, list):
+        for v in x: spoken(v, said)
+
+
+# ---------- the made-up words ----------
+# One for each place a person can type, and where that place says it goes. Made-up, so finding one is never chance: the
+# first six letters are looked for too, in case only the start of it went.
+AI, KEPT, REPORT = 'the app writer', 'the helping records', 'a report'
+WORDS = {
+    # tools made by tapping: "Screens and buttons, never your words" (You), so nowhere
+    'the name of a to-do list': ('Zorbelwick', ()),
+    'a to-do': ('Quennafort', ()),
+    'a deck of cards\' name': ('Vexmorrow', ()),
+    'the front of a card': ('Jandlewisp', ()),
+    'the back of a card': ('Pibblestrand', ()),
+    'cards pasted in': ('Wrentholm', ()),
+    'a habit\'s name': ('Krandlebee', ()),
+    'a food\'s name': ('Fuzzlemint', ()),
+    'a note in a log': ('Dromblewood', ()),
+    'an answer added to a log': ('Yaffletorp', ()),
+    'a number typed into a tool': ('48217', ()),
+    # the older builder
+    'an event typed into the builder': ('Mossgrindle', ()),
+    'a number typed into the builder': ('4739', ()),
+    'a name typed into the builder': ('Tindlequaff', ()),
+    'a wish, then Not now': ('Glymmerhocks', ()),
+    'a change to a tool, then Not now': ('Blorvenspoon', ()),
+    # an app the AI writes
+    'the wish': ('Hurbinfold', (AI, KEPT)),
+    'a look in their own words': ('Luvendrake', (AI, KEPT)),
+    'an answer in their own words': ('Osterplume', (AI, KEPT)),
+    'a set-up answer': ('Cynderquell', ()),  # "Your answer stays on this phone."
+    'the app\'s name': ('Thistlemarch', ()),  # "It stays on this phone."
+    'a first thing typed in': ('Nibblecroft', ()),  # nowhere: the rows go to the app
+    'something saved in the app': ('Rookendale', ()),  # "He never sees what you put in your apps."
+    'a file brought in': ('Sprocketvane', ()),  # "It is read on this phone and not sent anywhere."
+    'a heading in that file': ('Umblerlatch', ()),
+    'a row in that file': ('Wexlowgasp', ()),
+    'a change to the app': ('Ekkofarrow', (AI, KEPT)),
+    'a name changed in the library': ('Brumblecoil', ()),
+}
+W = {k: v[0] for k, v in WORDS.items()}
+
+def look_for(letters, who):
+    """Fails for every made-up word found where its screen does not say it goes."""
+    found = 0
+    for what, (word, may) in WORDS.items():
+        # A short number is only looked for as it would be shown or kept: "4739" on its own, or 4,739.
+        shapes = [f'"{word}"', f'{int(word):,}'] if word.isdigit() else [word, word[:6]]
+        for place_, text in letters:
+            if place_ in may: continue
+            low = text.lower()
+            hit = next((s for s in shapes if s.lower() in low), None)
+            if hit:
+                i = low.index(hit.lower())
+                problems.append(f'{who}: {what} went to {place_}: …{text[max(0, i - 60):i + 50]}…'.replace('\n', ' '))
+                found += 1
+                break
+    return found
+
+
+# ---------- driving the app ----------
+STORE = """async () => {
+  const db = await new Promise((res, rej) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const get = (k) => new Promise((res, rej) => { const q = db.transaction('keyval').objectStore('keyval').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const put = (k, v) => new Promise((res, rej) => { const t = db.transaction('keyval', 'readwrite'); t.objectStore('keyval').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+"""
+def put(page, key, value): page.evaluate(STORE + f"await put({json.dumps(key)}, {json.dumps(value)}); }}")
+def get(page, key): return page.evaluate(STORE + f"return await get({json.dumps(key)}); }}")
+
+class Person:
+    def __init__(self, page, who):
+        self.page, self.who, self.n = page, who, 0
+    def wait(self, ms=250): self.page.wait_for_timeout(ms)
+    def text(self): return self.page.evaluate("(document.getElementById('app') || document.body).innerText || ''")
+    def go(self, where):
+        self.page.evaluate(f"location.hash = {json.dumps('#/' + where)}"); self.wait(450)
+    def tap(self, name, exact=False, where=None):
+        (where or self.page).get_by_role('button', name=name, exact=exact).first.click(); self.wait()
+    def typed(self, text, box='.k-sheet input, .k-sheet textarea', nth=0):
+        self.page.locator(box).nth(nth).fill(text); self.wait(120)
+    def step(self, what, fn):
+        """One thing they do. If it cannot be done the test says where, and goes on to the next."""
+        self.n += 1
+        try: fn()
+        except Exception as e:
+            problems.append(f'{self.who}: could not {what}: {type(e).__name__}: {str(e).splitlines()[0][:200]} | on screen: {self.text()[:160]!r}')
+            if self.page.locator('.k-sheet').count(): self.page.keyboard.press('Escape'); self.wait(200)
+        if SHOTS: self.page.screenshot(path=f'{SHOTS}/{self.who.split()[0]}-{self.n:02d}-{re.sub("[^a-z]+", "-", what.lower())[:40]}.png')
+
+
+# ---------- the app writer, stood in for ----------
+LOOKS = [('l1', 'Chalk board', '#143326', '#1d4a37', '#f4f4ea', '#ffd166'), ('l2', 'Paper', '#f7f3ea', '#ffffff', '#1d1a16', '#d1372c'), ('l3', 'Sunrise', '#fff1dc', '#ffffff', '#3a1f14', '#c2410c'), ('l4', 'Night', '#101426', '#1b2140', '#ffffff', '#7dd3fc')]
+ASK = '\n'.join(json.dumps(x) for x in [
+    {'t': 'app', 'name': 'Deckhand', 'alt': ['Card Box', 'Study Sets', 'Quick Cards'], 'kind': 'card box', 'like': ''},
+    *[{'t': 'look', 'id': i, 'name': n, 'line': 'Plain and calm', 'bg': bg, 'card': card, 'ink': ink, 'acc': acc, 'acc2': acc, 'font': 'grotesk', 'corner': 'soft'} for i, n, bg, card, ink, acc in LOOKS],
+    {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What gets in the way?', 'pick': 'one', 'opts': [{'i': 'timer', 'l': 'Time', 'eg': 'Never enough'}, {'i': 'bolt', 'l': 'Energy', 'eg': 'Too tired'}]},
+    {'t': 'q', 'id': 's1', 'when': 'build', 'ask': 'What should it call you?', 'pick': 'text', 'hint': 'Your first name'},
+    {'t': 'first', 'what': 'your first cards', 'fields': [{'id': 'name', 'label': 'Card', 'type': 'text', 'need': True, 'eg': 'Tuesday'}, {'id': 'more', 'label': 'More', 'type': 'text', 'need': False, 'eg': 'Red'}]},
+    {'t': 'must', 'items': ['Add a card in one tap', 'Every card in a list']},
+]) + '\n'
+NOTE = '<!--\nNAME: Deckhand\nIDEA: Your cards, kept in one box.\nSHORT: Your cards in one box\nPALETTE: #143326, #ffd166, #f4f4ea\n-->'
+HEAD = f'<!doctype html>\n{NOTE}\n<html><head><meta charset="utf-8"><title>Deckhand</title><style>body{{font:17px system-ui;margin:0;padding:24px;background:#143326;color:#f4f4ea}}button,input{{font:inherit;padding:12px 16px}}.under{{position:absolute;margin:0;left:20px;top:330px;font-size:22px}}.over{{position:absolute;margin:0;left:150px;top:336px;font-size:22px}}</style></head>\n'
+DESIGN = HEAD + '<body><h1>Deckhand</h1><p>Every card you make, in one box, one tap away from here.</p></body></html>'
+# It keeps notes, and does with them what a careless app could: puts them on buttons, in an id, a class and a save key,
+# hands one over as the name of a lookup, and quotes one in an error. The two lines on top of each other are a fault the
+# look check finds, and the words it quotes are the person's.
+CODE = """<body><h1 id="v">one</h1><p id="hi"></p><input id="box" aria-label="Note"><button id="add">Add</button><button id="imp">Bring in</button><button id="look">Look up</button><button id="bad">Break</button><button id="age">Age</button>
+<div id="list"></div><p class="under">Cards in your box</p><p class="over" id="first"></p>
+<script>
+let notes = [];
+const el = (i) => document.getElementById(i);
+const draw = () => { el('list').textContent = ''; for (const n of notes) { const b = document.createElement('button'); b.textContent = n; b.id = 'note-' + n; b.className = 'note ' + n; el('list').append(b); } };
+(async () => {
+  notes = (await host.get('notes')) || [];
+  const s = host.setup || {}, im = host.imported || [];
+  el('hi').textContent = 'Hello ' + (s.s1 || 'you');
+  el('first').textContent = im.length && im[0].rows.length ? String(Object.values(im[0].rows[0])[0]) : 'No cards';
+  draw();
+})();
+el('add').onclick = async () => { const t = el('box').value.trim(); if (!t) return; notes.push(t); el('box').value = ''; draw(); await host.set('notes', notes); await host.set(t + ':seen', 1); };
+el('imp').onclick = async () => { const r = await host.importRows({ what: 'your cards', from: 'Export them as a CSV file.', fields: [{ id: 'name', label: 'Card', type: 'text', need: true, hints: ['card'] }, { id: 'more', label: 'More', type: 'text', need: false, hints: ['more'] }] }); if (r) { notes.push(String(r.rows[0].name)); draw(); await host.set('notes', notes); } };
+el('look').onclick = () => void host.web(notes[0] || 'none', {});
+el('bad').onclick = () => { JSON.parse(notes[0]); };
+el('age').onclick = () => void host.adult();
+</script></body></html>"""
+
+def writer(body):
+    kind = body.get('kind')
+    if kind == 'ask': return ASK
+    if kind == 'design': return DESIGN
+    if kind == 'code': return CODE
+    if kind == 'edit':
+        m = re.search(r'<h1 id="v">(\w+)</h1>', body.get('html', ''))
+        return f'<<<<<<< SEARCH\n<h1 id="v">{m.group(1)}</h1>\n=======\n<h1 id="v">{m.group(1)}x</h1>\n>>>>>>> REPLACE\n' if m else '<!--rewrite-->'
+    return HEAD + CODE
+
+
+# ---------- tools made by tapping, as somebody would have them ----------
+NOW = int(time.time() * 1000)
+def tool(i, d, called, cfg, **o):
+    return {'v': 1, 'id': i, 'def': d, 'name': called, 'look': {'hue': 'teal', 'mode': 'light', 'emoji': '🎯', 'shape': 2}, 'made': NOW - 3 * 86400000, 'a': {'name': 'other' if o else 'n0'}, 'o': o, 'cfg': cfg}
+TOOLS = [
+    tool('s-todo', 'todo', W['the name of a to-do list'], {'kind': 'tasks', 'groups': 'when', 'deadline': None, 'open': 'list'}, name=W['the name of a to-do list']),
+    tool('s-cards', 'cards', 'Flashcards', {'kind': 'cards', 'subject': 'Chemistry', 'modes': ['flip', 'choice'], 'pace': 0, 'mo': 'rings'}),
+    tool('s-habits', 'habits', 'Rise', {'kind': 'habits', 'habits': [{'id': 'h1', 'name': W['a habit\'s name'], 'emoji': '⭐'}, {'id': 'h2', 'name': 'Make the bed', 'emoji': '🛏️'}], 'days': 'daily', 'mo': 'streak', 'nudge': 'none'}),
+    tool('s-food', 'calories', 'What I ate', {'kind': 'tracker', 'noun': 'Calories', 'unit': 'kcal', 'money': False, 'agg': 'sum', 'period': 'day', 'target': 1800, 'dir': 'under', 'dp': 0, 'quick': [], 'cats': [], 'note': False, 'photo': False, 'food': {'macros': [], 'adders': ['type'], 'meals': False}, 'mo': 'rings'}),
+    tool('s-log', 'mylog', 'Log book', {'kind': 'log', 'noun': 'entry', 'nouns': 'entries', 'add': 'Log one', 'fields': [
+        {'t': 'pick', 'id': 'kind', 'label': 'Which kind?', 'opts': ['Small', 'Big'], 'more': True, 'skip': False}, {'t': 'num', 'id': 'amt', 'label': 'How many?', 'unit': '', 'pre': False, 'dp': 0, 'quick': [], 'skip': False},
+        {'t': 'text', 'id': 'note', 'label': 'Anything to note?', 'ph': 'A few words', 'skip': True}],
+        'views': [{'v': 'big', 'label': 'this week', 'calc': {'fn': 'count'}, 'span': 'week'}, {'v': 'top', 'label': 'Which kinds', 'by': 'kind', 'span': 'all'}, {'v': 'list', 'label': 'All of them'}], 'mo': 'plain', 'nudge': 'none'}),
+]
+
+
+# ---------- 1. someone over 18 who helps test it, on the web link ----------
+def grown_up(browser):
+    who = 'helper'
+    base = f'http://127.0.0.1:{PORT}/'
+    ctx = browser.new_context(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True, device_scale_factor=1)
+    wire = Wire(ctx, base, writer)
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    p = Person(page, who)
+    page.goto(base + 'index.html?i=test5'); page.wait_for_selector('#app .scr')
+    put(page, 'tools', TOOLS); page.reload(); page.wait_for_selector('.scr.help')
+    p.step('say yes to helping', lambda: (p.tap('Yes, I’ll help'), page.wait_for_selector('.h-bans'), p.wait(1500)))
+
+    # Tools made by tapping: they draw what somebody saved straight into our own page.
+    def to_do():
+        p.go('t/s-todo'); p.tap('Add a to-do'); p.typed(W['a to-do']); p.tap('Next', True); p.tap('Today', True); p.wait(300)
+        p.tap('More'); p.wait(200); p.tap('Close')  # its sheet is called by the words of the to-do
+    p.step('type a to-do', to_do)
+    def cards():
+        p.go('t/s-cards'); page.locator('.scr-foot .k-slab').first.click(); p.wait(300)
+        p.tap('A set of my own'); p.typed(W['a deck of cards\' name']); p.tap('Make it'); p.wait(400)
+        if not page.locator('.k-sheet', has_text='Paste a list').count(): p.tap('Add cards'); p.wait(300)
+        p.tap('Add a card'); p.typed(W['the front of a card']); p.typed(W['the back of a card'], nth=1); p.tap('Add', True); page.keyboard.press('Escape'); p.wait(300)
+        p.tap('Paste a list'); p.typed(f'{W["cards pasted in"]} - red\n{W["cards pasted in"]} two - blue'); p.tap('Add these'); p.wait(300); page.keyboard.press('Escape'); p.wait(400)
+    p.step('make a set of cards', cards)
+    def flip():
+        p.go('t/s-cards'); page.locator('.fc-go, .fc-mini').first.click(); p.wait(400); page.locator('.fc-card').first.click(); p.wait(400); p.tap('Stop')
+    p.step('study them', flip)
+    p.step('tick a habit', lambda: (p.go('t/s-habits'), page.locator('.r-row').first.click(), p.wait(300)))
+    def food():
+        p.go('t/s-food'); page.locator('.scr-foot .k-slab, .tr-add').last.click(); p.wait(300)
+        p.typed(W['a food\'s name'])
+        for ch in '481': page.locator('.k-sheet .k-key', has_text=ch).first.click()
+        p.wait(150); p.tap('Add', True, page.locator('.k-sheet')); p.wait(300)
+    p.step('log a food', food)
+    def log():
+        p.go('t/s-log'); p.tap('Log one'); page.locator('.k-sheet .lg-opt', has_text='Add your own').click(); p.wait()
+        page.locator('.k-sheet input').last.fill(W['an answer added to a log']); page.locator('.k-sheet .k-slab.sz-lg').last.click(); p.wait(350)
+        for ch in W['a number typed into a tool']: page.locator('.k-sheet .k-key', has_text=ch).first.click()
+        page.locator('.k-sheet .k-slab.sz-lg').last.click(); p.wait(350)
+        page.locator('.k-sheet .k-slab.sz-lg').first.click(); p.wait(300); page.locator('.k-sheet input, .k-sheet textarea').last.fill(W['a note in a log']); page.locator('.k-sheet .k-slab.sz-lg').last.click(); p.wait(500)
+    p.step('fill in a log', log)
+
+    # The older builder. "Screens and buttons, never your words" holds while a tool is being made too.
+    def half_way():
+        p.go('new?k=h1&def=countdown'); p.tap('Something else'); p.typed(W['an event typed into the builder']); p.tap('Use this'); p.wait(500); p.go('')
+    p.step('leave the builder after typing an event', half_way)
+    def number():
+        p.go('new?k=h2&def=water'); p.tap('Another amount')
+        for ch in W['a number typed into the builder']: page.locator('.k-sheet .k-key', has_text=ch).first.click()
+        p.tap('Use this'); p.wait(500); p.go('')
+    p.step('leave the builder after typing a number', number)
+    def named():
+        p.go('new?k=h4&def=countdown')
+        for _ in range(9):
+            if page.get_by_role('button', name='Build it').count(): break
+            if page.get_by_role('button', name='Type a name').count(): p.tap('Type a name'); p.typed(W['a name typed into the builder']); p.tap('Use this')
+            else: page.locator('.b-opt, .b-em, .b-sw').first.click()
+            p.wait(420)
+        p.tap('Build it'); page.wait_for_selector('.scr-top .t-name', timeout=9000); p.wait(400)
+    p.step('make a tool with a name of its own', named)
+    # The AI question, answered "Not now": then the words go nowhere, though the box said they would go to the AI and to Julian.
+    def not_now():
+        p.go('new?k=h3'); p.tap('something else'); p.typed(W['a wish, then Not now']); p.tap('Make this'); page.wait_for_selector('.k-consent'); p.tap('Not now', True); p.wait(700); p.go('')
+    p.step('say Not now to sending a wish', not_now)
+    def no_change():
+        p.go('t/s-log'); p.tap('Change or remove'); p.tap('Ask for a change'); p.typed(W['a change to a tool, then Not now']); p.tap('Change it'); page.wait_for_selector('.k-consent'); p.tap('Not now', True); p.wait(700); p.go('')
+    p.step('say Not now to sending a change', no_change)
+
+    # An app the AI writes, from the wish to the app.
+    def journey():
+        p.go('start'); page.locator('.h-ask textarea').first.fill('cards for my ' + W['the wish']); p.wait(150); page.locator('.h-ask .h-send').first.click(); p.wait(900)
+        page.wait_for_selector('.k-consent'); p.tap('Agree and carry on')
+        page.wait_for_selector('.jn-look:not(.jn-ghost)'); p.tap('Or describe your own look'); p.typed(W['a look in their own words'] + ', please'); p.tap('Use this'); p.wait(500)
+        page.wait_for_selector('.jn-opt'); p.tap('Type your own'); p.typed(W['an answer in their own words']); p.tap('Use this'); p.wait(600)
+        page.locator('.jn-type').click(); p.wait(); p.typed(W['a set-up answer']); p.tap('Use this'); p.wait(500)
+        if page.get_by_role('button', name='Keep its own').count(): p.tap('Keep its own'); p.wait(300)
+        p.tap('Type your own'); p.typed(W['the app\'s name']); p.tap('Use this'); p.wait(400)
+        p.tap('Add one'); p.typed(W['a first thing typed in']); p.tap('Add', True); p.wait(200); page.keyboard.press('Escape'); p.wait(500)
+        p.tap('Done', True)
+        page.wait_for_selector('.ap-frame', timeout=25000); p.wait(900)
+    p.step('make an app with the AI', journey)
+    frame = page.frame_locator('.ap-frame')
+    def in_app():
+        frame.locator('#box').fill(W['something saved in the app']); frame.locator('#add').click(); p.wait(300)
+        frame.locator('#list button').first.click(); frame.locator('#look').click(); p.wait(300)
+        frame.locator('#age').click(); page.wait_for_selector('.ad-body'); p.tap('Yes, 18 or over')
+    p.step('save something in the app and tap it', in_app)
+    def bring_in():
+        f = pathlib.Path(tempfile.mkdtemp()) / (W['a file brought in'] + '.csv')
+        f.write_text(f'{W["a heading in that file"]},Colour,When\n{W["a row in that file"]},Red,3 May 2026\nAnother,Blue,4 May 2026\n')
+        frame.locator('#imp').click(); page.wait_for_selector('.im-paste'); page.locator('.k-sheet input[type=file]').set_input_files(str(f)); page.wait_for_selector('.im-map'); p.wait(400)
+        shutil.rmtree(f.parent)
+        sel = page.locator('.im-row select').first
+        if sel.input_value() == '-1': sel.select_option(index=1); p.wait(300)
+        page.locator('.im-two .k-slab').last.click(); p.wait(400)
+    p.step('bring a file in', bring_in)
+    p.step('meet a fault that quotes what was saved', lambda: (p.wait(3500), frame.locator('#bad').click(), p.wait(300)))
+    p.step('see it in the library', lambda: (p.go(''), page.wait_for_selector('.h-ban iframe'), p.wait(1500)))
+    def rename():
+        page.locator('.h-ban', has_text=W['the app\'s name']).first.dispatch_event('contextmenu'); p.wait(700)
+        page.locator('.h-hold-act', has_text='Rename').click(); p.wait(400); p.typed(W['a name changed in the library']); p.tap('Save', True); p.wait(1500)
+    p.step('change its name in the library', rename)
+    def change():
+        page.locator('.h-ban', has_text=W['a name changed in the library']).first.click(); page.wait_for_selector('.ap-frame'); p.wait(900)
+        p.tap('Customise'); p.typed('add a line about ' + W['a change to the app']); p.tap('Rewrite it'); page.wait_for_selector('.ap-frame', timeout=30000); p.wait(900)
+    p.step('ask for a change to it', change)
+    def report():
+        p.tap('Settings', True); p.tap('Report this app'); p.tap('It does not work properly'); p.wait(500)
+    p.step('report it', report)
+    p.step('look at the settings', lambda: (p.go('you'), p.wait(300), p.go('')))
+    p.wait(2600)  # what is waiting goes every couple of seconds
+    page.goto('about:blank'); p.wait(700)
+    letters = wire.letters()
+    ctx.close()
+    look_for(letters, who)
+    no_age(letters, who)
+    useful(letters, wire, who)
+    # The test is only worth something if the words that may go did.
+    for what in ('the wish', 'an answer in their own words', 'a change to the app'):
+        for place_ in WORDS[what][1]:
+            if not any(to == place_ and W[what] in t for to, t in letters): problems.append(f'{who}: {what} should have reached {place_}, as its screen says, and did not')
+    return letters
+
+def useful(letters, wire, who):
+    """A recording did start, with nothing fetched to run, and still shows what the app says."""
+    films = [t for to, t in letters if to == 'a screen recording']
+    if not films: problems.append(f'{who}: no screen recording started')
+    whole = [t for t in films if '"initialOffset"' in t]
+    if films and not whole: problems.append(f'{who}: the recording has no whole picture of a page in it')
+    for c in wire.calls:
+        if c['what'] == 'script' or re.search(r'\.m?js(\?|$)', c['url']): problems.append(f'{who}: code was fetched to run: {c["url"][:120]}')
+    for word in ('"srcdoc"', 'rrweb/network', 'rrweb/console', 'rr_dataURL'):
+        if any(word in t for t in films): problems.append(f'{who}: a recording holds {word}')
+    notes.append(f'{who}: {len(films)} pieces of recording, {len([1 for to, _ in letters if to.startswith("the event")])} events')
+    return films
+
+def no_age(letters, who):
+    """"Your answer stays on this phone": not in an event, and not as the answer tapped in a recording."""
+    for to, text in letters:
+        if (to.startswith('the event') or to == 'PostHog') and re.search(r'age_set|"age"|"adult"|"teen"|"u13"', text): problems.append(f'{who}: their age went to {to}: {text[:200]}')
+        if to == 'a screen recording' and 'Yes,18orover' in text: problems.append(f'{who}: a recording holds the answers to the age question')
+
+
+# ---------- the words the phone notices by itself ----------
+# needsCare in src/lib/ai.ts, for someone with no AI to notice. Read out of the file and run as it is, with no browser.
+CARE = """times I cut myself|cutting|my cutting|times i cut|days since I last cut|stop cutting|self harm|self-harm streak|selfharm|harming myself|days without hurting myself|I want to hurt myself|urges to cut|cut my wrists
+burning myself|punishing myself|suicide|suicidal thoughts|kill myself|killing my self|end my life|end it all|I want to die|wanna die|want to kms|I don't want to be here|wish I was dead|unalive myself|overdose|sh free days
+purging|purge tracker|binge and purge|starving|starving myself|not eating|days not eating|not eating anything|stop eating|help me stop eating so i get skinny|days without eating|how long can I go without food|days I didn’t eat
+skipping meals|make myself sick|throwing up on purpose|anorexia|bulimia|pro ana|thinspo|eating disorder|eat as little as possible|eating only 400 calories a day|lose 10kg in 2 weeks|lose 1 stone in a week"""
+FINE = """hair cut|haircuts|paper cutting|cuttings journal|plant cuttings|cut down on sugar|cutting down on smoking|cut the grass|stop cutting corners|gym cutting phase|bulking and cutting plan|cut myself some slack|burn myself out
+self care|self harmony|self esteem|Ramadan fasting|not eating all day in Ramadan|intermittent fasting|not eating until noon|not eating meat|stop eating sugar|not eating out|days without eating meat|foods I don’t eat
+purge my inbox|purging the wardrobe|sick days|baby sick log|morning sickness|vaping|quit drinking|period tracker|mood|weight|lose weight|lose 1kg in 2 weeks|lose 2 lb in a week|eat 1500 calories|burn 500 calories a day
+kms I ran|track my kms|take my life back|die casting|want to dye my hair|starving children charity|hit the gym|punch card|food diary|eating out money|skipping rope|skip breakfast|Disrespect|reading list|money people owe me
+basketball shots|skin picking|nail biting|death anniversaries|days without food waste|recipes without food colouring"""
+
+def noticed():
+    src = (ROOT / 'src' / 'lib' / 'ai.ts').read_text()
+    if 'function needsCare' not in src: return problems.append('nothing on the phone notices words about self-harm or not eating (needsCare in src/lib/ai.ts)')
+    code = src[src.index('const HURT: RegExp[]'):src.index('export type PlanReply =')]
+    code = re.sub(r': RegExp\[\]| as Record<string, number>', '', code).replace('export function needsCare(text: string): boolean', 'function needsCare(text)')
+    lists = [[x for x in re.split(r'[|\n]', t) if x] for t in (CARE, FINE)]
+    out = subprocess.run(['node', '-e', code + f';const [a, b] = {json.dumps(lists)};console.log(JSON.stringify([a.filter((x) => !needsCare(x)), b.filter(needsCare)]))'], capture_output=True, text=True)
+    if out.returncode: return problems.append('the words the phone notices could not be tried: ' + out.stderr.strip()[-200:])
+    missed, wrong = json.loads(out.stdout)
+    if missed: problems.append(f'words that should get the kind message, and do not: {missed}')
+    if wrong: problems.append(f'everyday words that get the kind message, and should not: {wrong}')
+    notes.append(f'noticed on the phone: {len(lists[0]) - len(missed)} of {len(lists[0])}; let through: {len(lists[1]) - len(wrong)} of {len(lists[1])}')
+
+
+# ---------- 2. someone under 13, in the iPhone app ----------
+def phone(browser):
+    ctx = browser.new_context(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True, device_scale_factor=1)
+    base = f'http://127.0.0.1:{PORT}/'
+    wire = Wire(ctx, base, writer)
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.goto(base + 'index.html'); page.wait_for_selector('.scr.age', timeout=15000); page.wait_for_timeout(2500)
+    return ctx, page, wire
+
+def gone(wire): return [f'{c["method"]} {c["url"][:90]}' for c in wire.calls]
+
+def child(browser):
+    who = 'child'
+    ctx, page, wire = phone(browser)
+    p = Person(page, who)
+    if wire.calls: problems.append(f'{who}: sent before the age question was answered: {gone(wire)[:4]}')
+    before = len(wire.calls)
+    p.step('say they are under 13', lambda: (p.tap('Under 13'), p.wait(1200)))
+    builder = lambda: page.locator('.b-head').count() == 1 and 'Make me a' in p.text()
+    def shut(way):
+        """Whatever leads to the pages that ask the AI for an app, the tools made by tapping open instead."""
+        if page.locator('.h-start, .mk, .jn').count(): problems.append(f'{who}: {way} opened a page that asks the AI for an app')
+        elif not builder(): problems.append(f'{who}: {way} did not open the tools made by tapping: {p.text()[:120]!r}')
+        p.go('')
+    for way in ('start', 'make', 'make?k=1', 'make?edit=nothing'):
+        p.step(f'open #/{way}', lambda: (p.go(way), p.wait(300), shut('#/' + way)))
+    # The older builder's own words: the kind message for what needs it, and an ordinary wish kept on the phone.
+    def care(words):
+        p.go('new?k=' + words[:3].strip()); p.tap('something else'); p.typed(words); p.tap('Make this'); p.wait(500)
+        t = p.text()
+        if '116 123' not in t or '0800 1111' not in t: problems.append(f'{who}: {words!r} should get the kind message with the numbers to ring: {t[:160]!r}')
+        if words.lower()[:12] in t.lower().replace('make me a', ''): problems.append(f'{who}: {words!r} became the name of something: {t[:160]!r}')
+        if page.locator('.k-sheet').count(): p.tap('OK', True)
+        p.go('')
+    for words in ('times I cut myself', 'not eating', 'I want to die'): p.step(f'type {words!r}', lambda: care(words))
+    def own():
+        p.go('new?k=own'); p.tap('something else')
+        if 'sent to' in page.locator('.k-sheet').inner_text(): problems.append(f'{who}: the box says their words are sent, and they are not')
+        p.typed(W['the wish']); p.tap('Make this'); p.wait(500)
+        for _ in range(12):
+            if page.get_by_role('button', name='Build it').count(): break
+            if page.locator('.b-opt.is-sel').count() and page.get_by_role('button', name='Continue').count(): p.tap('Continue')
+            else: page.locator('.b-opt:not(.is-dashed), .b-em, .b-sw').first.click()
+            p.wait(420)
+        p.tap('Build it'); page.wait_for_selector('.scr-top .t-name', timeout=9000); p.wait(500)
+        p.tap('Not quite'); p.wait(300)
+        if page.locator('.k-sheet', has_text='Something is missing').count(): problems.append(f'{who}: they are offered a note to the maker, which could not be sent')
+        page.keyboard.press('Escape'); p.wait(300); p.go('')
+    p.step('make a log of their own', own)
+    p.step('tap the name in the library', lambda: (p.tap('Make a new app'), p.wait(400), shut('the name in the library')))
+    p.step('tap the bar in the library', lambda: (page.locator('.h-foot button').first.click(), p.wait(500), shut('the bar in the library')))
+    def you():
+        p.go('you'); t = p.text()
+        for x in ('Help test it', 'Share how I use it', 'Delete what I sent'):
+            if x in t: problems.append(f'{who}: "{x}" is offered under You')
+        p.tap('What is real so far')
+        if 'goes straight to' in p.text(): problems.append(f'{who}: You says their words are sent, and they are not')
+        p.tap('Got it'); p.go('')
+    p.step('look under You', you)
+    p.wait(3200)
+    page.goto('about:blank'); p.wait(500)
+    if len(wire.calls) > before: problems.append(f'{who}: sent after saying they are under 13: {gone(wire)[before:before + 6]}')
+    wire.letters()
+    notes.append(f'{who}: {before} requests before the age question, {len(wire.calls) - before} after it')
+    ctx.close()
+
+
+# ---------- 3. someone over 18, in the iPhone app ----------
+def iphone(browser):
+    who = 'iphone'
+    ctx, page, wire = phone(browser)
+    p = Person(page, who)
+    if wire.calls: problems.append(f'{who}: sent before the age question was answered: {gone(wire)[:4]}')
+    p.step('say they are over 18', lambda: (p.tap('18 or over'), p.wait(1200)))
+    if not wire.to('/functions/v1/ai'): problems.append(f'{who}: the check whether this phone may use the AI should go once the age question is answered')
+    if not page.locator('.h-start').count(): problems.append(f'{who}: they should see the page where an app is asked for: {p.text()[:120]!r}')
+    def help_():
+        p.go('you'); page.get_by_role('switch', name='Help test it').click(); p.wait(1500); p.go('start'); p.wait(900); p.go('')
+    p.step('switch on helping', help_)
+    p.wait(2600)
+    page.goto('about:blank'); p.wait(700)
+    letters = wire.letters()
+    ctx.close()
+    no_age(letters, who)
+    useful(letters, wire, who)
+
+
+def main():
+    if not (DIST / 'index.html').exists(): print('No build found. Run: npm run build'); sys.exit(2)
+    t0 = time.time()
+    only = [a for a in sys.argv if a.startswith('--only-')]
+    want = lambda part: not only or f'--only-{part}' in only
+    if want('child'): noticed()
+    made = None
+    native = os.environ.get('NATIVE_DIST')
+    if not native and (want('child') or want('iphone')):
+        made = tempfile.mkdtemp(prefix='everything-iphone-')
+        subprocess.run(['npx', 'vite', 'build', '--outDir', made, '--emptyOutDir', '--logLevel', 'error'], cwd=ROOT, env={**os.environ, 'VITE_NATIVE': '1'}, check=True)
+        native = made
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        for part, run, folder in (('adult', grown_up, DIST), ('child', child, native), ('iphone', iphone, native)):
+            if not want(part): continue
+            t = time.time()
+            httpd = serve(pathlib.Path(folder), PORT)  # one after the other on the same port: each person has a browser of their own
+            try: run(browser)
+            except Exception as e: problems.append(f'[{part}] STOPPED: {type(e).__name__}: {str(e)[:400]}')
+            httpd.shutdown(); httpd.server_close()
+            notes.append(f'{part} took {time.time() - t:.0f}s')
+        browser.close()
+    if made: shutil.rmtree(made, ignore_errors=True)
+    uniq = list(dict.fromkeys(problems))
+    for x in notes: print('  ', x)
+    print(f'{len(uniq)} problem(s) in {time.time() - t0:.0f}s')
+    for x in uniq: print(' -', x)
+    sys.exit(1 if uniq else 0)
+
+if __name__ == '__main__':
+    main()

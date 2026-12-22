@@ -65,12 +65,14 @@ const canTrack = (): boolean => !PREVIEW && !LOOK && !!POSTHOG_KEY && getSetting
    The recorder copies the page as text. Until 22 December 2026 that took in each app's whole frame, with everything saved
    in it, because a frame's page is one of its attributes; and the tools made by tapping draw what somebody saved straight
    into our own page. So:
-    - BLOCK: never copied, only the size of its box. The inside of every frame; the body of a tool made by tapping, and
-      its sheets; the number pad, whose digits are drawn as text; and anything marked data-private.
+    - BLOCK: never copied, only the size of its box. The inside of every frame; the name of a file somebody chooses (the
+      recorder hides what is typed into a box, but not that); the body of a tool made by tapping, and
+      its sheets; the number pad, whose digits are drawn as text; the two answers to "Are you 18 or over?" (AdultSheet.tsx),
+      so that which one is tapped is not in it; and anything marked data-private.
     - shown(): every other piece of text, through one function. Words marked data-own are starred out, and so is an app's
       name wherever it stands, when it is one the person typed. What the AI wrote, and our own words, stay readable.
     - label(): what a screen reader is told, a picture handed over whole, and what follows the ? in a link all go. */
-const BLOCK = ['iframe', '[data-private]', '[data-tap] > :not(.scr-top):not(.t-fit)', '[data-tap-sheets] > .k-sheet-wrap', '.k-keys', '.k-keys-out'].join(', ');
+const BLOCK = ['iframe', '[data-private]', 'input[type="file"]', '[data-tap] > :not(.scr-top):not(.t-fit)', '[data-tap-sheets] > .k-sheet-wrap', '.k-keys', '.k-keys-out', '.ad-body'].join(', ');
 // data-own is the mark. The others are places in files with no mark: a name writing itself in letter by letter after it is
 // changed (Home.tsx), and the wish repeated by the plans page (Pay.tsx).
 const OWN = '[data-own], .h-rename, .pw-wish-text b';
