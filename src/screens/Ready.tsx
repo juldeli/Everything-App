@@ -8,10 +8,11 @@
 // and never a "Get" or an "Open" beside each, which reads as a shop (3.2.2).
 import '../ready.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { bootAi, useAi } from '../lib/ai';
-import { GROUPS, match, shelfOn } from '../lib/match';
+import { bootAi, needsCare, useAi } from '../lib/ai';
+import { GROUPS, type Match, match, shelfOn } from '../lib/match';
 import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
 import { MODEL_CARD, type ModelId, loadModel } from '../lib/models';
+import { type AppsOff, OFF_KEY, modelIsOff } from '../lib/off';
 import { needsPlan } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -155,9 +156,12 @@ export function Ready({ words }: { words?: string }) {
   useAiAgain(ai);
 
   const mine = useMemo(() => mineOf(tools), [tools]);
-  const said = useMemo(() => match(text), [text]);
+  // The app's own list of worrying words is asked as well (lib/ai.ts), so a phrase added to it later is minded here too.
+  const said = useMemo((): Match => (needsCare(text) ? { asked: true, care: true, ids: [], sure: false } : match(text)), [text]);
   const calm = useLeftAlone(text);
-  const all = (ids: readonly ModelId[]) => ids.filter((id) => !young || !NOT_UNDER_13.includes(id));
+  const offList = useStore<AppsOff>(OFF_KEY, null);
+  // Nor one that is switched off for everyone (lib/off.ts): it would only open shut.
+  const all = (ids: readonly ModelId[]) => ids.filter((id) => (!young || !NOT_UNDER_13.includes(id)) && !modelIsOff(id, offList));
   const found = all(said.ids);
   const care = said.care && calm;
   const show = said.sure && found.length > 0 ? 'fits' : said.care || !said.asked || !calm || text.trim().length < 3 ? '' : found.length ? 'nearest' : 'none';

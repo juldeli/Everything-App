@@ -1,22 +1,12 @@
 // The shelf (22 December 2026): the 32 ready-made apps without the AI. Nothing on this page needs a server, a signal or a
 // question. It holds the switch, the groups, and a search that understands plain words from a list written by hand.
 // What somebody types here is read on the phone and goes nowhere: it is never sent, tracked or kept.
-import { NATIVE } from '../config';
+import { LINK, STORE } from '../config';
 import { MODEL_COPIES, MODEL_IDS, type ModelId } from './models';
 import { PLAINWORDS } from '../../supabase/functions/make/names';
 
-/** On in the iPhone app. On the web link only with ?shelf=1, kept for the tab until ?shelf=0 or it closes. */
-export const shelfOn = (): boolean => NATIVE || asked();
-function asked(): boolean {
-  try {
-    const q = new URLSearchParams(location.search);
-    if (q.get('shelf') === '1') sessionStorage.setItem('shelf', '1');
-    if (q.get('shelf') === '0') sessionStorage.removeItem('shelf');
-    return sessionStorage.getItem('shelf') === '1';
-  } catch {
-    return false;
-  }
-}
+/** On in the App Store version. Otherwise only with ?shelf=1 on the web link, kept for the tab until ?shelf=0 or it closes. */
+export const shelfOn = (): boolean => STORE || LINK?.kept('shelf', 'shelf', ['1'], '0') === '1';
 
 /** The groups people think in. Every ready-made app is in exactly one (tests/ready.py checks it). */
 export const GROUPS: readonly { name: string; ids: readonly ModelId[] }[] = [

@@ -668,6 +668,21 @@ def part_shows(browser):
     else:
         fault('under 13', f'not tried: no iPhone build in {IOS} (VITE_NATIVE=1 npx vite build --outDir dist-ios)')
 
+    # One that is switched off for everyone (lib/off.ts) is not on the shelf, and its search does not find it.
+    p = Phone(browser, ping='down', seed={'apps-off': {'models': ['golf']}})
+    p.shelf(5000)
+    if p.page.locator('.rd-row').count() != 31 or p.page.locator('[data-model="golf"]').count(): fault('switched off', f'{p.page.locator(".rd-row").count()} apps, the one that is switched off among them')
+    p.page.fill('.rd-find input', 'golf scorecard')
+    p.page.wait_for_timeout(800)
+    if 'golf' in p.page.evaluate(STATE)['ids']: fault('switched off', 'the search finds it')
+    p.done('switched off')
+    say('shows: one switched off for everyone is not on the shelf')
+
+    # The App Store version's switch on the web link (?apple=1) has the shelf with it.
+    p = Phone(browser, ping='down', address='?i=test-link&apple=1')
+    p.shelf(5000)
+    p.done('?apple=1')
+
     # 7. The library with no AI: its button leads here, and an app they have already is opened, not made again.
     p = Phone(browser, ping='down', seed={'settings': {'help': 'no'}})
     p.shelf(5000)

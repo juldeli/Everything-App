@@ -29,9 +29,21 @@ export function agreeToAi(): Promise<boolean> {
   });
 }
 
+// When they last said "Not now" (22 December 2026, found by tests/ready.py). The morning brief looks several things up as it
+// opens, one after another, and each of them asked: "Not now" brought the same question straight back.
+let saidNo = 0;
+
+/** The same question, for a lookup. A "Not now" holds for ten seconds, so what an app had lined up is turned down with it and
+ *  the app opens without; whatever is looked up after that asks again. */
+export function agreeToLook(): Promise<boolean> {
+  if (!aiAgreed() && Date.now() - saidNo < 10_000) return Promise.resolve(false);
+  return agreeToAi();
+}
+
 /** The answer from the sheet. A no is not kept: they are asked again the next time they try. */
 export function answerAi(ok: boolean): void {
   if (ok) write(KEY, true);
+  else saidNo = Date.now();
   track('ai_consent', { ok });
   const all = waiting;
   waiting = [];

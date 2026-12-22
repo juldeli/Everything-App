@@ -8,7 +8,7 @@
 // Before anything first leaves the phone, the person is asked once (consent.ts).
 import { NATIVE, NET_URL } from '../config';
 import { deviceId } from './ai';
-import { agreeToAi } from './consent';
+import { agreeToAi, agreeToLook } from './consent';
 import { getSettings, silent, sourceName } from './track';
 
 type Json = Record<string, unknown>;
@@ -26,7 +26,7 @@ const num = (v: unknown): number | null => {
 /** One request to the server. Never throws. */
 export async function netCall(body: Json, ms = 45000): Promise<NetResult> {
   if (silent()) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent
-  if (!(await agreeToAi())) return { ok: false, why: 'consent' };
+  if (!(await (body.kind === 'web' ? agreeToLook() : agreeToAi()))) return { ok: false, why: 'consent' };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
   try {
@@ -128,7 +128,7 @@ export async function netWeb(src: string, q: Json): Promise<NetResult> {
   const local = LOCAL[src];
   if (!local) return netCall({ kind: 'web', src, q });
   if (silent()) return { ok: false, why: 'age' };
-  if (!(await agreeToAi())) return { ok: false, why: 'consent' };
+  if (!(await agreeToLook())) return { ok: false, why: 'consent' };
   try {
     return { ok: true, data: await local(q) };
   } catch {
