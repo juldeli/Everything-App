@@ -11,7 +11,7 @@ import { appBrought, appSetup, checkApp, conceptOf, frameDoc, inkOn, saveAppBrou
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
-import { helping, keep } from '../lib/keep';
+import { helping, keep, withoutName } from '../lib/keep';
 import { getSettings, patchSettings, track } from '../lib/track';
 import { type TourSeen, modelIdOf, unseenTips } from '../lib/tour';
 import { cleanFields } from '../lib/table';
@@ -282,15 +282,17 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       tried.current.add(html);
       setMending(true);
       track('app_repair', { stage: 'start' });
-      void writeApp({ kind: 'repair', wish, html, err }, () => {}).then(async (wrote) => {
+      const sent = withoutName(tool, html); // a name they typed for it stays on this phone, as its box says
+      void writeApp({ kind: 'repair', wish, html: sent.html, err }, () => {}).then(async (wrote) => {
         // Written again, so read again, as it came back, before it takes the app's place (22 December 2026).
         const no = wrote.ok ? await checkApp(wish, wrote.html) : '';
         const r = no ? ({ ok: false, why: no } as const) : wrote;
         setMending(false);
         track('app_repair', { stage: r.ok ? 'done' : 'fail', why: r.ok ? null : r.why });
         if (r.ok) {
-          keep('app', { tool: tool.id, html: r.html, data: { after: 'repair', err: err.slice(0, 200) } });
-          saveAppHtml(tool.id, r.html);
+          const page = sent.back(r.html);
+          keep('app', { tool: tool.id, html: page, data: { after: 'repair', err: err.slice(0, 200) } });
+          saveAppHtml(tool.id, page);
         } else toast('This app has a fault. Tap Customise to say what is wrong.');
       });
     };

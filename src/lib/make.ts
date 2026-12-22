@@ -11,7 +11,7 @@ import { read, write } from './store';
 import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
 import { type AppFont, fontBase, fontCss } from './fonts';
-import { getSettings } from './track';
+import { getSettings, silent } from './track';
 import { kitOf, aiKitOf, kitAccent, withKit, setAttr } from './kit';
 import { type ModelId, isModel, copiesModel } from './models';
 import { TOUR_SCRIPT } from './tour';
@@ -71,6 +71,7 @@ const COPIES = ['a', 'b', 'c', 'd'];
 let turn = Math.floor(Math.random() * COPIES.length);
 /** One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. */
 export async function send(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
+  if (silent()) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent
   // Nothing goes to the AI before they have said that is all right (see consent.ts).
   if (!(await agreeToAi())) return { ok: false, why: 'consent' };
   try {
