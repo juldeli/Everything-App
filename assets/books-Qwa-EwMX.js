@@ -745,7 +745,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     $('#qs-sub').textContent = a.length ? plural(a.length, 'quote') + ' from ' + plural(S.books.filter(function (b) { return b.quotes.length; }).length, 'book') : 'Lines you save show up here';
     $('#qs-list').innerHTML = a.length ? a.map(function (x, i) { return '<div class="bk-qcard" style="' + qColors(x.b) + '"><span class="mk" aria-hidden="true">“</span><p>' + esc(x.q.text) + '</p><div class="bk-qrow"><small>' + esc(x.b.title) + (x.q.page ? ', page ' + x.q.page : '') + '</small><span style="display:flex;gap:6px"><button type="button" data-qc="' + i + '">Copy</button><button type="button" data-qe="' + i + '">Edit</button></span></div></div>'; }).join('')
       : '<p class="bk-empty" style="padding:0">Save a line while you read, or from a book\\'s page, and it lands here.</p>';
-    $$('#qs-list [data-qc]').forEach(function (b) { b.onclick = function () { var x = a[+b.getAttribute('data-qc')]; try { navigator.clipboard.writeText('“' + x.q.text + '” ' + x.b.title + (x.b.author ? ', ' + x.b.author : '')); UI.toast('Copied'); } catch (e) { UI.toast('Couldn\\'t copy here'); } }; });
+    $$('#qs-list [data-qc]').forEach(function (b) { b.onclick = function () { var x = a[+b.getAttribute('data-qc')]; UI.copy('“' + x.q.text + '” ' + x.b.title + (x.b.author ? ', ' + x.b.author : '')); }; });
     $$('#qs-list [data-qe]').forEach(function (b) { b.onclick = function () { var x = a[+b.getAttribute('data-qe')]; openQuote(x.b, x.q); }; });
   }
   function openQuotes() { renderQuotes(); UI.push('qs'); }
@@ -1167,7 +1167,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#s-copy').onclick = function () {
     var lines = ['Title,Author,Shelf,Rating,Pages,Date read,Kind'];
     S.books.forEach(function (b) { var k = KINDS.filter(function (x) { return x[0] === b.kind; })[0]; lines.push(['"' + b.title.replace(/"/g, '""') + '"', '"' + (b.author || '').replace(/"/g, '""') + '"', b.status, b.rating || '', b.pages || '', b.done || '', k ? k[1] : ''].join(',')); });
-    try { navigator.clipboard.writeText(lines.join('\\n')); UI.toast('Copied ' + plural(S.books.length, 'book')); } catch (e) { UI.toast('Couldn\\'t copy here'); }
+    UI.copy(lines.join('\\n'), 'Copied ' + plural(S.books.length, 'book'));
   };
   $('#s-wipe').onclick = function () { var old = { books: S.books, days: S.days, lists: S.lists, won: S.won, daily: S.daily }; S.books = []; S.days = {}; S.lists = []; S.won = {}; S.daily = null; S.shelf = 'want'; save(); renderLib(); renderSet(); UI.toast('Everything deleted', { ms: 6000, undo: function () { S.books = old.books; S.days = old.days; S.lists = old.lists; S.won = old.won; S.daily = old.daily; save(); renderLib(); renderSet(); } }); };
 

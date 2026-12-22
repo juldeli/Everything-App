@@ -168,7 +168,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-xname:active { opacity: .6; }
 .wo-xmore { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--ink2); }
 .wo-xmore:active { background: var(--fill); }
-.wo-xnote { display: block; width: calc(100% - 2 * var(--side)); margin: 8px var(--side) 0; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: 400 15px/20px var(--ui-font); overflow: hidden; }
+.wo-xnote { display: block; width: calc(100% - 2 * var(--side)); margin: 8px var(--side) 0; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: 400 16px/21px var(--ui-font); overflow: hidden; }
 .wo-xnote::placeholder { color: var(--ink3); }
 .wo-xrest { display: inline-flex; align-items: center; gap: 6px; margin: 6px var(--side) 0; min-height: 28px; font: 500 14px/18px var(--ui-font); color: var(--accent); font-variant-numeric: tabular-nums; }
 .wo-xrest svg.ui-i { width: 17px; height: 17px; }
@@ -507,7 +507,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-mmf input::placeholder { color: var(--ink3); font-weight: 500; }
 .wo-mmf em { font: 500 14px/18px var(--ui-font); font-style: normal; color: var(--ink3); }
 .wo-mmdays { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.wo-mmdays input[type=date] { height: 36px; border-radius: 18px; border: 0; background: var(--fill); padding: 0 12px; font: 500 14px/18px var(--ui-font); color: var(--ink); }
+.wo-mmdays input[type=date] { height: 36px; border-radius: 18px; border: 0; background: var(--fill); padding: 0 12px; font: 500 16px/20px var(--ui-font); color: var(--ink); }
 
 /* how to do an exercise */
 .wo-how { margin: 0 var(--side); padding: 14px 16px 14px 40px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); font: 400 15px/21px var(--ui-font); }

@@ -539,7 +539,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   function paintVoice() { $('#pl-v').innerHTML = icon(S.voice ? 'speaker' : 'x'); $('#pl-v').setAttribute('aria-label', S.voice ? 'Voice on' : 'Voice off'); $('#pl-v').style.visibility = P && P.kind === 'guided' && voices() ? 'visible' : 'hidden'; }
   $('#pl-v').onclick = function () { S.voice = !S.voice; save(); paintVoice(); if (!S.voice && window.speechSynthesis) speechSynthesis.cancel(); };
   $('#pl-x').onclick = function () { if (P && P.secs >= 60 && !P.ended) { finish(true); return; } close(); };
-  function close() { clearInterval(tick); tick = null; if (P && P.timers) P.timers.forEach(clearTimeout); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } stopNoise(); P = null; $('#play').hidden = true; renderAll(); }
+  function close() { UI.awake(false); clearInterval(tick); tick = null; if (P && P.timers) P.timers.forEach(clearTimeout); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } stopNoise(); P = null; $('#play').hidden = true; renderAll(); }
   function ringSvg() { return '<svg class="ring" viewBox="0 0 250 250"><circle cx="125" cy="125" r="118"/><circle class="bar" cx="125" cy="125" r="118" stroke-dasharray="741.4" stroke-dashoffset="741.4"/></svg>'; }
   function setRing(f) { var b = $('#pl-mid .ring .bar'); if (b) b.style.strokeDashoffset = (741.4 * (1 - Math.max(0, Math.min(1, f)))).toFixed(1); }
   function controls() {
@@ -547,7 +547,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     $('#pl-pause').onclick = function () { P.paused = !P.paused; if (P.paused) { try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(0, actx.currentTime, .3); } else { try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(S.timer.sound === 'rain' ? .12 : .35, actx.currentTime, .5); if (P.resume) P.resume(); } controls(); };
     $('#pl-end').onclick = function () { finish(P.secs < 20); };
   }
-  function base(kind, title, total) { P = { kind: kind, title: title, total: total, secs: 0, paused: false, timers: [] }; }
+  function base(kind, title, total) { UI.awake(true); P = { kind: kind, title: title, total: total, secs: 0, paused: false, timers: [] }; }
   function run(onSec) { clearInterval(tick); tick = setInterval(function () { if (!P || P.paused || P.ended) return; P.secs++; setRing(P.secs / P.total); var l = $('#pl-left'); if (l) l.textContent = mmss(P.total - P.secs) + ' left'; if (onSec) onSec(); if (P.secs >= P.total) finish(false); }, 1000); }
 
   // guided: each line read, then a quiet stretch; the quiet shares out the minutes

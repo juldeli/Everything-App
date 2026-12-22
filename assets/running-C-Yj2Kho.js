@@ -687,6 +687,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function speak(t) { if (S.voice && UI.canSay()) UI.say(t, 'en-GB'); }
   function startGuided(n) {
     var segs = n ? n.segs : null;
+    UI.awake(true); // the coach talks to the end, whatever the phone's sleep setting
     G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '' };
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { /* fine */ }
     $('#g-title').textContent = n ? (n.title || 'Week ' + (n.w + 1) + ' · Run ' + (n.r + 1)) : 'Free run';
@@ -791,7 +792,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   $('#g-voice').onclick = function () { S.voice = !S.voice; save(); tick(); UI.toast(S.voice ? 'Voice coach on' : 'Voice coach off'); };
   $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 3) { stopGuided(); UI.pop(); UI.toast('Run stopped before it began'); return; } finishGuided(false); };
   $('#g-min').onclick = $('#g-end').onclick;
-  function stopGuided() { clearInterval(tickT); trackStop(); G = null; try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
+  function stopGuided() { UI.awake(false); clearInterval(tickT); trackStop(); G = null; try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
   function finishGuided(all) {
     var secs = Math.round(elapsed()), n = G.n, km = G.km, route = G.pts.length > 1 ? simplify(G.pts) : null; stopGuided();
     if (all) { beep(true); speak('Well done. That is the run finished.'); }

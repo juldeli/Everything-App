@@ -692,7 +692,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
   $('#s-sound').onclick = function () { S.sound = !S.sound; save(); renderSet(); };
   $('#s-copy').onclick = function () {
     var rows = ['Started,Ended,Hours,Goal,Felt,Note'].concat(S.fasts.slice().sort(function (a, b) { return a.s - b.s; }).map(function (f) { return local(f.s).replace('T', ' ') + ',' + local(f.e).replace('T', ' ') + ',' + (Math.round((f.e - f.s) / HR * 10) / 10) + ',' + f.goal + ',' + (f.feel || '') + ',"' + (f.note || '').replace(/"/g, "'") + '"'; }));
-    try { navigator.clipboard.writeText(rows.join('\\n')); UI.toast('Copied ' + S.fasts.length + ' fasts'); } catch (e) { UI.toast('Couldn’t copy here'); }
+    UI.copy(rows.join('\\n'), 'Copied ' + S.fasts.length + ' fasts');
   };
   $('#s-wipe').onclick = function () {
     var old = JSON.parse(JSON.stringify(S)); S.fasts = []; S.run = null; S.water = {}; S.weights = []; save(); renderSet(); renderHome();
