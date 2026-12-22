@@ -147,6 +147,9 @@ function fit(event: string, props: Props): Props | null {
 type Sending = { event?: string; properties?: Record<string, unknown> } | null;
 /** The last look at everything the library sends: crash reports are made by it, not by us. */
 function lastLook(e: Sending): Sending {
+  // PostHog works out a town, a postcode area and a point on the map from the internet address of whatever is sent, unless the
+  // event says not to (found in the live data, 22 December 2026). The privacy page says no location is kept, so every one says so.
+  if (e) e.properties = { ...e.properties, $geoip_disable: true };
   const list = e?.event === '$exception' ? e.properties?.$exception_list : null;
   if (Array.isArray(list)) for (const x of list as { value?: unknown }[]) if (x && typeof x.value === 'string') x.value = plainError(x.value);
   return e;

@@ -503,6 +503,7 @@ def grown_up(browser):
     ctx.close()
     look_for(letters, who)
     no_age(letters, who)
+    no_place(letters, who)
     useful(letters, wire, who)
     if not any(to == 'the event $exception' for to, _ in letters): problems.append(f'{who}: a fault in Everything\'s own code is no longer reported')
     # The test is only worth something if the words that may go did.
@@ -527,6 +528,12 @@ def useful(letters, wire, who, words='Make me a'):
 def nothing_fetched(wire, who):
     for c in wire.calls:
         if c['what'] == 'script' or re.search(r'\.m?js(\?|$)', c['url']): problems.append(f'{who}: code was fetched to run: {c["url"][:120]}')
+
+def no_place(letters, who):
+    """PostHog works out a town and a point on the map from the internet address a letter comes from, unless the letter says not
+    to. The privacy page says no location is kept (found in the live data, 22 December 2026)."""
+    said = [to for to, words in letters if (to.startswith('the event') or to == 'a screen recording') and '"$geoip_disable": true' not in words]
+    if said: problems.append(f'{who}: {len(said)} letter(s) to PostHog do not say to leave out where the phone is: {sorted(set(said))[:4]}')
 
 def no_age(letters, who):
     """"Your answer stays on this phone": not in an event, and not as the answer tapped in a recording."""
@@ -656,6 +663,7 @@ def iphone(browser):
     ctx.close()
     look_for(letters, who)
     no_age(letters, who)
+    no_place(letters, who)
     nothing_fetched(wire, who)
     # The iPhone app records nothing, and has nothing in it that could (Apple's rule 2.5.14).
     films = [t for to, t in letters if to == 'a screen recording']
