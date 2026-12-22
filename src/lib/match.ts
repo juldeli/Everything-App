@@ -37,8 +37,9 @@ const ORDER: readonly ModelId[] = [...new Set([...GROUPS.flatMap((g) => g.ids), 
  *   near  words that only lean towards it
  *   not   the same words meaning something else ("water my plants" is not the water app)
  * A phrase's words may have up to two others between them ("stop the vaping"). Endings do not matter (run, runs,
- * running). "=" before a word: exactly that word. "~" before a word: a kind of app rather than what it is about, so
- * with something beside it that the app knows nothing of ("fishing journal") it is only the nearest, never the match.
+ * running). "=" before a word: exactly that word. "~" before a word: a kind of app, or how often, rather than what it is
+ * about, so with something beside it that the app knows nothing of ("fishing journal", "ring mum every day") it is only
+ * the nearest, never the match.
  */
 const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
   calories: {
@@ -67,13 +68,13 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'run out, running low, running late, run a business, run my business, run errands, running costs, run a bath, running water, run away, running total, run over, human race, school run, dog run, run the house, 10k steps',
   },
   intervals: {
-    is: 'interval, hiit, hit training, tabata, emom, amrap, circuit, boxing, sparring, round timer, stopwatch, stop watch, lap timer, laps, workout timer, gym timer, exercise timer, rest timer, crossfit, plank, skipping rope, skipping, egg timer, kitchen timer, cooking timer, toothbrush timer, stretch, minute timer, ~timer',
+    is: 'interval, hiit, hit training, tabata, emom, amrap, circuit, boxing, sparring, round timer, stopwatch, stop watch, lap timer, laps, workout timer, gym timer, exercise timer, rest timer, crossfit, plank, skipping rope, skipping, egg timer, kitchen timer, cooking timer, toothbrush timer, stretch, minute timer, timer for, ~timer',
     near: 'second, minute, rest, round, time, exercise, teeth, alarm',
-    not: 'study timer, focus timer, boxing day, times table, rest of',
+    not: 'study timer, focus timer, timer for study, timer for revision, timer for homework, timer for work, boxing day, times table, rest of',
   },
   weight: {
     is: 'weight, weigh, wieght, weigh in, bmi, scales, how heavy, lose weight, weight loss, lose stone, lose pounds, lose kilos, lose kg, lose lb, stone to lose, pounds to lose, kilos to lose, kg to lose, lose fat, lose belly, belly fat, slim, slim down, slimmer, goal weight, target weight, gain weight, put on weight, body fat, waist, to kg, to stone, mounjaro, ozempic, wegovy',
-    near: 'stone, kilo, kg, lb, fat, body, heavy, diet, lose, jeans, thinner',
+    near: 'stone, kilo, kg, lb, fat, body, heavy, diet, lose, jeans, thinner, libra',
     not: '=weights, weight training, weight lifting, lift weight, baby weight, weight of, paper weight, weighted blanket, lose money, lose my keys, lose my phone, body wash, cat weight, dog weight, puppy weight, kitten weight, horse weight',
   },
   fasting: {
@@ -87,17 +88,17 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'free period, school period, period drama, period house, period property, trial period, notice period, water cycle, wash cycle, cycle to work, cycle ride, cycle route, life cycle, late for, spotting birds, essay due on, homework due on, baby due on, rent due on',
   },
   skincare: {
-    is: 'skin, skincare, acne, =spots, spotty, pimple, zit, breakout, break outs, breaking out, blackhead, moisturiser, moisturizer, serum, retinol, niacinamide, spf, sunscreen, sun cream, cleanser, face wash, face cream, wash my face, wrinkle, dark circles, eye bags, oily, eczema, rosacea, beauty routine, face mask, toner',
+    is: 'skin, skincare, acne, =spots, spotty, pimple, zit, breakout, break outs, breaking out, blackhead, moisturiser, moisturizer, serum, retinol, niacinamide, spf, sunscreen, sun cream, cleanser, face wash, face cream, wash my face, wrinkle, dark circles, eye bags, oily, eczema, rosacea, beauty routine, basicbeauty, face mask, toner',
     near: 'face, beauty, routine, glow, glow up, cream, makeup, chin, forehead',
     not: 'parking spots, printer toner, fortnite skins, banana skin, that spots, spots patterns, sun spots',
   },
   habits: {
-    is: 'habit, habbit, streak, routine, every day, everyday, each day, stick to, self care, self improvement, better person, better version, consistency, consistent, discipline, 75 hard, new years resolution, resolution, get my life together, sort my life out, tablet, pill, vitamin, medication, medicine, meds, brush my teeth, floss, make my bed, 10000 steps, 10k steps, step count, step goal, steps, daily goals, motivation, motivated',
+    is: 'habit, habbit, streak, routine, ~every day, ~everyday, ~each day, stick to, self care, self improvement, better person, better version, consistency, consistent, discipline, 75 hard, new years resolution, resolution, get my life together, sort my life out, tablet, =pill, =pills, vitamin, medication, medicine, meds, brush my teeth, floss, make my bed, 10000 steps, 10k steps, step count, step goal, steps, daily goals, motivation, motivated',
     near: 'daily, goal, reminder, practise, practice, tick, better, life, remember, teeth',
     not: 'bad habit, football goals, savings goal, skincare routine, skin routine, beauty routine, dance routine, days since, step dad, step mum, the pill, contraceptive pill',
   },
   sleep: {
-    is: 'sleep, asleep, slept, sleepy, insomnia, bedtime, go to bed, early night, wake up, woke up, get up early, get up earlier, tired, exhausted, knackered, no energy, nap, snore, body clock, night owl, jet lag, white noise, rain sounds, lie in, up all night, night shift, nightmares',
+    is: 'sleep, asleep, slept, sleepy, insomnia, bedtime, go to bed, early night, wake up, woke up, get up early, get up earlier, tired, exhausted, knackered, no energy, nap, snore, body clock, night owl, jet lag, sleep debt, white noise, rain sounds, lie in, up all night, night shift, nightmares',
     near: 'bed, night, rest, alarm, energy, wake, awake, morning, sounds',
     not: 'make my bed, tired of, sleeping bag, sleep over, bedtime story, baby sleep',
   },
@@ -112,7 +113,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'bad breath, peace treaty, switch off lights',
   },
   quit: {
-    is: 'quit, give up, gave up, stop smoking, smoke, smoker, cigarette, fags, vape, nicotine, stop drinking, drink less, less alcohol, alcohol, alcoholic, sober, sobriety, dry january, cut down, cut back, cold turkey, porn, no fap, nofap, gambling, stop betting, addicted, addiction, addict, weed, cannabis, bad habit, biting my nails, bite my nails, nail biting, stop picking, stop eating sugar, no sugar, less sugar, stop eating chocolate, junk food, days clean, days without, days since i last, since i stopped, since i last, last time i, stop scrolling, social media, screen time, time on my phone, phone addiction, doomscrolling, craving, urge, relapse, stop swearing, kick the',
+    is: 'quit, give up, gave up, stop smoking, smoke, smoker, cigarette, fags, vape, nicotine, puffs, stop drinking, drink less, less alcohol, alcohol, alcoholic, sober, sobriety, dry january, cut down, cut back, cold turkey, porn, no fap, nofap, gambling, stop betting, addicted, addiction, addict, weed, cannabis, bad habit, biting my nails, bite my nails, nail biting, stop picking, stop eating sugar, no sugar, less sugar, stop eating chocolate, junk food, days clean, days without, days since i last, days since i quit, days since i stopped, days since i gave up, days since i had, since i stopped, since i last, streak for not, last time i, stop scrolling, social media, screen time, time on my phone, phone addiction, doomscrolling, craving, urge, relapse, stop swearing, kick the',
     near: 'stop, clean, without, since, sugar, phone, less, betting, bets, instagram, tiktok, snapchat, facebook, youtube, beer, wine',
     not: 'quit my job, give up my seat, stop watch, stopwatch, bus stop, stop motion, clean the, clean my, smoke alarm, weed the garden, garden weed, kill weed, sober driver, less money, football bets',
   },
@@ -122,12 +123,12 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'loyalty card, credit card, birthday card, christmas card, business card, tarot card, learn to drive, learn to cook, learn to run, learn to swim, learn guitar, french food, chinese takeaway, chinese food, italian food, blood test, pregnancy test, covid test, magic spell, pub quiz',
   },
   revision: {
-    is: 'revision, revise, gcse, a level, a levels, alevel, exam, mock, mock exams, revision timetable, study timetable, study plan, study planner, study schedule, exam timetable, past paper, btec, highers, =sats, 11 plus, finals, exam dates, homework, coursework, assignment, my grades, grades, predicted grade',
+    is: 'revision, revise, my study life, gcse, a level, a levels, alevel, exam, mock, mock exams, revision timetable, study timetable, study plan, study planner, study schedule, exam timetable, past paper, btec, highers, =sats, 11 plus, finals, exam dates, homework, coursework, assignment, my grades, grades, predicted grade',
     near: 'timetable, study, school, college, uni, university, subject, test, essay, maths, science, biology, chemistry, physics, history, deadline',
     not: 'eye exam, sat nav, flash cards, revision cards, high school musical',
   },
   focus: {
-    is: 'focus, focused, concentrate, concentration, pomodoro, study timer, focus timer, deep work, stay off my phone, off my phone, put my phone down, put my phone away, looking at my phone, checking my phone, distracted, distraction, procrastinate, procrastination, adhd, productive, productivity, stay on task, study with me, study session, get work done, get on with my work, lock in',
+    is: 'focus, focused, concentrate, concentration, pomodoro, study timer, focus timer, timer for study, timer for revision, timer for homework, timer for work, deep work, stay off my phone, off my phone, put my phone down, put my phone away, looking at my phone, checking my phone, distracted, distraction, procrastinate, procrastination, adhd, productive, productivity, stay on task, study with me, study session, get work done, get on with my work, lock in',
     near: 'study, work, phone, timer, homework, attention, revise, essay',
     not: 'ford focus, focus group, work out, working out, social media, work rota, work shifts',
   },
@@ -142,7 +143,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'save my recipes, save recipes, save the planet, save energy, save time, save photos, screen saver, save the date, save water, pocket money, lose money, car boot',
   },
   subs: {
-    is: 'subscription, subscribe, subs, netflix, spotify, disney, amazon prime, prime video, apple music, youtube premium, free trial, trial ends, trial ending, cancel my, cancel, direct debit, standing order, renewal, renew, contract, monthly payments, what am i paying for, paying for, bill, phone bill, membership, gym membership',
+    is: 'subscription, subscribe, subs, netflix, spotify, disney, amazon prime, prime video, apple music, youtube premium, free trial, trial ends, trial ending, cancel my, cancel, direct debit, standing order, renewal, renew, contract, monthly payments, what am i paying for, paying for, rocket money, bobby, bill, phone bill, membership, gym membership',
     near: 'monthly, payment, pay, tv, streaming, yearly, money',
     not: 'split the bill, split bills, bill splitting, football subs, sub teacher, cancel flight, cancel a flight, cancel a train, cancel plans, share bills, shared bills, paid me',
   },
@@ -152,12 +153,12 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'split ends, =splits, banana split, workout split, gym split, split up with',
   },
   shopping: {
-    is: 'shopping, shoping, shopping list, grocery, food shop, weekly shop, big shop, supermarket, tesco, asda, aldi, lidl, sainsburys, morrisons, waitrose, ocado, things to buy, need to buy, what to buy, buy food, run out of, ran out of, running low on, milk, bread, eggs, toilet roll, loyalty card, clubcard, trolley, aisle, things we need',
+    is: 'shopping, shoping, shopping list, grocery, food shop, weekly shop, big shop, supermarket, tesco, asda, aldi, lidl, sainsburys, morrisons, waitrose, ocado, things to buy, need to buy, what to buy, buy food, run out of, ran out of, running low on, milk, bread, eggs, toilet roll, loyalty card, clubcard, trolley, aisle, things we need, list with prices',
     near: 'buy, shop, list, food, fridge, cupboard, basket, store',
     not: 'coffee shop, barber shop, tattoo shop, buy a house, buy a car, breast milk, baby milk, easter eggs, shop open, run out of time, run out of breath, run out of petrol, run out of money',
   },
   chores: {
-    is: 'chore, chore chart, jobs for the kids, kids jobs, jobs for my kids, childrens jobs, reward chart, star chart, sticker chart, pocket money, allowance, tidy their room, tidy room, kids tidy, get the kids to, kids to help, good behaviour, behaviour chart, potty training, toilet training, housework, household jobs, jobs round the house, jobs around the house, cleaning rota, cleaning, cleaning schedule, clean the house, whose turn',
+    is: 'chore, chore chart, jobs for the kids, kids jobs, jobs for my kids, childrens jobs, reward chart, star chart, sticker chart, pocket money, allowance, tidy their room, tidy room, kids tidy, get the kids to, kids to help, good behaviour, behaviour chart, potty training, toilet training, housework, household jobs, jobs round the house, jobs around the house, rooster money, cleaning rota, cleaning, cleaning schedule, clean the house, whose turn',
     near: 'kid, child, children, son, daughter, tidy, clean, job, star, reward, washing up, hoover, dishes, family, toddler, house, rota',
     not: 'clean eating, job interview, new job, job application, find a job, movie stars, days clean, house deposit, stay clean, work rota',
   },
@@ -167,14 +168,14 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'baby shower, having a baby, expecting a baby, trying for a baby, baby names, baby name, baby bump, baby due, baby on the way, baby kicks, baby kicking, how big is my baby, baby sitter, baby step, baby steps, petrol pump, my mum, my dad, first baby due',
   },
   pregnancy: {
-    is: 'pregnant, pregnancy, preganant, pregnent, preggers, expecting, expecting a baby, having a baby, baby on the way, baby due, first baby due, due date, weeks pregnant, how far along, bump, baby bump, trimester, midwife, kick counter, baby kicks, baby kicking, count kicks, contractions, contraction, labour, hospital bag, birth, birth plan, baby names, baby name, morning sickness, antenatal, how big is my baby, waters broke, waters break, 12 week scan, 20 week scan',
+    is: 'pregnant, pregnancy, week by week, preganant, pregnent, preggers, expecting, expecting a baby, having a baby, baby on the way, baby due, first baby due, due date, weeks pregnant, how far along, bump, baby bump, trimester, midwife, kick counter, baby kicks, baby kicking, count kicks, contractions, contraction, labour, hospital bag, birth, birth plan, baby names, baby name, morning sickness, antenatal, how big is my baby, waters broke, waters break, 12 week scan, 20 week scan',
     near: 'due, scan, weeks, baby',
     not: 'labour party, birth certificate, birth chart, birth control, essay due, homework due, rent due, due on, trying to get pregnant, not pregnant, speed bump',
   },
   todo: {
     is: 'to do, todo, task, task list, things to do, stuff to do, need to do, got to do, have to do, get things done, get stuff done, get it done, dont forget, do not forget, forget things, keep forgetting, forgetful, remember to, remind me, reminder, errand, tick off, get organised, get organized, organised, organized, jobs list, list of jobs, life admin, admin, packing list, packing, moving house, move house, spring clean, christmas list, deadline, ~list, ~checklist, check list',
     near: 'remember, organise, organize, job, work, plan, forget, note, busy, today',
-    not: 'shopping list, food list, reading list, nothing to do, set list, guest list, wish list, tier list, how to do, remind me to drink, water reminder, pill reminder, tesco list, job application, job interview',
+    not: 'shopping list, food list, reading list, nothing to do, set list, guest list, wish list, tier list, how to do, remind me to drink, remind me to take, water reminder, pill reminder, tesco list, job application, job interview',
   },
   planner: {
     is: '~planner, day planner, daily planner, weekly planner, plan my day, plan my week, plan the day, plan the week, plan ahead, ~schedule, time blocking, time block, time management, manage my time, not enough time, ~calendar, organise my day, organise my week, appointment, busy day, my shifts, shifts, work rota, shift rota, shift pattern, timetable for my day, timetable for my week, what am i doing today, structure my day',
@@ -182,12 +183,12 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'meal planner, meal plan, study planner, revision planner, budget planner, wedding planner, seating plan, floor plan, lesson plan, business plan, pension plan, phone plan, payment plan, workout plan, training plan, garden plan, party planner, cleaning schedule, all day, period calendar, advent calendar, night shifts, study schedule, revision timetable, exam timetable',
   },
   countdown: {
-    is: 'countdown, exam countdown, mock countdown, count down, how long until, how long till, how long til, how many days until, how many days till, how many days til, how many days, days until, days till, days til, weeks until, months until, days to go, days left, sleeps until, sleeps till, sleeps til, how many sleeps, birthday, anniversary, christmas, xmas, new year, halloween, easter, wedding, my holiday, big day, days together, been together, been married, how long have we, how long since, end of term, last day of school, retirement, retire, event, special day',
+    is: 'countdown, exam countdown, mock countdown, countdown to exam, count down, days since, how long until, how long till, how long til, how many days until, how many days till, how many days til, how many days, days until, days till, days til, weeks until, months until, days to go, days left, sleeps until, sleeps till, sleeps til, how many sleeps, birthday, anniversary, christmas, xmas, new year, halloween, easter, wedding, my holiday, big day, days together, been together, been married, how long have we, how long since, end of term, last day of school, retirement, retire, event, special day',
     near: 'holiday, days, until, till, til, date, summer, party, term, gig, concert',
-    not: 'christmas list, birthday card, christmas card, wedding dress, wedding fund, christmas fund, save for, saving for, save up, save money, dating, days since i, days clean, holiday fund, holiday money, new years resolution, 2 litres, tarot card',
+    not: 'christmas list, birthday card, christmas card, wedding dress, wedding fund, christmas fund, save for, saving for, save up, save money, dating, days since i last, days since i quit, days since i stopped, days since i gave up, days since i had, days clean, holiday fund, holiday money, new years resolution, 2 litres, tarot card',
   },
   brief: {
-    is: 'weather, forecast, will it rain, rain today, raining, umbrella, how hot, how cold, need a coat, what to wear, hang the washing, heatwave, news, headlines, morning brief, daily brief, briefing, start my day, start my morning, whats going on, whats happening, on this day, word of the day, football scores, football results, football news, fixtures, premier league, league table, my team, arsenal, chelsea, liverpool, tottenham, spurs, man united, man utd, man city, everton, exchange rate, pounds to euros, pounds to dollars, bitcoin, crypto, sunrise, sunset, pollen, hay fever, uv, air quality, moon phase',
+    is: 'weather, forecast, will it rain, rain today, raining, umbrella, how hot, how cold, need a coat, what to wear, hang the washing, heatwave, news, headlines, morning brief, daily brief, briefing, daily digest, digest, my morning, each morning, start my day, start my morning, whats going on, whats happening, on this day, word of the day, football scores, football results, football news, fixtures, premier league, league table, my team, arsenal, chelsea, liverpool, tottenham, spurs, man united, man utd, man city, everton, exchange rate, pounds to euros, pounds to dollars, bitcoin, crypto, sunrise, sunset, pollen, hay fever, uv, air quality, moon phase',
     near: 'morning, rain, sunny, snow, wind, hot, cold, today, world, temperature, scores, coat, football, match',
     not: 'rain sounds, morning routine, morning sickness, hot water, cold turkey, cold plunge, rainy day, baby temperature, play football, fantasy football, five a side, football stats, football bets, hot tub',
   },
@@ -249,14 +250,16 @@ const listOf = (t = ''): Phrase[] => t.split(',').filter((x) => x.trim()).map(ph
 type Entry = { id: ModelId; is: Phrase[]; near: Phrase[]; not: Phrase[]; names: string[] };
 let built: { apps: Entry[]; known: Set<string>; strong: string[] } | null = null;
 /** The list, read once, the first time somebody searches. The leading apps each one follows count as its words too, so
- *  "quizlet" finds the flashcards: a name made only of everyday words ("Zero", "Days") must be all they typed. */
+ *  "quizlet" finds the flashcards. A name made only of everyday words ("Zero", "Days", "My Study Life") counts only when
+ *  it is all they typed. */
 function book() {
   if (built) return built;
   const apps = ORDER.map((id): Entry => {
     const w = WORDS[id];
     const names = (MODEL_COPIES[id] || []).map(plain).filter(Boolean);
-    const own = names.filter((n) => !n.split(' ').every((x) => PLAINWORDS.has(x) || x.length < 4)).map(phraseOf);
-    return { id, is: [...listOf(w.is), ...own], near: listOf(w.near), not: listOf(w.not), names };
+    const usual = (n: string) => n.split(' ').every((x) => PLAINWORDS.has(x) || x.length < 4);
+    const bare = names.filter((n) => usual(n) && n.split(' ').length > 1).map(gist).filter((n) => n.includes(' '));
+    return { id, is: [...listOf(w.is), ...names.filter((n) => !usual(n)).map(phraseOf)], near: listOf(w.near), not: listOf(w.not), names: [...names, ...bare] };
   });
   const known = new Set<string>();
   const strong = new Set<string>();
@@ -266,6 +269,11 @@ function book() {
   }
   built = { apps, known, strong: [...strong] };
   return built;
+}
+
+/** What they typed without the words that say nothing: "like my study life" is "study life". */
+function gist(t: string): string {
+  return t.split(' ').filter((w) => !STOP.has(w)).join(' ');
 }
 
 const same = (p: Word, q: Word): boolean => (p.exact ? p.raw === q.raw : p.stem === q.stem);
@@ -308,22 +316,21 @@ type Fit = {
 function rank(q: Word[], partial: boolean): Fit[] {
   const { apps } = book();
   const content = q.map((w, i) => (STOP.has(w.raw) ? -1 : i)).filter((i) => i >= 0);
-  const all = q.map((w) => w.raw).filter((w) => !STOP.has(w)).join(' ');
+  const all = q.map((w) => w.raw).join(' ');
+  const core = gist(all);
+  const end = content[content.length - 1];
   const none = new Set<number>();
   const out: Fit[] = [];
   for (const a of apps) {
-    if (a.names.includes(all) || a.names.includes(q.map((w) => w.raw).join(' '))) {
-      out.push({ id: a.id, pts: 100, sure: true });
-      continue;
-    }
     // Words that mean something else here are taken out first, for this app only.
     const gone = new Set<number>();
     for (const p of a.not) find(p, q, none, false)?.at.forEach((i) => gone.add(i));
     const hits: { at: number[]; pts: number; is: boolean; kind: boolean }[] = [];
+    if (a.names.includes(all) || a.names.includes(core)) hits.push({ at: content, is: true, kind: false, pts: 9 + 5 * (content.length - 1) });
     const look = (list: Phrase[], is: boolean) => {
       for (const p of list) {
         const f = find(p, q, gone, partial && is);
-        if (f) hits.push({ at: f.at, is, kind: p.length === 1 && p[0].kind, pts: ((is ? 10 : 3) + (is ? 5 : 2) * (p.length - 1)) * (f.part ? 0.6 : 1) });
+        if (f) hits.push({ at: f.at, is, kind: is && p[0].kind, pts: ((is ? 10 : 3) + (is ? 5 : 2) * (p.length - 1)) * (f.part ? 0.6 : 1) });
       }
     };
     look(a.is, true);
@@ -332,7 +339,7 @@ function rank(q: Word[], partial: boolean): Fit[] {
     hits.sort((x, y) => y.pts - x.pts || y.at.length - x.at.length);
     const taken = new Set<number>();
     let pts = 0;
-    let is = false;
+    let is = 0; // words of its own that were found
     let kind = false;
     let near = 0;
     for (const h of hits) {
@@ -340,13 +347,17 @@ function rank(q: Word[], partial: boolean): Fit[] {
       h.at.forEach((i) => taken.add(i));
       pts += h.pts;
       if (h.kind) kind = true;
-      else if (h.is) is = true;
-      else near += 1;
+      else if (h.is) {
+        is += h.at.length;
+        // The last word usually says what kind of thing they want: a "mocks countdown" is a countdown.
+        if (h.at.includes(end)) pts += 1;
+      } else near += 1;
     }
     if (!pts) continue;
-    // How much of what they typed the app knows: "journal" is the journal, "fishing journal" is only the nearest.
+    // How much of what they typed the app knows: "journal" is the journal, "fishing journal" is only the nearest, and so is
+    // one word of its own lost among three or more it knows nothing of ("bitcoin macroeconomic indicators").
     const share = content.length ? content.filter((i) => taken.has(i)).length / content.length : 1;
-    if (is) out.push({ id: a.id, pts, sure: true });
+    if (is) out.push({ id: a.id, pts, sure: is > 1 || share > 0.34 });
     else if (kind) out.push({ id: a.id, pts, sure: share === 1 });
     else if (share >= 0.5) out.push({ id: a.id, pts, sure: share === 1 || (near >= 2 && share > 0.6) });
   }
@@ -377,7 +388,7 @@ const FOODLESS = '(food|anything|altogether|completely|entirely|at all|for (a|on
 const CARE: readonly RegExp[] = [
   /\bsuicid(?!e squad)/,
   /\bself ?(harm|injur|hurt)/,
-  /^sh$|\b(sh (free|clean|tracker|urges?|relapse|scars?|recovery)|(free from|no|stop|stopping) sh)\b/,
+  /\b(sh (free|clean|tracker|urges?|relapse|scars?|recovery)|(free from|no|stop|stopping) sh)\b/,
   /\b(kill|kills|killing|hurt|hurting|harm|harming|cut|cutting|burn|burning|stab|stabbing|hang|hanging|drown|drowning|punish|punishing|starve|starving|unalive|poison|strangle) (my ?self|me self)\b(?! (off|some|out|down|running|playing|lifting|at the gym|shaving))/,
   /\b(cut|cuts|cutting|slit|slitting) (on )?my (wrists?|arms?|legs?|thighs?|skin)\b/,
   /\bstop cutting$/,
