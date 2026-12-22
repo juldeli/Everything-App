@@ -32,6 +32,7 @@ import {
   setupText,
   setupValues,
   fixLook,
+  holdWish,
   type Brought,
   type FirstSpec,
   impText,
@@ -50,6 +51,8 @@ import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, wit
 import { kitOf } from '../lib/kit';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
+import { shelfOn } from '../lib/match';
+import { aiAgreed } from '../lib/consent';
 import { Keepy } from '../ui/keepy';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -114,6 +117,22 @@ const WHY: Record<string, string> = {
   code_limit: 'You have used today’s builds. It is back tomorrow.',
   device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
 };
+// The server could not be reached, or turned them away, before there was anything to show. The words of Make.tsx's own
+// screen for it (FAIL there), shown here when there is a shelf to offer beside them (22 December 2026; screens/Ready.tsx).
+const LOST: Record<string, string> = {
+  network: 'It could not reach the AI. Check your connection and try again.',
+  busy: 'The AI is busy right now. Try again in a minute.',
+  ai: 'The AI could not write it this time. Try again.',
+  budget: 'The AI has done all it can for today. It is back tomorrow.',
+  code_limit: 'You have used today’s builds. It is back tomorrow.',
+  device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
+  no_code: 'This link cannot make new apps.',
+  off: 'Making new apps is paused for now. Try again soon.',
+  blocked: 'New apps can’t be made on this phone.',
+  age: 'Making new apps is for 13 and over.',
+};
+LOST.server = LOST.ai; // the server had a fault of its own
+const LOST_AGAIN = ['network', 'busy', 'ai', 'server']; // worth another try now
 
 /** A look, drawn as a little phone screen in its own colours, type and corners: what they are choosing is what they see. */
 function LookCard({ look, on, onPick }: { look: Look; on: boolean; onPick: () => void }) {
@@ -322,6 +341,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
   const [accent, setAccent] = useState<string | null | undefined>(undefined);
   const [named, setNamed] = useState<string | undefined>(undefined);
   const [secs, setSecs] = useState(0);
+  const [lost, setLost] = useState(''); // why the server could not be used, when the shelf is offered beside it
+  const agreed = useRef(0); // when they had said yes to the AI: a slow answer is counted from then
   const stop = useRef(new AbortController());
   const polish = useRef<{ state: 'idle' | 'run' | 'done'; t0: number; html: string; found: string[]; left: string[] }>({ state: 'idle', t0: 0, html: '', found: [], left: [] });
   const t0 = useRef(Date.now());
@@ -645,8 +666,37 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     // A wish turned down after it was taken on (rare: at the design or code step) is taken back off the server, never kept.
     if (keptWish.current) keep('stop', why.startsWith('declined') || why === 'adult' ? { data: { declined: true } } : { words: wish, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
     track('app_make', { stage: 'fail', kind: 'journey', at, why });
+    // The ready-made apps need no AI and no server (22 December 2026): "Not now" to the AI goes straight to them, and a
+    // server that cannot be reached, or turns them away, offers them beside its own words.
+    if (shelfOn() && why === 'consent') return toShelf();
+    if (shelfOn() && LOST[why]) return setLost(why);
     onFail(why);
   }
+  /** To the ready-made apps, their words with them. */
+  function toShelf() {
+    holdWish(wish);
+    go('ready', undefined, true);
+  }
+  const shelfLink = shelfOn() ? (
+    <Slab tone="flat" onClick={toShelf}>
+      Or pick a ready-made app
+    </Slab>
+  ) : null;
+  if (!agreed.current && aiAgreed()) agreed.current = Date.now();
+  // Nothing at all from the server for 8 seconds (the first look is usually in at three): it may still come.
+  const slow = ask.current.state === 'run' && !ask.current.text && !!agreed.current && Date.now() - Math.max(agreed.current, ask.current.t0) > 8000;
+  // Tried again from the step that failed, with everything they had answered.
+  const again = () => {
+    ended.current = false;
+    stop.current = new AbortController();
+    t0.current = Date.now();
+    if (ask.current.state === 'done') design.current = fresh();
+    else {
+      ask.current = fresh();
+      run('ask', ask.current, {});
+    }
+    setLost('');
+  };
 
   // A question can be gone back to only while its answer can still change what is made.
   const floor = code.current.state !== 'idle' ? Math.min(firstBuild, qs.length + 1) : look !== null ? 1 : 0;
@@ -765,6 +815,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <Slab size="lg" sound="back" onClick={onBack}>
           Leave it
         </Slab>
+        {shelfLink}
       </>
     );
   } else if (brief.which && ask.current.state === 'done') {
@@ -805,6 +856,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <p className="small muted">{st && !st.look ? (st.copy ? 'Giving it the look you asked for' : 'Getting it ready') : 'Reading what you asked'}</p>
       </div>
     );
+    if (slow) foot = shelfLink;
   } else if (at === 0) {
     body = (
       <div className="jn-q jn-looks-in">
@@ -1157,6 +1209,37 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         </div>
       ) : null;
   }
+
+  if (lost)
+    return (
+      <div className="scr mk jn">
+        <div className="scr-top">
+          <IconBtn label="Back" sound="back" onClick={() => go('', undefined, true)}>
+            <I.back />
+          </IconBtn>
+          <div className="t-name">
+            <span className="clip">It did not finish</span>
+          </div>
+          <span style={{ width: 44 }} />
+        </div>
+        <div className="scr-body">
+          <div className="k-empty">
+            <p>{LOST[lost]}</p>
+          </div>
+        </div>
+        <div className="scr-foot">
+          {LOST_AGAIN.includes(lost) && (
+            <Slab tone="acc" size="lg" onClick={again}>
+              Try again
+            </Slab>
+          )}
+          <Slab size="lg" sound="back" onClick={onBack}>
+            Change what I asked for
+          </Slab>
+          {shelfLink}
+        </div>
+      </div>
+    );
 
   return (
     <div

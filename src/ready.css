@@ -1,0 +1,52 @@
+/* The shelf (22 December 2026, screens/Ready.tsx): the ready-made apps as a plain list. Everything's own black and white
+   (the colours come from .app[data-jn] in styles.css); the only colour on the page is each app's own mark. The name, the
+   title and the box stay put, and the list scrolls under them. */
+.rd .scr-body { gap: 0; }
+
+/* The title folds away once they use the box, so what is found shows above the keyboard. */
+.rd-head { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 260ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms linear; }
+.rd-head > div { min-height: 0; overflow: hidden; }
+.rd.is-finding .rd-head { grid-template-rows: 0fr; opacity: 0; }
+.app .rd .rd-head .h-make { margin: 0; padding: 8px 0 0; font-size: 34px; line-height: 1.1; }
+.rd-head .h-lede { padding: 4px 0 0; text-wrap: pretty; }
+
+.rd-find { position: relative; flex: none; margin: 14px 0 0; color: var(--ink2); }
+.rd-find > .k-line { position: absolute; left: 16px; top: 14px; pointer-events: none; }
+.app[data-jn] .rd-find .k-input { display: block; width: 100%; height: 48px; padding: 0 48px 0 46px; border-radius: 24px; font-size: 17px; text-overflow: clip; }
+.rd-clear { appearance: none; position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: none; color: var(--ink2); }
+.rd-clear svg { width: 18px; height: 18px; }
+.rd-clear:active { opacity: 0.5; }
+
+/* The list runs to the bottom of the screen and melts away under the box as it scrolls. */
+.rd-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -20px; padding: 6px 20px calc(24px + var(--sb)); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px); mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
+.rd > .scr-foot { padding-top: 12px; }
+.rd:has(> .scr-foot) .rd-list { padding-bottom: 24px; }
+.rd-h { margin: 0; padding: 22px 0 2px; font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.rd-list > div:first-child .rd-h, .rd-list > div:first-child:empty + section .rd-h { padding-top: 14px; }
+
+.rd-row { appearance: none; position: relative; width: 100%; min-height: 66px; padding: 10px 0; border: 0; background: none; color: var(--ink); text-align: left; display: flex; align-items: center; gap: 14px; -webkit-tap-highlight-color: transparent; transition: opacity 0.12s; }
+.rd-row + .rd-row::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--sep); }
+.rd-row:active, .rd-row.is-busy { opacity: 0.5; }
+/* The mark, as in the library. Its shadow there takes the app's colour; here it lies flat on the page, with a hairline. */
+.rd-mark { flex: none; width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center; }
+.rd .rd-mark.h-mk { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(0, 0, 0, 0.1) !important; }
+html[data-dark='1'] .rd .rd-mark.h-mk { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28) !important; }
+.rd-mark .h-icon2-mark { font-size: 24px; text-shadow: none; }
+.rd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rd-text b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+.rd-text span { font-size: 15px; line-height: 1.3; color: var(--ink2); text-wrap: pretty; }
+.rd-mine { flex: none; font-size: 15px; color: var(--ink2); }
+.rd-next { flex: none; width: 16px; height: 16px; margin-left: -4px; color: var(--ink3); }
+.rd-next svg { display: block; width: 16px; height: 16px; }
+
+.rd-say { margin: 0; padding: 14px 0 4px; font-size: 17px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+.rd-say b { font-weight: 600; color: var(--ink); }
+.rd-care { margin: 0; padding: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--ink); text-wrap: pretty; }
+.rd-care a { font-weight: 600; color: var(--ink); white-space: nowrap; padding: 8px 0; }
+
+@media (max-height: 700px) {
+  .app .rd .rd-head .h-make { padding-top: 2px; font-size: 28px; }
+  .rd-head .h-lede { font-size: 15px; }
+  .rd-find { margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-head { transition: none; } }

@@ -19,6 +19,8 @@ import { retitle } from '../lib/models';
 import { kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
+import { shelfOn } from '../lib/match';
+import { Ready, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
 import { go, isMoving, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -34,7 +36,9 @@ export const startBuilder = (extra?: Record<string, string>) => go('new', { k: u
 export function Home() {
   const tools = useTools();
   const ai = useAi(); // known a moment after the app opens
+  const shelf = useShelf(tools.length === 0 && !ai); // the ready-made apps, where there is no AI (Ready.tsx)
 
+  if (tools.length === 0 && shelf !== null) return <Ready words={shelf} />;
   if (tools.length === 0 && ai) return <Start />;
 
   if (tools.length === 0) return <Empty ai={ai} />;
@@ -884,8 +888,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
         {ai ? (
           <MakeBar />
         ) : (
-          <Slab tone="acc" size="lg" sound="pick" onClick={() => startBuilder()}>
-            Make a tool
+          <Slab tone="acc" size="lg" sound="pick" onClick={() => (shelfOn() ? go('ready') : startBuilder())}>
+            {shelfOn() ? 'Add an app' : 'Make a tool'}
           </Slab>
         )}
       </div>
@@ -1063,7 +1067,7 @@ function ProfileIcon() {
 }
 
 /** Your apps: four rounded squares, like the App Library's icon. */
-function LibIcon() {
+export function LibIcon() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
       <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" />

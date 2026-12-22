@@ -42,7 +42,7 @@ export function back(fallback = ''): void {
 // further in slides in from the right and the one behind slides a little left, back is the reverse, and an app opens
 // from the library by growing into place and shrinks back into it. Steps inside one screen (builder steps, the
 // journey) are left alone. Uses the browser's view transitions, so nothing in the screens themselves has to change.
-const RANK: Record<string, number> = { '': 0, x: 0, start: 1, you: 1, make: 2, new: 2 };
+const RANK: Record<string, number> = { '': 0, x: 0, start: 1, you: 1, ready: 1, make: 2, new: 2 };
 let shown = typeof location !== 'undefined' ? parseHash(location.hash).parts : [];
 function kindOf(from: string[], to: string[]): string | null {
   const a = from[0] || '', b = to[0] || '';

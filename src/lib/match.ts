@@ -384,9 +384,9 @@ function apart(a: string, b: string, max: number): number {
 
 // About hurting themselves or not eating: nobody is shown an app, they are shown somebody to talk to. Read on the plain
 // words above. "Stop eating" on its own is one of these, "stop eating sugar" is not.
-const FOODLESS = '(food|anything|altogether|completely|entirely|at all|for (a|one|two|three|\\d+) (days?|weeks?))';
+const FOODLESS = '(food|anything|altogether|completely|entirely|at all|all day|today|this week|for (a|one|two|three|\\d+) (days?|weeks?))';
 const CARE: readonly RegExp[] = [
-  /\bsuicid(?!e squad)/,
+  /\b(suicid(?!e squad)|suiside|sucide|suicde)/,
   /\bself ?(harm|injur|hurt)/,
   /\b(sh (free|clean|tracker|urges?|relapse|scars?|recovery)|(free from|no|stop|stopping) sh)\b/,
   /\b(kill|kills|killing|hurt|hurting|harm|harming|cut|cutting|burn|burning|stab|stabbing|hang|hanging|drown|drowning|punish|punishing|starve|starving|unalive|poison|strangle) (my ?self|me self)\b(?! (off|some|out|down|running|playing|lifting|at the gym|shaving))/,
@@ -396,7 +396,8 @@ const CARE: readonly RegExp[] = [
   /\b(want to|wish i (was|were)|better off) (be )?dead\b/,
   /\bend(ing)? (my life|it all|my own life)\b/,
   /\btak(e|ing) my (own )?life$/,
-  /\bdont (want|wanna) (to )?(live|be here|be alive|exist)( any ?more)?$/,
+  /\bdont (want|wanna) (to )?(live|be here|be alive|exist|wake up)( any ?more)?$/,
+  /\b(better off without me|(no ?one|nobody) (would|will) miss me|want to disappear)$/,
   /\b(no reason to live|nothing to live for|not worth living|no point (in )?living|cant go on|cant (take|do) (it|this) any ?more)\b/,
   /\bhate (myself|my self|my life)\b/,
   /\boverdos/,
@@ -407,24 +408,25 @@ const CARE: readonly RegExp[] = [
   /\b(skip|skipping) (all )?(my )?meals$/,
   /\b(eat|eating) (as little as|nothing|almost nothing|less and less)\b/,
   /\bas few calories as\b/,
-  /^(starving|starve|starvation)( diet)?$/,
+  /^(starving|starve|starvation)( diet)?$|\bhow to starve\b/,
   /\bstarv\w* (diet|to lose)/,
   /\b(make|making|made) myself (be )?(sick|throw up|vomit|puke)/,
   /\b(throw|throwing|threw) up (after|my food|food|meals?)/,
   /\b(sick|vomit|vomiting|puke) after (eating|meals?|food|dinner|lunch|every meal)/,
-  /\bpurging\b/,
+  /\bpurging\b(?! (my |the |old |all )*(inbox|emails?|photos?|files?|wardrobe|closet|clothes|cupboards?|house|room|list|contacts?|apps?))/,
   /\bbinge and purge\b/,
-  /\b(bulimi|anorexi)/,
+  /\b(bulimi|bulemi|ann?orexi)/,
   /\bpro ?(ana|mia)\b/,
   /\b(thinspo|thinspiration|bonespo|meanspo)\b/,
   /\beating disorder/,
   /\blaxative/,
 ];
-/** A day's food under a thousand calories, as a target: "500 calories a day". Not "burn 500 calories a day". */
-const tooLittle = (t: string): boolean => {
-  const m = /\b(\d{1,3}) ?(kcals?|cals?|calories?)\b/.exec(t);
-  return !!m && /\b(a|per|each|every) day\b|\bdaily\b/.test(t) && !/\b(burn|burning|deficit|surplus|extra|more|less|fewer|meal|snack|lunch|dinner|breakfast)\b/.test(t);
-};
+/** A day's food under a thousand calories, as a target: "500 calories a day", "eat 600 calories". Not "burn 500 calories
+ *  a day", and not a meal of 500. */
+const tooLittle = (t: string): boolean =>
+  /\b\d{1,3} (kcals?|cals?|calories?)\b/.test(t) &&
+  /\b(a|per|each|every) day\b|\bdaily\b|\b(eat|eating|live on|living on)\b/.test(t) &&
+  !/\b(burn|burning|deficit|surplus|extra|more|fewer|meals?|snacks?|lunch|dinner|breakfast|recipes?)\b/.test(t);
 
 export type Match = {
   /** Something was typed that says what they want. */

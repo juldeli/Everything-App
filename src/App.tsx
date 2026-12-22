@@ -12,6 +12,8 @@ import { Home, Start } from './screens/Home';
 import { Make } from './screens/Make';
 import { Pay } from './screens/Pay';
 import { payOn } from './lib/plan';
+import { shelfOn } from './lib/match';
+import { Ready } from './screens/Ready';
 import { ToolHost } from './screens/ToolHost';
 import { You } from './screens/You';
 import { AiConsentHost } from './ui/consent';
@@ -28,7 +30,7 @@ export function App() {
   // Since 21 December it waits until they come back to their library with an app: nothing is asked before they have one.
   const askHelp = !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13' && tools.length > 0 && (!p0 || p0 === 'x');
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
-  const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && payOn() ? 'pay' : 'home';
+  const name = p0 === 'new' ? 'builder' : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && payOn() ? 'pay' : p0 === 'ready' && shelfOn() ? 'ready' : 'home';
 
   // What was held before the helping question goes once there is an answer, however it was given (the question, the
   // switch under You, "Delete what I sent", or the maker's own device saying yes by itself): sent after a yes, dropped
@@ -81,6 +83,8 @@ export function App() {
         <You />
       ) : name === 'start' ? (
         <Start preview />
+      ) : name === 'ready' ? (
+        <Ready />
       ) : (
         <Home />
       )}
