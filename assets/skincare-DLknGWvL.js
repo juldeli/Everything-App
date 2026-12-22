@@ -26,8 +26,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 /* Only what is this app's own; everything else is the kit. */
 :root { --am: #e8893a; --am-soft: #fcefe2; --pm: #5b5fc7; --pm-soft: #ecedfb; --s5: #3aa76d; --s4: #8cc152; --s3: #f2b43c; --s2: #f08a4b; --s1: #e0554f; }
 .sk-in { max-width: 720px; margin: 0 auto; }
-.sk-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
-.sk-top p { margin: 0 0 2px; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
+.sk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 6px) var(--side) 0; }
+.sk-top p { margin: 2px 0 0; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .sk-top .acts { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; flex: none; }
 .sk-streak { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--shadow); font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink); }
 .sk-streak svg.ui-i { width: 18px; height: 18px; color: var(--am); }
@@ -479,7 +479,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 <div class="ui-app" id="app">
   <section class="ui-screen has-tabbar" id="today">
     <div class="ui-scroll"><div class="sk-in">
-      <div class="sk-top"><div style="min-width:0"><p id="t-date"></p><h1 class="ui-largetitle" id="t-title">Today</h1></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about your skin" data-f="check" hidden></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
+      <div class="sk-top"><div style="min-width:0"><h1 class="ui-largetitle" id="t-title">Today</h1><p id="t-date"></p></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about your skin" data-f="check" hidden></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div class="sk-week" id="t-week"></div>
       <div id="t-body"></div>
     </div></div>

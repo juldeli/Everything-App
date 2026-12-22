@@ -111,8 +111,9 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-heromain .ui-hero-num { font-size: 48px; }
 .cl-heromain .ui-hero-lab { color: var(--ink); font-weight: 600; }
 .cl-heromain .ui-hero-lab.over { color: var(--warn); }
-.cl-herosub { display: flex; gap: 14px; margin-top: 14px; font: 500 13px/16px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
-.cl-herosub b { color: var(--ink); font-weight: 700; }
+.cl-herosub { display: flex; gap: 16px; margin-top: 14px; font: 500 12px/16px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.cl-herosub > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; white-space: nowrap; }
+.cl-herosub b { color: var(--ink); font: 700 15px/19px var(--ui-font); }
 .cl-ring .ui-ring > svg circle.bar { stroke-width: inherit; }
 .cl-ringic { width: 30px; height: 30px; color: var(--ink); }
 .cl-goalset { display: flex; flex-direction: column; gap: 6px; }
@@ -895,7 +896,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
       var lab = eWord() + (eat ? ' eaten' : over ? ' over' : ' left');
       hero.innerHTML = '<div class="ui-hero cl-heroa" role="button" tabindex="0" id="hero-btn" aria-label="' + esc(comma(eN(big)) + ' ' + lab.toLowerCase()) + '. Tap to switch between left and eaten">' +
         '<span class="cl-heromain"><b class="ui-hero-num" id="hero-n"></b><span class="ui-hero-lab' + (over && !eat ? ' over' : '') + '">' + lab + '</span>' +
-        '<span class="cl-herosub"><span>Goal <b>' + eS(b) + '</b></span><span>Eaten <b>' + eS(t.k) + '</b></span>' + (t.burn ? '<span>Burned <b>' + eS(t.burn) + '</b></span>' : '') + '</span></span>' +
+        '<span class="cl-herosub"><span>Goal<b>' + eS(S.opt.burn && t.burn ? b - t.burn : b) + '</b></span><span>Eaten<b>' + eS(t.k) + '</b></span>' + (t.burn ? '<span>Burned<b>' + eS(t.burn) + '</b></span>' : '') + '</span></span>' +
         '<div class="ui-ring" id="hero-ring"><div>' + icon('flame', 'lg cl-ringic') + '</div></div></div>';
       var hn = $('#hero-n'), from = heroShown == null ? eN(big) : heroShown;
       hn.setAttribute('data-n', from); hn.textContent = comma(from);
@@ -976,8 +977,8 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
   /* ---------- Progress ---------- */
   var rangeWord = function (R) { return R === 365 ? 'a year' : R + ' days'; };
   function macroParts(s) {
-    var p = s.p * 4, c = s.c * 4, f = s.f * 9, other = Math.max(0, s.k - p - c - f);
-    return [{ v: p, color: 'var(--pro)' }, { v: c, color: 'var(--carb)' }, { v: f, color: 'var(--fat)' }, { v: other, color: 'var(--fill2)' }];
+    var p = s.p * 4, c = s.c * 4, f = s.f * 9;
+    return [{ v: p, color: 'var(--pro)' }, { v: c, color: 'var(--carb)' }, { v: f, color: 'var(--fat)' }];
   }
   function renderProg() {
     var R = V.range, t = today(), from = add(t, -(R - 1));

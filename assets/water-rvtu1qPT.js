@@ -287,7 +287,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
         <div class="wa-top"><h1 class="ui-largetitle">Settings</h1></div>
         <div class="ui-section" style="margin-top:18px"><div class="ui-list">
           <button class="ui-row" type="button" id="s-goal"><span class="ui-row-main"><span class="ui-row-title">Daily goal</span></span><span class="ui-row-value" id="s-goal-v"></span></button>
-          <button class="ui-row" type="button" id="s-cups"><span class="ui-row-main"><span class="ui-row-title">Your cups</span><span class="ui-row-sub">The four on Today</span></span><span class="ui-row-value" id="s-cups-v"></span></button>
+          <button class="ui-row" type="button" id="s-cups"><span class="ui-row-main"><span class="ui-row-title">Cups on Today</span></span><span class="ui-row-value" id="s-cups-v"></span></button>
         </div></div>
         <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Units</h3></div><div class="ui-pad"><div class="ui-seg" id="s-unit"><button type="button" data-v="ml">ml</button><button type="button" data-v="oz">fl oz</button></div></div></div>
         <div class="ui-section" id="s-caff-w" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Caffeine limit</h3></div><div class="ui-pad"><div class="ui-seg" id="s-caff"><button type="button" data-c="400">400 mg</button><button type="button" data-c="200">200 mg</button><button type="button" data-c="0">Off</button></div></div><p class="ui-footnote" style="padding:8px var(--side) 0;margin:0">The NHS suggests no more than 200 mg a day if you're pregnant.</p></div>

@@ -96,10 +96,11 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-sum .rg b small { font: 700 13px/1 var(--ui-font); opacity: .7; }
 .hb-sum h2 { font: 800 21px/26px var(--ui-display); letter-spacing: -0.015em; margin: 0; color: var(--accent-ink); }
 .hb-sum p { font: 500 14px/19px var(--ui-font); margin: 4px 0 0; color: var(--accent-ink); }
-.hb-sum .art { position: absolute; right: -18px; bottom: -22px; width: 132px; height: 112px; pointer-events: none; opacity: .95; }
-.hb-sum .txt { position: relative; z-index: 1; min-width: 0; padding-right: 58px; }
+.hb-sum .art { position: absolute; right: 6px; bottom: -3px; width: 112px; height: 95px; pointer-events: none; opacity: .95; }
+.hb-sum .txt { position: relative; z-index: 1; min-width: 0; padding-right: 76px; }
 .hb-sum p.run { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-weight: 700; color: var(--accent-ink); }
 .hb-sum p.run span { min-width: 0; text-wrap: balance; }
+.hb-sum p.run span i { display: block; font: 600 12px/16px var(--ui-font); font-style: normal; opacity: .8; }
 .hb-sum p.run svg.ui-i { width: 16px; height: 16px; flex: none; color: #ffd56b; }
 
 /* a habit's card, with its months as squares */
@@ -129,8 +130,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 3px; margin-top: 14px; }
 .hb-heat i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--hc-faint); }
 .hb-heat i.d { background: var(--hc); }
-.hb-heat i.x { background: transparent; }
-.hb-heat i.now { border-radius: 50%; }
+.hb-heat i.x { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hc) 12%, transparent); }
+.hb-heat i.now { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px color-mix(in srgb, var(--hc) 70%, var(--ink)); }
 .hb-heat.big { margin-top: 0; }
 
 /* quitting */
@@ -411,7 +412,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     <div class="ui-scroll">
       <div class="hb-in">
         <div class="hb-top"><div style="min-width:0"><h1 class="ui-largetitle">Your habits</h1><p id="o-sub"></p></div><div class="hb-topacts"><button class="hb-rbtn" type="button" id="o-add" aria-label="New habit"></button></div></div>
-        <div class="hb-oseg"><div class="ui-seg" data-panes="o-panes"><button type="button" class="on">This year</button><button type="button">Last 7 days</button></div></div>
+        <div class="hb-oseg"><div class="ui-seg" data-panes="o-panes"><button type="button" class="on">20 weeks</button><button type="button">Last 7 days</button></div></div>
         <div id="o-panes">
           <div class="ui-pane"><div class="hb-list" id="o-cards" style="margin-top:16px"></div></div>
           <div class="ui-pane" hidden><p class="hb-note" id="o-wk-say" style="padding:16px var(--side) 10px;margin:0;font:500 14px/19px var(--ui-font);color:var(--ink2)">Tap a square to fill in a day you missed.</p><div class="hb-wk" id="o-wk"></div></div>
@@ -836,7 +837,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var el = $('#sum');
     if (!n) { el.innerHTML = '<div class="txt" style="padding-right:0"><h2>Nothing due ' + (sel === today() ? 'today' : 'this day') + '</h2><p>A day off. Your runs are safe.</p></div>' + restArt(); return; }
     el.innerHTML = '<div class="rg">' + ring('', 78, 8, f) + '<b>' + d + '<small>/' + n + '</small></b></div><div class="txt"><h2>' + (d === n ? 'All done' + (sel === today() ? ' for today' : '') : d + ' of ' + n + ' done') + '</h2><p>' + (d === n ? 'Every habit ticked off. Well done.' : plural(n - d, 'habit') + ' to go' + (sel === today() ? ' today.' : '.')) + '</p>' +
-      (lead && lead[1] ? '<p class="run">' + icon('flame') + '<span>Best run: ' + esc(lead[0].name) + ', ' + plural(lead[1], lead[0].freq === 'weekly' ? 'week' : 'day') + '</span></p>' : '') + '</div>' + sprout(f);
+      (lead && lead[1] ? '<p class="run">' + icon('flame') + '<span><i>Best run</i>' + esc(lead[0].name) + ', ' + plural(lead[1], lead[0].freq === 'weekly' ? 'week' : 'day') + '</span></p>' : '') + '</div>' + sprout(f);
   }
   function renderFilter() {
     var el = $('#filter'), used = {}; builds().forEach(function (h) { used[h.part || 'any'] = 1; });
@@ -974,7 +975,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       '<div class="hb-sec"><div class="hb-sechead"><h2>Your days</h2><span>Tap a day to change it</span></div><div class="hb-panel" style="padding:8px 4px 6px"><div id="d-cal"></div></div></div>' +
       (h.type !== 'check' ? '<div class="hb-sec"><div class="hb-sechead"><h2>The last two weeks</h2><span>Goal ' + esc(goalText(h)) + '</span></div><div class="hb-panel"><div id="d-amt"></div></div></div>' : '') +
       '<div class="hb-sec"><div class="hb-sechead"><h2>By day of the week</h2><span>Times done</span></div><div class="hb-panel"><div id="d-wd"></div></div></div>' +
-      '<div class="hb-sec"><div class="hb-sechead"><h2>This year</h2><span>' + plural(total(h), 'day') + '</span></div><div class="hb-panel">' + heat(h, 26) + '</div></div>' +
+      '<div class="hb-sec"><div class="hb-sechead"><h2>Last 6 months</h2><span>' + plural(total(h), 'day') + '</span></div><div class="hb-panel">' + heat(h, 26) + '</div></div>' +
       '<div class="hb-sec hb-notes"><div class="hb-sechead"><h2>Notes</h2><span>' + (nk.length ? plural(nk.length, 'note') : '') + '</span></div><div class="ui-list" style="margin:0 var(--side);border-radius:22px;box-shadow:var(--lift);overflow:hidden">' + nk.slice(0, 20).map(function (k) { return '<button class="ui-row" type="button" data-note="' + k + '"><span class="ui-row-main"><span class="ui-row-title">' + nice(k, { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><span class="ui-row-sub">' + esc(notes[k]) + '</span></span></button>'; }).join('') + '<button class="ui-row" type="button" id="d-note"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">' + (notes[t] ? 'Change today\\'s note' : 'Add a note for today') + '</span></span></button></div></div>';
     body.innerHTML = html;
     UI.calendar($('#d-cal'), { month: dMonth || new Date(), mark: function (k) { if (k < h.start || k > t) return ''; return done(h, k) ? 'done' : skipped(h, k) ? 'skip' : amt(h, k) > 0 ? 'part' : ''; }, onTap: function (k) { if (k < h.start) { UI.toast('That\\'s before you started this habit.'); return; } openLog(h, k); } });

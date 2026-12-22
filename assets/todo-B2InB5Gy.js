@@ -64,7 +64,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 :root[data-dark] { --today: #25b84c; --soon: #e0a030; --week: #a970ff; --p4: #7d7d7d; --lift: none; }
 .td-in { max-width: 720px; margin: 0 auto; }
 .num { font-variant-numeric: tabular-nums; }
-.td-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.td-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .td-top h1 { margin: 0; min-width: 0; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .td-top small { display: block; margin-top: 2px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
 .td-top .ui-roundbtn { width: 36px; height: 36px; flex: none; box-shadow: var(--lift); }
@@ -217,7 +217,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 .td-tile .ic b { font: 800 13px/1 var(--ui-font); margin-top: 2px; }
 .td-tile .n { position: absolute; right: 12px; top: 8px; font: 800 26px/32px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .td-tile .l { font: 700 15px/19px var(--ui-font); }
-.td-tile.hot .n::after { content: ""; position: absolute; right: -6px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--c); }
+.td-tile.hot .n::before { content: ""; position: absolute; left: -14px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
 .td-lp { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .td-lp i { display: block; height: 100%; border-radius: 2px; background: var(--c); }
 .td-nav span.t small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); margin-top: 1px; }

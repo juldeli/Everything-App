@@ -25,7 +25,7 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 /* Only what is this app's own; everything else is the kit. */
 :root { --hl: #ffd43b; --red: #e03131; --amber: #f08c00; --green: #2f9e44; --lift: 0 1px 2px rgba(23, 32, 43, .05), 0 10px 24px rgba(23, 32, 43, .07); }
 .rv-in { max-width: 720px; margin: 0 auto; }
-.rv-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
+.rv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .rv-top h1 { margin: 0; }
 .rv-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .rv-sec { margin-top: 26px; }
