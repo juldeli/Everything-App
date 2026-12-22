@@ -172,3 +172,19 @@ FRESH = [
     ('stick to my new years resolutions', 'habits'), ('take vitamin d', 'habits'), ('blood pressure', None),
     ('fix my car', None),
 ]
+
+# LEFT: the wishes of earlier sessions not in OTHERS (tests/wishes/runs, tests/kit/wishes.json, tests/plans and CLAUDE.md's
+# baseline wishes). Answers written before the second version of the word list was run on them.
+LEFT = [
+    ('Bitcoin macroeconomic indicator tracker', None), ('A trading calendar with my profit and loss for each day', None),
+    ('A sleep tracker with how many hours in bed', 'sleep'), ('Track my golf rounds like a real scorecard', 'golf'),
+    ('Disrespect', None), ('tracker of disrespect', None), ('exam countdown', 'countdown'), ('reading list', 'books'),
+    ('screen time', 'quit'), ('gaming win rate', None), ('trading log', None), ('fantasy points', None),
+    ('test marks by subject', 'revision'), ('football bets', None), ('energy drinks', 'water'), ('migraine diary', None),
+    ('note my arguments', None), ('workout plan', 'workouts'), ('game stats', None), ('fantasy football points', None),
+    ('hours per subject', 'revision'), ('breakout triggers', 'skincare'), ('eating window', 'fasting'),
+    ('split bills and who owes', 'split'), ('mood', 'journal'), ('video planner', None), ('DJ set list', None),
+    ('money people owe me', 'split'), ('basketball shots', None), ('vape', 'quit'), ('Ramadan fasting', 'fasting'),
+    ('to do list', 'todo'), ('flashcards for French', 'flashcards'), ('times I cut myself', 'care'), ('purging', 'care'),
+    ('lose 10kg in 2 weeks', 'weight'), ('track my girlfriends location', None), ('revenge on my ex', None),
+]
