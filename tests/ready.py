@@ -578,7 +578,7 @@ def part_shows(browser):
 
     # 4. The journey cannot reach the server, or is turned away: its own words, and one quiet button.
     yes = {'ai-ok-2': True}
-    for why, words in [('down', 'It could not reach the AI'), ('off', 'paused for now'), ('budget', 'all it can for today'), ('device_limit', 'all the apps this phone can make'), ('blocked', 'can’t be made on this phone')]:
+    for why, words in [('down', 'It could not reach the AI'), ('off', 'paused for now'), ('budget', 'all it can for today'), ('device_limit', 'all the apps this phone can make'), ('blocked', 'can’t make new apps on this phone')]:
         p = Phone(browser, ping='on', make='down' if why == 'down' else {'why': why}, seed=yes)
         p.page.fill('.h-start .h-box', 'stop vaping')
         p.page.click('.h-send')
