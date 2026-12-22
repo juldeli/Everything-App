@@ -115,7 +115,41 @@ export async function send(body: Record<string, unknown>, onText: (soFar: string
   }
 }
 
-const declined = (html: string): string => (/^<!--\s*declined/i.test(html) ? (/declined:care/i.test(html) ? 'declined_care' : 'declined') : '');
+/**
+ * The mark that the AI would not build it, or '': in place of a page, or as the last line of one that had begun when Claude's
+ * own safety stop cut in (22 December 2026). Look for it before closeOf, which drops whatever comes after </html>.
+ */
+export const declinedOf = (text: string): '' | 'declined' | 'declined_care' => {
+  const m = /^<!--\s*declined(:care)?/i.exec(text) || /<!--\s*declined(:care)?\s*-->\s*$/i.exec(text);
+  return m ? (m[1] ? 'declined_care' : 'declined') : '';
+};
+
+/**
+ * Reads a finished app before it opens (22 December 2026): '' when it may, else why not, in the words the screens already
+ * have. Our server asks Haiku whether the app's words keep to the rules it was written by (kind "check" in
+ * supabase/functions/make). When nobody can say (no signal, too slow, the day's money spent) it opens: it is written already,
+ * and the server has noted that nobody read it.
+ */
+export async function checkApp(wish: string, html: string, signal?: AbortSignal): Promise<string> {
+  if (signal?.aborted) return '';
+  const ctl = new AbortController();
+  const stop = (): void => ctl.abort();
+  const late = setTimeout(stop, 25000); // the server asks twice at most, nine seconds each
+  signal?.addEventListener('abort', stop);
+  const r = await send({ kind: 'check', wish, html }, () => undefined, ctl.signal);
+  clearTimeout(late);
+  signal?.removeEventListener('abort', stop);
+  if (!r.ok) return r.why === 'blocked' || r.why === 'age' ? r.why : '';
+  try {
+    const j = JSON.parse(r.text) as { safe?: unknown; why?: unknown };
+    if (j.safe !== false) return '';
+    if (j.why === 'adult') return getSettings().age === 'adult' ? '' : 'adult';
+    return j.why === 'care' ? 'declined_care' : 'declined';
+  } catch {
+    return '';
+  }
+}
+
 /** A whole page is only taken if it is whole: it has a script and reaches its last line. */
 const whole = (html: string): boolean => html.length >= 800 && /<\/html>\s*$/i.test(html) && /<script[\s>]/i.test(html);
 
@@ -194,7 +228,7 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSign
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
   const lead = t.slice(0, 600);
-  const said = lead.match(/<!--\s*declined(:care)?\s*-->/i);
+  const said = lead.match(/<!--\s*declined(:care)?\s*-->/i) || t.match(/<!--\s*declined(:care)?\s*-->\s*$/i);
   if (said) return { ok: false, why: said[1] ? 'declined_care' : 'declined' };
   if (/<!--\s*rewrite\s*-->/i.test(lead)) return { ok: false, why: 'rewrite' };
   const e = applyEdits(ask.html, t);
@@ -246,9 +280,9 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
   if (ask.kind === 'repair' && hand) return { ok: false, why: 'kit' };
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
-  let html = closeOf(pageOf(r.text));
-  const no = declined(html);
+  const no = declinedOf(pageOf(r.text));
   if (no) return { ok: false, why: no };
+  let html = closeOf(pageOf(r.text));
   // Written again on the kit: still the AI's, so the next change can be written again too.
   if (kitOf(html) && (ask.kind === 'build' || aiKitOf(page))) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-ai', '1'));
   return whole(html) ? { ok: true, html, how: 'page' } : { ok: false, why: 'cut' };
@@ -590,7 +624,7 @@ export function designOf(text: string): {
   ok: boolean;
 } {
   const html = pageOf(text);
-  const no = declined(html);
+  const no = declinedOf(html);
   const body = html.search(/<body[\s>]/i);
   return {
     html,
@@ -603,9 +637,9 @@ export function designOf(text: string): {
  * script written afterwards. If the second half came back as a whole page of its own, that page is the app.
  */
 export function joinApp(design: string, code: string): Made {
-  const c = closeOf(pageOf(code));
-  const no = declined(c);
+  const no = declinedOf(pageOf(code));
   if (no) return { ok: false, why: no };
+  const c = closeOf(pageOf(code));
   if (/^\s*<!doctype html/i.test(c) || /^\s*<html[\s>]/i.test(c)) return whole(c) ? { ok: true, html: c } : { ok: false, why: 'cut' };
   const d = pageOf(design);
   const at = d.search(/<body[\s>]/i);

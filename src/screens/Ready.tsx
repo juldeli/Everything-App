@@ -1,0 +1,317 @@
+// The shelf (22 December 2026): the ready-made apps without the AI. Somebody with no signal, a server that is slow, full or
+// off, a "Not now" to the AI question, or an age under 13 (an Apple reviewer among them) used to find almost nothing here
+// but the older tap builder: the 32 apps made by hand ship inside the app, yet only the AI's first step could choose one.
+// Here they are as a plain list, in the groups people think in, with a search that reads plain words on the phone
+// (lib/match.ts). One tap makes one the way the journey does (the same places, name and look, every part switched on) and
+// opens it: no question, no wait, no server.
+// Always a list: never a grid of icons with names under them, which reads as a second home screen (Apple's rule 2.5.8),
+// and never a "Get" or an "Open" beside each, which reads as a shop (3.2.2).
+import '../ready.css';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { bootAi, useAi } from '../lib/ai';
+import { GROUPS, match, shelfOn } from '../lib/match';
+import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
+import { MODEL_CARD, type ModelId, loadModel } from '../lib/models';
+import { needsPlan } from '../lib/plan';
+import { go } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { useStore } from '../lib/store';
+import { getTools, saveTool, useTools } from '../lib/tools';
+import { modelIdOf } from '../lib/tour';
+import { SETTINGS0, type Settings, getSettings, track } from '../lib/track';
+import { cx, uid } from '../lib/util';
+import { checkTool } from '../recipe/types';
+import { LineIcon } from '../ui/icons';
+import { I, Slab, toast } from '../ui/kit';
+import { LibIcon, markStyle } from './Home';
+import { useCalmFrame } from './Journey';
+
+// Left off for somebody who said they are under 13: the fasting timer times going without food and asks nobody's age (its
+// own small print sends under 18s to their GP first). The weight and calorie apps have an age check of their own.
+const NOT_UNDER_13: readonly ModelId[] = ['fasting'];
+
+/** Which of the ready-made apps they already have, and the app it is: tapping it again opens theirs, never a second,
+ *  empty one with nothing of theirs in it. The newest, if there are two. */
+function mineOf(tools: { id: string; def: string }[]): Map<ModelId, string> {
+  const out = new Map<ModelId, string>();
+  for (const t of tools) {
+    const id = t.def === 'app' ? modelIdOf(appHtml(t.id)) : null;
+    if (id) out.set(id, t.id);
+  }
+  return out;
+}
+
+/** Makes a ready-made app and says where it is, or '' when its page could not be loaded (never in the iPhone app, where
+ *  every page is already on the phone). Saved exactly as the journey saves one (screens/Journey.tsx), in its own look. */
+async function make(model: ModelId): Promise<string> {
+  const page = await loadModel(model);
+  if (!page) return '';
+  const id = uid();
+  const card = MODEL_CARD[model];
+  const html = closeOf(pageOf(page));
+  const tool = checkTool({
+    v: 1,
+    id,
+    def: 'app',
+    name: card.name,
+    look: { hue: nearestHue(conceptOf(html).colours.slice(1)), mode: 'auto', emoji: '✨', shape: Math.floor(Math.random() * 8) },
+    made: Date.now(),
+    a: {},
+    o: { given: card.name }, // the name is ours, not one they typed
+    cfg: { kind: 'app', wish: card.ask },
+  });
+  if (!tool.ok) return '';
+  saveAppHtml(id, html);
+  saveAppSetup(id, {});
+  saveAppBrought(id, []);
+  saveAppFont(id, '');
+  saveAppAccent(id, '');
+  saveTool(tool.tool);
+  // Which app, and nothing they typed to find it.
+  track('app_make', { stage: 'done', kind: 'ready', model });
+  return id;
+}
+
+/** The words once they have stopped typing for a moment: nobody is told "nothing does that" half way through a word. */
+function useLeftAlone(text: string): boolean {
+  const [calm, setCalm] = useState(text);
+  useEffect(() => {
+    const id = window.setTimeout(() => setCalm(text), 700);
+    return () => window.clearTimeout(id);
+  }, [text]);
+  return calm === text;
+}
+
+/** No AI because it could not be reached: asked again when the signal comes back or they return to the app, so the way
+ *  back to describing an app is there as soon as it works. At most every 20 seconds. */
+function useAiAgain(ai: boolean): void {
+  useEffect(() => {
+    if (ai || !getSettings().invite || getSettings().age === 'u13') return;
+    let last = 0;
+    const again = () => {
+      if (document.hidden || !navigator.onLine || Date.now() - last < 20000) return;
+      last = Date.now();
+      bootAi();
+    };
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      window.removeEventListener('online', again);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, [ai]);
+}
+
+/**
+ * For the first screen (Home.tsx): the shelf takes its place when there is no AI, and stays until they leave it, so an AI
+ * that comes back never swaps the page under their thumb. What they were typing in the "Make me a…" box, if anything, comes
+ * with them: the words to start the search with, or null while the first screen is as it was.
+ */
+export function useShelf(need: boolean): string | null {
+  const [words, setWords] = useState<string | null>(null);
+  // Read while the first screen is still there; a moment later it is gone, and what was in its box with it.
+  if (need && words === null && shelfOn()) setWords(document.querySelector<HTMLTextAreaElement>('.h-start .h-box')?.value.trim() || '');
+  return words;
+}
+
+function Row({ id, mine, busy, onTap }: { id: ModelId; mine: boolean; busy: boolean; onTap: (id: ModelId) => void }) {
+  const c = MODEL_CARD[id];
+  return (
+    <button type="button" className={cx('rd-row', busy && 'is-busy')} data-model={id} onClick={() => onTap(id)}>
+      {/* The app's own mark in its own colour, as in the library: its first letter and a dot. */}
+      <span className="rd-mark h-mk" style={markStyle(c.acc)} aria-hidden="true">
+        <span className="h-icon2-mark">
+          {c.name.charAt(0)}
+          <i />
+        </span>
+      </span>
+      <span className="rd-text">
+        <b>{c.name}</b>
+        <span>{c.line}</span>
+      </span>
+      {mine && <span className="rd-mine">Yours</span>}
+      <span className="rd-next">
+        <I.next />
+      </span>
+    </button>
+  );
+}
+
+export function Ready({ words }: { words?: string }) {
+  const tools = useTools();
+  const ai = useAi();
+  const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  const young = settings.age === 'u13';
+  // Whatever they had already said comes with them: from the first screen's box, or from an app that could not be started.
+  const [text, setText] = useState(() => words ?? takeWish());
+  const [finding, setFinding] = useState(false); // the title folds away once they use the box, and stays folded
+  const [opening, setOpening] = useState<ModelId | ''>('');
+  const busy = useRef(false); // two quick taps make one app, not two
+  const list = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLInputElement>(null);
+  useCalmFrame();
+  useAiAgain(ai);
+
+  const mine = useMemo(() => mineOf(tools), [tools]);
+  const said = useMemo(() => match(text), [text]);
+  const calm = useLeftAlone(text);
+  const all = (ids: readonly ModelId[]) => ids.filter((id) => !young || !NOT_UNDER_13.includes(id));
+  const found = all(said.ids);
+  const care = said.care && calm;
+  const show = said.sure && found.length > 0 ? 'fits' : said.care || !said.asked || !calm || text.trim().length < 3 ? '' : found.length ? 'nearest' : 'none';
+
+  // What was found is at the top of the list, so the list goes back to its top when that changes.
+  const top = show + found.join(',') + (care ? 'care' : '');
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [top]);
+
+  const tap = (id: ModelId) => {
+    if (busy.current) return;
+    const has = mine.get(id);
+    if (has) {
+      sfx('tap');
+      return go('t/' + has);
+    }
+    // One more app than their plan allows goes to the plans first, as it does from the "Make me a…" box (off until plans are real).
+    if (needsPlan()) {
+      holdWish(MODEL_CARD[id].ask);
+      return go('pay', { w: 'more' });
+    }
+    sfx('pick');
+    busy.current = true;
+    setOpening(id);
+    void make(id).then((made) => {
+      busy.current = false;
+      setOpening('');
+      if (made && getTools().some((t) => t.id === made)) return go('t/' + made, { fresh: '1' });
+      toast('That one did not load. Check your signal and tap it again');
+    });
+  };
+  // Describing one instead, whenever the AI can be used: their words go with them if they have typed some.
+  const describe = () => {
+    if (!said.asked) return go('start');
+    holdWish(text.trim().slice(0, 1200));
+    go('make', { k: uid() });
+  };
+
+  const above = show === 'fits' || show === 'nearest' ? found : []; // shown at the top, so not again in its group
+  const groups = GROUPS.map((g) => ({ name: g.name, ids: all(g.ids).filter((id) => !above.includes(id)) })).filter((g) => g.ids.length > 0);
+  const rows = (ids: readonly ModelId[]) => ids.map((id) => <Row key={id} id={id} mine={mine.has(id)} busy={opening === id} onTap={tap} />);
+  return (
+    <div className={cx('scr h-v2 rd', finding && 'is-finding')}>
+      <div className="scr-body">
+        <div className="h-top">
+          <span className="h-brand">
+            Everything
+            <i aria-hidden="true" />
+          </span>
+          {tools.length > 0 && (
+            <button type="button" className="h-lib" aria-label="Your apps" title="Your apps" onClick={() => go('', undefined, true)}>
+              <span>
+                <LibIcon />
+              </span>
+            </button>
+          )}
+        </div>
+        <div className="rd-head" aria-hidden={finding || undefined}>
+          <div>
+            <h1 className="h-make">Pick an app</h1>
+            <p className="h-lede">
+              {!ai && !young && settings.invite ? (
+                <>
+                  New apps can’t be made right now.
+                  <br />
+                  These ones are ready.
+                </>
+              ) : (
+                'Ready to use. Tap one and it opens.'
+              )}
+            </p>
+          </div>
+        </div>
+        <div className={cx('rd-find', text && 'has-text')}>
+          <LineIcon name="search" size={20} />
+          <input
+            ref={box}
+            className="k-input"
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            value={text}
+            placeholder="Try “save money” or “a levels”"
+            aria-label="Find an app"
+            onFocus={() => setFinding(true)}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && box.current?.blur()}
+          />
+          {text && (
+            <button
+              type="button"
+              className="rd-clear"
+              aria-label="Clear"
+              onClick={() => {
+                setText('');
+                box.current?.focus();
+              }}
+            >
+              <I.close />
+            </button>
+          )}
+        </div>
+        <div className="rd-list" ref={list}>
+          <div role="status" aria-live="polite">
+            {/* The same words and numbers as when the builder turns such a wish down (Builder.tsx). No apps under them. */}
+            {care && (
+              <p className="rd-care">
+                If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19,
+                Childline is free on <a href="tel:08001111">0800 1111</a>.
+              </p>
+            )}
+            {show === 'fits' && (
+              <h2 className="rd-h" aria-label={'Best match: ' + MODEL_CARD[found[0]].name}>
+                Best match
+              </h2>
+            )}
+            {show === 'nearest' && (
+              <p className="rd-say">
+                <b>None of these does exactly that.</b>
+                <br />
+                {found.length > 1 ? 'These are the nearest.' : 'This is the nearest.'}
+              </p>
+            )}
+            {show === 'none' && (
+              <p className="rd-say">
+                <b>None of these does that.</b>
+                <br />
+                Here is everything that is ready.
+              </p>
+            )}
+          </div>
+          {show === 'fits' && rows(found.slice(0, 1))}
+          {show === 'fits' && found.length > 1 && <h2 className="rd-h">Or one of these</h2>}
+          {show === 'fits' && rows(found.slice(1))}
+          {show === 'nearest' && rows(found)}
+          {!care &&
+            groups.map((g) => (
+              <section key={g.name}>
+                <h2 className="rd-h">{g.name}</h2>
+                {rows(g.ids)}
+              </section>
+            ))}
+        </div>
+      </div>
+      {ai && !said.care && (
+        <div className="scr-foot">
+          <Slab size="lg" sound="pick" onClick={describe}>
+            {said.asked ? 'Make it with AI' : 'Describe my own app'}
+          </Slab>
+        </div>
+      )}
+    </div>
+  );
+}
