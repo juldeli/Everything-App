@@ -409,6 +409,9 @@ def grown_up(browser):
         page.locator('.k-sheet .k-slab.sz-lg').last.click(); p.wait(350)
         page.locator('.k-sheet .k-slab.sz-lg').first.click(); p.wait(300); page.locator('.k-sheet input, .k-sheet textarea').last.fill(W['a note in a log']); page.locator('.k-sheet .k-slab.sz-lg').last.click(); p.wait(500)
     p.step('fill in a log', log)
+    # A fault in Everything's own code is reported by PostHog's library, not by us. The browser quotes what went wrong, and
+    # that can be something somebody saved.
+    p.step('meet a fault in Everything', lambda: (page.evaluate("""(w) => void setTimeout(() => { throw new SyntaxError(`Unexpected token 'Y', "${w}" is not valid JSON`); })""", W['an answer added to a log']), p.wait(300)))
 
     # The older builder. "Screens and buttons, never your words" holds while a tool is being made too.
     def half_way():
@@ -486,6 +489,7 @@ def grown_up(browser):
     look_for(letters, who)
     no_age(letters, who)
     useful(letters, wire, who)
+    if not any(to == 'the event $exception' for to, _ in letters): problems.append(f'{who}: a fault in Everything\'s own code is no longer reported')
     # The test is only worth something if the words that may go did.
     for what in ('the wish', 'an answer in their own words', 'a change to the app', 'a wish sent from the builder', 'words in a report', 'a town in the daily brief', 'a product looked for'):
         for place_ in WORDS[what][1][:1] if WORDS[what][1] is FOOD else WORDS[what][1]:  # the second food search is only asked when the first is down
