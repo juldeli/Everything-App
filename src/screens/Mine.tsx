@@ -1,0 +1,108 @@
+// "My mini apps" (22 December 2026, row 3.5 of tests/launch.md; App Review Guideline 4.7.4 asks for a list of the mini apps with what
+// they are): every app on this phone, ready-made ones that were opened and ones made with AI, each with its name, a line on what it
+// is, the mark when it is AI-made, when it came, what it can use (lib/host.ts) and Report. One tap from the library.
+// Plain rows, always: never icons in a grid, which reads as a second home screen (2.5.8), and never a "Get", a price or stars.
+import '../sheets.css';
+import { useState } from 'react';
+import { reach } from '../lib/host';
+import { useHidden } from '../lib/report';
+import { back, go } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { useStore } from '../lib/store';
+import { useTools } from '../lib/tools';
+import { AiMade, useAiMade } from '../pieces/AiMade';
+import { ReportSheet } from '../pieces/Report';
+import type { Tool } from '../recipe/types';
+import { LineIcon } from '../ui/icons';
+import { I, IconBtn, Slab } from '../ui/kit';
+import { markStyle, useLook } from './Home';
+import { useCalmFrame } from './Journey';
+
+const day = (t: number): string => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+/** "a, b and c". */
+const list = (all: string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`);
+
+function Row({ tool, onReport }: { tool: Tool; onReport: () => void }) {
+  const html = useStore<string>('app:' + tool.id, '');
+  const look = useLook(tool);
+  const ai = useAiMade(tool);
+  const hidden = useHidden(tool.id);
+  const app = tool.cfg.kind === 'app';
+  const can = app ? reach(html) : [];
+  return (
+    <li className="mi-row" data-id={tool.id}>
+      <button type="button" className="mi-open" onClick={() => (sfx('tap'), go('t/' + tool.id))} aria-label={'Open ' + tool.name}>
+        {/* The app's own mark in its own colour, as on its card in the library. */}
+        <span className="mi-mark h-mk" style={markStyle(look.app ? look.acc : '#8e8e93')} aria-hidden="true">
+          <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
+            {look.mark}
+            <i />
+          </span>
+        </span>
+        <span className="mi-text">
+          <span className="mi-name">
+            <b>{tool.name}</b>
+            <AiMade tool={tool} />
+          </span>
+          {look.idea && <span className="mi-line">{look.idea}</span>}
+          <span className="mi-small">
+            {hidden ? 'Hidden, because you reported it. ' : ''}
+            {app && !ai ? 'Added' : 'Made'} {day(tool.made)}.{can.length > 0 && ` Can use ${list(can)}.`}
+          </span>
+        </span>
+      </button>
+      <button type="button" className="mi-report" aria-label={'Report ' + tool.name} title="Report" onClick={() => (sfx('tap'), onReport())}>
+        <LineIcon name="flag" size={20} />
+      </button>
+    </li>
+  );
+}
+
+export function Mine() {
+  const tools = useTools();
+  const [on, setOn] = useState<Tool | null>(null); // the app being reported, kept while its sheet slides away
+  const [open, setOpen] = useState(false);
+  useCalmFrame();
+  const all = tools.slice().sort((a, b) => b.made - a.made);
+  return (
+    <div className="scr you mi-scr">
+      <div className="scr-top">
+        <IconBtn label="Back" sound="back" onClick={() => back('')}>
+          <I.back />
+        </IconBtn>
+        <h1 className="h2 y-title">My mini apps</h1>
+      </div>
+      <div className="scr-body">
+        {all.length > 0 ? (
+          <>
+            <p className="mi-lead">Every app on this phone, and what each can use.</p>
+            <ul className="mi-list">
+              {all.map((t) => (
+                <Row
+                  key={t.id}
+                  tool={t}
+                  onReport={() => {
+                    setOn(t);
+                    setOpen(true);
+                  }}
+                />
+              ))}
+            </ul>
+            <button type="button" className="mi-safe" onClick={() => (sfx('tap'), go('safe'))}>
+              <span>How your apps are kept safe</span>
+              <I.next />
+            </button>
+          </>
+        ) : (
+          <div className="sh-mid">
+            <p className="sh-say">There are no apps on this phone yet</p>
+            <Slab size="lg" onClick={() => go('', undefined, true)}>
+              Back
+            </Slab>
+          </div>
+        )}
+      </div>
+      {on && <ReportSheet tool={on} open={open} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}

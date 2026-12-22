@@ -27,60 +27,96 @@
 <main>
   <div class="brand" aria-hidden="true">Everything<i></i></div>
   <h1>Privacy</h1>
-  <p class="muted">Everything: your own small apps, made to fit you. Last updated 22 December 2026.</p>
+  <p class="muted">Last changed on 22 December 2026. Everything comes as an iPhone app and as a web link. Where the two differ, this page says so.</p>
 
-  <p>In short: what you save in your apps stays on your phone. What you type to make an app is sent to an AI to write it. If you say yes to helping test Everything, Julian also sees what you ask for, the apps made for you and how you use them. You can stop that, or turn off sharing how you use the app, at any time.</p>
+  <p>In short:</p>
+  <ul>
+    <li>What you save in your apps stays on your phone, unless you use something in an app that asks Claude or looks something up.</li>
+    <li>What you type to make an app goes to Claude, an AI, which writes it. You are asked first.</li>
+    <li>There is no account. We do not know your name, and we do not keep where you are, not even roughly.</li>
+    <li>We count which screens and buttons are used. You can switch that off.</li>
+    <li>Nothing is sold, there are no adverts, and nothing follows you to other apps or websites.</li>
+  </ul>
 
   <h2>What stays on your phone</h2>
-  <p>Every app and tool you make, and everything you log or save in them. There is no account, and none of it is sent to us, unless you use something in an app that looks things up or asks the AI (below). On the iPhone app it is kept in the app’s own storage, which is backed up with your phone. <b>Reset the app</b> (under You) removes all of it.</p>
+  <p>Every app you have here, and everything you save in them. We hold no copy, so we cannot bring it back if you delete it or lose the phone. If you back up your phone, the backup can hold them too.</p>
 
-  <h2>What is sent to make your apps</h2>
-  <p>When you ask for an app, or a change to one, what you type and the choices you tap are sent to our server and on to <b>Claude</b>, an AI made by <b>Anthropic</b>, which writes it. For a change, the app as it is now is sent too, but never what you saved in it. Anthropic handles this under its own <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">privacy policy</a>. You are asked before anything is sent the first time.</p>
-  <p>Our server keeps a short record of each request: when it was made, what kind it was, and what it cost, so that the daily limits work. For the quick tool maker it also keeps the words of your wish, so we can see what people want, unless the wish is personal (about health, body, feelings, family or relationships), when the words are not kept. For full apps it keeps none of your words and none of the app, unless you are helping test it (below).</p>
-
-  <h2>If you help test it</h2>
-  <p>When you come back to your library with an app in it, Everything asks whether you will help make it better. If you say yes, Julian can see:</p>
+  <h2>What goes to Claude</h2>
+  <p>Claude is an AI made by Anthropic, a company in the United States. Nothing goes to it before you have said yes. After that, this does:</p>
   <ul>
-    <li><b>What you ask for:</b> what you type or say to make an app, your answers to its questions (in words), and the changes and ideas you ask for.</li>
-    <li><b>The apps made for you:</b> each version of each app, as it was made.</li>
-    <li><b>How you use them:</b> which buttons and controls you tap in your apps, how often and for how long you use them, and how much you save (a count and a size), with the time of each.</li>
-    <li><b>A screen recording</b> of Everything, made with PostHog (stored in the EU). Anything you type into a box is hidden in it. Your apps show as a blank space in it.</li>
+    <li><b>To make an app:</b> what you type, and the answers you tap.</li>
+    <li><b>To change one:</b> what you ask for, and the app as it is now, but not what you saved in it.</li>
+    <li><b>To put one right that breaks as it opens:</b> the app, what you asked for, and what went wrong in it.</li>
+    <li><b>To check it:</b> each app Claude writes or changes is read once more by the same AI before it opens, beside what you asked for, to see that it keeps to our rules.</li>
+    <li><b>When an app asks Claude something for you:</b> your question or photo, and what the app needs to answer it. That can be something you saved there. The coach in a sleep, quit or skincare app sends details you saved, the planner sends that day’s plans, and a flashcard you ask about is sent.</li>
   </ul>
-  <p><b>Never</b> what you put in your apps: your entries, notes, numbers, or the things you type or bring in while an app is being made. Never a wish the AI turned down. This may still include something personal, like what you ask a health app to do, which is why it is only with your yes. It is for 13 and over, and the iPhone app does not ask it at all.</p>
-  <p>It is kept on our server (Supabase) for up to a year, then deleted, and only Julian looks at it, to make Everything better. It is not sold or shared. Stop any time with <b>Stop</b> on the first screen, or under You, where <b>Delete what I sent</b> deletes everything your phone has sent. Saying no changes nothing else: the app works the same.</p>
+  <p>All of it goes through our own server, which adds nothing that says who you are. Anthropic deletes it within 30 days, unless it is flagged for breaking Anthropic’s rules or the law needs it kept longer. It is not used to train Claude. Anthropic’s own <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">privacy policy</a> says more.</p>
+  <p>Please leave out passwords and other people’s private details. In the iPhone app you can take your yes back at any time: You, then AI permission.</p>
 
-  <h2>When your apps look things up or ask the AI</h2>
-  <p>Apps you make can look things up for you: the weather, a food or a barcode, exchange rates, crypto prices, news, a word or a book. Only what the lookup needs is sent (for example a city or a food’s name), through our server, to the public source it comes from: Open-Meteo, Open Food Facts, Frankfurter, CoinGecko, Wikipedia, Hacker News, the Free Dictionary API or Open Library. Live scores and league tables come from ESPN straight to your phone. We keep each answer for a short while, with nothing that says who asked, so the same lookup is not fetched again.</p>
-  <p>Apps can also ask <b>Claude</b>, for example to read a photo of your meal. A photo is only taken or chosen when you tap to do it. It is sent to Claude to be read, under Anthropic’s privacy policy, and we do not keep it; the app may keep a small copy to show you. We record that an app asked, and what it cost, never the question or the photo. Each phone has a daily limit.</p>
+  <h2>Photos</h2>
+  <p>An app only gets a photo that you take or choose for it, each time. If the app has it read, it goes to Claude as above. Our server does not keep it. The app can keep a small copy on your phone.</p>
 
-  <h2>Usage statistics (you can turn these off)</h2>
-  <p>If sharing is on, the app sends which screens and buttons get used, using <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer">PostHog</a>, stored in the EU. Never what you type into your apps. The one exception is a request you type under “Something else” or “Something is missing”, which the screen says goes to us. Screen recordings only happen if you say yes to helping test it, and hide what you type. Turn sharing off on the first screen or under You. In the iPhone app, sharing starts off for anyone under 18.</p>
+  <h2>When an app looks something up</h2>
+  <p>Only what you search for is sent, such as a town or a food. It goes through our server, so these places see our server and not your phone:</p>
+  <ul>
+    <li>Open-Meteo: weather, air and finding a town</li>
+    <li>Open Food Facts: foods and barcodes</li>
+    <li>Frankfurter: exchange rates. CoinGecko: crypto prices</li>
+    <li>Wikipedia, Wikidata and Wikimedia Commons: the news, facts and pictures</li>
+    <li>Hacker News: technology news</li>
+    <li>Free Dictionary API: words. Open Library: books</li>
+  </ul>
+  <p>We keep each answer for a short while, with nothing that says who asked. To see what the leading apps of a kind can do, our server may also search Apple’s App Store with a few words from what you ask for. If you name an app, Claude may search the web for it.</p>
+  <p><b>On the web link only,</b> some look-ups go straight from your phone, so the place asked can see your internet address: live scores and league tables from ESPN and, in tools made by tapping, the weather, news, prices and foods, from the places above.</p>
+
+  <h2>What we count</h2>
+  <p>We count which screens and buttons are used, how long things take and what goes wrong, with <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer">PostHog</a>, which stores it in the EU. With each count it gets the time, the kind of phone and its system, the browser and its version, the screen’s size, the language, and a random name for the phone. We tell it not to work out where you are, and it does not keep your internet address. We never send it what you save.</p>
+  <ul>
+    <li><b>In the iPhone app</b> your words are never in it. It is on for people of 18 and over, off for 13 to 17 until they switch it on, and never on under 13.</li>
+    <li><b>On the web link</b> it is on from the first visit. If you were given a link with a code of your own, the code goes with it, so Julian knows whose it is. A wish you type where the screen says that it goes to us is sent too.</li>
+  </ul>
+  <p>Switch it off under You: Share how I use it.</p>
+
+  <h2>If you help test it, on the web link only</h2>
+  <p>We ask once, when you come back to an app you have made. If you say yes, Julian can see:</p>
+  <ul>
+    <li>what you ask for, your answers, and each version of the apps made for you</li>
+    <li>which buttons you tap in your apps, how often you use them, and how much you save, as a number</li>
+    <li>a recording of your screen in Everything, made with PostHog. What you type is hidden in it, and your apps show as empty boxes.</li>
+  </ul>
+  <p>Never what you save in your apps, and never a wish that was turned down. It is only for people of 13 and over. Our server keeps it for a year, then deletes it. PostHog deletes the recordings after a time of its own. The iPhone app has none of this, and never records your screen.</p>
+
+  <h2>What our server keeps</h2>
+  <ul>
+    <li><b>A line for each request:</b> when, what kind, how big, what it cost and whether it worked, with your phone’s random name and, on the web link, the code in your link, so the daily limits work. Not your words, with one exception on the web link: when you make a tool by tapping and type what you want, the words are kept, unless they are personal.</li>
+    <li><b>How many look-ups</b> each phone makes in a day.</li>
+    <li><b>Reports</b> you send us.</li>
+  </ul>
+  <p>We have not set a day when these are deleted. You can have them deleted at any time.</p>
 
   <h2>Reports</h2>
-  <p>If you use the Report button, the app or tool you report (not what you saved in it), the reason you picked and any words you add are sent to us so we can look at it.</p>
+  <p>When you report an app we get the app as it was made, your reason, any words you add, your phone’s random name and, on the web link, the code in your link. Never what you saved in it. A person reads it.</p>
+
+  <h2>Where you are</h2>
+  <p>The running and golf apps measure distance while they are open, after you say yes. That never leaves your phone. A weather app knows only the town you type.</p>
 
   <h2>Speaking instead of typing</h2>
-  <p>The microphone button uses your phone’s own speech recognition. On an iPhone, Apple may process the sound to turn it into words (in Chrome, Google does). It only listens after you tap it, the screen says when it is listening, and this app keeps no recording.</p>
+  <p>On an iPhone there is no microphone button here: use the one on your keyboard. On other phones and on a computer, the web link has one. Your browser does the listening, so the company that makes the browser may get the sound, to turn it into words. We never get it.</p>
 
-  <h2>Other things we do not collect</h2>
-  <p>No name, email, contacts, location or advertising tracking. A weather app only knows the place you type into it. The app gives your phone a random name so the daily limits can count use; it says nothing about who you are.</p>
+  <h2>Children</h2>
+  <p>Making apps is for people of 13 and over. The iPhone app asks how old you are before anything else, and sends nothing until you have answered. Under 13, it has the ready-made apps only: nothing goes to Claude, nothing is looked up and nothing is counted. The one thing it can send is a report somebody chooses to send.</p>
+  <p>From 13 on, your age group goes to our server with what you ask for, so the right rules are used. It is not kept there, and nobody else gets it. The web link does not ask your age, and is not for under 13s.</p>
 
-  <h2>Ages</h2>
-  <p>The app is for 13 and over. In the iPhone app, under 13s get the ready-made tools only, with no AI and nothing shared. The AI will not make things that could harm you or someone else, and anything it makes can be reported.</p>
-
-  <h2>Your choices</h2>
+  <h2>Deleting it</h2>
   <ul>
-    <li>Turn helping test it, and sharing, on or off under You.</li>
-    <li>Delete everything your phone sent while helping test it, with Delete what I sent under You.</li>
-    <li>Remove everything on your phone with Reset the app.</li>
-    <li>Ask us to delete the server’s record of your requests, or for a copy of it, using the contact below.</li>
+    <li><b>In the iPhone app:</b> You, then Delete my data. It deletes what our server has under your phone’s random name, then every app on the phone. What each request cost stays, with no name on it, and so does a stop on making apps, if we ever put one on your phone. The counts at PostHog stay too, but the phone gets a new random name there, so nothing new is linked to them.</li>
+    <li><b>On the web link:</b> under You, Delete what I sent deletes what helping test it sent to our server, and Reset the app removes every app on the phone.</li>
   </ul>
+  <p>For anything else, or for a copy of what we have, write to us. We hold no name to look for, so please send the link code from the foot of You, or say roughly when you used it. In the UK you can also complain to the Information Commissioner’s Office, at ico.org.uk.</p>
 
   <h2>Who we are</h2>
-  <p>Everything is made by Julian, an independent maker in the UK. For anything on this page, including deleting the server’s record of your requests or getting a copy of it, email <a href="mailto:juliandelorenzo1@gmail.com">juliandelorenzo1@gmail.com</a>. More in <a href="support.html">Help and contact</a>.</p>
-
-  <hr />
-  <p class="muted">Services used: Supabase (our server), Anthropic (the AI), PostHog (usage statistics, if on), GitHub Pages (this website), and Apple (the App Store, and speech recognition if you use it).</p>
+  <p>Everything is made by Julian, in the United Kingdom. Write to <a href="mailto:juliandelorenzo1@gmail.com">juliandelorenzo1@gmail.com</a>. More in <a href="support.html">Help and contact</a>.</p>
+  <p>The companies that work for us: Supabase (our server), Anthropic (Claude), PostHog (counting) and GitHub (this website and the web link, so it sees the internet address of whoever opens them). Apple runs the App Store.</p>
 </main>
 </body>
 </html>

@@ -1,0 +1,35 @@
+{"name":"Army Lists","short":"Points, paint and results","idea":"Build lists to the limit, see what still needs paint, and which ones win.",
+"look":{"seed":"#cf5a35","second":"#b9ac86","page":"#161614","card":"#23221f","ink":"#ebe4d2","mood":"dark","frame":"page","nav":"icons","font":"archivo","weight":"bold","corners":"cut","density":"compact","heads":"rule","rows":"cards","charts":"square"},
+"art":{"banner":{"view":"200 230","at":"right","draw":[
+"path M100 4 l9 20 -9 12 -9 -12 z second","rect 97 24 6 204 #6b6250","rect 34 40 132 7 2 #6b6250","circle 34 43 6 second","circle 166 43 6 second",
+"clip cloth path M44 47 H156 V196 L140 178 L128 204 L112 180 L98 206 L84 178 L70 200 L58 180 L44 192 z",
+"rect 40 40 120 176 #2f2c27 in cloth","rect 40 {212 - 168 * clamp(used0 / lim0, 0, 1)} 120 176 accent in cloth",
+"path M100 74 L122 92 L114 120 L100 130 L86 120 L78 92 z page/.85 in cloth","path M100 84 V122 M88 98 H112 none stroke second 5",
+"path M44 47 H156 V196 L140 178 L128 204 L112 180 L98 206 L84 178 L70 200 L58 180 L44 192 z none stroke #6b6250 2"]}},
+"set":{"usual":"My usual game: num pts 500..3000 step 250 is 2000"},
+"keep":{
+"armies":{"one":"list","many":"lists","icon":"list","has":{"name":"Name of the list: text","faction":"Army: text","limit":"Limit: num pts 500..3000 step 250 quick 1000 1500 2000 is = usual","force":"Units in it: many units","note":"Plan: note? 'What each unit is for'","used":"= sum(force, pts * n)","models":"= sum(force, (size ?? 1) * n)","done":"= sum(force[paint = 'Finished'], (size ?? 1) * n)"},
+"row":["{name}","{faction}, {plural(sum(force, n), 'unit')}{count(mine(games)) ? ', ' : ''}{count(mine(games)) ? won1 + ' won of ' + count(mine(games)) : ''}","{used|0}"],"under":"{faction}, {models} models","page":[
+{"big":"{used|0}","sub":"{abs(limit - used)|0} {used > limit ? 'over the limit of' : 'left of'} {limit|0}","tone":"used > limit ? 'bad' : none","meter":"used / limit"},
+{"buttons":[{"edit":"me","label":"Add or take out units","icon":"add"},{"add":"games","with":{"army":"=me"},"label":"Log a game","icon":"trophy","hot":"no"}]},
+{"list":"force","title":"Units","group":"role","order":["Character","Battleline","Infantry","Mounted","Vehicle","Monster","Transport","Fortification"],"gsum":"{sum(these, pts * n)}","row":["{n > 1 ? n + ' × ' : ''}{name}","{paint}","{pts * n}"],"as":"lines","keep":true,"quiet":true,"empty":"No units in this list yet."},
+{"figures":[["{pct(done, models)}","of it finished"],["{won1}","games won"],["{count(mine(games)[how = 'Lost'])}","lost"]]},
+{"list":"mine(games)","title":"Games","as":"lines"}]},
+"units":{"one":"unit","icon":"person","has":{"name":"Unit: text","role":"What it is: pick Character | Battleline | Infantry | Mounted | Vehicle | Monster | Transport | Fortification","pts":"Points: num 5..1000 step 5","size":"Models: num? 1..40 is 1","paint":"Painting: pick Not started | Undercoat | Base colours | Finished is Not started"},"row":["{name}","{role}{size > 1 ? ', ' + size + ' models' : ''}","{pts}"]},
+"games":{"one":"game","icon":"trophy","has":{"army":"List: of armies","how":"Result: pick Won | Lost | Draw","on":"When: date","against":"Against: text?","us":"My score: num? 0..100","them":"Their score: num? 0..100","note":"What I learned: note?"},"row":["{how}{us ? ' ' + us + ' to ' + them : ''}","{army}{against ? ' against ' + against : ''}","{on}"]}},
+"nums":{"top":"last(armies)","used0":"top.used ?? 0","lim0":"top.limit ?? usual","won1":"count(mine(games)[how = 'Won'])",
+"bodies":"sum(units, size ?? 1)","step1":"paint = 'Finished' ? 1 : paint = 'Base colours' ? 0.6 : paint = 'Undercoat' ? 0.25 : 0"},
+"screens":[
+{"id":"lists","title":"","tab":"Lists","icon":"list","art":"banner",
+"lead":[{"big":"{used0|0}","label":"{top.name}","sub":"{abs(lim0 - used0)|0} {used0 > lim0 ? 'over' : 'left of'} {lim0|0}","tone":"used0 > lim0 ? 'bad' : none","empty":"Start your first list"},
+{"buttons":[{"add":"armies","label":"New list","icon":"add"}]}],
+"blocks":[{"list":"armies","title":"Your lists","bar":"used / limit","add":false,"empty":"Name a list, pick your limit and watch it fill."},{"list":"units","title":"Units you own","if":"count(armies) = 0","first":4,"as":"lines","empty":"Add each one once, with its points, then drop it into any list."},{"list":"games","title":"Games","if":"count(armies) = 0","empty":"Log who won and you learn which list to take."},
+{"say":[{"if":"count(armies) > 0 and used0 < lim0 and count(units[pts <= lim0 - used0]) > 0","words":"{best(units[pts <= lim0 - used0], pts).name} at {best(units[pts <= lim0 - used0], pts).pts} would still fit","icon":"add"}]}]},
+{"id":"units","title":"Units","icon":"person","add":{"add":"units"},"blocks":[
+{"meter":"sum(units, step1 * (size ?? 1)) / bodies","label":"Painted","left":"{sum(units[paint = 'Finished'], size ?? 1)} of {bodies} models finished","right":"{pct(sum(units, step1 * (size ?? 1)), bodies)}","if":"count(units)"},
+{"list":"units","search":"Find a unit","chips":["paint"],"group":"role","bar":"step1","as":"lines","empty":"Add the units you own once, with their points. Then drop them into any list."}]},
+{"id":"games","title":"Games","icon":"trophy","add":{"add":"games"},"blocks":[
+{"figures":[["{count(games)}","played"],["{pct(count(games[how = 'Won']), count(games))}","won"],["{avg(games[us], us - them)|+0}","usual margin"]],"if":"count(games)"},
+{"tops":"games","by":"army","value":"pct(count(these[how = 'Won']), count(these))","title":"How often each list wins","fmt":"0%","plain":true,"empty":"Log a game and your best list shows here."},
+{"list":"games","title":"Every game","as":"lines"}]}],
+"foot":"Points change with each update, so type in the ones your event uses."}

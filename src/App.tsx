@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { LOOK, NATIVE, PREVIEW } from './config';
+import { LOOK, NATIVE, PREVIEW, STORE } from './config';
 import { peekWish, takeWish } from './lib/make';
 import { go, useRoute } from './lib/router';
 import { useStore } from './lib/store';
@@ -10,12 +10,16 @@ import { Builder } from './screens/Builder';
 import { Help } from './screens/Help';
 import { settleHeld } from './lib/keep';
 import { Home, Start } from './screens/Home';
+import { firstScreen } from './lib/first';
 import { Make } from './screens/Make';
+import { Page, isPage } from './screens/Page';
 import { Pay } from './screens/Pay';
 import { payOn } from './lib/plan';
 import { uid } from './lib/util';
 import { shelfOn } from './lib/match';
 import { Ready } from './screens/Ready';
+import { Mine } from './screens/Mine';
+import { Safe } from './screens/Safe';
 import { ToolHost } from './screens/ToolHost';
 import { You } from './screens/You';
 import { AiConsentHost } from './ui/consent';
@@ -31,7 +35,7 @@ export function App() {
   const [p0, p1] = route.parts;
   // Since 21 December it waits until they come back to their library with an app: nothing is asked before they have one.
   // Never in the iPhone app (22 December 2026): nothing there is a test, and nothing records the screen.
-  const askHelp = !NATIVE && !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13' && tools.length > 0 && (!p0 || p0 === 'x');
+  const askHelp = !STORE && !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13' && tools.length > 0 && (!p0 || p0 === 'x');
   // Under 13 there is no AI (22 December 2026). The two pages that ask it for an app are shut, whatever led there (the
   // library's name, an old address, a wish still held): the ready-made apps, or the tools made by tapping, open instead.
   const shut = settings.age === 'u13' && (p0 === 'start' || p0 === 'make');
@@ -41,7 +45,9 @@ export function App() {
     if (shut) shelfOn() ? go('ready', undefined, true) : go('new', { k: uid() }, true);
   }, [shut, settings.age, p0]);
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
-  const name = p0 === 'new' ? (NATIVE ? 'ready' : 'builder') : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && payOn() ? 'pay' : p0 === 'ready' && shelfOn() ? 'ready' : 'home';
+  const name = p0 === 'new' ? (NATIVE ? 'ready' : 'builder') : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && payOn() ? 'pay' : p0 === 'ready' && shelfOn() ? 'ready' : STORE && (p0 === 'mine' || p0 === 'safe') ? p0 : 'home';
+  // Our terms and rules, to read (the App Store version). Before the age question too, whose line about them leads there.
+  const page = STORE && p0 === 'page' && isPage(p1) ? p1 : null;
 
   // What was held before the helping question goes once there is an answer, however it was given (the question, the
   // switch under You, "Delete what I sent", or the maker's own device saying yes by itself): sent after a yes, dropped
@@ -58,12 +64,16 @@ export function App() {
   }, [name, tool?.id, tool?.look.hue, tool?.look.mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    trackScreen(name, { def: tool?.def || null, tools: tools.length });
-  }, [name, tool?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    trackScreen(page ? 'page' : name, { def: tool?.def || null, tools: tools.length });
+  }, [name, page, tool?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="app" id="app">
-      {askAge ? (
+    // In the iPhone app every screen is in Everything's own black and white (useCalmFrame in Journey.tsx), so it is drawn so from
+    // the first one on: put on a moment after, it faded in from another colour at every start (22 December 2026).
+    <div className="app" id="app" data-jn={NATIVE ? '' : undefined}>
+      {page ? (
+        <Page key={page} id={page} />
+      ) : askAge ? (
         <Age />
       ) : shut ? (
         <div className="scr" />
@@ -95,9 +105,13 @@ export function App() {
       ) : name === 'you' ? (
         <You />
       ) : name === 'start' ? (
-        <Start preview />
+        firstScreen() || <Start preview />
       ) : name === 'ready' ? (
         <Ready />
+      ) : name === 'mine' ? (
+        <Mine />
+      ) : name === 'safe' ? (
+        <Safe />
       ) : (
         <Home />
       )}

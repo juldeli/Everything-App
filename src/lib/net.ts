@@ -7,9 +7,9 @@
 // answer phones (live scores and league tables) are read here, on the phone, the way the daily brief already reads them.
 // Before anything first leaves the phone, the person is asked once (consent.ts).
 import { NATIVE, NET_URL } from '../config';
-import { deviceId } from './ai';
 import { agreeToAi, agreeToLook } from './consent';
-import { getSettings, silent, sourceName } from './track';
+import { silent, sourceName } from './track';
+import { who } from './who';
 
 type Json = Record<string, unknown>;
 export type NetResult = { ok: true; data: unknown } | { ok: false; why: string };
@@ -31,7 +31,7 @@ export async function netCall(body: Json, ms = 45000): Promise<NetResult> {
   const timer = setTimeout(() => ctl.abort(), ms);
   try {
     // Sent as plain text, so the browser does not ask the server's permission first: one trip, not two.
-    const r = await fetch(NET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() }), signal: ctl.signal });
+    const r = await fetch(NET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, ...who() }), signal: ctl.signal });
     const j = obj(await r.json().catch(() => null));
     if (j.ok === true) return { ok: true, data: j.data };
     return { ok: false, why: typeof j.why === 'string' ? j.why.slice(0, 30) : 'network' };

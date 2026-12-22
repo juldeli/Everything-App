@@ -11,11 +11,13 @@
 // line, the choice between the paywalls of PayV.tsx, half price, and ending the pretend plan. The screens themselves are in
 // it, for when buying is real; until PAY_LIVE is on, nothing opens them.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LINK, NATIVE, PRIVACY_URL } from '../config';
+import { LINK, NATIVE, PRIVACY_URL, RANK } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import { exampleScreen } from '../lib/example-tops';
-import { peekWish, takeWish } from '../lib/make';
+import { holdWish, peekWish, takeWish } from '../lib/make';
+import { PLACES, rank } from '../lib/rank';
+import { whoIs } from '../lib/ranked';
 import { PERKS, PRICE, type Tier, appsAllowed, buy, editsUsed, endDemo, markFirstSeen, payDemo, restore, usePlan } from '../lib/plan';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -335,10 +337,18 @@ function More() {
 }
 
 /* ---------- after paying ---------- */
+/** An idea by its short name, for a button: "meal planner with a shopping list" is a meal planner. '' when it has none. */
+const shortName = (words: string): string => {
+  const s = words.replace(/ (?:with|for|that) .*$/, '');
+  return s.split(' ').length > 3 || / of /.test(s) ? '' : s;
+};
 function Done() {
   const plan = usePlan();
   const tools = useTools();
-  const [wish] = useState(() => peekWish());
+  // What they had asked for. With the ranker, somebody who had asked for nothing is offered what goes best with their apps.
+  const [asked] = useState(() => peekWish());
+  const [next] = useState(() => (RANK && !asked ? rank(whoIs(tools), PLACES.paid).find((i) => shortName(i.words)) : undefined));
+  const wish = asked || (next ? shortName(next.words) : '');
   const free = plan.tier === 'free';
   useEffect(() => {
     if (free) {
@@ -366,7 +376,7 @@ function Done() {
       <div className="pw-foot">
         {/* Never forced: what they asked for first, then anything else (Julian, slide 13). */}
         {wish && (
-          <button type="button" className="pw-go" onClick={() => (sfx('pick'), go('make', { k: uid() }, true))}>
+          <button type="button" className="pw-go" onClick={() => (next && holdWish(next.words), sfx('pick'), go('make', { k: uid() }, true))}>
             {wishHead(wish) === 'Make your next app' ? 'Make it' : wishHead(wish)}
           </button>
         )}

@@ -11,8 +11,11 @@ Every address outside the app is answered here, and everything sent to one is ke
      only where the screen it was typed on says it goes.
   2. someone under 13, in the iPhone app. Nothing at all may be sent before the age question is answered, and nothing
      after it either. Every way in to asking the AI for an app is tried, and a ready-made app asks for everything an app can.
-  3. someone over 18, in the iPhone app: the check that waited for the age question then goes, the answer itself is never
-     sent, what they type to find an app and keep in it goes nowhere, no code is fetched and nothing is recorded.
+  3. someone over 18, in the iPhone app: the check that waited for the age question then goes, and until they have said yes to
+     the AI question it goes with no name for the phone. Their age goes to nobody but our own server, what they type to find an
+     app and keep in it goes nowhere, no code is fetched and nothing is recorded. A wish goes only after "I agree"; with "AI
+     permission" switched off again nothing goes, whatever an app asks for; and "Delete my data" asks our server, then empties
+     the phone, the name PostHog knew it by included.
   4. someone on the web link with no AI: hard words get the kind message, never a log with that name, and go nowhere.
 Every part fails on the code as it was on 21 December (commit 6db574e): that run is in the report of this work.
 """
@@ -242,6 +245,9 @@ WORDS = {
     'a name changed in the library': ('Brumblecoil', ()),
     'words typed to find an app': ('Vandlecroft', ()),  # the iPhone's list of ready-made apps, searched on the phone
     'something kept in a ready-made app': ('Ombershaw', ()),
+    'a wish in the iPhone app, then Not now': ('Quibblestone', ()),  # "Not now sends nothing."
+    'a wish in the iPhone app, then I agree': ('Harrowmint', (AI,)),  # "To make your app we send what you type"
+    'a question an app asks without their yes': ('Dibblefern', ()),  # "Nothing is sent to Claude."
     'a wish with no AI to read it': ('Wibblethorn', ('the event request',)),  # "This is sent to the people who make the app"
     'words in a report': ('Trundlewax', ('a report',)),  # "This sends the app itself and your words"
 }
@@ -344,7 +350,7 @@ el('age').onclick = () => void host.adult();
 
 def writer(body):
     kind = body.get('kind')
-    if kind == 'check': return '{"ok":true,"safe":true}'  # a finished app is read before it opens: nothing wrong with it
+    if kind == 'check': return '{"ok":true,"safe":true,"passed":true}'  # a finished app is read before it opens: nothing wrong with it
     if kind == 'ask': return ASK
     if kind == 'design': return DESIGN
     if kind == 'code': return CODE
@@ -540,7 +546,7 @@ def no_place(letters, who):
     if said: problems.append(f'{who}: {len(said)} letter(s) to PostHog do not say to leave out where the phone is: {sorted(set(said))[:4]}')
 
 def no_age(letters, who):
-    """"Your answer stays on this phone": not in an event, and not as the answer tapped in a recording."""
+    """Their age group goes to our own server and to nobody else: not in an event, and not as the answer tapped in a recording."""
     for to, text in letters:
         if (to.startswith('the event') or to == 'PostHog') and re.search(r'age_set|"age"|"adult"|"teen"|"u13"', text): problems.append(f'{who}: their age went to {to}: {text[:200]}')
         if to == 'a screen recording' and 'Yes,18orover' in text: problems.append(f'{who}: a recording holds the answers to the age question')
@@ -594,6 +600,21 @@ COVERED_JS = """() => { const out = [];
 
 def gone(wire): return [f'{c["method"]} {c["url"][:90]}' for c in wire.calls]
 
+def say_age(p, answer):
+    """Their answer, and yes to it: a wrong tap can be put right once (22 December 2026)."""
+    p.tap(answer); p.wait(300)
+    if p.page.get_by_role('button', name='Yes, that is right').count(): p.tap('Yes, that is right')
+    p.wait(900)
+
+def named(wire):
+    """What went to our server with a name for this phone in it."""
+    out = []
+    for r in wire.read:
+        if '/functions/v1/' not in r['url'] or r['data'] is None: continue
+        what = opened(r['data'])
+        if isinstance(what, dict) and what.get('device'): out.append(f'{place(r["url"])}: {what.get("kind")}')
+    return out
+
 NUMBERS = ('116 123', '0800 1111')  # Samaritans, Childline
 HARD = ('times I cut myself', 'not eating', 'I want to die')
 
@@ -608,7 +629,7 @@ def child(browser):
     p = Person(page, who)
     if wire.calls: problems.append(f'{who}: sent before the age question was answered: {gone(wire)[:4]}')
     before = len(wire.calls)
-    p.step('say they are under 13', lambda: (p.tap('Under 13'), p.wait(900)))
+    p.step('say they are under 13', lambda: say_age(p, 'Under 13'))
     def shut(way):
         """Whatever leads to a page that asks the AI for an app, the ready-made apps are there instead."""
         if page.locator('.h-start, .mk, .jn').count(): problems.append(f'{who}: {way} opened a page that asks the AI for an app')
@@ -630,7 +651,7 @@ def child(browser):
         """A ready-made app keeps something and asks for everything there is to ask for. It is told nothing, and so are we."""
         frame = open_ready(p, 'todo')
         got = frame.evaluate("""async (w) => { await host.set('words', w); const soon = new Promise((r) => setTimeout(() => r(null), 1200));
-          return Promise.all([host.web('food', { q: w }), host.web('sports', {}), host.ai(w), host.food({ text: w })].map((x) => Promise.race([x, soon]))); }""", W['something kept in a ready-made app'])
+          return Promise.all([host.web?.('food', { q: w }), host.web?.('sports', {}), host.ai?.(w), host.food?.({ text: w })].map((x) => Promise.race([x || null, soon]))); }""", W['something kept in a ready-made app'])
         if any(x is not None for x in got): problems.append(f'{who}: an app was given something from outside: {got}')
         if page.locator('.k-consent, .k-sheet').count(): problems.append(f'{who}: an app that asks for something shows them a question about it: {page.locator(".k-sheet").first.inner_text()[:120]!r}')
         p.go('')
@@ -639,12 +660,20 @@ def child(browser):
     p.step('tap the bar in the library', lambda: (page.locator('.h-foot button').first.click(), p.wait(500), shut('the bar in the library'), p.go('')))
     def you():
         p.go('you'); t = p.text()
-        for x in ('Help test it', 'Share how I use it', 'Delete what I sent'):
+        for x in ('Help test it', 'Share how I use it', 'Delete what I sent', 'AI permission'):
             if x in t: problems.append(f'{who}: "{x}" is offered under You')
-        p.tap('What is real so far')
+        if 'What is real so far' in t: p.tap('What is real so far')
         if 'goes straight to' in p.text(): problems.append(f'{who}: You says their words are sent, and they are not')
-        p.tap('Got it'); p.go('')
+        if 'What is real so far' in t: p.tap('Got it')
+        p.go('')
     p.step('look under You', you)
+    def forget():
+        p.go('you')
+        if not page.locator('.y-row', has_text='Delete my data').count(): return p.go('')  # the code as it was
+        page.locator('.y-row', has_text='Delete my data').click(); p.wait(300)
+        if 'counts' in page.locator('.k-sheet').inner_text(): problems.append(f'{who}: is told of counts that were never made')
+        p.tap('Delete everything'); page.wait_for_selector('.rd-row', timeout=9000); p.wait(500)
+    p.step('delete what is on the phone', forget)
     p.wait(700)
     close(page)
     if len(wire.calls) > before: problems.append(f'{who}: sent after saying they are under 13: {gone(wire)[before:before + 6]}')
@@ -659,8 +688,17 @@ def iphone(browser):
     ctx, page, wire = phone(browser)
     p = Person(page, who)
     if wire.calls: problems.append(f'{who}: sent before the age question was answered: {gone(wire)[:4]}')
-    p.step('say they are over 18', lambda: (p.tap('18 or over'), p.wait(1200)))
+    p.step('say they are over 18', lambda: (say_age(p, '18 or over'), p.wait(300)))
     if not wire.to('/functions/v1/ai'): problems.append(f'{who}: the check whether this phone may use the AI should go once the age question is answered')
+    if named(wire): problems.append(f'{who}: sent with a name for this phone before they said yes to anything: {named(wire)[:3]}')
+    def share():
+        """Where counting waits to be asked (SHARE_FIRST in src/config.ts), nothing is counted until they switch it on."""
+        p.go('you'); sw = page.get_by_role('switch', name='Share how I use it')
+        if sw.get_attribute('aria-checked') == 'false':
+            if wire.to('posthog.com'): problems.append(f'{who}: counted before they switched it on')
+            sw.click(); p.wait(600)
+        p.go('')
+    p.step('share how they use it, if that starts off', share)
     if not page.locator('.h-start').count(): problems.append(f'{who}: they should see the page where an app is asked for: {p.text()[:120]!r}')
     def app():
         p.go('ready'); page.locator('.rd input').fill(W['words typed to find an app']); p.wait(1000); page.locator('.rd input').fill('')
@@ -671,6 +709,52 @@ def iphone(browser):
         if on.count(): on.click(); p.wait(900)
         p.go('start'); p.wait(700); p.go('')
     p.step('switch on helping, if it is offered', help_)
+
+    # The AI question. The iPhone's own words for its two buttons, or the web link's (the code as it was).
+    server = lambda: [f'{place(r["url"])}' for r in wire.read if '/functions/v1/' in r['url'] and b'"kind":"ping"' not in (r['data'] or b'')]
+    def ask(app_id, words):
+        """An open app asks Claude something and looks something up, just after a tap."""
+        n = len(server())
+        frame = open_ready(p, app_id)
+        frame.evaluate("(w) => { void host.ai(w); }", words); p.wait(700)
+        if page.locator('.nk').count(): page.locator('.nk [aria-label="Close"]').click()
+        elif page.locator('.k-sheet').count(): page.keyboard.press('Escape')
+        p.wait(300)
+        frame.evaluate("(w) => { void host.web('food', { q: w }); }", words); p.wait(700)
+        if page.locator('.k-sheet').count(): page.keyboard.press('Escape')
+        p.wait(200); p.go('')
+        if len(server()) > n: problems.append(f'{who}: an app without their yes sent something to {server()[n:]}')
+    p.step('have an app ask Claude before any yes', lambda: ask('todo', W['a question an app asks without their yes']))
+    def wish(words, answer):
+        p.go('start'); page.locator('.h-start .h-box').fill('a diary of my ' + words); p.wait(150); page.locator('.h-start .h-send').first.click()
+        page.wait_for_selector('.k-consent'); page.locator('.k-consent button', has_text=re.compile(answer)).first.click(); p.wait(900)
+    p.step('say Not now to sending a wish', lambda: (wish(W['a wish in the iPhone app, then Not now'], '^Not now$'), p.go('')))
+    if named(wire) or [x for x in server() if x != 'a report']: problems.append(f'{who}: before any yes our server was sent {sorted(set(named(wire) + server()))[:4]}')
+    p.step('agree, and send another', lambda: (wish(W['a wish in the iPhone app, then I agree'], '^(I agree|Agree and carry on)$'), page.wait_for_selector('.jn-look:not(.jn-ghost)'), p.go('')))
+    if not any('the app writer' in x for x in named(wire)): problems.append(f'{who}: after the yes the wish should go with the random name our server counts by, and did not: {named(wire)[:3]}')
+    def off():
+        p.go('you'); sw = page.get_by_role('switch', name='AI permission')
+        if not sw.count(): return problems.append(f'{who}: there is no way to take the yes back')
+        sw.click(); p.wait(300)
+        ask('todo', W['a question an app asks without their yes'])
+    p.step('take the yes back', off)
+
+    # Everything deleted, on our server and here. What is counted after it is under a new random name.
+    def people():
+        """The random names in what PostHog has been sent, in order."""
+        return [m for r in wire.read if 'posthog.com' in r['url'] and r['data'] for m in re.findall(r'"(?:\$?distinct_id)": "([^"]+)"', json.dumps(opened(r['data'])))]
+    def forget():
+        p.go('you'); page.locator('.y-row', has_text='Delete my data').click(); p.wait(3500)  # PostHog sends what it has every three seconds
+        n = len(server()); before = people()
+        p.tap('Delete everything'); page.wait_for_selector('.h-start, .rd-row', timeout=9000)
+        p.go('ready'); p.wait(4500)
+        if server()[n:n + 1] != ['the helping records']: problems.append(f'{who}: "Delete my data" asked our server for {server()[n:]}')
+        after = people()[len(before):]
+        if not before or not after: problems.append(f'{who}: nothing was counted before or after everything was deleted ({len(before)}, {len(after)}), so this proves nothing')
+        # What was on its way as the page closed may still carry the old name; nothing after a new one may.
+        while after and after[0] in before: after.pop(0)
+        if not after or set(after) & set(before): problems.append(f'{who}: PostHog still knows this phone by the name it had before everything was deleted')
+    p.step('delete everything', forget)
     close(page)
     letters = wire.letters()
     ctx.close()
@@ -678,6 +762,7 @@ def iphone(browser):
     no_age(letters, who)
     no_place(letters, who)
     nothing_fetched(wire, who)
+    if not any(to == AI and W['a wish in the iPhone app, then I agree'] in t for to, t in letters): problems.append(f'{who}: the wish they agreed to send did not reach the app writer')
     # The iPhone app records nothing, and has nothing in it that could (Apple's rule 2.5.14).
     films = [t for to, t in letters if to == 'a screen recording']
     if films: problems.append(f'{who}: a screen recording started')

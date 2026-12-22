@@ -1,0 +1,58 @@
+{"name":"Dinners","short":"The week, then the shopping","idea":"Seven dinners, one shopping list by aisle, and a note of what gets eaten.",
+"look":{"seed":"#1f6b45","second":"#c23a22","page":"#ffffff","card":"#fdf1ee","ink":"#2a1712","band":"#c23a22","bandink":"#ffffff","mood":"light","frame":"band","edge":"scallop","pattern":"gingham","nav":"float","font":"sourceserif","weight":"bold","corners":"round","density":"regular","heads":"big","rows":"lines","charts":"soft"},
+"art":{"pot":{"view":"170 150","at":"right","draw":["path M64 34 q-9 -11 0 -21 none stroke white/.7 5 bob if {tonight}","path M86 28 q-9 -11 0 -21 none stroke white/.7 5 bob if {tonight}","path M108 34 q-9 -11 0 -21 none stroke white/.7 5 bob if {tonight}",
+"path M26 74 Q86 34 146 74 z white move 0 {tonight ? -5 : 0}","circle 86 48 8 white move 0 {tonight ? -5 : 0}","rect 20 80 132 60 16 white","rect 4 92 22 11 5 white","rect 146 92 22 11 5 white","rect 20 98 132 7 0 band/.3"]}},
+"set":{"who":"Who is the fussy one: text","budget":"Food shop for the week: money 10..400 step 5 is 90","shopday":"Shopping day: pick Friday | Saturday | Sunday | Monday is Sunday"},
+"ask":{"title":"Two things first","rows":["who","budget"],"button":"Plan the week"},
+"keep":{
+"dinners":{"one":"dinner","icon":"fork","from":"ideas","has":{"name":"Dinner: text","mins":"Takes: mins? 5..240 step 5 quick 20 30 45 60","cost":"Costs about: money? 0..60","fussy":"Does the fussy one eat it: pick? Yes | Some of it | No","needs":"What it needs: lines? 'One thing on each line'","note":"Notes: note?"},"row":["{name}","{mins}{mins and cost ? ', ' : ''}{cost}{times ? ', had ' + plural(times, 'time') : ''}","{fussy = 'Yes' ? 'Eats it' : fussy = 'No' ? 'Won\\'t' : fussy}"]},
+"plan":{"one":"dinner","many":"dinners planned","ahead":true,"has":{"on":"Day: date","meal":"Dinner: of dinners"},"row":["{meal}","{meal.mins}{meal.fussy = 'No' ? ' · plan something for ' + (who ?? 'the fussy one') : ''}","{meal.cost}"]},
+"shop":{"one":"thing","many":"things","has":{"what":"What: text","for1":"For: text?","got":"In the trolley: yes"},"row":["{what}","{for1}"]},
+"shops":{"one":"shop","has":{"spent":"Spent: money","on":"When: date","where":"Where: text? is last"},"row":["{where ?? 'Food shop'}","{on}","{spent}"]}},
+"lists":{
+"ideas":{"cols":["name","mins","cost","needs"],"one":"idea","row":["{name}","{mins|hm}, about {cost|£}"],"rows":[
+"Spaghetti bolognese|40|6|500g beef mince; 1 onion; 2 carrots; 2 tins tomatoes; 400g spaghetti; Cheddar",
+"Fish fingers, chips and peas|25|5|12 fish fingers; Oven chips; Frozen peas",
+"Chicken fajitas|30|8|4 chicken breasts; 2 peppers; 1 onion; 8 tortilla wraps; Soured cream; Cheddar",
+"Sausage and mash|35|6|8 sausages; 1kg potatoes; Frozen peas; Gravy granules; Milk",
+"Jacket potatoes and beans|60|4|4 baking potatoes; 2 tins baked beans; Cheddar; Salad leaves",
+"Roast chicken|90|10|1 whole chicken; 1kg potatoes; 2 carrots; 1 broccoli; Gravy granules",
+"Macaroni cheese|35|4|350g macaroni; Cheddar; Milk; Butter; Plain flour; 1 broccoli",
+"Veggie chilli|40|5|2 tins kidney beans; 2 tins tomatoes; 1 onion; 2 peppers; 300g rice; Chilli powder",
+"Salmon traybake|35|11|4 salmon fillets; 500g new potatoes; Green beans; 1 lemon",
+"Egg fried rice|20|3|4 eggs; 300g rice; Frozen peas; Spring onions; Soy sauce",
+"Cottage pie|60|7|500g beef mince; 1kg potatoes; 1 onion; 2 carrots; Frozen peas; Stock cubes",
+"Pizza and salad|20|6|2 pizzas; 1 cucumber; Tomatoes; Salad leaves",
+"Lentil curry|40|4|300g red lentils; 1 tin coconut milk; 1 onion; Curry paste; 300g rice; Spinach",
+"Toad in the hole|50|6|8 sausages; 4 eggs; Milk; Plain flour; Frozen peas; Gravy granules",
+"Tuna pasta bake|40|5|2 tins tuna; 350g pasta; 1 tin sweetcorn; Cheddar; Milk",
+"Chicken noodle stir fry|20|7|4 chicken breasts; Egg noodles; 2 peppers; Spring onions; Soy sauce"]},
+"aisles":{"cols":["name"],"rows":{
+"Fruit and veg":"onion, spring onion, carrot, potato, pepper, broccoli, salad, cucumber, tomato, lemon, lime, green bean, spinach, garlic, ginger, mushroom, courgette, apple, banana, grape, orange, pear, lettuce, avocado, leek, parsnip, cabbage, strawberry, blueberry, celery, sweet potato, cauliflower",
+"Meat and fish":"mince, sausage, chicken, bacon, ham, salmon, cod, prawn, lamb, pork, turkey, beef, steak",
+"Dairy and eggs":"milk, butter, cheddar, cheese, egg, yoghurt, soured cream, cream, parmesan, mozzarella",
+"Bread":"bread, roll, wrap, pitta, bagel, naan, crumpet, bun",
+"Frozen":"fish finger, oven chips, frozen peas, pizza, ice cream",
+"Tins and dry food":"tins tomato, tin tomato, tins kidney bean, tins baked bean, baked bean, tin coconut milk, tins tuna, tin sweetcorn, spaghetti, pasta, macaroni, egg noodle, noodle, rice, lentil, plain flour, flour, sugar, stock cube, gravy granules, curry paste, chilli powder, soy sauce, oil, cereal, oats, honey, jam, ketchup, crisps, biscuit",
+"House":"toilet roll, kitchen roll, washing up liquid, bin bag, washing powder, shampoo, toothpaste, foil"}}},
+"nums":{
+"times":"count(mine(plan)[on <= today])","tonight":"last(plan[on = today]).meal",
+"next7":"on >= today and on < today + 7","cost7":"sum(plan[next7], meal.cost)",
+"score":"(fussy = 'Yes' ? 4 : fussy = 'No' ? 0 : 2) + min(times ? ago(last(mine(plan)[on <= today]).on) / 7 : 3, 5)",
+"left1":"count(shop[not got])"},
+"screens":[
+{"id":"week","title":"","tab":"Week","icon":"calendar","art":"pot",
+"lead":[{"big":"{tonight}","label":"Tonight","sub":"{tonight.mins ? tonight.mins : none|hm}{tonight.mins ? ' from start to table' : ''}","empty":"Nothing planned for tonight"}],
+"blocks":[{"days":"plan","by":"meal","score":"score","empty":"Pick a dinner"},
+{"meter":"cost7 / budget","title":"The next seven days","left":"about {cost7}","right":"{budget} to spend","tone":"cost7 > budget ? 'bad' : 'good'","if":"cost7 > 0"},
+{"buttons":[{"gather":{"from":"plan[next7]","of":"meal","lines":"needs","to":"shop","by":"for1","done":"got","none":"Plan a dinner first"},"label":"Make the shopping list","icon":"cart"}]}]},
+{"id":"shop","title":"Shopping","under":"{left1 ? plural(left1, 'thing') + ' to get' : 'All in the trolley'}","icon":"cart","add":{"add":"shop"},"blocks":[
+{"list":"shop[not got]","group":"group(what, aisles)","order":["Fruit and veg","Meat and fish","Dairy and eggs","Bread","Frozen","Tins and dry food","House"],"tick":"got","add":false,"empty":"Plan the week, then tap Make the shopping list."},
+{"list":"shop[got]","title":"In the trolley","tick":"got","quiet":true,"first":4,"if":"count(shop[got])"},
+{"buttons":[{"add":"shops","label":"Log what it came to","icon":"receipt"}],"if":"count(shop[got])"}]},
+{"id":"all","title":"Our dinners","tab":"Dinners","icon":"book","add":{"add":"dinners"},"blocks":[
+{"list":"dinners","search":"Dinner or ingredient","chips":[["Gets eaten","fussy = 'Yes'"],["Quick","mins <= 30"],["Under £5","cost < 5"]],"sort":"-score","empty":"Add one of ours in a tap, or type your own."}]},
+{"id":"money","title":"Money","tab":"Money","icon":"wallet","blocks":[
+{"chart":"sum(shops[week], spent)","over":"8 weeks","goal":"budget","limit":true,"title":"Each week against {budget}","empty":"Log what a shop came to and it shows here."},
+{"figures":[["{avg(shops, spent)|£}","a usual shop"],["{sum(shops[month], spent)|£}","this month"],["{min(dinners, cost)|£}","cheapest dinner"]]},
+{"list":"shops","title":"Every shop","group":"month","gsum":"{sum(these, spent)|£}"}]}]}

@@ -1,0 +1,1100 @@
+"""The iPhone app must feel like an iPhone app (22 December 2026, the Apple approval order). Its pages are built as they are for
+the phone and opened in Chrome and in WebKit, the iPhone's own engine, with the phone itself stood in for: every plug-in call is
+written down, and the keyboard, the clock and a stop in the network are sent as the phone would send them.
+
+  VITE_NATIVE=1 npx vite build --outDir /tmp/native-dist      the iPhone app's pages
+  npx vite build --outDir /tmp/web-dist                       the web link's, for what must NOT have changed there (WEB=...)
+  python3 tests/native.py [--engine=webkit] [--size=402x874] [--only=font,swipe]      (DIST=..., PORT=... to change them)
+
+What it cannot show, because nothing here is an iPhone: what a phone does with what it is told (the buzz itself, the colour of
+the clock, the grey bar, the screen staying on), and how much room it says it keeps at its edges.
+
+Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
+import functools, http.server, json, os, pathlib, re, sys, threading, time
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DIST = pathlib.Path(os.environ.get('DIST', '/tmp/native-dist'))
+WEB = pathlib.Path(os.environ.get('WEB', '/tmp/web-dist'))
+PORT = int(os.environ.get('PORT', '8841'))
+said = lambda flag, usual: next((a.split('=', 1)[1].split(',') for a in sys.argv if a.startswith(f'--{flag}=')), usual)
+ENGINES = said('engine', ['chromium', 'webkit'])
+SIZES = [tuple(map(int, s.split('x'))) for s in said('size', ['375x667', '402x874'])]
+ONLY = said('only', None)
+SHOTS = os.environ.get('SHOTS')
+SITE = f'http://127.0.0.1:{PORT}/index.html'
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    """As the iPhone app's own file server: no header saying anyone may have a file, which is what a sealed frame's font needs."""
+    def log_message(self, *a): pass
+
+    def translate_path(self, path):
+        # the web link's build, for what must not have changed there, beside the phone's
+        if path.startswith('/web/'):
+            return super().translate_path(path[4:]).replace(str(DIST), str(WEB), 1)
+        return super().translate_path(path)
+
+
+# The phone, stood in for: the same way in that Capacitor's own script gives a page, with every call written down. What is kept
+# in files lasts through a reload, as it does on a phone.
+PHONE = r"""(() => {
+  if (window !== top) return;
+  const calls = window.__calls = [], subs = {}, F = '__files';
+  const all = () => JSON.parse(localStorage.getItem(F) || '{}'), put = (o) => localStorage.setItem(F, JSON.stringify(o));
+  window.__errs = [];
+  addEventListener('error', (e) => __errs.push(String(e.message)));
+  addEventListener('unhandledrejection', (e) => __errs.push('promise: ' + String((e.reason && e.reason.message) || e.reason)));
+  let reading = 0; window.__together = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const does = {
+    'Filesystem.readdir': () => ({ files: Object.keys(all()).map((n) => ({ name: n, type: 'file', size: 1 })) }),
+    'Filesystem.readFile': async (o) => { window.__together = Math.max(window.__together, ++reading); await wait(4); reading--; const n = o.path.split('/').pop(), a = all(); if (!(n in a)) throw new Error('no file'); return { data: a[n] }; },
+    'Filesystem.writeFile': (o) => { const a = all(); a[o.path.split('/').pop()] = o.data; put(a); return { uri: o.path }; },
+    'Filesystem.deleteFile': (o) => { const a = all(); delete a[o.path.split('/').pop()]; put(a); return {}; },
+    'LocalNotifications.checkPermissions': () => ({ display: window.__may === false ? 'denied' : 'granted' }),
+    'LocalNotifications.requestPermissions': () => ({ display: window.__may === false ? 'denied' : 'granted' }),
+    'LocalNotifications.getPending': () => ({ notifications: [] }),
+    'EverythingAllows.camera': () => ({ off: window.__may === false }),
+  };
+  const P = (name, methods) => ({ name, methods: [...methods.split(' ').map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'removeAllListeners', rtype: 'promise' }] });
+  const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
+  window.Capacitor = {
+    PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake placeStart placeStop'), P('EverythingAllows', 'camera')],
+    nativePromise: run,
+    nativeCallback: async (plugin, method, o, cb) => {
+      calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);
+      if (method === 'addListener') (subs[plugin + '.' + o.eventName] = subs[plugin + '.' + o.eventName] || []).push(cb);
+      return 'cb' + calls.length;
+    },
+  };
+  Object.defineProperty(window, 'webkit', { configurable: true, value: { messageHandlers: { bridge: { postMessage() {} } } } });
+  window.__fire = (what, d) => (subs[what] || []).forEach((f) => f(d));
+  window.__online = true;
+  Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => window.__online });
+  window.__hidden = false;
+  Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__hidden });
+  Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (window.__hidden ? 'hidden' : 'visible') });
+  addEventListener('pagehide', () => (window.__hidden = true), true); // a page being left is hidden, as on a phone: the guard (lib/guard.ts) goes by it
+  window.__put = (away) => { window.__hidden = away; document.dispatchEvent(new Event('visibilitychange')); };
+  // Our server takes its time, as it does: long enough for the screen to show that it is being waited for.
+  const real = window.fetch; window.fetch = async (u, o) => { if (/\/v1\/make/.test(String(u))) await wait(700); return real(u, o); };
+  window.__tones = 0;
+  const O = window.AudioContext && AudioContext.prototype.createOscillator; if (O) AudioContext.prototype.createOscillator = function () { window.__tones++; return O.call(this); };
+})()"""
+
+STORE = """async (jobs) => {
+  const db = await new Promise((res, rej) => { const q = indexedDB.open('keyval-store'); q.onupgradeneeded = () => q.result.createObjectStore('keyval'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const out = {};
+  for (const [k, v] of jobs) {
+    if (v === undefined || v === null) out[k] = await new Promise((res, rej) => { const q = db.transaction('keyval').objectStore('keyval').get(k); q.onsuccess = () => res(q.result === undefined ? null : q.result); q.onerror = () => rej(q.error); });
+    else await new Promise((res, rej) => { const t = db.transaction('keyval', 'readwrite'); t.objectStore('keyval').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+  }
+  return out;
+}"""
+
+# Their yes to the AI and to the terms, under every name it has been kept, so that no question stands in front of what is looked at.
+TERMS = ROOT / 'src/lib/terms.ts'
+YES = [['ai-ok-2', True], ['ai-ok-3', True]] + ([['terms-ok', {'v': re.search(r"TERMS_VERSION = '([^']+)'", TERMS.read_text()).group(1), 'at': 1}]] if TERMS.exists() else [])
+
+# A finger, where nothing can put a real one on the glass: Chrome takes real touches, WebKit is handed the same events.
+FINGER = """([kind, x, y, sel]) => { const t = window.__on || document.elementFromPoint(x, y) || document.body;
+  const p = [{ identifier: 1, target: t, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y }], e = new Event(kind, { bubbles: true, cancelable: true });
+  Object.defineProperty(e, 'touches', { value: kind === 'touchend' ? [] : p }); Object.defineProperty(e, 'changedTouches', { value: p }); Object.defineProperty(e, 'targetTouches', { value: kind === 'touchend' ? [] : p });
+  window.__on = kind === 'touchend' ? null : t; t.dispatchEvent(e); }"""
+
+
+def app(body, script='', name='Test App', head='', style='padding:20px;background:#fff;color:#111'):
+    return f'<!doctype html><!-- NAME: {name} IDEA: For a test. PALETTE: #ffffff, #0a7d4b, #111111 --><html lang="en"><head><meta charset="utf-8"><title>{name}</title>{head}</head><body style="font:17px var(--font, system-ui);margin:0;{style}">{body}<p>Padding so the page is long enough to count as a whole app. Nothing here matters to the test at all, it only has to be there.</p><script>{script}</script></body></html>'
+
+
+def tool(id, name, mode='auto'):
+    return {'v': 1, 'id': id, 'def': 'app', 'name': name, 'look': {'hue': 'leaf', 'mode': mode, 'emoji': '✨', 'shape': 1}, 'made': int(time.time() * 1000), 'a': {}, 'o': {}, 'cfg': {'kind': 'app', 'wish': 'a test app'}}
+
+
+def model(name):
+    return (ROOT / 'kit' / 'models' / (name + '.html')).read_text()
+
+
+class Phone:
+    """One phone with the app on it. `server` answers for ours: (which, body) -> a dict, text, or None for no answer at all."""
+    def __init__(self, browser, engine, size, server=None, dark=False, site=SITE, phone=True):
+        self.engine, self.size, self.site = engine, size, site
+        self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=True, color_scheme='dark' if dark else 'light', service_workers='block', **({'is_mobile': True, 'device_scale_factor': 2} if engine == 'chromium' else {}))
+        if phone:
+            self.ctx.add_init_script(PHONE)
+        self.sent, self.strangers, self.held = [], [], []
+        self.server = server
+        self.ctx.route('**/*', self.answer)
+        self.page = self.ctx.new_page()
+        self.cdp = self.ctx.new_cdp_session(self.page) if engine == 'chromium' else None
+
+    def answer(self, route):
+        u = route.request.url
+        if u.startswith(self.site.rsplit('/', 1)[0] + '/') or u.startswith(('data:', 'blob:')):
+            return route.continue_()
+        if '/functions/v1/' not in u:
+            self.strangers.append(u)
+            return route.abort()
+        which = u.rsplit('/', 1)[1].split('?')[0]
+        try:
+            b = json.loads(route.request.post_data or '{}')
+        except Exception:
+            b = {}
+        self.sent.append((which, b))
+        r = self.server(which, b) if self.server else ({'ok': True, 'key': True, 'ai': True} if which == 'ai' else {'ok': True})
+        if r is None:
+            return route.abort()
+        if r is ...:
+            return self.held.append(route)  # never answered: the screen that waits for it stays
+        try:
+            route.fulfill(status=200, content_type='text/plain' if isinstance(r, str) else 'application/json', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}, body=r if isinstance(r, str) else json.dumps(r))
+        except Exception:
+            pass  # the page had gone, or had given up on it
+
+    def plant(self, items=(), more=(), settings=None, hash=''):
+        """A library of these apps, put straight into the phone's storage (and its files, which the iPhone app reads first), as if
+        they had been made here. Done from a page that does not run the app, so nothing is saved over it."""
+        self.page.goto(self.site.replace('index.html', 'privacy.html'))
+        ok(self.page.evaluate("!!(window.Capacitor && window.Capacitor.PluginHeaders)"), 'the phone is not stood in for: the script that does it did not run')
+        jobs = [['settings', {'invite': 'app-ios', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult', **(settings or {})}], *YES, ['ai-last', {'code': 'app-ios', 'ok': True}]]
+        if items:
+            jobs.append(['tools', [t if isinstance(t, dict) else tool(t[0], t[1]) for t in items]])
+        jobs += [['app:' + t[0], t[2]] for t in items if not isinstance(t, dict)] + list(more)
+        self.page.evaluate(STORE, jobs)
+        self.page.evaluate("(jobs) => localStorage.setItem('__files', JSON.stringify(Object.fromEntries(jobs.map(([k, v]) => [encodeURIComponent(k) + '.json', JSON.stringify(v)]))))", jobs)
+        self.page.goto(self.site + '#/' + hash)
+        self.page.wait_for_selector('.scr', timeout=15000)
+        self.wait(500)
+        return self
+
+    def read(self, key):
+        return self.page.evaluate(STORE, [[key, None]])[key]
+
+    def calls(self, what=''):
+        return [c for c in self.page.evaluate('window.__calls || []') if c[0].startswith(what)]
+
+    def style(self):
+        """What the clock was last told: DARK is white, for over something dark."""
+        got = self.calls('SystemBars.setStyle')
+        return got[-1][1].get('style') if got else None
+
+    def wait(self, ms=400):
+        self.page.wait_for_timeout(ms)
+
+    def go(self, hash):
+        self.page.evaluate("(h) => { location.hash = '#/' + h }", hash)
+        self.wait(600)
+
+    def hash(self):
+        return self.page.evaluate("location.hash.replace(/^#\\/?/, '')")
+
+    def enter(self, id):
+        self.go('t/' + id)
+        self.page.wait_for_selector('.ap-frame', timeout=15000)
+        self.wait(900)
+        return self.inner()
+
+    def inner(self):
+        for _ in range(40):
+            for f in list(self.page.frames):
+                try:
+                    if f.parent_frame == self.page.main_frame and 'ap-frame' in (f.frame_element().get_attribute('class') or ''):
+                        return f
+                except Exception:
+                    continue
+            self.wait(100)
+        raise AssertionError('no app is open')
+
+    def keyboard(self, h):
+        self.page.evaluate("(h) => h ? __fire('Keyboard.keyboardWillShow', { keyboardHeight: h }) : __fire('Keyboard.keyboardWillHide')", h)
+        try:  # the page moves with it: a quarter of a second on a phone, longer on a busy machine
+            self.page.wait_for_function("(h) => Math.abs(document.getElementById('app').getBoundingClientRect().bottom - (innerHeight - h)) < 1", arg=h, timeout=5000)
+        except Exception:
+            pass  # said by the test that looks
+        self.wait(450)
+
+    def drag(self, x0, y0, x1, y1, ms=220, frame=None):
+        """A finger across the glass, in the page's own points."""
+        n = 8
+        at = [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n + 1)]
+        if self.cdp:
+            self.cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y0}]})
+            for x, y in at[1:]:
+                time.sleep(ms / n / 1000)
+                self.cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y}]})
+            self.cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        else:
+            on, dx, dy = self.page, 0, 0
+            if frame:
+                b = frame.frame_element().bounding_box()
+                on, dx, dy = frame, b['x'], b['y']
+            on.evaluate(FINGER, ['touchstart', x0 - dx, y0 - dy, ''])
+            for x, y in at[1:]:
+                time.sleep(ms / n / 1000)
+                on.evaluate(FINGER, ['touchmove', x - dx, y - dy, ''])
+            try:
+                on.evaluate(FINGER, ['touchend', x1 - dx, y1 - dy, ''])
+            except Exception as e:
+                if 'detached' not in str(e) and 'destroyed' not in str(e) and 'closed' not in str(e):
+                    raise  # the app was closed by it, which is the point
+        self.wait(650)
+
+    def swipe(self, frame=None, y=None, far=None):
+        """In from the left edge, as a thumb does it."""
+        W, H = self.size
+        self.drag(6, y or H * 0.55, far or W * 0.6, (y or H * 0.55) + 6, frame=frame)
+
+    def shot(self, name):
+        if SHOTS:
+            self.page.screenshot(path=f'{SHOTS}/{name}-{self.engine}-{self.size[0]}.png')
+
+
+def ok(cond, why):
+    assert cond, why
+
+
+# ---------- the tests: one for each thing on the list ----------
+
+def t_messages(b, e, s):
+    """12, 14, 15, 6: a buzz goes out of an app; the keyboard, a tap on the clock and larger text go in."""
+    w = Phone(b, e, s).plant([('aiapp1', 'Words', app('<div id="list" style="height:300px;overflow-y:auto">' + '<p>line</p>' * 60 + '</div><input id="box">', "window.__sized = 0; addEventListener('resize', () => __sized++)", 'Words', style='padding:0 20px'))])
+    f = w.enter('aiapp1')
+    # A buzz: firm from 12 up, light under it, the longest of a pattern, and none for the 1 some pages wake the phone with.
+    n = len(w.calls('Haptics'))
+    for p, want in (('8', 'LIGHT'), ('12', 'MEDIUM'), ('[20, 40, 20]', 'MEDIUM'), ('[0, 30, 6]', 'LIGHT'), ('1', None), ('0', None), ('[]', None)):
+        ok(f.evaluate(f'navigator.vibrate({p})') is True, 'navigator.vibrate should say yes')
+        w.wait(90)
+        got = [c[1].get('style') for c in w.calls('Haptics')[n:]]
+        ok(got == ([want] if want else []), f'vibrate({p}) reached the phone as {got}, not {want}')
+        n += len(got)
+    f.evaluate('for (let i = 0; i < 30; i++) navigator.vibrate(10)')
+    w.wait(200)
+    ok(len(w.calls('Haptics')) - n == 1, f"thirty buzzes at once should be one, not {len(w.calls('Haptics')) - n}")
+    # The keyboard: the page knows, and the foot of the screen is no longer the phone's.
+    ok(not f.evaluate("document.documentElement.classList.contains('kb')"), 'the keyboard is not up yet')
+    w.keyboard(300)
+    ok(f.evaluate("document.documentElement.classList.contains('kb') && document.documentElement.style.getPropertyValue('--foot') === '0px'"), 'the app was not told the keyboard is up')
+    w.keyboard(0)
+    ok(not f.evaluate("document.documentElement.classList.contains('kb')"), 'the app was not told the keyboard has gone')
+    # The clock.
+    f.evaluate("document.getElementById('list').style.height = innerHeight + 'px'; document.getElementById('list').scrollTop = 900")
+    w.page.evaluate("window.dispatchEvent(new Event('statusTap'))")
+    w.wait(900)
+    ok(f.evaluate("document.getElementById('list').scrollTop") == 0, 'a tap on the clock did not take the list in the app to its top')
+    # Larger text, and the page told to measure itself again.
+    was = f.evaluate('__sized')
+    w.page.evaluate("document.querySelector('.ap-frame').contentWindow.postMessage({ __host: 1, op: 'size', v: 115 }, '*')")
+    w.wait(200)
+    ok(f.evaluate("document.body.style.getPropertyValue('-webkit-text-size-adjust') + ' ' + document.body.style.getPropertyPriority('-webkit-text-size-adjust')") in ('115% important', ' '), 'the app did not take the larger text')
+    ok(f.evaluate('__sized') > was, 'the app was not told to measure itself again')
+    # Only our page is listened to, never the app itself or a page inside it.
+    f.evaluate("window.postMessage({ __host: 1, op: 'kb', v: true }, '*')")
+    w.wait(150)
+    ok(not f.evaluate("document.documentElement.classList.contains('kb')"), 'an app took its own word for the keyboard')
+    return w
+
+
+def t_font(b, e, s):
+    """17: a picked font shows inside a sealed app, though the server gives no leave for it."""
+    page = app('<h1 id="h" style="font-family:var(--display)">Hamburgefonstiv 0123</h1>', '', 'Fonts')
+    w = Phone(b, e, s).plant([('fonted', 'Fonts', page)], [['app-font:fonted', 'departure']])
+    f = w.enter('fonted')
+    w.wait(400)
+    got = f.evaluate("document.fonts.ready.then(() => [...document.fonts].map((x) => x.family.replace(/['\"]/g, '') + ' ' + x.status))")
+    ok('ea-departure loaded' in got, f'the picked font did not load in the app: {got}')
+    wide = f.evaluate("""() => { const h = document.getElementById('h'), m = (ff) => { const s = document.createElement('span'); s.style.cssText = 'position:absolute;white-space:nowrap;font-size:40px;font-family:' + ff; s.textContent = h.textContent; document.body.append(s); const w = s.offsetWidth; s.remove(); return w; }; return [m("'ea-departure',monospace"), m('monospace'), m('var(--display)')]; }""")
+    ok(wide[0] != wide[1] and wide[2] == wide[0], f'the words are not drawn in it: {wide}')
+    ok(w.page.evaluate("document.querySelector('.ap-frame').srcdoc.includes('font-src data:;')"), 'the app may load a font from somewhere')
+    ok(f.evaluate("window.host.get('x').then(() => performance.timeOrigin)") == f.evaluate('performance.timeOrigin'), 'the app started again')
+    return w
+
+
+def t_insets(b, e, s):
+    """1: the room at the phone's edges is counted once. No page here has any, so the frame's own page is read for it, and in
+    Chrome the phone's room is put on."""
+    w = Phone(b, e, s)
+    if w.cdp:
+        w.cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 59, 'topMax': 59, 'bottom': 34, 'bottomMax': 34, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
+    old = app('<div id="t" style="padding-top:max(10px, env(safe-area-inset-top, var(--x)));padding-bottom:calc(8px + env( safe-area-inset-bottom , max(4px, 1vh)))">A</div>', "document.body.dataset.js = 'env(safe-area-inset-left)'", 'Old')
+    w.plant([('oldapp', 'Old', old), ('kitapp', 'Water', model('water'))])
+    peek = w.page.locator('.h-peek-frame').first.get_attribute('srcdoc')
+    ok('safe-area-inset' not in peek, "a picture in the library still leaves room for the phone's edges")
+    f = w.enter('oldapp')
+    doc = w.page.locator('.ap-frame').get_attribute('srcdoc')
+    ok('safe-area-inset' not in doc, 'an app still asks the phone for the room at its edges')
+    want = 34 if w.cdp else 0
+    ok(f.evaluate("getComputedStyle(document.getElementById('t')).paddingTop") == '10px', 'the room at the top is counted in the app as well')
+    ok(f.evaluate("getComputedStyle(document.getElementById('t')).paddingBottom") == f'{8 + want}px', "the foot of the screen is not kept clear: " + f.evaluate("getComputedStyle(document.getElementById('t')).paddingBottom"))
+    w.keyboard(300)
+    ok(f.evaluate("getComputedStyle(document.getElementById('t')).paddingBottom") == '8px', 'the foot is still kept clear with the keyboard over it')
+    w.keyboard(0)
+    ok(f.evaluate("getComputedStyle(document.getElementById('t')).paddingBottom") == f'{8 + want}px', 'the foot did not come back')
+    # The page never starts again by itself, and a number that changes is told to it.
+    born = f.evaluate('performance.timeOrigin')
+    if w.cdp:
+        w.cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 24, 'topMax': 24, 'bottom': 20, 'bottomMax': 20, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
+        w.page.evaluate("window.dispatchEvent(new Event('resize'))")
+        w.wait(300)
+        ok(f.evaluate("getComputedStyle(document.getElementById('t')).paddingBottom") == '28px', 'the app was not told of the new room at the foot')
+    ok(w.inner().evaluate('performance.timeOrigin') == born, 'the app started again')
+    f = w.enter('kitapp')
+    ok(f.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--safe-top').trim()") == '0px', 'an app on the kit leaves room at its top')
+    return w
+
+
+PLAYERS = [('intervals', "document.getElementById('run').hidden = false"), ('meditate', "document.getElementById('play').hidden = false"), ('revision', "document.getElementById('tm').hidden = false")]
+
+
+def t_swipe(b, e, s):
+    """7: a swipe from the edge goes back, in the shell and in apps, and never throws a build away."""
+    never = lambda which, body: {'ok': True, 'key': True, 'ai': True} if which == 'ai' else {'ok': True}
+    ai = app('<div id="one"><h1>First</h1><input id="r" type="range" style="position:absolute;left:0;top:300px;width:300px;margin:0"><canvas id="c" style="position:absolute;left:0;top:380px;width:300px;height:60px;touch-action:none;background:#eee"></canvas></div><div id="two" hidden style="position:fixed;inset:0;background:#fff"><button onclick="two.hidden=true" style="height:44px">‹ Back</button></div><div id="pop" role="dialog" hidden style="position:fixed;left:10px;right:10px;bottom:0;height:300px;background:#ddd">Sheet</div>', '', 'Paper')
+    w = Phone(b, e, s, never).plant([('paper1', 'Paper', ai), ('water1', 'Water', model('water'))] + [(k + '1', k.title(), model(k)) for k, _ in PLAYERS])
+    # The shell: from You and from Make back to the library, where there is nowhere further to go.
+    for where in ('you', 'make'):
+        w.go(where)
+        w.swipe()
+        ok(w.hash() == '', f'a swipe on {where} should go back to the library, not to "{w.hash()}"')
+    w.swipe()
+    ok(w.hash() == '' and w.page.locator('.h-ban').count() > 0, 'a swipe in the library should do nothing')
+    w.go('you')
+    w.drag(200, 400, 380, 404)
+    ok(w.hash() == 'you', 'a swipe that starts in the middle is not a swipe back')
+    w.drag(6, 200, 40, 460)
+    ok(w.hash() == 'you', 'a scroll that starts at the edge is not a swipe back')
+    w.page.evaluate("document.getElementById('app').insertAdjacentHTML('beforeend', '<div class=\"k-sheet-wrap\" id=\"tst\"></div>')")
+    w.swipe()
+    ok(w.hash() == 'you', 'a swipe with a sheet open should do nothing')
+    w.page.evaluate("document.getElementById('tst').remove()")
+    # An older page the AI wrote: its own Back first, an open sheet stays, a slider and a drawing keep their drags, then home.
+    f = w.enter('paper1')
+    f.evaluate('two.hidden = false')
+    w.swipe(f)
+    ok(f.evaluate('two.hidden') and w.hash() == 't/paper1', "a swipe should press the app's own Back")
+    f.evaluate('pop.hidden = false')
+    w.swipe(f)
+    ok(w.hash() == 't/paper1', 'a swipe under an open sheet should do nothing')
+    f.evaluate('pop.hidden = true')
+    top = w.page.locator('.ap-frame').bounding_box()['y']
+    w.swipe(f, y=top + 308)
+    ok(w.hash() == 't/paper1', 'a slider dragged from the edge should not leave the app')
+    w.swipe(f, y=top + 410)
+    ok(w.hash() == 't/paper1', 'a drawing that takes every drag should not leave the app')
+    w.swipe(f, y=top + 200)
+    ok(w.hash() == '', "a swipe at the app's first screen should go home")
+    # One on the kit: its own swipe while a second screen is open, once and not twice; then home.
+    f = w.enter('water1')
+    f.evaluate("""() => { const s = [...document.querySelectorAll('section.ui-screen')], id = s.find((x) => x.hidden && x.id); window.UI.push(id.id); }""")
+    w.wait(700)
+    ok(f.evaluate("document.querySelectorAll('.is-under').length") == 1, 'no second screen opened to go back from')
+    w.swipe(f, far=s[0] * 0.8)
+    ok(w.hash() == 't/water1' and f.evaluate("document.querySelectorAll('.is-under').length") == 0, 'the swipe on a second screen should go back one, and stay in the app')
+    w.swipe(f)
+    ok(w.hash() == '', 'the next one should go home')
+    # A timer running, or a session playing, over the whole app stays.
+    for k, show in PLAYERS:
+        f = w.enter(k + '1')
+        f.evaluate("document.querySelectorAll('.ui-sheet.is-open').forEach((x) => UI.close(x.id))")
+        w.wait(500)
+        f.evaluate(show)
+        w.wait(200)
+        w.swipe(f)
+        ok(w.hash() == f't/{k}1', f'a swipe closed the {k} app while it was running')
+        w.go('')
+    return w
+
+
+# What the app writer sends back for each step: a look or four, two questions, a page, its code.
+LOOKS = '\n'.join(json.dumps(x) for x in [{'t': 'app', 'name': 'Tally', 'kind': 'a counter', 'like': '', 'alt': ['Taps', 'Counted', 'Clicks'], 'copy': '', 'adult': False, 'model': ''}] + [
+    {'t': 'look', 'name': f'Look {i}', 'line': 'Plain', 'bg': bg, 'card': '#ffffff', 'ink': ink, 'acc': '#d1372c', 'acc2': '#2255cc', 'font': 'grotesk', 'corner': 'soft'} for i, (bg, ink) in enumerate([('#10131c', '#ffffff'), ('#ffffff', '#111111'), ('#ffe08a', '#2a1c00'), ('#0c4a3e', '#ffffff')])]) + '\n'
+QS = lambda *ids: '\n'.join(json.dumps({'t': 'q', 'id': i, 'when': 'design', 'ask': f'Question {i}', 'pick': 'one', 'opts': [{'i': 'star', 'l': 'One', 'eg': ''}, {'i': 'star', 'l': 'Two', 'eg': ''}], 'hint': '', 'none': 'Not sure'}) for i in ids) + '\n' + json.dumps({'t': 'must', 'items': ['A big button']}) + '\n'
+DRAWN = '<!doctype html>\n<!--\nNAME: Tally\nIDEA: Counts taps.\nPALETTE: #10131c, #d1372c, #ffffff\n-->\n<html><head><meta charset="utf-8"><title>Tally</title><style>body{font:18px system-ui;margin:0;padding:24px;background:#10131c;color:#fff}</style></head>\n<body><h1>Tally</h1><p>Your press-ups, counted one tap at a time, with the total for today on top of the page.</p></body></html>'
+CODE = '<body><h1>Tally</h1><button id="b">Add one</button><p id="n">0</p><p>Your press-ups, counted one tap at a time, with the total for today on top.</p>' + '<p>Some more of the app, so that it is long enough to be a whole one.</p>' * 14 + '<script>let n = 0; document.getElementById("b").onclick = () => { document.getElementById("n").textContent = String(++n); };</script></body></html>'
+
+
+class Writer:
+    """Our server, step by step. `cut`: how many times each step loses the line before it answers; `down`: no line at all; `hang`:
+    the steps it never answers."""
+    def __init__(self, cut=None, down=False, ping=True):
+        self.cut, self.down, self.ping, self.asked, self.hang = dict(cut or {}), down, ping, [], ()
+        self.why = ''  # its reason, beside a no
+        self.qs = ['a', 'b']
+
+    def __call__(self, which, b):
+        if which == 'ai':
+            self.asked.append('ping')
+            return None if self.down or self.ping is None else {'ok': True, 'key': True, 'ai': self.ping, **({'why': self.why} if self.why else {})}
+        if not which.startswith('make'):
+            return {'ok': True}
+        kind = b.get('kind')
+        self.asked.append(kind)
+        if kind in self.hang:
+            return ...
+        if self.down or self.cut.get(kind, 0) > 0:
+            self.cut[kind] = self.cut.get(kind, 0) - 1
+            return None
+        return {'ask': LOOKS + QS(*self.qs), 'design': DRAWN, 'code': CODE, 'check': '{"safe":true,"passed":true}', 'edit': '<!--none-->'}.get(kind, '{}')
+
+    def count(self, kind):
+        return self.asked.count(kind)
+
+
+def start(w, words='a counter for my press-ups'):
+    w.page.fill('.h-start .h-box', words)
+    w.wait(200)
+    w.page.click('.h-send')
+    w.wait(900)
+
+
+def upto(w, sel, ms=9000):
+    w.page.wait_for_selector(sel, timeout=ms)
+
+
+def t_net(b, e, s):
+    """3: one missed answer is not a no."""
+    # The web link, where there is nothing to fall back on but the old builder: "Make me a..." stays, and a no is a no.
+    web = SITE.replace('index.html', 'web/index.html')
+    serv = Writer(down=True)
+    w = Phone(b, e, s, serv, site=web, phone=False)
+    w.page.goto(web + '?i=t-link')
+    upto(w, '.scr')
+    w.wait(1500)
+    ok(w.page.locator('.h-start .h-box').count() == 1, 'with no network at the first open, "Make me a..." went from the web link: ' + w.page.inner_text('.scr')[:60])
+    w.page.fill('.h-start .h-box', 'a counter')
+    serv.down = False
+    n = serv.count('ping')
+    w.page.evaluate("window.dispatchEvent(new Event('online'))")
+    w.wait(600)
+    ok(serv.count('ping') == n + 1, 'the server was not asked again when the signal came back')
+    ok(w.page.input_value('.h-start .h-box') == 'a counter', 'what they were typing went')
+    n = serv.count('ping')
+    w.page.evaluate("window.dispatchEvent(new Event('online'))")
+    w.wait(400)
+    ok(serv.count('ping') == n, 'once it has answered, it is left alone')
+    w.ctx.close()
+    serv = Writer(ping=False)
+    w = Phone(b, e, s, serv, site=web, phone=False)
+    w.page.goto(web + '?i=t-link')
+    w.wait(1500)
+    ok(w.page.locator('.h-start .h-box').count() == 0, 'a real no should still be a no')
+    w.ctx.close()
+    # The iPhone app's very first open with no answer: the same first screen, with a line that says why (lib/making.ts), and what is
+    # typed stays. Nothing at the foot of the ready-made apps comes and goes while there is still no answer: it did.
+    serv = Writer(down=True)
+    w = Phone(b, e, s, serv).plant(more=[['ai-last', {'code': 'another', 'ok': True}]])
+    upto(w, '.mg-line')
+    w.page.fill('.h-start .h-box', 'a counter')
+    n = serv.count('ping')
+    w.page.evaluate("window.dispatchEvent(new Event('online'))")
+    w.wait(900)
+    ok(serv.count('ping') == n + 1, f"it should have asked once when the signal came back, not {serv.count('ping') - n} times")
+    ok(w.page.locator('.mg-line').count() == 1 and w.page.input_value('.h-start .h-box') == 'a counter', 'with still no answer the line or what they were typing went')
+    w.go('ready')
+    w.page.evaluate("""() => { const f = () => (document.querySelector('.rd .scr-foot')?.innerText || 'nothing').trim(); window.__feet = [f()];
+      new MutationObserver(() => { const now = f(); if (now !== __feet[__feet.length - 1]) __feet.push(now); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }""")
+    w.page.evaluate("window.dispatchEvent(new Event('online'))")
+    w.wait(900)
+    feet = w.page.evaluate('window.__feet')
+    ok(len(feet) == 1, f'with no answer from the server the foot of the ready-made apps came and went: {feet}')
+    serv.down = False
+    w.page.evaluate("window.dispatchEvent(new Event('online'))")
+    w.wait(900)
+    w.go('start')
+    ok(w.page.locator('.h-start .h-box').count() == 1 and not w.page.locator('.mg-line').count(), 'the line is still there once the server has answered')
+    w.ctx.close()
+    # The iPhone app, which had a yes yesterday: everything stays, and it asks again when the phone is back and looked at.
+    serv = Writer(down=True)
+    w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))])
+    w.wait(900)
+    ok(w.page.locator('.h-foot .h-bar, .h-foot [aria-label^="Make me a"]').count() > 0, 'with no answer the library lost its box: ' + w.page.inner_text('.h-foot'))
+    w.go('t/aiapp1')
+    ok(w.page.locator('.hb-change').count() == 1, 'with no answer the app lost Customise')
+    n = serv.count('ping')
+    w.page.evaluate("window.__online = false; __put(true)")
+    w.page.evaluate("__put(false)")
+    w.wait(300)
+    ok(serv.count('ping') == n, 'it asked again with no signal')
+    # An answer that says it could not look it up is not a no either. The next one is, and is taken.
+    serv.down, serv.ping, serv.why = False, False, 'server'
+    w.page.evaluate("window.__online = true; window.dispatchEvent(new Event('online'))")
+    w.wait(700)
+    ok(serv.count('ping') == n + 1, 'it did not ask again when the signal came back')
+    ok(w.page.locator('.hb-change').count() == 1, 'the server could not look it up, and the app lost Customise')
+    serv.why = ''
+    w.page.evaluate("window.dispatchEvent(new Event('online'))")
+    w.wait(700)
+    ok(serv.count('ping') == n + 2 and w.page.locator('.hb-change').count() == 0, 'it did not take the no it was given')
+    return w
+
+
+def t_build(b, e, s):
+    """3 and 2: a build that is cut off goes on by itself, three tries at most, with every answer kept. The screen stays on while
+    something is being written, and not while it waits."""
+    serv = Writer(cut={'ask': 1, 'design': 2, 'code': 1})
+    w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
+    held = lambda: [c[1].get('on') for c in w.calls('EverythingShell.awake')]
+    start(w)
+    upto(w, '.jn-look')
+    ok(serv.count('ask') == 2, f"the first step should have gone twice, not {serv.count('ask')} times")
+    ok(held()[:1] == [True], f'the screen was not kept on: {held()}')
+    # The signal goes for good as the look is drawn: it says so, waits, and lets the phone sleep.
+    w.page.evaluate('window.__online = false')
+    w.page.locator('.jn-look').first.click()
+    w.wait(900)
+    ok('Waiting for your connection' in w.page.inner_text('.jn-strip'), 'nothing says that it is waiting: ' + w.page.inner_text('.jn-strip'))
+    ok(held()[-1] is False, f'the screen is still held on with nothing being written: {held()}')
+    n = serv.count('design')
+    w.page.locator('.jn-opt').first.click()
+    w.wait(2300)
+    ok(serv.count('design') == n, 'it went on trying with no signal')
+    # Back, but the phone is in a pocket: still nothing. Looked at again: it goes on, and the answer given meanwhile is kept.
+    w.page.evaluate('__put(true); window.__online = true')
+    w.wait(2300)
+    ok(serv.count('design') == n, 'it went on trying with nobody looking')
+    ons = held().count(True)
+    w.page.evaluate('__put(false)')
+    w.wait(3500)
+    ok(serv.count('design') == 3, f"the look should have been asked for three times by now, not {serv.count('design')}")
+    ok('Question b' in w.page.inner_text('.scr-body'), 'the answer given meanwhile was lost: ' + w.page.inner_text('.scr-body')[:80])
+    ok(held().count(True) > ons and held()[-1] is False, f'the screen should be held on again while it is drawn, and let go while it waits for them: {held()}')
+    w.page.locator('.jn-opt').first.click()
+    for _ in range(3):  # the font, the colour, the name
+        w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
+        w.wait(500)
+    w.page.wait_for_selector('.ap-frame', timeout=30000)
+    ok(serv.count('code') == 2, f"the writing should have gone twice, not {serv.count('code')} times")
+    w.wait(500)
+    ok(held()[-1] is False and w.read('wish-now') is None, f"the screen is still held on, or the wish still kept, once the app is there: {held()} {w.read('wish-now')}")
+    w.ctx.close()
+    # Three tries, then the words there have always been, and a tap tries again. Other questions than before are all asked.
+    serv = Writer(cut={'ask': 3})
+    w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
+    start(w)
+    upto(w, '.k-empty')
+    ok(serv.count('ask') == 3 and 'It could not reach the AI' in w.page.inner_text('.k-empty'), f"after three tries: {serv.count('ask')}, {w.page.inner_text('.k-empty')}")
+    w.wait(2500)
+    ok(serv.count('ask') == 3, 'it went on trying after three')
+    w.page.click('button:has-text("Try again")')
+    upto(w, '.jn-look')
+    return w
+
+
+def t_wish(b, e, s):
+    """10: the phone ends our page while an app is being made. What they asked for is back in the box, and nothing starts."""
+    serv = Writer()
+    w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
+    start(w, 'a counter for my press-ups')
+    upto(w, '.jn-look')
+    w.wait(700)
+    n = len(serv.asked)
+    w.page.reload()
+    upto(w, '.mk-text')
+    w.wait(700)
+    ok(w.page.input_value('.mk-text') == 'a counter for my press-ups', 'the wish did not come back: "' + w.page.input_value('.mk-text') + '"')
+    ok([x for x in serv.asked[n:] if x != 'ping'] == [], f'something started by itself: {serv.asked[n:]}')
+    # Stopped by hand: the next start is a clean one.
+    w.page.click('.scr-foot .k-slab')
+    upto(w, '.jn-look')
+    w.page.click('button[aria-label="Stop"]')
+    w.wait(700)
+    ok(w.read('wish-now') is None and w.page.evaluate("!('wish-now.json' in JSON.parse(localStorage.getItem('__files')))"), 'a build stopped by hand is still remembered')
+    # What an app saved a moment ago is written as it is put away, not a while later.
+    f = w.enter('aiapp1')
+    f.evaluate("window.host.set('note', 'kept')")
+    w.page.evaluate('__put(true)')
+    w.wait(60)
+    got = w.page.evaluate("JSON.parse(localStorage.getItem('__files'))['d%3Aaiapp1.json'] || ''")
+    ok('kept' in got, f'what an app had just saved was not written as the phone was put away: {got[:80]}')
+    return w
+
+
+def t_counter(b, e, s):
+    """13: VoiceOver is told the stage as it changes, and never the count of lines."""
+    serv = Writer()
+    w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
+    live = "[...document.querySelectorAll('[role=status],[aria-live]')].map((x) => x.innerText.trim()).filter(Boolean).join(' | ')"
+    start(w)
+    upto(w, '.jn-look')
+    ok('line' not in w.page.evaluate(live) and w.page.evaluate(live), 'the journey reads out its count: ' + w.page.evaluate(live))
+    # A change being written, held part way so that there is a count to read.
+    w.page.evaluate("""() => { const F = window.fetch; window.fetch = async (u, o) => { if (!String(u).includes('/v1/make')) return F(u, o);
+      if (JSON.parse(o.body).kind !== 'change') return new Response('<!--rewrite-->');
+      return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('<!doctype html>\\n<!--\\nNAME: Words\\n-->\\n<html><head>\\n<style>\\nbody{}\\n')); } })); }; }""")
+    w.go('t/aiapp1')
+    w.wait(900)
+    w.page.click('.hb-change')
+    w.wait(400)
+    w.page.fill('.k-sheet textarea', 'make it green')
+    w.page.locator('.k-sheet button', has_text=re.compile('^(Change|Rewrite) it$')).click()
+    upto(w, '.mk-status')
+    w.wait(900)
+    ok('lines written' in w.page.inner_text('.mk-status'), 'no count on the screen: ' + w.page.inner_text('.mk-status'))
+    said = w.page.evaluate(live)
+    ok(said and 'line' not in said and 'takes a minute' not in said, 'the count is read out: ' + said)
+    ok([c[1].get('on') for c in w.calls('EverythingShell.awake')][-1:] == [True], 'the screen is not kept on while a change is written')
+    w.page.click('button[aria-label="Stop"]')
+    w.wait(500)
+    ok([c[1].get('on') for c in w.calls('EverythingShell.awake')][-1:] == [False], 'the screen is still kept on after Stop')
+    return w
+
+
+DARKAPP = app('<h1>Night</h1>', '', 'Night', style='padding:20px;background:#10131c;color:#fff').replace('#ffffff, #0a7d4b, #111111', '#10131c, #7aa2ff, #ffffff')
+
+
+def t_clock(b, e, s):
+    """4: the clock and battery can be read over every screen: white over something dark, black over something light."""
+    for dark, home in ((False, 'LIGHT'), (True, 'DARK')):
+        serv = Writer()
+        w = Phone(b, e, s, serv, dark=dark).plant([('light1', 'Words', app('<h1>Words</h1>', '', 'Words')), ('night1', 'Night', DARKAPP)])
+        on = 'on a phone in dark mode' if dark else 'on a phone in light mode'
+        ok(w.style() == home, f'{on} the library asks for {w.style()}')
+        for id, want in (('light1', 'LIGHT'), ('night1', 'DARK')):
+            w.go('t/' + id)
+            w.wait(700)
+            ok(w.style() == want, f'{on} {id} asks for {w.style()}, not {want}')
+            w.go('')
+            ok(w.style() == home, f'{on} the clock did not go back after {id}: {w.style()}')
+        # The wait, in the colours of the look they picked (a dark one first in the list).
+        w.go('start')
+        start(w)
+        upto(w, '.jn-look')
+        serv.hang = ('code',)
+        w.page.locator('.jn-look').first.click()
+        for _ in range(2):
+            upto(w, '.jn-opt')
+            w.page.locator('.jn-opt').first.click()
+            w.wait(400)
+        for _ in range(3):
+            w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
+            w.wait(250)
+        upto(w, '.jn-waiting', 4000)
+        w.wait(200)
+        ok(w.style() == 'DARK', f'{on} the wait over a dark look asks for {w.style()}')
+        if not dark:
+            w.ctx.close()
+    return w
+
+
+def t_launch(b, e, s):
+    """5 and 11: the phone's own paper, dark from the first screen drawn, no old logo, files read together, and no zoom."""
+    seen = "(() => { if (window !== top) return; new MutationObserver((l, o) => { if (document.querySelector('.scr')) { o.disconnect(); const a = document.getElementById('app'); window.__first = [document.documentElement.dataset.dark || 'light', getComputedStyle(a).backgroundColor]; } }).observe(document, { childList: true, subtree: true }); })()"
+    w = Phone(b, e, s, dark=True)
+    w.ctx.add_init_script(seen)
+    w.plant([(f'app{i}x', f'App {i}', app(f'<h1>App {i}</h1>', '', f'App {i}')) for i in range(6)])
+    first = w.page.evaluate('window.__first')
+    ok(first and first[0] == '1' and first[1] == 'rgb(0, 0, 0)', f'the first screen drawn in dark mode was {first}')
+    ok(w.page.evaluate('window.__together') >= 6, f"files were read {w.page.evaluate('window.__together')} at a time")
+    v = w.page.evaluate("document.querySelector('meta[name=viewport]').content")
+    ok('maximum-scale=1' in v and 'user-scalable=no' in v and 'viewport-fit=cover' in v, 'the page can be left zoomed in: ' + v)
+    board = (ROOT / 'ios/App/App/Base.lproj/LaunchScreen.storyboard').read_text()
+    ok('<image' not in board and 'systemBackgroundColor' in board and not (ROOT / 'ios/App/App/Assets.xcassets/Splash.imageset').exists(), 'the old logo is still in the launch screen')
+    conf = '\n'.join(x for x in (ROOT / 'capacitor.config.ts').read_text().split('\n') if not x.strip().startswith('//'))
+    ok('backgroundColor' not in conf and 'allowsLinkPreview: false' in conf and 'scrollEnabled: false' in conf and "Keyboard: { resize: 'none' }" in conf, 'capacitor.config.ts: ' + conf)
+    ok('CapacitorKeyboard' in (ROOT / 'ios/App/CapApp-SPM/Package.swift').read_text(), 'the iPhone project does not have the keyboard plug-in')
+    return w
+
+
+def t_focus(b, e, s):
+    """13: a sheet takes the focus and gives it back to its button; no ring is drawn round either after a tap."""
+    w = Phone(b, e, s).plant([('water1', 'Water', model('water'))], hash='t/water1')
+    w.wait(900)
+    at = "(() => { const a = document.activeElement; return [a.className || a.tagName, a.textContent.trim().slice(0, 20), getComputedStyle(a).outlineStyle, a.matches(':focus-visible')]; })()"
+    w.page.tap('.hb-change')
+    w.wait(500)
+    a = w.page.evaluate(at)
+    ok('k-sheet' in a[0] and a[2] == 'none', f'the sheet did not take the focus, or shows a ring: {a}')
+    w.page.locator('.k-sheet .k-icon').tap()
+    w.wait(500)
+    a = w.page.evaluate(at)
+    ok('hb-change' in a[0], f'the focus did not go back to the button: {a}')
+    ok(a[2] == 'none', f'a ring is drawn round the button after a tap: {a}')
+    # One sheet opened from another: closing it leads back to the button that opened the first.
+    w.plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='t/aiapp1')
+    w.wait(900)
+    w.page.tap('.hb-gear')
+    w.wait(400)
+    w.page.locator('.k-sheet button:has-text("Report this app")').tap()
+    w.wait(500)
+    ok('k-sheet' in w.page.evaluate(at)[0], f'the second sheet did not take the focus: {w.page.evaluate(at)}')
+    w.page.locator('.k-sheet .k-icon').tap()
+    w.wait(500)
+    ok('hb-gear' in w.page.evaluate(at)[0], f'after a sheet opened from a sheet the focus is lost: {w.page.evaluate(at)}')
+    # A box to type in keeps it: "What should change?", which an app made with AI has.
+    w.page.tap('.hb-change')
+    w.wait(600)
+    ok(w.page.evaluate('document.activeElement.tagName') == 'TEXTAREA', 'the box in the sheet lost the focus to the sheet')
+    w.page.keyboard.press('Escape')
+    w.wait(500)
+    # By keyboard, the ring is there to be seen.
+    w.go('you')
+    for _ in range(12):
+        w.page.keyboard.press('Tab')
+        if 'y-forget' in w.page.evaluate('document.activeElement.className'):
+            break
+    if 'y-forget' in w.page.evaluate('document.activeElement.className'):
+        w.page.keyboard.press('Enter')
+        w.wait(400)
+        w.page.keyboard.press('Escape')
+        w.wait(500)
+        a = w.page.evaluate(at)
+        ok('y-forget' in a[0] and a[2] != 'none', f'with a keyboard, no ring says where they are: {a}')
+    # Nothing on the page selects or lifts, and what is typed still does.
+    got = w.page.evaluate("[...['body', '.y-title', 'a.y-row', '.y-me-icon'].map((q) => getComputedStyle(document.querySelector(q)).webkitUserSelect), getComputedStyle(document.querySelector('.y-me-icon')).webkitUserDrag]")
+    ok(set(got) == {'none'}, f'something can still be picked up: {got}')
+    w.go('make')
+    ok(w.page.evaluate("getComputedStyle(document.querySelector('.mk-text')).webkitUserSelect") in ('text', 'auto'), 'what is typed can no longer be selected')
+    return w
+
+
+def t_buzz(b, e, s):
+    """12: with Sounds off the phone still buzzes, silently; a switch buzzes; the web link is as it was."""
+    w = Phone(b, e, s).plant([('water1', 'Water', model('water'))], hash='you')
+    n = len(w.calls('Haptics'))
+    w.page.locator('.y-row:has-text("Share how I use it") .k-switch').tap()
+    w.wait(200)
+    got = [c[1].get('style') for c in w.calls('Haptics')[n:]]
+    ok('LIGHT' in got, f'a switch does not buzz: {got}')
+    w.go('ready')
+    n = len(w.calls('Haptics'))
+    w.page.locator('.scr-foot .k-slab').tap()  # a "pick"
+    w.wait(300)
+    got = [c[1].get('style') for c in w.calls('Haptics')[n:]]
+    ok('LIGHT' in got, f'with Sounds off a button no longer buzzes: {got}')
+    ok(w.page.evaluate('__tones') == 0, 'with Sounds off something still sounds')
+    w.ctx.close()
+    if not WEB.exists():
+        return None
+    w = Phone(b, e, s, site=SITE.replace('index.html', 'web/index.html'), phone=False)
+    w.ctx.add_init_script("window.__v = 0; Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: () => { window.__v++; return true; } })")
+    w.page.goto(w.site.replace('index.html', 'privacy.html'))
+    w.page.evaluate(STORE, [['settings', {'invite': 't-link', 'seen': True, 'help': 'no', 'track': False, 'sound': False}]])
+    w.page.goto(w.site + '?i=t-link#/make')
+    upto(w, '.mk-text')
+    w.page.fill('.mk-text', 'a counter')
+    w.page.locator('.scr-foot .k-slab').click()
+    w.wait(300)
+    ok(w.page.evaluate('window.__v') == 0, 'on the web link Sounds off used to mean no buzz either')
+    return w
+
+
+KEYS = {375: 260, 402: 336, 820: 330, 1180: 420}
+VIEW = """(sel) => { const kb = parseFloat(document.documentElement.style.getPropertyValue('--kb')) || 0, foot = innerHeight - kb; return [...document.querySelectorAll(sel)].map((x) => { const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: (x.innerText || x.className).slice(0, 24), top: Math.round(r.top), bottom: Math.round(r.bottom), over: !!e && x.contains(e), foot }; }); }"""
+
+
+def t_keys(b, e, s):
+    """6: the page ends where the keyboard begins, with the box and the main button in view; a tap away puts it away. On an iPad's
+    sizes too."""
+    for size in ([(820, 1180), (1180, 820), s] if s == SIZES[0] else [s]):
+        K = KEYS.get(size[0], 300)
+        w = Phone(b, e, size, Writer()).plant([])
+        name = f'{size[0]}x{size[1]}'
+        def seen(sel, what):
+            got = w.page.evaluate(VIEW, sel)
+            bad = [x for x in got if x['top'] < 0 or x['bottom'] > x['foot'] or not x['over']]
+            ok(got and not bad, f'{name}: {what} is not in view over the keyboard: {bad or "not there"}')
+        ok(['Keyboard.setAccessoryBarVisible', {'isVisible': False}] in [c[:2] for c in w.calls('Keyboard')], 'the grey bar was not turned off')
+        w.go('start')
+        w.page.locator('.h-start .h-box').focus()
+        w.keyboard(K)
+        got = w.page.evaluate("[Math.round(document.getElementById('app').getBoundingClientRect().bottom), innerHeight, getComputedStyle(document.documentElement).getPropertyValue('--kb'), location.hash, document.querySelector('.scr').className]")
+        ok(got[0] == size[1] - K, f'{name}: the page does not end where the keyboard begins: {got}, not {size[1] - K}')
+        w.page.fill('.h-start .h-box', 'a revision planner')
+        w.wait(400)
+        seen('.h-start .h-box, .h-send', 'the box on the first screen')
+        seen('.h-chip', 'an idea for the next word')
+        # An idea tapped keeps the keyboard up; a tap on nothing puts it away; so does a drag.
+        w.page.locator('.h-chip').first.tap()
+        w.wait(200)
+        ok(w.page.evaluate("document.activeElement.classList.contains('h-box')"), f'{name}: tapping an idea put the keyboard away')
+        w.page.touchscreen.tap(size[0] / 2, 28)
+        w.wait(200)
+        ok(not w.page.evaluate("document.activeElement.classList.contains('h-box')"), f'{name}: a tap on nothing left the keyboard up')
+        w.keyboard(0)
+        w.go('make')
+        w.page.locator('.mk-text').focus()
+        w.keyboard(K)
+        w.page.fill('.mk-text', 'a counter for my press-ups')
+        w.wait(300)
+        seen('.mk-text, .scr-foot .k-slab', 'the box or "Start building"')
+        w.keyboard(0)
+        w.go('ready')
+        w.page.locator('.rd-find input').focus()
+        w.page.fill('.rd-find input', 'drink more water')
+        w.keyboard(K)
+        w.wait(500)
+        seen('.rd-find input, .scr-foot .k-slab, .rd-list > .rd-row:nth-child(2)', 'the search, its first answer or its button')
+        w.keyboard(0)
+        # In an app: a sheet at its foot stands on the keyboard, the box in it in view, and its tab bar out of the way.
+        w.plant([('todo1', 'To do', model('todo'))])
+        f = w.enter('todo1')
+        f.evaluate("""() => { const el = document.createElement('div'); el.className = 'ui-sheet'; el.id = 'tst'; el.hidden = true; el.setAttribute('role', 'dialog'); el.innerHTML = '<div class="ui-sheet-body"><div style="height:120px">A sheet</div><input class="ui-input" id="tbox"><button class="ui-btn block" id="tsave">Save</button></div>'; document.body.append(el); UI.sheet('tst'); document.getElementById('tbox').focus(); }""")
+        w.wait(500)
+        w.keyboard(K)
+        w.wait(400)
+        r = f.evaluate("(() => { const g = (q) => document.querySelector(q).getBoundingClientRect(); return { sheet: Math.round(g('#tst').bottom), box: [Math.round(g('#tbox').top), Math.round(g('#tbox').bottom)], save: Math.round(g('#tsave').bottom), h: innerHeight, tabs: [...document.querySelectorAll('.ui-tabbar')].map((x) => getComputedStyle(x).visibility) }; })()")
+        top = w.page.locator('.ap-frame').bounding_box()['y']
+        ok(abs(top + r['h'] - (size[1] - K)) <= 1 and r['sheet'] <= r['h'] and r['box'][0] >= 0 and r['save'] <= r['h'], f'{name}: the sheet in the app is under the keyboard: {r}')
+        ok('visible' not in r['tabs'], f'{name}: the tab bar stands on the keyboard')
+        w.keyboard(0)
+        if size != s:
+            w.ctx.close()
+    return w
+
+
+def t_fill(b, e, s):
+    """On an iPad the app fills its window, turned or made smaller; on a computer the web link is still drawn as a phone."""
+    if s != SIZES[0]:
+        return None
+    w = Phone(b, e, (820, 1180), Writer()).plant([('water1', 'Water', model('water'))])
+    for size in ((820, 1180), (1180, 820), (600, 700), (1366, 1024)):
+        w.page.set_viewport_size({'width': size[0], 'height': size[1]})
+        for where in ('', 'you', 'make', 't/water1'):
+            w.go(where)
+            r = w.page.evaluate("(() => { const a = document.getElementById('app'), r = a.getBoundingClientRect(), c = getComputedStyle(a); return [r.left, r.top, r.width, r.height, c.borderTopWidth, c.borderTopLeftRadius, c.clipPath]; })()")
+            ok(r == [0, 0, size[0], size[1], '0px', '0px', 'none'], f'at {size[0]}x{size[1]} "{where}" is drawn in {r}')
+        ok(w.page.evaluate("document.querySelector('.ap-frame').getBoundingClientRect().width") == size[0], 'an open app does not fill the width')
+    if WEB.exists():
+        c = Phone(b, e, (1280, 900), site=SITE.replace('index.html', 'web/index.html'), phone=False)
+        c.page.goto(c.site)
+        upto(c, '.scr')
+        r = c.page.evaluate("(() => { const a = document.getElementById('app'), r = a.getBoundingClientRect(), c = getComputedStyle(a); return [Math.round(r.width), Math.round(r.height), c.borderTopLeftRadius, c.clipPath]; })()")
+        ok(r == [390, 844, '36px', 'inset(0px round 36px)'], f'on a computer the web link is no longer drawn as a phone: {r}')
+        c.ctx.close()
+    return w
+
+
+def t_peeks(b, e, s):
+    """18: a preview in the library that has gone well off the screen is let go, and starts again on coming back. 14: a tap on the
+    clock takes the library to its top. 19: an app opens in the colour it had."""
+    w = Phone(b, e, s).plant([(f'app{i:02d}x', f'App {i}', app(f'<h1>App {i}</h1>', '', f'App {i}')) for i in range(24)] + [('night1', 'Night', DARKAPP.replace('background:#10131c', 'background:#123456'))])
+    w.wait(6500)
+    n0 = w.page.locator('.h-peek-frame').count()
+    ok(n0 >= 2, f'no previews at all: {n0}')
+    top = w.page.evaluate("document.querySelector('.h-peek-frame').closest('.h-ban').innerText.split('\\n')[0]")
+    for y in range(400, 6400, 400):
+        w.page.evaluate("(y) => { document.querySelector('.h-bans').scrollTop = y; }", y)
+        w.wait(260)
+    w.wait(2500)
+    n1 = w.page.locator('.h-peek-frame').count()
+    ok(n1 < 14, f'{n1} apps are running in the library at once, after {n0} at the top')
+    ok(w.page.evaluate("(t) => ![...document.querySelectorAll('.h-peek-frame')].some((f) => f.closest('.h-ban').innerText.startsWith(t))", top), 'the first preview is still running, far off the screen')
+    # 14: back up by a tap on the clock, as in any list on an iPhone.
+    w.page.evaluate("window.dispatchEvent(new Event('statusTap'))")
+    w.wait(3500)
+    ok(w.page.evaluate("document.querySelector('.h-bans').scrollTop") == 0, 'a tap on the clock did not take the library to its top')
+    try:  # they start one at a time, so on a busy machine it takes a while
+        w.page.wait_for_function("(t) => [...document.querySelectorAll('.h-peek-frame')].some((f) => f.closest('.h-ban').innerText.startsWith(t))", arg=top, timeout=15000)
+    except Exception:
+        ok(False, 'the first preview did not start again')
+    # The strip: from the note's colour to the app's own the first time, and in the app's own from the start after that.
+    strip = "getComputedStyle(document.querySelector('.scr.ap')).backgroundColor"
+    w.go('t/night1')
+    w.wait(1500)
+    ok(w.page.evaluate(strip) == 'rgb(18, 52, 86)', 'the strip does not take the colour of the app: ' + w.page.evaluate(strip))
+    w.go('')
+    w.page.evaluate("location.hash = '#/t/night1'")
+    upto(w, '.scr.ap')
+    ok(w.page.evaluate(strip) == 'rgb(18, 52, 86)', 'the strip changed colour a moment after opening: ' + w.page.evaluate(strip))
+    return w
+
+
+def t_text(b, e, s):
+    """15: the phone's larger text, up to 115%, in the shell and in the app that is open; taken again on coming back."""
+    w = Phone(b, e, s)
+    # What the phone's own text size is, which nothing here has: asked for with a font only an iPhone knows.
+    w.ctx.add_init_script("""if (window === top) { const g = window.getComputedStyle; window.__text = 17; window.getComputedStyle = (el, p) => { const c = g.call(window, el, p);
+      return el.tagName === 'I' && el.style.visibility === 'hidden' && el.style.position === 'absolute' ? new Proxy(c, { get: (t, k) => k === 'fontSize' ? window.__text + 'px' : t[k] }) : c; }; }""")
+    w.plant([('aiapp1', 'Words', app('<h1>Words</h1>', "window.__told = []; addEventListener('message', (e) => { if (e.data && e.data.op === 'size') __told.push(e.data.v); })", 'Words'))])
+    f = w.enter('aiapp1')
+    big = "[document.documentElement.hasAttribute('data-big'), document.body.style.getPropertyValue('-webkit-text-size-adjust')]"
+    ok(w.page.evaluate(big)[0] is False and f.evaluate('__told') == [100], f"at the phone's usual size: {w.page.evaluate(big)} {f.evaluate('__told')}")
+    for px, want in ((18, 106), (21, 115), (40, 115), (15, 100)):
+        w.page.evaluate("(px) => { window.__text = px; __put(true); __put(false); }", px)
+        w.wait(200)
+        got = w.page.evaluate(big)
+        ok(got[0] is (want > 100) and got[1] in (f'{want}%', '') and f.evaluate('__told').pop() == want, f"with the phone's text at {px} points: {got}, and the app was told {f.evaluate('__told')}")
+    return w
+
+
+def t_edges(b, e, s):
+    """9, on our own screens: with a real iPhone's clock and home bar nothing is out of reach or under them. Chrome only, which is
+    the one that can be given them here."""
+    if e != 'chromium':
+        return None
+    top, foot = (59, 34) if s[1] > 700 else (20, 0)
+    serv = Writer()
+    w = Phone(b, e, s, serv)
+    w.cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
+    w.plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='you')
+    low = "(sel) => Math.round(innerHeight - document.querySelector(sel).getBoundingClientRect().bottom)"
+    w.page.evaluate("(() => { const b = document.querySelector('.you .scr-body'); b.scrollTop = b.scrollHeight; })()")
+    w.wait(200)
+    ok(w.page.evaluate(low, '.y-foot') >= foot, f"the last line on You is {w.page.evaluate(low, '.y-foot')} points from the foot of the screen, under the home bar or out of reach")
+    ok(w.page.evaluate("document.querySelector('.you .scr-top').getBoundingClientRect().top") >= top, 'the top of You is under the clock')
+    w.go('start')
+    start(w)
+    upto(w, '.jn-look')
+    serv.hang = ('code',)
+    w.page.locator('.jn-look').first.click()
+    for _ in range(2):
+        upto(w, '.jn-opt')
+        w.page.locator('.jn-opt').first.click()
+        w.wait(400)
+    for _ in range(3):
+        w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
+        w.wait(300)
+    upto(w, '.jn-waiting .kp')
+    w.wait(400)
+    ok(w.page.evaluate(low, '.kp') >= foot, f"the game on the waiting screen ends {w.page.evaluate(low, '.kp')} points from the foot, under the home bar")
+    return w
+
+
+def t_refused(b, e, s):
+    """A no from the phone is said in one plain line, and leaves a way on: reminders, and where the phone is."""
+    w = Phone(b, e, s).plant([('water1', 'Water', app('<h1>Water</h1>', '', 'Water')), ('run1', 'Running', model('running'))])
+    w.go('t/water1')
+    w.wait(800)
+    w.page.evaluate('window.__may = false')
+    def remind():
+        w.page.click('.hb-gear')
+        w.wait(400)
+        w.page.click('.k-sheet button:has-text("Daily reminder")')
+        w.wait(400)
+        w.page.click('.k-sheet button:has-text("Morning, 8:00")')
+        w.wait(500)
+    remind()
+    ok('You can turn them on in your phone’s Settings' in w.page.inner_text('.k-toast') and not w.calls('LocalNotifications.schedule'), 'nothing says that notifications are off')
+    ok(w.page.locator('.ap-frame').count() == 1 and not w.page.locator('.k-sheet').count(), 'a refusal should leave them in their app')
+    w.page.evaluate('window.__may = true')
+    remind()
+    n = w.calls('LocalNotifications.schedule')[-1][1]['notifications'][0]
+    ok(n['schedule']['on'] == {'hour': 8, 'minute': 0} and n['extra'] == {'tool': 'water1'}, f'the reminder is not set for this app at eight: {n}')
+    # The camera, turned off in the phone's Settings: our photo sheet says so and stays, with the other way to add one.
+    f = w.inner()
+    for may in (False, True):
+        w.page.evaluate('(x) => { window.__may = x; }', may)
+        f.evaluate("void window.host.photo()")
+        w.wait(700)
+        opened = []
+        w.page.on('filechooser', lambda c: opened.append(1))
+        w.page.click('.k-sheet button:has-text("Take a photo")')
+        w.wait(500)
+        says = w.page.inner_text('.k-sheet')
+        ok(('The camera is off for this app' in says) is (not may) and bool(opened) is may and 'Choose a photo' in says, f'with the camera {"on" if may else "off"} the photo sheet says: {says[-140:]} ({len(opened)} opened)')
+        w.page.locator('.k-sheet .k-icon').click()
+        w.wait(800)
+    # Where they are, turned off in the phone's Settings: one plain line, and the app is told so that it can go on without.
+    f = w.enter('run1')
+    f.evaluate("window.__loc = null; window.host.location.start((x) => { window.__loc = x; })")
+    w.wait(500)
+    w.page.locator('.k-sheet .ad-body .k-slab').first.click()
+    w.wait(400)
+    ok(w.calls('EverythingShell.placeStart'), 'the phone was not asked where it is')
+    w.page.evaluate("__fire('EverythingShell.place', { error: 'denied' })")
+    w.wait(300)
+    ok(f.evaluate('window.__loc && window.__loc.error') == 'denied', 'the app was not told')
+    ok(w.page.locator('.k-toast').count() and 'Location is off for this app' in w.page.inner_text('.k-toast'), 'nothing says that location is off')
+    return w
+
+
+def t_words(b, e, s):
+    """9: the iPhone app never calls itself a link, a page or a browser."""
+    if s != SIZES[0] or e != ENGINES[0]:
+        return None
+    js = '\n'.join(x.read_text(errors='ignore') for x in (DIST / 'assets').glob('*.js'))
+    for bad in ('This link cannot make new apps', 'links back here', 'Put the nudge in your calendar', 'Google Calendar', 'added without your link', 'Add to Home Screen', 'Your browser may send'):
+        if bad in js:
+            print(f'       note: the iPhone app still holds the words "{bad}" (shown or not: see below)')
+    w = Phone(b, e, s, Writer(ping=False)).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))])
+    odd = []
+    for where in ('', 'you', 'make', 'start', 'ready', 't/aiapp1'):
+        w.go(where)
+        said = w.page.evaluate("document.getElementById('app').innerText")
+        for word in ('link', 'browser', 'web page', 'website', 'Safari', 'Home Screen'):
+            if word.lower() in said.lower():
+                odd.append(f'{where or "library"}: {word}')
+    ok(not odd, f'words that say this is a web page: {odd}')
+    w.go('make')
+    w.page.fill('.mk-text', 'a counter')
+    says = w.page.inner_text('.scr-foot .k-slab')
+    ok(says in ('Make it', 'Start building'), 'the button says: ' + says)
+    w.ctx.close()
+    # Our own code switched off on the server: the line by the first screen's box does not blame a link either.
+    w = Phone(b, e, s, lambda which, body: {'ok': True, 'key': True, 'ai': False, 'why': 'no_code'} if which == 'ai' else {'ok': True}).plant()
+    upto(w, '.mg-line')
+    ok('link' not in w.page.inner_text('.mg-line').lower(), 'the line by the box says: ' + w.page.inner_text('.mg-line'))
+    return w
+
+
+def t_web(b, e, s):
+    """The web link has none of it: the same page round an app as before but for nothing picking up, and no phone in it."""
+    if s != SIZES[0] or not WEB.exists():
+        return None
+    w = Phone(b, e, s, site=SITE.replace('index.html', 'web/index.html'), phone=False)
+    w.page.goto(w.site.replace('index.html', 'privacy.html'))
+    page = app('<div style="padding-bottom:env(safe-area-inset-bottom)">x</div>', '', 'Words')
+    w.page.evaluate(STORE, [['settings', {'invite': 't-link', 'seen': True, 'help': 'no', 'track': False, 'sound': False}], ['tools', [tool('aiapp1', 'Words')]], ['app:aiapp1', page], ['app-font:aiapp1', 'departure']])
+    w.page.goto(w.site + '?i=t-link#/t/aiapp1')
+    upto(w, '.ap-frame')
+    w.wait(600)
+    doc = w.page.locator('.ap-frame').get_attribute('srcdoc')
+    ok('env(safe-area-inset-bottom)' in doc and "post('buzz'" not in doc and '/web/fonts/departure-400.woff2' in doc and '-webkit-touch-callout:none' in doc, 'the page round an app changed on the web link')
+    ok(w.page.evaluate("[document.documentElement.hasAttribute('data-native'), document.querySelector('meta[name=viewport]').content]") == [False, 'width=device-width, initial-scale=1, viewport-fit=cover'], 'the web link thinks it is the phone')
+    w.swipe(w.inner())
+    ok('t/aiapp1' in w.page.evaluate('location.hash'), 'a swipe from the edge moved the web link: the browser has its own')
+    ok(w.read('app-top:aiapp1') is None and w.read('wish-now') is None, 'the web link keeps what only the phone needs')
+    return w
+
+
+TESTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('t_')}
+
+
+def main():
+    ok((DIST / 'index.html').exists(), f'no build in {DIST}: VITE_NATIVE=1 npx vite build --outDir {DIST}')
+    handler = functools.partial(Quiet, directory=str(DIST))
+    if not WEB.exists():
+        print(f'no web build in {WEB}: npx vite build --outDir {WEB}  (what must not change on the web link is not looked at)')
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    bad = ran = 0
+    with sync_playwright() as pw:
+        for e in ENGINES:
+            browser = getattr(pw, e).launch()
+            for s in SIZES:
+                for k, t in TESTS.items():
+                    if ONLY and k not in ONLY:
+                        continue
+                    t0, w, why = time.time(), None, ''
+                    ran += 1
+                    try:
+                        w = t(browser, e, s)
+                        errs = w.page.evaluate('window.__errs || []') if w else []
+                        if errs:
+                            why = 'errors on the page: ' + ' | '.join(errs[:3])
+                        elif w and w.strangers:
+                            why = 'something asked for an address outside: ' + w.strangers[0]
+                    except Exception as x:
+                        said_, _, log = str(x).partition('Call log:')
+                        why = (said_.strip()[:600] or repr(x)) + (' | ' + ' '.join(log.split())[:300] if log else '')
+                    for r in w.held if w else ():  # let go before the page closes
+                        try:
+                            r.abort()
+                        except Exception:
+                            pass
+                    bad += bool(why)
+                    print(f"{'FAIL' if why else 'ok  '} {e:8} {s[0]}x{s[1]:<5} {k:9} {time.time() - t0:5.1f}s  {why}", flush=True)
+                    for c in browser.contexts:
+                        try:
+                            c.close()
+                        except Exception:
+                            pass
+            browser.close()
+    print(f'NATIVE {ran} test(s): {bad} failed')
+    print('EXIT', 1 if bad else 0)
+    os._exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

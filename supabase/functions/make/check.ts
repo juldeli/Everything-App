@@ -11,7 +11,7 @@ export type Words = { text: string; left: number; asksAge: boolean };
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: ' ', hellip: '…', pound: '£', euro: '€', times: '×', middot: '·', bull: ' ' };
 const letter = (n: number): string => (n > 31 && n < 0x110000 && !(n >= 0xd800 && n < 0xe000) ? String.fromCodePoint(n) : ' ');
 /** "k&#105;ll" is read as it would be shown. */
-const shownAs = (t: string): string =>
+export const shownAs = (t: string): string =>
   t.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]{2,8}));?/gi, (all, hex: string, dec: string, name: string) => (hex ? letter(parseInt(hex, 16)) : dec ? letter(parseInt(dec, 10)) : (NAMED[name.toLowerCase()] ?? all)));
 
 // Words that are the page's own machinery, never shown: a lone one of these in quotes is left out.
@@ -164,7 +164,7 @@ export function stringsOf(js: string): string[] {
 // hundred thousand tags that never close) must not keep the server busy.
 
 /** Where the tag that starts at `from` ends: after its ">", at the next "<" if that comes first, or where the page stops. */
-function tagEnd(t: string, from: number): number {
+export function tagEnd(t: string, from: number): number {
   let i = from + 1;
   while (i < t.length) {
     const c = t[i];
@@ -217,7 +217,7 @@ function markup(html: string, add: (t: string) => void): void {
 }
 
 /** Takes every <name>...</name> out of a page: what was inside each, and the page without them. */
-function without(html: string, name: string): { inside: string[]; rest: string } {
+export function without(html: string, name: string): { inside: string[]; rest: string } {
   const open = new RegExp(`<${name}(?=[\\s>/])`, 'gi');
   const shut = new RegExp(`</${name}(?=[\\s>/])`, 'gi');
   const inside: string[] = [];

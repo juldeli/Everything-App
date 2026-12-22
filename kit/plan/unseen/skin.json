@@ -1,0 +1,22 @@
+{"name":"Skin Routine","short":"Morning and night, in order","idea":"Your products in the order they go on, what each is for, and what not to mix.",
+"look":{"seed":"#4a7c59","second":"#d08c60","page":"#f4f7f2","card":"#ffffff","ink":"#1c2620","mood":"light","frame":"page","nav":"top","font":"nunito","weight":"bold","corners":"round","density":"airy","heads":"big","rows":"cards","charts":"soft"},
+"set":{"type1":"Your skin: pick Oily | Dry | Both | Sensitive is Oily"},
+"keep":{
+"products":{"one":"product","icon":"drop","has":{"name":"Name: text","kind":"What is it: of kinds","when1":"When: picks Morning | Evening","active":"Strong ingredients in it: picks? Retinol | Acid | Vitamin C | Benzoyl peroxide | Niacinamide","opened":"Opened: date?","keeps":"Good for: num? months 1..36 is 12"},"mark":"number rank","row":["{name}","{first(active) ? first(active) + '. ' : ''}{kind.why}",""]},
+"am":{"one":"step","has":{"product":"What: of products","on":"When: date"}},"pm":{"one":"step","has":{"product":"What: of products","on":"When: date"}},
+"looks":{"one":"check","has":{"on":"When: date","good":"How it looks: rate 5 Angry | Clear","spots":"New spots: num? 0..50","about":"What else: picks? Period | Stress | Late nights | New product | Sun","photo":"Photo: photo?"},"row":["{good}","{about}","{on}"]}},
+"lists":{"kinds":{"cols":["name","step","why"],"rows":["Cleanser|1|Clears the way for the rest","Toner|2|Thinnest first, on damp skin","Serum|3|Soaks in before anything thick","Treatment|4|Goes on clean, dry skin","Eye cream|5|Before the heavier cream","Moisturiser|6|Seals in what is under it","Oil|7|Nothing gets through oil, so it goes late","Sunscreen|8|Always last, always in the morning"]}},
+"nums":{
+"rank":"kind.step","mor":"has(when1, 'Morning')","eve":"has(when1, 'Evening')","ret":"count(products[eve and has(active, 'Retinol')])",
+"clash1":"ret and count(products[eve and has(active, 'Acid')])","clash2":"ret and count(products[eve and has(active, 'Benzoyl peroxide')])","clash3":"count(products[mor and has(active, 'Vitamin C')]) and count(products[mor and has(active, 'Acid')])"},
+"screens":[
+{"id":"am1","title":"Morning","icon":"sun","lead":[{"meter":"count(am[day]) / max(1, count(products[mor]))","left":"{count(am[day])} of {count(products[mor])}","right":"{run(count(am[day]) > 0, 1)} days running"}],
+"blocks":[{"list":"products[mor]","sort":"rank","tick":"am day","empty":"Add what you already use. It puts itself in order."},{"say":[{"if":"count(products[mor]) and count(products[kind = 'Sunscreen']) = 0","words":"No sunscreen yet. It does more than everything else here","tone":"warn","icon":"sun"},{"if":"clash3","words":"Vitamin C and an acid together can sting. Move the acid to the evening","tone":"bad","icon":"bell"}],"show":2}]},
+{"id":"pm1","title":"Evening","icon":"moon","lead":[{"meter":"count(pm[day]) / max(1, count(products[eve]))","left":"{count(pm[day])} of {count(products[eve])}","right":"{run(count(pm[day]) > 0, 1)} days running"}],
+"blocks":[{"say":[{"if":"clash1","words":"Retinol and an acid on the same night is too much. Take turns","tone":"bad","icon":"bell"},{"if":"clash2","words":"Benzoyl peroxide can cancel out retinol. Use one in the morning","tone":"bad","icon":"bell"}],"show":2},{"list":"products[eve]","sort":"rank","tick":"pm day","empty":"Your evening products go here."}]},
+{"id":"skin","title":"My skin","icon":"chart","add":{"add":"looks","label":"Check in"},"blocks":[
+{"chart":"good","of":"looks","as":"line","over":"30","title":"How it looks","empty":"Check in once a week and the line starts here."},
+{"tops":"looks[len(about)]","by":"about","value":"avg(these, good)","title":"What goes with a good week","empty":"Say what else was going on."},
+{"list":"looks","title":"Every check","first":6,"as":"lines"},
+{"list":"products[opened and opened + keeps * 30 < today + 30]","title":"Use up or bin soon","quiet":true,"as":"lines"}]}],
+"foot":"New product: try it on your arm for two days first. If spots are painful or leave scars, a pharmacist or GP can help."}

@@ -1,0 +1,19 @@
+{"name":"Pocket Money Bank","short":"Save it and watch it grow","idea":"A pretend bank with real sums: pocket money each week and interest each month.",
+"look":{"seed":"#d6336c","second":"#ffb703","page":"#fff7ec","card":"#ffffff","ink":"#33213a","band":"#2b7a8c","mood":"light","frame":"band","edge":"zigzag","nav":"links","align":"middle","font":"fredoka","weight":"bold","corners":"round","density":"airy","heads":"big","rows":"cards","charts":"soft"},
+"art":{"pig":{"view":"240 150","at":"centre","draw":["oval 118 88 74 46 #f7a8bf","path M176 62 q18 -18 26 -8 q2 14 -14 24 z #ee8dab","oval 190 86 22 19 #f7a8bf","oval 206 90 9 12 #ee8dab","circle 204 87 2 #9c4a66","circle 204 94 2 #9c4a66","circle 184 78 3.4 #33213a blink","path M84 126 v16 h16 v-14 M136 128 v14 h16 v-18 #ee8dab","path M44 84 q-16 -4 -12 -16 q10 -4 12 8 none stroke #ee8dab 5","rect 100 42 36 6 3 #9c4a66","circle 118 {26 - 4} 14 second stroke #d99a00 3 bob","text 118 28 '£' 16 #8a5a00 mid bold"]}},
+"set":{"who":"Whose bank is it: text","weekly":"Pocket money each week: money 0..50 step 0.5 is 3","rate":"Interest each year: num % 0..100 step 1 is 12","goal":"Saving for: text","price":"What it costs: money 0..1000 step 1"},
+"ask":{"title":"Open the bank","rows":["who","weekly","rate","goal","price"],"button":"Open it"},
+"keep":{"moves":{"one":"entry","many":"entries","has":{"kind":"What: pick Saved | Spent | Pocket money | Interest","amount":"How much: money 0..1000 step 0.5 quick 1 2 5 10","what":"What for: text?","on":"When: date","real":"= kind = 'Spent' ? 0 - amount : amount"},"row":["{kind}{what ? ', ' + lower(what) : ''}","{on}","{real|+£0.00}"],"mark":"dot kind"}},
+"nums":{"bal":"sum(moves, real)","due":"round(bal * rate / 1200, 2)","paidweek":"count(moves[week and kind = 'Pocket money'])","paidmonth":"count(moves[month and kind = 'Interest'])","togo":"max(0, price - bal)","weeks":"weekly ? ceil(togo / weekly) : none"},
+"screens":[
+{"id":"bank","art":"pig",
+"lead":[{"big":"{bal|£0.00}","label":"{who ? who + '\\'s money' : 'In the bank'}","empty":"£0.00"},{"buttons":[{"add":"moves","with":{"kind":"Saved"},"label":"Save","icon":"add"},{"add":"moves","with":{"kind":"Spent"},"label":"Spend","icon":"minus","hot":"no"}]}],
+"blocks":[
+{"say":[{"if":"not paidweek and weekly","words":"This week's pocket money is ready","icon":"gift","do":{"log":"moves","with":{"kind":"Pocket money","amount":"=weekly"},"label":"Pay it in","toast":"Pocket money paid in"}},{"if":"not paidmonth and due > 0","words":"The bank owes you {due|£0.00} interest this month","icon":"star","do":{"log":"moves","with":{"kind":"Interest","amount":"=due"},"label":"Take it","toast":"Interest added"}}],"show":2},
+{"meter":"bal / price","title":"{goal ? 'Saving for ' + lower(goal) : 'Saving up'}","left":"{bal|£0.00}","right":"{price|£0.00}","if":"price"},
+{"say":[{"if":"price and togo = 0","words":"You can buy it","icon":"trophy","tone":"good"},{"if":"price and weeks","words":"{weeks} more weeks of pocket money"}]},
+{"list":"moves","title":"In and out","first":6,"empty":"Nothing in the bank yet."}]},
+{"id":"grow","title":"How it grows","under":"Leave it alone and the bank pays you","icon":"chart","blocks":[
+{"chart":"sum(moves[sofar], real)","over":"12 weeks","as":"area","title":"Your money, week by week","empty":"The line starts with your first coin."},
+{"figures":[["{sum(moves[kind = 'Interest'], amount)|£0.00}","free money from interest"],["{sum(moves[kind = 'Spent'], amount)|£0.00}","spent"],["{bal * (1 + rate / 100)|£0.00}","in a year if you leave it"]],"as":"rows"}]}],
+"cheer":"price ? bal / price : 0"}

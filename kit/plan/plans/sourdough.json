@@ -1,0 +1,40 @@
+{"name":"Starter Log","short":"Feeds, rises and loaves","idea":"When he was fed, how he is rising, and how every loaf came out.",
+"look":{"seed":"#234f7d","second":"#9c4a1d","page":"#d6b98a","card":"#f1e6cd","ink":"#2a1c0f","mood":"light","frame":"label","nav":"links","font":"plexmono","weight":"bold","corners":"sharp","density":"regular","heads":"rule","rows":"table","charts":"square"},
+"art":{"jar":{"view":"190 236","at":"right","draw":[
+"clip glass path M22 62 H168 V206 Q168 226 148 226 H42 Q22 226 22 206 z","rect 20 60 150 168 white/.45 in glass",
+"rect 16 {188 - 96 * up1} 158 200 #ecd9b0 in glass","oval 95 {188 - 96 * up1} 78 7 #f7ecd0 in glass",
+"circle 52 {204 - 40 * up1} 6 #d8bd87 in glass if {up1 > 0.1} bob","circle 124 {212 - 58 * up1} 8 #d8bd87 in glass if {up1 > 0.1} bob","circle 88 {198 - 62 * up1} 4 #d8bd87 in glass if {up1 > 0.2}","circle 146 {206 - 30 * up1} 5 #d8bd87 in glass if {up1 > 0.3}","circle 36 {212 - 20 * up1} 4 #d8bd87 in glass if {up1 > 0.2}","circle 106 {194 - 80 * up1} 5 #d8bd87 in glass if {up1 > 0.4} bob",
+"rect 19 185 152 6 second","path M34 34 H156 V50 Q168 54 168 68 V206 Q168 226 148 226 H42 Q22 226 22 206 V68 Q22 54 34 50 z none stroke ink 3.5",
+"path M24 34 Q28 12 95 12 T166 34 Q160 44 95 44 T24 34 z second","path M30 38 Q95 52 160 38 none stroke card 3","path M36 74 V190 none stroke white/.7 5",
+"rect 50 112 92 34 2 card stroke ink 2","text 96 135 '{called ?? 'Starter'}' {len(called ?? 'Starter') > 7 ? 13 : 18} ink mid bold"]}},
+"set":{"called":"Your starter's name: text","every":"Feed again after: mins 240..20160 step 60 is 720"},
+"ask":{"title":"What is your starter called?","rows":["called","every"],"button":"Put it on the jar"},
+"keep":{
+"feeds":{"one":"feed","icon":"drop","has":{"at":"When: at","kept":"Starter kept: num g 1..1000 step 5 is last","flour":"Flour: num g 1..2000 step 5 is last","water":"Water: num g 1..2000 step 5 is last","kind":"Which flour: picks? White | Wholemeal | Rye | Spelt is last","rise":"Rose by: num? % 0..500 step 10 quick 50 100 150 200","peak":"Peaked at: at?","note":"Notes: note? 'Smell, bubbles, how warm the kitchen was'",
+"ratio":"= '1:' + round(flour / kept, 1) + ':' + round(water / kept, 1)","wet":"Water to flour: = water / flour * 100 | 0%","took":"Time to peak: = peak - at"},"row":["{at|day}, {at|clock}","{ratio}, {kind}","{rise|+0%}"]},
+"bakes":{"one":"loaf","many":"loaves","icon":"cup","has":{"what":"What you baked: text","on":"When: date","flour":"Flour: num g 50..5000 step 25 is last","water":"Water: num g 50..5000 step 5 is last","starter":"Starter: num g 0..2000 step 5 is last","salt":"Salt: num? g 0..200 is last","proof":"In the fridge: mins? 0..4320 step 60","good":"How it turned out: rate 5 Brick | Best yet","crumb":"Crumb: pick? Tight | Even | Open | Holes","photo":"Photo: photo?","note":"Next time: note?","wet":"Hydration: = (water + starter / 2) / (flour + starter / 2) * 100 | 0%"},"row":["{what}","{on}, {wet}{crumb ? ', ' + lower(crumb) + ' crumb' : ''}","{good}"],"page":[
+{"figures":[["{wet}","hydration"],["{good}","result"],["{pct(starter, flour)}","starter"]]},
+{"figures":[["{flour}","flour"],["{water}","water"],["{starter}","starter"],["{salt}","salt"]],"as":"rows","title":"What went in"},
+{"say":[{"if":"note","words":"{note}","icon":"pen"}],"title":"Next time"},
+{"buttons":[{"add":"bakes","with":{"what":"=what","flour":"=flour","water":"=water","starter":"=starter","salt":"=salt"},"label":"Bake it again","icon":"repeat"}]}]}},
+"nums":{
+"fed":"last(feeds)","age1":"now - fed.at","peakt":"avg(feeds[took], took) ?? 480","next":"fed.at + every","due":"next - now","he":"called ?? 'your starter'",
+"up1":"fed ? (age1 < peakt ? age1 / peakt : max(0.35, 1 - (age1 - peakt) / (peakt * 2))) : 0"},
+"screens":[
+{"id":"jar","title":"","icon":"glass","art":"jar",
+"lead":[
+{"big":"{age1|hm}","label":"since the last feed","sub":"{fed.ratio}, {fed.kind}","empty":"Log the first feed"},
+{"say":[{"if":"due < 0","words":"Feed {he} now. {abs(due)|hm} late","tone":"warn"},{"words":"Next feed at {next|clock}, in {due|hm}"}],"if":"fed"}],
+"blocks":[
+{"buttons":[{"log":"feeds","label":"Fed just now","icon":"drop","hot":"due < 120 or not fed"},{"edit":"fed","with":{"peak":"=now"},"ask":true,"label":"At his peak","hot":"no","if":"fed and not fed.peak"}]},
+{"say":[{"if":"fed and not fed.peak and count(feeds[took]) > 1","words":"Usually peaks {peakt|hm} after a feed, so about {fed.at + peakt|clock}. That is when to bake","icon":"clock"},{"if":"fed.peak","words":"Peaked after {fed.took}, up {fed.rise}","icon":"check","tone":"good"}]},
+{"chart":"rise","of":"feeds","as":"line","over":"14","title":"How much he rises","empty":"Add how far he rose and the line starts here."},
+{"list":"feeds","title":"Feeds","first":5}]},
+{"id":"loaves","title":"Loaves","under":"{count(bakes) ? plural(count(bakes), 'loaf') : 'None yet'}","icon":"cup","add":{"add":"bakes"},"blocks":[
+{"figures":[["{best(bakes, good).what}","best so far"],["{avg(bakes, wet)|0%}","usual hydration"]],"if":"count(bakes) > 1"},
+{"tops":"bakes","by":"wet < 68 ? 'Under 68%' : wet < 74 ? '68 to 74%' : wet < 80 ? '74 to 80%' : '80% and up'","value":"avg(these, good)","title":"Which hydration works","fmt":"0.0","plain":true,"empty":"Two or three loaves will show you."},
+{"list":"bakes","title":"Every loaf","empty":"Log a loaf and its hydration is worked out for you."}]},
+{"id":"math","title":"Usual numbers","under":"From every feed you have logged","icon":"chart","blocks":[
+{"figures":[["{peakt|hm}","to peak"],["{avg(feeds[rise], rise)|0%}","usual rise"],["{avg(feeds, wet)|0%}","water to flour"],["{count(feeds[past 7])}","feeds this week"]],"as":"rows"},
+{"tops":"feeds[rise]","by":"kind","value":"avg(these, rise)","title":"Rise by flour","plain":true,"fmt":"0%","empty":"Say which flour you used and how far he rose."},
+{"tops":"feeds[took]","by":"ratio","value":"avg(these, took)","title":"Time to peak by ratio","plain":true,"fmt":"hm","empty":"Tap At his peak when he gets there."}]}]}

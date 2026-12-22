@@ -1,27 +1,37 @@
 // "Describe any app": the person says what they want in their own words and watches the AI write it. The same screen
 // is used when they ask for an app they already have to be changed.
 import { useEffect, useRef, useState } from 'react';
-import { MAKER } from '../config';
+import { MAKER, NATIVE, RANK, STORE } from '../config';
 import { useAi } from '../lib/ai';
+import { keepAwake } from '../lib/awake';
 import { BigPhone, Journey, useCalmFrame } from './Journey';
-import { appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, conceptOf, fixLook, frameDoc, holdWish, hasScreen, inkOn, nameOf, peekWish, renameApp, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
+import { appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, clearApp, conceptOf, fixLook, frameDoc, holdAsk, holdWish, hasScreen, inkOn, nameOf, peekWish, renameApp, saveAppHtml, seeApp, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
 import { lintApp, lintAsk } from '../lib/lint';
+import { ours } from '../lib/host';
+import { forgetNo, lastNo, vague } from '../lib/no';
 import { countEdit, needsPlan } from '../lib/plan';
 import { fontById } from '../lib/fonts';
+import { rank } from '../lib/rank';
+import { whoIs } from '../lib/ranked';
 import { keep, standIn, standInRows, standInSetup, withoutName } from '../lib/keep';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
+import { read, remove, write } from '../lib/store';
 import { getTools, saveTool } from '../lib/tools';
 import { hideWords, ownName, track } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
 import { HINTS, useTyped } from '../lib/typed';
+import { saveLeft } from '../pieces/Left';
+import { Blocked, CareWords, Refused } from '../pieces/No';
 import { DictField, I, IconBtn, Slab, confetti, toast } from '../ui/kit';
 import { useBeam } from './Home';
 
 // Two everyday ideas, then two surprises, from the first screen's examples (0.16).
 const IDEAS = ['flashcards for my French', 'period tracker that predicts my next', 'study timer with a cat beside me', 'running log where zombies chase me'];
 const STAGES = ['Thinking about what you asked for', 'Choosing its look', 'Laying out the screens', 'Making it all work'];
+// Asked in place of a build, in the App Store version, when a wish says nothing yet ("test", "asdf", one letter: lib/no.ts).
+const FOR_EXAMPLE = ['the days until my next exam', 'a shopping list sorted by aisle', 'flashcards for French words'];
 const FAIL: Record<string, string> = {
   cut: 'It ran out of time before it finished. Try again, or ask for a little less at first and add to it after.',
   network: 'It could not reach the AI. Check your connection and try again.',
@@ -30,7 +40,7 @@ const FAIL: Record<string, string> = {
   budget: 'The AI has done all it can for today. It is back tomorrow.',
   code_limit: 'You have used today’s builds. It is back tomorrow.',
   device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
-  no_code: 'This link cannot make new apps.',
+  no_code: NATIVE ? 'Making new apps is paused for now. Try again soon.' : 'This link cannot make new apps.', // there is no link in the iPhone app
   off: 'Making new apps is paused for now. Try again soon.',
   declined: 'That is not something this app will build.',
   adult: 'This kind of app is for over-18s.',
@@ -41,11 +51,22 @@ const FAIL: Record<string, string> = {
   edits: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
   rewrite: 'That is too big a change for this app in one go. Ask for it a piece at a time.',
   edits_broke: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
+  // Nobody could read the change, or the app after it, in the App Store version: then the app stays as it was.
+  unread: 'That could not be checked just now, so your app is as it was. Try again.',
 };
 
 /** The plans page repeats a held wish, in its heading and on a button, with "make me a" taken off the front: a recording
  *  stars out both (track.ts). */
 const hideWish = (w: string): void => hideWords(w, w.trim().replace(/^(make me|make|build me|build|create|i want|i need|give me)\s+(an?\s+)?/i, ''));
+
+// A phone short of memory ends our page while they are in another app, and it opens again on the same screen with nothing in it
+// (22 December 2026). So what they asked for is kept while it is being made, in the iPhone app, and is back in the box then:
+// nothing starts by itself. It goes when the build ends, however it ends.
+const WISH = 'wish-now';
+const wishNow = (k = ''): string => {
+  const w = NATIVE ? read<{ k: string; wish: string } | null>(WISH, null) : null;
+  return w && k && w.k === k ? w.wish : '';
+};
 
 export function Make({ route }: { route: Route }) {
   const editId = route.q.edit || '';
@@ -55,10 +76,11 @@ export function Make({ route }: { route: Route }) {
   // A new app on a full library goes to the plans first, the wish still held for after (lib/plan.ts; off until plans are real).
   const [gated] = useState(() => !editId && needsPlan());
   const [first] = useState(() => (editId || gated ? '' : takeWish())); // typed on the first screen: start straight away
-  const [text, setText] = useState(first);
+  const [text, setText] = useState(() => first || (editId || gated ? '' : wishNow(route.q.k)));
   const [checking, setChecking] = useState(false);
-  const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : first ? 'journey' : 'ask');
-  const [round, setRound] = useState(first ? 1 : 0); // a fresh journey each time they start again
+  const [empty, setEmpty] = useState(() => STORE && vague(first) && !!first); // a wish with nothing in it: asked about first
+  const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : first && !empty ? 'journey' : 'ask');
+  const [round, setRound] = useState(first && !empty ? 1 : 0); // a fresh journey each time they start again
   // Whether the wish was sent off from this page, which says Julian does not see it (22 December 2026): then he does not.
   const [here, setHere] = useState(false);
   const [soFar, setSoFar] = useState('');
@@ -77,6 +99,12 @@ export function Make({ route }: { route: Route }) {
     go('pay', { w: 'more' }, true);
   }, [gated]);
   const run = (wish: string) => {
+    forgetNo();
+    if (STORE && !old && vague(wish)) {
+      setEmpty(true);
+      return setPhase('ask');
+    }
+    setEmpty(false);
     // A new app is built on the journey: looks and questions, answered while it is made. A change is one rewrite.
     if (!old && needsPlan()) {
       hideWish(wish);
@@ -110,9 +138,10 @@ export function Make({ route }: { route: Route }) {
     const done = (r: Made, checked: boolean): void => {
       const took = Math.round((Date.now() - t0) / 1000);
       if (!r.ok) {
-        track('app_make', { stage: 'fail', kind, why: r.why, secs: took });
+        if (!(STORE && r.why === 'consent')) track('app_make', { stage: 'fail', kind, why: r.why, secs: took });
         // For people helping test it (lib/keep.ts): a change that did not happen, and why. Never one the AI turned down.
         if (old && !r.why.startsWith('declined') && r.why !== 'adult' && r.why !== 'consent') keep('change', { tool: old.id, words: wish, data: { ok: false, why: r.why, secs: took } });
+        if (old && STORE && r.why === 'consent') holdAsk(old.id, wish); // "Not now": what they asked for waits in the box
         if (old && (r.why === 'stopped' || r.why === 'consent')) return go('t/' + old.id, undefined, true);
         setWhy(r.why);
         return setPhase('fail');
@@ -138,9 +167,17 @@ export function Make({ route }: { route: Route }) {
         const seen = (page: string) => (shape ? renameApp(page, old.name, shape) : page);
         // Read before it takes the app's place (22 December 2026), while the checks run: until then the app is as it was.
         const reads = (page: string) => checkApp(oldWish + '\n' + wish, withoutName(old, page).html, stop.current?.signal);
-        const reading = reads(r.html);
+        const about = oldWish + '\n' + wish;
+        const early = STORE ? seeApp(about, withoutName(old, r.html).html, stop.current?.signal) : undefined;
+        const reading = STORE ? Promise.resolve('') : reads(r.html);
         // Stopped while it was being read: the app stays as it was, so nothing that nobody has read is ever saved.
         const read = (x: Made): void => (stop.current?.signal.aborted ? undefined : done(x, true));
+        // In the App Store version only a page our server has passed takes its place (row 2.3 of tests/launch.md).
+        const clear = async (html: string): Promise<void> => {
+          const bare = withoutName(old, html);
+          const c = await clearApp(about, bare.html, stop.current?.signal, html === r.html ? early : undefined);
+          read(c.ok ? { ...r, html: c.html === bare.html ? html : bare.back(c.html) } : c);
+        };
         void Promise.all([
           lintApp(seen(r.html), setup, rows, font, acc),
           lintApp(seen(before), setup, rows, font, acc),
@@ -153,9 +190,11 @@ export function Make({ route }: { route: Route }) {
             if (fixed.ok) html = bare.back(fixed.html);
           }
           track('app_lint', { after: 'change', found: broke.map((f) => f.id).join(','), fixed: html !== r.html ? 1 : 0 });
+          if (STORE) return clear(html);
           const no = (await reading) || (html !== r.html ? await reads(html) : '');
           read(no ? { ok: false, why: no } : { ...r, html });
         }).catch(async () => {
+          if (STORE) return clear(r.html);
           const no = await reading;
           read(no ? { ok: false, why: no } : r);
         });
@@ -167,6 +206,7 @@ export function Make({ route }: { route: Route }) {
         keep('change', { tool: old.id, words: wish, data: { ok: true, how: r.how || 'page', secs: took } });
         keep('app', { tool: old.id, html: r.html, data: { after: 'change', how: r.how || 'page' } });
         saveAppHtml(old.id, r.html);
+        if (STORE && r.left) saveLeft(old.id, [r.left]);
         toast('Changed. Undo is in the menu');
         return go('t/' + old.id, undefined, true);
       }
@@ -203,7 +243,8 @@ export function Make({ route }: { route: Route }) {
   useEffect(() => {
     if (started.current || !editId) return;
     started.current = true;
-    if (old && ask) run(ask);
+    // Our own apps are never changed in the App Store version (row 7.2 of tests/launch.md), whatever led here.
+    if (old && ask && !(STORE && ours(appHtml(old.id)))) run(ask);
     else go(old ? 't/' + old.id : '', undefined, true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -222,6 +263,16 @@ export function Make({ route }: { route: Route }) {
     };
   }, [phase]);
   useEffect(() => () => stop.current?.abort(), []);
+  useEffect(() => {
+    if (phase !== 'writing') return;
+    keepAwake(true, 'build'); // a change takes a minute or two, and an iPhone locks itself after thirty seconds
+    return () => keepAwake(false, 'build');
+  }, [phase]);
+  useEffect(() => {
+    if (!NATIVE || phase !== 'journey') return;
+    write(WISH, { k: route.q.k || '', wish: text.trim() });
+    return () => remove(WISH);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const back = () => {
     stop.current?.abort();
@@ -292,12 +343,13 @@ export function Make({ route }: { route: Route }) {
               </BigPhone>
             </div>
           )}
-          <div className="mk-status" role="status">
+          <div className="mk-status">
             <span className="mk-bar" aria-hidden="true">
               <i style={{ width: pct + '%', background: acc || undefined }} />
             </span>
             <span className="mk-line">
-              <b>{checking ? 'Checking every button works' : STAGES[stage]}</b>
+              {/* Read out as the stage changes. The count of lines beside it was, too, twice a second (22 December 2026). */}
+              <b role="status">{checking ? 'Checking every button works' : STAGES[stage]}</b>
               <span className="small muted num">{soFar ? `${soFar.split('\n').length.toLocaleString()} lines written` : 'Starting'}</span>
             </span>
             <span className="small muted">{stage < 3 ? 'It takes a minute or two. Stay and watch, or come back.' : 'This is the long part. It opens by itself when the last line is written.'}</span>
@@ -307,6 +359,23 @@ export function Make({ route }: { route: Route }) {
     );
   }
 
+  if (phase === 'fail' && STORE && why === 'blocked') return <Blocked />;
+  if (phase === 'fail' && STORE && (why === 'declined' || why === 'adult'))
+    return (
+      <Refused
+        sentence={FAIL[why]}
+        own={why === 'adult'}
+        asked={old ? ask : text.trim()}
+        change={old ? 'Back to the app' : 'Change what I asked for'}
+        onChange={() => (old ? back() : setPhase('ask'))}
+        onBack={back}
+        onSafe={(wish) => {
+          // Another app, started the way any other is, from the words the server gave for it.
+          holdWish(wish);
+          go('make', { k: uid() }, true);
+        }}
+      />
+    );
   if (phase === 'fail') {
     const care = why === 'declined_care';
     return (
@@ -323,7 +392,9 @@ export function Make({ route }: { route: Route }) {
         <div className="scr-body">
           <div className="k-empty">
             <div>
-              {care ? (
+              {care && STORE && lastNo().say ? (
+                <CareWords say={lastNo().say} />
+              ) : care ? (
                 <p>
                   This is not something the app will build. If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>,
                   any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
@@ -363,16 +434,22 @@ export function Make({ route }: { route: Route }) {
       </div>
       <div className="scr-body">
         <div className="mk-ask">
-          <h1 className="h-make mk-make">Make me a…</h1>
+          <h1 className="h-make mk-make">{empty ? 'What should it do?' : 'Make me a…'}</h1>
           <MakeBox text={text} setText={setText} />
           <p className="small muted">
-            This goes to our AI to build it. {MAKER} does not see it.
+            {STORE ? (
+              'What you type goes to Claude, an AI made by Anthropic, to make your app.'
+            ) : (
+              <>
+                This goes to our AI to build it. {MAKER} does not see it.
+              </>
+            )}
           </p>
-          {!text.trim() && (
+          {(empty || !text.trim()) && (
             <>
-              <span className="fc-side">Or tap one</span>
+              <span className="fc-side">{empty ? 'For example, tap one' : 'Or tap one'}</span>
               <div className="mk-ideas">
-                {IDEAS.map((idea) => (
+                {(empty ? FOR_EXAMPLE : RANK ? rank(whoIs(getTools()), { count: 4 }).map((i) => i.words) : IDEAS).map((idea) => (
                   <button key={idea} type="button" className="mk-idea" onClick={() => (sfx('tap'), setText(idea))}>
                     {idea}
                   </button>
@@ -385,7 +462,7 @@ export function Make({ route }: { route: Route }) {
       </div>
       <div className="scr-foot">
         <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => (setHere(true), run(text.trim()))}>
-          {ai ? 'Start building' : 'This link cannot make new apps'}
+          {STORE ? 'Make it' : ai ? 'Start building' : 'This link cannot make new apps'}
         </Slab>
         {/* No way to the older tap builder here any more (Julian, 15 December): it made apps nobody wanted. It stays in the
             code for under-13s on the iPhone and as the fallback if Apple refuses the AI builder. */}

@@ -1,9 +1,11 @@
 // The shared kit. Every screen is built from these few parts.
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { NATIVE } from '../config';
 import { useDictate } from '../lib/dictate';
 import { cx, fmt } from '../lib/util';
 import { type MoStyle, type MoView, plantStage } from '../lib/momentum';
+import { haptic } from '../lib/native';
 import { sfx } from '../lib/sound';
 import type { Hue } from '../recipe/types';
 
@@ -75,6 +77,38 @@ export function Blob({ emoji, hue, shape = 0, size = 64, blank, pulse }: { emoji
 /* ---------- sheet ---------- */
 export const appEl = (): HTMLElement => document.getElementById('app') || document.body;
 
+// For VoiceOver and a keyboard (22 December 2026; the sheets inside apps do the same, kit/v1/kit.js): a sheet that opens is where
+// they are, and closing it puts them back on the button that opened it. An iPhone does not focus a button when it is tapped, so
+// the last one pressed is remembered. After a tap no ring is drawn round it (data-quiet, in styles.css); after a key, one is.
+let pressed: HTMLElement | null = null;
+let byKey = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => void (pressed = (e.target as Element | null)?.closest?.<HTMLElement>('button, a, [role="button"]') || null), true);
+  document.addEventListener('pointerdown', () => void (byKey = false), true);
+  document.addEventListener('keydown', () => void (byKey = true), true);
+}
+function useSheetFocus(open: boolean) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // Opened from another sheet (the gear, then Report), whose button has gone with it: back to where that one came from.
+    const from = pressed?.isConnected ? pressed : (document.activeElement as HTMLElement | null);
+    const el = box.current;
+    // Not when the sheet has put it somewhere already: a box to type in.
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    return () => {
+      const at = document.activeElement;
+      if (!from?.isConnected || from === document.body || (at && at !== document.body && !el?.contains(at))) return;
+      if (!byKey) {
+        from.setAttribute('data-quiet', '');
+        from.addEventListener('blur', () => from.removeAttribute('data-quiet'), { once: true });
+      }
+      from.focus({ preventScroll: true });
+    };
+  }, [open]);
+  return box;
+}
+
 export function Sheet({
   open,
   onClose,
@@ -121,6 +155,7 @@ export function Sheet({
     was.current = open;
     if (open) setLeaving(false);
   }, [open]);
+  const box = useSheetFocus(open);
   if (!open && !leaving) return null;
   const shown = open ? { children, title, action } : last.current;
   return createPortal(
@@ -131,7 +166,7 @@ export function Sheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="k-sheet" role="dialog" aria-modal="true" aria-label={shown.title}>
+      <div ref={box} tabIndex={-1} className="k-sheet" role="dialog" aria-modal="true" aria-label={shown.title}>
         <div className="k-sheet-head">
           <h2 className="h2 clip">{shown.title}</h2>
           {shown.action}
@@ -380,7 +415,7 @@ export function DictField({
       </div>
       {(d.on || d.note) && (
         <p className={cx('k-dict-note small', d.on ? 'is-on' : 'muted')} role="status">
-          {d.on ? 'Listening. Tap the square when you are done. Your browser may send the sound to Apple or Google to turn it into words.' : d.note}
+          {d.on ? d.say : d.note}
         </p>
       )}
     </div>
@@ -555,6 +590,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: bo
       className="k-switch"
       onClick={() => {
         sfx('tap');
+        if (NATIVE) void haptic('light'); // as every switch on an iPhone does
         onChange(!on);
       }}
     />

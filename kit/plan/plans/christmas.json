@@ -1,0 +1,33 @@
+{"name":"Christmas Pot","short":"Save it, share it out fairly","idea":"What is in the pot, what to put in each week, and a fair list for each child.",
+"look":{"seed":"#a8213a","second":"#f0c25c","page":"#ffffff","card":"#f1f5f2","ink":"#18221d","band":"#12402f","mood":"light","frame":"band","edge":"wave","nav":"links","font":"newsreader","weight":"regular","corners":"soft","heads":"big","rows":"cards","charts":"soft"},
+"art":{"lights":{"view":"390 74","at":"top","draw":[
+"path M-10 14 Q60 66 130 30 T260 30 T400 14 none stroke #0b2a1f 3",
+"beads 15 8 M4 24 Q60 72 130 37 T260 37 T386 26 second lit {saved / target} #2c5a48 twinkle"]}},
+"set":{"target":"What I want in the pot: money 50..10000 step 50 is 1500","by":"Christmas Day: date is 2027-12-25"},
+"keep":{
+"payins":{"one":"payment","icon":"wallet","has":{"amount":"How much: money quick 10 20 50 100","on":"When: date","from":"Where from: text?"},"row":["{amount}","{from}","{on}"]},
+"children":{"one":"child","many":"children","has":{"name":"Name: text","budget":"To spend on them: money 0..2000 step 10 quick 100 150 200"},"mark":"letter","under":"{spent1} spent of {budget}","row":["{name}","{plural(count(mine(presents)[not got]), 'present')} to buy","{budget - spent1} left"],"page":[
+{"meter":"spent1 / budget","left":"{spent1} spent","right":"{budget - listed} still free","tone":"listed > budget ? 'bad' : 'good'"},
+{"say":[{"if":"listed > budget","words":"The list is {listed - budget} over","tone":"bad","icon":"wallet"}]},
+{"list":"mine(presents)","title":"Presents","tick":"got","sort":"got","as":"lines","empty":"Write down the first idea."}]},
+"presents":{"one":"present","icon":"gift","has":{"what":"What: text","child":"Who for: of children","price":"Price: money? 0..2000","where":"Where from: text?","got":"Bought: yes"},"row":["{what}","{where}","{price}"]}},
+"nums":{
+"saved":"sum(payins, amount)","left1":"max(0, target - saved)","weeks":"max(1, ceil(until(by) / 7))","weekly":"ceil(left1 / weeks)",
+"spent1":"sum(mine(presents)[got], price)","listed":"sum(mine(presents), price)","spent":"sum(presents[got], price)"},
+"screens":[
+{"id":"pot","title":"","tab":"Pot","icon":"wallet","art":"lights",
+"lead":[
+{"big":"{saved|£}","label":"in the pot","sub":"{left1 > 0 ? '' : 'You did it. All of it is there'}{left1 > 0 ? left1 : none|£}{left1 > 0 ? ' to go' : ''}","empty":"£0"},
+{"figures":[["{until(by)}","days to go"],["{weekly|£}","a week to save"],["{saved - spent|£}","not spent yet"]]},
+{"buttons":[{"add":"payins","label":"Put money in","icon":"add"}]}],
+"blocks":[
+{"list":"children","title":"Who it is for","bar":"spent1 / budget","empty":"Add each child, with what you want to spend on them.","as":"cards"},
+{"list":"presents[not got]","title":"Still to buy","group":"child","tick":"got","as":"lines","first":12,"empty":"Nothing left to buy."}]},
+{"id":"in","title":"Money in","under":"{saved|£} of {target|£}","icon":"chart","add":{"add":"payins"},"blocks":[
+{"chart":"sum(payins[sofar], amount)","over":"12 weeks","as":"area","goal":"target","title":"The pot, week by week","empty":"The line starts with the first money you put in."},
+{"list":"payins","title":"Every payment","group":"month","gsum":"{sum(these, amount)|£}","as":"lines"}]},
+{"id":"fair","title":"Is it fair?","under":"Spent and planned for each child","icon":"swap","blocks":[
+{"tops":"children","by":"name","value":"spent1","title":"Spent so far"},
+{"tops":"children","by":"name","value":"listed","title":"Spent and planned"},
+{"figures":[["{sum(children, budget)|£}","set aside for the children"],["{sum(presents, price)|£}","on all the lists"],["{target - sum(children, budget)|£}","left for food and the rest"]],"as":"rows"}]}],
+"cheer":"saved / target"}

@@ -5,17 +5,42 @@
 // are dealing with an AI. The question is put the first time a step needs the AI (see post() in ai.ts and send() in
 // make.ts), or the first time an app made with it looks something up or asks the AI (net.ts), so nobody is asked
 // about something they never use. The answer is kept on the phone.
+//
+// The App Store version (STORE, 22 December 2026, rows 5.1 to 5.3 of tests/launch.md) goes further. It asks in the words
+// decided for it (ui/consent.tsx), under a key of its own, so everyone is asked again. The same yes is the "AI permission"
+// switch under You: with it off, or never said, nothing goes to our app writer, the AI or a look-up. And an app that is open
+// never brings the whole question up by itself: a note over it says what it needs, with a way to the question (askOver below).
 import { useSyncExternalStore } from 'react';
-import { read, write } from './store';
+import { STORE } from '../config';
+import { read, useStore, write } from './store';
+import { termsOk } from './terms';
 import { silent, track } from './track';
 
-// 0.14.0 asks again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
-const KEY = 'ai-ok-2';
+// 0.14.0 asked again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
+const KEY = STORE ? 'ai-ok-3' : 'ai-ok-2';
+
+/**
+ * Which third paragraph the App Store version's question has (ui/consent.tsx). True while the coaches in our sleep, quit and
+ * skincare apps still send things that were saved in them, and the question says that they do. THE LEAD SETS THIS TO FALSE once
+ * row 5.4 is in and those coaches send only what was typed: the question then says that what is saved stays on this phone.
+ */
+export const COACHES_SEND_SAVED = true;
+
 let waiting: ((ok: boolean) => void)[] = [];
 const subs = new Set<() => void>();
 const tell = (): void => subs.forEach((f) => f());
+const listen = (f: () => void): (() => void) => (subs.add(f), () => void subs.delete(f));
 
-export const aiAgreed = (): boolean => read<boolean>(KEY, false) === true;
+/** Whether they have said yes to the AI. In the App Store version that takes a yes to the terms as well (terms.ts). */
+export const aiAgreed = (): boolean => read<boolean>(KEY, false) === true && (!STORE || termsOk());
+
+/** The question itself, and its answer. */
+function ask(): Promise<boolean> {
+  return new Promise((res) => {
+    waiting.push(res);
+    if (waiting.length === 1) tell();
+  });
+}
 
 /** True straight away if they have agreed before; otherwise asks, and waits for the answer. Never throws. */
 export function agreeToAi(): Promise<boolean> {
@@ -23,10 +48,7 @@ export function agreeToAi(): Promise<boolean> {
   // included, so this shuts the AI for them whatever way in was missed (22 December 2026).
   if (silent()) return Promise.resolve(false);
   if (aiAgreed()) return Promise.resolve(true);
-  return new Promise((res) => {
-    waiting.push(res);
-    if (waiting.length === 1) tell();
-  });
+  return STORE && openApp() ? askOver(false) : ask();
 }
 
 // When they last said "Not now" (22 December 2026, found by tests/ready.py). The morning brief looks several things up as it
@@ -36,6 +58,7 @@ let saidNo = 0;
 /** The same question, for a lookup. A "Not now" holds for ten seconds, so what an app had lined up is turned down with it and
  *  the app opens without; whatever is looked up after that asks again. */
 export function agreeToLook(): Promise<boolean> {
+  if (STORE && openApp() && !silent() && !aiAgreed()) return askOver(true);
   if (!aiAgreed() && Date.now() - saidNo < 10_000) return Promise.resolve(false);
   return agreeToAi();
 }
@@ -44,7 +67,8 @@ export function agreeToLook(): Promise<boolean> {
 export function answerAi(ok: boolean): void {
   if (ok) write(KEY, true);
   else saidNo = Date.now();
-  track('ai_consent', { ok });
+  // The App Store version's sheet says "Not now sends nothing", so there a no is not counted either.
+  if (ok || !STORE) track('ai_consent', { ok });
   const all = waiting;
   waiting = [];
   tell();
@@ -52,9 +76,73 @@ export function answerAi(ok: boolean): void {
 }
 
 /** Whether the question is showing now. */
-export function useAskingAi(): boolean {
-  return useSyncExternalStore(
-    (f) => (subs.add(f), () => void subs.delete(f)),
-    () => waiting.length > 0,
-  );
+export const useAskingAi = (): boolean => useSyncExternalStore(listen, () => waiting.length > 0);
+
+/* ---------- the switch under You ---------- */
+
+/** "AI permission" (row 5.3). Off takes the yes back at once. On puts the question, and only "I agree" there turns it on. */
+export function setAiPermission(on: boolean): void {
+  if (on) void ask();
+  else write(KEY, false);
+}
+/** aiAgreed(), for a screen that shows it. */
+export function useAiPermission(): boolean {
+  useStore<boolean>(KEY, false);
+  return aiAgreed();
+}
+
+/* ---------- an open app that needs the yes ---------- */
+
+// The mini app that is open, or ''. An app that asks for something is always open on its own page (#/t/<id>); everything of
+// ours that needs the AI has a page of its own (#/make), so there the question itself is right.
+const openApp = (): string => /^#\/t\/([^/?]+)/.exec(location.hash)?.[1] || '';
+
+/** What the open app is waiting for: a look-up, or an answer from Claude. */
+export type Need = { app: string; look: boolean };
+let need: (Need & { tell: ((ok: boolean) => void)[] }) | null = null;
+let closed = { app: '', at: 0 };
+
+/**
+ * Whether the note stays away for now. Once it is closed, what the app had lined up is turned down with it, and an app that looks
+ * things up by itself does not bring it straight back: that takes the person doing something in the app again.
+ */
+function leftAlone(app: string): boolean {
+  if (closed.app !== app) return false;
+  const since = Date.now() - closed.at;
+  const act = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+  return since < 3000 || (act ? !act.isActive : since < 10_000);
+}
+
+function askOver(look: boolean): Promise<boolean> {
+  const app = openApp();
+  if (leftAlone(app)) return Promise.resolve(false);
+  if (need && need.app !== app) closeNeed();
+  return new Promise((res) => {
+    need = { app, look: look && (!need || need.look), tell: [...(need?.tell || []), res] };
+    tell();
+  });
+}
+
+/** What the note over the app is about, or null when there is none (pieces/NeedsOk.tsx). */
+export const useNeed = (): Need | null => useSyncExternalStore(listen, () => need);
+
+const settle = (ok: boolean): void => {
+  const n = need;
+  need = null;
+  if (n && !ok) closed = { app: n.app, at: Date.now() };
+  tell();
+  n?.tell.forEach((f) => f(ok));
+};
+/** Closed, or the app was: the app is told no, and shows what it shows when there is no answer. */
+export const closeNeed = (): void => settle(false);
+/** "Review": the question. The app gets its answer once there is one. */
+export function reviewNeed(): void {
+  const n = need;
+  if (!n) return;
+  need = null;
+  tell();
+  void ask().then((ok) => {
+    if (!ok) closed = { app: n.app, at: Date.now() };
+    n.tell.forEach((f) => f(ok));
+  });
 }

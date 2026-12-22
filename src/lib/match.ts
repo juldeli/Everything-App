@@ -2,11 +2,13 @@
 // question. It holds the switch, the groups, and a search that understands plain words from a list written by hand.
 // What somebody types here is read on the phone and goes nowhere: it is never sent, tracked or kept.
 import { LINK, STORE } from '../config';
+import { firstOn } from './first';
 import { MODEL_COPIES, MODEL_IDS, type ModelId } from './models';
 import { PLAINWORDS } from '../../supabase/functions/make/names';
 
-/** On in the App Store version. Otherwise only with ?shelf=1 on the web link, kept for the tab until ?shelf=0 or it closes. */
-export const shelfOn = (): boolean => STORE || LINK?.kept('shelf', 'shelf', ['1'], '0') === '1';
+/** On in the App Store version, and with the first screens on trial, which all have a way in to it (lib/first.ts). Otherwise only
+ *  with ?shelf=1 on the web link, kept for the tab until ?shelf=0 or it closes. */
+export const shelfOn = (): boolean => STORE || !!firstOn() || LINK?.kept('shelf', 'shelf', ['1'], '0') === '1';
 
 /** The groups people think in. Every ready-made app is in exactly one (tests/ready.py checks it). */
 export const GROUPS: readonly { name: string; ids: readonly ModelId[] }[] = [
@@ -163,7 +165,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'labour party, birth certificate, birth chart, birth control, essay due, homework due, rent due, due on, trying to get pregnant, not pregnant, speed bump',
   },
   todo: {
-    is: 'to do, todo, task, task list, things to do, stuff to do, need to do, got to do, have to do, get things done, get stuff done, get it done, dont forget, do not forget, forget things, keep forgetting, forgetful, remember to, remind me, reminder, errand, tick off, get organised, get organized, organised, organized, jobs list, list of jobs, life admin, admin, packing list, packing, moving house, move house, spring clean, christmas list, deadline, ~list, ~checklist, check list',
+    is: 'to do list, todo, task, task list, ~things to do, ~stuff to do, need to do, got to do, have to do, get things done, get stuff done, get it done, dont forget, do not forget, forget things, keep forgetting, forgetful, remember to, remind me, reminder, errand, tick off, get organised, get organized, organised, organized, jobs list, list of jobs, life admin, admin, packing list, packing, moving house, move house, spring clean, christmas list, deadline, ~list, ~checklist, check list',
     near: 'remember, organise, organize, job, work, plan, forget, note, busy, today',
     not: 'shopping list, food list, reading list, nothing to do, set list, guest list, wish list, tier list, how to do, remind me to drink, remind me to take, water reminder, pill reminder, tesco list, job application, job interview',
   },
@@ -265,6 +267,12 @@ function book() {
   built = { apps, known, strong: [...strong] };
   return built;
 }
+
+// Real words that look like one of ours spelt wrong: "cancer" is not "cancel", "hamster" is not "hamstring", and "reindeer" is no
+// reminder. Found by trying the 24,491 most common English words of five letters or more (22 December 2026); without their endings.
+const REAL = new Set(
+  'abduction addition alignment allowabl angler arabia audition barrel barrow breach breadth burrow calder caller cancer chalmer charisma christian christin christina consistently construct construction contact contractor contradict contradiction contrary contrast counteract crossfir deadliest definitiv depressiv destruction diffraction distinct distinction district distrust draper easier eastern ester everyon expans expert festivity fianc fines forceful foremost germain germany goodyear gorman graceful hamster harmon hobbit horseman horton infernal insignia integral interfac internal interpol interven jagger labor latina latino launch lovely mediat mediation medley midwiv mitigation mutilation nightfal organic organism overrat overseen planck planter poignant predictiv proactiv production protectiv receipt receiv reclamation reelection refinement reflectiv reflector reindeer rejection relation relegation religion relocation remainder remission renewabl reparation requirement retinal revolution salisbury scotty shimmer simmer somber splinter sporty springer steak stranger strata stringer stroller subset swimmer theorist thirty timber unkind vegetation waiter waitres walter wight wright'.split(' '),
+);
 
 /** What they typed without the words that say nothing: "like my study life" is "study life". */
 function gist(t: string): string {
@@ -464,6 +472,8 @@ export function match(typed: string): Match {
   if (worrying(t)) return { asked: true, care: true, ids: [], sure: false };
   const q: Word[] = t ? t.split(' ').slice(0, 30).map((w) => ({ raw: w, stem: stem(w), exact: false, kind: false })) : [];
   const content = q.filter((w) => !STOP.has(w.raw));
+  // Made of small words alone, and still the name of an app: "to do", "things to do".
+  if (!content.length && /^((my|the|a) )?((things|stuff) )?(i (need|have|got) )?to do( app)?$/.test(t)) return { asked: true, care: false, ids: ['todo'], sure: true };
   if (!content.length) return { asked: false, care: false, ids: [], sure: false };
   const { known, strong } = book();
   // The last word may still be on its way: not after a space, never a word the list knows as it stands ("day" is not on
@@ -475,7 +485,7 @@ export function match(typed: string): Match {
     // Nothing sure: perhaps a word is spelt wrong. Only words the list has never seen, and only one or two letters out.
     let changed = false;
     const fixed = q.map((w) => {
-      if (STOP.has(w.raw) || known.has(w.stem) || w.stem.length < 5) return w;
+      if (STOP.has(w.raw) || known.has(w.stem) || REAL.has(w.stem) || w.stem.length < 5) return w;
       const mine = w.stem.replace(/^k/, 'c').replace(/^ph/, 'f');
       let best = '';
       let near = 3;

@@ -9,7 +9,8 @@
 //
 // What it does (the "kind" in the request):
 //  - ping: is the server up, is the key in, and may this link code use AI? And which apps Julian has switched off for
-//    everyone (_shared/blocked.ts, 22 December 2026), so the phone does not open them.
+//    everyone (_shared/blocked.ts, 22 December 2026), so the phone does not open them. When the AI cannot be used, `why`
+//    says so in one word, for the words on a screen: it is a reason and no more, and never decides which screen is shown.
 //  - plan: a typed wish in, a plan for a tool out (see prompt.ts). The app builds the tool itself.
 //  - test: the owner's check that the key works.
 //
@@ -17,6 +18,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CHECK, CHECK_SCHEMA, GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
 import { type Blocked, blockedOf, isBlocked } from '../_shared/blocked.ts';
+// The App Store version (22 December 2026): the same table and the same read of a wish as the app writer (functions/make).
+import { ageOf, ageStop, isStore } from '../_shared/who.ts';
+import { NEVER, leaveOut } from '../make/rules.ts';
+import { aboutMinors } from '../make/signs.ts';
+import { type Asker, oneChange, readWish, refused } from '../make/wish.ts';
 
 // capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
@@ -88,7 +94,7 @@ async function blockList(): Promise<Blocked | null> {
 }
 
 /** One call to Claude. Throws a short reason on failure, never the key or the reply body. */
-async function claude(model: string, body: Json): Promise<{ j: Json; ms: number; tin: number; tout: number; cost: number }> {
+async function claude(model: string, body: Json, wait = 25000): Promise<{ j: Json; ms: number; tin: number; tout: number; cost: number }> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('no_key');
   const t0 = Date.now();
@@ -96,7 +102,7 @@ async function claude(model: string, body: Json): Promise<{ j: Json; ms: number;
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model, ...body }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(wait),
   });
   const j = (await r.json().catch(() => ({}))) as Json;
   if (!r.ok) {
@@ -161,15 +167,23 @@ Deno.serve(async (req: Request) => {
   const hasKey = !!Deno.env.get('ANTHROPIC_API_KEY');
 
   const device = str(body.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
+  const store = isStore(code, body);
+  const age = ageOf(body.age);
   // Is the server up, is the key in, and may this link use AI? Costs nothing and counts against no limit.
   // The apps switched off for everyone go with the answer: ready-made ones by name, others by the hash of their page. Left
   // out when the list could not be read, so a phone keeps the last one it was given and never takes "unknown" for "none".
   if (kind === 'ping') {
     const g = hasKey && code ? await gate(code, device) : null;
     const list = g?.blocked || (await blockList());
-    return reply(req, { ok: true, key: hasKey, ai: !!g?.ok, ...(list ? { blocked: { models: list.models, pages: list.pages } } : {}) });
+    // A ping is not a use of the AI, so an age it does not say is no reason here.
+    const young = age && ageStop(age, store);
+    const why = !hasKey ? 'no_key' : !g ? 'no_code' : !g.ok ? g.why : young;
+    // Could not look it up, which is not a no: the phone then keeps the answer it had (askAgain in src/lib/ai.ts).
+    const unsure = why === 'server';
+    return reply(req, { ok: !unsure, ...(unsure ? {} : { key: hasKey, ai: !why }), ...(why ? { why } : {}), ...(list ? { blocked: { models: list.models, pages: list.pages } } : {}) });
   }
 
+  if (ageStop(age, store)) return reply(req, { ok: false, why: 'age' }, 403);
   const g = await gate(code, device);
   if (!g.ok) return reply(req, { ok: false, why: g.why }, g.status);
 
@@ -181,15 +195,46 @@ Deno.serve(async (req: Request) => {
         .replace(/[\x00-\x1f\x7f<>{}]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-    const wish = tidy(body.wish, 80);
+    let wish = tidy(body.wish, 80);
     if (wish.length < 2) return reply(req, { ok: false, why: 'bad_wish' }, 400);
-    const change = kind === 'fix' ? tidy(body.change, 140) : '';
+    let change = kind === 'fix' ? tidy(body.change, 140) : '';
     const had = kind === 'fix' && body.plan && typeof body.plan === 'object' ? JSON.stringify(body.plan) : '';
     if (kind === 'fix' && (change.length < 2 || had.length < 40 || had.length > 14000)) return reply(req, { ok: false, why: 'bad_fix' }, 400);
     // "Not what you meant? Build mine": the wish was sent to one of the app's own tools, the person
     // saw it and said no. The id must be one of ours; anything else is ignored.
     const not = kind === 'plan' && KNOWN.includes(str(body.not, 12)) ? str(body.not, 12) : '';
     const notNote = not ? `\n(This wish was sent to the app's own "${not}" tool. They looked at it and said it is not what they meant. Do not answer "known". Build them a log of their own for these words: think about what they could want that the "${not}" tool does not do.)` : '';
+    // Anything sexual about a child is stopped by words alone, whichever link it comes from, before any AI is sent it.
+    if (aboutMinors(wish + '\n' + change)) return reply(req, { ok: true, plan: { kind: 'refuse', why: 'other' }, ms: 0 });
+    // From the App Store version the words are read first, by the read every wish there meets, and no name goes further.
+    let only = '';
+    let left = '';
+    if (store) {
+      const spent = { tin: 0, tout: 0, cost: 0, ms: 0 };
+      const read: Asker = async (system, user, schema, max, ms) => {
+        try {
+          const c = await claude(g.cfg.model, { max_tokens: max, thinking: { type: 'disabled' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system, messages: [{ role: 'user', content: user }] }, ms);
+          spent.tin += c.tin;
+          spent.tout += c.tout;
+          spent.cost += c.cost;
+          spent.ms += c.ms;
+          return { text: textOf(c.j), stop: str(c.j.stop_reason, 30), category: '', err: '' };
+        } catch (e) {
+          return { text: '', stop: '', category: '', err: e instanceof Error ? e.message.slice(0, 60) : 'error' };
+        }
+      };
+      const r = await readWish(kind === 'fix' ? { wish, change } : { wish }, read, { age });
+      await log({ code, device, kind: 'net_wish', model: g.cfg.model, ok: r.result !== 'UNREAD', tokens_in: spent.tin, tokens_out: spent.tout, cost_usd: spent.cost, ms: spent.ms, err: r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? 'declined' : null });
+      if (r.result === 'UNREAD') return reply(req, { ok: false, why: 'unread', say: 'Try again' }, 503);
+      if (r.result === 'REFUSE') {
+        const { row, say, safe, tap, care } = refused(r);
+        return reply(req, { ok: true, plan: { kind: 'refuse', why: care ? 'self_harm' : 'other', row, say, ...(safe ? { safe, tap } : {}) }, ms: spent.ms });
+      }
+      if (kind === 'fix') change = r.job;
+      else wish = r.job;
+      left = oneChange(r);
+      only = `\n\n${NEVER}${left && r.row ? `\n\n${leaveOut(r.row, r.left)}` : ''}`;
+    }
     const tune = await db.from('settings').select('value').eq('key', 'plan').maybeSingle();
     const p: PlanCfg = { effort: 'low', think: false, max_tokens: 4000, prompt: SYSTEM, ...((tune.data?.value as Partial<PlanCfg>) || {}) };
     try {
@@ -203,7 +248,7 @@ Deno.serve(async (req: Request) => {
           output_config: { effort: p.effort, format: { type: 'json_schema', schema: SCHEMA } },
           // The instructions never change between wishes, so the API keeps them ready: faster, cheaper,
           // and a cached read does not count towards the per-minute limit.
-          system: [{ type: 'text', text: p.prompt, cache_control: { type: 'ephemeral' } }],
+          system: [{ type: 'text', text: p.prompt + only, cache_control: { type: 'ephemeral' } }],
           messages: [{ role: 'user', content: (kind === 'fix' ? fixAsk(wish, change, had) : `Wish: ${JSON.stringify(wish)}`) + note }],
         });
       let c = await ask();
@@ -244,7 +289,7 @@ Deno.serve(async (req: Request) => {
       // declines an ordinary wish for one alarming word (a "cuttings journal" is about plants). The
       // check can only overturn a decline: then the wish is built after all, and kept private.
       let unrefused = false;
-      if (plan.kind === 'refuse' && ['self_harm', 'eating', 'harm_others', 'adult', 'illegal'].includes(str(plan.why, 20))) {
+      if (!store && plan.kind === 'refuse' && ['self_harm', 'eating', 'harm_others', 'adult', 'illegal'].includes(str(plan.why, 20))) {
         try {
           const k = await claude(g.cfg.model, {
             max_tokens: 200,
@@ -292,7 +337,8 @@ Deno.serve(async (req: Request) => {
       // What is kept for every wish says nothing about its subject: what came back (a log, a
       // built-in tool, a decline with no reason) and, if the wish needed something the app does
       // not have, which kind of thing (a timer, sharing), so the maker can see what to build next.
-      const quiet = plan.private === true || plan.kind === 'refuse';
+      if (left && plan.kind !== 'refuse') plan.left = left; // what was left out, for the screen
+      const quiet = store || plan.private === true || plan.kind === 'refuse'; // the App Store version keeps nobody's words
       const gap = GAPS.includes(str(plan.gap, 12)) ? str(plan.gap, 12) : null;
       const result = plan.kind === 'log' || plan.kind === 'known' || plan.kind === 'refuse' ? plan.kind : null;
       // For a change, what is kept is what they asked to be changed, under the same rule.

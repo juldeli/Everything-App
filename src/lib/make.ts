@@ -4,8 +4,7 @@
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
 import { kit3dBase } from './depth';
-import { MAKE_URL, NATIVE } from '../config';
-import { deviceId } from './ai';
+import { MAKE_URL, NATIVE, STORE } from '../config';
 import { agreeToAi } from './consent';
 import { read, write } from './store';
 import { isIcon } from '../ui/icons';
@@ -14,11 +13,16 @@ import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings, silent } from './track';
 import { kitOf, aiKitOf, kitAccent, withKit, setAttr } from './kit';
 import { type ModelId, isModel, copiesModel } from './models';
+import { heardNo, withoutNote } from './no';
+import { keepPass, leftIn, passIn, passOf, sayOf } from './pass';
 import { TOUR_SCRIPT } from './tour';
+import { who } from './who';
 import { intoHead, seal } from './seal';
+import { appBack, edgeSwipe, footInset, showBox, tapAway, toTop } from './native';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
-export type Made = { ok: true; html: string; how?: 'edit' | 'page' } | { ok: false; why: string };
+/** left: the line about a part that was left out, in the App Store version (lib/pass.ts). */
+export type Made = { ok: true; html: string; how?: 'edit' | 'page'; left?: string } | { ok: false; why: string };
 
 /** Strips the code fences a model sometimes wraps its answer in. */
 export const tidy = (t: string): string =>
@@ -61,7 +65,7 @@ export function closeOf(t: string): string {
   return s;
 }
 
-type Sent = { ok: true; text: string } | { ok: false; why: string };
+type Sent = { ok: true; text: string; left?: string } | { ok: false; why: string };
 // The long steps (writing the code, a change, a repair) each need a worker with most of its life left (400 seconds on
 // Supabase Pro since 17 December 2026; 150 before), so they go to copies of the function that have not served much yet:
 // make-a to make-d, taken in turn. The short steps (the
@@ -70,7 +74,9 @@ const LONG = ['code', 'build', 'change', 'repair', 'edit'];
 const COPIES = ['a', 'b', 'c', 'd'];
 let turn = Math.floor(Math.random() * COPIES.length);
 /** One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. */
-export async function send(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
+export async function send(body: Record<string, unknown>, tell: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
+  const onText = passIn(body, tell); // the App Store version's answer to a wish begins with its pass (lib/pass.ts)
+  let renewed = false;
   if (silent()) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent
   // Nothing goes to the AI before they have said that is all right (see consent.ts).
   if (!(await agreeToAi())) return { ok: false, why: 'consent' };
@@ -84,14 +90,22 @@ export async function send(body: Record<string, unknown>, onText: (soFar: string
         headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({
           ...body,
-          code: getSettings().invite,
-          device: deviceId(),
+          ...passOf(body),
+          ...who(),
         }),
         signal,
       });
       if (r.ok) break;
       const j = (await r.json().catch(() => null)) as { why?: unknown } | null;
+      heardNo(j); // why, in our server's own words, and something near it that we do make (lib/no.ts)
       const why = typeof j?.why === 'string' ? j.why : 'network';
+      // Its pass has run out, or it never had one: the wish is read again, once, and then the same step goes again.
+      if (STORE && why === 'pass' && !renewed) {
+        renewed = true;
+        const no = await newPass(body, signal);
+        if (no) return { ok: false, why: no };
+        continue;
+      }
       // "retry": that copy of the server has too little of its time left for a long piece of writing. Ask the next;
       // after a full round of them, wait a few seconds for one to come free. About a minute in all, then give up.
       if (why !== 'retry' || tries >= 14) return { ok: false, why: why === 'retry' ? 'busy' : why };
@@ -110,10 +124,24 @@ export async function send(body: Record<string, unknown>, onText: (soFar: string
       text = await r.text(); // an older browser: no watching it form, but the answer still arrives
       onText(text);
     }
-    return { ok: true, text };
+    return { ok: true, ...leftIn(text) };
   } catch {
     return { ok: false, why: signal?.aborted ? 'stopped' : 'network' };
   }
+}
+/** The wish read again, for a new pass: '' when there is one, else why not. */
+async function newPass(body: Record<string, unknown>, signal?: AbortSignal): Promise<string> {
+  const r = await send({ kind: 'wish', wish: body.wish }, () => undefined, signal);
+  if (!r.ok) return r.why;
+  let j: Record<string, unknown> = {};
+  try {
+    j = JSON.parse(r.text) as Record<string, unknown>;
+  } catch {
+    return 'ai';
+  }
+  if (keepPass(body, j.pass)) return '';
+  heardNo(j);
+  return j.care === true ? 'declined_care' : 'declined';
 }
 
 /**
@@ -121,7 +149,9 @@ export async function send(body: Record<string, unknown>, onText: (soFar: string
  * own safety stop cut in (22 December 2026). Look for it before closeOf, which drops whatever comes after </html>.
  */
 export const declinedOf = (text: string): '' | 'declined' | 'declined_care' => {
-  const m = /^<!--\s*declined(:care)?/i.exec(text) || /<!--\s*declined(:care)?\s*-->\s*$/i.exec(text);
+  const t = withoutNote(text); // the server's reason comes after the mark, so the mark is no longer the last thing in it
+  const m = /^<!--\s*declined(:care)?/i.exec(t) || /<!--\s*declined(:care)?\s*-->\s*$/i.exec(t);
+  if (m) heardNo(text);
   return m ? (m[1] ? 'declined_care' : 'declined') : '';
 };
 
@@ -144,11 +174,71 @@ export async function checkApp(wish: string, html: string, signal?: AbortSignal)
   try {
     const j = JSON.parse(r.text) as { safe?: unknown; why?: unknown };
     if (j.safe !== false) return '';
+    heardNo(j);
     if (j.why === 'adult') return getSettings().age === 'adult' ? '' : 'adult';
     return j.why === 'care' ? 'declined_care' : 'declined';
   } catch {
     return '';
   }
+}
+
+/* ---------- the finished app, App Store version (22 December 2026, row 2.3 of tests/launch.md) ---------- */
+
+/** What our server said of a finished app. no: '' when it may open. fix and pass: what one edit may put right, signed. */
+export type Seen = { no: string; fix: string; pass: string; said?: unknown };
+/**
+ * Asks our server about a finished app. Here it opens only when the answer is "passed", which is said when both the code and the
+ * words were read and both are fine. When nobody could read it, it is asked again for a minute and a half, and then it stays shut.
+ * A phone that has been put away waits until somebody is looking again.
+ */
+export async function seeApp(wish: string, html: string, signal?: AbortSignal): Promise<Seen> {
+  const shut = (no: string): Seen => ({ no, fix: '', pass: '' });
+  for (let tries = 1; ; tries += 1) {
+    const ctl = new AbortController();
+    const stop = (): void => ctl.abort();
+    const late = setTimeout(stop, 35000); // the server asks twice at most, twelve seconds each, and reads the code first
+    signal?.addEventListener('abort', stop);
+    const r = await send({ kind: 'check', wish, html }, () => undefined, ctl.signal);
+    clearTimeout(late);
+    signal?.removeEventListener('abort', stop);
+    if (signal?.aborted) return shut('stopped');
+    let why = r.ok ? 'unread' : r.why === 'stopped' ? 'network' : r.why; // stopped by the clock here, not by them
+    if (r.ok) {
+      try {
+        const j = JSON.parse(r.text) as Record<string, unknown>;
+        if (j.passed === true) return shut('');
+        if (j.unchecked !== true && j.safe === false) {
+          const no = j.why === 'care' ? 'declined_care' : j.why === 'adult' ? 'adult' : j.why === 'code' ? 'ai' : 'declined';
+          return { no, fix: typeof j.fix === 'string' ? j.fix : '', pass: typeof j.pass === 'string' ? j.pass : '', said: j };
+        }
+      } catch {
+        why = 'unread';
+      }
+    }
+    if (!['network', 'unread', 'busy', 'retry', 'server'].includes(why)) return shut(why);
+    if (tries > 8) return shut(why === 'network' ? why : 'unread');
+    await new Promise((res) => setTimeout(res, Math.min(15000, 3000 * tries)));
+    while (typeof document !== 'undefined' && document.hidden && !signal?.aborted) await new Promise((res) => setTimeout(res, 1000));
+    if (signal?.aborted) return shut('stopped');
+  }
+}
+/**
+ * The last step before an app opens or takes an old one's place: what comes out has been passed, as it stands. An app stopped for
+ * something an edit can take out gets that one edit, in the words our server signed, and is read again; then it is a no.
+ * `first`: the answer about this very page, when it was asked for already.
+ */
+export async function clearApp(wish: string, html: string, signal?: AbortSignal, first?: Promise<Seen>): Promise<{ ok: true; html: string } | { ok: false; why: string }> {
+  const a = await (first || seeApp(wish, html, signal));
+  if (!a.no) return { ok: true, html };
+  const over = (s: Seen): { ok: false; why: string } => {
+    if (s.said) heardNo(s.said); // only now: a reason that was put right is nobody's
+    return { ok: false, why: s.no };
+  };
+  if (!a.fix || !a.pass) return over(a);
+  const e = await editApp({ kind: 'change', wish, html, ask: a.fix, pass: a.pass }, signal, true);
+  if (!e.ok) return ['stopped', 'consent', 'blocked', 'network', 'budget'].includes(e.why) ? { ok: false, why: e.why } : over(a);
+  const b = await seeApp(wish, e.html, signal);
+  return b.no ? over(b) : { ok: true, html: e.html };
 }
 
 /** A whole page is only taken if it is whole: it has a script and reaches its last line. */
@@ -223,13 +313,14 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
  * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
  * or the AI says the change needs the page written again, the whole page is written as before.
  */
-async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSignal, retried = false): Promise<Made> {
-  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask }, () => undefined, signal);
+async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string }, signal?: AbortSignal, retried = false): Promise<Made> {
+  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass }, () => undefined, signal);
   if (!r.ok) return r;
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
   const lead = t.slice(0, 600);
-  const said = lead.match(/<!--\s*declined(:care)?\s*-->/i) || t.match(/<!--\s*declined(:care)?\s*-->\s*$/i);
+  const said = lead.match(/<!--\s*declined(:care)?\s*-->/i) || withoutNote(t).match(/<!--\s*declined(:care)?\s*-->\s*$/i);
+  if (said) heardNo(t);
   if (said) return { ok: false, why: said[1] ? 'declined_care' : 'declined' };
   if (/<!--\s*rewrite\s*-->/i.test(lead)) return { ok: false, why: 'rewrite' };
   const e = applyEdits(ask.html, t);
@@ -243,7 +334,7 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }>, signal?: AbortSign
     if (retried) return { ok: false, why: 'edits_broke' };
     return editApp({ ...ask, ask: ask.ask + '\n\nYour last try gave the id ' + dup.map((d) => '"' + d + '"').join(', ') + ' to a second element, which breaks the page: every id must be used once only. Pick new ids that the page does not already use.' }, signal, true);
   }
-  return { ok: true, html: e.html, how: 'edit' };
+  return { ok: true, html: e.html, how: 'edit', left: r.left };
 }
 
 /** Ids that the edited page gives to two or more elements while the page before gave them to one at most. */
@@ -275,7 +366,8 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
   const hand = kitOf(page) && !aiKitOf(page);
   if (ask.kind === 'change') {
     const quick = await editApp(ask, signal);
-    if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why.startsWith('declined')) return quick;
+    // unread: nobody could read the change (the App Store version), and a whole page would only be asked about again.
+    if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
     if (hand) return quick;
   }
   if (ask.kind === 'repair' && hand) return { ok: false, why: 'kit' };
@@ -286,7 +378,7 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
   let html = closeOf(pageOf(r.text));
   // Written again on the kit: still the AI's, so the next change can be written again too.
   if (kitOf(html) && (ask.kind === 'build' || aiKitOf(page))) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-ai', '1'));
-  return whole(html) ? { ok: true, html, how: 'page' } : { ok: false, why: 'cut' };
+  return whole(html) ? { ok: true, html, how: 'page', left: r.left } : { ok: false, why: 'cut' };
 }
 
 // ---- The journey: four looks and a set of questions, then the look is designed and the app is written while the
@@ -353,6 +445,8 @@ export type Brief = {
   /** Two or three App Store apps with the name they typed: asked "Which one?" in words, before anything is written. */
   which: { q: string; opts: { id: number; cc: string; name: string; sub: string }[] } | null;
   no: '' | 'declined' | 'declined_care';
+  /** The line about a part that will be left out, in the App Store version (lib/pass.ts), or ''. */
+  left: string;
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
 /** auto: nothing picked; none: they tapped the question's no-answer choice ("Keep it as it is", "Not sure yet"). */
@@ -398,6 +492,7 @@ export function readBrief(text: string, ended: boolean): Brief {
     named: null,
     which: null,
     no: '',
+    left: '',
   };
   const lines = tidy(text).split('\n');
   if (!ended) lines.pop();
@@ -410,7 +505,11 @@ export function readBrief(text: string, ended: boolean): Brief {
       continue;
     }
     if (!o || typeof o !== 'object') continue;
-    if (o.t === 'no') out.no = o.care === true ? 'declined_care' : 'declined';
+    if (o.t === 'no') {
+      heardNo(o);
+      out.no = o.care === true ? 'declined_care' : 'declined';
+    }
+    else if (o.t === 'pass') out.left = sayOf(o.left);
     else if (o.t === 'named') {
       const id = Math.floor(Number(o.id) || 0);
       const name = clip(o.name, 40);
@@ -562,7 +661,7 @@ export function answersText(b: Brief, ans: Record<string, Answer>): string {
  * For an app that starts from a ready-made one: what they told us on the way, as the change the AI makes to it (a few
  * quick edits). '' when they asked for nothing it can add (every question left to the AI).
  */
-export function extrasText(b: Brief, ans: Record<string, Answer>): string {
+export function extrasText(b: Brief, ans: Record<string, Answer>, about = ''): string {
   const parts = b.qs
     .filter((q) => q.when === 'design')
     .map((q) => {
@@ -570,6 +669,9 @@ export function extrasText(b: Brief, ans: Record<string, Answer>): string {
       return lines.length ? `${q.ask}\n${lines.map((x) => '- ' + x).join('\n')}` : '';
     })
     .filter(Boolean);
+  // What they said about themselves on one of the new first screens (22 December 2026) is an answer too. Without this, a
+  // ready-made app opened as it is whenever every question was left to us, and their own words changed nothing.
+  if (about) parts.unshift(`Before anything was asked, in their own words:\n- ${about.slice(0, 420)}`);
   if (!parts.length) return '';
   const lead =
     'While their app was being made they told us this. Make it fit them: add each thing they asked for that the app does not do yet, built the way the rest of the app is built, and set sensible defaults from the rest (their subject, their level). Change nothing else.\n\n';
@@ -693,12 +795,15 @@ const keep3d = (() => {
     return '';
   }
 })();
-const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"]${keep3d},img[src^="https:"]${keep3d},img[src^="//"]{display:none!important}html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}h1,h2,h3{text-wrap:balance}@media (hover:none){button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:none}}</style>`;
-// Fonts may come from this app's own fonts folder (a picked font), and nothing else may load from anywhere.
+// And, as in any app on a phone, holding a finger on a word, a link or a picture picks nothing up (22 December 2026): an app on
+// the kit has this in the kit; one written before it had nothing. A box being typed in still selects.
+const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"]${keep3d},img[src^="https:"]${keep3d},img[src^="//"]{display:none!important}*{-webkit-tap-highlight-color:transparent}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}a,img{-webkit-user-drag:none}html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}h1,h2,h3{text-wrap:balance}@media (hover:none){button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:none}}</style>`;
+// Fonts may come from this app's own fonts folder (a picked font), and nothing else may load from anywhere. In the iPhone app
+// they are in the page already (lib/fonts.ts), so not even from there.
 const csp = () => {
   let fonts = '';
   try {
-    fonts = ' ' + new URL(fontBase()).href; // the folder, not the whole site
+    if (!NATIVE) fonts = ' ' + new URL(fontBase()).href; // the folder, not the whole site
   } catch {
     fonts = '';
   }
@@ -719,7 +824,7 @@ const csp = () => {
 // under this tool, brings rows in (importRows), and since 0.14.0 looks things up (web), asks the AI (ai, food) and gets
 // a photo the person takes (photo), all answered in AppFrame.tsx. A script error is passed up too, so a broken app can
 // be sent for repair.
-const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\([^)]*,\\s*0\\)|transparent/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
+const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};var j=null;if(o.job){j={};['job','what','way','to','about','from','until','n','quiz','taken'].forEach(function(k){var x=o[k];if(x===true||typeof x==='string'||typeof x==='number')j[k]=x;else if(Array.isArray(x))j[k]=x.map(String)})}return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null,job:j})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\([^)]*,\\s*0\\)|transparent/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
 
 /**
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
@@ -739,11 +844,37 @@ function go(){fit();try{new MutationObserver(soon).observe(document.body,{childL
 if(document.body)go();else document.addEventListener('DOMContentLoaded',go)})();`;
 export const STRIP = '<style>html.in-strip .host-hide{display:none!important}</style><script>' + STRIP_JS + '<' + '/script>';
 
+// What makes a mini app in the iPhone app feel like one (22 December 2026). Its frame hears its own touches and nothing from the
+// phone, so the shell says when the keyboard is up, the clock was tapped or the text is larger, and the app says when it would
+// buzz (no iPhone lets a page do that itself) or was swiped away from. The functions are the shell's own (lib/native.ts).
+// navigator.vibrate(1) is how some pages wake a phone's buzzer on the first tap: nobody would feel it, so it is not one.
+const FEEL = NATIVE
+  ? `<script>(function(){var P=parent,R=document.documentElement,foot='',kb=false,size=100;function post(op,v){P.postMessage({__host:1,op:op,v:v},'*')}
+function low(){if(kb)R.style.setProperty('--foot','0px');else if(foot)R.style.setProperty('--foot',foot);else R.style.removeProperty('--foot')}
+try{Object.defineProperty(navigator,'vibrate',{value:function(p){var n=0;[].concat(p).forEach(function(x,i){if(i%2===0)n=Math.max(n,+x||0)});if(n>2)post('buzz',n);return true}})}catch(e){}
+var showBox=${showBox},toTop=${toTop};
+addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||d.__host!==1)return;
+if(d.op==='kb'){kb=!!d.v;R.classList.toggle('kb',kb);low();if(kb)setTimeout(showBox,280)}
+else if(d.op==='foot'){foot=(+d.v||0)+'px';low()}
+else if(d.op==='top')toTop();
+else if(d.op==='size'&&document.body&&+d.v&&+d.v!==size){size=+d.v;document.body.style.setProperty('-webkit-text-size-adjust',size+'%','important');dispatchEvent(new Event('resize'))}});
+(${tapAway})();(${edgeSwipe})(function(){(${appBack})(function(){post('home')})})})();<\/script>`
+  : '';
+
+// The room an iPhone keeps clear, counted once (22 December 2026). WebKit gives every frame the whole screen's, whatever part of
+// the screen the frame is on: an app under our strip left room for the clock a second time, about 60 points, and so did its
+// little picture in the library. A frame touches the foot of the screen and no other edge, so that one is kept, as a number
+// (footInset) the shell can put right, and the others are nothing. In the iPhone app only. How WebKit does this is read from its
+// source: no picture of a real iPhone has shown it yet.
+const EDGE = (side: string) => new RegExp(`env\\(\\s*safe-area-inset-(?:${side})\\s*(?:,(?:[^()]|\\([^()]*\\))*)?\\)`, 'gi');
+const fitSafe = (doc: string, live: boolean): string => (NATIVE ? doc.replace(EDGE('top|left|right'), '0px').replace(EDGE('bottom'), live ? `var(--foot,${footInset()}px)` : '0px') : doc);
+
 export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, inset?: { top: number; cap: number } | null): string {
   // A page built on the design kit gets its kit here, and a picked colour becomes the colour all its others come from.
   const kit = !!kitOf(html);
   let doc = pageOf(html);
   if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)), live);
+  doc = fitSafe(doc, live);
   if (!live) {
     const at = doc.search(/<script[\s>]/i);
     if (at >= 0) doc = doc.slice(0, at);
@@ -751,7 +882,8 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   }
   // The answers to the set-up questions are written into the page as data: every < is escaped, so nothing in them can end the script.
   const given = live
-    ? `<script>window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
+    ? // Under 13 an app has nothing to ask with, so it hides the parts that would (22 December 2026): their buttons did nothing.
+      `<script>${silent() ? 'delete window.host.ai;delete window.host.food;delete window.host.web;' : ''}window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
     : '';
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
   // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
@@ -767,7 +899,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     : live
       ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
       : '';
-  return seal(intoHead(doc, BARS + type + colour + room + (live ? SHIM + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
+  return seal(intoHead(doc, BARS + type + colour + room + (live ? FEEL + SHIM + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
 }
 
 /**
@@ -781,6 +913,7 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
   const kit = !!kitOf(html);
   let doc = pageOf(html);
   if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)));
+  doc = fitSafe(doc, false);
   const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
   // The tap check (walk.ts) wants the app moving as it does on a phone; the library's peek stands it still.
   const moving = !!opts?.moving;

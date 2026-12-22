@@ -5,19 +5,24 @@
 // receives a small copy to show.
 import { useEffect, useRef, useState } from 'react';
 import { type Photo, readPhoto } from '../lib/net';
+import { cameraOff } from '../lib/native';
 import { track } from '../lib/track';
 import { Sheet, Slab } from '../ui/kit';
 
-export function PhotoSheet({ open, onDone }: { open: boolean; onDone: (p: Photo | null) => void }) {
+/** `name`: the app that asks, as it is called in the library (22 December 2026, row 1.6 of tests/launch.md). Whether an app made with AI
+ *  may ask at all is one setting: AI_PHOTOS in lib/host.ts. */
+export function PhotoSheet({ open, name, onDone }: { open: boolean; name: string; onDone: (p: Photo | null) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const take = useRef<HTMLInputElement>(null);
   const choose = useRef<HTMLInputElement>(null);
+  const off = useRef(false); // the camera is turned off for us in the phone's Settings: said, instead of a black camera screen
 
   useEffect(() => {
     setBusy(false);
     setErr('');
     if (open) track('app_photo', { stage: 'open' });
+    if (open) void cameraOff().then((x) => (off.current = x));
   }, [open]);
 
   const pick = async (f: File | undefined) => {
@@ -38,8 +43,11 @@ export function PhotoSheet({ open, onDone }: { open: boolean; onDone: (p: Photo 
   return (
     <Sheet open={open} onClose={() => onDone(null)} title="Add a photo">
       <div className="ph-body">
-        <p className="small muted">This app wants a photo, for example of your meal or a page. If it reads it, the photo is sent to the AI once and not kept there.</p>
-        <Slab tone="acc" size="lg" wide sound="pick" disabled={busy} onClick={() => take.current?.click()}>
+        <p className="small muted">
+          {name || 'This app'} wants a photo, for example of your meal or a page. If the app reads it, the photo is sent to Claude (Anthropic), which deletes it within 30 days
+          unless it is flagged or the law needs it kept longer.
+        </p>
+        <Slab tone="acc" size="lg" wide sound="pick" disabled={busy} onClick={() => (off.current ? setErr('The camera is off for this app. You can turn it on in your phone’s Settings, or choose a photo.') : take.current?.click())}>
           {busy ? 'Getting it ready…' : 'Take a photo'}
         </Slab>
         <Slab size="lg" wide disabled={busy} onClick={() => choose.current?.click()}>

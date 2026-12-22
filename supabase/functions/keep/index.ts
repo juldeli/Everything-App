@@ -72,7 +72,17 @@ Deno.serve(async (req: Request) => {
   } catch {
     return answer(req, { ok: false, why: 'bad_request' }, 400);
   }
-  const op = str(b.op, 10);
+  const op = str(b.op, 10) || (b.kind === 'forget-all' ? 'forget-all' : '');
+
+  // "Delete my data" (22 December 2026): everything with this phone's random name on it, in every table, at once and with no
+  // email to send. forget_phone in the database says what that is (supabase/migrations/20261222_6_apple.sql).
+  if (op === 'forget-all') {
+    const device = clean(b.device, 40);
+    if (device.length < 6) return answer(req, { ok: false, why: 'bad_request' }, 400);
+    const r = await db.rpc('forget_phone', { p_device: device });
+    if (r.error || typeof r.data !== 'number') return answer(req, { ok: false, why: 'server' }, 500);
+    return answer(req, { ok: true, n: r.data });
+  }
 
   if (op === 'put') {
     const kind = str(b.kind, 10);

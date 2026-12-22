@@ -1,10 +1,11 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { MAKER, NATIVE } from '../config';
+import { MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
-import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
-import { type Reason, sendReport } from '../lib/report';
-import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, saveAppHtml, undoApp } from '../lib/make';
+import { ClockInk, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
+import { type Reason, sendReport, useHidden } from '../lib/report';
+import { ours } from '../lib/host';
+import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, saveAppHtml, takeAsk, undoApp } from '../lib/make';
 import { featuresOf, offOf, withOff } from '../lib/features';
 import { read, remove, useStore, write } from '../lib/store';
 import { keep, withoutName } from '../lib/keep';
@@ -19,6 +20,9 @@ import { cx, uid } from '../lib/util';
 import { AppFrame, type AppLook, type HostInset, type HostItem } from '../pieces/AppFrame';
 import { CareWords } from './Builder';
 import { useCalmFrame } from './Journey';
+import { AiMade } from '../pieces/AiMade';
+import { HiddenApp, ReportSheet } from '../pieces/Report';
+import { SafeWords } from './Safe';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
 import { Habits } from '../pieces/Habits';
@@ -71,6 +75,17 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   };
 
   const cfg = tool.cfg;
+  // In the App Store version (22 December 2026) one report sheet serves every kind of app, and stays open over the line that
+  // takes a reported app's place (pieces/Report.tsx).
+  const [reporting, setReporting] = useState(false);
+  const hidden = useHidden(tool.id);
+  if (STORE && (hidden || NATIVE || cfg.kind === 'app'))
+    return (
+      <>
+        {hidden ? <HiddenApp tool={tool} /> : <WrittenApp tool={tool} wish={cfg.kind === 'app' ? cfg.wish : ''} fresh={route.q.fresh === '1'} onReport={() => setReporting(true)} />}
+        <ReportSheet tool={tool} open={reporting} onClose={() => setReporting(false)} />
+      </>
+    );
   // An app the AI wrote has a frame of its own: a slim bar with the way home, its name, and Change.
   // The iPhone app has no other kind (22 December 2026): the tools made by tapping are the web link's, and are left out of it.
   if (NATIVE || cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.kind === 'app' ? cfg.wish : ''} fresh={route.q.fresh === '1'} />;
@@ -157,7 +172,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
               size="lg"
               onClick={() => {
                 setMenu(false);
-                setReport(true);
+                STORE ? setReporting(true) : setReport(true);
               }}
             >
               <LineIcon name="flag" size={22} /> Report this tool
@@ -236,14 +251,14 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
             });
           }
           track('request', { text, at: 'fit:' + tool.def });
-          toast('Sent. Thank you');
+          toast(getSettings().track ? 'Sent. Thank you' : 'Not sent, because sharing is off under You');
         }}
         title={canFix ? 'What should change?' : 'What is missing?'}
         placeholder={canFix ? 'For example: also record assists' : 'Say it in a few words'}
         maxLength={canFix ? 100 : 140}
         cta={canFix ? 'Change it' : 'Send'}
         dictate={canFix}
-        note={canFix ? `This goes to our AI, which changes your tool, and to ${MAKER}. What you have logged is kept.` : `This goes to ${MAKER}, who can add it.`}
+        note={canFix ? `This goes to our AI, which changes your tool${getSettings().track ? `, and to ${MAKER}` : ''}. What you have logged is kept.` : getSettings().track ? `This goes to ${MAKER}, who can add it.` : 'Sharing is off under You, so this goes nowhere until you turn it on.'}
       />
       <Sheet open={care} onClose={() => setCare(false)} title="Not one for this app">
         <CareWords />
@@ -252,6 +267,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
         </Slab>
       </Sheet>
       <ReportFlow open={report} onClose={() => setReport(false)} what="tool" name={tool.name} body={() => JSON.stringify(tool.plan || tool.cfg)} />
+      {STORE && <ReportSheet tool={tool} open={reporting} onClose={() => setReporting(false)} />}
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );
@@ -365,14 +381,18 @@ function useThemeColour(colour: string) {
     return () => metas.forEach((m, i) => (m.content = was[i]));
   }, [colour]);
 }
+const shade = (): string => (document.documentElement.dataset.dark === '1' ? 'dark' : 'light');
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
-function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; fresh?: boolean }) {
+function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish: string; fresh?: boolean; onReport?: () => void }) {
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
-  const [change, setChange] = useState(false);
+  // Back from "Not now" to a change: the box is open again with their words in it (the App Store version, 22 December 2026).
+  const [kept] = useState(() => (STORE ? takeAsk(tool.id) : ''));
+  const [change, setChange] = useState(!!kept);
   const [partsOpen, setPartsOpen] = useState(false);
   const [report, setReport] = useState(false);
   const [remind, setRemind] = useState(false);
+  const [safe, setSafe] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
   const canChange = useAi();
   // The reveal (orders C4): once, over a fresh app, its name and up to three of their own answers, then one button.
@@ -386,14 +406,21 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
   const toolCount = useTools().length;
   const sheetsOpen = useRef(false);
   const saved = useTry(tool.id, toolCount, () => sheetsOpen.current, toast);
-  sheetsOpen.current = menu || sure || change || partsOpen || report || remind || !!reveal;
+  sheetsOpen.current = menu || sure || change || partsOpen || report || remind || safe || !!reveal;
   // The sheets around the app (change, the menu, ideas, report) are Everything's own, in black and white (0.19). The bar
   // above it wears the app's own background and text colour, so it reads as the top of their app rather than a strip laid
   // over it, while its buttons keep Everything's shapes and places (0.21, Julian, 13 December: the black or white bar
   // "stands out kind of weirdly"). The phone's own top bar takes the app's colour too while it is open.
   const html = useStore<string>('app:' + tool.id, appHtml(tool.id));
   // What the app really shows at its top (reported by the frame: its own page colour, dark mode included), else its note.
-  const [look, setLookRaw] = useState<AppLook>({ bg: '', s: false, n: false });
+  // In the iPhone app it opens in the colour it had the last time, light or dark, so it never changes a moment after (22 December 2026).
+  const [tops] = useState(() => (NATIVE ? read<Record<string, string>>('app-top:' + tool.id, {}) : {}));
+  const [look, setLookRaw] = useState<AppLook>({ bg: tops[shade()] || '', s: false, n: false });
+  useEffect(() => {
+    if (!NATIVE || !look.bg || look.s || tops[shade()] === look.bg) return;
+    tops[shade()] = look.bg;
+    write('app-top:' + tool.id, { ...tops });
+  }, [look.bg, look.s]); // eslint-disable-line react-hooks/exhaustive-deps
   // The strip keeps the colour the app shows at its top before it is scrolled, so it never changes as a coloured part
   // of the app passes under it (Julian, 15 December).
   const setLook = (l: AppLook) => setLookRaw((o) => (l.s && o.bg ? { ...l, bg: o.bg } : l));
@@ -401,6 +428,9 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
   // A ready-made app's parts (lib/features.ts): switched on and off here in a tap, no AI.
   const parts = featuresOf(html);
   const off = offOf(html);
+  // In the App Store version our own apps never change (row 7.2 of tests/launch.md, 22 December 2026): Customise switches their
+  // parts and no more. Make.tsx turns a change away too, however it is asked for.
+  const canAsk = canChange && !(STORE && ours(html));
   // Switched off for everyone (lib/off.ts): the app shows a line in its place (AppFrame.tsx), and can be removed or reported
   // but not changed, because a changed app is another page, which the list does not know.
   const shut = appIsOff(tool, html, useStore<AppsOff>(OFF_KEY, null));
@@ -457,11 +487,19 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
   const glassDark = apBg ? apInk !== '#111111' : false;
   return (
     <div ref={scrRef} className={cx('scr ap ap-hosted', roomy ? 'is-roomy' : 'is-strip')} style={apBg ? { background: apBg, ['--apbg' as string]: apBg } : undefined}>
+      <ClockInk dark={apBg ? apInk !== '#111111' : null} />
       <div className={cx('ap-hb', glassDark && 'is-dark')} style={apBg ? { ['--apink' as string]: apInk } : undefined}>
         {/* The app's name on the left, so that corner is never empty, and the app no longer repeats it (Julian, 16 December). */}
-        <span className="hb-name">{tool.name}</span>
+        {STORE ? (
+          <span className="hb-id">
+            <span className="hb-name">{tool.name}</span>
+            <AiMade tool={tool} />
+          </span>
+        ) : (
+          <span className="hb-name">{tool.name}</span>
+        )}
         <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
-          {!shut && (canChange || parts.length > 0) && (
+          {!shut && (canAsk || parts.length > 0) && (
             // "Customise": the word for reshaping the app, chosen over Change and Improve (Julian, 16 December).
             <button type="button" className="hb-change" onClick={() => (parts.length ? setPartsOpen(true) : setChange(true))}>
               Customise
@@ -472,8 +510,10 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
             className="hb-more hb-gear"
             aria-label="Settings"
             onClick={() => {
-              // The app's own settings when it has them (they end with Report and Remove); otherwise Everything's.
-              const own = items.find((x) => x.label === 'Settings');
+              // The app's own settings when it has them (they end with Report and Remove); otherwise Everything's. In the App
+              // Store version always Everything's: an app that says it has settings must not be able to stand in front of Report
+              // and Remove (row 3.1 of tests/launch.md). Its settings are the first row there.
+              const own = STORE ? undefined : items.find((x) => x.label === 'Settings');
               if (own) return cmd.current?.('tap', own.id);
               setSure(false);
               setMenu(true);
@@ -490,7 +530,7 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
       {/* The app's page starts once the screen has finished growing into place, like an iPhone showing an app's launch
           screen in its own colour first, so the animation never stutters (0.49). */}
       {settled ? (
-        <AppFrame tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? setReport(true) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
+        <AppFrame tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? (onReport ? onReport() : setReport(true)) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
       ) : (
         <div className="ap-wrap ap-launch" aria-hidden="true" />
       )}
@@ -516,8 +556,8 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
         </div>
       )}
       <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
-        <div className="t-menu">
-          {items.filter((it) => it.label !== 'Settings').map((it) => (
+        <div className={cx('t-menu', STORE && 'sh-menu sh-wrap')}>
+          {items.filter((it) => STORE || it.label !== 'Settings').map((it) => (
             <Slab
               key={it.id}
               size="lg"
@@ -526,7 +566,7 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
                 cmd.current?.('tap', it.id);
               }}
             >
-              <LineIcon name={/setting/i.test(it.label) ? 'sliders' : 'list'} size={22} /> <span data-own>{it.label}</span>
+              <LineIcon name={/setting/i.test(it.label) ? 'sliders' : 'list'} size={22} /> <span data-own>{it.label === 'Settings' ? 'App settings' : it.label}</span>
             </Slab>
           ))}
           {!shut && !!prevHtml(tool.id) && (
@@ -564,11 +604,22 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
               <LineIcon name="bulb" size={22} /> Show the tips again
             </Slab>
           )}
+          {STORE && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                setMenu(false);
+                setSafe(true);
+              }}
+            >
+              <LineIcon name="shield" size={22} /> How your apps are kept safe
+            </Slab>
+          )}
           <Slab
             size="lg"
             onClick={() => {
               setMenu(false);
-              setReport(true);
+              onReport ? onReport() : setReport(true);
             }}
           >
             <LineIcon name="flag" size={22} /> Report this app
@@ -602,12 +653,17 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
           go('make', { edit: tool.id, k: uid() });
         }}
         title="What should change?"
+        initial={kept}
         placeholder="Say it in your own words. For example: make it brighter, add a weekly chart, let me sort by date."
         maxLength={600}
         multiline
-        cta="Rewrite it"
+        cta={STORE ? 'Change it' : 'Rewrite it'}
         dictate
-        note="This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change."
+        note={
+          STORE
+            ? 'Your words and the app go to Claude, which makes the change. What you saved in it is not sent and stays as it is. You can undo the change.'
+            : 'This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change.'
+        }
         extra={
           ideas.length > 0 || prevHtml(tool.id) ? (
             <div className="ap-idealist">
@@ -683,7 +739,7 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
               );
             })}
           </div>
-          {canChange && (
+          {canAsk && (
             <Slab size="lg" className="ap-parts-ask" onClick={() => (setPartsOpen(false), setChange(true))}>
               <LineIcon name="pencil" size={20} /> Something else? Say what to change
             </Slab>
@@ -696,7 +752,14 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
         </div>
       </Sheet>
       {/* A name they typed "stays on this phone" (Journey.tsx), so a report carries the name the AI gave it (22 December 2026). */}
-      <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={ownName(tool) ? tool.o.given || '' : tool.name} body={() => withKit(withoutName(tool, appHtml(tool.id)).html)} />
+      {STORE && (
+        <Sheet open={safe} onClose={() => setSafe(false)} title="How your apps are kept safe" full>
+          <div className="sh-body sh-wrap">
+            <SafeWords />
+          </div>
+        </Sheet>
+      )}
+      {!STORE && <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={ownName(tool) ? tool.o.given || '' : tool.name} body={() => withKit(withoutName(tool, appHtml(tool.id)).html)} />}
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );

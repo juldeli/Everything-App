@@ -1,0 +1,141 @@
+// Everything a mini app may ask our page for: one fixed list in the build (22 December 2026, row 1.5 of tests/launch.md; App
+// Review Guideline 4.7.2: a mini app gets nothing from the phone that we have not said it may have). pieces/AppFrame.tsx answers
+// what is here and nothing else, the page "How your apps are kept safe" (screens/Safe.tsx) is drawn from it, and so is what "My
+// mini apps" (screens/Mine.tsx) says each app can use. npm run check reads AppFrame.tsx and fails when it answers something that is not
+// here, or something here is not answered. TO ADD ONE: a row here, in plain words, and its answer in AppFrame.tsx.
+//
+// Some of it is only for our own apps, as they come in the build. So the other half of this file says which those are: ours().
+import { pageHash } from '../../supabase/functions/_shared/blocked';
+import { NATIVE, STORE } from '../config';
+import { aiKitOf } from './kit';
+import type { ModelId } from './models';
+import { OURS } from './ours-list';
+import { modelIdOf } from './tour';
+
+/**
+ * Whether an app the AI wrote or changed may use a photo (row 1.6). Off, it is told no, our sheet never opens for it, and the
+ * page about safety says so, because this changes the row below. The person hands over each photo themselves either way.
+ */
+export const AI_PHOTOS = true;
+
+/** Every app; only our own, with nothing of the AI's in them; or only these of our own. */
+export type Who = 'any' | 'ours' | readonly ModelId[];
+/** How the person is asked: each time, the first time for each app (made: only an app made with AI asks), each time the app is
+ *  opened, or by the phone itself. '' when there is nothing to ask. */
+export type Asked = '' | 'each' | 'first' | 'made' | 'open' | 'phone';
+export type HostRow = {
+  op: string;
+  /** What it is, in a few words. */
+  name: string;
+  /** What the app gets, and what it does not. Each line is true only while AppFrame.tsx makes it so. */
+  say: string;
+  who: Who;
+  ask: Asked;
+  /** 'use': it matters to a person. 'small': how an app and the bar above it work together. */
+  part: 'use' | 'small';
+  /** One of the line icons (ui/icons.tsx), for the first kind. */
+  icon?: string;
+  /** What "My mini apps" says an app can use, when it is worth saying there. */
+  can?: string;
+  /** How one of our own pages asks for it, so that list says what each of them really uses. */
+  by?: RegExp;
+};
+
+export const ASKED: Record<Asked, string> = {
+  '': '',
+  each: 'You are asked each time.',
+  first: 'You are asked the first time, for each app.',
+  made: 'An app made with AI asks you the first time.',
+  open: 'You are asked each time you open it.',
+  phone: 'Your phone asks before anything is called or sent.',
+};
+
+export const HOST: readonly HostRow[] = [
+  { op: 'set', part: 'use', icon: 'lock', who: 'any', ask: '', name: 'Keep what you put in it', say: 'On this phone, in a space of its own.', can: 'what you save in it' },
+  { op: 'get', part: 'use', icon: 'folder', who: 'any', ask: '', name: 'Read back what it kept', say: 'Only its own. No app can see what is in another.' },
+  { op: 'photo', part: 'use', icon: 'camera', who: AI_PHOTOS ? 'any' : 'ours', ask: 'each', name: 'A photo', say: 'Only the one you take or choose, in our own sheet.', can: 'photos you hand it', by: /\bhost\.photo\b/ },
+  { op: 'web', part: 'use', icon: 'globe', who: 'any', ask: 'made', name: 'Look something up', say: 'Through our server, like the weather or a food. Only what it searches for is sent.', can: 'look-ups', by: /\bhost\.web\b/ },
+  { op: 'ai', part: 'use', icon: 'sparkle', who: 'any', ask: 'first', name: 'Ask Claude', say: 'An AI made by Anthropic. Your question goes to it, with what it needs to answer, and only soon after a tap.', can: 'Claude', by: /\bhost\.(?:ai|food)\b/ },
+  { op: 'food', part: 'use', icon: 'food', who: 'any', ask: 'first', name: 'Read a meal', say: 'Claude reads it from your words or your photo, and only soon after a tap.' },
+  { op: 'import', part: 'use', icon: 'note', who: 'any', ask: 'each', name: 'Bring in a list', say: 'You paste it or choose the file, in our own sheet. It arrives as plain words and numbers.' },
+  { op: 'call', part: 'use', icon: 'chat', who: 'any', ask: 'phone', name: 'A phone number or an address', say: 'Only when you tap one in the app.' },
+  { op: 'awake', part: 'use', icon: 'sun', who: 'any', ask: '', name: 'Keep the screen on', say: 'Only while it is open, for a timer or a recipe.' },
+  { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'where you are', by: /\bhost\.location\b/ },
+  { op: 'adult', part: 'use', icon: 'person', who: 'ours', ask: '', name: 'Whether you are 18 or over', say: 'A yes or a no, and nothing else about you.', can: 'whether you are 18 or over', by: /\bhost\.adult\b/ },
+  { op: 'remind', part: 'use', icon: 'bell', who: 'ours', ask: 'each', name: 'A daily reminder', say: 'You choose the time, in our own sheet.' },
+  { op: 'look', part: 'small', who: 'any', ask: '', name: 'The colour at its top', say: 'So the bar above it matches.' },
+  { op: 'buzz', part: 'small', who: 'any', ask: '', name: 'A small buzz', say: 'Short ones, for a tap or a timer.' },
+  { op: 'home', part: 'small', who: 'any', ask: '', name: 'A swipe back at its first screen', say: 'It takes you to your apps.' },
+  { op: 'menu', part: 'small', who: 'any', ask: '', name: 'Its own settings button', say: 'So our menu can open its settings.' },
+  { op: 'tour', part: 'small', who: 'any', ask: '', name: 'Which tips you have seen', say: 'So each one shows once.' },
+  { op: 'report', part: 'small', who: 'any', ask: '', name: 'A tap on Report in it', say: 'It opens our own sheet.' },
+  { op: 'remove', part: 'small', who: 'any', ask: '', name: 'A tap on Remove in it', say: 'It opens our own menu, which asks you twice.' },
+  { op: 'nofile', part: 'small', who: 'any', ask: '', name: 'That it wanted a file', say: 'So we can say how to bring one in.' },
+  { op: 'err', part: 'small', who: 'any', ask: '', name: 'That something in it went wrong', say: 'So we can offer to fix it.' },
+  { op: 'use', part: 'small', who: 'any', ask: '', name: 'Which of its buttons you tap', say: NATIVE ? 'It is not kept and not sent.' : 'Kept only if you said yes to helping us, and never what you put in the app.' },
+];
+
+/* ---------- whose page an app is ---------- */
+
+/**
+ * The page with everything taken back out that our own screens may put into a ready-made app: its name (retitle in models.ts), the
+ * look it was dressed in (themeModel), which of its parts are off (features.ts) and ideas to tap (withIdeas). Each is taken out
+ * only in the exact shape we write it, so nothing can hide there: a name with the end of a note in it, a colour that is not a
+ * colour or an idea with a tag in it stays, and the page is then not one of ours.
+ */
+const plain = (page: string): string =>
+  page
+    .trim()
+    .replace(/<html\b[^>]*>/i, (tag) => tag.replace(/\sdata-(?:seed|mood|corners|pin|pin-dark|off)="[^"<>]*"/gi, '').replace(/\s+/g, ' ').replace(/ >$/, '>'))
+    .replace(/(<!--\s*NAME\s*:)([^\n]*)/i, (all, key: string, rest: string) => (/--!?>/.test(rest) ? all : key))
+    .replace(/(\n[ \t]*PALETTE[ \t]*:)[ \t#0-9a-f,]*(?=\r?\n)/i, '$1')
+    .replace(/(<meta\s+name="theme-color"\s+content=")#[0-9a-f]{3,8}"/i, '$1"')
+    .replace(/<title>[^<]*<\/title>/i, '<title></title>')
+    .replace(/<!--\s*IDEAS:[^<>]*-->\n?/i, '');
+
+/** The short name one of our pages is known by in ours-list.ts, whatever it is called, whatever its look and its parts. */
+export const printOf = (page: string): string => pageHash(plain(page)).slice(0, 16);
+
+const known = new Map<string, boolean>();
+/** True only for one of our own ready-made apps, as it comes in the build: no AI has written or changed a word of it. */
+export function ours(html: string): boolean {
+  if (!html || aiKitOf(html)) return false; // marked as the AI's by the phone
+  const was = known.get(html);
+  if (was !== undefined) return was;
+  const id = modelIdOf(html);
+  const yes = !!id && (OURS[id] || '').split(' ').includes(printOf(html));
+  if (known.size > 80) known.clear();
+  known.set(html, yes);
+  return yes;
+}
+/** Which of our own apps this is, or null for one the AI wrote or changed. */
+export const oursOf = (html: string): ModelId | null => (ours(html) ? modelIdOf(html) : null);
+
+/* ---------- who may ---------- */
+
+const mayUse = (row: HostRow, whose: ModelId | null): boolean => row.who === 'any' || (!!whose && (row.who === 'ours' || row.who.includes(whose)));
+
+/**
+ * What our page does with something an app asks for. 'none': it is not on the list, so there is no answer, whatever it is.
+ * 'no': it is on the list, and not for this app. In the App Store version what is only for our own apps is answered only for
+ * them; on the web link the testers' apps keep what they have.
+ */
+export function hostSays(op: unknown, html: string): 'yes' | 'no' | 'none' {
+  const row = HOST.find((r) => r.op === op);
+  return !row ? 'none' : !STORE || mayUse(row, oursOf(html)) ? 'yes' : 'no';
+}
+
+/**
+ * What "My mini apps" says about an app. One of ours: what its page really asks for, as we wrote it. One made with AI: all that
+ * our page would let it use, because nobody can promise which of it a page like that will ask for.
+ */
+export function reach(html: string): string[] {
+  const whose = oursOf(html);
+  return HOST.filter((r) => r.can && mayUse(r, whose) && (!whose || !r.by || r.by.test(html))).map((r) => r.can as string);
+}
+
+/**
+ * The page as it goes into the frame, for an app that has no reminder of its own to ask for: the kit draws a "Daily reminder" row in
+ * an app's settings where this mark is (lib/make.ts), and a tap on it would do nothing. Ours is in our own menu, for every app.
+ */
+export const withoutReminder = (doc: string, html: string): string => (NATIVE && !ours(html) ? doc.replace("'in-strip','can-remind'", "'in-strip'") : doc);

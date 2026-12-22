@@ -6,13 +6,21 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { boot } from './lib/store';
 import { bootGuard } from './lib/guard';
-import { cleanTools } from './lib/tools';
+import { applyTheme, cleanTools } from './lib/tools';
 import { bootAi } from './lib/ai';
 import { LOOK, NATIVE, PREVIEW, PUBLIC_CODE } from './config';
 import { bootLook } from './lib/look';
 import { nativeBoot } from './lib/native';
 import { bootTracking, getSettings, patchSettings, track } from './lib/track';
 import { isIOS, isStandalone } from './lib/util';
+
+/** What only the iPhone app's page needs, before anything of ours is drawn (22 December 2026). */
+function setUpPhone(): void {
+  if (!NATIVE) return;
+  document.documentElement.setAttribute('data-native', ''); // it fills its window, whatever the size (styles.css)
+  // A web page zooms in when a box has small text in it, and the shell then switches off the pinch that would zoom it back out.
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+}
 
 function setUpInstall(): void {
   if (PREVIEW || NATIVE) return; // the iPhone app is installed already, and its pages come from inside it
@@ -40,9 +48,12 @@ function startAtHome(): void {
 }
 
 async function start(): Promise<void> {
+  setUpPhone();
   setUpInstall();
   startAtHome();
   await boot();
+  // Light or dark before the first screen is drawn, not just after it: in dark mode it was drawn white, then went black.
+  if (NATIVE) applyTheme();
   // An app that stopped everything last time (lib/guard.ts): start at home, so it does not open itself again.
   if (bootGuard()) history.replaceState(null, '', location.pathname + location.search);
   if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only

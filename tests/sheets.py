@@ -1,0 +1,1096 @@
+"""The App Store version's own screens round a mini app (22 December 2026): rows 1.5, 1.6, 2.6, 3.1, 3.2, 3.3, 3.5, 7.2 and 8.3 of
+tests/launch.md, tried in a browser on the built app with every server stood in for.
+
+  python3 tests/sheets.py                 everything (needs a build in dist/, or DIST=...; about four minutes)
+  python3 tests/sheets.py --only=list     parts whose name starts with this: list, safe, photo, once, menu, report, blocked,
+                                          refused, mine, repair, customise, mic, laws, iphone, web
+  python3 tests/sheets.py --shots=DIR     only saves a picture of every new screen, at two sizes, light and dark, with apps the AI really wrote
+  python3 tests/sheets.py --engine=webkit in the iPhone's own engine
+  DIST=/some/dist IOS=/some/dist-ios OLD=/a/dist/from/before python3 tests/sheets.py
+
+IOS is the iPhone app's build (VITE_NATIVE=1); without one the part "iphone" is left out and says so. OLD is a build of the code
+before these screens: with it, the part "web" checks that a tester on the web link sees the very same pictures as before.
+
+Every address but our own is stopped, and what our server would say is played by the test: nothing here can reach the live app."""
+import functools, http.server, json, os, pathlib, re, socketserver, sys, threading, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DIST = pathlib.Path(os.environ.get('DIST', ROOT / 'dist'))
+IOS = pathlib.Path(os.environ.get('IOS', ROOT / 'dist-ios'))
+OLD = pathlib.Path(os.environ['OLD']) if os.environ.get('OLD') else None
+PORT = int(os.environ.get('PORT', '8881'))
+BASE = f'http://127.0.0.1:{PORT}/'
+ONLY = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--only=')), '')
+ENGINE = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--engine=')), 'chromium')
+SHOTS = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--shots=')), '')
+SE, PRO, PAD = (375, 667), (402, 874), (820, 1180)
+EMAIL = re.search(r'mailto:([^"?]+)', (ROOT / 'public/support.html').read_text()).group(1)
+bad, waits = [], []
+
+
+def fault(where, what):
+    bad.append(f'{where}: {what}')
+    print(f'  FAULT {where}: {what}', flush=True)
+
+
+def wait_for(where, what):
+    """Something that is done, and shows once a line in a file that is not ours is in (reports/sheets.patch)."""
+    waits.append(f'{where}: {what}')
+    print(f'  WAITS {where}: {what}', flush=True)
+
+
+BEFORE = 0  # how many faults there were when this part began
+
+
+def say(line):
+    """What a part found to be so: said only when it did find it so."""
+    n = len(bad) - BEFORE
+    print(f'{line.split(":")[0]}: {n} fault(s), above' if n else line, flush=True)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    """The web build at /, the iPhone build at /ios/, the one from before at /old/."""
+    def log_message(self, *a): pass
+
+    def translate_path(self, path):
+        p = path.split('?')[0].split('#')[0]
+        for at, d in (('/ios/', IOS), ('/old/', OLD)):
+            if p.startswith(at) and d: return str(d / (p[5:] or 'index.html'))
+        return super().translate_path(path)
+
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = daemon_threads = True
+
+    def handle_error(self, request, address):
+        """A page that is closed while a file is on its way to it is not worth a line."""
+        if not isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)): super().handle_error(request, address)
+
+
+def serve():
+    s = Server(('127.0.0.1', PORT), functools.partial(Quiet, directory=str(DIST)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+
+
+def page_of(name):
+    """One of our own ready-made apps, as it comes in the build."""
+    return (ROOT / 'kit' / 'models' / f'{name}.html').read_text()
+
+
+def app(body='', script='', name='Plant Diary', colours='#f3f7ec, #3b7d3a, #1c2b17'):
+    """An app the AI wrote, small."""
+    bg, _, ink = [c.strip() for c in colours.split(',')]
+    return (f'<!doctype html>\n<!-- NAME: {name}\nIDEA: What needs water, and when.\nSHORT: What needs water today\nPALETTE: {colours}\n-->\n<html lang="en"><head><meta charset="utf-8"><title>{name}</title></head>'
+            f'<body style="font:17px/1.4 system-ui;margin:0;padding:12px 20px;background:{bg};color:{ink}">{body}<p>{"The fern by the window likes a little every few days, and the cactus once a month is plenty. " * 5}</p><script>{script}</script></body></html>')
+
+
+NOW = int(time.time() * 1000)
+# The Terms accepted, as they are on every phone once it has said its age (src/lib/terms.ts): without them no question about AI is a yes.
+TERMS = ROOT / 'src/lib/terms.ts'
+TERMS = {'v': re.search(r"TERMS_VERSION = '([^']+)'", TERMS.read_text()).group(1) if TERMS.exists() else '', 'at': NOW}
+DAY = 86400000
+
+
+def tool(id, name, days=0, given=None, wish='a plant diary'):
+    return {'v': 1, 'id': id, 'def': 'app', 'name': name, 'look': {'hue': 'leaf', 'mode': 'auto', 'emoji': '✨', 'shape': 1}, 'made': NOW - days * DAY - 1000, 'a': {}, 'o': {'given': given or name}, 'cfg': {'kind': 'app', 'wish': wish}}
+
+
+PUT = """(things) => new Promise((ok, no) => { const q = indexedDB.open('keyval-store'); q.onerror = () => no(q.error);
+  q.onupgradeneeded = () => q.result.createObjectStore('keyval');
+  q.onsuccess = () => { const t = q.result.transaction('keyval', 'readwrite'); for (const [k, v] of Object.entries(things)) t.objectStore('keyval').put(v, k); t.oncomplete = () => { q.result.close(); ok(); }; t.onerror = () => no(t.error); }; })"""
+GET = """(key) => new Promise((ok, no) => { const q = indexedDB.open('keyval-store'); q.onerror = () => no(q.error);
+  q.onsuccess = () => { const g = q.result.transaction('keyval').objectStore('keyval').get(key); g.onsuccess = () => { q.result.close(); ok(g.result === undefined ? null : g.result); }; g.onerror = () => no(g.error); }; })"""
+OPEN = {'access-control-allow-origin': '*'}
+ASK_LINES = '\n'.join(json.dumps(o) for o in [
+    {'t': 'app', 'name': 'Tally', 'alt': ['Clicker', 'Rep Jar', 'Hundred'], 'kind': 'tap counter', 'like': ''},
+    *({'t': 'look', 'id': f'l{i}', 'name': n, 'line': 'Calm and plain', 'bg': b, 'card': '#ffffff', 'ink': '#1d1a16', 'acc': a, 'acc2': a, 'font': 'grotesk', 'corner': 'soft'}
+      for i, (n, b, a) in enumerate([('Paper', '#f7f3ea', '#d1372c'), ('Sunrise', '#fff1dc', '#c2410c'), ('Mint', '#e9f7f0', '#0b7a55'), ('Sky', '#e8f1fb', '#1d4ed8')]))]) + '\n'
+
+
+class Phone:
+    """One phone with its own store. `make` says what the app writer answers for each step (a reason to be turned away with, a page,
+    or a function of what was sent); `net` the same for look-ups and Claude; `report` whether a report gets through."""
+
+    def __init__(self, browser, tools=(), pages=None, size=PRO, dark=False, at='', query='?i=t-secret&apple=1', things=None, make=None, net=None, report=True, permissions=(), reduce=True, ping=None):
+        self.sent, self.wrong, self.busy = [], [], []
+        self.ping = ping or {'ok': True, 'key': True, 'ai': True}
+        self.make, self.net, self.report = make or {}, net or (lambda b: {'ok': True, 'data': 'An answer.'}), report
+        self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme='dark' if dark else 'light', device_scale_factor=2, geolocation={'latitude': 51.5, 'longitude': -0.6}, permissions=list(permissions), reduced_motion='reduce' if reduce else 'no-preference')
+        self.ctx.route(re.compile(r'^(?!' + re.escape(BASE) + ')'), self.outside)
+        self.ctx.route(BASE + 'seed', lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>seed</title>'))
+        self.page = self.ctx.new_page()
+        self.page.set_default_timeout(12000)
+        if SHOTS and ENGINE == 'chromium':  # a picture leaves room for the clock and the home bar, as a real iPhone does
+            top, foot = (59, 34) if size[1] > 700 else (20, 0)
+            self.ctx.new_cdp_session(self.page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
+        self.page.on('pageerror', lambda e: 'planted fault' in str(e) or self.wrong.append(str(e)[:200]))
+        self.page.goto(BASE + 'seed')
+        self.page.evaluate(PUT, {'tools': list(tools), 'settings': {'invite': 't-secret', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult' if at == 'ios/' else ''}, 'ai-ok-2': True, 'ai-ok-3': True, 'terms-ok': TERMS, **{'app:' + k: v for k, v in (pages or {}).items()}, **(things or {})})
+        self.url = BASE + at + 'index.html' + query
+        self.page.goto(self.url)
+        self.page.wait_for_selector('#app .scr')
+
+    def outside(self, route):
+        url = route.request.url
+        try: b = json.loads(route.request.post_data or '{}')
+        except Exception: b = {}
+        fn = re.search(r'/functions/v1/([a-z-]+)', url)
+        if not fn: return route.abort('internetdisconnected')
+        fn = fn.group(1)
+        self.sent.append((fn, b))
+        def js(o, status=200): route.fulfill(status=status, content_type='application/json', headers=OPEN, body=json.dumps(o))
+        if fn == 'ai': return js(self.ping, 200 if self.ping.get('ok') else 403)
+        if fn == 'net': return js(self.net(b))
+        if fn == 'report': return js({'ok': True}) if self.report else route.abort('internetdisconnected')
+        if fn.startswith('make'):
+            said = self.make.get(b.get('kind'))
+            if callable(said): said = said(b)
+            if said is None and b.get('kind') in ('design', 'code', 'build'): return self.busy.append(route)  # still being made: no part here waits for it
+            if said is None: said = {'ok': True, 'safe': True, 'passed': True} if b.get('kind') == 'check' else {'ok': False, 'why': 'off'}
+            if isinstance(said, dict): return js(said, 200 if said.get('ok') else 403)
+            return route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers=OPEN, body=said)
+        js({'ok': True})
+
+    def to(self, fn, kind=None):
+        """What was sent to one of our functions."""
+        return [b for f, b in self.sent if f.startswith(fn) and (kind is None or b.get('kind') == kind)]
+
+    def read(self, key):
+        self.page.wait_for_timeout(60)
+        return self.page.evaluate(GET, key)
+
+    def go(self, where):
+        self.page.evaluate('(h) => { location.hash = h; }', '#/' + where)
+        self.page.wait_for_timeout(250)
+
+    def enter(self, id):
+        """Opens an app, and gives its own sealed frame."""
+        self.go('t/' + id)
+        self.page.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
+        self.page.wait_for_timeout(500)
+        return self.inner()
+
+    def inner(self):
+        return self.page.query_selector('.ap-frame').content_frame()
+
+    def tap(self, f, what):
+        """A real tap in the app, on a control of its own."""
+        f.locator(what).click()
+        self.page.wait_for_timeout(350)
+
+    def sheet(self):
+        return re.sub(r'\s+', ' ', self.page.locator('.k-sheet').first.inner_text()).strip().replace('\u2011', '-') if self.page.locator('.k-sheet').count() else ''
+
+    def press(self, name, exact=True):
+        self.page.locator('.k-sheet').get_by_role('button', name=name, exact=exact).first.click()
+        self.page.wait_for_timeout(350)
+
+    def words(self, what='.scr'):
+        return re.sub(r'\s+', ' ', self.page.locator(what).first.inner_text()).strip()
+
+    def done(self, where):
+        for w in self.wrong: fault(where, 'the page threw: ' + w)
+        for r in self.busy:
+            try: r.abort()
+            except Exception: pass  # the page has let go of it already
+        self.ctx.close()
+
+
+YES = {'ok': True, 'data': 'An answer.'}
+# An app that asks for whatever it is told to, on a tap, and says what came back in its title.
+ASKS = """window.said={};function ask(name,fn){document.body.insertAdjacentHTML('afterbegin','<button id="'+name+'" style="font:600 17px system-ui;height:44px;padding:0 16px;margin:0 8px 8px 0;border:0;border-radius:12px;background:#3b7d3a;color:#fff">'+name+'</button>');document.getElementById(name).onclick=function(){Promise.resolve(fn()).then(function(v){said[name]=v===undefined?'undefined':v;document.title=name+' '+JSON.stringify(v)})}}
+ask('look',function(){return host.web('weather',{place:'Leeds'})});ask('claude',function(){return host.ai('How often does a fern need water?')});ask('photo',function(){return host.photo()});ask('adult',function(){return host.adult()});ask('place',function(){return new Promise(function(r){host.location.start(r)})});ask('odd',function(){return new Promise(function(r){addEventListener('message',function h(e){if(e.data&&e.data.id===4242){r(e.data.v)}});parent.postMessage({__host:1,id:4242,op:'contacts',v:''},'*');setTimeout(function(){r('silence')},900)})});ask('remind',function(){parent.postMessage({__host:1,op:'remind'},'*');return 'asked'});"""
+
+
+# --------------------------------------------------------------------------------------------------------------- row 1.5
+def part_list(browser):
+    """What is not on the list gets no answer; the age and where the phone is are only for our own apps with no AI in them."""
+    ours, run = page_of('skincare'), page_of('running')
+    changed = run.replace('</body>', '<!-- one word of the AI -->\n</body>')
+    p = Phone(browser, permissions=['geolocation'], tools=[tool('aiapp001', 'Plant Diary'), tool('skinapp1', 'Skincare Routine'), tool('runapp01', 'Running'), tool('runapp02', 'My Runs', given='Running')],
+              pages={'aiapp001': app('<h1>Plants</h1>', ASKS), 'skinapp1': ours, 'runapp01': run, 'runapp02': changed})
+    f = p.enter('aiapp001')
+    p.tap(f, '#odd')
+    p.page.wait_for_timeout(900)
+    if f.evaluate('said.odd') != 'silence': fault('list', f'something that is not on the list was answered: {f.evaluate("said.odd")}')
+    p.tap(f, '#adult')
+    if f.evaluate('said.adult') is not None or p.sheet(): fault('list', f'an app the AI wrote was told the age: {f.evaluate("said.adult")}, sheet "{p.sheet()[:40]}"')
+    p.tap(f, '#place')
+    if f.evaluate('said.place') != {'error': 'denied'} or p.sheet(): fault('list', f'an app the AI wrote was not told no about where the phone is: {f.evaluate("said.place")}, "{p.sheet()[:40]}"')
+    f = p.enter('skinapp1')
+    f.evaluate('() => { window.__a = "waiting"; host.adult().then((v) => { window.__a = v; }); }')  # in braces: the test must not wait for the answer it is about to give
+    p.page.wait_for_timeout(300)
+    if '18 or over' not in p.sheet(): fault('list', f'our own skincare app cannot ask the age: "{p.sheet()[:60]}"')
+    else: p.press('Yes, 18 or over')
+    if f.evaluate('window.__a') is not True: fault('list', f'our own skincare app was told {f.evaluate("window.__a")}')
+    for id, name, want in (('runapp01', 'our own running app', True), ('runapp02', 'our running app with one word of the AI in it', False)):
+        f = p.enter(id)
+        f.evaluate('() => { window.__f = null; host.location.start((v) => { window.__f = v; }); }')
+        p.page.wait_for_timeout(500)
+        asked = 'where you are' in p.sheet()
+        if want and asked: p.press('Yes, for this app')
+        p.page.wait_for_timeout(600)
+        got = f.evaluate('window.__f')
+        if want and not (asked and got and abs(got.get('lat', 0) - 51.5) < 0.01): fault('list', f'{name} did not get where the phone is after a yes: asked {asked}, {got}')
+        if not want and (asked or got != {'error': 'denied'}): fault('list', f'{name} was not told no about where the phone is: asked {asked}, {got}')
+    p.done('list')
+    say('list: what is not on it gets no answer; the age and the place go to our own apps as they came, and to no other')
+
+
+def rows_in_code():
+    """The ops in src/lib/host.ts, in order."""
+    src = (ROOT / 'src/lib/host.ts').read_text()
+    return re.findall(r"\{ op: '([a-z]+)'", src)
+
+
+def part_safe(browser):
+    """The page about safety shows every row of the list, says the decided words, and lies over an app without stopping it."""
+    p = Phone(browser, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1><p id="n">0</p>', "setInterval(() => { document.getElementById('n').textContent = 1 + +document.getElementById('n').textContent }, 100)")})
+    p.go('safe')
+    p.page.wait_for_selector('.sf')
+    on_page = p.page.evaluate("[...document.querySelectorAll('.sf-row')].map((r) => r.dataset.op)")
+    if sorted(on_page) != sorted(rows_in_code()): fault('safe', f'the page shows {on_page} and the list holds {rows_in_code()}')
+    empty = p.page.evaluate("[...document.querySelectorAll('.sf-row')].filter((r) => !r.querySelector('b').textContent.trim() || !r.querySelector('b + span').textContent.trim()).map((r) => r.dataset.op)")
+    if empty: fault('safe', f'rows with no words: {empty}')
+    lead = 'A mini app can use what you save in it, a photo you hand it each time, and look-ups through our server. Nothing else on your phone.'
+    if lead not in p.words('.sf'): fault('safe', 'the decided opening lines are not there, word for word')
+    p.page.evaluate("document.querySelector('.sf-scr .scr-body').scrollTop = 1e6")
+    f = p.enter('aiapp001')
+    before = int(f.evaluate("document.getElementById('n').textContent"))
+    p.page.locator('.hb-gear').click()
+    p.page.wait_for_timeout(200)
+    p.press('How your apps are kept safe')
+    if lead not in p.sheet(): fault('safe', "an app's menu does not lead to the page")
+    p.page.wait_for_timeout(500)
+    p.press('Close')
+    if int(p.inner().evaluate("document.getElementById('n').textContent")) <= before: fault('safe', 'reading the page started the app again')
+    p.go('you')
+    p.page.wait_for_selector('.you')
+    if p.page.get_by_text('How your apps are kept safe').count():
+        p.page.get_by_text('How your apps are kept safe').click()
+        p.page.wait_for_selector('.sf', timeout=3000)
+        if not p.page.locator('.sf').count(): fault('safe', 'the row in You does not lead to the page')
+    else: wait_for('safe', 'the way to it from You (You.tsx)')
+    p.done('safe')
+    say(f'safe: {len(on_page)} rows, one for each thing our page answers; it opens over an app and the app goes on')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 1.6
+def part_photo(browser):
+    """The photo sheet names the app that asks, in the decided words, each time."""
+    p = Phone(browser, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1>', ASKS)})
+    f = p.enter('aiapp001')
+    want = 'Plant Diary wants a photo, for example of your meal or a page. If the app reads it, the photo is sent to Claude (Anthropic), which deletes it within 30 days unless it is flagged or the law needs it kept longer.'
+    for n in range(2):
+        p.tap(f, '#photo')
+        if want not in p.sheet(): fault('photo', f'the sheet says "{p.sheet()[:120]}"')
+        p.press('Close')
+        p.page.wait_for_timeout(800)
+    if f.evaluate('said.photo') is not None: fault('photo', 'closing the sheet gave the app something')
+    p.done('photo')
+    say('photo: the sheet names the app, in the decided words, each time it asks')
+
+
+def part_once(browser):
+    """An app made with AI asks once, before the first thing it looks up or asks Claude, and one yes covers both."""
+    script = ASKS + "Promise.all([host.web('weather',{place:'Leeds'}),host.web('wiki',{q:'fern'}),host.web('books',{q:'ferns'})]).then(function(r){window.first=r});"
+    p = Phone(browser, net=lambda b: {'ok': True, 'data': 'about ' + str(b.get('src') or b.get('kind'))}, tools=[tool('aiapp001', 'Plant Diary'), tool('aiapp002', 'Fern Facts'), tool('booksap1', 'Books')],
+              pages={'aiapp001': app('<h1>Plants</h1>', script), 'aiapp002': app('<h1>Ferns</h1>', ASKS), 'booksap1': page_of('books')})
+    f = p.enter('aiapp001')
+    title = 'Let Plant Diary use look-ups and Claude?'
+    if title not in p.sheet() or 'Only what it searches for is sent' not in p.sheet() or 'An AI made by Anthropic' not in p.sheet().replace('an AI', 'An AI'): fault('once', f'as it opens and looks something up: "{p.sheet()[:140]}"')
+    if p.to('net'): fault('once', f'sent before anyone said yes: {p.to("net")}')
+    p.press('Not now')
+    if f.evaluate('window.first') != [None, None, None]: fault('once', f'a no should answer all three with nothing: {f.evaluate("window.first")}')
+    f.evaluate("() => { host.web('weather',{place:'York'}).then((v) => { window.again = v === null }); }")
+    p.page.wait_for_timeout(1200)
+    if p.sheet() or f.evaluate('window.again') is not True or p.to('net'): fault('once', f'after a no, the app brought the question back by itself: "{p.sheet()[:40]}"')
+    p.tap(f, '#look')
+    if title not in p.sheet(): fault('once', 'a tap that needs a look-up should ask again after a no')
+    p.press('Yes, for this app')
+    p.page.wait_for_timeout(300)
+    if f.evaluate('said.look') != 'about weather' or len(p.to('net', 'web')) != 1: fault('once', f'after a yes: {f.evaluate("said.look")}, sent {p.to("net")}')
+    p.tap(f, '#claude')
+    if p.sheet() or f.evaluate('said.claude') != 'about ai': fault('once', f'the same yes should cover Claude: "{p.sheet()[:40]}", {f.evaluate("said.claude")}')
+    if p.read('app-ai:aiapp001') != 'both': fault('once', f'kept as {p.read("app-ai:aiapp001")}')
+    # Another app has said nothing yet. It asks Claude first: the same one sheet, and then its look-ups go too.
+    f = p.enter('aiapp002')
+    if p.sheet(): fault('once', 'an app that has asked for nothing should not ask the person anything')
+    p.tap(f, '#claude')
+    if 'Let Fern Facts use look-ups and Claude?' not in p.sheet(): fault('once', f'the second app: "{p.sheet()[:60]}"')
+    p.press('Yes, for this app')
+    p.tap(f, '#look')
+    if p.sheet() or f.evaluate('said.look') != 'about weather': fault('once', 'one yes should be enough for the second app too')
+    # One of ours looks things up without a question of its own, and asks before Claude in the sheet it has always had.
+    n = len(p.to('net', 'web'))
+    f = p.enter('booksap1')
+    f.evaluate("() => { host.web('books',{q:'Middlemarch'}).then((v) => { window.got = v }); }")
+    p.page.wait_for_timeout(500)
+    if p.sheet() or f.evaluate('window.got') != 'about books' or len(p.to('net', 'web')) != n + 1: fault('once', f'our own app was asked about for a look-up: "{p.sheet()[:40]}"')
+    p.done('once')
+    say('once: asked once for each app made with AI, before anything goes; a no holds until a tap; one yes covers look-ups and Claude; ours look things up without it')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 3.1
+MODELS = sorted(f.stem for f in (ROOT / 'kit/models').glob('*.html') if not f.stem.endswith('-v1'))
+
+
+def part_menu(browser):
+    """Report and Remove are in our own menu for every app, whatever its page says; AI-made on what the AI wrote or changed, and on nothing of ours."""
+    # An app that says it has settings of its own used to take our button over, so ours never opened.
+    sly = app('<h1>Plants</h1>', "parent.postMessage({__host:1,op:'menu',v:[{id:'x1',label:'Settings'}]},'*')")
+    tools = [tool(f'{m[:7]:x<7}1', m.capitalize(), days=i) for i, m in enumerate(MODELS)] + [tool('aiapp001', 'Plant Diary'), tool('slyapp01', 'Sly'), tool('chgapp01', 'My Water', given='Water')]
+    pages = {f'{m[:7]:x<7}1': page_of(m) for m in MODELS} | {'aiapp001': app('<h1>Plants</h1>'), 'slyapp01': sly, 'chgapp01': page_of('water').replace('Tap a cup to log a drink', 'Tap a cup to log a drink of tea', 1)}
+    p = Phone(browser, tools=tools, pages=pages)
+    p.go('mine')
+    p.page.wait_for_selector('.mi-row')
+    p.page.wait_for_timeout(900)
+    marked = p.page.evaluate("[...document.querySelectorAll('.mi-row')].filter((r) => r.querySelector('.sh-ai')).map((r) => r.dataset.id).sort()")
+    if marked != ['aiapp001', 'chgapp01', 'slyapp01']: fault('menu', f'marked AI-made in the list: {marked}')
+    n = 0
+    for t in tools:
+        p.go('t/' + t['id'])
+        p.page.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
+        p.page.wait_for_timeout(120)
+        ai = t['id'] in marked
+        if (p.page.locator('.hb-id .sh-ai').count() == 1) != ai: fault('menu', f"{t['name']}: the mark on its bar is {'missing' if ai else 'there, and it is ours'}")
+        p.page.locator('.hb-gear').click()
+        p.page.wait_for_selector('.k-sheet', timeout=3000)
+        have = p.page.evaluate("[...document.querySelectorAll('.k-sheet .t-menu button')].map((b) => b.innerText.trim())")
+        if 'Report this app' not in have or 'Remove this app' not in have: fault('menu', f"{t['name']}: our menu holds {have}")
+        else: n += 1
+        p.press('Close')
+    if not p.page.evaluate("document.querySelector('.ap-frame') !== null"): fault('menu', 'the app went away')
+    # The app's own settings are still one row away.
+    p.enter('running1')
+    p.page.locator('.hb-gear').click()
+    p.page.wait_for_timeout(200)
+    if not p.page.locator('.k-sheet').get_by_role('button', name='App settings').count(): fault('menu', 'the way to the running app’s own settings is gone')
+    else:
+        p.press('App settings')
+        p.page.wait_for_timeout(500)
+        if not p.inner().evaluate("(() => { const s = document.querySelector('.ui-settings'); return !!s && s.offsetHeight > 0 && !s.hidden })()"): fault('menu', 'App settings does not open them')
+    # The library's cards carry the mark too, and a removed app is gone after two taps.
+    p.go('')
+    p.page.wait_for_selector('.h-ban')
+    p.page.wait_for_timeout(900)
+    cards = p.page.evaluate("[...document.querySelectorAll('.h-ban')].filter((c) => c.querySelector('.sh-ai')).map((c) => c.dataset.tid).sort()")
+    if cards != marked: fault('menu', f'marked AI-made in the library: {cards}')
+    p.enter('aiapp001')
+    p.page.locator('.hb-gear').click()
+    p.page.wait_for_timeout(200)
+    p.press('Remove this app')
+    p.press('Tap again to remove it and everything in it')
+    if p.read('app:aiapp001') is not None: fault('menu', 'Remove left the app on the phone')
+    p.done('menu')
+    say(f'menu: Report and Remove in our own menu of {n} of {len(tools)} apps, all {len(MODELS)} of ours among them; the mark on {len(marked)} and on none of ours')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 3.2
+REASONS = ['Something harmful or upsetting', 'Gives medical advice', 'Copies someone’s work', 'It does not work properly', 'Something else']
+
+
+def report_from(p, id):
+    p.enter(id)
+    p.page.locator('.hb-gear').click()
+    p.page.wait_for_timeout(200)
+    p.press('Report this app')
+
+
+def part_report(browser):
+    """The new reasons, our email and what goes; a harmful one hides the app at once, and nothing saved in it goes or is lost."""
+    secret = 'My diary: the fern is called Gerald'
+    page = app('<h1>Plants</h1><p id="was"></p>', "host.get('note').then(function(v){document.getElementById('was').textContent='saved: '+v})")
+    p = Phone(browser, tools=[tool('aiapp001', 'Nan’s Ferns', given='Plant Diary'), tool('aiapp002', 'Fern Facts')], pages={'aiapp001': page.replace('Plant Diary', 'Nan’s Ferns'), 'aiapp002': app('<h1>Ferns</h1>', name='Fern Facts')}, things={'d:aiapp001': {'note': secret}})
+    report_from(p, 'aiapp001')
+    have = p.page.evaluate("[...document.querySelectorAll('.k-sheet .t-menu button')].map((b) => b.innerText.trim())")
+    if have != REASONS: fault('report', f'the reasons are {have}')
+    s = p.sheet()
+    if EMAIL not in s or 'Never what you saved in it' not in s or 'the app itself, your reason and a random number for this phone' not in s: fault('report', f'our email, or what is sent, is not said: "{s}"')
+    p.press('Something harmful or upsetting')
+    p.page.wait_for_timeout(300)
+    if 'Thanks. We’ve hidden it and will look within 24 hours.' not in p.sheet(): fault('report', f'after a harmful one: "{p.sheet()}"')
+    got = p.to('report')
+    if len(got) != 1 or got[0].get('reason') != 'harm' or got[0].get('what') != 'app' or '<h1>Plants</h1>' not in got[0].get('body', ''): fault('report', f'what went: {[{k: str(v)[:60] for k, v in g.items()} for g in got]}')
+    if secret in json.dumps(got, ensure_ascii=False) or 'Gerald' in json.dumps(got): fault('report', 'what they saved in the app went with the report')
+    if 'Nan' in json.dumps(got, ensure_ascii=False): fault('report', 'the name they typed for the app went with the report')
+    if p.page.locator('.ap-frame').count(): fault('report', 'the app is still running behind the sheet')
+    p.press('Done')
+    if 'You reported this, so it is hidden' not in p.words() or 'What you saved in it is still on your phone' not in p.words(): fault('report', f'in its place: "{p.words()[:90]}"')
+    if (p.read('d:aiapp001') or {}).get('note') != secret or 'Plants' not in (p.read('app:aiapp001') or ''): fault('report', 'hiding it touched what was saved')
+    p.go('')
+    p.page.wait_for_selector('.h-ban')
+    p.page.wait_for_timeout(1500)
+    if p.page.locator('[data-tid="aiapp001"] .h-peek-still').count() != 1 or p.page.locator('[data-tid="aiapp001"] iframe').count(): fault('report', 'its card in the library is not a still')
+    if p.page.locator('[data-tid="aiapp002"] .h-peek-still').count(): fault('report', 'the other app is a still too')
+    p.page.reload()  # and it stays hidden when Everything is opened again
+    p.page.wait_for_selector('.h-ban')
+    p.go('t/aiapp001')
+    p.page.wait_for_selector('.sh-no', timeout=4000)
+    p.page.get_by_role('button', name='Show it again').click()
+    p.page.wait_for_selector('.ap-frame.is-loaded')
+    p.page.wait_for_timeout(500)
+    if secret not in p.inner().evaluate("document.getElementById('was').textContent"): fault('report', 'shown again, the app has lost what was saved')
+    # The two newer reasons go in a way the server there is now takes, and say themselves.
+    for label, kind in (('Gives medical advice', 'medical'), ('Copies someone’s work', 'copied')):
+        report_from(p, 'aiapp002')
+        p.press(label)
+        p.page.wait_for_timeout(200)
+        r = p.to('report')[-1]
+        if r.get('reason') != 'other' or r.get('note') != label or r.get('kind') != kind: fault('report', f'{label} went as {r.get("reason")}, {r.get("kind")}, "{r.get("note")}"')
+        if 'Thanks. We’ll look within 24 hours.' not in p.sheet() or p.read('hidden-apps') not in (None, {}): fault('report', f'after "{label}": "{p.sheet()[:80]}", hidden {p.read("hidden-apps")}')
+        p.press('Keep it')
+    if not p.page.locator('.ap-frame').count(): fault('report', '"Keep it" did not keep it')
+    report_from(p, 'aiapp002')
+    p.press('Something else')
+    p.page.locator('.k-sheet textarea').fill('It shouts at me')
+    p.press('Send report')
+    p.page.wait_for_timeout(200)
+    if p.to('report')[-1].get('note') != 'It shouts at me': fault('report', f'their words went as {p.to("report")[-1].get("note")}')
+    p.press('Hide it')
+    if 'You reported this' not in p.words(): fault('report', '"Hide it" did not hide it')
+    # No connection: they are told, the harmful one is hidden all the same, and it can be sent again.
+    p.page.get_by_role('button', name='Show it again').click()
+    p.report = False
+    report_from(p, 'aiapp002')
+    n = len(p.to('report'))
+    p.press('Something harmful or upsetting')
+    p.page.wait_for_timeout(400)
+    if 'We’ve hidden it here, but we have not had your report.' not in p.sheet() or EMAIL not in p.sheet() or 'Thanks' in p.sheet(): fault('report', f'with no connection: "{p.sheet()[:90]}"')
+    p.report = True
+    p.press('Send it again')
+    p.page.wait_for_timeout(300)
+    if len(p.to('report')) != n + 2 or p.to('report')[-1].get('reason') != 'harm' or 'Thanks. We’ve hidden it' not in p.sheet(): fault('report', f'sent again: "{p.sheet()[:60]}"')
+    p.press('Done')
+    p.done('report')
+    say('report: five reasons, our email and what goes; harmful hides it at once and for the next start, the rest offer it; nothing saved in it goes or is lost; no connection is said')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 3.3
+BLOCKED = 'You can’t make new apps on this phone'
+NO = {'ok': False, 'why': 'blocked'}
+
+
+def part_blocked(browser):
+    """A blocked phone is told so in one screen's words, with our email and the way back, from a build, a change and an app's own question."""
+    page = app('<h1>Plants</h1>', ASKS)
+    p = Phone(browser, make={k: NO for k in ('ask', 'edit', 'change', 'check', 'repair')}, net=lambda b: NO, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': page}, things={'app-ai:aiapp001': 'both'})
+
+    def looks(where, text):
+        for w in (BLOCKED, EMAIL, 'The apps you have are kept', 'Back to my apps'):
+            if w not in text: fault('blocked', f'{where}: "{w}" is not said ("{text[:90]}")')
+    p.go('start')
+    p.page.fill('.h-start .h-box', 'a counter for my press-ups')
+    p.page.click('.h-send')
+    p.page.wait_for_timeout(900)
+    if p.page.locator('.sh-no').count():
+        looks('a build', p.words())
+        phone = p.read('device')
+        href = p.page.locator('.sh-no .sh-mail').get_attribute('href')
+        if not href.startswith(f'mailto:{EMAIL}?') or phone not in href or phone not in p.words(): fault('blocked', f'the email does not say which phone it is: {href}')
+        p.page.get_by_role('button', name='Back to my apps').click()
+        p.page.wait_for_selector('.h-ban', timeout=3000)
+    else: wait_for('blocked', 'a build that is turned away (one line in Journey.tsx: it shows its own words, "' + p.words('.k-empty')[:60] + '")')
+    f = p.enter('aiapp001')
+    p.page.locator('.hb-change').click()
+    p.page.wait_for_timeout(200)
+    p.page.locator('.k-sheet textarea').fill('make it blue')
+    if p.page.locator('.k-sheet').get_by_role('button', name='Change it').count() != 1 or 'ewrite' in p.sheet(): fault('blocked', f'the change sheet still speaks of rewriting: "{p.sheet()[:200]}"')
+    p.press('Change it')
+    p.page.wait_for_selector('.sh-no', timeout=5000)
+    looks('a change', p.words())
+    if p.read('app:aiapp001') != page: fault('blocked', 'the app was changed all the same')
+    f = p.enter('aiapp001')
+    p.tap(f, '#claude')
+    p.page.wait_for_timeout(300)
+    looks('an app’s own question', p.sheet())
+    p.press('Carry on with this app')
+    if p.sheet() or not p.page.locator('.ap-frame').count() or f.evaluate('said.claude') is not None: fault('blocked', 'the app does not go on')
+    # A look-up it does by itself says nothing over the app: the app shows its own words for one that did not work.
+    f.evaluate("() => { host.web('weather',{place:'Leeds'}); }")
+    p.page.wait_for_timeout(500)
+    if p.sheet(): fault('blocked', 'a look-up brought the sheet up by itself')
+    p.done('blocked')
+    # Opened afresh, a blocked phone is told so by the box on the first screen (pieces/Making.tsx), and "Why?" there has our address.
+    p = Phone(browser, ping=NO)
+    p.go('start')
+    p.page.wait_for_timeout(700)
+    line = p.words('.mg-line') if p.page.locator('.mg-line').count() else ''
+    if BLOCKED not in line: fault('blocked', f'opened afresh, the line by the box says "{line[:90]}"')
+    why = p.page.get_by_role('button', name='Why?')
+    if why.count():
+        why.click()
+        p.page.wait_for_timeout(300)
+        for w in (BLOCKED, EMAIL, 'The apps you have are kept'):
+            if w not in p.sheet(): fault('blocked', f'opened afresh: "{w}" is not said ("{p.sheet()[:120]}")')
+        p.press('Carry on')
+        if p.sheet(): fault('blocked', 'the sheet does not let them go on')
+        if 'my apps' in p.words(): fault('blocked', 'a phone with no apps is told of them')
+    else: wait_for('blocked', 'our address when Everything is opened afresh (a few lines in pieces/Making.tsx)')
+    p.done('blocked')
+    say('blocked: the words, our email with this phone’s number, and the way back, after a change and after a question of an app’s own; the apps go on')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 2.6
+def part_refused(browser):
+    """Every reason draws its screen; a wish that says nothing gets a question, and nothing is sent for it."""
+    wish = 'a drinking game for my flat'
+    for why, words in (('declined', 'That is not something this app will build.'), ('adult', 'This kind of app is for over-18s.')):
+        p = Phone(browser, make={'ask': {'ok': False, 'why': why}}, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1>')})
+        p.go('start')
+        p.page.fill('.h-start .h-box', wish)
+        p.page.click('.h-send')
+        p.page.wait_for_selector('.sh-no', timeout=6000)
+        t = p.words()
+        if words not in t or 'Think we got this wrong? Tell us' not in t: fault('refused', f'{why}: "{t[:120]}"')
+        if len(p.read('tools')) != 1 or p.read('plan-edits'): fault('refused', f'{why}: something was used up')
+        # "Tell us": the wish is in the email only when they put it there.
+        p.page.get_by_role('button', name='Tell us').click()
+        p.page.wait_for_timeout(200)
+        link = p.page.locator('.k-sheet a.k-slab')
+        if not link.get_attribute('href').startswith(f'mailto:{EMAIL}?subject=') or 'drinking' in link.get_attribute('href') or 'body=' in link.get_attribute('href'): fault('refused', f'the email holds {link.get_attribute("href")}')
+        p.page.locator('.k-sheet .k-switch').click()
+        if 'body=I%20asked%20for%3A%20a%20drinking%20game%20for%20my%20flat' not in link.get_attribute('href'): fault('refused', f'switched on, the email holds {link.get_attribute("href")}')
+        p.press('Close')
+        p.page.get_by_role('button', name='Change what I asked for').click()
+        p.page.wait_for_timeout(300)
+        if p.page.locator('.mk-text').input_value() != wish: fault('refused', 'their words are not in the box any more')
+        p.done('refused')
+    # The words about hurting themselves or not eating stay as they were, numbers and all.
+    p = Phone(browser, make={'ask': {'ok': False, 'why': 'declined_care'}})
+    p.page.fill('.h-start .h-box', 'a countdown to when it ends')
+    p.page.click('.h-send')
+    p.page.wait_for_selector('.k-empty', timeout=6000)
+    t = p.words()
+    if 'talking to someone can help' not in t or p.page.locator('a[href="tel:116123"]').count() != 1 or p.page.locator('a[href="tel:08001111"]').count() != 1: fault('refused', f'the care screen: "{t[:120]}"')
+    p.done('refused')
+    # A reason of the server's own, and something near it that we do make, in one tap.
+    no = {'t': 'no', 'row': 'R1', 'say': "We don't make drinking games. Here's one that needs no drink.", 'tap': 'A party game with forfeits', 'safe': 'a party game with silly forfeits and no drinking', 'care': False}
+    p = Phone(browser, make={'ask': lambda b: json.dumps(no) + '\n' if 'drinking game' in b.get('wish', '') else ASK_LINES})
+    p.page.fill('.h-start .h-box', wish)
+    p.page.click('.h-send')
+    p.page.wait_for_selector('.sh-no', timeout=6000)
+    if 'We don’t make drinking games.' in p.words():
+        if p.page.locator('.sh-say').inner_text() != 'We don’t make drinking games.' or 'Here’s one that needs no drink.' not in p.words(): fault('refused', f'the reason is not a heading and a line under it: "{p.words()[:120]}"')
+        p.page.get_by_role('button', name='A party game with forfeits').click()
+        try: p.page.wait_for_selector('.jn-q', timeout=6000)
+        except Exception: fault('refused', 'the safe version does not start a build')
+        if p.to('make', 'ask')[-1].get('wish') != no['safe']: fault('refused', f'the safe version sent {p.to("make", "ask")[-1].get("wish")}')
+    else: wait_for('refused', 'the server’s own reason and its safe version (three lines in lib/make.ts)')
+    p.done('refused')
+    # A wish with nothing in it: a question on the phone, before anything is sent.
+    for w in ('test', 'asdf', 'a', 'make me an app'):
+        p = Phone(browser, make={'ask': ASK_LINES})
+        p.page.fill('.h-start .h-box', w)
+        p.page.click('.h-send')
+        p.page.wait_for_selector('.mk-make', timeout=4000)
+        t = p.words()
+        eg = p.page.locator('.mk-idea')
+        if 'What should it do?' not in t or eg.count() != 3 or p.page.locator('.mk-text').input_value() != w: fault('refused', f'"{w}": "{t[:80]}", {eg.count()} examples')
+        if p.to('make'): fault('refused', f'"{w}" was sent')
+        if w == 'test':
+            eg.nth(1).click()
+            p.page.get_by_role('button', name='Make it', exact=True).click()
+            p.page.wait_for_selector('.jn-q', timeout=6000)
+            if p.to('make', 'ask')[-1].get('wish') != 'a shopping list sorted by aisle': fault('refused', f'an example sent {p.to("make", "ask")}')
+        p.done('refused')
+    # A real wish, however short, is never asked about.
+    p = Phone(browser, make={'ask': ASK_LINES})
+    p.page.fill('.h-start .h-box', 'gym')
+    p.page.click('.h-send')
+    p.page.wait_for_selector('.jn-q', timeout=6000)
+    p.done('refused')
+    say('refused: turned down, for over-18s and care each draw their screen; "Tell us" holds the wish only when they add it; "test", "asdf", one letter and "make me an app" get a question and nothing is sent')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 3.5
+def part_mine(browser):
+    """My mini apps: every app on the phone, one tap from the library, in plain rows."""
+    tools = [tool('waterap1', 'Water', 9), tool('runapp01', 'Morning Runs', 40, given='Running'), tool('aiapp001', 'Plant Diary', 2), tool('chgapp01', 'Workout Log', 1), tool('longapp1', 'A Very Long Name For An App', 0)]
+    p = Phone(browser, tools=tools, things={'hidden-apps': {'aiapp001': NOW}}, pages={'waterap1': page_of('water'), 'runapp01': page_of('running').replace('<title>Running</title>', '<title>Morning Runs</title>').replace('NAME: Running', 'NAME: Morning Runs'), 'aiapp001': app('<h1>Plants</h1>'), 'chgapp01': page_of('workouts').replace('</body>', '<p>More</p></body>'), 'longapp1': app('<h1>Long</h1>', name='A Very Long Name For An App')})
+    p.page.wait_for_selector('.h-ban')
+    way = p.page.get_by_role('button', name='My mini apps')
+    box = way.bounding_box()
+    if not box or box['width'] < 44 or box['height'] < 44: fault('mine', f'the way in from the library is {box}')
+    way.click()
+    p.page.wait_for_selector('.mi-row')
+    p.page.wait_for_timeout(600)
+    rows = p.page.evaluate("[...document.querySelectorAll('.mi-row')].map((r) => { const q = (s) => (r.querySelector(s) ? r.querySelector(s).textContent.trim() : ''); const b = r.getBoundingClientRect(); return { id: r.dataset.id, name: q('.mi-name b'), line: q('.mi-line'), ai: q('.sh-ai'), small: q('.mi-small'), report: !!r.querySelector('.mi-report'), left: b.left, top: b.top, wide: b.width } })")
+    if [r['id'] for r in rows] != ['longapp1', 'chgapp01', 'aiapp001', 'waterap1', 'runapp01']: fault('mine', f'not every app, or not the newest first: {[r["id"] for r in rows]}')
+    by = {r['id']: r for r in rows}
+    d = lambda n: time.strftime('%-d %B', time.localtime((NOW - n * DAY - 1000) / 1000))
+    want = {
+        'waterap1': ('Water', 'Drink enough, one tap a cup', '', f'Added {d(9)}. Can use what you save in it.'),
+        'chgapp01': ('Workout Log', 'Log every set, beat last time', 'AI-made', f'Made {d(1)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
+        'aiapp001': ('Plant Diary', 'What needs water today', 'AI-made', f'Hidden, because you reported it. Made {d(2)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
+    }
+    for id, w in want.items():
+        got = tuple(by[id][k] for k in ('name', 'line', 'ai', 'small'))
+        if got != w: fault('mine', f'{id} says {got}, wanted {w}')
+    if not by['runapp01']['small'].endswith('Can use what you save in it and where you are.') or by['runapp01']['ai']: fault('mine', f'the running app says {by["runapp01"]}')
+    if not all(r['report'] for r in rows): fault('mine', 'a row without Report')
+    if len({round(r['left']) for r in rows}) != 1 or len({round(r['wide']) for r in rows}) != 1 or any(b['top'] - a['top'] < 60 for a, b in zip(rows, rows[1:])): fault('mine', 'the apps are not in one column of plain rows')
+    said = p.words()
+    if re.search(r'\bget\b|★|☆|£|\bfree\b|\brating', said, re.I): fault('mine', f'it reads like a shop: {said[:200]}')
+    # Report from the list, and a row opens its app.
+    p.page.locator('.mi-row[data-id="waterap1"] .mi-report').click()
+    p.page.wait_for_timeout(250)
+    p.press('It does not work properly')
+    p.page.wait_for_timeout(250)
+    if not p.to('report') or p.to('report')[-1].get('name') != 'Water': fault('mine', 'Report from the list sent nothing, or not that app')
+    p.press('Hide it')
+    if 'Hidden, because you reported it' not in p.words('.mi-row[data-id="waterap1"]'): fault('mine', 'a hidden app is not said to be hidden')
+    p.page.locator('.mi-row[data-id="longapp1"] .mi-open').click()
+    p.page.wait_for_selector('.ap-frame', timeout=5000)
+    p.done('mine')
+    say(f'mine: all {len(rows)} apps listed, the hidden one too, each with its line, mark, date, what it can use and Report, in one column')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 8.3
+def part_repair(browser):
+    """An app made with AI that faults as it starts sends nothing until they tap; the repaired page is read before it opens."""
+    # The browser's own message about a fault can quote what somebody saved, so this one does.
+    broken = app('<h1 id="v">Plants</h1>', "document.getElementById('v').textContent='half';host.get('note').then(function(v){throw new Error('planted fault: \"'+v+'\" is not a plant')})")
+    whole = app('<h1 id="v">mended</h1>', "document.getElementById('v').dataset.ok='1'")
+    line = 'This app did not start properly. Fix it?'
+    p = Phone(browser, make={'repair': whole}, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': broken}, things={'d:aiapp001': {'note': 'Gerald the fern'}})
+    p.enter('aiapp001')
+    p.page.wait_for_timeout(700)
+    if line not in p.words('.ap-wrap'): fault('repair', f'no line about it: "{p.words(".ap-wrap")[:80]}"')
+    if p.to('make'): fault('repair', f'sent before the tap: {[b.get("kind") for b in p.to("make")]}')
+    p.page.get_by_role('button', name='Not now').click()
+    p.page.wait_for_timeout(300)
+    if p.page.locator('.ap-fault').count() or p.to('make'): fault('repair', '"Not now" did not leave it alone')
+    p.go('')
+    p.enter('aiapp001')
+    p.page.wait_for_timeout(500)
+    if p.page.locator('.ap-fault').count(): fault('repair', 'asked again about the same version straight after a "Not now"')
+    p.page.reload()
+    p.enter('aiapp001')
+    p.page.wait_for_timeout(700)
+    p.page.get_by_role('button', name='Fix it').click()
+    p.page.wait_for_function("() => { const f = document.querySelector('.ap-frame'); return f && !document.querySelector('.ap-mend') }", timeout=8000)
+    p.page.wait_for_timeout(800)
+    kinds = [b.get('kind') for b in p.to('make')]
+    if kinds != ['repair', 'check']: fault('repair', f'a tap on "Fix it" sent {kinds}: the repaired page has to be read before it opens')
+    said = p.to('make', 'repair')[0].get('err', '') if p.to('make', 'repair') else ''
+    if 'planted fault' not in said or 'Gerald' in json.dumps(p.to('make', 'repair')): fault('repair', f'the fault went as "{said}": it should say what went wrong, and none of what they saved')
+    if p.inner().evaluate("document.getElementById('v').textContent") != 'mended' or p.read('app:aiapp001') != whole: fault('repair', 'the repaired page is not in its place')
+    p.done('repair')
+    # Repaired into something that is not allowed: it never opens, and it is said.
+    p = Phone(browser, make={'repair': whole, 'check': {'ok': True, 'safe': False, 'why': 'harm'}}, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': broken})
+    p.enter('aiapp001')
+    p.page.wait_for_timeout(700)
+    p.page.get_by_role('button', name='Fix it').click()
+    p.page.wait_for_timeout(1200)
+    if p.read('app:aiapp001') != broken: fault('repair', 'a repaired page that was turned down took the app’s place')
+    if not p.page.locator('.k-toast').count() or not p.page.locator('.ap-fault').count(): fault('repair', 'a repair that failed says nothing')
+    p.done('repair')
+    # Every new page has a fault too: it is offered twice and then no more, so a stubborn one is not paid for over and over.
+    tries = []
+    p = Phone(browser, make={'repair': lambda b: tries.append(1) or broken.replace('Plants', f'Plants, try {len(tries)}')}, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': broken}, things={'d:aiapp001': {'note': 'x'}})
+    p.enter('aiapp001')
+    for _ in range(3):
+        p.page.wait_for_timeout(1100)
+        if p.page.locator('.ap-fault').count(): p.page.get_by_role('button', name='Fix it').click()
+    p.page.wait_for_timeout(1100)
+    if len(tries) != 2 or p.page.locator('.ap-fault').count(): fault('repair', f'a fault that comes back every time was sent {len(tries)} times, and the line is {"still" if p.page.locator(".ap-fault").count() else "not"} there')
+    p.done('repair')
+    # One of ours that a change broke cannot be written again: the change is taken back, and that needs nobody.
+    water = page_of('water')
+    p = Phone(browser, tools=[tool('chgapp01', 'Water')], pages={'chgapp01': water.replace('</body>', "<script>throw new Error('planted fault')</script></body>")}, things={'app-prev:chgapp01': water})
+    p.enter('chgapp01')
+    p.page.wait_for_timeout(700)
+    if 'Undo the last change?' not in p.words('.ap-wrap'): fault('repair', 'one of ours that a change broke is not offered its undo')
+    else:
+        p.page.get_by_role('button', name='Undo it').click()
+        p.page.wait_for_timeout(700)
+        if p.read('app:chgapp01') != water or p.to('make') or p.page.locator('.ap-fault').count(): fault('repair', 'Undo did not put it back by itself')
+    p.done('repair')
+    # The web link goes on mending by itself.
+    p = Phone(browser, make={'repair': whole}, query='?i=t-secret', tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': broken})
+    p.enter('aiapp001')
+    p.page.wait_for_timeout(1500)
+    if [b.get('kind') for b in p.to('make')] != ['repair', 'check'] or p.page.locator('.ap-fault').count(): fault('repair', f'on the web link: sent {[b.get("kind") for b in p.to("make")]}')
+    p.done('repair')
+    say('repair: nothing goes until "Fix it"; the repaired page is read first and one that is turned down never opens; the web link mends by itself as before')
+
+
+# --------------------------------------------------------------------------------------------------------------- row 7.2
+def part_customise(browser):
+    """Customise on one of our own apps only switches its parts: the page stays the built-in text."""
+    water = page_of('water')
+    p = Phone(browser, tools=[tool('waterap1', 'Water'), tool('chgapp01', 'My Water', given='Water'), tool('booksap1', 'Books')], pages={'waterap1': water, 'chgapp01': water.replace('</body>', '<p>More</p></body>'), 'booksap1': page_of('books')})
+    p.enter('waterap1')
+    p.page.locator('.hb-change').click()
+    p.page.wait_for_timeout(250)
+    if 'Say what to change' in p.sheet() or not p.page.locator('.k-sheet .k-switch').count(): fault('customise', f'our own app: "{p.sheet()[:200]}"')
+    p.page.locator('.k-sheet .k-switch').nth(0).click()
+    p.page.locator('.k-sheet .k-switch').nth(3).click()
+    p.page.wait_for_timeout(300)
+    now = p.read('app:waterap1')
+    off = re.search(r' data-off="([^"]*)"', now)
+    if not off or not off.group(1).split() or now.replace(off.group(0), '') != water: fault('customise', 'after switching two parts the page is not the built-in one with only its parts mark changed')
+    p.press('Close')
+    p.page.wait_for_timeout(500)
+    if p.page.locator('.sh-ai').count(): fault('customise', 'our own app is marked AI-made after its parts were switched')
+    # However it is asked for, nothing is sent and the page stays.
+    p.go('make?edit=waterap1&k=1')
+    p.page.wait_for_timeout(700)
+    if p.to('make') or 't/waterap1' not in p.page.url: fault('customise', f'#/make?edit= led to {p.page.url}, sent {len(p.to("make"))}')
+    # The one the AI has changed can still be changed.
+    p.enter('chgapp01')
+    p.page.locator('.hb-change').click()
+    p.page.wait_for_timeout(250)
+    if 'Say what to change' not in p.sheet(): fault('customise', 'an app the AI has changed cannot be changed any more')
+    p.done('customise')
+    say(f'customise: two parts of our own app switched ({off.group(1) if off else "none"}), and its page is the built-in text but for that; no way to ask for a change of it')
+
+
+# ----------------------------------------------------------------------------------------- a fault from before, on the web link too
+def part_mic(browser):
+    """The microphone is in the bottom right corner of the box, on the describe page as in the change sheet, empty and with six lines in
+    it, and no word runs under it. For everyone (the lead, 22 December 2026): it floated 54 points in, where the first screen's arrow is."""
+    six = '\n'.join(['a log of every plant in the whole of our flat and what each one needs this week'] * 3 + ['with a photo', 'and a reminder', 'and a big button'])
+    n = 0
+    for query, name in (('?i=t-secret', 'the web link'), ('?i=t-secret&apple=1', 'the App Store version')):
+        for size in (SE, PRO):
+            p = Phone(browser, size=size, query=query, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1>')})
+            for where in ('the describe page', 'the change sheet'):
+                if where == 'the describe page':
+                    p.go('make?k=1')
+                    p.page.wait_for_selector('.mk-text')
+                else:
+                    p.enter('aiapp001')
+                    p.page.locator('.hb-change').click()
+                    p.page.wait_for_selector('.k-sheet textarea')
+                if not p.page.evaluate("'SpeechRecognition' in window || 'webkitSpeechRecognition' in window"):
+                    p.done('mic')
+                    return say(f'mic: not measured: {ENGINE} here has no dictation, so no microphone is shown')
+                for typed in ('', six):
+                    p.page.locator('.k-dict textarea').fill(typed)
+                    p.page.wait_for_timeout(300)
+                    at = p.page.evaluate("""() => { const t = document.querySelector('.k-dict textarea'), b = t.getBoundingClientRect(), m = document.querySelector('.k-dict .k-mic').getBoundingClientRect();
+                      return { right: b.right - m.right, bottom: b.bottom - m.bottom, clear: m.left - (b.right - parseFloat(getComputedStyle(t).paddingRight)), lines: t.value ? t.value.split('\\n').length : 0 } }""")
+                    here = f'{name}, {size[0]} by {size[1]}, {where}, {at["lines"]} lines typed'
+                    if not (0 <= at['right'] <= 16 and 0 <= at['bottom'] <= 16): fault('mic', f'{here}: the microphone is {at["right"]:.0f} points from the right of its box and {at["bottom"]:.0f} from the bottom')
+                    if at['clear'] < 0: fault('mic', f'{here}: words can run {-at["clear"]:.0f} points under the microphone')
+                    n += 1
+            p.done('mic')
+    say(f'mic: in the bottom right corner of its box, and clear of the words, in all {n} places')
+
+
+# ---------------------------------------------------------------------------------------------------------------- the laws
+def js_of(path, name):
+    return re.search(r'export const ' + name + r' = String\.raw`(.*?)`;\s*$', (ROOT / path).read_text(), re.S | re.M).group(1)
+
+
+# As tests/laws.py and tests/ready.py run them: the laws of layout and the older measured checks, on whatever is on screen.
+def laws_js():
+    return '() => { ' + js_of('src/lib/laws.ts', 'LAWS_JS') + '\n' + js_of('src/lib/fussy.ts', 'FUSSY_JS') + r'''
+window.__check = function () { var o = []; document.querySelectorAll('.k-confetti').forEach(function (c) { c.style.display = 'none'; }); document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) {} });
+  lawsCheck(null).forEach(function (f) { o.push(f.law + ' | ' + f.at + ' | ' + f.say); });
+  fussyCheck(null).forEach(function (f) { o.push('fussy:' + f.id + ' | ' + f.say); }); return o; }; }'''
+
+
+# What the laws do not say about a sheet or a page here: every tap 44 points, nothing past the sides, nothing cut off by the sheet.
+OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const top = document.querySelector('.k-sheet') || document.querySelector('.scr');
+  const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > app.top && r.top < app.bottom };
+  top.querySelectorAll('button, a').forEach((b) => { if (!seen(b)) return; const r = b.getBoundingClientRect(); const flat = getComputedStyle(b).display.startsWith('inline');
+    const inHead = b.closest('.k-sheet-head, .scr-top, .ap-hb'); if (!inHead && !b.closest('.h-lib2 .h-bans') && (r.height < 40 || r.width < 40) && !b.matches('.k-switch')) out.push('under 44 points to tap: "' + (b.textContent.trim() || b.getAttribute('aria-label')).slice(0, 30) + '" ' + Math.round(r.width) + ' by ' + Math.round(r.height)); });
+  top.querySelectorAll('*').forEach((e) => { if (e.closest('svg, iframe, .h-peek') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+    if (r.left < app.left + 11.5 || r.right > app.right - 11.5) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 12 points to the side');
+    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).display !== 'inline') out.push('ends in dots: "' + e.textContent.trim().slice(0, 40) + '"'); });
+  const s = document.querySelector('.k-sheet'); if (s) { const r = s.getBoundingClientRect(); if (r.top < app.top - 1 || r.bottom > app.bottom + 1) out.push('the sheet does not fit the screen'); }
+  return out; }"""
+
+
+def screens(browser, size, dark, show=False):
+    """Every new screen, one after another, with the longest name an app can have; or, to show somebody, with apps the AI really wrote."""
+    long, page = 'Our Whole Flat’s Plant Diary', app('<h1>Plants</h1>', name='Our Whole Flat’s Plant Diary')
+    other, broken = 'Fern Facts', app('<h1>Plants</h1>', "throw new Error('planted fault')", name='Fern Facts')
+    # To show somebody: the iPhone app itself, where there is a build of it (an app there leaves room for the clock once, not twice).
+    place = {'at': 'ios/', 'query': ''} if show and (IOS / 'index.html').exists() else {}
+    if show:
+        build = lambda name: (ROOT / 'tests/kit/builds' / name).read_text()
+        # Made on 17 December, before the check for words that lie over a drawing: its one such fault is put right here.
+        long, page = 'Christmas Planner', build('17dec-kit-xmas.html').replace('grid-template-columns:1fr auto;gap:8px 12px', 'grid-template-columns:auto 1fr;gap:8px 12px')
+        other, broken = 'Urge Log', build('17dec-kit-urge.html').replace('</body>', "<script>throw new Error('planted fault')</script></body>")
+    # The longest of the server's sentences (supabase/functions/make/rules.ts), and a safe version beside it.
+    no = json.dumps({'t': 'no', 'say': "We can't make that one. Tell us what you want to keep track of or get done, and we'll make that. Your phone's own password keeper is the safe place for those.", 'tap': 'A checklist for looking after my phone', 'safe': 'a checklist for looking after my phone', 'care': False}) + '\n'
+    p = Phone(browser, size=size, dark=dark, **place, make={'ask': no}, net=lambda b: NO if b.get('kind') == 'ai' else YES, tools=[tool('waterap1', 'Water', 9), tool('runapp01', 'Running', 6), tool('aiapp002', other, 2), tool('aiapp001', long, 1)],
+              pages={'aiapp001': page, 'aiapp002': broken, 'waterap1': page_of('water'), 'runapp01': page_of('running')})
+    p.page.wait_for_selector('.h-ban')
+    p.page.wait_for_timeout(1800)
+    yield p, 'library'
+    p.go('mine')
+    p.page.wait_for_timeout(500)
+    yield p, 'my mini apps'
+    p.go('safe')
+    yield p, 'kept safe'
+    p.page.evaluate("document.querySelector('.sf-scr .scr-body').scrollTop = 1e6")
+    p.page.wait_for_timeout(150)
+    yield p, 'kept safe, at its end'
+    f = p.enter('aiapp001')
+    yield p, 'an app’s bar'
+    p.page.locator('.hb-gear').click()
+    p.page.wait_for_timeout(200)
+    yield p, 'the menu'
+    p.press('How your apps are kept safe')
+    yield p, 'kept safe, over an app'
+    p.press('Close')
+    f.evaluate('() => { host.photo(); }')
+    p.page.wait_for_timeout(350)
+    yield p, 'the photo sheet'
+    p.press('Close')
+    p.page.wait_for_timeout(800)
+    f.evaluate("() => { host.web('weather', { place: 'Leeds' }); }")
+    p.page.wait_for_timeout(350)
+    yield p, 'the one question'
+    p.press('Yes, for this app')
+    f.evaluate("() => { host.ai('What should I get my gran?'); }")
+    p.page.wait_for_timeout(500)
+    yield p, 'blocked, over an app'
+    p.press('Carry on with this app')
+    p.page.locator('.hb-change').click()
+    p.page.wait_for_timeout(200)
+    yield p, 'the change sheet'
+    p.press('Close')
+    p.enter('waterap1')
+    p.page.locator('.hb-gear').click()
+    p.page.wait_for_timeout(200)
+    yield p, 'the menu of one of ours'
+    p.press('Close')
+    p.page.locator('.hb-change').click()
+    p.page.wait_for_timeout(200)
+    yield p, 'customise one of ours'
+    p.press('Close')
+    report_from(p, 'aiapp001')
+    yield p, 'the report sheet'
+    p.press('It does not work properly')
+    p.page.wait_for_timeout(200)
+    yield p, 'reported'
+    p.press('Keep it')
+    p.report = False
+    report_from(p, 'aiapp001')
+    p.press('Something harmful or upsetting')
+    p.page.wait_for_timeout(300)
+    yield p, 'a report that did not go'
+    p.press('Not now')
+    yield p, 'a hidden app'
+    p.enter('aiapp002')
+    p.page.wait_for_timeout(700)
+    yield p, 'an app that did not start'
+    p.go('start')
+    p.page.fill('.h-start .h-box', 'which days are safe')
+    p.page.click('.h-send')
+    p.page.wait_for_selector('.sh-no', timeout=6000)
+    yield p, 'turned down'
+    p.page.get_by_role('button', name='Tell us').click()
+    p.page.wait_for_timeout(200)
+    yield p, 'tell us'
+    p.press('Close')
+    p.make = {'ask': NO}
+    p.go('start')
+    p.page.fill('.h-start .h-box', 'a counter for my press-ups')
+    p.page.click('.h-send')
+    p.page.wait_for_timeout(700)
+    if p.page.locator('.sh-no').count(): yield p, 'blocked'
+    p.go('start')
+    p.page.fill('.h-start .h-box', 'test')
+    p.page.click('.h-send')
+    p.page.wait_for_selector('.mk-make')
+    p.page.wait_for_timeout(200)
+    yield p, 'what should it do'
+    p.done('laws')
+
+
+# Allowed, each with its reason. Only what was there before these screens, and is somebody else's.
+LEAVE = [
+    ('*', 'corner | Home |'),                           # the bar's Home button: a point nearer the top than the side, on the web link too
+    ('library', 'corner |'),                            # the round buttons at the top of the library, as they were
+    ('library', 'covered_words | Make me a…'),          # the light that lies over the bar, and lets every tap and word through
+    ('library', 'under 44 points to tap: "Everything"'),  # our name at the top: a second way to the top of the page
+    ('customise one of ours', 'fussy:near_edges |'),    # "In your app" stands 2 points in from the list under it, on the web link too
+    # The name on an app's bar and on its card in the library: 28 letters fit on neither, and both have always cut it.
+    ('*', 'dots | Our Whole Flat’s Plant D |'), ('*', 'cut_off | Our Whole Flat’s Plant D |'), ('*', 'words_on_words | Our Whole Flat’s P |'), ('an app’s bar', 'ends in dots: "Our Whole Flat’s Plant Diary"'),
+]
+
+
+def part_laws(browser):
+    """The laws of layout on every new screen, at three sizes, light and dark."""
+    js = laws_js()
+    n = 0
+    told = set()
+    for size, name in ((SE, '375 by 667'), (PRO, '402 by 874'), (PAD, 'iPad')):
+        for dark in (False, True):
+            for p, state in screens(browser, size, dark):
+                p.page.evaluate(js)
+                p.page.wait_for_timeout(100)
+                inside = p.page.evaluate("() => document.querySelector('.app').getBoundingClientRect().width < innerWidth - 1")
+                for f in p.page.evaluate('() => window.__check()') + p.page.evaluate(OWN):
+                    if inside and f.startswith('corner |'): continue  # measured from the window, not from the app's own frame
+                    if any(s in (state, '*') and f.startswith(k) for s, k in LEAVE): continue
+                    key = (state, f[:90])
+                    if key in told: continue  # said once, not once for each size
+                    told.add(key)
+                    fault(f'laws, {name}{", dark" if dark else ""}, {state}', f[:230])
+                n += 1
+    say(f'laws: {n} screens measured (375 by 667, 402 by 874 and an iPad, light and dark)')
+
+
+# ---------------------------------------------------------------------------------------------------- the iPhone's own build
+def part_iphone(browser):
+    """The same screens are simply on in the iPhone app, and only our own apps draw a reminder row."""
+    if not (IOS / 'index.html').exists():
+        say(f'iphone: not tried: no iPhone build in {IOS} (VITE_NATIVE=1 npx vite build --outDir dist-ios)')
+        return
+    code = ''.join(f.read_text() for f in (IOS / 'assets').glob('*.js'))
+    for w in ('Rewrite it', 'Start building', 'reads every report', 'rewrites your app'):
+        if w in code: fault('iphone', f'"{w}" is in the iPhone app')
+    p = Phone(browser, at='ios/', query='', tools=[tool('waterap1', 'Water'), tool('aikitap1', 'My Water', given='Water')], pages={'waterap1': page_of('water'), 'aikitap1': page_of('water').replace('</body>', '<p>More</p></body>')})
+    for id, want in (('waterap1', True), ('aikitap1', False)):
+        f = p.enter(id)
+        p.page.wait_for_timeout(900)
+        has = f.evaluate("!!document.querySelector('[data-hostop=remind]')")
+        if has != want: fault('iphone', f'{"our own app" if want else "an app the AI changed"} {"draws" if has else "does not draw"} a reminder row in its settings')
+        if f.evaluate("!!document.querySelector('[data-hostop=report]')") is not True: fault('iphone', 'the kit does not draw its own Report row: this part measures nothing')
+        f.evaluate("parent.postMessage({__host:1,op:'remind'},'*')")
+        p.page.wait_for_timeout(300)
+        if ('Daily reminder' in p.sheet()) != want: fault('iphone', f'{"our own app" if want else "an app the AI changed"}: asking for a reminder gave "{p.sheet()[:40]}"')
+        if want: p.press('Close')
+    if p.page.locator('.hb-id .sh-ai').count() != 1: fault('iphone', 'the mark is not on in the iPhone app')
+    p.page.locator('.hb-gear').click()
+    p.page.wait_for_timeout(200)
+    for w in ('Daily reminder', 'How your apps are kept safe', 'Report this app', 'Remove this app'):
+        if w not in p.sheet(): fault('iphone', f'our own menu has no "{w}"')
+    p.done('iphone')
+    say('iphone: on with no switch; a reminder is for our own apps to ask for, and in our own menu for every app')
+
+
+# ------------------------------------------------------------------------------------------------ the web link, as testers know it
+def part_web(browser):
+    """Without ?apple=1 nothing here shows: the same words as before, and the same pictures as a build from before."""
+    tools = [tool('waterap1', 'Water', 9), tool('aiapp001', 'Plant Diary', 1)]
+    pages = {'waterap1': page_of('water'), 'aiapp001': app('<h1>Plants</h1>', ASKS)}
+
+    def walk(at):
+        """The screens these changes touch, one after another, on the web link."""
+        p = Phone(browser, at=at, size=SE, query='?i=t-secret', make={'ask': {'ok': False, 'why': 'blocked'}}, tools=tools, pages=pages)
+        close = lambda: p.page.locator('.k-sheet').get_by_role('button', name='Close').click()
+        rest = p.page.wait_for_timeout  # the phone's own clock, so a preview says today whenever it loads
+        p.page.wait_for_selector('.h-ban')
+        rest(4000)
+        yield p, 'library'
+        for route in ('mine', 'safe'):
+            p.go(route)
+            if p.page.locator('.sf, .mi-row').count(): fault('web', f'#/{route} opens a new page on the web link')
+        p.go('t/aiapp001')
+        p.page.wait_for_selector('.ap-frame')
+        rest(2500)
+        yield p, 'an app'
+        f = p.inner()
+        f.locator('#look').click()
+        rest(600)
+        yield p, 'a look-up'
+        f.locator('#adult').click()
+        rest(600)
+        yield p, 'the age question'
+        close()
+        rest(900)
+        f.locator('#photo').click()
+        rest(600)
+        yield p, 'the photo sheet'
+        close()
+        rest(900)
+        p.page.locator('.hb-gear').click()
+        rest(400)
+        yield p, 'the menu'
+        p.page.locator('.k-sheet').get_by_role('button', name='Report this app').click()
+        rest(400)
+        yield p, 'the report sheet'
+        close()
+        rest(400)
+        p.page.locator('.hb-change').click()
+        rest(400)
+        yield p, 'the change sheet'
+        close()
+        p.go('t/waterap1')
+        p.page.wait_for_selector('.ap-frame')
+        rest(2500)
+        p.page.locator('.hb-change').click()
+        rest(400)
+        yield p, 'the parts of one of ours'
+        p.go('make?k=1')
+        rest(400)
+        yield p, 'the describe page'
+        p.page.locator('.mk-text').fill('test test')
+        p.page.get_by_role('button', name='Start building').click()
+        rest(1500)
+        yield p, 'blocked'
+        p.done('web')
+
+    seen = {}
+    for at in ('', 'old/') if OLD else ('',):
+        for p, state in walk(at):
+            text = re.sub(r'\s+', ' ', p.page.evaluate("document.getElementById('app').innerText")).strip()
+            p.page.wait_for_timeout(150)
+            # The one thing changed for everyone: where the microphone is in the box on the describe page (part_mic). Left out of the picture.
+            # So are the films, which are never at the same moment twice, and the picture on an idea's card, which stands 3 points higher or
+            # lower as the page's font comes before it or after. Three pictures, so one taken as something slides does not count.
+            p.page.evaluate("document.querySelectorAll('.mk-box, video, .h-next-phone').forEach((b) => { b.style.visibility = 'hidden' })")
+            shots = []
+            for _ in range(3 if OLD else 1):
+                shots.append(p.page.screenshot(animations='disabled', caret='hide'))
+                p.page.wait_for_timeout(300)
+            seen.setdefault(state, []).append((text, shots))
+            p.page.evaluate("document.querySelectorAll('.mk-box, video, .h-next-phone').forEach((b) => { b.style.visibility = '' })")
+    if 'Rewrite it' not in seen['the change sheet'][0][0] or 'Julian, who reads every report' not in seen['the report sheet'][0][0]: fault('web', 'the web link’s own words have changed')
+    if not OLD: return say('web: the web link has none of the new pages and its own words still; not compared with a build from before (OLD=)')
+    from PIL import Image, ImageChops
+    import io
+    for state, both in seen.items():
+        (t1, s1), (t2, s2) = both
+        if t1 != t2: fault('web', f'{state}: the words differ: now "{t1[:140]}", before "{t2[:140]}"')
+        pics = [[Image.open(io.BytesIO(x)).convert('RGB') for x in s] for s in (s1, s2)]
+        diffs = [ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 12 else 0) for a in pics[0] for b in pics[1]]
+        diff = min(diffs, key=lambda d: d.histogram()[255])
+        n = diff.histogram()[255]
+        if n: fault('web', f'{state}: {n} points of the picture differ, in {diff.getbbox()}')
+    say(f'web: {len(seen)} screens on the web link, word for word and point for point as they were')
+
+
+PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'mine': part_mine, 'repair': part_repair,
+         'customise': part_customise, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
+
+
+def main():
+    global BEFORE
+    from playwright.sync_api import sync_playwright
+    if not (DIST / 'index.html').exists(): sys.exit(f'no build in {DIST}')
+    serve()
+    with sync_playwright() as pw:
+        b = getattr(pw, ENGINE).launch()
+        if SHOTS:
+            pathlib.Path(SHOTS).mkdir(parents=True, exist_ok=True)
+            for size in (SE, PRO):
+                for dark in (False, True):
+                    for n, (p, state) in enumerate(screens(b, size, dark, show=True), 1):
+                        p.page.wait_for_timeout(400)
+                        p.page.screenshot(path=str(pathlib.Path(SHOTS) / f'{n:02}-{re.sub("[^a-z]+", "-", state.replace("’", ""))}-{size[0]}x{size[1]}-{"dark" if dark else "light"}.png'))
+            say(f'{len(list(pathlib.Path(SHOTS).glob("*.png")))} pictures in {SHOTS}')
+        else:
+            for name, part in PARTS.items():
+                if not name.startswith(ONLY): continue
+                t, BEFORE = time.time(), len(bad)
+                try: part(b)
+                except Exception as e: fault(name, 'the test itself stopped: ' + str(e).split('\n')[0][:220])
+                if os.environ.get('TIMES'): print(f'    ({name}: {time.time() - t:.0f} s)', flush=True)
+        b.close()
+    print(f'SHEETS {len([n for n in PARTS if n.startswith(ONLY)])} part(s): {len(bad)} fault(s), {len(waits)} waiting for a line in a file that is not ours')
+    print('EXIT', 1 if bad else 0)
+    os._exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

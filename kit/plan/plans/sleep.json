@@ -1,0 +1,32 @@
+{"name":"In Bed","short":"Hours in bed, night by night","idea":"One tap getting in, one getting up, and what the week adds up to.",
+"look":{"seed":"#a9d8dc","second":"#f1e8cf","page":"#0d2125","card":"#16333a","ink":"#e6f1f0","band":"#0d2125","mood":"dark","frame":"scene","nav":"float","weight":"light","corners":"round","heads":"big","rows":"lines","charts":"soft"},
+"art":{"night":{"view":"390 440","at":"behind","draw":[
+"rect 0 0 390 440 #0d2125","circle 262 214 1.5 #cfe3e4 twinkle","circle 118 226 1.2 #cfe3e4","circle 190 206 1.6 #cfe3e4 twinkle","circle 366 34 1.5 #cfe3e4 twinkle","circle 352 190 1.4 #cfe3e4","circle 316 176 1.2 #cfe3e4 twinkle","circle 46 214 1.3 #cfe3e4",
+"clip disc circle 302 104 46","circle 302 104 46 #1b3d44","circle {302 - 92 * (1 - full)} 104 46 second in disc","circle 288 92 7 #d8cdb0/.5 in disc","circle 314 118 10 #d8cdb0/.45 in disc","circle 318 84 4 #d8cdb0/.45 in disc",
+"path M0 296 Q70 242 150 272 T300 260 T390 278 V440 H0Z #1d4750","path M0 350 Q90 302 190 332 T390 316 V440 H0Z page",
+"path M62 328 v-24 l19 -15 19 15 v24 z page","rect 75 306 11 12 #f1cf8a","path M322 326 q4 -42 11 -58 q8 15 12 58 z page","path M348 324 q3 -30 9 -41 q6 11 9 41 z page"]}},
+"set":{"goal":"Hours in bed I want: mins 300..660 step 15 is 480","wake":"When I have to be up: time is 07:00"},
+"keep":{"nights":{"one":"night","icon":"moon","day":"up","has":{"bed":"Got into bed: start","up":"Got up: stop","rested":"How rested: rate? 5 Awful | Great","about":"What was going on: picks? Late caffeine | Phone in bed | Exercise | Alcohol | Stress | Noise | Not my bed","note":"Notes: note?","inbed":"= up - bed"},"row":["{inbed}{up ? '' : 'In bed now'}","{bed|clock} to {up|clock}{len(about) ? ', ' + lower(first(about)) : ''}","{rested}"],"mark":"ring inbed / goal"}},
+"nums":{
+"tonight":"open(nights)","last1":"last(nights[up])","full":"clamp((tonight ? now - tonight.bed : last1.inbed ?? 0) / goal, 0, 1)",
+"had":"sum(nights[day], inbed)","owed":"sum(days(week)[count(nights[day and up]) > 0], goal - had)",
+"early":"wake + 1440 - goal"},
+"screens":[
+{"id":"last","title":"","tab":"Last night","icon":"moon","art":"night",
+"lead":[
+{"big":"{now - tonight.bed|timer}","if":"tonight","label":"in bed so far","sub":"Since {tonight.bed|clock}. Eight hours is not a race"},
+{"big":"{last1.inbed}","if":"not tonight","label":"in bed last night","sub":"{last1.bed|clock} to {last1.up|clock}","empty":"Tap the button when you get into bed tonight"},
+{"buttons":[{"start":"nights","label":"Getting into bed","icon":"moon","toast":"Sleep well","if":"not tonight"},{"stop":"nights","label":"I'm up","icon":"sun","if":"tonight","after":"How was it?"}]}],
+"blocks":[
+{"chart":["bed","up"],"of":"nights","over":"7","title":"The last seven nights","height":190,"empty":"Your nights line up here, from when you got in to when you got up."},
+{"meter":"clamp(sum(days(week), had) / (goal * max(1, count(days(week)[had > 0]))), 0, 1)","title":"This week","left":"{owed > 0 ? 'You are owed' : 'Ahead by'}","right":"{abs(owed)|hm}","if":"count(nights[up])"},
+{"say":[{"words":"In bed by {early|clock} to be up at {wake|clock}","icon":"bell"}],"title":"Tonight"}]},
+{"id":"nights","title":"Nights","icon":"calendar","add":{"add":"nights","with":{"bed":"=now - goal","up":"=now"},"label":"Add a night"},"blocks":[
+{"month":"had","as":"heat","goal":"goal","of":"nights"},
+{"list":"nights","title":"Every night","group":"month","gsum":"{avg(these, inbed)|hm} a night","first":14}]},
+{"id":"usual","title":"Usual","icon":"chart","blocks":[
+{"figures":[["{usual(nights[past 14 and up], bed)}","into bed"],["{usual(nights[past 14 and up], up)}","up"]],"title":"The last two weeks"},
+{"say":[{"if":"count(nights[past 14 and up]) < 3","words":"Three nights are enough to see your pattern"},{"if":"steady(nights[past 14], bed) < 30","words":"Your bedtime is steady: within {steady(nights[past 14], bed)} of the same time","tone":"good","icon":"check"},{"words":"Your bedtime moves by about {steady(nights[past 14], bed)} either way","tone":"warn","icon":"swap"}]},
+{"chart":"had > 0 ? had / 60 : none","over":"30","as":"area","goal":"goal / 60","fmt":"0.0 h","title":"Hours in bed, 30 nights"},
+{"tops":"nights[up and len(about)]","by":"about","value":"avg(these, inbed)","title":"What goes with a long night","empty":"Say what was going on when you get up, and this shows what helps."},
+{"tops":"nights[up]","by":"weekday(up)","value":"avg(these, inbed)","title":"By morning","plain":true}]}]}

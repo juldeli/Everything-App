@@ -1,0 +1,25 @@
+{"name":"Trading Calendar","short":"Profit and loss, day by day","idea":"Every day's result on one page, and what made the month.",
+"look":{"seed":"#1d4f80","second":"#8a6d2f","page":"#ffffff","card":"#f4f6f8","ink":"#12171c","mood":"light","frame":"ledger","nav":"tabs","font":"plex","weight":"bold","corners":"sharp","density":"compact","heads":"rule","rows":"table","charts":"square","colors":{"Long":"#1d4f80","Short":"#8a6d2f"}},
+"art":{"candles":{"view":"390 92","at":"under","draw":["path M56 54V84 M82 46V74 M134 44V78 M160 34V66 M238 32V68 M264 22V54 M316 20V52 M342 10V42 M368 4V34 none stroke good 2", "path M50 58h12v18h-12z M76 50h12v18h-12z M128 48h12v18h-12z M154 40h12v18h-12z M232 38h12v22h-12z M258 28h12v20h-12z M310 24h12v20h-12z M336 16h12v20h-12z M362 8h12v18h-12z good", "path M30 60V88 M108 50V80 M186 38V70 M212 42V74 M290 24V58 none stroke bad 2", "path M24 66h12v16h-12z M102 54h12v18h-12z M180 44h12v18h-12z M206 48h12v18h-12z M284 30h12v20h-12z bad"]}},
+"set":{"start":"Account at the start: money? 0..10000000","most":"Most I will lose in a day: money? 0..100000"},
+"keep":{"trades":{"one":"trade","icon":"chart","import":"The trade history your broker exports, as CSV or Excel","has":{"what":"Symbol: text","on":"Closed on: date","net":"Profit or loss: money signed","side":"Side: pick? Long | Short","qty":"Size: num?","fee":"Fees: money?","setup":"Setup: pick? Breakout | Pullback | Reversal | News | +","note":"Notes: note? 'Why you took it, what you would do again'","made":"After fees: = net - (fee ?? 0)"},"row":["{what}","{side}{setup ? ', ' + lower(setup) : ''}","{made}"]}},
+"nums":{
+"m":"sum(trades[month], made)","won":"count(trades[month and made > 0])","lost":"count(trades[month and made < 0])","d":"sum(trades[day], made)",
+"gross":"sum(trades[month and made > 0], made)","loss":"abs(sum(trades[month and made < 0], made))","total":"sum(trades[sofar], made)","traded":"days(month)[count(trades[day]) > 0]"},
+"screens":[
+{"id":"cal","title":"","tab":"Calendar","icon":"calendar",
+"lead":[{"big":"{m|+£}","label":"{month(shown)}","sub":"{won} won, {lost} lost","tone":"m < 0 ? 'bad' : m > 0 ? 'good' : none","empty":"No trades yet"},{"art":"candles","if":"count(trades) = 0"},{"say":[{"words":"Bring in your broker's trade history and every day fills itself in","icon":"import","do":{"import":"trades","label":"Bring in"}}],"if":"count(trades) = 0"}],
+"blocks":[
+{"month":"d","as":"money","of":"trades"},
+{"say":[{"if":"most and shown = today and d < -most","words":"You are {d|£} today, past your limit of {most|£}. Stop here","tone":"bad","icon":"bell"}]},
+{"figures":[["{pct(won, won + lost)|0%}","won"],["{gross / loss|0.00}","profit factor"],["{max(days(month), d)|+£}","best day"],["{min(days(month), d)|+£}","worst day"]]},
+{"tops":"trades[month]","by":"what","value":"made","title":"What made {month(shown)}","fmt":"+£","plain":true,"first":6}]},
+{"id":"trades","title":"Trades","icon":"list","add":{"add":"trades"},"blocks":[
+{"list":"trades","search":"Symbol or note","chips":[["Winners","made > 0"],["Losers","made < 0"],["Long","side = 'Long'"],["Short","side = 'Short'"]],"group":"day","gsum":"{sum(these, made)|+£}","first":40,"empty":"Add one here, or bring in your broker's file under Settings."}]},
+{"id":"results","title":"Results","icon":"chart","blocks":[
+{"chart":"(start ?? 0) + total","over":"60","as":"line","title":"{start ? 'Account' : 'Running total'}","right":"{(start ?? 0) + total|£}","empty":"The line starts with your first trade."},
+{"figures":[["{pct(count(trades[made > 0]), count(trades))|0%}","win rate, all trades"],["{avg(trades[made > 0], made)|£}","average win"],["{avg(trades[made < 0], made)|£}","average loss"],["{sum(trades, fee)|£}","paid in fees"],["{best(trades, made).what} {best(trades, made).made|+£}","best trade"]],"as":"rows","title":"Every trade"},
+{"tops":"trades","by":"weekday(on)","value":"made","title":"By day of the week","fmt":"+£","plain":true},
+{"tops":"trades[setup]","by":"setup","value":"avg(these, made)","title":"Average by setup","fmt":"+£","plain":true,"empty":"Say what the setup was and the good ones stand out."},
+{"chart":"sum(trades[month], made)","over":"6 months","title":"Month by month","fmt":"+£"}]}],
+"foot":"A record of your own trades. It is not advice."}

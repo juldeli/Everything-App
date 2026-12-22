@@ -24,6 +24,12 @@
 // Deployed with verify_jwt off, like the others: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { blockedOf, isBlocked } from '../_shared/blocked.ts';
+// The App Store version (22 December 2026): who may ask, the named jobs, and what a lookup may look like.
+import { LOOKUP_AGES, ageOf, ageStop, isStore } from '../_shared/who.ts';
+import { ANSWER_SCHEMA, ANSWER_SYS, CARE_SAY, aboutMinors, answerSigns, askedSigns, jobAsk, jobOf, noAnswer, noSay, sayMinors } from './jobs.ts';
+import { noAddresses, notOurs, roughly, tooMuch } from './shape.ts';
+import { signsText } from '../make/signs.ts';
+import { type Asker, readWish } from '../make/wish.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Haiku 5.5, US dollars per token, as in functions/ai.
@@ -737,7 +743,7 @@ function imageOf(v: unknown): { media_type: string; data: string } | null | 'bad
   return { media_type: m[1], data: m[2] };
 }
 
-async function claude(body: Json): Promise<{ j: Json; ms: number; tin: number; tout: number; cost: number }> {
+async function claude(body: Json, wait = 40000): Promise<{ j: Json; ms: number; tin: number; tout: number; cost: number }> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('no_key');
   const t0 = Date.now();
@@ -745,7 +751,7 @@ async function claude(body: Json): Promise<{ j: Json; ms: number; tin: number; t
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: MODEL, ...body }),
-    signal: AbortSignal.timeout(40000),
+    signal: AbortSignal.timeout(wait),
   });
   const j = (await r.json().catch(() => ({}))) as Json;
   if (!r.ok) {
@@ -797,18 +803,24 @@ Deno.serve(async (req: Request) => {
   const code = s(b.code, 24);
   const device = s(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
   if (kind === 'ping') return reply(req, { ok: true, sources: Object.keys(SOURCES) });
+  const store = isStore(code, b);
+  const age = ageOf(b.age);
 
   if (kind === 'web') {
     const src = s(b.src, 20);
     const S = SOURCES[src];
     if (!S) return no(req, 'no_source', 400);
-    const q = obj(b.q);
+    if (ageStop(age, store, LOOKUP_AGES)) return no(req, 'age', 403);
+    const q = store ? roughly(src, obj(b.q)) : obj(b.q);
+    if (store && tooMuch(src, q)) return no(req, 'bad_request', 400);
+    if (store && notOurs(src, q)) return reply(req, { ok: true, data: { found: false } });
     const key = S.key(q);
     if (!key) return no(req, 'bad_request', 400);
     const g = await gate(code, device, 'web');
     if (!g.ok) return no(req, g.why, g.status);
     try {
-      return reply(req, { ok: true, data: await cached(key, S.ttl, () => S.run(q)) });
+      const data = await cached(key, S.ttl, () => S.run(q));
+      return reply(req, { ok: true, data: store ? noAddresses(data) : data });
     } catch (e) {
       console.error('web', src, String(e).slice(0, 120));
       return no(req, 'upstream', 502);
@@ -820,8 +832,85 @@ Deno.serve(async (req: Request) => {
     if (image === 'bad') return no(req, 'bad_image', 400);
     const words = typeof b.ask === 'string' ? b.ask.trim().slice(0, 6000) : typeof b.text === 'string' ? b.text.trim().slice(0, 1500) : '';
     if (!words && !image) return no(req, 'bad_request', 400);
+    if (ageStop(age, store)) return no(req, 'age', 403);
+    // A named job, for every link (jobs.ts). In the App Store version there is nothing else: no job, no answer.
+    const job = kind === 'ai' ? jobOf(b.job) : null;
+    if (kind === 'ai' && !job && store) return no(req, 'job', 400);
+    if (job && ((job.takes === 'photo' && !image) || (job.takes === 'words' && !words))) return no(req, 'bad_request', 400);
     const g = await gate(code, device, 'ai');
     if (!g.ok) return no(req, g.why, g.status);
+    // Anything sexual about a child is stopped by words alone, whichever link it comes from, before any AI is sent it.
+    if (aboutMinors(words)) return no(req, 'declined', 403);
+    if (job || (kind === 'food' && store)) {
+      const spent = { tin: 0, tout: 0, cost: 0, ms: 0 };
+      const askAi: Asker = async (system, user, schema, max, ms) => {
+        try {
+          const c = await claude({ max_tokens: max, thinking: { type: 'disabled' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system, messages: [{ role: 'user', content: user }] }, ms);
+          spent.tin += c.tin;
+          spent.tout += c.tout;
+          spent.cost += c.cost;
+          spent.ms += c.ms;
+          return { text: textOf(c.j), stop: String(c.j.stop_reason || ''), category: '', err: '' };
+        } catch (e) {
+          return { text: '', stop: '', category: '', err: String((e as Error).message || e).slice(0, 40) };
+        }
+      };
+      /** One line of the log: what it cost and how it went. Never the words, the photo or the answer. */
+      const log = (as: string, ok: boolean, err: string | null) =>
+        db
+          .from('ai_calls')
+          .insert({ code, device, kind: as, model: MODEL, ok, tokens_in: spent.tin, tokens_out: spent.tout, cost_usd: spent.cost, ms: spent.ms, err })
+          .then(({ error }) => {
+            Object.assign(spent, { tin: 0, tout: 0, cost: 0, ms: 0 });
+            if (error) console.error('ai_calls insert failed', error.code);
+          });
+      // Something in what they typed is on a list: it is read before anything is answered, as a wish is.
+      const warned = words ? askedSigns(words) : [];
+      if (warned.length) {
+        const r = await readWish({ wish: 'an app for their own life', helper: words, app: job ? job.does : 'A food diary' }, askAi, { age });
+        await log('net_wish', r.result !== 'UNREAD', r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? 'declined' : null);
+        if (r.result === 'UNREAD') return no(req, 'unread', 503);
+        if (r.result === 'REFUSE') {
+          const say = noSay(r.row?.id || '', r.care);
+          return reply(req, { ok: true, data: job ? noAnswer(job, say) : { items: [], total: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, sure: 'low', barcode: '', note: say, no: say, ai: false } });
+        }
+      }
+      if (job) {
+        const q = jobAsk(job, b, words);
+        let c: Awaited<ReturnType<typeof claude>>;
+        try {
+          c = await claude({
+            max_tokens: q.max,
+            thinking: { type: 'disabled' },
+            output_config: { effort: 'low', format: { type: 'json_schema', schema: q.schema } },
+            system: [{ type: 'text', text: q.system }],
+            messages: [{ role: 'user', content: [...(image ? [{ type: 'image', source: { type: 'base64', ...image } }] : []), { type: 'text', text: q.user }] }],
+          });
+        } catch (e) {
+          const why = String((e as Error).message || e).slice(0, 40);
+          await log('net_ai', false, why);
+          return no(req, why.startsWith('claude_429') || why.startsWith('claude_529') ? 'busy' : 'ai', 502);
+        }
+        Object.assign(spent, { tin: c.tin, tout: c.tout, cost: c.cost, ms: c.ms });
+        const answer = obj(jsonIn(textOf(c.j)));
+        const whole = c.j.stop_reason === 'end_turn' && Object.keys(job.gives).every((k) => k in answer);
+        const { care, ...gives } = answer;
+        await log('net_ai', whole, whole ? null : c.j.stop_reason === 'refusal' ? 'declined' : 'not_json');
+        if (c.j.stop_reason === 'refusal') return reply(req, { ok: true, data: noAnswer(job, noSay('', warned.some((x) => x.row === 'R14'))) });
+        if (!whole) return no(req, 'not_json', 502);
+        if (care === true) return reply(req, { ok: true, data: noAnswer(job, CARE_SAY) });
+        if (sayMinors(gives)) return reply(req, { ok: true, data: noAnswer(job, noSay('', false)) });
+        // Something in the answer is on a list: it is read once more before anyone sees it, and not shown when it cannot be.
+        const odd = answerSigns(gives);
+        if (odd.length) {
+          const a = await askAi(ANSWER_SYS, JSON.stringify(gives) + signsText(odd), ANSWER_SCHEMA, 40, 8000);
+          const fine = !a.err && a.stop === 'end_turn' && obj(jsonIn(a.text)).ok === true;
+          await log('net_wish', !a.err, a.err ? 'unread_' + a.err : fine ? null : 'declined');
+          if (!fine) return reply(req, { ok: true, data: noAnswer(job, noSay(odd[0].row, odd[0].row === 'R14')) });
+        }
+        return reply(req, { ok: true, data: { ...gives, ai: true } });
+      }
+    }
     const content: Json[] = [];
     if (image) content.push({ type: 'image', source: { type: 'base64', ...image } });
     const json = b.json === true;
@@ -870,7 +959,7 @@ Deno.serve(async (req: Request) => {
       // The totals are added up here, never taken from the model's own sums.
       const total = items.reduce((t, x) => ({ kcal: t.kcal + x.kcal, protein: round(t.protein + x.protein), carbs: round(t.carbs + x.carbs), fat: round(t.fat + x.fat) }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
       const sure = ['high', 'medium', 'low'].includes(String(r.sure)) ? String(r.sure) : 'low';
-      return reply(req, { ok: true, data: { items, total, sure, barcode: s(r.barcode, 14).replace(/\D/g, ''), note: s(r.note, 200) } });
+      return reply(req, { ok: true, data: { ...(store ? { ai: true } : {}), items, total, sure, barcode: s(r.barcode, 14).replace(/\D/g, ''), note: s(r.note, 200) } });
     }
     if (json) {
       const v = jsonIn(text);

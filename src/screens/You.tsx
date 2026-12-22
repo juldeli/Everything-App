@@ -1,16 +1,17 @@
 // You: the few settings there are, and the plain truth about what the app shares.
 import { useState } from 'react';
-import { MAKER, NATIVE, PREVIEW, PRIVACY_URL, PUBLIC_CODE, SUPPORT_URL, VERSION } from '../config';
+import { MAKER, PREVIEW, PRIVACY_URL, PUBLIC_CODE, STORE, STORE_VERSION, SUPPORT_URL, VERSION } from '../config';
 import { aiOn } from '../lib/ai';
-import { clearReminders } from '../lib/native';
+import { emptyPhone } from '../lib/forget';
 import { go } from '../lib/router';
-import { read, useStore, wipe } from '../lib/store';
+import { read, useStore } from '../lib/store';
 import { forgetKept, settleHeld } from '../lib/keep';
 import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 import { markStyle, useLook } from './Home';
+import { RestoreRow, StoreRows } from './YouStore';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { payOn, usePlan } from '../lib/plan';
@@ -18,33 +19,15 @@ import { payOn, usePlan } from '../lib/plan';
 const ICON = import.meta.env.BASE_URL + 'icon-192.png';
 
 export function You() {
-  const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
-  const [sheet, setSheet] = useState<null | 'install' | 'real' | 'reset' | 'forget'>(null);
-  const [wiping, setWiping] = useState(false);
-  // Reset the app: every tool and everything logged in them goes, and the app starts again from its
-  // first screen. What stays is what the link gave this device (its code, and whether it is the
-  // maker's) and the choice not to share, which a reset must never quietly undo.
-  const reset = async () => {
-    if (wiping) return;
-    setWiping(true);
-    const tools = read<unknown[]>('tools', []);
-    track('app_reset', { tools: Array.isArray(tools) ? tools.length : 0 });
-    patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner, age: s.age, help: s.help });
-    await clearReminders();
-    await wipe(['settings', 'device']);
-    go('');
-    location.reload();
-  };
-  const standalone = isStandalone();
   const tools = useStore<unknown[]>('tools', []);
   const apps = Array.isArray(tools) ? tools.length : 0;
   const list = (Array.isArray(tools) ? (tools as Tool[]) : []).slice().reverse();
   const made7 = list.filter((t) => Date.now() - t.made < 7 * 86400000).length;
   const plan = usePlan();
-  const planName = plan.tier === 'year' ? 'Yearly' : plan.tier === 'month' ? 'Monthly' : 'Free';
+  const planName = plan.tier === 'year' ? 'Yearly' : plan.tier === 'month' ? 'Monthly' : STORE ? 'No plan' : 'Free';
   useCalmFrame();
   return (
-    <div className="scr you">
+    <div className={STORE ? 'scr you y-long' : 'scr you'}>
       <div className="scr-top">
         <IconBtn label="Back" sound="back" onClick={() => go('')}>
           <I.back />
@@ -57,12 +40,12 @@ export function You() {
             you have made, and your apps in a row, then the settings with the phone's own coloured tiles. */}
         <div className="y-hero">
           <div className="y-me">
-            <img className="y-me-icon" src={ICON} alt="" />
+            <img className="y-me-icon" src={ICON} alt="" draggable={false} />
             <div className="y-me-text">
               <span className="h-brand y-me-name">
                 Everything<i />
               </span>
-              <span className="y-me-sub">Version {VERSION}</span>
+              <span className="y-me-sub">Version {STORE ? STORE_VERSION : VERSION}</span>
             </div>
           </div>
           <div className="y-stats">
@@ -98,18 +81,45 @@ export function You() {
               <span className="y-val">{planName}</span>
               <I.next />
             </button>
+            {STORE && <RestoreRow />}
           </div>
         )}
+        {STORE ? <StoreRows /> : <WebRows />}
+      </div>
+    </div>
+  );
+}
+
+/** The web link's own rows (the App Store version's are in YouStore.tsx). */
+function WebRows() {
+  const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  const [sheet, setSheet] = useState<null | 'install' | 'real' | 'reset' | 'forget'>(null);
+  const [wiping, setWiping] = useState(false);
+  // Reset the app: every tool and everything logged in them goes, and the app starts again from its
+  // first screen (emptyPhone in lib/forget.ts says what stays).
+  const reset = async () => {
+    if (wiping) return;
+    setWiping(true);
+    const tools = read<unknown[]>('tools', []);
+    track('app_reset', { tools: Array.isArray(tools) ? tools.length : 0 });
+    await emptyPhone();
+  };
+  const standalone = isStandalone();
+  return (
+    <>
         {/* Then the settings, grouped as Settings groups them: what is shared, this app, help, and the one that wipes.
             Under 13 there is nothing to share and nothing to switch, so the whole group goes (22 December 2026). */}
         {s.age !== 'u13' && (
           <div className="y-group">
-            {!PREVIEW && !NATIVE && (
+            {!PREVIEW && (
               <div className="y-row">
                 <span className="y-ico" style={{ ['--t' as string]: '#af52de' }}><LineIcon name="eye" size={18} /></span>
                 <div className="r-main">
                   <span className="r-title">Help test it</span>
-                  <span className="r-sub">{MAKER} sees your apps, never what is in them.</span>
+                  {/* Switching it on starts a recording, so that is said at every size of phone (22 December 2026): on a short one
+                      the rows have no second line, and this one has a shorter one. */}
+                  <span className="r-sub">{MAKER} sees what you ask for, your apps and a recording of your screen, never what you save.</span>
+                  <span className="r-sub y-say">Records your screen here</span>
                 </div>
                 <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => (setHelp(on), settleHeld(on))} />
               </div>
@@ -118,7 +128,7 @@ export function You() {
               <span className="y-ico" style={{ ['--t' as string]: '#007aff' }}><LineIcon name="chart" size={18} /></span>
               <div className="r-main">
                 <span className="r-title">Share how I use it</span>
-                <span className="r-sub">{PREVIEW ? 'Off in this preview.' : 'Screens and buttons, never your words.'}</span>
+                <span className="r-sub">{PREVIEW ? 'Off in this preview.' : 'Screens and buttons, never what you save.'}</span>
               </div>
               <Switch label="Share how I use it" on={!PREVIEW && s.track} onChange={(on) => !PREVIEW && setTracking(on)} />
             </div>
@@ -171,9 +181,8 @@ export function You() {
           </button>
         </div>
         <p className="y-foot">
-          Everything you make stays on this phone.{s.invite && s.invite !== PUBLIC_CODE && <span className="y-code"> Link code {s.invite}</span>}
+          Your apps live on this phone.{s.invite && s.invite !== PUBLIC_CODE && <span className="y-code"> Link code {s.invite}</span>}
         </p>
-      </div>
 
       <Sheet open={sheet === 'install'} onClose={() => setSheet(null)} title="On your home screen">
         {isIOS() ? (
@@ -193,7 +202,7 @@ export function You() {
         <p>
           This removes <b>every tool you have made and everything logged in them</b>, on this device, and starts the app again from the beginning.
         </p>
-        <p className="muted small">It cannot be undone. Nothing is kept anywhere else.</p>
+        <p className="muted small">It cannot be undone: we have no copy of what you saved.</p>
         <Slab size="lg" className="y-danger" disabled={wiping} onClick={() => void reset()}>
           Remove everything
         </Slab>
@@ -203,9 +212,9 @@ export function You() {
       </Sheet>
       <Sheet open={sheet === 'forget'} onClose={() => setSheet(null)} title="Delete what you sent?">
         <p>
-          This deletes everything this phone has sent to {MAKER} while helping test it: what you asked for, the apps made for you and how you used them. Your apps stay on
-          this phone.
+          This deletes what our server keeps from helping test it: what you asked for, the apps made for you and how you used them. Your apps stay on this phone.
         </p>
+        <p className="muted small">Recordings of your screen are kept somewhere else. To have those deleted too, ask {MAKER}.</p>
         <Slab
           size="lg"
           className="y-danger"
@@ -226,20 +235,20 @@ export function You() {
           <b>Real:</b> every app you make, everything you save in it, and the things apps can look up for you: the weather, foods, a photo of your meal.
         </p>
         <p>
-          <b>Not yet:</b> {NATIVE ? '' : 'reminders on this web version (the iPhone app has them), '}and moving your apps to another phone.
+          <b>Not yet:</b> reminders, and moving your apps to another phone.
         </p>
         {aiOn() ? (
           <p className="muted small">
-            What you ask for goes to an AI (Claude), which writes your app. Nothing you put inside your apps is sent anywhere.
+            What you ask for goes to an AI (Claude), which writes your app. What you save in your apps stays on this phone, unless an app asks Claude something or looks something up for you.
           </p>
         ) : s.age === 'u13' ? null : (
-          <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what. It goes straight to {MAKER}.</p>
+          <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what.{s.track && !PREVIEW && ` It goes straight to ${MAKER}.`}</p>
         )}
         <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>
           Got it
         </Slab>
       </Sheet>
-    </div>
+    </>
   );
 }
 

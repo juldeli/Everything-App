@@ -209,7 +209,7 @@ export function Builder({ route }: { route: Route }) {
         if (needsCare(change)) return setDeclined('care');
         // No answer: the words go to the maker instead, as they did before the AI could do this.
         track('request', { text: change, at: 'fit:' + draft.defId });
-        toast('That could not be changed just now. It has been sent on instead.');
+        toast(getSettings().track ? 'That could not be changed just now. It has been sent on instead.' : 'That could not be changed just now. Try again in a minute');
         return exit();
       }
       track('request', { text: r.quiet ? null : change, at: 'fix', ai: 'fix', private: r.quiet });
@@ -789,7 +789,7 @@ export function Builder({ route }: { route: Route }) {
           initial={otherText}
           cta={other.request ? 'Make this' : 'Use this'}
           dictate={!!other.request && ai}
-          note={other.request && getSettings().age !== 'u13' ? (ai ? `This goes to our AI, which builds it, and to ${MAKER}, so he can see what people ask for.` : 'This is sent to the people who make the app, so they can add it properly.') : undefined}
+          note={other.request && getSettings().age !== 'u13' ? (ai ? `This goes to our AI, which builds it${getSettings().track ? `, and to ${MAKER}, so he can see what people ask for` : ''}.` : getSettings().track ? 'This is sent to the people who make the app, so they can add it properly.' : undefined) : undefined}
         />
       )}
       {declinedSheet}

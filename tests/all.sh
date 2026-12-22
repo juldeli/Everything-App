@@ -5,6 +5,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 # First the two-second check of every question and every way of answering it; no browser needed.
 node scripts/check-catalog.mjs || exit 1
+# Whether the suggestions fit: 63 made-up people and 4,000 random ones (22 December; 15 seconds of work, no browser).
+node scripts/rank-check.mjs || exit 1
 # Then the server's safety work, with no network and nothing spent (22 December, about ten seconds), and the iPhone app's
 # own check: nothing hidden in it, its permissions, its locks.
 node scripts/server-check.mjs || exit 1
@@ -37,7 +39,18 @@ PORT=8796 python3 tests/privacy.py > "$out/privacy.txt" 2>&1 || fail=1
 # The ready-made apps without the AI (22 December): when the list shows, what its search finds, all 32 opened with no signal,
 # and the laws at five sizes (about five minutes). Under 13 is asked in the iPhone app only, so it is built for that part.
 { VITE_NATIVE=1 npx vite build --logLevel warn --outDir "$out/ios" && IOS="$out/ios" PORT=8798 python3 tests/ready.py; } > "$out/ready.txt" 2>&1 || fail=1
-for part in main logs live ai apps lint laws escape sealed privacy ready; do
+# The feel of an iPhone app (22 December): the phone stood in for, in Chrome and WebKit, two sizes (about ten minutes).
+DIST="$out/ios" WEB=dist PORT=8799 python3 tests/native.py > "$out/native.txt" 2>&1 || fail=1
+# The first screens on trial (?first=a, b and c, 22 December), and the one first screen of the App Store version whatever the server
+# says: what they suggest and send, their words and films, the way to the ready-made apps, and that the iPhone app built above
+# holds none of the three. "look", their laws and pictures at three sizes, is a part of its own.
+PORT=8816 python3 tests/first.py words iphone wish films ready one fitted --iphone="$out/ios" > "$out/first.txt" 2>&1 || fail=1
+# The App Store version's own screens (22 December): what we ask, say, switch off and delete; report, block, refuse and the list of
+# mini apps; the library's cards; and every word in the finished iPhone app read against the list of words it may not hold.
+IOS="$out/ios" PORT=8871 python3 tests/consent.py > "$out/consent.txt" 2>&1 || fail=1
+IOS="$out/ios" PORT=8881 python3 tests/sheets.py > "$out/sheets.txt" 2>&1 || fail=1
+IOS="$out/ios" PORT=8821 python3 tests/library.py > "$out/library.txt" 2>&1 || fail=1
+for part in main logs live ai apps lint laws escape sealed privacy ready native first consent sheets library; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
 # The launch checklist: the 64 rows of the Apple code checklist (22 December). Counted, never failing.

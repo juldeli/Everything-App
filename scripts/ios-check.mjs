@@ -11,6 +11,7 @@
 //   - a permission text for something the app does not do, background location, or one that is missing
 //   - a native lock that is gone (ios/App/App/Bridge.swift), Capacitor without its fix of August 2026, a build that would
 //     load the app from an address, or a plug-in that swaps its code after Apple has seen it
+//   - code, on the phone or on the server, that asks who is looking: a language, a country, a test shop, a reviewer
 //
 //   npm run check:ios    (a few seconds; npm run build:ios runs it too)
 import { execFileSync } from 'node:child_process';
@@ -258,13 +259,51 @@ function thePhone() {
   for (const u of uses) if (/live-?update|code-?push|capgo|appflow|capawesome.*update/i.test(u)) problems.push(`${u} swaps the app's code after Apple has seen it`);
 }
 
+/* ---------- the same for everybody (row 10.3 of tests/launch.md) ---------- */
+
+// Nothing may behave differently for Apple, a reviewer, a country or a test shop. So no code of ours, on the phone, in the
+// shell or on the server, may ask any of these; a new one is added to KNOWN_WHY with the reason, or it is a fault.
+const WHO = [
+  { re: /navigator\.(?:languages?|userLanguage)\b/g, say: 'asks which language the phone is in' },
+  { re: /navigator\.(?:userAgent|platform|vendor|userAgentData)\b/g, say: 'asks what kind of phone or browser this is' },
+  { re: /resolvedOptions\(\)|\bIntl\.Locale\b|\bLocale\.current\b|\bTimeZone\.current\b|\bNSLocale\b/g, say: 'asks where the phone is set to' },
+  { re: /storefront|countryCode|cf-ipcountry|x-vercel-ip|x-country|accept-language|geoip(?!_disable)|ip-?country/gi, say: 'asks which country this is' },
+  { re: /appStoreReceipt|sandboxReceipt|isTestFlight|testflight|environment\s*===?\s*["'`]sandbox|isSandbox/gi, say: 'asks whether this is a test shop or a test copy' },
+  { re: /\b(?:is|for|if|when)?_?(?:apple)?_?review(?:er|ing)?(?:mode|_mode|Mode)\b|\bdemo_?account\b|\b17\.\d+\.\d+\.\d+\b/gi, say: 'looks for a reviewer' },
+];
+const KNOWN_WHY = {
+  'src/lib/dictate.ts': /navigator\.language/, // speech is turned into words in the language they speak
+  'src/lib/say.ts': /navigator\.language/, // and read out in it
+  'src/lib/util.ts': /navigator\.(?:userAgent|platform)/, // the web link: how to put it on a home screen, iPhone or not
+  'src/pieces/Brief.tsx': /countryCode/, // a town somebody typed is looked for in one country (the place's, not the person's)
+  'supabase/functions/net/index.ts': /countryCode/, // the same
+};
+const LIVE = ['make', 'ai', 'net', 'keep', 'report', '_shared']; // the functions real people reach
+function theSame() {
+  const all = [
+    ...files(join(root, 'src')).map((f) => 'src/' + f),
+    ...LIVE.flatMap((d) => (existsSync(join(root, 'supabase/functions', d)) ? files(join(root, 'supabase/functions', d)).map((f) => `supabase/functions/${d}/${f}`) : [])),
+    ...readdirSync(join(root, 'ios/App/App')).filter((f) => f.endsWith('.swift')).map((f) => 'ios/App/App/' + f),
+  ].filter((f) => /\.(?:tsx?|m?js|swift)$/.test(f));
+  for (const f of all) {
+    const text = readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|[^:"'`])\/\/.*$/gm, '$1');
+    for (const w of WHO)
+      for (const m of text.matchAll(w.re)) {
+        if (KNOWN_WHY[f]?.test(m[0])) continue;
+        problems.push(`${f}:${text.slice(0, m.index).split('\n').length} ${w.say} ("${m[0]}"): nothing may behave differently for Apple, a country or a test shop`);
+      }
+  }
+  return all.length;
+}
+
 const types = theManifest();
 theProject();
 thePhone();
+const same = theSame();
 const app = await theApp();
 
 if (problems.length) {
   console.log(`The iPhone app holds things it should not, or lacks what it needs:\n  ${problems.join('\n  ')}\n${problems.length} problem${problems.length === 1 ? '' : 's'}.`);
   process.exit(1);
 }
-console.log(`iPhone app: nothing hidden (${app.files} files, ${app.chunks} of them code). Privacy manifest: in the app, ${types} kinds of data, no tracking. ${ASKS.length} permission texts, no background, the locks and Capacitor's fix are in.`);
+console.log(`iPhone app: nothing hidden (${app.files} files, ${app.chunks} of them code). Privacy manifest: in the app, ${types} kinds of data, no tracking. ${ASKS.length} permission texts, no background, the locks and Capacitor's fix are in. ${same} files of code, on the phone and the server, and none asks who is looking.`);

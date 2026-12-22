@@ -2,6 +2,9 @@
 // new buttons that carry on the sentence: first what kind of app, then what it is for, then a twist. People type
 // ordinary things ("timer for studying"); the twists are where it turns into something nobody would think to ask
 // for ("with a cat that sits with me"). Worked out on the phone from fixed lists: nothing typed here leaves it.
+import { RANK } from '../config';
+import { ends } from './rank';
+import { getSettings } from './track';
 
 export type Chip = {
   /** What the button says. */
@@ -66,7 +69,7 @@ const TOPICS: Topic[] = [
   { words: ['study', 'studying', 'revision', 'revise', 'exam', 'exams', 'homework', 'focus'], kinds: ['timer', 'planner', 'flashcards'], plain: ['with 25 minute blocks', 'for my exams'], wild: ['with a cat beside me', 'that grows a little tree'] },
   { words: ['period', 'periods', 'cycle'], kinds: ['tracker'], plain: ['that predicts my next', 'with symptoms'], wild: ['with a calm moon garden', 'with a sleepy cat'] },
   { words: ['calorie', 'calories', 'food', 'eating', 'macros', 'protein', 'diet'], kinds: ['tracker'], plain: ['from a photo of my plate', 'with protein'], wild: ['that feeds a monster', 'with a judgy chef'] },
-  { words: ['baby', 'feeds', 'feeding', 'nappies', 'nappy', 'newborn'], kinds: ['tracker'], plain: ['with feeds and nappies', 'for both parents'], wild: ['with a sleepy moon', 'that makes a baby book'] },
+  { words: ['baby', 'feeds', 'feeding', 'nappies', 'nappy', 'newborn'], kinds: ['tracker'], plain: ['with feeds and nappies', 'with sleep times'], wild: ['with a sleepy moon', 'that makes a baby book'] },
   { words: ['sleep', 'sleeping', 'bedtime', 'nap', 'naps'], kinds: ['tracker', 'coach'], plain: ['with a sleep score', 'with my bedtime'], wild: ['with sleepy animals', 'where the stars come out'] },
   { words: ['meal', 'meals', 'dinner', 'dinners', 'recipes', 'recipe', 'cooking', 'cook'], kinds: ['planner', 'timer'], plain: ['with a shopping list', 'for fussy kids'], wild: ["from what's in my fridge", 'with a sassy chef'] },
   { words: ['school', 'homework', 'lessons', 'class', 'classes', 'gcse', 'gcses', 'a-level', 'uni', 'university'], kinds: ['planner', 'flashcards', 'timer'], plain: ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], wild: [] },
@@ -86,12 +89,11 @@ const TOPICS: Topic[] = [
   { words: ['water', 'drink', 'drinking', 'hydration'], kinds: ['tracker'], plain: ['with a daily goal', 'in glasses'], wild: ['with a plant that grows', 'with a fish that swims'] },
   { words: ['steps', 'walk', 'walking', 'walks', 'hike', 'hiking'], kinds: ['tracker', 'coach'], plain: ['with a daily goal', 'with my best days'], wild: ['that crosses Britain', 'that climbs a mountain'] },
   { words: ['weather', 'rain', 'forecast'], kinds: ['tracker'], plain: ['for the school run', 'with what to wear'], wild: ['with a grumpy robot', 'read out by a pirate'] },
-  { words: ['dog', 'dogs', 'puppy'], kinds: ['tracker', 'game', 'collection'], plain: ['with walks and feeds', 'with vet visits'], wild: ['that reads his mind', 'with his secret diary'] },
-  { words: ['cat', 'cats', 'kitten'], kinds: ['tracker', 'game', 'collection'], plain: ['with feeds', 'with vet visits'], wild: ['that translates meows', 'with her secret diary'] },
+  { words: ['dog', 'dogs', 'puppy'], kinds: ['tracker', 'game', 'collection'], plain: ['with walks and feeds', 'with vet visits'], wild: ['with a tail that wags', 'with his secret diary'] },
+  { words: ['cat', 'cats', 'kitten'], kinds: ['tracker', 'game', 'collection'], plain: ['with feeds', 'with vet visits'], wild: ['with a cat that naps on it', 'with her secret diary'] },
   { words: ['plant', 'plants', 'garden', 'gardening', 'houseplants'], kinds: ['tracker', 'planner'], plain: ['with watering days', 'that checks a sick leaf'], wild: ['where my plants talk', 'that grows a jungle'] },
-  { words: ['horoscope', 'astrology', 'zodiac', 'stars', 'star'], kinds: ['journal'], plain: ['for my sign', 'with my week ahead'], wild: ["that's brutally honest", 'with a crystal ball'] },
   { words: ['rock', 'rocks', 'crystal', 'crystals', 'stones', 'fossils'], kinds: ['collection'], plain: ['with where I found them', 'with photos'], wild: ['that names each stone', 'on a museum shelf'] },
-  { words: ['pill', 'pills', 'medicine', 'medication', 'vitamins'], kinds: ['tracker'], plain: ['with doses and times', 'for the whole family'], wild: ['with a pet to keep happy', 'with a sticker a dose'] },
+  { words: ['pill', 'pills', 'medicine', 'medication', 'vitamins'], kinds: ['tracker'], plain: ['to tick off each day', 'with what I took'], wild: ['with a pet to keep happy', 'with a sticker a dose'] },
   { words: ['habit', 'habits', 'streak', 'goals'], kinds: ['tracker'], plain: ['with streaks', 'with a weekly view'], wild: ['where a knight levels up', 'with a pixel garden'] },
   { words: ['book', 'books', 'novels'], kinds: ['tracker', 'list'], plain: ['with pages a day', 'with my ratings'], wild: ['on a cosy library shelf', 'where books become stars'] },
   { words: ['film', 'films', 'movie', 'movies', 'tv', 'shows'], kinds: ['list', 'tracker'], plain: ['with my ratings', 'to watch next'], wild: ['as a tier list', 'with popcorn stamps'] },
@@ -105,16 +107,18 @@ const TOPICS: Topic[] = [
 
 // What each kind usually has, added after a topic's own turns: one common, concrete thing each, never another kind
 // of app (Julian, 20 Dec: "planner for school" was offered "like a board game" and "that builds a tiny town").
+// Only what an app here can do (22 December 2026): no reminders (the frame has none; the iPhone app's own is ours, for any app),
+// nothing shared between phones, nothing that reads a mind or tells a fortune.
 // Surprises only for games and timers, where they fit (the study timer with a cat is one of the showcase's examples).
 const KPLAIN: Record<Kind, string[]> = {
-  tracker: ['with a weekly chart', 'with reminders', 'with a streak', 'with notes'],
-  planner: ['with reminders', 'with a weekly view', 'with a to-do list', 'with colour coding'],
+  tracker: ['with a weekly chart', 'with notes', 'with a history', 'with a daily goal'],
+  planner: ['with a weekly view', 'with a to-do list', 'with colour coding', 'with a month view'],
   timer: ['with breaks', 'with a sound at the end', 'with a daily goal', 'with a history'],
   game: ['with levels', 'with a high score', 'with sound effects', 'for two players'],
-  journal: ['with daily prompts', 'with photos', 'with a mood chart', 'with reminders'],
+  journal: ['with daily prompts', 'with photos', 'with a mood chart', 'with a look back'],
   flashcards: ['with practice tests', 'read out loud', 'with a daily goal', 'with a test mode'],
-  list: ['with categories', 'shared with family', 'with prices', 'with due dates'],
-  coach: ['with a weekly plan', 'with progress charts', 'with reminders', 'for beginners'],
+  list: ['with categories', 'with notes', 'with prices', 'with due dates'],
+  coach: ['with a weekly plan', 'with progress charts', 'for beginners', 'with rest days'],
   tutor: ['with daily lessons', 'with a quiz', 'for beginners', 'with progress'],
   collection: ['with photos', 'with notes', 'with a map', 'with a wishlist'],
 };
@@ -131,9 +135,14 @@ const VOCAB: string[] = (() => {
   };
   for (const k of Object.keys(KINDS) as Kind[]) KINDS[k].forEach(add);
   for (const t of TOPICS) t.words.forEach(add);
-  ['something', 'reminder', 'helper', 'scanner'].forEach(add);
+  ['something', 'helper'].forEach(add);
   return out;
 })();
+
+// Under 18 nothing here brings up calories, losing weight or fasting, which are kept from them (ADULTS in the server's rules, and
+// the same on the first screens, lib/first-words.ts). Whoever types one of these words has named it themselves.
+const KEPT = /calor|macro|fast(ing)?\b|eating window|\bdiet|weight/i;
+const kept = (label: string, typed: string): boolean => KEPT.test(label) && !KEPT.test(typed) && ['teen', 'u13'].includes(getSettings().age);
 
 const wordsOf = (s: string): string[] => s.toLowerCase().match(/[a-z0-9']+/g) ?? [];
 
@@ -166,20 +175,37 @@ const COMMON = new Set(['a', 'an', 'the', 'to', 'for', 'with', 'that', 'it', 'in
 const has = (text: string, phrase: string) => text.toLowerCase().includes(phrase.toLowerCase());
 const twisted = (text: string) => /\b(with|that|where|like|in pixel|shown as|read out|as a)\b/i.test(text);
 const join = (text: string, add: string) => (text.replace(/\s+$/, '') + ' ' + add).trim();
+// A box that ends on "for my" or "with a" is waiting for the rest, so it gets only what begins with those very words (22 December
+// 2026: "tracker for my" and the button "for my period" made "tracker for my for my period"; "timer with" offered "and breaks").
+const WAITING = /\s+(for|with|to|that|about|like|where|from|in|on|as)(\s+(my|the|a|an|his|her|our|their))?$/i;
+const LIKE = ['like a pub quiz', 'like a treasure hunt', 'like a board game', 'like a spelling bee'];
 
 /** The buttons for a sentence taken as it stands, every word in it finished. */
 function context(t: string): Chip[] {
   const out: Chip[] = [];
+  const waits = WAITING.exec(t.trimEnd());
   const push = (c: Chip) => {
-    const typed = wordsOf(t);
+    const typed = wordsOf(waits ? t.slice(0, waits.index) : t);
     // Never repeat a word already typed ("chore chart" with "a weekly chart", "shopping list" with "for shopping").
     const again = wordsOf(c.label).some((w) => w.length > 3 && typed.includes(w));
-    if (out.length < 4 && !again && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
+    if (out.length < 4 && !again && !kept(c.label, t) && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
   };
+  if (waits) {
+    const before = t.slice(0, waits.index);
+    const k = kindOf(before);
+    const about = topicOf(before);
+    const lead = waits[0].trim().toLowerCase() + ' ';
+    const first = !k || about || twisted(before) ? [] : RANK ? ends(k, { age: getSettings().age }, 12, FOR[k]) : FOR[k];
+    const surprises = k === 'game' || k === 'timer' ? [...(about?.wild ?? []), ...(k === 'game' ? LIKE : [])] : [];
+    for (const f of [...first, ...(about?.plain ?? []), ...(k ? KPLAIN[k] : []), ...surprises])
+      if (f.toLowerCase().startsWith(lead)) push({ label: f, next: join(before, f) + (first.includes(f) ? ' ' : '') });
+    return out;
+  }
   const kind = kindOf(t);
   const topic = topicOf(t);
   if (kind && !topic && !twisted(t)) {
-    for (const f of FOR[kind]) push({ label: f, next: join(t, f) + ' ' });
+    // With the ranker the best kinds come first ("for my period" was first for every tracker); this list fills what is left.
+    for (const f of RANK ? ends(kind, { age: getSettings().age }, 4, FOR[kind]) : FOR[kind]) push({ label: f, next: join(t, f) + ' ' });
     return out;
   }
   if (topic && !kind) {
@@ -219,7 +245,7 @@ export function suggest(text: string): Chip[] {
     const fit = base.filter((c) => c.label.toLowerCase().startsWith(p) && c.label.toLowerCase() !== p);
     if (fit.length) return fit;
     if (p.length >= 2 && !VOCAB.includes(p) && !COMMON.has(p)) {
-      const words = VOCAB.filter((w) => w.startsWith(p) && !has(head, w)).slice(0, 4);
+      const words = VOCAB.filter((w) => w.startsWith(p) && !has(head, w) && !kept(w, head)).slice(0, 4);
       if (words.length) return words.map((w) => ({ label: w, next: head + w + ' ' }));
     }
   }

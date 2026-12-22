@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, iphone-test] # iphone-test: the lead's own tries, before main
-    paths: ['src/**', 'tests/ios/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'package.json', 'package-lock.json', 'scripts/ios-check.mjs', '.github/workflows/ios.yml']
+    paths: ['src/**', 'kit/**', 'tests/ios/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'vite.config.ts', 'package.json', 'package-lock.json', 'scripts/ios-check.mjs', '.github/workflows/ios.yml']
 
 permissions:
   contents: write # only to put the latest pictures on the iphone-shots branch
@@ -42,7 +42,7 @@ jobs:
       # them). WANT is the one to use; every one on the machine is written into the notes, so the next can be chosen.
       - name: Which Xcode
         run: |
-          WANT=""
+          WANT="26.6" # iOS 26.5 SDK, on the machine since 22 December 2026; look at xcode-notes.txt before choosing another
           mkdir -p shots
           { echo "On this machine:"; ls -d /Applications/Xcode*.app; sw_vers; } | tee shots/xcode-notes.txt
           if [ -n "$WANT" ]; then
@@ -58,7 +58,12 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Debug-iphonesimulator/App.app
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$APP"
+          # Apple's upload machine turns down an app with no privacy manifest in it, or one it cannot read: looked for in the
+          # finished app, not in the project.
+          plutil -lint "$APP/PrivacyInfo.xcprivacy" || { echo "The finished app has no privacy manifest it can read."; exit 1; }
+          test "$(plutil -extract NSPrivacyTracking raw "$APP/PrivacyInfo.xcprivacy")" = "false" || { echo "The privacy manifest says the app tracks people."; exit 1; }
 
       # The app icon as Apple draws it in each Home Screen look (Default, Dark, Clear and Tinted, light and dark), with
       # ictool, the renderer inside Icon Composer. Also what the build put in the app: the icon's entries in its

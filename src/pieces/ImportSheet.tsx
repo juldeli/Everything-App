@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Field, type Table, applyMap, columnsOf, guessMap, headed, readHtmlTable, readJsonRows, readText } from '../lib/table';
 import { track } from '../lib/track';
+import { STORE } from '../config';
 import { Sheet, Slab } from '../ui/kit';
 
 export type ImportSpec = { what: string; from: string; fields: Field[] };
@@ -15,8 +16,8 @@ const ERR = {
   empty: 'Nothing readable was found in that. Paste rows with one item per line, or choose a CSV or Excel file.',
   old: 'That is an old Excel file. Save it as .xlsx or CSV and choose it again.',
   kind: 'That kind of file cannot be read here. Choose a CSV or Excel (.xlsx) file, or copy the rows and paste them.',
-  big: 'That file is too big (over 15 MB). Export a shorter date range and choose it again.',
-  broken: 'That file could not be read. Try exporting it again, or copy the rows and paste them.',
+  big: STORE ? 'That file is too big (over 15 MB). Save a shorter date range and choose it again.' : 'That file is too big (over 15 MB). Export a shorter date range and choose it again.',
+  broken: STORE ? 'That file could not be read. Try saving it again, or copy the rows and paste them.' : 'That file could not be read. Try exporting it again, or copy the rows and paste them.',
 };
 
 export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone: (r: Imported) => void }) {

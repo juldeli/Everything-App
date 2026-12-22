@@ -3,6 +3,7 @@
 //
 // Reminders come from this app, never from an app the AI wrote: those stay sealed off from everything on the phone
 // (App Review Guidelines 4.7.2), and the AI is told they have no notifications of their own.
+import { useEffect } from 'react';
 import { NATIVE } from '../config';
 import { go } from './router';
 import { read, write } from './store';
@@ -16,6 +17,263 @@ export async function haptic(kind: 'light' | 'medium' | 'success' | 'error'): Pr
     else await Haptics.impact({ style: kind === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light });
   } catch {
     /* no buzz on this phone */
+  }
+}
+
+/* ---------- the feel of an iPhone app (22 December 2026, the Apple approval order) ----------
+   What a page does and an app does not, put right in the iPhone app only: the keyboard, the clock and battery, a swipe from
+   the edge, a tap on the clock, larger text.
+
+   The next five functions are also written, as words, into every mini app there (FEEL in lib/make.ts), because a sealed frame
+   hears only its own touches. So each may use nothing from outside itself but the browser. */
+
+/** A tap outside a box, or a drag, puts the keyboard away: with no grey bar over it, a box of several lines has no "Done". */
+export function tapAway(): void {
+  let y = 0;
+  const box = (): HTMLElement | null => {
+    const a = document.activeElement as HTMLElement | null;
+    return a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable) ? a : null;
+  };
+  addEventListener('touchstart', (e) => void (y = e.touches[0].clientY), { passive: true });
+  addEventListener(
+    'touchmove',
+    (e) => {
+      const a = box();
+      if (a && !a.contains(e.target as Node) && Math.abs(e.touches[0].clientY - y) > 14) a.blur();
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'touchend',
+    (e) => {
+      const a = box();
+      const t = e.target as Element;
+      if (a && t.closest && !t.closest('input,textarea,select,button,a,label,[role="button"],[contenteditable]')) a.blur();
+    },
+    { passive: true },
+  );
+}
+
+/** The keyboard has come up and the page is shorter: the list round the box being typed in moves just enough to show it.
+ *  Never scrollIntoView, which also moves things that are not meant to scroll. */
+export function showBox(): void {
+  const a = document.activeElement;
+  if (!a || a === document.body || a.tagName === 'IFRAME') return;
+  let s = a.parentElement;
+  while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+  const l = s || document.scrollingElement;
+  if (!l) return;
+  const r = a.getBoundingClientRect();
+  const b = s ? s.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+  const low = Math.min(innerHeight, b.bottom) - 12;
+  const high = Math.max(0, b.top) + 12;
+  if (r.bottom > low) l.scrollTop += Math.min(r.bottom - low, r.top - high);
+  else if (r.top < high) l.scrollTop += r.top - high;
+}
+
+/** The clock was tapped: whatever is in the middle of the screen goes back to its top, as any list on an iPhone does. */
+export function toTop(): void {
+  let x = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  if (x && x.tagName === 'IFRAME') return void (x as HTMLIFrameElement).contentWindow?.postMessage({ __host: 1, op: 'top' }, '*');
+  while (x && !(x.scrollTop > 0)) x = x.parentElement;
+  if (x) x.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/** A finger in from the left edge and across: `back` once it lifts, if it went far enough or fast enough. A slider, or a
+ *  drawing or a game that takes every drag, keeps it; and so does an app built on the kit with a second screen open, whose
+ *  own swipe follows the finger (kit/v1/kit.js). */
+export function edgeSwipe(back: () => void): void {
+  let on = false;
+  let sure = false;
+  let x = 0;
+  let y = 0;
+  let to = 0;
+  let t = 0;
+  addEventListener(
+    'touchstart',
+    (e) => {
+      const p = e.touches[0];
+      on = e.touches.length === 1 && p.clientX <= 24 && !e.defaultPrevented && !document.querySelector('.is-under');
+      for (let n = e.target as Element | null; on && n && n.nodeType === 1; n = n.parentElement) if ((n as HTMLInputElement).type === 'range' || getComputedStyle(n).touchAction === 'none') on = false;
+      sure = false;
+      x = to = p.clientX;
+      y = p.clientY;
+      t = Date.now();
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'touchmove',
+    (e) => {
+      if (!on) return;
+      const p = e.touches[0];
+      to = p.clientX;
+      const up = Math.abs(p.clientY - y);
+      if (e.defaultPrevented || e.touches.length > 1 || (!sure && up > 10 && up > to - x)) on = false;
+      else if (to - x > 10) sure = true;
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'touchend',
+    () => {
+      const far = to - x;
+      if (on && sure && (far > Math.min(innerWidth * 0.28, 130) || (far > 40 && far / Math.max(1, Date.now() - t) > 0.6))) back();
+      on = false;
+    },
+    { passive: true },
+  );
+  addEventListener('touchcancel', () => void (on = false), { passive: true });
+}
+
+/** That swipe inside a mini app, at its first screen: an open sheet, a player or a lock over it stays, a page not built on
+ *  the kit presses its own Back when it shows one, and otherwise there is nowhere to go but `home`. */
+export function appBack(home: () => void): void {
+  const W = innerWidth;
+  const H = innerHeight;
+  const all = (s: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(s)];
+  // On the screen, and nothing over it: hidden, faded out or slid away is not.
+  const up = (x: Element): boolean => {
+    const r = x.getBoundingClientRect();
+    const l = Math.max(0, r.left);
+    const w = Math.min(W, r.right) - l;
+    const o = Math.max(0, r.top);
+    const h = Math.min(H, r.bottom) - o;
+    const e = w > 1 && h > 1 ? document.elementFromPoint(l + w / 2, o + h / 2) : null;
+    return !!e && x.contains(e);
+  };
+  if (all('[role=dialog],dialog[open]').some(up)) return;
+  if (!document.documentElement.hasAttribute('data-kit')) {
+    const b = all('button,a,[role=button]').find((x) => {
+      const says = (x.getAttribute('aria-label') || x.textContent || '').trim();
+      return (/^[^a-z]*back([^a-z]|$)/i.test(says) || /^[←‹❮<]$/.test(says)) && x.getBoundingClientRect().top < 120 && up(x);
+    });
+    if (b) return b.click();
+  }
+  // A layer of its own over the whole app (a timer running, a session playing): it covers another screen, drawn under it.
+  const whole = (x: Element): boolean => {
+    const r = x.getBoundingClientRect();
+    const c = getComputedStyle(x);
+    return r.width >= W * 0.9 && r.height >= H * 0.9 && r.top < H * 0.2 && c.opacity !== '0' && c.visibility !== 'hidden' && c.pointerEvents !== 'none';
+  };
+  for (let l = document.elementFromPoint(W / 2, H / 2); l && l !== document.body && l.parentElement; l = l.parentElement) {
+    const top = l;
+    if (getComputedStyle(l).position === 'fixed' && whole(l) && [...l.parentElement.children].some((x) => x !== top && whole(x))) return;
+  }
+  home();
+}
+
+/** To every mini app that is open. */
+const tellApps = (op: string, v: unknown): void => document.querySelectorAll<HTMLIFrameElement>('.ap-frame').forEach((f) => f.contentWindow?.postMessage({ __host: 1, op, v }, '*'));
+
+/** The swipe presses the screen's own way back, so each screen keeps its own rules. Never "Stop": a swipe does not throw a
+ *  build away. The library is where every way back ends, so there it does nothing. */
+export function pressBack(): void {
+  if (!location.hash.replace(/^#\/?/, '') || document.querySelector('.k-sheet-wrap, .h-hold, .ap-reveal')) return;
+  // Home is the way out of an app. Only one that could be tapped: not switched off, and with nothing over it.
+  const free = (b: HTMLButtonElement): boolean => {
+    const r = b.getBoundingClientRect();
+    return !b.disabled && r.width > 0 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  };
+  for (const l of ['Back', 'Your apps', 'Home']) for (const b of document.querySelectorAll<HTMLButtonElement>(`#app button[aria-label="${l}"]`)) if (free(b)) return b.click();
+}
+
+/** The keyboard (22 December 2026). A web view pushes the whole page up to show the box being typed in, so the name slid off
+ *  the top and what sat under the box was hidden. Now the page stays put and ends where the keyboard begins (--kb, in
+ *  styles.css), and an open app does the same. The grey bar with the arrows, which marks a web form, is off. */
+async function keyboard(): Promise<void> {
+  const { Keyboard } = await import('@capacitor/keyboard');
+  const root = document.documentElement;
+  const to = (h: number): void => {
+    root.style.setProperty('--kb', Math.round(h) + 'px');
+    root.toggleAttribute('data-kb', h > 0);
+    tellApps('kb', h > 0);
+    if (h > 0) window.setTimeout(showBox, 280);
+  };
+  await Keyboard.addListener('keyboardWillShow', (i) => to(i.keyboardHeight));
+  await Keyboard.addListener('keyboardWillHide', () => to(0));
+  await Keyboard.setAccessoryBarVisible({ isVisible: false });
+}
+
+// The clock, battery and signal at the top of the screen: white over something dark, black over something light. Left to
+// itself the phone goes by its own light or dark setting alone, so over most apps in the dark they could not be read.
+let over: boolean | null = null; // an app's own colour is under them, and whether it is dark
+let inked = '';
+function ink(): void {
+  if (!NATIVE) return;
+  const dark = over ?? document.documentElement.dataset.dark === '1';
+  if (inked === String(dark)) return;
+  inked = String(dark);
+  void import('@capacitor/core')
+    .then(({ SystemBars, SystemBarsStyle }) => SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }))
+    .catch(() => undefined);
+}
+/** While this is on the screen the clock reads over that colour (null: over Everything's own page). */
+export function ClockInk({ dark }: { dark: boolean | null }): null {
+  useEffect(() => {
+    over = dark;
+    ink();
+    return () => {
+      over = null;
+      ink();
+    };
+  }, [dark]);
+  return null;
+}
+
+let size = 100;
+/** The phone's larger text, up to 115%: past that, rows made for one line would break. Smaller text stays as it is. */
+function textSize(): void {
+  const p = document.body.appendChild(document.createElement('i'));
+  p.style.cssText = 'position:absolute;visibility:hidden;font:-apple-system-body';
+  size = Math.round(Math.min(1.15, Math.max(1, (parseFloat(getComputedStyle(p).fontSize) || 17) / 17)) * 100);
+  p.remove();
+  document.body.style.setProperty('-webkit-text-size-adjust', size + '%');
+  document.documentElement.toggleAttribute('data-big', size > 100); // for the few rows that need more room then (styles.css)
+  tellApps('size', size);
+}
+
+let foot = -1;
+/** How much of the foot of the screen the phone keeps for its home bar. An app's frame touches that edge and no other. It is
+ *  written into the page, and a page that changed would start again, so it is measured once; the frame is told if it moves. */
+export function footInset(again = false): number {
+  if (foot >= 0 && !again) return foot;
+  const p = document.body.appendChild(document.createElement('i'));
+  p.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
+  const now = Math.round(parseFloat(getComputedStyle(p).paddingBottom)) || 0;
+  p.remove();
+  if (foot < 0) foot = now;
+  return now;
+}
+
+/** What an app is told as it opens, before it is shown: the size of the phone's text, and the foot of the screen. */
+export function tellNewApp(): void {
+  if (!NATIVE) return;
+  tellApps('size', size);
+  tellApps('foot', footInset(true));
+}
+
+function feel(): void {
+  tapAway();
+  edgeSwipe(pressBack);
+  window.addEventListener('statusTap', toTop); // sent by the shell when the clock is tapped (ios/App/App/Feel.swift)
+  window.addEventListener('resize', () => tellApps('foot', footInset(true))); // turned round, or its window made smaller, on an iPad
+  textSize();
+  document.addEventListener('visibilitychange', () => document.hidden || textSize()); // changed in Settings, and come back
+  new MutationObserver(ink).observe(document.documentElement, { attributes: true, attributeFilter: ['data-dark'] });
+  ink();
+  void keyboard().catch(() => undefined);
+}
+
+/** Whether the camera is turned off for Everything in the phone's Settings (ios/App/App/Feel.swift). Asked as the photo sheet
+ *  opens, not on the tap: the phone opens its camera only for the tap itself. */
+export async function cameraOff(): Promise<boolean> {
+  if (!NATIVE) return false;
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    return (await registerPlugin<{ camera(): Promise<{ off: boolean }> }>('EverythingAllows').camera()).off;
+  } catch {
+    return false;
   }
 }
 
@@ -87,6 +345,7 @@ export async function clearReminders(): Promise<void> {
 /** At start-up on the iPhone: a tapped reminder opens its tool. */
 export async function nativeBoot(): Promise<void> {
   if (!NATIVE) return;
+  feel();
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     await LocalNotifications.addListener('localNotificationActionPerformed', (a) => {

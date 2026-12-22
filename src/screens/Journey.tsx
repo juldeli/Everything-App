@@ -3,9 +3,11 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
+import { NATIVE, STORE } from '../config';
 import { payOn } from '../lib/plan';
 import { write } from '../lib/store';
 import { FOUND_Q, foundAsk } from '../lib/found';
+import { aboutOf, askedParts, firstOn } from '../lib/first';
 import { type ReactElement, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
 import {
@@ -33,6 +35,7 @@ import {
   setupValues,
   fixLook,
   holdWish,
+  inkOn,
   type Brought,
   type FirstSpec,
   impText,
@@ -47,8 +50,12 @@ import {
   peekDoc,
   scriptsParse,
   checkApp,
+  clearApp,
+  seeApp,
   declinedOf,
 } from '../lib/make';
+import { lastNo } from '../lib/no';
+import { saveLeft } from '../pieces/Left';
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
 import { kitOf } from '../lib/kit';
 import { modelIsOff } from '../lib/off';
@@ -58,6 +65,8 @@ import { shelfOn } from '../lib/match';
 import { aiAgreed } from '../lib/consent';
 import { Keepy } from '../ui/keepy';
 import { go } from '../lib/router';
+import { keepAwake } from '../lib/awake';
+import { ClockInk } from '../lib/native';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
 import { getSettings, hideWords, patchSettings, track } from '../lib/track';
@@ -80,6 +89,10 @@ type Run = {
   t0: number;
   /** The design is a ready-made app in their look (lib/models.ts), not one drawn by the AI. */
   model?: ModelId;
+  /** Cut off by the network, and waiting to go on by itself. */
+  cut?: boolean;
+  /** The line about a part this step left out, in the App Store version (lib/pass.ts). */
+  left?: string;
 };
 const fresh = (): Run => ({ text: '', state: 'idle', why: '', tries: 0, t0: 0 });
 const FONTS: Record<Look['font'], string> = {
@@ -107,11 +120,15 @@ export function useCalmFrame() {
     el.setAttribute('data-jn', '');
     return () => {
       calmFrames = Math.max(0, calmFrames - 1);
-      if (!calmFrames) el.removeAttribute('data-jn');
+      if (!calmFrames && !NATIVE) el.removeAttribute('data-jn'); // the iPhone app has no other look (App.tsx)
     };
   }, []);
 }
+// Nobody could read a wish, or a finished app, in the App Store version (row 2.3 of tests/launch.md): nothing is made, or it stays shut.
+const UNREAD = 'It could not be checked just now, so nothing has been made. Try again.';
 const WHY: Record<string, string> = {
+  unread: UNREAD,
+  unopened: 'Your app is made, but it could not be checked just now, so it is not open yet. Try again.',
   cut: 'It ran out of time before the last line. Your answers are kept: try again and it writes it afresh.',
   network: 'It lost the connection. Your answers are kept: check your signal and try again.',
   busy: 'The AI is busy right now. Your answers are kept: try again in a minute.',
@@ -123,19 +140,21 @@ const WHY: Record<string, string> = {
 // The server could not be reached, or turned them away, before there was anything to show. The words of Make.tsx's own
 // screen for it (FAIL there), shown here when there is a shelf to offer beside them (22 December 2026; screens/Ready.tsx).
 const LOST: Record<string, string> = {
+  unread: UNREAD,
   network: 'It could not reach the AI. Check your connection and try again.',
   busy: 'The AI is busy right now. Try again in a minute.',
   ai: 'The AI could not write it this time. Try again.',
   budget: 'The AI has done all it can for today. It is back tomorrow.',
   code_limit: 'You have used today’s builds. It is back tomorrow.',
   device_limit: 'That is all the apps this phone can make today. It is back tomorrow.',
-  no_code: 'This link cannot make new apps.',
+  no_code: NATIVE ? 'Making new apps is paused for now. Try again soon.' : 'This link cannot make new apps.', // there is no link in the iPhone app
   off: 'Making new apps is paused for now. Try again soon.',
   blocked: 'You can’t make new apps on this phone. The ones you have are kept.',
   age: 'Making apps with the AI is for 13 and over.',
 };
 LOST.server = LOST.ai; // the server had a fault of its own
-const LOST_AGAIN = ['network', 'busy', 'ai', 'server']; // worth another try now
+const NO_SIGNAL = 'Waiting for your connection'; // while a step that was cut off waits to go on
+const LOST_AGAIN = ['network', 'busy', 'ai', 'server', 'unread']; // worth another try now
 
 /** A look, drawn as a little phone screen in its own colours, type and corners: what they are choosing is what they see. */
 function LookCard({ look, on, onPick }: { look: Look; on: boolean; onPick: () => void }) {
@@ -383,18 +402,48 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     r.text = '';
     r.tries += 1;
     r.t0 = Date.now();
+    // The first step again: its questions may be others, so they are gone through again (one asked before keeps its answer).
+    // Left where they were, one that had been passed was never answered and the screen waited for it for good.
+    if (which === 'ask') setAt((n) => Math.min(n, 1));
     void send({ kind: which, wish, ...body }, (t) => void (r.text = t), stop.current.signal).then((res) => {
       if (ended.current) return;
+      if (!res.ok && res.why === 'network' && r.tries < 3 && which !== 'edit') return goOn(which, r, body);
       if (!res.ok) {
         r.state = 'fail';
         r.why = res.why;
       } else {
         r.text = res.text;
+        r.left = res.left;
         r.state = 'done';
       }
       tick();
     });
   };
+
+  // The network went, or the phone was put away and the line with it (22 December 2026: that used to end the build, and in the
+  // first two steps lose the answers too). It goes on by itself once there is a signal and somebody is looking, with everything
+  // they had answered. Three tries at most: a step that starts again is paid for again. The extras of a ready-made app are not
+  // waited for: they are offered inside it instead.
+  const goOn = (which: 'ask' | 'design' | 'code' | 'edit', r: Run, body: Record<string, unknown>) => {
+    r.cut = true;
+    tick();
+    const t = window.setInterval(() => {
+      const wanted = !ended.current && [ask.current, design.current, code.current].includes(r);
+      if (wanted && (document.hidden || !navigator.onLine)) return;
+      window.clearInterval(t);
+      r.cut = false;
+      if (wanted) run(which, r, body);
+    }, 1000);
+  };
+
+  // The screen stays on while something is being written (22 December 2026): it takes two to three minutes, an iPhone locks itself
+  // after thirty seconds, and the build stopped there. Not while it waits for them, or for a signal.
+  const busy = !ended.current && ([ask.current, design.current, code.current].some((r) => r.state === 'run' && !r.cut) || polish.current.state === 'run');
+  useEffect(() => {
+    if (!busy) return;
+    keepAwake(true, 'build');
+    return () => keepAwake(false, 'build');
+  }, [busy]);
 
   // The first step starts as the screen opens. A clock redraws the screen from what has arrived.
   useEffect(() => {
@@ -482,6 +531,9 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
             hint: '',
             none: 'Just the basics',
           };
+          // From the new first screens (22 December 2026): the parts they asked for in their own words come ticked, never asked twice.
+          const asked = firstOn() ? askedParts(wish, parts.slice(0, 6), m.id || '') : [];
+          if (asked.length) setAns((was) => (was.feat ? was : { ...was, feat: { picks: asked, own: '' } }));
           track('app_journey', { step: 'parts', model: m.id, n: parts.length });
         }
         tick();
@@ -518,7 +570,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
         // A ready-made app needs only what they asked for on the way, added as a few quick edits; nothing, if they asked for nothing.
         // Their own words on the parts question go in as an extra; the parts they tapped are switched on, not written.
         const fq = featQ.current;
-        const extras = extrasText(fq && ans[fq.id]?.own ? { ...brief, qs: [...brief.qs, { ...fq, ask: 'Something else they want in it', pick: 'text', opts: [] }] } : brief, fq && ans[fq.id]?.own ? { ...ans, [fq.id]: { picks: [], own: ans[fq.id].own } } : ans);
+        const extras = extrasText(fq && ans[fq.id]?.own ? { ...brief, qs: [...brief.qs, { ...fq, ask: 'Something else they want in it', pick: 'text', opts: [] }] } : brief, fq && ans[fq.id]?.own ? { ...ans, [fq.id]: { picks: [], own: ans[fq.id].own } } : ans, aboutOf(wish));
         if (extras) run('edit', c, { html: d.text, ask: extras });
         else {
           c.state = 'done';
@@ -580,7 +632,8 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
         pol.t0 = Date.now();
         const sig = stop.current.signal;
         void (async () => {
-          const reading = checkApp(wish, dressed, sig);
+          const reading = STORE ? Promise.resolve('') : checkApp(wish, dressed, sig);
+          const seen = STORE ? seeApp(wish, dressed, sig) : undefined;
           let again = '';
           // What it finds quotes the words on the screen and goes to the AI, so nothing of theirs is on the screen it sees:
           // their rows, what they typed into a set-up question and a name they typed are stand-ins (keep.ts).
@@ -599,6 +652,31 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
             }
           }
           if (!d.model) track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
+          if (STORE) {
+            // Only what our server has passed opens here (row 2.3 of tests/launch.md). A name they typed stays on this phone, as ever.
+            const last = again || dressed;
+            const clear = await clearApp(wish, last, sig, again ? undefined : seen);
+            if (ended.current) return;
+            if (!clear.ok) {
+              const turned = clear.why === 'declined' || clear.why === 'adult';
+              if (d.model && clear.why !== 'declined_care') {
+                // A ready-made app opens without the extras that did not pass, as when they do not fit, and says why if they were turned down.
+                c.text = '';
+                c.why = turned ? 'no' : 'extras';
+                c.left = turned ? lastNo().say : '';
+              } else if (['ai', 'unread', 'network', 'busy'].includes(clear.why)) {
+                // Worth another try, with everything they answered kept: written again, or only read again when nobody could read it.
+                c.state = 'fail';
+                c.why = clear.why === 'ai' ? 'ai' : 'unopened';
+              } else return fail(clear.why, 'check');
+              polish.current = { state: 'idle', t0: 0, html: '', found: [], left: [] };
+              track('app_make', { stage: 'fail', kind: 'journey', at: 'check', why: turned ? 'declined' : clear.why });
+              return tick();
+            }
+            if (clear.html !== last) pol.html = d.model ? retitle(parts.length ? withOff(clear.html, parts.filter((f) => !picked.includes(f.label)).map((f) => f.id)) : clear.html, named || brief.name) : callIt(clear.html);
+            pol.state = 'done';
+            return tick();
+          }
           const no = (await reading) || (again ? await checkApp(wish, again, sig) : '');
           if (no === 'adult') pol.adult = true;
           else if (no) return fail(no, 'check');
@@ -658,6 +736,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
       saveAppBrought(id, brought);
       saveAppFont(id, font ? font.id : '');
       saveAppAccent(id, accent || '');
+      if (STORE) saveLeft(id, [brief.left, design.current.left, code.current.left]);
       // The reveal (orders C4, behind the plans switch): up to three of their own answers, shown as already inside it.
       if (payOn()) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
       saveTool(tool.tool);
@@ -690,6 +769,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     // ready-made app as it is, without them.
     const no = declinedOf(edits.trim());
     if (no === 'declined_care') return { ok: false, why: no };
+    if (no && STORE) code.current.left = lastNo().say; // it opens without them, and says why
     if (no) return { ok: true, html: page };
     if (!edits) return { ok: true, html: code.current.why === 'extras' ? withIdeas(page, extrasPicked(brief, ans)) : page };
     const e = applyEdits(page, edits);
@@ -705,11 +785,13 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     // A wish turned down after it was taken on (rare: at the design or code step) is taken back off the server, never kept.
     if (keptWish.current) keep('stop', why.startsWith('declined') || why === 'adult' ? { data: { declined: true } } : { words: said, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
     // An app kept for adults turned down here says how old they are, so it is counted as any other wish turned down.
-    track('app_make', { stage: 'fail', kind: 'journey', at, why: why === 'adult' ? 'declined' : why });
+    // The App Store version's question says "Not now sends nothing", so there a no is not counted either.
+    if (!(STORE && why === 'consent')) track('app_make', { stage: 'fail', kind: 'journey', at, why: why === 'adult' ? 'declined' : why });
     // The ready-made apps need no AI and no server (22 December 2026): "Not now" to the AI goes straight to them, and a
     // server that cannot be reached, or turns them away, offers them beside its own words.
     if (shelfOn() && why === 'consent') return toShelf();
-    if (shelfOn() && LOST[why]) return setLost(why);
+    // A blocked phone gets one screen, with our email and the way back, whatever it was doing (pieces/No.tsx, 22 December 2026).
+    if (shelfOn() && LOST[why] && !(STORE && why === 'blocked')) return setLost(why);
     onFail(why);
   }
   /** To the ready-made apps, their words with them. */
@@ -785,7 +867,10 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     ? Math.round(30 + 70 * (c.state === 'done' ? 1 : c.state === 'run' ? Math.min(0.95, (Date.now() - c.t0) / 30000) : 0))
     : Math.round((brief.looks.length ? 4 : 0) + 26 * (d.state === 'done' ? 1 : Math.min(0.95, d.text.length / 15000)) + 70 * (c.state === 'done' ? 1 : Math.min(0.97, c.text.length / 50000)));
   const picking = !!brief.which && ask.current.state === 'done';
-  const status = picking
+  const cut = [ask.current, d, c].some((r) => r.cut);
+  const status = cut
+    ? NO_SIGNAL
+    : picking
     ? 'Which app did you mean?'
     : !brief.looks.length && look === null
       ? 'Reading what you asked for'
@@ -829,7 +914,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
       <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(retitle(d.text, appName), {}, undefined, null, font || null, accent)} />
     ) : null;
   let waiting = false;
-  const leftWords = timeLeft(c.state, c.text.length, c.t0, !!d.model);
+  const leftWords = cut ? NO_SIGNAL : timeLeft(c.state, c.text.length, c.t0, !!d.model);
   let body: ReactElement;
   let foot: ReactElement | null = null;
   if (c.state === 'fail' && !d.model) {
@@ -845,7 +930,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
             tone="acc"
             size="lg"
             onClick={() => {
-              c.state = 'idle';
+              c.state = c.why === 'unopened' ? 'done' : 'idle'; // made already: only the reading is done again
               tick();
             }}
           >
@@ -893,7 +978,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     body = (
       <div className="jn-q jn-reading">
         <EMark size={34} />
-        <p className="small muted">{st && !st.look ? (st.copy ? 'Giving it the look you asked for' : 'Getting it ready') : 'Reading what you asked'}</p>
+        <p className="small muted">{cut ? NO_SIGNAL : st && !st.look ? (st.copy ? 'Giving it the look you asked for' : 'Getting it ready') : 'Reading what you asked'}</p>
       </div>
     );
     if (slow) foot = shelfLink;
@@ -1039,7 +1124,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
     body = (
       <div className="jn-q">
         <h2 className="jn-ask">Pick its font</h2>
-        <p className="small muted">It is being written now. Make it yours while you wait.</p>
+        <p className="small muted">{STORE ? 'It is being made now. Make it yours while you wait.' : 'It is being written now. Make it yours while you wait.'}</p>
         <div className="jn-fonts">
           {options.map((f) => (
             <button
@@ -1292,6 +1377,7 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
       className={cx('scr mk jn', waiting && 'jn-waiting')}
       style={waiting ? ({ ['--wbg' as string]: appBg || '#fff1ec', ['--wink' as string]: appInk || '#1d1d1f', ['--wacc' as string]: appAcc || '#ff5a3c' } as React.CSSProperties) : undefined}
     >
+      {waiting && <ClockInk dark={inkOn(appBg || '#fff1ec') !== '#111111'} />}
       <div className="scr-top">
         <IconBtn label="Stop" sound="back" onClick={onBack}>
           <I.close />
@@ -1303,13 +1389,17 @@ export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string;
           {waiting ? '' : `${secs}s`}
         </span>
       </div>
-      <div className="jn-strip" role="status">
+      <div className="jn-strip">
         <span className="jn-prog">
-          <b>{status}</b>
+          {/* Only the stage is read out as it changes, never the lines as they are counted (22 December 2026). */}
+          <b>
+            <span role="status">{status.split(' · ')[0]}</span>
+            {status.includes(' · ') && <span aria-hidden="true"> · {status.split(' · ')[1]}</span>}
+          </b>
           <span className="mk-bar" aria-hidden="true">
             <i style={{ width: pct + '%' }} />
           </span>
-          <span className="small muted">{picking ? 'Tap the one you use, and it starts.' : 'Stay on this screen. It is being built while you choose.'}</span>
+          <span className="small muted">{picking ? 'Tap the one you use, and it starts.' : STORE ? 'Stay on this screen. It is being made while you choose.' : 'Stay on this screen. It is being built while you choose.'}</span>
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} data-phone style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">

@@ -6,11 +6,16 @@
 // what the person saved inside the app. Anyone with the app can send one, so sizes are checked and one phone can send
 // at most 30 a day.
 //
+// Since 22 December 2026 a report says when it was looked at and answered, and the phone that sent it can ask, by the report's
+// number: { op: 'state', device, ids: [12, 13] } gives { ok, reports: [{ id, state: 'sent' | 'seen' | 'answered', at }] }, for
+// its own reports only, and nothing else of them.
+//
 // Deployed with verify_jwt off: the app carries no login. The reports table is closed to the app's public key; only
 // this function writes to it.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
+const REASONS = ['harm', 'medical', 'copied', 'broken', 'other'];
 type Json = Record<string, unknown>;
 
 function secretKey(): string {
@@ -47,25 +52,41 @@ Deno.serve(async (req: Request) => {
     return answer(req, { ok: false, why: 'bad_request' }, 400);
   }
   const what = str(b.what, 8);
-  const reason = str(b.reason, 8);
   const device = str(b.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
+  if (b.op === 'state') {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0).slice(0, 50);
+    if (device.length < 6 || !ids.length) return answer(req, { ok: false, why: 'bad_request' }, 400);
+    const r = await db.from('reports').select('id, at, seen, answered').eq('device', device).in('id', ids);
+    if (r.error) return answer(req, { ok: false, why: 'server' }, 500);
+    const rows = (r.data || []) as { id: number; at: string; seen: string | null; answered: string | null }[];
+    return answer(req, { ok: true, reports: rows.map((x) => ({ id: x.id, state: x.answered ? 'answered' : x.seen ? 'seen' : 'sent', at: x.answered || x.seen || x.at })) });
+  }
+  // The two newest reasons come from the phone as "other" with their name in `kind`, so that an older server took them too. A
+  // reason this server does not know yet is still a report.
+  const given = str(b.reason, 8) === 'other' && REASONS.includes(str(b.kind, 8)) ? str(b.kind, 8) : str(b.reason, 8);
+  const reason = given && !REASONS.includes(given) ? 'other' : given;
   const code = str(b.code, 24).replace(/[^A-Za-z0-9_-]/g, '');
-  if (!['app', 'tool'].includes(what) || !['harm', 'broken', 'other'].includes(reason) || device.length < 6) return answer(req, { ok: false, why: 'bad_request' }, 400);
+  if (!['app', 'tool'].includes(what) || !REASONS.includes(reason) || device.length < 6) return answer(req, { ok: false, why: 'bad_request' }, 400);
 
   const since = new Date(Date.now() - 86400000).toISOString();
   const recent = await db.from('reports').select('id', { count: 'exact', head: true }).eq('device', device).gte('at', since);
   if (recent.error) return answer(req, { ok: false, why: 'server' }, 500);
   if ((recent.count || 0) >= 30) return answer(req, { ok: false, why: 'limit' }, 429);
 
-  const ins = await db.from('reports').insert({
-    code,
-    device,
-    what,
-    reason,
-    note: str(b.note, 500).trim() || null,
-    name: str(b.name, 80).trim() || null,
-    body: str(b.body, 400000) || null,
-  });
+  const ins = await db
+    .from('reports')
+    .insert({
+      code,
+      device,
+      what,
+      reason,
+      note: str(b.note, 500).trim() || null,
+      name: str(b.name, 80).trim() || null,
+      body: str(b.body, 400000) || null,
+    })
+    .select('id')
+    .maybeSingle();
   if (ins.error) return answer(req, { ok: false, why: 'server' }, 500);
-  return answer(req, { ok: true });
+  const id = (ins.data as { id?: number } | null)?.id;
+  return answer(req, { ok: true, ...(id ? { id } : {}) });
 });

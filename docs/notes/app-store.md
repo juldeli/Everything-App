@@ -4,6 +4,7 @@ Moved here word for word from CLAUDE.md on 22 December 2026 (it had grown to 448
 
 - The App Store build (0.13.0, 11 December 2026)
 - The app icon in every Home Screen look (0.21.1, 13 December 2026)
+- The App Store version's checks (22 December 2026)
 
 ## The App Store build (0.13.0, 11 December 2026)
 
@@ -52,3 +53,20 @@ Julian, 12:56: the icon looked weird when the Home Screen was tinted or dark. An
 - **The web link** can give iOS one picture only (`apple-touch-icon` and the manifest icons). No way for a web app to give dark, clear or tinted versions has turned up: Apple's forums have had the question open, unanswered, since June 2025. iOS converts the one picture itself: in dark mode it swaps a light background for its own dark one but keeps the mark's colours, so the black E went black on black (another developer reports the same), and Clear and Tinted read brightness, so a white tile becomes a slab of colour. So the web icon (`icon-180/192/512.png`) is a white E with the coral dot on black, which reads right in every look. Julian's white version stays the iPhone app's Default.
 - To change the mark, edit `scripts/make-icons.py` and run it; it rewrites every file above.
 
+## The App Store version's checks (22 December 2026)
+
+`STORE` in `src/config.ts` is the App Store version's own screens and words: always on in the iPhone app, on the web link only with `?apple=1`. `tests/launch.md` holds the 64 rows that must be true before anything goes to Apple. What each of these proves:
+
+| Check | What it reads | What it fails on |
+|---|---|---|
+| `npm run check:ios` (3 seconds) | A real iPhone build, the Xcode project, the permission texts, the shell's Swift, Capacitor's own files | A switch or a test page left in; an address it does not know; a permission nobody uses; a lock taken out; no privacy manifest; the August 2026 flaw; any code, on the phone or the server, that asks who is looking (language, country, test shop, reviewer) |
+| `npm run check:words` (10 seconds) | Every line of text in the finished iPhone app, our 32 apps and the kit included (about 18,500) | A builder's, a store's or a test version's word; another company's app name; a long dash, an exclamation mark, an emoji. `--all` prints every line, for reading by eye; `--only=` shows some files |
+| `tests/library.py` (1 minute) | The library with 1, 4 and 12 apps at four sizes, and three open apps | Anything but wide cards; a grid of icons, a dock, page dots, a shop's word; our bar covered or cut |
+| `tests/ready.py` (5 minutes) | "Ready now", with the server on, full, off, blocked, silent and with no network | An app that does not open without the AI; the older builder; anything sent for an under 13 |
+| `tests/privacy.py` (2 minutes) | Every letter that leaves the page, opened, in both builds | A typed word, a saved entry, a name, an age or a location in any of them; code fetched to run |
+| `tests/escape.py`, `tests/sealed.py` | 115 hostile apps through the real door; what a sealed app may still do | One that gets out; something allowed that stopped working |
+| The cloud build (`.github/workflows/ios.yml`) | The app on Apple's simulator, with the native locks off and on | A mini app that reaches the phone with them on; or that does not with them off, which would mean the test proves nothing |
+
+- **An under 13's shelf** (Ready.tsx) leaves off calories, weight, fasting, quit, pregnancy and the brief: a safe default until Julian says otherwise.
+- **The older builder is not in the iPhone app**, nor its lists: `vite.config.ts` marks the files in `src/recipe` and `src/pieces` as having no effect of their own, so one that nothing uses is left out whole.
+- **The cloud build names its Xcode** (`WANT` in the workflow, 26.6 since 22 December). `xcode-notes.txt` on the `iphone-shots` branch lists the others on that machine. A run that dies after 15 minutes with "not acquired by Runner" means GitHub had no Mac free: push again.

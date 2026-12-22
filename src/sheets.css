@@ -1,0 +1,104 @@
+/* The App Store version's own screens and marks (22 December 2026): the mark "AI-made", the report sheet and the line where a
+   reported app was, the screens that say no, "How your apps are kept safe" and "My mini apps". Everything's own black and white
+   (the colours come from .app[data-jn] in styles.css). Nothing here changes a screen the web link has. */
+
+/* ---- the mark ---- */
+/* On the bar, under the app's name, in the bar's own ink; on a card in the library, beside the app's icon. */
+.sh-ai { flex: none; font-family: var(--sys, -apple-system, system-ui, sans-serif); font-size: 13px; line-height: 1.2; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+.app .hb-id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; color: var(--apink, #111); }
+.app .hb-id .hb-name { flex: none; max-width: 100%; }
+.app .hb-id .sh-ai { opacity: 0.78; }
+.h-ban .h-ban-icon { position: relative; }
+.h-ban .h-ban-icon > .sh-ai { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); padding: 3px 8px; border-radius: 99px; color: var(--card-ink, currentColor); background: color-mix(in srgb, var(--card-ink, currentColor) 13%, transparent); }
+
+/* My mini apps, beside You at the top of the library. */
+.h-top .h-mine { margin-left: auto; margin-right: -4px; }
+
+/* ---- sheets ---- */
+.app[data-jn] .sh-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 2px; }
+.app[data-jn] .sh-body > * { flex: none; }
+.app[data-jn] .sh-body p { margin: 0; font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+.app[data-jn] .sh-body .k-slab, .app[data-jn] .scr-foot .k-slab.sh-long { height: auto; min-height: 52px; padding: 12px 20px; line-height: 1.25; text-wrap: balance; }
+.app[data-jn] .sh-body a.k-slab { text-decoration: none; }
+.app[data-jn] .sh-body .sh-say, .app[data-jn] .sh-mid .sh-say { margin: 0; font-family: var(--display); font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.app[data-jn] p.sh-small, .app[data-jn] .sh-body p.sh-small { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+/* An app's own menu can hold eight rows: on the smallest iPhone it scrolls inside the sheet rather than losing its last one. */
+.app[data-jn] .sh-menu { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.app[data-jn] .sh-menu > * { flex: none; }
+/* Red words are there to be read: 4.5 to 1 on the grey they lie on. */
+.app[data-jn] .sh-menu .k-slab.t-danger, .app[data-jn] .sh-no .k-slab.y-danger { color: #c8281e; }
+html[data-dark='1'] .app[data-jn] .sh-menu .k-slab.t-danger, html[data-dark='1'] .app[data-jn] .sh-no .k-slab.y-danger { color: #ff6f66; }
+/* A title that names an app, or says a whole sentence, goes onto a second line rather than ending in dots. */
+.app[data-jn] .k-sheet:has(.sh-wrap) .k-sheet-head { align-items: flex-start; padding: 10px 0 8px; }
+.app[data-jn] .k-sheet:has(.sh-wrap) .k-sheet-head .h2 { white-space: normal; overflow: visible; text-wrap: balance; padding-top: 3px; }
+.sh-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 0 16px; border-radius: 16px; background: var(--card); font-size: 17px; }
+/* Our email and a phone's number for us are there to be read and copied. */
+.app[data-jn] .sh-mail { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; padding: 14px 0; }
+.app[data-jn] .sh-body a.k-slab + p.sh-small { margin: 14px 0 10px; }
+.sh-num { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.app[data-jn] .sh-link { appearance: none; border: 0; background: none; margin: 0; padding: 12px 0; min-height: 44px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+/* In the middle of a line: as big to tap, and the lines stay as close as they were. */
+.app[data-jn] .sh-link.sh-in { min-height: 0; margin: -12px 0; }
+
+/* ---- the screens that say no, and where a reported app was ---- */
+.sh-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 4px 24px; }
+.app[data-jn] .sh-mid .sh-say { font-size: 28px; line-height: 1.18; letter-spacing: -0.025em; }
+.app[data-jn] .sh-mid p { margin: 0; font-size: 17px; line-height: 1.45; color: var(--ink2); text-wrap: pretty; }
+.app[data-jn] .sh-no .sh-lead { text-align: center; }
+.app[data-jn] .sh-no .t-name .clip { white-space: normal; overflow: visible; line-height: 1.2; text-align: center; text-wrap: balance; }
+@media (max-height: 700px) { .app[data-jn] .sh-mid .sh-say { font-size: 25px; } }
+
+/* ---- an app that did not start: one line at its foot ---- */
+.ap-fault { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(12px + var(--sb)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 14px 14px 18px; border-radius: 22px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 0.5px var(--sep), 0 2px 9px rgba(0, 0, 0, 0.24); }
+html[data-dark='1'] .app[data-jn] .ap-fault { --paper: #1c1c1e; --card: #2c2c2e; --sep: #48484a; }
+.ap-fault p { flex: 1 1 200px; margin: 0; font-size: 16px; line-height: 1.35; text-wrap: balance; }
+.ap-fault > span { display: flex; gap: 8px; margin-left: auto; }
+.app[data-jn] .ap-fault .k-slab { height: 44px; padding: 0 18px; font-size: 16px; }
+
+/* ---- How your apps are kept safe ---- */
+.app[data-jn] .sf-scr .scr-body, .app[data-jn] .mi-scr .scr-body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(28px + var(--sb)); }
+.sf { display: block; }
+.app[data-jn] .sf p { margin: 0 2px; font-size: 16px; line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+.app[data-jn] .sf p + p { margin-top: 10px; }
+.app[data-jn] .sf .sf-lead { padding-top: 6px; font-size: 19px; line-height: 1.4; font-weight: 600; letter-spacing: -0.01em; }
+.sf-h { margin: 0 2px; padding: 26px 0 8px; font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.app[data-jn] .sf .sf-under { padding-bottom: 10px; font-size: 15px; color: var(--ink2); }
+.sf-list, .mi-list { list-style: none; margin: 0; padding: 0 0 0 14px; border-radius: 16px; background: var(--paper); overflow: hidden; }
+html[data-dark='1'] .sf-list, html[data-dark='1'] .mi-list { background: #1c1c1e; }
+/* Over an app the page runs on under the sheet's foot, so it is plain that there is more of it. */
+.app[data-jn] .k-sheet:has(.sf) { padding-bottom: 0; overflow: hidden; }
+.app[data-jn] .k-sheet:has(.sf) .sh-body { padding-bottom: 24px; }
+/* Over an app the same words lie on a white sheet, so the lists are the grey ones there, and the words start where its title does. */
+.app[data-jn] .k-sheet .sf p, .k-sheet .sf-h { margin-left: 0; margin-right: 0; }
+.k-sheet .sf-list, html[data-dark='1'] .k-sheet .sf-list { background: var(--card); }
+.sf-row { position: relative; display: flex; align-items: flex-start; gap: 13px; padding: 12px 14px 12px 0; }
+.sf-row + .sf-row::before { content: ''; position: absolute; top: 0; left: 43px; right: 0; border-top: 1px solid var(--sep); }
+.is-small .sf-row + .sf-row::before { left: 0; }
+.sf-ico { flex: none; width: 30px; height: 30px; margin-top: 1px; border-radius: 8px; display: grid; place-items: center; background: var(--ink); color: var(--paper); }
+.sf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.4; color: var(--ink2); }
+.sf-text > span { text-wrap: pretty; }
+.sf-text b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.is-small .sf-text b { font-size: 16px; font-weight: 500; }
+
+/* ---- My mini apps ---- */
+.app[data-jn] .mi-lead { flex: none; margin: 0 2px; padding: 4px 0 14px; font-size: 16px; line-height: 1.4; color: var(--ink2); text-wrap: balance; }
+.mi-list { flex: none; }
+.mi-row { position: relative; display: flex; align-items: center; }
+.mi-row + .mi-row::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--sep); }
+.mi-open { appearance: none; flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 13px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; transition: opacity 0.12s; }
+.mi-open:active, .mi-report:active { opacity: 0.5; }
+.mi-mark { flex: none; width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center; }
+.mi-scr .mi-mark.h-mk { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(0, 0, 0, 0.1) !important; }
+html[data-dark='1'] .mi-scr .mi-mark.h-mk { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28) !important; }
+.mi-mark .h-icon2-mark { font-size: 24px; text-shadow: none; }
+.mi-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mi-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; }
+.mi-name b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.mi-name .sh-ai { color: var(--ink2); font-size: 14px; }
+.mi-line { font-size: 15px; line-height: 1.35; color: var(--ink); text-wrap: pretty; }
+.mi-small { font-size: 14px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+.mi-report { appearance: none; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--ink2); -webkit-tap-highlight-color: transparent; }
+.mi-safe { appearance: none; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; margin: 16px 0 0; padding: 0 14px; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); font: inherit; font-size: 17px; text-align: left; }
+html[data-dark='1'] .mi-safe { background: #1c1c1e; }
+.mi-safe svg { flex: none; width: 16px; height: 16px; color: var(--ink3); }
+.mi-safe:active { opacity: 0.6; }

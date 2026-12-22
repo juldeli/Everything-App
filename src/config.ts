@@ -2,7 +2,10 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.85.0';
+export const VERSION = '0.86.0';
+// The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
+// tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
+export const STORE_VERSION = '1.0';
 
 // The private preview build runs inside a Claude page, which blocks other sites:
 // tracking and live data are switched off there.
@@ -59,6 +62,13 @@ export const LINK = NATIVE
  * link only with ?apple=1 (?apple=0 ends it), so they can be looked at there before anyone decides to change it for testers.
  */
 export const STORE = NATIVE || LINK?.kept('apple', 'apple', ['1'], '0') === '1';
+/**
+ * When the usage counts start in the App Store version (row 5.2 of tests/launch.md). JULIAN DECIDES THIS ONE.
+ *   'adult'  as it is today: on from the age answer for 18 and over, off below
+ *   'asked'  off for everyone until they switch it on themselves
+ * Either way nothing is counted before the age answer or under 13, and the switch is under You ("Share how I use it").
+ */
+export const SHARE_FIRST: 'adult' | 'asked' = 'adult' as 'adult' | 'asked';
 
 // A look link (?look=<id>,<id>…, CLAUDE.md "A look link", 0.22.6): the real app, opening on a library of test apps the
 // AI wrote, kept on the server in the table spike_apps, and of the ready-made apps by name or all of them (look=all,
@@ -66,6 +76,9 @@ export const STORE = NATIVE || LINK?.kept('apple', 'apple', ['1'], '0') === '1';
 // the page closes, so the person's own library is never touched. Nothing is tracked or sent to keep either. Made for
 // Julian to try apps the way they will really sit in his library.
 export const LOOK = !NATIVE && LINK?.says('look') != null;
+// The ranker behind every place that suggests an app (src/lib/rank.ts, 22 December 2026): only with ?rank=1 on the web link, kept
+// for the tab until ?rank=0, so testers see no change until Julian has looked. When he says yes this is simply true.
+export const RANK = !NATIVE && LINK?.kept('rank', 'rank', ['1'], '0') === '1';
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
 export const PRIVACY_URL = SITE + 'privacy.html';

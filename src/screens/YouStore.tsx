@@ -1,0 +1,146 @@
+// The rows of You in the App Store version (22 December 2026, rows 5.3, 5.6, 5.8 and 8.4 of tests/launch.md): what goes to Claude
+// and what is counted, each with its switch; our pages; and one row that deletes everything. A row that only that version has goes
+// here. The web link keeps its own rows (WebRows in You.tsx).
+import '../you.css';
+import { useState } from 'react';
+import { PRIVACY_URL, SUPPORT_URL } from '../config';
+import { setAiPermission, useAiPermission } from '../lib/consent';
+import { EMAIL } from '../lib/contact';
+import { deleteMyData } from '../lib/forget';
+import { payOn, restore, usePlan } from '../lib/plan';
+import { go } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { useStore } from '../lib/store';
+import { SETTINGS0, type Settings, getSettings, patchSettings, setTracking } from '../lib/track';
+import { LineIcon } from '../ui/icons';
+import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
+
+/** The tile's colour, as on the web link's rows. */
+const tint = (c: string) => ({ ['--t' as string]: c });
+
+function Row({ icon, tile, title, sub, onClick, href }: { icon: string; tile: string; title: string; sub?: string; onClick?: () => void; href?: string }) {
+  const inside = (
+    <>
+      <span className="y-ico" style={tint(tile)}>
+        <LineIcon name={icon} size={18} />
+      </span>
+      <span className="r-main">
+        <span className="r-title">{title}</span>
+        {sub && <span className="r-sub">{sub}</span>}
+      </span>
+      <I.next />
+    </>
+  );
+  return href ? (
+    <a className="y-row y-link" href={href} target="_blank" rel="noreferrer">
+      {inside}
+    </a>
+  ) : (
+    <button type="button" className="y-row y-link" onClick={() => (sfx('tap'), onClick?.())}>
+      {inside}
+    </button>
+  );
+}
+
+function SwitchRow({ icon, tile, title, sub, on, onChange }: { icon: string; tile: string; title: string; sub?: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="y-row">
+      <span className="y-ico" style={tint(tile)}>
+        <LineIcon name={icon} size={18} />
+      </span>
+      <div className="r-main">
+        <span className="r-title">{title}</span>
+        {sub && <span className="r-sub">{sub}</span>}
+      </div>
+      <Switch label={title} on={on} onChange={onChange} />
+    </div>
+  );
+}
+
+/** In the plan's own group, under "Your plan" (You.tsx), while plans can be bought at all. */
+export function RestoreRow() {
+  return <Row icon="repeat" tile="#34c759" title="Restore purchases" onClick={() => void restore().then((ok) => toast(ok ? 'Your plan is up to date' : 'No plan to restore on this Apple ID'))} />;
+}
+
+export function StoreRows() {
+  const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  const ai = useAiPermission();
+  const [asking, setAsking] = useState(false);
+  const young = s.age === 'u13'; // no AI and nothing shared, so there is nothing to switch
+  return (
+    <>
+      <div className="y-group">
+        {!young && (
+          <SwitchRow
+            icon="chat"
+            tile="#af52de"
+            title="AI permission"
+            sub={ai ? 'What you ask for is sent to Claude.' : 'Nothing is sent to Claude. Apps you have made keep working. Making or changing apps waits until you turn this on.'}
+            on={ai}
+            onChange={setAiPermission}
+          />
+        )}
+        {!young && <SwitchRow icon="chart" tile="#007aff" title="Share how I use it" sub="Screens and buttons, never your words." on={s.track} onChange={setTracking} />}
+        <SwitchRow icon="speaker" tile="#ff2d55" title="Sounds" on={s.sound} onChange={(on) => patchSettings({ sound: on })} />
+      </div>
+      <div className="y-group">
+        <Row icon="shield" tile="#34c759" title="How your apps are kept safe" onClick={() => go('safe')} />
+        <Row icon="lock" tile="#0a84ff" title="Privacy Policy" href={PRIVACY_URL} />
+        <Row icon="note" tile="#8e8e93" title="Terms of Use" onClick={() => go('page/terms')} />
+        <Row icon="flag" tile="#5856d6" title="Content rules" onClick={() => go('page/rules')} />
+        <Row icon="question" tile="#30b0c7" title="Help and contact" sub={EMAIL} href={SUPPORT_URL} />
+      </div>
+      <div className="y-group">
+        <button type="button" className="y-row y-link y-danger" onClick={() => (sfx('tap'), setAsking(true))}>
+          <span className="y-ico" style={tint('#ff3b30')}>
+            <I.trash />
+          </span>
+          <span className="r-main">
+            <span className="r-title">Delete my data</span>
+          </span>
+        </button>
+      </div>
+      <p className="y-foot">Your apps live on this phone.</p>
+      <DeleteSheet open={asking} onClose={() => setAsking(false)} />
+    </>
+  );
+}
+
+function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [state, setState] = useState<'' | 'busy' | 'failed'>('');
+  const plan = usePlan();
+  const close = () => {
+    if (state === 'busy') return; // it is under way: the phone starts again when it is done
+    setState('');
+    onClose();
+  };
+  const yes = async () => {
+    if (state === 'busy') return;
+    setState('busy');
+    if (!(await deleteMyData())) setState('failed');
+  };
+  return (
+    <Sheet open={open} onClose={close} title="Delete my data?">
+      <p>
+        This deletes what our server keeps for this phone, then <b>every app here and everything saved in them</b>. It cannot be undone.
+      </p>
+      {payOn() && plan.tier !== 'free' && <p>It does not end your plan. Apple keeps billing you until you cancel in your Apple subscriptions.</p>}
+      <p className="muted small">
+        Your age answer stays, so the app still works the right way for you.
+        {/* They are at PostHog, under a random name that this phone forgets (lib/forget.ts). Under 13 nothing was ever counted. */}
+        {getSettings().age !== 'u13' && ' So do our counts of screens and buttons, which do not say who you are.'}
+      </p>
+      {state === 'failed' && (
+        <p className="y-bad" role="alert">
+          We could not reach our server, so nothing was deleted. Check your signal and try again.
+        </p>
+      )}
+      <Slab size="lg" className="y-danger y-red" disabled={state === 'busy'} onClick={() => void yes()}>
+        {state === 'busy' ? 'Deleting' : state === 'failed' ? 'Try again' : 'Delete everything'}
+      </Slab>
+      <Slab tone="acc" size="lg" disabled={state === 'busy'} onClick={close}>
+        Keep my apps
+      </Slab>
+    </Sheet>
+  );
+}

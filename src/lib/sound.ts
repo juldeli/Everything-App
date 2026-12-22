@@ -49,36 +49,42 @@ const buzz = (ms: number | number[]) => {
 export type Sfx = 'tap' | 'pick' | 'back' | 'good' | 'bad' | 'done' | 'win';
 
 export function sfx(kind: Sfx): void {
-  if (!getSettings().sound) return;
+  // Sounds off stops the tones. In the iPhone app the buzz stays, as it does in any app there (22 December 2026: with Sounds off,
+  // as many have it, the app went numb); on the web link both go together, as they always have.
+  const loud = getSettings().sound;
+  if (!loud && !NATIVE) return;
+  const play: typeof tone = (...a) => {
+    if (loud) tone(...a);
+  };
   switch (kind) {
     case 'tap':
-      tone(520, 0.05, 0, 'triangle', 0.04);
+      play(520, 0.05, 0, 'triangle', 0.04);
       break;
     case 'pick':
-      tone(660, 0.06, 0, 'triangle', 0.06);
-      tone(880, 0.08, 0.05, 'triangle', 0.05);
+      play(660, 0.06, 0, 'triangle', 0.06);
+      play(880, 0.08, 0.05, 'triangle', 0.05);
       buzz(8);
       break;
     case 'back':
-      tone(420, 0.06, 0, 'triangle', 0.04);
+      play(420, 0.06, 0, 'triangle', 0.04);
       break;
     case 'good':
-      tone(784, 0.09, 0, 'sine', 0.07);
-      tone(1047, 0.14, 0.08, 'sine', 0.07);
+      play(784, 0.09, 0, 'sine', 0.07);
+      play(1047, 0.14, 0.08, 'sine', 0.07);
       buzz(12);
       break;
     case 'bad':
-      tone(220, 0.16, 0, 'sawtooth', 0.035);
+      play(220, 0.16, 0, 'sawtooth', 0.035);
       buzz([10, 40, 10]);
       break;
     case 'done':
-      tone(659, 0.09, 0, 'sine', 0.07);
-      tone(784, 0.09, 0.09, 'sine', 0.07);
-      tone(988, 0.16, 0.18, 'sine', 0.07);
+      play(659, 0.09, 0, 'sine', 0.07);
+      play(784, 0.09, 0.09, 'sine', 0.07);
+      play(988, 0.16, 0.18, 'sine', 0.07);
       buzz(15);
       break;
     case 'win':
-      [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.16, i * 0.09, 'triangle', 0.07));
+      [523, 659, 784, 1047, 1319].forEach((f, i) => play(f, 0.16, i * 0.09, 'triangle', 0.07));
       buzz([15, 50, 25]);
       break;
   }

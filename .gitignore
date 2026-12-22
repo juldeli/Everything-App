@@ -6,3 +6,4 @@ dist-preview
 tests/shots
 __pycache__
 dist-ios
+*.tsbuildinfo

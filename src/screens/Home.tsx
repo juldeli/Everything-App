@@ -1,17 +1,24 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
 import { PROMISE, STEPS, promiseOn } from '../lib/promise';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
+import { APP_NAME, MAKER, NATIVE, PREVIEW, RANK, STORE } from '../config';
 import { useAi } from '../lib/ai';
 import { firstSeen, getPlan, payOn } from '../lib/plan';
-import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
+import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent, takeWish } from '../lib/make';
 import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
-import { fontById, loadFont } from '../lib/fonts';
-import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
+import { useHidden } from '../lib/report';
+import { useAiMade } from '../pieces/AiMade';
+import { fontById, loadFont, useFontReady } from '../lib/fonts';
+import { EXAMPLES, type Example, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import { exampleScreen } from '../lib/example-tops';
+import { PLACES, rank } from '../lib/rank';
+import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { STARTERS, suggest } from '../lib/suggest';
+import { firstScreen } from '../lib/first';
+import { oneFirst, useMaking } from '../lib/making';
+import { MakingLine, ReadyWay } from '../pieces/Making';
 import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
 import { createPortal } from 'react-dom';
@@ -37,12 +44,17 @@ export const startBuilder = (extra?: Record<string, string>) => go('new', { k: u
 export function Home() {
   const tools = useTools();
   const ai = useAi(); // known a moment after the app opens
-  const shelf = useShelf(tools.length === 0 && !ai); // the ready-made apps, where there is no AI (Ready.tsx)
+  const { age } = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  // In the App Store version (and on the three on trial, lib/first.ts) there is one first screen whatever the server says: it
+  // says by its box when an app cannot be made just now, and is never swapped (lib/making.ts, 22 December 2026, rows 7.3 and
+  // 10.1). Under 13 there is no AI at all, so theirs is the ready-made apps.
+  const one = oneFirst() && age !== 'u13';
+  const shelf = useShelf(tools.length === 0 && !ai && !one); // the ready-made apps, where there is no AI (Ready.tsx)
 
   if (tools.length === 0 && shelf !== null) return <Ready words={shelf} />;
-  if (tools.length === 0 && ai) return <Start />;
+  if (tools.length === 0 && (ai || one)) return firstScreen() || <Start />;
 
-  if (tools.length === 0) return <Empty ai={ai} />;
+  if (tools.length === 0) return NATIVE ? null : <Empty ai={ai} />; // never in the iPhone app, which has the ready-made apps there
 
   return <Library tools={tools} ai={ai} />;
 }
@@ -161,7 +173,8 @@ function useLook(tool: Tool) {
   const html = useStore<string>('app:' + tool.id, '');
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
-  if (tool.def !== 'app') return { app: false, bg: '', ink: '', acc: '', face: undefined as string | undefined, idea: defById(tool.def)?.label || '', mark: (tool.name.trim()[0] || '•').toUpperCase() };
+  // The iPhone app has only written apps and our own (ToolHost.tsx says the same).
+  if (!NATIVE && tool.def !== 'app') return { app: false, bg: '', ink: '', acc: '', face: undefined as string | undefined, idea: defById(tool.def)?.label || '', mark: (tool.name.trim()[0] || '•').toUpperCase() };
   const c = conceptOf(html.slice(0, 1500));
   const bg = c.colours[0] || '#1d1d1f';
   const ink = inkOn(bg);
@@ -450,9 +463,6 @@ function NameSheet({ tool, onDone }: { tool: Tool | null; onDone: () => void }) 
   );
 }
 
-/** Up to this many apps, the library shows each as a banner with a peek inside it; past it, icons. */
-const BANNERS = 4;
-
 /**
  * One app in the library when there are only a few (0.21, Julian, 13 December): a wide banner in the app's own colours,
  * its icon, name and idea on the left, and on the right the top half of a phone showing the app as it is now, with what
@@ -495,6 +505,7 @@ export function useOneLine(text: string) {
 
 function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number }) {
   const look = useLook(tool);
+  const ai = useAiMade(tool); // the mark, beside the icon where there is always room (the App Store version)
   const hold = useHold(tool, 'ban');
   const nameRef = useOneLine(tool.name);
   const open = () => {
@@ -518,13 +529,14 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
               color: look.ink,
               ['--acc2' as string]: look.acc,
               ['--bg2' as string]: look.bg,
+              ['--card-ink' as string]: look.ink,
               ['--n' as string]: n || 0,
             }
           : ({ ['--n' as string]: n || 0 } as React.CSSProperties)
       }
       onClick={still ? undefined : open}
       {...(still ? { tabIndex: -1 } : hold)}
-      aria-label={'Open ' + tool.name}
+      aria-label={'Open ' + tool.name + (ai ? ', AI-made' : '')}
     >
       <span className="h-ban-in">
         <span className={cx('h-ban-icon', look.app && 'h-mk')} style={look.app ? markStyle(look.acc) : undefined} aria-hidden="true">
@@ -533,6 +545,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
             {look.mark}
             <i />
           </span>
+          {ai && <span className="sh-ai">AI-made</span>}
         </span>
         <span className="h-ban-name h-item-name" ref={nameRef} style={{ fontFamily: look.face }}>
           {still ? tool.name : <AnimName text={tool.name} />}
@@ -567,9 +580,12 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   // Nor is one that is switched off for everyone (lib/off.ts).
   const offList = useStore<AppsOff>(OFF_KEY, null);
   const off = useMemo(() => appIsOff(tool, html, offList), [tool, html, offList]);
-  const stuck = useStore<boolean>(stuckKey(tool.id), false) || off;
+  // Nor one they reported (lib/report.ts): a still picture until they show it again.
+  const hidden = useHidden(tool.id);
+  const stuck = useStore<boolean>(stuckKey(tool.id), false) || off || hidden;
   const look = useLook(tool);
   const free = useRef<() => void>(() => undefined);
+  const fontReady = useFontReady(fontById(fontId));
   const id = tool.id;
   useEffect(() => {
     if (!near || !settled || go2 || stuck) return;
@@ -605,6 +621,27 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
     io.observe(el);
     return () => io.disconnect();
   }, [near]);
+  // In the iPhone app one that has gone well off the screen is let go again (22 December 2026): each is a whole app running, and
+  // with a long library the phone grew warm and ended our page sooner. It starts again on coming back. Measured against the list
+  // itself, which is what cuts them off.
+  useEffect(() => {
+    const el = screen.current;
+    const list = el?.closest('.h-bans');
+    if (!NATIVE || !near || !el || !list || typeof IntersectionObserver !== 'function') return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es[es.length - 1].isIntersecting) return;
+        ended(id);
+        free.current();
+        setGo2(false);
+        setShown(false);
+        setNear(false);
+      },
+      { root: list, rootMargin: '600px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near, id]);
   // The app is laid out on a 340-point phone (zoomed in, Julian's pick A, 20 Dec: everything a little bigger), then
   // shrunk to fit the screen of the drawn phone.
   useLayoutEffect(() => {
@@ -641,7 +678,7 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
     let room = 400_000;
     for (const [k, v, n] of sized) if (n <= room) (kept[k] = v), (room -= n);
     return peekDoc(html, kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent);
-  }, [html, data, fontId, accent, tool.id]);
+  }, [html, data, fontId, fontReady, accent, tool.id]);
   return (
     <span className="h-peek" data-phone aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
@@ -650,7 +687,7 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
             {look.mark}
           </span>
         )}
-        {doc && !stuck && k > 0 && near && go2 && (
+        {doc && !stuck && k > 0 && near && go2 && fontReady && (
           <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={up} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
         )}
         {/* A phone's own top: the island, and the app starting below it as it does on an iPhone, so the rounded corner
@@ -658,38 +695,6 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
         <span className="h-peek-island" />
       </span>
     </span>
-  );
-}
-
-/** One app in the library's grid: an icon in its own colours with its mark, its name under it, like a phone's home screen. */
-function AppIcon({ tool, still }: { tool: Tool; still?: boolean }) {
-  const look = useLook(tool);
-  const hold = useHold(tool, 'icon');
-  const open = () => {
-    sfx('tap');
-    go('t/' + tool.id);
-    // Reorder the library only once the app is open, so the tap never shows it jumping to the top first (Julian, 15 December).
-    window.setTimeout(() => write('last-open', tool.id), 700);
-  };
-  return (
-    <button type="button" className="h-item h-icon2" onClick={still ? undefined : open} {...(still ? { tabIndex: -1 } : hold)} aria-label={'Open ' + tool.name}>
-      {look.app ? (
-        <span className="h-icon2-tile h-apptile h-mk" style={markStyle(look.acc)} aria-hidden="true">
-          <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
-            {look.mark}
-            <i />
-          </span>
-        </span>
-      ) : (
-        <span className="h-icon2-tile is-tool" data-hue={tool.look.hue || undefined} aria-hidden="true">
-          <span className="h-icon2-mark">
-            {look.mark}
-            <i />
-          </span>
-        </span>
-      )}
-      <span className="h-item-name">{tool.name}</span>
-    </button>
   );
 }
 
@@ -747,11 +752,16 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number) {
  *  sideways with the next card showing at the edge (Julian, 19 December: "i like A"). A tap starts that build. */
 function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[] }) {
   // Each a different kind of app, the ones that go with theirs first, a surprise last (nextIdeas in lib/examples.ts).
-  const picks = nextIdeas(tools.map((t) => t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')), count);
+  // With the ranker, what goes with their apps and the kinds people keep and pay for (lib/rank.ts). Picked once for a visit:
+  // counting what was seen must not move a card under a finger.
+  const have = tools.map((t) => t.id).join();
+  const ranked = useMemo(() => (RANK ? rank(whoIs(tools), { ...PLACES.another, count }) : []), [have, count]); // eslint-disable-line react-hooks/exhaustive-deps
+  const picks: Example[] = RANK ? ranked : nextIdeas(tools.map((t) => t.name + ' ' + String((t.cfg as { wish?: string } | undefined)?.wish || '')), count);
   // Seen and tapped, with each card's place, so after launch the top ten's order can follow real taps (20 Dec).
   const seenKey = picks.map((e) => e.key).join(',');
   useEffect(() => {
     picks.forEach((e, i) => track('idea_seen', { key: e.key, place: i + 1, top: TOP_TEN.findIndex((t) => t.key === e.key) + 1 }));
+    if (RANK) sawIdeas(picks.map((e) => e.key));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seenKey]);
   if (!picks.length) return null;
@@ -771,6 +781,7 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
             onClick={() => {
               sfx('pick');
               track('idea_tap', { key: e.key, place: place + 1, top: TOP_TEN.findIndex((t) => t.key === e.key) + 1 });
+              if (RANK) tookIdea(e.key);
               holdWish(e.words);
               go('make', { k: uid() });
             }}
@@ -832,9 +843,9 @@ function IdeaWords({ text }: { text: string }) {
 
 /**
  * The library (0.20, Julian, 13 December: "not clean", "not super minimalist", the date "just extra text"): the name at
- * the top with a plain button for You, then every app as an icon in its own colours with its name under it, the one
- * opened last first, like a phone's home screen; the "Make me a…" bar at the bottom, in reach of the thumb. No second
- * title, no date, no big card. The only colour on the page is the apps'.
+ * the top with a plain button for You, then every app as a wide card with a live peek inside it, the one opened last
+ * first; the "Make me a…" bar at the bottom, in reach of the thumb. No second title, no date. The only colour on the page
+ * is the apps'. Never icons in a grid, a dock or page dots, however many apps there are (Apple's rule 2.5.8; tests/library.py).
  */
 function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const lastId = useStore<string>('last-open', '');
@@ -870,6 +881,13 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
           <button type="button" className="h-brand h-brandbtn" aria-label="Make a new app" onClick={() => (sfx('tap'), go('start'))}>
             Everything<i aria-hidden="true" />
           </button>
+          {STORE && (
+            <button type="button" className="h-lib h-mine" aria-label="My mini apps" title="My mini apps" onClick={() => go('mine')}>
+              <span>
+                <ListIcon />
+              </span>
+            </button>
+          )}
           <button type="button" className="h-lib" aria-label="You and settings" title="You and settings" onClick={() => go('you')}>
             <span>
               <ProfileIcon />
@@ -943,11 +961,13 @@ export function Start({ preview = false }: { preview?: boolean }) {
     ...useStore<Partial<Settings>>('settings', SETTINGS0),
   };
   const tools = useTools();
-  const [wish, setWish] = useState('');
+  // In the App Store version what they had typed comes back with them from the ready-made apps.
+  const [wish, setWish] = useState(() => (STORE ? takeWish() : ''));
+  const making = useMaking();
   const [cur, setCur] = useState(0);
   const held = useRef(0);
   const [install, setInstall] = useState(false);
-  const installFirst = !PREVIEW && isIOS() && !isStandalone();
+  const installFirst = !NATIVE && !PREVIEW && isIOS() && !isStandalone();
   const hit = matchExample(wish);
   const at = hit >= 0 ? hit : cur;
   useCalmFrame(); // also loads the brand font
@@ -971,6 +991,12 @@ export function Start({ preview = false }: { preview?: boolean }) {
   };
   const begin = (text: string) => {
     if (!text.trim()) return;
+    if (!making.can) return void making.again().then((ok) => ok && start(latest.current)); // asked once more; if not, the words stay
+    start(text);
+  };
+  const latest = useRef(wish);
+  latest.current = wish;
+  const start = (text: string) => {
     if (!settings.seen) patchSettings({ seen: true });
     holdWish(text.trim().slice(0, 1200));
     go('make', { k: uid() });
@@ -984,6 +1010,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
           <span className="h-brand">
             Everything<i aria-hidden="true" />
           </span>
+          {STORE && <ReadyWay typed={wish} />}
           {tools.length > 0 && (
             <button type="button" className="h-lib" aria-label="Your apps" title="Your apps" onClick={() => go('', undefined, true)}>
               <span>
@@ -991,6 +1018,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
               </span>
             </button>
           )}
+          {STORE && tools.length === 0 && <YouButton />}
         </div>
         {/* A soft light in the colour of the app on show, behind it, changing with it: the page is alive with the apps'
             colours, while Everything's own parts stay black and white (Julian, 16 December: "boring vibes"). */}
@@ -999,6 +1027,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
         <Dots at={at} n={EXAMPLES.length} />
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
         <AskBox wish={wish} setWish={setWish} hint={EXAMPLES[at].words} onGo={() => begin(wish)} />
+        <MakingLine making={making} />
         {promise && !wish.trim() && (
           <ol className="h-steps" aria-label="How it works">
             {STEPS.map((t, i) => (
@@ -1011,7 +1040,8 @@ export function Start({ preview = false }: { preview?: boolean }) {
         )}
         {/* Say what the buttons are for (Maxwell, 20 Dec: "it's unclear what the bottom four things are"). */}
         <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : '\u00a0'}</p>
-        <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence">
+        {/* In the iPhone app a tap on one leaves the keyboard up, so a sentence can be built word by word (22 December 2026). */}
+        <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence" onMouseDown={NATIVE ? (e) => e.preventDefault() : undefined}>
           {chips.map((c, i) => (
             <button
               key={c.label + i}
@@ -1042,11 +1072,13 @@ export function Start({ preview = false }: { preview?: boolean }) {
           </button>
         )}
       </div>
-      <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
-        <p>
-          Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your apps there.
-        </p>
-      </Sheet>
+      {!NATIVE && (
+        <Sheet open={install} onClose={() => setInstall(false)} title="Home screen first">
+          <p>
+            Tap the Share button at the bottom of Safari, then <b>Add to Home Screen</b>. Then open it from the new icon and make your apps there.
+          </p>
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -1057,6 +1089,18 @@ const START_ICON = ['chart', 'calendar', 'timer', 'game'];
 // the bottom half was "too bland").
 const START_TINT = ['#34c759', '#ff9500', '#5856d6', '#ff2d55'];
 if (START_ICON.length !== STARTERS.length) throw new Error('every start needs an icon');
+
+/** The way to You before there is an app (the App Store version, 22 December 2026): the AI permission, our pages and our address have
+ *  to be reachable from the first open. */
+export function YouButton() {
+  return (
+    <button type="button" className="h-lib" aria-label="You and settings" title="You and settings" onClick={() => go('you')}>
+      <span>
+        <ProfileIcon />
+      </span>
+    </button>
+  );
+}
 
 /** You and settings: a head and shoulders inside a thin circle, drawn in the text colour with nothing behind it (Julian,
  *  13 December: the grey circle it sat on "looks really not clean"). */
@@ -1070,14 +1114,35 @@ function ProfileIcon() {
   );
 }
 
-/** Your apps: four rounded squares, like the App Library's icon. */
+/** My mini apps (screens/Mine.tsx): three lines, each with its dot, in the profile icon's weight. */
+function ListIcon() {
+  return (
+    <svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <path d="M10.5 8.5h12M10.5 14h12M10.5 19.5h12" />
+      <path d="M5.7 8.5h.01M5.7 14h.01M5.7 19.5h.01" strokeWidth="2.6" />
+    </svg>
+  );
+}
+
+/** Your apps. In the App Store version, two wide cards and the edge of a third, which is what the page it opens looks like:
+ *  four rounded squares are Apple's own mark for its App Library (its rule 5.2.5; 22 December 2026). */
 export function LibIcon() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-      <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" />
-      <rect x="13.5" y="3.5" width="7" height="7" rx="2.2" />
-      <rect x="3.5" y="13.5" width="7" height="7" rx="2.2" />
-      <rect x="13.5" y="13.5" width="7" height="7" rx="2.2" />
+      {STORE ? (
+        <>
+          <rect x="3.5" y="3.4" width="17" height="6.6" rx="2.2" />
+          <rect x="3.5" y="12.4" width="17" height="6.6" rx="2.2" />
+          <path d="M6.6 21.6h10.8" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="2.2" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="2.2" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="2.2" />
+        </>
+      )}
     </svg>
   );
 }

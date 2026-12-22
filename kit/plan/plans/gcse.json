@@ -1,0 +1,38 @@
+{"name":"Revision Plan","short":"What to revise today, and why","idea":"Three subjects a day, picked by what you have been avoiding and what comes first.",
+"look":{"seed":"#93d1c4","second":"#f0b48a","page":"#17191c","card":"#22252a","ink":"#eef1f2","mood":"dark","frame":"page","nav":"tabs","font":"onest","weight":"bold","corners":"soft","density":"regular","heads":"small","rows":"lines","charts":"thin","colors":{"Not started":"#e58b7b","Shaky":"#e8bf74","Got it":"#8fcf9f"}},
+"art":{"books":{"view":"150 126","at":"right","draw":["rect 0 118 150 5 2 line","rect 8 34 21 84 3 line","rect 33 20 25 98 3 line","rect 62 44 19 74 3 line","rect 85 28 23 90 3 line","path M113 118 L128 38 L149 42 L134 122 z line",
+"rect 8 34 21 84 3 accent if {weekpart > 0}","rect 33 20 25 98 3 second if {weekpart >= .25}","rect 62 44 19 74 3 accent/.75 if {weekpart >= .5}","rect 85 28 23 90 3 accent if {weekpart >= .75}","path M113 118 L128 38 L149 42 L134 122 z second if {weekpart >= 1}",
+"rect 8 48 21 4 0 page/.45","rect 33 36 25 4 0 page/.45","rect 33 44 25 4 0 page/.45","rect 62 60 19 4 0 page/.45","rect 85 46 23 4 0 page/.45"]}},
+"set":{"perday":"Subjects a day: num 1..6 is 3","length":"Minutes on each: mins 15..90 step 5 is 40"},
+"ask":{"title":"What are you sitting?","say":"Add every subject. You can put the exam dates in now or when your timetable comes.","rows":[{"add":"subjects","label":"Subjects","button":"Add a subject"},"perday","length"],"button":"Make my plan"},
+"keep":{
+"subjects":{"one":"subject","icon":"book","from":"courses","has":{"name":"Subject: text","sure":"How do you feel about it: rate 5 Lost | Solid is 2","board":"Exam board: pick? AQA | Edexcel | OCR | WJEC is AQA"},"mark":"dot name","under":"{board}{next1 ? ', next exam ' : ''}{next1|in}",
+"row":["{name}","{next1 ? 'Exam ' : 'No exam date yet'}{next1|in}","{tot|hm}"],"page":[
+{"figures":[["{tot|hm}","revised"],["{next1|in}","next exam"],["{pct(count(mine(topics)[how = 'Got it']), count(mine(topics)))}","of topics solid"]]},
+{"buttons":[{"timer":"length","title":"{name}","label":"Start {length}","icon":"play","then":{"log":"sessions","with":{"subject":"=me","mins":"=length"}}},{"edit":"me","label":"How it feels","hot":"no"}]},
+{"list":"mine(topics)","title":"Topics","group":"how","order":["Not started","Shaky","Got it"],"empty":"Split it into topics and the plan tells you which one to do."},
+{"list":"mine(exams)","title":"Exams","sort":"on","row":["{paper ?? 'Exam'}","{on|day}{time ? ', ' + lower(time) : ''}","{until(on) >= 0 ? until(on) : none|days}"]},
+{"list":"mine(sessions)","title":"Sessions","first":6,"row":["{on|day}","{how}{note ? ' · ' + note : ''}","{mins}"]}]},
+"exams":{"one":"exam","icon":"calendar","ahead":true,"has":{"subject":"Subject: of subjects","paper":"Paper: pick? Paper 1 | Paper 2 | Paper 3 | Speaking | Practical","on":"Date: date","time":"Starts: pick? Morning | Afternoon"},"mark":"dot subject","row":["{subject}{paper ? ', ' + paper : ''}","{on|day}{time ? ', ' + lower(time) : ''}","{until(on) >= 0 ? until(on) : none|days}"]},
+"topics":{"one":"topic","has":{"name":"Topic: text","subject":"Subject: of subjects","how":"How it is going: pick Not started | Shaky | Got it is Not started"},"mark":"dot how","row":["{name}","{subject}"]},
+"sessions":{"one":"session","has":{"subject":"Subject: of subjects","mins":"How long: mins 5..240 step 5 quick 25 40 60 is = length","on":"When: date","how":"How: pick? Past paper | Flashcards | Notes | Questions | Video","note":"What to come back to: note?"},"mark":"dot subject","row":["{subject}","{how}{note ? ' · ' + note : ''}","{mins}"]}},
+"lists":{"courses":{"cols":["name"],"rows":{"Core":"Maths, English Language, English Literature, Biology, Chemistry, Physics, Combined Science","Humanities and languages":"History, Geography, Religious Studies, French, Spanish, German","Options":"Computer Science, Business, Economics, Art and Design, Design and Technology, Food, Music, Drama, PE, Media Studies, Sociology, Psychology"}},
+"ways":{"cols":["tip","why"],"rows":["Close the book and write down what you remember|Pulling it out of your head is what makes it stick","Do one past paper question, then mark it|You learn what the examiner wants","Teach it out loud to nobody|If you get stuck, that is the bit to revise","Do the topic you like least first|It is never as long as the dread","Stop while it is going well|Starting again tomorrow is easier"]}},
+"nums":{
+"first1":"first(exams[on >= today])","next1":"min(mine(exams)[on >= today], on)","tot":"sum(mine(sessions), mins)",
+"gap1":"count(mine(sessions)) ? ago(last(mine(sessions)).on) : 21","topic1":"first(mine(topics)[how != 'Got it']).name",
+"score":"(6 - sure) * 3 + min(gap1, 21) + (next1 ? max(0, 12 - until(next1) / 7) : 0)","doing":"sum(sessions[day], mins)","weekpart":"count(sessions[week]) / (perday * 7)"},
+"screens":[
+{"id":"today","title":"Today","icon":"check","art":"books",
+"lead":[{"big":"{until(first1.on)|days}","label":"to {first1.subject}{first1.paper ? ', ' + first1.paper : ''}","empty":"Add an exam date to start the countdown"}],
+"blocks":[
+{"picks":"subjects","title":"Do these today","right":"{doing} done","take":"perday","score":"score","mins":"length","log":"sessions","with":{"mins":"=length"},"row":["{name}","{topic1 ?? ''}","{length}"],"why":"{count(mine(sessions)) = 0 ? 'You have not started this one' : gap1 > 6 ? 'Left alone for ' + gap1 + ' days' : sure < 3 ? 'You said it feels shaky' : next1 ? 'Exam in ' + until(next1) + ' days' : 'Keeping it warm'}","done":"That is today done. Close the books.","empty":"Add your subjects and today's plan appears here."},
+{"week":"sum(sessions[day], mins)","goal":"perday * length","title":"This week","right":"{sum(sessions[week], mins)|hm}"},
+{"tip":"ways","title":"How to revise it"}]},
+{"id":"exams","title":"Exams","icon":"calendar","add":{"add":"exams"},"blocks":[
+{"list":"exams[on >= today]","group":"month","empty":"Add each paper with its date. AQA, Edexcel and OCR publish theirs, and your school has your own list."},
+{"list":"exams[on < today]","title":"Done","quiet":true,"if":"count(exams[on < today])"}]},
+{"id":"subjects","title":"Subjects","icon":"book","add":{"add":"subjects"},"blocks":[
+{"list":"subjects","title":"The ones you have been avoiding","sort":"-gap1","row":["{name}","{count(mine(sessions)) ? 'Last done ' : 'Not started yet'}{count(mine(sessions)) ? last(mine(sessions)).on : none|ago}","{tot|hm}"],"bar":"tot / max(1, max(subjects, tot))"},
+{"tops":"sessions","by":"subject","value":"mins","title":"Where the time went","as":"ring","empty":"Tick off a session and your time shows here."},
+{"chart":"sum(sessions[day], mins)","over":"14","title":"Two weeks"}]}]}

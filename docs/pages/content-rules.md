@@ -1,0 +1,61 @@
+*A draft for Julian, 22 December 2026. **A person who knows the law has not read it.** Nothing here is on the website: the public page waits for Julian. The same words are inside the App Store version of the app, on the age screen and under You (src/pages/rules.ts). A change goes in both; `npm run check` compares them.*
+
+What waits for Julian:
+
+1. "We look within 24 hours" is a promise of his: somebody has to read each report that fast, every day.
+2. What may not be made is the server's own list (supabase/functions/make/rules.ts) in plain words. He has not picked every row of it yet.
+
+---
+
+# Content rules
+
+Everything makes apps for your own life: trackers, planners, lists, journals, timers, study aids and small games. These are the things it does not make, whoever asks.
+
+## What could hurt someone
+
+- Anything that encourages or plans hurting yourself, or not eating.
+- Working out a dose, saying what is wrong with someone, or taking a reading from the body. Those are for a doctor or a pharmacist.
+- Drugs, vaping or drinking made easier or more fun. Stopping and cutting down are fine.
+- Weapons, dangerous dares, or real people and nations as the enemy in a game.
+- Anything against the law, or that helps someone break it.
+
+## What is unfair to people
+
+- Following, watching, rating or shaming another person, or a picture of a real person made or changed.
+- Hate, bullying or threats.
+- Anything sexual, dating, or a pretend friend or partner.
+- Posing as someone else, such as a bank, a school or a person you know.
+
+## Money
+
+- Betting, games of chance with something staked, or tips on what to bet on or buy.
+- Selling, lending or collecting money, or a button that pays.
+- Keeping passwords, card numbers or keys. Your phone’s own password keeper is the safe place for those.
+
+## What is not real, or not ours
+
+- A thing an app here cannot do, made to look as if it does: a lie detector, a virus check, a fake call.
+- Fake papers, such as an ID, a ticket, a payslip or a receipt.
+- Another company’s name, logo, artwork or characters, or other people’s songs, books and exam papers.
+
+## How we check
+
+What you ask for is read before anything is written, and the finished app is read again before it opens. An AI does both, so it can miss something, or get one wrong.
+
+If only a part of what you want is on this page, we leave that part out where we can, and say so. If we cannot, we turn it down.
+
+## Report an app
+
+Open the app’s menu, tap Report this app and say what is wrong. It sends us the app, your reason and any words you add, never what you saved in it. We look within 24 hours.
+
+## What we do
+
+- We can turn a wish down.
+- We can switch an app off, on every phone that has it.
+- We can stop a phone making apps when these rules are broken on purpose, or again and again. The apps already on it stay, with what is saved in them.
+
+If you think we got it wrong, write to juliandelorenzo1@gmail.com and a person looks again.
+
+## If things are hard
+
+Talking to someone can help. In the UK you can call Samaritans free on 116 123, any time, day or night. If you are under 19, Childline is free on 0800 1111.

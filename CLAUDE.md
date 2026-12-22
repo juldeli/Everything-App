@@ -60,7 +60,14 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 - **What each kind is asked** is one table (`src/lib/kinds.ts`). What brings people back to each kind is another (`src/lib/brings.ts`).
 - **Everything is kept on the phone** (`src/lib/store.ts`; on the iPhone also as files). `d:<id>` is what an app saved.
 - **The older tap builder** (`Builder.tsx`, `src/recipe/catalog.ts`) is for under 13s on the iPhone and for when there is no AI.
-- **The paywall is built and switched off** (`PAY_LIVE` in `src/lib/plan.ts`). **Test switches on a link:** `?pay=1` (with `&v=a|b|c|0`, `&runup=0`), `?found=1`, `?promise=1`, `?depth=0|1`, `?look=<ids>` or `look=all`, `?ask=1`. They all go through `LINK` in `src/config.ts`, which is empty in the iPhone app (Apple 2.3.1 and 2.5.19: nothing hidden or dormant).
+- **The paywall is built and switched off** (`PAY_LIVE` in `src/lib/plan.ts`). **Test switches on a link:** `?pay=1` (with `&v=a|b|c|0`, `&runup=0`), `?found=1`, `?promise=1`, `?depth=0|1`, `?look=<ids>` or `look=all`, `?ask=1`, `?apple=1` (the App Store version, below), `?first=a|b|c` (three first screens to choose from, `&from=<kind>` for somebody sent by a video), `?rank=1` (suggestions ranked by a method), `?shelf=1` (the ready-made apps without the AI). They all go through `LINK` in `src/config.ts`, which is empty in the iPhone app (Apple 2.3.1 and 2.5.19: nothing hidden or dormant).
+
+## The App Store version (since 0.86.0, 22 December 2026)
+
+- **One switch:** `STORE` in `src/config.ts`. Always on in the iPhone app; on the web link only with `?apple=1`. Everything a person would see differently for Apple goes behind it, so testers see no change until Julian says. `NATIVE` is only for what a phone alone can do. Nothing asks who is looking: no reviewer mode, ever.
+- **Not live yet:** making an app there needs the new server (`supabase/functions` on `main` is ahead of the live functions at `983c46e`) and its database files (`supabase/migrations/20261222_*`, in the order `docs/notes/server.md` gives, never `_5_`). Both wait for Julian's own yes in the build chat.
+- **What must be true first:** `tests/launch.md`, 64 rows. A row is ticked only when its proof passes on the joined code.
+- **How releases are made now:** work is joined on the branch `apple` in the build machine; `main` gets one squashed commit for each version (`git merge --squash`), then `git merge -s ours main` on `apple` ties the two together. Never push `w-rules` or `w-survive`: their history holds the private list of test wishes.
 
 ## Rules that hold everywhere
 

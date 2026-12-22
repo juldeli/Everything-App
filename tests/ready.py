@@ -373,6 +373,7 @@ class Phone:
         return [u for u in self.asked if 'supabase.co' in u]
 
     def shelf(self, wait=9000):
+        # 7 seconds in the tests where the answer is known at once: a busy machine has room, and the 8 seconds of waiting for it do not fit.
         self.page.wait_for_selector('.rd-row', timeout=wait)
 
     def tap(self, model):
@@ -565,7 +566,7 @@ def part_shows(browser):
     p.page.fill('.h-start .h-box', 'when is my next period')
     p.page.click('.h-send')
     p.page.click('.k-consent button:has-text("Not now")')
-    p.shelf(4000)
+    p.shelf(7000)
     s = p.page.evaluate(STATE)
     if s['ids'][:1] != ['periods'] or p.page.input_value('.rd-find input') != 'when is my next period': fault('Not now', f'shows {s} for their words')
     if [u for u in p.ours() if '/make' in u]: fault('Not now', 'their words were sent')
@@ -573,7 +574,7 @@ def part_shows(browser):
     p.tap('periods')
     p.opened('Not now', 'periods')
     p.page.go_back()
-    p.shelf(4000)
+    p.shelf(7000)
     # and the way back: the question again, then the journey, with the words they had
     p.page.fill('.rd-find input', 'a counter for my press-ups')
     p.make = 'lines'
@@ -605,7 +606,7 @@ def part_shows(browser):
             if p.page.locator('text=Or pick a ready-made app').count(): fault('the journey: down', 'the quiet button stays once it works')
         else:
             p.page.click('text=Or pick a ready-made app')
-            p.shelf(4000)
+            p.shelf(7000)
             if p.page.evaluate(STATE)['ids'][:1] != ['quit']: fault('the journey: ' + why, 'their words did not find the app')
             p.tap('quit')
             p.opened('the journey: ' + why, 'quit')
@@ -619,7 +620,7 @@ def part_shows(browser):
     p.page.wait_for_selector('.scr-foot >> text=Or pick a ready-made app', timeout=9000)
     if 'It lost the connection' not in p.page.inner_text('.k-empty'): fault('the journey: its last step', 'says ' + p.page.inner_text('.k-empty'))
     p.page.click('text=Or pick a ready-made app')
-    p.shelf(4000)
+    p.shelf(7000)
     p.done('the journey: its last step')
     say('shows: the journey cannot be started or finished (no network, off, full, at the limit, blocked, cut off half way): its own words and one quiet button')
 
@@ -645,9 +646,12 @@ def part_shows(browser):
     if (IOS / 'index.html').exists():
         p = Phone(browser, ios=True, address='', ping='on')
         p.page.click('button:has-text("Under 13")')
-        p.shelf(4000)
+        p.page.click('button:has-text("Yes, that is right")')
+        p.shelf(7000)
         n = len(p.asked)
-        if p.page.locator('.rd-row').count() != 31 or p.page.locator('[data-model="fasting"]').count(): fault('under 13', f'{p.page.locator(".rd-row").count()} apps, the fasting timer among them')
+        shown = p.page.evaluate("() => [...document.querySelectorAll('.rd-row')].map((r) => r.dataset.model)")
+        grown = [m for m in ('calories', 'weight', 'fasting', 'quit', 'pregnancy', 'brief') if m in shown]
+        if len(shown) != 26 or grown: fault('under 13', f'{len(shown)} apps, {grown or "none"} of the six left off among them')
         if 'at the moment' in p.page.inner_text('.rd-head'): fault('under 13', 'speaks of an AI they were never offered')
         p.page.fill('.rd-find input', 'intermittent fasting')
         p.page.wait_for_timeout(800)
@@ -657,15 +661,19 @@ def part_shows(browser):
         p.opened('under 13', 'chores')
         if p.asked[n:]: fault('under 13', f'something was sent: {p.asked[n:][:3]}')
         p.done('under 13')
-        # and an adult with no signal on the same build, with no ?shelf=1: it is on in the iPhone app
+        # and an adult with no signal on the same build, with no ?shelf=1: the first screen stays, and says why (row 7.3; the rest
+        # of that is in tests/first.py, "one"), and the shelf is one tap from it
         p = Phone(browser, ios=True, address='', ping='down')
         p.page.click('button:has-text("18 or over")')
-        p.shelf(9500)
+        p.page.click('button:has-text("Yes, that is right")')
+        p.page.wait_for_selector('.h-start .mg-line', timeout=9500)
+        p.page.click('.h-start .mg-ready')
+        p.shelf(7000)
         if p.page.locator('.rd-row').count() != 32: fault('iPhone, no signal', f'{p.page.locator(".rd-row").count()} apps')
         p.tap('golf')
         p.opened('iPhone, no signal', 'golf')
         p.done('iPhone, no signal')
-        say('shows: the iPhone build: under 13 (31 apps, no fasting timer, nothing sent) and no signal (32 apps)')
+        say('shows: the iPhone build: under 13 (26 apps, none of the six left off, nothing sent) and no signal (32 apps)')
     else:
         fault('under 13', f'not tried: no iPhone build in {IOS} (VITE_NATIVE=1 npx vite build --outDir dist-ios)')
 
@@ -679,9 +687,11 @@ def part_shows(browser):
     p.done('switched off')
     say('shows: one switched off for everyone is not on the shelf')
 
-    # The App Store version's switch on the web link (?apple=1) has the shelf with it.
+    # The App Store version's switch on the web link (?apple=1) has the shelf with it, one tap from its first screen.
     p = Phone(browser, ping='down', address='?i=test-link&apple=1')
-    p.shelf(5000)
+    p.page.wait_for_selector('.h-start .mg-line', timeout=5000)
+    p.page.click('.h-start .mg-ready')
+    p.shelf(7000)
     p.done('?apple=1')
 
     # 7. The library with no AI: its button leads here, and an app they have already is opened, not made again.
@@ -692,14 +702,14 @@ def part_shows(browser):
     first = p.page.url
     p.page.click('.hb-home')
     p.page.click('.h-foot button:has-text("Add an app")')
-    p.shelf(4000)
+    p.shelf(7000)
     if p.page.locator('.rd-mine').count() != 1: fault('the library', 'the app they have is not marked as theirs')
     p.tap('budget')
     p.opened('the library', 'budget')
     if len(p.store('tools')) != 1 or p.page.url.split('?')[0] != first.split('?')[0]: fault('the library', 'tapping an app they have made a second, empty one')
     p.page.click('.hb-home')
     p.page.click('.h-foot button:has-text("Add an app")')
-    p.shelf(4000)
+    p.shelf(7000)
     p.page.click('[aria-label="Your apps"]')
     p.page.wait_for_selector('.h-ban')
     p.done('the library')
@@ -826,11 +836,16 @@ def part_laws(browser):
 
 def part_off(browser):
     """Without the switch nothing is different: the older first screen, no shelf at its address, Make.tsx's own words."""
-    p = Phone(browser, ping='down', address='?i=test-link')
-    p.page.wait_for_selector('text=Make my first tool', timeout=6000)
+    p = Phone(browser, ping='off', address='?i=test-link')  # our server says no: the older first screen
+    p.page.wait_for_selector('text=Make my first tool', timeout=9000)
     p.page.evaluate("() => { location.hash = '#/ready'; }")
     p.page.wait_for_timeout(400)
     if p.page.locator('.rd').count(): fault('off', 'the shelf opens at its address')
+    p.done('off')
+    p = Phone(browser, ping='down', address='?i=test-link')  # nothing back is not a no (22 December 2026, ai.ts): the box stays
+    p.page.wait_for_selector('.h-start .h-box', timeout=9000)
+    p.page.wait_for_timeout(1200)
+    if not p.page.locator('.h-start .h-box').is_visible() or p.page.locator('.rd').count(): fault('off', 'with no answer from the server the first screen changed')
     p.done('off')
     p = Phone(browser, ping='on', make={'why': 'off'}, address='?i=test-link', seed={'ai-ok-2': True})
     p.page.fill('.h-start .h-box', 'stop vaping')

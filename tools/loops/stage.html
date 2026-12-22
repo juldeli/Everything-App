@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Stage for the first screen's films (tools/loops/record.py)</title>
+<!-- One phone screen, 390 by 844, with nothing round it: no phone, no clock, no island (the page that shows a film draws
+     those, so the same film can also fill a real phone). The top 54 points are left empty, in the app's own page colour,
+     for the clock. Everything drawn here is worked out from the time alone (stage.at), so a film can be stepped one frame
+     at a time and always comes out the same. The app in the frame is the real one, being used. -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; overflow: hidden; }
+  body { position: relative; width: 390px; height: 844px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body > * { position: absolute; }
+  #app { left: 0; top: 54px; width: 390px; height: 790px; border: 0; background: transparent; }
+  #top { left: 0; right: 0; top: 0; height: 54px; }
+  #sketch > i { position: absolute; display: block; }
+  #paper { inset: 0; background: #fff; }
+  #words { text-wrap: balance; left: 26px; right: 22px; top: 92px; font-size: 40px; line-height: 1.12; font-weight: 700; letter-spacing: -0.032em; color: #000; }
+  #words span { display: inline-block; white-space: pre; will-change: transform; }
+  #mic { left: 195px; top: 402px; width: 0; height: 0; }
+  #mic b { position: absolute; left: -39px; top: -39px; width: 78px; height: 78px; border-radius: 50%; background: #ff5a3c; }
+  #mic em { position: absolute; left: -39px; top: -39px; width: 78px; height: 78px; border-radius: 50%; background: #ff5a3c; opacity: 0.16; }
+  #mic i { position: absolute; width: 5px; border-radius: 3px; background: #fff; top: 0; }
+  #mic svg { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; }
+  #line { left: 0; top: 51px; height: 3px; width: 0; background: #ff5a3c; }
+  #cam { inset: 0; background: #0c0c0d; overflow: hidden; }
+  #cam img { position: absolute; left: 0; top: 54px; width: 390px; height: 470px; object-fit: cover; }
+  #cam s { position: absolute; width: 44px; height: 44px; border: 0 solid #fff; }
+  #cam u { position: absolute; left: 157px; top: 690px; width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; }
+  #cam u::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #fff; }
+  #flash { inset: 0; background: #fff; opacity: 0; }
+  #dot { left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(20, 20, 24, 0.3); border: 2.5px solid rgba(255, 255, 255, 0.95); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22); opacity: 0; }
+</style>
+</head>
+<body>
+<div id="top"></div>
+<iframe id="app"></iframe>
+<div id="sketch"></div>
+<div id="cam" style="display:none"><img alt=""><s style="left:34px;top:92px;border-width:4px 0 0 4px;border-top-left-radius:14px"></s><s style="right:34px;top:92px;border-width:4px 4px 0 0;border-top-right-radius:14px"></s><s style="left:34px;top:442px;border-width:0 0 4px 4px;border-bottom-left-radius:14px"></s><s style="right:34px;top:442px;border-width:0 4px 4px 0;border-bottom-right-radius:14px"></s><u></u></div>
+<div id="flash"></div>
+<div id="paper"></div>
+<div id="words"></div>
+<div id="mic"><em></em><b></b><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></div>
+<div id="line"></div>
+<div id="dot"></div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const out = (x) => 1 - Math.pow(1 - x, 3);
+  const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const mix = (a, b, p) => a.map((v, i) => Math.round(v + (b[i] - v) * p));
+  const app = $('#app');
+  const doc = () => app.contentDocument;
+  const win = () => app.contentWindow;
+
+  // The three beats, the same in every film: they say it, it gets made, they use it. first.tsx has the same numbers.
+  const T = { said: 1720, press: 1900, sent: 2060, made: 3650, end: 7600, out: 7850 };
+  let words = [];
+  let blocks = [];
+  let peek = false;
+  let fixed = false;
+  let rest = '#fff'; // the colour at the top before anything is scrolled
+  let last = 0; // how long a peek is
+  let dotAt = null; // { x, y, t } the finger: where, and when it presses
+  let cam = null;
+  let Z = 1; // how much larger than life the app is shown
+  const CORAL = [255, 90, 60];
+
+  const setWords = (text) => {
+    const w = text.split(' ');
+    $('#words').innerHTML = '';
+    words = w.map((x, i) => {
+      const s = document.createElement('span');
+      s.textContent = x + (i < w.length - 1 ? ' ' : '');
+      $('#words').appendChild(s);
+      return s;
+    });
+    if ($('#words').offsetHeight > 250) $('#words').style.fontSize = '36px';
+  };
+
+  /** The colour really showing at the very top of the app, for the empty strip above it: every see-through layer counted. */
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 1;
+  const px = cv.getContext('2d', { willReadFrequently: true });
+  const topColour = () => {
+    px.globalAlpha = 1;
+    px.fillStyle = '#fff';
+    px.fillRect(0, 0, 1, 1);
+    for (const e of doc().elementsFromPoint(170, 2).reverse()) {
+      if (win().SVGElement && e instanceof win().SVGElement) continue;
+      const cs = win().getComputedStyle(e);
+      const g = /gradient\(.*?((?:rgba?|color|oklab|oklch|hsla?)\([^)]*\)|#[0-9a-f]{3,8})/i.exec(cs.backgroundImage || '');
+      px.globalAlpha = parseFloat(cs.opacity) || 0;
+      for (const c of [cs.backgroundColor, g && g[1]]) {
+        if (!c) continue;
+        px.fillStyle = 'rgba(0,0,0,0)';
+        px.fillStyle = c;
+        px.fillRect(0, 0, 1, 1);
+      }
+    }
+    return `rgb(${[...px.getImageData(0, 0, 1, 1).data].slice(0, 3).join(', ')})`;
+  };
+
+  /** The colour of the app's own bar, once it has come in over a scrolled page. Cards sliding by underneath do not count. */
+  const barColour = () => {
+    for (const e of doc().elementsFromPoint(170, 6)) {
+      const bar = e.closest('.ui-nav');
+      if (!bar || parseFloat(win().getComputedStyle(bar).opacity) < 0.95) continue;
+      const bg = win().getComputedStyle(bar).backgroundColor;
+      if (!/rgba\(.*, 0\)|transparent/.test(bg)) return topColour();
+    }
+    return '';
+  };
+
+  /** The parts of the app's screen, top to bottom: what gets put together in front of them. */
+  const parts = () => {
+    const d = doc();
+    const scr = [...d.querySelectorAll('.ui-screen')].filter((s) => !s.hidden && s.offsetHeight > 0).pop() || d.body;
+    const found = [];
+    const walk = (el, deep) => {
+      for (const c of el.children) {
+        const cs = win().getComputedStyle(c);
+        const r = c.getBoundingClientRect();
+        if (cs.display === 'contents') { walk(c, deep); continue; }
+        if (r.height < 6 || r.width < 6 || cs.visibility === 'hidden' || cs.position === 'fixed' || r.top > 790 / Z || r.bottom < 4) continue;
+        const boxed = cs.boxShadow !== 'none' || (cs.backgroundColor && !/rgba\(.*, 0\)|transparent/.test(cs.backgroundColor) && parseFloat(cs.borderRadius) > 6);
+        if (r.height > 250 && deep < 4 && c.children.length && !boxed) walk(c, deep + 1);
+        else found.push({ el: c, r, round: Math.min(28, parseFloat(cs.borderRadius) || 12) });
+      }
+    };
+    walk(scr, 0);
+    return found.sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left).slice(0, 14);
+  };
+
+  /** Called once the app has settled: hides its parts, ready to be put together. */
+  const prep = (o) => {
+    peek = !!o.peek;
+    rest = o.top || topColour();
+    $('#top').style.background = document.body.style.background = rest;
+    if (peek) $('#paper').style.background = rest;
+    last = o.length || 0;
+    fixed = !!o.top;
+    if (o.css) {
+      const st = doc().createElement('style');
+      st.textContent = o.css;
+      doc().head.appendChild(st);
+    }
+    doc().documentElement.style.scrollBehavior = 'auto';
+    blocks = parts();
+    const dark = o.dark;
+    $('#sketch').innerHTML = '';
+    for (const b of blocks) {
+      b.el.style.transition = 'none';
+      b.el.style.opacity = '0';
+      const i = document.createElement('i');
+      const pad = b.r.width > 350 ? 16 : 0; // a full-width part is sketched inside the margins
+      // Solid, never see-through: two sketches that touch must not make a darker patch.
+      Object.assign(i.style, { left: b.r.left + pad + 'px', top: 54 + b.r.top + 'px', width: b.r.width - pad * 2 + 'px', height: Math.max(12, b.r.height - (pad ? 8 : 0)) + 'px', borderRadius: Math.max(10, b.round) + 'px', background: `color-mix(in srgb, ${$('#top').style.background} ${dark ? 88 : 92}%, ${dark ? '#ffffff' : '#1a2340'})`, opacity: 0 });
+      $('#sketch').appendChild(i);
+      b.i = i;
+    }
+    return { parts: blocks.length, top: $('#top').style.background };
+  };
+
+  const at = (t) => {
+    if (!fixed && (peek ? t > 900 : t > T.made)) $('#top').style.background = barColour() || rest; // follows the app's own bar once it shows
+    // Behind an open sheet the app goes dim, and on a phone the empty strip above it goes dim with it.
+    const veil = [...doc().querySelectorAll('.ui-backdrop')].reduce((a, e) => Math.max(a, parseFloat(win().getComputedStyle(e).opacity) || 0), 0);
+    $('#top').style.boxShadow = veil ? `inset 0 0 0 99px rgba(0, 0, 0, ${(0.32 * veil).toFixed(3)})` : 'none';
+    // Beat one: their words arrive as they are heard, the newest one still in coral.
+    const each = Math.min(190, 1480 / Math.max(1, words.length));
+    const gone = seg(t, T.sent, T.sent + 260);
+    $('#words').style.opacity = peek ? 0 : 1 - gone;
+    $('#words').style.transform = `translateY(${-30 * io(gone)}px)`;
+    words.forEach((s, i) => {
+      const a = 190 + i * each;
+      const p = seg(t, a, a + 200);
+      s.style.opacity = p;
+      s.style.transform = `translateY(${(1 - out(p)) * 12}px)`;
+      s.style.color = `rgb(${mix(CORAL, [0, 0, 0], seg(t, a + 90, a + 430)).join(',')})`;
+    });
+    // The microphone: bars that follow the voice, then an arrow, pressed.
+    const talking = t > 150 && t < T.said ? 1 : 0;
+    const loud = talking * (0.55 + 0.45 * Math.sin(t / 61) * Math.sin(t / 147 + 1));
+    const press = 1 - 0.13 * (seg(t, T.press, T.press + 80) - seg(t, T.press + 90, T.sent));
+    const micIn = out(seg(t, 0, 180));
+    const micOut = seg(t, T.sent, T.sent + 200);
+    $('#mic').style.opacity = peek ? 0 : micIn * (1 - micOut);
+    $('#mic').style.transform = `scale(${(0.86 + 0.14 * micIn) * press * (1 - 0.35 * io(micOut))})`;
+    $('#mic em').style.transform = `scale(${1 + 0.42 * Math.max(0, loud)})`;
+    const toArrow = seg(t, T.said - 40, T.said + 90);
+    [...document.querySelectorAll('#mic i')].forEach((b, i) => {
+      const h = 9 + (talking ? 26 * Math.abs(Math.sin(t / 88 + i * 1.7)) * (0.5 + 0.5 * Math.abs(Math.sin(t / 233 + i))) : 0);
+      Object.assign(b.style, { left: -24.5 + i * 11 + 'px', height: h + 'px', top: -h / 2 + 'px', opacity: 1 - toArrow });
+    });
+    $('#mic svg').style.opacity = toArrow;
+    $('#mic svg').style.transform = `translateY(${-46 * Math.pow(micOut, 2)}px)`;
+    // Beat two: a line runs across while the app is sketched, then filled in, part by part.
+    const run = io(seg(t, T.sent + 60, T.made - 130));
+    $('#line').style.width = peek ? 0 : 390 * run + 'px';
+    $('#line').style.opacity = 1 - seg(t, T.made - 110, T.made + 40);
+    const t0 = peek ? -260 : T.sent + 150;
+    const step = Math.min(95, 900 / Math.max(1, blocks.length));
+    blocks.forEach((b, k) => {
+      const a = t0 + k * step;
+      const p = peek ? 0 : seg(t, a, a + 220);
+      const c = peek ? 60 + k * 70 : t0 + 420 + k * step;
+      const q = seg(t, c, c + 340);
+      b.i.style.opacity = p * (1 - seg(t, c + 40, c + 260));
+      b.i.style.transform = `scale(${0.9 + 0.1 * out(p)}, ${0.8 + 0.2 * out(p)})`;
+      if (b.done) return;
+      if (q >= 1) {
+        b.done = true;
+        b.el.style.opacity = '';
+        b.el.style.transform = '';
+        b.el.style.transition = '';
+      } else {
+        b.el.style.opacity = String(out(q));
+        b.el.style.transform = q > 0 ? `translateY(${(1 - out(q)) * 14}px)` : '';
+      }
+    });
+    // The page itself: white paper while they talk, and again at the very end, ready for the next film.
+    $('#paper').style.opacity = peek ? (last ? seg(t, last - 240, last - 40) : 0) : t < T.end ? 1 - seg(t, T.sent + 40, T.sent + 260) : seg(t, T.end, T.out);
+    // The camera, for the one app that starts with a photo.
+    if (cam) {
+      const c = t - cam;
+      const up = out(seg(c, 0, 300));
+      const off = seg(c, 1010, 1180);
+      $('#cam').style.display = c < 0 || off >= 1 ? 'none' : 'block';
+      $('#cam').style.transform = `translateY(${(1 - up) * 100}%)`;
+      $('#cam').style.opacity = 1 - off;
+      $('#cam img').style.transform = `scale(${1.1 - 0.1 * out(seg(c, 200, 900))})`;
+      $('#cam u').style.transform = `scale(${1 - 0.14 * (seg(c, 780, 850) - seg(c, 880, 960))})`;
+      $('#flash').style.opacity = 0.96 * (seg(c, 860, 900) - seg(c, 930, 1120));
+    }
+    // The finger.
+    const d = $('#dot');
+    if (dotAt) {
+      const c = t - dotAt.t;
+      const show = seg(c, -230, -90) - seg(c, 110, 300);
+      const down = seg(c, -70, 0) - seg(c, 40, 170);
+      d.style.opacity = Math.max(0, show);
+      d.style.transform = `translate(${dotAt.x}px, ${dotAt.y}px) scale(${1.25 - 0.4 * down})`;
+    } else d.style.opacity = 0;
+  };
+
+  // Everything that moves by itself in the app (CSS and script animations) is held still and moved on by hand, so a frame
+  // that takes long to photograph is not a jump in the film.
+  const known = new WeakMap();
+  const step = (dt) => {
+    for (const d of [document, doc()]) {
+      if (!d) continue;
+      for (const a of d.getAnimations()) {
+        if (a.playState === 'finished' || a.playState === 'idle') continue;
+        if (!known.has(a)) {
+          known.set(a, 0);
+          a.pause();
+          a.currentTime = 0;
+          continue;
+        }
+        const now = known.get(a) + dt;
+        known.set(a, now);
+        const end = a.effect ? a.effect.getComputedTiming().endTime : 0;
+        if (typeof end === 'number' && isFinite(end) && now >= end) a.finish();
+        else a.currentTime = now;
+      }
+    }
+  };
+
+  const find = (sel, n) => {
+    const all = [...doc().querySelectorAll(sel)].filter((e) => e.getBoundingClientRect().height > 0);
+    return all[n || 0] || null;
+  };
+  window.stage = {
+    T,
+    words: setWords,
+    prep,
+    at,
+    step,
+    zoom: (z, high) => {
+      Z = z;
+      Object.assign(app.style, { width: 390 / z + 'px', height: high / z + 'px', transform: z === 1 ? 'none' : `scale(${z})`, transformOrigin: '0 0' });
+    },
+    cam: (t) => (cam = t),
+    photo: (src) => ($('#cam img').src = src),
+    /** The finger goes to a control and presses it at time t. */
+    aim: (sel, n, t, dy) => {
+      const e = find(sel, n);
+      if (!e) return false;
+      const r = e.getBoundingClientRect();
+      dotAt = { x: (r.left + r.width / 2) * Z, y: 54 + (r.top + r.height / 2 + (dy || 0)) * Z, t };
+      return true;
+    },
+    tap: (sel, n) => {
+      const e = find(sel, n);
+      if (!e) return false;
+      const o = { bubbles: true, cancelable: true, composed: true, pointerId: 1, isPrimary: true, button: 0 };
+      e.dispatchEvent(new (win().PointerEvent)('pointerdown', o));
+      e.dispatchEvent(new (win().PointerEvent)('pointerup', o));
+      e.click();
+      return true;
+    },
+    type: (sel, text) => {
+      const e = find(sel, 0);
+      if (!e) return false;
+      e.value = text;
+      e.dispatchEvent(new (win().Event)('input', { bubbles: true }));
+      return true;
+    },
+    slide: (sel, axis, to) => {
+      const e = find(sel, 0);
+      if (!e) return false;
+      e.style.scrollSnapType = 'none';
+      e.style.scrollBehavior = 'auto';
+      e[axis === 'x' ? 'scrollLeft' : 'scrollTop'] = to;
+      return true;
+    },
+    where: (sel, axis) => {
+      const e = find(sel, 0);
+      return e ? e[axis === 'x' ? 'scrollLeft' : 'scrollTop'] : 0;
+    },
+    run: (code) => win().eval(code),
+  };
+})();
+</script>
+</body>
+</html>

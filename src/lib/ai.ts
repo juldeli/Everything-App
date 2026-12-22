@@ -4,14 +4,16 @@
 // arrives the app behaves exactly as if there were no AI. Whatever comes back is cleaned by
 // cleanPlan() before anything is built from it.
 import { useSyncExternalStore } from 'react';
-import { AI_BUILDER, AI_URL } from '../config';
+import { AI_BUILDER, AI_URL, PUBLIC_CODE, STORE } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
-import { agreeToAi } from './consent';
+import { agreeToAi, aiAgreed } from './consent';
+import { shelfOn } from './match';
 import { read, write } from './store';
 import { getSettings, silent } from './track';
 import { uid } from './util';
+import { who } from './who';
 
 type Json = Record<string, unknown>;
 let allowed = false;
@@ -31,13 +33,20 @@ async function post(body: Json, ms: number): Promise<Json | null> {
   if (silent()) return { ok: false, why: 'age' };
   // Asking whether this link may use AI sends nothing of theirs. Anything else needs their yes first (see consent.ts).
   if (body.kind !== 'ping' && !(await agreeToAi())) return { ok: false, why: 'consent' };
+  // In the App Store version it goes without this phone's random name until they have said yes (22 December 2026, row 5.2 of
+  // tests/launch.md). It still goes, because the answer also says which apps are switched off for everyone.
+  const named = !STORE || aiAgreed();
   const ctl = new AbortController();
   const timer = window.setTimeout(() => ctl.abort(), ms);
   try {
     // Sent as plain text, so the browser does not ask the server's permission first: one trip, not two.
-    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() }), signal: ctl.signal });
+    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, ...who(named) }), signal: ctl.signal });
     const j: unknown = await r.json();
-    return j && typeof j === 'object' ? (j as Json) : null;
+    if (!j || typeof j !== 'object') return null;
+    // The code everyone shares is counted for each phone, so our server turns a phone with no name away. That is not a no: the
+    // first thing they make asks again, with the name.
+    if (!named && getSettings().invite === PUBLIC_CODE && (j as Json).ok === true) return { ...(j as Json), ai: true };
+    return j as Json;
   } catch {
     return null; // offline, blocked or too slow: the caller falls back to taps
   } finally {
@@ -45,24 +54,72 @@ async function post(body: Json, ms: number): Promise<Json | null> {
   }
 }
 
-/** Asked once at start-up: may this link use AI? In the iPhone app it waits for the age question (Age.tsx asks it then). */
+/** Asked at start-up: may this link use AI? In the iPhone app it waits for the age question (Age.tsx asks it then). */
 export function bootAi(): void {
   const code = getSettings().invite;
   if (!AI_BUILDER || !code || silent()) return;
   // Start from the last answer for this link, so the first screen does not show the old buttons for a second and then
   // change under the person's thumb. The server's answer, a moment later, settles it.
-  const last = read<{ code: string; ok: boolean } | null>('ai-last', null);
-  allowed = last && last.code === code ? last.ok : true;
+  allowed = lastSaid(code) ?? !noWord;
   heard.forEach((f) => f());
-  void post({ kind: 'ping' }, 8000).then((r) => {
-    allowed = !silent() && !!r && r.ok === true && r.ai === true;
-    if (r) write('ai-last', { code, ok: allowed });
-    // The apps switched off for everyone (lib/off.ts). The server leaves the list out when it could not read it: the last one
-    // stands then, so "not known" is never taken for "none".
-    if (r && r.blocked && typeof r.blocked === 'object') write('apps-off', r.blocked);
+  void askAgain();
+}
+const lastSaid = (code: string): boolean | null => {
+  const last = read<{ code: string; ok: boolean } | null>('ai-last', null);
+  return last && last.code === code ? last.ok : null;
+};
+// Why the AI cannot be used just now, for the line by the first screen's box (lib/making.ts, 22 December 2026): the server's own
+// word for it, 'network' with no signal, 'server' when it did not answer or did not say. '' while it can.
+let whyNot = '';
+export const aiWhy = (): string => whyNot;
+export const useAiWhy = (): string => useSyncExternalStore(hear, aiWhy);
+let asking: Promise<void> | null = null;
+/** Asks the server once more. Unlike bootAi it changes nothing until there is an answer, so no screen flickers while it waits. */
+export function askAgain(): Promise<void> {
+  const code = getSettings().invite;
+  if (!AI_BUILDER || !code || silent()) return Promise.resolve();
+  asking ||= post({ kind: 'ping' }, 8000).then((r) => {
+    asking = null;
+    // Nothing back is not a no (22 December 2026). One missed answer, in a lift or on a bad day for the server, used to take the
+    // box, the ideas and Customise away until the app was closed. A server that could not look it up has not said no either,
+    // whatever else is in its answer ("server": index.ts of the function `ai`).
+    if (!r || r.why === 'server' || (typeof r.ai !== 'boolean' && r.ok !== false)) {
+      whyNot = navigator.onLine === false ? 'network' : 'server';
+      unheard(code);
+    } else {
+      allowed = !silent() && r.ok === true && r.ai === true;
+      whyNot = allowed ? '' : typeof r.why === 'string' ? r.why : 'server';
+      write('ai-last', { code, ok: allowed });
+      // The apps switched off for everyone (lib/off.ts). The server leaves the list out when it could not read it: the last one
+      // stands then, so "not known" is never taken for "none".
+      if (r.blocked && typeof r.blocked === 'object') write('apps-off', r.blocked);
+    }
     heard.forEach((f) => f());
   });
+  return asking;
 }
+/** No answer: everything stays as the last one left it, and it is asked again when the signal is back or the app comes to the
+ *  front. A phone that has never had an answer keeps to the ready-made apps meanwhile, where there are any (screens/Ready.tsx);
+ *  where there is one first screen whatever the server says (lib/making.ts), that one says why. */
+function unheard(code: string): void {
+  if (lastSaid(code) === null && shelfOn() && allowed) {
+    noWord = true;
+    allowed = false;
+  }
+  if (watching) return;
+  watching = true;
+  const retry = (): void => {
+    if (document.hidden || !navigator.onLine) return;
+    watching = false;
+    window.removeEventListener('online', retry);
+    document.removeEventListener('visibilitychange', retry);
+    void askAgain();
+  };
+  window.addEventListener('online', retry);
+  document.addEventListener('visibilitychange', retry);
+}
+let watching = false;
+let noWord = false; // asked, and never yet answered
 export const aiOn = (): boolean => allowed;
 /** No AI on this device from now on (the iPhone app, for someone under 13). */
 export function blockAi(): void {
@@ -71,11 +128,9 @@ export function blockAi(): void {
 }
 // The answer comes a moment after the app opens, so a screen that offers AI is told when it arrives.
 const heard = new Set<() => void>();
+const hear = (f: () => void): (() => void) => (heard.add(f), () => void heard.delete(f));
 export function useAi(): boolean {
-  return useSyncExternalStore(
-    (f) => (heard.add(f), () => void heard.delete(f)),
-    aiOn,
-  );
+  return useSyncExternalStore(hear, aiOn);
 }
 
 /* ---------- when there is no AI to notice ----------

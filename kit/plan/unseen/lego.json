@@ -1,0 +1,23 @@
+{"name":"Brick Collection","short":"What you paid, what it's worth","idea":"Every set with what you paid and what it sells for, and the ones about to go.",
+"look":{"seed":"#c42a1c","second":"#1f5fa8","page":"#ffffff","card":"#f5f5f3","ink":"#17181a","band":"#f7c91d","bandink":"#1a1607","mood":"light","frame":"sheet","nav":"tabs","font":"archivo","weight":"bold","corners":"soft","density":"regular","heads":"big","rows":"lines","charts":"square","colors":{"Sealed":"#1f5fa8","Built":"#c42a1c","In parts":"#8a8a84"}},
+"art":{"brick":{"view":"200 130","at":"right","draw":["path M20 52 L100 88 V126 L20 90 z #a32115","path M100 88 L180 52 V90 L100 126 z #c42a1c","path M20 52 L100 16 L180 52 L100 88 z #dd4334","oval 70 44 15 7 #a32115","rect 55 34 30 10 #c42a1c","oval 70 34 15 7 #ee5a4b","oval 100 57 15 7 #a32115","rect 85 47 30 10 #c42a1c","oval 100 47 15 7 #ee5a4b","oval 100 31 15 7 #a32115","rect 85 21 30 10 #c42a1c","oval 100 21 15 7 #ee5a4b","oval 130 44 15 7 #a32115","rect 115 34 30 10 #c42a1c","oval 130 34 15 7 #ee5a4b"]}},
+"keep":{
+"sets":{"one":"set","icon":"wallet","import":"A spreadsheet of your sets","has":{"name":"Name: text","num1":"Set number: text? 'Like 10294'","theme":"Theme: pick? +","state":"State: pick Sealed | Built | In parts","paid":"What you paid: money 0..20000","now1":"What it sells for now: money? 0..50000","checked":"Price checked: date?","on":"Bought: date?","out":"Retires: date?","photo":"Photo: photo?","note":"Notes: note? 'Box condition, where it is kept'","gain":"= (now1 ?? paid) - paid"},"mark":"dot state","row":["{name}","{num1}{num1 ? ', ' : ''}{lower(state)}{now1 ? '' : ', no price yet'}","{now1 ?? paid|£}"],"under":"{num1}","page":[
+{"big":"{gain|+£}","label":"since you bought it","tone":"gain < 0 ? 'bad' : 'good'"},{"figures":[["{paid|£}","paid"],["{now1|£}","now"],["{pct(gain, paid)}","gain"]]},
+{"buttons":[{"edit":"me","with":{"checked":"=today"},"ask":true,"label":"New price"}]},{"figures":[["{state}","state"],["{on|date}","bought"],["{out|date}","retires"],["{checked|date}","price checked"]],"as":"rows"},{"say":[{"if":"note","words":"{note}","icon":"pen"}]}]},
+"wants":{"one":"set you want","many":"sets you want","has":{"name":"Name: text","num1":"Set number: text?","price":"Price: money?","out":"Retires: date?"},"row":["{name}","{num1}{out ? ', retires ' : ''}{out|in}","{price|£}"]}},
+"nums":{"worth":"sum(sets, now1 ?? paid)","cost":"sum(sets, paid)","soon":"out and out >= today and until(out) < 200"},
+"screens":[
+{"id":"all","title":"","tab":"Collection","icon":"list","art":"brick",
+"lead":[{"big":"{worth|£0}","label":"{plural(count(sets), 'set')}, worth","sub":"{abs(worth - cost)|£0} {worth >= cost ? 'more' : 'less'} than you paid","empty":"Add your first set"}],
+"add":{"add":"sets"},"blocks":[
+{"list":"sets","search":"Name or number","chips":["state"],"sort":"-(now1 ?? paid)","empty":"Name, what you paid, and what it sells for today."}]},
+{"id":"gain","title":"Winners","icon":"chart","blocks":[
+{"figures":[["{cost|£0}","paid"],["{worth|£0}","worth now"],["{pct(worth - cost, cost)}","up"]]},
+{"tops":"sets","by":"name","value":"gain","title":"Biggest gains","fmt":"+£0","first":8,"empty":"Add prices to see what has gone up."},
+{"tops":"sets","by":"state","value":"now1 ?? paid","title":"Sealed or built","fmt":"£0","as":"ring"},
+{"list":"sets[not now1 or not checked or ago(checked) > 90]","title":"Prices to check","quiet":true,"empty":"Every price is fresh."}]},
+{"id":"wish","title":"Wishlist","icon":"heart","add":{"add":"wants"},"blocks":[
+{"list":"wants","sort":"out","empty":"Sets you are watching."},
+{"list":"sets[soon]","title":"Yours that retire soon","sort":"out","quiet":true,"row":["{name}","{lower(state)}","{out|in}"],"empty":"None in the next six months."}]}],
+"foot":"Prices are the ones you type in. This app cannot look them up."}

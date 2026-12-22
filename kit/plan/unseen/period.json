@@ -1,0 +1,28 @@
+{"name":"Cycle","short":"Where you are, and what's next","idea":"Your cycle day, your next period and what each part of the month feels like.",
+"look":{"seed":"#0f6f78","second":"#b85c38","page":"#eef4f3","card":"#ffffff","ink":"#122a2c","mood":"light","frame":"page","nav":"float","align":"middle","font":"onest","weight":"regular","corners":"round","density":"airy","heads":"small","rows":"group","charts":"soft"},
+"set":{"usual1":"Usual cycle, in days: num 18..50 is 28","long1":"Usual period, in days: num 2..12 is 5"},
+"ask":{"title":"To start with","say":"Log the first day of your last period and this can count from there. Nothing leaves your phone.","rows":["usual1","long1",{"add":"bleeds","label":"Your last period","button":"Add a day"}],"button":"Start"},
+"keep":{
+"bleeds":{"one":"period day","icon":"drop","has":{"on":"Day: date","flow":"How heavy: pick Spotting | Light | Medium | Heavy is last","prev":"= on - 1"},"row":["{flow}","","{on}"],"mark":"icon drop"},
+"feels":{"one":"note","has":{"on":"Day: date","what":"How you feel: picks? Cramps | Headache | Sore breasts | Bloated | Spots | Tired | Hungry","mood":"Mood: pick? Good | Flat | Low | Irritable | Anxious","note":"Notes: note?"},"row":["{mood}{len(what) and mood ? ', ' : ''}{what}","{note}","{on}"]}},
+"nums":{
+"starts":"bleeds[flow != 'Spotting' and count(bleeds[flow != 'Spotting' and on = me.prev]) = 0]","last1":"last(starts).on",
+"cyc":"count(starts) > 1 ? clamp(round((last1 - first(starts).on) / (count(starts) - 1)), 18, 50) : usual1",
+"next1":"last1 + cyc","ovu":"next1 - 14","daynow":"last1 ? today - last1 + 1 : none","bleeding":"count(bleeds[day and flow != 'Spotting']) > 0",
+"phase":"bleeding ? 'Period' : today < ovu - 5 ? 'Before your fertile days' : today <= ovu + 1 ? 'Fertile days, about now' : 'After your fertile days'"},
+"screens":[
+{"id":"now","title":"","tab":"Today","icon":"home",
+"lead":[{"ring":"daynow / cyc","as":"ticks","in":"{daynow ? 'Day ' + daynow : 'Start'}","label":"{phase}","sub":"{until(next1) > 0 ? 'Period in about ' + until(next1) + ' days' : until(next1) = 0 ? 'Period due today' : 'Period ' + -until(next1) + ' days late'}"},
+{"buttons":[{"log":"bleeds","label":"Period today","icon":"drop","if":"not bleeding"},{"add":"feels","label":"How I feel","hot":"no"}]}],
+"blocks":[
+{"figures":[["{next1|day}","next period"],["{ovu - 5|day}","fertile from"],["{cyc}","days, your cycle"]]},
+{"say":[{"if":"count(starts) < 3","words":"Three periods in, these dates get much closer to yours","icon":"target"},{"words":"An estimate from your own dates. Never use it to avoid getting pregnant","icon":"bell"}],"show":2}]},
+{"id":"cal","title":"Calendar","icon":"calendar","add":{"add":"bleeds"},"blocks":[
+{"month":"count(bleeds[day]) ? 1 : last1 and shown >= next1 and shown < next1 + long1 ? 0.45 : last1 and shown >= ovu - 5 and shown <= ovu + 1 ? 0.2 : 0","as":"heat","goal":"1","of":"bleeds","ahead":true},
+{"say":[{"words":"Darkest: days you logged. Middle: when your period is due. Lightest: fertile days"}]},
+{"list":"bleeds","title":"Period days","group":"month","gsum":"{plural(count(these), 'day')}","first":12}]},
+{"id":"feel","title":"Patterns","icon":"chart","add":{"add":"feels"},"blocks":[
+{"tops":"feels[len(what)]","by":"what","title":"What comes up most","empty":"Log how you feel and what comes round each month shows here."},
+{"tops":"feels[mood]","by":"mood","title":"Moods","empty":"Moods show here."},
+{"list":"feels","title":"Every note","first":10}]}],
+"foot":"See your GP if your cycles are shorter than 21 days or longer than 35, if a period lasts more than 7 days, or if the pain stops you doing things."}

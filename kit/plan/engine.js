@@ -1,0 +1,836 @@
+// The plan engine (22 December 2026): draws and runs an app from a checked description (src/lib/planapp.ts puts it in the page
+// as data, in <script type="application/json" id="plan">). Everything here is ours and ships inside Everything; the
+// description only says what to keep, what adds up to what, which blocks to show and how it looks. Built on kit/v1.
+//
+// How it works: every block turns the saved things into words of HTML (all escaped here), a screen is drawn again after
+// every change, and only what is different is touched on the page (morph), so numbers, bars and drawings move to their new
+// place instead of the screen blinking. Taps go through one listener and a list of named actions.
+(async function () {
+  'use strict';
+  const C = PlanCore, UI = window.UI, doc = document, root = doc.documentElement, host = window.host || {};
+  const $ = (id) => doc.getElementById(id);
+  const esc = UI.esc, icon = (n, c) => UI.icon(n, c);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const P = JSON.parse($('plan').textContent);
+  P.setMap = {}; P.set.forEach((f) => { P.setMap[f.id] = f; });
+  for (const c in P.keep) { const K = P.keep[c]; K.map = {}; K.fields.forEach((f) => { K.map[f.id] = f; }); }
+  const L = P.look, KEY = 'plan';
+
+  /* ================================================================== what is saved */
+  let S = null;
+  try { S = await UI.store.get(KEY); } catch (e) { S = null; }
+  const fresh = !C.isObj(S);
+  const sound = (s) => { // whatever was saved, made safe to read: lists of things with an id each
+    const o = C.isObj(s) ? s : {}, out = { v: 1, born: C.isDay(o.born) ? o.born : C.ymd(new Date()), set: C.isObj(o.set) ? o.set : {}, e: {}, picks: C.isObj(o.picks) ? o.picks : {}, own: C.isObj(o.own) ? o.own : {}, asked: o.asked === true };
+    for (const c in P.keep) out.e[c] = (C.isObj(o.e) && Array.isArray(o.e[c]) ? o.e[c] : []).filter((x) => C.isObj(x) && typeof x.id === 'string');
+    for (const c in (C.isObj(o.e) ? o.e : {})) if (!out.e[c] && Array.isArray(o.e[c])) out.e[c] = o.e[c]; // kept for later: a part a change took out may come back
+    return out;
+  };
+  S = sound(S);
+  const save = () => UI.store.set(KEY, S);
+  // Example content, for a design review only (as data-demo is for the hand-made apps). "@-2 07:15" is a moment two days ago.
+  if (fresh && $('demo')) {
+    try {
+      const d = JSON.parse($('demo').textContent), base = C.ymd(new Date());
+      const at = (v) => { const m = typeof v === 'string' && /^@(-?\d+)(?: (\d\d):(\d\d))?$/.exec(v); if (!m) return v; const k = C.addDays(base, +m[1]); return m[2] ? C.dayDate(k).getTime() + (+m[2] * 60 + +m[3]) * 6e4 : k; };
+      Object.assign(S.set, d.set || {}); for (const k in S.set) S.set[k] = at(S.set[k]);
+      for (const c in d.e || {}) if (P.keep[c]) S.e[c] = d.e[c].map((x, i) => { const o = { id: x.id || c + i, t: Date.now() - (d.e[c].length - i) * 1000 }; for (const k in x) o[k] = Array.isArray(x[k]) ? x[k].map((y) => (C.isObj(y) ? y : at(y))) : at(x[k]); return o; });
+      S.asked = true; S.born = d.born ? at(d.born) : S.born; if (d.picks) S.picks = d.picks;
+    } catch (e) { /* no example */ }
+  }
+  if (fresh) save();
+
+  /* ================================================================== the numbers on the screen now */
+  const U = { day: null, week: 0, month: 0, chip: {}, find: {}, seg: {}, all: {}, stack: [] }; // where they are looking: never saved
+  let cx = new C.Cx(P, S);
+  const newCx = () => { cx = new C.Cx(P, S); cx.day = U.day && U.day !== cx.today ? U.day : cx.today; };
+  const V = (src, it, vars, day) => (src === undefined || src === null || src === '' ? null : typeof src === 'number' ? src : C.value(String(src), cx, it, vars, day));
+  const num = (src, it, vars, day) => C.num(V(src, it, vars, day));
+  const yes = (src, it, vars) => src === undefined || C.truthy(V(src, it, vars));
+  const html = (ps) => ps.map((p) => (p[1] ? '<small>' + esc(p[0].trim()) + '</small>' : esc(p[0]))).join('');
+  const pcs = (src, it, vars, day) => C.pieces(src, cx, it, vars, day);
+  const H = (src, it, vars, day) => html(pcs(src, it, vars, day));
+  const W = (src, it, vars, day) => esc(C.words(src, cx, it, vars, day));
+  const plain = (ps) => ps.map((p) => p[0]).join('').trim();
+  const say = (v, fmt, f) => plain(C.show(v, fmt, cx, f));
+  const sayOf = (src, v, fmt, f) => say(C.outOf(v, C.treeOf(String(src)).a, fmt, P), fmt, f); // a share of one, written with %, is shown out of a hundred
+  const cls = (...a) => a.filter(Boolean).join(' ');
+  const kindF = (src, c, vars) => { const k = C.kindFor(String(src), P, c, vars); return k && k.f; };
+
+  /* ================================================================== colours of their words */
+  const dark = root.hasAttribute('data-dark');
+  function hsl(h, s, l) { const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return '#' + [f(0), f(8), f(4)].map((x) => ('0' + x.toString(16)).slice(-2)).join(''); }
+  function hueOf(hex) { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex) || [0, '50', '70', 'c0'], r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255, x = Math.max(r, g, b), n = Math.min(r, g, b), d = x - n; if (!d) return [0, 0]; return [(x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60, d / (1 - Math.abs(x + n - 1) || 1)]; }
+  const seed = root.getAttribute('data-seed') || '#3a5bdc', base = hueOf(seed), vivid = Math.max(0.26, Math.min(0.46, base[1] || 0.4));
+  // A set of colours that belong together: the seed's own first, then others round the wheel at the same strength.
+  const WHEEL = [0, 200, 40, 150, 285, 95, 330, 235, 120, 20].map((o) => hsl((base[0] + o) % 360, vivid, dark ? 0.66 : 0.46));
+  const wordHue = new Map();
+  function hue(word, i) {
+    const w = String(word == null ? '' : word), k = w.toLowerCase(); if (P.colors[k]) return P.colors[k];
+    if (i === undefined) { if (!wordHue.has(k)) { let n = 0; for (const f of allPicks) { const j = f.opts.findIndex((o) => o.toLowerCase() === k); if (j >= 0) { n = j; wordHue.set(k, WHEEL[n % 10]); break; } } if (!wordHue.has(k)) { for (let q = 0; q < k.length; q++) n = (n * 31 + k.charCodeAt(q)) % 997; wordHue.set(k, WHEEL[n % 10]); } } return wordHue.get(k); }
+    return WHEEL[i % 10];
+  }
+  const allPicks = []; for (const c in P.keep) P.keep[c].fields.forEach((f) => { if (f.opts) allPicks.push(f); });
+  const hueFor = (x) => { // one colour for a thing: its own pick field's colour, else its place in the list
+    if (C.isThing(x) && P.keep[x.c]) { const i = S.e[x.c].findIndex((r) => r.id === x.id); return P.colors[C.titleOf(x, cx).toLowerCase()] || WHEEL[(i < 0 ? 0 : i) % 10]; }
+    return hue(C.isThing(x) ? C.titleOf(x, cx) : x);
+  };
+
+  /* ================================================================== changing only what is different */
+  const tpl = (s) => { const t = doc.createElement('template'); t.innerHTML = s; return t.content; };
+  function morph(real, was, now) { // was and now are the words of HTML before and after, as trees; real is what is on the page
+    if (was.nodeType !== now.nodeType || was.nodeName !== now.nodeName) { real.replaceWith(now.cloneNode(true)); return; }
+    if (now.nodeType === 3) { if (was.data !== now.data) real.data = now.data; return; }
+    if (now.nodeType === 1) {
+      for (const a of now.attributes) if (was.getAttribute(a.name) !== a.value) { real.setAttribute(a.name, a.value); if (a.name === 'value' && 'value' in real && doc.activeElement !== real) real.value = a.value; if (a.name === 'class' && real._cls) real.className += ' ' + real._cls; }
+      for (const a of Array.from(was.attributes)) if (!now.hasAttribute(a.name)) real.removeAttribute(a.name);
+    }
+    kids(real, was, now);
+  }
+  function kids(real, was, now) {
+    const a = Array.from(was.childNodes), b = Array.from(now.childNodes), r = Array.from(real.childNodes).filter((x) => !(x.classList && x.classList.contains('ui-seg-thumb')));
+    if (a.length === r.length) {
+      const key = (n) => (n.nodeType === 1 ? n.getAttribute('data-k') : null);
+      if (a.length === b.length && a.every((x, i) => key(x) === key(b[i]))) { a.forEach((x, i) => { if (!x.isEqualNode(b[i])) morph(r[i], x, b[i]); }); return; }
+      if (b.length && b.every(key)) { // a list of things: keep the ones that stay, bring in the new, let the rest go
+        const old = new Map(); a.forEach((x, i) => { if (key(x)) old.set(key(x), [r[i], x]); else r[i].remove(); });
+        b.forEach((n) => { const h = old.get(key(n)); if (h) { old.delete(key(n)); if (!h[1].isEqualNode(n)) { const at = h[0]; morph(at, h[1], n); } real.appendChild(h[0].isConnected ? h[0] : real.querySelector('[data-k="' + CSS.escape(key(n)) + '"]') || n.cloneNode(true)); } else { const c = n.cloneNode(true); c.classList.add('pl-new'); real.appendChild(c); } });
+        old.forEach((h) => h[0].remove()); return;
+      }
+    }
+    real.replaceChildren(...b.map((n) => n.cloneNode(true)));
+  }
+  function put(el, s) { if (!el || el._h === s) return false; const now = tpl(s); if (el._v) kids(el, el._v, now); else el.replaceChildren(now.cloneNode(true)); el._v = now; el._h = s; return true; }
+
+  /* ================================================================== taps */
+  const ACTS = new Map();
+  const on = (key, fn) => { ACTS.set(key, fn); return ' data-a="' + esc(key) + '"'; };
+  doc.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = ACTS.get(b.getAttribute('data-a')); if (f) { f(b, e); } });
+  // rows that swipe to delete are given their swipe the moment a finger lands on one
+  doc.addEventListener('pointerdown', (e) => { const w = e.target.closest && e.target.closest('.ui-swipe[data-del]'); if (w && !w._sw) { w._sw = 1; UI.swipeRow(w, () => { const p = w.getAttribute('data-del').split('/'); remove(p[0], p[1]); }); } }, true);
+  const note = (w) => UI.toast(w, { ms: 1400 + w.length * 40 }); // a word with nothing to undo is gone as soon as it has been read, so it never sits over the next button
+  const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* no buzz */ } };
+
+  /* ================================================================== changing what is saved, always with Undo */
+  function change(words, fn, quiet) {
+    const was = JSON.stringify(S); fn(); newCx(); save(); paint();
+    if (!quiet && words) UI.toast(words, { undo: () => { S = sound(JSON.parse(was)); newCx(); save(); paint(); } });
+    return was;
+  }
+  const rawOf = (f, v) => { // a worked-out value, the way it is saved
+    if (v === null || v === undefined || v === '') return null;
+    if (f.k === 'at' || f.k === 'start' || f.k === 'stop') return typeof v === 'number' ? (v > 1e5 ? Math.round(v * C.MIN) : null) : C.isDay(v) ? C.dayDate(v).getTime() + 432e5 : null;
+    if (f.k === 'date') return C.isDay(v) ? v : typeof v === 'number' && v > 1e5 ? C.ymd(new Date(v * C.MIN)) : null;
+    if (f.k === 'of') { if (C.isThing(v)) return v.id; const s = String(v).trim().toLowerCase(), h = cx.all(f.to).find((x) => x.id === v || C.titleOf(x, cx).toLowerCase() === s); return h ? h.id : null; }
+    if (f.k === 'yes') return C.truthy(v);
+    if (f.k === 'num' || f.k === 'money' || f.k === 'mins' || f.k === 'rate' || f.k === 'time') { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : null; }
+    if (f.k === 'lines' || f.k === 'picks') return Array.isArray(v) ? v.map(String) : String(v).split(/\s*[;\n]\s*/).filter(Boolean);
+    if (f.k === 'many') return Array.isArray(v) ? v.map((x) => ({ id: x.id, n: x.n || 1 })) : null;
+    return C.isThing(v) ? C.titleOf(v, cx) : String(v);
+  };
+  const given = (c, w, it) => { const o = {}; for (const k in w || {}) { const f = P.keep[c].map[k]; if (!f) continue; const v = w[k]; o[k] = rawOf(f, typeof v === 'string' && v[0] === '=' ? V(v.slice(1), it) : v); } return o; };
+  const lastRaw = (c) => { const l = S.e[c]; return l.length ? l[l.length - 1] : null; };
+  function blank(c, preset, it) { // a new thing with what can be known already: now, today, the usual answer, or the last one
+    const K = P.keep[c], o = Object.assign({}, preset), prev = lastRaw(c), day = cx.day;
+    K.fields.forEach((f) => {
+      if (o[f.id] !== undefined && o[f.id] !== null) return;
+      if (f.is !== undefined) { if (f.is === 'last') { if (prev && prev[f.id] !== undefined) o[f.id] = prev[f.id]; } else if (f.is === 'now' && f.k === 'time') { const d = new Date(); o[f.id] = d.getHours() * 60 + d.getMinutes(); } else if (/^= ?/.test(f.is)) o[f.id] = rawOf(f, C.value(f.is.replace(/^= ?/, ''), cx, it)); else if (f.is === 'today') o[f.id] = cx.today; else o[f.id] = rawOf(f, /^(num|money|mins|rate|time)$/.test(f.k) ? parseFloat(f.is) : f.is); }
+      else if (f.k === 'at' && !f.opt) o[f.id] = day === cx.today ? Date.now() : C.dayDate(day).getTime() + 432e5;
+      else if (f.k === 'date' && f.id === K.day && !f.opt && !K.ahead) o[f.id] = day;
+    });
+    return o;
+  }
+  const lacking = (c, o) => P.keep[c].fields.filter((f) => !f.opt && !/^(calc|at|start|stop|yes|note|photo|lines|picks|many)$/.test(f.k) && (o[f.id] === undefined || o[f.id] === null || o[f.id] === '') && (!f.when || C.truthy(C.value(f.when, cx, new C.Thing(c, '_', o)))));
+  function add(c, o, words, then) { // written down at once, or, when something still has to be said, asked for first
+    if (lacking(c, o).length) return form(c, null, o, then);
+    const r = Object.assign({ id: uid(), t: Date.now() }, o); buzz();
+    change(words || C.capital(P.keep[c].one) + ' added', () => { S.e[c].push(r); });
+    cheer(); if (then) then(r); return r;
+  }
+  function remove(c, id) { const r = S.e[c].find((x) => x.id === id); if (!r) return; change(C.capital(P.keep[c].one) + ' deleted', () => { S.e[c] = S.e[c].filter((x) => x.id !== id); }); }
+  function patch(c, id, o, words, quiet) { const r = S.e[c].find((x) => x.id === id); if (!r) return; change(words, () => { Object.assign(r, o); r.u = Date.now(); }, quiet); }
+
+  /* ================================================================== what a button can do */
+  // act: {log|add|start|stop|edit|go|import|gather|calm|timer|set|show|share: …, with, label, icon, hint, if, toast}
+  function run(a, it) {
+    if (!a) return;
+    if (a.log) { const o = given(a.log, a.with, it); return add(a.log, blank(a.log, o, it), a.toast ? C.words(a.toast, cx, it) : a.label ? C.words(a.label, cx, it) : ''); }
+    if (a.add) return P.keep[a.add].from && !a.with ? choose(a.add, it) : form(a.add, null, blank(a.add, given(a.add, a.with, it), it));
+    if (a.start) {
+      const c = a.start, K = P.keep[c], st = K.fields.find((f) => f.k === 'start').id, open = C.openOne(c, cx), o = blank(c, given(c, a.with, it), it); o[st] = Date.now(); buzz();
+      return change(a.toast ? C.words(a.toast, cx, it) : C.capital(K.one) + ' started', () => { if (open) finish(open); S.e[c].push(Object.assign({ id: uid(), t: Date.now() }, o)); });
+    }
+    if (a.stop) {
+      const c = a.stop, K = P.keep[c], open = C.openOne(c, cx); if (!open) return note('Nothing is running'); buzz();
+      const o = given(c, a.with, it); change('', () => { finish(open); Object.assign(open.r, o); }, true);
+      const ask = K.fields.some((f) => f.k !== 'calc' && f.k !== 'start' && f.k !== 'stop' && (open.r[f.id] === undefined || open.r[f.id] === null) && f.k !== 'photo' && (!f.when || C.truthy(C.value(f.when, cx, open))));
+      if (ask && a.ask !== false) return form(c, open.id, null, null, a.after || 'How was it?');
+      return note(a.toast ? C.words(a.toast, cx, it) : C.capital(K.one) + ' saved');
+    }
+    if (a.edit) { const x = V(a.edit, it); if (!C.isThing(x) || !P.keep[x.c]) return note(a.none || 'Nothing to change yet'); if (a.with) { const o = given(x.c, a.with, x); if (a.ask) return form(x.c, x.id, o); return patch(x.c, x.id, o, a.toast ? C.words(a.toast, cx, x) : 'Saved'); } return form(x.c, x.id); }
+    if (a.go) return open(a.go);
+    if (a.import) return bring(a.import);
+    if (a.gather) return gather(a.gather, it);
+    if (a.calm) return calm(a, it);
+    if (a.timer) return timer(a, it);
+    if (a.show) return telly(a.show);
+    if (a.set) return change(a.toast ? C.words(a.toast, cx, it) : 'Saved', () => { for (const k in a.set) { const f = P.setMap[k]; if (f) S.set[k] = rawOf(f, typeof a.set[k] === 'string' && a.set[k][0] === '=' ? V(a.set[k].slice(1), it) : a.set[k]); } });
+  }
+  function finish(x) { const K = P.keep[x.c]; x.r[K.fields.find((f) => f.k === 'stop').id] = Date.now(); }
+  const running = (c) => C.openOne(c, cx);
+
+  /* ================================================================== drawings made of shapes */
+  const NS = 'http://www.w3.org/2000/svg';
+  const PAINT = { accent: 'var(--accent)', ink: 'var(--ink)', quiet: 'var(--ink2)', page: 'var(--bg)', card: 'var(--surface)', soft: 'var(--accent-soft)', second: 'var(--second)', line: 'var(--line)', good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', white: '#fff', black: '#000', band: 'var(--band)', none: 'none' };
+  const nn = (v, it) => { const n = typeof v === 'number' ? v : v && v.f ? num(v.f, it) : 0; return n === null || n === undefined || !isFinite(n) ? 0 : Math.round(n * 100) / 100; };
+  const pathLen = new Map();
+  function along(d, n) { const k = d + n; if (pathLen.has(k)) return pathLen.get(k); const p = doc.createElementNS(NS, 'path'); p.setAttribute('d', d); let out = []; try { const len = p.getTotalLength(); for (let i = 0; i < n; i++) { const q = p.getPointAtLength(n > 1 ? (len * i) / (n - 1) : 0); out.push([Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10]); } } catch (e) { out = []; } pathLen.set(k, out); return out; }
+  function art(id, it, extra) {
+    const A = P.art[id]; if (!A) return '';
+    let defs = '', out = '';
+    const col = (p, at) => at + '="' + (p[0][0] === '#' ? p[0] : PAINT[p[0]]) + '"' + (p[1] < 1 ? ' ' + at + '-opacity="' + p[1] + '"' : '');
+    A.shapes.forEach((s, i) => {
+      const a = s.a, n = s.n.map((v) => nn(v, it));
+      const geo = s.k === 'rect' ? '<rect x="' + n[0] + '" y="' + n[1] + '" width="' + Math.max(0, n[2]) + '" height="' + Math.max(0, n[3]) + '"' + (s.r ? ' rx="' + nn(s.r, it) + '"' : '') : s.k === 'circle' ? '<circle cx="' + n[0] + '" cy="' + n[1] + '" r="' + Math.max(0, n[2]) + '"' : s.k === 'oval' ? '<ellipse cx="' + n[0] + '" cy="' + n[1] + '" rx="' + Math.max(0, n[2]) + '" ry="' + Math.max(0, n[3]) + '"' : s.k === 'line' ? '<line x1="' + n[0] + '" y1="' + n[1] + '" x2="' + n[2] + '" y2="' + n[3] + '"' : s.k === 'path' ? '<path d="' + s.d + '"' : '';
+      if (s.clip) { defs += '<clipPath id="pc-' + id + '-' + s.name + '">' + geo + '/></clipPath>'; return; }
+      if (a.show !== undefined && !(a.show && a.show.f ? C.truthy(V(a.show.f, it)) : a.show)) return;
+      const st = (a.stroke ? ' ' + col(a.stroke, 'stroke') + ' stroke-width="' + nn(a.sw, it) + '" stroke-linecap="round" stroke-linejoin="round"' : '') + (a.op !== undefined ? ' opacity="' + nn(a.op, it) + '"' : '');
+      const life = a.life ? ' class="ui-' + a.life + '"' : '';
+      let g = '';
+      if (s.k === 'beads') { const pts = along(s.d, Math.max(1, Math.min(120, Math.round(n[0])))), lit = a.lit === undefined ? 1 : nn(a.lit, it), off = a.off || ['line', 1]; g = pts.map((q, j) => { const l = (j + 0.999) / pts.length <= lit + 0.001; return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + n[1] + '" ' + col(l ? s.fill : off, 'fill') + (l && a.life ? ' class="ui-' + a.life + '" style="animation-delay:-' + ((j * 7) % 40) / 10 + 's"' : '') + '/>'; }).join(''); g = '<g' + st + '>' + g + '</g>'; }
+      else if (s.k === 'text') g = '<text x="' + n[0] + '" y="' + n[1] + '" font-size="' + nn(s.size, it) + '"' + (a.anchor ? ' text-anchor="' + a.anchor + '"' : '') + (a.bold ? ' font-weight="700"' : '') + ' ' + col(s.fill, 'fill') + st + life + '>' + W(s.words, it) + '</text>';
+      else g = geo + ' ' + col(s.fill, 'fill') + st + life + '/>';
+      const t = []; if (a.move) t.push('translate(' + nn(a.move[0], it) + 'px,' + nn(a.move[1], it) + 'px)'); if (a.turn) t.push('translate(' + nn(a.turn[1], it) + 'px,' + nn(a.turn[2], it) + 'px) rotate(' + nn(a.turn[0], it) + 'deg) translate(' + -nn(a.turn[1], it) + 'px,' + -nn(a.turn[2], it) + 'px)'); if (a.grow) t.push('translate(' + nn(a.grow[1], it) + 'px,' + nn(a.grow[2], it) + 'px) scale(' + Math.max(0, nn(a.grow[0], it)) + ') translate(' + -nn(a.grow[1], it) + 'px,' + -nn(a.grow[2], it) + 'px)');
+      if (t.length) g = '<g class="pl-mv" style="transform:' + t.join(' ') + '">' + g + '</g>';
+      if (a.clip) g = '<g clip-path="url(#pc-' + id + '-' + a.clip + ')">' + g + '</g>';
+      out += g;
+    });
+    return '<svg class="pl-art' + (extra ? ' ' + extra : '') + '" viewBox="0 0 ' + A.w + ' ' + A.h + '" preserveAspectRatio="' + (A.at === 'behind' ? 'xMidYMid slice' : 'xMidYMid meet') + '" aria-hidden="true" data-art>' + (defs ? '<defs>' + defs + '</defs>' : '') + out + '</svg>';
+  }
+
+  /* ================================================================== the blocks */
+  const B = {};
+  const lab = (b, it) => (b.label ? '<p class="pl-lab">' + W(b.label, it) + '</p>' : '');
+  const sub = (b, it) => { const s = b.sub ? W(b.sub, it) : ''; return s ? '<p class="pl-sub">' + s + '</p>' : ''; };
+  const sizeOf = (n) => (n <= 5 ? '' : n <= 8 ? ' l2' : n <= 12 ? ' l3' : n <= 20 ? ' l4' : ' l5');
+  const tone = (b, it) => { if (!b.tone) return ''; const t = V(b.tone, it); return typeof t === 'string' && /^(good|warn|bad|quiet)$/.test(t) ? ' t-' + t : ''; };
+  const bar = (f, t) => { const v = Math.max(0, Math.min(1, f || 0)); return '<div class="pl-meter' + (t || '') + (f > 1.0001 ? ' over' : '') + '"><i style="width:' + (v * 100).toFixed(1) + '%"></i></div>'; };
+  function button(a, key, it, extra) {
+    if (a.if !== undefined && !yes(a.if, it)) return '';
+    const l = a.label ? W(a.label, it) : 'Go', h = a.hint ? W(a.hint, it) : '', hot = a.hot === undefined ? '' : yes(a.hot, it) ? ' is-hot' : ' is-cool';
+    return '<button type="button" class="' + cls('pl-btn', extra, hot.trim()) + '"' + on(key, () => run(a, it)) + '>' + (a.icon ? icon(a.icon) : '') + '<span class="pl-btl">' + l + '</span>' + (h ? '<small>' + h + '</small>' : '') + '</button>';
+  }
+
+  B.big = (b, k, it) => {
+    const p = pcs(b.big, it), w = plain(p);
+    if (!w || w === '\u2013') return lab(b, it) && b.empty ? '<p class="pl-none">' + W(b.empty, it) + '</p>' : '<p class="pl-none">' + W(b.empty || 'Nothing here yet', it) + '</p>';
+    const words = !/\d/.test(w) || (w.length > 14 && /[a-z]{4}/i.test(w)); // "Beat 40 seconds standing" is a sentence with a number in it, and may take two lines
+    return '<div class="pl-big' + tone(b, it) + '">' + lab(b, it) + '<p class="pl-num' + sizeOf(w.length) + (words ? ' is-words' : '') + '"' + (words ? '' : ' data-roll') + '>' + html(p) + '</p>' + sub(b, it) + (b.meter !== undefined ? bar(num(b.meter, it), tone(b, it)) : '') + '</div>';
+  };
+  B.ring = (b, k, it) => {
+    const f = Math.max(0, num(b.ring, it) || 0), v = Math.min(1, f), as = b.as || 'ring', p = pcs(b.in || '', it), w = plain(p); let g = '';
+    const R = 88, sw = as === 'ticks' ? 0 : 15, arcs = as === 'arc' ? 0.75 : 1, len = 2 * Math.PI * R;
+    if (as === 'ticks') for (let i = 0; i < 48; i++) { const a = (i / 48) * 2 * Math.PI - Math.PI / 2, x = Math.cos(a), y = Math.sin(a); g += '<line x1="' + (100 + x * 78).toFixed(1) + '" y1="' + (100 + y * 78).toFixed(1) + '" x2="' + (100 + x * 94).toFixed(1) + '" y2="' + (100 + y * 94).toFixed(1) + '" class="' + ((i + 0.5) / 48 <= v ? 'on' : '') + '"/>'; }
+    else g = '<circle class="t" cx="100" cy="100" r="' + R + '" stroke-width="' + sw + '" stroke-dasharray="' + (len * arcs).toFixed(1) + ' ' + len.toFixed(1) + '"/><circle class="b" cx="100" cy="100" r="' + R + '" stroke-width="' + sw + '" stroke-dasharray="' + (v < 0.004 ? 0 : len * arcs * v).toFixed(1) + ' ' + len.toFixed(1) + '"' + (v < 0.004 ? ' style="opacity:0"' : '') + '/>';
+    return '<div class="pl-ringw' + tone(b, it) + (f > 1.0001 && b.over ? ' over' : '') + '"><div class="pl-ring as-' + as + '"><svg viewBox="0 0 200 200" aria-hidden="true">' + g + '</svg><div class="pl-ringin"><p class="pl-num' + sizeOf(w.length + 2) + '" data-roll>' + html(p) + '</p>' + lab(b, it) + '</div></div>' + sub(b, it) + '</div>';
+  };
+  // A count shown as things: tally marks, dots, squares.
+  B.marks = (b, k, it) => {
+    const n = Math.max(0, Math.round(num(b.marks, it) || 0)), of = Math.max(0, Math.round(num(b.of, it) || 0)), as = b.as || 'dots', all = Math.min(60, Math.max(n, of)); let g = '';
+    if (as === 'tally') {
+      const groups = Math.ceil(all / 5) || 1, per = groups > 3 ? 4 : 3, rows = Math.ceil(groups / per), H1 = 84;
+      for (let i = 0; i < all; i++) { const q = Math.floor(i / 5), j = i % 5, x = (q % per) * 108 + 10, y = Math.floor(q / per) * (H1 + 24) + 6, c = i < n ? (of && i >= of ? 'over' : 'on') : ''; const wob = [0, 2, -1, 1][j] || 0; g += j < 4 ? '<path class="' + c + '" d="M' + (x + j * 20 + 4) + ' ' + (y + wob + 2) + ' l' + (wob - 1) + ' ' + (H1 - 6) + '"/>' : '<path class="' + c + '" d="M' + (x - 8) + ' ' + (y + H1 - 14) + ' L' + (x + 78) + ' ' + (y + 12) + '"/>'; }
+      return '<div class="pl-marks as-tally' + tone(b, it) + '">' + lab(b, it) + '<svg viewBox="0 0 ' + (Math.min(groups, per) * 108 - 6) + ' ' + (rows * (H1 + 24) - 10) + '" style="max-width:' + Math.min(groups, per) * 104 + 'px" aria-hidden="true" data-art>' + g + '</svg>' + sub(b, it) + '</div>';
+    }
+    for (let i = 0; i < all; i++) g += '<i class="' + (i < n ? (of && i >= of ? 'over' : 'on') : '') + '"></i>';
+    return '<div class="pl-marks as-' + as + tone(b, it) + '">' + lab(b, it) + '<div class="pl-mk' + (all > 20 ? ' many' : '') + '">' + g + '</div>' + sub(b, it) + '</div>';
+  };
+  B.figures = (b, k, it) => {
+    const cell = b.figures.map((f) => { const p = pcs(f[0], it), w = plain(p) || '\u2013'; return [w, '<div class="pl-fig"><b data-roll>' + (p.length ? html(p) : '\u2013') + '</b><span>' + W(f[1], it) + '</span></div>']; });
+    const long = Math.max(...cell.map((c) => c[0].length)), wide = Math.max(...b.figures.map((f) => C.words(f[1], cx, it).length)) > ([0, 40, 24, 15, 11, 8][b.figures.length] || 8); // a label too long for its place under the number: the figures stand as lines instead
+    return '<div class="pl-figs n' + b.figures.length + (b.as || wide ? ' as-' + (b.as || 'rows') : '') + (long > (b.figures.length > 3 ? 5 : 7) ? ' is-long' : '') + (cell.reduce((t, c) => t + c[0].length, 0) > 24 ? ' is-xlong' : '') + '">' + cell.map((c) => c[1]).join('') + '</div>';
+  };
+  B.meter = (b, k, it) => {
+    const f = num(b.meter, it), l = b.left ? W(b.left, it) : '', r = b.right ? W(b.right, it) : '';
+    return '<div class="pl-mt' + tone(b, it) + '">' + lab(b, it) + bar(f, tone(b, it)) + (l || r ? '<div class="pl-mtx"><span>' + l + '</span><span>' + r + '</span></div>' : '') + '</div>';
+  };
+  // What matters now: the first lines whose test holds.
+  B.say = (b, k, it) => {
+    const l = b.say.filter((s) => s.if === undefined || yes(s.if, it)).map((s) => [s, W(s.words, it)]).filter((s) => s[1]).slice(0, b.show || 1);
+    return l.map(([s, w], i) => '<div class="pl-say' + (s.tone ? ' t-' + s.tone : '') + (s.do ? ' has-do' : '') + '">' + (s.icon ? '<span class="pl-sayi">' + icon(s.icon) + '</span>' : '') + '<p>' + w + '</p>' + (s.do ? '<button type="button" class="pl-saydo"' + on(k + '.' + i, () => run(s.do, it)) + '>' + W(s.do.label || 'Do it', it) + '</button>' : '') + '</div>').join('');
+  };
+  B.tip = (b) => { const l = cx.all(b.tip); if (!l.length) return ''; const c = P.lists[b.tip].cols, x = l[(C.dayNum(cx.today) + (U.seg[b.tip] || 0)) % l.length]; return '<div class="pl-tip"><p><b>' + esc(x.r[c[0]]) + '</b>' + (c[1] && x.r[c[1]] ? '<span>' + esc(x.r[c[1]]) + '</span>' : '') + '</p><button type="button" class="pl-more"' + on('tip.' + b.tip, () => { U.seg[b.tip] = (U.seg[b.tip] || 0) + 1; paint(); }) + '>Another</button></div>'; };
+  B.art = (b, k, it) => '<div class="pl-artb" data-bleed>' + art(b.art, it) + '</div>';
+  B.buttons = (b, k, it) => { const as = b.as || 'row', h = b.buttons.map((a, i) => button(a, k + '.' + i, it, as === 'round' ? 'rnd' : as === 'big' ? 'big' : '')).filter(Boolean); const many = as === 'row' && h.length > 1 && b.buttons.some((a) => (a.if === undefined || yes(a.if, it)) && C.words(a.label || '', cx, it).length > (h.length > 2 ? 7 : 13) - (a.icon ? 2 : 0)); return h.length ? '<div class="pl-btns as-' + as + ' n' + h.length + (many ? ' is-long' : '') + '">' + h.join('') + '</div>' : ''; };
+  B.links = (b) => '<div class="pl-links">' + b.links.map((id) => { const s = P.screens.find((x) => x.id === id); return s ? '<button type="button" class="pl-link"' + on('go.' + id, () => open(id)) + '>' + icon(s.icon) + '<span><b>' + W(s.title) + '</b>' + (s.under ? '<small>' + W(s.under) + '</small>' : '') + '</span>' + icon('forward', 'ui-chev') + '</button>' : ''; }).join('') + '</div>';
+  // One tap writes one down: a button for each answer of a field, with how many there have been that day.
+  B.taps = (b, k, it) => {
+    const c = b.taps, f = P.keep[c].map[b.by], opts = f ? f.opts : [''];
+    return '<div class="pl-taps n' + opts.length + '">' + opts.map((o, i) => {
+      const l = f ? cx.byDay(c).get(cx.day) || [] : cx.byDay(c).get(cx.day) || [], n = l.filter((x) => !f || C.same(x.r[f.id], o, cx)).length;
+      return '<button type="button" class="pl-tap" style="--h:' + hue(o || P.keep[c].one, f ? undefined : 0) + '"' + on(k + '.' + i, () => { const w = given(c, b.with, it); if (f) w[f.id] = o; add(c, blank(c, w, it), (o || C.capital(P.keep[c].one)) + ' added'); }) + ' aria-label="Add ' + esc(o || P.keep[c].one) + '"><b data-roll>' + n + '</b><span>' + esc(o || C.capital(P.keep[c].many)) + '</span>' + icon('add') + '</button>';
+    }).join('') + '</div>';
+  };
+
+  /* ---------- time: a week, a month, a chart, the hours, a day as a line */
+  const pickDay = (d) => { U.day = d === cx.today || d === U.day ? null : d; newCx(); paint(); };
+  B.week = (b, k, it) => {
+    const as = b.as || 'rings', mon = C.weekOf(C.addDays(cx.today, (U.week || 0) * 7)), end = b.end === 'today' && !U.week, from = end ? C.addDays(cx.today, -6) : mon; let max = 0; const vals = [];
+    for (let i = 0; i < 7; i++) { const d = C.addDays(from, i), v = d > cx.today && !b.ahead ? null : num(b.week, it, null, d); vals.push([d, v]); if (v !== null && v > max) max = v; }
+    const goal = b.goal !== undefined ? num(b.goal, it) : as === 'bars' ? max : 1;
+    return '<div class="pl-week as-' + as + '" data-swipe="week">' + vals.map(([d, v], i) => {
+      const f = v === null ? null : goal ? v / goal : 0, c = 2 * Math.PI * 17, dd = C.dayDate(d), fut = d > cx.today, sel = d === cx.day, ok = f !== null && f >= 0.999 && (b.limit ? f <= 1.0001 : true), nil = f === null || (as !== 'dots' && !f);
+      const w = 'SMTWTFS'[dd.getDay()], nm = dd.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+      const inner = as === 'rings' ? '<span class="ui-wring"><svg viewBox="0 0 38 38"><circle class="t" cx="19" cy="19" r="17"/><circle class="b" cx="19" cy="19" r="17" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - Math.max(0, Math.min(1, f || 0)))).toFixed(1) + '"' + (f ? '' : ' style="opacity:0"') + '/></svg><i>' + dd.getDate() + '</i></span>'
+        : as === 'bars' ? '<span class="pl-wbar"><em style="height:' + (nil ? 0 : Math.max(6, Math.min(100, (v / (Math.max(max, goal) || 1)) * 100))).toFixed(0) + '%"></em></span><i>' + dd.getDate() + '</i>'
+        : '<span class="pl-wdot' + (f === null || fut || d < S.born ? '' : b.limit ? (f > 1.0001 ? ' hi' : ' ok') : ok ? ' ok' : f > 0 ? ' some' : ' no') + '"><i>' + dd.getDate() + '</i></span>';
+      return '<button type="button" class="ui-wday pl-wd' + (sel ? ' sel' : '') + (d === cx.today ? ' today' : '') + (fut ? ' fut' : '') + (f === null ? ' none' : '') + '"' + (fut && !b.ahead ? ' disabled' : '') + ' aria-label="' + nm + '"' + on(k + '.' + i, () => pickDay(d)) + '><b>' + w + '</b>' + inner + '</button>';
+    }).join('') + '</div>';
+  };
+  const short = (v) => { const a = Math.abs(v), s = v < 0 ? '\u2212' : ''; return s + (a >= 1e4 ? Math.round(a / 1e3) + 'k' : a >= 1e3 ? (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(a))); };
+  const lookMonth = (n) => { U.month += n; const d = C.dayDate(cx.today); U.day = U.month ? C.ymd(new Date(d.getFullYear(), d.getMonth() + U.month + 1, 0)) : null; newCx(); paint(); };
+  const lookWeek = (n) => { U.week += n; U.day = U.week ? C.addDays(C.weekOf(cx.today), U.week * 7 + 6) : null; newCx(); paint(); };
+  const moDate = () => { const d = C.dayDate(cx.today); return new Date(d.getFullYear(), d.getMonth() + (U.month || 0), 1); };
+  const mover = (k, words, back, forward) => '<div class="pl-mover"><button type="button" class="ui-iconbtn bare" aria-label="Before"' + on(k + '.<', () => back()) + '>' + icon('back') + '</button><b>' + words + '</b><button type="button" class="ui-iconbtn bare" aria-label="After"' + (forward ? on(k + '.>', () => forward()) : ' disabled') + '>' + icon('forward') + '</button></div>';
+  B.month = (b, k, it) => {
+    const m = moDate(), first = C.ymd(m), lead = (m.getDay() + 6) % 7, days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), as = b.as || 'dots', f = kindF(b.month, it && it.c), vals = []; let top = 0;
+    for (let i = 0; i < days; i++) { const d = C.addDays(first, i), v = d > cx.today && !b.ahead ? null : num(b.month, it, null, d); vals.push([d, v]); if (v !== null) top = Math.max(top, Math.abs(v)); }
+    const goal = b.goal !== undefined ? num(b.goal, it) : top, c = b.of && P.keep[b.of] ? b.of : null;
+    let cells = ''; for (let i = 0; i < lead; i++) cells += '<span class="pl-md is-off"></span>';
+    vals.forEach(([d, v]) => {
+      const has = v !== null && v !== 0, q = has && goal ? Math.min(1, Math.abs(v) / goal) : 0, side = as === 'money' ? (has ? (v > 0 ? ' up' : ' down') : '') : has ? ' on' : '', n = c ? (cx.byDay(c).get(d) || []).length : 0;
+      cells += '<button type="button" class="pl-md' + side + (d === cx.today ? ' today' : '') + (d > cx.today ? ' fut' : '') + '" style="--q:' + (0.16 + q * 0.6).toFixed(2) + '"' + on(k + '.' + d, () => daySheet(d, c)) + (d > cx.today && !b.ahead ? ' disabled' : '') + ' aria-label="' + C.dayWords(d, cx.today, true) + (has ? ', ' + esc(sayOf(b.month, v, b.fmt, f)) : '') + '"><i>' + C.dayDate(d).getDate() + '</i>' + (as === 'money' || as === 'number' ? '<b>' + (has ? esc(short(v)) : n ? '0' : '') + '</b>' : '') + '</button>';
+    });
+    if (as === 'money' || as === 'number') for (let i = lead + days; i % 7; i++) cells += '<span class="pl-md is-off"></span>';
+    const name = m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    return '<div class="pl-month as-' + as + '" data-swipe="month">' + mover(k, name, () => lookMonth(-1), U.month < (b.ahead ? 24 : 0) ? () => lookMonth(1) : null) + '<div class="pl-mw">' + 'MTWTFSS'.split('').map((x) => '<i>' + x + '</i>').join('') + '</div><div class="pl-mg">' + cells + '</div></div>';
+  };
+  // The stretches of time a chart is cut into: the last 7 days, 12 weeks, 6 months.
+  function stretches(over) {
+    const m = /^(\d+)\s*(day|week|month)?s?$/.exec(String(over || '7')) || [0, 7, 'day'], n = Math.max(2, Math.min(m[2] === 'month' ? 24 : m[2] === 'week' ? 26 : 92, +m[1])), out = [];
+    for (let i = n - 1; i >= 0; i--) {
+      if (m[2] === 'week') { const a = C.addDays(C.weekOf(cx.day), -7 * i), e = C.addDays(a, 6); out.push({ day: e > cx.today ? cx.today : e, from: a, to: e, label: C.dayDate(a).getDate() + ' ' + C.dayDate(a).toLocaleDateString('en-GB', { month: 'short' }), now: i === 0 }); }
+      else if (m[2] === 'month') { const d = C.dayDate(cx.day), q = new Date(d.getFullYear(), d.getMonth() - i, 1), e = C.ymd(new Date(d.getFullYear(), d.getMonth() - i + 1, 0)); out.push({ day: e > cx.today ? cx.today : e, from: C.ymd(q), to: e, label: q.toLocaleDateString('en-GB', { month: 'short' }), now: i === 0 }); }
+      else { const d = C.addDays(cx.day, -i); out.push({ day: d, from: d, to: d, long: C.dayDate(d).getDate() + ' ' + C.dayDate(d).toLocaleDateString('en-GB', { month: 'short' }), label: n <= 7 ? C.dayDate(d).toLocaleDateString('en-GB', { weekday: 'narrow' }) : String(C.dayDate(d).getDate()), now: d === cx.today }); }
+    }
+    return out;
+  }
+  const nice = (v) => { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), q = v / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 2.5 ? 2.5 : q <= 5 ? 5 : 10) * p; };
+  B.chart = (b, k, it) => {
+    const as = b.as || 'bars', c = b.of, f = b.fmt ? null : kindF(Array.isArray(b.chart) ? b.chart[0] : b.chart, c || (it && it.c)), T = (v) => sayOf(b.chart, v, b.fmt, f), W1 = 340, Hh = b.height || 150;
+    if (as === 'range') return rangeChart(b, k, it, c);
+    let pts = [];
+    if (c && !b.by) { const l = (V(b.where ? c + '[' + b.where + ']' : c, it) || []).map((x) => [C.whenOf(x, cx), num(b.chart, x), x]).filter((x) => x[1] !== null).sort((x, y) => x[0] - y[0]).slice(-(+b.over || 60)); pts = l.map((x) => ({ x: x[0], v: x[1], label: C.dayOf(x[2], cx) ? C.dayWords(C.dayOf(x[2], cx), cx.today, true).replace(/ (\w{3})\w*$/, ' $1') : '' })); }
+    else pts = stretches(b.over).map((s, i) => { let parts = null, v; if (c && b.by) { parts = groupsOf((V(c + (b.where ? '[' + b.where + ']' : ''), it) || []).filter((x) => { const d = C.dayOf(x, cx); return d && d >= s.from && d <= s.to; }), b.by, b.chart); v = parts.reduce((t, g) => t + g.v, 0); } else v = s.from > cx.today ? null : num(b.chart, it, null, s.day); return { x: i, v: v, label: s.label, long: s.long, now: s.now, parts: parts, day: s.day }; });
+    const vs = pts.map((p) => p.v).filter((v) => v !== null), goal = b.goal !== undefined ? num(b.goal, it) : null, band = b.band ? b.band.map((x) => num(x, it)) : null;
+    if (!vs.length || !vs.some((v) => v)) return '<p class="pl-nochart">' + W(b.empty || 'Your chart starts with the first one you log.', it) + '</p>';
+    if (as === 'line' || as === 'area' || as === 'steps') return lineChart(pts.filter((p) => p.v !== null), goal, band, T, Hh, as, k);
+    let hi = Math.max(0, goal || 0, ...vs), lo = Math.min(0, ...vs); if (hi === lo) hi = 1; const sp = hi - lo, zero = (hi / sp) * 100, every = pts.length > 14 ? Math.ceil(pts.length / 6) : pts.length > 8 ? 2 : 1;
+    const cols = pts.map((p) => { const h = p.v === null ? 0 : (Math.abs(p.v) / sp) * 100; return '<span class="pl-col' + (p.now ? ' now' : '') + (p.v < 0 ? ' neg' : '') + (goal && b.limit && p.v > goal ? ' over' : '') + '"><i style="' + (p.v < 0 ? 'top:' + zero.toFixed(1) : 'bottom:' + (100 - zero).toFixed(1)) + '%;height:' + h.toFixed(1) + '%">' + (p.parts ? p.parts.map((g) => '<em style="flex:' + g.v + ';background:' + g.hue + '"></em>').join('') : '') + '</i></span>'; }).join('');
+    const key = c && b.by ? legend(groupsOf(V(c + (b.where ? '[' + b.where + ']' : ''), it) || [], b.by, b.chart)) : '';
+    return '<div class="pl-chart as-' + as + (lo < 0 ? ' has-neg' : '') + '"><div class="pl-plot" style="height:' + Hh + 'px;--n:' + pts.length + '">' + (goal !== null && goal > 0 ? '<i class="pl-goal" style="bottom:' + (((goal - lo) / sp) * 100).toFixed(1) + '%"><span>' + esc(T(goal)) + '</span></i>' : '<i class="pl-goal is-top" style="bottom:100%"><span>' + esc(T(hi)) + '</span></i>') + (lo < 0 ? '<i class="pl-zero" style="top:' + zero.toFixed(1) + '%"></i>' : '') + cols + '</div><div class="pl-xs">' + pts.map((p, i) => '<span>' + ((pts.length - 1 - i) % every === 0 ? esc(p.label) : '') + '</span>').join('') + '</div>' + key + '</div>';
+  };
+  const legend = (g) => (g.length > 1 ? '<div class="pl-legend">' + g.slice(0, 6).map((x) => '<span><i style="background:' + x.hue + '"></i>' + esc(x.name) + '</span>').join('') + '</div>' : '');
+  function groupsOf(l, by, val) { // things put together by an answer, biggest first
+    const m = new Map(); l.forEach((x) => { let w = V(by, x); (Array.isArray(w) ? w : [w]).forEach((y) => { if (y === null || y === undefined || y === '') return; const n = C.isThing(y) ? C.titleOf(y, cx) : typeof y === 'boolean' ? (y ? 'Yes' : 'No') : String(y), g = m.get(n); if (g) g.these.push(x); else m.set(n, { name: n, these: [x], hue: C.isThing(y) ? hueFor(y) : hue(n) }); }); });
+    const out = Array.from(m.values()); out.forEach((g) => { g.v = val && /\bthese\b/.test(val) ? num(val, null, { these: g.these }) || 0 : val ? g.these.reduce((t, x) => t + (num(val, x) || 0), 0) : g.these.length; });
+    return out.sort((a, b) => b.v - a.v);
+  }
+  function lineChart(pts, goal, band, T, Hh, as, k) {
+    const W1 = 340, pr = 44, pb = 22, pt = 12, vs = pts.map((p) => p.v).concat(goal !== null ? [goal] : [], band || []); let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi - lo || Math.abs(hi) * 0.1 || 1) * 0.14; lo -= pad; hi += pad;
+    const x0 = pts[0].x, x1 = pts[pts.length - 1].x, X = (x) => (x1 === x0 ? (W1 - pr) / 2 : 4 + ((x - x0) / (x1 - x0)) * (W1 - pr - 10)), Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (Hh - pt - pb);
+    const q = pts.map((p) => [X(p.x), Y(p.v)]); let d = 'M' + q[0][0].toFixed(1) + ' ' + q[0][1].toFixed(1);
+    for (let i = 1; i < q.length; i++) { if (L.charts === 'sharp' || as === 'steps') d += as === 'steps' ? ' H' + q[i][0].toFixed(1) + ' V' + q[i][1].toFixed(1) : ' L' + q[i][0].toFixed(1) + ' ' + q[i][1].toFixed(1); else { const a = q[i - 2] || q[i - 1], b0 = q[i - 1], c = q[i], e = q[i + 1] || c; d += ' C' + (b0[0] + (c[0] - a[0]) / 6).toFixed(1) + ' ' + (b0[1] + (c[1] - a[1]) / 6).toFixed(1) + ' ' + (c[0] - (e[0] - b0[0]) / 6).toFixed(1) + ' ' + (c[1] - (e[1] - b0[1]) / 6).toFixed(1) + ' ' + c[0].toFixed(1) + ' ' + c[1].toFixed(1); } }
+    const l = q[q.length - 1], st = nice((hi - lo) / 4), marks = []; for (let v = Math.ceil(lo / st) * st; v <= hi && marks.length < 6; v += st) marks.push(+v.toFixed(6));
+    const grid = marks.map((v) => '<line class="g" x1="0" x2="' + (W1 - pr + 2) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (W1 - pr + 8) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(T(v)) + '</text>').join('');
+    return '<div class="pl-line as-' + as + '"><svg viewBox="0 0 ' + W1 + ' ' + Hh + '" role="img" aria-label="A line over time">' + (band ? '<rect class="band" x="0" width="' + (W1 - pr + 2) + '" y="' + Y(band[1]).toFixed(1) + '" height="' + Math.max(0, Y(band[0]) - Y(band[1])).toFixed(1) + '"/>' : '') + grid + (goal !== null ? '<line class="goal" x1="0" x2="' + (W1 - pr + 2) + '" y1="' + Y(goal).toFixed(1) + '" y2="' + Y(goal).toFixed(1) + '"/>' : '') + (as === 'area' && q.length > 1 ? '<path class="fill" d="' + d + ' V' + (Hh - pb) + ' H' + q[0][0].toFixed(1) + 'Z"/>' : '') + (q.length > 1 ? '<path class="ln" d="' + d + '"/>' : '') + (q.length <= 24 ? q.map((p) => '<circle class="pt" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.4"/>').join('') : '') + '<circle class="end" cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="4.6"/><text class="x" x="4" y="' + (Hh - 5) + '">' + esc(pts[0].long || pts[0].label) + '</text>' + (pts.length > 1 ? '<text class="x" text-anchor="end" x="' + (W1 - pr) + '" y="' + (Hh - 5) + '">' + esc(pts[pts.length - 1].long || pts[pts.length - 1].label) + '</text>' : '') + '</svg></div>';
+  }
+  function rangeChart(b, k, it, c) { // from and to on a clock: bedtime at the top, getting up at the bottom, one column a day
+    const n = +b.over || 7, days = []; for (let i = n - 1; i >= 0; i--) days.push(C.addDays(cx.day === cx.today ? cx.today : cx.day, -i));
+    const off = (v) => ((C.clockOf(v) - 18 * 60 + 1440) % 1440) / 60, bars = []; let lo = 24, hi = 0;
+    days.forEach((d, i) => (cx.byDay(c).get(d) || []).forEach((x) => { const a = num(b.chart[0], x), z = num(b.chart[1], x); if (a === null || z === null) return; const s = off(a), e = s + (z - a) / 60; bars.push([i, s, e, x]); lo = Math.min(lo, s); hi = Math.max(hi, e); }));
+    if (!bars.length) return '<p class="pl-nochart">' + W(b.empty || 'Your chart starts with the first one you log.', it) + '</p>';
+    lo = Math.floor(lo); hi = Math.ceil(hi); const step = hi - lo > 9 ? 3 : 2, lines = []; for (let h = Math.ceil(lo / step) * step; h <= hi; h += step) lines.push(h);
+    const pc = (h) => ((h - lo) / (hi - lo)) * 100;
+    return '<div class="pl-range"><div class="pl-rplot" style="height:' + (b.height || 176) + 'px;--n:' + n + '">' + lines.map((h) => '<i class="pl-rl" style="top:' + pc(h).toFixed(1) + '%"><span>' + C.p2((18 + h) % 24) + ':00</span></i>').join('') + '<div class="pl-rcols">' + days.map((d, i) => { const l = bars.filter((q) => q[0] === i), c1 = 'pl-rcol' + (d === cx.today ? ' now' : ''); return (l.length ? '<button type="button" class="' + c1 + '" aria-label="' + esc(C.dayWords(d, cx.today, true)) + '"' + on(k + '.' + d, () => (l.length > 1 ? daySheet(d, c) : tapRow(l[0][3]))) + '>' : '<span class="' + c1 + '">') + l.map((q) => '<i style="top:' + pc(q[1]).toFixed(1) + '%;height:' + (pc(q[2]) - pc(q[1])).toFixed(1) + '%"></i>').join('') + (l.length ? '</button>' : '</span>'); }).join('') + '</div></div><div class="pl-xs pl-rx" style="--n:' + n + '">' + days.map((d) => '<span>' + C.dayDate(d).toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</span>').join('') + '</div></div>';
+  }
+  B.hours = (b, k, it) => { // when in the day it happens
+    const l = V(b.hours, it) || [], h = new Array(24).fill(0); l.forEach((x) => { const f = P.keep[x.c].fields.find((q) => q.k === 'at' || q.k === 'start'), v = f && C.get(x, f.id, cx); if (typeof v === 'number') h[Math.floor(C.clockOf(v) / 60) % 24]++; });
+    const top = Math.max(...h); if (!top) return '<p class="pl-nochart">' + W(b.empty || 'This fills in as you log.', it) + '</p>';
+    let best = 0, sum = 0; for (let i = 0; i < 24; i++) { const s = h[i] + h[(i + 1) % 24]; if (s > sum) { sum = s; best = i; } }
+    return '<div class="pl-hours"><p class="pl-hsay">Mostly between <b>' + C.p2(best) + ':00</b> and <b>' + C.p2((best + 2) % 24) + ':00</b></p><div class="pl-hrs">' + h.map((v, i) => '<i class="' + (i === best || i === (best + 1) % 24 ? 'on' : '') + '" style="height:' + (v ? Math.max(8, (v / top) * 100) : 3).toFixed(0) + '%"></i>').join('') + '</div><div class="pl-hx"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>';
+  };
+  B.ribbon = (b, k, it) => { // one day as a line of 24 hours
+    const now = cx.day === cx.today ? C.clockOf(cx.now / C.MIN) / 14.4 : null; let any = false;
+    const rows = b.ribbon.map((c, j) => { const K = P.keep[c], sF = K.fields.find((f) => f.k === 'start') || K.fields.find((f) => f.k === 'at'), eF = K.fields.find((f) => f.k === 'stop'), pf = K.fields.find((f) => f.k === 'pick'); return '<div class="pl-rib">' + (cx.byDay(c).get(cx.day) || []).map((x) => { const s = C.get(x, sF.id, cx); if (s === null) return ''; any = true; const e = eF ? C.get(x, eF.id, cx) || cx.now / C.MIN : s, a = C.clockOf(s) / 14.4, w = Math.max(1.1, Math.min(100 - a, (e - s) / 14.4)); return '<i style="left:' + a.toFixed(2) + '%;width:' + w.toFixed(2) + '%;background:' + (pf ? hue(x.r[pf.id]) : WHEEL[j]) + '"></i>'; }).join('') + (now !== null ? '<u style="left:' + now.toFixed(2) + '%"></u>' : '') + '</div>'; }).join('');
+    return any || b.always ? '<div class="pl-ribs">' + rows + '<div class="pl-hx"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>' : '';
+  };
+
+  /* ---------- lists of things */
+  let onPage = null;
+  const shown = (x, b) => { // how a thing reads in a list: its name, a line under it, and something on the right
+    const K = P.keep[x.c] || P.lists[x.c], r = b.row || K.row; let t, s, v;
+    if (r) { t = W(r[0], x); s = r[1] ? W(r[1], x) : ''; v = r[2] ? W(r[2], x) : ''; } else if (P.keep[x.c]) { const f = K.fields.filter((q) => q.id !== K.name && !/^(photo|note|lines|calc|start|stop)$/.test(q.k)); t = ''; s = f.slice(0, 2).map((q) => plain(C.show(C.get(x, q.id, cx), '', cx, q))).filter(Boolean).map(esc).join(', '); v = ''; }
+    return { t: t || esc(C.titleOf(x, cx)), s: s === onPage ? '' : s || '', v: v || '' }; // on a thing's own page a line that only says its name again is left out
+  };
+  function mark(x, b) { // what sits at the left of a row
+    const K = P.keep[x.c] || P.lists[x.c], m = b.mark || K.mark; if (!m || m === 'none') return '';
+    const [kind, arg] = m.split(' ');
+    if (kind === 'letter') return '<span class="pl-mark let" style="--h:' + hueFor(x) + '">' + esc(C.capital(C.titleOf(x, cx)).slice(0, 1)) + '</span>';
+    if (kind === 'icon') return '<span class="pl-mark ico">' + icon(arg) + '</span>';
+    if (kind === 'dot') { const v = V(arg, x); return '<span class="pl-mark dot" style="--h:' + (C.isThing(v) ? hueFor(v) : hue(v)) + '"></span>'; }
+    if (kind === 'photo') { const v = x.r[arg]; return typeof v === 'string' && /^data:image\//.test(v) ? '<span class="pl-mark pho"><img alt="" src="' + esc(v) + '"></span>' : '<span class="pl-mark let" style="--h:' + hueFor(x) + '">' + esc(C.capital(C.titleOf(x, cx)).slice(0, 1)) + '</span>'; }
+    if (kind === 'number') { const v = H('{' + arg + '}', x); return '<span class="pl-mark no">' + v + '</span>'; }
+    if (kind === 'ring') { const f = Math.max(0, Math.min(1, num(m.slice(5), x) || 0)), c = 2 * Math.PI * 15; return '<span class="pl-mark rng"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="t" cx="18" cy="18" r="15"/><circle class="b" cx="18" cy="18" r="15" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg></span>'; }
+    return '';
+  }
+  // Ticked off: a yes field of its own, or one written down for it (ever, or this day, week, month or year: "checks day").
+  const marks1 = (x, b) => (V('mine(' + b.tick + ')' + (b.per ? '[' + b.per + ']' : ''), x) || []);
+  const ticked = (x, b) => { const t = b.tick; return !t ? false : P.keep[x.c] && P.keep[x.c].map[t] ? C.truthy(C.get(x, t, cx)) : P.keep[t] ? marks1(x, b).length > 0 : false; };
+  function tick(x, b) {
+    const t = b.tick; buzz();
+    if (P.keep[x.c] && P.keep[x.c].map[t]) return patch(x.c, x.id, { [t]: !C.truthy(x.r[t]) }, C.truthy(x.r[t]) ? 'Not done' : 'Done');
+    const had = marks1(x, b), l = P.keep[t].fields.find((f) => f.k === 'of' && f.to === x.c);
+    if (had.length) return b.per === 'day' ? change('Not done', () => { S.e[t] = S.e[t].filter((r) => r.id !== had[had.length - 1].id); }) : tapRow(x);
+    add(t, blank(t, { [l.id]: x.id }), C.titleOf(x, cx) + (b.per === 'day' ? ' done' : ' ticked off'));
+  }
+  function row(x, b, k, i) {
+    const r = shown(x, b), t = b.tick, on1 = t && ticked(x, b), f = b.bar ? num(b.bar, x) : null, star = b.star && C.truthy(V(b.star, x)), nav = P.keep[x.c] ? P.keep[x.c].page : P.lists[x.c].page, del = P.keep[x.c] && b.keep !== true;
+    const id = k + '.' + x.id, main = (t ? '<button type="button" class="pl-tick' + (on1 ? ' on' : '') + '" aria-pressed="' + on1 + '" aria-label="' + (on1 ? 'Done: ' : 'Tick off ') + esc(C.titleOf(x, cx)) + '"' + on(id + '.t', () => tick(x, b)) + '><span>' + icon('done') + '</span></button>' : '') +
+      (opens(x, b) ? '<button type="button" class="pl-rowb' + (f !== null ? ' has-bar' : '') + '"' + on(id, () => tapRow(x, b)) + '>' : '<div class="pl-rowb' + (f !== null ? ' has-bar' : '') + '">') + mark(x, b) + '<span class="pl-rm"><span class="pl-rt">' + r.t + (star ? '<em class="pl-star">' + esc(b.starword || 'Rare') + '</em>' : '') + '</span>' + (r.s ? '<span class="pl-rs">' + r.s + '</span>' : '') + '</span>' + (r.v ? '<span class="pl-rv">' + r.v + '</span>' : '') + (nav ? icon('forward', 'ui-chev') : '') + (f !== null ? bar(f) : '') + (opens(x, b) ? '</button>' : '</div>');
+    const c1 = 'pl-row' + (on1 ? ' is-done' : '') + (star ? ' is-star' : '');
+    return del ? '<div class="ui-swipe pl-sw" data-k="' + esc(x.id) + '" data-del="' + x.c + '/' + esc(x.id) + '"><button type="button" class="ui-swipe-act" tabindex="-1">Delete</button><div class="ui-swipe-row ' + c1 + '">' + main + '</div></div>' : '<div class="' + c1 + '" data-k="' + esc(x.id) + '">' + main + '</div>';
+  }
+  function tapRow(x, b) { const K = P.keep[x.c] || P.lists[x.c]; if (K.page) return page(x); if (P.keep[x.c]) return form(x.c, x.id); if (K.cols.length > 1) return about(x); if (b && b.tick && P.keep[b.tick]) return tick(x, b); }
+  const opens = (x, b) => !!P.keep[x.c] || !!P.lists[x.c].page || P.lists[x.c].cols.length > 1 || !!(b.tick && P.keep[b.tick]);
+  function about(x) { // everything a built-in list says about one of its things
+    const L1 = P.lists[x.c], sh = $('sh-more'), part1 = (c) => { const v = x.r[c]; if (v === null || v === undefined || v === '') return ''; const l = String(v).split(/;\s*/).filter(Boolean); return '<h3>' + esc(C.spaced(c)) + '</h3>' + (l.length > 1 ? '<ol class="pl-how">' + l.map((q) => '<li>' + esc(C.capital(q.trim())) + '</li>').join('') + '</ol>' : '<p>' + esc(C.capital(String(v))) + '</p>'); };
+    [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; });
+    put(part(sh, 'head'), '<span></span><h2>' + esc(C.titleOf(x, cx)) + '</h2><button type="button" class="ui-navbtn strong"' + on('i.x', () => UI.close('sh-more')) + '>Done</button>');
+    put(part(sh, 'body'), '<div class="pl-howsh">' + (x.r.group ? '<p class="pl-lab">' + esc(x.r.group) + '</p>' : '') + L1.cols.slice(1).filter((c) => typeof x.r[c] !== 'number').map(part1).join('') + '</div>'); UI.sheet('sh-more');
+  }
+  const order = (l, s) => { if (!s) return l; const neg = s[0] === '-', f = neg ? s.slice(1) : s; const v = new Map(l.map((x) => [x, V(f, x)])), key = (q) => (C.isThing(q) ? C.titleOf(q, cx) : q); return l.slice().sort((a, b) => { let p = key(v.get(a)), q = key(v.get(b)); if (p === null || p === undefined) return q === null || q === undefined ? 0 : 1; if (q === null || q === undefined) return -1; if (typeof p === 'boolean') p = +p; if (typeof q === 'boolean') q = +q; const c = typeof p === 'string' ? p.localeCompare(q) : p - q; return neg ? -c : c; }); };
+  B.list = (b, k, it) => {
+    let l = V(b.list, it); if (!Array.isArray(l)) l = []; l = l.filter((x) => C.isThing(x)); const kk = kindFor1(b.list, it), c = kk && kk.c, K = P.keep[c] || P.lists[c] || {}, whole = l.length;
+    l = b.sort ? order(l, b.sort) : P.keep[c] && K.day ? l.slice().sort((x, y) => (K.ahead ? C.whenOf(x, cx) - C.whenOf(y, cx) : C.whenOf(y, cx) - C.whenOf(x, cx))) : l;
+    let top = '';
+    if (b.search && (whole > 5 || U.find[k])) top += '<label class="pl-find">' + icon('search') + '<input type="search" placeholder="' + esc(b.search === true ? 'Search' : b.search) + '" data-find="' + esc(k) + '" value="' + esc(U.find[k] || '') + '" autocomplete="off"></label>';
+    if (b.chips) { // narrow it to one answer, or to a test with a name
+      const opts = [['All', null]].concat(b.chips.map((x) => (Array.isArray(x) ? x : null)).filter(Boolean)); const f = b.chips.length === 1 && typeof b.chips[0] === 'string' ? b.chips[0] : null;
+      if (f) { const seen = []; l.forEach((x) => { const v = V(f, x), n = C.isThing(v) ? C.titleOf(v, cx) : v; if (typeof n === 'string' && n && !seen.includes(n)) seen.push(n); }); seen.forEach((n) => opts.push([n, n])); }
+      const cur = U.chip[k] || 'All'; if (opts.length > 2) top += '<div class="ui-chips scroll pl-chips">' + opts.map((o, i) => '<button type="button" class="ui-chip' + (o[0] === cur ? ' on' : '') + '"' + on(k + '.c' + i, () => { U.chip[k] = o[0]; U.all[k] = false; paint(); }) + '>' + esc(o[0]) + '</button>').join('') + '</div>';
+      const o = opts.find((q) => q[0] === cur); if (o && o[1]) l = l.filter((x) => (f ? C.same(V(f, x), o[1], cx) : C.truthy(V(o[1], x))));
+    }
+    const q = (U.find[k] || '').trim().toLowerCase(); if (q) l = l.filter((x) => { const s = tpl(shown(x, b).t + ' ' + shown(x, b).s).textContent.toLowerCase(); return s.includes(q) || String(C.titleOf(x, cx)).toLowerCase().includes(q); });
+    const canAdd = b.add !== false && P.keep[c] && !b.quiet && plus !== c, addKey = k + '.add', doAdd = () => run({ add: c, with: C.isObj(b.add) ? b.add : it && P.keep[c].fields.find((f) => f.k === 'of' && f.to === it.c) ? { [P.keep[c].fields.find((f) => f.k === 'of' && f.to === it.c).id]: it } : undefined }, it);
+    const adder = canAdd && (!b.title || !l.length) && !(b.add === undefined && b.noadd) ? '<button type="button" class="pl-addrow"' + on(addKey, doAdd) + '>' + icon('add') + '<span>' + esc(typeof b.add === 'string' ? b.add : 'Add ' + aAn(K.one)) + '</span></button>' : '';
+    if (!l.length) return top + '<div class="pl-empty">' + (b.art && !whole ? art(b.art, it, 'sm') : '') + '<p>' + (q || (b.chips && whole) ? 'Nothing matches' : W(b.empty || 'No ' + (K.many || 'things') + ' yet', it)) + '</p></div>' + (q ? '' : adder);
+    const max = b.first && !U.all[k] && !q ? b.first : 400, cut = l.length > max; const seenL = l.slice(0, max);
+    const st = b.as || L.rows; let out = '';
+    if (b.group) {
+      const gs = [], m = new Map(); seenL.forEach((x) => { let g = b.group === 'day' || b.group === 'month' ? C.dayOf(x, cx) : V(b.group, x); if (b.group === 'month' && g) g = g.slice(0, 7); const n = C.isThing(g) ? C.titleOf(g, cx) : typeof g === 'boolean' ? (g ? 'Yes' : 'No') : g === null || g === undefined || g === '' ? 'Other' : String(g); if (!m.has(n)) { m.set(n, []); gs.push(n); } m.get(n).push(x); });
+      if (b.order) gs.sort((x, y) => { const i = b.order.indexOf(x), j = b.order.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+      out = gs.map((g) => { const xs = m.get(g), w = b.group === 'month' && /^\d{4}-\d\d$/.test(g) ? C.dayDate(g + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : C.isDay(g) ? C.dayWords(g, cx.today) : g; const right = b.gsum ? W(b.gsum, null, { these: xs }, C.isDay(g) ? g : undefined) : b.tick ? xs.filter((x) => ticked(x, b)).length + ' of ' + xs.length : ''; return '<div class="pl-group" data-k="' + esc(g) + '"><div class="pl-gh"><h3>' + esc(w) + '</h3><span>' + right + '</span></div><div class="pl-rows as-' + st + '">' + xs.map((x, i) => row(x, b, k, i)).join('') + '</div></div>'; }).join('');
+    } else out = '<div class="pl-rows as-' + st + '">' + seenL.map((x, i) => row(x, b, k, i)).join('') + '</div>';
+    if (cut) out += '<button type="button" class="pl-all"' + on(k + '.all', () => { U.all[k] = true; paint(); }) + '>Show all ' + l.length + '</button>';
+    if (!b.title && adder) out += adder;
+    return top + '<div class="pl-listw">' + out + '</div>';
+  };
+  const kindFor1 = (src, it, vars) => C.kindFor(String(src), P, it ? it.c : null, vars);
+  const aAn = (w) => (/^[aeiou]/i.test(w || '') ? 'an ' : 'a ') + (w || 'thing');
+  B.tops = (b, k, it) => { // which comes up most, or adds up to most
+    const l = V(b.tops, it) || [], g = groupsOf(l, b.by, b.value), kk = kindFor1(b.tops, it), f = b.fmt || !b.value ? null : /\bthese\b/.test(b.value) ? (C.kindFor(b.value, P, null, { these: l }) || {}).f : kindF(b.value, kk && kk.c), top = Math.max(...g.map((x) => Math.abs(x.v)), 0), all = g.reduce((t, x) => t + Math.max(0, x.v), 0);
+    if (!g.length) return '<p class="pl-nochart">' + W(b.empty || 'This fills in as you log.', it) + '</p>';
+    const T = (v) => (b.value ? sayOf(b.value, v, b.fmt, f) : String(v)), max = b.first || 6;
+    if (b.as === 'ring') { const R = 70, len = 2 * Math.PI * R; let at = 0; const arcs = g.slice(0, 8).map((x) => { const p = all ? Math.max(0, x.v) / all : 0, s = '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke-width="30" style="stroke:' + x.hue + '" stroke-dasharray="' + Math.max(0, len * p - 2.5).toFixed(1) + ' ' + len.toFixed(1) + '" stroke-dashoffset="' + (-len * at).toFixed(1) + '"/>'; at += p; return s; }).join(''); return '<div class="pl-pie"><svg viewBox="0 0 200 200" aria-hidden="true">' + arcs + '</svg><div>' + g.slice(0, 6).map((x) => '<p><i style="background:' + x.hue + '"></i><span>' + esc(x.name) + '</span><b>' + esc(T(x.v)) + '</b></p>').join('') + '</div></div>'; }
+    return '<div class="pl-tops">' + g.slice(0, max).map((x) => '<div class="pl-top1' + (x.v < 0 ? ' neg' : '') + '" data-k="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><b>' + esc(T(x.v)) + '</b><i><em style="width:' + (top ? (Math.abs(x.v) / top) * 100 : 0).toFixed(1) + '%;background:' + (x.v < 0 ? 'var(--bad)' : P.colors[x.name.toLowerCase()] || 'var(--accent)') + '"></em></i></div>').join('') + '</div>';
+  };
+  // A score table: a row for each, a column for each round, one column worth double, the total and the place.
+  const totalOf = (b, x) => (b.total ? num(b.total, x) || 0 : b.cols.reduce((t, f) => t + (num(f, x) || 0) * (b.double && +V(b.double, x) === b.cols.indexOf(f) + 1 ? 2 : 1), 0));
+  const placed = (b, it) => { const l = (V(b.table, it) || []).map((x) => ({ x: x, v: totalOf(b, x), tie: b.tie ? num(b.tie, x) : null })).sort((p, q) => q.v - p.v || (p.tie === null ? 1e9 : p.tie) - (q.tie === null ? 1e9 : q.tie)); l.forEach((r, i) => { const p = l[i - 1]; r.place = p && p.v === r.v && (p.tie === r.tie || p.tie === null || r.tie === null) ? p.place : i + 1; }); return l; };
+  B.table = (b, k, it) => {
+    const l = placed(b, it), kk = kindFor1(b.table, it), c = kk && kk.c, K = P.keep[c]; const heads1 = '<div class="pl-tr pl-th"><span></span><span></span>' + b.cols.map((f, i) => '<span>' + (i + 1) + '</span>').join('') + '<span>All</span></div>';
+    // nobody in yet: the board is already ruled, so it looks like the board it will be
+    if (!l.length) return '<div class="pl-table is-ghost" style="--n:' + b.cols.length + '" aria-hidden="true">' + heads1 + [1, 2, 3, 4, 5].map((n) => '<div class="pl-tr"><span class="pl-tp">' + n + '</span><span class="pl-tn"></span>' + b.cols.map(() => '<span class="nil">\u00b7</span>').join('') + '<b></b></div>').join('') + '</div><div class="pl-empty"><p>' + W(b.empty || 'No ' + K.many + ' yet', it) + '</p></div>';
+    const any = l.some((r) => r.v);
+    return '<div class="pl-table" style="--n:' + b.cols.length + '">' + heads1 + l.map((r) => '<button type="button" class="pl-tr" data-k="' + esc(r.x.id) + '"' + on(k + '.' + r.x.id, () => tapRow(r.x)) + '><span class="pl-tp">' + (any ? r.place : '') + '</span><span class="pl-tn">' + esc(C.titleOf(r.x, cx)) + '</span>' + b.cols.map((f, i) => { const v = num(f, r.x), d = b.double && +V(b.double, r.x) === i + 1; return '<span class="' + (d ? 'dbl' : '') + (v === null ? ' nil' : '') + '">' + (v === null ? (d ? '\u00d72' : '\u00b7') : esc(say(v))) + '</span>'; }).join('') + '<b>' + esc(say(r.v)) + '</b></button>').join('') + '</div>' + (b.rounds !== false ? '<div class="pl-rounds"><p class="pl-lab">' + W(b.enter || 'Put in the scores for', it) + '</p><div class="ui-chips scroll">' + b.cols.map((f, i) => { const done = l.every((r) => num(f, r.x) !== null); return '<button type="button" class="ui-chip pl-rchip' + (done ? ' is-in' : '') + '"' + on(k + '.r' + i, () => scores(b, i, it)) + '>' + esc((b.word || 'Round') + ' ' + (i + 1)) + '</button>'; }).join('') + '</div></div>' : '');
+  };
+  // A week of days to fill: dinners, outfits, lessons. Each day holds a link to something of theirs.
+  const weekDays = () => { const m = C.addDays(C.weekOf(cx.today), 7 * U.week); return [0, 1, 2, 3, 4, 5, 6].map((i) => C.addDays(m, i)); };
+  B.days = (b, k, it) => {
+    const c = b.days, K = P.keep[c], lf = K.map[b.by], ds = weekDays(), nm = U.week === 0 ? 'This week' : U.week === 1 ? 'Next week' : U.week === -1 ? 'Last week' : C.dayDate(ds[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' to ' + C.dayDate(ds[6]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const filled = ds.filter((d) => (cx.byDay(c).get(d) || []).length).length;
+    return '<div class="pl-days">' + mover(k, esc(nm), () => { U.week--; paint(); }, U.week < 8 ? () => { U.week++; paint(); } : null) + '<div class="pl-dl">' + ds.map((d) => {
+      const dd = C.dayDate(d), xs = cx.byDay(c).get(d) || [], h = '<span class="pl-dd' + (d === cx.today ? ' today' : '') + '"><b>' + dd.toLocaleDateString('en-GB', { weekday: 'short' }) + '</b><i>' + dd.getDate() + '</i></span>';
+      return '<div class="pl-dr' + (d === cx.today ? ' today' : '') + (d < cx.today ? ' past' : '') + '" data-k="' + d + '">' + (xs.length ? xs.map((x) => { const r = shown(x, b); return '<button type="button" class="pl-db"' + on(k + '.' + d + '.' + x.id, () => slot(b, d, x)) + '>' + h + '<span class="pl-rm"><span class="pl-rt">' + r.t + '</span>' + (r.s ? '<span class="pl-rs">' + r.s + '</span>' : '') + '</span>' + (r.v ? '<span class="pl-rv">' + r.v + '</span>' : '') + '</button>'; }).join('') : '<button type="button" class="pl-db is-empty"' + on(k + '.' + d, () => slot(b, d, null)) + '>' + h + '<span class="pl-rm"><span class="pl-rt">' + W(b.empty || 'Add ' + aAn(K.one), it) + '</span></span>' + icon('add') + '</button>') + '</div>';
+    }).join('') + '</div><div class="pl-btns as-row n2">' + (filled < 7 ? '<button type="button" class="pl-btn"' + on(k + '.fill', () => fillWeek(b, ds)) + '>' + icon('shuffle') + '<span class="pl-btl">' + (filled ? 'Fill the gaps' : 'Fill the week') + '</span></button>' : '') + '<button type="button" class="pl-btn is-cool"' + on(k + '.menu', () => weekMenu(b, ds)) + '>' + icon('repeat') + '<span class="pl-btl">Repeat a week</span></button></div></div>';
+  };
+  // Today's few, worked out: the ones with the highest score, chosen once in the morning so ticking one never moves the rest.
+  function picksOf(b, k) {
+    const key = k + '|' + cx.day, l = V(b.picks) || [], n = Math.max(1, Math.min(8, num(b.take) || 3)); let p = S.picks[key];
+    if (!p || !Array.isArray(p.ids)) p = { ids: [], done: {} };
+    let ids = p.ids.filter((id) => l.some((x) => x.id === id));
+    if (ids.length < n) { const more = l.filter((x) => !ids.includes(x.id)).map((x) => [x, num(b.score, x) || 0]).sort((x, y) => y[1] - x[1]).map((x) => x[0].id); ids = ids.concat(more).slice(0, n); }
+    if (ids.length && (ids.length !== p.ids.length || ids.some((x, i) => x !== p.ids[i]))) { p = { ids: ids, done: p.done || {} }; S.picks[key] = p; const old = Object.keys(S.picks); if (old.length > 60) old.slice(0, old.length - 60).forEach((q) => { delete S.picks[q]; }); save(); }
+    return { p: p, l: ids.map((id) => l.find((x) => x.id === id)).filter(Boolean) };
+  }
+  B.picks = (b, k, it) => {
+    const { p, l } = picksOf(b, k); if (!l.length) return '<div class="pl-empty"><p>' + W(b.empty || 'Nothing to plan from yet', it) + '</p></div>';
+    const done = l.filter((x) => p.done[x.id]).length;
+    return '<div class="pl-picks as-' + L.rows + '">' + l.map((x, i) => { const r = shown(x, b), d = p.done[x.id], why = b.why ? W(b.why, x) : ''; return '<div class="pl-pick' + (d ? ' is-done' : '') + '" data-k="' + esc(x.id) + '"><button type="button" class="pl-tick' + (d ? ' on' : '') + '" aria-pressed="' + !!d + '" aria-label="' + (d ? 'Done: ' : 'Tick off ') + esc(C.titleOf(x, cx)) + '"' + on(k + '.' + x.id + '.t', () => pickDone(b, k, x)) + '><span>' + icon('done') + '</span></button><span class="pl-rm">' + '<span class="pl-rt">' + r.t + '</span>' + (r.s ? '<span class="pl-rs">' + r.s + '</span>' : '') + (why && !d ? '<span class="pl-why">' + why + '</span>' : '') + '</span>' + (r.v ? '<span class="pl-rv">' + r.v + '</span>' : '') + (b.mins && !d ? '<button type="button" class="pl-play" aria-label="Start ' + esc(C.titleOf(x, cx)) + '"' + on(k + '.' + x.id + '.p', () => timer({ timer: b.mins, title: C.titleOf(x, cx), note: tpl(r.s).textContent, done: () => pickDone(b, k, x, true) }, x)) + '>' + icon('play') + '</button>' : '') + '</div>'; }).join('') + (done === l.length ? '<p class="pl-well">' + W(b.done || 'That is today done.', it) + '</p>' : '') + '</div>';
+  };
+  function pickDone(b, k, x, sure) {
+    const key = k + '|' + cx.day, p = S.picks[key]; buzz();
+    if (p.done[x.id] && !sure) return change('Not done', () => { const id = p.done[x.id]; delete p.done[x.id]; if (b.log) S.e[b.log] = S.e[b.log].filter((r) => r.id !== id); });
+    if (p.done[x.id]) return;
+    const o = b.log ? blank(b.log, given(b.log, b.with, x), x) : null; if (b.log) { const l = P.keep[b.log].fields.find((f) => f.k === 'of' && f.to === x.c); if (l) o[l.id] = x.id; }
+    change(C.titleOf(x, cx) + ' done', () => { const id = uid(); p.done[x.id] = id; if (b.log) S.e[b.log].push(Object.assign({ id: id, t: Date.now() }, o)); }); cheer();
+  }
+  // A guided session: one from each part of a built-in list, turning over each time, with why and how, and what was lifted last.
+  function stepsOf(b, it) {
+    const n = b.log ? cx.all(b.log).length : 0, out = [], c = b.session;
+    b.parts.forEach((q) => { if (q.if !== undefined && !yes(q.if, it)) return; const l = cx.all(c).filter((x) => !q.where || C.truthy(V(q.where, x))); const t = Math.max(1, Math.min(l.length, num(q.take, it) || 1)); for (let i = 0; i < t && l.length; i++) { const x = l[(n * t + i) % l.length]; if (!out.some((s) => s.x.id === x.id)) out.push({ x: x, part: q.name || '', sets: Math.max(1, Math.round(num(q.sets, x) || 1)), reps: q.reps !== undefined ? num(q.reps, x) : null, mins: q.mins !== undefined ? num(q.mins, x) : null, rest: q.rest !== undefined ? num(q.rest, x) || 0 : 0 }); } });
+    return out;
+  }
+  B.session = (b, k, it) => {
+    const l = stepsOf(b, it), R = b.row || []; if (!l.length) return '<div class="pl-empty"><p>' + W(b.empty || 'Nothing in this session yet', it) + '</p></div>';
+    const done = b.log && (cx.byDay(b.log).get(cx.today) || []).length;
+    const go = '<button type="button" class="pl-btn big' + (done ? ' is-cool' : '') + '"' + on(k + '.go', () => player(b, l, it)) + '>' + icon('play') + '<span class="pl-btl">' + W(done ? 'Do it again' : b.start || 'Start', it) + '</span></button>';
+    return '<div class="pl-sess">' + go + '<ol class="pl-steps">' + l.map((s, i) => '<li data-k="' + esc(s.x.id) + '"><button type="button" class="pl-step"' + on(k + '.' + i, () => howSheet(s, b)) + '><span class="pl-sn">' + (i + 1) + '</span><span class="pl-rm"><span class="pl-rt">' + (R[0] ? W(R[0], s.x) : esc(C.titleOf(s.x, cx))) + '</span><span class="pl-rs">' + (R[1] ? W(R[1], s.x) : esc(s.part)) + '</span></span><span class="pl-rv">' + s.sets + (s.reps ? ' \u00d7 ' + s.reps : s.mins ? ' \u00d7 ' + say(s.mins, 'hm') : '') + '</span></button></li>').join('') + '</ol></div>';
+  };
+  B.goals = (b, k, it) => { // places on the way, each reached once
+    const v = num(b.goals, it) || 0, at = b.at, nx = at.findIndex((x) => v < x), i = nx < 0 ? at.length : nx, prev = i ? at[i - 1] : 0, f = nx < 0 ? 1 : (v - prev) / (at[i] - prev), T = (n) => (b.unit ? C.plural(n, b.unit) : say(n, b.fmt)), from = Math.max(0, Math.min(at.length - 5, i - 2)), five = b.as === 'all' ? at : at.slice(from, from + 5);
+    return '<div class="pl-goals">' + (nx < 0 ? '<p class="pl-gn">Every one reached</p>' : '<p class="pl-gn"><b>' + esc(T(Math.ceil((at[i] - v) * 10) / 10)) + '</b> to go to ' + esc(T(at[i])) + '</p>' + bar(f)) + '<div class="pl-gs">' + five.map((x) => '<span class="' + (v >= x ? 'on' : x === at[i] ? 'next' : '') + '"><i>' + (v >= x ? icon('done') : esc(x >= 1e4 ? x / 1e3 + 'k' : String(x))) + '</i><small>' + esc(T(x)) + '</small></span>').join('') + '</div></div>';
+  };
+  B.photos = (b, k, it) => { // then and now, and every one in between
+    const c = b.photos, f = P.keep[c].fields.find((q) => q.k === 'photo').id, l = cx.all(c).filter((x) => /^data:image\//.test(x.r[f] || '')).sort((x, y) => C.whenOf(x, cx) - C.whenOf(y, cx)), one = (x, w) => '<button type="button" class="pl-ph"' + on(k + '.' + x.id, () => tapRow(x)) + '><img alt="" src="' + esc(x.r[f]) + '"><span>' + w + '</span></button>';
+    const adder = host.photo ? '<button type="button" class="pl-addrow"' + on(k + '.add', () => shoot(c, f)) + '>' + icon('camera') + '<span>Add a photo</span></button>' : '';
+    if (!l.length) return '<div class="pl-empty">' + (b.art ? art(b.art, it, 'sm') : '') + '<p>' + W(b.empty || 'The first photo is the one the rest are held against.', it) + '</p></div>' + adder;
+    const a = l[0], z = l[l.length - 1], d = (x) => esc(C.dayWords(C.dayOf(x, cx) || cx.today, cx.today, true)); return '<div class="pl-pair">' + one(a, d(a)) + (l.length > 1 ? one(z, d(z)) : '') + '</div>' + adder;
+  };
+  async function shoot(c, f) { let p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p || typeof p.thumb !== 'string') return; add(c, blank(c, { [f]: p.thumb }), 'Photo added'); }
+
+  /* ================================================================== screens */
+  let plus = ''; // what the + button of the screen being drawn adds
+  const app = $('app'), block = (b, k, it) => { const f = B[b.kind]; if (!f || (b.if !== undefined && !yes(b.if, it))) return ''; let h = ''; try { h = f(b, k, it); } catch (e) { h = ''; report(e); } return h; };
+  let told = false; const report = (e) => { if (!told) { told = true; setTimeout(() => { throw e; }, 0); } }; // one fault is passed on, and never stops the rest of the screen
+  function head(b, k, it) {
+    if (!b.title) return ''; let r = '';
+    if (b.kind === 'list') { const kk = kindFor1(b.list, it), c = kk && kk.c; if (b.more) r = '<button type="button" class="pl-hb"' + on(k + '.more', () => open(b.more)) + '>' + esc(b.moreword || 'See all') + '</button>'; else if (P.keep[c] && b.add !== false && !b.quiet && plus !== c) { const v = V(b.list, it); if (Array.isArray(v) && v.length) { const link = it && P.keep[c].fields.find((f) => f.k === 'of' && f.to === it.c); r = '<button type="button" class="pl-hb"' + on(k + '.hadd', () => run({ add: c, with: C.isObj(b.add) ? b.add : link ? { [link.id]: it } : undefined }, it)) + '>' + icon('add', 'sm') + 'Add</button>'; } } }
+    else if (b.more) r = '<button type="button" class="pl-hb"' + on(k + '.more', () => open(b.more)) + '>' + esc(b.moreword || 'See all') + '</button>';
+    if (!r && b.right) { const w = W(b.right, it); if (w) r = '<span class="pl-hr">' + w + '</span>'; }
+    return '<div class="pl-h"><h2>' + W(b.title, it) + '</h2>' + r + '</div>';
+  }
+  const blocks = (l, k, it) => (l || []).map((b, i) => { const key = k + '.' + i, h = block(b, key, it); return h ? '<section class="pl-b pl-b-' + b.kind + (b.wide ? ' is-wide' : '') + '" data-k="' + key + '">' + head(b, key, it) + h + '</section>' : ''; }).join('');
+  const tabbed = L.nav === 'tabs' || L.nav === 'float', main = P.screens.filter((s) => !s.off);
+  const isTab = (s) => (tabbed || L.nav === 'top') && main.includes(s);
+  function topRow(s, first) {
+    const top = L.nav === 'top' && isTab(s), t = s.title && !top ? W(s.title) : '', u = s.under ? W(s.under) : '', others = L.nav === 'icons' && first ? main.slice(1) : [];
+    const acts = others.map((o) => '<button type="button" class="ui-roundbtn" aria-label="' + W(o.title) + '"' + on('go.' + o.id, () => open(o.id)) + '>' + icon(o.icon) + '</button>').join('') + (first || isTab(s) ? '<button type="button" class="ui-roundbtn pl-gear" aria-label="Settings"' + on('go.set', () => openSet()) + '>' + icon('settings') + '</button>' : '');
+    const seg = L.nav === 'top' && isTab(s) ? '<div class="pl-topnav"><div class="ui-seg" role="tablist">' + main.map((o) => '<button type="button" role="tab" class="' + (o === s ? 'on' : '') + '" aria-selected="' + (o === s) + '"' + on('go.' + o.id, () => open(o.id)) + '>' + W(o.tab || o.title) + '</button>').join('') + '</div></div>' : '';
+    if (!t && !u && !seg && !acts) return '';
+    return '<header class="pl-top' + (!t && !u ? ' no-title' : '') + (!others.length ? ' gear-only' : '') + '"><div class="pl-tt">' + (t ? '<h1 class="ui-largetitle">' + t + '</h1>' : '') + (u ? '<p class="pl-date">' + u + '</p>' : '') + '</div><div class="pl-acts">' + acts + '</div></header>' + seg;
+  }
+  const backTo = () => (cx.day !== cx.today ? '<div class="pl-back"><button type="button" class="ui-chip on"' + on('today', () => { U.day = null; U.week = 0; U.month = 0; newCx(); paint(); }) + '>' + esc(C.dayWords(cx.day, cx.today, true)) + ', back to today</button></div>' : '');
+  function shell() {
+    let h = '';
+    P.screens.forEach((s, i) => {
+      const first = i === 0, tab = isTab(s) || first, push = !tab;
+      h += '<section class="ui-screen pl-scr' + (tabbed && isTab(s) ? ' has-tabbar' : '') + (s.dock ? ' has-dock' : '') + '" id="s-' + s.id + '" data-frame="' + (first || s.frame || s.lead.length || (isTab(s) && (L.frame === 'band' || L.frame === 'sheet')) ? s.frame || L.frame : 'page') + '"' + (first ? '' : ' hidden') + '>' + (push ? navBar(s.id) : '') + '<div class="ui-scroll"><div class="pl-in"><div data-part="corner" class="pl-corner"></div><div data-part="ask"></div><div data-part="lead"></div><div data-part="body" class="pl-body"></div></div></div>' + (s.dock ? '<div class="pl-dock" data-part="dock"></div>' : '') +
+        (s.add && !s.dock ? (L.nav === 'float' && isTab(s) ? '<button type="button" class="ui-tabadd fill"' : '<button type="button" class="ui-fab"') + ' aria-label="' + esc(s.add.label || 'Add') + '"' + on('fab.' + s.id, () => run(s.add)) + '>' + icon(s.add.icon || 'add') + '</button>' : '') +
+        (tabbed && isTab(s) ? '<nav class="ui-tabbar' + (L.nav === 'float' ? ' float' + (s.add ? ' with-add' : '') : '') + '" role="tablist">' + main.map((o) => '<button type="button" class="ui-tab' + (o === s ? ' on' : '') + '" role="tab" aria-selected="' + (o === s) + '"' + on('go.' + o.id, () => open(o.id)) + '>' + icon(o.icon) + '<span>' + esc(C.words(o.tab || o.title, cx)) + '</span></button>').join('') + '</nav>' : '') + '</section>';
+    });
+    ['pg1', 'pg2', 'pg3'].forEach((id) => { h += '<section class="ui-screen pl-scr" id="' + id + '" data-frame="page" hidden>' + navBar(id, true) + '<div class="ui-scroll"><div class="pl-in"><div data-part="lead"></div><div data-part="body" class="pl-body"></div></div></div></section>'; });
+    h += '<section class="ui-screen pl-scr" id="play" data-frame="page" hidden>' + navBar('play') + '<div class="ui-scroll"><div class="pl-in" data-part="body"></div></div><div class="pl-dock" data-part="dock"></div></section>';
+    h += '<section class="ui-screen ui-settings pl-scr" id="set" data-sub="Kept on this phone" hidden>' + navBar('set') + '<div class="ui-scroll"><div class="pl-in"><h1 class="ui-largetitle pl-seth">Settings</h1><div data-part="body"></div></div></div></section>';
+    app.innerHTML = h;
+    const sheet = (id, l) => '<div class="ui-sheet" id="' + id + '" role="dialog" aria-label="' + l + '" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head" data-part="head"></div><div class="ui-sheet-body"><div class="ui-pad" data-part="body"></div></div></div>';
+    doc.body.insertAdjacentHTML('beforeend', sheet('sh-form', 'Details') + sheet('sh-pick', 'Choose') + sheet('sh-day', 'A day') + sheet('sh-more', 'More'));
+  }
+  const navBar = (id, edit) => '<header class="ui-nav"><div class="ui-nav-l"><button type="button" class="ui-navbtn back" aria-label="Back"' + on('back', () => goBack()) + '>' + icon('back') + '</button></div><div class="ui-nav-title" data-part="title"></div><div class="ui-nav-r" data-part="acts"></div></header>';
+  const part = (el, n) => el.querySelector('[data-part="' + n + '"]');
+  // The screen that slides in has to be the last one on the page, or the one it covers is painted over it: from a child's own
+  // page to Money in, say, which was made before it.
+  const rise = (id) => { app.appendChild($(id)); UI.push(id); };
+  function goBack() { const t = UI.top(); if (t === 'play') stopPlay(); if (/^pg/.test(t)) U.stack.pop(); UI.pop(); paint(); }
+  function open(id) {
+    if (id === 'set') return openSet(); const s = P.screens.find((x) => x.id === id); if (!s) return; U.day = null; U.week = 0; U.month = 0; newCx();
+    if (isTab(s) || s === P.screens[0]) { U.stack = []; draw(id); UI.show('s-' + id); } else { draw(id); rise('s-' + id); }
+  }
+  function draw(id) {
+    const s = P.screens.find((x) => x.id === id), el = $('s-' + id), first = s === P.screens[0], top = isTab(s) || first; if (!el) return;
+    plus = (s.add && (s.add.add || s.add.log)) || '';
+    const A = s.art && P.art[s.art], lead = blocks(s.lead, id + '.L'), a = A ? art(s.art, null) : ''; let head1 = top ? topRow(s, first) : '';
+    // where the lead hangs in the middle of the screen, the buttons still belong in the screen's own corners
+    const corner = el.getAttribute('data-frame') === 'dock' && /class="pl-top no-title"/.test(head1); put(part(el, 'corner'), corner ? head1 : ''); if (corner) head1 = '';
+    put(part(el, 'ask'), first ? askCard() : '');
+    const at = A ? A.at : '';
+    put(part(el, 'lead'), head1 || lead || a ? '<div class="pl-lead' + (lead || a ? '' : ' only-top') + (at ? ' at-' + at : '') + '"' + (A && at !== 'right' ? ' style="--ar:' + (A.w / A.h).toFixed(3) + '"' : '') + '>' + (at === 'behind' || at === 'top' ? a : '') + '<div class="pl-leadin">' + head1 + (at === 'centre' ? a : '') + (at === 'right' ? '<div class="pl-two"><div>' + lead + '</div>' + a + '</div>' : lead) + '</div>' + (at === 'under' ? a : '') + '</div>' : '');
+    put(part(el, 'body'), backTo() + blocks(s.blocks, id + '.B') + (L.nav === 'links' && first && main.length > 1 ? '<section class="pl-b" data-k="links">' + B.links({ links: main.slice(1).map((x) => x.id) }) + '</section>' : ''));
+    if (s.dock) put(part(el, 'dock'), blocks(s.dock, id + '.D'));
+    if (!top) put(part(el, 'title'), W(s.title));
+  }
+  // A swipe from the left edge goes back by itself (the kit does it), so what is open is read from the kit, never remembered.
+  const pages = () => { U.stack.length = Math.min(U.stack.length, UI.stack().filter((id) => /^pg/.test(id)).length); if (PL && !UI.stack().includes('play')) stopPlay(); };
+  function page(x) { // a thing's own page: a child with their presents, a bird with its sightings
+    pages(); const n = U.stack.length + 1; if (n > 3) return; U.stack.push({ c: x.c, id: x.id }); drawPage(n - 1); rise('pg' + n);
+  }
+  function drawPage(i) {
+    const at = U.stack[i], el = $('pg' + (i + 1)), x = cx.find(at.c, at.id), K = P.keep[at.c] || P.lists[at.c]; if (!x) { if (UI.top() === 'pg' + (i + 1)) { U.stack.length = i; UI.pop(); } return; }
+    put(part(el, 'title'), esc(C.titleOf(x, cx)));
+    put(part(el, 'acts'), P.keep[at.c] ? '<button type="button" class="ui-navbtn"' + on('edit.' + i, () => form(at.c, at.id)) + '>Edit</button>' : '');
+    const u = K.under ? W(K.under, x) : ''; plus = '';
+    put(part(el, 'lead'), '<div class="pl-lead is-page"><div class="pl-leadin"><header class="pl-top gear-only"><div class="pl-tt"><h1 class="ui-largetitle">' + esc(C.titleOf(x, cx)) + '</h1>' + (u ? '<p class="pl-date">' + u + '</p>' : '') + '</div></header></div></div>');
+    onPage = esc(C.titleOf(x, cx)); put(part(el, 'body'), blocks(K.page, 'pg' + i + '.' + at.id, x)); onPage = null;
+  }
+  function paint() { // everything on the stack of screens, so the one behind is right when they come back to it
+    if (!C.isDay(U.day) || U.day > C.addDays(C.ymd(new Date()), 800)) U.day = null; newCx(); pages();
+    UI.stack().forEach((id) => { if (id.slice(0, 2) === 's-') draw(id.slice(2)); else if (id === 'set') drawSet(); }); U.stack.forEach((q, i) => drawPage(i));
+    if (F) drawForm(); const sd = $('sh-day'); if (sd && sd.classList.contains('is-open') && U.sheetDay) drawDay();
+  }
+
+  /* ================================================================== a few things first */
+  function askCard() {
+    if (S.asked || !P.ask) return '';
+    const a = P.ask, rows = a.rows.map((r, i) => (r.set ? '<div class="pl-f">' + '<span class="pl-fl">' + esc(P.setMap[r.set].label) + '</span>' + setCtl(P.setMap[r.set], 'ask.' + i) + '</div>' : r.add ? '<div class="pl-f"><span class="pl-fl">' + W(r.label || C.capital(P.keep[r.add].many)) + '</span>' + (S.e[r.add].length ? '<div class="pl-had">' + cx.all(r.add).map((x) => '<span>' + esc(C.titleOf(x, cx)) + '</span>').join('') + '</div>' : '') + '<button type="button" class="pl-btn is-cool"' + on('ask.' + i, () => run({ add: r.add })) + '>' + icon('add') + '<span class="pl-btl">' + W(r.button || 'Add ' + aAn(P.keep[r.add].one)) + '</span></button></div>' : '')).join('');
+    return '<div class="pl-ask"><h2>' + W(a.title || 'A few things first') + '</h2>' + (a.say ? '<p>' + W(a.say) + '</p>' : '') + rows + '<button type="button" class="pl-btn"' + on('ask.go', () => shut()) + '><span class="pl-btl">' + W(a.button || 'Done') + '</span></button></div>';
+  }
+  function shut() { // the card of first questions folds away, then the screen is drawn without it
+    const el = doc.querySelector('.pl-ask'), done = () => { if (!S.asked) change('', () => { S.asked = true; }, true); };
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+    el.style.height = el.offsetHeight + 'px'; void el.offsetWidth; el.classList.add('is-going'); el.style.height = el.style.opacity = el.style.marginTop = el.style.marginBottom = el.style.paddingTop = el.style.paddingBottom = '0'; setTimeout(done, 290);
+  }
+  // A setting's own control: taps where there is a choice, a box where there is not.
+  function setCtl(f, k) {
+    const v = C.setting(f.id, cx), put1 = (x) => change('', () => { S.set[f.id] = x; }, true);
+    if (f.k === 'pick') return '<div class="' + (f.opts.length <= 3 && f.opts.join('').length < 34 ? 'ui-seg' : 'ui-chips') + '">' + f.opts.map((o, i) => '<button type="button" class="' + (f.opts.length <= 3 && f.opts.join('').length < 34 ? '' : 'ui-chip') + (C.same(v, o, cx) ? ' on' : '') + '"' + on(k + '.' + i, () => put1(o)) + '>' + esc(o) + '</button>').join('') + '</div>';
+    if (f.k === 'picks') { const l = Array.isArray(v) ? v : []; return '<div class="ui-chips">' + f.opts.map((o, i) => '<button type="button" class="ui-chip' + (l.includes(o) ? ' on' : '') + '" aria-pressed="' + l.includes(o) + '"' + on(k + '.' + i, () => put1(l.includes(o) ? l.filter((x) => x !== o) : l.concat(o))) + '>' + esc(o) + '</button>').join('') + '</div>'; }
+    if (f.k === 'yes') return '<button type="button" class="ui-switch" role="switch" aria-checked="' + C.truthy(v) + '" aria-label="' + esc(f.label) + '"' + on(k, () => put1(!C.truthy(v))) + '></button>';
+    if (f.k === 'num' || f.k === 'mins' || f.k === 'money' || f.k === 'rate') { const st = f.step || (f.k === 'mins' ? 15 : 1), go = (d) => { const n = Math.round(((C.num(v) === null ? (f.lo || 0) - (d > 0 ? d : 0) : v) + d) * 100) / 100; put1(Math.max(f.lo === undefined ? 0 : f.lo, Math.min(f.hi === undefined ? 1e7 : f.hi, n))); }; return '<div class="pl-step2"><button type="button" class="ui-iconbtn" aria-label="Less"' + on(k + '.-', () => go(-st)) + '>' + icon('minus') + '</button><label>' + (f.k === 'mins' ? '<b>' + esc(say(v, 'hm') || '\u2013') + '</b>' : (f.k === 'money' ? '<span>' + esc(f.unit) + '</span>' : '') + '<input inputmode="decimal" data-set="' + f.id + '" value="' + (v === null ? '' : v) + '" aria-label="' + esc(f.label) + '" placeholder="\u2013" style="width:' + (Math.max(1, String(v === null ? '' : v).length) * 0.66 + 0.5).toFixed(2) + 'em">' + (f.unit && f.k !== 'money' ? '<span>' + esc(f.unit) + '</span>' : '')) + '</label><button type="button" class="ui-iconbtn" aria-label="More"' + on(k + '.+', () => go(st)) + '>' + icon('add') + '</button></div>'; }
+    if (f.k === 'date') return '<input class="ui-input" type="date" data-set="' + f.id + '" value="' + (C.isDay(v) ? v : '') + '" aria-label="' + esc(f.label) + '">';
+    if (f.k === 'time') return '<input class="ui-input" type="time" data-set="' + f.id + '" value="' + (typeof v === 'number' ? C.p2(Math.floor(v / 60)) + ':' + C.p2(Math.round(v % 60)) : '') + '" aria-label="' + esc(f.label) + '">';
+    return '<input class="ui-input" type="text" data-set="' + f.id + '" value="' + esc(v === null ? '' : v) + '" placeholder="' + esc(f.hint || '') + '" aria-label="' + esc(f.label) + '" autocomplete="off">';
+  }
+  doc.addEventListener('change', (e) => {
+    const t = e.target, id = t.getAttribute && t.getAttribute('data-set'); if (!id) return; const f = P.setMap[id]; let v = t.value;
+    if (f.k === 'time') v = /^\d\d:\d\d/.test(v) ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null; else if (f.k === 'num' || f.k === 'money') { v = parseFloat(String(v).replace(/[^\d.\-]/g, '')); if (!isFinite(v)) v = null; else v = Math.max(f.lo === undefined ? -1e9 : f.lo, Math.min(f.hi === undefined ? 1e9 : f.hi, v)); } else if (f.k === 'date') v = C.isDay(v) ? v : null; else v = C.tidy(v, 200);
+    change('', () => { S.set[id] = v; }, true);
+  });
+  doc.addEventListener('input', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-find'); if (k) { U.find[k] = e.target.value; clearTimeout(findT); findT = setTimeout(paint, 120); } }); let findT = 0;
+
+  /* ================================================================== writing one down, or changing it */
+  let F = null; const Fs = [];
+  function form(c, id, preset, then, title) {
+    const r = id ? S.e[c].find((x) => x.id === id) : null; if (id && !r) return;
+    if (F) Fs.push(F); F = { c: c, id: id || null, d: Object.assign({}, r || {}, preset || {}), then: then, title: title, more: false }; delete F.d.id;
+    const sh = $('sh-form'); [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; e.replaceChildren(); }); drawForm(); UI.sheet('sh-form', { onClose: () => { if (!$('sh-form').classList.contains('is-open')) { F = null; Fs.length = 0; } } });
+  }
+  const draft = () => new C.Thing(F.c, F.id || '_new', Object.assign({ id: F.id || '_new' }, F.d));
+  function drawForm() {
+    const K = P.keep[F.c], sh = $('sh-form'), x = draft(), save1 = cx; cx = new C.Cx(P, S); cx.day = U.day || cx.today;
+    const vis = K.fields.filter((f) => f.k !== 'calc' && (!f.when || C.truthy(C.value(f.when, cx, x)))), calc = K.fields.filter((f) => f.k === 'calc');
+    const lead = vis.find((f) => (f.k === 'num' || f.k === 'money') && !f.opt), small = vis.filter((f) => f.opt && !(F.d[f.id] !== undefined && F.d[f.id] !== null && F.d[f.id] !== '')).slice(2), hide = !F.more && !F.title && small.length > 1 && vis.length > 5; // the first two that may be left empty are shown, the rest wait behind "Add more"
+    put(part(sh, 'head'), '<button type="button" class="ui-navbtn"' + on('f.x', () => closeForm()) + '>Cancel</button><h2>' + esc(F.title || (F.id ? C.capital(K.one) : 'Add ' + aAn(K.one))) + '</h2><button type="button" class="ui-navbtn strong"' + on('f.ok', () => saveForm()) + '>Save</button>');
+    const show1 = vis.filter((f) => !hide || !small.includes(f)).map((f) => fieldCtl(f, x, f === lead)).join('');
+    const worked = calc.map((f) => [f, C.show(C.get(x, f.id, cx), f.fmt, cx, (C.fieldKind(f, P, F.c, []) || {}).f)]).filter((w) => w[1].length && plain(w[1]) !== '\u2013').map((w) => '<p><span>' + esc(w[0].label) + '</span><b>' + html(w[1]) + '</b></p>').join('');
+    put(part(sh, 'body'), '<div class="pl-form">' + show1 + (worked ? '<div class="pl-worked">' + worked + '</div>' : '') + (hide ? '<button type="button" class="pl-all"' + on('f.more', () => { F.more = true; drawForm(); }) + '>Add more</button>' : '') + (F.id ? '<button type="button" class="ui-btn danger block pl-del"' + on('f.del', () => { const f = F; closeForm(); const at = U.stack[U.stack.length - 1]; if (at && at.id === f.id) goBack(); remove(f.c, f.id); }) + '>Delete</button>' : '') + '</div>');
+    cx = save1;
+  }
+  function closeForm() { if (Fs.length) { F = Fs.pop(); const sh = $('sh-form'); [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; }); drawForm(); return; } F = null; UI.close('sh-form'); }
+  const setF = (f, v) => { F.d[f.id] = v; drawForm(); };
+  const learned = (f) => { const k = F.c + '.' + f.id, l = Array.isArray(S.own[k]) ? S.own[k] : [], used = S.e[F.c].map((r) => r[f.id]).filter((v) => typeof v === 'string' && v && !f.opts.includes(v)); return Array.from(new Set(l.concat(used))).slice(0, 24); };
+  function fieldCtl(f, x, big) {
+    const v = F.d[f.id], k = 'f.' + f.id, wrap = (inner, side) => '<div class="pl-f' + (side ? ' is-side' : '') + '" data-k="' + f.id + '" data-field="' + f.id + '"><span class="pl-fl">' + esc(f.label) + (f.opt && !side ? '<i>if you like</i>' : '') + '</span>' + inner + '</div>';
+    if (f.k === 'pick' || f.k === 'picks') {
+      const opts = (f.from ? cx.all(f.from).map((r) => C.titleOf(r, cx)) : f.opts).concat(f.more ? learned(f) : []), many = f.k === 'picks', l = many ? (Array.isArray(v) ? v : []) : null, is = (o) => (many ? l.includes(o) : v === o), tap = (o) => setF(f, many ? (is(o) ? l.filter((q) => q !== o) : l.concat(o)) : is(o) && f.opt ? null : o), seg = !many && !f.more && !f.opt && opts.length <= 4 && opts.join('').length < 30;
+      return wrap('<div class="' + (seg ? 'ui-seg' : 'ui-chips') + '">' + opts.map((o, i) => '<button type="button" class="' + (seg ? '' : 'ui-chip') + (is(o) ? ' on' : '') + '" aria-pressed="' + is(o) + '"' + on(k + '.' + i, () => tap(o)) + '>' + esc(o) + '</button>').join('') + (f.more ? '<button type="button" class="ui-chip pl-own"' + on(k + '.+', () => { F.typing = f.id; drawForm(); const i = doc.querySelector('[data-own="' + f.id + '"]'); if (i) i.focus(); }) + '>' + icon('add', 'sm') + 'Your own</button>' : '') + '</div>' + (F.typing === f.id ? '<div class="pl-ownr"><input class="ui-input" type="text" data-own="' + f.id + '" placeholder="Type it, then Add" maxlength="40" autocomplete="off"><button type="button" class="ui-btn md"' + on(k + '.own', () => { const i = doc.querySelector('[data-own="' + f.id + '"]'), w = C.tidy(i && i.value, 40); if (!w) return UI.need(i, 'Type it first'); const q = F.c + '.' + f.id; S.own[q] = Array.from(new Set((Array.isArray(S.own[q]) ? S.own[q] : []).concat(w))).slice(-24); save(); F.typing = null; tap(w); }) + '>Add</button></div>' : ''));
+    }
+    if (f.k === 'num' || f.k === 'money' || f.k === 'mins') {
+      const st = f.step || (f.k === 'mins' ? 5 : f.k === 'money' ? 1 : 1), go = (d) => { let n = (C.num(v) === null ? (f.lo !== undefined && d > 0 ? f.lo - d : 0) : v) + d; n = Math.round(n * 100) / 100; setF(f, Math.max(f.lo === undefined ? (f.signed ? -1e9 : 0) : f.lo, Math.min(f.hi === undefined ? 1e9 : f.hi, n))); }, unit = f.k === 'mins' ? 'min' : f.k === 'money' ? '' : f.unit || '', pre = f.k === 'money' ? f.unit : '';
+      return wrap('<div class="pl-nf' + (big ? ' is-big' : '') + '"><button type="button" class="ui-iconbtn" aria-label="Less"' + on(k + '.-', () => go(-st)) + '>' + icon('minus') + '</button><label>' + (pre ? '<span>' + esc(pre) + '</span>' : '') + '<input type="text" inputmode="decimal" data-num="' + f.id + '" value="' + (C.num(v) === null ? '' : v) + '" placeholder="0" aria-label="' + esc(f.label) + '" autocomplete="off" style="width:' + Math.max(1.4, String(C.num(v) === null ? '0' : v).length * 0.62 + 0.3) + 'em">' + (unit ? '<span>' + esc(unit) + '</span>' : '') + '</label><button type="button" class="ui-iconbtn" aria-label="More"' + on(k + '.+', () => go(st)) + '>' + icon('add') + '</button></div>' + (f.quick ? '<div class="ui-chips pl-quick">' + f.quick.map((q, i) => '<button type="button" class="ui-chip' + (v === q ? ' on' : '') + '"' + on(k + '.q' + i, () => setF(f, q)) + '>' + esc(say(q, f.k === 'mins' ? 'hm' : '', f)) + '</button>').join('') + '</div>' : ''));
+    }
+    if (f.k === 'rate') { const n = f.max <= 5 ? f.max : 0; return wrap((n ? '<div class="pl-rate">' + Array.from({ length: n }, (q, i) => '<button type="button" class="' + (v === i + 1 ? 'on' : '') + '" aria-pressed="' + (v === i + 1) + '" aria-label="' + (i + 1) + ' of ' + n + '"' + on(k + '.' + i, () => setF(f, i + 1)) + '>' + (i + 1) + '</button>').join('') + '</div>' : '<div class="pl-slide"><input type="range" min="1" max="' + f.max + '" step="1" data-range="' + f.id + '" value="' + (v || Math.round(f.max / 2)) + '" aria-label="' + esc(f.label) + '"><b>' + (v || '\u2013') + '</b></div>') + (f.ends && f.ends.length === 2 ? '<div class="pl-ends"><span>' + esc(f.ends[0]) + '</span><span>' + esc(f.ends[1]) + '</span></div>' : '')); }
+    if (f.k === 'yes') return wrap('<button type="button" class="ui-switch" role="switch" aria-checked="' + C.truthy(v) + '" aria-label="' + esc(f.label) + '"' + on(k, () => setF(f, !C.truthy(v))) + '></button>', true);
+    if (f.k === 'at' || f.k === 'start' || f.k === 'stop') { const d = typeof v === 'number' ? new Date(v) : null; return wrap('<input class="pl-when" type="datetime-local" data-at="' + f.id + '" value="' + (d ? C.ymd(d) + 'T' + C.p2(d.getHours()) + ':' + C.p2(d.getMinutes()) : '') + '" aria-label="' + esc(f.label) + '">', true); }
+    if (f.k === 'date') { const q = P.keep[F.c].ahead || f.id !== P.keep[F.c].day ? [['Today', 0], ['Tomorrow', 1], ['In a week', 7]] : [['Today', 0], ['Yesterday', -1]]; return wrap('<div class="ui-chips pl-dates">' + q.map((o, i) => '<button type="button" class="ui-chip' + (v === C.addDays(cx.today, o[1]) ? ' on' : '') + '"' + on(k + '.' + i, () => setF(f, C.addDays(cx.today, o[1]))) + '>' + o[0] + '</button>').join('') + '</div><input class="ui-input" type="date" data-date="' + f.id + '" value="' + (C.isDay(v) ? v : '') + '" aria-label="' + esc(f.label) + '">'); }
+    if (f.k === 'time') return wrap('<input class="pl-when" type="time" data-time="' + f.id + '" value="' + (typeof v === 'number' ? C.p2(Math.floor(v / 60)) + ':' + C.p2(Math.round(v % 60)) : '') + '" aria-label="' + esc(f.label) + '">', true);
+    if (f.k === 'of') {
+      const l = cx.all(f.to), cur = l.find((r) => r.id === v), T = P.keep[f.to], few = l.length <= 8;
+      if (few) return wrap('<div class="ui-chips">' + l.map((r) => '<button type="button" class="ui-chip' + (r.id === v ? ' on' : '') + '" aria-pressed="' + (r.id === v) + '"' + on(k + '.' + r.id, () => setF(f, r.id === v && f.opt ? null : r.id)) + '>' + esc(C.titleOf(r, cx)) + '</button>').join('') + (T ? '<button type="button" class="ui-chip pl-own"' + on(k + '.+', () => { const back = F; form(f.to, null, blank(f.to, {}), (r) => { back.d[f.id] = r.id; }); }) + '>' + icon('add', 'sm') + esc('New ' + T.one) + '</button>' : '') + '</div>');
+      return wrap('<button type="button" class="pl-choose"' + on(k + '.go', () => pickOne({ title: f.label, list: f.to, pick: (r) => { UI.close('sh-pick'); setF(f, r.id); } })) + '><span>' + (cur ? esc(C.titleOf(cur, cx)) : 'Choose') + '</span>' + icon('forward', 'ui-chev') + '</button>');
+    }
+    if (f.k === 'many') { const l = Array.isArray(v) ? v : [], T = P.keep[f.to] || P.lists[f.to], step = (id, d) => { const o = l.map((q) => (q.id === id ? { id: id, n: (q.n || 1) + d } : q)).filter((q) => q.n > 0); setF(f, o); }; return wrap('<div class="pl-many">' + l.map((q) => { const r = cx.find(f.to, q.id); return r ? '<div class="pl-mr" data-k="' + esc(q.id) + '"><span>' + esc(C.titleOf(r, cx)) + '</span><div class="pl-qs"><button type="button" class="ui-iconbtn" aria-label="One fewer"' + on(k + '.' + q.id + '-', () => step(q.id, -1)) + '>' + icon('minus') + '</button><b>' + (q.n || 1) + '</b><button type="button" class="ui-iconbtn" aria-label="One more"' + on(k + '.' + q.id + '+', () => step(q.id, 1)) + '>' + icon('add') + '</button></div></div>' : ''; }).join('') + '<button type="button" class="pl-addrow"' + on(k + '.add', () => pickOne({ title: f.label, list: f.to, stay: true, has: (r) => (F.d[f.id] || []).some((q) => q.id === r.id), fresh: P.keep[f.to] ? () => { UI.close('sh-pick'); const back = F; form(f.to, null, blank(f.to, {}), (r) => { back.d[f.id] = (back.d[f.id] || []).concat({ id: r.id, n: 1 }); }); } : null, pick: (r) => { const o = F.d[f.id] || [], h = o.find((q) => q.id === r.id); setF(f, h ? o.filter((q) => q.id !== r.id) : o.concat({ id: r.id, n: 1 })); } })) + '>' + icon('add') + '<span>' + esc('Add ' + (T.many || f.to)) + '</span></button></div>'); }
+    if (f.k === 'lines') return wrap('<textarea class="ui-input" data-lines="' + f.id + '" rows="' + Math.max(3, Math.min(8, (Array.isArray(v) ? v.length : 0) + 1)) + '" placeholder="' + esc(f.hint || 'One on each line') + '" aria-label="' + esc(f.label) + '">' + esc((Array.isArray(v) ? v : []).join('\n')) + '</textarea>');
+    if (f.k === 'photo') return host.photo || v ? wrap('<div class="pl-phf">' + (typeof v === 'string' && /^data:image\//.test(v) ? '<img alt="" src="' + esc(v) + '">' : '') + (host.photo ? '<button type="button" class="ui-btn gray md"' + on(k, async () => { let p = null; const f0 = F; try { p = await host.photo(); } catch (e) { p = null; } if (p && typeof p.thumb === 'string' && F === f0) setF(f, p.thumb); }) + '>' + icon('camera') + (v ? 'Change it' : 'Take or choose one') + '</button>' : '') + (v ? '<button type="button" class="ui-btn plain md"' + on(k + '.x', () => setF(f, null)) + '>Remove</button>' : '') + '</div>') : '';
+    if (f.k === 'note') return wrap('<textarea class="ui-input" data-text="' + f.id + '" rows="3" placeholder="' + esc(f.hint || 'Anything worth remembering') + '" aria-label="' + esc(f.label) + '">' + esc(v || '') + '</textarea>');
+    return wrap('<input class="ui-input" type="text" data-text="' + f.id + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(f.hint || '') + '" aria-label="' + esc(f.label) + '" autocomplete="off" maxlength="120">');
+  }
+  doc.addEventListener('input', (e) => { // typing goes into the draft; what is worked out from it follows at once
+    if (!F || !e.target.getAttribute) return; const t = e.target, A = (n) => t.getAttribute('data-' + n); let id;
+    if ((id = A('num'))) { const n = parseFloat(t.value.replace(',', '.').replace(/[^\d.\-]/g, '')); F.d[id] = isFinite(n) ? n : null; t.style.width = Math.max(1.4, t.value.length * 0.62 + 0.3) + 'em'; }
+    else if ((id = A('text'))) F.d[id] = t.value; else if ((id = A('lines'))) F.d[id] = t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 80);
+    else if ((id = A('range'))) F.d[id] = +t.value; else return;
+    clearTimeout(typeT); typeT = setTimeout(() => { if (F) drawForm(); }, 250);
+  }); let typeT = 0;
+  doc.addEventListener('change', (e) => { if (!F || !e.target.getAttribute) return; const t = e.target, A = (n) => t.getAttribute('data-' + n); let id; if ((id = A('at'))) { const n = Date.parse(t.value); F.d[id] = isFinite(n) ? n : null; } else if ((id = A('date'))) F.d[id] = C.isDay(t.value) ? t.value : null; else if ((id = A('time'))) F.d[id] = /^\d\d:\d\d/.test(t.value) ? +t.value.slice(0, 2) * 60 + +t.value.slice(3, 5) : null; else return; drawForm(); });
+  function saveForm() {
+    const f0 = F, K = P.keep[F.c], miss = lacking(F.c, F.d)[0];
+    if (miss) { const w = doc.querySelector('#sh-form [data-field="' + miss.id + '"]'); return UI.need(w && w.querySelector('input:not([type=range]), textarea') || w, miss.label + ' is still empty'); }
+    const d = {}; K.fields.forEach((f) => { let v = F.d[f.id]; if (v === undefined || f.k === 'calc') return; if (typeof v === 'string' && f.k !== 'photo') v = C.tidy(v, f.k === 'note' ? 2000 : 200); d[f.id] = v === '' ? null : v; });
+    let r; const nested = Fs.length > 0;
+    if (F.id) { const id = F.id; closeForm(); patch(f0.c, id, d, 'Saved'); r = S.e[f0.c].find((x) => x.id === id); }
+    else { r = Object.assign({ id: uid(), t: Date.now() }, d); closeForm(); change(C.capital(K.one) + ' added', () => { S.e[f0.c].push(r); }, nested); }
+    if (f0.then) { f0.then(r); if (F) drawForm(); } cheer();
+  }
+
+  /* ---------- choosing from a list, with search */
+  let Q = null;
+  function pickOne(o) { Q = Object.assign({ find: '' }, o); const sh = $('sh-pick'); [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; e.replaceChildren(); }); drawPick(); UI.sheet('sh-pick', { onClose: () => { Q = null; } }); }
+  function drawPick() {
+    if (!Q) return; const sh = $('sh-pick'), T = P.keep[Q.list] || P.lists[Q.list], q = Q.find.trim().toLowerCase(), l = (Q.items || cx.all(Q.list)).filter((x) => !q || C.titleOf(x, cx).toLowerCase().includes(q)), gs = new Map(); l.forEach((x) => { const g = P.lists[x.c] ? x.r.group || '' : ''; if (!gs.has(g)) gs.set(g, []); gs.get(g).push(x); });
+    put(part(sh, 'head'), '<button type="button" class="ui-navbtn"' + on('q.x', () => UI.close('sh-pick')) + '>' + (Q.stay ? '' : 'Cancel') + '</button><h2>' + esc(Q.title) + '</h2>' + (Q.stay ? '<button type="button" class="ui-navbtn strong"' + on('q.ok', () => UI.close('sh-pick')) + '>Done</button>' : '<span></span>'));
+    const all = Q.items || cx.all(Q.list), one = (x) => { const r = shown(x, { row: P.lists[x.c] ? P.lists[x.c].row : P.keep[x.c].row }), h = Q.has && Q.has(x); return '<button type="button" class="pl-prow' + (h ? ' on' : '') + '" data-k="' + esc(x.id) + '"' + on('q.' + x.c + '.' + x.id, () => { Q.pick(x); drawPick(); }) + '><span class="pl-rm"><span class="pl-rt">' + r.t + '</span>' + (r.s ? '<span class="pl-rs">' + r.s + '</span>' : '') + '</span>' + icon(h ? 'done' : 'add') + '</button>'; };
+    put(part(sh, 'body'), (all.length > 7 ? '<label class="pl-find">' + icon('search') + '<input type="search" data-pickfind="1" placeholder="Search" value="' + esc(Q.find) + '" autocomplete="off"></label>' : '') + (Q.fresh ? '<button type="button" class="pl-addrow"' + on('q.new', () => Q.fresh()) + '>' + icon('add') + '<span>' + esc(Q.freshword || 'Something else') + '</span></button>' : '') + (l.length ? Array.from(gs).map(([g, xs]) => (g ? '<div class="pl-gh"><h3>' + esc(g) + '</h3></div>' : '') + '<div class="pl-prows">' + xs.slice(0, 200).map(one).join('') + '</div>').join('') : '<div class="pl-empty"><p>' + (q ? 'Nothing matches' : 'Nothing here yet') + '</p></div>'));
+  }
+  doc.addEventListener('input', (e) => { if (Q && e.target.getAttribute && e.target.getAttribute('data-pickfind')) { Q.find = e.target.value; drawPick(); } });
+  function fromRow(c, x, extra) { const K = P.keep[c], o = Object.assign({}, extra); K.fields.forEach((f) => { if (f.k === 'of' && f.to === x.c) o[f.id] = x.id; else if (f.id === K.name && f.k === 'text') o[f.id] = C.titleOf(x, cx); else if (C.own(x.r, f.id) && f.k !== 'calc') o[f.id] = rawOf(f, x.r[f.id]); else if (f.id === 'group' && x.r.group) o[f.id] = x.r.group; }); return o; }
+  function choose(c, it, extra, then) { // adding something we have a list for: pick from it, or type your own
+    const K = P.keep[c]; pickOne({ title: 'Add ' + aAn(K.one), list: K.from, freshword: 'Type my own', fresh: () => { UI.close('sh-pick'); form(c, null, blank(c, extra || {}, it), then); }, pick: (x) => { UI.close('sh-pick'); add(c, blank(c, fromRow(c, x, extra), it), C.titleOf(x, cx) + ' added', then); } });
+  }
+
+  /* ---------- a day's things */
+  function daySheet(d, c) { U.sheetDay = { d: d, c: c }; const sh = $('sh-day'); [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; }); drawDay(); UI.sheet('sh-day'); }
+  function drawDay() {
+    const { d, c } = U.sheetDay, sh = $('sh-day'), cs = c ? [c] : Object.keys(P.keep).filter((q) => P.keep[q].day);
+    put(part(sh, 'head'), '<span></span><h2>' + esc(C.dayWords(d, cx.today)) + '</h2><button type="button" class="ui-navbtn strong"' + on('d.x', () => UI.close('sh-day')) + '>Done</button>');
+    put(part(sh, 'body'), cs.map((q) => { const l = cx.byDay(q).get(d) || []; return '<div class="pl-dgroup" data-k="' + q + '">' + (cs.length > 1 ? '<div class="pl-gh"><h3>' + esc(C.capital(P.keep[q].many)) + '</h3></div>' : '') + (l.length ? '<div class="pl-rows as-lines">' + l.map((x, i) => row(x, {}, 'day.' + q, i)).join('') + '</div>' : '<div class="pl-empty"><p>No ' + esc(P.keep[q].many) + ' this day</p></div>') + '<button type="button" class="pl-addrow"' + on('d.add.' + q, () => { const was = cx.day; cx.day = d; const o = blank(q, {}); cx.day = was; form(q, null, o); }) + '>' + icon('add') + '<span>Add ' + esc(aAn(P.keep[q].one)) + '</span></button></div>'; }).join(''));
+  }
+
+  /* ---------- a week to plan */
+  function slot(b, d, x) {
+    const c = b.days, K = P.keep[c], lf = K.map[b.by], T = P.keep[lf.to], put1 = (r) => { const o = { [K.day]: d, [lf.id]: r.id }; change(C.titleOf(new C.Thing(lf.to, r.id, r.r || r), cx) + (x ? ' instead' : ' added'), () => { if (x) Object.assign(S.e[c].find((q) => q.id === x.id), o); else S.e[c].push(Object.assign({ id: uid(), t: Date.now() }, blank(c, o))); }); };
+    if (x) return more(C.titleOf(x, cx), [['Swap it for another', 'swap', () => slotPick(b, d, x, put1)], ['Open it', 'forward', () => { const y = C.get(x, lf.id, cx); if (y) tapRow(y); }], ['Move to the day before', 'back', () => patch(c, x.id, { [K.day]: C.addDays(d, -1) }, 'Moved')], ['Move to the day after', 'forward', () => patch(c, x.id, { [K.day]: C.addDays(d, 1) }, 'Moved')], ['Take it off', 'delete', () => remove(c, x.id)]]);
+    slotPick(b, d, null, put1);
+  }
+  function slotPick(b, d, x, put1) {
+    const lf = P.keep[b.days].map[b.by], T = P.keep[lf.to], have = new Set(cx.all(lf.to).map((q) => C.titleOf(q, cx).toLowerCase())), ideas = T.from ? cx.all(T.from).filter((q) => !have.has(C.titleOf(q, cx).toLowerCase())) : [], mine = order(cx.all(lf.to), b.score ? '-' + b.score : null);
+    pickOne({ title: C.dayWords(d, cx.today), list: lf.to, items: mine.concat(ideas), freshword: 'Type my own', fresh: () => { UI.close('sh-pick'); form(lf.to, null, blank(lf.to, {}), (r) => put1(r)); }, pick: (r) => { UI.close('sh-pick'); if (r.c === lf.to) return put1(r); const n = Object.assign({ id: uid(), t: Date.now() }, blank(lf.to, fromRow(lf.to, r))); S.e[lf.to].push(n); newCx(); put1(n); } });
+  }
+  function fillWeek(b, ds) { // the empty days, from their own first and then our ideas, the ones not had for longest first
+    const c = b.days, K = P.keep[c], lf = K.map[b.by], T = P.keep[lf.to], week = new Set(); ds.forEach((d) => (cx.byDay(c).get(d) || []).forEach((x) => week.add(x.r[lf.id])));
+    let own1 = cx.all(lf.to).filter((x) => !week.has(x.id) && (!b.only || C.truthy(V(b.only, x)))); own1 = b.score ? order(own1, '-' + b.score) : own1.slice().sort((x, y) => lastUse(c, lf, x) - lastUse(c, lf, y));
+    const have = new Set(cx.all(lf.to).map((q) => C.titleOf(q, cx).toLowerCase())), ideas = T.from ? cx.all(T.from).filter((q) => !have.has(C.titleOf(q, cx).toLowerCase()) && (!b.only || C.truthy(V(b.only, q)))) : [], pool = own1.concat(ideas); if (!pool.length) return note('Add a few ' + T.many + ' first'); let i = 0, n = 0;
+    change('', () => { ds.forEach((d) => { if (d < cx.today || (cx.byDay(c).get(d) || []).length || i >= pool.length) return; let r = pool[i++], id = r.id; if (r.c !== lf.to) { const o = Object.assign({ id: uid(), t: Date.now() }, blank(lf.to, fromRow(lf.to, r))); S.e[lf.to].push(o); id = o.id; } S.e[c].push(Object.assign({ id: uid(), t: Date.now() }, blank(c, { [K.day]: d, [lf.id]: id }))); n++; }); }, true);
+    note(n ? C.plural(n, 'day') + ' filled' : 'Every day to come is full already');
+  }
+  const lastUse = (c, lf, x) => cx.all(c).reduce((m, r) => (r.r[lf.id] === x.id ? Math.max(m, C.whenOf(r, cx)) : m), 0);
+  function weekMenu(b, ds) {
+    const c = b.days, K = P.keep[c], lf = K.map[b.by], weeks = []; for (let i = 1; i <= 12; i++) { const m = C.addDays(ds[0], -7 * i), l = [0, 1, 2, 3, 4, 5, 6].map((j) => (cx.byDay(c).get(C.addDays(m, j)) || [])[0]); if (l.filter(Boolean).length > 2) weeks.push([m, l]); }
+    if (!weeks.length) return note('Once a week is planned you can repeat it here');
+    more('Repeat a week', weeks.slice(0, 6).map(([m, l]) => [C.dayDate(m).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), 'repeat', () => change('Week copied', () => { l.forEach((x, j) => { if (!x) return; const d = C.addDays(ds[0], j); S.e[c] = S.e[c].filter((r) => r[K.day] !== d); S.e[c].push(Object.assign({}, x.r, { id: uid(), t: Date.now(), [K.day]: d })); }); }), l.filter(Boolean).map((x) => C.titleOf(x, cx)).slice(0, 4).join(', ')]));
+  }
+  function more(title, l) { const sh = $('sh-more'); [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; }); put(part(sh, 'head'), '<span></span><h2>' + esc(title) + '</h2><button type="button" class="ui-navbtn"' + on('m.x', () => UI.close('sh-more')) + '>Close</button>'); put(part(sh, 'body'), '<div class="pl-menu">' + l.map((m, i) => '<button type="button" class="pl-mi' + (m[1] === 'delete' ? ' bad' : '') + '"' + on('m.' + i, () => { UI.close('sh-more'); setTimeout(m[2], 60); }) + '>' + icon(m[1]) + '<span><b>' + esc(m[0]) + '</b>' + (m[3] ? '<small>' + esc(m[3]) + '</small>' : '') + '</span></button>').join('') + '</div>'); UI.sheet('sh-more'); }
+  // Put what is planned onto a list: every line of every dinner this week, the same thing once, with how many need it.
+  function gather(g, it) {
+    const src = V(g.from, it) || [], K = P.keep[g.to], add1 = new Map(); src.forEach((x) => { const y = g.of ? V(g.of, x) : x; if (!C.isThing(y)) return; const l = V(g.lines, y); (Array.isArray(l) ? l : []).forEach((w) => { w = C.isThing(w) ? C.titleOf(w, cx) : String(w).trim(); if (!w) return; const m = /^(\d+(?:\.\d+)?)\s*(kg|g|ml|l)?\s+(.+)$/i.exec(w), big = m && /^(kg|l)$/i.test(m[2] || ''), u = m && m[2] ? (/g$/i.test(m[2]) ? 'g' : 'ml') : '', k = (m ? u + ' ' + m[3] : w).toLowerCase(), q = m ? +m[1] * (big ? 1000 : 1) : 0, h = add1.get(k), who = C.titleOf(y, cx); if (h) { h.q += q; h.n++; if (!h.who.includes(who)) h.who.push(who); } else add1.set(k, { w: m ? m[3] : w, u: u, q: q, n: 1, who: [who] }); }); });
+    add1.forEach((x) => { x.w = !x.q ? x.w : (x.u && x.q >= 1000 ? Math.round(x.q / 10) / 100 + (x.u === 'g' ? 'kg' : 'l') : Math.round(x.q * 100) / 100 + x.u) + ' ' + x.w; x.who = x.who.length > 2 ? x.who.length + ' ' + P.keep[g.from.split(/[^A-Za-z0-9_]/)[0]].many.split(' ')[0] : x.who.join(' and '); });
+    const have = new Set(cx.all(g.to).filter((x) => !g.done || !C.truthy(x.r[g.done])).map((x) => C.titleOf(x, cx).toLowerCase())), nw = Array.from(add1.values()).filter((x) => !have.has(x.w.toLowerCase()));
+    if (!add1.size) return note(g.none || 'Plan something first'); if (!nw.length) return note('It is all on the list already');
+    change(C.plural(nw.length, 'thing') + ' put on the list', () => { nw.forEach((x) => { const o = blank(g.to, {}); o[K.name] = x.w; if (g.by && K.map[g.by]) o[g.by] = x.who; S.e[g.to].push(Object.assign({ id: uid(), t: Date.now() }, o)); }); });
+  }
+
+  /* ---------- scores for a round, and the board for the big telly */
+  function scores(b, i, it) {
+    const f = b.cols[i], kk = kindFor1(b.table, it), c = kk.c, F1 = P.keep[c].map[f], step = F1.step || 1, sh = $('sh-more'), go = () => { newCx(); const l = V(b.table, it); put(part(sh, 'body'), '<div class="pl-scores">' + l.map((x) => { const v = num(f, x), d = b.double && +V(b.double, x) === i + 1; return '<div class="pl-sc" data-k="' + esc(x.id) + '"><span>' + esc(C.titleOf(x, cx)) + (d ? '<em>Counts double</em>' : '') + '</span><div class="pl-qs"><button type="button" class="ui-iconbtn" aria-label="Less"' + on('sc.' + x.id + '-', () => set1(x, Math.max(F1.lo || 0, (v === null ? 1 : v) - step))) + '>' + icon('minus') + '</button><b>' + (v === null ? '\u2013' : esc(say(v))) + '</b><button type="button" class="ui-iconbtn" aria-label="More"' + on('sc.' + x.id + '+', () => set1(x, Math.min(F1.hi === undefined ? 999 : F1.hi, (v === null ? (F1.lo || 0) - step + (F1.lo ? 0 : 1) * step : v) + step))) + '>' + icon('add') + '</button></div></div>'; }).join('') + '</div>'); }, set1 = (x, v) => { change('', () => { S.e[c].find((r) => r.id === x.id)[f] = v; }, true); go(); };
+    [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; }); put(part(sh, 'head'), '<span></span><h2>' + esc((b.word || 'Round') + ' ' + (i + 1)) + '</h2><button type="button" class="ui-navbtn strong"' + on('sc.x', () => UI.close('sh-more')) + '>Done</button>'); go(); UI.sheet('sh-more');
+  }
+  function telly(id) { // the table alone, as big as the screen: turned on its side, or on a television
+    let b = null; P.screens.forEach((s) => [].concat(s.lead || [], s.blocks || []).forEach((q) => { if (q.kind === 'table' && !b) b = q; })); if (!b) return; const l = placed(b), el = doc.createElement('div'); el.className = 'pl-telly'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Leaderboard');
+    el.innerHTML = '<div class="pl-tvh"><b>' + esc(C.words(P.screens[0].title || P.name, cx)) + '</b><button type="button" class="ui-iconbtn" aria-label="Close">' + icon('close') + '</button></div><div class="pl-tvl" style="--n:' + Math.max(4, l.length) + '">' + l.map((r) => '<div class="' + (r.place === 1 && r.v ? 'first' : '') + '"><i>' + (r.v ? r.place : '') + '</i><span>' + esc(C.titleOf(r.x, cx)) + '</span><b>' + esc(say(r.v)) + '</b></div>').join('') + '</div>';
+    el.querySelector('button').onclick = () => { el.classList.remove('is-in'); setTimeout(() => el.remove(), 240); }; doc.body.appendChild(el); void el.offsetWidth; el.classList.add('is-in'); try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) { /* the screen may sleep */ }
+  }
+
+  /* ================================================================== things that run: a countdown, a calm minute, a session */
+  let PL = null, plT = 0; const chime = () => { try { const A = window.AudioContext || window.webkitAudioContext, a = new A(), t = a.currentTime; [660, 880].forEach((h, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = h; g.gain.setValueAtTime(0.0001, t + i * 0.22); g.gain.exponentialRampToValueAtTime(0.18, t + i * 0.22 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.22 + 0.5); o.connect(g); g.connect(a.destination); o.start(t + i * 0.22); o.stop(t + i * 0.22 + 0.55); }); } catch (e) { /* no sound */ } };
+  function startPlay(p) { PL = p; const el = $('play'); ['body', 'dock', 'title', 'acts'].forEach((n) => { const e = part(el, n); e._h = null; e._v = null; }); el.setAttribute('data-mode', p.mode); drawPlay(); rise('play'); clearInterval(plT); plT = setInterval(drawPlay, 250); }
+  function stopPlay() { clearInterval(plT); PL = null; }
+  const leave = () => { stopPlay(); UI.pop(); paint(); };
+  function timer(a, it) { const m = num(a.timer, it) || 25; startPlay({ mode: 'timer', end: Date.now() + m * 6e4, total: m * 6e4, title: a.title || (a.label ? C.words(a.label, cx, it) : 'Timer'), note: a.note || '', done: a.done || (() => { if (a.then) run(a.then, it); }) }); }
+  function calm(a, it) { const m = num(a.calm, it) || 10, why = a.why && P.keep[a.why] ? cx.all(a.why) : []; startPlay({ mode: 'calm', end: Date.now() + m * 6e4, total: m * 6e4, t0: Date.now(), title: a.title || 'Ride it out', lines: a.lines || [], why: why.length ? C.titleOf(why[Math.floor(Math.random() * why.length)], cx) : '', a: a, it: it }); }
+  function drawPlay() {
+    if (!PL) return; const el = $('play'), p = PL, now = Date.now(), B1 = part(el, 'body'), D = part(el, 'dock');
+    if (p.mode === 'timer') {
+      const left = p.paused ? p.left : Math.max(0, p.end - now), f = 1 - left / p.total, c = 2 * Math.PI * 92; put(part(el, 'title'), esc(p.title));
+      if (!left && !p.over) { p.over = true; chime(); }
+      put(B1, '<div class="pl-play1"><p class="pl-lab">' + esc(p.note) + '</p><div class="pl-ring as-ring pl-tring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="t" cx="100" cy="100" r="92" stroke-width="9"/><circle class="b" cx="100" cy="100" r="92" stroke-width="9" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg><div class="pl-ringin"><p class="pl-num l2">' + esc(say(left / 6e4 + 0.0083, 'timer')) + '</p><p class="pl-lab">' + (p.over ? 'Time is up' : p.paused ? 'Paused' : 'left') + '</p></div></div></div>');
+      put(D, '<div class="pl-btns as-row n2">' + (p.over ? '' : '<button type="button" class="pl-btn is-cool"' + on('pl.p', () => { if (PL.paused) { PL.end = Date.now() + PL.left; PL.paused = false; } else { PL.left = Math.max(0, PL.end - Date.now()); PL.paused = true; } drawPlay(); }) + '>' + icon(p.paused ? 'play' : 'pause') + '<span class="pl-btl">' + (p.paused ? 'Carry on' : 'Pause') + '</span></button>') + '<button type="button" class="pl-btn"' + on('pl.ok', () => { const d = PL.done; leave(); d(); }) + '>' + icon('done') + '<span class="pl-btl">Done</span></button></div>');
+    } else if (p.mode === 'calm') {
+      const s = (now - p.t0) / 1000, cyc = s % 10, inn = cyc < 4, left = Math.max(0, p.end - now); put(part(el, 'title'), esc(p.title));
+      put(B1, '<div class="pl-calm"><p class="pl-calmw">' + (inn ? 'Breathe in' : 'And slowly out') + '</p><div class="pl-breath" data-glow><i class="' + (inn ? 'in' : '') + '"></i></div><p class="pl-num l3">' + esc(say(left / 6e4, 'timer')) + '</p><p class="pl-calms">' + esc(p.lines.length ? p.lines[Math.floor(s / 20) % p.lines.length] : 'It passes, usually in a few minutes.') + '</p>' + (p.why ? '<p class="pl-calmy">' + esc(p.why) + '</p>' : '') + '</div>');
+      put(D, '<div class="pl-btns as-stack n2"><button type="button" class="pl-btn"' + on('pl.ok', () => { const q = PL; leave(); if (q.a.done) run(q.a.done, q.it); }) + '>' + icon('done') + '<span class="pl-btl">' + esc(p.a.done && p.a.done.label ? C.words(p.a.done.label, cx) : 'It passed') + '</span></button>' + (p.a.else ? '<button type="button" class="pl-btn is-cool"' + on('pl.no', () => { const q = PL; leave(); run(q.a.else, q.it); }) + '><span class="pl-btl">' + esc(C.words(p.a.else.label || 'It got me', cx)) + '</span></button>' : '') + '</div>');
+    } else drawSession(el, p, now, B1, D);
+  }
+  /* a session, step by step: what, how many, how, what was lifted last time, and the rest between sets */
+  const hisW = (b, x) => { if (!b.lifts) return null; const K = P.keep[b.lifts], l = C.mine(b.lifts, cx, { it: x, up: null, day: cx.day }), n = K.fields.find((f) => f.k === 'num'); const q = l.filter((y) => typeof y.r[n.id] === 'number').sort((y, z) => C.whenOf(z, cx) - C.whenOf(y, cx))[0]; return q ? q.r[n.id] : null; };
+  function player(b, steps, it) { startPlay({ mode: 'session', b: b, it: it, steps: steps.map((s) => Object.assign({ kg: b.lifts ? hisW(b, s.x) : null, last: b.lifts ? hisW(b, s.x) : null, done: 0 }, s)), i: 0, t0: Date.now(), rest: 0 }); }
+  function drawSession(el, p, now, B1, D) {
+    const s = p.steps[p.i], n = p.steps.length, cols = P.lists[p.b.session].cols, how = p.b.how && cols.includes(p.b.how) ? String(s.x.r[p.b.how] || '') : '', why = p.b.why && cols.includes(p.b.why) ? String(s.x.r[p.b.why] || '') : '', rest = p.rest > now ? Math.ceil((p.rest - now) / 1000) : 0, F1 = p.b.lifts ? P.keep[p.b.lifts].fields.find((f) => f.k === 'num') : null; if (p.rest && !rest) { p.rest = 0; chime(); buzz(); }
+    put(part(el, 'title'), (p.i + 1) + ' of ' + n);
+    put(B1, '<div class="pl-pl"><div class="pl-dots">' + p.steps.map((q, i) => '<i class="' + (i < p.i ? 'on' : i === p.i ? 'now' : '') + '"></i>').join('') + '</div><h1 class="ui-title1">' + esc(C.titleOf(s.x, cx)) + '</h1>' + (why ? '<p class="pl-plwhy">' + esc(why) + '</p>' : '') + '<div class="pl-sets">' + Array.from({ length: s.sets }, (q, i) => '<span class="' + (i < s.done ? 'on' : i === s.done ? 'now' : '') + '"><b>' + (s.reps ? s.reps : s.mins ? say(s.mins, 'hm') : i + 1) + '</b><small>Set ' + (i + 1) + '</small></span>').join('') + '</div>' + (F1 ? '<div class="pl-nf"><button type="button" class="ui-iconbtn" aria-label="Less"' + on('pl.k-', () => { s.kg = Math.max(0, (s.kg || 0) - (F1.step || 2.5)); drawPlay(); }) + '>' + icon('minus') + '</button><label><b>' + (s.kg === null ? '\u2013' : esc(say(s.kg))) + (F1.unit ? '<span>' + esc(F1.unit) + '</span>' : '') + '</b></label><button type="button" class="ui-iconbtn" aria-label="More"' + on('pl.k+', () => { s.kg = (s.kg || 0) + (F1.step || 2.5); drawPlay(); }) + '>' + icon('add') + '</button></div><p class="pl-pllast">' + (s.last === null ? 'Start light: the last two should feel hard' : 'Last time ' + esc(say(s.last, '', F1))) + '</p>' : '') + (how ? '<ol class="pl-how">' + how.split(/;\s*/).map((h) => '<li>' + esc(C.capital(h.trim())) + '</li>').join('') + '</ol>' : '') + '</div>');
+    const doneAll = s.done >= s.sets, lastStep = p.i === n - 1;
+    put(D, (rest ? '<div class="pl-rest"><span>Rest</span><b>' + esc(say(rest / 60, 'timer')) + '</b><button type="button" class="pl-more"' + on('pl.skip', () => { p.rest = 0; drawPlay(); }) + '>Skip</button></div>' : '') + '<button type="button" class="pl-btn big"' + on('pl.next', () => { buzz(); if (s.done < s.sets) { s.done++; if (s.done < s.sets || !lastStep) p.rest = s.rest ? Date.now() + s.rest * 1000 : 0; } if (s.done >= s.sets) { if (lastStep) return endSession(); p.i++; $('play').querySelector('.ui-scroll').scrollTop = 0; } drawPlay(); }) + '>' + icon('done') + '<span class="pl-btl">' + (doneAll ? 'Next' : s.done === s.sets - 1 && lastStep ? 'Finish' : 'Set ' + (s.done + 1) + ' done') + '</span></button>');
+  }
+  function endSession() {
+    const p = PL, b = p.b; leave(); change(b.finish ? C.words(b.finish, cx) : 'Session saved', () => {
+      if (b.log) { const o = blank(b.log, given(b.log, b.with, p.it)), K = P.keep[b.log], m = K.fields.find((f) => f.k === 'mins'); if (m) o[m.id] = Math.max(1, Math.round((Date.now() - p.t0) / 6e4)); S.e[b.log].push(Object.assign({ id: uid(), t: Date.now() }, o)); }
+      if (b.lifts) { const K = P.keep[b.lifts], l = K.fields.find((f) => f.k === 'of'), n = K.fields.find((f) => f.k === 'num'), r = K.fields.find((f) => f.k === 'num' && f !== n); p.steps.forEach((s) => { if (s.kg === null || !s.done) return; const o = blank(b.lifts, { [l.id]: s.x.id, [n.id]: s.kg }); if (r && s.reps) o[r.id] = s.reps; S.e[b.lifts].push(Object.assign({ id: uid(), t: Date.now() }, o)); }); }
+    }); cheer(true);
+  }
+  function howSheet(s, b) { const cols = P.lists[b.session].cols, g = (c) => (c && cols.includes(c) ? String(s.x.r[c] || '') : ''), sh = $('sh-more'); [part(sh, 'head'), part(sh, 'body')].forEach((e) => { e._h = null; e._v = null; }); put(part(sh, 'head'), '<span></span><h2>' + esc(C.titleOf(s.x, cx)) + '</h2><button type="button" class="ui-navbtn strong"' + on('h.x', () => UI.close('sh-more')) + '>Done</button>'); put(part(sh, 'body'), '<div class="pl-howsh">' + (g(b.why) ? '<h3>Why it is here</h3><p>' + esc(g(b.why)) + '</p>' : '') + (g(b.how) ? '<h3>How to do it</h3><ol class="pl-how">' + g(b.how).split(/;\s*/).map((h) => '<li>' + esc(C.capital(h.trim())) + '</li>').join('') + '</ol>' : '') + '</div>'); UI.sheet('sh-more'); }
+
+  /* ---------- a moment when something is reached: small paper squares, once */
+  function cheer(sure) {
+    if (!P.cheer && !sure) return; let hit = !!sure;
+    if (P.cheer && !hit) { const v = num(P.cheer), was = S.top || 0; if (v !== null && v >= 1 && was < 1) hit = true; S.top = v || 0; save(); } else if (P.cheer) S.top = num(P.cheer) || 0;
+    if (!hit || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = doc.createElement('div'); el.className = 'pl-cheer'; el.setAttribute('aria-hidden', 'true'); let h = ''; for (let i = 0; i < 36; i++) h += '<i style="left:' + (4 + Math.random() * 92).toFixed(0) + '%;background:' + WHEEL[i % 5] + ';animation-delay:' + (Math.random() * 0.35).toFixed(2) + 's;--x:' + (Math.random() * 80 - 40).toFixed(0) + 'px;--r:' + (Math.random() * 720 - 360).toFixed(0) + 'deg"></i>'; el.innerHTML = h; doc.body.appendChild(el); setTimeout(() => el.remove(), 2200);
+  }
+
+  /* ================================================================== settings, and their things in and out */
+  function openSet() { drawSet(); rise('set'); }
+  function drawSet() {
+    const el = part($('set'), 'body'), rows = P.set.filter((f) => !f.hidden), imp = Object.keys(P.keep).filter((c) => P.keep[c].import && typeof host.importRows === 'function'), any = Object.keys(P.keep).some((c) => S.e[c].length);
+    const side = (f) => f.k === 'yes';
+    put(part($('set'), 'title'), 'Settings');
+    put(el, (rows.length ? '<div class="ui-section pl-setl">' + rows.map((f) => '<div class="pl-f' + (side(f) ? ' is-side' : '') + '" data-k="' + f.id + '"><span class="pl-fl">' + esc(f.label) + '</span>' + setCtl(f, 'set.' + f.id) + '</div>').join('') + '</div>' : '') + '<div class="ui-section"><div class="ui-list">' + imp.map((c) => '<button type="button" class="ui-row"' + on('imp.' + c, () => bring(c)) + '><span class="ui-row-main"><span class="ui-row-title">Bring in ' + esc(P.keep[c].many) + '</span><span class="ui-row-sub">' + W(P.keep[c].import) + '</span></span></button>').join('') + '<button type="button" class="ui-row"' + on('copy', () => copyAll()) + '><span class="ui-row-main"><span class="ui-row-title">Copy everything as a spreadsheet</span></span></button>' + '<button type="button" class="ui-row danger"' + (any ? ' data-confirm="Everything you have written down here. You can undo it straight after."' : '') + on('wipe', () => { if (!any) return note('There is nothing to delete yet'); change('Everything deleted', () => { for (const c in P.keep) S.e[c] = []; S.picks = {}; }); }) + '><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button></div></div>' + (P.foot ? '<p class="ui-footnote pl-foot">' + W(P.foot) + '</p>' : ''));
+  }
+  const IMPORT = { num: 'number', money: 'number', mins: 'number', rate: 'number', at: 'date', date: 'date' };
+  async function bring(c) {
+    const K = P.keep[c], fs = K.fields.filter((f) => !/^(calc|photo|note|many|of|yes|lines|start|stop)$/.test(f.k)).slice(0, 8); if (typeof host.importRows !== 'function') return note('Open this in Everything to bring rows in');
+    let r = null; try { r = await host.importRows({ what: 'your ' + K.many, from: C.words(K.import || '', cx), fields: fs.map((f) => ({ id: f.id, label: f.label, type: IMPORT[f.k] || 'text', need: !f.opt })) }); } catch (e) { r = null; }
+    if (r && Array.isArray(r.rows)) take(c, r.rows, true);
+  }
+  function take(c, rows, tell) { // rows from outside: the ones already here are left out
+    const K = P.keep[c], key = (o) => K.fields.filter((f) => f.k !== 'calc').map((f) => (o[f.id] === undefined || o[f.id] === null ? '' : f.k === 'at' ? Math.round(o[f.id] / 6e4) : JSON.stringify(o[f.id]))).join('|'), have = new Set(S.e[c].map(key)), nw = [];
+    rows.slice(0, 20000).forEach((r) => { if (!C.isObj(r)) return; const o = {}; K.fields.forEach((f) => { let v = C.own(r, f.id) ? r[f.id] : null; if (v === null || v === undefined || v === '') return; if (f.k === 'at') { const n = Date.parse(String(v).length <= 10 ? v + 'T12:00' : v); v = isFinite(n) ? n : null; } else if (f.k === 'date') v = String(v).slice(0, 10); else v = rawOf(f, v); if (f.k === 'date' && !C.isDay(v)) return; if (v !== null) o[f.id] = v; }); if (!Object.keys(o).length) return; const full = blank(c, o), k = key(full); if (have.has(k)) return; have.add(k); nw.push(Object.assign({ id: uid(), t: Date.now() + nw.length }, full)); });
+    if (!nw.length) { if (tell) note('Nothing new in that'); return; }
+    change(tell ? C.plural(nw.length, K.one) + ' brought in' : '', () => { S.e[c] = S.e[c].concat(nw); }, !tell);
+  }
+  function copyAll() {
+    const out = []; for (const c in P.keep) { const l = cx.all(c); if (!l.length) continue; const fs = P.keep[c].fields.filter((f) => f.k !== 'photo'); out.push(C.capital(P.keep[c].many), fs.map((f) => f.label).join('\t')); l.forEach((x) => out.push(fs.map((f) => plain(C.show(C.get(x, f.id, cx), f.k === 'at' || f.k === 'start' || f.k === 'stop' ? 'day' : '', cx, (C.fieldKind(f, P, c, []) || {}).f)).replace(/\s+/g, ' ')).join('\t'))); out.push(''); }
+    if (!out.length) return note('There is nothing to copy yet'); const text = out.join('\n'); let ok = false; const ta = doc.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(ta); ta.select(); try { ok = doc.execCommand('copy'); } catch (e) { ok = false; } ta.remove();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => note('Copied'), () => note(ok ? 'Copied' : 'It could not be copied here')); else note(ok ? 'Copied' : 'It could not be copied here');
+  }
+
+  /* ================================================================== start */
+  let sx = null, sy = 0, sk = ''; // a swipe across a week or a month goes to the one before or after
+  doc.addEventListener('touchstart', (e) => { const w = e.target.closest && e.target.closest('[data-swipe]'); sx = null; if (w) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; sk = w.getAttribute('data-swipe'); } }, { passive: true });
+  doc.addEventListener('touchend', (e) => { if (sx === null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return; const n = dx < 0 ? 1 : -1; if (U[sk] + n > 0) return; if (sk === 'month') lookMonth(n); else lookWeek(n); }, { passive: true });
+  shell(); newCx();
+  if (Array.isArray(host.imported)) { const c = Object.keys(P.keep).find((q) => P.keep[q].import) || Object.keys(P.keep)[0]; if (fresh) host.imported.forEach((r) => { if (r && Array.isArray(r.rows)) take(c, r.rows, false); }); }
+  P.screens.forEach((s) => draw(s.id)); UI.show('s-' + P.screens[0].id);
+  // Clocks: every second while something is being timed, else three times a minute; and a new day starts by itself.
+  let beat = 0; setInterval(() => { if (doc.hidden) return; if (PL) return pages(); beat++; const live = Object.keys(P.keep).some((c) => P.keep[c].fields.some((f) => f.k === 'stop') && running(c)); if (live || beat % 20 === 0) paint(); }, 1000);
+  doc.addEventListener('visibilitychange', () => { if (!doc.hidden) paint(); });
+  window.PLAN = { state: () => JSON.parse(JSON.stringify(S)), open: open }; // for the tests: what is saved, and a way to a screen
+})();

@@ -18,6 +18,7 @@ final class EverythingViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        feelNative() // Feel.swift
         #if DEBUG
         // The test's own control run, on a simulator only: -EscapeControl YES leaves the locks off.
         if UserDefaults.standard.bool(forKey: "EscapeControl") { return }

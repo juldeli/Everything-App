@@ -1327,7 +1327,7 @@ def fake_make(route, seen, held):
     # A finished app is read before it opens (22 December): fine, unless the wish says what the answer is.
     if kind == 'check':
         why = next((w for w in ('harm', 'care', 'adult') if f'check says {w}' in wish), '')
-        return route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'safe': False, 'why': why} if why else {'ok': True, 'safe': True}))
+        return route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'safe': False, 'why': why} if why else {'ok': True, 'safe': True, 'passed': True}))
     # The long steps go to a copy of the function (make-a to make-d), the short ones to the plain one.
     assert url.endswith('/make') == (kind in ('ask', 'design')), f'{kind} was sent to {url}'
     # The first copy asked for the first app's code has too little time left: the phone must ask the next one.

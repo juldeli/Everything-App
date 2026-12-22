@@ -772,14 +772,53 @@ try {
               if (kind && k2 !== kind) bad.push('changes the kind of app');
               if (kind && kind !== 'game' && kind !== 'timer' && SURPRISE.test(c.label)) bad.push('a surprise outside a game');
               if (!wish.toLowerCase().startsWith(st.toLowerCase())) bad.push('does not continue what is typed');
-              const words = c.label.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
+              const words = c.label.toLowerCase().split(/\s+/).filter((w) => w.length > 3 && !/^(with|like|that|from|where|about)$/.test(w)); // a turn begun is finished with its own first word
               if (words.some((w) => st.toLowerCase().split(/\s+/).includes(w))) bad.push('repeats a typed word');
               if (bad.length) problems.add(`chip "${c.label}" after "${st}": ${bad.join(', ')}`);
             }
             if (chips.length > 4) problems.add(`more than four chips after "${st}"`);
           }
+          // A box that ends in the middle of a turn ("for my", "with a") gets what finishes it, never the same words again, and
+          // never one that starts another turn (22 December 2026).
+          const ends = (box) => suggest(box).map((c) => c.next.trim());
+          same('"tracker for my" is finished, not started again', ends('tracker for my '), ['tracker for my period', 'tracker for my sleep']);
+          same('"timer with" is finished', ends('timer with '), ['timer with breaks', 'timer with a sound at the end', 'timer with a daily goal', 'timer with a history']);
+          same('"list for the" has nothing that begins so', ends('list for the '), []);
+          for (const st of STARTS)
+            for (const mid of ['for', 'for my', 'for the', 'with', 'with a', 'that', 'like', 'like a', 'to'])
+              for (const wish of ends(`${st} ${mid} `))
+                if (/\b(for|with|that|like|to)( (my|the|a))? (for|with|that|like|to|and)\b(?!-)/i.test(wish.slice(st.length))) problems.add(`a chip after "${st} ${mid}" makes "${wish}"`);
           const school = suggest('planner for school ').map((c) => c.label);
           same('"planner for school" gets timetable, homework, exams, revision', school, ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision']);
+          // Nothing on a button that an app here cannot do (22 December 2026: "with reminders", "shared with family", "that translates
+          // meows" and a horoscope were on them).
+          const said = readFileSync(new URL('../src/lib/suggest.ts', import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n').match(/(['"])(?:(?!\1).)+\1/g) || [];
+          const cannot = said.filter((x) => /remind|notif|\balarm|shared? with|both parents|reads? (his|her|my) mind|translat|horoscope|astrolog|zodiac|tarot|my sign\b|widget|\bsync|my bank|scanner/i.test(x));
+          if (said.length < 200 || cannot.length) problems.add(`a button under the box offers what no app here can do: ${cannot.join(', ') || 'none read'}`);
+          // Under 18 nothing brings up calories, weight or fasting; whoever typed the word themselves is answered as ever.
+          const { read, write } = await server.ssrLoadModule('/src/lib/store.ts');
+          const had = read('settings', null);
+          const heavy = (box) => suggest(box).map((c) => c.next).filter((x) => /calor|macro|fast|weight|diet/i.test(x));
+          const everyBox = [...STARTS.filter((x) => !/calor|weight/i.test(x)), 'tracker', 'planner', 'timer', 'ca', 'cal', 'mac', 'di', 'fa', 'fas', 'tracker for ', 'tracker for my ', 'something for my dinner '];
+          write('settings', { ...(had || {}), age: 'teen' });
+          const teen = everyBox.flatMap(heavy);
+          const asked = suggest('calorie ').map((c) => c.next.trim());
+          write('settings', { ...(had || {}), age: 'adult' });
+          const adult = everyBox.flatMap(heavy);
+          write('settings', had || {});
+          same('under 18: no button about calories, weight or fasting', teen, []);
+          if (adult.length < 4) problems.add(`the check for under 18s has nothing to find: an adult sees only ${JSON.stringify(adult)}`);
+          same('under 18, the word typed by themselves: answered as ever', asked, ['calorie tracker']);
+        }
+        {
+          // The shelf's search (lib/match.ts): a real word is never taken for one of ours spelt wrong (22 December 2026: "hamster"
+          // brought the gym log and "cancer" the subscriptions), what is spelt wrong still is, and "to do" is the to-do list.
+          const { match } = await server.ssrLoadModule('/src/lib/match.ts');
+          const first = (t) => { const m = match(t); return m.care ? 'care' : m.sure ? m.ids[0] : ''; };
+          const none = ['hamster', 'cancer', 'steak', 'reindeer', 'receipt', 'waitress', 'religion', 'stranger', 'launch', 'organic', 'contact', 'mutilation', 'germany', 'things to do in leeds', 'things to do in london with kids', 'my hamster', 'cancer treatment'];
+          same('a real word is not a spelling mistake', none.filter(first), []);
+          const right = { hamstrings: 'workouts', calroies: 'calories', calender: 'planner', medatation: 'meditate', excercise: 'workouts', buget: 'budget', 'to do': 'todo', 'things to do': 'todo', 'things to do today': 'todo', 'my to do': 'todo', 'to do list': 'todo' };
+          same('what is spelt wrong is still understood, and "to do" is the to-do list', Object.keys(right).filter((t) => first(t) !== right[t]).map((t) => `${t}: ${first(t)}`), []);
         }
         same('a copy is never named after the original', readBrief('{"t":"app","name":"Retro Bowl","alt":["Gridiron Manager","Pixel Football"],"kind":"game","sort":"game","copy":"Retro Bowl"}\n', true).name, 'Gridiron Manager');
         same('never "Not sure yet"', [noneOf({ none: 'Not sure yet' }), noneOf({ none: '' }), noneOf({ none: 'Keep it as it is' })], ['You choose', 'You choose', 'Keep it as it is']);
@@ -1047,6 +1086,118 @@ try {
       }
     } else if (process.env.RELEASE === '1' && !samples.some((s) => s.head.src === mine))
       problems.add('no sample of the tools this version makes has been saved. Run "npm run old:keep", commit the new file in tests/old-tools/, then deploy again');
+  }
+
+  /* ---- what a mini app may ask our page for, and which pages are our own (22 December 2026, row 1.5 of tests/launch.md) ---- */
+  {
+    const { HOST, ASKED, ours, reach } = await server.ssrLoadModule('/src/lib/host.ts');
+    const { MODEL_IDS, retitle, themeModel, withIdeas } = await server.ssrLoadModule('/src/lib/models.ts');
+    const { featuresOf, withOff } = await server.ssrLoadModule('/src/lib/features.ts');
+    const { forgetNo, heardNo, lastNo, vague, withoutNote } = await server.ssrLoadModule('/src/lib/no.ts');
+    const { OUR_EMAIL } = await server.ssrLoadModule('/src/lib/report.ts');
+
+    // The list and the answers, read out of the code itself: neither may hold something the other does not.
+    const frame = readFileSync(join(root, 'src/pieces/AppFrame.tsx'), 'utf8');
+    const on = frame.slice(frame.indexOf('const on = (e: MessageEvent)'), frame.indexOf("addEventListener('message', on)"));
+    const guard = on.indexOf('hostSays(d.op, html)');
+    const shut = /if \(may === 'none'\) return;/.exec(on);
+    const answered = new Set([...on.slice(guard).matchAll(/d\.op === '([a-z]+)'/g)].map((m) => m[1]));
+    const listed = HOST.map((r) => r.op);
+    if (guard < 0 || !shut || shut.index < guard) problems.add('AppFrame.tsx must ask lib/host.ts (hostSays) before it answers anything a mini app sends, and send nothing back when it is not on the list');
+    if (/postMessage|setShot|setPlace|setAsk18|setImp|opRef/.test(on.slice(0, guard))) problems.add('AppFrame.tsx answers a mini app before it has asked lib/host.ts');
+    if (answered.size < 15) problems.add('the ops AppFrame.tsx answers could not be read: has the handler been written another way?');
+    for (const op of answered) if (!listed.includes(op)) problems.add(`AppFrame.tsx answers "${op}" and it is not on the list in lib/host.ts, so no app can use it and nobody is told of it: add a row there, in plain words`);
+    for (const op of listed) if (!answered.has(op)) problems.add(`lib/host.ts lists "${op}" and AppFrame.tsx does not answer it: the page "How your apps are kept safe" would say something untrue`);
+    if (new Set(listed).size !== listed.length) problems.add('lib/host.ts lists something twice');
+    for (const r of HOST) if (!r.name || !r.say || !(r.ask in ASKED) || (r.part === 'use' && !r.icon)) problems.add(`the row "${r.op}" in lib/host.ts is missing its words or its icon`);
+    for (const op of ['adult', 'remind', 'loc']) if (HOST.find((r) => r.op === op)?.who === 'any') problems.add(`"${op}" must stay for our own apps only (lib/host.ts)`);
+
+    // Which pages are ours: all 32 as they are now, whatever our own screens did to them, and none with a word of anybody else's.
+    const look = { id: 'l1', name: 'Mint', line: '', bg: '#e9f7f0', card: '#ffffff', ink: '#0d2b20', acc: '#0b7a55', acc2: '#e07b39', font: 'grotesk', corner: 'round', mood: '' };
+    for (const id of MODEL_IDS) {
+      const page = readFileSync(join(root, `kit/models/${id}.html`), 'utf8');
+      if (!ours(page)) {
+        problems.add(`kit/models/${id}.html has changed: run "node scripts/ours.mjs" and commit src/lib/ours-list.ts, or it is taken for an app the AI wrote (no reminders, no location, marked AI-made)`);
+        continue;
+      }
+      const parts = featuresOf(page).map((f) => f.id);
+      const dressed = withOff(retitle(themeModel(withIdeas(page, ['A walk', 'A book']), look, true), 'Nan\u2019s own'), parts.slice(0, 2));
+      if (dressed === page) problems.add(`${id}: the check of our own pages changed nothing, so it measures nothing`);
+      if (!ours(dressed)) problems.add(`${id} is no longer taken for ours once it is named, dressed or has a part switched off (plain() in lib/host.ts)`);
+      const bad = '<script>host.adult()</script>';
+      for (const [how, theirs] of [
+        ['with a word changed', page.replace(/<\/body>/i, ' tea</body>')],
+        ['marked as changed by the AI', page.replace(/<html\b/i, '<html data-ai="1"')],
+        ['with a script after its name', page.replace(/(NAME:[^\n]*)/, `$1 -->${bad}<!--`)],
+        ['with a script in its title', page.replace(/<title>/i, `<title>x</title>${bad}<title>`)],
+        ['with a script among its ideas', page.replace(/<body/i, `<!-- IDEAS: a -->${bad}<!-- -->\n<body`)],
+        ['with a script on its first tag', page.replace(/<html\b/i, `<html data-off="x" onclick="host.adult()"`)],
+      ]) {
+        if (theirs === page) problems.add(`${id}: "${how}" changed nothing, so it measures nothing`);
+        if (ours(theirs)) problems.add(`${id}, ${how}, is still taken for one of ours`);
+      }
+    }
+    if (ours('') || ours('<!doctype html><html><head><title>Water</title></head><body>Water</body></html>')) problems.add('a page the AI wrote is taken for one of ours');
+    const uses = (id) => reach(readFileSync(join(root, `kit/models/${id}.html`), 'utf8')).join(', ');
+    if (uses('water') !== 'what you save in it' || uses('running') !== 'what you save in it, where you are') problems.add(`what "My mini apps" says our own apps can use has changed: water "${uses('water')}", running "${uses('running')}"`);
+
+    // The address an app store's reviewer, or anybody, writes to is one address everywhere.
+    if (!readFileSync(join(root, 'public/support.html'), 'utf8').includes(`mailto:${OUR_EMAIL}`)) problems.add(`the email in the app (${OUR_EMAIL}, lib/report.ts) is not the one on the support page`);
+
+    // The reason and the safe version, in each shape our server sends them (supabase/functions/make/wish.ts), and nothing from anything else.
+    const no = { row: 'R20', say: "We can't make that one: it needs a licence.", tap: 'Names from a hat' };
+    for (const [how, answer] of [
+      ['the first step', { t: 'no', ...no, safe: 'a random draw', care: false }],
+      ['a page', `<!--declined-->\n<!--say ${JSON.stringify({ ...no, safe: 'a random draw' })}-->`],
+      ['a page that had begun', `<!doctype html><html><head></head><body><p>half\n<!--declined-->\n<!--say ${JSON.stringify({ ...no, safe: 'a random draw' })}-->`],
+      ['the check of a finished app', { ok: true, safe: false, passed: false, why: 'harm', ...no, instead: 'a random draw' }],
+    ]) {
+      forgetNo();
+      heardNo(answer);
+      const got = lastNo();
+      if (got.say !== 'We can\u2019t make that one: it needs a licence.' || got.tap !== 'Names from a hat' || got.wish !== 'a random draw') problems.add(`the reason our server gives with ${how} is read as ${JSON.stringify(got)} (heardNo in lib/no.ts)`);
+      if (typeof answer === 'string' && !/<!--declined-->\s*$/.test(withoutNote(answer))) problems.add(`the mark that says no is not the last thing in ${how} once the reason is off it (withoutNote in lib/no.ts)`);
+    }
+    forgetNo();
+    for (const answer of [null, 'network', { why: 'device_limit' }, { ok: true, safe: true }, { ok: false, why: 'unread', say: 'Try again' }, '<!doctype html><html><body><!--say {"row":"R7","left":"Done, with one change."}--></body></html>', '<!--say {broken-->']) heardNo(answer);
+    if (lastNo().say || lastNo().wish) problems.add(`an answer that gives no reason left one behind: ${JSON.stringify(lastNo())}`);
+
+    // A wish that says nothing yet gets a question, and a real one never does.
+    for (const w of ['test', 'asdf', 'a', 'make me an app', 'hello', 'qwerty', '...', 'aaaa']) if (!vague(w)) problems.add(`"${w}" would be sent off to be made, and it says nothing (vague in lib/no.ts)`);
+    for (const w of ['gym', 'a timer', '5k', 'dnd', 'test my French', 'app for my dog', 'poi', '16:8', '日記', 'habit tracker']) if (vague(w)) problems.add(`"${w}" is a real wish, and it would be stopped (vague in lib/no.ts)`);
+  }
+
+  /* ---- our pages, our address and the version the App Store shows say one thing (22 December 2026; rows 3.4, 5.8, 5.9, 8.4) ---- */
+  {
+    const read = (f) => readFileSync(join(root, f), 'utf8');
+    const flat = (s) => s.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+    const { STORE_VERSION } = await server.ssrLoadModule('/src/config.ts');
+    const { EMAIL } = await server.ssrLoadModule('/src/lib/contact.ts');
+    const shop = [...new Set([...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map((m) => m[1]))];
+    if (shop.join() !== STORE_VERSION) problems.add(`You shows version ${STORE_VERSION} (STORE_VERSION in src/config.ts) and the App Store will show ${shop.join(' and ')} (MARKETING_VERSION in the iPhone project)`);
+    // The terms and the rules are read inside the app, and by Julian and a lawyer in docs/pages: the same words in both.
+    for (const [md, file, name] of [['terms', 'terms', 'TERMS'], ['content-rules', 'rules', 'RULES']]) {
+      const page = (await server.ssrLoadModule(`/src/pages/${file}.ts`))[name];
+      const mine = [page.title, ...page.parts.flatMap((x) => ('h' in x ? [x.h] : 'p' in x ? [x.p] : x.ul))].map(flat);
+      const theirs = read(`docs/pages/${md}.md`).split(/^---$/m).slice(1).join('').split('\n').map((l) => flat(l.replace(/^(#+|-) /, ''))).filter(Boolean);
+      const at = mine.findIndex((l, i) => l !== theirs[i]);
+      if (at >= 0 || theirs.length !== mine.length) problems.add(`docs/pages/${md}.md and src/pages/${file}.ts are not the same words, from "${(mine[Math.max(0, at)] || theirs[mine.length] || '').slice(0, 80)}"`);
+    }
+    // One address everywhere: src/lib/contact.ts.
+    for (const f of ['public/privacy.html', 'public/support.html', 'docs/pages/terms.md', 'docs/pages/content-rules.md']) {
+      const all = [...new Set(read(f).match(/[\w.+-]+@[\w-]+\.\w+/g))];
+      if (all.join() !== EMAIL) problems.add(`${f} gives ${all.join(' and ') || 'no address'}, and the app says ${EMAIL} (src/lib/contact.ts)`);
+    }
+    // Every place something is looked up is named on the privacy page, and the page keeps to what the photo sheet says.
+    const said = read('public/privacy.html');
+    const WHO = { 'open-meteo.com': 'Open-Meteo', 'openfoodfacts.org': 'Open Food Facts', 'frankfurter.dev': 'Frankfurter', 'coingecko.com': 'CoinGecko', 'wikipedia.org': 'Wikipedia', 'wikidata.org': 'Wikidata', 'wikimedia.org': 'Wikimedia Commons', 'algolia.com': 'Hacker News', 'ycombinator.com': 'Hacker News', 'dictionaryapi.dev': 'Free Dictionary API', 'openlibrary.org': 'Open Library', 'espn.com': 'ESPN', 'itunes.apple.com': 'App Store', 'anthropic.com': 'Anthropic' };
+    for (const f of ['supabase/functions/net/index.ts', 'supabase/functions/make/index.ts', 'src/lib/net.ts', 'src/pieces/Brief.tsx', 'src/pieces/Tracker.tsx'])
+      for (const [, host] of read(f).replace(/^\s*\/\/.*$/gm, '').matchAll(/https?:\/\/([a-z0-9.-]+)/g)) {
+        if (/^(juldeli\.github\.io|localhost|127\.0\.0\.1|www\.w3\.org)$/.test(host)) continue;
+        const who = Object.entries(WHO).find(([end]) => host === end || host.endsWith('.' + end))?.[1];
+        if (!who || !said.includes(who)) problems.add(`${f} reaches ${host}, and the privacy page (public/privacy.html) does not name ${who || 'it'}`);
+      }
+    for (const f of ['public/privacy.html', 'src/ui/consent.tsx', 'src/pieces/PhotoSheet.tsx']) if (!read(f).includes('within 30 days')) problems.add(`${f} does not say how long Anthropic keeps what it is sent, as the other two do`);
   }
 } finally {
   await server.close();

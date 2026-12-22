@@ -29,8 +29,9 @@ const previewHtml = (): Plugin => ({
 // scripts/ios-check.mjs fails if any of it comes back.
 const native = process.env.VITE_NATIVE === '1';
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
- *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. */
-const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest'];
+ *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films of
+ *  the three first screens on trial (src/lib/first.ts), until one of them is chosen. */
+const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'loops'];
 
 const iphoneApp = (): Plugin => {
   let out = '';
@@ -41,10 +42,13 @@ const iphoneApp = (): Plugin => {
     configResolved(c) {
       out = resolve(c.root, c.build.outDir);
     },
+    // The older builder (tools made by tapping) is the web link's. Its lists work themselves out as they load, which would keep
+    // them in this app though nothing here reads them: a file of these that nothing uses is left out whole.
+    transform: (code, id) => (/\/src\/(?:recipe|pieces)\/[\w-]+\.tsx?$/.test(id.split('?')[0]) ? { code, map: null, moduleSideEffects: false } : undefined),
     transformIndexHtml: (html) => html.replace(/\s*<link rel="manifest"[^>]*>/, ''),
     // Vite copies public/ before it writes the app, so by now they are there to take out. Only ever in a build.
     writeBundle() {
-      for (const f of WEB_ONLY) rmSync(resolve(out, f), { force: true });
+      for (const f of WEB_ONLY) rmSync(resolve(out, f), { force: true, recursive: true });
     },
   };
 };

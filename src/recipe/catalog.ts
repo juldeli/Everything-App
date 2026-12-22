@@ -830,7 +830,7 @@ const cards: Def = {
       type: 'one',
       line: 'Cards from',
       opts: (c) => [
-        { id: 'paste', emoji: '📋', label: 'A set I already have', eg: 'Paste it in from Quizlet, Anki or your notes' },
+        { id: 'paste', emoji: '📋', label: 'A set I already have', eg: 'Paste it in from your notes or another app' },
         { id: 'empty', emoji: '✏️', label: 'I’ll type them in', eg: 'One card at a time' },
         ...decksFor(cardSubject(c))
           .slice(0, 2)

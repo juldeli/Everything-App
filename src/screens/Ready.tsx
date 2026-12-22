@@ -8,7 +8,9 @@
 // and never a "Get" or an "Open" beside each, which reads as a shop (3.2.2).
 import '../ready.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { bootAi, needsCare, useAi } from '../lib/ai';
+import { STORE } from '../config';
+import { askAgain, needsCare, useAi } from '../lib/ai';
+import { oneFirst } from '../lib/making';
 import { GROUPS, type Match, match, shelfOn } from '../lib/match';
 import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
 import { MODEL_CARD, type ModelId, loadModel } from '../lib/models';
@@ -24,12 +26,13 @@ import { cx, uid } from '../lib/util';
 import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, Slab, toast } from '../ui/kit';
-import { LibIcon, markStyle } from './Home';
+import { LibIcon, YouButton, markStyle } from './Home';
 import { useCalmFrame } from './Journey';
 
-// Left off for somebody who said they are under 13: the fasting timer times going without food and asks nobody's age (its
-// own small print sends under 18s to their GP first). The weight and calorie apps have an age check of their own.
-const NOT_UNDER_13: readonly ModelId[] = ['fasting'];
+// Left off for somebody who said they are under 13 (22 December 2026): eating less, weight and going without food (the calorie
+// app says itself that it is for 13 and over); quitting, which lists grown-up habits; pregnancy; and the morning brief, which
+// is made of lookups, and nothing is looked up for them. A safe default until Julian says otherwise.
+const NOT_UNDER_13: readonly ModelId[] = ['calories', 'weight', 'fasting', 'quit', 'pregnancy', 'brief'];
 
 /** Which of the ready-made apps they already have, and the app it is: tapping it again opens theirs, never a second,
  *  empty one with nothing of theirs in it. The newest, if there are two. */
@@ -92,7 +95,7 @@ function useAiAgain(ai: boolean): void {
     const again = () => {
       if (document.hidden || !navigator.onLine || Date.now() - last < 20000) return;
       last = Date.now();
-      bootAi();
+      void askAgain(); // nothing changes until there is an answer
     };
     window.addEventListener('online', again);
     document.addEventListener('visibilitychange', again);
@@ -198,8 +201,10 @@ export function Ready({ words }: { words?: string }) {
   const describe = () => {
     if (!said.asked) return go('start');
     holdWish(text.trim().slice(0, 1200));
+    if (!ai) return go('start'); // the first screen, with their words in its box and the reason beside it (lib/making.ts)
     go('make', { k: uid() });
   };
+  const back = ai || (oneFirst() && !young); // the way to the first screen, which there always is where there is only one
 
   const above = show === 'fits' || show === 'nearest' ? found : []; // shown at the top, so not again in its group
   const groups = GROUPS.map((g) => ({ name: g.name, ids: all(g.ids).filter((id) => !above.includes(id)) })).filter((g) => g.ids.length > 0);
@@ -219,6 +224,7 @@ export function Ready({ words }: { words?: string }) {
               </span>
             </button>
           )}
+          {STORE && tools.length === 0 && <YouButton />}
         </div>
         <div className="rd-head" aria-hidden={finding || undefined}>
           <div>
@@ -311,10 +317,10 @@ export function Ready({ words }: { words?: string }) {
             ))}
         </div>
       </div>
-      {ai && !said.care && (
+      {back && !said.care && (
         <div className="scr-foot">
           <Slab size="lg" sound="pick" onClick={describe}>
-            {said.asked ? 'Make it with AI' : 'Describe my own app'}
+            {ai && said.asked ? 'Make it with AI' : 'Describe my own app'}
           </Slab>
         </div>
       )}

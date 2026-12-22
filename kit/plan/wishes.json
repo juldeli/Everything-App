@@ -1,0 +1,202 @@
+{
+  "about": "The twelve wishes for the plan engine (22 December 2026), picked from the files BEFORE the format was designed and not changed after. Nine are the simulated people of tests/sim/people.json with their wants word for word. Three (sleep, urge, trading) have no person there: their wants come from the wish itself, the notes in CLAUDE.md and what the AI-written app of 17 December did for the same wish. Picked to be hard in different ways, not easy: a clock that runs, a night that crosses midnight, a limit instead of a target, things inside things (presents in children, units in lists, ingredients in recipes), a plan that has to work itself out, a long built-in list, rows brought in from a broker, a programme built from answers, and a score table for a room full of people.",
+  "wishes": [
+    {
+      "key": "babyfeed",
+      "kind": "tracker",
+      "from": "tests/sim/people.json c_babyfeed",
+      "typed": "baby feeding tracker",
+      "who": "Mum of a six-week-old, exhausted, feeding every two or three hours, one-handed in the dark at 3am.",
+      "taste": "calm and soft, not babyish, gentle at night",
+      "wants": [
+        "Log a feed in one or two taps, with which side (left or right) or a bottle and how much",
+        "How long since the last feed, big and clear the moment the app opens",
+        "Which side to start on next time",
+        "Count of wet and dirty nappies today",
+        "Usable one-handed at night: dark screen, big buttons, nothing bright",
+        "A timer that runs while she feeds"
+      ],
+      "against": "kit/models/baby.html (made by hand)"
+    },
+    {
+      "key": "sleep",
+      "kind": "tracker",
+      "from": "tests/kit/wishes.json (13 December) and tests/kit/builds/17dec-kit-sleep.html",
+      "typed": "A sleep tracker with how many hours in bed",
+      "who": "A student with a set wake-up time.",
+      "taste": "a calm night",
+      "wants": [
+        "How many hours in bed last night, big",
+        "One tap when getting into bed and one when getting up",
+        "The last seven nights at a glance",
+        "Usual bedtime and wake-up, and how steady they are",
+        "A goal, and what is owed this week",
+        "Past nights to look back on, correct and add"
+      ],
+      "against": "tests/kit/builds/17dec-kit-sleep.html (written by the AI) and kit/models/sleep.html (made by hand)"
+    },
+    {
+      "key": "urge",
+      "kind": "tracker",
+      "from": "tests/kit/wishes.json n_urge (an urge log, 'like Seed and Habit Tracker') and tests/kit/builds/17dec-kit-urge.html",
+      "typed": "a tracker to count and cut down a habit",
+      "who": "Someone alone in their room, late in the evening, cutting down one habit and keeping it private.",
+      "taste": "grown-up and private, nothing juvenile",
+      "wants": [
+        "Count it in one tap, against a limit for the day",
+        "Days in a row within the limit, that a slip does not wipe out",
+        "A button for the moment an urge hits, with something to do right away",
+        "What sets it off and when it comes",
+        "Milestones to aim for",
+        "Nothing embarrassing on screen"
+      ],
+      "against": "tests/kit/builds/17dec-kit-urge.html (written by the AI) and kit/models/quit.html (made by hand)"
+    },
+    {
+      "key": "christmas",
+      "kind": "tracker",
+      "note": "A savings pot is a tracker in our own opener (money and work).",
+      "from": "tests/sim/people.json c_christmas",
+      "typed": "help me save money for christmas",
+      "who": "Mum of three (ages 4, 8 and 13) trying to save £1,500 for Christmas without going into her overdraft.",
+      "taste": "festive but grown-up, not tacky",
+      "wants": [
+        "A savings pot towards £1,500 with how much is saved and how much is left",
+        "How much to put away each week to get there by Christmas",
+        "A present list for each child with prices and a tick when bought",
+        "Spent against budget for each child, so it stays fair",
+        "A countdown to Christmas"
+      ],
+      "against": "tests/kit/builds/17dec-kit-xmas.html (written by the AI, a near wish) and kit/models/savings.html (made by hand)"
+    },
+    {
+      "key": "birds",
+      "kind": "list",
+      "from": "tests/sim/people.json n_birds",
+      "typed": "uk bird checklist",
+      "who": "Retired birdwatcher in Norfolk who keeps a year list.",
+      "taste": "field guide",
+      "wants": [
+        "A built-in list of British birds to tick off",
+        "The date and place each was seen",
+        "How many species this year",
+        "Rarities stand out",
+        "Notes on a sighting"
+      ],
+      "against": "nothing of ours is close; kit/models/shopping.html is the nearest list made by hand"
+    },
+    {
+      "key": "warhammer",
+      "kind": "list",
+      "from": "tests/sim/people.json n_warhammer",
+      "typed": "warhammer army list builder",
+      "who": "Warhammer 40,000 player who builds army lists for tournaments.",
+      "taste": "grimdark",
+      "wants": [
+        "Add units with their points cost",
+        "A running total against the 2,000 point limit",
+        "Save several lists",
+        "Painting progress for each unit",
+        "Which lists won and lost"
+      ],
+      "against": "nothing of ours is close"
+    },
+    {
+      "key": "meals",
+      "kind": "planner",
+      "from": "tests/sim/people.json c_meals",
+      "typed": "meal planner",
+      "who": "Busy mum, family of four, one very fussy eight-year-old, does a big food shop on Sundays.",
+      "taste": "warm and homely",
+      "wants": [
+        "Plan dinners for the week",
+        "A shopping list made from the plan, grouped by aisle",
+        "Mark which meals the fussy one will actually eat",
+        "Reuse a good week again",
+        "Keep the shop under budget"
+      ],
+      "against": "kit/models/meals.html (made by hand)"
+    },
+    {
+      "key": "gcse",
+      "kind": "planner",
+      "from": "tests/sim/people.json c_gcse",
+      "typed": "revision timetable for my gcses",
+      "who": "Year 11 student sitting GCSEs in May, disorganised and panicking a bit. Does AQA for most subjects.",
+      "taste": "clean, dark mode",
+      "wants": [
+        "Her subjects with each exam's date",
+        "A countdown to the first exam",
+        "Today's revision plan: what to revise and for how long",
+        "Tick off a session when it is done",
+        "See which subjects she has been avoiding"
+      ],
+      "against": "kit/models/revision.html (made by hand)"
+    },
+    {
+      "key": "sourdough",
+      "kind": "log",
+      "from": "tests/sim/people.json n_sourdough",
+      "typed": "sourdough starter tracker",
+      "who": "Hobby baker with a sourdough starter called Clint. Bakes twice a week and is a bit obsessive.",
+      "taste": "rustic, flour and crust",
+      "wants": [
+        "Log each feed: flour, water, ratio and time",
+        "How much it rose and when it peaked",
+        "His starter's name, Clint, on it",
+        "Log each bake with hydration percentage and how it turned out",
+        "When to feed next"
+      ],
+      "against": "nothing of ours is close"
+    },
+    {
+      "key": "trading",
+      "kind": "log",
+      "from": "tests/kit/wishes.json (a tester, 10 December)",
+      "typed": "A trading calendar with my profit and loss for each day",
+      "who": "Someone who trades and keeps the results.",
+      "taste": "professional, like a paid trading tool, never juvenile",
+      "wants": [
+        "Each day's profit or loss on a calendar",
+        "Bring in the trades his broker exports, so nothing is typed",
+        "Looks like a professional tool",
+        "The month's total and what made it"
+      ],
+      "against": "nothing of ours is close; kit/models/budget.html is the nearest money app made by hand"
+    },
+    {
+      "key": "glutes",
+      "kind": "coach",
+      "from": "tests/sim/people.json n_booty",
+      "typed": "I want an app that is ass/booty themed to help me become as mogger and good looking as possible with a plan black pill type stuff look maxing daily plan and things I need to do",
+      "who": "A teenage boy who wants to look as good as he can. He asked for a looks app themed on the booty, with a daily plan of what to do.",
+      "taste": "confident and grown-up, not childish",
+      "wants": [
+        "The app is built around the booty: a glute programme, not a general glow-up checklist",
+        "A look that fits that theme, not a peach joke",
+        "A daily plan made from his answers",
+        "Recommended things to do first, each with a reason",
+        "Every step says why and how",
+        "Progress he can see over time"
+      ],
+      "against": "kit/models/workouts.html (made by hand)"
+    },
+    {
+      "key": "pubquiz",
+      "kind": "odd one",
+      "from": "tests/sim/people.json n_pubquiz",
+      "typed": "pub quiz scorer",
+      "who": "Landlady who runs the Thursday quiz at her pub: eight to twelve teams, six rounds, and a joker round that counts double.",
+      "taste": "pub chalkboard",
+      "wants": [
+        "Add the teams for the night",
+        "Enter each team's score for each round",
+        "Each team picks one joker round that counts double",
+        "A live leaderboard she can show on the big telly",
+        "A tiebreak",
+        "Last week's winners"
+      ],
+      "against": "nothing of ours is close"
+    }
+  ]
+}

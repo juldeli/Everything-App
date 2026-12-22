@@ -1,0 +1,26 @@
+{"name":"Quiz Night","short":"Scores, jokers and the board","idea":"Six rounds, one joker each, and a board the whole pub can read.",
+"look":{"seed":"#f1cd6b","second":"#f29f8b","page":"#1f2d28","card":"#2a3a34","ink":"#f6f3e8","mood":"dark","frame":"board","nav":"links","font":"youngserif","weight":"regular","corners":"soft","density":"regular","heads":"big","rows":"lines","charts":"soft"},
+"art":{"chalk":{"view":"390 96","at":"top","draw":[
+"path M22 30 q4 34 6 52 q14 6 28 0 q3 -26 6 -52 z none stroke ink/.8 2.5","path M24 42 q18 8 37 0 none stroke ink/.8 2","path M62 38 q20 -4 18 14 q-2 16 -21 15 none stroke ink/.8 2.5","path M22 30 q-4 -12 10 -12 q6 -10 16 -3 q14 -2 14 15 none stroke ink/.8 2.5",
+"path M306 78 l22 -46 22 46 z M316 64 h24 none stroke second/.9 2.5","path M356 26 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1 z accent/.95"]}},
+"set":{"pub":"Name on the board: text is Quiz Night","top1":"Points in a round: num 5..50 is 10"},
+"keep":{"teams":{"one":"team","icon":"people","has":{"name":"Team: pick +","on":"Quiz night: date","joker":"Joker round: pick? 1 | 2 | 3 | 4 | 5 | 6","r1":"Round 1: num? 0..50","r2":"Round 2: num? 0..50","r3":"Round 3: num? 0..50","r4":"Round 4: num? 0..50","r5":"Round 5: num? 0..50","r6":"Round 6: num? 0..50","off":"Tiebreak, how far out: num? 0..1000000","paid":"Entry paid: yes",
+"tot":"Total: = (r1 ?? 0) * (joker = '1' ? 2 : 1) + (r2 ?? 0) * (joker = '2' ? 2 : 1) + (r3 ?? 0) * (joker = '3' ? 2 : 1) + (r4 ?? 0) * (joker = '4' ? 2 : 1) + (r5 ?? 0) * (joker = '5' ? 2 : 1) + (r6 ?? 0) * (joker = '6' ? 2 : 1)"},"row":["{name}","{joker ? 'Joker on round ' + joker : 'No joker yet'}","{tot}"]}},
+"lists":{"ties":{"cols":["q","a"],"rows":["How many steps up to the bell in Big Ben's tower?|334","How long is the River Severn, in miles?|220","In what year did Channel 4 start?|1982","How many bones are there in an adult's body?|206","How high is Ben Nevis, in metres?|1345","How many miles from Land's End to John o'Groats by road?|874"]}},
+"nums":{
+"here":"teams[day]","before":"max(teams[on < shown], on)","win0":"best(teams[on = before], tot * 1000000 - (off ?? 999999))",
+"lead1":"best(teams[day], tot * 1000000 - (off ?? 999999))","level":"count(teams[day and tot = lead1.tot])",
+"rounds":"(count(teams[day and r1 != none]) > 0) + (count(teams[day and r2 != none]) > 0) + (count(teams[day and r3 != none]) > 0) + (count(teams[day and r4 != none]) > 0) + (count(teams[day and r5 != none]) > 0) + (count(teams[day and r6 != none]) > 0)"},
+"screens":[
+{"id":"board","title":"{pub}","icon":"trophy","art":"chalk",
+"lead":[{"say":[{"if":"count(teams[day]) = 0 and win0","words":"Last time {win0.name} won with {win0.tot}"},{"if":"rounds = 6 and level > 1 and lead1.off = none","words":"{level} teams are level. Time for a tiebreak","tone":"warn"},{"if":"rounds = 6","words":"{lead1.name} win it with {lead1.tot}"},{"if":"rounds > 0","words":"{lead1.name} lead after {rounds} of 6"},{"if":"count(teams[day])","words":"{plural(count(teams[day]), 'team')} in. Good luck"},{"words":"Add the teams as they pay"}]}],
+"blocks":[
+{"table":"teams[day]","cols":["r1","r2","r3","r4","r5","r6"],"double":"joker","tie":"off","word":"Round","empty":"Your board fills up here."},
+{"buttons":[{"add":"teams","with":{"on":"=shown"},"label":"Add a team","icon":"add","hot":"count(teams[day]) < 3"},{"show":true,"label":"Show on the telly","icon":"tv","hot":"count(teams[day]) >= 3","if":"count(teams[day])"}],"as":"stack"},
+{"say":[{"if":"win0 and count(teams[day])","words":"Last time: {win0.name}, {win0.tot}","icon":"trophy"}]}]},
+{"id":"jokers","title":"Jokers and money","icon":"cards","blocks":[
+{"list":"teams[day]","title":"Who has played their joker","chips":[["No joker yet","not joker"],["Not paid","not paid"]],"tick":"paid","empty":"Teams show here once they are in."},
+{"tip":"ties","title":"A tiebreak question"}]},
+{"id":"past","title":"Past quizzes","icon":"history","blocks":[
+{"tops":"teams[on < today]","by":"name","value":"max(these, tot)","title":"Best scores ever","plain":true,"empty":"Every quiz is kept here."},
+{"list":"teams[on < today]","title":"Every team, every week","group":"day","sort":"-tot","row":["{name}","{joker ? 'Joker on round ' + joker : ''}","{tot}"],"first":40,"quiet":true}]}]}

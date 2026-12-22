@@ -10,7 +10,12 @@ const config: CapacitorConfig = {
   ios: {
     // The app draws under the status bar itself (viewport-fit=cover and safe-area padding), as it does from the home screen.
     contentInset: 'never',
-    backgroundColor: '#FFFFFF',
+    // No background colour (22 December 2026): behind the page is then the phone's own paper, white or black. It was fixed white,
+    // so in dark mode the app opened with a flash.
+    // The page never scrolls as a whole (its lists do), so the keyboard cannot push it up either (src/lib/native.ts).
+    scrollEnabled: false,
+    // Holding a link shows nothing: no pop-up of a page with its address.
+    allowsLinkPreview: false,
     // Links that leave the app (privacy, support, a phone number) open in Safari, not inside the app.
     limitsNavigationsToAppBoundDomains: false,
   },
@@ -18,6 +23,8 @@ const config: CapacitorConfig = {
     // Capacitor's own way to fetch any address natively, and its cookies: never used, so not there to be reached.
     CapacitorHttp: { disabled: true },
     CapacitorCookies: { disabled: true },
+    // The page moves itself out of the keyboard's way (--kb, src/lib/native.ts and styles.css): the web view keeps its size.
+    Keyboard: { resize: 'none' },
     LocalNotifications: {
       iconColor: '#4255FF',
     },

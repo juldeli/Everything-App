@@ -2,6 +2,8 @@
 // public/fonts/, latin letters only, normal and bold. The app's own style uses two CSS variables, --font for text and
 // --display for headings (the AI is told to); a picked font is laid over them when the app is shown, so it can be
 // picked while the app is being drawn, and changed later without the AI.
+import { useEffect, useState } from 'react';
+import { NATIVE } from '../config';
 
 export type AppFont = {
   id: string;
@@ -28,7 +30,7 @@ export const FONTS: AppFont[] = [
   { id: 'sourceserif', name: 'Source Serif', line: 'Bookish and warm', display: 'ea-sourceserif', body: 'ea-sourceserif', kind: 'serif', weights: [400, 700] },
   { id: 'youngserif', name: 'Young Serif', line: 'Big, friendly headings', display: 'ea-youngserif', body: 'ea-instrument', kind: 'serif', weights: [400] },
   { id: 'plexmono', name: 'Plex Mono', line: 'Typewriter, precise', display: 'ea-plexmono', body: 'ea-plexmono', kind: 'mono', weights: [400, 700] },
-  { id: 'jetbrains', name: 'JetBrains Mono', line: 'Code and terminals', display: 'ea-jetbrains', body: 'ea-jetbrains', kind: 'mono', weights: [400, 700] },
+  { id: 'jetbrains', name: 'JetBrains Mono', line: 'Even, like a printed ticket', display: 'ea-jetbrains', body: 'ea-jetbrains', kind: 'mono', weights: [400, 700] },
   { id: 'nunito', name: 'Nunito', line: 'Soft and clean', display: 'ea-nunito', body: 'ea-nunito', kind: 'round', weights: [400, 700] },
   { id: 'fredoka', name: 'Fredoka', line: 'Round and playful', display: 'ea-fredoka', body: 'ea-fredoka', kind: 'round', weights: [400, 700] },
   // From the type lists in Julian's learning videos (13 December 2026, night: "fonts that don't look AI-made"), the free ones.
@@ -69,12 +71,59 @@ export function fontBase(): string {
   }
 }
 
+// In the iPhone app a picked font goes into a mini app as the font itself, not as an address (22 December 2026). A sealed frame
+// has no address of its own, so the phone gives it a font only if the file says anyone may have it, and the iPhone app's own
+// file server never says that: every app whose owner had picked a font fell back to the phone's. So our own page, which may
+// have them, reads each file once and keeps it here.
+const held = new Map<string, string>();
+const files = (family: string): string[] => (FILE[family] ? (ONE_WEIGHT.has(FILE[family]) ? [400] : [400, 700]).map((w) => `${FILE[family]}-${w}.woff2`) : []);
+const filesOf = (font: AppFont): string[] => [...new Set([...files(font.display), ...files(font.body)])];
+const asked = new Map<string, Promise<void>>(); // so a library of apps in one font reads it once
+const hold = (file: string): Promise<void> => {
+  if (!asked.has(file)) asked.set(file, fetchFont(file));
+  return asked.get(file) as Promise<void>;
+};
+async function fetchFont(file: string): Promise<void> {
+  try {
+    const r = await fetch(fontBase() + file);
+    if (!r.ok) return;
+    const b = new Blob([await r.arrayBuffer()], { type: 'font/woff2' });
+    const said = await new Promise<string>((ok, no) => {
+      const f = new FileReader();
+      f.onload = () => ok(String(f.result));
+      f.onerror = no;
+      f.readAsDataURL(b);
+    });
+    held.set(file, said);
+  } catch {
+    /* the phone's own font shows instead */
+  }
+}
+/** Whether a picked font can go into a page now: at once on the web link, a moment later in the iPhone app. The app waits for
+ *  it, because its page would start again if the font came after; never for more than a second and a half. */
+export function useFontReady(font: AppFont | null): boolean {
+  const has = !NATIVE || !font || filesOf(font).every((f) => held.has(f));
+  const [gaveUp, setGaveUp] = useState('');
+  useEffect(() => {
+    if (has || !font) return;
+    let on = true;
+    const go = () => void (on && setGaveUp(font.id)); // in, or not to be had: either way there is nothing more to wait for
+    const late = window.setTimeout(go, 1500);
+    void Promise.all(filesOf(font).map(hold)).then(go);
+    return () => {
+      on = false;
+      window.clearTimeout(late);
+    };
+  }, [has, font?.id]);
+  return has || gaveUp === font?.id;
+}
+
 const faces = (family: string, base: string): string => {
   const f = FILE[family];
   if (!f) return '';
   const ws = ONE_WEIGHT.has(f) ? [400] : [400, 700];
   return ws
-    .map((w) => `@font-face{font-family:'${family}';src:url('${base}${f}-${w}.woff2') format('woff2');font-weight:${ONE_WEIGHT.has(f) ? '100 900' : w};font-style:normal;font-display:swap}`)
+    .map((w) => `@font-face{font-family:'${family}';src:url('${held.get(`${f}-${w}.woff2`) || `${base}${f}-${w}.woff2`}') format('woff2');font-weight:${ONE_WEIGHT.has(f) ? '100 900' : w};font-style:normal;font-display:swap}`)
     .join('');
 };
 
@@ -95,6 +144,7 @@ export function fontCss(font: AppFont | null, base = fontBase()): string {
 
 /** Loads a font into this page, for the picker's previews. Never throws. */
 export function loadFont(font: AppFont): void {
+  if (NATIVE) for (const f of filesOf(font)) void hold(f); // for the pictures of their app, and then the app itself
   try {
     if (document.getElementById('ea-font-' + font.id)) return;
     const s = document.createElement('style');

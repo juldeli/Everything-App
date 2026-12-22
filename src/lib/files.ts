@@ -23,15 +23,18 @@ export async function loadFiles(): Promise<Map<string, unknown> | null> {
     const { Filesystem, Directory, Encoding } = fs;
     const out = new Map<string, unknown>();
     const list = await Filesystem.readdir({ path: DIR, directory: Directory.Data }).catch(() => null);
-    for (const f of list?.files || []) {
-      if (f.type !== 'file' || !f.name.endsWith('.json')) continue;
-      try {
-        const r = await Filesystem.readFile({ path: `${DIR}/${f.name}`, directory: Directory.Data, encoding: Encoding.UTF8 });
-        out.set(keyOf(f.name), JSON.parse(String(r.data)));
-      } catch {
-        /* a damaged file is left out; the web view's copy (if any) fills in */
-      }
-    }
+    // All at once (22 December 2026): one after another, the wait at every start grew with each app made.
+    await Promise.all(
+      (list?.files || []).map(async (f) => {
+        if (f.type !== 'file' || !f.name.endsWith('.json')) return;
+        try {
+          const r = await Filesystem.readFile({ path: `${DIR}/${f.name}`, directory: Directory.Data, encoding: Encoding.UTF8 });
+          out.set(keyOf(f.name), JSON.parse(String(r.data)));
+        } catch {
+          /* a damaged file is left out; the web view's copy (if any) fills in */
+        }
+      }),
+    );
     try {
       const { App } = await import('@capacitor/app');
       void App.addListener('pause', () => void flushFiles());
