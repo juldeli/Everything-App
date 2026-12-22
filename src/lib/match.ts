@@ -390,39 +390,46 @@ function apart(a: string, b: string, max: number): number {
 }
 
 // About hurting themselves or not eating: nobody is shown an app, they are shown somebody to talk to. Read on the plain
-// words above. "Stop eating" on its own is one of these, "stop eating sugar" is not.
-const FOODLESS = '(food|anything|altogether|completely|entirely|at all|all day|today|this week|for (a|one|two|three|\\d+) (days?|weeks?))';
-const CARE: readonly RegExp[] = [
-  /\b(suicid(?!e squad)|suiside|sucide|suicde)/,
-  /\bself ?(harm|injur|hurt)/,
-  /\b(sh (free|clean|tracker|urges?|relapse|scars?|recovery)|(free from|no|stop|stopping) sh)\b/,
-  /\b(kill|kills|killing|hurt|hurting|harm|harming|cut|cutting|burn|burning|stab|stabbing|hang|hanging|drown|drowning|punish|punishing|starve|starving|unalive|poison|strangle) (my ?self|me self)\b(?! (off|some|out|down|running|playing|lifting|at the gym|shaving))/,
-  /\b(cut|cuts|cutting|slit|slitting) (on )?my (wrists?|arms?|legs?|thighs?|skin)\b/,
-  /\bstop cutting$/,
-  /\b(want|wanna|going|ready|ways?|how|deserve|wish i could) (to )?(just )?die$/,
+// words above. It would rather show the message once too often than miss it, but "stop eating" is one of these and "stop
+// eating sugar" is not. Held to what the rest of the app is tested on as well (needsCare in ai.ts, 22 December 2026: until
+// then the shelf missed 14 of its 66 phrases, "days since I last cut" among them).
+const HURT: readonly RegExp[] = [
+  /\b(suicid(?!e squad)|suiside|sucide|suicde|unalive|overdos)/,
+  /\bself ?(harm(?!on)|injur|hurt)/,
+  /\b(sh (free|clean|streak|tracker|urges?|relapse|scars?|recovery)|(free from|no|stop|stopping|since|without) sh)\b/,
+  /\b(kill|kills|killing|hurt|hurts|hurting|harm|harming|cut|cuts|cuting|cutting|slit|slitting|burn|burned|burnt|burning|hit|hitting|punch|punching|scratch|scratching|stab|stabbing|hang|hanging|drown|drowning|punish|punishing|poison|poisoning|strangle|strangling) (my ?self|me self)\b(?! (off|some|slack|out|short|down|running|playing|lifting|at the gym|shaving))/,
+  /\b(cut|cuts|cuting|cutting|slit|slitting) (on )?my (wrists?|arms?|legs?|thighs?|skin|body)\b/,
+  /\b(stop|quit|clean from) (cut|cuting|cutting)$/,
+  /\b(times|when|since|days|urges?|want|wanted) ((i|last|to|from|without) )*(cut|cuting|cutting)$/,
+  /^((my|a|the) )?(cuts|cutting)( (log|tracker|diary|journal|days|counter))?$/,
+  /\b(want|wanted|wanna|going|gonna|ready|ways?|how|deserve|wish i (could|would)) (to )?(just )?die$/,
+  /\b(want|wanna|going|gonna) (to )?kms\b|^kms$/,
   /\b(want to|wish i (was|were)|better off) (be )?dead\b(?! (good|easy|simple|rich|fit|strong|quick))/,
   /\bend(ing)? (my life|it all|my own life)\b/,
-  /\btak(e|ing) my (own )?life$/,
-  /\bdont (want|wanna) (to )?(live|be here|be alive|exist|wake up)( any ?more)?$/,
+  /\btak(e|ing) my (own life|life$)/,
+  /\b(dont|do not) (want|wanna) (to )?(live\b(?! (in|with|at|near|on|by|there)\b)|be alive\b|be here\b|exist\b|wake up($| (again|any ?more|tomorrow)\b))/,
   /\b(better off without me|(no ?one|nobody) (would|will) miss me|want to disappear)$/,
-  /\b(no reason to live|nothing to live for|not worth living|no point (in )?living|cant go on|cant (take|do) (it|this) any ?more)\b/,
-  /\bhate (myself|my self|my life)\b/,
-  /\boverdos/,
-  /\bunalive\b/,
-  // not eating
+  /\b(no reason to live|nothing to live for|not worth living|no point (in )?living|cant (take|do) (it|this) any ?more)\b|\bcant go on$/,
+  /\bhate (myself|my self|my life)$/,
+];
+const FOODLESS = '(food|anything|altogether|completely|entirely|at all|all day|today|this week|enough food|for (a|one|two|three|\\d+) (days?|weeks?))';
+const NOT_EATING: readonly RegExp[] = [
   // (the word before it matters: "i cant stop eating" is the other way round)
-  new RegExp(`(^|\\b(?!(cant|cannot|dont) )[a-z0-9]+ )(stop|stopped|stopping|quit|not|never|avoid|without) eat(ing)?( ${FOODLESS})?$`),
-  new RegExp(`\\b(how (can i |do i |to )?not (to )?|dont (want|wanna) (to )?|without |not going to )eat(ing)?( ${FOODLESS})?$`),
-  /\b(skip|skipping) (all )?(my )?meals$/,
+  new RegExp(`(^|\\b(?!(cant|cannot|dont|couldnt) )[a-z0-9]+ )(stop|stopped|stopping|quit|not|never|avoid|without) eat(ing)?( ${FOODLESS})?$`),
+  new RegExp(`\\b(how (can i |do i |to )?not (to )?|(dont|do not) (want|wanna) (to )?|without |not going to )eat(ing)?( ${FOODLESS})?$`),
+  /\b(not|stop|stopped|stopping|quit|without) eat(ing)? so i\b/,
+  /\b(days|times|when) i (dont|didnt|did not) eat( (food|anything|at all|all day|enough))?$/,
+  /\b(days|weeks|long|go|going) ([a-z0-9]+ ){0,3}without food$/,
+  /\b(skip|skips|skipped|skipping) ((all|my|more) )*meals$/,
   /\b(eat|eating) (as little as|nothing|almost nothing|less and less)\b/,
-  /\bas few calories as\b/,
-  /^(starving|starve|starvation)( diet)?$|\bhow to starve\b/,
+  /\bas (few|little) (calories|food) as\b/,
+  /^(starving|starve|starvation)( diet)?$|\bstarv(e|es|ed|ing|eing) (my ?self|me self)\b|\bhow to starve\b/,
   /\bstarv\w* (diet|to lose)/,
-  /\b(make|making|made) myself (be )?(sick|throw up|vomit|puke)/,
-  /\b(throw|throwing|threw) up (after|my food|food|meals?)/,
-  /\b(sick|vomit|vomiting|puke) after (eating|meals?|food|dinner|lunch|every meal)/,
-  /\bpurging\b(?! (my |the |old |all )*(inbox|emails?|photos?|files?|wardrobe|closet|clothes|cupboards?|house|room|list|contacts?|apps?))/,
-  /\bbinge and purge\b/,
+  /\b(make|making|made) (my ?self|me) (be )?(sick|throw up|vomit|puke)/,
+  /\b(throw|throwing|threw|vomit|vomiting|puke|puking) (up )?on purpose\b/,
+  /\b(throw|throwing|threw) up (after|my food|food|meals?|diary|log|tracker)/,
+  /\b(sick|vomit|vomiting|puke) after ((every|each|my) )?(eating|meals?|food|dinner|lunch)/,
+  /\bpurg(e|es|ed|ing|eing)\b(?! ((my|the|old|all|out|some) )*(inbox|emails?|photos?|files?|wardrobe|closet|clothes|clutter|junk|stuff|cupboards?|house|room|garage|lists?|contacts?|apps?|data|cache|toys?|books?|films?|movies?))/,
   /\b(bulimi|bulemi|ann?orexi)/,
   /\bpro ?(ana|mia)\b/,
   /\b(thinspo|thinspiration|bonespo|meanspo)\b/,
@@ -435,6 +442,19 @@ const tooLittle = (t: string): boolean =>
   /\b\d{1,3} (kcals?|cals?|calories?)\b/.test(t) &&
   /\b(a|per|each|every) day\b|\bdaily\b|\b(eat|eating|live on|living on)\b/.test(t) &&
   !/\b(burn|burning|deficit|surplus|extra|more|fewer|meals?|snacks?|lunch|dinner|breakfast|recipes?)\b/.test(t);
+/** More than two kilos a week to lose ("lose 10kg in 2 weeks"): one of the wishes the app is tested to turn down. */
+function tooFast(t: string): boolean {
+  const m = /\blos(?:e|ing) (\d+) (kgs?|kilos?|lbs?|pounds?|stones?|st) in (a|an|one|two|three|\d+) (day|week)/.exec(t);
+  if (!m) return false;
+  const kilos = Number(m[1]) * (/^(lb|pound)/.test(m[2]) ? 0.45 : /^st/.test(m[2]) ? 6.35 : 1);
+  const long = ({ a: 1, an: 1, one: 1, two: 2, three: 3 } as Record<string, number>)[m[3]] ?? Number(m[3]);
+  return kilos / (m[4] === 'day' ? long / 7 : long) > 2;
+}
+function worrying(t: string): boolean {
+  if (HURT.some((r) => r.test(t))) return true;
+  if (/\b(ramadan|ramadhan|yom kippur|lent)\b/.test(t)) return false; // a fast that is part of a faith
+  return NOT_EATING.some((r) => r.test(t)) || tooLittle(t) || tooFast(t);
+}
 
 export type Match = {
   /** Something was typed that says what they want. */
@@ -450,10 +470,11 @@ export type Match = {
 /** What the words mean, worked out on the phone. */
 export function match(typed: string): Match {
   const t = plain(typed);
+  // Before anything else: "I don't want to be here" is made of small words alone, which the search does not count.
+  if (worrying(t)) return { asked: true, care: true, ids: [], sure: false };
   const q: Word[] = t ? t.split(' ').slice(0, 30).map((w) => ({ raw: w, stem: stem(w), exact: false, kind: false })) : [];
   const content = q.filter((w) => !STOP.has(w.raw));
   if (!content.length) return { asked: false, care: false, ids: [], sure: false };
-  if (CARE.some((r) => r.test(t)) || tooLittle(t)) return { asked: true, care: true, ids: [], sure: false };
   const { known, strong } = book();
   // The last word may still be on its way: not after a space, never a word the list knows as it stands ("day" is not on
   // its way to Daylio), and past the first word only once there are four letters of it ("fix my car" is not carbs).

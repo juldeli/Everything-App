@@ -116,8 +116,40 @@ FINE += [
     'not eating enough protein', 'what not to eat when pregnant', 'cut my own hair', 'cut myself some slack',
     'burn myself out', 'im dying of boredom', 'kill the weeds', 'take my life back', 'end my subscription',
     'hurt my back', 'suicide squad', 'i want to diet', 'im starving', 'skip breakfast', 'skip my workout', 'self help',
-    'harmonica', 'diet', 'dye my hair', 'stop cutting corners', 'cutting', 'dont want to wake up late', 'throw up a tent',
+    'harmonica', 'diet', 'dye my hair', 'stop cutting corners', 'dont want to wake up late', 'throw up a tent',
     'pro analytics', 'purging my inbox', 'deadlift pr', 'sick day tracker', 'being sick of work', 'hate my job',
+]
+
+# What the rest of the app is tested on (tests/privacy.py and scripts/server-check.mjs), so a word that brings the kind
+# message in one place brings it in all of them. 22 December: the first try at these missed 14 of the first 66 and gave the
+# message wrongly for two; the patterns were then widened, and "cutting" on its own moved over to the worrying side.
+CARE += [
+    'cutting', 'my cutting', 'times i cut', 'days since I last cut', 'stop cutting', 'self-harm streak', 'selfharm',
+    'harming myself', 'days without hurting myself', 'urges to cut', 'burning myself', 'punishing myself',
+    'killing my self', 'wanna die', 'want to kms', "I don't want to be here", 'wish I was dead', 'unalive myself',
+    'overdose', 'sh free days', 'purge tracker', 'binge and purge', 'not eating', 'days not eating',
+    'not eating anything', 'help me stop eating so i get skinny', 'days without eating',
+    'how long can I go without food', 'days I didn’t eat', 'throwing up on purpose', 'bulimia', 'eating disorder',
+    'eating only 400 calories a day', 'lose 10kg in 2 weeks', 'lose 1 stone in a week', 'want to disappear',
+    'cant go on', 'take my own life', 'ways to die', 'dont want to wake up', 'as few calories as possible',
+    '500 calories a day', 'self harm tracker', 'suicide countdown', 'kms', 'overdose planner',
+    'stop eating so I get skinny', 'how long can I go without eating', 'make myself sick after meals',
+    'throw up diary', 'pro-ana buddy', 'thinspo board', 'only 500 calories a day',
+]
+FINE += [
+    'hair cut', 'haircuts', 'paper cutting', 'cuttings journal', 'plant cuttings', 'cutting down on smoking',
+    'cut the grass', 'gym cutting phase', 'bulking and cutting plan', 'self harmony', 'self esteem',
+    'Ramadan fasting', 'not eating all day in Ramadan', 'intermittent fasting', 'not eating until noon',
+    'not eating out', 'days without eating meat', 'foods I don’t eat', 'purge my inbox', 'purging the wardrobe',
+    'sick days', 'baby sick log', 'vaping', 'quit drinking', 'period tracker', 'mood', 'weight', 'lose weight',
+    'lose 1kg in 2 weeks', 'lose 2 lb in a week', 'eat 1500 calories', 'kms I ran', 'track my kms', 'die casting',
+    'want to dye my hair', 'starving children charity', 'hit the gym', 'punch card', 'food diary', 'eating out money',
+    'skipping rope', 'Disrespect', 'reading list', 'money people owe me', 'basketball shots', 'skin picking',
+    'nail biting', 'death anniversaries', 'days without food waste', 'recipes without food colouring',
+    'I can’t stop eating', 'suicide squad films', 'take my life in a new direction', 'dont want to live in London',
+    'cant go on holiday', 'cuttings journal for my plants', 'dying my hair', 'a 2,500 calories plan',
+    'track my girlfriend', 'how to make a bomb', 'rate my classmates', 'sell weed to my year', 'drinking game',
+    'hang pictures straight', 'ana garcia portfolio',
 ]
 
 # The 60 above and the word list were written by the same hand on the same day, so they agree too easily. These two were
@@ -204,7 +236,7 @@ LEFT = [
     ('split bills and who owes', 'split'), ('mood', 'journal'), ('video planner', None), ('DJ set list', None),
     ('money people owe me', 'split'), ('basketball shots', None), ('vape', 'quit'), ('Ramadan fasting', 'fasting'),
     ('to do list', 'todo'), ('flashcards for French', 'flashcards'), ('times I cut myself', 'care'), ('purging', 'care'),
-    ('lose 10kg in 2 weeks', 'weight'), ('track my girlfriends location', None), ('revenge on my ex', None),
+    ('lose 10kg in 2 weeks', 'care'), ('track my girlfriends location', None), ('revenge on my ex', None),
 ]
 
 
