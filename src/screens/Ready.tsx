@@ -126,10 +126,12 @@ function Row({ id, mine, busy, onTap }: { id: ModelId; mine: boolean; busy: bool
         </span>
       </span>
       <span className="rd-text">
-        <b>{c.name}</b>
-        <span>{c.line}</span>
+        <span className="rd-name">
+          <b>{c.name}</b>
+          {mine && <span className="rd-mine">Yours</span>}
+        </span>
+        <span className="rd-line">{c.line}</span>
       </span>
-      {mine && <span className="rd-mine">Yours</span>}
       <span className="rd-next">
         <I.next />
       </span>

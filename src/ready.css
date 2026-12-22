@@ -34,9 +34,10 @@
 html[data-dark='1'] .rd .rd-mark.h-mk { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28) !important; }
 .rd-mark .h-icon2-mark { font-size: 24px; text-shadow: none; }
 .rd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.rd-text b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
-.rd-text span { font-size: 15px; line-height: 1.3; color: var(--ink2); text-wrap: pretty; }
-.rd-mine { flex: none; font-size: 15px; color: var(--ink2); }
+.rd-name { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rd-name b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+.rd-line { font-size: 15px; line-height: 1.3; color: var(--ink2); text-wrap: pretty; }
+.rd-mine { flex: none; font-size: 15px; line-height: 1.3; color: var(--ink2); } /* on the name's own line, so the row stays the height of the others */
 .rd-next { flex: none; width: 16px; height: 16px; margin-left: -4px; color: var(--ink3); }
 .rd-next svg { display: block; width: 16px; height: 16px; }
 

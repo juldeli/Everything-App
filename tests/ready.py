@@ -360,6 +360,10 @@ class Phone:
 
     def done(self, where):
         for e in self.wrong: fault(where, 'an error on the page: ' + e)
+        for r in self.held:
+            try: r.abort()
+            except Exception: pass
+        self.ctx.unroute_all(behavior='ignoreErrors')
         self.ctx.close()
 
 
@@ -661,11 +665,15 @@ def part_all32(browser):
         opened += p.opened('all 32', i)
         slowest = max(slowest, p.page.evaluate('() => performance.now()') - t)
         # One that looks things up as it opens has to ask first (consent.ts): "Not now", and it has to carry on.
-        p.page.wait_for_timeout(150)
-        if p.page.locator('.k-consent').is_visible():
-            asks.append(i)
+        # (The morning brief makes several lookups, and until consent.ts remembers a "Not now" it asks for each.)
+        n = 0
+        p.page.wait_for_timeout(200)
+        while n < 30 and p.page.locator('.k-consent').is_visible():
+            n += 1
             p.page.click('.k-consent button:has-text("Not now")')
-            p.page.wait_for_timeout(300)
+            p.page.wait_for_timeout(450)
+        if n:
+            asks.append(f'{i} ({n} {"time" if n == 1 else "times"})')
             p.opened('all 32', i)
         p.page.evaluate("() => { location.hash = '#/ready'; }")
         p.shelf(5000)
@@ -694,11 +702,12 @@ window.__check = function () { var o = []; document.querySelectorAll('.k-confett
 OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const M = 16;
   const list = document.querySelector('.rd-list'); if (!list) return out;
   const box = document.querySelector('.rd-find input'), cs = getComputedStyle(box), pen = document.createElement('canvas').getContext('2d'); pen.font = cs.font;
-  if (!box.value && pen.measureText(box.placeholder).width > box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) out.push('the words in the empty box do not fit it');
+  if (!box.value && pen.measureText(box.placeholder).width > box.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) out.push('the words in the empty box do not fit it');
   document.querySelectorAll('.rd *').forEach((e) => { if (e.closest('svg') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
     if (r.left < app.left + M - 0.5 || r.right > app.right - M + 0.5) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 16 points to the side of the app'); });
   const rows = [...document.querySelectorAll('.rd-row')]; const wide = list.clientWidth - 40;
   rows.forEach((r) => { const b = r.getBoundingClientRect(); if (b.width < wide - 1) out.push('a row that does not fill its line: ' + r.dataset.model); if (b.height < 44) out.push('a row under 44 points: ' + r.dataset.model); });
+  const tall = new Set(rows.filter((r) => { const l = r.querySelector('.rd-line'); return l.getBoundingClientRect().height < 24; }).map((r) => Math.round(r.getBoundingClientRect().height))); if (tall.size > 1) out.push('rows of different heights: ' + [...tall].join(', '));
   for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i].getBoundingClientRect().top - rows[i - 1].getBoundingClientRect().top) < 20) out.push('two apps side by side, like a home screen');
   if (document.scrollingElement.scrollWidth > innerWidth + 1 || document.querySelector('.scr-body').scrollHeight > document.querySelector('.scr-body').clientHeight + 1) out.push('the page itself scrolls');
   return out; }"""
@@ -737,6 +746,7 @@ def screens(browser, size, dark, safe=None):
     p.page.click('.h-send')
     p.page.wait_for_selector('.jn-reading')
     p.page.clock.run_for(9000)
+    p.page.wait_for_timeout(1500)  # the mark is drawn in real time, whatever the clock says
     yield p, 'journey-slow'
     p.done('screens')
 
@@ -805,7 +815,7 @@ def main():
         for name, part in [('words', part_words), ('shows', part_shows), ('all32', part_all32), ('laws', part_laws), ('off', part_off)]:
             if not want(name): continue
             try: part(browser)
-            except Exception as e: fault(name, 'stopped: ' + ' '.join(str(e).split())[:300])
+            except Exception as e: fault(name, 'stopped: ' + ' '.join(str(e).split())[:700])
         if SHOTS: shots(browser, SHOTS)
         browser.close()
     print(f'\n{len(bad)} faults')
