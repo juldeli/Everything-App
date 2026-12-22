@@ -7,7 +7,7 @@
 // about something they never use. The answer is kept on the phone.
 import { useSyncExternalStore } from 'react';
 import { read, write } from './store';
-import { track } from './track';
+import { silent, track } from './track';
 
 // 0.14.0 asks again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
 const KEY = 'ai-ok-2';
@@ -19,6 +19,9 @@ export const aiAgreed = (): boolean => read<boolean>(KEY, false) === true;
 
 /** True straight away if they have agreed before; otherwise asks, and waits for the answer. Never throws. */
 export function agreeToAi(): Promise<boolean> {
+  // Under 13 (and before the iPhone app knows): never asked, and never sent. Every sender comes through here, make.ts
+  // included, so this shuts the AI for them whatever way in was missed (22 December 2026).
+  if (silent()) return Promise.resolve(false);
   if (aiAgreed()) return Promise.resolve(true);
   return new Promise((res) => {
     waiting.push(res);

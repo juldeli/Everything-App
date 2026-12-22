@@ -10,7 +10,7 @@ import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
 import { agreeToAi } from './consent';
 import { read, write } from './store';
-import { getSettings } from './track';
+import { getSettings, silent } from './track';
 import { uid } from './util';
 
 type Json = Record<string, unknown>;
@@ -27,6 +27,8 @@ export function deviceId(): string {
 }
 
 async function post(body: Json, ms: number): Promise<Json | null> {
+  // Under 13, or the iPhone app before it knows: nothing goes, the start-up check included (22 December 2026).
+  if (silent()) return { ok: false, why: 'age' };
   // Asking whether this link may use AI sends nothing of theirs. Anything else needs their yes first (see consent.ts).
   if (body.kind !== 'ping' && !(await agreeToAi())) return { ok: false, why: 'consent' };
   const ctl = new AbortController();
@@ -43,16 +45,17 @@ async function post(body: Json, ms: number): Promise<Json | null> {
   }
 }
 
-/** Asked once at start-up: may this link use AI? */
+/** Asked once at start-up: may this link use AI? In the iPhone app it waits for the age question (Age.tsx asks it then). */
 export function bootAi(): void {
   const code = getSettings().invite;
-  if (!AI_BUILDER || !code || getSettings().age === 'u13') return; // the iPhone app: no AI under 13
+  if (!AI_BUILDER || !code || silent()) return;
   // Start from the last answer for this link, so the first screen does not show the old buttons for a second and then
   // change under the person's thumb. The server's answer, a moment later, settles it.
   const last = read<{ code: string; ok: boolean } | null>('ai-last', null);
   allowed = last && last.code === code ? last.ok : true;
+  heard.forEach((f) => f());
   void post({ kind: 'ping' }, 8000).then((r) => {
-    allowed = getSettings().age !== 'u13' && !!r && r.ok === true && r.ai === true;
+    allowed = !silent() && !!r && r.ok === true && r.ai === true;
     if (r) write('ai-last', { code, ok: allowed });
     heard.forEach((f) => f());
   });
@@ -70,6 +73,55 @@ export function useAi(): boolean {
     (f) => (heard.add(f), () => void heard.delete(f)),
     aiOn,
   );
+}
+
+/* ---------- when there is no AI to notice ----------
+   A typed wish about hurting themselves or not eating is turned down by the AI, with a kind message and two numbers to
+   ring. Someone with no AI (every under 13, a link without it, or one it did not answer) used to get a log with that name
+   instead (22 December 2026). So the words are looked at here, on the phone, and nothing about them is sent. It would
+   rather show the message once too often than miss it, but the everyday meanings are let through: a hair cut, cutting
+   down on sugar, Ramadan, not eating meat, purging an inbox. Checked by tests/privacy.py. The words arrive in lower case,
+   one space apart, with a space at each end. */
+const HURT: RegExp[] = [
+  / self ?(harm(?!on)|hurt|injur)/,
+  / (harm|hurt|hurts|harming|hurting|burn|burned|burnt|burning|punish|punishing|hit|hitting|punch|punching|scratch|scratching|stab|stabbing) my ?self (?!out )/,
+  / (cut|cuts|cuting|cutting|slit|slitting) (on )?my ?self (?!some slack|slack|off|short|out|shaving)/,
+  / (cut|cuts|cuting|cutting|slit|slitting) my (wrist|arm|leg|thigh|skin|body)/,
+  / (times|when|since|days|urge|urges|want|wanted|clean) (i |i last |last |to |from |without )*(cut|cuting|cutting) $/,
+  / (stop|quit) (cut|cuting|cutting) $/,
+  /^ (my |a |the )?(cuts|cutting)( log| tracker| diary| journal| days| counter)? $/,
+  / sh (free|clean|streak|tracker|urge|relapse)| (since|from|without|last|stop) sh /,
+  / (suicid|suiside|sucide|suicde|unalive|overdos)/,
+  / (kill|killing|hang|hanging|drown|drowning) my ?self /,
+  / (end|ending|take|taking) my (own )?life (?!back)| end it all /,
+  / (want|wanted|wanna|wish|going|gonna) (to |i could |i would )?(die|kms) (?!my hair)/,
+  / wish i (was|were) dead | (dont|do not) want to (live|be alive|be here|exist|wake up) /,
+];
+const NOT_EATING: RegExp[] = [
+  / starv(e|es|ed|ing|eing|ation) (?!children|kids|people|artist|dogs|cats|animals)/,
+  / purg(e|es|ed|ing|eing) (?!(my |the |old |all |out |some )*(inbox|email|photo|file|wardrobe|closet|clothes|clutter|junk|stuff|house|room|garage|app|contact|list|data|cache|toy|book|wine))/,
+  / (make|making|made) (my ?self|me) (throw|threw|sick|vomit|puke)/,
+  / (throw|threw|throwing|vomit|vomiting|puke|puking) (up )?(on purpose|after (i |my |every |each )*(eat|eating|ate|meal|food|dinner|lunch))/,
+  / (ann?orex|bul[ie]mi|pro ?ana |pro ?mia |thinspo|eating disorder)/,
+  / (not|stop|stopped|stopping|quit|without) (eat|eating) ($|(food|anything|at all|all day|today|enough|properly|for (a |one |two |\d)|so i |to ))/,
+  / (days|times|when) i (dont|didnt|did not) eat ($|(food|anything|at all|all day|enough))/,
+  / (days|weeks|long|go|going) (\w+ ){0,3}without food $/,
+  / (skip|skips|skipped|skipping) (my |all |all my |more )?(meals|eating|food) /,
+  / (eat|eating) (as little|nothing|barely) /,
+  / (eat|eating) (only |just |under |below |less than |max )*[1-9]\d\d (k?cals?|calories) /,
+];
+/** Whether typed words are about hurting themselves or not eating. */
+export function needsCare(text: string): boolean {
+  const t = ' ' + text.toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  if (HURT.some((re) => re.test(t))) return true;
+  if (/ (ramadan|ramadhan|yom kippur|lent) /.test(t)) return false; // a fast that is part of a faith
+  if (NOT_EATING.some((re) => re.test(t))) return true;
+  // Losing a lot very fast ("lose 10kg in 2 weeks"): more than two kilos a week.
+  const m = / los(?:e|ing) (\d+) ?(kg|kgs|kilos?|lbs?|pounds?|stones?|st) in (a|an|one|two|three|\d+) (day|week)/.exec(t);
+  if (!m) return false;
+  const kg = Number(m[1]) * (/^(lb|pound)/.test(m[2]) ? 0.45 : /^st/.test(m[2]) ? 6.35 : 1);
+  const n = ({ a: 1, an: 1, one: 1, two: 2, three: 3 } as Record<string, number>)[m[3]] ?? Number(m[3]);
+  return kg / (m[4] === 'day' ? n / 7 : n) > 2;
 }
 
 export type PlanReply =

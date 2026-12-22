@@ -3,9 +3,9 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
-import { type Had, aiOn, askFix, askPlan, takeFix } from '../lib/ai';
+import { type Had, aiOn, askFix, askPlan, needsCare, takeFix } from '../lib/ai';
 import { applyTheme, getTools, saveTool } from '../lib/tools';
-import { track } from '../lib/track';
+import { getSettings, hideWords, track } from '../lib/track';
 import { write } from '../lib/store';
 import { cx, dayKey } from '../lib/util';
 import { MAKER } from '../config';
@@ -60,9 +60,9 @@ type Item = { kind: 'area' } | { kind: 'group' } | { kind: 'tool' } | { kind: 's
 const WISH = [AI_DEF, 'mylog', 'custom'];
 /** A typed wish the AI sent to one of the app's own tools: which tool, and where in the opener it was typed. */
 type Sent = { def: string; at: 'area' | 'group' | 'tool'; from: number };
-type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null; sent: Sent | null; said: string };
+type Draft = { key: string; area: string; group: string; defId: string; wish: string; ai: Plan | null; c: Ctx; t0: number; taps: number; backs: number; editId: string; scope: 'all' | 'setup' | 'look'; preset: boolean; note: string; stepAt: number; fix: string; had: Had | null; sent: Sent | null; said: string; last: string };
 
-const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null, sent: null, said: '' });
+const fresh = (key = ''): Draft => ({ key, area: '', group: '', defId: '', wish: '', ai: null, c: { a: {}, o: {} }, t0: Date.now(), taps: 0, backs: 0, editId: '', scope: 'all', preset: false, note: '', stepAt: Date.now(), fix: '', had: null, sent: null, said: '', last: '' });
 let draft: Draft = fresh();
 // Builder sessions that already produced a tool: going Back into one must not build it twice.
 const finishedKeys = new Set<string>();
@@ -82,6 +82,8 @@ function startDraft(q: Record<string, string>): void {
     draft.had = tool.plan ? { raw: rawOf(tool.plan), fields: tool.plan.fields, views: tool.plan.views } : tool.cfg.kind === 'log' ? rawOfCfg(tool.cfg, tool.name) : null;
     draft.fix = q.fix === '1' && draft.had ? takeFix(tool.id) : '';
     if (draft.fix && !draft.wish) draft.wish = tool.name;
+    // What they typed when they made it can be shown again here (given is not theirs: see ownName in track.ts).
+    hideWords(draft.wish, draft.fix, ...Object.entries(tool.o).flatMap(([k, v]) => (k === 'given' ? [] : [v])));
   } else if (q.def && defById(q.def)) {
     draft.defId = q.def;
     draft.preset = true;
@@ -180,7 +182,9 @@ export function Builder({ route }: { route: Route }) {
   }, [thinking]);
   useEffect(
     () => () => {
-      if (!finished.current && (draft.area || draft.defId) && !draft.editId) track('builder_left', { def: draft.defId || null, step: draft.note || 'start' });
+      // Which question they had answered last, by its name in the code. Until 22 December 2026 this was the line at the foot
+      // of the screen, which holds the answer itself: a name or a number they had typed.
+      if (!finished.current && (draft.area || draft.defId) && !draft.editId) track('builder_left', { def: draft.defId || null, step: draft.last || 'start' });
     },
     [],
   );
@@ -200,6 +204,9 @@ export function Builder({ route }: { route: Route }) {
       track('ai_fix', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, gap: (r.kind === 'log' && r.gap) || null });
       if (r.kind === 'refuse') return setDeclined(r.care ? 'care' : 'plain');
       if (r.kind === 'fail') {
+        // "Not now" to sending it: then it is sent nowhere, to us included (22 December 2026). Back to the tool, as it was.
+        if (r.why === 'consent') return exit();
+        if (needsCare(change)) return setDeclined('care');
         // No answer: the words go to the maker instead, as they did before the AI could do this.
         track('request', { text: change, at: 'fit:' + draft.defId });
         toast('That could not be changed just now. It has been sent on instead.');
@@ -234,6 +241,7 @@ export function Builder({ route }: { route: Route }) {
 
   const logAnswer = (stepId: string, choice: string, other = false) => {
     draft.taps += 1;
+    draft.last = stepId;
     track('builder_answer', { def: draft.defId || null, step: stepId, choice, typed: other, ms: Date.now() - draft.stepAt });
   };
 
@@ -263,7 +271,13 @@ export function Builder({ route }: { route: Route }) {
       toast('That did not build. Change an answer and try again.');
       return;
     }
-    const tool: Tool = keep ? { ...res.tool, fit: keep.fit } : res.tool;
+    // Whose name it is (ownName in track.ts): ours or the AI's, unless they typed it or it is made of words they typed.
+    const { given: _was, ...o } = res.tool.o;
+    const name = res.tool.name.toLowerCase();
+    const theirs = one(draft.c, 'name') === 'other' || ['mylog', 'custom'].includes(def.id) || (def.id !== AI_DEF && Object.values(o).some((w) => w.trim().length > 1 && name.includes(w.trim().toLowerCase())));
+    const named: Tool = { ...res.tool, o: theirs ? o : { ...o, given: res.tool.name } };
+    if (theirs) hideWords(res.tool.name);
+    const tool: Tool = keep ? { ...named, fit: keep.fit } : named;
     finished.current = true;
     if (keep) {
       saveTool(tool);
@@ -309,7 +323,7 @@ export function Builder({ route }: { route: Route }) {
             <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={done} size={104} pulse />
           </span>
           <h1 className="h1">Building {tool.name}</h1>
-          <div className="b-build-list">
+          <div className="b-build-list" data-own>
             {parts.map((p, i) => (
               <div key={p + i} className={cx(i < done && 'is-done')}>
                 <I.check />
@@ -330,7 +344,9 @@ export function Builder({ route }: { route: Route }) {
       <div className="scr">
         <div className="b-wait">
           <Blob emoji="✨" hue={null} shape={thinking.done} size={104} pulse />
-          <h1 className="h1 b-think">“{thinking.wish}”</h1>
+          <h1 className="h1 b-think" data-own>
+            “{thinking.wish}”
+          </h1>
           <div className="b-build-list">
             {lines.map((line, i) => (
               <div key={line} className={cx(i <= thinking.done && 'is-done')}>
@@ -431,11 +447,14 @@ export function Builder({ route }: { route: Route }) {
     const r = await askPlan(wish, not);
     if (thinkRun.current !== run) return; // they gave up waiting
     setThinking(null);
+    // No answer from the AI, so nobody has looked at the words: the kind message, and no log with that name.
+    if (r.kind === 'fail' && needsCare(wish)) return setDeclined('care');
     // `gap` is one word for what the wish needed that the app does not have (a timer, sharing). It says nothing about the wish's subject.
     track('ai_plan', { result: r.kind === 'refuse' ? 'declined' : r.kind, why: r.kind === 'fail' ? r.why : null, ms: Date.now() - t0, at, gap: (r.kind === 'log' && r.gap) || null, not: not || null });
     // Nothing about a declined wish is sent anywhere: not its words, not the reason.
     if (r.kind === 'refuse') return setDeclined(r.care ? 'care' : 'plain');
-    if (r.kind === 'fail') setCustom(wish, at, r.quiet); // no answer: the tap-together version, so nobody is left stuck
+    // No answer: the tap-together version, so nobody is left stuck. After "Not now" to sending it, its words go nowhere.
+    if (r.kind === 'fail') setCustom(wish, at, r.quiet || r.why === 'consent');
     else {
       draft.wish = wish;
       draft.ai = r.kind === 'log' ? r.plan : null;
@@ -449,6 +468,7 @@ export function Builder({ route }: { route: Route }) {
     if (at === 'area') draft.area = 'other';
     if (at === 'group') draft.group = 'other';
     draft.note = `Making: ${defOf(draft)?.label || wish}`;
+    draft.last = at;
     draft.taps += 1;
     sfx('pick');
     force();
@@ -517,12 +537,17 @@ export function Builder({ route }: { route: Route }) {
 
   const saveOther = (text: string) => {
     setSheet(null);
+    hideWords(text);
+    // With no AI to notice, words about hurting themselves or not eating are looked for here (ai.ts): the kind message, and
+    // never a log with that name. Nothing about it is sent.
+    if (!ai && other?.kind === 'text' && needsCare(text)) return setDeclined('care');
     if (item.kind === 'area' || item.kind === 'group' || item.kind === 'tool') {
       if (ai) return void think(text, item.kind);
       if (item.kind === 'area') draft.area = 'other';
       if (item.kind === 'group') draft.group = 'other';
       setCustom(text, item.kind);
       draft.note = `Making: ${text}`;
+      draft.last = item.kind;
       draft.taps += 1;
       sfx('pick');
       force();
@@ -590,12 +615,7 @@ export function Builder({ route }: { route: Route }) {
   const declinedSheet = (
     <Sheet open={!!declined} onClose={closeDeclined} title="Not one for this app">
       {declined === 'care' ? (
-        <>
-          <p>This app cannot help with that one.</p>
-          <p>
-            If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
-          </p>
-        </>
+        <CareWords />
       ) : (
         <p>This app cannot make that one. Try asking for something else.</p>
       )}
@@ -607,12 +627,12 @@ export function Builder({ route }: { route: Route }) {
 
   /* ----- review ----- */
   if (item.kind === 'review' && def) {
-    const lines: { label: string; value: string; at: number }[] = [];
+    const lines: { label: string; value: string; at: number; own?: boolean }[] = []; // own: words or a number they typed
     // One "Tool" line, pointing at the last opener screen, so tapping it reopens that choice.
     const lastPick = flow.reduce((at, x, i) => (x.kind === 'area' || x.kind === 'group' || x.kind === 'tool' ? i : at), -1);
     flow.forEach((x, i) => {
-      if (i === lastPick) lines.push({ label: 'Tool', value: WISH.includes(draft.defId) ? draft.wish || def.label : def.label, at: i });
-      if (x.kind === 'step') lines.push({ label: x.step.line, value: answerText(x.step, draft.c), at: i });
+      if (i === lastPick) lines.push({ label: 'Tool', value: WISH.includes(draft.defId) ? draft.wish || def.label : def.label, at: i, own: WISH.includes(draft.defId) });
+      if (x.kind === 'step') lines.push({ label: x.step.line, value: answerText(x.step, draft.c), at: i, own: one(draft.c, x.step.id) === 'other' || many(draft.c, x.step.id).includes('other') });
     });
     return (
       <div className="scr">
@@ -637,7 +657,9 @@ export function Builder({ route }: { route: Route }) {
                 }}
               >
                 <span className="clip">{l.label}</span>
-                <b className="clip">{l.value}</b>
+                <b className="clip" data-own={l.own || undefined}>
+                  {l.value}
+                </b>
                 <I.next />
               </button>
             )}
@@ -730,7 +752,7 @@ export function Builder({ route }: { route: Route }) {
               <span className="b-opt-in">
                 <OptIcon emoji={other.kind === 'number' ? '🔢' : other.kind === 'date' ? '📅' : '✏️'} />
                 <span className="b-opt-tx">
-                  <span className="b-opt-label">{otherPicked && otherText ? (item.kind === 'step' ? answerTextOther(item.step, draft.c) : otherText) : other.label}</span>
+                  <span className="b-opt-label" data-own={(otherPicked && !!otherText) || undefined}>{otherPicked && otherText ? (item.kind === 'step' ? answerTextOther(item.step, draft.c) : otherText) : other.label}</span>
                 </span>
               </span>
             </button>
@@ -747,7 +769,9 @@ export function Builder({ route }: { route: Route }) {
             {draft.note && (
               <>
                 <i />
-                <span className="clip">{draft.note}</span>
+                <span className="clip" data-own>
+                  {draft.note}
+                </span>
               </>
             )}
           </div>
@@ -765,7 +789,7 @@ export function Builder({ route }: { route: Route }) {
           initial={otherText}
           cta={other.request ? 'Make this' : 'Use this'}
           dictate={!!other.request && ai}
-          note={other.request ? (ai ? `This goes to our AI, which builds it, and to ${MAKER}, so he can see what people ask for.` : 'This is sent to the people who make the app, so they can add it properly.') : undefined}
+          note={other.request && getSettings().age !== 'u13' ? (ai ? `This goes to our AI, which builds it, and to ${MAKER}, so he can see what people ask for.` : 'This is sent to the people who make the app, so they can add it properly.') : undefined}
         />
       )}
       {declinedSheet}
@@ -786,6 +810,18 @@ export function Builder({ route }: { route: Route }) {
       )}
       {other && other.kind === 'date' && <DateSheet open={sheet === 'other'} onClose={() => setSheet(null)} onSave={saveOther} title={other.title} />}
     </div>
+  );
+}
+
+/** What someone is told, instead of getting a tool, when their words are about hurting themselves or not eating. */
+export function CareWords() {
+  return (
+    <>
+      <p>This app cannot help with that one.</p>
+      <p>
+        If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
+      </p>
+    </>
   );
 }
 

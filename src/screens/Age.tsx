@@ -4,8 +4,9 @@
 //  - 13 to 17: everything, with sharing how they use it off to start with (they can turn it on under You).
 //  - 18 or over: as on the web link.
 // The answer stays on the phone. The web link does not ask: its testers are known to Julian by their link codes.
-import { blockAi } from '../lib/ai';
-import { bootTracking, patchSettings, track } from '../lib/track';
+// Until it is answered nothing is sent to anyone, and the answer itself never is (22 December 2026; silent() in track.ts).
+import { blockAi, bootAi } from '../lib/ai';
+import { bootTracking, patchSettings } from '../lib/track';
 import { Slab, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 
@@ -18,7 +19,7 @@ export function Age() {
       toast('Making apps with AI is for 13 and over. The ready-made tools are all yours');
     }
     bootTracking(); // starts only if sharing is on
-    track('age_set', { age });
+    bootAi(); // the check whether this phone may use the AI waited for this answer; nothing is sent for under 13
   };
   return (
     <div className="scr age">

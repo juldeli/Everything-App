@@ -54,14 +54,14 @@ import { Keepy } from '../ui/keepy';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
-import { getSettings, patchSettings, track } from '../lib/track';
+import { getSettings, hideWords, patchSettings, track } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
 import { AdultSheet } from '../pieces/AdultSheet';
-import { keep } from '../lib/keep';
+import { keep, standIn, standInRows } from '../lib/keep';
 import { lintApp, lintAsk } from '../lib/lint';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 
@@ -300,8 +300,11 @@ export function timeLeft(state: string, chars: number, t0: number, ready: boolea
   return `About ${Math.max(10, Math.round(left / 5) * 5)} seconds left`;
 }
 
-export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => void; onFail: (why: string) => void }) {
+/** `quiet`: they typed the wish on the page that says Julian does not see it (Make.tsx), so for someone helping test it
+ *  everything is kept but its words (22 December 2026). */
+export function Journey({ wish, quiet = false, onBack, onFail }: { wish: string; quiet?: boolean; onBack: () => void; onFail: (why: string) => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0);
+  const said = quiet ? '' : wish; // the wish, as it is kept
   const ask = useRef<Run>(fresh());
   const design = useRef<Run>(fresh());
   const code = useRef<Run>(fresh());
@@ -383,7 +386,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       tick();
     }, 400);
     return () => {
-      if (!ended.current && keptWish.current) keep('stop', { words: wish, data: { at: where.current, secs: Math.round((Date.now() - t0.current) / 1000) } });
+      if (!ended.current && keptWish.current) keep('stop', { words: said, data: { at: where.current, secs: Math.round((Date.now() - t0.current) / 1000) } });
       ended.current = true;
       window.clearInterval(clock);
       stop.current.abort();
@@ -416,7 +419,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     // Kept once the AI has taken the wish on (its first look is in), never for a wish it turned down.
     if (!keptWish.current && (brief.looks.length || a.state === 'done')) {
       keptWish.current = true;
-      keep('wish', { words: wish, data: { name: brief.name, kind: brief.kind, like: brief.like } });
+      keep('wish', { words: said, data: { name: brief.name, kind: brief.kind, like: brief.like } });
     }
     // The first step came back with nothing usable: carry on without questions, so nobody is left stuck.
     if (a.state === 'done' && !brief.looks.length && look === null) return setLook('');
@@ -499,7 +502,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           c.t0 = Date.now();
         }
       } else run('code', c, { ...plan, html: designOf(d.text).html, named: brief.named || undefined });
-      keep('journey', { words: wish, data: { ...plan, model: d.model || null, secs: Math.round((Date.now() - t0.current) / 1000) } });
+      keep('journey', { words: said, data: { ...plan, model: d.model || null, secs: Math.round((Date.now() - t0.current) / 1000) } });
     }
     // A picture of the designed screen for the corner of the strip, refreshed now and then while it is being drawn.
     if ((d.state === 'run' || d.state === 'done') && hasScreen(d.text) && (Date.now() - thumbAt.current > 3000 || d.state === 'done') && thumb.length !== d.text.length) {
@@ -535,7 +538,12 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
       // An app the AI wrote on the kit wears exactly the look they picked, whatever colours it wrote itself.
       // A copy of an app they named keeps the colours read from that app's own screens (its brief), not a look guessed for it.
       const dressed = d.model ? made.html : aiKitPage(made.html, brief.named ? null : lookObj);
-      const built = d.model ? retitle(plain, named || brief.name) : named ? renameApp(dressed, nameOf(dressed) || brief.name, named) : dressed;
+      // The AI's own name for it, and the page with the name they picked. A name they typed stays on this phone, as its box
+      // says (22 December 2026): the look check below sees one of the same shape, and the fix is sent the AI's.
+      const given = (d.model ? '' : nameOf(dressed)) || brief.name || 'My app';
+      const typedName = !!named && ![brief.name || 'My app', ...brief.alt].includes(named);
+      const callIt = (page: string, n = named) => (n ? renameApp(page, nameOf(page) || brief.name, n) : page);
+      const built = d.model ? retitle(plain, named || brief.name) : callIt(dressed);
       // The look check (0.35): an app the AI wrote is measured unseen for the faults that make it look generated, and
       // anything found is fixed as one edit before it opens. A ready-made app is hand-made and skips it.
       const pol = polish.current;
@@ -544,14 +552,19 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         pol.t0 = Date.now();
         const sig = stop.current.signal;
         void (async () => {
-          const faults = await lintApp(built, setupValues(brief, ans), brought, font || null, accent || null);
+          // What it finds quotes the words on the screen and goes to the AI, so nothing of theirs is on the screen it sees:
+          // their rows, what they typed into a set-up question and a name they typed are stand-ins (keep.ts).
+          const rows = standInRows(brought);
+          const setup = setupValues(brief, Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.own ? { ...a, own: standIn(a.own) } : a])));
+          const shape = typedName && named ? standIn(named) : named;
+          const faults = await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
           pol.found = faults.map((f) => f.id);
           if (faults.length) {
-            const fixed = await fixLook(wish, built, lintAsk(faults), sig);
+            const fixed = await fixLook(wish, dressed, shape ? renameApp(lintAsk(faults), shape, given) : lintAsk(faults), sig);
             if (fixed.ok) {
-              pol.html = fixed.html;
+              pol.html = callIt(fixed.html);
               // Measured again for the record only: standing still (fast), so it never keeps them waiting for a second walk.
-              pol.left = (await lintApp(fixed.html, setupValues(brief, ans), brought, font || null, accent || null, { walk: false })).map((f) => f.id);
+              pol.left = (await lintApp(callIt(fixed.html, shape), setup, rows, font || null, accent || null, { walk: false })).map((f) => f.id);
             }
           }
           track('app_lint', { found: pol.found.join(','), fixed: pol.html ? 1 : 0, left: pol.left.join(','), secs: Math.round((Date.now() - pol.t0) / 1000) });
@@ -576,7 +589,8 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         },
         made: Date.now(),
         a: {},
-        o: {},
+        // Whose name it is (ownName in track.ts, withoutName in keep.ts): what the AI called it, and what they typed instead.
+        o: typedName && named ? { given, named } : { given: named || nameOf(html) || brief.name || 'My app' },
         cfg: { kind: 'app', wish: wish.slice(0, 1500) },
       });
       if (!tool.ok) {
@@ -599,9 +613,18 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         model: d.model || null,
         extras: d.model ? (c.why === 'extras' ? 'ideas' : c.text ? 'edits' : 'none') : null,
       });
+      saveAppHtml(id, html);
+      saveAppSetup(id, setupValues(brief, ans));
+      saveAppBrought(id, brought);
+      saveAppFont(id, font ? font.id : '');
+      saveAppAccent(id, accent || '');
+      // The reveal (orders C4, behind the plans switch): up to three of their own answers, shown as already inside it.
+      if (payOn()) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
+      saveTool(tool.tool);
+      // After it is saved: keep.ts looks there for whose name it is.
       keep('app', {
         tool: id,
-        words: wish,
+        words: said,
         html,
         data: {
           name: tool.tool.name,
@@ -615,14 +638,6 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
           brought: brief.imp ? brought.reduce((n, x) => n + x.rows.length, 0) : null,
         },
       });
-      saveAppHtml(id, html);
-      saveAppSetup(id, setupValues(brief, ans));
-      saveAppBrought(id, brought);
-      saveAppFont(id, font ? font.id : '');
-      saveAppAccent(id, accent || '');
-      // The reveal (orders C4, behind the plans switch): up to three of their own answers, shown as already inside it.
-      if (payOn()) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
-      saveTool(tool.tool);
       sfx('win');
       confetti();
       go('t/' + id, { fresh: '1' }, true);
@@ -643,8 +658,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
     ended.current = true;
     stop.current.abort();
     // A wish turned down after it was taken on (rare: at the design or code step) is taken back off the server, never kept.
-    if (keptWish.current) keep('stop', why.startsWith('declined') || why === 'adult' ? { data: { declined: true } } : { words: wish, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
-    track('app_make', { stage: 'fail', kind: 'journey', at, why });
+    if (keptWish.current) keep('stop', why.startsWith('declined') || why === 'adult' ? { data: { declined: true } } : { words: said, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
+    // An app kept for adults turned down here says how old they are, so it is counted as any other wish turned down.
+    track('app_make', { stage: 'fail', kind: 'journey', at, why: why === 'adult' ? 'declined' : why });
     onFail(why);
   }
 
@@ -857,7 +873,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         <h2 className="jn-ask">{q.ask}</h2>
         <p className="small muted">{q.id === 'feat' ? 'It starts with the basics. Tap whatever else you want in it.' : q.pick === 'many' ? 'Tap every one you want.' : q.pick === 'one' ? 'Tap one.' : q.hint || 'Type it in.'}</p>
         {q.pick === 'text' ? (
-          <button type="button" className={cx('jn-type', mine?.own && 'on')} onClick={() => setTyping('q')}>
+          <button type="button" className={cx('jn-type', mine?.own && 'on')} data-own={!!mine?.own || undefined} onClick={() => setTyping('q')}>
             {mine?.own || q.hint || 'Tap to type'}
           </button>
         ) : (
@@ -914,7 +930,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         {q.pick !== 'text' && (
           <button type="button" className={cx('jn-typebar', mine?.own && 'on')} onClick={() => setTyping('q')}>
             <LineIcon name="pencil" size={18} />
-            <span className="clip">{mine?.own || 'Type your own'}</span>
+            <span className="clip" data-own={!!mine?.own || undefined}>
+              {mine?.own || 'Type your own'}
+            </span>
           </button>
         )}
         {q.pick === 'one' && !so ? (
@@ -1056,7 +1074,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             {rows.slice(-4).map((x, i) => (
               <li key={rows.length - 4 + i}>
                 <LineIcon name="check" size={18} />
-                <span className="clip">{rowLine(f, x)}</span>
+                <span className="clip" data-own>
+                  {rowLine(f, x)}
+                </span>
               </li>
             ))}
           </ul>
@@ -1086,7 +1106,9 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
             {brought.map((x, i) => (
               <li key={i}>
                 <LineIcon name="check" size={18} />
-                <span className="clip">{x.name}</span>
+                <span className="clip" data-own>
+                  {x.name}
+                </span>
                 <b className="num">{x.rows.length.toLocaleString()}</b>
               </li>
             ))}
@@ -1219,10 +1241,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         open={ask18}
         onDone={(ok) => {
           setAsk18(false);
-          if (ok !== null) {
-            patchSettings({ age: ok ? 'adult' : 'teen' });
-            track('age_set', { age: ok ? 'adult' : 'teen', from: 'journey' });
-          }
+          if (ok !== null) patchSettings({ age: ok ? 'adult' : 'teen' }); // kept on this phone, and sent nowhere
           if (ok) tick();
           else fail('adult', 'ask');
         }}
@@ -1233,6 +1252,7 @@ export function Journey({ wish, onBack, onFail }: { wish: string; onBack: () => 
         onSave={(text) => {
           const was = typing;
           setTyping('');
+          hideWords(text); // their words, wherever a screen shows them again (track.ts)
           if (was === 'look') {
             track('app_journey', { step: 'look', own: true });
             setLook(text);
