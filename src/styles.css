@@ -193,6 +193,7 @@ h1, h2, h3, p { margin: 0; }
 .k-sheet-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; }
 .k-sheet-head .h2 { flex: 1; min-width: 0; }
 .k-sheet-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.k-sheet-body > .k-slab { flex: none; } /* on a small phone the change sheet squashed its button to 36 points under a list of ideas (22 December 2026) */
 @keyframes k-fade { from { opacity: 0; } }
 @keyframes k-up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes k-down { from { transform: translateY(-40px); opacity: 0; } }
@@ -1612,6 +1613,7 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 .app .hb-cap .hb-home { padding: 0 9px 0 8px; }
 .app .hb-cap .hb-home svg { width: 26px; height: 23px; }
 .app .ap-idealist .hb-undo { justify-content: flex-start; gap: 10px; margin-top: 6px; }
+.app .ap-idealist .hb-undo svg { flex: none; width: 20px; height: 20px; } /* it had no size, and lay over half of the button above it (22 December 2026) */
 
 /* ---------- The first screen, livelier (0.45, Julian, 16 December) ---------- */
 @property --g { syntax: '<color>'; inherits: false; initial-value: #c7c7cc; }

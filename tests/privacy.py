@@ -481,6 +481,10 @@ def grown_up(browser):
     def change():
         page.locator('.h-ban', has_text=W['a name changed in the library']).first.click(); page.wait_for_selector('.ap-frame'); p.wait(900)
         p.tap('Customise'); p.typed('add a line about ' + W['a change to the app']); p.tap('Rewrite it'); page.wait_for_selector('.ap-frame', timeout=30000); p.wait(900)
+        p.tap('Customise'); p.wait(500); under = page.evaluate(COVERED_JS)  # now there is a version before it to go back to
+        if 'Undo the last change' not in page.locator('.k-sheet').inner_text(): problems.append(f'{who}: after a change, the box for the next one does not offer to undo it')
+        if under: problems.append(f'{who}: in the box for a change, a button lies under something else: {under}')
+        page.keyboard.press('Escape'); p.wait(300)
     p.step('ask for a change to it', change)
     # An app that breaks in its first seconds is sent to the AI by itself, page and all.
     def mend():
@@ -578,6 +582,15 @@ def phone(browser):
     page.set_default_timeout(5000)
     page.goto(HOME + 'iphone/index.html'); page.wait_for_selector('.scr.age', timeout=15000); page.wait_for_timeout(1300)
     return ctx, page, wire
+
+# Every button in the open sheet is what a finger finds at five places on it. The arrow of "Undo the last change" had no size and lay
+# over half of "Rewrite it" (22 December 2026): about one tap in two on the middle of that button did nothing.
+COVERED_JS = """() => { const out = [];
+  for (const b of document.querySelectorAll('.k-sheet button')) { const r = b.getBoundingClientRect(); if (!r.width || b.disabled) continue;
+    for (const [x, y] of [[.5, .5], [.25, .3], [.75, .3], [.25, .7], [.75, .7]]) {
+      const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+      if (e && !b.contains(e) && !e.contains(b)) { out.push(`"${b.innerText.trim().slice(0, 24)}" at ${x},${y} is under <${e.tagName.toLowerCase()}> of "${(e.closest('button')?.innerText || '').trim().slice(0, 24)}"`); break; } } }
+  return out; }"""
 
 def gone(wire): return [f'{c["method"]} {c["url"][:90]}' for c in wire.calls]
 

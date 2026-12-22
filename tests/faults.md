@@ -109,3 +109,4 @@ Every fault reported becomes a check that fails the build, never only a written 
   - Back did nothing in an app that moves by its address. `back`.
   - an app that saves over 1,500 things one by one never opened. `many`; escape case `lie-saves`.
   - an app removed while it was being repaired came back in part.
+  - the arrow of "Undo the last change" had no size and lay over half of "Rewrite it", so a tap there undid the last change instead. `python3 tests/privacy.py --only-adult` measures every button in that box.
