@@ -7,7 +7,7 @@ import { EMark } from '../ui/mark';
 import { LINK } from '../config';
 import { aiOn } from '../lib/ai';
 import { netCall, netWeb } from '../lib/net';
-import { appBrought, appSetup, checkApp, frameDoc, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
+import { appBrought, appSetup, checkApp, conceptOf, frameDoc, inkOn, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { fontById } from '../lib/fonts';
 import { read, useStore, write } from '../lib/store';
@@ -478,12 +478,15 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         <p>This app is not on this device.</p>
       </div>
     );
-  if (off)
+  if (off) {
+    // On the app's own page colour (ToolHost.tsx), so in black or white, whichever reads on it.
+    const page = conceptOf(html.slice(0, 1500)).colours[0];
     return (
-      <div className="k-empty">
+      <div className="k-empty" style={page ? { color: inkOn(page) } : undefined}>
         <p>This app is switched off for now. What you saved in it is still on your phone.</p>
       </div>
     );
+  }
   return (
     <div className="ap-wrap">
       <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset)} />
