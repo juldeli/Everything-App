@@ -482,6 +482,16 @@ def grown_up(browser):
         page.locator('.h-ban', has_text=W['a name changed in the library']).first.click(); page.wait_for_selector('.ap-frame'); p.wait(900)
         p.tap('Customise'); p.typed('add a line about ' + W['a change to the app']); p.tap('Rewrite it'); page.wait_for_selector('.ap-frame', timeout=30000); p.wait(900)
     p.step('ask for a change to it', change)
+    # An app that breaks in its first seconds is sent to the AI by itself, page and all.
+    def mend():
+        frame.locator('#bad').click(); p.wait(400)
+        for _ in range(20):
+            if not page.locator('.ap-mend').count(): break
+            p.wait(300)
+        if not any(m.get('kind') == 'repair' for m in wire.made): problems.append(f'{who}: an app that broke as it opened was not sent to be put right')
+        frame.locator('#box').wait_for()
+    if 'withoutName(tool, html)' in (SRC / 'pieces' / 'AppFrame.tsx').read_text(): p.step('have a broken app put right', mend)
+    else: notes.append('NOT CHECKED: an app put right by itself still goes to the AI with a name they typed (mend in src/pieces/AppFrame.tsx)')
     def report():
         p.tap('Settings', True); p.tap('Report this app'); p.tap('Something else'); p.typed(W['words in a report']); p.tap('Send report'); p.wait(500)
     p.step('report it', report)
