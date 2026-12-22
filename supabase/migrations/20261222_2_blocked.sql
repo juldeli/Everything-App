@@ -5,9 +5,9 @@ insert into public.settings (key, value)
 values ('blocked', '{"devices": [], "codes": [], "models": [], "pages": []}'::jsonb)
 on conflict (key) do nothing;
 
--- The name an app is blocked by: SHA-256 (hex, lower case) of its page exactly as the phone keeps it, the same as pageHash in
--- _shared/blocked.ts. A page in reports or kept was sent with the design kit written in (withKit in src/lib/kit.ts); that is
--- taken out again first, so the page of a report gives the name its phone will look for:
+-- The name an app is blocked by: SHA-256 (hex, lower case) of its page, the same as pageHash in _shared/blocked.ts (which says
+-- exactly what is hashed). A page in reports or kept was sent with the design kit written in (withKit in src/lib/kit.ts); that
+-- is taken out again first, so the page of a report gives the name its phone will look for:
 --   select id, at, reason, name, public.page_hash(body) from public.reports where what = 'app' order by at desc;
 create or replace function public.page_hash(p_html text)
 returns text

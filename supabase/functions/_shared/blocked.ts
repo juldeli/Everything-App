@@ -42,10 +42,12 @@ const K = /* the first 32 bits of the fractions of the cube roots of the first 6
 })();
 
 /**
- * The name a page is blocked by: SHA-256, in lower-case hex, of the page in UTF-8 exactly as the phone keeps it (what
- * appHtml(id) returns, saved under "app:<id>"): before the design kit is written in where it says <!--KIT-->, and before
- * the seal, the font, the colour or anything the person saved. Renaming the app, changing it or switching a part on or
- * off makes another page. In the database, public.page_hash gives the same name for a page from a report or a kept app.
+ * The name a page is blocked by: SHA-256, in lower-case hex, of the page in UTF-8 as the phone keeps it (appHtml(id), saved
+ * under "app:<id>"), with the AI's own name for the app where the person typed one of their own (withoutName in
+ * src/lib/keep.ts: theirs never leaves the phone). That is the page a report brings, before the design kit is written in
+ * where it says <!--KIT-->, and before the seal, the font, the colour or anything the person saved. Changing the app,
+ * giving it another name or switching a part on or off can make another page. In the database, public.page_hash gives the
+ * same name for a page from a report or a kept app.
  * Written out here because a phone's own way (crypto.subtle) answers late, and only on some addresses.
  */
 export function pageHash(page: string): string {

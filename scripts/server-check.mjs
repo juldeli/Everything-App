@@ -632,8 +632,11 @@ else
       const MODEL = readFileSync(join(root, 'kit/models/fasting.html'), 'utf8');
       const list = await hear({ models: ['fasting'], pages: [pageHash(PAGE)] });
       same('the phone hears which', list, { models: ['fasting'], pages: [pageHash(PAGE)] });
-      same('and does not open those, whatever else is in their page', [off.appIsOff(MODEL, list), off.appIsOff(MODEL.replace('</body>', '<p>an extra</p></body>'), list), off.appIsOff(PAGE, list), off.modelIsOff('fasting')], [true, true, true, true]);
-      same('any other opens', [off.appIsOff(readFileSync(join(root, 'kit/models/water.html'), 'utf8'), list), off.appIsOff(PAGE + ' ', list), off.appIsOff('', list), off.appIsOff(PAGE, null)], [false, false, false, false]);
+      const tool = (name, given = name) => ({ name, o: { given } });
+      const shut = (html, l = list, t = tool('Water Log')) => off.appIsOff(t, html, l);
+      same('and does not open those, whatever else is in their page', [shut(MODEL), shut(MODEL.replace('</body>', '<p>an extra</p></body>')), shut(PAGE), off.modelIsOff('fasting')], [true, true, true, true]);
+      same('nor one they gave a name of their own, which no report ever holds', shut(PAGE.replaceAll('Water Log', 'For Zoe'), list, tool('For Zoe', 'Water Log')), true);
+      same('any other opens', [shut(readFileSync(join(root, 'kit/models/water.html'), 'utf8')), shut(PAGE + ' '), shut(''), shut(PAGE, null)], [false, false, false, false]);
       same('a list that could not be read changes nothing', await hear(null, true), list);
       same('an empty one switches them all on again', await hear(null), { models: [], pages: [] });
     } finally {
