@@ -695,7 +695,7 @@ const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;wi
 const csp = () => {
   let fonts = '';
   try {
-    fonts = ' ' + new URL(fontBase()).origin;
+    fonts = ' ' + new URL(fontBase()).href; // the folder, not the whole site
   } catch {
     fonts = '';
   }
@@ -706,7 +706,10 @@ const csp = () => {
   } catch {
     pics = '';
   }
-  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:${pics}; font-src data:${fonts}; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
+  // default-src 'none' already shuts all of these. They are written out too, so nothing has to be worked out from what a
+  // browser falls back to (row 1.1 of tests/launch.md, 22 December 2026).
+  const shut = ['connect-src', 'frame-src', 'child-src', 'worker-src', 'object-src', 'manifest-src'].map((k) => `${k} 'none'; `).join('');
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${shut}webrtc 'block'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:${pics}; font-src data:${fonts}; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
 };
 // window.host: the app's only way out. It talks to the page around the frame, which keeps the values on the device
 // under this tool, brings rows in (importRows), and since 0.14.0 looks things up (web), asks the AI (ai, food) and gets

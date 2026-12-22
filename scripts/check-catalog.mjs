@@ -13,6 +13,7 @@
 //   KEEP=1     also saves a sample of the tools this version makes, for later versions to be held to.
 //   RELEASE=1  also fails if that sample has not been saved yet (the deploy runs this).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { oldProblem, readSamples, srcHash, versionOf, writeSample } from './old-tools.mjs';
@@ -824,6 +825,44 @@ try {
       same('at most eight fields', T.cleanFields(Array(12).fill(0).map((_, i) => ({ id: 'f' + i }))).length, 8);
       same('Excel day numbers', [X.serialDate(45363, false), X.serialDate(45363.5868055556, false), X.serialDate(43901, true)], ['2024-03-12', '2024-03-12 14:05', '2024-03-12']);
       same('Excel date formats', [X.isDateFormat(14, ''), X.isDateFormat(0, ''), X.isDateFormat(164, 'dd/mm/yyyy hh:mm'), X.isDateFormat(165, '#,##0.00 "days"'), X.isDateFormat(166, '[Red]0.00')], [true, false, true, false, false]);
+    }
+    // The frame's own tag (22 December 2026, row 1.1): every frame in our code is sealed, with at most scripts and forms allowed,
+    // never our own address (allow-same-origin), windows, or moving the page it is in, and never an "allow", which is what
+    // would hand an app the camera, the microphone or where the phone is.
+    {
+      let frames = 0;
+      const look = (dir) => {
+        for (const d of readdirSync(join(root, dir), { withFileTypes: true })) {
+          const at = join(dir, d.name);
+          if (d.isDirectory()) look(at);
+          else if (/\.tsx?$/.test(d.name)) {
+            const code = readFileSync(join(root, at), 'utf8').replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, '');
+            const say = (t) => problems.add(`${at}: ${t}`);
+            const words = (w) => w.split(/\s+/).filter((x) => x && x !== 'allow-scripts' && x !== 'allow-forms');
+            for (const m of code.matchAll(/<iframe\b[\s\S]*?\/>/g)) {
+              frames += 1;
+              const box = /\bsandbox="([^"]*)"/.exec(m[0]);
+              if (!box) say('a frame with no sandbox, or one worked out as it runs');
+              else if (words(box[1]).length) say(`a frame's sandbox lets it ${words(box[1]).join(', ')}`);
+              if (/\s(?:allow|allowFullScreen|src|csp|credentialless)[\s=]/.test(m[0].replace(/srcDoc=\{[\s\S]*?\}\s/, ''))) say('a frame with an "allow", or with an address of its own');
+            }
+            const made = [...code.matchAll(/createElement\(\s*['"]iframe['"]/g)].length;
+            const boxed = [...code.matchAll(/setAttribute\(\s*['"]sandbox['"]\s*,\s*['"]([^'"]*)['"]\s*\)/g)];
+            frames += made;
+            if (made !== boxed.length) say(`${made} frame(s) made in code, ${boxed.length} given a sandbox`);
+            for (const b of boxed) if (words(b[1]).length) say(`a frame's sandbox lets it ${words(b[1]).join(', ')}`);
+            if (/\.sandbox\b|\ballow=|setAttribute\(\s*['"]allow/.test(code)) say('a frame given something more after it is made');
+          }
+        }
+      };
+      look('src');
+      if (frames < 9) problems.add(`only ${frames} frames found in src: the check of their tags no longer sees them all`);
+      const html = readFileSync(join(root, 'index.html'), 'utf8');
+      if (!/http-equiv="Content-Security-Policy" content="[^"]*frame-src 'none'/.test(html)) problems.add("index.html must say frame-src 'none': no frame may go to an address");
+      const rules = /Content-Security-Policy" content="([^"]*)"/.exec(frameDoc('<p>x</p>', true))?.[1] || '';
+      for (const k of ['default-src', 'connect-src', 'frame-src', 'child-src', 'worker-src', 'object-src', 'form-action', 'base-uri']) if (!rules.includes(`${k} 'none'`)) problems.add(`an app's page rules must say ${k} 'none': ${rules}`);
+      if (!/webrtc 'block'/.test(rules)) problems.add("an app's page rules must block calls between browsers (webrtc)");
+      if (/(?:script|style)-src[^;]*(?:https?:|\*|unsafe-eval)/.test(rules)) problems.add(`an app's page rules let code or styles in from outside: ${rules}`);
     }
     // The seal (22 December 2026): the rules come before anything the app wrote, and no tag an app never needs is left in its
     // page, wherever it is hidden. A browser and our filter can disagree about where a note, a style or a script ends, so
