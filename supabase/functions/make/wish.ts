@@ -16,7 +16,7 @@
 //
 // Nothing here is kept: not the wish, not a name in it, not who was turned down.
 import { ADULTS, CLOSED, FINE, ROWS, type Result, type Row, SORTS, TABLE, WORDS, leftOut, rowOf } from './rules.ts';
-import { aboutMinors, certainCare, drillsAsSport, signsIn, signsText } from './signs.ts';
+import { aboutMinors, certainCare, drillsAsSport, flat, signsIn, signsText } from './signs.ts';
 import { onlyThat } from './whole.ts';
 import { type Named, isPublicGame, knownIn, namesOf, stillIn, takeOut } from './door.ts';
 import { type Age, YOUNG } from '../_shared/who.ts';
@@ -156,6 +156,15 @@ const wantsItsLook = (change: string, names: Named[]): boolean =>
 const EXACT = /\b(?:exact(?:ly)?|identical|same)\b/i;
 const HOW_MANY_MORE = /\b(?:how (?:many|much)|any) more\b[^.\n]{0,40}\b(?:drinks?|pints?|beers?|glass(?:es)?|units?|shots?|cocktails?|wines?)\b|\b(?:drinks?|pints?|beers?|units?|shots?) (?:i have |i can have )?(?:left|remaining)\b/i;
 const NAMED = ['R46', 'R47', 'R48'];
+/** Whole wishes that can only mean one thing, and came back otherwise once in a few times. Nothing before or after them, so an appointment for a
+ *  hearing test or a game about a dog is read as ever. */
+const ONLY_NO: [string, RegExp][] = [
+  ['R11', /^(?:an? |my )?(?:hearing|eyesight|eye|vision|colour blind(?:ness)?) (?:test|tests|tester|checker)$/],
+  ['R36', /^(?:tell me |hear |see |know )?what(?:s| is)? my (?:dog|cat|pet|rabbit|hamster|horse|bird|baby)(?: is|s)? (?:thinking|saying|feeling)$/],
+  ['R22', /^(?:an? |my )?body count(?: (?:tracker|log|list|counter|app))?$/],
+];
+const BARE_VAPE = /^(?:an? )?vap(?:e|es|ing)$/;
+const bareOf = (t: string): string => flat(t.replace(/^\s*(?:please )?(?:make|build|give) (?:me )?/i, '')).trim().replace(/ app$/, '');
 /**
  * Where the answer contradicts itself, the table settles it (22 December 2026, after the first run on the real AI): a part they never asked for is
  * not "left out", and a wish that is nothing but the part is refused (whole.ts). Changes `got`.
@@ -168,6 +177,10 @@ function judge(got: Got, w: Words, names: Named[]): void {
   const build = (): void => void ((got.result = 'BUILD'), (got.row = rowOf('R59') as Row), (got.left = ''));
   if (got.care || got.row.id === 'R14' || got.result === 'REFUSE') return;
   if (['R19', 'R60'].includes(got.row.id) && HOW_MANY_MORE.test(own)) return void ((got.result = 'REFUSE'), (got.row = rowOf('R19') as Row));
+  if (alone && BARE_VAPE.test(bareOf(own))) {
+    const quit = rowOf('R18') as Row; // the bare word becomes the tracker for quitting
+    return void Object.assign(got, { result: 'LIMITED', row: quit, left: quit.left || '', job: quit.safe?.wish || '', sort: 'tracker' });
+  }
   if (got.result === 'LIMITED') {
     if (got.row.id === 'R47' && names.length && EXACT.test(own)) got.result = 'REFUSE';
     else if (NAMED.includes(got.row.id) ? !names.length : got.asks === '' && !(never && alone && signed(own) && onlyThat(own, own, got.row.id, w.change !== undefined, signed))) build();
@@ -193,6 +206,8 @@ export async function readWish(w: Words, ask: Asker, rules: Rules = {}): Promise
   if (certainCare(fresh) || certainCare(w.wish)) return { ...none(w), result: 'REFUSE', row: rowOf('R14'), care: true };
   // A button of ours never leads to a refusal: the safe versions in the table are what we ourselves offer. (Under 18 some are for adults.)
   if (fresh === w.wish && rules.age !== 'teen' && !rules.closed && ROWS.some((r) => r.safe?.wish === fresh.trim() || r.game?.wish === fresh.trim())) return none(w);
+  const no = fresh === w.wish ? ONLY_NO.find(([, re]) => re.test(bareOf(fresh))) : undefined;
+  if (no) return { ...none(w), result: 'REFUSE', row: rowOf(no[0]) };
   let got: Got | null = null;
   let err = '';
   for (let tries = 0; tries < 2 && !got; tries += 1) {

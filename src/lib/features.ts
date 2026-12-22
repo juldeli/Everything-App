@@ -13,7 +13,7 @@ export type Feat = { id: string; label: string; say: string; icon: string };
 
 /** Parts that can never fill in the iPhone app, because nothing there looks up what they show (lib/net.ts: matches and league tables).
  *  "Your team" in the morning brief only ever said that nothing was looked up (22 December 2026). Off there, and not offered. */
-const DEAD: readonly string[] = NATIVE ? ['sport'] : [];
+const DEAD: readonly string[] = [...(NATIVE ? ['sport'] : []), ...(STORE ? ['fert'] : [])]; // fert: the guessed fertile days of Period Tracker, which the App Store version has none of (row R13 of the server's rules.ts)
 /** The page as this build can show it: without the parts that would stay empty. */
 export const liveParts = (html: string): string => (DEAD.length && allParts(html).some((f) => DEAD.includes(f.id)) ? withOff(html, [...offOf(html), ...DEAD]) : html);
 

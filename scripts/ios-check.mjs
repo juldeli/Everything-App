@@ -291,8 +291,14 @@ async function thePages() {
         if (left) problems.push(`${file} still holds what it takes to work out a growth centile, "${left[0]}" (withoutLines in vite.config.ts)`);
         if (!/centile/.test(a) || !/\/\*lines>\*\/[\s\S]*?\/\*<lines\*\//.test(a)) problems.push(`${file} has lost its growth charts, or the marks round them, on the web link`);
       }
+      // Row R13: no fertile day is guessed here. A test somebody took is theirs to log.
+      if (id === 'periods') {
+        const left = /fertile|lines>|<lines|ovulation(?! (?:test|and pregnancy test))/i.exec(b);
+        if (left) problems.push(`${file} still holds what it takes to guess a fertile day, "${left[0]}" (withoutLines in vite.config.ts)`);
+        if (!/Fertile window/.test(a) || !/\/\*lines>\*\//.test(a)) problems.push(`${file} has lost its fertile window, or the marks round it, on the web link`);
+      }
       if (!ours(b)) problems.push(`${file} is not known as ours in this app: run node scripts/ours.mjs and commit the list`);
-      if (id !== 'baby' && a.replace(/\nMODEL:[^\n]*-->/, '\n-->').length - b.length > 160) problems.push(`${file} lost more than names on its way into this app`);
+      if (!['baby', 'periods'].includes(id) && a.replace(/\nMODEL:[^\n]*-->/, '\n-->').length - b.length > 160) problems.push(`${file} lost more than names on its way into this app`);
       for (const m of b.matchAll(/<script(?![^>]*\bjson)[^>]*>([\s\S]*?)<\/script>/gi)) try { parseAst(m[1]); } catch (e) { problems.push(`${file} no longer runs in this app: ${String(e.message).split('\n')[0]}`); }
     }
     const same = (what, a, b) => { try { if (bones(a) !== bones(b)) problems.push(`${what} is not the same code in this app: something went with its notes`); } catch (e) { problems.push(`${what} cannot be read: ${String(e.message).split('\n')[0]}`); } };

@@ -216,13 +216,13 @@ def safe(k):
 
 
 def deleted(k):
-    """8. Delete my data says that it is done, once; and from 13 to 17 no counts are spoken of that do not exist."""
+    """8. Delete my data says that it is done, once; and what stays is said, at any age that can ask for anything."""
     fresh()
     w = k.phone(planted={**used('app-ios'), **one_app()})
     w.page.evaluate("location.hash = '#/you'")
     w.wait(900)
     w.tap('Delete my data')
-    k.must(w.has('So do our counts of screens and buttons'), 'an adult is not told that the counts stay')
+    k.must(w.has('and counts with no name'), 'an adult is not told that the counts stay')
     w.tap('Delete everything', wait=100)
     until(lambda: w.has('.h-start'), 15000)
     line = w.toast(3000)
@@ -231,15 +231,16 @@ def deleted(k):
     w.reopen()
     k.must(not w.toast(1800), 'and says it again the next time')
     w.ctx.close()
-    for band, shared in (('teen', False), ('teen', True)):
-        u = used('app-ios')
-        u['settings'].update(age=band, track=shared)
-        w = k.phone(planted=u)
-        w.page.evaluate("location.hash = '#/you'")
-        w.wait(900)
-        w.tap('Delete my data')
-        k.must(w.has('our counts') == shared, f'13 to 17, sharing {"on" if shared else "off"}: the sentence about counts is {"missing" if shared else "there, and there are none"}')
-        w.ctx.close()
+    # From 13 to 17 as well: our own line for each thing asked for stays, with the name taken off, whether or not screens are counted
+    # (reworded with the privacy work, 22 December 2026).
+    u = used('app-ios')
+    u['settings'].update(age='teen', track=False)
+    w = k.phone(planted=u)
+    w.page.evaluate("location.hash = '#/you'")
+    w.wait(900)
+    w.tap('Delete my data')
+    k.must(w.has('and counts with no name'), '13 to 17: what stays is not said')
+    w.ctx.close()
 
 
 # What of the run's screen is on the screen: the feet of its three names, and whether each can be read.

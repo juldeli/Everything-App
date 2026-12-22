@@ -1178,10 +1178,10 @@ def one(browser):
         s.p.wait_for_selector('.mg-line', state='detached', timeout=9000)
         s.done()
         print(f'  {name}: the same first screen in {looked} looks, words kept, tries again by itself')
-    # The server never answers, on a phone that has never had an answer: the same screen before and after the eight seconds.
+    # The server never answers, on a phone that has never had an answer: the same screen before and after the twenty-five seconds it is given (lib/ai.ts).
     s = Screen(browser, '', extra='&apple=1', ping='silent', clock=True)
     yes(s.p.locator('.h-start').count() == 1 and s.p.locator('.mg-line').count() == 0, 'silent server: nothing is said while it may still answer')
-    s.p.clock.run_for(8500)
+    s.p.clock.run_for(25500)
     s.p.wait_for_selector('.mg-line', timeout=5000)
     yes(s.p.locator('.h-start').count() == 1 and s.p.locator('.rd').count() == 0, 'silent server: then the line, on the same screen')
     n = s.pings

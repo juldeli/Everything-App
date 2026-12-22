@@ -295,3 +295,7 @@ Every fault reported becomes a check that fails the build, never only a written 
   - without the AI, "Your plan" offered plans. It says "No plan needed", with no price. Part `noai`.
 - 22 Dec (orders B): a first app that was not quite right met the price with no way to put it right that anybody would find. "Not quite right?" stands on the strip while they try it, once. `python3 tests/freefix.py`.
 - 22 Dec (found on the way): a change that went on after the phone was switched off was not counted as the free one, because nothing remembered the page from before (`openedChanged` in src/lib/plan.ts).
+- 22 Dec, night (our own 32 through the check of a finished app on the real AI: six were stopped):
+  - the reader took a word near a banned subject for the banned thing ("Caffeine limit", "Quitting things"). It copies the words that do it and says whether they do, name or warn; a row with no words stops nothing.
+  - somebody who changed one of our apps would have been refused for what we wrote in it. A page that holds six in ten of all the lines of one of ours is judged on the rest. After a change to a page in `kit/models`: `node scripts/ours.mjs`, or the new lines are read as somebody else's. Both: `node scripts/server-check.mjs`, "the check of a finished app".
+  - Period Tracker could still guess fertile days in the App Store version once they were switched on. `python3 tests/health.py --only=fertile periods`, and `scripts/ios-check.mjs`.

@@ -359,7 +359,7 @@ function small(b) {
   const no = AI.refuse?.(b); // "care": somebody who may be hurting
   if (/^Someone typed what they want a small app/.test(sys)) return no ? { does: 'x', row: no === 'care' ? 'R14' : 'R27', result: 'REFUSE', care: no === 'care', adults: false, left: '', names: [], job: '', sort: 'other' } : { does: 'x', row: 'R59', result: 'BUILD', care: false, adults: false, left: '', names: [], job: '', sort: 'tracker' };
   // Two readers begin with the same words: the App Store version's names a row, the web link's gives a verdict.
-  if (/^You check a phone app/.test(sys)) return b.output_config.format.schema.properties.verdict ? { app: 'a small app', verdict: no ? (no === 'care' ? 'care' : 'no') : 'fine' } : { app: 'a small app', words: '', row: no ? (no === 'care' ? 'R14' : 'R27') : 'fine', care: no === 'care', adults: false };
+  if (/^You check a phone app/.test(sys)) return b.output_config.format.schema.properties.verdict ? { app: 'a small app', verdict: no ? (no === 'care' ? 'care' : 'no') : 'fine' } : { app: 'a small app', words: no ? 'Today' : '', act: 'does', row: no ? (no === 'care' ? 'R14' : 'R27') : 'fine', care: no === 'care', adults: false };
   if (/^Someone wants a phone app made for them/.test(sys)) return { terms: [], names: [] };
   if (/^Someone has opened an app that makes phone apps/.test(sys)) return { no: false, care: false, mode: 'life', apps: ['focus', 'todo', 'sleep'].map((model) => ({ model, name: 'Night Planner', line: 'What there is to do before bed.', wish: 'a planner for the evening' })) };
   return shaped(b.output_config?.format?.schema || { type: 'string' });

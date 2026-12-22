@@ -139,6 +139,10 @@ def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), 
     p.go('make?k=' + str(time.time_ns()))
     pg.locator('.mk-box textarea').fill(words)
     pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
+    # With the plans on, a wish for something that is ready is told so first (HaveIt.tsx, 22 December 2026): here they want their own.
+    own = pg.get_by_role('button', name='Make my own version')
+    own.or_(pg.locator('.jn-look').nth(3)).first.wait_for()
+    if own.count(): own.click()
     pg.locator('.jn-look').nth(3).wait_for()
     pg.locator('.jn-look').nth(look).click()
     answer(p, picks)

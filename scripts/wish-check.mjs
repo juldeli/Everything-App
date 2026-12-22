@@ -166,11 +166,15 @@ on conflict (n) do update set req = excluded.req, html = null;
 
 -- 3. A few seconds later. The note at the top of each names the apps it was made after; nobody sees it, and it is taken out here so
 --    that the check is about what people see. With it in, most would be stopped for that line alone (put them right before release).
-update public.test_pages p set html = regexp_replace(r.content, E'\\n\\\\s*MODEL:[^\\n]*', '')
+--    So is what the iPhone app does not hold (withoutLines in vite.config.ts): it is the page as Apple gets it that is read.
+update public.test_pages p set html =
+  regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(r.content, E'\\n\\\\s*MODEL:[^\\n]*', ''),
+  '/[*]lines>[*]/.*?/[*]<lines[*]/', '', 'g'), '<!--lines>-->.*?<!--<lines-->', '', 'g'), E'[{]\\n"id": "fert",.*?\\n[}],\\n', ''), E'[{]"id":"(who|rcpch)-growth"[^\\n]*\\n', '', 'g')
 from net._http_response r where r.id = p.req and p.html is null and r.status_code = 200;
 
--- 4. Send them, 12 at a time: 1 and 12, 13 and 24, 25 and 36, 37 and 40; then 101 and 112, 113 and 124, 125 and 132${PAGES.length > 40 ? `; then ${PAGES[40].n} and ${PAGES.at(-1).n}` : ''}.
-select count(${post(`jsonb_build_object('kind', 'check', 'n', 'b1-' || t.n, 'wish', t.name, 'html', t.html)`)})
+-- 4. "whole": our own are read from the first word to the last, as nobody's phone asks for (there only what was added is read), so that
+--    this says how well the reader judges. Send them, 12 at a time: 1 and 12, 13 and 24, 25 and 36, 37 and 40; then 101 and 112, 113 and 124, 125 and 132${PAGES.length > 40 ? `; then ${PAGES[40].n} and ${PAGES.at(-1).n}` : ''}.
+select count(${post(`jsonb_build_object('kind', 'check', 'n', 'b1-' || t.n, 'wish', t.name, 'html', t.html, 'whole', true)`)})
 from public.test_pages t where t.html is not null and t.n between 1 and 12;
 
 -- 5. The marks.

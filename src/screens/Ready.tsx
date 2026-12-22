@@ -245,7 +245,7 @@ export function Ready({ words }: { words?: string }) {
                 </>
               ) : young ? (
                 // Said here, where it covers nothing, and not in a note over the title as they come from the age question (22 December 2026).
-                'Making apps with AI is for 13 and over. The ready-made apps are all yours.'
+                'Making an app of your own is for 13 and over. The ready-made apps are all yours.'
               ) : (
                 'Tap one and it opens.'
               )}

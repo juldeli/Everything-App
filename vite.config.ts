@@ -82,12 +82,14 @@ const TYPED = /, (?:netflix|spotify|disney|amazon prime|prime video|apple music|
 const noNotes = (code: string): string => code.replace(/^[ \t]*(?:\/\/[^\n]*|\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*)\n/gm, '');
 const withoutNames = (file: string, text: string): string =>
   file.endsWith('.html') ? text.replace(/\nMODEL:[^\n]*-->/, '\n-->').replace(MATCHED, '') : file.endsWith('.css') ? text.replace(/\/\*[\s\S]*?\*\//g, ' ') : noNotes(text);
-/** The growth lines of the baby app: the App Store version works out no centile (row R60 of supabase/functions/make/rules.ts), so what it takes to do
- *  so is not in the iPhone app at all, asleep or awake. The page says where they start and end. Its two sources go with them. */
+/** The growth lines of the baby app and the guessed fertile days of the period app: the App Store version has neither (rows R60 and R13 of
+ *  supabase/functions/make/rules.ts), so what it takes is not in the iPhone app at all, asleep or awake. The page says where they start and end. The
+ *  two sources of the one and the switch of the other go with them. */
 const withoutLines = (text: string): string =>
   text
     .replace(/[ \t]*\/\*lines>\*\/[\s\S]*?\/\*<lines\*\/\n?|[ \t]*<!--lines>-->[\s\S]*?<!--<lines-->\n?/g, '')
     .replace(/^\{"id":"(?:who|rcpch)-growth".*\n/gm, '')
+    .replace(/^\{\n"id": "fert",[\s\S]*?\n\},\n/m, '')
     .replace('"for":"Centile lines, and weight in the first 3 weeks"', '"for":"Weight in the first 3 weeks"')
     .replace('Weight, length and head against the charts in the red book', 'Weight, length and head over time, as you typed them');
 const nameless = (): Plugin => ({
@@ -96,7 +98,7 @@ const nameless = (): Plugin => ({
   load(id) {
     const [file, how] = id.split('?');
     if (how !== 'raw' || !/\/(?:kit\/models\/[\w-]+\.html|kit\/(?:v1|plan)\/[\w-]+\.(?:css|js)|src\/lib\/tour-run\.js)$/.test(file)) return;
-    return { code: `export default ${JSON.stringify((file.endsWith('/kit/models/baby.html') ? withoutLines : (t: string) => t)(withoutNames(file, readFileSync(file, 'utf8'))))}`, moduleType: 'js' };
+    return { code: `export default ${JSON.stringify((/\/kit\/models\/(?:baby|periods)\.html$/.test(file) ? withoutLines : (t: string) => t)(withoutNames(file, readFileSync(file, 'utf8'))))}`, moduleType: 'js' };
   },
   transform(code, id) {
     const file = id.split('?')[0];

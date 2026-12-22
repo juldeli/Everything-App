@@ -373,6 +373,8 @@ def part_you(browser):
     p.page.wait_for_selector('.you')
     rows = p.page.evaluate(ROWS)
     want = ['AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
+    # "Look-ups" is there only while the AI is off (22 December 2026): a yes to Claude covers them.
+    if not p.page.locator('.y-row:has-text("AI permission") [aria-checked="true"]').count(): want.insert(1, 'Look-ups')
     if [r['t'] for r in rows] != want: fault('you', f'the rows are {[r["t"] for r in rows]}')
     by = {r['t']: r for r in rows}
     ai = by.get('AI permission') or {}

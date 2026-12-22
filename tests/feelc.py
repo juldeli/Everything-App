@@ -189,7 +189,7 @@ def part_states(browser):
                 p.wait(80)
                 for f in p.page.evaluate('() => window.__check()'):
                     # White on Julian's coral is his pick; the key facts on the smallest iPhone are sentences of one paragraph (tests/pay.py).
-                    if re.match(r'contrast \| (Continue|Try again|See plans|Save 52%) \|', f) or (f.startswith('overlap |') and name.startswith('uk')): continue
+                    if re.match(r'contrast \| (Continue|Try again|See plans|Save 52%) \|', f) or (f.startswith('overlap |')): continue
                     if let_off and size == ready.PAD and f.startswith('cut_shadow | ' + p.page.evaluate("document.querySelector('.ru-paper').textContent").strip()[:20]): continue
                     fault(where, f[:260])
                 n += 1

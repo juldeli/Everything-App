@@ -158,7 +158,7 @@ class Phone:
         they had been made here. Done from a page that does not run the app, so nothing is saved over it."""
         self.page.goto(self.site.replace('index.html', 'privacy.html'))
         ok(self.page.evaluate("!!(window.Capacitor && window.Capacitor.PluginHeaders)"), 'the phone is not stood in for: the script that does it did not run')
-        jobs = [['settings', {'invite': 'app-ios', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult', **(settings or {})}], *YES, ['ai-last', {'code': 'app-ios', 'ok': True}]]
+        jobs = [['settings', {'invite': 'app-ios', 'seen': True, 'help': 'no', 'share': 'no', 'track': False, 'sound': False, 'age': 'adult', **(settings or {})}], *YES, ['ai-last', {'code': 'app-ios', 'ok': True}]]
         if items:
             jobs.append(['tools', [t if isinstance(t, dict) else tool(t[0], t[1]) for t in items]])
         jobs += [['app:' + t[0], t[2]] for t in items if not isinstance(t, dict)] + list(more)
@@ -592,7 +592,8 @@ def t_wish(b, e, s):
     n = len(serv.asked)
     w.page.reload()
     upto(w, '.jn-look')
-    ok('Tally is still being made' in w.page.inner_text('body'), 'nothing says that it is still being made')
+    # Said only while something is really being made (22 December 2026): here it waits for their answers.
+    ok('is still being made' not in w.page.inner_text('body'), 'it says that it is still being made, and nothing is')
     w.wait(700)
     ok([x for x in serv.asked[n:] if x != 'ping'] == [], f'something that was here was asked for again: {serv.asked[n:]}')
     # Stopped by hand: the words are in the box, and the next start is a clean one.

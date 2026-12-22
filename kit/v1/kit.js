@@ -1071,6 +1071,7 @@
   // Whether words are wider than their box. scrollWidth is a whole number: words of 196.3 points in a box of 196 ended in "…" and
   // looked as if they fitted (22 December 2026), so the words themselves are measured.
   function wide(e, st) {
+    if (/^(vertical|sideways)/.test(st.writingMode)) return false; // a book's spine: its words run down, and how wide they are is not how long
     if (e.scrollWidth > e.clientWidth) return true;
     if (st.whiteSpace !== 'nowrap' && st.whiteSpace !== 'pre') return false;
     var g = doc.createRange(); g.selectNodeContents(e);

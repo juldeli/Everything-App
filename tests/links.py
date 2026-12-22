@@ -122,7 +122,7 @@ class Phone:
             self.ctx.new_cdp_session(self.page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
         # (A sealed frame has no service workers to keep out, and the line that keeps them out trips over that: the test's own doing.)
         self.page.on('pageerror', lambda e: None if re.search(r"service worker is disabled because the context is sandboxed", str(e), re.I) else self.wrong.append(str(e)[:200]))
-        keep = {'settings': {'invite': 'app-ios' if iphone else 't-secret', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult' if iphone else '', **(settings or {})}, **YES,
+        keep = {'settings': {'invite': 'app-ios' if iphone else 't-secret', 'seen': True, 'help': 'no', 'share': 'no', 'track': False, 'sound': False, 'age': 'adult' if iphone else '', **(settings or {})}, **YES,
                 'tools': [tool(a[0], a[1], len(apps) - i, *a[3:]) for i, a in enumerate(apps)], **{'app:' + a[0]: a[2] for a in apps if a[2]}, **(things or {})}
         if new: keep = {}
         self.page.goto(self.home + 'seed')
@@ -687,7 +687,7 @@ def part_quiet(browser):
     wire = privacy.Wire(ctx, 'web')
     page = ctx.new_page()
     page.goto(privacy.HOME + 'web/privacy.html')
-    page.evaluate(PUT, {'settings': {'invite': 't-secret', 'seen': True, 'help': 'yes', 'rec': True, 'track': True, 'sound': False}, **YES, 'tools': [tool('aiapp001', 'Plant Diary', 1)], 'app:aiapp001': written(), 'app-link:aiapp001': names[3]})
+    page.evaluate(PUT, {'settings': {'invite': 't-secret', 'seen': True, 'help': 'yes', 'rec': True, 'track': True, 'age': 'adult', 'share': 'yes', 'sound': False}, **YES, 'tools': [tool('aiapp001', 'Plant Diary', 1)], 'app:aiapp001': written(), 'app-link:aiapp001': names[3]})
     for i, name in enumerate(names):
         if i != 1: page.goto('about:blank')  # opened afresh; the second one is tapped while the page is open
         page.goto(privacy.HOME + 'web/index.html?i=t-secret&apple=1#/m/' + name)

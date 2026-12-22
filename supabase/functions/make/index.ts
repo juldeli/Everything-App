@@ -44,7 +44,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { freeAnswer, freeSet, freeStop } from '../_shared/free.ts'; // FREE: the free app and the free change, counted here (row 6.5)
 import { type Found as NFound, MODEL_COPIES, anyCopies, baseOf, candidates, cleanBrief, fixAppLine, nameIn, pick as choose, placeBrief, squash, subOf } from './names.ts';
 import { knownIn } from './door.ts';
-import { SUGGEST_SCHEMA, SUGGEST_SYS, type SuggestAnswer, UNDER_18, readSuggest, suggestAsk } from './suggest.ts';
+import { KEPT, SUGGEST_SCHEMA, SUGGEST_SYS, type SuggestAnswer, UNDER_18, aboutReady, readSuggest, suggestAsk } from './suggest.ts';
 import { CARE_SCHEMA, CARE_SYS, CHECK_SCHEMA, OTHER_HARM, careWords, checkAsk, checkSys, declinedMark, forAdults, phoneSays, readCare, readVerdict, type Verdict, wordsOf } from './check.ts';
 import { blockedOf, isBlocked } from '../_shared/blocked.ts';
 // The App Store version's own checks (22 December 2026): who may ask, the table of what is not made, the read of a wish and
@@ -57,7 +57,7 @@ import { type Asker, fitLine, fixPass, makePass, openPass, noLine, noPage, oneCh
 import { type Pieces, type Ready, TRY_AGAIN, nameless, readStep, storeLine } from './step.ts';
 import { forStore } from './store.ts';
 import { fixOf, scanPage, scanPlan } from './page.ts';
-import { FINISHED_SCHEMA, FINISHED_SYS, type Finished, allWords, finishedAsk, planWords, readFinished, sealedPicture, withSealed, wordsFix } from './finished.ts';
+import { FINISHED_SCHEMA, FINISHED_SYS, type Finished, allWords, began, finishedAsk, planWords, readFinished, sealedPicture, withSealed, wordsFix } from './finished.ts';
 import { PLAN_AI, PLAN_CUT, isPlan, notYet, planAsk, planStep, planText } from './plan.ts'; // an app as a description
 import { whatItDoes } from './does.ts';
 import { BRINGS, bringsLine } from '../../../src/lib/brings.ts'; // what may bring people back to each kind of app: one table, the phone's too
@@ -1514,7 +1514,7 @@ async function plainlyNot(lines: string, key: string, who: { code: string; devic
 
 type Looked = { safe: boolean; passed: boolean; unchecked?: true; why?: string; rules?: string[]; row?: string; say?: string; instead?: string; tap?: string; fix?: string; at?: string[]; words?: string };
 /** A finished app from the App Store version: its code by plain rules, its words by Haiku. It passes only when both say yes. */
-async function lookAt(html: string, wish: string, left: string, age: string, key: string, who: { code: string; device: string }, lead: boolean, plan = false): Promise<Looked> {
+async function lookAt(html: string, wish: string, left: string, age: string, key: string, who: { code: string; device: string }, lead: boolean, plan = false, whole = false): Promise<Looked> {
   const t0 = Date.now();
   const faults = plan ? scanPlan(html) : scanPage(html);
   const sealed = !plan && sealedPicture(html); // words in it could not be read by anyone here
@@ -1524,19 +1524,22 @@ async function lookAt(html: string, wish: string, left: string, age: string, key
     await noteRead('net_check', t0, { tin: 0, tout: 0 }, who, true, 'code');
     return code;
   }
-  const words = (plan && planWords(html)) || allWords(html);
+  const saidIn = (plan && planWords(html)) || allWords(html);
+  const from = plan || whole ? null : began(saidIn); // one of our own apps with something put in it: only that is read
+  const words = from ? from.words : saidIn;
   const { ask, cost } = counted(key);
-  let v: Finished | null = aboutMinors(words.text) ? { row: rowOf('R22'), care: false, adults: false, words: '' } : null;
+  let v: Finished | null = aboutMinors(saidIn.text) ? { row: rowOf('R22'), care: false, adults: false, words: '' } : from && !words.text.trim() ? { row: null, care: false, adults: false, words: '' } : null;
   let err = '';
   for (let tries = 0; tries < 2 && !v; tries += 1) {
-    const a = await ask(FINISHED_SYS, finishedAsk(wish, left, words), FINISHED_SCHEMA, 260, 12000);
+    const a = await ask(FINISHED_SYS, finishedAsk(wish, left, words, from ? aboutReady(from.id) : ''), FINISHED_SCHEMA, 280, 12000);
     // Haiku's own safety stop would not read these words: an app like that is not the one to open.
     if (a.stop === 'refusal') v = { row: null, care: careWords(wish + '\n' + words.text), adults: false, words: '' };
-    else v = a.err || a.stop !== 'end_turn' ? null : readFinished(a.text);
+    else v = a.err || a.stop !== 'end_turn' ? null : readFinished(a.text, words.text);
     if (!v) err = a.err || (a.stop === 'end_turn' ? 'unread' : a.stop || 'unread');
     else if (a.stop === 'refusal') err = 'stopped';
   }
-  const young = !!v && !v.row && v.adults && age === 'teen';
+  // Three of ours are kept from anyone under 18 as they are, whatever was added.
+  const young = !!v && !v.row && (v.adults || (!!from && KEPT.includes(from.id))) && age === 'teen';
   const no = !!v && (!!v.row || v.care || young || err === 'stopped');
   await noteRead('net_check', t0, cost, who, !!v, !v ? 'unchecked_' + err : no ? declined(v.care) : null);
   // Nobody could read it: it stays shut, and the phone may ask again. Said even when the code was already a no.
@@ -1593,7 +1596,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
       // What had to be left out comes from the pass when there is one; the phone's word for the wish is only information here.
       const wish = str(b.wish, 1500).trim();
       const known = b.pass ? await openPass(g.pass, str(b.pass, 8000), device, wish) : null;
-      const seen = await lookAt(page, known?.job || wish, known?.row ? leaveOut(known.row, known.left) : '', age, key, by, lead, data);
+      const seen = await lookAt(page, known?.job || wish, known?.row ? leaveOut(known.row, known.left) : '', age, key, by, lead, data, lead && b.whole === true); // whole: the lead's test of the reader itself, on pages of ours
       // What to put right says by name what may not be in an app, so the read of a change would turn it down. It goes back
       // signed instead: an edit that brings these words and this pass is not read again. The page it makes is, like any other.
       return say(seen.fix ? { ...seen, pass: await fixPass(g.pass, device, seen.fix, known) } : { ...seen });

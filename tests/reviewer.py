@@ -127,7 +127,7 @@ class Phone(ready.Phone):
     text, a dict, a function of what was sent, or ... for no answer at all."""
 
     def __init__(self, browser, engine='chromium', size=SE, dark=False, calm=False, say=None, seed=None, safe=True, walk='', hand=False):
-        self.engine, self.size, self.dark, self.walk, self.hand = engine, size, dark, walk, hand
+        self.engine, self.size, self.dark, self.walk, self.hand, self.answered = engine, size, dark, walk, hand, False
         self.log, self.say, self.n, self.strangers, self.counted = [], say or {}, 0, [], []
         super().__init__(Glass(browser, engine, calm, hand), size=size, dark=dark, ping='on', ios=True, address='', seed=seed, safe=SAFE.get(size) if safe and engine == 'chromium' else None)
         self.page.set_default_timeout(12000)
@@ -173,8 +173,19 @@ class Phone(ready.Phone):
 
     def wait(self, ms): self.page.wait_for_timeout(ms)
 
+    def may_we(self):
+        """Back from the first app they opened, an adult is asked whether we may count the screens they use (22 December 2026): seen once, and
+        answered. Only the walk that reads what is counted says yes."""
+        if self.answered or not self.page.locator('.k-sheet', has_text='Can we see which screens').count(): return
+        self.answered = True
+        self.wait(500)
+        self.stop('may-we-count')
+        self.page.locator('.k-sheet').get_by_role('button', name='Yes, share' if self.hand else 'No thanks', exact=True).click()
+        self.wait(600)
+
     def tap(self, name, wait=650, last=False, at=None):
         """A button of ours, by the words a person sees (or VoiceOver reads): the one on top that can be seen."""
+        self.may_we()
         l = (at or self.page).get_by_role('button', name=name, exact=not name.endswith('*')) if not name.endswith('*') else self.page.get_by_role('button', name=re.compile('^' + re.escape(name[:-1])))
         l.first.wait_for(state='attached')
         some = [i for i in range(l.count()) if l.nth(i).is_visible()]
@@ -585,6 +596,7 @@ def walk2(w):
     w.stop('library-ai-made')
     w.look_library()
 
+    w.may_we()
     c = w.page.locator('[data-tid]').first.bounding_box()
     w.page.mouse.move(c['x'] + 100, c['y'] + 70)
     w.page.mouse.down()

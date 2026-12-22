@@ -16,7 +16,7 @@ import ready  # its phone (a clean store, every outside address blocked) and its
 SIZES = {'iphone-se': (375, 667), 'iphone-17-pro': (402, 874), 'ipad': (820, 1180), 'ipad-turned': (1180, 820)}
 IDS = ['calories', 'water', 'habits', 'journal', 'sleep', 'flashcards', 'budget', 'todo', 'golf', 'books', 'baby', 'workouts']
 NAMES = {'todo': 'To Do'}
-SETTINGS = {'age': 'adult', 'seen': True, 'invite': 'app-ios', 'help': 'no'}
+SETTINGS = {'age': 'adult', 'seen': True, 'invite': 'app-ios', 'help': 'no', 'share': 'no'}
 fault = ready.fault
 
 # Words and marks of a shop: none may stand anywhere in the library.

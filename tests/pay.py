@@ -68,7 +68,7 @@ def tools(n, old=0):
 # A page the AI wrote. (One of our own costs nothing, so our server does not count it.)
 WRITTEN = native.app('<h1 id="v">Egg timer</h1><button id="b">Add one</button><p>Something to read while the eggs boil, and how long each one has had so far today.</p>' + '<p>Soft takes six minutes from the boil, and hard takes ten.</p>' * 4, "b.onclick = () => host.set('n', 1)", 'Egg Timer')
 
-GROWN = {'settings': {'age': 'adult', 'seen': True, 'invite': 'test-link', 'track': False, 'help': 'no', 'sound': False}, 'ai-ok-2': True, 'ai-ok-3': True}
+GROWN = {'settings': {'age': 'adult', 'share': 'no', 'seen': True, 'invite': 'test-link', 'track': False, 'help': 'no', 'sound': False}, 'ai-ok-2': True, 'ai-ok-3': True}
 SEEN = {'pay-demo-first': True}
 
 

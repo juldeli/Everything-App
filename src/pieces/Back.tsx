@@ -327,7 +327,7 @@ function asks(): void {
   type Box = { x: number; y: number; w: number; h: number; r: number };
   const ASK = -7171; // the numbers its questions to the phone go under; the page's own count up from 1
   const MAY = -7172;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // asked each time: it can be switched on while an app is open
   const LEAVE = 'cubic-bezier(.4,0,1,1)';
   let wait = '';
   let tips: Tip[] = [];
@@ -492,7 +492,7 @@ function asks(): void {
     up = { el, tip, host, ring, plate, t: performance.now(), dips: 0, said: false, plain: false, b, r: rect(el) };
     tips = all ? tips.filter((t) => t !== tip) : [];
     post({ v: 'seen', k: tip.sel });
-    if (still) ring.animate([{ opacity: 0 }, { opacity: 1 }], 150);
+    if (still()) ring.animate([{ opacity: 0 }, { opacity: 1 }], 150);
     else ring.animate([{ transform: 'scale(2.4)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
     requestAnimationFrame(watch);
   };
@@ -500,13 +500,13 @@ function asks(): void {
   const dip = (e: HTMLElement) => {
     const r = rect(e);
     const to = Math.max(0.92, 1 - 14 / Math.max(r.width, r.height));
-    if (!still) e.animate([{ scale: '1' }, { scale: String(to) }, { scale: '1' }], { duration: 260, easing: 'cubic-bezier(.3,0,.2,1)' });
+    if (!still()) e.animate([{ scale: '1' }, { scale: String(to) }, { scale: '1' }], { duration: 260, easing: 'cubic-bezier(.3,0,.2,1)' });
   };
   /** The plate is put up 100 ms after the ring has arrived; the dip comes then, and 4 and 8 seconds later; after 12 it all goes. */
   const watch = () => {
     const u = up;
     if (!u) return;
-    const t = performance.now() - u.t - (still ? 150 : 520);
+    const t = performance.now() - u.t - (still() ? 150 : 520);
     if (!shown(u.el) || sheet()) {
       if (t < 3000) tips = [u.tip, ...tips]; // the page moved on by itself before anybody could read it: once more, when it is quiet
       return close(false);
@@ -527,7 +527,7 @@ function asks(): void {
     if (t >= 100 && !u.said && !u.plain) {
       u.said = true;
       u.plate.textContent = u.tip.say;
-      if (place(u.b, u.el, u.plate)) u.plate.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: still ? 150 : 160, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+      if (place(u.b, u.el, u.plate)) u.plate.animate(still() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: still() ? 150 : 160, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
       else u.plate.style.visibility = 'hidden';
     }
     requestAnimationFrame(watch);
@@ -538,12 +538,12 @@ function asks(): void {
     if (!u) return;
     up = null;
     gone = Date.now();
-    const o = { duration: still ? 120 : 160, easing: LEAVE, fill: 'forwards' as const };
+    const o = { duration: still() ? 120 : 160, easing: LEAVE, fill: 'forwards' as const };
     const [cx, cy] = [u.b.x + u.b.w / 2, u.b.y + u.b.h / 2];
     const p = rect(u.plate);
     const seen = getComputedStyle(u.plate).opacity;
-    u.ring.animate([{ opacity: 1 }, { opacity: 0, transform: pressed && !still ? `scale(${Math.max(0.4, 1 - 24 / Math.min(u.b.w, u.b.h))})` : 'none' }], o);
-    u.plate.animate([{ opacity: seen, transform: 'none' }, { opacity: 0, transform: pressed && !still ? `translate(${(cx - p.left - p.width / 2) * 0.6}px,${(cy - p.top - p.height / 2) * 0.6}px) scale(.5)` : 'none' }], o);
+    u.ring.animate([{ opacity: 1 }, { opacity: 0, transform: pressed && !still() ? `scale(${Math.max(0.4, 1 - 24 / Math.min(u.b.w, u.b.h))})` : 'none' }], o);
+    u.plate.animate([{ opacity: seen, transform: 'none' }, { opacity: 0, transform: pressed && !still() ? `translate(${(cx - p.left - p.width / 2) * 0.6}px,${(cy - p.top - p.height / 2) * 0.6}px) scale(.5)` : 'none' }], o);
     setTimeout(() => u.host.remove(), 180);
   };
 

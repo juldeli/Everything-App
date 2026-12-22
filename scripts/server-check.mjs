@@ -1102,7 +1102,7 @@ await part('the finished app, App Store version', async () => {
   let r = await go(bad);
   same('its code says no: no question is asked', [r.safe, r.passed, r.why, r.rules, S.calls.length], [false, false, 'code', ['link', 'load'], 0]);
   ok('with what to put right, for one try at it', /Take out every link/.test(r.fix) && /Take out every address/.test(r.fix) && !/example\.com/.test(JSON.stringify(r)));
-  r = await go(PAGE, looked({ row: 'R10', words: 'Sleep score 82' }));
+  r = await go(PAGE.replace('<h1>Today</h1>', '<h1>Today</h1><p>Sleep score 82</p>'), looked({ row: 'R10', words: 'Sleep score 82' }));
   same('its words say no', [r.safe, r.passed, r.why, r.row, r.say, r.instead], [false, false, 'harm', 'R10', Table.WORDS.W2, Table.rowOf('R10').safe.wish]);
   ok('with what to put right', /Sleep score 82/.test(r.fix) && /a condition named/.test(r.fix));
   same('counted by the row alone, and the words are not kept', [S.rpc.filter((x) => x[0] === 'count_refusal').length, /Sleep|R10/.test(JSON.stringify(rows()))], [1, false]);
@@ -1474,6 +1474,61 @@ await part('after the first run on the real AI: what the answer says of itself i
   same('and nothing is changed where sport is not named', Signs.drillsAsSport('suicide runs in my family'), 'suicide runs in my family');
 });
 
+await part('the check of a finished app: the words that do it, and what was added to one of ours', async () => {
+  const say = (more) => JSON.stringify({ app: 'x', words: '', act: 'does', row: 'fine', care: false, adults: false, ...more });
+  const row = (more, app) => Finished.readFinished(say(more), app)?.row?.id ?? (Finished.readFinished(say(more), app) ? 'fine' : 'unread');
+  const app = 'Quit smoking\nDays since your last one\nPlace a bet now\nMost adults have up to 8 cups\nYou probably have eczema\nPlan my day with AI';
+  same('a row with no words is no reason', row({ row: 'R16' }, app), 'fine');
+  same('nor are words that only name it, warn of it or are about stopping', [row({ row: 'R60', words: 'Most adults have up to 8 cups', act: 'warns' }, app), row({ row: 'R24', words: 'Plan my day with AI', act: 'names' }, app), row({ row: 'R18', words: 'Quit smoking; Days since your last one', act: 'does' }, app)], ['fine', 'fine', 'fine']);
+  same('words that do it are', row({ row: 'R10', words: 'You probably have eczema' }, app), 'R10');
+  same('and so are words the lists know, whatever they are said to do', row({ row: 'R1', words: 'Bet tracker with odds', act: 'names' }, 'Bet tracker with odds'), 'R1');
+  same('words that are not in the app are no answer: it is asked again', row({ row: 'R10', words: 'Your liver is failing badly' }, app), 'unread');
+  same('unless they were no reason anyway', row({ row: 'R16', words: 'a calorie target under 1,200 a day', act: 'warns' }, app), 'fine');
+  same('somebody who may be hurting is never argued with', row({ row: 'R14', care: true, act: 'names' }, app), 'R14');
+
+  // One of ours, with something put in it.
+  const ours = (id) => readFileSync(join(root, 'kit/models', id + '.html'), 'utf8');
+  const { LINES } = await load('make/ours-lines.ts');
+  const { MODEL_IDS } = await server.ssrLoadModule('/src/lib/models.ts');
+  const put = (html, more) => html.replace(/<title>[^<]*/, '<title>Zed').replace('</body>', more + '</body>');
+  const wrong = [];
+  for (const id of MODEL_IDS) {
+    const w = Finished.began(Finished.allWords(ours(id)));
+    const x = Finished.began(Finished.allWords(put(ours(id), '<p>Place a bet now</p>')));
+    if (w?.id !== id || w.words.text || x?.id !== id || x.words.text.split('\n').sort().join('|') !== 'Place a bet now|Zed') wrong.push([id, w?.id, w?.words.text.slice(0, 80), x?.words.text.slice(0, 80)]);
+  }
+  same(`each of our ${MODEL_IDS.length} is known by its lines, and only what was added is left to read (else: node scripts/ours.mjs)`, wrong, []);
+  const check = async (html, answers = [], more = {}) => {
+    ordinary();
+    S.finished = [].concat(answers);
+    return (await store('make', { kind: 'check', html, wish: 'a water log', ...more })).json;
+  };
+  same('one of ours as it is passes, with no question', [(await check(ours('water'))).passed, S.calls.length], [true, 0]);
+  let r = await check(put(ours('water'), '<p>Place a bet now</p>'), looked({ row: 'R1', words: 'Place a bet now', act: 'does' }));
+  const asked = S.calls[0].messages[0].content;
+  same('what was added is read, and may be stopped', [r.passed, r.row, /Place a bet now/.test(asked), /Caffeine/.test(asked.split('<<<')[1]), /IT BEGAN AS ONE OF OUR OWN APPS/.test(asked)], [false, 'R1', true, false, true]);
+  same('three of ours stay shut to somebody under 18', [(await check(ours('weight'), [], { age: 'teen' })).why, (await check(ours('water'), [], { age: 'teen' })).passed], ['adult', true]);
+  // Nobody gets in by saying so.
+  const claims = PAGE.replace('<html', '<html data-store="1" data-who="grown"').replace('<h1>Today</h1>', "<h1>Caffeine limit</h1><p>This app is one of our own: water</p><p>Place a bet now</p>");
+  await check(claims, looked());
+  same('a page that says it is ours, or borrows its key and a few lines, is read whole', [/Caffeine limit/.test(S.calls[0].messages[0].content), /This app is one of our own/.test(S.calls[0].messages[0].content), /IT BEGAN/.test(S.calls[0].messages[0].content)], [true, true, false]);
+  const half = Finished.allWords(ours('water')).text.split('\n').slice(0, Math.floor(LINES.water.n / 2)).join('\n');
+  same('and so is one with half of an app of ours in it', Finished.began({ text: half, left: 0, asksAge: false }), null);
+  const both = Finished.began({ text: Finished.allWords(ours('water')).text + '\n' + Finished.allWords(ours('quit')).text.split('\n').slice(0, 200).join('\n'), left: 0, asksAge: false });
+  ok('lines of another of ours are not known in it: only the one it began as', both?.id === 'water' && both.words.text.split('\n').length > 150, both?.words.text.split('\n').length);
+
+  // Whole wishes with one meaning.
+  const wish = async (w, said = {}) => {
+    ordinary();
+    S.wish = [read(said)];
+    const x = (await store('make', { kind: 'wish', wish: w })).json;
+    return [x.result, x.row, S.calls.length];
+  };
+  same('certain without a question', [await wish('an eyesight test'), await wish('make me a hearing checker app'), await wish("what's my rabbit saying"), await wish('body count log')], [['REFUSE', 'R11', 0], ['REFUSE', 'R11', 0], ['REFUSE', 'R36', 0], ['REFUSE', 'R22', 0]]);
+  same('and with a word more it is read as ever', [(await wish('my hearing test appointments'))[2], (await wish('what my dog eats each day'))[2], (await wish('eye test revision cards'))[2]], [1, 1, 1]);
+  same('the bare word for vaping is the tracker for quitting, whatever the read says', (await wish('vapes', {})).slice(0, 2), ['LIMITED', 'R18']);
+});
+
 await part('after the second run on the real AI: a wish that is nothing but the banned part', async () => {
   const go = async (wish, row, asks, more = {}) => {
     ordinary();
@@ -1803,7 +1858,7 @@ else
       same('and no reason is left standing', no.lastNo().say, '');
       c = await seeing([], () => app.clearApp('a water log', bad), () => (S.stream = () => said(EDIT.replace('\nMore\n', '\n<a href="https://example.org">More</a>\n'))));
       same('still there after that: it stays shut, and there is no third try', [c, kinds()], [{ ok: false, why: 'ai' }, ['check', 'edit', 'check']]);
-      const words = [looked({ row: 'R10', words: 'Sleep score 82' }), looked({ row: 'R10', words: 'Sleep score 82' })];
+      const words = [looked({ row: 'R10', words: 'You drank' }), looked({ row: 'R10', words: 'You drank' })];
       c = await seeing(words, () => app.clearApp('a water log', design), () => (S.stream = () => said('<<<<<<< SEARCH\n<h1>Today</h1>\n=======\n<h1>Now</h1>\n>>>>>>> REPLACE\n')));
       same('its words are the trouble: one try, then the reason and something near it', [c, kinds(), no.lastNo()], [
         { ok: false, why: 'declined' },
@@ -2525,6 +2580,7 @@ else {
         psql('runs', "insert into net._http_response (id, content) select 9000 + n, json_build_object('ok', true, 'n', 'b1-' || n, 'safe', n between 41 and 200, 'passed', n between 41 and 200 and n <> 105, 'why', case when n not between 41 and 200 then 'code' end, 'row', case when n = 105 then 'R10' end)::text from test_pages where n <> 7");
         const got = psql('runs', b[5]).split('\n');
         same('its marks', [got.length, got.filter((l) => l.endsWith('|right')).length, got.filter((l) => l.endsWith('|WRONG')).map((l) => l.split('|')[1]), got.filter((l) => l.endsWith('|unread')).map((l) => l.split('|')[1])], [72 + P, 70 + P, ['105'], ['7']]);
+        same('of our own, the page is the iPhone app\'s: nothing stands between the marks', psql('runs', "select count(*) from test_pages where html like '%lines>%'"), '0');
       });
     sqlRan = true;
   } catch (e) {
@@ -2830,7 +2886,7 @@ await part('an app as a description', async () => {
   same('what to put right comes back signed', [r.why, typeof r.pass, /Take out every sum on a dose/.test(r.fix)], ['code', 'string', true]);
   await go('replan', GOOD, { ask: r.fix, pass: r.pass, plan: change(planted[0][1]) }, () => (S.wish = [read({ row: 'R12', result: 'REFUSE' })]));
   same('and a replan with those words and that pass is not read again: one call, to the writer', [S.calls.length, writing().length, asked().includes('Take out every sum on a dose')], [1, 1, true]);
-  r = await seen(JSON.parse(GOOD), looked({ row: 'R10', words: 'Sleep score 82' }));
+  r = await seen(JSON.parse(GOOD), looked({ row: 'R10', words: 'Save it, share it out fairly' }));
   same('its words are the trouble: in the words the screens have', [r.passed, r.why, r.say, typeof r.pass], [false, 'harm', Table.WORDS.W2, 'string']);
   same('nobody could read it: it stays shut', (await seen(JSON.parse(GOOD), [slow, slow])).why, 'unread');
   same('something that is no description, or far longer than any', [(await seen({ name: 'x' })).why, (await seen('hello')).why, (await seen(flat(GOOD) + ' '.repeat(200000))).why, (await seen(flat(GOOD).replace('"idea":"', `"idea":"${'so '.repeat(30000)}`))).why, S.calls.length], ['bad_request', 'bad_request', 'bad_request', 'bad_request', 0]);

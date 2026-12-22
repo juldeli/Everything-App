@@ -20,7 +20,7 @@ export type PlanMade =
 
 /** The words a description may use for the kit's drawings (the same names as in kit/v1/kit.js; tests/plan.py checks). */
 export const PLAN_ICONS =
-  'settings add lock close back forward down home calendar chart done delete edit search bell profile more share star starfill speaker shuffle undo cards learn test match flame import play timer check x list book sliders copy clock drop leaf moon sun dumbbell heart walk nosmoke glass phone target bed pill pen camera barcode scan mic scale fork minus bolt chat barbell kettlebell machine pulley person trophy medal repeat pause history people game tv music briefcase cloud snow cup luggage cart umbrella tree fir wallet receipt car gift shirt swap'.split(
+  'settings add lock close back forward down home calendar chart done delete edit search bell profile more share star starfill speaker shuffle undo cards learn test match flame import play timer check x list book sliders copy clock drop leaf moon sun dumbbell heart walk nosmoke glass phone target bed pill pen camera barcode scan mic scale fork minus bolt chat barbell kettlebell machine pulley person trophy medal repeat pause history people game tv music briefcase cloud snow cup luggage cart umbrella tree fir wallet receipt car gift shirt swap flag'.split(
     ' ',
   );
 /** Fonts a description may ask for: free ones served by the app. None of them is on the list of fonts that look AI-made. */
