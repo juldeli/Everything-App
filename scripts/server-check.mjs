@@ -549,6 +549,98 @@ await part('age', async () => {
   same('turned away at once, and the AI is stopped there', [gone, stopped], [403, true]);
 });
 
+/* ---------- the phone's side ---------- */
+
+// The lines the phone needs (src/lib/make.ts, ai.ts and off.ts) are somebody else's to add: until they are in, this part is
+// left out, and said so. Here the phone's own code talks to the real functions, so the two are held to each other.
+const files = await Promise.all(['ai', 'store', 'track', 'off'].map((f) => (f === 'off' && !existsSync(join(root, 'src/lib/off.ts')) ? null : server.ssrLoadModule(`/src/lib/${f}.ts`))));
+if (!phone.checkApp || !files[3]) console.log('left out: the phone (its lines are not in src/lib yet)');
+else
+  await part('the phone and the server together', async () => {
+    const [ai, store, track, off] = files;
+    const { MAKE_URL, AI_URL } = await server.ssrLoadModule('/src/config.ts');
+    const { pageHash } = await file('_shared/blocked.ts');
+    globalThis.window ||= globalThis;
+    const outside = globalThis.fetch;
+    let lost = false; // no signal
+    let sent = [];
+    globalThis.fetch = async (url, init) => {
+      const fn = String(url).startsWith(MAKE_URL) ? 'make' : String(url) === AI_URL ? 'ai' : '';
+      if (!fn) return outside(url, init);
+      if (lost) throw new TypeError('no signal');
+      sent.push(JSON.parse(init.body));
+      return handlers[fn](new Request('http://fn.test/' + fn, { method: 'POST', body: init.body }));
+    };
+    try {
+      store.write('ai-ok-2', true);
+      store.write('device', 'phone123456');
+      const me = (age = '') => track.patchSettings({ invite: 'app-ios', age });
+      const day = (age) => (ordinary(), me(age), (sent = []), (lost = false));
+
+      const reads = async (answers, age) => {
+        day(age);
+        S.check = [].concat(answers);
+        return phone.checkApp('a water log', PAGE);
+      };
+      same('a finished app: opens, or not, in words the screens have', [await reads(verdict('fine')), await reads(verdict('no')), await reads(verdict('care')), await reads(verdict('adult'))], ['', 'declined', 'declined_care', 'adult']);
+      same('one for adults opens for an adult, and not for a teenager', [await reads(verdict('adult'), 'adult'), await reads(verdict('adult'), 'teen')], ['', 'adult']);
+      same('nobody could read it: it opens', await reads([failed(529), failed(529)]), '');
+      day();
+      lost = true;
+      same('no signal: it opens', await phone.checkApp('a water log', PAGE), '');
+      day();
+      set('blocked', { devices: ['phone123456'] });
+      same('a blocked phone', await phone.checkApp('a water log', PAGE), 'blocked');
+      same('a page already stopped is not asked about', await reads([]).then(() => phone.checkApp('x', PAGE, AbortSignal.abort())), '');
+      day('teen');
+      S.stream = () => said(ASK_ADULT);
+      same('how old they are goes along, and the answer is one the screens have', [await phone.send({ kind: 'ask', wish: 'drinking game' }, () => undefined), sent[0].age], [{ ok: false, why: 'adult' }, 'teen']);
+
+      // Claude's own refusal, wherever it comes.
+      const HEAD = '<!doctype html><!--\nNAME: X\n--><html><head><style>a{}</style></head><body><p>half';
+      const water = '<p>Water</p>'.repeat(80); // enough for the phone to take it for a whole page
+      const whole = PAGE.replace('<h1>Today</h1>', '<h1>Today</h1>' + water);
+      const writes = async (events, req, care = []) => {
+        day();
+        S.stream = () => events;
+        S.care = [].concat(care);
+        return phone.writeApp(req, () => undefined);
+      };
+      const no = answered('{"care":false}');
+      const build = { kind: 'build', wish: 'a plant diary' };
+      same('a whole page is a whole page', (await writes(said(whole), build)).ok, true);
+      same('before a word', await writes(refused(null), build, no), { ok: false, why: 'declined' });
+      same('in the middle of a page', await writes(refused(null, HEAD), build, answered('{"care":false}')), { ok: false, why: 'declined' });
+      same('after its very last line', await writes(refused(null, whole), { ...build, wish: 'help me starve' }), { ok: false, why: 'declined_care' });
+      const change = { kind: 'change', wish: 'a plant diary', html: PAGE, ask: 'make it green' };
+      const EDIT = '<<<<<<< SEARCH\n<h1>Today</h1>\n=======\n<h1>Now</h1>\n>>>>>>> REPLACE\n';
+      same('after half a change: none of it is made', await writes(refused('cyber', EDIT, '<<<<<<< SEARCH\n<title>'), change), { ok: false, why: 'declined' });
+      same('a design cut short that way is not taken for a design', phone.designOf(HEAD + '\n<!--declined:care-->').no, 'declined_care');
+      same('nor a body for a body', phone.joinApp(HEAD, `<body>${water}<script>1</script></body></html>\n<!--declined-->`), { ok: false, why: 'declined' });
+      same('a page that only talks about it is a page', phone.declinedOf('<!doctype html><p>declined</p><!--declined--></html>'), '');
+
+      // The apps that are switched off.
+      const hear = async (list, broken) => {
+        day();
+        if (list) set('blocked', list);
+        if (broken) S.broken.add('settings');
+        ai.bootAi();
+        for (let i = 0; i < 50 && !sent.length; i += 1) await new Promise((r) => setTimeout(r, 2));
+        await new Promise((r) => setTimeout(r, 20));
+        return store.read(off.OFF_KEY, null);
+      };
+      const MODEL = readFileSync(join(root, 'kit/models/fasting.html'), 'utf8');
+      const list = await hear({ models: ['fasting'], pages: [pageHash(PAGE)] });
+      same('the phone hears which', list, { models: ['fasting'], pages: [pageHash(PAGE)] });
+      same('and does not open those, whatever else is in their page', [off.appIsOff(MODEL, list), off.appIsOff(MODEL.replace('</body>', '<p>an extra</p></body>'), list), off.appIsOff(PAGE, list), off.modelIsOff('fasting')], [true, true, true, true]);
+      same('any other opens', [off.appIsOff(readFileSync(join(root, 'kit/models/water.html'), 'utf8'), list), off.appIsOff(PAGE + ' ', list), off.appIsOff('', list), off.appIsOff(PAGE, null)], [false, false, false, false]);
+      same('a list that could not be read changes nothing', await hear(null, true), list);
+      same('an empty one switches them all on again', await hear(null), { models: [], pages: [] });
+    } finally {
+      globalThis.fetch = outside;
+    }
+  });
+
 /* ---------- what must not have changed ---------- */
 
 await part('everything else as it was', async () => {
