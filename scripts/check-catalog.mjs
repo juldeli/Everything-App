@@ -861,7 +861,8 @@ try {
       if (!/http-equiv="Content-Security-Policy" content="[^"]*frame-src 'none'/.test(html)) problems.add("index.html must say frame-src 'none': no frame may go to an address");
       const rules = /Content-Security-Policy" content="([^"]*)"/.exec(frameDoc('<p>x</p>', true))?.[1] || '';
       for (const k of ['default-src', 'connect-src', 'frame-src', 'child-src', 'worker-src', 'object-src', 'form-action', 'base-uri']) if (!rules.includes(`${k} 'none'`)) problems.add(`an app's page rules must say ${k} 'none': ${rules}`);
-      if (!/webrtc 'block'/.test(rules)) problems.add("an app's page rules must block calls between browsers (webrtc)");
+      // No browser has a page rule for calls between browsers yet, so the lock has to take them away before the app runs.
+      if (!/\['RTCPeerConnection','webkitRTCPeerConnection'/.test(frameDoc('<p>x</p>', true))) problems.add('the lock must take away calls between browsers (RTCPeerConnection)');
       if (/(?:script|style)-src[^;]*(?:https?:|\*|unsafe-eval)/.test(rules)) problems.add(`an app's page rules let code or styles in from outside: ${rules}`);
     }
     // The seal (22 December 2026): the rules come before anything the app wrote, and no tag an app never needs is left in its

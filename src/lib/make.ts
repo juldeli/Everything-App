@@ -707,9 +707,10 @@ const csp = () => {
     pics = '';
   }
   // default-src 'none' already shuts all of these. They are written out too, so nothing has to be worked out from what a
-  // browser falls back to (row 1.1 of tests/launch.md, 22 December 2026).
+  // browser falls back to (row 1.1 of tests/launch.md, 22 December 2026). Calls between browsers have a rule too, webrtc 'block',
+  // but Chrome and Safari's engine both answer that they do not know it (tried the same day): the lock takes them away (seal.ts).
   const shut = ['connect-src', 'frame-src', 'child-src', 'worker-src', 'object-src', 'manifest-src'].map((k) => `${k} 'none'; `).join('');
-  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${shut}webrtc 'block'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:${pics}; font-src data:${fonts}; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${shut}style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:${pics}; font-src data:${fonts}; media-src data: blob:; form-action 'none'; base-uri 'none'">`;
 };
 // window.host: the app's only way out. It talks to the page around the frame, which keeps the values on the device
 // under this tool, brings rows in (importRows), and since 0.14.0 looks things up (web), asks the AI (ai, food) and gets
