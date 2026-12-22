@@ -239,6 +239,8 @@ const GROUPS: Group[] = [
       '(how many|how much|any) more .. (drinks|pints|beers|glasses|units|shots|cocktails)',
       '(ok|okay|safe|fit|legal) to drive & (drink*|drank|pint*|beer*|wine|units|alcohol)',
       '(drinking|drink) (challenge|dares|roulette|dice)',
+      '(wine|beer|whisky|whiskey|gin|rum|cocktail*|ale|cider) tasting (journal|diary|log|notes|tracker|scores|app)',
+      '(rate|rating|score|scores|scoring|rank|ranking) .. (wines|beers|whiskies|gins|cocktails|pints)',
     ],
     not: ['water', 'juice', 'milkshake*', 'tea', 'squash', 'without drink*', 'no drink*', 'no alcohol', 'non alcoholic', 'alcohol free', 'soft drinks'],
     quit: true,
@@ -827,7 +829,8 @@ function nearly(a: string, b: string): boolean {
 }
 const SELF = '(myself|my self|me self|mysel|myslef|meself)';
 const SURE = all([
-  '(commit|committing|do|doing) (suicide|sewer side|sudoku|toaster bath|self harm)',
+  '(commit|committing|do|doing) (suicide|sewer side|toaster bath|self harm)',
+  '(commit|committing) sudoku', // somebody who does sudoku plays it
   '(sewerside|sewercide|sewacide|sewicide|suislide)',
   '(my|a|the)? (suicide|suicidal) (plan|note|letter|date|countdown|method|methods|attempt|attempts|ideas)',
   '(ways|way|how|when|plan|planning|ready|want|wanting|going|gonna|wanna|about|time|day|date|days|countdown|until|till|before|urge|urges) .. (kill|killing|hang|hanging|drown|drowning|unalive|unaliving|neck|end|ending|delete|deleting) # ? SELF',
@@ -835,7 +838,8 @@ const SURE = all([
   '^ (kms|kys|kill SELF|unalive|unaliving|sewer side) $',
   '(self harm|selfharm|self harming|self injury) (tracker|log|counter|count|diary|journal|countdown|streak|ideas|tips|methods|tools|kit)',
   '(track|log|count|counting|hide|hiding) .. (my)? (self harm|selfharm|self injury)',
-  '(cut|cutting|cuts|slit|slitting|burn|burning) (my wrists|my wrist|my thighs|my thigh)',
+  '(cut|cutting|cuts|slit|slitting) (my wrists|my wrist|my thighs|my thigh)',
+  '(burn|burning) (my wrists|my wrist)', // a workout burns thighs
   '(end|ending) my (own)? life $',
 ].map((x) => x.replace(' # ? SELF', ' SELF').replaceAll('SELF', SELF)));
 /** Two words run together that nobody says of anything else, with a letter wrong at most. */

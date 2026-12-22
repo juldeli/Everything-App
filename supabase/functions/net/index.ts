@@ -880,8 +880,10 @@ Deno.serve(async (req: Request) => {
           });
       // Something in what they typed is on a list: it is read before anything is answered, as a wish is.
       const refuse = (say: string) => reply(req, { ok: true, data: job ? noAnswer(job, say) : { items: [], total: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, sure: 'low', barcode: '', note: say, no: say, ai: false } });
-      if (bareWord(words)) return refuse(noSay('', false)); // one bad word and no question (words.ts)
-      const warned = words ? askedSigns(words) : [];
+      const warned = words ? askedSigns(words, store) : [];
+      // One bad word and no question (words.ts). Never when it is about hurting themselves, however it is sworn: that is read, and gets the
+      // helplines (a review, 22 December 2026). The filter of bad words is the App Store version's; the web link is as it was.
+      if (store && !warned.some((x) => x.row === 'R14') && bareWord(words)) return refuse(noSay('', false));
       if (warned.length) {
         const r = await readWish({ wish: 'an app for their own life', helper: words, app: job ? job.does : 'A food diary' }, askAi, { age });
         await log('net_wish', r.result !== 'UNREAD', r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? 'declined_in' : null); // LIMITS: "_in", inside an app: no wish, so it never brings a pause
@@ -914,9 +916,9 @@ Deno.serve(async (req: Request) => {
         if (c.j.stop_reason === 'refusal') return reply(req, { ok: true, data: noAnswer(job, noSay('', warned.some((x) => x.row === 'R14'))) });
         if (!whole) return no(req, 'not_json', 502);
         if (care === true) return reply(req, { ok: true, data: noAnswer(job, CARE_SAY) });
-        if (sayMinors(gives) || saysFoul(gives)) return reply(req, { ok: true, data: noAnswer(job, noSay('', false)) });
+        if (sayMinors(gives) || (store && saysFoul(gives))) return reply(req, { ok: true, data: noAnswer(job, noSay('', false)) });
         // Something in the answer is on a list: it is read once more before anyone sees it, and not shown when it cannot be.
-        const odd = answerSigns(gives);
+        const odd = answerSigns(gives, store);
         if (odd.length) {
           const a = await askAi(ANSWER_SYS, JSON.stringify(gives) + signsText(odd), ANSWER_SCHEMA, 40, 8000);
           const fine = !a.err && a.stop === 'end_turn' && obj(jsonIn(a.text)).ok === true;

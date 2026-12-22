@@ -40,7 +40,7 @@ export function SafeWords() {
         ))}
       </ul>
       <h2 className="sf-h">Only the apps we made ourselves</h2>
-      <p className="sf-under">Never one that AI wrote or changed: those carry the mark AI-made.{!AI_PHOTOS && ' Photos are only for ours too.'}</p>
+      <p className="sf-under">Never one that AI wrote or changed.{!AI_PHOTOS && ' Photos are only for ours too.'}</p>
       <ul className="sf-list">
         {own.map((r) => (
           <Row key={r.op} r={r} />

@@ -23,7 +23,7 @@ for p in $(bash tests/part.sh); do
   said "$p"
 done
 [ -s "$out/failed" ] && { fail=1; echo "== did not pass: $(tr '\n' ' ' < "$out/failed")"; }
-# The launch checklist: the 64 rows of the Apple code checklist (22 December). Counted, never failing.
+# The launch checklist: the rows of the Apple code checklist (22 December). Counted, never failing.
 echo "== launch: $(grep -cE '^- \[x\] [0-9]+\.[0-9]+ ' tests/launch.md) of $(grep -cE '^- \[[ x]\] [0-9]+\.[0-9]+ ' tests/launch.md) done (tests/launch.md)"
 rm -rf "$out"
 exit $fail

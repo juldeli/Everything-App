@@ -345,7 +345,7 @@ MODELS = sorted(f.stem for f in (ROOT / 'kit/models').glob('*.html') if not f.st
 
 
 def part_menu(browser):
-    """Report and Remove are in our own menu for every app, whatever its page says; AI-made on what the AI wrote or changed, and on nothing of ours."""
+    """Report and Remove are in our own menu for every app, whatever its page says. "Made for you with AI." is in the menu of what the AI wrote or changed and of nothing of ours, and no card, bar or list says which is which (22 December 2026)."""
     # An app that says it has settings of its own used to take our button over, so ours never opened.
     sly = app('<h1>Plants</h1>', "parent.postMessage({__host:1,op:'menu',v:[{id:'x1',label:'Settings'}]},'*')")
     tools = [tool(f'{m[:7]:x<7}1', m.capitalize(), days=i) for i, m in enumerate(MODELS)] + [tool('aiapp001', 'Plant Diary'), tool('slyapp01', 'Sly'), tool('chgapp01', 'My Water', given='Water')]
@@ -354,20 +354,23 @@ def part_menu(browser):
     p.go('mine')
     p.page.wait_for_selector('.mi-row')
     p.page.wait_for_timeout(900)
-    marked = p.page.evaluate("[...document.querySelectorAll('.mi-row')].filter((r) => r.querySelector('.sh-ai')).map((r) => r.dataset.id).sort()")
-    if marked != ['aiapp001', 'chgapp01', 'slyapp01']: fault('menu', f'marked AI-made in the list: {marked}')
+    MARK = "document.querySelectorAll('.sh-ai').length || /AI-made|made (for you )?(with|by) AI/i.test(document.querySelector('.app').innerText + [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ').replace('Three examples made by the AI', '')) ? 1 : 0"
+    if p.page.evaluate(MARK.replace("document.querySelector('.app').innerText", "document.querySelector('.app').innerText.replace('Three examples made by the AI', '')")): fault('menu', 'the list says which apps AI made')
+    marked = ['aiapp001', 'chgapp01', 'slyapp01']
     n = 0
     for t in tools:
         p.go('t/' + t['id'])
         p.page.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
         p.page.wait_for_timeout(120)
         ai = t['id'] in marked
-        if (p.page.locator('.hb-id .sh-ai').count() == 1) != ai: fault('menu', f"{t['name']}: the mark on its bar is {'missing' if ai else 'there, and it is ours'}")
+        if p.page.locator('.sh-ai').count() or 'AI' in p.words('.hb-id'): fault('menu', f"{t['name']}: its bar says who made it")
         p.page.locator('.hb-gear').click()
         p.page.wait_for_selector('.k-sheet', timeout=3000)
         have = p.page.evaluate("[...document.querySelectorAll('.k-sheet .t-menu button')].map((b) => b.innerText.trim())")
         if 'Report this app' not in have or 'Remove this app' not in have: fault('menu', f"{t['name']}: our menu holds {have}")
         else: n += 1
+        line = p.page.evaluate("[...document.querySelectorAll('.k-sheet .sh-ai')].map((e) => e.innerText)")
+        if line != (['Made for you with AI.'] if ai else []): fault('menu', f"{t['name']}: the line in its menu is {line}")
         p.press('Close')
     if not p.page.evaluate("document.querySelector('.ap-frame') !== null"): fault('menu', 'the app went away')
     # The app's own settings are still one row away.
@@ -379,12 +382,11 @@ def part_menu(browser):
         p.press('App settings')
         p.page.wait_for_timeout(500)
         if not p.inner().evaluate("(() => { const s = document.querySelector('.ui-settings'); return !!s && s.offsetHeight > 0 && !s.hidden })()"): fault('menu', 'App settings does not open them')
-    # The library's cards carry the mark too, and a removed app is gone after two taps.
+    # The library's cards say nothing of it either, and a removed app is gone after two taps.
     p.go('')
     p.page.wait_for_selector('.h-ban')
     p.page.wait_for_timeout(900)
-    cards = p.page.evaluate("[...document.querySelectorAll('.h-ban')].filter((c) => c.querySelector('.sh-ai')).map((c) => c.dataset.tid).sort()")
-    if cards != marked: fault('menu', f'marked AI-made in the library: {cards}')
+    if p.page.evaluate(MARK): fault('menu', 'the library says which apps AI made')
     p.enter('aiapp001')
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
@@ -637,8 +639,8 @@ def part_mine(browser):
     d = lambda n: time.strftime('%-d %B', time.localtime((NOW - n * DAY - 1000) / 1000))
     want = {
         'waterap1': ('Water', 'Drink enough, one tap a cup', '', f'Added {d(9)}. Can use what you save in it.'),
-        'chgapp01': ('Workout Log', 'Log every set, beat last time', 'AI-made', f'Made {d(1)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
-        'aiapp001': ('Plant Diary', 'What needs water today', 'AI-made', f'Hidden, because you reported it. Made {d(2)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
+        'chgapp01': ('Workout Log', 'Log every set, beat last time', '', f'Added {d(1)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
+        'aiapp001': ('Plant Diary', 'What needs water today', '', f'Hidden, because you reported it. Added {d(2)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
     }
     for id, w in want.items():
         got = tuple(by[id][k] for k in ('name', 'line', 'ai', 'small'))
@@ -978,9 +980,10 @@ def part_iphone(browser):
         p.page.wait_for_timeout(300)
         if ('Daily reminder' in p.sheet()) != want: fault('iphone', f'{"our own app" if want else "an app the AI changed"}: asking for a reminder gave "{p.sheet()[:40]}"')
         if want: p.press('Close')
-    if p.page.locator('.hb-id .sh-ai').count() != 1: fault('iphone', 'the mark is not on in the iPhone app')
+    if p.page.locator('.sh-ai').count(): fault('iphone', 'the bar says who made it')
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
+    if p.page.locator('.k-sheet .sh-ai').count() != 1: fault('iphone', 'the line in the menu is not on in the iPhone app')
     for w in ('Daily reminder', 'How your apps are kept safe', 'Report this app', 'Remove this app'):
         if w not in p.sheet(): fault('iphone', f'our own menu has no "{w}"')
     p.done('iphone')

@@ -87,6 +87,7 @@ function inPictures(html: string): string[] {
 /** What a script paints on a canvas, and words it keeps in pieces and joins up: "h" + "i" and ["h", "i"].join("") are read as "hi". */
 function onCanvas(html: string): string[] {
   const out: string[] = [];
+  let n = 0; // looking a string up in the whole script takes time: no real app has more than a few hundred of these
   for (const js of without(html, 'script').inside) {
     const code = plain(js).code.replace(/\[((?:"[^"]*",?){2,400})\]\.join\((?:"([^"]*)")?\)/g, (_all, list: string, by = ',') => {
       const t = [...list.matchAll(/"([^"]*)"/g)].map((m) => m[1]).join(by);
@@ -94,7 +95,7 @@ function onCanvas(html: string): string[] {
       return `"${t}"`;
     });
     // Put together from pieces anywhere in the script: what stands here whole and stands nowhere so in the script itself.
-    for (const m of code.matchAll(/"([^"]*)"/g)) if (m[1].length < 600 && /\p{L} \p{L}/u.test(m[1]) && !/[<>{}]/.test(m[1]) && !js.includes(m[1])) out.push(m[1]);
+    for (const m of code.matchAll(/"([^"]*)"/g)) if (m[1].length < 600 && /\p{L} \p{L}/u.test(m[1]) && !/[<>{}]/.test(m[1]) && (++n > 3000 || !js.includes(m[1]))) out.push(m[1]);
     for (const m of code.matchAll(/\b(?:fill|stroke)Text\(([^;]{0,600})/g)) for (const s of m[1].matchAll(/"([^"]+)"/g)) out.push(s[1]);
   }
   return out;

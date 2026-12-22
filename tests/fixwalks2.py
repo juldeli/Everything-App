@@ -292,7 +292,7 @@ def voice(k):
     w.page.evaluate("location.hash = '#/mine'")
     w.wait(900)
     name = w.page.locator('.mi-open').first.get_attribute('aria-label')
-    k.must(all(x in name for x in ('Open Words', 'AI-made', 'Can use')), f'a row of My mini apps is read as "{name}"')
+    k.must(all(x in name for x in ('Open Words', 'Added', 'Can use')), f'a row of My mini apps is read as "{name}"')
     w.ctx.close()
     fresh()
     w = k.phone()

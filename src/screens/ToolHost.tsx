@@ -29,7 +29,7 @@ import { CareWords } from './Builder';
 import { dropReveal, type Handed, takeReveal, useCalmFrame } from './Journey';
 import { drawBall } from '../ui/keepy';
 import { useWhole } from '../ui/whole';
-import { AiMade } from '../pieces/AiMade';
+import { AiMade, useAiMade } from '../pieces/AiMade';
 import { LeftNote } from '../pieces/Left';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
 import { Lockable } from './Locked';
@@ -68,6 +68,7 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
 }
 
 function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
+  const made = useAiMade(tool);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const [fix, setFix] = useState(false);
@@ -201,6 +202,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
               <LineIcon name="flag" size={22} /> Report this tool
             </Slab>
           )}
+          <AiMade on={made} />
           <Slab
             size="lg"
             sound="back"
@@ -779,6 +781,7 @@ function pictureOf(id: string, html: string): string {
 }
 /** The frame around an app the AI wrote: the way home, its name, its ideas, Change, and a short menu. The app fills the rest. */
 function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish: string; fresh?: boolean; onReport?: () => void }) {
+  const made = useAiMade(tool);
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   // Back from "Not now" to a change, or from the numbers to call: the box is open again with their words in it (22 December 2026).
@@ -926,7 +929,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         {STORE ? (
           <span className="hb-id">
             <span className="hb-name" ref={nameRef}>{tool.name}</span>
-            <AiMade tool={tool} />
           </span>
         ) : (
           <span className="hb-name" ref={nameRef}>{tool.name}</span>
@@ -1087,6 +1089,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           >
             <LineIcon name="flag" size={22} /> Report this app
           </Slab>
+          <AiMade on={made} />
           <Slab
             size="lg"
             sound="back"

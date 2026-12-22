@@ -17,8 +17,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 reviewer)
-CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 reviewer-chromium reviewer-webkit)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 reviewer)
+CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 reviewer-chromium reviewer-webkit)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -89,10 +89,12 @@ case "$name" in
   # A build lives through a locked phone, another app, no signal and being switched off, and a full or silent server costs nobody their wish:
   # the real app against the real app writer, with a stand-in for the AI.
   survive) built; phone; PORT=8891 python3 tests/survive.py $engine ;;
-  # The first screens on trial (?first=a, b and c), and the one first screen of the App Store version whatever the server says: what they
-  # suggest and send, their words and films, the way to the ready-made apps, and that the iPhone app holds none of the three. "look", their
+  # The question on trial (behind ?land=1, 2 and 3), and the one first screen of the App Store version whatever the server says: what it
+  # suggests and sends, its words and films, the way to the ready-made apps, and that the iPhone app holds none of the screens on trial. "look", their
   # laws and pictures at three sizes, is a part of its own.
   first) built; phone; PORT=8816 python3 tests/first.py words iphone wish films ready one fitted --iphone="$IOS" ;;
+  # The first landing screen on trial: the four apps standing, the three ways one turns into the next, and what stops them.
+  landing) built; phone; PORT=9133 python3 tests/landing.py look turn button still island ;;
   # The App Store version's own screens: what we ask, say, switch off and delete; report, block, refuse and the list of mini apps; the
   # library's cards.
   consent) built; phone; PORT=8871 python3 tests/consent.py ;;

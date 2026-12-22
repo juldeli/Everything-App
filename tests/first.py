@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""The three first screens on trial, ?first=a, b and c (orders F, 22 December 2026), tested on a build with every server stood in for.
+"""The question and the three apps it brings, the second of the landing screens on trial (?land=1, 2 or 3, 22 December 2026), and the one
+first screen of the App Store version, tested on a build with every server stood in for. The first landing screen, with its changes from app
+to app, is tests/landing.py. (Versions a, b and c of the first screen went the same day; what stayed of a is this question.)
 
   npm run build && python3 tests/first.py        everything (about three minutes)
   python3 tests/first.py words                   only the suggestions worked out on the phone: no browser, two seconds
@@ -8,18 +10,18 @@
       --iphone=DIR   the iPhone app as it ships (built with VITE_NATIVE=1): none of these screens in it, and nothing listens
       --native=DIR   one built with VITE_NATIVE=1 VITE_SPEECH=1: the voice it could have, with a stand-in for its plug-in
       --size=390x844 only that size, in the parts that look at all three
-      --before=DIR   a build from before the three: with no switch, every picture and every element must be the same
+      --before=DIR   a build from before them: with no switch, every picture and every element must be the same
       --shots=DIR    a picture of every state it looks at
 
   words   strangers' sentences, written before the word lists: a sensible first app, helplines when they are needed
   look    every state at 390 by 844, 375 by 667 and 402 by 874 (with an iPhone 17 Pro's safe areas), light and dark:
           no broken law of layout, every drawn phone an iPhone's shape, nothing cut off or scrolling
-  wish    what is typed on each of the three reaches every step of the build, whole
+  wish    what is typed reaches every step of the build, whole
   fitted  a ready-made app is changed to suit what they said, and the parts they asked for come ticked
   voice   the browser that listens, the phone that cannot, the one that repeats itself, and the iPhone app's plug-in
-  films   they play, keep time with the page, pass to the next, pause; and a still when a phone will not play them
-  ready   "Ready now" on each of the three: the ready-made apps, one tap away, opening with no AI and nothing sent
-  one     one first screen whatever the server says, in the App Store version (?apple=1) and on each of the three: on, off, full,
+  films   the films on the three cards play apart from each other, and a still where a phone will not play them
+  ready   "Ready now" in the corner: the ready-made apps, one tap away, opening with no AI and nothing sent
+  one     one first screen whatever the server says, in the App Store version (?apple=1) and on the question: on, off, full,
           blocked, silent, no network. The box and Ready now stay, a line says why, the words stay, it tries again by itself
   same    with no switch the screen is today's, and not one byte of the new ones is fetched
 """
@@ -215,7 +217,7 @@ out.sent = m.threeHere('yes please', 'calories');
 const teens = JSON.parse(process.env.TEENS);
 out.teens = Object.fromEntries(Object.entries(teens).map(([k, list]) => [k, list.map((t) => ({ said: t, three: m.threeHere(t, undefined, true), all: m.threeHere(t) }))]));
 out.teen = {
-  films: m.filmsFor ? m.filmsFor(true) : m.FILMS, ends: m.endsFor ? m.endsFor(true) : m.FILMS,
+  films: m.filmsFor(true),
   sent: m.threeHere('yes please', 'calories', true),
   carried: m.carried ? [m.carried('I want to lose 5 kg and I train at home', true), m.carried('I train at home', true), m.carried('I want to lose 5 kg', false)] : null,
   read: m.readThree(JSON.stringify({ mode: 'life', apps: [
@@ -305,7 +307,7 @@ def words():
         for g in rows:
             for i in (g['three'] or {}).get('ideas', []):
                 words_ok('a card', '\n'.join([i['name'], i['line'], i['wish']]))
-    for x in [y for f in out['films'] for y in (f['says'], f['ending'], f.get('start') or '', f.get('label') or '')] + list(out['from'].values()):
+    for x in [f['says'] for f in out['films']] + list(out['from'].values()):
         words_ok('a film or a headline', x)
     yes(out['films'][0]['kind'] != 'calories', 'calories are never the first thing seen')
     yes(out['sent']['mode'] == 'app' and all(i['model'] == 'calories' for i in out['sent']['ideas']), 'sent by a calorie video and saying nothing much: three calorie apps')
@@ -336,14 +338,12 @@ def words():
         n += 1
     te = out['teen']
     yes(set(te['marked']) == KEPT_BACK, f"the kinds kept from under 18s are the ones ideas.ts marks: {te['marked']}")
-    yes('calories' not in [f['kind'] for f in te['films']] and not any(SLIM_WORDS.search(' '.join([f['says'], f['ending'], f.get('start') or ''])) for f in te['films']), 'under 18: no film about calories or losing weight: ' + str([f['kind'] for f in te['films']]))
-    yes(len(te['ends']) == 6 and not any(SLIM_WORDS.search(f['ending']) for f in te['ends']), 'under 18, b: six endings, none about calories: ' + str([f['ending'] for f in te['ends']]))
-    yes([f.get('label') for f in te['films'] if f.get('start')] == ['Money', 'Gym', 'Focus', 'Study'], 'under 18, c: four starts, another in the place of Calories: ' + str([f.get('label') for f in te['films'] if f.get('start')]))
+    yes('calories' not in [f['kind'] for f in te['films']] and not any(SLIM_WORDS.search(f['says']) for f in te['films']), 'under 18: no film about calories or losing weight: ' + str([f['kind'] for f in te['films']]))
     yes(te['sent'] is None, 'under 18, a video about calories brings nothing of its own: ' + str(ids(te['sent'])))
     yes(ids(te['read'])[:1] == ['workouts'] and not KEPT_BACK & set(ids(te['read'])) and not SLIM_WORDS.search(said_on(te['read'])), "under 18: what the AI suggests about weight is left out, whatever it says: " + said_on(te['read']))
     yes(te['carried'] == ['', 'I train at home', 'I want to lose 5 kg'], 'under 18: words about losing weight do not go on to the build with a card: ' + str(te['carried']))
-    for f in te['films'] + te['ends']:
-        words_ok('a film or an ending for under 18s', '\n'.join([f.get('says') or '', f['ending'], f.get('start') or '', f.get('label') or '']))
+    for f in te['films']:
+        words_ok('an example for under 18s', f['says'])
     print(f"  under 18: {len(T['SLIM'])} ways to say losing weight, {len(T['APP'])} apps they named, {len(T['NOT'])} that only sound like it, {n} others")
     a = out['read']
     names = lambda x: x and [i['name'] for i in x['ideas']]
@@ -373,7 +373,7 @@ def words():
             if yes(os.path.exists(p), f'no film for {k}: public/loops/{k}.{ext}'):
                 yes(os.path.getsize(p) < most, f'{k}.{ext} is {os.path.getsize(p) // 1000} KB, more than {most // 1000}')
     for f in out['films']:
-        for x in (f['says'], f['ending'], f.get('start') or ''):
+        for x in (f['says'],):
             yes(not re.search(r'[!\u2013\u2014]', x), 'plain words in the films: ' + x)
     yes(set(out['from']) <= {f['kind'] for f in out['films']}, 'every video link has a film of its own')
 
@@ -389,7 +389,7 @@ THREE = {'mode': 'life', 'apps': [
 
 
 class Screen:
-    """One page on the stand-in servers, opened on one of the three."""
+    """One page on the stand-in servers: today's first screen, or with v = 'a' the question, reached as a person reaches it."""
 
     def __init__(self, browser, v, w=390, h=844, dark=False, ua=None, finger=True, init=None, extra='', suggest='bad', top=0, foot=0, calm=False, held=None, model='', ping='on', clock=False, young=False, old=False, age=''):
         self.ctx = browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=finger, is_mobile=finger, color_scheme='dark' if dark else 'light', reduced_motion='reduce' if calm else 'no-preference', **({'user_agent': ua} if ua else {}))
@@ -441,8 +441,11 @@ class Screen:
             p.evaluate("""(age) => new Promise((ok, no) => { const q = indexedDB.open('keyval-store'); q.onerror = () => no(q.error);
               q.onupgradeneeded = () => q.result.createObjectStore('keyval');
               q.onsuccess = () => { const t = q.result.transaction('keyval', 'readwrite'); t.objectStore('keyval').put({ age }, 'settings'); t.oncomplete = () => { q.result.close(); ok(); }; }; })""", age)
-        p.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5{"&first=" + v if v else ""}{extra}')
-        p.wait_for_selector('.rd' if young else '.scr' if old else '.fi .fi-area' if v and v != '0' else '.h-start', timeout=15000)
+        p.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5{"&land=1" if v else ""}{extra}')
+        p.wait_for_selector('.rd' if young else '.scr' if old else '.ld-go' if v else '.h-start', timeout=15000)
+        if v:
+            p.locator('.ld-go').click()
+            p.wait_for_selector('.fi .fi-area', timeout=8000)
         p.add_script_tag(content=L.CHECK)
         p.wait_for_timeout(350) if not clock else p.clock.run_for(350)
 
@@ -544,10 +547,10 @@ def look_at(s, name, n=[0], root='.fi'):
 
 
 def both(s, name):
-    """Apple's line is under the heading, word for word, and "Ready now" is on the screen, once, big enough to tap."""
+    """Apple's line is there, word for word, and "Ready now" is on the screen, once, big enough to tap."""
     p = s.p
-    yes(p.locator('.fi-wall').all_inner_texts() == [WALL], f'{name}: the line under the heading: {p.locator(".fi-wall").all_inner_texts()}')
-    yes(p.evaluate("() => { const h = document.querySelector('.fi-head').getBoundingClientRect(), w = document.querySelector('.fi-wall').getBoundingClientRect(), b = document.querySelector('.fi-box').getBoundingClientRect(); return w.top >= h.bottom - 1 && w.bottom <= b.top + 1 }"), f'{name}: the line is between the heading and the box')
+    yes(p.locator('.fi-wall').all_inner_texts() == [WALL], f'{name}: the line at the foot: {p.locator(".fi-wall").all_inner_texts()}')
+    yes(p.evaluate("() => { const w = document.querySelector('.fi-wall').getBoundingClientRect(), b = document.querySelector('.fi-box').getBoundingClientRect(); return w.top >= b.bottom && w.bottom <= innerHeight }"), f'{name}: the line is on the screen, under the box')
     seen = [r for r in (p.locator('.fi-ready').nth(i) for i in range(p.locator('.fi-ready').count())) if r.is_visible()]
     if yes(len(seen) == 1 and 'ready now' in seen[0].inner_text().lower(), f'{name}: one way in to what is ready now: {len(seen)}'):
         b = seen[0].bounding_box()
@@ -598,39 +601,12 @@ def look(browser):
             look_at(s, f'a helplines {t}')
             yes(s.p.locator('.fi-call[href="tel:116123"]').count() == 1 and s.p.locator('.fi-call[href="tel:08001111"]').count() == 1, f'both helplines can be tapped {t}')
             s.done()
-            # b: the sentence, and an ending tapped (with a finger, and with a mouse)
-            s = Screen(browser, 'b', **base)
-            look_at(s, f'b ask {t}')
-            both(s, f'b {t}')
-            s.p.locator('.fi-ends button').nth(2).click()
-            s.p.wait_for_timeout(300)
-            look_at(s, f'b ending tapped, keyboard up {t}')
-            s.done()
-            s = Screen(browser, 'b', finger=False, **base)
-            s.p.locator('.fi-ends button').nth(1).click()
-            s.p.wait_for_timeout(300)
-            look_at(s, f'b ending clicked {t}')
-            s.done()
-            # c: the control, and a start tapped
-            s = Screen(browser, 'c', **base)
-            look_at(s, f'c ask {t}')
-            both(s, f'c {t}')
-            s.p.locator('.fi-starts button').nth(1).click()
-            s.p.wait_for_timeout(300)
-            look_at(s, f'c start tapped {t}')
-            s.done()
             # sent by a video
-            for v in 'abc':
-                s = Screen(browser, v, extra='&from=budget', **base)
-                yes(s.p.locator('.fi-head').inner_text() == 'Find out where your money goes', f'{v} from a video: its words are the headline {t}')
-                yes(s.p.locator('.fi-reel').get_attribute('data-film') == 'budget', f'{v} from a video: its app is in the film {t}')
-                if v == 'b':  # the headline takes two lines more, so one ending makes room (22 December): the phone was 134 points wide
-                    ends, wide = s.p.evaluate("() => [document.querySelectorAll('.fi-ends button:not(.fi-ready)').length, Math.round(document.querySelector('.fi-reel .fi-phone').getBoundingClientRect().width)]")
-                    yes(ends == 5, f'b from a video: five endings, not {ends} {t}')
-                    yes(wide >= (165 if h > 800 else 120), f'b from a video: the phone at the top can be read, {wide} points wide {t}')
-                look_at(s, f'{v} from a video {t}')
-                s.done()
-            states += 17
+            s = Screen(browser, 'a', extra='&from=budget', **base)
+            yes(s.p.locator('.fi-head').inner_text() == 'Find out where your money goes', f'from a video: its words are the headline {t}')
+            look_at(s, f'from a video {t}')
+            s.done()
+            states += 11
     print(f'  {states} states looked at')
 
 
@@ -682,24 +658,15 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
 def fitted(browser):
     """A ready-made app is changed to suit what they said, even when every question was left to us; and the parts they
     asked for in their own words are ticked before they are asked about."""
-    s = Screen(browser, 'b', model='calories')
-    s.p.get_by_role('button', name='counts calories from a photo').click()
-    s.p.wait_for_timeout(200)
-    s.p.keyboard.type(', I am breastfeeding so I need 500 more a day, and I scan barcodes')
-    s.send()
-    mine = 'I am breastfeeding so I need 500 more a day, and I scan barcodes'
-    had = through(s, 'b, a ready-made app', [mine], steps=('ask', 'edit'))
+    mine = 'a calorie tracker, I am breastfeeding so I need 500 more a day, and I scan barcodes and photos of my plate'
+    s = Screen(browser, 'a', model='calories')
+    s.three(mine)
+    s.p.locator('.fi-card').first.click()
+    had = through(s, 'a ready-made app', [mine], steps=('ask', 'edit'))
     yes(had == ['Snap your plate', 'Scan barcodes'], 'the parts they asked for in their own words come ticked: ' + str(had))
     ed = [m for m in s.made if m.get('kind') == 'edit']
     yes(ed and mine in ed[0].get('ask', ''), 'the ready-made app is changed to suit what they said: ' + repr(ed[0].get('ask', '') if ed else 'no change was asked for'))
     print('  the change asked for: ' + (repr(ed[0]['ask']) if ed else 'none'))
-    s.done()
-    s = Screen(browser, 'c', model='budget')  # nothing about themselves, every question left to us: opened as it is, in seconds
-    s.p.locator('.fi-starts button').nth(0).click()
-    s.p.wait_for_timeout(200)
-    s.send()
-    through(s, 'c, a ready-made app and nothing about them', [], steps=('ask', 'none'))
-    yes(s.p.locator('.ap-frame').count() == 1 and not [m for m in s.made if m.get('kind') == 'edit'], 'with nothing said about themselves the ready-made app opens as it is, and no change is asked for')
     s.done()
 
 
@@ -737,7 +704,7 @@ def wish(browser):
 
     cards = lambda s: [x.split('\n')[0] for x in s.p.locator('.fi-card').all_inner_texts()]
     s = Screen(browser, 'a', age='teen', extra='&from=calories')
-    yes(s.p.locator('.fi-head').inner_text().replace('\n', ' ') == 'What do you want help with?' and s.p.locator('.has-lead').count() == 0 and s.p.locator('.fi-reel').get_attribute('data-film') == 'budget', 'under 18, a video about calories brings the plain screen')
+    yes(s.p.locator('.fi-head').inner_text().replace('\n', ' ') == 'What do you want help with?' and s.p.locator('.has-lead').count() == 0, 'under 18, a video about calories brings the plain screen')
     s.p.get_by_role('button', name='Not sure? Tell us about your day').click()
     s.p.wait_for_timeout(200)
     s.three('I get up at seven, school till three, and I want to lose 5 kg by June')
@@ -765,63 +732,10 @@ def wish(browser):
     yes(cards(s)[0] == 'Home Workouts' and len(cards(s)) == 3, 'under 18: what the AI says about weight is left out: ' + str(cards(s)))
     clean(s, "the AI's three")
     s.done()
-    s = Screen(browser, 'b', age='teen')
-    ends = [x.strip() for x in s.p.locator('.fi-ends button:not(.fi-ready)').all_inner_texts()]
-    yes(len(ends) == 6 and 'plans what I revise each day' in ends, 'under 18, b: six endings: ' + str(ends))
-    clean(s, 'b')
-    s.p.get_by_role('button', name='plans what I revise each day').click()
-    s.p.wait_for_timeout(200)
-    s.p.keyboard.type(', my mocks are in January')
-    s.send()
-    through(s, 'b, under 18', ['An app that plans what I revise each day.', 'My mocks are in January'])
-    s.done()
-    s = Screen(browser, 'c', age='teen')
-    labels = [x.strip() for x in s.p.locator('.fi-starts button').all_inner_texts()]
-    yes(labels == ['Money', 'Gym', 'Focus', 'Study'], 'under 18, c: four starts: ' + str(labels))
-    clean(s, 'c')
-    s.done()
-
     s = Screen(browser, 'a')  # nothing ready-made fits: straight to the build with their own words
     s.say('a tracker for my sourdough starter')
     s.send()
     through(s, 'a, nothing like it', ['a tracker for my sourdough starter'])
-    s.done()
-
-    s = Screen(browser, 'b')
-    yes('calories' not in s.p.locator('.fi-ends button').nth(0).inner_text(), 'b: calories are never the first example')
-    s.p.get_by_role('button', name='counts calories from a photo').click()
-    s.p.wait_for_timeout(200)
-    yes(s.p.locator('.fi-area').input_value() == 'counts calories from a photo', 'b: a tapped ending is in the box')
-    yes(s.p.evaluate('() => { const a = document.activeElement; return a.classList.contains("fi-area") && a.selectionStart === a.value.length }'), 'b: with the cursor at its end')
-    yes(s.p.locator('.fi-after i').inner_text() == 'add anything about you', 'b: and the hint after it')
-    s.p.keyboard.type(', I am vegetarian and want to lose 5 kg')
-    yes(s.p.locator('.fi-after').count() == 0, 'b: the hint goes once they add something')
-    s.send()
-    through(s, 'b, with something about them', ['An app that counts calories from a photo.', 'In my own words: I am vegetarian and want to lose 5 kg'])
-    s.done()
-
-    s = Screen(browser, 'b')
-    s.p.locator('.fi-ends button').nth(3).click()
-    s.p.wait_for_timeout(200)
-    s.send()
-    through(s, 'b, sent as it is', ['An app that drills me on my Spanish verbs.'])
-    s.done()
-
-    s = Screen(browser, 'b')
-    s.say('remembers which plants I have watered')
-    s.send()
-    through(s, 'b, their own ending', ['An app that remembers which plants I have watered'])
-    s.done()
-
-    s = Screen(browser, 'c')
-    yes(s.p.locator('.fi-starts button').all_inner_texts() == ['Money', 'Gym', 'Calories', 'Study'], 'c: the four starts, calories never first: ' + str(s.p.locator('.fi-starts button').all_inner_texts()))
-    s.p.locator('.fi-starts button').nth(1).click()
-    s.p.wait_for_timeout(200)
-    start = s.p.locator('.fi-area').input_value()
-    yes(start == 'A gym log that knows what I lifted last time', 'c: a tapped start is in the box: ' + start)
-    s.p.locator('.fi-area').fill(start + ' and I train at home')
-    s.send()
-    through(s, 'c, a start and something about them', [start + '.', 'I train at home'])
     s.done()
 
 
@@ -873,11 +787,11 @@ def voice(browser):
     yes(s.asked[0]['said'] == 'My money is gone by the 20th', 'and what was said is what is sent')
     s.done()
 
-    s = Screen(browser, 'b', ua=ANDROID % 150, init=REPEATS + ";window.__dictSay = 'and I am always out of milk';")
-    s.p.locator('.fi-ends button').nth(4).click()
+    s = Screen(browser, 'a', ua=ANDROID % 150, init=REPEATS + ";window.__dictSay = 'and I am always out of milk';")
+    s.say('What’s for dinner')
     s.p.get_by_role('button', name='Add more by talking').click()
     s.p.wait_for_timeout(450)
-    yes(area(s) == 'plans dinners and the food shop and I am always out of milk', 'Android, an older Chrome that repeats itself: said once, written once, after the ending: ' + area(s))
+    yes(area(s) == 'What’s for dinner and I am always out of milk', 'Android, an older Chrome that repeats itself: said once, written once, after what was there: ' + area(s))
     s.done()
 
     # A no to the microphone: it says what to do instead, and the button becomes the way to the keyboard's own.
@@ -897,7 +811,7 @@ def voice(browser):
     s.done()
 
     # An iPhone: the browser's own speech is never started (it goes deaf after the first go); the tap opens the keyboard.
-    for v in 'abc':
+    for v in 'a':
         s = Screen(browser, v, ua=IPHONE, init=R.DICT_STUB)
         s.p.get_by_role('button', name='Say it out loud').tap()
         s.p.wait_for_timeout(200)
@@ -935,7 +849,7 @@ def voice(browser):
                     except Exception:
                         pass
                 p.wait_for_selector('.h-start', timeout=15000)
-                yes(p.locator('.fi').count() == 0, 'the iPhone app shows today’s first screen: none of the three is in it')
+                yes(p.locator('.fi, .ld').count() == 0, 'the iPhone app shows today’s first screen: neither landing screen is in it')
                 mic = p.get_by_role('button', name='Dictate')
                 if not yes(mic.count() == 1, 'the iPhone app with a speech plug-in has a microphone'):
                     ctx.close()
@@ -966,49 +880,20 @@ def voice(browser):
 
 
 def iphone():
-    """The iPhone app as it ships: none of the three, their films or their words in it, and nothing in it that listens."""
+    """The iPhone app as it ships: none of the screens on trial, their films or their words in it, and nothing in it that listens."""
     d = pathlib.Path(OPT['iphone'])
     files = [f for f in d.rglob('*') if f.is_file()]
     code = '\n'.join(f.read_text('utf-8', 'ignore') for f in files if f.suffix in ('.js', '.css', '.html'))
     yes(len(code) > 1_000_000, f'the iPhone build is there: {len(code)} letters of it')
-    for w in ('What do you want help with', 'I want an app that', 'add anything about you', 'fi-area', 'loops/', 'SpeechRecognition', 'Tap the square when you are done'):
+    for w in ('What do you want help with', 'Make one for me', 'A cat that naps while you work', 'fi-area', 'ld-win', 'loops/', 'land/', 'SpeechRecognition', 'Tap the square when you are done'):
         yes(w not in code, f'the iPhone app holds “{w}”')
-    here = sorted(f.name for f in files if f.name.startswith('First-') or 'loops' in f.parts)
+    here = sorted(f.name for f in files if f.name.startswith(('First-', 'Land-')) or {'loops', 'land'} & set(f.relative_to(d).parts))
     yes(not here, f'the iPhone app holds {len(here)} files of the first screens on trial, {here[:3]} (vite.config.ts, WEB_ONLY)')
     print(f'  the iPhone app: {len(files)} files looked through')
 
 
 # ------------------------------------------------------------------------------------------------------------- films
 def films(browser):
-    now = "() => { const v = document.querySelector('.fi-stage video.is-on'); return v ? { t: v.currentTime, src: v.getAttribute('src'), paused: v.paused, muted: v.muted, inline: v.playsInline, w: v.videoWidth, h: v.videoHeight, d: v.duration } : null }"
-    s = Screen(browser, 'a')
-    s.p.wait_for_function("() => { const v = document.querySelector('.fi-stage video.is-on'); return v && v.currentTime > 0.6 }", timeout=9000)
-    a = s.p.evaluate(now)
-    yes(a['src'] == 'loops/budget.mp4' and a['muted'] and a['inline'] and not a['paused'], 'the first film is about money, and plays by itself, silent and in its place: ' + json.dumps(a))
-    yes(abs(a['h'] / a['w'] - 844 / 390) < 0.01, f"a film is one whole phone screen: {a['w']} by {a['h']}")
-    beats = "() => [...document.querySelectorAll('.fi-beats li')].findIndex((l) => l.classList.contains('is-on'))"
-    yes(s.p.evaluate(beats) == 0, 'the first bar is Say it')
-    # The box and the film read in the same moment, from the start of the next one round: the words so far, give or take one.
-    t, half = s.p.evaluate("""() => new Promise((ok) => { const look = () => { const v = document.querySelector('.fi-stage video.is-on'), a = document.querySelector('.fi-area');
-      if (v && v.currentTime > 0.5 && v.currentTime < 1.2) return ok([v.currentTime, a.placeholder]); if (v && v.currentTime > 1.2) v.currentTime = 0.5; requestAnimationFrame(look); }; look(); })""")
-    n = int((t - 0.19) / 0.19) + 1
-    words_ = 'My money is gone by the 20th'.split(' ')
-    yes(half in [' '.join(words_[:k]) for k in (n - 1, n, n + 1)], f'the empty box is saying what the film says, word by word: {half!r} at {t:.2f} seconds')
-    s.p.wait_for_function("() => document.querySelector('.fi-stage video.is-on').currentTime > 4.2", timeout=9000)
-    yes(s.p.evaluate(beats) == 2, 'by four seconds it is being used')
-    yes(s.p.locator('.fi-area').get_attribute('placeholder') == 'My money is gone by the 20th', 'and the example in the box is whole')
-    s.p.locator('.fi-reel').click()
-    s.p.wait_for_timeout(200)
-    t1 = s.p.evaluate(now)['t']
-    s.p.wait_for_timeout(500)
-    yes(s.p.evaluate(now)['t'] == t1 and s.p.locator('.fi-play').count() == 1, 'a tap on the phone pauses it')
-    s.p.locator('.fi-reel').click()
-    s.p.wait_for_function("() => document.querySelector('.fi-stage video.is-on').getAttribute('src') === 'loops/workouts.mp4' && document.querySelector('.fi-stage video.is-on').currentTime > 0.3", timeout=12000)
-    s.p.locator('.fi-area').tap()
-    s.p.wait_for_timeout(300)
-    yes(s.p.evaluate("() => [...document.querySelectorAll('video')].every((v) => v.paused)"), 'it stops while someone is typing')
-    s.done()
-
     # Three ways of one app are three films of the same app: each is at a different part of it, so they never move as one.
     s = Screen(browser, 'a')
     s.three('a calorie tracker')
@@ -1028,81 +913,37 @@ def films(browser):
     yes(min(gaps) > 0.1 and not any(x[2] for x in at), f'three films of three apps play apart from each other: {at}')
     s.done()
 
-    s = Screen(browser, 'c')  # the start they picked is the app the phone above shows, for as long as it is in the box
-    on = "() => { const v = document.querySelector('.fi-stage video.is-on'); return [document.querySelector('.fi-reel').dataset.film, v && v.getAttribute('src'), !!v && !v.paused && v.currentTime > 0] }"
-    s.p.get_by_role('button', name='Flashcards that test me on my Spanish').click()
-    study = "() => { const v = document.querySelector('.fi-stage video.is-on'); return document.querySelector('.fi-reel').dataset.film === 'flashcards' && v.getAttribute('src') === 'loops/flashcards.mp4' && !v.paused && v.currentTime > %s }"
-    try:
-        s.p.wait_for_function(study % '0.2', timeout=9000)
-        s.p.evaluate("() => { const v = document.querySelector('.fi-stage video.is-on'); v.currentTime = v.duration - 0.25 }")
-        s.p.wait_for_timeout(700)
-        s.p.wait_for_function(study.replace('> %s', '< 6') , timeout=9000)
-        yes(True, '')
-    except Exception:
-        no('c: the film did not turn to the start they picked, or did not stay on it: ' + json.dumps(s.p.evaluate(on)))
-    s.p.locator('.fi-area').fill('')
-    s.p.evaluate('document.activeElement.blur()')
-    s.p.wait_for_timeout(600)
-    s.p.evaluate("() => { const v = document.querySelector('.fi-stage video.is-on'); if (v && v.duration) v.currentTime = v.duration - 0.25 }")
-    try:
-        s.p.wait_for_function("() => document.querySelector('.fi-reel').dataset.film !== 'flashcards'", timeout=9000)
-    except Exception:
-        no('c: with the box empty again the other films come back')
-    s.done()
-
-    s = Screen(browser, 'c', init="HTMLMediaElement.prototype.play = function () { window.__plays = (window.__plays || 0) + 1; return window.__let ? Promise.resolve() : Promise.reject(new DOMException('no', 'NotAllowedError')); };")
-    s.p.wait_for_selector('.fi-stage .fi-screen img', timeout=5000)
-    yes('budget.webp' in s.p.locator('.fi-stage .fi-screen img').get_attribute('src'), 'a phone saving its battery shows the still')
-    s.p.wait_for_timeout(5200)
-    yes('workouts.webp' in s.p.locator('.fi-stage .fi-screen img').get_attribute('src'), 'and the next one after five seconds')
-    s.p.evaluate('window.__let = true')
-    s.p.locator('.h-brand').tap()
-    s.p.wait_for_selector('.fi-stage video.is-on', state='attached', timeout=3000)
-    s.done()
-
-    s = Screen(browser, 'b', calm=True)
-    yes(s.p.locator('.fi-stage video').count() == 0 and s.p.locator('.fi-stage .fi-screen img').count() == 1 and s.p.locator('.fi-play').count() == 1, 'with less motion asked for: a still, and a button to play it')
-    look_at(s, 'b with less motion 390x844 light')
-    s.done()
-
-    ctxs = []
-    s = Screen(browser, 'a')
-    s.p.route('**/loops/*.mp4', lambda route: route.abort())
-    s.p.reload()
-    s.p.wait_for_selector('.fi-stage .fi-screen img', timeout=8000)
-    ctxs.append(s)
+    s = Screen(browser, 'a', init="HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('no', 'NotAllowedError')); };")
+    s.three()
+    yes(s.p.evaluate("() => [...document.querySelectorAll('.fi-card video')].every((v) => /loops[/]s-.*webp$/.test(v.poster))"), 'a phone saving its battery shows the still of each')
     s.done()
 
 
 # ------------------------------------------------------------------------------------------------------------- ready
 def ready(browser):
-    """From each of the three to the ready-made apps and into one, with nothing sent to the AI, and back to the same screen."""
-    for v in 'abc':
-        s = Screen(browser, v, h=667 if v == 'b' else 844, w=375 if v == 'b' else 390)
-        if v != 'c':  # what they had typed goes with them, and finds the app
-            s.say('my money is gone by the 20th' if v == 'a' else 'shows me where my money goes')
-            s.p.evaluate('document.activeElement.blur()')
-            s.p.wait_for_timeout(400)
-        way = [r for r in (s.p.locator('.fi-ready').nth(i) for i in range(s.p.locator('.fi-ready').count())) if r.is_visible()]
-        way[0].click()
+    """From the question to the ready-made apps and into one, with nothing sent to the AI, and back to the question."""
+    for w, h in ((390, 844), (375, 667)):
+        s = Screen(browser, 'a', h=h, w=w)
+        s.say('my money is gone by the 20th')  # what they had typed goes with them, and finds the app
+        s.p.evaluate('document.activeElement.blur()')
+        s.p.wait_for_timeout(400)
+        s.p.locator('.fi-ready').click()
         s.p.wait_for_selector('.rd-row', timeout=6000)
-        yes(s.p.locator('.rd h1').inner_text() == 'Ready now' and s.p.locator('.rd-row').count() >= 20, f'{v}: Ready now opens the ready-made apps')
-        if v != 'c':
-            s.p.wait_for_timeout(900)
-            had, top = s.p.locator('.rd input').input_value(), s.p.locator('.rd-row').first.get_attribute('data-model')
-            yes(had in ('my money is gone by the 20th', 'An app that shows me where my money goes') and top == 'budget', f'{v}: their words are there, and Budget is the first it shows: {had!r}, {top}')
-            s.p.get_by_role('button', name='Clear').click()
+        yes(s.p.locator('.rd h1').inner_text() == 'Ready now' and s.p.locator('.rd-row').count() >= 20, 'Ready now opens the ready-made apps')
+        s.p.wait_for_timeout(900)
+        had, top = s.p.locator('.rd input').input_value(), s.p.locator('.rd-row').first.get_attribute('data-model')
+        yes(had == 'my money is gone by the 20th' and top == 'budget', f'their words are there, and Budget is the first it shows: {had!r}, {top}')
+        s.p.get_by_role('button', name='Clear').click()
         s.p.get_by_role('button', name='Describe my own app').click()
-        s.p.wait_for_selector(f'.fi-{v} .fi-area', timeout=6000)
-        way = [r for r in (s.p.locator('.fi-ready').nth(i) for i in range(s.p.locator('.fi-ready').count())) if r.is_visible()]
-        way[0].click()
+        s.p.wait_for_selector('.fi .fi-area', timeout=6000)  # the question, not the first screen once more
+        s.p.locator('.fi-ready').click()
         s.p.locator('.rd-row[data-model="budget"]').click()
         s.p.wait_for_selector('.ap-frame', timeout=9000)
-        yes(not s.made and not s.asked and s.p.get_by_role('button', name='Agree and carry on').count() == 0, f'{v}: an app from there opens with no question and nothing sent to the AI: {s.made[:1]} {s.asked[:1]}')
+        yes(not s.made and not s.asked and s.p.get_by_role('button', name='Agree and carry on').count() == 0, f'an app from there opens with no question and nothing sent to the AI: {s.made[:1]} {s.asked[:1]}')
         for e in s.errors:
-            no(f'{v}, ready now: {e}')
+            no(f'ready now: {e}')
         s.done()
-    print('  from each of the three: the ready-made apps, back again, and one opened')
+    print('  from the question: the ready-made apps, back again, and one opened')
 
 
 # --------------------------------------------------------------------------------------------------------------- one
@@ -1117,9 +958,9 @@ WHY = {  # what the server says -> how the line by the box begins
 
 
 def one(browser):
-    for v in ('', 'a', 'b', 'c'):
-        name = v or 'the App Store version'
-        root, box, go_, ready_ = ('.h-start', '.h-start .h-box', '.h-start .h-send', '.h-start .mg-ready') if not v else (f'.fi-{v}', '.fi .fi-area', '.fi .fi-go', '.fi .fi-ready')
+    for v in ('', 'a'):
+        name = 'the question' if v else 'the App Store version'
+        root, box, go_, ready_ = ('.h-start', '.h-start .h-box', '.h-start .h-send', '.h-start .mg-ready') if not v else ('.fi', '.fi .fi-area', '.fi .fi-go', '.fi .fi-ready')
         extra = '' if v else '&apple=1'
         there = lambda s: s.p.locator(root).count() == 1 and s.p.locator(box).is_visible() and any(s.p.locator(ready_).nth(i).is_visible() for i in range(s.p.locator(ready_).count())) and s.p.locator('.rd, .hm-empty').count() == 0
         looked = 0
@@ -1178,10 +1019,10 @@ def one(browser):
         s.p.wait_for_selector('.mg-line', state='detached', timeout=9000)
         s.done()
         print(f'  {name}: the same first screen in {looked} looks, words kept, tries again by itself')
-    # The server never answers, on a phone that has never had an answer: the same screen before and after the twenty-five seconds it is given (lib/ai.ts).
+    # The server never answers, on a phone that has never had an answer: the same screen before and after the 25 seconds.
     s = Screen(browser, '', extra='&apple=1', ping='silent', clock=True)
     yes(s.p.locator('.h-start').count() == 1 and s.p.locator('.mg-line').count() == 0, 'silent server: nothing is said while it may still answer')
-    s.p.clock.run_for(25500)
+    s.p.clock.run_for(25500)  # as long as a slow line needs (lib/ai.ts; it was eight seconds until 22 December 2026)
     s.p.wait_for_selector('.mg-line', timeout=5000)
     yes(s.p.locator('.h-start').count() == 1 and s.p.locator('.rd').count() == 0, 'silent server: then the line, on the same screen')
     n = s.pings
@@ -1259,21 +1100,22 @@ def same(browser):
     for tag, w, h, top, foot in SIZES:
         s = Screen(browser, '', w=w, h=h, top=top, foot=foot)
         s.p.wait_for_timeout(900)
-        yes(s.p.locator('.fi').count() == 0 and s.p.locator('.h-start .h-show').count() == 1 and s.p.locator('.h-make').inner_text() == 'Make me a…', f'with no switch: today’s first screen {tag}')
-        new = [u for u in s.got if '/loops/' in u or re.search(r'/First-[\w-]+\.(js|css)', u)]
+        yes(s.p.locator('.fi, .ld').count() == 0 and s.p.locator('.h-start .h-show').count() == 1 and s.p.locator('.h-make').inner_text() == 'Make me a…', f'with no switch: today’s first screen {tag}')
+        new = [u for u in s.got if '/loops/' in u or re.search(r'/(First|Land)-[\w-]+\.(js|css)|/land/', u)]
         yes(not new, f'with no switch, nothing of the new screens is fetched: {new[:3]}')
         s.done()
     if OPT.get('before'):
         before(browser)
     # The switch lasts for the tab, and 0 puts it back.
-    s = Screen(browser, 'b')
+    s = Screen(browser, 'a')
     s.p.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
-    s.p.wait_for_selector('.fi-b', timeout=8000)
-    s.p.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5&first=0')
-    s.p.wait_for_selector('.h-start', timeout=8000)
+    s.p.wait_for_selector('.ld', timeout=8000)
+    for gone in 'abc':  # the three he turned down: their links show today's screen
+        s.p.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5&land=0&first={gone}')
+        s.p.wait_for_selector('.h-start', timeout=8000)
     s.p.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5')
     s.p.wait_for_selector('.h-start', timeout=8000)
-    yes(s.p.locator('.fi').count() == 0, 'first=0 forgets the switch')
+    yes(s.p.locator('.fi, .ld').count() == 0, 'land=0 forgets the switch')
     s.done()
 
 

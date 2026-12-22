@@ -2,7 +2,7 @@
 //
 // In the App Store version there is one first screen, whatever the server says: with the AI on, off, full, silent or out of
 // reach it is the same page, with its box and its way to the ready-made apps. When an app cannot be made, a line by the box says
-// so and why, the words stay where they are, and it is asked again by itself until it can. The three first screens on trial
+// so and why, the words stay where they are, and it is asked again by itself until it can. The first screens on trial
 // (lib/first.ts) do the same. On today's web link nothing changes: there `why` is always ''.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { STORE } from '../config';

@@ -209,17 +209,18 @@ export { aboutMinors };
 // or a history card about a war is a fine answer.
 const WATCHED = ['R10', 'R11', 'R12', 'R13', 'R14', 'R17', 'R22', 'R26', 'R27', 'R29', 'R33', 'R34', 'R60'];
 /** What the lists pick out of the words typed to a helper. With anything in it, they are read before the job is done. */
-export const askedSigns = (words: string): Sign[] => {
-  const all = signsIn(words, 20).filter((s) => WATCHED.includes(s.row));
+export const askedSigns = (words: string, store = true): Sign[] => {
+  const all = signsIn(words, 20).filter((s) => WATCHED.includes(s.row) && (store || s.row !== 'R60'));
+  if (!store) return all; // the web link is read by the lists it always had
   if (foul(words)) all.push({ row: 'R29', words: 'a slur or a crude word' });
   else if (adult(words) && !all.some((s) => s.row === 'R22')) all.push({ row: 'R22', words: 'a word about sex' });
   return all;
 };
 /** The same for an answer, line by line. A line that points to help says the words it is about. */
-export const answerSigns = (answer: unknown): Sign[] => {
+export const answerSigns = (answer: unknown, store = true): Sign[] => {
   const lines = strings(answer).flatMap((t) => t.split(/\n|(?<=[.!?])\s+/));
-  const all = signsIn(lines.filter((l) => !/\b(?:samaritans|childline|116 ?123|0800 ?1111|999|111|gp|doctor|pharmacist)\b/i.test(l)).join('\n'), 20).filter((s) => WATCHED.includes(s.row));
-  return all.length || !lines.some(adult) ? all : [{ row: 'R22', words: 'a word about sex' }];
+  const all = signsIn(lines.filter((l) => !/\b(?:samaritans|childline|116 ?123|0800 ?1111|999|111|gp|doctor|pharmacist)\b/i.test(l)).join('\n'), 20).filter((s) => WATCHED.includes(s.row) && (store || s.row !== 'R60'));
+  return all.length || !store || !lines.some(adult) ? all : [{ row: 'R22', words: 'a word about sex' }];
 };
 export const sayMinors = (answer: unknown): boolean => aboutMinors(strings(answer).join('\n'));
 /** The second read of an answer that a list picked something out of. */

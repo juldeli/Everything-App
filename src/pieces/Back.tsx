@@ -938,7 +938,7 @@ export function Stage({ films, opened, hold, quiet, words, say, onFilm, onTap, a
       const el = block.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      [...el.querySelectorAll<HTMLElement>('.fi-ends > button, .fi-starts > button, .fi-card')]
+      [...el.querySelectorAll<HTMLElement>('.fi-card')]
         .filter((x) => x.offsetHeight > 0)
         .forEach((x, i) => {
           const q = x.getBoundingClientRect();
@@ -1081,39 +1081,3 @@ export function lift(scr: HTMLElement | null, then: () => void): void {
       delete root.dataset.lift;
     });
 }
-
-/** How many rows fit under the box while the window keeps at least 260 points. b: whether "Ready now" is one of them or has to go up
- *  to the corner. c: whether its four starts stand two by two, so that the line over them and Ready now beside it still fit. */
-export function useRows(scr: RefObject<HTMLDivElement | null>, on: boolean, all: number, line: number): { rows: number; corner: boolean; pairs: boolean } {
-  const [fit, setFit] = useState({ rows: all, corner: false, pairs: false });
-  useLayoutEffect(() => {
-    const el = scr.current;
-    if (!on || !el) return;
-    const measure = () => {
-      const block = el.querySelector<HTMLElement>('.ff-block');
-      const list = el.querySelector<HTMLElement>('.fi-ends, .fi-starts');
-      if (!block || !list || el.classList.contains('is-typing')) return; // the box is at its tallest then, and the keyboard is over them
-      const had = el.querySelector<HTMLElement>('.fi-or')?.offsetHeight || 0;
-      const used = list.getBoundingClientRect().top - block.getBoundingClientRect().top - had + parseFloat(getComputedStyle(block).paddingBottom);
-      const least = el.clientHeight < 620 ? Math.max(130, el.clientHeight * 0.28) : 260;
-      const room = (more: number) => Math.floor((el.clientHeight - least - used - more + 2) / 46);
-      const pairs = !!line && room(line) < all && room(line) >= all / 2;
-      const whole = pairs || (line ? room(line) >= all : room(0) > all); // in b Ready now is one row more, in c it is on the line over the four
-      const next = { rows: whole ? all : Math.min(all, Math.max(2, room(0))), corner: !whole, pairs };
-      setFit((f) => (f.rows === next.rows && f.corner === next.corner && f.pairs === next.pairs ? f : next));
-    };
-    measure();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }); // after every change: the line that says why nothing can be made takes room too
-  return fit;
-}
-
-/** Where to look in each app's still for the one thing that says what it is, for a picture 44 points square: across, down, and how
- *  wide the still is then drawn. */
-const SPOT: Partial<Record<string, readonly [number, number, number]>> = { budget: [0.196, 0.2555, 184], workouts: [0.093, 0.236, 400], calories: [0.785, 0.37, 162], flashcards: [0.13, 0.641, 400], focus: [0.501, 0.38, 84], meals: [0.135, 0.216, 230] };
-export const spot = (kind: string): Record<string, string> => {
-  const [x, y, w] = SPOT[kind] || [];
-  return w ? { '--x': String(x), '--y': String(y), '--w': w + 'px' } : {};
-};

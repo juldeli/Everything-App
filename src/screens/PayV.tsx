@@ -737,9 +737,7 @@ export function Still({ w, steps = ['plans'], year, tool, head = PLANS }: { w: s
 /** The drawn phone with nothing running in it. */
 const BarePhone = () => (
   <span className="h-peek" data-phone aria-hidden="true">
-    <span className="h-peek-screen">
-      <span className="h-peek-island" />
-    </span>
+    <span className="h-peek-screen" />
   </span>
 );
 

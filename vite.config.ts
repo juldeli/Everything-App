@@ -32,9 +32,9 @@ const native = process.env.VITE_NATIVE === '1';
 // draw. In the iPhone app the other way is left out, so it is written into every build in full, never left to be worked out.
 const design = process.env.VITE_DESIGN === 'plan' ? 'plan' : 'code';
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
- *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films of
- *  the three first screens on trial (src/lib/first.ts), until one of them is chosen. */
-const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'loops'];
+ *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films and
+ *  pictures of the first screens on trial (src/lib/first.ts), until one of them is chosen. */
+const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'loops', 'land'];
 
 const iphoneApp = (): Plugin => {
   let out = '';

@@ -1,6 +1,6 @@
-// What the three first screens say and suggest (orders F, 22 December 2026). Only fetched when one of them opens.
+// What the question says and suggests (orders F, 22 December 2026). Only fetched when one of them opens.
 //
-// Version a asks one question, "What do you want help with?", and turns the answer into three apps. Two kinds of people
+// It asks one question, "What do you want help with?", and turns the answer into three apps. Two kinds of people
 // answer it:
 //   app   they name an app ("a calorie tracker", or one somebody else makes): the three are that app, fitted three ways.
 //   life  they name a problem, or just describe their days ("I'm always late and I forget everything"): the three are
@@ -22,19 +22,14 @@ export const SAID_MAX = 700; // one box of words; the build takes 1,200 letters 
 const NAME_MAX = 26;
 const LINE_MAX = 76;
 
-// ---------- The films at the top ----------
+// ---------- What somebody might say ----------
 
 export type Film = {
   kind: ModelId;
-  /** What is said in the film: also the example in the empty box while it plays. */
+  /** What is said in the film: also an example in the empty box. */
   says: string;
   /** Its light on the page. */
   glow: string;
-  /** Version b: the end of "I want an app that…". */
-  ending: string;
-  /** Version c: the word under its picture, and what a tap puts in the box. Only the first four have one. */
-  label?: string;
-  start?: string;
 };
 // Written by hand (orders F: specific, each a different job). They are the top ten's (top-ten.ts, the best guess until the
 // ranker exists), without the ones a stranger is never met with (habits, periods, meditation) and without the to-do list,
@@ -42,22 +37,17 @@ export type Film = {
 // calorie app that reads a photo is what one well-known app is, and the first thing seen here should not look like a copy
 // of it. The last is the surprise.
 export const FILMS: readonly Film[] = [
-  { kind: 'budget', says: 'My money is gone by the 20th', glow: '#8fa0ec', ending: 'shows me where my money goes', label: 'Money', start: 'A budget that shows what I have left to spend' },
-  { kind: 'workouts', says: 'I never know what to lift at the gym', glow: '#89a5d2', ending: 'tells me what to lift at the gym', label: 'Gym', start: 'A gym log that knows what I lifted last time' },
-  { kind: 'calories', says: 'I want to lose 5 kg but I hate weighing food', glow: '#7dde97', ending: 'counts calories from a photo', label: 'Calories', start: 'A calorie counter that reads a photo of my plate' },
-  { kind: 'flashcards', says: 'I keep forgetting my Spanish verbs', glow: '#7d8cf0', ending: 'drills me on my Spanish verbs', label: 'Study', start: 'Flashcards that test me on my Spanish' },
-  { kind: 'meals', says: 'What’s for dinner, every single night', glow: '#b7d289', ending: 'plans dinners and the food shop' },
-  { kind: 'focus', says: 'I can’t stay off my phone when I revise', glow: '#8fcfa9', ending: 'grows a plant while I stay off my phone' },
+  { kind: 'budget', says: 'My money is gone by the 20th', glow: '#8fa0ec' },
+  { kind: 'workouts', says: 'I never know what to lift at the gym', glow: '#89a5d2' },
+  { kind: 'calories', says: 'I want to lose 5 kg but I hate weighing food', glow: '#7dde97' },
+  { kind: 'flashcards', says: 'I keep forgetting my Spanish verbs', glow: '#7d8cf0' },
+  { kind: 'meals', says: 'What’s for dinner, every single night', glow: '#b7d289' },
+  { kind: 'focus', says: 'I can’t stay off my phone when I revise', glow: '#8fcfa9' },
 ];
 
-// The same for somebody under 18 (22 December 2026): nothing about calories or losing weight, which are kept from them (KEPT,
-// below). The plant moves up into that place, with a start of its own for version c. Version b's sixth ending is revision,
-// which has no film: no film says it, so it never stands in the empty box.
-const [MONEY, GYM, , STUDY, DINNERS, PLANT] = FILMS;
-const YOUNG: readonly Film[] = [MONEY, GYM, { ...PLANT, label: 'Focus', start: 'A focus timer that grows a plant' }, STUDY, DINNERS];
+// The same for somebody under 18 (22 December 2026): nothing about calories or losing weight, which are kept from them (KEPT, below).
+const YOUNG: readonly Film[] = FILMS.filter((f) => f.kind !== 'calories');
 export const filmsFor = (teen: boolean): readonly Film[] => (teen ? YOUNG : FILMS);
-/** Version b's six ways to end the sentence. */
-export const endsFor = (teen: boolean): readonly { kind: ModelId; ending: string }[] => (teen ? [...YOUNG, { kind: 'revision', ending: 'plans what I revise each day' }] : FILMS);
 
 /** What a link from a video may name, and the words that video opened with.
  *  PLACEHOLDERS: written by hand on 22 December 2026, before the videos' own words were to hand. Swap in each video's

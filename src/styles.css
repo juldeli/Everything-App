@@ -1217,9 +1217,6 @@ html[data-dark='1'] .app[data-jn] .jn-opt.on::after { background-image: url("dat
 /* Behind a floating sheet in the dark, the app is dimmed more, so a light app does not glare round its edge. */
 html[data-dark='1'] .app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.56); }
 
-/* The library's peek (0.33): the app starts 54 points down, under a drawn island, as on an iPhone, so the phone's
-   rounded top corner never cuts into the app's title. */
-.h-peek-island { position: absolute; z-index: 1; left: 50%; top: 0; margin-top: 3.4%; width: 30%; aspect-ratio: 3.3; transform: translateX(-50%); border-radius: 999px; background: #000; }
 
 /* You (0.33): an iPhone Settings page in Everything's own look. Its name and icon at the top, then grouped rows,
    each with a line icon in the text colour, the value or switch on the right, one red row alone at the end. */

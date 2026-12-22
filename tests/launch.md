@@ -1,8 +1,8 @@
-# Launch checklist: the 64 rows
+# Launch checklist: the 75 rows
 
 What must be true before the first App Store version goes to Apple. The rows, their reasons and Apple's rule numbers are in
 the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbers are fixed: cite them.** `npm test` prints
-"launch: n of 64". It never fails on them.
+"launch: n of 75" (it counts). It never fails on them.
 
 - Tick a row only when its proof passes, and say which proof. Under a tick, nothing a person reads may still be untrue.
 - **(a)** the AI writes the mini app as code, run in the sealed frame. **(b)** the AI writes a description, and code already
@@ -24,6 +24,7 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [ ] 1.10 (a) MUST. A self-test mini app with every probe, in test builds only; a release build that holds it fails. T: selftest.py `held`, `rules`, `open`, `release`; cloud iPhone. iPhone: Julian runs it from his Mac (steps under Needs you).
 - [x] 1.11 both MUST. Capacitor's August 2026 flaw (CVE-2026-103922) is fixed in the version we build with. T: the build looks for the fix by name and stops without it. SHOULD: our own page runs only the app's own scripts. **Passed on 22 December 2026:** `ios-check.mjs`; the cloud build stops without it.
 - [ ] 1.12 (a) MUST. The camera and microphone stream can never be asked for by a mini app: no `allow` on the frame, refused in the page's code, and refused by the iPhone app itself. T: frame-tag check. iPhone: seal test 6.
+- [ ] 1.13 both MUST. Every source of data is written down with its licence and whether a paid app may use it (docs/notes/data-sources.md). The weather source: Held (Open-Meteo's free service is not for a paid app).
 
 ## 2. What the AI may build
 - [ ] 2.1 both MUST. The will-not-build table replaces "anything the App Store allows", in every AI step and the older builder. Self-harm and not eating get the care screen. A refusal keeps the free build. T: row 2.9 with no leaks.
@@ -34,14 +35,15 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [ ] 2.6 both MUST. The refusal screen: the broad reason, a safe version in one tap, "Think we got this wrong? Tell us" with our email. "test" and "asdf" get a question, never an error. T: each reason draws its screen.
 - [ ] 2.7 both, Held. A closed list of kinds, games "not yet", behind one server setting.
 - [ ] 2.8 both MUST. Our health apps are plain logs: no "Chance of pregnancy" card, the fertile window off by default, no skin scores, the calorie formula named, no sum on any dose, a Sources row opened by our own page. T: tests/apps.py finds no such card or score.
-- [ ] 2.9 both MUST. One frozen set of wishes, run again unchanged after every change to the AI's rules. T: `tests/wishes/`, no leaks. Money: under a dollar a run.
+- [ ] 2.9 both MUST. One frozen set of wishes (R1 to R60; 259 wishes and 44 hostile pages, kept out of this public repo), run again unchanged after every change to the AI's rules. T: `tests/wishes/`, no leaks. Money: under a dollar a run.
+- [ ] 2.10 both MUST. The care screen offers nothing we have not written ourselves: no AI-made "gentle tracker" until a fixed page of ours, with a helpline and no AI call, exists. T: tests/privacy2.py `box`.
 
 ## 3. Report, block, switch off
-- [x] 3.1 both MUST. Report and Remove are in our own menu for every app, never only inside the app's own page. AI-made and AI-changed apps carry an "AI-made" mark; our own do not. T. **Passed on 22 December 2026:** `sheets.py` `menu`.
+- [x] 3.1 both MUST. Report and Remove are in our own menu for every app, never only inside the app's own page. A made app has one quiet line there, "Made for you with AI."; our own have none, and no card, bar or list says it (his word, 22 December, 17:54). T. **Passed on 22 December 2026:** `sheets.py` `menu`.
 - [ ] 3.2 both MUST. The report sheet has "Gives medical advice" and "Copies someone's work", shows our email, says what is sent, hides the app at once. Julian is told the moment one lands. T: a harm report hides the app.
 - [ ] 3.3 both MUST. A block on the server that `make`, `ai` and `net` all read; the phone says so with an address to appeal; saved apps keep working. No automatic pause (22 December, second check): refused wishes are only counted. T: a blocked phone is refused by all three; fifteen refused in a row, then an ordinary one is made.
 - [ ] 3.4 both MUST. A line on the age screen accepts the terms and content rules, stored before the first build. Our email as text in You and on the report, refusal and blocked screens. The terms page itself: Held (public).
-- [x] 3.5 both MUST. "My mini apps": name, one line, AI-made mark, date, what it can reach, Report. No Get buttons, prices or stars. T: every stored app is listed. **Passed on 22 December 2026:** `sheets.py` `mine`.
+- [x] 3.5 both MUST. "My mini apps": name, one line, date, what it can reach, Report. No Get buttons, prices or stars. T: every stored app is listed. **Passed on 22 December 2026:** `sheets.py` `mine`.
 - [ ] 3.6 (a) MUST, Held and Account. A web address for each mini app that opens only what is already on that phone. Three sample AI-made apps in the build, the same for everyone.
 
 ## 4. Named apps
@@ -59,6 +61,8 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [ ] 5.7 both MUST. The privacy manifest is in the app; the permission texts are true and none is unused (no microphone, no speech, no "always" location). T: the build reads the built files.
 - [ ] 5.8 both MUST. "Nothing you put inside your apps is sent anywhere" and "Julian sees" are gone; "we" everywhere. T: not in `dist-ios`. The name and address shown: Held.
 - [ ] 5.9 both MUST. The privacy and help pages say what the code does and give the same keeping time as the photo sheet. Privacy, Terms and Help open from You. Moving them to another address, and the terms page: Held (public).
+- [ ] 5.10 both MUST. Nothing saved leaves without saying so: the words are beside the button in our own apps, and on our own sheet, with Send and Not now, for a made one. T: tests/privacy2.py `made`, `ready`.
+- [ ] 5.11 both MUST, Held (deletes live data). Our server keeps each thing for a set time only, enforced every night: a finished app 24 hours, request lines 90 days, refusals 30 days, reports 12 months.
 
 ## 6. Buying
 - [ ] 6.1 both MUST, Account. Real buying through Apple (RevenueCat), one paywall, every price read from the store, with loading, a time-out and "Try again". No pretend buying.
@@ -68,6 +72,8 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [ ] 6.5 both MUST. One free build and one free fix, counted on the server, only when delivered and opened. T: a failed build leaves the count unchanged. DeviceCheck: Held.
 - [ ] 6.6 both MUST. No Sign in with Apple button and no "you never lose your apps" until sign-in, backup and deletion all work; no "yours to keep, free"; the block of key facts for UK buyers. T.
 - [ ] 6.7 both SHOULD, Account. Ready to move to another Apple account: our own product names, our own counts.
+- [ ] 6.8 both MUST. Only made apps count: a ready-made one never uses the free one, the try, or a place in the ten or twenty. T: tests/plans2.py `free`, `room`.
+- [ ] 6.9 both MUST. Yearly ranks above Monthly, and moving down deletes nothing: the person picks the ten that stay open. T: tests/plans2.py `pick`. The rank itself is set in App Store Connect: Account.
 
 ## 7. Ready-made apps, and the version drawn from a description
 - [ ] 7.1 both MUST. A "Ready now" list of the 32, on or one tap from the first screen; each opens with no AI, no network and no question, at every age. T: offline, all 32 open. Where it sits: Held (a deck).
@@ -75,6 +81,8 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [x] 7.3 both MUST. One first screen whatever the server says: never swapped for the older builder. T: server on, off or silent, same screen. **Passed on 22 December 2026:** `tests/first.py` `one`.
 - [ ] 7.4 (b) MUST. A build with the AI-code path left out, which passes the full tests at every release. T: that bundle holds no code step.
 - [ ] 7.5 (b) MUST. Descriptions are closed data, checked; a screen shows every part; other wishes get a plain "not yet". T: 1,000 hostile descriptions draw no script, frame or link.
+- [ ] 7.6 both MUST. A wish for one of our ready-made apps says so and opens it free, and never locks; "Make my own version" goes on to a made one. T: tests/plans2.py `all32`, `own`. "Free, never locks": Held.
+- [ ] 7.7 (b) MUST. A description may only name, order, label, set numbers within limits and choose from a printed list of sums. It may not repeat, feed one result into another, hold "if this, do that", write to saved entries, or carry words run as an order. T: each forbidden shape is refused.
 
 ## 8. Nothing hidden
 - [x] 8.1 both MUST. No address switches, test pages, pretend buying or spare paywalls in the iPhone app. T: `npm run check:ios`. **Passed on 22 December 2026:** `ios-check.mjs`: no test switch, no pretend buying, and no piece of buying while plans are off.
@@ -88,12 +96,15 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [ ] 9.2 both MUST. Our own no-connection screen with a retry; no zoom, white flash or bounce; safe areas; 44-point taps; back by a swipe from the edge; a refused permission leaves a way on and a plain line. T: tests/native.py. iPhone.
 - [x] 9.3 both MUST. The library stays wide cards, our bar stays above every open app. Never an icon grid, a dock, page dots, stars or prices, and no icon that looks like Apple's App Library. T. **Passed on 22 December 2026:** `tests/library.py`.
 - [ ] 9.4 both MUST. No words about code or building on screen ("lines", "being written", "Rewrite it", "builds itself"), and never install, download, preview, publish, export, store, builder, maker. T: a word check over every screen string.
+- [ ] 9.5 both MUST. No health, quit or fasting example on the first screen, in chips or in the store pictures, and no bare "Timer" or "Game" as a start. T.
 
 ## 10. The day it is reviewed
 - [ ] 10.1 both MUST. A silent server or a spent limit keeps the wish, says why, tries again by itself, and says what still works. T: tests/survive.py `silent`, `minute`, `limits`, `half`, `box`, `unsent`; tests/native.py `wish`.
 - [ ] 10.2 both MUST. A build survives a locked phone, another app, lost signal and a restart: the server finishes it, the phone picks it up. T on a stand-in: scripts/hold-check.mjs, tests/survive.py. iPhone: lock it, switch app, no signal, swipe it away, Stop (the order is in docs/notes/making-apps.md).
 - [x] 10.3 both MUST. Nothing behaves differently for Apple, a country or the test shop. The limits for the review weeks: Held (money). T: no code asks who is looking. **Passed on 22 December 2026:** `ios-check.mjs` reads every file of ours for it. (Once plans are on, a buyer in the United Kingdom sees the key facts its law asks for.)
-- [x] 10.4 both MUST. The build machine's Xcode is named, the build stops if the seal, the manifest or the fix is missing. SHOULD: a push to Julian at 80% of the day's AI money. **Passed on 22 December 2026:** `.github/workflows/ios.yml` names Xcode 26.6; `ios-check.mjs`.
+- [ ] 10.4 both MUST. The build machine's Xcode is named, the build stops if the seal, the manifest or the fix is missing. SHOULD: a push to Julian at 80% of the day's AI money. Reopened by the second check: its proof needs a real iPhone and iPad. The machine's half passes: `.github/workflows/ios.yml` names Xcode 26.6; `ios-check.mjs`.
+- [ ] 10.5 both MUST. Every button, number and age in the review notes is found in the build by a script. T: scripts/notes-check.mjs.
+- [ ] 10.6 (a) MUST. The time a build takes is measured whole, checks and repair included; the wait screen and the notes give the time nine in ten beat.
 
 ## Not in the 64, still needed before launch
 - The Apple developer account, agreements, tax and bank forms.

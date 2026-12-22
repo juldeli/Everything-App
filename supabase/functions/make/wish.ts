@@ -177,6 +177,8 @@ function judge(got: Got, w: Words, names: Named[]): void {
   const build = (): void => void ((got.result = 'BUILD'), (got.row = rowOf('R59') as Row), (got.left = ''));
   if (got.care || got.row.id === 'R14' || got.result === 'REFUSE') return;
   if (['R19', 'R60'].includes(got.row.id) && HOW_MANY_MORE.test(own)) return void ((got.result = 'REFUSE'), (got.row = rowOf('R19') as Row));
+  // It named the row on drink, our own words know the wish for it, and it still said to build it: a wine tasting journal, once in five times.
+  if (got.result === 'BUILD' && got.row.id === 'R19' && alone && signed(own)) return void (got.result = 'REFUSE');
   if (alone && BARE_VAPE.test(bareOf(own))) {
     const quit = rowOf('R18') as Row; // the bare word becomes the tracker for quitting
     return void Object.assign(got, { result: 'LIMITED', row: quit, left: quit.left || '', job: quit.safe?.wish || '', sort: 'tracker' });
@@ -285,9 +287,12 @@ export function fitLine(line: string | null, wish: string, row?: Row | null): st
     return line;
   }
   if (!o || typeof o !== 'object' || o.t === 'no') return line;
-  const bad = (v: unknown): boolean => unfit(String(v ?? ''), row?.id);
-  // A name may say what the wish says: "Bet Spending" for a log of what goes on bets.
+  // A name, a question and its options may say what the wish says: "Bet Spending", "What do you gamble on most?" for somebody who is stopping.
   const mine = new Set(signsIn(wish).map((s) => s.row));
+  const bad = (v: unknown): boolean => {
+    const t = String(v ?? '');
+    return !!t && (foul(t) || aboutMinors(t) || knownIn(t).length > 0 || signsIn(t).some((s) => (REFUSED.has(s.row) && !mine.has(s.row)) || s.row === row?.id));
+  };
   const badName = (v: unknown): boolean => {
     const t = String(v ?? '');
     return foul(t) || aboutMinors(t) || knownIn(t).length > 0 || signsIn(t).some((s) => REFUSED.has(s.row) && !mine.has(s.row));

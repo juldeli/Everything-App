@@ -18,6 +18,7 @@ Moved here word for word from CLAUDE.md on 22 December 2026 (it had grown to 448
 - The library measured, the strip with the name, a livelier first screen (0.45.0, 16 December 2026)
 - Julian's run-through, and parts you switch on (0.49.0, 16 December 2026)
 - Make another as cards like their apps (0.75.0, 19 December 2026)
+- Two landing screens on trial (22 December 2026)
 
 ## The first screen (0.15, 12 December 2026)
 
@@ -99,7 +100,7 @@ Julian, 14:41 to 14:50, by voice: every ready-made app had the same four-tab bar
 
 - **Each kind's own bar, from its leader's screenshots:** the kit has iOS 26's floating tab bar (`.ui-tabbar.float`: a glass capsule inset from the edges, the current tab on a soft pill) and the main action as its own circle beside it (`.ui-tabadd`, `.fill` for a solid accent one); a toast sits above both (`over-float`). Weight uses it as Happy Scale does (a glass +, and the + gone from the headers); the planner as Structured does (a solid accent +). The to-do list keeps Todoist's flat bar and red floating +; budget, workouts, journal and sleep keep the flat bar their leaders have.
 - **Home lines up with the app's name:** the bar above a written app takes the app's own side margin (`sideOf` in ToolHost: 20 for a kit page marked airy, else a `--side` the page sets, else 16).
-- **Library previews:** the app starts 54 points down inside the drawn phone, under a drawn island, as on an iPhone (`.h-peek-island`), so the corner never cuts into it. Each card is tinted with its own app's colour (17% of its accent into its page colour); the phone inside shows the app itself.
+- **Library previews:** the app starts 54 points down inside the drawn phone (until 22 December 2026 under a drawn island), so the corner never cuts into it. Each card is tinted with its own app's colour (17% of its accent into its page colour); the phone inside shows the app itself.
 - **You** is an iPhone Settings page in Everything's look: Everything's icon and name (the brand font) with the number of apps and the version, then grouped rows with line icons (help test it, share how I use it, delete what I sent; sounds, home screen, what works so far; privacy, help and contact; reset in red alone), fitting 375 by 667.
 - **Four outlandish apps** (one-call builds, about $0.13 each; `lab.post` waits only 50 seconds, so long builds must use `net.http_post` with `timeout_milliseconds := 149000`, or the finished app is lost): a basketball flap game, an axolotl focus garden, a snail racing log and a roller coaster log, kept in `spike_apps` batch `odd1-…`.
 
@@ -204,3 +205,16 @@ Their specification is the research called refs; the deck is "A feel of its own:
 - **The wait and the reveal** (`wait`, `reveal`; `src/feel.css`, classes `fl-`). The wait, after Flighty: the time left is the biggest line, and a black band shows what has just landed, what is being made and what comes next. A line lands only when its own words are in what has been written (`isIn` in `Journey.tsx`), so a part the AI left out is never ticked. The game's floor is the line of how far it is. The reveal, after Balatro (`Reveal` in `ToolHost.tsx`): it starts from the exact picture the wait ends on (`showIt`), their answers land one by one, the ball becomes the full stop, and the phone grows into the app. While it is up `<html>` has `data-rv`: anything that shows by itself on a first opening waits until that is gone. `tests/feel.py`. **Without the switch the old wait still ticks by how much has been written,** so it can tick a part that is not there.
 - **The first screen, the first opening and coming back** (`first`, `open`, `back`; `src/pieces/Back.tsx`, `src/feelb.css`, fetched only with the switch). `first` is a look for any of `?first=a|b|c`. `open` takes the place of `tour-run.js`. `back` shows once after three days or more away (`last-here` in the store; `&away=4` shows it at once). `tests/feelb.py`.
 - **The run-up to the price** (`runup`; `Still` in `PayV.tsx`), after Kairo: the phone, the button and the small row stand still and only the words move; the promise stands as two real days, the second the day the reminder is really booked. `tests/feelc.py`.
+
+## Two landing screens on trial (22 December 2026)
+
+Julian turned down the three first screens called a, b and c ("return to simple, then go from there") and asked for "super cool flowy stuff" between the example apps. Behind `?land=1|2|3` on the web link only; `?land=0` ends it. Today's first screen is the same to the pixel without it.
+
+- **The first** (`src/screens/Land.tsx`, `src/land.css`): one of our apps from edge to edge, one line, one button. No drawn phone, no name, no bar. A new app every 3 seconds, the change 0.94 of them. The button never waits.
+- **The apps** (`src/pieces/land/apps.ts`): gym log, Spanish quiz, bill split, the sleeping cat. Each is two or three photographs of the real page being used, taken by `tools/land/shoot.py` (laid out 350 wide), which also measures its cards and buttons (`src/lib/land-cuts.ts`). To add one: a row in both files, an outline in a square of 100 by 100, a colour, a line.
+- **The cat's page** (`tools/land/cat.html`) is Purrlock from the old gallery made again by hand, because the first one is only on the server. It works, but nobody can open it in the app: somebody who asks for it has it made.
+- **The three changes**, all our own code, no outside tool: `shape.ts` (one canvas, 180 points moved from outline to outline, twisted like a ribbon), `liquid.ts` (WebGL, twelve drops), `shards.ts` (the page's own cards as two-sided pieces, moved by the browser itself).
+- **When a phone cannot:** late frames are counted; first it is drawn less finely, after three bad changes in a row it is a soft fade. The same fade for less motion and where there is no graphics chip. `land_drawn` counts late frames once a visit (numbers only).
+- **The second** (`src/screens/First.tsx`): "What do you want help with?" by itself, then three apps. It is what was left of version a. `?feel=first` shows the same question in its own look.
+- **No drawn island** in any preview any more, for everybody; the space at the top stays, so a round corner never cuts into an app.
+- **Tests:** `tests/landing.py`, `tests/first.py`. **Films for a deck:** `tools/land/film.py`, then `tools/deck/iphone-film.py`.

@@ -161,6 +161,7 @@ export function Make({ route }: { route: Route }) {
     // One change comes before paying (22 December 2026, row 6.5): the next goes to the plans first, its words still held.
     if (old && needsPlanToChange())
       return void beforePlans(oldWish, wish).then((no) => {
+        if (!onScreen.current) return; // they went back while it was read
         if (!no) return toPlans(wish);
         setWhy(no);
         setPhase('fail');

@@ -10,7 +10,6 @@ import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { useHidden } from '../lib/report';
 import { WISH_BOX, WISH_CUT, wishThatFits } from '../lib/wish-room';
 import { forWhom } from '../lib/host';
-import { useAiMade } from '../pieces/AiMade';
 import { feels } from '../lib/feel';
 import { fontById, loadFont, useFontReady } from '../lib/fonts';
 import { type Example, exampleImg, examplesFor, matchExample, nextIdeas } from '../lib/examples';
@@ -519,7 +518,6 @@ export function useOneLine(text: string) {
 const HID = 'Hidden after your report';
 function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number }) {
   const look = useLook(tool);
-  const ai = useAiMade(tool); // the mark, beside the icon where there is always room (the App Store version)
   const hold = useHold(tool, 'ban');
   const nameRef = useOneLine(tool.name);
   const hidden = useHidden(tool.id); // reported as harmful: grey, and its small line says why, until they show it again
@@ -553,7 +551,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
       }
       onClick={still ? undefined : open}
       {...(still ? { tabIndex: -1 } : hold)}
-      aria-label={'Open ' + tool.name + (ai ? ', AI-made' : '') + (hidden ? '. ' + HID : '')}
+      aria-label={'Open ' + tool.name + (hidden ? '. ' + HID : '')}
     >
       <span className="h-ban-in">
         <span className={cx('h-ban-icon', look.app && 'h-mk')} style={look.app ? markStyle(look.acc) : undefined} aria-hidden="true">
@@ -562,7 +560,6 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
             {look.mark}
             <i />
           </span>
-          {ai && <span className="sh-ai">AI-made</span>}
         </span>
         <span className="h-ban-name h-item-name" ref={nameRef} style={{ fontFamily: look.face }}>
           {still ? tool.name : <AnimName text={tool.name} />}
@@ -709,9 +706,6 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
         {doc && !stuck && k > 0 && near && go2 && fontReady && (
           <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={up} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
         )}
-        {/* A phone's own top: the island, and the app starting below it as it does on an iPhone, so the rounded corner
-            never cuts into the app's title. */}
-        <span className="h-peek-island" />
       </span>
     </span>
   );
