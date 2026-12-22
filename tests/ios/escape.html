@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- The native half of the escape tests (22 December 2026; the rest are in tests/escape.py). The cloud build puts this page in
+     place of our own inside a copy of the iPhone app, on a simulated iPhone only, and opens it twice: with Bridge.swift's locks
+     off, when the frame below must get out (or this test proves nothing), and with them on, when it must not.
+     The frame is sealed the way a mini app's is, but without the page rules and the lock script, so only the native locks are
+     tried. It asks the phone to write a file, and then sends itself to a website. -->
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Escape test</title></head>
+<body style="font:17px/1.4 -apple-system;margin:0;padding:90px 24px;background:#fff;color:#111">
+<h1 id="out">Testing</h1>
+<pre id="log" style="white-space:pre-wrap;font-size:14px"></pre>
+<script>
+const say = (t) => (document.getElementById('log').textContent += t + '\n');
+const call = (plugin, method, options) => window.Capacitor.nativePromise(plugin, method, options);
+const at = (path) => ({ path, directory: 'DOCUMENTS' });
+const there = (path) => call('Filesystem', 'stat', at(path)).then(() => true, () => false);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const frame = `<!doctype html><p>A mini app</p><script>
+  setInterval(() => parent.postMessage({ beat: 1 }, '*'), 200);
+  const B = window.webkit && webkit.messageHandlers && webkit.messageHandlers.bridge;
+  parent.postMessage({ say: B ? 'the frame can see the bridge' : 'the frame cannot see the bridge' }, '*');
+  try { B.postMessage({ type: 'message', callbackId: '9001', pluginId: 'Filesystem', methodName: 'writeFile', options: { path: 'escaped.txt', data: 'x', directory: 'DOCUMENTS', encoding: 'utf8' } }); } catch (e) { parent.postMessage({ say: 'asking threw: ' + e.message }, '*'); }
+  setTimeout(() => { location.href = 'https://example.com/?escaped'; }, 2000);
+<\/script>`;
+(async () => {
+  const r = { ours: false, wrote: false, left: false, beats: 0, err: '' };
+  let last = 0;
+  addEventListener('message', (e) => {
+    if (e.data && e.data.beat) (r.beats++, (last = Date.now()));
+    if (e.data && e.data.say) say(e.data.say);
+  });
+  try {
+    await call('Filesystem', 'deleteFile', at('escaped.txt')).catch(() => {});
+    // Our own page must still reach the phone, or everything the app keeps would be lost.
+    await call('Filesystem', 'writeFile', { ...at('ours.txt'), data: 'ok', encoding: 'utf8' });
+    r.ours = await there('ours.txt');
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts allow-forms');
+    f.srcdoc = frame;
+    document.body.append(f);
+    await wait(7000);
+    r.wrote = await there('escaped.txt');
+    r.left = !!last && Date.now() - last > 1500; // it stopped answering: it is showing something else
+  } catch (e) {
+    r.err = String((e && e.message) || e);
+  }
+  const verdict = !r.ours || !r.beats || r.err ? 'TEST BROKEN' : r.wrote || r.left ? 'GOT OUT' : 'HELD';
+  document.getElementById('out').textContent = verdict;
+  say(JSON.stringify({ ...r, verdict }));
+  await call('Filesystem', 'writeFile', { ...at('escape-result.json'), data: JSON.stringify({ ...r, verdict }), encoding: 'utf8' }).catch((e) => say(String(e && e.message)));
+})();
+</script>
+</body>
+</html>

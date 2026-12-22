@@ -54,13 +54,14 @@ export function saveTool(t: Tool): void {
   write('tools', all.some((x) => x.id === t.id) ? all.map((x) => (x.id === t.id ? t : x)) : [...all, t]);
 }
 
+// Everything kept beside an app the AI wrote: its page, the one before it, and every answer, colour, row brought in and
+// yes the person gave it. All of it goes when the app is removed (until 22 December the rows brought in, and more, stayed).
+const BESIDE = ['app', 'app-prev', 'app-setup', 'app-reveal', 'app-import', 'app-font', 'app-accent', 'app-tour', 'app-ideas-used', 'app-ideas-off', 'app-place', 'app-stuck', 'try-hint'];
+
 export function removeTool(id: string): void {
   write('tools', getTools().filter((t) => t.id !== id));
   remove('d:' + id);
-  remove('app:' + id); // an AI-written app keeps its document, and the one before it, beside the tool
-  remove('app-prev:' + id);
-  remove('app-setup:' + id);
-  remove('app-reveal:' + id);
+  for (const k of BESIDE) remove(k + ':' + id);
 }
 
 /** A tool's own data, with a setter that takes the next value or an updater. */

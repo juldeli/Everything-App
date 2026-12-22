@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { boot } from './lib/store';
+import { bootGuard } from './lib/guard';
 import { cleanTools } from './lib/tools';
 import { bootAi } from './lib/ai';
 import { LOOK, NATIVE, PREVIEW, PUBLIC_CODE } from './config';
@@ -42,6 +43,8 @@ async function start(): Promise<void> {
   setUpInstall();
   startAtHome();
   await boot();
+  // An app that stopped everything last time (lib/guard.ts): start at home, so it does not open itself again.
+  if (bootGuard()) history.replaceState(null, '', location.pathname + location.search);
   if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
   if (NATIVE && !getSettings().invite) patchSettings({ invite: PUBLIC_CODE });

@@ -149,7 +149,7 @@ if(document.readyState==='complete')go();else addEventListener('load',go);
 export function walkDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
   // In an automated browser the kit stands still for the checks (html.ui-still); here the movement is what is measured.
   const moving = `<script>try{Object.defineProperty(navigator,'webdriver',{get:function(){return false}})}catch(e){}document.documentElement.classList.add('in-strip')</` + `script>`;
-  const doc = peekDoc(html, {}, setup, brought, font, accent, { moving: true }).replace(/<head[^>]*>/i, (h) => h + moving + STRIP);
+  const doc = peekDoc(html, {}, setup, brought, font, accent, { moving: true, head: moving + STRIP });
   return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK.replace('/*FUSSY*/', () => FUSSY_JS + '\n' + LAWS_JS) + '</body>');
 }
 

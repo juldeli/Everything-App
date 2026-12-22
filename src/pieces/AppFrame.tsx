@@ -18,8 +18,11 @@ import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
 import { PhotoSheet } from './PhotoSheet';
 import { AdultSheet } from './AdultSheet';
+import { PlaceSheet } from './PlaceSheet';
 import { toast } from '../ui/kit';
 import { watchRun } from '../lib/native';
+import { askEach } from '../lib/ask';
+import { isStuck, started, starting, stuckKey } from '../lib/guard';
 
 type Kv = Record<string, unknown>;
 const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than a personal tool needs
@@ -29,6 +32,12 @@ const PER_MIN = { web: 40, ai: 10 };
 // First-time tips (lib/tour.ts). The test walk taps through apps without them, unless its address asks for them.
 const toursOn = () => !(typeof navigator !== 'undefined' && navigator.webdriver) || /[?&]tours=1(&|#|$)/.test(location.search + '&');
 const LIMIT_SAID = { done: false };
+// How much one app may say in a second (tests/escape.py: twenty thousand messages). A real app sends a handful, or a few
+// hundred as it saves a lot at once; past this they are dropped, so a runaway app cannot bury the phone.
+const PER_SEC = { all: 1500, drawn: 40 };
+// A sheet of ours that an app opened (a photo, an import, an age, where you are): once the person has closed it, the app
+// cannot put it straight back, and after five in a minute it stays shut for the rest of that minute.
+const NAG = { rest: 700, most: 5 };
 
 export type AppLook = { bg: string; s: boolean; n: boolean };
 export type HostInset = { top: number; cap: number };
@@ -72,6 +81,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const born = useRef(Date.now());
   const tried = useRef<Set<string>>(new Set()); // versions already sent for repair once: never twice, or a stubborn fault would cost money in a loop
   const [mending, setMending] = useState(false);
+  const lastCall = useRef(0);
   // An import the app asked for: the sheet is open until the person brings rows in or closes it.
   const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
   // A photo the app asked for: the sheet is open until the person takes or chooses one, or closes it.
@@ -81,6 +91,25 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // Photos taken for this app, kept here (never in the app) until it asks for one to be read. A few, for a short while.
   const photos = useRef(new Map<string, { full: string; at: number }>());
   const used = useRef<{ web: number[]; ai: number[] }>({ web: [], ai: [] });
+  const shut = useRef<number[]>([]);
+  const closedIt = () => void shut.current.push(Date.now());
+  const mayOpen = (): boolean => {
+    const t = Date.now();
+    shut.current = shut.current.filter((x) => t - x < 60000);
+    return shut.current.length < NAG.most && t - (shut.current[shut.current.length - 1] || 0) > NAG.rest;
+  };
+  const said = useRef({ t: 0, all: 0, drawn: 0 });
+  const tooMuch = (op: unknown): boolean => {
+    const t = Date.now();
+    const m = said.current;
+    if (t - m.t > 1000) (m.t = t), (m.all = 0), (m.drawn = 0);
+    m.all++;
+    if (op === 'look' || op === 'menu') m.drawn++;
+    return m.all > PER_SEC.all || ((op === 'look' || op === 'menu') && m.drawn > PER_SEC.drawn);
+  };
+  // Whether this app may know where the phone is (lib/ask.ts): the sheet is open until the person answers.
+  const [place, setPlace] = useState(false);
+  const locate = useRef<() => void>(() => undefined);
   const reply = (id: number, v: unknown) => frame.current?.contentWindow?.postMessage({ __host: 1, id, v }, '*');
   useEffect(() => {
     if (cmd) cmd.current = (op, v) => frame.current?.contentWindow?.postMessage({ __host: 1, op, v }, '*');
@@ -125,7 +154,19 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
 
   useEffect(() => {
     born.current = Date.now();
-  }, [html]);
+    if (!html) return;
+    // Noted while it starts (lib/guard.ts): crossed out below once it is up, or when it is closed.
+    starting(tool.id);
+    return () => started(tool.id);
+  }, [html, tool.id]);
+  const up = () => {
+    sendInset();
+    setLoaded(true);
+    window.setTimeout(() => {
+      started(tool.id);
+      if (isStuck(tool.id)) write(stuckKey(tool.id), false);
+    }, 1500);
+  };
   // What the person brought in while the app was being written, handed over until the app has saved anything of its
   // own (then it is the app's, and the copy here is dropped). Worked out once per version, so the frame never reloads.
   const brought = useMemo(() => (Object.keys(kv.current).length ? [] : appBrought(tool.id)), [html, tool.id]);
@@ -198,8 +239,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       const win = frame.current?.contentWindow;
       if (!win || e.source !== win) return;
       const d = e.data as { __host?: number; op?: string; id?: number; k?: string; v?: unknown; m?: string } | null;
-      if (!d || d.__host !== 1) return;
-      if (d.op === 'get' && typeof d.k === 'string') win.postMessage({ __host: 1, id: d.id, v: d.k in kv.current ? kv.current[d.k] : null }, '*');
+      if (!d || typeof d !== 'object' || d.__host !== 1 || tooMuch(d.op)) return;
+      if (d.op === 'get' && typeof d.k === 'string') win.postMessage({ __host: 1, id: d.id, v: Object.prototype.hasOwnProperty.call(kv.current, d.k) ? kv.current[d.k] : null }, '*');
+      else if (d.op === 'set' && d.k === '__proto__') win.postMessage({ __host: 1, id: d.id, v: false }, '*');
       else if (d.op === 'set' && typeof d.k === 'string') {
         const next = { ...kv.current, [d.k.slice(0, 80)]: d.v };
         let fits = false;
@@ -232,7 +274,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const spec = (d.v || {}) as { what?: unknown; from?: unknown; fields?: unknown };
         const fields = cleanFields(spec.fields);
         // One at a time, and only with fields to fill. Anything else is answered with nothing.
-        if (!fields.length) return win.postMessage({ __host: 1, id: d.id, v: null }, '*');
+        if (!fields.length || !mayOpen()) return win.postMessage({ __host: 1, id: d.id, v: null }, '*');
         setImp((was) => {
           if (was) {
             win.postMessage({ __host: 1, id: d.id, v: null }, '*');
@@ -246,6 +288,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         void outside(d.op, v).then((out) => win.postMessage({ __host: 1, id, v: out }, '*'));
       } else if (d.op === 'photo' && typeof d.id === 'number') {
         const id = d.id;
+        if (!mayOpen()) return win.postMessage({ __host: 1, id, v: null }, '*');
         note({ t: 'photo' });
         // One at a time: a second ask while the sheet is open is answered with nothing.
         setShot((was) => {
@@ -259,6 +302,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const id = d.id;
         const age = getSettings().age;
         if (age === 'adult' || age === 'teen' || age === 'u13') return win.postMessage({ __host: 1, id, v: age === 'adult' }, '*');
+        if (!mayOpen()) return win.postMessage({ __host: 1, id, v: null }, '*');
         note({ t: 'adult' });
         // One at a time: a second ask while the sheet is open is answered with nothing.
         setAsk18((was) => {
@@ -273,26 +317,42 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           stopWatch();
           return;
         }
-        if (watch.current !== null || nativeStop.current) return;
-        note({ t: 'loc' });
-        const fix = (v: unknown) => win.postMessage({ __host: 1, op: 'loc', v }, '*');
-        // In the iPhone app the run keeps being tracked with the screen locked (native.ts); elsewhere the browser's own
-        // location, while the page is open.
-        void watchRun(
-          (f) => fix(f),
-          (why) => fix({ error: why }),
-        ).then((stop) => {
-          if (stop) {
-            nativeStop.current = stop;
-            return;
-          }
-          if (!navigator.geolocation) return fix({ error: 'none' });
-          watch.current = navigator.geolocation.watchPosition(
-            (p) => fix({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, spd: p.coords.speed, t: p.timestamp }),
-            (err) => fix({ error: err.code === 1 ? 'denied' : 'unavailable' }),
-            { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
-          );
-        });
+        if (watch.current !== null || nativeStop.current || place) return;
+        const begin = () => {
+          note({ t: 'loc' });
+          const fix = (v: unknown) => win.postMessage({ __host: 1, op: 'loc', v }, '*');
+          // In the iPhone app the run keeps being tracked with the screen locked (native.ts); elsewhere the browser's own
+          // location, while the page is open.
+          void watchRun(
+            (f) => fix(f),
+            (why) => fix({ error: why }),
+          ).then((stop) => {
+            if (stop) {
+              nativeStop.current = stop;
+              return;
+            }
+            if (!navigator.geolocation) return fix({ error: 'none' });
+            watch.current = navigator.geolocation.watchPosition(
+              (p) => fix({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, spd: p.coords.speed, t: p.timestamp }),
+              (err) => fix({ error: err.code === 1 ? 'denied' : 'unavailable' }),
+              { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
+            );
+          });
+        };
+        if (!askEach() || read<boolean>('app-place:' + tool.id, false)) return begin();
+        if (!mayOpen()) return win.postMessage({ __host: 1, op: 'loc', v: { error: 'denied' } }, '*');
+        locate.current = begin;
+        setPlace(true);
+      } else if (d.op === 'call') {
+        // A phone number tapped in the app (the quit app's helplines): a sealed frame cannot dial, so we do, and the phone
+        // asks before it calls. Only on a tap, and only a number or an address.
+        const to = String(d.v || '');
+        const active = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+        if ((active && !active.isActive) || Date.now() - lastCall.current < 1500) return;
+        if (!/^(tel|sms):[+\d][\d\s().-]{1,20}$/i.test(to) && !/^mailto:[^\s@?&]+@[^\s@?&]+$/i.test(to)) return;
+        lastCall.current = Date.now();
+        track('app_call', { kind: to.split(':')[0].toLowerCase() });
+        window.location.href = to.replace(/[\s().-]/g, (c) => (/^mailto/i.test(to) ? c : ''));
       } else if (d.op === 'look') {
         const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
         const bg = typeof v.bg === 'string' && /^(rgba?\([\d.,\s%]+\)|#[0-9a-f]{3,8})$/i.test(v.bg) ? v.bg : '';
@@ -335,7 +395,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       window.removeEventListener('pagehide', flush);
       if (timer.current) flush();
     };
-  }, [tool.id, html, mending, wish]);
+  }, [tool.id, html, mending, wish, place]);
 
   if (!html)
     return (
@@ -345,10 +405,11 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     );
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={() => (sendInset(), setLoaded(true))} srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset)} />
+      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset)} />
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {
+          if (!r) closedIt();
           if (imp) reply(imp.id, r);
           setImp(null);
         }}
@@ -364,7 +425,10 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
               const pid = 'p' + now.toString(36) + Math.random().toString(36).slice(2, 8);
               photos.current.set(pid, { full: p.full, at: now });
               reply(shot.id, { id: pid, thumb: p.thumb, w: p.w, h: p.h });
-            } else reply(shot.id, null);
+            } else {
+              closedIt();
+              reply(shot.id, null);
+            }
           }
           setShot(null);
         }}
@@ -373,13 +437,29 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         open={!!ask18}
         onDone={(ok) => {
           if (ask18) {
-            if (ok !== null) {
+            if (ok === null) closedIt();
+            else {
               patchSettings({ age: ok ? 'adult' : 'teen' });
               track('age_set', { age: ok ? 'adult' : 'teen', from: 'app' });
             }
             reply(ask18.id, ok);
           }
           setAsk18(null);
+        }}
+      />
+      <PlaceSheet
+        open={place}
+        name={tool.name}
+        onDone={(ok) => {
+          setPlace(false);
+          track('app_place', { ok });
+          if (ok) {
+            write('app-place:' + tool.id, true);
+            locate.current();
+          } else {
+            closedIt();
+            frame.current?.contentWindow?.postMessage({ __host: 1, op: 'loc', v: { error: 'denied' } }, '*');
+          }
         }}
       />
       {mending && (

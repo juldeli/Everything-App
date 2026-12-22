@@ -5,6 +5,7 @@ import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
+import { myTurn, started, starting, stuckKey } from '../lib/guard';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
@@ -557,11 +558,36 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   const [near, setNear] = useState(false);
   const settled = useSettled();
   const [go2, setGo2] = useState(false);
+  // An app that stopped everything the last time it started is not started again by its picture (lib/guard.ts).
+  const stuck = useStore<boolean>(stuckKey(tool.id), false);
+  const look = useLook(tool);
+  const free = useRef<() => void>(() => undefined);
+  const id = tool.id;
   useEffect(() => {
-    if (!near || !settled || go2) return;
-    const id = window.setTimeout(() => setGo2(true), Math.min(n, 6) * 90);
-    return () => window.clearTimeout(id);
-  }, [near, settled, go2, n]);
+    if (!near || !settled || go2 || stuck) return;
+    let gone = false;
+    // One at a time, top first, each noted while it starts.
+    void myTurn().then((done) => {
+      if (gone) return done();
+      free.current = done;
+      starting(id);
+      setGo2(true);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [near, settled, go2, stuck, id]);
+  useEffect(
+    () => () => {
+      started(id);
+      free.current();
+    },
+    [id],
+  );
+  const up = () => {
+    window.setTimeout(() => (setShown(true), free.current()), 60);
+    window.setTimeout(() => started(id), 1500);
+  };
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const el = screen.current;
@@ -611,8 +637,13 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   return (
     <span className="h-peek" data-phone aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
-        {doc && k > 0 && near && go2 && (
-          <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={() => window.setTimeout(() => setShown(true), 60)} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
+        {stuck && (
+          <span className="h-peek-still" style={{ background: look.bg, color: look.acc, fontFamily: look.face }}>
+            {look.mark}
+          </span>
+        )}
+        {doc && !stuck && k > 0 && near && go2 && (
+          <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={up} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
         )}
         {/* A phone's own top: the island, and the app starting below it as it does on an iPhone, so the rounded corner
             never cuts into the app's title. */}

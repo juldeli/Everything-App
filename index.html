@@ -2,6 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- No frame may go to an address, ever: every mini app is a page we hand over (srcdoc), so an app cannot send its frame to
+         another site with something in the address (src/lib/seal.ts, tests/escape.py). -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'none'; object-src 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Everything</title>
     <meta name="description" content="Make your own tools by tapping buttons." />

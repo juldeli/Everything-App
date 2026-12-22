@@ -1685,6 +1685,8 @@ html[data-vt='open']::view-transition-new(root) { animation-duration: 0.34s; }
 .ap-frame.is-loaded { opacity: 1; }
 .h-peek-frame { opacity: 0; transition: opacity 220ms ease-out; }
 .h-peek-frame.is-shown { opacity: 1; }
+/* An app that stopped everything last time (lib/guard.ts): its letter on its own colour, not the app running. */
+.h-peek-still { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 44px; line-height: 1; }
 /* Customise for a ready-made app (0.49): its parts as switches, on and off in a tap; the AI change one row away. */
 .ap-parts-h { margin: 2px 2px 8px; font-size: 13px; font-weight: 600; color: var(--ink2); }
 .ap-parts-list { display: flex; flex-direction: column; border-radius: 16px; background: var(--card, #fff); padding: 0 14px; }

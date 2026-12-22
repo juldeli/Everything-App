@@ -15,6 +15,9 @@ const config: CapacitorConfig = {
     limitsNavigationsToAppBoundDomains: false,
   },
   plugins: {
+    // Capacitor's own way to fetch any address natively, and its cookies: never used, so not there to be reached.
+    CapacitorHttp: { disabled: true },
+    CapacitorCookies: { disabled: true },
     LocalNotifications: {
       iconColor: '#4255FF',
     },
