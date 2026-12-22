@@ -178,14 +178,14 @@ def t_ai(b, e):
 
 
 def t_opens(b, e):
-    """Opening an app is a tap: one that asks the AI as it opens gets an answer the first time, straight after it was made."""
+    """Opening an app is a tap: one that asks the AI as it opens gets an answer the first time, straight after it was made. A test's
+    own evaluate counts as a tap for five seconds, so the page is left alone here and its own timer opens the app."""
     w = World(b, e)
+    w.ctx.add_init_script("if (window === top && sessionStorage.getItem('go')) setTimeout(() => { location.hash = '#/t/news1' }, 8000)")
     w.plant([('news1', 'Price Note', app('<h1>Today</h1>', "host.ai('In a line?').then((r) => { document.title = JSON.stringify(r) })", 'Price Note'))], [['app-ai:news1', True]])
-    w.page.evaluate("location.hash='#/t/news1'")
-    w.page.wait_for_selector('.ap-frame', timeout=8000)
-    for _ in range(30):
-        if w.inner().evaluate('document.title') != 'Price Note': break
-        w.page.wait_for_timeout(200)
+    w.page.evaluate("sessionStorage.setItem('go', '1')")
+    w.page.reload()
+    time.sleep(12.5)
     assert 'An answer' in w.inner().evaluate('document.title'), 'an app that asks the AI as it opens was told: ' + w.inner().evaluate('document.title')
     return w
 
