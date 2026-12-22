@@ -54,6 +54,12 @@ export const LINK = NATIVE
       },
     };
 
+/**
+ * The App Store version's own screens and words (tests/launch.md, 22 December 2026). Always on in the iPhone app; on the web
+ * link only with ?apple=1 (?apple=0 ends it), so they can be looked at there before anyone decides to change it for testers.
+ */
+export const STORE = NATIVE || LINK?.kept('apple', 'apple', ['1'], '0') === '1';
+
 // A look link (?look=<id>,<id>…, CLAUDE.md "A look link", 0.22.6): the real app, opening on a library of test apps the
 // AI wrote, kept on the server in the table spike_apps, and of the ready-made apps by name or all of them (look=all,
 // 0.73.1; src/lib/look.ts). Settings are read from the device, but nothing is kept on it: it all lives in memory until
