@@ -423,6 +423,11 @@ def part_list():
         got = (c[0] or c[1], c[2] or c[3], c[4]) if c else None
         if got != want: fault('list', f'{i} says {got} and its page says {want}')
     say(f'list: {len(ids)} ready-made apps, each in one group, with the name, line and colour of its page')
+    # The kind message is the older builder's, word for word, so its numbers are never put right in one place and left wrong
+    # in the other.
+    flat = lambda t: re.sub(r'\s+', ' ', t).strip()
+    kind = re.search(r'<p className="rd-care">(.*?)</p>', (ROOT / 'src/screens/Ready.tsx').read_text(), re.S)
+    if not kind or flat(kind.group(1)) not in flat((ROOT / 'src/screens/Builder.tsx').read_text()): fault('list', 'the kind message is not the same as in Builder.tsx')
     # The iPhone app runs from iOS 16.0, and Safari reads a lookbehind only from 16.4: before that, one such pattern in
     # here would stop the whole app from starting (written once, and caught on reading it back, 22 December).
     if re.search(r'\(\?<[!=]', (ROOT / 'src/lib/match.ts').read_text()): fault('list', 'match.ts has a pattern that an iPhone on iOS 16.0 to 16.3 cannot read')
