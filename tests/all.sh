@@ -5,6 +5,10 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 # First the two-second check of every question and every way of answering it; no browser needed.
 node scripts/check-catalog.mjs || exit 1
+# Then the server's safety work, with no network and nothing spent (22 December, about ten seconds), and the iPhone app's
+# own check: nothing hidden in it, its permissions, its locks.
+node scripts/server-check.mjs || exit 1
+node scripts/ios-check.mjs || exit 1
 out=$(mktemp -d)
 PORT=8791 python3 tests/run.py --only-main > "$out/main.txt" 2>&1 & a=$!
 PORT=8792 python3 tests/run.py --only-logs > "$out/logs.txt" 2>&1 & b=$!

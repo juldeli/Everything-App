@@ -26,3 +26,22 @@ Supabase project "Everything App" (ref `wzlxbzkpatcvcgdozpmt`, in Julian's own o
 - PostHog's own extras (dead clicks, rage clicks, heatmaps, web vitals) are switched off in `track.ts` and must stay off: PostHog turns them on from its project settings otherwise, and each can carry the words on a tapped button or a web address, which can be something a person typed.
 - Each tester gets a link with a code: `?i=CODE`. Use a code that is not their name. `?owner=1` marks Julian's own device.
 
+## Reading, blocking and telling (0.85, 22 December 2026)
+
+Every app the AI writes is read before it opens: `make`, kind `check` (`make/check.ts`), sends its words to Haiku with the same
+decline rules it was written by (`RULES` in `make/index.ts`; ASK_SYS has its own wording of them, so change the two together).
+Logged as `net_check`; off with `settings.ai.check = false`. `settings.blocked` stops a phone, a link, a ready-made app or one
+page (`_shared/blocked.ts` says what the hash is made from; `page_hash(body)` gives it for a report). `settings.push` sends
+Julian a message through ntfy.sh about reports and the day's AI money. Claude's own refusal reaches the phone as the declined
+mark, as the last line when a page had begun. After any change to these, run `node scripts/server-check.mjs`. Deploy `make` and
+its four copies, `ai` and `net` at the same commit.
+
+**Blocking, by SQL** (never block the code `app-ios`: it is every iPhone; the phone that sends a report is the one that complained):
+
+    -- the newest reports, with the hash each app is blocked by
+    select id, at, reason, name, device, code, public.page_hash(body) as page from public.reports where what = 'app' order by at desc limit 20;
+    -- one reported app (here report 12), everywhere
+    update public.settings set value = jsonb_set(value, '{pages}', coalesce(value -> 'pages', '[]') || to_jsonb(public.page_hash((select body from public.reports where id = 12)))), updated_at = now() where key = 'blocked' returning value;
+    -- a ready-made app, and undoing it
+    update public.settings set value = jsonb_set(value, '{models}', coalesce(value -> 'models', '[]') || '["fasting"]'), updated_at = now() where key = 'blocked' returning value;
+    update public.settings set value = jsonb_set(value, '{models}', (value -> 'models') - 'fasting'), updated_at = now() where key = 'blocked' returning value;
