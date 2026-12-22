@@ -31,7 +31,7 @@ PORT=8797 python3 tests/sealed.py > "$out/sealed.txt" 2>&1 || fail=1
 for part in main logs live ai apps lint laws escape sealed; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
-# The launch checklist (21 December): counted, never failing.
-echo "== launch: $(grep -c '^- \[x\]' tests/launch.md) of $(grep -c '^- \[[ x]\]' tests/launch.md) done (tests/launch.md)"
+# The launch checklist: the 64 rows of the Apple code checklist (22 December). Counted, never failing.
+echo "== launch: $(grep -cE '^- \[x\] [0-9]+\.[0-9]+ ' tests/launch.md) of $(grep -cE '^- \[[ x]\] [0-9]+\.[0-9]+ ' tests/launch.md) done (tests/launch.md)"
 rm -rf "$out"
 exit $fail
