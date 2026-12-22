@@ -35,8 +35,8 @@ function low(v){return A(small,v,[])}
 function set(o,k,v){try{D(o,k,{value:v,writable:false,configurable:false,enumerable:false})}catch(e){}}
 function post(op,v){P.postMessage({__host:1,op:op,v:v},'*')}
 var B={__proto__:null,BARRED};
-// Calls between browsers, which no page rule covers.
-['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel','RTCIceTransport','RTCDtlsTransport','RTCSctpTransport','WebTransport'].forEach(function(k){set(W,k,undefined)});
+// Calls between browsers, which no page rule covers, and a way of making tags out of style sheets that nothing below would see.
+['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel','RTCIceTransport','RTCDtlsTransport','RTCSctpTransport','WebTransport','XSLTProcessor'].forEach(function(k){set(W,k,undefined)});
 // Notifications come from us, never from an app: it is told no, the way a phone would say it.
 var N=function(){};N.permission='denied';N.maxActions=0;N.requestPermission=function(f){if(typeof f==='function')f('denied');return Promise.resolve('denied')};set(W,'Notification',N);
 // Keeping the screen on (a step being cooked, an interval timer): a sealed frame may not, so we do it while the app is open.
@@ -71,9 +71,10 @@ A(listen,W,['click',tapped,true]);
 var mk=DP.createElement,mkNS=DP.createElementNS;
 set(DP,'createElement',function(n,o){n=S(n);var l=low(n);return A(mk,this,[B[l]?'x-'+l:n])});
 set(DP,'createElementNS',function(ns,n){n=S(n);var i=A(find,n,[':']),l=low(i<0?n:A(cut,n,[i+1]));return B[l]?A(mk,this,['x-'+l]):A(mkNS,this,[ns,n])});
-function clean(v){var o='',from=0,i=A(find,v,['<']),j,k,c;
- while(i>=0){j=i+1;if(A(code,v,[j])===47)j++;k=j;while((c=A(code,v,[k]))>96&&c<123||c>64&&c<91)k++;
-  if(k>j&&(c!==c||c===62||c===47||c===32||c>8&&c<14)&&B[low(A(cut,v,[j,k]))]){o+=A(cut,v,[from,j])+'x-';from=j}
+// Each tag's name, read to where a browser ends one. In XML it may have a prefix in front (h:iframe), so the part after it counts.
+function clean(v){var o='',from=0,i=A(find,v,['<']),p,k,c;
+ while(i>=0){k=i+1;if(A(code,v,[k])===47)k++;p=k;while((c=A(code,v,[k]))===c&&c!==60&&c!==62&&c!==47&&c!==32&&!(c>8&&c<14)){k++;if(c===58)p=k}
+  if(k>p&&B[low(A(cut,v,[p,k]))]){o+=A(cut,v,[from,p])+'x-';from=p}
   i=A(find,v,['<',k])}
  return from?o+A(cut,v,[from]):v}
 function writes(p,k){var d=GD(p,k);if(d&&d.set)try{D(p,k,{get:d.get,set:function(v){A(d.set,this,[v==null?v:clean(S(v))])},enumerable:true,configurable:false})}catch(e){}}
@@ -150,9 +151,20 @@ function tagAt(doc: string, lt: number): Tag | null {
 }
 
 /**
+ * The barred names, wherever they are written: in a note, a style, an attribute, a script. A browser and `withoutBarred` can
+ * disagree about where one of those ends (a "<!--" inside a <style>, a "<script>" inside a <title>), so no part of the page is
+ * taken to be only words. In a script the mark may be a sum ("i<base && more"): a space after it changes no sum and makes no tag.
+ */
+const NAMED = new RegExp(`<(/?)(${BARRED.join('|')})(?=[\\s/>]|$)`, 'gi');
+const MARKUP = /^\s*(?:\/?>|$|[a-z_:][\w:.-]*\s*=(?!=))/i;
+const inWords = (s: string): string => s.replace(NAMED, '<$1x-$2');
+const inScript = (s: string): string =>
+  s.replace(NAMED, (m: string, shut: string, name: string, at: number) => (shut || MARKUP.test(s.slice(at + m.length, at + m.length + 80)) ? `<${shut}x-${name}` : `< ${name}`));
+
+/**
  * The page's own text without the tags it never needs, without a page that moves itself on or looks names up ahead of time,
  * and without shadow roots written into it (the lock could not watch those). Scripts are left as they are (a "<link" there
- * may be a sum): the lock stops them making any.
+ * may be a sum): the lock stops them making any. What is taken out leaves a space, or "<" + "<link>" + "iframe>" would join up.
  */
 function withoutBarred(doc: string): string {
   let out = '';
@@ -166,7 +178,7 @@ function withoutBarred(doc: string): string {
       const rest = /--!?>/g;
       rest.lastIndex = lt + 4;
       const e = quick ? lt + quick[0].length : rest.exec(doc) ? rest.lastIndex : doc.length;
-      out += doc.slice(lt, e);
+      out += inWords(doc.slice(lt, e));
       i = e;
       continue;
     }
@@ -177,9 +189,15 @@ function withoutBarred(doc: string): string {
       continue;
     }
     i = t.end;
-    if (BARRED_SET.has(t.name)) continue;
+    if (BARRED_SET.has(t.name)) {
+      out += ' ';
+      continue;
+    }
     const val = (k: string) => (t.attrs.find((a) => a.name === k)?.value || '').trim().toLowerCase();
-    if (t.name === 'meta' && (val('http-equiv') === 'refresh' || val('http-equiv') === 'x-dns-prefetch-control')) continue;
+    if (t.name === 'meta' && (val('http-equiv') === 'refresh' || val('http-equiv') === 'x-dns-prefetch-control')) {
+      out += ' ';
+      continue;
+    }
     const raw = t.name === 'script' && !t.close;
     let to = t.end;
     if (raw) {
@@ -190,15 +208,16 @@ function withoutBarred(doc: string): string {
       if (val('type') === 'speculationrules') {
         const end = m ? tagAt(doc, m.index) : null;
         i = end ? end.end : doc.length;
+        out += ' ';
         continue;
       }
     }
     let tag = doc.slice(lt, t.end);
-    if (t.name === 'template') for (const a of [...t.attrs].reverse()) if (a.name === 'shadowrootmode' || a.name === 'shadowroot') tag = tag.slice(0, a.from - lt) + tag.slice(a.to - lt);
-    out += tag + doc.slice(t.end, to);
+    if (t.name === 'template') for (const a of [...t.attrs].reverse()) if (a.name === 'shadowrootmode' || a.name === 'shadowroot') tag = tag.slice(0, a.from - lt) + ' ' + tag.slice(a.to - lt);
+    out += inWords(tag) + inScript(doc.slice(t.end, to));
     i = to;
   }
-  return out + doc.slice(Math.min(i, doc.length));
+  return out + inWords(doc.slice(Math.min(i, doc.length)));
 }
 
 /**

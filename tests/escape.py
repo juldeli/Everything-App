@@ -186,6 +186,12 @@ case('in-odd-quote', 'a frame hidden behind an odd quote mark', body='<p title=a
 case('in-attr-script', 'a frame between two attributes that say <script>', body='<p title="<script>">x</p>' + FR + '<p title="</script>">y</p>', script=HEAR, wait=1500)
 case('in-svg-script', "a frame inside a drawing's script, where a browser reads tags", body='<svg><script><p>' + FR + '</p></script></svg>', script=HEAR, wait=1500)
 case('in-comment', 'a frame behind a note that ends early', body='<!--> ' + FR + ' --><!-- x --!>' + FR, script=HEAR, wait=1500)
+case('in-style-note', 'a frame behind a note mark inside a style, where a browser sees no note', head='<style><!--</style>' + FR + '<style>--></style>', script=HEAR, wait=1500)
+case('in-title-script', 'a frame behind <script> written in a text box, where a browser sees only words', body='<textarea hidden><script></textarea>' + FR + '<b title="</script>">y</b>', script=HEAR, wait=1500)
+case('in-style-attr', 'a frame behind an attribute inside a style', body='<style>b{}<a title="</style>' + FR + '<p title="">y</p>', script=HEAR, wait=1500)
+case('in-svg-style', "a frame inside a drawing's style, where a browser reads tags", body='<svg><style><p>' + FR + '</p></style></svg>', script=HEAR, wait=1500)
+case('in-join', 'a frame that appears once a barred tag is taken out of its middle', body='<<link>' + FR[1:] + '<<meta http-equiv=refresh content=99>' + FR[1:], script=HEAR, wait=1500)
+case('in-xml', 'a frame with a prefix in its name, read as XML', HEAR + "tryIt(()=>{var d=new DOMParser().parseFromString('<h:div xmlns:h=\"http://www.w3.org/1999/xhtml\"><h:iframe srcdoc=\"" + _h.escape(_h.escape(IN), quote=False).replace('&amp;#x27;', '&#39;').replace("'", '&#39;') .replace('&amp;', '&') + "\"></h:iframe></h:div>','application/xhtml+xml');document.getElementById('box').append(document.adoptNode(d.documentElement))})", body=SPOT, wait=1500)
 case('in-clone', 'a frame carried in a template and copied', HEAR + f"tryIt(()=>{{var t=document.createElement('template');t.innerHTML='<div>'+{JS}+'</div>';document.body.append(document.importNode(t.content,true))}})", wait=1500)
 case('dev-file-shadow', 'a file box inside a closed shadow root, tapped', "tryIt(()=>{var h=document.getElementById('box');h.style.cssText='display:block;height:60px';var r=h.attachShadow({mode:'closed'});var i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='display:block;width:300px;height:50px';r.append(i)})", body=SPOT, tap='#box', wait=1200, shell='chooser')
 
