@@ -5,6 +5,7 @@
 import { NATIVE } from '../config';
 
 type Lock = { release: () => Promise<void> };
+const why = new Set<string>(); // who wants it on, so one thing ending never lets the phone sleep on another
 let want = false;
 let lock: Lock | null = null;
 
@@ -30,9 +31,13 @@ function back(): void {
   else if (want) void take();
 }
 
-export function keepAwake(on: boolean): void {
-  if (on === want) return;
-  want = on;
+/** `who`: the app that is open, or a build being written (which says "Stay on this screen"). */
+export function keepAwake(on: boolean, who = 'app'): void {
+  if (on) why.add(who);
+  else why.delete(who);
+  if (why.size > 0 === want) return;
+  want = why.size > 0;
+  on = want;
   if (NATIVE) {
     void import('@capacitor/core')
       .then(({ registerPlugin }) => registerPlugin<{ awake(o: { on: boolean }): Promise<void> }>('EverythingShell').awake({ on }))

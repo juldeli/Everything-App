@@ -98,7 +98,16 @@ class World:
         return self.inner()
 
     def inner(self):
-        return next(f for f in self.page.frames if f != self.page.main_frame and f.parent_frame == self.page.main_frame and f.frame_element().get_attribute('class') and 'ap-frame' in f.frame_element().get_attribute('class'))
+        """The open app's own frame. A preview in the library may be closing at the same moment, so a frame that goes is passed over."""
+        for _ in range(30):
+            for f in list(self.page.frames):
+                try:
+                    if f.parent_frame == self.page.main_frame and 'ap-frame' in (f.frame_element().get_attribute('class') or ''):
+                        return f
+                except Exception:
+                    continue
+            self.page.wait_for_timeout(100)
+        raise AssertionError('no app is open')
 
     def sheet(self):
         self.page.wait_for_timeout(500)
@@ -239,6 +248,22 @@ def t_things(b, e):
     return w
 
 
+def t_copy(b, e):
+    """A Copy button really copies: until 22 December every one failed in Chrome, because a sealed frame is refused the newer way."""
+    w = World(b, e)
+    w.plant([('cp1', 'Copier', app('<button id="a">Copy</button><textarea id="u"></textarea>', "document.getElementById('a').onclick = () => navigator.clipboard.writeText('Eggs, milk').then(() => { document.title = 'copied' }, (x) => { document.title = 'not copied ' + x.name })", 'Copier'))])
+    f = w.enter('Copier')
+    f.locator('#a').click()
+    w.page.wait_for_timeout(600)
+    assert f.evaluate('document.title') == 'copied', 'the app was told: ' + f.evaluate('document.title')
+    f.locator('#u').focus()
+    w.page.keyboard.press('Control+V')
+    w.page.wait_for_timeout(300)
+    assert f.evaluate("document.getElementById('u').value") == 'Eggs, milk', 'what was pasted: ' + repr(f.evaluate("document.getElementById('u').value"))
+    assert f.evaluate("document.querySelectorAll('textarea').length") == 1, 'the hidden box was left behind'
+    return w
+
+
 def t_hang(b, e):
     w = World(b, e)
     good = app('<h1>Fine</h1>', '', 'Fine')
@@ -275,7 +300,7 @@ def t_hang(b, e):
     return w
 
 
-TESTS = {'place': t_place, 'ai': t_ai, 'call': t_call, 'awake': t_awake, 'file': t_file, 'things': t_things, 'hang': t_hang}
+TESTS = {'place': t_place, 'ai': t_ai, 'call': t_call, 'awake': t_awake, 'file': t_file, 'things': t_things, 'copy': t_copy, 'hang': t_hang}
 
 
 def main():

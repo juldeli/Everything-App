@@ -42,6 +42,12 @@ var N=function(){};N.permission='denied';N.maxActions=0;N.requestPermission=func
 // Keeping the screen on (a step being cooked, an interval timer): a sealed frame may not, so we do it while the app is open.
 var WL={request:function(){return new Promise(function(ok){var s=new EventTarget();s.type='screen';s.released=false;s.onrelease=null;s.release=function(){if(!s.released){s.released=true;post('awake',false)}return Promise.resolve()};post('awake',true);ok(s)})}};
 try{D(Navigator.prototype,'wakeLock',{get:function(){return WL},configurable:false})}catch(e){}
+// Copying, on a tap: Chrome refuses the newer way in a sealed frame (it has no address to give the permission to), so every
+// Copy button failed on the web link there. The older way, a hidden box picked out and copied, steps in when it is refused.
+var CB=navigator.clipboard,wr=CB&&CB.writeText;
+function copyOld(t){var a=document.createElement('textarea'),was=document.activeElement,ok=false;a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove();if(was&&was!==document.body&&was.focus)was.focus({preventScroll:true});return ok}
+function copy(t){t=S(t);return(wr?A(wr,CB,[t]):Promise.reject()).catch(function(e){if(!copyOld(t))throw e||new DOMException('Not copied','NotAllowedError')})}
+if(CB)set(CB,'writeText',copy);else try{D(Navigator.prototype,'clipboard',{get:function(){return{writeText:copy}},configurable:false})}catch(e){}
 // Going back moves the whole phone app's history, not the app's own. An app that keeps its screens this way gets a history of its own.
 var H=History.prototype,st=[null],at=0;
 function step(n){var to=Math.max(0,Math.min(st.length-1,at+n));if(!n||to===at)return;at=to;A(later,W,[function(){try{W.dispatchEvent(new PopStateEvent('popstate',{state:st[at]}))}catch(e){}},0])}

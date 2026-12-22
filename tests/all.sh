@@ -24,7 +24,11 @@ python3 tests/lint.py > "$out/lint.txt" 2>&1 || fail=1
 # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every
 # visual fault Julian has reported, caught cold) and the sweep (no law broken on any hand-made app, any tab, two sizes).
 python3 tests/laws.py > "$out/laws.txt" 2>&1 || fail=1
-for part in main logs live ai apps lint laws; do
+# The seal round every mini app (22 December, the Apple approval order): 115 hostile apps opened through the real door in
+# Chrome and in WebKit, none of which may get out, then everything an app may still do (about 15 minutes).
+PORT=8795 python3 tests/escape.py > "$out/escape.txt" 2>&1 || fail=1
+PORT=8797 python3 tests/sealed.py > "$out/sealed.txt" 2>&1 || fail=1
+for part in main logs live ai apps lint laws escape sealed; do
   echo "== $part: $(head -c 4000 "$out/$part.txt")"
 done
 # The launch checklist (21 December): counted, never failing.

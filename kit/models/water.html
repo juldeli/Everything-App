@@ -735,7 +735,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   };
   $('#s-copy').onclick = function () {
     var rows = ['When,Drink,ml,Caffeine (mg),Sugar (g)'].concat(S.drinks.slice().sort(function (a, b) { return a.t - b.t; }).map(function (d) { var T = kind(d.k); return local(d.t).replace('T', ' ') + ',' + T.name + ',' + d.ml + ',' + Math.round(T.caf * d.ml / 100) + ',' + Math.round(T.sug * d.ml / 100); }));
-    try { navigator.clipboard.writeText(rows.join('\n')); UI.toast('Copied ' + S.drinks.length + ' drinks'); } catch (e) { UI.toast('Couldn’t copy here'); }
+    UI.copy(rows.join('\n'), 'Copied ' + S.drinks.length + ' drinks');
   };
   $('#s-wipe').onclick = function () {
     var old = JSON.parse(JSON.stringify(S)); S.drinks = []; S.boost = {}; S.ch = {}; S.won = []; save(); renderSet(); renderHome();

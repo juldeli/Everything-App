@@ -156,7 +156,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 .td-qa { padding: 2px var(--side) 6px; }
 .td-qa .t { display: block; width: 100%; border: 0; outline: 0; background: none; padding: 2px 0; color: var(--ink); font: 600 18px/24px var(--ui-font); resize: none; overflow: hidden; min-height: 28px; }
 .td-qa .t::placeholder { color: var(--ink3); font-weight: 500; }
-.td-qa input.n { width: 100%; border: 0; outline: 0; background: none; padding: 4px 0 0; min-height: 34px; color: var(--ink2); font: 400 15px/20px var(--ui-font); }
+.td-qa input.n { width: 100%; border: 0; outline: 0; background: none; padding: 4px 0 0; min-height: 34px; color: var(--ink2); font: 400 16px/20px var(--ui-font); }
 .td-qa .got { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; min-height: 30px; }
 .td-pill { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); font: 500 13px/1 var(--ui-font); color: var(--ink2); white-space: nowrap; }
 .td-pill svg.ui-i { width: 15px; height: 15px; }

@@ -104,6 +104,7 @@
   }
   var VARS = { bg: 'bg', surface: 'surface', surface2: 'surface2', fill: 'fill', fill2: 'fill2', line: 'line', ink: 'ink', ink2: 'ink2', ink3: 'ink3', accent: 'accent', accentInk: 'accent-ink', accentSoft: 'accent-soft', good: 'good', goodSoft: 'good-soft', warn: 'warn', warnSoft: 'warn-soft', bad: 'bad', badSoft: 'bad-soft' };
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var mc = window.matchMedia ? window.matchMedia('(prefers-contrast: more)') : null; // the phone's Increase Contrast setting
   function theme() {
     var mood = root.getAttribute('data-mood') || 'auto';
     var dark = mood === 'dark' || (mood === 'auto' && !!(mq && mq.matches));
@@ -116,16 +117,18 @@
       if (m) { root.style.setProperty('--' + m[1], m[2]); if (m[1] === 'bg') p.bg = m[2]; else if (VARS[m[1]] === m[1] || m[1] === 'ink2' || m[1] === 'ink3' || m[1] === 'surface' || m[1] === 'ink') p[m[1]] = m[2]; }
     });
     // The law of contrast holds for pinned colours too: quiet text (ink2, ink3) is moved towards the ink until it reads at
-    // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5).
+    // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5), or 7 to 1 for someone who asked their phone for more.
+    var least = mc && mc.matches ? 7 : 4.6;
     ['ink2', 'ink3'].forEach(function (k) {
       var c = root.style.getPropertyValue('--' + k).trim(), ink = (root.style.getPropertyValue('--ink').trim() || p.ink);
       if (!/^#[0-9a-f]{6}$/i.test(c) || !/^#[0-9a-f]{6}$/i.test(ink)) return;
       var bgs = [p.bg, root.style.getPropertyValue('--surface').trim() || p.surface].filter(function (x) { return /^#[0-9a-f]{6}$/i.test(x || ''); });
       var worst = function (x) { return Math.min.apply(null, bgs.map(function (b) { return contrast(x, b); })); };
       var a = hexRgb(c), b = hexRgb(ink), t = 0, x = c;
-      while (worst(x) < 4.6 && t < 1) { t += 0.05; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * t; })); }
+      while (worst(x) < least && t < 1) { t += 0.05; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (b[i] - a[i]) * t; })); }
       if (x !== c) root.style.setProperty('--' + k, x);
     });
+    if (least > 5) root.style.setProperty('--line', 'color-mix(in srgb, var(--ink) 40%, var(--bg))');
     // and words on the accent (a chosen chip, the main button) read at 4.5 to 1: a pinned accent too pale for its words is
     // deepened (or, under dark words, lightened) just enough
     (function () {
@@ -140,6 +143,7 @@
     return p;
   }
   if (mq && mq.addEventListener) mq.addEventListener('change', theme);
+  if (mc && mc.addEventListener) mc.addEventListener('change', theme);
 
   /* ---------------- icons: one family, 24 grid, 1.8 line ---------------- */
   var ICONS = {
@@ -274,12 +278,14 @@
   }
   function show(id) {
     var was = stack[stack.length - 1];
-    stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.classList.remove('is-under', 'is-in'); } });
-    stack = [id]; var el = $(id); el.hidden = false; watchNav(el);
+    stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.classList.remove('is-under', 'is-in'); } });
+    stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
     if (was && was !== id && el) { el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 260); }
     return el;
   }
+  // How deep in the app they are, for the phone's own swipe from the edge: it goes home only from the first screen.
+  function told() { if (window.host && window.parent !== window) window.parent.postMessage({ __host: 1, op: 'depth', v: stack.length }, '*'); }
   // panes(wrap, i): shows the i-th pane of wrap (its children, or its .ui-pane children), sliding in from the side it was
   // chosen on. A segmented control with data-panes="id" does this by itself and then fires 'change' with {index}.
   function panes(wrap, i) {
@@ -313,8 +319,8 @@
     var sc = el.querySelector('.ui-scroll'); if (sc) sc.scrollTop = 0;
     void el.offsetWidth;
     el.classList.remove('is-in');
-    if (prev) prev.classList.add('is-under');
-    stack.push(id);
+    if (prev) { prev.classList.add('is-under'); prev.inert = true; }
+    el.inert = false; stack.push(id); told();
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
@@ -322,7 +328,7 @@
     seed();
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
-    el.style.transform = ''; prev.style.transform = '';
+    el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
     el.classList.add('is-in'); prev.classList.remove('is-under');
     // hide it once it has slid away, unless it was opened again meanwhile
     after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.classList.remove('is-in'); } });
@@ -368,6 +374,22 @@
 
   /* ---------------- sheets ---------------- */
   var openSheets = [];
+  // For VoiceOver and a keyboard: an open sheet is where they are, what is under it cannot be wandered into, and closing it
+  // puts them back on the button that opened it (the last one tapped: an iPhone does not focus a button when it is tapped).
+  var tapped = null, veiled = null;
+  doc.addEventListener('click', function (e) { tapped = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null; }, true);
+  function into(el) {
+    el.setAttribute('aria-modal', 'true'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+    if (!el._from) el._from = tapped;
+    if (!el.contains(doc.activeElement)) el.focus({ preventScroll: true });
+    var un = $(stack[stack.length - 1]);
+    if (!veiled && un && !un.contains(el)) { veiled = un; un.setAttribute('aria-hidden', 'true'); }
+  }
+  function outOf(el) {
+    var from = el._from; el._from = null;
+    if (!openSheets.length && veiled) { veiled.removeAttribute('aria-hidden'); veiled = null; }
+    if (from && from.isConnected && (!doc.activeElement || doc.activeElement === doc.body)) from.focus({ preventScroll: true });
+  }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
     if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { closeSheet(); }); }
@@ -381,7 +403,7 @@
     el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
     el._onclose = opts && opts.onClose;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
-    openSheets.push(el); dragSheet(el);
+    openSheets.push(el); dragSheet(el); into(el);
     var body = el.querySelector('.ui-sheet-body'); if (body && !(opts && opts.keepScroll)) body.scrollTop = 0;
     // a toast about what happened before the sheet would sit over its buttons: let it go; one just shown moves above the sheet
     if (toastEl && toastEl.classList.contains('is-open')) { if (Date.now() - toastAt > 400) hideToast(); else placeToast(); }
@@ -392,7 +414,8 @@
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.classList.remove('is-open'); el.style.transform = '';
     var b = backdrop(); if (!openSheets.length) b.classList.remove('is-open'); else b.style.zIndex = String(40 + (openSheets.length - 1) * 2);
-    var a = doc.activeElement; if (a && el.contains(a)) a.blur();
+    var a = doc.activeElement; if (a && (a === el || el.contains(a))) a.blur();
+    outOf(el);
     if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hidden once it has slid away, unless it was opened again meanwhile (a sheet closed and opened again quickly vanished)
     after(el, msOf('--t-screen'), function () { if (!openSheets.length) b.hidden = true; if (el.classList.contains('is-open')) return; el.hidden = true; if (el._onclose) { var f = el._onclose; el._onclose = null; f(); } });
@@ -409,6 +432,18 @@
     });
   }
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+  /* ---------------- the screen stays on while something runs by itself ---------------- */
+  // A focus session, a guided run, a meditation: UI.awake(true) while it runs, UI.awake(false) after. In Everything the
+  // phone does it (src/lib/seal.ts hands it over); in a plain browser, the browser.
+  var WL = null, wlOn = false;
+  function awake(on) {
+    on = !!on; if (on === wlOn) return; wlOn = on;
+    try {
+      if (on) navigator.wakeLock.request('screen').then(function (l) { if (wlOn && !WL) WL = l; else l.release(); }, function () { /* not here */ });
+      else if (WL) { WL.release(); WL = null; }
+    } catch (e) { /* not here */ }
+  }
 
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
@@ -464,6 +499,13 @@
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
     toastTimer = setTimeout(hideToast, opts.ms || 3800);
+  }
+
+  // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
+  function copy(text, said) {
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
+    try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
 
   /* ---------------- rows that swipe left to delete ---------------- */
@@ -1201,7 +1243,7 @@
   function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
   if (doc.body) motionWatch(); else doc.addEventListener('DOMContentLoaded', motionWatch);
 
-  window.UI = { on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
