@@ -262,9 +262,10 @@ LAST = [
 # ---------------------------------------------------------------------------------------------------------------------
 # What the shelf must do, tried in a browser on the built app.
 #
-#   python3 tests/ready.py                 everything (needs a build in dist/; about two minutes)
+#   python3 tests/ready.py                 everything (needs a build in dist/; about five minutes)
 #   python3 tests/ready.py --only=words    parts whose name starts with this: words, list, shows, all32, laws, off
 #   python3 tests/ready.py --shots=DIR     also saves pictures at three sizes, light and dark
+#   python3 tests/ready.py --engine=webkit    in the iPhone's own browser engine
 #   DIST=/some/dist IOS=/some/dist-ios python3 tests/ready.py     other builds (IOS: made with VITE_NATIVE=1)
 #
 # Every address but our own is blocked, and what the server would say is played by the test: nothing here can reach the
@@ -277,6 +278,7 @@ IOS = pathlib.Path(os.environ.get('IOS', ROOT / 'dist-ios'))
 PORT = int(os.environ.get('PORT', '8813'))
 BASE = f'http://127.0.0.1:{PORT}/'
 ONLY = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--only=')), '')
+ENGINE = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--engine=')), 'chromium')  # or webkit, the iPhone's own
 SHOTS = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--shots=')), '')
 SE, SMALL, PRO, PAD = (375, 667), (390, 700), (402, 874), (820, 1180)
 bad = []
@@ -848,7 +850,7 @@ def main():
     want = lambda n: not ONLY or n.startswith(ONLY)
     if want('list'): part_list()
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None, args=['--no-sandbox'])
+        browser = pw.webkit.launch() if ENGINE == 'webkit' else pw.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None, args=['--no-sandbox'])
         for name, part in [('words', part_words), ('shows', part_shows), ('all32', part_all32), ('laws', part_laws), ('off', part_off)]:
             if not want(name): continue
             try: part(browser)
