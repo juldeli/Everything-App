@@ -122,7 +122,7 @@ begin
     case when harm > 0 then 'Report: harmful or upsetting' when n = 1 then 'New report' else 'New reports' end,
     case
       when n = 1 and harm = 1 then 'One new report, number ' || last_id || '. Please look at it today.'
-      when harm > 0 then n || ' new reports, ' || harm || ' of them harmful or upsetting. The latest is number ' || last_id || '. Please look at them today.'
+      when harm > 0 then n || ' new reports, ' || case when harm = n then 'all' else harm::text end || ' of them harmful or upsetting. The latest is number ' || last_id || '. Please look at them today.'
       when n = 1 then 'One new report, number ' || last_id || ': ' || case last_reason when 'broken' then 'it does not work properly.' else 'something else.' end
       else n || ' new reports since the last message. The latest is number ' || last_id || '.'
     end,

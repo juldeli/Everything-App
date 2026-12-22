@@ -1392,7 +1392,7 @@ Deno.serve(async (req: Request) => {
       return say({ safe: true, unchecked: true });
     }
     if (!g.ok) return no(req, g.why, g.status);
-    const page = str(b.html, 1000000);
+    const page = str(b.html, 400000); // the longest a report may bring too: twice our longest page
     if (page.length < 200) return no(req, 'bad_request', 400);
     const v = await readApp(page, str(b.wish, 1500).trim(), age, key, code, device);
     return say(v ? phoneSays(v, age) : { safe: true, unchecked: true });
@@ -1605,7 +1605,7 @@ Deno.serve(async (req: Request) => {
         ctl.enqueue(enc.encode(text));
         sent = true;
       };
-      const askLine = (raw: string) => {
+      const askLine = (raw: string, end = '\n') => {
         const line = fixLine(raw);
         if (line === null || halt) return;
         const adult = teen ? forAdults(line) : null;
@@ -1614,7 +1614,7 @@ Deno.serve(async (req: Request) => {
           open = true; // not for adults: the answer may start on its way
           settle(false);
         }
-        put(line + '\n');
+        put(line + end);
       };
       const send = (piece: string) => {
         if (kind === 'ask') {
@@ -1694,7 +1694,7 @@ Deno.serve(async (req: Request) => {
           const care = await aboutCare([wish, ask, answers].join('\n'), category, key, code, device);
           put((sent && kind !== 'ask' ? '\n' : '') + declinedMark(kind, care));
         } else if (!halt) {
-          if (pend) askLine(pend);
+          if (pend) askLine(pend, '');
           if (head) put(head);
         }
         if (halt) stop = 'declined';

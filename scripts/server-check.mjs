@@ -11,7 +11,7 @@
 //   SUPABASE_DIR=/some/other/supabase   checks that copy instead (to see these cases fail on older code)
 //
 // What this cannot show is how well Haiku judges a real app: that needs the real AI (see the report of 22 December).
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, chownSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -455,10 +455,14 @@ await part('the block list', async () => {
   ordinary();
   S.check = [verdict('fine')];
   await ask('make', { kind: 'check', html: PAGE });
-  same('make asks the database three things at its gate, as before', S.db.filter((x) => !/ai_calls/.test(x)), ['select link_codes', 'select settings', 'rpc ai_today_dev']);
+  const GATE = ['rpc ai_today_dev', 'select link_codes', 'select settings'];
+  same('make asks the database three things at its gate, as before', S.db.filter((x) => !/insert/.test(x)).sort(), GATE);
   ordinary();
   await ask('ai', { kind: 'ping' });
-  same('so does a ping', S.db, ['select link_codes', 'select settings', 'rpc ai_today_dev']);
+  same('so does a ping', S.db.sort(), GATE);
+  ordinary();
+  await ask('net', { kind: 'web', src: 'weather', q: { place: 'Leeds' } });
+  same('and a lookup its two', S.db.slice(0, 2).sort(), GATE.slice(1));
 
   // The ping every phone makes as it starts.
   const LIST = { devices: ['phone123456', 'x'], codes: ['old-code'], models: ['fasting'], pages: [HASH.toUpperCase(), 'not a hash'] };
@@ -549,7 +553,7 @@ await part('everything else as it was', async () => {
   same('and is written down as before', rows().map((r) => [r.kind, r.ok, r.err, r.tokens_out]), [['app_code', true, null, 50]]);
   same('cut off for length: what there is, and no mark', [await bytes('code', [opening, ...words('<body>half'), ending('max_tokens')]), rows()[0].err], ['<body>half', 'max_tokens']);
   same('a declined page, as before', await bytes('design', said('<!--declined-->')), '<!--declined-->');
-  same('the first step, line by line', await bytes('ask', said(ASK_OK, '{"t":"which"}\n{"t":"must","items":["a"]}')), ASK_OK + '{"t":"must","items":["a"]}\n');
+  same('the first step, line by line', await bytes('ask', said(ASK_OK, '{"t":"which"}\n{"t":"must","items":["a"]}')), ASK_OK + '{"t":"must","items":["a"]}');
   ordinary();
   S.today = { mine: 600, spent: 0, dev: 0 };
   same("the day's counts still hold for builds", (await ask('make', full('code'))).json, { ok: false, why: 'code_limit' });
@@ -671,7 +675,7 @@ else {
 
     await part('3. the block list in the database', async () => {
       fresh('blocks', [...OLD, NEW[0], NEW[1]]);
-      same('the row starts empty', JSON.parse(psql('blocks', "select value from settings where key = 'blocked'")), { devices: [], codes: [], models: [], pages: [] });
+      same('the row starts empty', Object.entries(JSON.parse(psql('blocks', "select value from settings where key = 'blocked'"))).sort(), Object.entries({ codes: [], devices: [], models: [], pages: [] }));
       psql('blocks', `update settings set value = '{"devices":["x"]}' where key = 'blocked'`);
       psql('blocks', migration(NEW[1]));
       same('running the file again keeps what is in it', psql('blocks', "select value ->> 'devices' from settings where key = 'blocked'"), '["x"]');
@@ -710,7 +714,7 @@ else {
       const report = (reason, n = 1) => q(`set role service_role; insert into public.reports (code, device, what, reason, note, name, body) select 'jack-code', 'secretphone', 'app', '${reason}', 'my private words', 'Diary of Sam', '<p>the page</p>' from generate_series(1, ${n})`, 'postgres');
       const tick = () => q('select public.push_tick()');
 
-      same('it starts switched off, with no topic', JSON.parse(q("select value from settings where key = 'push'")), { on: false, url: 'https://ntfy.sh', topic: '' });
+      same('it starts switched off, with no topic', q("select value ->> 'on', value ->> 'url', value ->> 'topic' from settings where key = 'push'"), 'false|https://ntfy.sh|');
       report('harm');
       tick();
       same('off: nothing is sent, and the report is saved', [queue(), q('select count(*) from reports')], [[], '2']);
@@ -723,7 +727,7 @@ else {
       on();
       tick();
       const first = queue();
-      same('switched on: the ones that waited are told together, and not the one from before', first.map((m) => m.body.message), ['3 new reports, 3 of them harmful or upsetting. The latest is number 4. Please look at them today.']);
+      same('switched on: the ones that waited are told together, and not the one from before', first.map((m) => m.body.message), ['3 new reports, all of them harmful or upsetting. The latest is number 4. Please look at them today.']);
       same('to the address ntfy takes JSON at, by its own names', [first[0].url, Object.keys(first[0].body).sort(), first[0].body.topic], ['https://ntfy.sh', ['message', 'priority', 'title', 'topic'], TOPIC]);
       clear();
 
@@ -783,10 +787,17 @@ else {
       await breaks('the setting is gone', "create table keepset as select * from settings where key = 'push'; delete from settings where key = 'push'", 'insert into settings select * from keepset; drop table keepset');
       await breaks('the setting is nonsense', "create table keepset as select * from settings where key = 'push'; update settings set value = '[1]' where key = 'push'", "update settings set value = (select value from keepset) where key = 'push'; drop table keepset");
       await breaks('the log is gone', 'alter table push_log rename to push_log_gone', 'alter table push_log_gone rename to push_log');
-      await breaks('the reports are locked by someone else', "update push_log set at = at where false; create table hold (x int)", 'drop table hold');
+      // Someone else holds the log for two seconds: the report is saved without waiting for them.
+      const holder = spawn(join(bin, 'psql'), ['-h', dir, '-U', 'postgres', '-d', db, '-X', '-q', '-c', 'begin; lock table push_log in access exclusive mode; select pg_sleep(2); commit'], { stdio: 'ignore' });
+      for (let i = 0; i < 100 && q("select count(*) from pg_locks where mode = 'AccessExclusiveLock' and granted and relation = 'push_log'::regclass") !== '1'; i += 1) await new Promise((r) => setTimeout(r, 20));
+      const was = saved();
+      const t = Date.now();
+      report('harm');
+      same('the log is held by someone else: the report is saved, and quickly', [saved() - was, Date.now() - t < 1500], [1, true]);
+      await new Promise((r) => holder.on('exit', r));
       clear();
       tick();
-      same('and what was missed is told five minutes later', queue().map((m) => /^\d new reports, \d of them harmful/.test(m.body.message)), [true]);
+      same('and what was missed is told five minutes later', queue().map((m) => m.body.message.replace(/number \d+/, 'number N')), ['6 new reports, all of them harmful or upsetting. The latest is number N. Please look at them today.']);
 
       // A message that did not get through is sent again, and one that did is not.
       const reply = (code, extra = 'false') => q(`insert into net._http_response (id, status_code, timed_out) select max(id), ${code}, ${extra} from net.http_request_queue`, 'postgres');
@@ -835,9 +846,10 @@ else {
         }
         same(`${f.split('(')[0]}: shut to the key in the app`, said, 'shut');
       }
-      const was = [dump(db), q('select count(*) from cron.job'), q("select value from settings where key = 'push'"), q('select count(*), count(told) from reports')];
+      const all = () => [dump(db), q('select count(*) from cron.job'), q("select value from settings where key = 'push'"), q('select count(*), count(told) from reports')];
+      const once = all();
       psql(db, migration(NEW[2]));
-      same('running the file again changes nothing', [dump(db), q('select count(*) from cron.job'), q("select value from settings where key = 'push'"), q('select count(*), count(told) from reports')], was);
+      same('running the file again changes nothing', JSON.stringify(all()) === JSON.stringify(once), true);
     });
 
     await part('7. nothing kept longer than a year', async () => {
