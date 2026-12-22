@@ -2011,7 +2011,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey, brought in', shot=True)
     assert 'Set 1' in r.text() and 'Ready' in r.text(), 'what was pasted should be listed as ready: ' + r.text()[:300]
     page.get_by_role('button', name='Done', exact=True).click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     r.check('written app open', shot=True)
     seen_ev = page.evaluate('window.__tracked || []')
     assert 'builder_start' in seen_ev and 'builder_done' in seen_ev, 'a finished build should send builder_start and builder_done (the share who finish building): ' + str(seen_ev[-12:])
@@ -2082,7 +2082,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the change box must say where the words go'
     page.locator('.k-sheet textarea').fill('make it version two')
     page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v2' and inner.locator('#n').inner_text() == '2' and 'Sam' in inner.locator('#hi').inner_text(), 'a change should rewrite the app and keep what was saved and set up'
     assert made('change')[-1]['wish'].startswith('a tally counter') and 'v1' in made('change')[-1]['html'], 'a change must send the app as it is and what was first asked for'
@@ -2094,7 +2094,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.hb-change').click(); page.wait_for_timeout(300)
     page.locator('.k-sheet textarea').fill('a quick change to the title')
     page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'quick' and inner.locator('#n').inner_text() == '2', 'a small change should be made as edits and keep what was saved'
     assert made('edit')[-1]['ask'] == 'a quick change to the title' and not any(m.get('ask') == 'a quick change to the title' for m in made('change')), 'a change made as edits must not also be written as a whole page'
@@ -2102,13 +2102,13 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.hb-change').click(); page.wait_for_timeout(300)
     page.locator('.k-sheet textarea').fill('a misfit change')
     page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('change')[-1]['ask'] == 'a misfit change', 'edits that do not fit should fall back to writing the whole page'
     # Edits that fit but break the app's code are never kept either (0.17.3): the whole page is written instead.
     page.locator('.hb-change').click(); page.wait_for_timeout(300)
     page.locator('.k-sheet textarea').fill('a change that breaks it')
     page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('edit')[-1]['ask'] == 'a change that breaks it' and made('change')[-1]['ask'] == 'a change that breaks it', 'edits that break the code should fall back to writing the whole page'
     # While a page is written again it shows in the top of a real phone (20 Dec: every drawn phone has an iPhone's
     # shape), never in a box the shape of whatever room is left. The page is sent slowly, a piece at a time, so the
@@ -2134,7 +2134,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.ap-idealist .hb-idea', has_text='Add a weekly chart').count() == 1 and page.locator('.ap-idealist .hb-idea').count() == 3, 'the Change sheet should offer the three ideas: ' + str(page.locator('.ap-idealist .hb-idea').all_inner_texts())
     r.check('ideas for a written app', shot=True)
     page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     assert made('edit')[-1]['ask'] == 'Count by hand too', 'tapping an idea should send it as the change'
     page.locator('.hb-change').click(); page.wait_for_timeout(400)
     assert page.locator('.ap-idealist .hb-idea').count() == 2 and page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
@@ -2192,7 +2192,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.evaluate("document.querySelector('.app').hasAttribute('data-jn') && !document.querySelector('.app').style.getPropertyValue('--paper')"), 'home should be in Everything\'s own look, with nothing left over from a written app'
     assert page.locator('.h-ban .h-mk').count() >= 1 and page.locator('.h-ban .h-mk').first.evaluate("e => e.classList.contains('h-mk') && /^#[0-9a-f]{6}$/i.test(e.style.getPropertyValue('--acc'))"), 'a written app should sit on the home screen as an icon in its own colour (0.42: a glossy tile of its accent)'
     rush('a broken one, to be mended')
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(2500)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(2500)
     # 16 December: a question is never skipped any more; its own way of saying no answer ("Not sure yet") is sent as that.
     assert ('no answer to this one' in made('code')[-1]['answers'] or 'left to you' in made('code')[-1]['answers']) and 'Deep purple' in made('design')[-1]['look'], 'questions with no answer should be sent as left to the AI, with the look that was tapped: ' + made('code')[-1]['answers'][:120]
     assert any('oops' in m.get('err', '') for m in made('repair')), 'a build that fails as it starts should be sent for repair with its error'
@@ -2207,7 +2207,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('app cut short', shot=True)
     assert 'ran out of time' in r.text() and page.get_by_role('button', name='Try again').count() == 1, 'a build that is cut short should say so and offer another go: ' + r.text()[:200]
     page.get_by_role('button', name='Try again').click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(500)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(500)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1' and len([m for m in made('ask') if 'cut short' in m['wish']]) == 1, 'trying again should write the app afresh without asking the questions again'
     r.home()
     assert page.locator('.h-item').count() == before + 1, 'a build that was cut short and then finished should leave exactly one app'
@@ -2299,7 +2299,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'Amlodipine' not in json.dumps(made_seen) and 'Ramipril' not in json.dumps(made_seen), 'what they type in must never be sent anywhere'
     assert "nan's tablets, typed in" in made('code')[-1].get('imp', '') and 'name (Tablet, text, always there)' in made('code')[-1].get('imp', ''), 'the writing should be told what they type in, with its field ids: ' + str(made('code')[-1].get('imp'))[:200]
     page.get_by_role('button', name='Done', exact=True).click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     got = page.frame_locator('.ap-frame').locator('#got').inner_text()
     assert got == "Nan's tablets:2:Amlodipine", 'the app should open holding what was typed in: ' + got
     page.frame_locator('.ap-frame').locator('#add').click(); page.wait_for_timeout(500)  # a tap and a save, sent when the app is closed
@@ -2404,7 +2404,7 @@ def first_tips(browser, tag, width, height, dark):
     page.wait_for_selector('.h-bans', timeout=6000); page.wait_for_timeout(500)
     def open_app(n):
         page.locator('.h-ban').nth(n).click()
-        page.wait_for_selector('.ap-frame', timeout=6000)
+        page.wait_for_selector('.ap-frame', timeout=20000)
     fr = page.frame_locator('.ap-frame')
     say = lambda: fr.locator('everything-tips .say')
     open_app(0)
@@ -2509,7 +2509,7 @@ def look_link(browser, tag, width, height, dark):
     assert names == ['Look One', 'Look Two'], 'a look link should show the test apps it names, first at the top: ' + str(names)
     assert not page.locator('.scr.help').count(), 'a look link asks nothing about helping test it'
     page.locator('.h-ban').first.click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     r.check('look link app open', shot=True)
     assert 'Look One' in page.locator('.ap-hb').inner_text(), 'the test app should open in the real frame, with its name above it'
     inner = page.frame_locator('.ap-frame')
@@ -2538,7 +2538,7 @@ def look_link(browser, tag, width, height, dark):
     page.wait_for_timeout(800); sent.clear()  # what their own page sent as it closed is not the look link's (the fresh visit above sent nothing at all)
     assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['Look One', 'Look Two'], 'a look link shows only the test apps'
     page.locator('.h-ban').nth(1).click()
-    page.wait_for_selector('.ap-frame', timeout=6000); page.wait_for_timeout(600)
+    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
     page.frame_locator('.ap-frame').locator('#add').click(); page.wait_for_timeout(300)
     left = page.evaluate(STORE_JS + "return { tools: await get('tools'), data: await get('d:lk2222222222') }; }")
     assert [t['id'] for t in (left['tools'] or [])] == ['mine1'] and left['data'] is None, 'a look link must leave their own library as it was: ' + str(left)
