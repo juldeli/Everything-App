@@ -295,7 +295,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
           <textarea class="ui-input" id="ai-q" maxlength="600" placeholder="Like: gym before work, call Mum, finish the essay, food shop after 6"></textarea>
           <div class="ui-chips" id="ai-day"></div>
           <button class="ui-btn block" type="button" id="ai-go" style="height:50px;margin-top:14px">Make my plan</button>
-          <p class="pl-note" id="ai-note" style="margin:10px 0 0;font:400 13px/18px var(--ui-font);color:var(--ink2)">What you write goes to Claude, an AI, with the times you’re already busy that day, but not what you’re doing then.</p>
+          <p class="pl-note" id="ai-note" style="margin:10px 0 0;font:400 13px/18px var(--ui-font);color:var(--ink2)">What you write goes to Claude, an AI, with when your day starts and ends and the times you’re busy that day, but not what you’re doing then.</p>
           <div class="pl-prev" id="ai-prev"></div>
         </div>
         <div style="height:40px"></div>

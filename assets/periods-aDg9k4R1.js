@@ -469,11 +469,17 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   if (fresh) S = {};
   S.periods = Array.isArray(S.periods) ? S.periods.filter(function (p) { return p && /^\\d{4}-\\d\\d-\\d\\d$/.test(p.s); }) : [];
   S.logs = S.logs && typeof S.logs === 'object' ? S.logs : {};
-  // Fertile days are off until somebody switches them on in Settings (22 December 2026). Whoever had them keeps them: what is
+  // Guessed days of the egg are off until somebody switches them on in Settings (22 December 2026). Whoever had them keeps them: what is
   // saved says so, and a save from before that was kept had them on.
   S.set = Object.assign({ cycle: 28, len: 5, luteal: 14, temp: 'c', fert: !fresh, bbt: false }, S.set || {});
   S.set.track = Object.assign({ sym: true, mood: true, dis: true, energy: true, sleep: true, skin: false, crave: false, gut: false, tests: false, pill: false }, S.set.track || {});
-  if (!UI.on('fert')) S.set.fert = false;
+  // The App Store version guesses none of them (row R13 of the server's rules.ts, 22 December 2026): there the part is off for good (DEAD in
+  // src/lib/features.ts), and what stands between two marks like these is not in the iPhone app at all (vite.config.ts).
+  var guess = false;
+  /*lines>*/
+  guess = UI.on('fert');
+  /*<lines*/
+  if (!guess) S.set.fert = false;
   if (!UI.on('temp')) S.set.bbt = false;
   S.setup = !!S.setup;
   var save = function () { UI.store.set(KEY, S); };
@@ -534,7 +540,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   function settle() { var t = today(), ch = false; S.periods.forEach(function (p) { if (!p.e && add(p.s, avgLen() - 1) < t) { p.e = add(p.s, avgLen() - 1); ch = true; } }); if (ch) save(); }
   settle();
 
-  // Every day's mark: a period day, a predicted one, the fertile window or ovulation (the last two estimated).
+  // Every day's mark: a period day, a predicted one, or one of the days around the egg (estimated).
   var MK = null;
   function marks() {
     if (MK) return MK;
@@ -546,11 +552,13 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     if (next < t) { late = diff(next, t); next = t; }
     R.next = next; R.late = late;
     for (var m = 0; m < 4; m++) { var s = add(next, m * cyc); for (i = 0; i < len; i++) { k = add(s, i); if (!M[k] && k >= t) M[k] = 'pred'; } }
+    /*lines>*/
     if (S.set.fert) {
       var fert = function (ov) { for (var j = -5; j <= 1; j++) { var kk = add(ov, j); if (!M[kk]) M[kk] = j === 0 ? 'ovu' : 'fert'; } };
       for (i = 1; i < S.periods.length; i++) fert(add(S.periods[i].s, -L));
       for (m = late ? 1 : 0; m < 4; m++) fert(add(next, m * cyc - L));
     }
+    /*<lines*/
     return (MK = R);
   }
   var refresh = function () { MK = null; };
@@ -562,8 +570,10 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var cd = diff(lp.s, t) + 1, ovu = add(R.next, -S.set.luteal), toNext = diff(t, R.next), toOvu = diff(t, ovu);
     if (R.late > 0) return { kind: 'late', n: R.late, cd: cd };
     if (toNext === 0) return { kind: 'due', cd: cd };
+    /*lines>*/
     if (S.set.fert && toOvu === 0) return { kind: 'ovu', cd: cd, toNext: toNext };
     if (S.set.fert && R.M[t] === 'fert') return { kind: 'fert', cd: cd, toOvu: toOvu, toNext: toNext };
+    /*<lines*/
     return { kind: 'wait', cd: cd, toNext: toNext, toOvu: toOvu, ovu: ovu };
   }
   function phaseOf(k) {
@@ -614,7 +624,9 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   var PH = {
     per: ['Your period', 'Bleeding is usually heaviest in the first two days, and cramps are common. Warmth and gentle exercise can help.', 'per', 'var(--per-soft)'],
     fol: ['After your period', 'Oestrogen is rising, and your body is getting ready to release an egg.', 'fol', 'var(--fert-soft)'],
+    /*lines>*/
     ovu: ['Fertile window', 'Around when an egg is released. The NHS says that is hard to pinpoint, so these days are only an estimate from your dates.', 'ovu', 'var(--ovu-soft)'],
+    /*<lines*/
     lut: ['Before your period', 'Some people get PMS in the two weeks before a period: bloating, sore breasts, tiredness or low mood.', 'lut', 'color-mix(in srgb,#e9a23b 16%,var(--surface))']
   };
   function chips(bits) { return bits.map(function (b) { var x = ALL[b]; return '<span class="pd-tagchip">' + x[2] + x[1] + '</span>'; }).join(''); }
@@ -637,13 +649,15 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     else if (st.kind === 'period') { small = 'Period'; big = 'Day ' + st.n; p = st.p.e ? 'Logged until ' + nice(st.p.e, { weekday: 'long' }) : 'Usually ends around ' + nice(st.end, { weekday: 'long' }); btn = st.p.e ? 'Edit period' : 'My period ended'; act = st.p.e ? 'edit' : 'end'; }
     else if (st.kind === 'late') { small = 'Period late by'; big = st.n === 1 ? '1 day' : st.n + ' days'; p = 'Cycles can vary. Log it when it starts.'; btn = 'Period started'; act = 'start'; }
     else if (st.kind === 'due') { small = 'Period due'; big = 'Today'; p = 'Cycle day ' + st.cd; btn = 'Period started'; act = 'start'; }
+    /*lines>*/
     else if (st.kind === 'ovu') { k = 'var(--ovu)'; small = 'Ovulation'; big = 'Today'; p = 'An estimate. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
     else if (st.kind === 'fert') { k = 'var(--fert)'; small = st.toOvu > 0 ? 'Ovulation in' : 'Fertile window'; big = st.toOvu > 0 ? plural(st.toOvu, 'day') : 'Last day'; p = 'Fertile window. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
-    else { small = 'Period in'; big = plural(st.toNext, 'day'); p = S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : 'Cycle day ' + st.cd; btn = 'Period started'; act = 'start'; }
+    /*<lines*/
+    else { small = 'Period in'; big = plural(st.toNext, 'day'); p = /*lines>*/S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : /*<lines*/'Cycle day ' + st.cd; btn = 'Period started'; act = 'start'; }
     return '<div class="pd-hero" style="--k:' + k + '"><div class="glow"></div>' + ringSVG() + '<div class="pd-hcore"><small>' + small + '</small><strong>' + big + '</strong><p>' + p + '</p><button class="ui-btn" type="button" data-act="' + act + '">' + btn + '</button></div></div>';
   }
   function legendHTML() {
-    return '<span><i style="background:#e5446d"></i>Period</span><span><i style="background:#f3a3b8"></i>Expected</span>' + (S.set.fert ? '<span><i style="background:#4fc8b7"></i>Fertile</span><span><i style="background:#7c5cf0"></i>Ovulation</span>' : '');
+    return '<span><i style="background:#e5446d"></i>Period</span><span><i style="background:#f3a3b8"></i>Expected</span>' /*lines>*/+ (S.set.fert ? '<span><i style="background:#4fc8b7"></i>Fertile</span><span><i style="background:#7c5cf0"></i>Ovulation</span>' : '')/*<lines*/;
   }
   function heroAct(act) {
     var t = today();
@@ -707,7 +721,9 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     if (lp) {
       var nx = R.next, ovu = add(nx, -S.set.luteal); if (ovu < t && !R.late) ovu = add(ovu, R.cyc);
       rows += row('#e5446d', 'drop', 'Next period', R.late ? 'Late by ' + plural(R.late, 'day') : diff(t, nx) === 0 ? 'Due today' : nice(nx, { weekday: 'long', day: 'numeric', month: 'short' }), R.late ? '' : diff(t, nx) > 0 ? 'in ' + plural(diff(t, nx), 'day') : '');
+    /*lines>*/
       if (S.set.fert && !R.late) rows += row('#1ea995', 'leaf', 'Fertile window', nice(add(ovu, -5), { day: 'numeric', month: 'short' }) + ' to ' + nice(add(ovu, 1), { day: 'numeric', month: 'short' }), 'Ovulation ' + nice(ovu, { weekday: 'short' }));
+    /*<lines*/
     }
     $('#cycle').innerHTML = '<div class="pd-figs"><div class="pd-fig"><small>Cycle length</small><b>' + cyc + '<em>days</em></b>' + tag + '</div><div class="pd-fig"><small>Period length</small><b>' + len + '<em>days</em></b>' + (own ? '<span class="ui-tag">Average</span>' : '') + '</div></div>' + (rows ? '<div class="pd-rows">' + rows + '</div>' : '');
     var ph = lp ? phaseOf(t) : '';
@@ -754,8 +770,10 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var pp = S.periods.filter(function (p) { return p.s <= k && k <= endOf(p); }).pop();
     if (m === 'per' && pp) sub = 'Period day ' + (diff(pp.s, k) + 1);
     else if (m === 'pred') sub = 'Period expected';
+    /*lines>*/
     else if (m === 'ovu') sub = 'Ovulation, an estimate';
     else if (m === 'fert') sub = 'Fertile window, an estimate';
+    /*<lines*/
     else { var lp = S.periods.filter(function (p) { return p.s <= k; }).pop(); if (lp) sub = 'Cycle day ' + (diff(lp.s, k) + 1); }
     var l = logOf(k) || {};
     $('#day').innerHTML = '<h3>' + (k === t ? 'Today' : nice(k, { weekday: 'long', day: 'numeric', month: 'long' })) + '</h3><p>' + (sub || (past ? 'Nothing logged' : '')) + '</p>' +
@@ -779,18 +797,20 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
       var scale = Math.max(35, R.cyc, Math.max.apply(null, list.map(function (c) { return c.len; }).concat([0])), diff(lp.s, t) + 1), L = S.set.luteal;
       var bar = function (s, plen, len, next, now) {
         var b = '<div class="pd-bar' + (now ? ' now' : '') + '">';
+    /*lines>*/
         if (S.set.fert && next) { var ov = diff(s, add(next, -L)); b += '<i class="f" style="left:' + ((ov - 5) / scale * 100).toFixed(1) + '%;width:' + (7 / scale * 100).toFixed(1) + '%"></i><i class="o" style="left:calc(' + (ov / scale * 100).toFixed(1) + '% - 6px)"></i>'; }
+    /*<lines*/
         return b + '<i class="p" style="left:0;width:' + (plen / scale * 100).toFixed(1) + '%"></i></div>';
       };
       var cur = '<div class="pd-cyc"><div class="top">Now<span>Day ' + (diff(lp.s, t) + 1) + ' of about ' + R.cyc + '</span></div>' + bar(lp.s, diff(lp.s, endOf(lp)) + 1, R.cyc, R.late ? null : R.next, true) + '</div>';
       H.innerHTML = cur + list.map(function (c) { return '<div class="pd-cyc"><div class="top">' + nice(c.s, { day: 'numeric', month: 'short' }) + ' to ' + nice(add(c.next, -1), { day: 'numeric', month: 'short' }) + '<span>' + c.len + ' days</span></div>' + bar(c.s, c.e ? diff(c.s, c.e) + 1 : R.len, c.len, c.next) + '</div>'; }).join('');
-      $('#ins-legend').innerHTML = '<span><i style="background:#e5446d"></i>Period</span>' + (S.set.fert ? '<span><i style="background:#8fdccf"></i>Fertile, estimated</span><span><i style="background:#7c5cf0"></i>Ovulation</span>' : '');
+      $('#ins-legend').innerHTML = '<span><i style="background:#e5446d"></i>Period</span>' /*lines>*/+ (S.set.fert ? '<span><i style="background:#8fdccf"></i>Fertile, estimated</span><span><i style="background:#7c5cf0"></i>Ovulation</span>' : '')/*<lines*/;
     }
     // what they log most, and when
     var tally = {}, when = {};
     Object.keys(S.logs).forEach(function (k) { var l = S.logs[k]; (l.sym || []).concat(l.mood || []).forEach(function (s) { if (!ALL[s]) return; tally[s] = (tally[s] || 0) + 1; var ph = phaseOf(k); if (ph) { when[s] = when[s] || {}; when[s][ph] = (when[s][ph] || 0) + 1; } }); });
     var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).slice(0, 8), mx = top.length ? tally[top[0]] : 1;
-    var WHEN = { per: 'Mostly in your period', fol: 'Mostly after your period', ovu: 'Mostly around ovulation', lut: 'Mostly before your period' };
+    var WHEN = { per: 'Mostly in your period', fol: 'Mostly after your period', /*lines>*/ovu: 'Mostly around ovulation', /*<lines*/lut: 'Mostly before your period' };
     $('#ins-symp-n').textContent = top.length ? 'All time' : '';
     $('#ins-symp').innerHTML = top.length ? top.map(function (s) {
       var x = ALL[s], w = when[s] || {}, ph = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; })[0], col = SYMP.some(function (y) { return y[0] === s; }) ? '#e9733a' : '#f2b632';
@@ -888,8 +908,8 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var sw = function (title, id, sub) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + title + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><button class="ui-switch" type="button" role="switch" data-sw="' + id + '" aria-label="' + title + '" aria-checked="' + (S.set[id] ? 'true' : 'false') + '"></button></div>'; };
     $('#s-track').innerHTML = TRACK.map(function (t) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + t[1] + '</span><span class="ui-row-sub">' + t[2] + '</span></span><button class="ui-switch" type="button" role="switch" data-tk="' + t[0] + '" aria-label="Track ' + t[1].toLowerCase() + '" aria-checked="' + (S.set.track[t[0]] ? 'true' : 'false') + '"></button></div>'; }).join('');
     $$('#s-track [data-tk]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tk'); S.set.track[g] = !S.set.track[g]; UI.sw(b, S.set.track[g]); save(); }; });
-    $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 21, 45) + step('Period length', 'len', S.set.len, 2, 10) + (S.set.fert ? step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'The NHS says around 10 to 16 days. This counts 14 unless you change it.') : '');
-    $('#s-show').innerHTML = sw('Fertile window and ovulation', 'fert', 'Estimates, never a way to avoid pregnancy') + sw('Temperature', 'bbt', 'Taken when you wake up') + (S.set.bbt ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Temperature in</span></span><div class="ui-seg" id="s-temp"><button type="button" data-v="c"' + (S.set.temp === 'c' ? ' class="on"' : '') + '>°C</button><button type="button" data-v="f"' + (S.set.temp === 'f' ? ' class="on"' : '') + '>°F</button></div></div>' : '');
+    $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 21, 45) + step('Period length', 'len', S.set.len, 2, 10) /*lines>*/+ (S.set.fert ? step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'The NHS says around 10 to 16 days. This counts 14 unless you change it.') : '')/*<lines*/;
+    $('#s-show').innerHTML = /*lines>*/sw('Fertile window and ovulation', 'fert', 'Estimates, never a way to avoid pregnancy') + /*<lines*/sw('Temperature', 'bbt', 'Taken when you wake up') + (S.set.bbt ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Temperature in</span></span><div class="ui-seg" id="s-temp"><button type="button" data-v="c"' + (S.set.temp === 'c' ? ' class="on"' : '') + '>°C</button><button type="button" data-v="f"' + (S.set.temp === 'f' ? ' class="on"' : '') + '>°F</button></div></div>' : '');
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe" data-confirm="Every period and every day you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'), lo = { cycle: 21, len: 2, luteal: 10 }[id], hi = { cycle: 45, len: 10, luteal: 16 }[id]; S.set[id] = Math.max(lo, Math.min(hi, S.set[id] + d)); save(); refresh(); renderSet(); renderAll(); }; });
     $$('#set [data-sw]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-sw'); S.set[id] = !S.set[id]; save(); refresh(); renderSet(); renderAll(); }; });

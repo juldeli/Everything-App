@@ -57,6 +57,7 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 .ml-acts .ui-roundbtn { width: 38px; height: 38px; box-shadow: var(--lift); }
 .ml-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 26px var(--side) 10px; }
 .ml-h h2 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -0.02em; }
+.ml-seth { margin: 0; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
 .ml-h button, .ml-link { font: 600 15px/20px var(--ui-font); color: var(--accent); }
 
 /* the week */
@@ -124,7 +125,7 @@ html[data-depth] .ml-card { box-shadow: none; }
 
 /* discover */
 .ml-hero { position: relative; display: block; width: calc(100% - 2 * var(--side)); margin: 16px var(--side) 0; aspect-ratio: 16 / 10; border-radius: var(--r-card); overflow: hidden; text-align: left; box-shadow: var(--lift); }
-.ml-hero .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 20, 14, .78), rgba(10, 20, 14, 0) 62%); }
+.ml-hero .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 20, 14, .8), rgba(10, 20, 14, .62) 49%, rgba(10, 20, 14, .2) 66%, rgba(10, 20, 14, 0) 84%); } /* white words read on a white plate too: 2.2 to 1 before (22 December 2026) */
 .ml-hero .cap { position: absolute; left: 16px; right: 16px; bottom: 14px; color: #fff; }
 .ml-hero .cap i { font: 600 13px/16px var(--ui-font); font-style: normal; opacity: .9; }
 .ml-hero .cap b { display: block; margin-top: 2px; font: 800 24px/29px var(--ui-display); letter-spacing: -0.02em; }
@@ -143,7 +144,7 @@ html[data-depth] .ml-card { box-shadow: none; }
 .ml-rhero .btns { position: absolute; top: calc(var(--safe-top) + 10px); left: var(--side); right: var(--side); display: flex; justify-content: space-between; }
 .ml-rhero .btns > span { display: flex; gap: 8px; }
 .ml-rhero .ui-roundbtn { width: 38px; height: 38px; background: rgba(255, 255, 255, .94); color: #1d2420; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
-.ml-rhero .credit { position: absolute; right: 10px; bottom: 30px; max-width: 70%; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .42); color: #fff; font: 400 11px/15px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-rhero .credit { position: absolute; right: var(--side); bottom: 30px; max-width: 70%; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .42); color: #fff; font: 400 11px/15px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-rbody { position: relative; margin-top: -22px; border-radius: 24px 24px 0 0; background: var(--bg); padding: 22px var(--side) 0; }
 .ml-rbody h1 { margin: 0; font: 800 28px/33px var(--ui-display); letter-spacing: -0.025em; }
 .ml-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
@@ -427,8 +428,8 @@ html[data-depth] .ml-card { box-shadow: none; }
      key|title|tags|minutes|serves|kcal,protein,carbs,fat per serving|ingredients;…|step~step~…|words for a photo
      tags: b l d s = breakfast lunch dinner snack; veg vegan pesc; quick protein budget family; !x = contains x */
   var LIB_RAW = [
-    'porridge|Berry porridge|b,veg,quick,budget,!dairy|10|1|380,13,60,9|50 g porridge oats;250 ml milk;80 g frozen mixed berries;1 tsp honey;1 tsp chia seeds|Put the oats and milk in a small pan with a pinch of salt.~Bring to a simmer and stir for 4 to 5 minutes until thick and creamy.~Warm the berries in the microwave for 1 minute while the porridge cooks.~Spoon the porridge into a bowl, top with the berries, chia seeds and a drizzle of honey.|porridge berries',
-    'oats|Overnight oats|b,veg,quick,!dairy|5|1|410,18,55,12|50 g porridge oats;150 g Greek yogurt;100 ml milk;1 banana;1/2 tsp cinnamon;1 tsp maple syrup|Mash half the banana in a jar or bowl.~Stir in the oats, yogurt, milk, cinnamon and maple syrup.~Cover and chill overnight, or for at least 4 hours.~In the morning, slice the rest of the banana over the top.|overnight oats',
+    'porridge|Berry porridge|b,veg,quick,budget,!dairy,!gluten|10|1|380,13,60,9|50 g porridge oats;250 ml milk;80 g frozen mixed berries;1 tsp honey;1 tsp chia seeds|Put the oats and milk in a small pan with a pinch of salt.~Bring to a simmer and stir for 4 to 5 minutes until thick and creamy.~Warm the berries in the microwave for 1 minute while the porridge cooks.~Spoon the porridge into a bowl, top with the berries, chia seeds and a drizzle of honey.|porridge berries',
+    'oats|Overnight oats|b,veg,quick,!dairy,!gluten|5|1|410,18,55,12|50 g porridge oats;150 g Greek yogurt;100 ml milk;1 banana;1/2 tsp cinnamon;1 tsp maple syrup|Mash half the banana in a jar or bowl.~Stir in the oats, yogurt, milk, cinnamon and maple syrup.~Cover and chill overnight, or for at least 4 hours.~In the morning, slice the rest of the banana over the top.|overnight oats',
     'eggs|Scrambled eggs on toast|b,veg,quick,protein,!egg,!dairy,!gluten|10|1|420,24,30,22|3 eggs;2 slices wholemeal bread;10 g butter;1 tbsp milk;1 tbsp chives|Beat the eggs with the milk and a pinch of salt and pepper.~Toast the bread.~Melt the butter in a non-stick pan over a low heat, add the eggs and stir gently for 2 to 3 minutes until just set.~Pile onto the toast and scatter over the chopped chives.|scrambled eggs on toast',
     'shakshuka|Shakshuka|b,l,veg,!egg,!dairy|25|2|330,18,20,20|1 tbsp olive oil;1 onion;1 red pepper;2 garlic cloves;1 tsp ground cumin;1 tsp smoked paprika;400 g chopped tomatoes;4 eggs;30 g feta;1 tbsp parsley|Heat the oil in a frying pan and soften the sliced onion and pepper for 8 minutes.~Add the crushed garlic, cumin and paprika and cook for 1 minute.~Tip in the tomatoes and simmer for 8 minutes until thick. Season.~Make four dips in the sauce, crack an egg into each, cover and cook for 6 minutes until the whites are set.~Crumble over the feta and parsley and serve from the pan.|shakshuka',
     'avotoast|Avocado toast with poached eggs|b,veg,quick,!egg,!gluten|10|1|420,18,30,25|2 slices sourdough;1 avocado;2 eggs;1/2 lemon;1/4 tsp chilli flakes|Bring a pan of water to a gentle simmer.~Crack in the eggs and poach for 3 minutes.~Meanwhile toast the bread and mash the avocado with the lemon juice, salt and pepper.~Spread the avocado on the toast, top with the eggs and the chilli flakes.|avocado toast poached egg',
@@ -450,13 +451,13 @@ html[data-depth] .ml-card { box-shadow: none; }
     'thai|Thai green chicken curry|d,protein,!fish|30|4|520,32,55,18|500 g chicken thighs;2 tbsp green curry paste;400 ml coconut milk;200 g green beans;1 red pepper;1 tbsp fish sauce;1 lime;280 g jasmine rice|Fry the curry paste in a large pan for 1 minute.~Add the sliced chicken and cook for 5 minutes.~Pour in the coconut milk and simmer for 10 minutes.~Add the beans and sliced pepper and cook for 5 minutes more. Season with the fish sauce and lime juice.~Cook the rice for 12 minutes and serve with the curry.|thai green curry',
     'fajitas|Veggie fajitas|d,veg,quick,family,!gluten,!dairy|20|4|450,15,58,16|2 peppers;1 red onion;400 g black beans;2 tsp fajita seasoning;1 tbsp olive oil;8 tortilla wraps;1 avocado;100 g soured cream;1 lime|Slice the peppers and onion and fry in the oil for 8 minutes.~Add the drained beans and seasoning and cook for 3 minutes.~Mash the avocado with the lime juice.~Warm the wraps and fill with the beans, avocado and soured cream.|vegetable fajitas',
     'prawn|Prawn and noodle stir-fry|d,pesc,quick,protein,!shellfish,!gluten,!egg|15|2|470,30,60,10|200 g egg noodles;200 g king prawns;2 pak choi;1 red pepper;2 garlic cloves;20 g ginger;3 tbsp soy sauce;1 tbsp sesame oil;2 spring onions|Cook the noodles for 4 minutes and drain.~Heat the sesame oil in a wok and stir-fry the garlic and ginger for 30 seconds.~Add the pepper and pak choi for 2 minutes, then the prawns for 2 minutes until pink.~Toss in the noodles and soy sauce, scatter with spring onions and serve.|prawn noodle stir fry',
-    'risotto|Mushroom risotto|d,veg,!dairy|40|3|490,14,72,15|1 tbsp olive oil;1 onion;2 garlic cloves;250 g chestnut mushrooms;250 g arborio rice;1 l vegetable stock;30 g parmesan;15 g butter;1 tsp thyme|Soften the chopped onion in the oil for 5 minutes, then add the garlic and sliced mushrooms for 5 minutes.~Stir in the rice for 1 minute.~Add the hot stock a ladle at a time, stirring, for about 20 minutes until the rice is creamy and just tender.~Stir in the butter, parmesan and thyme and rest for 2 minutes.|mushroom risotto',
+    'risotto|Mushroom risotto|d,veg,!dairy|40|3|490,14,72,15|1 tbsp olive oil;1 onion;2 garlic cloves;250 g chestnut mushrooms;250 g arborio rice;1 l vegetable stock;30 g vegetarian hard cheese;15 g butter;1 tsp thyme|Soften the chopped onion in the oil for 5 minutes, then add the garlic and sliced mushrooms for 5 minutes.~Stir in the rice for 1 minute.~Add the hot stock a ladle at a time, stirring, for about 20 minutes until the rice is creamy and just tender.~Stir in the butter, cheese and thyme and rest for 2 minutes.|mushroom risotto',
     'sausage|Sausage and bean casserole|d,family,budget,!pork,!gluten|45|4|520,26,45,24|8 pork sausages;1 onion;2 garlic cloves;1 tsp smoked paprika;400 g chopped tomatoes;400 g butter beans;200 ml chicken stock;1 tbsp olive oil|Brown the sausages in the oil for 8 minutes and set aside.~Soften the sliced onion for 5 minutes, then add the garlic and paprika.~Add the tomatoes, drained beans, stock and sausages and simmer for 25 minutes.~Season and serve with crusty bread or mash.|sausage bean casserole',
     'chickpea|Chickpea and spinach curry|d,vegan,budget,quick|25|4|400,13,56,13|1 tbsp vegetable oil;1 onion;2 garlic cloves;20 g ginger;2 tbsp curry powder;400 g chopped tomatoes;400 ml light coconut milk;800 g chickpeas;200 g spinach;280 g basmati rice|Soften the chopped onion in the oil for 5 minutes, then add the garlic, ginger and curry powder for 1 minute.~Add the tomatoes, coconut milk and drained chickpeas and simmer for 15 minutes.~Stir in the spinach until it wilts.~Cook the rice for 12 minutes and serve with the curry.|chickpea spinach curry',
     'orzo|Lemon chicken orzo|d,protein,!gluten,!dairy|30|4|510,38,55,13|500 g chicken breast;300 g orzo;1 onion;2 garlic cloves;800 ml chicken stock;1 lemon;100 g spinach;30 g parmesan;1 tbsp olive oil|Brown the diced chicken in the oil for 5 minutes and set aside.~Soften the onion and garlic for 4 minutes, then stir in the orzo.~Add the stock and the chicken and simmer for 12 minutes, stirring now and then.~Stir in the spinach, lemon zest and juice and the parmesan.|lemon chicken orzo',
     'tacos|Fish tacos|d,pesc,quick,!fish,!gluten,!egg|20|2|480,30,48,18|300 g cod fillets;1 tsp smoked paprika;6 small tortillas;150 g red cabbage;2 tbsp mayonnaise;1 lime;1 tbsp coriander;1 tbsp olive oil|Rub the fish with the paprika, salt and the oil.~Fry for 3 minutes a side, then flake into chunks.~Shred the cabbage and mix with the lime juice. Mix the mayonnaise with a little lime.~Warm the tortillas and fill with the cabbage, fish, lime mayo and coriander.|fish tacos',
     'tofu|Teriyaki tofu rice bowl|d,vegan,!gluten|25|2|520,22,70,16|280 g firm tofu;150 g sushi rice;3 tbsp soy sauce;1 tbsp maple syrup;1 tsp cornflour;1 carrot;150 g edamame beans;1 tsp sesame seeds;2 spring onions;1 tbsp vegetable oil|Cook the rice for 12 minutes.~Press the tofu dry, cut into cubes and fry in the oil for 8 minutes until golden.~Mix the soy sauce, maple syrup, cornflour and 3 tbsp water, pour over the tofu and bubble for 1 minute until glossy.~Cook the edamame for 3 minutes and grate the carrot.~Serve the tofu on the rice with the veg, sesame seeds and spring onions.|teriyaki tofu bowl',
-    'pesto|Pesto pasta with peas|d,veg,quick,family,budget,!nuts,!dairy,!gluten|15|4|520,18,70,18|400 g pasta;4 tbsp green pesto;200 g frozen peas;30 g parmesan|Cook the pasta for 10 minutes, adding the peas for the last 2 minutes.~Drain, keeping a cup of the water.~Stir in the pesto and a splash of the water to loosen.~Serve with the parmesan grated over.|pesto pasta peas',
+    'pesto|Pesto pasta with peas|d,veg,quick,family,budget,!nuts,!dairy,!gluten|15|4|520,18,70,18|400 g pasta;4 tbsp vegetarian pesto;200 g frozen peas;30 g vegetarian hard cheese|Cook the pasta for 10 minutes, adding the peas for the last 2 minutes.~Drain, keeping a cup of the water.~Stir in the pesto and a splash of the water to loosen.~Serve with the cheese grated over.|pesto pasta peas',
     'burgers|Homemade beef burgers|d,family,!gluten,!dairy,!egg|25|4|620,38,40,32|500 g beef mince;1 small onion;4 brioche buns;1 little gem lettuce;2 tomatoes;4 cheese slices|Grate the onion into the mince, season well and shape into four burgers.~Fry or grill for 4 to 5 minutes a side until cooked through.~Add the cheese for the last minute and toast the buns.~Build the burgers with lettuce and sliced tomato.|beef burger',
     'traybake|Chicken and veg traybake|d,family,protein|45|4|480,36,38,20|800 g chicken thighs;600 g new potatoes;2 red onions;2 peppers;3 tbsp olive oil;1 tsp smoked paprika;1 lemon|Heat the oven to 200C, fan 180C.~Halve the potatoes and cut the onions and peppers into chunks.~Toss everything with the oil, paprika and seasoning in a large tin.~Roast for 40 minutes, turning once, until the chicken is golden and cooked through. Squeeze over the lemon.|chicken tray bake'
   ];
@@ -554,7 +555,8 @@ html[data-depth] .ml-card { box-shadow: none; }
   var IMG = {};
   try { IMG = (await UI.store.get(IKEY)) || {}; } catch (e) { IMG = {}; }
   var save = function () { UI.store.set(KEY, S); };
-  var saveImg = function () { var k = Object.keys(IMG); if (k.length > 26) k.sort(function (a, b) { return (IMG[a].at || 0) - (IMG[b].at || 0); }).slice(0, k.length - 26).forEach(function (x) { delete IMG[x]; }); UI.store.set(IKEY, IMG); };
+  // the newest 26 are kept on the phone; all of them stay while the app is open, or a photo on the screen would go back to a drawing
+  var saveImg = function () { var out = {}; Object.keys(IMG).sort(function (a, b) { return (IMG[b].at || 0) - (IMG[a].at || 0); }).slice(0, 26).forEach(function (x) { out[x] = IMG[x]; }); UI.store.set(IKEY, out); };
 
   /* ---------- recipes: their own, and the library ones they saved ---------- */
   function recipeOf(id) {
@@ -595,7 +597,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   }
   function picOf(r) { return r.img || (r.lib && IMG[r.lib] && IMG[r.lib].src) || ''; }
   function pic(r) { var s = picOf(r); if (s) return '<div class="ml-ph"><img alt="" src="' + s + '"></div>'; var d = window.UI && UI.pic ? UI.pic(r.t) : ''; return d ? '<div class="ml-ph is-pic" style="--g1:' + HUE[hash(r.t) % 7] + '">' + d + '</div>' : plate(r); }
-  var wanting = {}, IMG_BUSY = 0;
+  var wanting = {}, IMG_BUSY = 0, IMG_OFF = false, IMG_T = 0;
   function shrink(src, max) {
     return new Promise(function (res) {
       try {
@@ -605,17 +607,22 @@ html[data-depth] .ml-card { box-shadow: none; }
     });
   }
   async function wantImg(r) {
-    if (!r || !r.lib || r.img || IMG[r.lib] || wanting[r.lib] || !host || typeof host.web !== 'function' || IMG_BUSY > 3) return;
+    if (!r || !r.lib || r.img || IMG[r.lib] || wanting[r.lib] || !host || typeof host.web !== 'function' || IMG_BUSY > 5) return;
     wanting[r.lib] = 1; IMG_BUSY++;
     try {
       var a = await host.web('image', { q: r.q || r.t });
       if (a && a.found && a.image) { var s = await shrink(a.image, 420); if (s) { IMG[r.lib] = { src: s, credit: a.credit || '', at: Date.now() }; saveImg(); paintImg(r.lib); } }
-      else if (a) IMG[r.lib] = { src: '', credit: '', at: Date.now(), none: true }; // looked up, and there is none. No answer at all ("Not now", no signal) is not that: it is asked again next time
+      else if (!a) IMG_OFF = true;
+      else IMG[r.lib] = { src: '', credit: '', at: Date.now(), none: true }; // looked up, and there is none. No answer at all ("Not now", no signal) is not that: it is asked again next time
     } catch (e) { /* the drawn plate stays */ }
-    IMG_BUSY--;
+    IMG_BUSY--; setTimeout(function () { askImgs(true); }, 0);
   }
-  function paintImg(lib) { var s = IMG[lib] && IMG[lib].src; if (!s) return; $$('[data-pic="' + lib + '"]').forEach(function (el) { el.innerHTML = '<div class="ml-ph"><img alt="" src="' + s + '"></div>'; }); }
-  function askImgs() { $$('[data-pic]').forEach(function (el) { var r = recipeOf('L:' + el.getAttribute('data-pic')); if (r && !picOf(r)) wantImg(r); }); }
+  function paintImg(lib) { var s = IMG[lib] && IMG[lib].src; if (!s) return; $$('[data-pic="' + lib + '"]').forEach(function (el) { el.innerHTML = '<div class="ml-ph"><img alt="" src="' + s + '"></div>'; var h = el.closest('.ml-hero'); if (h) h.classList.remove('is-art'); /* white words over its shade, as over any photo: they stayed dark (22 December 2026) */ }); }
+  // Photos are asked for as they come into view, six at a time, and the next as each one lands: only the first four ever were
+  // (22 December 2026). No answer (a "Not now", no signal) ends it until a page is drawn again.
+  function inView(el) { var b = el.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; }
+  function askImgs(more) { if (more !== true) { IMG_OFF = false; clearTimeout(IMG_T); IMG_T = setTimeout(function () { askImgs(true); }, 500); /* once a page that slides in has arrived */ } if (IMG_OFF) return; $$('[data-pic]').forEach(function (el) { var r = recipeOf('L:' + el.getAttribute('data-pic')); if (r && !picOf(r) && inView(el)) wantImg(r); }); }
+  document.addEventListener('scroll', function () { clearTimeout(IMG_T); IMG_T = setTimeout(function () { askImgs(true); }, 140); }, true);
   var picBox = function (r) { return '<div class="ph"' + (r.lib ? ' data-pic="' + r.lib + '"' : '') + '>' + pic(r) + '</div>'; };
 
   /* ---------- the plan ---------- */
@@ -629,7 +636,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   function weekRecipes(from) { var out = []; for (var i = 0; i < 7; i++) dayItems(addDays(from, i)).forEach(function (m) { var r = recipeOf(m.r); if (r) out.push({ r: r, k: (m.serves || r.serves) / (r.serves || 1), m: m }); }); return out; }
 
   /* ---------- groceries ---------- */
-  var nameKey = function (n) { return String(n).toLowerCase().replace(/\\s*\\(.*?\\)\\s*/g, ' ').replace(/\\bfresh\\b|\\bchopped\\b(?= (?!tomato))|\\bfinely\\b/g, '').replace(/es$|s$/, '').replace(/\\s+/g, ' ').trim(); };
+  var nameKey = function (n) { return String(n).toLowerCase().replace(/\\s*\\(.*?\\)\\s*/g, ' ').replace(/\\bfresh\\b|\\bchopped\\b(?= (?!tomato))|\\bfinely\\b/g, '').replace(/\\s+/g, ' ').trim().replace(/(ch|sh|x|ss|o)es$/, '$1').replace(/([^aeiou])ies$/, '$1y').replace(/([^s])s$/, '$1'); };
   function addItem(n, q, u, from, quiet) {
     n = String(n || '').trim(); if (!n) return null;
     var k = nameKey(n), it = S.shop.filter(function (x) { return !x.done && nameKey(x.n) === k && (x.u || '') === (u || ''); })[0];
@@ -923,7 +930,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var h = '<div class="ml-rhero"' + (r.lib ? ' data-pic="' + r.lib + '"' : '') + '>' + pic(r) + '</div>';
     h += '<div style="position:relative;margin-top:calc(-1 * min(42vh, 330px));height:min(42vh, 330px);pointer-events:none"><div class="ml-rhero" style="height:100%"><div class="btns" style="pointer-events:auto"><button class="ui-roundbtn" type="button" id="rp-back" aria-label="Back">' + icon('back') + '</button><span><button class="ui-roundbtn" type="button" id="rp-fav" aria-label="' + (r.fav ? 'Remove from favourites' : 'Add to favourites') + '">' + icon(r.fav ? 'starfill' : 'star') + '</button><button class="ui-roundbtn" type="button" id="rp-more" aria-label="More">' + icon('more') + '</button></span></div>' + (cr ? '<span class="credit">Photo: ' + esc(cr) + '</span>' : '') + '</div></div>';
     h += '<div class="ml-rbody"><h1>' + esc(r.t) + '</h1><div class="ml-meta">' + (r.mins ? '<span>' + icon('clock') + r.mins + ' min</span>' : '') + '<span>' + icon('people') + plural(r.serves || 1, 'serving') + ' in the recipe</span></div>';
-    if (r.made && r.made.length) { var rated = r.made.filter(function (c) { return c.st; }), avg = rated.length ? rated.reduce(function (a, c) { return a + c.st; }, 0) / rated.length : 0; h += '<div class="ml-made">' + (avg ? '<span class="st">' + starTxt(Math.round(avg)) + '</span>' : '') + '<span>Made ' + (r.made.length === 1 ? 'once' : r.made.length + ' times') + ', last on ' + esc(parse(r.made[r.made.length - 1].d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + '</span></div>'; }
+    if (r.made && r.made.length) { var rated = r.made.filter(function (c) { return c.st; }), avg = rated.length ? rated.reduce(function (a, c) { return a + c.st; }, 0) / rated.length : 0; h += '<div class="ml-made">' + (avg ? '<span class="st">' + starTxt(avg) + '</span>' : '') + '<span>Made ' + (r.made.length === 1 ? 'once' : r.made.length + ' times') + ', last on ' + esc(parse(r.made[r.made.length - 1].d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + '</span></div>'; }
     var tg = []; (r.tags || []).forEach(function (t) { var w = { veg: 'Vegetarian', vegan: 'Vegan', pesc: 'Pescatarian', quick: 'Quick', protein: 'High protein', budget: 'Budget', family: 'Family' }[t]; if (w) tg.push(w); });
     if (tg.length) h += '<div class="ml-tags">' + tg.map(function (t) { return '<span class="ui-tag">' + t + '</span>'; }).join('') + '</div>';
     if (r.kcal) h += nutRing(r) + '<div class="ui-footnote" style="margin-top:6px;color:var(--ink3)">Per serving' + (r.lib ? '' : r.est ? ', estimated' : '') + '</div>';
@@ -982,11 +989,11 @@ html[data-depth] .ml-card { box-shadow: none; }
   }
 
   /* ---------- you made it: how it went, kept with the recipe ---------- */
-  var starTxt = function (n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); };
+  var starTxt = function (n) { var w = Math.floor(n + .25), half = n - w >= .25; return '★★★★★'.slice(0, w) + (half ? '½' : '') + '☆☆☆☆☆'.slice(0, 5 - w - (half ? 1 : 0)); }; // to the nearest half: 4.5 was drawn as five
   var STARP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z" fill="currentColor"/></svg>';
   function madeSheet(r) {
     var M = { st: 0, d: today() };
-    $('#md-t').textContent = r.t.length > 24 ? 'You made it' : 'You made ' + r.t.charAt(0).toLowerCase() + r.t.slice(1);
+    $('#md-t').textContent = r.t.length > 14 ? 'You made it' : 'You made ' + r.t.charAt(0).toLowerCase() + r.t.slice(1);
     var paint = function () {
       var note = $('#md-n') ? $('#md-n').value : '';
       $('#md-body').innerHTML = '<p style="margin:0 0 6px;text-align:center;font:600 17px/22px var(--ui-font)">How was it?</p><div class="ml-rate" id="md-r">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-st="' + n + '" class="' + (M.st >= n ? 'on' : '') + '" aria-label="' + n + ' stars">' + STARP + '</button>'; }).join('') + '</div>' +
@@ -1010,11 +1017,14 @@ html[data-depth] .ml-card { box-shadow: none; }
   function wakeOff() { try { if (WL) WL.release(); } catch (e) { /* fine */ } WL = null; }
   /* ---------- cooking mode ---------- */
   var CK = { i: 0, timer: null, left: 0, total: 0 };
+  // What a step uses. A word that only says how a thing is cut, or its colour, does not count: "chopped onion" brought in the chopped
+  // tomatoes. Three-letter words do (oil, egg), and a stock, a paste or a powder is known by that word alone (22 December 2026).
+  var CUTS = /^(chopped|sliced|slices|diced|cooked|grated|red|new|hot|raw|dry|big|and|the|for)$/;
   function renderCook() {
     var r = recipeOf(RP.id); if (!r) { UI.pop(); return; }
     var n = r.steps.length, i = Math.max(0, Math.min(CK.i, n - 1)), s = r.steps[i], k = RP.serves / (r.serves || 1);
     var tm = s.match(/(\\d+)\\s*(?:to\\s*\\d+\\s*)?(minutes?|mins?|hours?|hrs?|seconds?)/i), mins = tm ? (+tm[1]) * (/^h/i.test(tm[2]) ? 60 : /^s/i.test(tm[2]) ? 1 / 60 : 1) : 0;
-    var used = (r.ing || []).filter(function (g) { var w = g.n.toLowerCase().split(/\\s+/).filter(function (x) { return x.length > 3; }); return w.some(function (x) { return s.toLowerCase().indexOf(x.replace(/s$/, '')) >= 0; }); });
+    var used = (r.ing || []).filter(function (g) { var w = g.n.toLowerCase().split(/\\s+/).map(function (x) { return x.replace(/[^a-z\\u00c0-\\u017f'-]/g, ''); }).filter(function (x) { return x.length > 2 && !CUTS.test(x); }), l = w[w.length - 1]; if (/^(stock|paste|powder|sauce|oats)$/.test(l)) w = [l]; return w.some(function (x) { return new RegExp('\\\\b' + x.replace(/(ch|sh|x|ss|o)es$|s$/, '$1')).test(s.toLowerCase()); }); });
     var h = '<div class="ml-ck-top"><button class="ui-roundbtn" type="button" id="ck-x" aria-label="Stop cooking">' + icon('close') + '</button><b>Step ' + (i + 1) + ' of ' + n + '</b><span style="width:38px"></span></div>';
     h += '<div class="ml-ck-prog"><i style="width:' + Math.round((i + 1) / n * 100) + '%"></i></div>';
     h += '<div class="ml-ck-step"><i>' + esc(r.t) + '</i><p>' + esc(stepShow(s)) + '</p>';
@@ -1043,7 +1053,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   function renderPlanSheet() {
     var from = addDays(weekStart(today()), PN.wk * 7), h = '<label class="lab">' + (PN.wk ? 'Next week' : 'This week') + '</label><div class="ml-days" id="pn-days">';
     for (var i = 0; i < 7; i++) { var d = addDays(from, i); h += '<button type="button" data-d="' + d + '"' + (d === PN.d ? ' class="on"' : '') + (d < today() ? ' disabled style="opacity:.35"' : '') + '>' + esc(shortDay(d)) + '<b>' + parse(d).getDate() + '</b></button>'; }
-    h += '</div><button class="ml-link" type="button" id="pn-wk" style="margin-top:10px">' + (PN.wk ? 'Back to this week' : 'Next week') + '</button>';
+    h += '</div><button class="ml-link" type="button" id="pn-wk" style="min-height:44px">' + (PN.wk ? 'Back to this week' : 'Next week') + '</button>';
     h += '<label class="lab">Meal</label><div class="ui-seg" id="pn-slot">' + SLOTS.map(function (s) { return '<button type="button" data-v="' + s.id + '"' + (s.id === PN.slot ? ' class="on"' : '') + '>' + s.t + '</button>'; }).join('') + '</div>';
     h += '<div class="ui-list" style="margin:18px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Servings</span></span><div class="ui-stepper"><button type="button" id="pn-dn" aria-label="Fewer">' + icon('minus', 'sm') + '</button><span class="num" style="min-width:36px">' + PN.serves + '</span><button type="button" id="pn-up" aria-label="More">' + icon('add', 'sm') + '</button></div></div></div><div style="height:20px"></div>';
     $('#pn-body').innerHTML = h; $('#pn-t').textContent = PN.r.t;
@@ -1067,7 +1077,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     h += '<div class="row2"><div><label class="lab" for="ed-s">Servings</label><input enterkeyhint="done" class="ui-input" id="ed-s" type="number" inputmode="numeric" min="1" max="24" value="' + (src.serves || S.set.people) + '"></div><div><label class="lab" for="ed-m">Minutes</label><input enterkeyhint="done" class="ui-input" id="ed-m" type="number" inputmode="numeric" min="0" max="1440" placeholder="30" value="' + (src.mins || '') + '"></div></div>';
     h += '<label class="lab" for="ed-i">Ingredients</label><textarea class="ui-input" id="ed-i" rows="7" placeholder="500 g beef mince&#10;2 onions&#10;1 tbsp tomato puree">' + esc(ing) + '</textarea><div class="hint">One on each line, with the amount first.</div>';
     h += '<label class="lab" for="ed-st">Method</label><textarea class="ui-input" id="ed-st" rows="7" placeholder="Fry the onions for 5 minutes.&#10;Add the mince and brown it.">' + esc((src.steps || []).join('\\n')) + '</textarea><div class="hint">One step on each line.</div>';
-    h += '<label class="lab">Calories per serving</label><div class="row2"><input enterkeyhint="done" class="ui-input" id="ed-k" type="number" inputmode="numeric" min="0" max="5000" placeholder="Optional" value="' + (src.kcal || '') + '">' + (host && typeof host.food === 'function' ? '<button class="ui-btn tinted" type="button" id="ed-est">' + icon('bolt', 'sm') + ' Work it out</button>' : '<span></span>') + '</div><div class="hint" id="ed-kh">' + (src.kcal && src.est ? 'Estimated by AI from the ingredients, so it can be wrong.' : '') + '</div>';
+    h += '<label class="lab">Calories per serving</label><div class="row2"><input enterkeyhint="done" class="ui-input" id="ed-k" type="number" inputmode="numeric" min="0" max="5000" placeholder="Optional" value="' + (src.kcal || '') + '">' + (host && typeof host.food === 'function' ? '<button class="ui-btn tinted" type="button" id="ed-est">' + icon('bolt', 'sm') + ' Work it out</button>' : '<span></span>') + '</div><div class="hint" id="ed-kh">' + (src.kcal && src.est ? 'Estimated by AI from the ingredients, so it can be wrong.' : '') + '</div>' + (host && typeof host.food === 'function' && document.documentElement.getAttribute('data-store') ? '<div class="hint">Work it out sends the ingredients and servings above to Claude, an AI made by Anthropic.</div>' : '');
     h += '<label class="lab">Good for</label><div class="ui-chips" id="ed-slots">' + SLOTS.map(function (s) { var on = (src.tags || ['d']).indexOf(s.id) >= 0; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-v="' + s.id + '">' + s.t + '</button>'; }).join('') + '</div>';
     if (src.src) h += '<div class="hint" style="margin-top:14px">From ' + esc(src.src) + '</div>';
     $('#ed-body').innerHTML = h; ED.src = src.src || ''; ED.pro = src.pro || 0; ED.carb = src.carb || 0; ED.fat = src.fat || 0;
@@ -1184,10 +1194,10 @@ html[data-depth] .ml-card { box-shadow: none; }
   var AVOID = [['nuts', 'Nuts'], ['gluten', 'Gluten'], ['dairy', 'Dairy'], ['egg', 'Eggs'], ['fish', 'Fish'], ['shellfish', 'Shellfish'], ['pork', 'Pork']];
   function renderSet() {
     var s = S.set, h = '<div class="ml-top" style="padding-top:4px"><div><h1>Settings</h1></div></div><div style="height:8px"></div>';
-    h += '<div class="ui-section"><div class="ui-section-head">Cooking for</div><div class="ui-list"><div class="ui-row"><span class="ui-row-icon">' + icon('people') + '</span><span class="ui-row-main"><span class="ui-row-title">People</span><span class="ui-row-sub">Servings for new meals in your plan</span></span><div class="ui-stepper"><button type="button" id="s-pd" aria-label="Fewer">' + icon('minus', 'sm') + '</button><span class="num" style="min-width:28px">' + s.people + '</span><button type="button" id="s-pu" aria-label="More">' + icon('add', 'sm') + '</button></div></div></div></div>';
-    h += '<div class="ui-section"><div class="ui-section-head">How you eat</div><div style="padding:0 var(--side)"><div class="ui-seg" id="s-diet">' + [['any', 'Anything'], ['veg', 'Veggie'], ['vegan', 'Vegan'], ['pesc', 'Pescatarian']].map(function (d) { return '<button type="button" data-v="' + d[0] + '"' + (s.diet === d[0] ? ' class="on"' : '') + '>' + d[1] + '</button>'; }).join('') + '</div></div>';
-    h += '<div class="ui-section-head" style="margin-top:18px">Leave out</div><div class="ui-chips" id="s-avoid" style="padding:0 var(--side)">' + AVOID.map(function (a) { return '<button class="ui-chip' + (s.avoid.indexOf(a[0]) >= 0 ? ' on' : '') + '" type="button" data-v="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div><div class="ui-section-foot">Ideas and Fill my week only suggest recipes that fit. Always check labels yourself if you have an allergy.</div></div>';
-    h += '<div class="ui-section"><div class="ui-section-head">Meals in my plan</div><div class="ui-list">' + SLOTS.map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + x.t + '</span></span><button class="ui-switch" type="button" role="switch" data-slot="' + x.id + '" aria-label="' + x.t + '"></button></div>'; }).join('') + '</div></div>';
+    h += '<div class="ui-section"><div class="ui-section-head"><h3 class="ml-seth">Cooking for</h3></div><div class="ui-list"><div class="ui-row"><span class="ui-row-icon">' + icon('people') + '</span><span class="ui-row-main"><span class="ui-row-title">People</span><span class="ui-row-sub">Servings for new meals in your plan</span></span><div class="ui-stepper"><button type="button" id="s-pd" aria-label="Fewer">' + icon('minus', 'sm') + '</button><span class="num" style="min-width:28px">' + s.people + '</span><button type="button" id="s-pu" aria-label="More">' + icon('add', 'sm') + '</button></div></div></div></div>';
+    h += '<div class="ui-section"><div class="ui-section-head"><h3 class="ml-seth">How you eat</h3></div><div style="padding:0 var(--side)"><div class="ui-seg" id="s-diet">' + [['any', 'Anything'], ['veg', 'Veggie'], ['vegan', 'Vegan'], ['pesc', 'Pescatarian']].map(function (d) { return '<button type="button" data-v="' + d[0] + '"' + (s.diet === d[0] ? ' class="on"' : '') + '>' + d[1] + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="ui-section-head" style="margin-top:18px"><h3 class="ml-seth">Leave out</h3></div><div class="ui-chips" id="s-avoid" style="padding:0 var(--side)">' + AVOID.map(function (a) { return '<button class="ui-chip' + (s.avoid.indexOf(a[0]) >= 0 ? ' on' : '') + '" type="button" data-v="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div><div class="ui-section-foot ui-footnote">Ideas and Fill my week only suggest recipes that fit. Always check labels yourself if you have an allergy.</div></div>';
+    h += '<div class="ui-section"><div class="ui-section-head"><h3 class="ml-seth">Meals in my plan</h3></div><div class="ui-list">' + SLOTS.map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + x.t + '</span></span><button class="ui-switch" type="button" role="switch" data-slot="' + x.id + '" aria-label="' + x.t + '"></button></div>'; }).join('') + '</div></div>';
     h += '<div class="ui-section"><div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Show calories</span></span><button class="ui-switch" type="button" role="switch" id="s-kc" aria-label="Show calories"></button></div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Week starts on</span></span><div class="ui-seg" id="s-wk" style="width:170px"><button type="button" data-v="1"' + (s.week !== 7 ? ' class="on"' : '') + '>Monday</button><button type="button" data-v="7"' + (s.week === 7 ? ' class="on"' : '') + '>Sunday</button></div></div></div></div>';
     h += '<div class="ui-section"><div class="ui-list"><button class="ui-row" type="button" id="s-copy"><span class="ui-row-icon">' + icon('copy') + '</span><span class="ui-row-main"><span class="ui-row-title">Copy this week\\'s plan</span></span></button></div></div>';
     h += '<div class="ui-section"><div class="ui-list"><button class="ui-row" type="button" id="s-del"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button></div></div>';

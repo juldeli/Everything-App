@@ -1792,8 +1792,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var body = $('#why-body');
     var paint = function () {
       var w = WHY[c.id];
-      body.innerHTML = '<div class="fc-whycard"><b>' + esc(c.t) + '</b>' + esc(c.d) + '</div>' + (w == null ? '<div style="display:grid;gap:10px;margin-top:16px"><div class="fc-shimmer"></div><div class="fc-shimmer" style="width:70%"></div></div>' : w === false ? '<p class="fc-whytext">' + (NOW ? 'Nothing was asked.' : 'Nothing came back this time.') + '</p><button class="ui-btn block gray" type="button" id="why-again" style="margin-top:14px">Try again</button>' : '<p class="fc-whytext">' + esc(w.no || w) + '</p>' + (w.no ? '' : '<p class="ui-footnote" style="margin-top:14px">Written by AI, so it can be wrong. Check anything that matters.</p>')) + '<div style="height:10px"></div>';
-      var a = $('#why-again'); if (a) a.onclick = function () { delete WHY[c.id]; go(); };
+      body.innerHTML = '<div class="fc-whycard"><b>' + esc(c.t) + '</b>' + esc(c.d) + '</div>' + (w === 'ask' ? '<button class="ui-btn block" type="button" id="why-go" style="margin-top:14px">Explain it</button><p class="ui-footnote" style="margin-top:8px">This sends the card, front and back, to Claude, an AI made by Anthropic.</p>' : w == null ? '<div style="display:grid;gap:10px;margin-top:16px"><div class="fc-shimmer"></div><div class="fc-shimmer" style="width:70%"></div></div>' : w === false ? '<p class="fc-whytext">' + (NOW ? 'Nothing was asked.' : 'Nothing came back this time.') + '</p><button class="ui-btn block gray" type="button" id="why-again" style="margin-top:14px">Try again</button>' : '<p class="fc-whytext">' + esc(w.no || w) + '</p>' + (w.no ? '' : '<p class="ui-footnote" style="margin-top:14px">Written by AI, so it can be wrong. Check anything that matters.</p>')) + '<div style="height:10px"></div>';
+      var a = $('#why-again') || $('#why-go'); if (a) a.onclick = function () { delete WHY[c.id]; go(); };
     };
     var go = async function () {
       paint(); var r = null;
@@ -1803,6 +1803,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       WHY[c.id] = r && r.no ? { no: String(r.no) } : t.trim() ? t.trim() : false; paint();
     };
     UI.sheet('why');
+    // In the App Store version the button that sends the card says so beside it (22 December 2026); until then opening this sent it.
+    if (WHY[c.id] == null && document.documentElement.getAttribute('data-store')) WHY[c.id] = 'ask';
     if (WHY[c.id] == null) go(); else paint();
   }
   $('#why-done').onclick = function () { UI.close('why'); };

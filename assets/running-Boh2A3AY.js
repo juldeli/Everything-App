@@ -122,7 +122,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 
 /* the guided run: a dark screen of its own */
 #go { background: var(--night); color: #fff; }
-#go .ui-scroll { display: flex; flex-direction: column; }
+#go .ui-scroll { display: flex; flex-direction: column; padding-bottom: 0; } /* the buttons have a foot of their own */
 .rn-gtop { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
 .rn-gtop b { font: 700 17px/22px var(--ui-font); color: var(--run); display: inline-flex; align-items: center; gap: 8px; }
 .rn-live { width: 8px; height: 8px; border-radius: 50%; background: #34d27b; box-shadow: 0 0 0 0 rgba(52, 210, 123, .6); animation: rn-live 1.6s ease-out infinite; }
@@ -137,7 +137,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-route.small { height: 40px; width: 40px; border-radius: 12px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rn-live { animation: none; } }
 .rn-gtop button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
-.rn-dial { position: relative; width: min(330px, 84vw, 46vh); aspect-ratio: 1; margin: 14px auto 0; }
+.rn-dial { position: relative; width: min(330px, 84vw, 36vh); aspect-ratio: 1; margin: 12px auto 0; }
 .rn-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .rn-dial .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .rn-dial .ph { font: 800 22px/26px var(--ui-display); letter-spacing: -.01em; }
@@ -147,7 +147,20 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-dial .sweep { transition: stroke-dashoffset 250ms linear; }
 .rn-nextup { text-align: center; margin-top: 14px; font: 500 16px/21px var(--ui-font); color: rgba(255, 255, 255, .75); min-height: 21px; }
 .rn-nextup b { color: #fff; }
-.rn-ctl { display: flex; align-items: center; justify-content: center; gap: 28px; margin: auto 0 0; padding: 22px var(--side) calc(var(--safe-bottom) + 26px); }
+.rn-gps { text-align: center; margin: 8px var(--side) 0; font: 500 14px/19px var(--ui-font); color: rgba(255, 255, 255, .7); }
+.rn-gps:empty { display: none; }
+@media (max-height: 700px) { /* the smallest iPhone: End, Pause and Skip were cut by the bottom of the screen (22 December 2026) */
+  .rn-dial { margin-top: 6px; }
+  .rn-dial .big { font-size: 46px; }
+  .rn-dial .ph { font-size: 19px; line-height: 23px; }
+  .rn-dial .left { margin-top: 4px; }
+  .rn-figs3 { margin-top: 12px; }
+  .rn-figs3 div { padding: 8px 6px; }
+  .rn-nextup { margin-top: 8px; }
+  .rn-tip { margin-top: 6px; }
+  #go .rn-ctl { padding: 12px var(--side) calc(var(--safe-bottom) + 12px); }
+}
+.rn-ctl { display: flex; align-items: center; justify-content: center; gap: 28px; margin: auto 0 0; padding: 14px var(--side) calc(var(--safe-bottom) + 20px); }
 .rn-ctl button { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
 .rn-ctl button.main { width: 84px; height: 84px; background: var(--run); color: #1a1400; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .5); }
 .rn-ctl button svg.ui-i { width: 26px; height: 26px; }
@@ -357,6 +370,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
       <div class="rn-gtop"><button type="button" id="g-min" aria-label="Back"></button><b><i class="rn-live" id="g-live"></i><span id="g-title"></span></b><button type="button" id="g-voice" aria-label="Voice coach"></button></div>
       <div class="rn-dial" id="dial"></div>
       <div class="rn-figs3" id="g-live-figs"></div>
+      <p class="rn-gps" id="g-gps" role="status"></p>
       <div class="rn-nextup" id="nextup"></div>
       <p class="rn-tip" id="g-tip"></p>
       <div class="rn-ctl">
@@ -688,12 +702,19 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function startGuided(n) {
     var segs = n ? n.segs : null;
     UI.awake(true); // the coach talks to the end, whatever the phone's sleep setting
-    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '' };
+    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '', hold: true };
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { /* fine */ }
     $('#g-title').textContent = n ? (n.title || 'Week ' + (n.w + 1) + ' · Run ' + (n.r + 1)) : 'Free run';
     $('#g-tip').textContent = n ? 'Start your music now if you like. Keep this screen open to hear the coach.' : 'Run as long as you like, then tap End.';
-    trackStart();
-    UI.push('go'); tick(); clearInterval(tickT); tickT = setInterval(tick, 250);
+    // The clock begins once the question about where they are has been answered, whatever the answer (22 December 2026), or when they tap Start.
+    G.pauseAt = G.start;
+    UI.push('go'); clearInterval(tickT); tickT = setInterval(tick, 250);
+    trackStart(); if (G.gps !== 'wait') letGo();
+    tick();
+  }
+  function letGo() {
+    if (!G || !G.hold) return;
+    var n = G.n, segs = G.segs; G.hold = false; G.start = Date.now(); G.pauseAt = 0; tick();
     if (n) { speak((n.title ? n.title + '. ' : 'Week ' + (n.w + 1) + ', run ' + (n.r + 1) + '. ') + KIND[segs[0][0]].say); } else speak('Run started');
   }
 
@@ -707,6 +728,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   }
   function onLoc(v) {
     if (!G) return;
+    if (G.hold) setTimeout(letGo, 0);
     if (!v || v.error) { G.gps = v && v.error === 'denied' ? 'denied' : 'lost'; return; }
     if (v.acc > 40) { if (G.gps !== 'ok') G.gps = 'wait'; return; }
     G.gps = 'ok';
@@ -756,15 +778,16 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function figs(t) {
     var km = G.km, gps = G.gps;
     var d = gps === 'ok' || km > 0 ? dist(km) : gps === 'wait' ? 'Finding' : '–', p = km > .05 ? pace(t, km).replace(/ \\/(km|mi)$/, '') : '–';
-    var gl = { ok: 'GPS on', wait: 'Finding GPS', off: 'No GPS', denied: 'GPS not allowed', lost: 'GPS lost' }[gps] || 'GPS';
-    return '<div><b>' + d + '</b><small>' + (S.unit === 'mi' ? 'miles' : 'distance') + '</small></div><div><b>' + p + '</b><small>pace /' + (S.unit === 'mi' ? 'mi' : 'km') + '</small></div><div><b>' + clock(t) + '</b><small>' + gl + '</small></div>';
+        return '<div><b>' + d + '</b><small>' + (S.unit === 'mi' ? 'miles' : 'distance') + '</small></div><div><b>' + p + '</b><small>pace /' + (S.unit === 'mi' ? 'mi' : 'km') + '</small></div><div><b>' + clock(t) + '</b><small>time</small></div>';
   }
+  // On a line of its own: under the time it read as the name of the time (22 December 2026).
+  function gpsSay() { return G.hold ? 'It starts when GPS is ready, or tap Start.' : { wait: 'Finding GPS', off: S.gps && canGps ? 'No GPS' : '', denied: 'GPS not allowed, so no distance', lost: 'GPS lost' }[G.gps] || ''; }
   var lastSay = -1;
   function tick() {
     if (!G) { clearInterval(tickT); return; }
     var t = elapsed(), mid = '';
     if (G.free) {
-      mid = '<div class="ph">' + (G.pauseAt ? 'Paused' : 'Running') + '</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.km > .05 ? dist(G.km) : Math.floor(t / 60) + (Math.floor(t / 60) === 1 ? ' minute' : ' minutes')) + '</div>';
+      mid = '<div class="ph">' + (G.hold ? 'Ready' : G.pauseAt ? 'Paused' : 'Running') + '</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.km > .05 ? dist(G.km) : Math.floor(t / 60) + (Math.floor(t / 60) === 1 ? ' minute' : ' minutes')) + '</div>';
       $('#nextup').innerHTML = '';
     } else {
       var w = where(t);
@@ -775,20 +798,21 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
       }
       var k = KIND[G.segs[w.i][0]], nx = G.segs[w.i + 1];
       if (Math.ceil(w.left) === 10 && lastSay !== w.i && nx) { lastSay = w.i; speak('Ten seconds, then ' + KIND[nx[0]].name.toLowerCase()); }
-      mid = '<div class="ph" style="color:' + KIND_HEX[G.segs[w.i][0]] + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
+      mid = '<div class="ph" style="color:' + KIND_HEX[G.segs[w.i][0]] + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt && !G.hold ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
       $('#nextup').innerHTML = nx ? 'Next: <b>' + KIND[nx[0]].name + '</b> for ' + len(nx[1]) : '<b>Last part. Nearly there.</b>';
     }
     $('#dial').innerHTML = dial(t) + '<div class="mid">' + mid + '</div>';
     $('#g-live-figs').innerHTML = figs(t);
+    var gs = gpsSay(); if ($('#g-gps').textContent !== gs) $('#g-gps').textContent = gs;
     $('#g-live').className = 'rn-live' + (G.pauseAt ? ' off' : '');
     // the buttons are only touched when what they show changes, so a tap never lands on a button being rebuilt
-    var pl = G.pauseAt ? 'p' : 'r';
-    if (G.play !== pl) { G.play = pl; $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', G.pauseAt ? 'Carry on' : 'Pause'); $('#g-play-l').textContent = G.pauseAt ? 'Carry on' : 'Pause'; }
+    var pl = G.hold ? 'h' : G.pauseAt ? 'p' : 'r', on = G.hold ? 'Start' : G.pauseAt ? 'Carry on' : 'Pause';
+    if (G.play !== pl) { G.play = pl; $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', on); $('#g-play-l').textContent = on; }
     var vo = S.voice ? '1' : '.45';
     if ($('#g-voice').style.opacity !== vo) { $('#g-voice').innerHTML = icon('speaker'); $('#g-voice').style.opacity = vo; }
   }
-  $('#g-play').onclick = function () { if (!G) return; if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
-  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
+  $('#g-play').onclick = function () { if (!G) return; if (G.hold) { letGo(); return; } if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
+  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } if (G.hold) letGo(); var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
   $('#g-voice').onclick = function () { S.voice = !S.voice; save(); tick(); UI.toast(S.voice ? 'Voice coach on' : 'Voice coach off'); };
   $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 3) { stopGuided(); UI.pop(); UI.toast('Run stopped before it began'); return; } finishGuided(false); };
   $('#g-min').onclick = $('#g-end').onclick;
