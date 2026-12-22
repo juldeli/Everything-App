@@ -5,18 +5,12 @@
 // 21 December 2026 (Julian: "sure do what you want with the depth"): depth is on for the three apps that scored higher with
 // it blind (calories, habits, meals), known by the store key their script declares. ?depth=0 turns it off for the tab, and
 // ?depth=1 still turns it on for every kit page, to try it on the others.
+import { LINK } from '../config';
+
 const DEPTH_ON = ["'calories:v1'", "'habits:v2'", "'meals:v1'"];
 
 export function depthOn(html = ''): boolean {
-  let force = '';
-  try {
-    const q = new URLSearchParams(location.search);
-    if (q.get('depth') === '1') sessionStorage.setItem('depth', '1');
-    if (q.get('depth') === '0') sessionStorage.setItem('depth', '0');
-    force = sessionStorage.getItem('depth') || '';
-  } catch {
-    force = '';
-  }
+  const force = LINK?.kept('depth', 'depth', ['1', '0']);
   if (force === '1') return true;
   if (force === '0') return false;
   return depthByDefault(html);

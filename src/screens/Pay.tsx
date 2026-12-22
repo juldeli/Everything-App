@@ -6,8 +6,12 @@
 //   #/pay?w=plan   the plan page (from You): what they have, Restore, Manage, Cancel (ask why first)
 //
 // Nothing here can charge anyone yet: plans are off (PAY_LIVE) and ?pay=1 shows them with pretend buying (lib/plan.ts).
+//
+// What is only there for that test says !NATIVE (22 December 2026), so the iPhone app holds none of it: the "Test only"
+// line, the choice between the paywalls of PayV.tsx, half price, and ending the pretend plan. The screens themselves are in
+// it, for when buying is real; until PAY_LIVE is on, nothing opens them.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { PRIVACY_URL } from '../config';
+import { LINK, NATIVE, PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import { exampleScreen } from '../lib/example-tops';
@@ -52,16 +56,18 @@ export function Pay({ route }: { route: Route }) {
   );
   return (
     <>
-      {payDemo() && <span className="pw-test">Test only, nothing is charged</span>}
+      {!NATIVE && payDemo() && <span className="pw-test">Test only, nothing is charged</span>}
       <Screen w={w} />
     </>
   );
 }
 
 function Screen({ w }: { w: string }) {
-  const v = payVersion(w);
-  if (v && w === 'first') return <FirstPick v={v} />;
-  if (v && w === 'more') return <PlansV v={v} w="more" wish={peekWish() || undefined} />;
+  if (!NATIVE) {
+    const v = payVersion(w);
+    if (v && w === 'first') return <FirstPick v={v} />;
+    if (v && w === 'more') return <PlansV v={v} w="more" wish={peekWish() || undefined} />;
+  }
   if (w === 'plan') return <PlanPage />;
   if (w === 'done') return <Done />;
   if (w === 'more') return <More />;
@@ -79,13 +85,7 @@ function FirstPick({ v }: { v: V }) {
 
 /** The run-up screen before the price, a setting kept for the visit (on unless ?runup=0). */
 function runUpOn(): boolean {
-  try {
-    const q = new URLSearchParams(location.search).get('runup');
-    if (q === '0' || q === '1') sessionStorage.setItem('runup', q);
-    return sessionStorage.getItem('runup') !== '0';
-  } catch {
-    return true;
-  }
+  return LINK?.kept('runup', 'runup', ['1', '0']) !== '0';
 }
 
 /** Leave the paywall: back to their apps, the wish they held kept for later. */
@@ -511,24 +511,27 @@ function PlanPage() {
           I still want to cancel
         </button>
       </Sheet>
-      <Sheet open={step === 'cost'} onClose={() => setStep(null)} title="Stay for half price">
-        <p>Keep everything for half the price for the next 3 months.</p>
-        <button
-          type="button"
-          className="pw-go"
-          onClick={() => {
-            sfx('pick');
-            track('pay_cancel_offer', { took: 1 });
-            setStep(null);
-            toast('Half price comes with the App Store version');
-          }}
-        >
-          Keep it at half price
-        </button>
-        <button type="button" className="pw-link" onClick={() => setStep('how')}>
-          I still want to cancel
-        </button>
-      </Sheet>
+      {/* Half price needs an offer set up in the App Store, so it shows only in the test (?pay=1). */}
+      {!NATIVE && (
+        <Sheet open={step === 'cost'} onClose={() => setStep(null)} title="Stay for half price">
+          <p>Keep everything for half the price for the next 3 months.</p>
+          <button
+            type="button"
+            className="pw-go"
+            onClick={() => {
+              sfx('pick');
+              track('pay_cancel_offer', { took: 1 });
+              setStep(null);
+              toast('Half price comes with the App Store version');
+            }}
+          >
+            Keep it at half price
+          </button>
+          <button type="button" className="pw-link" onClick={() => setStep('how')}>
+            I still want to cancel
+          </button>
+        </Sheet>
+      )}
       <Sheet open={step === 'later'} onClose={() => setStep(null)} title="Your apps stay safe">
         <p>If you cancel, one app stays open and the rest wait for you, with everything in them.</p>
         <button type="button" className="pw-go" onClick={() => setStep(null)}>
@@ -549,7 +552,7 @@ function PlanPage() {
         <a className="pw-alt pw-cont" href={MANAGE_URL} target="_blank" rel="noreferrer" onClick={() => track('pay_cancel_go', {})}>
           Continue
         </a>
-        {payDemo() && (
+        {!NATIVE && payDemo() && (
           <button
             type="button"
             className="pw-link"

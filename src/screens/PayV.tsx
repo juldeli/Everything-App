@@ -11,7 +11,7 @@
 // coral only on Continue and the Save badge, the renewal terms by the button, 44-point legal links, no scrolling on the
 // smallest iPhone, and pictures never stretched.
 import { useState } from 'react';
-import { PRIVACY_URL } from '../config';
+import { LINK, PRIVACY_URL } from '../config';
 import { EXAMPLES, exampleImg } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import { exampleScreen } from '../lib/example-tops';
@@ -43,20 +43,12 @@ const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stde
  *  the build chat's suggestion, A for the first app and C for the second. ?v=a|b|c picks one for the visit, ?v=0 the older
  *  one (the tests' way to it), ?pay=0 ends the test. */
 export function payVersion(w = 'first'): V | '' {
-  if (typeof location === 'undefined' || !payDemo()) return '';
-  const pick: V = w === 'more' ? 'c' : 'a';
-  try {
-    const q = new URLSearchParams(location.search);
-    const v = q.get('v');
-    if (v === 'a' || v === 'b' || v === 'c' || v === '0') sessionStorage.setItem('pay-v', v);
-    // A link with the switch and no version means the suggestion again (the review: a deck link's ?v=b stuck for the tab).
-    else if (q.get('pay') === '1' && v === null) sessionStorage.removeItem('pay-v');
-    const s = sessionStorage.getItem('pay-v');
-    if (s === '0') return '';
-    return s === 'a' || s === 'b' || s === 'c' ? s : pick;
-  } catch {
-    return pick;
-  }
+  if (!LINK || !payDemo()) return '';
+  // A link with the switch and no version means the suggestion again (the review: a deck link's ?v=b stuck for the tab).
+  if (LINK.says('pay') === '1' && LINK.says('v') === null) LINK.forget('pay-v');
+  const s = LINK.kept('v', 'pay-v', ['a', 'b', 'c', '0']);
+  if (s === '0') return '';
+  return s === 'a' || s === 'b' || s === 'c' ? s : w === 'more' ? 'c' : 'a';
 }
 
 const notNow = (w: string) => {
