@@ -2,6 +2,7 @@
 import { useCallback } from 'react';
 import { read, remove, useStore, write } from './store';
 import { type Hue, type Tool, checkTool } from '../recipe/types';
+import { reminderOf, setReminder } from './native';
 
 const NONE: Tool[] = [];
 
@@ -56,9 +57,10 @@ export function saveTool(t: Tool): void {
 
 // Everything kept beside an app the AI wrote: its page, the one before it, and every answer, colour, row brought in and
 // yes the person gave it. All of it goes when the app is removed (until 22 December the rows brought in, and more, stayed).
-const BESIDE = ['app', 'app-prev', 'app-setup', 'app-reveal', 'app-import', 'app-font', 'app-accent', 'app-tour', 'app-ideas-used', 'app-ideas-off', 'app-place', 'app-stuck', 'try-hint'];
+const BESIDE = ['app', 'app-prev', 'app-setup', 'app-reveal', 'app-import', 'app-font', 'app-accent', 'app-tour', 'app-ideas-used', 'app-ideas-off', 'app-place', 'app-ai', 'app-stuck', 'try-hint'];
 
 export function removeTool(id: string): void {
+  if (reminderOf(id)) void setReminder({ id, name: '' }, null); // however it is removed, its daily reminder stops
   write('tools', getTools().filter((t) => t.id !== id));
   remove('d:' + id);
   for (const k of BESIDE) remove(k + ':' + id);

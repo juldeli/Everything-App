@@ -5,7 +5,7 @@ import { APP_NAME, MAKER, NATIVE, PREVIEW } from '../config';
 import { useAi } from '../lib/ai';
 import { firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent } from '../lib/make';
-import { myTurn, started, starting, stuckKey } from '../lib/guard';
+import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
 import { fontById, loadFont } from '../lib/fonts';
 import { EXAMPLES, exampleImg, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
@@ -579,14 +579,14 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   }, [near, settled, go2, stuck, id]);
   useEffect(
     () => () => {
-      started(id);
+      ended(id);
       free.current();
     },
     [id],
   );
   const up = () => {
-    window.setTimeout(() => (setShown(true), free.current()), 60);
-    window.setTimeout(() => started(id), 1500);
+    // Crossed out before the next one starts, so a stop as one starts points at that one alone.
+    window.setTimeout(() => (setShown(true), started(id), free.current()), 60);
   };
   const [shown, setShown] = useState(false);
   useEffect(() => {

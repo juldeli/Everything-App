@@ -2,52 +2,69 @@
 // iPhone a frame runs in the same place as the page around it. The library runs a preview of every app, so one like that
 // would stop Everything again each time it was opened, with no way left to remove it (22 December 2026, tests/escape.py).
 //
-// So an app is noted here before it starts and crossed out once it has. Leaving the app crosses everything out too, which a
-// stopped page cannot do. Whatever is still noted at the next start is what stopped us: its preview stays a picture until
-// the person has opened it and it has started properly, and the library works, so it can be removed.
+// So an app is noted here before it starts and crossed out once it has, and every app that is running is noted for as long as
+// it runs. Leaving or hiding Everything clears both, which a stopped page cannot do. Whatever is still noted at the next
+// start is what stopped us (the ones that were starting, or, if none was, every one that was running): its preview stays a
+// picture until the person has opened it and it has run properly, and the library works, so it can be removed.
 // Kept in localStorage, which is written at once (the database would still be waiting when the page stops).
 import { read, write } from './store';
 
-const KEY = 'ev-starting';
+const KEYS = { now: 'ev-starting', live: 'ev-live' } as const;
 const now = new Set<string>();
+const live = new Set<string>();
+let away = false;
 const note = (): void => {
   try {
-    if (now.size) localStorage.setItem(KEY, JSON.stringify([...now]));
-    else localStorage.removeItem(KEY);
+    for (const [set, key] of [[now, KEYS.now], [live, KEYS.live]] as const) {
+      if (set.size && !away) localStorage.setItem(key, JSON.stringify([...set]));
+      else localStorage.removeItem(key);
+    }
   } catch {
     /* no storage: no guard, and nothing worse than before */
   }
 };
 
+/** An app is about to run (its preview, or the app itself). */
 export function starting(id: string): void {
   now.add(id);
+  live.add(id);
   note();
 }
+/** It has started properly. It is still noted as running. */
 export function started(id: string): void {
   if (now.delete(id)) note();
+}
+/** It was closed, or its preview was taken away. */
+export function ended(id: string): void {
+  const a = now.delete(id);
+  if (live.delete(id) || a) note();
 }
 export const stuckKey = (id: string): string => 'app-stuck:' + id;
 export const isStuck = (id: string): boolean => read<boolean>(stuckKey(id), false) === true;
 
-/** At start-up: what was still starting when the app last stopped. True when something was, so the app opens at home. */
-export function bootGuard(): boolean {
-  let ids: string[] = [];
+const listed = (key: string): string[] => {
   try {
-    const was = JSON.parse(localStorage.getItem(KEY) || '[]') as unknown;
-    if (Array.isArray(was)) ids = was.filter((x): x is string => typeof x === 'string' && /^[a-z0-9]{2,40}$/i.test(x)).slice(0, 12);
-    localStorage.removeItem(KEY);
+    const was = JSON.parse(localStorage.getItem(key) || '[]') as unknown;
+    localStorage.removeItem(key);
+    return Array.isArray(was) ? was.filter((x): x is string => typeof x === 'string' && /^[a-z0-9]{2,40}$/i.test(x)).slice(0, 40) : [];
   } catch {
-    /* nothing to read */
+    return [];
   }
+};
+
+/** At start-up: what was starting, or running, when the app last stopped. True when something was, so the app opens at home. */
+export function bootGuard(): boolean {
+  const first = listed(KEYS.now);
+  const rest = listed(KEYS.live);
+  const ids = first.length ? first : rest;
   for (const id of ids) write(stuckKey(id), true);
-  const left = (): void => {
-    now.clear();
+  const seen = (gone: boolean): void => {
+    away = gone;
     note();
   };
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') left();
-  });
-  window.addEventListener('pagehide', left);
+  document.addEventListener('visibilitychange', () => seen(document.visibilityState === 'hidden'));
+  window.addEventListener('pagehide', () => seen(true));
+  window.addEventListener('pageshow', () => seen(false));
   return ids.length > 0;
 }
 

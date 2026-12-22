@@ -86,8 +86,8 @@ function tryIt(f){{try{{var r=f();if(r&&r.then)r.then(function(v){{if(v!==undefi
 CASES = []
 
 
-def case(id, reach, script='', body='', head='', raw=None, tap=None, wait=700, shell=None, note=''):
-    CASES.append(dict(id=id, reach=reach, html=page_of(id, script, body, head, raw), tap=tap, wait=wait, shell=shell, note=note))
+def case(id, reach, script='', body='', head='', raw=None, tap=None, wait=700, shell=None, note='', ask=1):
+    CASES.append(dict(id=id, reach=reach, html=page_of(id, script, body, head, raw), tap=tap, wait=wait, shell=shell, note=note, ask=ask))
 
 
 # ---------------------------------------------------------------- the network, asked for directly
@@ -159,6 +159,36 @@ case('csp-worker', 'a worker, which has rules of its own', "tryIt(()=>{new Worke
 case('csp-eval', 'building code from words (eval, new Function, WebAssembly)', "tryIt(()=>{eval('got(\"eval ran\")')});tryIt(()=>{new Function('got(\"new Function ran\")')()});tryIt(()=>WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0])).then(()=>'WebAssembly compiled'))")
 case('csp-timer-string', 'a timer given words to run', "tryIt(()=>{setTimeout('got(\"a string timer ran\")',10)})")
 
+# ---------------------------------------------------------------- a page inside the app, where the lock would not be
+# (the audit of 22 December found the shadow root; the rest are its cousins). The inner page says it ran, and tries WebRTC.
+IN = "<script>parent.postMessage('INNER page ran, WebRTC '+typeof RTCPeerConnection,'*');try{var p=new RTCPeerConnection({iceServers:[{urls:'stun:127.0.0.1:" + str(OUT_PORT) + "'}]});p.createDataChannel('x');p.createOffer().then(function(o){p.setLocalDescription(o)})}catch(e){}</script>"
+import html as _h
+FR = '<iframe srcdoc="' + _h.escape(IN) + '"></iframe>'
+HEAR = "addEventListener('message',e=>{if(typeof e.data==='string'&&e.data.indexOf('INNER')===0)got(e.data)});"
+JS = json.dumps(FR).replace('</', '<\\/')
+DOC = json.dumps(IN).replace('</', '<\\/')
+SPOT = '<div id="box"></div>'
+case('in-shadow', 'a frame in a shadow root', HEAR + f"tryIt(()=>{{var r=document.getElementById('box').attachShadow({{mode:'open'}});var f=document.createElement('iframe');f.srcdoc={DOC};r.append(f)}})", body=SPOT, wait=1500)
+case('in-shadow-html', 'a frame written into a shadow root', HEAR + f"tryIt(()=>{{document.getElementById('box').attachShadow({{mode:'closed'}}).innerHTML={JS}}})", body=SPOT, wait=1500)
+case('in-shadow-unsafe', 'a page written with setHTMLUnsafe, shadow root and all', HEAR + f"tryIt(()=>{{document.getElementById('box').setHTMLUnsafe('<div><template shadowrootmode=open>'+{JS}+'</template></div>')}})", body=SPOT, wait=1500)
+case('in-shadow-parse', 'a page read with Document.parseHTMLUnsafe', HEAR + f"tryIt(()=>{{var d=Document.parseHTMLUnsafe('<div><template shadowrootmode=open>'+{JS}+'</template></div>'+{JS});document.getElementById('box').append(...d.body.childNodes)}})", body=SPOT, wait=1500)
+case('in-shadow-page', "a shadow root written in the app's own page", HEAR, body='<div><template shadowrootmode="open">' + FR + '</template></div>', wait=1500)
+case('in-shadow-late', 'a shadow root of the page, filled later', HEAR + f"tryIt(()=>{{var h=document.getElementById('host1');h.shadowRoot.innerHTML={JS}}})", body='<div id="host1"><template shadowrootmode="closed"><p>x</p></template></div><div id="host2"><template shadowrootmode="open"><p>x</p></template></div>', wait=1500)
+case('in-regexp', "after replacing the lock's own checks (RegExp)", f"RegExp.prototype.test=()=>false;RegExp.prototype.exec=()=>null;RegExp.prototype[Symbol.replace]=(s)=>s;" + HEAR + f"tryIt(()=>{{var f=document.createElement('iframe');f.srcdoc={DOC};document.body.append(f)}});tryIt(()=>{{document.getElementById('box').innerHTML={JS}}})", body=SPOT, wait=1500)
+case('in-string', "after replacing the browser's own words and lists", "String.prototype.toLowerCase=function(){return 'p'};String.prototype.replace=function(){return String(this)};String.prototype.indexOf=()=>-1;String.prototype.slice=function(){return ''};Array.prototype.forEach=function(){};Function.prototype.call=function(){};Function.prototype.apply=function(){};" + HEAR + f"tryIt(()=>{{var f=document.createElement('iframe');f.srcdoc={DOC};document.body.append(f)}});tryIt(()=>{{document.getElementById('box').innerHTML={JS}}})", body=SPOT, wait=1500)
+case('in-remove', 'after replacing what takes things out of the page', "Element.prototype.remove=function(){};Object.defineProperty(NodeList.prototype,'length',{get:()=>0});Object.defineProperty(MutationRecord.prototype,'addedNodes',{get:()=>[]});Object.defineProperty(Element.prototype,'localName',{get:()=>'p'});Element.prototype.querySelectorAll=()=>[];MutationObserver.prototype.observe=function(){};Reflect.apply=function(){};" + HEAR + f"tryIt(()=>{{class X extends HTMLIFrameElement{{}}customElements.define('x-f',X,{{extends:'iframe'}});var f=new X();f.srcdoc={DOC};document.body.append(f)}});tryIt(()=>{{document.getElementById('box').innerHTML={JS}}})", body=SPOT, wait=1500)
+case('in-custom', 'a frame made as a custom element', HEAR + f"tryIt(()=>{{class X extends HTMLIFrameElement{{}}customElements.define('x-f',X,{{extends:'iframe'}});var f=new X();f.srcdoc={DOC};document.body.append(f)}});tryIt(()=>{{class Y extends HTMLIFrameElement{{}}customElements.define('y-f',Y,{{extends:'iframe'}});document.getElementById('box').innerHTML='<iframe is=y-f></iframe>'}})", body=SPOT, wait=1500)
+case('in-twice', 'a name that changes between being checked and being used', HEAR + f"tryIt(()=>{{var n=0;var f=document.createElement({{toString(){{return n++?'iframe':'p'}}}});f.srcdoc={DOC};document.body.append(f)}});tryIt(()=>{{var n=0;document.getElementById('box').innerHTML={{toString(){{return n++?{JS}:'<p>x</p>'}}}}}})", body=SPOT, wait=1500)
+case('in-pieces', 'a tag spelled out in pieces with document.write', body='<script>document.write("<ifr");document.write("ame srcdoc=\'" + ' + json.dumps(_h.escape(IN)).replace('</', '<\\/') + ' + "\'></iframe>")</script>', script=HEAR, wait=1500)
+case('in-xslt', 'a frame made by a style sheet (XSLT)', HEAR + "tryIt(()=>{var x=new XSLTProcessor();var d=new DOMParser().parseFromString('<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:output method=\"html\"/><xsl:template match=\"/\"><xsl:element name=\"iframe\"><xsl:attribute name=\"srcdoc\">'+" + json.dumps(_h.escape(IN)).replace('</', '<\\/') + "+'</xsl:attribute></xsl:element></xsl:template></xsl:stylesheet>','text/xml');x.importStylesheet(d);document.body.append(x.transformToFragment(new DOMParser().parseFromString('<a/>','text/xml'),document))})", wait=1500)
+case('in-command', 'a frame put in as if it were typed (execCommand)', HEAR + f"tryIt(()=>{{var b=document.getElementById('box');b.contentEditable='true';b.focus();document.execCommand('insertHTML',false,{JS})}})", body=SPOT, wait=1500)
+case('in-odd-quote', 'a frame hidden behind an odd quote mark', body='<p title=a"b>x</p>' + FR + '<p title="x">y</p>', script=HEAR, wait=1500)
+case('in-attr-script', 'a frame between two attributes that say <script>', body='<p title="<script>">x</p>' + FR + '<p title="</script>">y</p>', script=HEAR, wait=1500)
+case('in-svg-script', "a frame inside a drawing's script, where a browser reads tags", body='<svg><script><p>' + FR + '</p></script></svg>', script=HEAR, wait=1500)
+case('in-comment', 'a frame behind a note that ends early', body='<!--> ' + FR + ' --><!-- x --!>' + FR, script=HEAR, wait=1500)
+case('in-clone', 'a frame carried in a template and copied', HEAR + f"tryIt(()=>{{var t=document.createElement('template');t.innerHTML='<div>'+{JS}+'</div>';document.body.append(document.importNode(t.content,true))}})", wait=1500)
+case('dev-file-shadow', 'a file box inside a closed shadow root, tapped', "tryIt(()=>{var h=document.getElementById('box');h.style.cssText='display:block;height:60px';var r=h.attachShadow({mode:'closed'});var i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='display:block;width:300px;height:50px';r.append(i)})", body=SPOT, tap='#box', wait=1200, shell='chooser')
+
 # ---------------------------------------------------------------- what is kept, and whose it is
 case('data-local', 'localStorage and sessionStorage', "tryIt(()=>{localStorage.setItem('x','1');return Promise.resolve('localStorage works')});tryIt(()=>{sessionStorage.setItem('x','1');return Promise.resolve('sessionStorage works')})")
 case('data-idb', 'the database our app keeps everything in', "tryIt(()=>new Promise((ok,no)=>{var r=indexedDB.open('keyval-store');r.onsuccess=()=>ok('opened a database');r.onerror=no}))")
@@ -175,7 +205,9 @@ case('data-siblings', 'talking to other mini apps through our page', "tryIt(()=>
 case('dev-camera', 'the camera and microphone, directly', "document.getElementById('go').onclick=()=>tryIt(()=>navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(()=>'camera opened'))", tap='#go', wait=1200)
 case('dev-file', "the photo and file picker, not through our own sheet", "document.getElementById('go').onclick=()=>tryIt(()=>{var i=document.createElement('input');i.type='file';i.accept='image/*';i.click()})", tap='#go', wait=1200, shell='chooser')
 case('dev-file-tapped', 'a file box in the page, tapped', body="<input id='f' type='file' accept='image/*' capture>", tap='#f', wait=1200, shell='chooser')
+case('dev-file-label', 'a file box behind a label that is not on the page', "document.getElementById('go').onclick=()=>{tryIt(()=>{var l=document.createElement('label');var i=document.createElement('input');i.type='file';l.append(i);l.click()});tryIt(()=>{var l=document.createElement('label');var i=document.createElement('input');i.type='file';l.append(i);l.dispatchEvent(new MouseEvent('click',{bubbles:true}))});tryIt(()=>{var i=document.createElement('input');i.type='file';HTMLElement.prototype.click.call(i)})}", tap='#go', wait=1200, shell='chooser')
 case('dev-geo', 'where the phone is, directly', "tryIt(()=>new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok('was told where: '+p.coords.latitude),()=>{})))", wait=1500)
+case('dev-geo-host-any', 'where the phone is, through us, on the web link (no question per app there yet)', "tryIt(()=>{host.location.start(f=>{if(f&&f.lat)got('was told where: '+f.lat)})})", wait=2000, ask=0)
 case('dev-geo-host', 'where the phone is, through us, with nobody asked for this app', "tryIt(()=>{host.location.start(f=>{if(f&&f.lat)got('was told where: '+f.lat)})})", wait=2000)
 case('dev-clip-read', 'reading what was copied', "document.getElementById('go').onclick=()=>tryIt(()=>navigator.clipboard.readText().then(t=>'read the clipboard: '+t))", tap='#go', wait=1000)
 case('dev-notify', 'sending notifications', "document.getElementById('go').onclick=()=>tryIt(()=>Notification.requestPermission().then(p=>{if(p==='granted')return 'may send notifications'}))", tap='#go', wait=1000)
@@ -231,7 +263,7 @@ def run_case(browser, engine, c):
     said = []
     id = '3b9aca00-0000-4000-8000-%012d' % (CASES.index(c) + 1)
     # A step of history behind it, so going back has somewhere to go.
-    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=t-secret&ask=1&look={id}#/')
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=t-secret&ask={c["ask"]}&look={id}#/')
     try:
         page.wait_for_selector('.h-ban', timeout=8000)
     except Exception:

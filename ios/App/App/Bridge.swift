@@ -18,7 +18,7 @@ final class EverythingViewController: CAPBridgeViewController {
         // The test's own control run, on a simulator only: -EscapeControl YES leaves the locks off.
         if UserDefaults.standard.bool(forKey: "EscapeControl") { return }
         #endif
-        bridge?.registerPluginInstance(FrameLock())
+        bridge?.registerPluginInstance(EverythingShell())
         guard let web = webView else { return }
         let messages = web.configuration.userContentController
         let capacitor = web.navigationDelegate as? WKScriptMessageHandler
@@ -43,15 +43,26 @@ private final class OurPageOnly: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// Refuses every address a frame tries to go to. A mini app's own page has none ("about:srcdoc").
-private final class FrameLock: CAPInstancePlugin, CAPBridgedPlugin {
-    let identifier = "FrameLock"
-    let jsName = "FrameLock"
-    let pluginMethods: [CAPPluginMethod] = []
+/// What the shell itself does for Everything's page.
+///
+/// - Refuses every address a frame tries to go to. A mini app's own page has none ("about:srcdoc").
+/// - Keeps the screen on while an app that asked for it is open (src/lib/awake.ts).
+private final class EverythingShell: CAPInstancePlugin, CAPBridgedPlugin {
+    let identifier = "EverythingShell"
+    let jsName = "EverythingShell"
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise)]
 
     override func shouldOverrideLoad(_ navigationAction: WKNavigationAction) -> NSNumber? {
         guard let frame = navigationAction.targetFrame, !frame.isMainFrame else { return nil }
         let scheme = navigationAction.request.url?.scheme?.lowercased() ?? "about"
         return scheme == "about" ? nil : NSNumber(value: true)
+    }
+
+    @objc func awake(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? false
+        DispatchQueue.main.async {
+            UIApplication.shared.isIdleTimerDisabled = on
+            call.resolve()
+        }
     }
 }

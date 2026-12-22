@@ -146,9 +146,12 @@ if(document.readyState==='complete')go();else addEventListener('load',go);
  * The unseen copy the tap check walks: the app as the phone shows it (under the strip, its settings button handed over),
  * with a host that only reads and real movement (the look check's copy stands every animation still), and the script.
  */
+// Nobody is listening: whatever a tapped button would play or say aloud is made in silence (22 December 2026).
+const QUIET = "try{speechSynthesis.speak=function(){}}catch(e){}try{var AC=window.AudioContext||window.webkitAudioContext;if(AC)AC.prototype.resume=function(){return Promise.resolve()};if(window.AudioNode)Object.defineProperty(AudioNode.prototype,'connect',{value:function(d){return d}});HTMLMediaElement.prototype.play=function(){return Promise.resolve()}}catch(e){}";
+
 export function walkDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
   // In an automated browser the kit stands still for the checks (html.ui-still); here the movement is what is measured.
-  const moving = `<script>try{Object.defineProperty(navigator,'webdriver',{get:function(){return false}})}catch(e){}document.documentElement.classList.add('in-strip')</` + `script>`;
+  const moving = `<script>try{Object.defineProperty(navigator,'webdriver',{get:function(){return false}})}catch(e){}document.documentElement.classList.add('in-strip');${QUIET}</` + `script>`;
   const doc = peekDoc(html, {}, setup, brought, font, accent, { moving: true, head: moving + STRIP });
   return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK.replace('/*FUSSY*/', () => FUSSY_JS + '\n' + LAWS_JS) + '</body>');
 }
