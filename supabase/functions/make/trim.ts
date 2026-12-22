@@ -1,0 +1,247 @@
+// Making an app for less (orders E, 22 December 2026): the switches, and the shorter rules (step 5).
+//
+// EACH IS OFF UNTIL ITS OWN SETTING IS THERE (settings "ai"). While none is, nothing in this file or in outline.ts does anything, and
+// the words sent to the AI are letter for letter what they were (node scripts/cost-check.mjs compares them with another branch).
+//
+//   "trim": true      the rules of the design, code and edit steps without what is measured anyway, below
+//   "outline": true   a change is sent the parts of the app it touches in place of the whole app (outline.ts)
+//
+// The lead's own tests (settings "test", _shared/who.ts) may switch either on, or the shared block, for one call and for nobody
+// else: { ..., "test": "<the word>", "cost": { "trim": true, "outline": true, "shared": true } }.
+//
+//   update public.settings set value = value || '{"trim": true}', updated_at = now() where key = 'ai';
+//   update public.settings set value = value - 'trim', updated_at = now() where key = 'ai';
+//
+// THE SHORTER RULES. A rule goes, or shrinks to a line, only where something in the app now holds it: a law of layout
+// (src/lib/laws.ts), the look check (lint.ts and fussy.ts), the tap check (walk.ts), or the design kit, which draws that part itself.
+// `by` says which. A rule that nothing holds stays word for word. Never touched: what is not built, the seal's rules, and anything a
+// row of tests/launch.md rests on. In their place comes one short list of what is measured, with its numbers, because a fault that
+// is found costs an edit to put right.
+//
+// An app written before the kit (17 December) has none of its parts, so a change to one keeps every rule.
+//
+// The edits are made to the web link's words, before store.ts turns them into the App Store version's: every line keeps its first
+// words, by which store.ts finds it.
+//
+// Plain code: no network, no Deno.
+
+type Json = Record<string, unknown>;
+export type Cost = { trim: boolean; outline: boolean; shared: boolean };
+const read = (v: unknown): Cost => {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {};
+  return { trim: o.trim === true, outline: o.outline === true, shared: o.shared === true || o.shared_cache === true };
+};
+// The setting as this worker last read it. It is the same for everyone, and gate() reads it for every request anyway.
+let now = read(null);
+export const costSet = (ai: unknown): void => void (now = read(ai));
+/** What is on for this call. `asked`: what a test of the lead's own asks for, in place of the setting; null for everybody else. */
+export const costOf = (asked: unknown): Cost => (asked && typeof asked === 'object' ? read(asked) : now);
+
+// ---- the shorter rules ----
+
+type Cut = {
+  /** How the line starts, after its spaces. */
+  at: string;
+  /** What holds the rule now. */
+  by: string;
+  /** What stands there instead; null for nothing. */
+  to?: string | null;
+  /** Or: only these words of the line, each for others. */
+  swap?: [string, string][];
+  /** How many more lines go with it. */
+  more?: number;
+};
+const KIT_OWN = 'the kit draws it; the tap check finds one built by hand (walk_own)';
+
+export const MEASURED = `MEASURED BEFORE IT OPENS
+A program opens your page unseen, 390 by 720, and measures its first screen and the screens and sheets its buttons open. A fault sends the page back, so have these right the first time:
+- Sides: words, boxes and controls keep 16 points clear of both edges (a row that scrolls sideways starts there too), unless they run edge to edge as a bar, a band or a picture. Words keep 8 points clear inside their pill or card.
+- Nothing overlaps, touches, sits on words or is cut off; nothing ends in dots; no heading leaves one word on its last line; no button, chip or tab has words on two lines; nothing is wider than the phone. A page fits, or scrolls by 60 points or more.
+- Things in a row share a middle or a baseline and stand evenly apart, and edges are the same or clearly not.
+- Words read at 4.5 to 1 against what is behind them (3 to 1 from 24 points), are 10 points or more, and never cross the details of a drawing.
+- A control is 44 points, or 24 with clear space all round. It does something, throws no error, and changes a screen only with a movement. One settings button, and no id used twice.
+- In a ring: the big number and at most two words under it. A drawing, an icon or a sentence goes outside.
+- What grows with transform: scale stands in a box as big as its largest size.
+- The page has no border, outline or round corners of its own. A bar along the bottom reaches both edges with square corners, or is a capsule clearly inset.
+- No blank stretch is taller than a fifth of the screen: the main thing larger, today's figures, the next step, never filler. The first screen has a picture of 64 points or more, and an empty part has a small drawing by its words.
+- None of these: words in an outlined box, gradient text, a gradient hero with nothing drawn on it, coloured glows or shadows, blurred blobs, a dot that pulses when nothing runs, words, buttons or cards that move on a loop, exclamation marks, a greeting for a heading, sales words (supercharge, unlock, seamless, effortless, level up), labels in capitals, a dark navy page with an orange or gold accent.`;
+/** The list goes in before this line. */
+const LIST_AT = 'FIRST, THE REGISTER: HOW GROWN-UP IT MUST LOOK';
+
+export const CUTS: Cut[] = [
+  // ---- the code step's own words ----
+  {
+    at: '- Your body replaces the designed body',
+    by: 'the phone carries a symbol left behind across (carrySymbols in src/lib/make.ts)',
+    swap: [[" In testing one app's illustration and every sticker came out blank because the symbols stayed behind in the draft.", '']],
+  },
+  // ---- built on the kit ----
+  {
+    at: '- Every app here is built on the design kit',
+    by: 'tap check: walk_wrap, walk_clip, walk_snap, walk_gear',
+    swap: [[' In testing, apps that wrote their own parts squeezed filter chips into circles of three lines, cut the first chip off at the edge, switched tabs with no movement and showed a second settings button.', '']],
+  },
+  // ---- where it runs ----
+  {
+    at: '- Inside a frame on a phone',
+    by: 'the kit (ui-app, ui-screen, ui-scroll); look check too_wide',
+    swap: [
+      ['It fills the frame exactly: html and body are 100% high and never scroll as a page. Use a column: a header, one main area that scrolls inside itself when it must (overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch), and navigation only', "The kit's screens fill it exactly and scroll inside themselves. Navigation only"],
+      [' Nothing is wider than the frame.', ''],
+    ],
+  },
+  { at: '- Never draw scroll bars', by: 'the phone writes it into every page (BARS in src/lib/make.ts), and so does the kit', to: null },
+  { at: '- alert, confirm and prompt do not exist', by: KIT_OWN, to: "- alert, confirm and prompt do not exist: use the kit's sheets and toasts." },
+  // ---- the look ----
+  {
+    at: '- Start the style with tokens as CSS variables',
+    by: "the kit's variables are the tokens (its own line says so); look check type_sizes, law 9 uneven_gap",
+    to: '- Spacing from one scale (4, 8, 12, 16, 24, 32, 48), two corner sizes that mean something, one kind of shadow or one kind of border.',
+  },
+  { at: '- Type carries the personality.', by: "the kit sets both fonts and the phone lays the picked one over them; none of four real kit pages used this rule's variables", to: null },
+  {
+    at: '- Type has exactly six sizes',
+    by: "the kit's type classes; look check type_sizes, tiny_text; law 6 contrast",
+    to: '- Secondary text is the same size in a quieter colour, not a smaller size.',
+  },
+  { at: '- Type finish: body text at regular weight', by: "law 3 lone_word; the phone's own style balances headings", swap: [['; text-wrap:balance on headings so no line ends with one word', '']] },
+  { at: '- The big number is the crispest thing on the screen', by: "the kit's ui-bignum; the phone offers no such font (src/lib/fonts.ts)", to: '- The big number is the crispest thing on the screen (ui-bignum), in the ink colour or the accent.' },
+  { at: '- A number in a ring, a circle or a dial sits on its exact centre.', by: 'look check ring_drawing, ring_crowd; the kit centres what stands in its ring', to: '- In a ring, a circle or a dial the number sits on its exact centre: a div inside the box you give UI.ring, or one grid cell for both.' },
+  { at: '- Inside a ring: the number and at most two words under it', by: 'look check ring_crowd, ring_drawing', to: null },
+  { at: '- Anything that grows or pulses', by: 'look check grow_overlap', to: null },
+  { at: '- Count the empty space on each screen', by: 'look check empty_space', to: null },
+  {
+    at: '- Wherever the accent draws something',
+    by: 'law 6 contrast; the kit deepens a pale accent until words read on it',
+    swap: [
+      ['a chart line, large text)', 'a chart line)'],
+      [' Text on an accent button reads at 4.5 to 1: white on a deep accent, the ink colour on a light one.', ''],
+    ],
+  },
+  {
+    at: '- A drawing that fills a band or a card fills all of it',
+    by: 'look check text_on_drawing, drawing_covers; law 2 covered_words',
+    swap: [[" Text and numbers never sit on a drawing's detail (a horizon, a sun, stars, a figure): put them on a calm, open part that the drawing leaves empty for them, with clear room all round, or outside the drawing. In testing a streak app drew its sunrise as a box narrower than its card, with the big number sitting across the drawing and an orange line round the card, and it looked broken.", ' It leaves a calm, open part for the words.']],
+  },
+  {
+    at: '- The finish that separates a made app from a generated one',
+    by: "the kit's lines, shadows and heights; law 12 glow, law 5 tap_small, look check too_wide",
+    swap: [
+      [" lines are a translucent tint of the ink (rgba), not a solid grey that clashes with the page; a shadow, where there is one, is two or three small soft layers tinted with the page's hue, never one big grey one, and in a dark look depth comes from a lighter surface instead;", ''],
+      [' heights use 100dvh, never 100vh;', ''],
+      [' nothing ever scrolls sideways; a small icon still has a 44 by 44 tap area;', ''],
+    ],
+  },
+  {
+    at: '- Common actions use the shapes everyone knows',
+    by: "the kit's own icons, the same drawings; tap check walk_gear. None of four real kit pages copied a path",
+    to: "- Common actions use the kit's icons (a gear for settings, never a sun, which means brightness, and never rays around a circle). Draw every other icon in the same style: viewBox 0 0 24 24, fill none, stroke currentColor, stroke-width 1.8, round ends and joins.",
+    more: 16,
+  },
+  { at: "- Layout follows Apple's: the same side margin", by: 'law 1 margin, law 9 uneven_gap, look check near_edges; the kit has the titles', to: null },
+  {
+    at: '- Do not fall back on the looks every generated app has',
+    by: 'look check caps_labels, glow, gradient_hero, pulse_dot',
+    swap: [
+      [' tracked-out capitals above every heading;', ''],
+      [' glows, blurred colour blobs, aurora gradients or frosted glass as decoration;', ' frosted glass as decoration;'],
+      [' pulsing dots;', ''],
+    ],
+  },
+  // ---- the first open ----
+  { at: '- People judge the app in the first second', by: 'look check empty_space, no_picture, bare_empty', to: null },
+  { at: '- So the home screen on first open is the real home screen', by: 'look check empty_space', swap: [[' No more than about a fifth of the home screen is ever blank.', '']] },
+  { at: '- One primary action per screen', by: 'tap check walk_gear', swap: [['; a tab that opens the same settings as the gear is a duplicate. Settings live in one place.', '.']] },
+  // ---- how it moves ----
+  { at: '- How people move around copies the leading apps', by: KIT_OWN, swap: [['sheets that slide up from the bottom over a dimmed backdrop, with a grab handle, closing on a tap outside.', 'sheets.']] },
+  {
+    at: '- Every tap answers the instant the finger lands',
+    by: "the kit listens for touches and its parts have the pressed state; law 5 tap_small, tap_crowded",
+    swap: [[" The iPhone only shows :active when the page listens for touches, so the script starts with document.addEventListener('touchstart',()=>{},{passive:true}). Tap targets are at least 44px. Controls set touch-action:manipulation, -webkit-tap-highlight-color:transparent and user-select:none.", '']],
+  },
+  { at: '- Typing: every input uses var(--fs-body)', by: 'the kit sets inputs at 17px', swap: [['every input uses var(--fs-body), never smaller (under 16px the phone zooms), with', 'no input under 16px (the phone zooms), with']] },
+  {
+    at: '- Things move the way they would in the hand.',
+    by: "the kit's UI.push, UI.pop and UI.sheet; tap check walk_snap",
+    swap: [[' A screen opened from a row slides in from the right while the list slides a little left and dims, and Back reverses it exactly. A sheet rises from the bottom over a dimmed backdrop, follows the finger when dragged down, closes if pulled past a third of its height or flicked, and springs back if not.', " The kit's screens and sheets do."]],
+  },
+  { at: '- Every way out animates too', by: "the kit's UI.pop and UI.close play the way out; tap check walk_snap", to: null },
+  {
+    at: '- Every thing they made (a set, a card, an entry) opens its own sheet',
+    by: "the kit's UI.swipeRow has these gestures",
+    swap: [[' Gestures fought taps and scrolling in half the apps tested, so build it exactly this way: touch-action:pan-y on the row; it only moves once the finger has gone more than 10px and more sideways than down; a tap counts only if the finger moved less than 6px; an open row closes on any tap elsewhere or any scroll; reset on pointercancel and pointerleave, so a row can never get stuck half open.', ' The kit has the gesture: <div class="ui-swipe"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row">the row</div></div>, then UI.swipeRow(wrap, onDelete).']],
+  },
+  { at: '- A toast is small, sits just above the bottom', by: KIT_OWN, to: null },
+  {
+    at: '- Settings looks like iPhone Settings',
+    by: "the kit's settings screen; tap check walk_dead",
+    to: "- Settings: the kit's settings screen, each row one line with its label on the left and its control on the right (a switch, the current value with a chevron, a stepper), a short note under a section only where needed, and anything that deletes alone at the bottom in red. No emoji, no hero or illustration, no description under every row.",
+  },
+  {
+    at: '- Hidden until used means hidden by the CSS alone.',
+    by: "the kit's sheets, screens and toasts start hidden; law 2 covered_words, look check covered",
+    to: '- Hidden until used means hidden by the markup or the CSS alone (the hidden attribute, or opacity:0 with pointer-events:none): a celebration, a banner, and anything else of your own that shows later. The page is looked at before any script runs.',
+  },
+  // ---- depth ----
+  { at: '- Every control works. No "coming soon"', by: 'tap check walk_dead, walk_error', to: '- No "coming soon", no placeholder screens. If something will not fit, leave the whole feature out cleanly.' },
+  // ---- never the default ----
+  { at: "- A bar along the bottom touches the screen's left, right and bottom edges", by: 'look check bar_gaps, bar_corners, page_frame', to: null },
+  { at: '- A text button in a header is plain text in the accent', by: "look check boxed_words; the kit's ui-navbtn", to: null },
+  // ---- its own pictures ----
+  {
+    at: '- The borrowed parts, never used',
+    by: 'look check gradient_hero, glow, gradient_text, pulse_dot, greeting, shouty, hype, caps_labels',
+    swap: [
+      [' a gradient, glow or blurred blob of colour as the hero or behind content; text filled with a gradient; coloured glows or coloured shadows round buttons, cards or numbers; a dot or ring that pulses or blinks when nothing is live (a pulsing dot means recording or running, nothing else);', ''],
+      [' a greeting as a heading ("Welcome back", "Let\'s get started": the heading names the screen or the day); exclamation marks anywhere, in toasts and celebrations too; sales talk (supercharge, unlock, seamless, effortless, level up, next level);', ''],
+      ['heading or button; labels in capitals.', 'heading or button.'],
+    ],
+  },
+  { at: '- Motion that explains something stays', by: 'look check loop_text, pulse_dot', to: null },
+];
+
+/** The words of a step without what is measured anyway. `missed`: the edits that found no line of theirs in it (scripts/cost-check.mjs). */
+export function shorter(words: string, missed?: Set<string>): string {
+  let lines = words.split('\n');
+  const find = (at: string): number => lines.findIndex((l) => l.trimStart().startsWith(at));
+  for (const c of CUTS) {
+    const i = find(c.at);
+    if (i < 0) {
+      missed?.add(c.at);
+      continue;
+    }
+    if (c.swap) {
+      for (const [from, to] of c.swap) {
+        if (!lines[i].includes(from)) missed?.add(`${c.at} / ${from}`);
+        lines[i] = lines[i].split(from).join(to);
+      }
+    } else lines = [...lines.slice(0, i), ...(c.to ? [c.to] : []), ...lines.slice(i + 1 + (c.more || 0))];
+  }
+  const at = find(LIST_AT);
+  if (at < 0) missed?.add(LIST_AT);
+  else lines.splice(at, 0, MEASURED, '');
+  return lines.join('\n');
+}
+const made = new Map<string, string>();
+/** The same for one step of the app writer: design and code, which are always on the kit, and a change to an app that is. */
+export function trimmed(kind: string, words: string, html: string): string {
+  if (kind !== 'design' && kind !== 'code' && !(kind === 'edit' && onKit(html))) return words;
+  if (!made.has(words)) made.set(words, shorter(words));
+  return made.get(words) as string;
+}
+export const onKit = (html: string): boolean => /<html\b[^>]*\sdata-kit="\d+"/i.test(html.slice(0, 4000));
+
+// ---- the shared block ----
+
+/**
+ * The rules that the design and the code step have in common, as a block of their own that comes first and is kept for five minutes
+ * ("shared_cache", in index.ts). There it is found by the web link's very words, so in the App Store version, whose words store.ts
+ * has changed, nothing was found and nothing shared. Here it is found by its first line, in either version, shortened or not.
+ */
+export function sharedBlocks(words: string): { type: string; text: string; cache_control: { type: string } }[] | null {
+  const at = words.indexOf('\nBUILT ON THE KIT\n') + 1;
+  const end = words.indexOf('\n\nFINISH\n', at);
+  if (!at) return null;
+  const tail = words.slice(at, end < 0 ? undefined : end);
+  return [tail, (words.slice(0, at) + words.slice(at + tail.length)).trim()].map((text) => ({ type: 'text', text, cache_control: { type: 'ephemeral' } }));
+}

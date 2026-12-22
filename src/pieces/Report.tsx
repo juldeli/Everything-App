@@ -6,7 +6,7 @@ import { STORE } from '../config';
 import { OUR_EMAIL, type Reason, hideApp, reportOf, reportState, sendReport, useHidden } from '../lib/report';
 import { go } from '../lib/router';
 import { removeTool } from '../lib/tools';
-import { track } from '../lib/track';
+import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
 import { useCalmFrame } from '../screens/Journey';
 import { I, IconBtn, Sheet, Slab, TextSheet, toast } from '../ui/kit';
@@ -43,6 +43,7 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
     setStep('going');
     setStep((await sendReport({ ...reportOf(tool), reason, note }, tool.id)) ? 'sent' : 'lost');
   };
+  const young = getSettings().age === 'u13'; // the five reasons and no box to type in, and nothing that tells whose phone it is (lib/report.ts)
   const harm = last.current.reason === 'harm';
   const what = tool.cfg.kind === 'app' ? 'app' : 'tool';
   if (!STORE) return null;
@@ -52,12 +53,12 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
         {(step === 'why' || step === 'going') && (
           <div className="t-menu sh-body">
             {REASONS.map(([id, label]) => (
-              <Slab key={id} size="lg" disabled={step === 'going'} onClick={() => (id === 'other' ? setStep('words') : void send(id))}>
+              <Slab key={id} size="lg" disabled={step === 'going'} onClick={() => (id === 'other' && !young ? setStep('words') : void send(id))}>
                 {label}
               </Slab>
             ))}
             <p className="sh-small" role="status">
-              {step === 'going' ? 'Sending it.' : `We get the ${what} itself, your reason and a random number for this phone. Never what you saved in it.`}
+              {step === 'going' ? 'Sending it.' : young ? `We get the ${what} itself and your reason. Never what you saved in it.` : `We get the ${what} itself, your reason and a random number for this phone. Never what you saved in it.`}
             </p>
             <p className="sh-small">
               Or write to us: <OurEmail />
@@ -112,7 +113,7 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
 // What our server says became of the report (functions/report, op "state"). Nothing while that is not known.
 const STATE: Record<string, string> = { sent: 'We have your report and will look at it.', seen: 'We have looked at it.', answered: 'We have looked at it and dealt with it.' };
 
-/** Where a reported app was: why it is not there, and the way back to it. Nothing in it has been touched. */
+/** Where a reported app was: why it is not there, and the way back to it. Nothing in it has been touched. (Its words: 22 December 2026, row 3.2.) */
 export function HiddenApp({ tool }: { tool: Tool }) {
   const [sure, setSure] = useState(false);
   const [state, setState] = useState('');
@@ -131,14 +132,14 @@ export function HiddenApp({ tool }: { tool: Tool }) {
       </div>
       <div className="scr-body">
         <div className="sh-mid">
-          <h1 className="sh-say">You reported this, so it is hidden</h1>
+          <h1 className="sh-say">Hidden after your report</h1>
           <p>What you saved in it is still on your phone.</p>
           {STATE[state] && <p role="status">{STATE[state]}</p>}
         </div>
       </div>
       <div className="scr-foot">
         <Slab tone="acc" size="lg" onClick={() => (hideApp(tool.id, false), track('app_hidden', { on: false }))}>
-          Show it again
+          Show again
         </Slab>
         <Slab
           size="lg"
@@ -151,7 +152,7 @@ export function HiddenApp({ tool }: { tool: Tool }) {
             toast('Removed');
           }}
         >
-          {sure ? 'Tap again to remove it and everything in it' : 'Remove it'}
+          {sure ? 'Tap again to remove it and everything in it' : 'Remove'}
         </Slab>
       </div>
     </div>

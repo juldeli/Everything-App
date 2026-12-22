@@ -1,16 +1,20 @@
 import '@fontsource-variable/bricolage-grotesque/wdth.css';
 import '@fontsource/newsreader/600.css';
 import './styles.css';
+import './fixwalks.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { boot } from './lib/store';
+import { madeElsewhere } from './lib/hold';
 import { bootGuard } from './lib/guard';
 import { applyTheme, cleanTools } from './lib/tools';
 import { bootAi } from './lib/ai';
-import { LOOK, NATIVE, PREVIEW, PUBLIC_CODE } from './config';
+import { LOOK, NATIVE, PLAN_WAY, PREVIEW, PUBLIC_CODE } from './config';
 import { bootLook } from './lib/look';
+import { bootPlans } from './lib/plans';
 import { nativeBoot } from './lib/native';
+import { renewOurs } from './lib/renew';
 import { bootTracking, getSettings, patchSettings, track } from './lib/track';
 import { isIOS, isStandalone } from './lib/util';
 
@@ -56,11 +60,13 @@ async function start(): Promise<void> {
   if (NATIVE) applyTheme();
   // An app that stopped everything last time (lib/guard.ts): start at home, so it does not open itself again.
   if (bootGuard()) history.replaceState(null, '', location.pathname + location.search);
+  if (await madeElsewhere()) history.replaceState(null, '', location.pathname + location.search); // the tab beside this one is making it
   if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
   if (NATIVE && !getSettings().invite) patchSettings({ invite: PUBLIC_CODE });
   void nativeBoot();
   const kept = cleanTools();
+  if (PLAN_WAY) await bootPlans(); // what draws an app made from a description, on a phone that has one or makes one
   bootTracking();
   bootAi();
   track('app_open', { standalone: isStandalone() });
@@ -73,6 +79,7 @@ async function start(): Promise<void> {
         <App />
       </StrictMode>,
     );
+  if (NATIVE) window.setTimeout(() => void renewOurs(), 1500); // our own apps as this version has them, once the first screen is there
 }
 
 void start();

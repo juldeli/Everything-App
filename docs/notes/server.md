@@ -45,3 +45,63 @@ its four copies, `ai` and `net` at the same commit.
     -- a ready-made app, and undoing it
     update public.settings set value = jsonb_set(value, '{models}', coalesce(value -> 'models', '[]') || '["fasting"]'), updated_at = now() where key = 'blocked' returning value;
     update public.settings set value = jsonb_set(value, '{models}', (value -> 'models') - 'fasting'), updated_at = now() where key = 'blocked' returning value;
+
+## An app as a description (design b, 22 December 2026; not live)
+
+`make` also writes an app as a description (`plan`, `replan`, in `supabase/functions/make/plan.ts`; the log has `app_plan`, `app_plan_back`, `app_replan`), and `check` reads one. What the AI is told comes from `kit/plan/FORMAT.md` and `kit/plan/plans` by `node kit/plan/prompt.mjs`: run it after changing them (`npm run check` fails when it has not been). `back` is once for each build. Expected cost: 3 to 6 cents a description, against 44 for an app written as code.
+
+## Putting the new server live (22 December 2026; waits for Julian's own yes in the build chat)
+
+`main` is ahead of the live functions (`983c46e`). An independent review (22 December) found the order below; "any order is safe" in older notes is out of date.
+
+1. **Database, only adding:** `20261222_1_live_schema.sql`, `_2_blocked.sql`, `_3_push.sql`. `_9_builds.sql` (apps being made, so that a build lives through a locked phone) goes with them. `_8_free.sql` goes with them too, before `_9_limits.sql`: it writes nothing until buying is on, and run the other way round nobody who pays was let through (22 December, the review of 29df2d9). **Never `_5_settings_log.sql`:** `_6_` does all of it, and `_5_` run after `_6_` writes the signing key into a log. `_3_` may be run again after `_6_`.
+2. **`make-t1` at the new commit, then the two-cent trial** (it must come before `_6_`, which switches off the test code it uses): the new check of a finished app decides on the web link the minute the server is live, because the phone has sent apps to it since 0.85.0, and nobody has tried how it judges. If the trial is not run, start with `settings.ai.check` false, and put it back before the App Store version ships.
+3. **`make` and `make-a` to `make-d`, then `ai`, `net`, `report`, `keep` and the test copies, all at one commit.** A test copy left at an old commit answers the App Store's link code under the old rules.
+4. **With Julian awake, because each holds a delete or a drop:** `_4_kept_year.sql`, `_6_apple.sql` and `_9b_builds_old.sql` (until it is on, "after about an hour whatever happens" on the privacy page is not true). Until `_6_` has run the App Store version makes nothing (there is no signing key) and "Delete my data" fails.
+5. **The limits that were lifted for the simulations of 12 December and never put back** (read on the live server, 22 December): settings `net` has `ai_per_device` 100,000 and `web_per_device` 1,000,000, where 60 and 600 were meant; `link_codes` has 2,000 calls a day and 500 for each phone on `app-ios`, where 600 and 12 were meant. Then `gap` at once, `change_max` and `small` the same day ("Limits", below).
+6. Run A and Run B (`scripts/wish-check.mjs`), then the phone.
+
+What a day may cost: what is being written counts as spent (`ai_inflight`, `SOON`), new apps stop a dollar short of `daily_usd` so that a paid-for app can still be read and put right, and nothing is written past it.
+
+## Nobody can run up the AI bill (orders D, 22 December 2026)
+
+`supabase/functions/_shared/limits.ts` says what each limit is, who it is for and how to switch it on. They are in settings `ai`, and each is off until it is there. Run `20261222_9_limits.sql` first.
+
+| Setting | What it holds | A phone hears |
+|---|---|---|
+| `change_max: 28000` | one whole-page change or repair: 40 cents at the most | `rewrite` |
+| `gap: 8` | how many steps one phone may begin in a minute | `busy` |
+| `per_address: 200` | new apps a day from one internet address, by phones that have not paid | `budget` |
+| `daily_usd_paid: 12` | up to where a day goes on for phones with a plan. Does nothing while `free` is off | `budget` |
+| `phone_usd: {"free": 1.1, "trial": 1.9, "paid": 12}` | what one phone may cost: without a plan and in its free days, in all; with one, in 30 days. Does nothing while `free` is off | `plan`, `device_limit` |
+| `small: 120` | how many small questions may begin in a minute, all phones together: reading a wish or a finished app, suggestions, questions inside apps | `busy` |
+
+While any of the last five is on, the database looks at the day's money itself (`ai_begin`), one caller at a time, and a step is written down in `ai_calls` before the AI is asked (err `writing`, `held_usd` the most it can cost). A worker that is cut off leaves that sum (err `died`). A phone's `of` beside `why` says which limit it was.
+
+**There is no pause unless the setting asks for one** (since the evening of 22 December 2026, the strategist's second check; before that it was on by itself in the App Store version). Refused wishes are only counted, by row and day, those about hurting themselves not at all, and a phone is stopped by hand (`blocked`). With `"pause": {"after": 8, "minutes": 60}` in settings `ai`: eight wishes turned down within an hour, and that phone makes nothing new for an hour (why `pause`, `mins` how long it still lasts). Take the word out of the settings to switch it off. Finished apps are still read, broken ones mended, and everything inside apps goes on. **Somebody who may be hurting is never counted:** their line in `ai_calls` says only that a wish was read. A question turned down inside an app is `declined_in`, and not counted either.
+
+**What the App Store version filters by itself, since then** (`net/words.ts`, `fitLine` in `make/wish.ts`, `allWords` in `make/finished.ts`): a look-up that asks for a bad word gives what finding nothing gives and goes nowhere; a row of an answer with one in it is left out; a dictionary drops the meanings marked vulgar; a bare bad word as a question gets no answer, and an answer with one is not shown. The first step's name, looks, questions and options go through the lists line by line. Words painted on a canvas or inside an SVG address are read with the rest, and a picture written into a page as data that nobody can read keeps the app shut. A wish or a change is read before `plan` is said (forty reads a day for a phone with no plan). The wishes from 201 on are in `wishes-more.txt` in the private folder.
+
+**An internet address** is never kept and never reaches the database: only a code made from it with a salt that is thrown away every night and a key that only our functions have (`ai_address`, `ai_salt`).
+
+`node scripts/abuse-check.mjs` plays somebody who means it, for nothing, and prints what each play cost with the limits off and on. The server check runs its rules.
+
+## A step that goes on when the phone cannot listen (22 December 2026, row 10.2)
+
+`make/hold.ts` goes round the whole app writer, which knows nothing of it (four lines marked `HOLD` in `make/index.ts`). A phone sends
+a name of its own making (`job`, 24 letters) with a step in `HELD`; the step is then read to its end at the server whoever is
+listening, and what is written so far is put in the table `builds` every 2 to 4 seconds. `{kind: 'pick-up', job, device, from}` gives the
+rest from that letter on, `{kind: 'drop', job, device}` says "I have it" or "Stop". The same name twice starts nothing (409 `have`).
+`EdgeRuntime.waitUntil` keeps the worker on for a phone that has gone, up to its 400 seconds.
+
+- **Only the phone that made the name is given anything.** A pick-up calls no AI, writes no row in `ai_calls` and takes no place in
+  `ai_inflight`, so limits and cost are as they were. When somebody closes Everything in the middle and never comes back, that one step is still
+  written to its end (at most about 40 US cents); nobody pays twice any more because a phone locked or a signal went. (When
+  the worker itself is ended the phone is told `lost`, and that step is asked for again.)
+- **How long.** A row goes when its phone says that it has it and when Stop is pressed; `cron` job `builds-old` takes what is over an
+  hour old, every ten minutes (`20261222_9b_builds_old.sql`, in a file of its own: Supabase asks Julian before it runs a delete).
+  "Delete my data" takes a phone's rows too, because the table has a column `device`.
+- **A new long step** goes into `HELD` in both `make/hold.ts` and `src/lib/hold.ts`. `plan` and `replan` are there already.
+- **With no table, or no `job`,** everything goes as it did before. So the table, the functions and the app can go live in any order.
+- What is there now (never what is in it): `select kind, state, count(*), min(at) from builds group by 1, 2;`
+- After any change to it, `node scripts/hold-check.mjs` (the real function in Node, half a minute, nothing spent).

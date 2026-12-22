@@ -2,7 +2,25 @@
 
 Moved here word for word from CLAUDE.md on 22 December 2026 (it had grown to 448 KB and was loaded whole at every start). "Below" and "above" in the text mean the notes as they were in one file: search `docs/notes/`. Newer facts win over older ones.
 
+- What our apps may say about a body, and what they send (22 December 2026): newer than everything below it
 - Every hand-made app to the calorie standard, starting with quit (0.54, 17 December 2026)
+
+## What our apps may say about a body, and what they send (22 December 2026)
+
+For the App Store version (rows 2.5, 2.8, 4.3, 5.4 and 7.1 of `tests/launch.md`), the same on the web link. Where an app below is said to have a score, a debt, a stage or a band, it no longer does.
+
+- **A health app is a log.** It counts what the person puts in. It gives no score of skin, sleep or body, no chance of pregnancy, no band that judges a weight, no stage of what a body is doing, and nothing worked out about a dose. A sum has its name and the word estimate beside it (Mifflin-St Jeor for calories, weight over height squared for BMI, Epley for a one-rep max).
+- **A line about a body is on a named health service's page,** in our own shorter words. The page is on one fixed list, `src/lib/sources.ts`: 97 pages, each opened and read on 22 December. Every health app has **Sources** in its Settings (`#sh-src`, `ui-sources` in the page: id, who, title, what for; never the address). A tap sends the id up and our own page opens it. A new fact: find the page, read it, add it to both. If no good page says exactly that, the line does not go in.
+- **Where two NHS pages differ** (a baby under 3 months at 38 °C: one says 111, the other 999 or A&E) the app gives both.
+- **Fertile days** are off until switched on in Settings; whoever had them before keeps them. **Fasting** offers 12 to 20 hours; a longer plan somebody already has stays theirs and is not offered again. **A photo of skin** is only for their own diary; nothing reads it.
+- **Helplines** are plain rows, and each number was read on the service's own page. `supabase/functions/make/page.ts` lets those numbers through in a page and no others.
+- **Every question to Claude names one of the server's jobs** (`supabase/functions/net/jobs.ts`) and holds only what was typed or photographed for it. The coaches (sleep, quit, skincare) send the typed question alone. The planner sends the times somebody is busy, never what with. A card is sent when they ask to have that card explained. An answer with `no` shows that sentence in its place.
+- **The morning brief looks nothing up until its button is tapped,** the first time; after that the day is there as it opens.
+- **No other company is named:** Pomodoro is Rounds, Couch to 5K is First 5K, a subscription can be paid "on another phone". The `MODEL:` line and the notes of the kit are left out of the iPhone app (`nameless` in `vite.config.ts`), and `src/lib/ours-list.ts` knows each page both ways.
+- **What an AI worked out says so where it stands** ("so it can be wrong"), a meal's calories too. An answer that never came is not called an empty one: "Your photo wasn't read", "Nothing was looked up".
+- **The AI is told what each of our apps already has** ("With a model, always write the has line" in `supabase/functions/make/index.ts`, and the App Store's edits of it in `store.ts`). When a part goes from a page, its words go from there in the same round, or people are promised what is no longer in the app.
+- **Saved data was not touched:** no key and no shape changed. Things that are no longer drawn are still kept and still read.
+- **Tests:** `npm run check` ("what our own 32 apps say and ask") reads the pages; `python3 tests/health.py` opens them: `saved`, `words`, `asks`, `lookups`, `sources`, and `--links` for the 97 addresses. `--keep=DIR` writes the saved data of any older pages again, to be done before a page's data is touched.
 
 ## Every hand-made app to the calorie standard, starting with quit (0.54, 17 December 2026)
 

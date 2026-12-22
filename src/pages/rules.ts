@@ -53,7 +53,7 @@ export const RULES: PageWords = {
     {
       ul: [
         'We can turn a wish down.',
-        'We can switch an app off, on every phone that has it.',
+        'We can switch an app off. What you saved in it stays.',
         'We can stop a phone making apps when these rules are broken on purpose, or again and again. The apps already on it stay, with what is saved in them.',
       ],
     },

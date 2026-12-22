@@ -1,0 +1,144 @@
+/* Buying (22 December 2026, rows 6.1 to 6.6 of tests/launch.md). How the paywalls look is Julian's pick and stays in styles.css. Here
+   are only the sizes and the order of the prices that Apple asks for, "Not now" in words, the block of key facts, and the few new pages: a locked app, a full library, the plan and cancelling. Names start with pl-.
+
+   Sizes on a pay screen: 28 (what will be charged, and the heading), 24, 17, 15, 13, and two weights. The price that will be charged
+   has the largest letters of any price; free days, a day's price and the saving are smaller, and lower down. */
+
+/* ---------- every pay screen ---------- */
+.pv .pv-x { width: auto; height: 44px; padding: 0 16px; border-radius: 999px; font: 400 15px/1 var(--font); }
+.pv .pv-x:active { transform: scale(.96); }
+.pv.pv-c .pv-x { color: var(--ink); }
+.pv .pv-legal { gap: 0 min(24px, 5vw); }
+.pv .pv-legal a, .pv .pv-legal button { white-space: nowrap; }
+
+/* Both plans, each with its price inside. The one that is chosen has the larger price; the row for it is as high either way. */
+.pv .pv-big button { gap: 3px; min-height: 142px; padding: 14px 12px 12px; }
+.pv .pv-big-price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; min-height: 31px; }
+.pv .pv-big b { white-space: nowrap; }
+.pv .pv-big button[aria-pressed='true'] b { font-size: 28px; }
+.pv .pv-big i { font: 400 13px/1.2 var(--font); color: var(--ink2); white-space: nowrap; }
+.pv .pv-big-free { font: 700 15px/1.25 var(--font); }
+.pv .pv-big em { position: static; align-self: flex-start; margin-top: auto; }
+.pv .pv-big button:disabled { cursor: default; }
+.pv .pv-big.is-one { grid-template-columns: 1fr; }
+.pv .pv-big.is-one button { min-height: 0; }
+@media (max-width: 380px) {
+  /* A small iPhone: the price and how often it is charged stand on one line, in both cards. */
+  .pv .pv-big button { padding-left: 11px; padding-right: 6px; }
+  .pv .pv-big button[aria-pressed='true'] b, .pv .pv-h { font-size: 26px; }
+}
+/* While the shop has not answered: a soft bar where the price will stand. */
+.pv .pv-wait { width: 72%; height: 28px; margin-top: 2px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 9%, transparent); animation: pl-wait 1.4s ease-in-out infinite; }
+@keyframes pl-wait { 50% { opacity: .45; } }
+
+/* The one page before the plans says what it will cost, in the largest letters on it. */
+.pv.pv-runup .pv-h { font-size: 24px; }
+.pv .pv-cost { color: var(--ink); }
+.pv .pv-cost b { font: 700 28px/1.1 var(--display); letter-spacing: -.02em; white-space: nowrap; }
+.pv .pv-plansub { text-wrap: balance; }
+/* Its four lines each have their day over them, small. */
+.pv .pv-on { display: block; font: 400 13px/1.25 var(--font); color: var(--ink2); }
+.pv.pv-runup .pv-perks li { font-size: 15px; line-height: 1.3; }
+
+/* The key facts, one block beside the button. */
+.pv .pv-facts { display: flex; flex-direction: column; gap: 4px; }
+.pv .pv-facts p { margin: 0; }
+.pv.has-facts .pv-foot { padding-top: 16px; }
+.pv.pv-c.has-facts .pv-fan { min-height: 88px; }
+.pv.pv-c.has-facts .pv-stack { margin-top: 12px; }
+@media (max-height: 700px) {
+  .pv.pv-c .pv-fan { min-height: 96px; }
+}
+@media (max-height: 899px) {
+  /* On the colour sheet there is no room for a picture as well: a phone as small as a stamp says nothing, so its colour stays and
+     the facts get the air. */
+  .pv.has-facts .pv-hero { display: none; }
+  .pv.has-facts .pv-top { flex: 1 0 auto; min-height: 0; padding-top: max(92px, calc(env(safe-area-inset-top) + 76px)); }
+  .pv.has-facts .pv-sheet .pv-facts { gap: 8px; }
+  .pv.has-facts .pv-sheet .pv-foot { padding-top: 24px; }
+}
+@media (max-height: 839px) {
+  /* Nor on the other one, on a smaller iPhone: the facts and the prices come first. */
+  .pv.has-facts .pv-fan { display: none; }
+  .pv.pv-c.has-facts .pv-stack { margin-top: auto; }
+  .pv.pv-c.has-facts .pv-foot { margin-top: 0; }
+}
+@media (max-height: 760px) {
+  .pv .pv-facts { display: block; }
+  .pv .pv-facts p { display: inline; }
+  .pv.has-facts .pv-stack, .pv.has-facts .pv-sheet .pv-stack { gap: 12px; }
+  .pv.has-facts .pv-foot, .pv.has-facts .pv-sheet .pv-foot { gap: 8px; padding-top: 12px; }
+}
+@media (max-height: 700px) {
+  /* An iPhone SE: all of it stands on one screen (version b ran over by 9 points, 22 December 2026). */
+  .pv.has-facts .pv-top { padding-top: max(80px, calc(env(safe-area-inset-top) + 64px)); }
+}
+
+/* A tablet: the words and the buttons keep to a column, the colour goes from edge to edge. */
+@media (min-width: 640px) {
+  .pv-top .pv-hero .h-peek, .pv-top .pv-hero .pv-phone { --pw: min(56cqw, 430px); }
+  .app .scr.pv.pv-c, .pv .pv-sheet { padding-left: max(24px, calc((100% - 520px) / 2)); padding-right: max(24px, calc((100% - 520px) / 2)); }
+}
+
+/* ---------- a locked app, and a full library ---------- */
+.pl-mark { position: relative; flex: none; width: 76px; height: 76px; border-radius: 20px; display: grid; place-items: center; margin-bottom: 12px; }
+.pl-mark .h-icon2-mark { font-size: 38px; margin: -6px 4px 0 0; }
+.pl-shut { position: absolute; right: -12px; bottom: -12px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 3px var(--paper); }
+.app[data-jn] .pl-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; font-size: 17px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.pl-lock { position: absolute; z-index: 2; right: calc(20px + min(64px, 18%) - 23px); top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #1d1d1f; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+.h-ban:has(> .pl-lock) .h-peek { opacity: .55; }
+
+/* The one line at the top of the library, only when there is something to know. */
+.pl-line { flex: none; appearance: none; border: 0; width: 100%; min-height: 48px; margin: 12px 0 0; padding: 8px 12px 8px 14px; border-radius: 16px; display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--paper) 72%, transparent); color: var(--ink); font: 500 15px/1.3 var(--font); text-align: left; cursor: pointer; }
+.pl-line > span { flex: 1; min-width: 0; text-wrap: pretty; }
+.pl-line > svg { flex: none; }
+.pl-line > svg:last-child { width: 16px; height: 16px; opacity: .45; }
+.pl-line:active { transform: scale(.98); }
+
+/* ---------- after paying, the plan page, cancelling ---------- */
+.pl-days { width: 100%; max-width: 420px; margin-top: 6px; padding: 16px 18px; border-radius: 20px; background: var(--card); text-align: left; }
+.pl-days b { font: 700 18px/1.25 var(--display); letter-spacing: -.01em; }
+.pl-days p { margin: 4px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+.pl-days .pl-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; color: var(--ink); }
+.pl-days .pl-note svg { flex: none; margin-top: 1px; }
+.pl-say { margin: 2px 0 0; font-size: 16px; line-height: 1.4; color: var(--ink); text-wrap: pretty; }
+.pl-more { margin: 2px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+.pl-page > * { flex: none; }
+html[data-dark='1'] .pw-meter i { background: #3a3a3c; } /* in the dark the empty part of a bar was the colour of the card it is on */
+.app[data-jn] .you .pl-page .y-row { min-height: 48px; }
+.app[data-jn] .pl-page .y-danger .r-title { color: #c8281e; }
+html[data-dark='1'] .app[data-jn] .pl-page .y-danger .r-title { color: #ff6f66; }
+.pl-page .pw-link { align-self: center; }
+.pl-leave { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pl-leave > * { flex: none; }
+.pl-leave p { margin: 0; font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+.pl-leave .pl-ask, .pl-leave .pl-last { font-size: 14px; color: var(--ink2); }
+.pl-leave .pl-ask { margin-top: 4px; }
+/* The whole of it stands on one screen without scrolling, on the smallest iPhone too. */
+.pl-leave .pw-why { gap: 6px; }
+.pl-leave .pw-opt { min-height: 46px; padding: 0 14px; }
+.pl-leave .pw-opt[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.pl-leave .pw-cont { margin-top: 0; }
+@media (max-height: 700px) {
+  .pl-leave { gap: 8px; }
+  .pl-leave .pw-opt { min-height: 44px; }
+  .pl-leave .pw-go, .pl-leave .pw-alt { min-height: 48px; }
+  .pl-days { padding: 14px 16px; }
+}
+@media (min-width: 640px) {
+  .pw-done .pw-foot { width: min(100%, 560px); margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .pv .pv-wait { animation: none; } }
+
+/* ---------- more apps than the plan holds (row 6.9): which of them stay open ---------- */
+.app[data-jn] .pl-pick { gap: 12px; padding-top: 8px; padding-bottom: 12px; overflow-y: auto; overscroll-behavior: contain; }
+.pl-pick > * { flex: none; }
+.app[data-jn] .pl-pick .sh-say { margin: 0; font-family: var(--display); font-size: 25px; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
+.app[data-jn] .pl-pick p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+.pl-picks { flex: none; border-radius: 18px; background: var(--card); overflow: hidden; }
+.pl-pickrow { appearance: none; border: 0; width: 100%; min-height: 48px; padding: 8px 12px 8px 16px; display: flex; align-items: center; gap: 12px; background: none; color: var(--ink); font: 400 17px/1.3 var(--font); text-align: left; cursor: pointer; }
+.pl-pickrow + .pl-pickrow { box-shadow: inset 0 .5px 0 var(--line); }
+.pl-pickrow > span { flex: 1; min-width: 0; }
+.pl-pickrow > i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--ink2); }
+.pl-pickrow[aria-checked='true'] > i { background: var(--ink); color: var(--paper); box-shadow: none; }
+.app[data-jn] .pl-mid p b { color: var(--ink); font-weight: 600; }

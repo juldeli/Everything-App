@@ -191,12 +191,12 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 #mo-cal .ui-cal-d.has > span::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
 @media (min-width: 640px) { .pl-row { grid-template-columns: 60px 60px minmax(0, 1fr) 44px; } }
 
-/* the task going on now (TimeBloc) */
+/* the task going on now */
 .pl-nb { display: block; width: 100%; max-width: 220px; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
 .pl-nb i { display: block; height: 100%; border-radius: 3px; background: currentColor; transition: width 600ms var(--ease); }
 .pl-row .bd em.left { color: var(--accent); font-weight: 600; }
 
-/* the week at a glance (Structured) */
+/* the week at a glance */
 .pl-wv { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 14px calc(var(--side) - 6px) 0; }
 .pl-wc { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 10px; border-radius: 18px; background: var(--surface); min-height: 260px; text-align: center; color: var(--ink); }
 .pl-wc.today { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -213,7 +213,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-wc .bar i { display: block; height: 100%; background: var(--accent); }
 .pl-wnote { margin: 12px var(--side) 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 
-/* routines (TimeBloc, Structured) */
+/* routines */
 .pl-rts { display: grid; gap: 12px; padding: 0 var(--side); }
 .pl-rt { border-radius: 22px; background: var(--surface); padding: 14px 14px 12px; }
 .pl-rt .top { display: flex; align-items: flex-start; gap: 10px; }
@@ -295,7 +295,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
           <textarea class="ui-input" id="ai-q" maxlength="600" placeholder="Like: gym before work, call Mum, finish the essay, food shop after 6"></textarea>
           <div class="ui-chips" id="ai-day"></div>
           <button class="ui-btn block" type="button" id="ai-go" style="height:50px;margin-top:14px">Make my plan</button>
-          <p class="pl-note" id="ai-note" style="margin:10px 0 0;font:400 13px/18px var(--ui-font);color:var(--ink2)">Your words go to Claude, an AI, to turn into tasks. Check them before you add them.</p>
+          <p class="pl-note" id="ai-note" style="margin:10px 0 0;font:400 13px/18px var(--ui-font);color:var(--ink2)">What you write goes to Claude, an AI, with when your day starts and ends and the times you’re busy that day, but not what you’re doing then.</p>
           <div class="pl-prev" id="ai-prev"></div>
         </div>
         <div style="height:40px"></div>
@@ -372,6 +372,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'planner:v1', DAY = 864e5;
   var host = window.host || null;
+  // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
+  async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +(p[2] || 1)); };
   var today = function () { return ymd(new Date()); };
@@ -476,7 +478,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     }
     if (allDay.length) html += '<div class="pl-allday">' + allDay.map(function (t) { return '<button type="button" class="pl-ad' + (isDone(t, V.day) ? ' done' : '') + '" data-open="' + t.id + '"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic || 'check') + '</span><small>' + esc(t.title) + '</small></button>'; }).join('') + '</div>';
     var doneN = all.filter(function (t) { return isDone(t, V.day); }).length;
-    if (all.length) html += '<div class="pl-sum"><div class="ui-progress"><i style="width:' + Math.round(doneN / all.length * 100) + '%"></i></div><span>' + doneN + ' of ' + all.length + ' done</span></div>';
+    if (all.length) html += '<div class="pl-sum"><div class="ui-progress"><i style="width:' + Math.round(doneN / all.length * 100) + '%"></i></div><span>' + (doneN ? doneN + ' of ' + all.length + ' done' : all.length + ' to do') + '</span></div>';
     html += '<div class="pl-line">';
     var isToday = V.day === today(), nm = nowMins(), prevEnd = null, nowShown = !isToday;
     var gapRow = function (from, to, next) {
@@ -509,7 +511,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $$('#tl-body .pl-ad').forEach(function (b) { var tmr = null, long = false; b.onpointerdown = function () { long = false; tmr = setTimeout(function () { long = true; var t = taskOf(b.getAttribute('data-open')); if (t) openTask(t); }, 450); }; b.onpointerup = b.onpointerleave = b.onpointercancel = function () { clearTimeout(tmr); }; b.onclick = function (e) { e.stopImmediatePropagation(); if (!long) toggleDone(b.getAttribute('data-open'), V.day); }; });
   }
 
-  /* ---------- routines (TimeBloc, Structured): a set of steps added to a day in one tap ---------- */
+  /* ---------- routines: a set of steps added to a day in one tap ---------- */
   var RT_READY = [
     { name: 'Morning routine', ic: 'sun', col: 5, start: '07:00', items: [['Wake up', 'sun', 10], ['Make the bed', 'bed', 5], ['Shower', 'drop', 15], ['Breakfast', 'cup', 20], ['Get dressed', 'person', 10]] },
     { name: 'Wind down', ic: 'moon', col: 2, start: '21:30', items: [['Screens off', 'phone', 5], ['Read', 'book', 20], ['Skincare', 'drop', 10], ['Go to bed', 'moon', 15]] },
@@ -550,9 +552,9 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   }
   function paintRtEd() {
     var total = RE.items.reduce(function (a, x) { return a + x.mins; }, 0);
-    $('#re-body').innerHTML = '<input class="ui-input" id="re-n" maxlength="30" placeholder="Like Morning routine" value="' + esc(RE.name) + '" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Routine name">' +
+    $('#re-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="re-n" maxlength="30" placeholder="Like Morning routine" value="' + esc(RE.name) + '" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Routine name">' +
       '<label class="ui-row" style="cursor:default;margin-top:12px;border-radius:14px;background:var(--surface)"><span class="ui-row-icon">' + icon('clock') + '</span><span class="ui-row-main"><span class="ui-row-title">Starts at</span><span class="ui-row-sub">' + (RE.items.length ? 'Ends at ' + clock(mins(RE.start) + total) + ', ' + dur(total) + ' in all' : 'Add its steps below') + '</span></span><input type="time" id="re-s" value="' + esc(RE.start) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 16px var(--ui-font);color:var(--ink)"></label>' +
-      '<p class="ui-footnote" style="margin:18px 0 4px">Steps, in order</p><div id="re-items">' + RE.items.map(function (x, i) { return '<div class="pl-ri"><span class="c" style="background:' + col(x.col) + '">' + icon(x.ic || 'check') + '</span><input data-rn="' + i + '" maxlength="40" value="' + esc(x.title) + '" aria-label="Step ' + (i + 1) + '"><span class="st"><button type="button" data-rm="' + i + '" aria-label="5 minutes less">−</button><b>' + dur(x.mins) + '</b><button type="button" data-rp="' + i + '" aria-label="5 minutes more">+</button></span><button type="button" class="x" data-rx="' + i + '" aria-label="Remove step">' + icon('x') + '</button></div>'; }).join('') + '</div>' +
+      '<p class="ui-footnote" style="margin:18px 0 4px">Steps, in order</p><div id="re-items">' + RE.items.map(function (x, i) { return '<div class="pl-ri"><span class="c" style="background:' + col(x.col) + '">' + icon(x.ic || 'check') + '</span><input enterkeyhint="done" data-rn="' + i + '" maxlength="40" value="' + esc(x.title) + '" aria-label="Step ' + (i + 1) + '"><span class="st"><button type="button" data-rm="' + i + '" aria-label="5 minutes less">−</button><b>' + dur(x.mins) + '</b><button type="button" data-rp="' + i + '" aria-label="5 minutes more">+</button></span><button type="button" class="x" data-rx="' + i + '" aria-label="Remove step">' + icon('x') + '</button></div>'; }).join('') + '</div>' +
       '<div class="pl-quick" style="margin:8px 0 0"><input class="ui-input" id="re-add" maxlength="40" placeholder="Add a step, like Stretch" enterkeyhint="done" autocomplete="off"><button class="ui-btn" type="button" id="re-addb" style="flex:none">Add</button></div>' +
       (RE.r ? '<button class="ui-btn gray block" type="button" id="re-del" style="margin-top:22px;color:var(--bad)">Delete this routine</button><p class="ui-footnote" style="margin:8px 0 0">Steps already on your days stay there.</p>' : '');
     var keepName = function () { RE.name = $('#re-n').value; RE.start = $('#re-s').value || RE.start; };
@@ -573,7 +575,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     if (!RE.r) S.routines.push(r); save(); UI.close('sh-rt'); renderRoutines(); UI.toast(RE.r ? 'Saved' : name + ' made');
   };
 
-  /* ---------- the week at a glance (Structured) ---------- */
+  /* ---------- the week at a glance ---------- */
   var WV = false;
   function weekHtml() {
     var start = S.set.week === 7 ? addDays(V.day, -(parse(V.day).getDay())) : mondayOf(V.day), h = '';
@@ -692,7 +694,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $('#ib-body').innerHTML = list.length ? '<div class="pl-list">' + list.map(function (t) {
       return '<div class="ui-swipe pl-sw" data-ib="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pl-it" role="button" tabindex="0"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic || 'check') + '</span><span style="min-width:0"><b>' + esc(t.title) + '</b><small>' + esc(dur(t.mins || 30) + ((t.subs || []).length ? ', ' + plural(t.subs.length, 'step') : '')) + '</small></span><span class="go">Plan it</span></div></div>';
     }).join('') + '</div>' : '<div class="pl-empty"><p>Your inbox is empty. Put anything here that needs doing but has no day yet.</p></div>';
-    // A short inbox never leaves half the screen empty (Julian, 15 December): everyday things, one tap each.
+    // A short inbox never leaves half the screen empty (15 December): everyday things, one tap each.
     if (list.length < 4) $('#ib-body').innerHTML += '<div class="pl-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="pl-sgrid">' + SUGG.map(function (x, i) { return '<button class="pl-stile" type="button" data-sg="' + i + '"><span class="c" style="background:' + col(x[2]) + '">' + icon(x[1]) + '</span><span class="l">' + x[0] + '</span></button>'; }).join('') + '</div></div>';
     $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); save(); renderInbox(); UI.toast('In your inbox'); }; });
     $$('#ib-body [data-ib]').forEach(function (w) {
@@ -707,13 +709,13 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 
   /* ---------- planning with AI: a sentence in, tasks out, checked before they go in ---------- */
   var canAI = function () { return !!(host && typeof host.ai === 'function'); };
-  var AI = { day: 'today', busy: false, got: [] };
+  var AI = { day: 'today', busy: false, got: [], no: '' };
   function renderAI() {
     $('#ai-day').innerHTML = [['today', 'For today'], ['tomorrow', 'For tomorrow']].map(function (d) { return '<button type="button" class="ui-chip' + (AI.day === d[0] ? ' on' : '') + '" data-ad="' + d[0] + '">' + d[1] + '</button>'; }).join('');
     $$('#ai-day [data-ad]').forEach(function (b) { b.onclick = function () { AI.day = b.getAttribute('data-ad'); renderAI(); }; });
     var go = $('#ai-go'); go.disabled = AI.busy; go.textContent = AI.busy ? 'Making your plan…' : 'Make my plan';
     var day = AI.day === 'today' ? today() : addDays(today(), 1);
-    $('#ai-prev').innerHTML = AI.got.length ? '<div class="pl-list" style="margin:0">' + AI.got.map(function (t, i) {
+    $('#ai-prev').innerHTML = AI.no ? '<p style="margin:14px 0 0;font:500 16px/22px var(--ui-font)">' + esc(AI.no) + '</p>' : AI.got.length ? '<p style="margin:0 0 8px;font:400 13px/18px var(--ui-font);color:var(--ink2)">Written by AI, so it can be wrong. Tap any to leave it out.</p><div class="pl-list" style="margin:0">' + AI.got.map(function (t, i) {
       return '<button type="button" class="pl-it" data-ag="' + i + '" style="opacity:' + (t.off ? '.4' : '1') + '"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic) + '</span><span style="min-width:0"><b>' + esc(t.title) + '</b><small>' + (t.start ? clock(mins(t.start)) + '–' + clock(mins(t.start) + t.mins) + ' (' + dur(t.mins) + ')' : dur(t.mins)) + '</small></span><span class="go">' + (t.off ? 'Left out' : icon('check')) + '</span></button>';
     }).join('') + '</div><button class="ui-btn block" type="button" id="ai-add" style="height:50px;margin-top:14px">Add ' + plural(AI.got.filter(function (t) { return !t.off; }).length, 'task') + ' to ' + (day === today() ? 'today' : 'tomorrow') + '</button>' : '';
     $$('#ai-prev [data-ag]').forEach(function (b) { b.onclick = function () { var t = AI.got[+b.getAttribute('data-ag')]; t.off = !t.off; renderAI(); }; });
@@ -726,14 +728,12 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   $('#ai-go').onclick = async function () {
     var q = ($('#ai-q').value || '').trim(); if (!q) { UI.need('#ai-q'); return; }
     if (!canAI() || AI.busy) return;
-    var day = AI.day === 'today' ? today() : addDays(today(), 1), have = timed(dayTasks(day)).map(function (t) { return clock(mins(t.start)) + '–' + clock(mins(t.start) + (t.mins || 15)) + ' ' + t.title; });
+    var day = AI.day === 'today' ? today() : addDays(today(), 1), taken = timed(dayTasks(day)).map(function (t) { return hm(mins(t.start)) + '-' + hm(Math.min(1439, mins(t.start) + (t.mins || 15))); });
     var from = day === today() ? hm(Math.max(mins(S.set.wake), Math.ceil((nowMins() + 5) / 15) * 15)) : S.set.wake;
-    var ask = 'Turn what this person wrote into tasks for one day, ' + parse(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Plan from ' + from + ' until ' + S.set.sleep + '. ' +
-      (have.length ? 'Already planned that day, keep clear of these: ' + have.join('; ') + '. ' : '') +
-      'Put the tasks in a sensible order with realistic lengths, no overlaps, and a short gap where they need to get somewhere. Keep their own words for each task, short. Tasks with no sensible time (like "drink more water") get start null. Use one icon from this list only: ' + ICONS.join(', ') + '. Answer as JSON exactly like {"tasks":[{"title":"Gym","start":"07:30","mins":60,"icon":"dumbbell"}]}, start as HH:MM on a 24-hour clock, at most 12 tasks. What they wrote: ' + q;
-    AI.busy = true; AI.got = []; renderAI();
-    var r = null; try { r = await host.ai(ask, { json: true }); } catch (e) { r = null; }
-    AI.busy = false;
+    AI.busy = true; AI.got = []; AI.no = ''; renderAI();
+    // One of the phone's own jobs (22 December 2026): what they wrote and when they are busy, never what they are busy with.
+    var r = null; try { r = await host.ai(q, { job: 'plan', from: from, until: S.set.sleep, taken: taken }); } catch (e) { r = null; }
+    AI.busy = false; AI.no = r && r.no ? String(r.no) : '';
     var list = r && Array.isArray(r.tasks) ? r.tasks : Array.isArray(r) ? r : [];
     AI.got = list.slice(0, 12).map(function (t, i) {
       var title = String(t && t.title || '').trim().slice(0, 60); if (!title) return null;
@@ -742,7 +742,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       return { title: title, start: st, mins: m, ic: ic, col: (S.tasks.length + i * 3) % 8 };
     }).filter(Boolean);
     renderAI();
-    if (!AI.got.length) UI.toast(r == null ? 'The AI isn’t available right now' : 'Nothing came back. Try saying it another way');
+    if (!AI.got.length && !AI.no) UI.toast(r == null && await saidNo() ? 'Nothing was planned. Tap to try again.' : r == null ? 'Nothing was planned. Try again in a moment' : 'Nothing came back. Try saying it another way');
   };
 
   /* ---------- a month to jump to any day ---------- */
@@ -766,7 +766,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       '<div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your tasks</h3></div>' + rows(
       '<button type="button" class="ui-row" id="s-copy"><span class="ui-row-icon">' + icon('copy') + '</span><span class="ui-row-main"><span class="ui-row-title">Copy your tasks</span><span class="ui-row-sub">As text, to paste anywhere</span></span>' + icon('forward', 'ui-chev') + '</button>' +
       '<button type="button" class="ui-row" id="s-wipe"><span class="ui-row-icon" style="color:var(--bad)">' + icon('delete') + '</span><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>') +
-      '<p class="ui-section-foot ui-footnote">Everything stays on this phone.</p></div>';
+      '<p class="ui-section-foot ui-footnote">What you save stays on this phone' + (canAI() && UI.on('ai') ? ', unless you ask Claude about it here' : '') + '.</p></div>';
     $('#s-w').onchange = function () { if (this.value) { S.set.wake = this.value; save(); } };
     $('#s-s').onchange = function () { if (this.value) { S.set.sleep = this.value; save(); } };
     $$('#s-wk button').forEach(function (b) { b.onclick = function () { S.set.week = +b.getAttribute('data-v'); save(); renderSet(); renderHead(); }; });

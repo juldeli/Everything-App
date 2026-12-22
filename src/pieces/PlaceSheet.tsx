@@ -1,13 +1,15 @@
 // The sheet an app opens before it is told where the phone is (a run or a walk): the person says yes for this app, by name,
 // each time it is opened, and no other app is allowed by it. The first time, the phone's own question follows, so in the
 // iPhone app this has one button (Apple's advice on a screen that comes before its own question); closing it is a no.
+import '../sheets.css';
 import { Sheet, Slab } from '../ui/kit';
 import { NATIVE } from '../config';
 
 export function PlaceSheet({ open, name, onDone }: { open: boolean; name: string; onDone: (ok: boolean) => void }) {
   return (
     <Sheet open={open} onClose={() => onDone(false)} title={NATIVE ? `${name} measures how far you go` : `Let ${name} use where you are?`}>
-      <div className="ad-body">
+      {/* sh-wrap: the sentence that asks is the one that says why, so it is never cut (22 December 2026). */}
+      <div className="ad-body sh-wrap">
         <p className="small muted">{NATIVE ? 'It uses where you are, only while it is open and measuring. It stays on your phone.' : 'Only while it is open and tracking. It stays on your phone.'}</p>
         <Slab size="lg" wide onClick={() => onDone(true)}>
           {NATIVE ? 'Continue' : 'Yes, for this app'}

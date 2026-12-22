@@ -28,9 +28,9 @@ export function SafeWords() {
   const own = use.filter((r) => r.who !== 'any');
   return (
     <div className="sf">
-      {/* The words are decided (claude/Apple screens and words checklist). */}
+      {/* The words are decided (claude/Apple screens and words checklist), but for "Nothing else on your phone", which the list under them did not bear out (22 December 2026). */}
       <p className="sf-lead">
-        A mini app can use what you save in it, a photo you hand it each time, and look-ups through our server. Nothing else on your phone.
+        A mini app can use what you save in it, a photo or a list you hand it each time, and look-ups through our server. It can’t read anything else on your phone.
       </p>
       <p>Running and Golf Scorecard also use where you are, after you say yes.</p>
       <h2 className="sf-h">What any app can use</h2>
@@ -54,7 +54,7 @@ export function SafeWords() {
         ))}
       </ul>
       <h2 className="sf-h">What no app can do</h2>
-      <p>Open a website, reach the internet by itself, see another app or what is in it, listen through the microphone, open the camera by itself, read your contacts, your calendar or the rest of your photos, send you a notification by itself, or take a payment.</p>
+      <p>Open any website but the pages in Sources, reach the internet by itself, see another app or what is in it, listen through the microphone, open the camera by itself, read your contacts, your calendar or the rest of your photos, send you a notification by itself, or take a payment.</p>
       <p>On its own screen an app can draw, play sounds, read aloud, and copy words when you tap Copy.</p>
     </div>
   );

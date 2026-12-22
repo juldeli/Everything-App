@@ -426,7 +426,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="bl-in">
       <div class="ui-head"><h1 class="ui-largetitle">Settings</h1></div>
-      <div class="ui-section" style="margin-top:14px"><div class="ui-section-head"><h3 class="ui-headline">Your name in groups</h3></div><div class="ui-pad"><input class="ui-input" id="st-me" type="text" maxlength="20" placeholder="You"></div></div>
+      <div class="ui-section" style="margin-top:14px"><div class="ui-section-head"><h3 class="ui-headline">Your name in groups</h3></div><div class="ui-pad"><input enterkeyhint="done" class="ui-input" id="st-me" type="text" maxlength="20" placeholder="You"></div></div>
       <div class="ui-section" style="margin-top:22px"><div class="ui-list">
         <button class="ui-row" type="button" id="st-cur"><span class="ui-row-main"><span class="ui-row-title">Currency for new groups</span></span><span class="ui-row-value" id="st-cur-v"></span></button>
         <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Fewer payments</span><span class="ui-row-sub">Settle up in as few payments as possible, in new groups</span></span><button class="ui-switch" type="button" role="switch" id="st-simp" aria-label="Fewer payments"></button></div>
@@ -449,8 +449,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="ui-seg" id="x-kind"><button type="button" data-k="cost" class="on">A cost</button><button type="button" data-k="in">Money in</button></div>
     <p class="bl-check" id="x-kindsay" style="margin-top:8px"></p>
-    <input class="ui-input" id="x-what" type="text" maxlength="40" placeholder="What was it? Pizza, train tickets…" style="margin-top:12px">
-    <div class="bl-amtrow"><button class="bl-curb" type="button" id="x-curb" aria-label="Currency"><span id="x-sym">£</span></button><div class="ui-bigfield"><input id="x-amt" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount"></div></div>
+    <input enterkeyhint="done" class="ui-input" id="x-what" type="text" maxlength="40" placeholder="What was it? Pizza, train tickets…" style="margin-top:12px">
+    <div class="bl-amtrow"><button class="bl-curb" type="button" id="x-curb" aria-label="Currency"><span id="x-sym">£</span></button><div class="ui-bigfield"><input enterkeyhint="done" id="x-amt" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount"></div></div>
     <div id="x-fxw"><div class="bl-fx" id="x-fx"></div></div>
     <span class="bl-lab" id="x-bylab">Paid by</span>
     <div class="bl-chips" id="x-by"></div>
@@ -490,7 +490,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     <div class="bl-chips" id="y-from"></div>
     <span class="bl-lab">Who to</span>
     <div class="bl-chips" id="y-to"></div>
-    <div class="bl-amtrow"><span class="bl-curb" id="y-sym">£</span><div class="ui-bigfield"><input id="y-amt" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount"></div></div>
+    <div class="bl-amtrow"><span class="bl-curb" id="y-sym">£</span><div class="ui-bigfield"><input enterkeyhint="done" id="y-amt" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount"></div></div>
     <p class="bl-check" id="y-say"></p>
     <span class="bl-lab">How</span>
     <div class="bl-chips" id="y-how"></div>
@@ -514,7 +514,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="n-cancel">Cancel</button><h2 id="n-t">New group</h2><button class="ui-navbtn strong" type="button" id="n-save">Make</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="n-name" type="text" maxlength="30" placeholder="Flat 4B, Lisbon trip, Friday nights…">
+    <input enterkeyhint="done" class="ui-input" id="n-name" type="text" maxlength="30" placeholder="Flat 4B, Lisbon trip, Friday nights…">
     <span class="bl-lab">Picture</span>
     <div class="bl-icons" id="n-icons"></div>
     <span class="bl-lab">Colour</span>
@@ -538,7 +538,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-cur">Cancel</button><h2>Currency</h2><span style="width:56px"></span></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <label class="ui-search" style="margin:0"><span data-ti="search"></span><input type="search" id="c-find" placeholder="Search" aria-label="Search currencies"></label>
+    <label class="ui-search" style="margin:0"><span data-ti="search"></span><input enterkeyhint="search" type="search" id="c-find" placeholder="Search" aria-label="Search currencies"></label>
     <div class="bl-curs" id="c-list"></div>
     <div style="height:18px"></div>
   </div></div>
@@ -557,7 +557,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-friend">Cancel</button><h2>With a friend</h2><button class="ui-navbtn strong" type="button" id="w-go">Next</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <p class="bl-check" style="margin-top:0">A cost between just the two of you, outside any group.</p>
-    <input class="ui-input" id="w-name" type="text" maxlength="20" placeholder="Their name" style="margin-top:10px">
+    <input enterkeyhint="done" class="ui-input" id="w-name" type="text" maxlength="20" placeholder="Their name" style="margin-top:10px">
     <div class="bl-chips" id="w-known" style="margin-top:12px"></div>
     <div style="height:18px"></div>
   </div></div>
@@ -568,6 +568,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'split:v1', DAY = 864e5;
   var host = window.host || null;
+  // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
+  async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var still = function () { return root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +(p[2] || 1)); };
@@ -592,7 +594,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   function money(v, code) { var c = CUR[code] || CUR.GBP, d = dec(code); return c[0] + Math.abs(v || 0).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }); }
   var readAmt = function (s) { var v = parseFloat(String(s || '').replace(/[^0-9.,-]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; };
 
-  /* ---------- what a cost was for, guessed from its words the way Splitwise does ---------- */
+  /* ---------- what a cost was for, guessed from its words ---------- */
   var CATS = [
     { id: 'food', t: 'Food', ic: icon('fork'), c: '#e8590c', k: /pizza|dinner|lunch|breakfast|brunch|take ?away|curry|burger|sushi|restaurant|meal|snack|bbq|barbecue|tapas|kebab|chips|food|bakery|pastr|picnic|caf[eé]|chippy|noodle/ },
     { id: 'drinks', t: 'Drinks', ic: icon('glass'), c: '#c2255c', k: /drink|pub|beer|wine|cocktail|\bbar\b|pints?\b|\bround\b|prosecco|\bgin\b|vodka|coffee|\btea\b|bubble tea|shots/ },
@@ -739,14 +741,14 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     });
     return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return Math.abs(b.bal) - Math.abs(a.bal) || (a.last < b.last ? 1 : -1); });
   }
-  // the group for costs with just one friend (Splitwise's costs outside a group)
+  // the group for costs with just one friend
   function soloWith(name, make) {
     var k = fkey(name), g = S.groups.filter(function (x) { return x.solo && x.people.some(function (p) { return !p.me && fkey(p.name) === k; }); })[0];
     if (!g && make) { g = { id: uid(), solo: true, name: name, ic: 'people', col: 0, cur: S.code, simp: true, made: today(), people: [{ id: uid(), name: 'You', me: true }, { id: uid(), name: name.trim().slice(0, 20) }], items: [], pays: [], reps: [] }; S.groups.push(g); }
     return g;
   }
 
-  /* ---------- costs that repeat (Splitwise's recurring expenses) ---------- */
+  /* ---------- costs that repeat ---------- */
   function nextOf(r, k) { var d = parse(k); if (r.every === 'week') d.setDate(d.getDate() + 7); else { var day = r.day || d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); } return ymd(d); }
   function runReps() {
     if (!UI.on('repeat')) return false; var td = today(), changed = false;
@@ -881,7 +883,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     gs.forEach(function (g) { g.items.forEach(function (x) { out.push({ g: g, x: x, k: x.date, at: x.at || 0 }); }); g.pays.forEach(function (p) { out.push({ g: g, p: p, k: p.date, at: p.at || 0 }); }); });
     return out.sort(function (a, b) { return a.k < b.k ? 1 : a.k > b.k ? -1 : b.at - a.at; });
   }
-  // one line for a cost or a payment, as Splitwise lists them
+  // one line for a cost or a payment
   function expRow(r, opts) {
     var g = r.g, me = meOf(g), o = opts || {};
     var place = o.place ? (g.solo ? 'With ' + esc(g.people.filter(function (p) { return !p.me; }).map(function (p) { return p.name; })[0] || '') : esc(g.name)) + ' · ' : '';
@@ -903,7 +905,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   function renderAct() {
     var all = feed(live());
     if (!all.length) { $('#a-body').innerHTML = '<div class="bl-first">' + ART_FIRST + '<b>Nothing yet</b><p>Every cost and payment in your groups shows here, newest first.</p></div>'; return; }
-    $('#a-body').innerHTML = '<label class="ui-search" style="margin-top:14px">' + icon('search') + '<input type="search" id="a-q" placeholder="Search costs, people and groups" aria-label="Search"></label>' +
+    $('#a-body').innerHTML = '<label class="ui-search" style="margin-top:14px">' + icon('search') + '<input enterkeyhint="search" type="search" id="a-q" placeholder="Search costs, people and groups" aria-label="Search"></label>' +
       '<div class="bl-fil" id="a-fil">' + [['all', 'All'], ['mine', 'Involving you'], ['cost', 'Costs'], ['pay', 'Payments']].map(function (f) { return '<button type="button" data-k="' + f[0] + '"' + (AK === f[0] ? ' class="on"' : '') + ' aria-pressed="' + (AK === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div><div id="a-list"></div>';
     var qi = $('#a-q'); qi.value = AQ; qi.oninput = function () { AQ = qi.value; actList(); };
     $$('#a-fil [data-k]').forEach(function (b) { b.onclick = function () { AK = b.getAttribute('data-k'); $$('#a-fil [data-k]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); actList(); }; });
@@ -960,7 +962,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
       h += '<div class="bl-first">' + ART_FIRST + '<b>Nothing added yet</b><p>Add the first cost: what it was, who paid and who it’s for.</p><button class="ui-btn block" type="button" id="g-first">' + icon('add') + ' Add a cost</button></div>';
       $('#g-body').innerHTML = h; $('#g-first').onclick = function () { openExp(g, null); }; wireStops(g); return;
     }
-    if (rows.length > 8) h += '<label class="ui-search bl-find">' + icon('search') + '<input type="search" id="g-q" placeholder="Search this group" aria-label="Search this group"></label>';
+    if (rows.length > 8) h += '<label class="ui-search bl-find">' + icon('search') + '<input enterkeyhint="search" type="search" id="g-q" placeholder="Search this group" aria-label="Search this group"></label>';
     h += '<div id="g-list"></div>';
     $('#g-body').innerHTML = h;
     if ($('#g-q')) { $('#g-q').value = GQ; $('#g-q').oninput = function () { GQ = this.value; spendList(g); }; }
@@ -1003,7 +1005,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
       var v = b[p.id] || 0, w = (Math.abs(v) / mx * 100).toFixed(1);
       return '<div class="bl-bal"><div class="who">' + av(g, p.id, 'sm') + '<span class="nm">' + esc(p.me ? S.me : p.name) + '</span><b class="' + (v > .005 ? 'pos' : v < -.005 ? 'neg' : 'zero') + '">' + (v > .005 ? 'gets back ' + money(v, g.cur) : v < -.005 ? 'owes ' + money(v, g.cur) : 'settled up') + '</b></div><div class="l">' + (v < -.005 ? '<i style="width:' + w + '%"></i>' : '') + '</div><div class="r">' + (v > .005 ? '<i style="width:' + w + '%"></i>' : '') + '</div></div>';
     }).join('') + '</div></div>';
-    // who pays next (Settle Up's): whoever has paid least for their share
+    // who pays next: whoever has paid least for their share
     if (g.people.length > 2 && plan.length) { var low = g.people.slice().sort(function (a, c) { return (b[a.id] || 0) - (b[c.id] || 0); })[0]; if (low && (b[low.id] || 0) < -.005) h += '<div class="bl-next">' + av(g, low.id) + '<span class="m"><b>' + esc(low.me ? 'You' : low.name) + (low.me ? ' could pay next' : ' could pay next') + '</b>' + (low.me ? 'You’ve paid the least for your share, so the next round is yours.' : esc(low.name) + ' has paid the least for their share, so the next round is theirs.') + '</span></div>'; }
     h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="g-pay2">' + icon('wallet') + ' Record a payment</button></div>';
     $('#g-body').innerHTML = h;
@@ -1074,7 +1076,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     return out.join('\n');
   }
 
-  /* ---------- a cost (Splitwise's add expense) ---------- */
+  /* ---------- a cost ---------- */
   var XF = null;
   var rnd = function (v, d) { var u = Math.pow(10, d); return Math.round(v * u) / u; };
   function openExp(g, x, o) {
@@ -1107,7 +1109,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (c === g.cur) fx.innerHTML = '';
     else if (XF.rate) fx.innerHTML = (A ? '= <b>' + money(inGroup(A), g.cur) + '</b> · ' : '') + '1 ' + c + ' = ' + XF.rate.toFixed(4) + ' ' + g.cur + (XF.rateOwn ? ', your rate' : XF.rateDay ? ', the rate on ' + nice(XF.rateDay, { day: 'numeric', month: 'short' }) : '') + ' · <button type="button" id="x-rate">Change</button>';
     else if (XF.rateWait) fx.innerHTML = 'Getting the day’s rate for ' + c + '…';
-    else fx.innerHTML = 'Couldn’t get the rate just now. <button type="button" id="x-rate">Type it in</button>';
+    else fx.innerHTML = (XF.rateNo ? 'Nothing was looked up. ' : 'Couldn’t get the rate just now. ') + '<button type="button" id="x-rate">Type it in</button>';
     if ($('#x-rate')) $('#x-rate').onclick = ownRate;
     // who paid
     $('#x-bylab').textContent = XF.kind === 'in' ? 'Who got it' : 'Paid by';
@@ -1118,7 +1120,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var mh = '';
     if (XF.multi) {
       var paidSum = 0; ids.forEach(function (id) { paidSum += +XF.byx[id] || 0; });
-      mh = '<div class="bl-split" style="margin-top:10px">' + g.people.map(function (p) { return '<div class="bl-sp">' + av(g, p.id, 'sm') + '<span class="n">' + esc(p.me ? S.me : p.name) + '</span><input type="text" inputmode="decimal" data-bx="' + p.id + '" value="' + (XF.byx[p.id] != null && XF.byx[p.id] !== '' ? XF.byx[p.id] : '') + '" placeholder="0.00" aria-label="What ' + esc(p.me ? S.me : p.name) + ' paid"></div>'; }).join('') + '</div><div class="bl-check" id="x-bxc"></div>';
+      mh = '<div class="bl-split" style="margin-top:10px">' + g.people.map(function (p) { return '<div class="bl-sp">' + av(g, p.id, 'sm') + '<span class="n">' + esc(p.me ? S.me : p.name) + '</span><input enterkeyhint="done" type="text" inputmode="decimal" data-bx="' + p.id + '" value="' + (XF.byx[p.id] != null && XF.byx[p.id] !== '' ? XF.byx[p.id] : '') + '" placeholder="0.00" aria-label="What ' + esc(p.me ? S.me : p.name) + ' paid"></div>'; }).join('') + '</div><div class="bl-check" id="x-bxc"></div>';
     }
     $('#x-multi').innerHTML = mh;
     $$('#x-multi [data-bx]').forEach(function (i) { i.oninput = function () { XF.byx[i.getAttribute('data-bx')] = i.value; checkExp(); }; });
@@ -1139,8 +1141,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     h = g.people.map(function (p) {
       var n = esc(p.me ? S.me : p.name), id = p.id, part = sh[id] ? money(sh[id], g.cur) : '';
       if (sp.mode === 'eq') { var on = sp.who.indexOf(id) >= 0; return '<button type="button" class="bl-sp' + (on ? '' : ' off') + '" data-w="' + id + '" aria-pressed="' + on + '" style="width:100%;text-align:left"><span class="tk' + (on ? ' on' : '') + '">' + icon('check') + '</span>' + av(g, id, 'sm') + '<span class="n">' + n + '</span><span class="v">' + (on ? part : 'not in it') + '</span></button>'; }
-      if (sp.mode === 'ex') return '<div class="bl-sp">' + av(g, id, 'sm') + '<span class="n">' + n + '</span><input type="text" inputmode="decimal" data-s="' + id + '" value="' + (sp.ex[id] != null ? sp.ex[id] : '') + '" placeholder="0.00" aria-label="' + n + '’s part"></div>';
-      if (sp.mode === 'pc') return '<div class="bl-sp">' + av(g, id, 'sm') + '<span class="n">' + n + '<br><small class="v" style="font-size:13px">' + (part || '') + '</small></span><input type="text" inputmode="decimal" data-s="' + id + '" value="' + (sp.pc[id] != null ? sp.pc[id] : '') + '" placeholder="0" aria-label="' + n + '’s percent" style="width:76px"><span class="v">%</span></div>';
+      if (sp.mode === 'ex') return '<div class="bl-sp">' + av(g, id, 'sm') + '<span class="n">' + n + '</span><input enterkeyhint="done" type="text" inputmode="decimal" data-s="' + id + '" value="' + (sp.ex[id] != null ? sp.ex[id] : '') + '" placeholder="0.00" aria-label="' + n + '’s part"></div>';
+      if (sp.mode === 'pc') return '<div class="bl-sp">' + av(g, id, 'sm') + '<span class="n">' + n + '<br><small class="v" style="font-size:13px">' + (part || '') + '</small></span><input enterkeyhint="done" type="text" inputmode="decimal" data-s="' + id + '" value="' + (sp.pc[id] != null ? sp.pc[id] : '') + '" placeholder="0" aria-label="' + n + '’s percent" style="width:76px"><span class="v">%</span></div>';
       var k = +sp.sh[id] || 0; return '<div class="bl-sp">' + av(g, id, 'sm') + '<span class="n">' + n + '<br><small class="v" style="font-size:13px">' + (k ? part : 'not in it') + '</small></span><span class="bl-step"><button type="button" data-sh="' + id + '|-1" aria-label="One share fewer for ' + n + '">' + icon('minus') + '</button><b>' + k + '</b><button type="button" data-sh="' + id + '|1" aria-label="One share more for ' + n + '">' + icon('add') + '</button></span></div>';
     }).join('');
     $('#x-split').innerHTML = h;
@@ -1192,14 +1194,16 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var g = XF.g, from = XF.cur; if (from === g.cur) return;
     XF.rateWait = true; paintExp();
     var r = null; try { if (host && typeof host.web === 'function') r = await host.web('fx', { from: from, to: g.cur, date: XF.date < today() ? XF.date : '' }); } catch (e) { r = null; }
+    var no = !r && await saidNo();
     if (!XF || XF.cur !== from) return;
+    XF.rateNo = no;
     XF.rateWait = false;
     if (r && r.rates && r.rates[g.cur] > 0) { XF.rate = r.rates[g.cur]; XF.rateDay = r.date || today(); XF.rateOwn = false; }
     paintExp();
   }
   function ownRate() {
     var g = XF.g, el = $('#x-fx');
-    el.innerHTML = '1 ' + XF.cur + ' = <input class="ui-input" id="x-ownr" type="text" inputmode="decimal" value="' + (XF.rate ? XF.rate : '') + '" placeholder="0.00" style="display:inline-block;width:110px;height:38px;margin:0 6px" aria-label="Rate in ' + g.cur + '"> ' + g.cur + ' <button type="button" id="x-ownok">Use it</button>';
+    el.innerHTML = '1 ' + XF.cur + ' = <input enterkeyhint="done" class="ui-input" id="x-ownr" type="text" inputmode="decimal" value="' + (XF.rate ? XF.rate : '') + '" placeholder="0.00" style="display:inline-block;width:110px;height:38px;margin:0 6px" aria-label="Rate in ' + g.cur + '"> ' + g.cur + ' <button type="button" id="x-ownok">Use it</button>';
     var i = $('#x-ownr'); i.focus();
     $('#x-ownok').onclick = function () { var v = readAmt(i.value); if (!v) { UI.need('#x-ownr', 'Type the rate'); return; } XF.rate = v; XF.rateOwn = true; paintExp(); };
   }
@@ -1253,7 +1257,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   }
   $('#d-edit').onclick = function () { var d = DX; UI.close('sh-det'); setTimeout(function () { openExp(d.g, d.x); }, 260); };
 
-  /* ---------- a payment (Splitwise's record a payment) ---------- */
+  /* ---------- a payment ---------- */
   var YF = null;
   function openPay(g, o) {
     o = o || {}; var me = meOf(g), plan = settle(g), p = o.edit;
@@ -1354,7 +1358,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     $$('#n-cols [data-c]').forEach(function (b) { b.onclick = function () { NF.col = +b.getAttribute('data-c'); paintGrp(); }; });
     $('#n-people').innerHTML = NF.people.map(function (p, i) {
       if (p.me) return '<div class="bl-prow"><span class="bl-av me">' + esc(S.me.charAt(0).toUpperCase()) + '</span><span class="you">' + esc(S.me) + ' <span style="color:var(--ink2);font-weight:500">(you)</span></span></div>';
-      return '<div class="bl-prow">' + avName(p.name || '?') + '<input class="ui-input" type="text" maxlength="20" data-pn="' + i + '" value="' + esc(p.name) + '" placeholder="Their name" aria-label="Name"><button type="button" data-px="' + i + '" aria-label="Take ' + esc(p.name || 'them') + ' out">' + icon('close') + '</button></div>';
+      return '<div class="bl-prow">' + avName(p.name || '?') + '<input enterkeyhint="done" class="ui-input" type="text" maxlength="20" data-pn="' + i + '" value="' + esc(p.name) + '" placeholder="Their name" aria-label="Name"><button type="button" data-px="' + i + '" aria-label="Take ' + esc(p.name || 'them') + ' out">' + icon('close') + '</button></div>';
     }).join('');
     $$('#n-people [data-pn]').forEach(function (inp) { inp.oninput = function () { var p = NF.people[+inp.getAttribute('data-pn')]; p.name = inp.value; var a = inp.previousElementSibling; if (a) a.outerHTML = avName(p.name || '?'); }; });
     $$('#n-people [data-px]').forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-px'), p = NF.people[i]; if (NF.g && inUse(NF.g, p.id)) { UI.toast((p.name || 'They') + ' is in costs here, so they stay'); return; } NF.people.splice(i, 1); paintGrp(); }; });

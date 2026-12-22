@@ -6,7 +6,7 @@
 // (lib/first.ts) do the same. On today's web link nothing changes: there `why` is always ''.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { STORE } from '../config';
-import { aiOn, aiWhy, askAgain, useAi, useAiWhy } from './ai';
+import { aiMute, aiOn, aiWhy, askAgain, useAi, useAiWhy } from './ai';
 import { firstOn } from './first';
 import { getSettings } from './track';
 
@@ -74,8 +74,8 @@ export function useMaking(): Making {
     await Promise.all([askAgain(), new Promise((r) => window.setTimeout(r, 500))]);
     if (!here.current) return false;
     setTrying(false);
-    return navigator.onLine !== false && aiOn() && !aiWhy();
+    return navigator.onLine !== false && ((aiOn() && !aiWhy()) || aiMute());
   }, []);
 
-  return { can: !one || (ai && !why), why, trying, again };
+  return { can: !one || (ai && !why) || (why === 'server' && aiMute()), why, trying, again };
 }

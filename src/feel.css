@@ -1,0 +1,111 @@
+/* The build wait and the reveal with a feel of their own (?feel=wait and ?feel=reveal; order H, 22 December 2026; sections 4, 5.2 and
+   5.3 of the research called refs). Fetched only on a link that asks (screens/Journey.tsx), so nobody else's page has any of it in it.
+   The curves: settle .32 .72 0 1, what travels and stops; arrive .2 .8 .2 1, what comes in; leave .4 0 1 1, what goes. */
+
+/* ---------- 1. The wait, from Flighty ----------
+   The time left is the biggest fact. Under it their app in its phone, rising from behind a black board of three rows: what has just
+   landed, what is being made, what comes next. The game's floor is the line of how far it has come. Nothing here moves by the clock,
+   so the phone does not float either. */
+.app[data-jn] .fl-wait { gap: 0; }
+.app[data-jn] .fl-wait .fl-what { margin: 0; font: 600 17px/22px var(--font); letter-spacing: -.01em; text-wrap: balance; }
+.fl-left { display: block; height: 34px; font: 700 28px/34px var(--display); letter-spacing: -.02em; color: var(--wink); font-variant-numeric: tabular-nums; }
+.fl-left.is-long { font-size: 24px; } /* "Waiting for your connection" stays on its one line */
+.fl-wait .jn-stage { margin-top: 8px; -webkit-mask-image: none; mask-image: none; }
+.fl-wait .jn-bigphone { animation: none; }
+
+.fl-board { --row: 40px; position: relative; flex: none; margin: 0 -20px; height: calc(3 * var(--row)); overflow: hidden; background: #000; color: #fff; clip-path: inset(0); }
+.fl-board.is-light { background: #fff; color: #000; }
+.fl-board ul { list-style: none; margin: 0; padding: 0; }
+.fl-row { position: absolute; left: 20px; right: 20px; top: 0; height: var(--row); display: flex; align-items: center; gap: 10px; transform: translateY(calc(var(--at) * var(--row))); transition: transform .32s cubic-bezier(.32, .72, 0, 1); animation: fl-fade-a .15s linear; } /* a line that takes another's place fades in there */
+.fl-mark { position: relative; flex: none; width: 20px; height: 20px; }
+.fl-mark svg { position: absolute; inset: 0; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fl-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.fl-mark i { position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); opacity: 0; }
+.fl-say { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font: 400 17px/22px var(--font); letter-spacing: -.01em; transition: opacity .32s cubic-bezier(.32, .72, 0, 1); }
+.fl-say.is-two { white-space: normal; font-size: 15px; line-height: 18px; text-wrap: pretty; }
+.fl-say.is-small { white-space: normal; font-size: 13px; line-height: 16px; letter-spacing: 0; text-wrap: pretty; }
+.has-count .fl-say { margin-right: 56px; }
+.is-in .fl-say { opacity: .62; }
+.is-now .fl-say { font-weight: 600; }
+.is-next .fl-say { opacity: .48; }
+.is-light .is-in .fl-say { opacity: .66; }
+.is-light .is-next .fl-say { opacity: .56; }
+.is-now .fl-mark i { opacity: 1; }
+/* A landing: the rows move up one, and 60 ms later the tick draws itself and the count rolls. */
+.is-in .fl-mark path { stroke-dashoffset: 0; transition: stroke-dashoffset .18s cubic-bezier(.2, .8, .2, 1) .06s; }
+.is-cut .fl-row, .is-cut .fl-say, .is-cut .is-in .fl-mark path { transition: none; }
+.fl-count { position: absolute; right: 20px; top: var(--row); height: var(--row); display: flex; align-items: center; gap: .3em; font: 400 13px/16px var(--font); color: color-mix(in srgb, currentColor 66%, transparent); }
+
+/* Words that change where they stand: the old go up and out, then the new come in from under them. */
+.fl-swap { position: relative; }
+.fl-swap > span { display: inline-block; white-space: nowrap; }
+.fl-swap > .is-old { position: absolute; left: 0; top: 0; animation: fl-out .12s cubic-bezier(.4, 0, 1, 1) both; }
+.fl-swap > .is-new { animation: fl-in .18s cubic-bezier(.2, .8, .2, 1) .12s both; }
+.fl-n > .is-old { animation: fl-out .18s cubic-bezier(.2, .8, .2, 1) .06s both; }
+.fl-n > .is-new { animation: fl-in .18s cubic-bezier(.2, .8, .2, 1) .06s both; }
+@keyframes fl-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-10px); } }
+@keyframes fl-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* The line is the last thing on the page where there is no button under it: clear of the phone's own bar at the foot. */
+.scr-body:last-child .fl-wait { padding-bottom: calc(8px + var(--sb)); }
+/* The ball is on the line now, so the words about it stand clear above it. */
+.fl-wait .kp-score { top: 12px; left: 0; }
+.fl-wait .kp-hint { bottom: auto; top: calc(50% - 20px); }
+@media (max-height: 700px) { .fl-board { --row: 36px; } .fl-wait .kp-score { top: 8px; } }
+
+/* The app is ready (?feel=reveal): 300 ms in which nothing moves, then the board shuts to a line and the words round the phone go. */
+.jn.is-over .scr-top, .jn.is-over .scr-foot, .jn.is-over :is(.fl-what, .fl-left, .jn-wait-head, .jn-tick, .kp-score, .kp-hint) { opacity: 0; pointer-events: none; transition: opacity .18s cubic-bezier(.4, 0, 1, 1) .3s; }
+.jn.is-over .fl-board { clip-path: inset(0 0 calc(100% - 2px)); transition: clip-path .18s cubic-bezier(.4, 0, 1, 1) .3s; }
+/* The new app's screen takes over from the same picture: the browser's own change of screens is not to be seen. */
+html[data-rv='cut']::view-transition-group(root), html[data-rv='cut']::view-transition-old(root), html[data-rv='cut']::view-transition-new(root) { animation: none; }
+
+/* ---------- 2. The reveal, from Balatro (Reveal in screens/ToolHost.tsx) ----------
+   On the wait's own page, so nothing cuts. Every place is there from the start and only fills: nothing shifts as things land. The way
+   things move is in the code, beside what they do. */
+.app .ap-reveal.is-feel { display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; padding: calc(max(var(--st), 8px) + 12px) 20px calc(max(var(--sb), 8px) + 10px); animation: none; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; color: var(--wink);
+  background: radial-gradient(130% 60% at 50% 34%, color-mix(in srgb, var(--wacc) 30%, var(--wbg)) 0%, transparent 70%), linear-gradient(180deg, var(--wbg), color-mix(in srgb, var(--wacc) 12%, var(--wbg))); }
+.fl-rv-stage { position: relative; z-index: 2; flex: 1 1 0; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: flex-start; }
+.fl-rv-veil, .fl-rv-dip { display: block; }
+.fl-rv-dip { transform-origin: 50% 40%; }
+.fl-rv-phone { display: block; position: relative; box-sizing: border-box; width: min(calc(100cqh / 2.0923), calc(100cqw - 24px)); height: auto; aspect-ratio: var(--phone-ar); transform-origin: 0 0; border: var(--edge, 5px) solid #0b0b0c; border-radius: var(--round, 32px); background: #0b0b0c; box-shadow: 0 22px 40px -14px rgba(0, 0, 0, .32), 0 6px 12px -4px rgba(0, 0, 0, .14); }
+.fl-rv-scr { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--round, 32px) - var(--edge, 5px)); }
+.fl-rv-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.fl-rv-page iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.fl-rv-hot { position: absolute; inset: 0; background: #fff; }
+.app .is-feel .fl-rv-kick { flex: none; margin: 18px 0 0; font: 400 15px/18px var(--font); color: color-mix(in srgb, var(--wink) 72%, var(--wbg)); }
+.fl-rv-name { position: relative; z-index: 3; flex: none; margin: 4px 0 0; font: 700 40px/44px var(--display); letter-spacing: -.02em; text-wrap: balance; transform-origin: 0 50%; }
+.fl-rv-last { white-space: nowrap; }
+.fl-rv-dot { display: inline-block; width: 10px; height: 10px; margin-left: 3px; border-radius: 50%; background: var(--wacc); }
+.fl-rv-list { list-style: none; flex: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.fl-rv-list li { display: flex; align-items: flex-start; gap: 8px; font: 400 17px/22px var(--font); letter-spacing: -.01em; transform-origin: 0 50%; }
+.fl-rv-list li.is-long { font-size: 15px; line-height: 20px; }
+.fl-rv-list svg { flex: none; margin-top: 2px; color: var(--wacc); }
+.app .fl-rv-go { flex: none; position: relative; z-index: 1; margin-top: 20px; width: 100%; height: 54px; border: 0; border-radius: 27px; background: #000; color: #fff; font: 600 17px/1 var(--font); letter-spacing: -.01em; }
+.app .is-dark .fl-rv-go { background: #fff; color: #000; }
+.app .fl-rv-go:active { opacity: .82; }
+.fl-rv-slot, .fl-rv-line, .fl-rv-ball { position: absolute; opacity: 0; pointer-events: none; }
+.fl-rv-slot { left: 0; right: 0; height: 2px; }
+.fl-rv-line { height: 4px; border-radius: 2px; background: var(--wacc); }
+.fl-rv-ball { z-index: 4; }
+@media (max-height: 700px) {
+  .app .is-feel .fl-rv-kick { margin-top: 12px; }
+  .fl-rv-name { margin-top: 2px; font-size: 32px; line-height: 36px; }
+  .fl-rv-list { margin-top: 8px; gap: 3px; }
+  .app .fl-rv-go { margin-top: 14px; }
+}
+
+/* ---------- 3. Less motion ----------
+   Everything at the same moments, each a short fade where it stands. (styles.css cuts every movement to nothing then, so these say
+   their own times.) */
+@media (prefers-reduced-motion: reduce) {
+  .fl-row { transition: none !important; }
+  .fl-row.is-in .fl-say { animation: fl-fade-a .15s linear !important; }
+  .fl-row.is-now .fl-say { animation: fl-fade-b .15s linear !important; }
+  .fl-row.is-next .fl-say { animation: fl-fade-c .15s linear !important; }
+  .fl-swap > .is-old { display: none; }
+  .fl-swap > .is-new { animation: fl-fade-a .15s linear !important; }
+  .jn.is-over .scr-top, .jn.is-over .scr-foot, .jn.is-over :is(.fl-what, .fl-left, .jn-wait-head, .jn-tick, .kp-score, .kp-hint, .fl-board) { opacity: 0; clip-path: none; transition: opacity .15s linear .3s !important; }
+}
+@keyframes fl-fade-a { from { opacity: 0; } }
+@keyframes fl-fade-b { from { opacity: 0; } }
+@keyframes fl-fade-c { from { opacity: 0; } }

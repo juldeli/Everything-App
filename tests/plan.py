@@ -573,8 +573,11 @@ def part_laws(b, rep):
 def part_unseen(b, rep, kind):
     n = 0
     for k in KEYS:
-        for end in ('', '-demo'):
+        # An app with things in it says other words in the evening than at noon ("They usually feed about now" is twice as long): both, always
+        # at the same two times, whatever the time is here.
+        for end, at in (('', CLOCK), ('-demo', CLOCK), *([('-demo', CLOCK.replace(hour=21, minute=10))] if kind == 'look' else [])):
             ctx = b.new_context(viewport={'width': 390, 'height': 720})
+            ctx.clock.install(time=at)
             ctx.add_init_script("window.addEventListener('message',e=>{if(e.data&&(e.data.__walk||e.data.__lint))window.__got=e.data})")
             pg = ctx.new_page()
             pg.goto(f'http://127.0.0.1:{PORT}/')
@@ -586,7 +589,7 @@ def part_unseen(b, rep, kind):
                         continue  # rules for a first open only, as tests/lint.py has it
                     if kind == 'taps' and not f['id'].startswith('walk_'):
                         continue
-                    bad(f'{k}{end} {kind}', f['id'] + ': ' + str(f.get('say', f.get('msg', '')))[:200])
+                    bad(f'{k}{end} {kind} at {at:%H:%M}', f['id'] + ': ' + str(f.get('say', f.get('msg', '')))[:200])
                 n += 1
             except Exception as x:
                 bad(f'{k}{end} {kind}', 'the check gave no answer (' + str(x).split('\n')[0][:80] + ')')

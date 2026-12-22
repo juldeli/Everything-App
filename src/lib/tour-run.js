@@ -9,6 +9,9 @@
  * sentence beside it. One or two tips at a time, at most two times in one visit, so a tip turns up when the thing it
  * is about does (the tick circle once there is something to tick), never as a long tour.
  *
+ * A tip says "Tap here and ...", with its control lit up. So a finger on the lit control does what it says: the tips go, and the tap is
+ * the app's (22 December 2026; until then it only brought the next tip, and the app did as it was asked at the third tap).
+ *
  * Kept free of the sequence that ends a script element, and of an HTML comment opener, as it goes inside one.
  */
 (function () {
@@ -262,6 +265,7 @@
       e.stopPropagation();
       var t = e.target;
       if (t && t.closest && t.closest('.x')) return end(true);
+      if (e.isTrusted && !(t && t.closest && t.closest('.tip')) && lit(e.clientX, e.clientY)) return press(e.clientX, e.clientY);
       step();
     });
     // Nothing reaches the page underneath while a tip shows: no scrolling, no swipe back, no drag.
@@ -292,6 +296,23 @@
         place(b);
       }
     }, 300);
+  }
+  function lit(x, y) {
+    return !!cur && x >= cur.x && x <= cur.x + cur.w && y >= cur.y && y <= cur.y + cur.h;
+  }
+  // The tips are over, as when they have been read to the end, and the control under the finger gets the tap: a box to type in gets the
+  // cursor (and the keyboard, as this is still the same tap), anything else a click. A finger on the ring beside the control means it too.
+  function press(x, y) {
+    var it = items[at];
+    var c = it.el && it.el.isConnected ? it.el : find(it.sel);
+    H.style.pointerEvents = 'none';
+    end(false);
+    var el = document.elementFromPoint(x, y);
+    if (c && !(el && (c === el || c.contains(el)))) el = c;
+    var field = el && el.closest('input,textarea,select,[contenteditable]');
+    if (field && !/^(button|submit|reset|checkbox|radio|file|image|range|color)$/.test(field.type)) return field.focus();
+    while (el && !el.click) el = el.parentElement; // a drawing inside a button has no click of its own
+    if (el) el.click();
   }
   function stopIt(e) {
     e.preventDefault();

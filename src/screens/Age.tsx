@@ -1,8 +1,8 @@
 // The iPhone app asks a person's age once, before anything else. It is rated 13+ on the App Store, and Apple and
 // Anthropic both ask apps with AI in them to know roughly how old people are.
-//  - Under 13: the ready-made tools, with no AI and nothing shared.
+//  - Under 13: the ready-made apps, with no AI and nothing shared.
 //  - 13 to 17: everything, with sharing how they use it off to start with (they can turn it on under You).
-//  - 18 or over: as on the web link.
+//  - 18 or over: as on the web link, but nothing is counted before they have been asked (ShareAsk in ui/consent.tsx).
 // The answer is kept on the phone. Its age group goes to our own server with each request (row 2.4 of tests/launch.md),
 // which keeps none of it; it is never counted (track.ts). The web link does not ask: its testers are known to Julian by
 // their link codes. Until it is answered nothing is sent to anyone (22 December 2026; silent() in track.ts).
@@ -17,7 +17,7 @@ import { blockAi, bootAi } from '../lib/ai';
 import { href } from '../lib/router';
 import { acceptTerms } from '../lib/terms';
 import { bootTracking, patchSettings } from '../lib/track';
-import { Slab, toast } from '../ui/kit';
+import { Slab } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 
 type Ages = 'u13' | 'teen' | 'adult';
@@ -34,10 +34,7 @@ export function Age() {
   const keep = (age: Ages) => {
     acceptTerms();
     patchSettings({ age, seen: true, ...(age === 'adult' && SHARE_FIRST === 'adult' ? {} : { track: false, rec: false }) });
-    if (age === 'u13') {
-      blockAi();
-      toast('Making apps with AI is for 13 and over. The ready-made tools are all yours');
-    }
+    if (age === 'u13') blockAi(); // the page they come to says why (Ready.tsx)
     bootTracking(); // starts only if sharing is on
     bootAi(); // the check whether this phone may use the AI waited for this answer; nothing is sent for under 13
   };

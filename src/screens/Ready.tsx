@@ -9,13 +9,13 @@
 import '../ready.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STORE } from '../config';
-import { askAgain, needsCare, useAi } from '../lib/ai';
+import { askAgain, needsCare, useAi, useAiWhy } from '../lib/ai';
 import { oneFirst } from '../lib/making';
 import { GROUPS, type Match, match, shelfOn } from '../lib/match';
 import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
 import { MODEL_CARD, type ModelId, loadModel } from '../lib/models';
 import { type AppsOff, OFF_KEY, modelIsOff } from '../lib/off';
-import { needsPlan } from '../lib/plan';
+import { isReady, payOn, readyNeedsPlan } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
@@ -32,11 +32,14 @@ import { useCalmFrame } from './Journey';
 // Left off for somebody who said they are under 13 (22 December 2026): eating less, weight and going without food (the calorie
 // app says itself that it is for 13 and over); quitting, which lists grown-up habits; pregnancy; and the morning brief, which
 // is made of lookups, and nothing is looked up for them. A safe default until Julian says otherwise.
-const NOT_UNDER_13: readonly ModelId[] = ['calories', 'weight', 'fasting', 'quit', 'pregnancy', 'brief'];
+export const NOT_UNDER_13: readonly ModelId[] = ['calories', 'weight', 'fasting', 'quit', 'pregnancy', 'brief'];
+// And for 13 to 17, the three the AI will not make for them either (ADULTS in the server's rules): goals for losing weight and
+// going without food. An app they have already stays theirs.
+export const NOT_UNDER_18: readonly ModelId[] = ['calories', 'weight', 'fasting'];
 
 /** Which of the ready-made apps they already have, and the app it is: tapping it again opens theirs, never a second,
  *  empty one with nothing of theirs in it. The newest, if there are two. */
-function mineOf(tools: { id: string; def: string }[]): Map<ModelId, string> {
+export function mineOf(tools: { id: string; def: string }[]): Map<ModelId, string> {
   const out = new Map<ModelId, string>();
   for (const t of tools) {
     const id = t.def === 'app' ? modelIdOf(appHtml(t.id)) : null;
@@ -47,7 +50,7 @@ function mineOf(tools: { id: string; def: string }[]): Map<ModelId, string> {
 
 /** Makes a ready-made app and says where it is, or '' when its page could not be loaded (never in the iPhone app, where
  *  every page is already on the phone). Saved exactly as the journey saves one (screens/Journey.tsx), in its own look. */
-async function make(model: ModelId): Promise<string> {
+export async function makeReady(model: ModelId): Promise<string> {
   const page = await loadModel(model);
   if (!page) return '';
   const id = uid();
@@ -146,8 +149,10 @@ function Row({ id, mine, busy, onTap }: { id: ModelId; mine: boolean; busy: bool
 export function Ready({ words }: { words?: string }) {
   const tools = useTools();
   const ai = useAi();
+  const full = ['budget', 'code_limit', 'device_limit'].includes(useAiWhy()); // nothing more can be made today, so it is not offered
   const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   const young = settings.age === 'u13';
+  const not = young ? NOT_UNDER_13 : settings.age === 'teen' ? NOT_UNDER_18 : [];
   // Whatever they had already said comes with them: from the first screen's box, or from an app that could not be started.
   const [text, setText] = useState(() => words ?? takeWish());
   const [finding, setFinding] = useState(false); // the title folds away once they use the box, and stays folded
@@ -158,13 +163,14 @@ export function Ready({ words }: { words?: string }) {
   useCalmFrame();
   useAiAgain(ai);
 
-  const mine = useMemo(() => mineOf(tools), [tools]);
+  // Where there are plans, one they changed with the AI counts as made for them, and may be locked: ours as it comes is another app.
+  const mine = useMemo(() => mineOf(payOn() ? tools.filter((t) => isReady(t.id)) : tools), [tools]);
   // The app's own list of worrying words is asked as well (lib/ai.ts), so a phrase added to it later is minded here too.
   const said = useMemo((): Match => (needsCare(text) ? { asked: true, care: true, ids: [], sure: false } : match(text)), [text]);
   const calm = useLeftAlone(text);
   const offList = useStore<AppsOff>(OFF_KEY, null);
   // Nor one that is switched off for everyone (lib/off.ts): it would only open shut.
-  const all = (ids: readonly ModelId[]) => ids.filter((id) => (!young || !NOT_UNDER_13.includes(id)) && !modelIsOff(id, offList));
+  const all = (ids: readonly ModelId[]) => ids.filter((id) => !not.includes(id) && !modelIsOff(id, offList));
   const found = all(said.ids);
   const care = said.care && calm;
   const show = said.sure && found.length > 0 ? 'fits' : said.care || !said.asked || !calm || text.trim().length < 3 ? '' : found.length ? 'nearest' : 'none';
@@ -182,15 +188,16 @@ export function Ready({ words }: { words?: string }) {
       sfx('tap');
       return go('t/' + has);
     }
-    // One more app than their plan allows goes to the plans first, as it does from the "Make me a…" box (off until plans are real).
-    if (needsPlan()) {
+    // It is never one app more (row 6.8), so it opens whatever they have. Only where it would open locked do the plans come first (off until
+    // plans are real).
+    if (readyNeedsPlan(id)) {
       holdWish(MODEL_CARD[id].ask);
       return go('pay', { w: 'more' });
     }
     sfx('pick');
     busy.current = true;
     setOpening(id);
-    void make(id).then((made) => {
+    void makeReady(id).then((made) => {
       busy.current = false;
       setOpening('');
       if (made && getTools().some((t) => t.id === made)) return go('t/' + made, { fresh: '1' });
@@ -201,7 +208,7 @@ export function Ready({ words }: { words?: string }) {
   const describe = () => {
     if (!said.asked) return go('start');
     holdWish(text.trim().slice(0, 1200));
-    if (!ai) return go('start'); // the first screen, with their words in its box and the reason beside it (lib/making.ts)
+    if (!ai || full) return go('start'); // the first screen, with their words in its box and the reason beside it (lib/making.ts)
     go('make', { k: uid() });
   };
   const back = ai || (oneFirst() && !young); // the way to the first screen, which there always is where there is only one
@@ -236,6 +243,9 @@ export function Ready({ words }: { words?: string }) {
                   <br />
                   Tap one of these and it opens.
                 </>
+              ) : young ? (
+                // Said here, where it covers nothing, and not in a note over the title as they come from the age question (22 December 2026).
+                'Making apps with AI is for 13 and over. The ready-made apps are all yours.'
               ) : (
                 'Tap one and it opens.'
               )}
@@ -281,7 +291,7 @@ export function Ready({ words }: { words?: string }) {
             {care && (
               <p className="rd-care">
                 If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19,
-                Childline is free on <a href="tel:08001111">0800 1111</a>.
+                Childline is free on <a href="tel:08001111">0800 1111</a>. Outside the UK, call your local emergency number.
               </p>
             )}
             {show === 'fits' && (
@@ -320,7 +330,7 @@ export function Ready({ words }: { words?: string }) {
       {back && !said.care && (
         <div className="scr-foot">
           <Slab size="lg" sound="pick" onClick={describe}>
-            {ai && said.asked ? 'Make it with AI' : 'Describe my own app'}
+            {ai && !full && said.asked ? 'Make it with AI' : 'Describe my own app'}
           </Slab>
         </div>
       )}

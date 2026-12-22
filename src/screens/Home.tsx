@@ -1,16 +1,19 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
 import { PROMISE, STEPS, promiseOn } from '../lib/promise';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { APP_NAME, MAKER, NATIVE, PREVIEW, RANK, STORE } from '../config';
-import { useAi } from '../lib/ai';
-import { firstSeen, getPlan, payOn } from '../lib/plan';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { APP_NAME, MAKER, NATIVE, PLAN_WAY, PREVIEW, RANK, STORE } from '../config';
+import { needsCare, useAi } from '../lib/ai';
+import { PAYS, counted, firstSeen, getPlan, payOn } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent, takeWish } from '../lib/make';
 import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
 import { useHidden } from '../lib/report';
+import { WISH_BOX, WISH_CUT, wishThatFits } from '../lib/wish-room';
+import { forWhom } from '../lib/host';
 import { useAiMade } from '../pieces/AiMade';
+import { feels } from '../lib/feel';
 import { fontById, loadFont, useFontReady } from '../lib/fonts';
-import { EXAMPLES, type Example, exampleImg, matchExample, nextIdeas } from '../lib/examples';
+import { type Example, exampleImg, examplesFor, matchExample, nextIdeas } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
 import { exampleScreen } from '../lib/example-tops';
 import { PLACES, rank } from '../lib/rank';
@@ -23,10 +26,12 @@ import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
 import { createPortal } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
+import { drawn, isPlan, keptAs, setPlan, useAppPage, useKept } from '../lib/plans';
 import { retitle } from '../lib/models';
 import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
+import { LockMark, PlanLine } from './Locked';
 import { shelfOn } from '../lib/match';
 import { Ready, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
@@ -170,7 +175,7 @@ function Empty({ ai }: { ai: boolean }) {
 
 /** What a tool looks like in the library: its colours, its font and its mark (its first letter and a dot, like ours). */
 function useLook(tool: Tool) {
-  const html = useStore<string>('app:' + tool.id, '');
+  const html = useAppPage(tool.id);
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
   // The iPhone app has only written apps and our own (ToolHost.tsx says the same).
@@ -453,7 +458,15 @@ function NameSheet({ tool, onDone }: { tool: Tool | null; onDone: () => void }) 
         const name = text.replace(/\s+/g, ' ').trim().slice(0, 28);
         if (!t || !name || name === t.name) return onDone();
         const html = appHtml(t.id);
-        if (html) write('app:' + t.id, kitOf(html) && !aiKitOf(html) ? retitle(html, name) : renameApp(html, t.name, name));
+        if (PLAN_WAY && isPlan(keptAs(t.id))) setPlan(t.id, { name });
+        else if (html) {
+          // The page kept for Undo is renamed with it: an app keeps the name it has now (as undoPlan does). Left as it was, Undo put an older
+          // name back inside the app, and one they had typed then went to the AI with the next change.
+          const prev = read<string>('app-prev:' + t.id, '');
+          const named = (page: string): string => (kitOf(page) && !aiKitOf(page) ? retitle(page, name) : renameApp(page, t.name, name));
+          write('app:' + t.id, named(html));
+          if (prev) write('app-prev:' + t.id, named(prev));
+        }
         saveTool({ ...t, name });
         track('tool_renamed', { def: t.def });
         toast('Renamed');
@@ -503,11 +516,13 @@ export function useOneLine(text: string) {
   return ref;
 }
 
+const HID = 'Hidden after your report';
 function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number }) {
   const look = useLook(tool);
   const ai = useAiMade(tool); // the mark, beside the icon where there is always room (the App Store version)
   const hold = useHold(tool, 'ban');
   const nameRef = useOneLine(tool.name);
+  const hidden = useHidden(tool.id); // reported as harmful: grey, and its small line says why, until they show it again
   const open = () => {
     sfx('tap');
     go('t/' + tool.id);
@@ -517,11 +532,13 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
   return (
     <button
       type="button"
-      className={cx('h-item h-ban', !look.app && 'is-tool')}
+      className={cx('h-item h-ban', !look.app && 'is-tool', hidden && 'is-hid')}
       data-tid={still ? undefined : tool.id}
       data-hue={look.app ? undefined : tool.look.hue || undefined}
       style={
-        look.app
+        hidden
+          ? ({ ['--n' as string]: n || 0 } as React.CSSProperties)
+          : look.app
           ? {
               // Richer than a flat tint (a tester, 15 December: "too bland, something is missing"): the app's own colour
               // runs corner to corner and glows behind its phone.
@@ -536,7 +553,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
       }
       onClick={still ? undefined : open}
       {...(still ? { tabIndex: -1 } : hold)}
-      aria-label={'Open ' + tool.name + (ai ? ', AI-made' : '')}
+      aria-label={'Open ' + tool.name + (ai ? ', AI-made' : '') + (hidden ? '. ' + HID : '')}
     >
       <span className="h-ban-in">
         <span className={cx('h-ban-icon', look.app && 'h-mk')} style={look.app ? markStyle(look.acc) : undefined} aria-hidden="true">
@@ -550,9 +567,10 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
         <span className="h-ban-name h-item-name" ref={nameRef} style={{ fontFamily: look.face }}>
           {still ? tool.name : <AnimName text={tool.name} />}
         </span>
-        {look.idea && <span className="h-ban-idea">{look.idea}</span>}
+        {(hidden || look.idea) && <span className="h-ban-idea">{hidden ? HID : look.idea}</span>}
       </span>
       {look.app && <AppPeek tool={tool} n={n || 0} />}
+      <LockMark id={tool.id} /> {/* PAY: only on a locked one */}
     </button>
   );
 }
@@ -561,7 +579,8 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
 /** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
 const PEEK_W = 340;
 export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
-  const html = useStore<string>('app:' + tool.id, '');
+  const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
+  const html = drawn(stored);
   const data = useStore<Record<string, unknown>>('d:' + tool.id, {});
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
@@ -579,7 +598,7 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
   // An app that stopped everything the last time it started is not started again by its picture (lib/guard.ts).
   // Nor is one that is switched off for everyone (lib/off.ts).
   const offList = useStore<AppsOff>(OFF_KEY, null);
-  const off = useMemo(() => appIsOff(tool, html, offList), [tool, html, offList]);
+  const off = useMemo(() => appIsOff(tool, stored, offList), [tool, stored, offList]);
   // Nor one they reported (lib/report.ts): a still picture until they show it again.
   const hidden = useHidden(tool.id);
   const stuck = useStore<boolean>(stuckKey(tool.id), false) || off || hidden;
@@ -677,14 +696,14 @@ export function AppPeek({ tool, n }: { tool: Tool; n: number }) {
     const kept: Record<string, unknown> = {};
     let room = 400_000;
     for (const [k, v, n] of sized) if (n <= room) (kept[k] = v), (room -= n);
-    return peekDoc(html, kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent);
+    return peekDoc(forWhom(html), kept, appSetup(tool.id), Object.keys(kv).length ? [] : appBrought(tool.id), font, accent);
   }, [html, data, fontId, fontReady, accent, tool.id]);
   return (
     <span className="h-peek" data-phone aria-hidden="true">
       <span className="h-peek-screen" ref={screen}>
         {stuck && (
           <span className="h-peek-still" style={{ background: look.bg, color: look.acc, fontFamily: look.face }}>
-            {look.mark}
+            {hidden ? '' : look.mark}
           </span>
         )}
         {doc && !stuck && k > 0 && near && go2 && fontReady && (
@@ -777,7 +796,7 @@ function NextIdeas({ count, h, tools }: { count: number; h: number; tools: Tool[
             data-form={e.form}
             data-key={e.key}
             style={{ ['--g' as string]: e.glow } as React.CSSProperties}
-            aria-label={'Make a ' + e.words}
+            aria-label={'Make: ' + e.words}
             onClick={() => {
               sfx('pick');
               track('idea_tap', { key: e.key, place: place + 1, top: TOP_TEN.findIndex((t) => t.key === e.key) + 1 });
@@ -841,6 +860,11 @@ function IdeaWords({ text }: { text: string }) {
   return <span ref={ref} className="h-next-words">{text}</span>;
 }
 
+// ?feel=back (order H, 22 December 2026): after three days or more away, "4 days later", and their own apps wake one at a time. It is
+// fetched only with the switch, at the start, and is not in the iPhone app (lib/feel.ts).
+const back = import.meta.env.VITE_NATIVE !== '1' && feels('back') ? import('../pieces/Back') : null;
+const Back = back && lazy(() => back);
+
 /**
  * The library (0.20, Julian, 13 December: "not clean", "not super minimalist", the date "just extra text"): the name at
  * the top with a plain button for You, then every app as a wide card with a live peek inside it, the one opened last
@@ -860,7 +884,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   const [byMove] = useState(isMoving);
   // Once, when they come back from their first app on the free plan: the first paywall (off until plans are real).
   useEffect(() => {
-    if (!payOn() || firstSeen() || getPlan().tier !== 'free' || all.length !== 1) return;
+    if (!PAYS) return;
+    if (!payOn() || firstSeen() || getPlan().tier !== 'free' || counted(all).length !== 1) return;
     const id = window.setTimeout(() => go('pay', { w: 'first' }), 450);
     return () => window.clearTimeout(id);
   }, [all.length]);
@@ -877,6 +902,12 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
       </div>
       <div className="scr-body">
         <div className="h-top">
+          {/* The cards are never seen awake before they are asleep, so the page waits the moment it takes to come. */}
+          {Back && (
+            <Suspense fallback={<i style={{ position: 'fixed', inset: 0, zIndex: 9, background: 'var(--paper)' }} />}>
+              <Back tools={all} />
+            </Suspense>
+          )}
           {/* Everything's name is its home: it opens the page where a new app is made (Julian, 15 December). */}
           <button type="button" className="h-brand h-brandbtn" aria-label="Make a new app" onClick={() => (sfx('tap'), go('start'))}>
             Everything<i aria-hidden="true" />
@@ -894,6 +925,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
             </span>
           </button>
         </div>
+        <PlanLine /> {/* PAY: one line, only when there is something to know about the plan */}
         {/* Every app as a wide card with a live peek inside it, the list scrolling when there are more than fit. Never a
             grid of icons with names under them: that reads as a second home screen inside the iPhone, which Apple's review
             guideline 2.5.8 turns away ("apps that create alternate desktop/home screen environments"; Julian, 15 December). */}
@@ -968,7 +1000,8 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const held = useRef(0);
   const [install, setInstall] = useState(false);
   const installFirst = !NATIVE && !PREVIEW && isIOS() && !isStandalone();
-  const hit = matchExample(wish);
+  const [shown] = useState(examplesFor);
+  const hit = matchExample(wish, shown);
   const at = hit >= 0 ? hit : cur;
   useCalmFrame(); // also loads the brand font
   // A new example every 3 seconds, unless the words in the box match one: then it stays on that one.
@@ -980,17 +1013,18 @@ export function Start({ preview = false }: { preview?: boolean }) {
     const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const id = window.setInterval(() => {
       if (Date.now() < held.current) return; // they swiped a moment ago: leave it where they put it
-      setCur((c) => (c + 1) % EXAMPLES.length);
+      setCur((c) => (c + 1) % shown.length);
     }, slow ? 4500 : 3000);
     return () => window.clearInterval(id);
-  }, [hit]);
+  }, [hit, shown]);
   const step = (dir: number) => {
     held.current = Date.now() + 7000;
-    setCur((c) => (((hit >= 0 ? hit : c) + dir) % EXAMPLES.length + EXAMPLES.length) % EXAMPLES.length);
+    setCur((c) => (((hit >= 0 ? hit : c) + dir) % shown.length + shown.length) % shown.length);
     if (hit >= 0) setWish('');
   };
   const begin = (text: string) => {
     if (!text.trim()) return;
+    if (needsCare(text)) return start(text); // to the numbers to call (Make.tsx), whether or not an app can be made just now
     if (!making.can) return void making.again().then((ok) => ok && start(latest.current)); // asked once more; if not, the words stay
     start(text);
   };
@@ -1022,11 +1056,11 @@ export function Start({ preview = false }: { preview?: boolean }) {
         </div>
         {/* A soft light in the colour of the app on show, behind it, changing with it: the page is alive with the apps'
             colours, while Everything's own parts stay black and white (Julian, 16 December: "boring vibes"). */}
-        <div className="h-sglow" aria-hidden="true" style={{ ['--g' as string]: EXAMPLES[at].glow } as React.CSSProperties} />
-        <Showcase at={at} onStep={step} />
-        <Dots at={at} n={EXAMPLES.length} />
+        <div className="h-sglow" aria-hidden="true" style={{ ['--g' as string]: shown[at].glow } as React.CSSProperties} />
+        <Showcase shown={shown} at={at} onStep={step} />
+        <Dots at={at} n={shown.length} />
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
-        <AskBox wish={wish} setWish={setWish} hint={EXAMPLES[at].words} onGo={() => begin(wish)} />
+        <AskBox wish={wish} setWish={setWish} hint={shown[at].words} onGo={() => begin(wish)} />
         <MakingLine making={making} />
         {promise && !wish.trim() && (
           <ol className="h-steps" aria-label="How it works">
@@ -1153,8 +1187,8 @@ export function LibIcon() {
  */
 /** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
  *  from the edges of the screen, all melting into the page half way down. */
-function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void }) {
-  const n = EXAMPLES.length;
+function Showcase({ shown, at, onStep }: { shown: Example[]; at: number; onStep: (dir: number) => void }) {
+  const n = shown.length;
   const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; id: number; dx: number; on: boolean } | null>(null);
@@ -1196,7 +1230,7 @@ function Showcase({ at, onStep }: { at: number; onStep: (dir: number) => void })
   return (
     <div ref={box} className="h-show" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Apps made with Everything" role="region">
       <div className="h-track">
-        {EXAMPLES.map((e, i) => {
+        {shown.map((e, i) => {
           let d = (i - at + n) % n;
           if (d > n / 2) d -= n;
           if (Math.abs(d) <= 2) seen.current.add(i);
@@ -1354,14 +1388,27 @@ function AskBox({ wish, setWish, hint, onGo }: { wish: string; setWish: (w: stri
     () => cv.current,
   );
   const ready = wish.trim().length > 0;
+  const [cut, setCut] = useState(false);
+  const put = (next: string) => {
+    const r = wishThatFits(next, wish);
+    setCut(r.cut);
+    setWish(r.text);
+  };
   return (
+    <>
     <div className={cx('h-ask', ready && 'is-ready')} ref={ref}>
-      <DictField className="h-box" multiline value={wish} onChange={setWish} max={1200} placeholder={hint} label="Make me a" />
+      <DictField className="h-box" multiline value={wish} onChange={put} max={WISH_BOX} placeholder={hint} label="Make me a" />
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
       <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={(e) => launch(e.currentTarget, onGo)}>
         <SendArrow size={22} />
       </button>
     </div>
+    {cut && ready && (
+      <p className="wish-cut" role="status">
+        {WISH_CUT}
+      </p>
+    )}
+    </>
   );
 }
 
@@ -1398,7 +1445,7 @@ export function launch(btn: Element | null | undefined, then: () => void) {
 
 /** A written app's tile, after Wabi: an icon in the app's own colours and font, its first letter as the mark. */
 function AppTile({ tool }: { tool: Tool }) {
-  const html = useStore<string>('app:' + tool.id, '');
+  const html = useAppPage(tool.id);
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const picked = useStore<string | null>('app-accent:' + tool.id, null);
   const c = conceptOf(html.slice(0, 1500)).colours;

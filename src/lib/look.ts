@@ -13,6 +13,7 @@ import { checkTool, type Tool } from '../recipe/types';
 import { write } from './store';
 import { closeOf, conceptOf, nameOf, nearestHue, pageOf } from './make';
 import { loadModel, MODEL_IDS, type ModelId } from './models';
+import { drawn, isPlan, needPlans, savePlan } from './plans';
 
 const SPIKE = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/app-spike?id=';
 
@@ -64,7 +65,11 @@ export async function bootLook(): Promise<number> {
       try {
         const p = await pageFor(item, demo);
         if (!p) return null;
-        const html = closeOf(pageOf(p.html));
+        // A test app may be a description too (lib/plans.ts): it is kept as one and drawn here like any other.
+        const kept = p.html.trim();
+        if (isPlan(kept)) await needPlans();
+        const html = isPlan(kept) ? drawn(kept) : closeOf(pageOf(p.html));
+        if (!html) return null;
         const tid = 'model' in item ? 'lk' + item.model : 'lk' + item.spike.replace(/-/g, '').slice(0, 10);
         const t = checkTool({
           v: 1,
@@ -78,7 +83,8 @@ export async function bootLook(): Promise<number> {
           cfg: { kind: 'app', wish: p.wish.slice(0, 1500) || 'A test app' },
         });
         if (!t.ok) return null;
-        write('app:' + tid, html);
+        if (isPlan(kept)) savePlan(tid, kept);
+        else write('app:' + tid, html);
         return t.tool;
       } catch {
         return null; // not there, or offline: the others still come

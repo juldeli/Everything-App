@@ -10,11 +10,12 @@
 // have firstOn answer its letter and load Screen always.
 import { createElement, lazy, Suspense, type ReactElement } from 'react';
 import { LINK } from '../config';
+import { feels } from './feel';
 
 export type Version = 'a' | 'b' | 'c';
 
 /** Which of the three is on, or '' for the screen everyone gets. */
-export const firstOn = (): '' | Version => (LINK?.kept('first', 'first', ['a', 'b', 'c'], '0') || '') as '' | Version;
+export const firstOn = (): '' | Version => (LINK?.kept('first', 'first', ['a', 'b', 'c'], '0') || (feels('first') ? 'a' : '')) as '' | Version;
 /** The kind of app the video that sent them was about ('' if none). */
 export const sentBy = (): string => (LINK?.says('from') || '').toLowerCase();
 

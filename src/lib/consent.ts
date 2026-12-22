@@ -19,12 +19,9 @@ import { silent, track } from './track';
 // 0.14.0 asked again (a new key), because apps can now look things up and ask the AI themselves, and the question says so.
 const KEY = STORE ? 'ai-ok-3' : 'ai-ok-2';
 
-/**
- * Which third paragraph the App Store version's question has (ui/consent.tsx). True while the coaches in our sleep, quit and
- * skincare apps still send things that were saved in them, and the question says that they do. THE LEAD SETS THIS TO FALSE once
- * row 5.4 is in and those coaches send only what was typed: the question then says that what is saved stays on this phone.
- */
-export const COACHES_SEND_SAVED = true;
+// A yes to look-ups alone, in the App Store version (22 December 2026). They go to our own server and never to Claude, so they have a short
+// question of their own (ui/consent.tsx). It never counts as a yes to Claude; a yes to Claude, whose question names look-ups, covers them.
+const LOOK_KEY = 'look-ok';
 
 let waiting: ((ok: boolean) => void)[] = [];
 const subs = new Set<() => void>();
@@ -33,6 +30,9 @@ const listen = (f: () => void): (() => void) => (subs.add(f), () => void subs.de
 
 /** Whether they have said yes to the AI. In the App Store version that takes a yes to the terms as well (terms.ts). */
 export const aiAgreed = (): boolean => read<boolean>(KEY, false) === true && (!STORE || termsOk());
+
+/** Whether what an app looks up may go to our server. */
+const lookAgreed = (): boolean => aiAgreed() || (STORE && read<boolean>(LOOK_KEY, false) === true);
 
 /** The question itself, and its answer. */
 function ask(): Promise<boolean> {
@@ -54,12 +54,16 @@ export function agreeToAi(): Promise<boolean> {
 // When they last said "Not now" (22 December 2026, found by tests/ready.py). The morning brief looks several things up as it
 // opens, one after another, and each of them asked: "Not now" brought the same question straight back.
 let saidNo = 0;
+let lastTap = 0;
+/** Somebody has just tapped something inside an app (AppFrame.tsx). */
+export const tappedIn = (): void => void (lastTap = Date.now());
 
 /** The same question, for a lookup. A "Not now" holds for ten seconds, so what an app had lined up is turned down with it and
- *  the app opens without; whatever is looked up after that asks again. */
+ *  the app opens without; whatever is looked up after that asks again. So does a tap in the app: "Tap to try again" did nothing
+ *  for those ten seconds. */
 export function agreeToLook(): Promise<boolean> {
-  if (STORE && openApp() && !silent() && !aiAgreed()) return askOver(true);
-  if (!aiAgreed() && Date.now() - saidNo < 10_000) return Promise.resolve(false);
+  if (STORE) return silent() ? Promise.resolve(false) : lookAgreed() ? Promise.resolve(true) : openApp() ? askOver(true) : askLook();
+  if (!aiAgreed() && Date.now() - saidNo < 10_000 && lastTap <= saidNo) return Promise.resolve(false);
   return agreeToAi();
 }
 
@@ -77,6 +81,29 @@ export function answerAi(ok: boolean): void {
 
 /** Whether the question is showing now. */
 export const useAskingAi = (): boolean => useSyncExternalStore(listen, () => waiting.length > 0);
+
+let looking: ((ok: boolean) => void)[] = [];
+function askLook(): Promise<boolean> {
+  return new Promise((res) => {
+    looking.push(res);
+    if (looking.length === 1) tell();
+  });
+}
+/** The answer to the short question about look-ups. A no is not kept. */
+export function answerLook(ok: boolean): void {
+  if (ok) write(LOOK_KEY, true);
+  const all = looking;
+  looking = [];
+  tell();
+  all.forEach((f) => f(ok));
+}
+export const useAskingLook = (): boolean => useSyncExternalStore(listen, () => looking.length > 0);
+/** "Look-ups" under You, there while "AI permission" is off: that is the yes that covers both. */
+export function setLookPermission(on: boolean): void {
+  if (on) void askLook();
+  else write(LOOK_KEY, false);
+}
+export const useLookPermission = (): boolean => useStore<boolean>(LOOK_KEY, false) === true;
 
 /* ---------- the switch under You ---------- */
 
@@ -141,7 +168,7 @@ export function reviewNeed(): void {
   if (!n) return;
   need = null;
   tell();
-  void ask().then((ok) => {
+  void (n.look ? askLook() : ask()).then((ok) => {
     if (!ok) closed = { app: n.app, at: Date.now() };
     n.tell.forEach((f) => f(ok));
   });

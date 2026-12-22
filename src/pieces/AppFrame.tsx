@@ -2,19 +2,21 @@
 // way out is window.host (see lib/make.ts), which this piece answers: values are kept on the device under this tool;
 // rows the person brings in come through ImportSheet; and since 0.14.0, lookups, AI answers and photos come through
 // here too (lib/net.ts and PhotoSheet), each with a limit per minute so a faulty app cannot run up a bill in a loop.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
-import { LINK, NATIVE, STORE } from '../config';
+import { CODE_WAY, LINK, NATIVE, STORE } from '../config';
 import { aiOn } from '../lib/ai';
-import { netCall, netWeb } from '../lib/net';
+import { netAsk, netCall, netWeb } from '../lib/net';
 import { jobOf } from '../lib/pass';
 import { appBrought, appSetup, checkApp, clearApp, conceptOf, frameDoc, inkOn, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
+import { drawn, isPlan, keptAs, useKept } from '../lib/plans';
+import { pageHash } from '../../supabase/functions/_shared/blocked';
 import { fontById, useFontReady } from '../lib/fonts';
 import { flushFiles } from '../lib/files';
 import { read, useStore, write } from '../lib/store';
 import { helping, keep, withoutName } from '../lib/keep';
-import { getSettings, patchSettings, track } from '../lib/track';
+import { getSettings, patchSettings, silent, track } from '../lib/track';
 import { type TourSeen, modelIdOf, unseenTips } from '../lib/tour';
 import { cleanFields } from '../lib/table';
 import { cx } from '../lib/util';
@@ -27,16 +29,25 @@ import { AskAiSheet } from './AskAiSheet';
 import { BlockedSheet } from './No';
 import { FaultLine, leftAlone, remedy } from './Fault';
 import { LeftLine } from './Left';
-import { toast } from '../ui/kit';
-import { haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
+import { Sheet, Slab, toast } from '../ui/kit';
+import { coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
 import { askEach } from '../lib/ask';
-import { agreeToAi, agreeToLook } from '../lib/consent';
+import { agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
 import { keepAwake } from '../lib/awake';
 import { aiKitOf } from '../lib/kit';
-import { hostSays, ours, withoutReminder } from '../lib/host';
+import { forWhom, hostSays, noBox, ours, reach, withoutReminder } from '../lib/host';
+import { type Going, OPENED, SendAsk } from '../ui/consent';
+import { sourceOf } from '../lib/sources';
 import { ended, isStuck, started, starting, stuckKey } from '../lib/guard';
+import { feels } from '../lib/feel';
+import type { Opening } from './Back';
 
 type Kv = Record<string, unknown>;
+// A job's few choices that go beside the words (lib/pass.ts), as SendAsk shows them. The name of the job itself is one of ours.
+const beside = (job: Record<string, unknown>): string[] =>
+  Object.entries({ What: job.what, How: job.way, Into: job.to, About: job.about, From: job.from, Until: job.until, 'How many': job.n, Taken: Array.isArray(job.taken) ? job.taken.join(', ') : undefined })
+    .filter(([, v]) => v !== undefined && v !== '')
+    .map(([k, v]) => `${k}: ${v}`);
 const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than a personal tool needs
 // How often one app may ask for things from outside, per minute. A real app needs a handful; a fault that asks in a loop
 // is stopped here, and the server has a daily limit for each phone as well.
@@ -44,6 +55,9 @@ const PER_MIN = { web: 40, ai: 10 };
 // First-time tips (lib/tour.ts). The test walk taps through apps without them, unless its address asks for them.
 const toursOn = () => !(typeof navigator !== 'undefined' && navigator.webdriver) || LINK?.says('tours') === '1';
 const LIMIT_SAID = { done: false };
+// ?feel=open (order H, 22 December 2026): the first opening with no tour, and the first save's ring. All of it is in Back.tsx, which
+// is fetched only then: with the switch off an app's page is the same to the letter, and the iPhone app has none of it.
+const FEEL = import.meta.env.VITE_NATIVE !== '1' && feels('open') ? import('./Back') : null;
 // How much one app may say in a second (tests/escape.py: twenty thousand messages). A real app sends a handful, or a few
 // hundred as it saves a lot at once; past this they are dropped, so a runaway app cannot bury the phone.
 const PER_SEC = { all: 1500, drawn: 40 };
@@ -62,6 +76,9 @@ export const tellsWhere = (text: string, at: LatLon | null): boolean => {
   return n.some((x) => Math.abs(x - at.lat) < 0.03) && n.some((x) => Math.abs(x - at.lon) < 0.03);
 };
 
+// An app drawn from a description keeps things, brings rows in and takes a photo, and our own code draws it (kit/plan/engine.js): it never
+// asks for any of these. So they are a plain no for it, whatever is in it (22 December 2026).
+const NOT_DRAWN = ['web', 'ai', 'food', 'loc', 'adult', 'call', 'remind'];
 // Where the phone is goes to our own running and golf apps only (22 December 2026): they are part of Everything. An app the AI
 // wrote is told no, whatever it asks (App Review Guideline 4.7.2: no phone features for mini apps).
 const mayPlace = (html: string): boolean => {
@@ -111,9 +128,12 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     nativeStop.current = null;
   };
   useEffect(() => stopWatch, []);
-  const html = useStore<string>('app:' + tool.id, '');
+  // A page, or a description our own code draws one from (lib/plans.ts): the rest of this file only ever sees a page.
+  const stored = useKept(tool.id);
+  const planned = isPlan(stored);
+  const html = drawn(stored);
   const offList = useStore<AppsOff>(OFF_KEY, null);
-  const off = useMemo(() => appIsOff(tool, html, offList), [tool, html, offList]); // switched off for everyone (lib/off.ts)
+  const off = useMemo(() => appIsOff(tool, stored, offList), [tool, stored, offList]); // switched off for everyone (lib/off.ts)
   const fontId = useStore<string | null>('app-font:' + tool.id, null);
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
   const fontReady = useFontReady(fontById(fontId)); // in the iPhone app the font is read first, or the page would start again
@@ -164,15 +184,26 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const askedAi = useRef<((ok: boolean) => void) | null>(null);
   const asking = useRef<Promise<boolean> | null>(null); // two things asked for at once wait for the same answer
   const saidNo = useRef(0);
+  // Whether the last thing this app looked up or asked ended in a "Not now". A no still answers null, as it always has, so apps already made
+  // work as they did; one of ours that gets nothing back reads 'host:no' and says so, not that the signal is bad (22 December 2026).
+  const noWas = useRef(false);
   const tapIn = useRef(0); // the last tap inside the app itself, not in a sheet of ours
   // In the App Store version (22 December 2026): one question for an app made with AI, before the first thing it looks up or asks;
   // a line, and nothing sent, when it did not start properly; and why Claude cannot be asked when this phone is blocked.
   const both = STORE && !ours(html);
+  // What it is about to send to Claude, shown before each time (row 5.10), one at a time; and an address one of ours wants to write to (row 1.3).
+  const [going, setGoing] = useState<Going | null>(null);
+  const sendIt = useRef<((ok: boolean) => void) | null>(null);
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
+  const keptBack = useRef(0); // when they last said "Not now" to that
+  const [to, setTo] = useState('');
   const [fault, setFault] = useState('');
   const mendNow = useRef<(err: string) => void>(() => undefined);
   const [blocked, setBlocked] = useState(false);
-  useEffect(() => () => (askedAi.current?.(false), keepAwake(false)), []);
+  useEffect(() => () => (askedAi.current?.(false), sendIt.current?.(false), keepAwake(false), void coverApp(false)), []);
   const reply = (id: number, v: unknown) => frame.current?.contentWindow?.postMessage({ __host: 1, id, v }, '*');
+  const [first, setFirst] = useState<Opening | null>(null); // only with ?feel=open; its page waits for it
+  useEffect(() => void FEEL?.then((m) => setFirst(m.opening(tool.id))), [tool.id]);
   useEffect(() => {
     if (cmd) cmd.current = (op, v) => frame.current?.contentWindow?.postMessage({ __host: 1, op, v }, '*');
   });
@@ -227,17 +258,20 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     sendInset();
     tellNewApp();
     setLoaded(true);
+    if (STORE && !read<boolean>(OPENED, false)) write(OPENED, true); // the question about counting waits for this (ui/consent.tsx)
     window.setTimeout(() => started(tool.id), 1500);
   };
   // What the person brought in while the app was being written, handed over until the app has saved anything of its
   // own (then it is the app's, and the copy here is dropped). Worked out once per version, so the frame never reloads.
   const brought = useMemo(() => (Object.keys(kv.current).length ? [] : appBrought(tool.id)), [html, tool.id]);
 
-  useEffect(() => {
+  // Before the app can run (22 December 2026). As an ordinary effect this came a moment after the frame was on the page, and in Safari's engine
+  // an app could ask for what it had saved before anybody listened: it never got an answer, and stayed empty until it was opened again.
+  useLayoutEffect(() => {
     const flush = () => {
       window.clearTimeout(timer.current);
       timer.current = 0;
-      if (!read<string>('app:' + tool.id, '')) return; // removed a moment ago: its last save must not come back
+      if (!keptAs(tool.id)) return; // removed a moment ago: its last save must not come back
       write('d:' + tool.id, kv.current);
       if (appBrought(tool.id).length) saveAppBrought(tool.id, []);
     };
@@ -251,6 +285,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     };
     // A lookup or an AI answer for the app. The answer, or null for anything that did not work: the app shows its own message.
     const outside = async (op: string, v: Kv): Promise<unknown> => {
+      noWas.current = false;
       if (op === 'web') {
         const src = typeof v.src === 'string' ? v.src.slice(0, 20) : '';
         const q = v.q && typeof v.q === 'object' && !Array.isArray(v.q) ? (v.q as Kv) : {};
@@ -262,8 +297,10 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         }
         // A lookup is a few words (a food, a place, a book). Nothing longer, and never where the phone is, goes out with one.
         if (!src || size > 600 || tellsWhere(JSON.stringify(q), lastFix.current)) return null;
-        if ((both && !(await mayAsk(true))) || !allow('web')) return null;
+        if (both && !(await mayAsk(true))) return (noWas.current = true), null;
+        if (!allow('web')) return null;
         const r = await netWeb(src, q);
+        noWas.current = !r.ok && r.why === 'consent';
         track('app_net', { op, src, ok: r.ok, why: r.ok ? null : r.why });
         note({ t: 'web', src, ok: r.ok });
         return r.ok ? r.data : null;
@@ -274,21 +311,25 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       const words = String((op === 'ai' ? v.ask : v.text) || '').slice(0, op === 'ai' ? 6000 : 1500);
       const job = op === 'ai' ? jobOf(v.job) : {}; // one of our server's named jobs (lib/pass.ts)
       if ((pid && !image) || (!image && !words.trim())) return null;
+      if (job.job === 'coach' && noBox(html)) return null; // no typing to an AI in a quit, sleep or skincare app
       // Only shortly after a tap, never with where the phone is in it, and only once this app has been allowed to.
       if (Date.now() - tappedAt.current > TAP || tellsWhere(words + ' ' + JSON.stringify(job), lastFix.current)) return null;
-      if (!(await mayAsk(false)) || !allow('ai')) return null;
+      if (!(await mayAsk(false))) return (noWas.current = true), null;
+      if (both && !(await maySend({ words, with: beside(job), image }))) return (noWas.current = true), null;
+      if (!allow('ai')) return null;
       // adult: the person has said they are 18 or over (here or in the iPhone app's age question), so the AI may score how
       // they look. Set by the phone from its own settings, never by the written app.
       // Not in the App Store version, where nobody's looks are scored: only the job goes, with what they typed or photographed.
       const adult = getSettings().age === 'adult' || undefined;
       const open = STORE ? {} : { json: v.json === true, max: typeof v.max === 'number' ? v.max : undefined, adult };
-      const r = await netCall(op === 'ai' ? { kind: 'ai', ask: words, ...open, ...job, image: image || undefined } : { kind: 'food', text: words, image: image || undefined });
+      const r = await (op === 'ai' ? netAsk({ kind: 'ai', ask: words, ...open, ...job, image: image || undefined }) : netCall({ kind: 'food', text: words, image: image || undefined }));
+      noWas.current = !r.ok && r.why === 'consent';
       track('app_net', { op, photo: !!image, ok: r.ok, why: r.ok ? null : r.why });
       note({ t: op, photo: !!image, ok: r.ok });
       if (STORE && !r.ok && r.why === 'blocked') setBlocked(true);
       if (!r.ok && (r.why === 'device_limit' || r.why === 'budget') && !LIMIT_SAID.done) {
         LIMIT_SAID.done = true;
-        toast('Your apps have used today’s AI. It is back tomorrow.');
+        toast('Today’s AI is used up until tomorrow. The rest of this app still works.');
       }
       return r.ok ? r.data : null;
     };
@@ -324,7 +365,37 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       });
       return asking.current;
     };
+    // The words themselves, before they go (SendAsk). Two at once are shown one after the other; after a "Not now", what the app asks by
+    // itself is kept back too, until the person taps in it again.
+    const maySend = (g: Going): Promise<boolean> => {
+      const one = async (): Promise<boolean> => {
+        if (keptBack.current && !(tapIn.current > keptBack.current && Date.now() - tapIn.current < 5000)) return false;
+        if (!keptAs(tool.id) || !mayOpen()) return false;
+        if (restLeft() > 0) await new Promise((r) => window.setTimeout(r, restLeft()));
+        const ok = await new Promise<boolean>((yes) => {
+          sendIt.current = yes;
+          setGoing(g);
+        });
+        sendIt.current = null;
+        setGoing(null);
+        if (!ok) {
+          keptBack.current = Date.now();
+          closedIt();
+        }
+        return ok;
+      };
+      const mine = sending.current.then(one, one);
+      sending.current = mine;
+      return mine;
+    };
     const mend = (err: string) => {
+      // A described app is drawn by our own code, so a fault in one is ours to put right in the next version (22 December 2026): it is
+      // counted once, with nothing of what it said, and nothing is sent to be written again.
+      if (planned) {
+        if (!tried.current.has(stored)) track('app_fault', { how: 'plan', early: Date.now() - born.current < 6000 });
+        return void tried.current.add(stored);
+      }
+      if (!CODE_WAY) return;
       // Only a fault as the app starts is sent for repair by itself. Later ones are left for the person to describe.
       if (mending || !aiOn() || Date.now() - born.current > 6000 || tried.current.has(html)) return;
       // Twice each time it is opened: a fault that comes back with every new page would go on being paid for.
@@ -337,6 +408,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (remedy(tool.id, html) && !leftAlone(tool.id, html)) setFault(err);
     };
     mendNow.current = (err) => {
+      if (!CODE_WAY) return; // no app in this build was written as a page by the AI
       setFault('');
       tried.current.add(html);
       setMending(true);
@@ -348,7 +420,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         // In the App Store version only a page our server has passed takes its place (row 2.3 of tests/launch.md).
         const r = no ? ({ ok: false, why: no } as const) : wrote.ok && STORE ? await clearApp(wish, wrote.html) : wrote;
         setMending(false);
-        if (!read<string>('app:' + tool.id, '')) return; // removed meanwhile: its page must not come back
+        if (!keptAs(tool.id)) return; // removed meanwhile: its page must not come back
         track('app_repair', { stage: r.ok ? 'done' : 'fail', why: r.ok ? null : r.why });
         if (r.ok) {
           const page = sent.back(r.html);
@@ -370,17 +442,27 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (!d || typeof d !== 'object' || d.__host !== 1 || tooMuch(d.op)) return;
       const act = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
       if (!act || act.isActive) tappedAt.current = Date.now();
-      if (d.op === 'use' && (!act || act.isActive)) tapIn.current = Date.now();
+      if (d.op === 'use' && (!act || act.isActive)) {
+        tapIn.current = Date.now();
+        tappedIn();
+      }
       // One fixed list (lib/host.ts): what is not on it gets no answer at all, and what is only for our own apps is a plain no.
-      const may = hostSays(d.op, html);
+      const may = planned && NOT_DRAWN.includes(d.op || '') ? 'no' : hostSays(d.op, html);
       if (may === 'none') return;
       if (may === 'no') {
+        // A number or an address in an app made with AI: the app gets no answer, and the person a line (row 1.3, version 1.0).
+        if (d.op === 'call') {
+          if (act?.isActive && Date.now() - lastCall.current > 1500) toast('Apps made with AI can\u2019t call or write to anyone');
+          lastCall.current = Date.now();
+          return;
+        }
         if (d.op === 'photo') toast('Apps made with AI can’t take photos here');
         return win.postMessage(d.op === 'loc' ? { __host: 1, op: 'loc', v: { error: 'denied' } } : { __host: 1, id: d.id, v: null }, '*');
       }
       // One of our sheets, asked for as another closes: a moment later, the same question again.
       if ((d.op === 'import' || d.op === 'photo' || d.op === 'adult' || (d.op === 'loc' && d.v !== 'stop')) && restLeft() > 0) return void window.setTimeout(() => on(e), restLeft() + 20);
-      if (d.op === 'get' && typeof d.k === 'string') win.postMessage({ __host: 1, id: d.id, v: Object.prototype.hasOwnProperty.call(kv.current, d.k) ? kv.current[d.k] : null }, '*');
+      if (d.op === 'get' && d.k === 'host:no') win.postMessage({ __host: 1, id: d.id, v: noWas.current }, '*');
+      else if (d.op === 'get' && typeof d.k === 'string') win.postMessage({ __host: 1, id: d.id, v: Object.prototype.hasOwnProperty.call(kv.current, d.k) ? kv.current[d.k] : null }, '*');
       else if (d.op === 'set' && d.k === '__proto__') win.postMessage({ __host: 1, id: d.id, v: false }, '*');
       else if (d.op === 'set' && typeof d.k === 'string') {
         const next = { ...kv.current, [d.k.slice(0, 80)]: d.v };
@@ -394,6 +476,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           kv.current = next;
           if (!timer.current) timer.current = window.setTimeout(flush, 400);
           savedRef.current?.();
+          first?.saved(frame.current); // ?feel=open
           if (helping()) {
             let n = 0;
             try {
@@ -503,14 +586,29 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         if ((act && !act.isActive) || Date.now() - lastCall.current < 1500) return;
         if (!/^(tel|sms):[+\d][\d\s().-]{1,20}$/i.test(to) && !/^mailto:[^\s@?&]+@[^\s@?&]+$/i.test(to)) return;
         lastCall.current = Date.now();
+        // The phone shows a number before it rings, but opens a message or an email at once: there the whole address is shown first.
+        if (STORE && !/^tel:/i.test(to)) return setTo(to);
         track('app_call', { kind: to.split(':')[0].toLowerCase() });
         window.location.href = to.replace(/[\s().-]/g, (c) => (/^mailto/i.test(to) ? c : ''));
+      } else if (d.op === 'open') {
+        // Where a health fact in one of our own apps comes from (22 December 2026, row 2.8). The app sends the short name of a page and
+        // nothing else: the address is ours (lib/sources.ts), so no app can open any other. A sealed frame opens nothing by itself.
+        const s = sourceOf(d.v);
+        if (!s || (act && !act.isActive) || Date.now() - lastCall.current < 1500) return;
+        lastCall.current = Date.now();
+        const a = document.createElement('a');
+        a.href = s.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
       } else if (d.op === 'nofile') {
         // A box for a file that is not a picture (lib/seal.ts keeps it shut): said, rather than nothing happening.
         if (Date.now() - lastCall.current > 1500) toast('Apps here can only take photos. To bring in a file, use Import.');
         lastCall.current = Date.now();
       } else if (d.op === 'awake') {
         keepAwake(d.v === true);
+      } else if (NATIVE && d.op === 'cover') {
+        void coverApp(d.v === true);
       } else if (NATIVE && d.op === 'buzz') {
         // navigator.vibrate in an app (FEEL in lib/make.ts): the phone's own buzz, and never a string of them run together.
         if (Date.now() - buzzed.current < 40) return;
@@ -530,12 +628,16 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           .filter((x) => x.id && x.label)
           .slice(0, 4);
         menuRef.current?.(items);
+      } else if (d.op === 'tour' && first?.hears(d, html, toursOn(), (v) => win.postMessage({ __host: 1, id: d.id, v }, '*'))) {
+        // ?feel=open: answered there
       } else if (d.op === 'tour') {
         // The tips the app has not shown yet; then each one as it is shown, or all of them off when closed with the cross.
         const key = 'app-tour:' + tool.id;
         const was = read<TourSeen | null>(key, null);
         if (d.v === 'ask' && typeof d.id === 'number') {
-          win.postMessage({ __host: 1, id: d.id, v: toursOn() ? unseenTips(html, was) : null }, '*');
+          // Never under the reveal (?feel=reveal, Reveal in screens/ToolHost.tsx): a new app gets its tips once that has gone.
+          const tell = (): void => void (!NATIVE && document.documentElement.hasAttribute('data-rv') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() ? unseenTips(html, was) : null }, '*'));
+          tell();
         } else if (d.v === 'seen' && typeof d.k === 'string' && was !== 'off') {
           const had = Array.isArray(was) ? was : [];
           if (!had.includes(d.k)) write(key, [...had, d.k.slice(0, 120)].slice(-40));
@@ -570,12 +672,13 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       document.removeEventListener('visibilitychange', put);
       if (timer.current) flush();
     };
-  }, [tool.id, html, mending, wish, place, both]);
+  }, [tool.id, html, mending, wish, place, both, first]);
 
   if (!html)
     return (
       <div className="k-empty">
-        <p>This app is not on this device.</p>
+        {/* A description this version cannot draw has never been seen: npm run check opens every one there is in this code. */}
+        <p>{planned ? 'This app could not be opened. What you saved in it is still on your phone.' : 'This app is not on this device.'}</p>
       </div>
     );
   if (off) {
@@ -587,10 +690,11 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       </div>
     );
   }
-  if (!fontReady) return <div className="ap-wrap ap-launch" aria-hidden="true" />;
+  if (!fontReady || (FEEL && !first)) return <div className="ap-wrap ap-launch" aria-hidden="true" />;
+  const page = withoutReminder(frameDoc(forWhom(html), true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset), html);
   return (
     <div className="ap-wrap">
-      <iframe ref={frame} key={html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={withoutReminder(frameDoc(html, true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset), html)} />
+      <iframe ref={frame} key={planned ? pageHash(stored) : html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={first ? first.page(page) : page} />
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {
@@ -601,6 +705,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       />
       <PhotoSheet
         open={!!shot}
+        // Only an app that asks Claude can have a photo read, and only where Claude may be asked at all (never under 13).
+        read={!silent() && reach(html, planned).includes('Claude')}
         name={tool.name}
         onDone={(p) => {
           if (shot) {
@@ -634,8 +740,22 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         }}
       />
       <AskAiSheet open={askAi} name={tool.name} both={both} onDone={(ok) => askedAi.current?.(ok)} />
+      {STORE && <SendAsk name={tool.name} going={going} onDone={(ok) => sendIt.current?.(ok)} />}
+      {STORE && (
+        <Sheet open={!!to} onClose={() => setTo('')} title={/^mailto/i.test(to) ? 'Write an email?' : 'Send a message?'}>
+          <div className="p2-body">
+            <p className="p2-to">{to.replace(/^\w+:/, '')}</p>
+            <a className="k-slab is-acc sz-lg" href={/^mailto/i.test(to) ? to : to.replace(/[\s().-]/g, '')} onClick={() => setTo('')}>
+              Open it
+            </a>
+            <Slab size="lg" sound="back" onClick={() => setTo('')}>
+              Not now
+            </Slab>
+          </div>
+        </Sheet>
+      )}
       {STORE && <BlockedSheet open={blocked} onClose={() => setBlocked(false)} />}
-      {fault && !mending && <FaultLine id={tool.id} html={html} onFix={() => mendNow.current(fault)} onDone={() => setFault('')} />}
+      {CODE_WAY && fault && !mending && <FaultLine id={tool.id} html={html} onFix={() => mendNow.current(fault)} onDone={() => setFault('')} />}
       {STORE && !fault && !mending && <LeftLine id={tool.id} />}
       <PlaceSheet
         open={place}
@@ -652,7 +772,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           }
         }}
       />
-      {mending && (
+      {CODE_WAY && mending && (
         <div className="ap-mend" role="status">
           <EMark size={44} />
           <b>Fixing a fault</b>

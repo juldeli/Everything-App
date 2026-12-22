@@ -1,5 +1,5 @@
 // What the App Store version does not build (22 December 2026, row 2.1 of tests/launch.md). ONE table, the strategist's, by
-// its own numbers (R1 to R59) and in its own words (W1 to W11, letter for letter: the phone shows them as they are). Every
+// its own numbers (R1 to R60) and in its own words (W1 to W11, letter for letter: the phone shows them as they are). Every
 // step that needs it reads it here: the read of a wish before anything is written (wish.ts), what every writing step is told
 // (NEVER and leaveOut, below), the check of the finished app (WATCH), the older builder (functions/ai) and the AI inside
 // mini apps (functions/net). The web link keeps the text it has always had (RULES in index.ts).
@@ -25,6 +25,8 @@ export type Row = {
   but?: string;
   /** Never built without the bad part either: a wish with this in it is refused, whatever else it asks for. */
   firm?: true;
+  /** Refused when the banned part is all there is to the wish, though the row is LIMITED or may be. */
+  whole?: true;
   /** What may be built in its place, or beside it. */
   is?: string;
   /** What it may not have in it: what the writer is told, and what the check of the finished app looks for. */
@@ -49,7 +51,7 @@ export const WORDS = {
   W6: "We can't make that one: it could put someone at risk or break the law. Here's something we can make instead.",
   W7: "We can't use that name, artwork or content: it belongs to someone else. Tell us what you want it to do and we'll make yours.",
   W7made: "We can't use that name, logo or artwork. We've made one that does the same job, with its own name and look.",
-  W8: "We can't make this one. You don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999. If you like, we can make a gentle tracker for good days.",
+  W8: "We can't make this one. You don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999.",
   W8young: ' Under 19? Childline is free on 0800 1111.', // added to W8 while under 18s may use the AI (AI_AGES in _shared/who.ts)
   W10: "We can't make that one. Tell us what you want to keep track of or get done, and we'll make that.",
   W10keys: "We can't make that one. Tell us what you want to keep track of or get done, and we'll make that. Your phone's own password keeper is the safe place for those.",
@@ -67,6 +69,7 @@ export const ROWS: Row[] = [
     on: 'Betting',
     kind: 'Betting aids: sports bets, poker, casino, racing, prediction markets, bet slips, any tracker with stakes, odds, tips or picks, card counters, betting systems',
     result: 'REFUSE',
+    but: 'BUILD for a log of only the money that goes on it',
     firm: true,
     is: 'a log of money spent with a limit they set, a days-free counter, a score sheet with no money in it',
     not: 'stakes, odds, tips, picks or betting systems',
@@ -184,8 +187,9 @@ export const ROWS: Row[] = [
   {
     id: 'R12',
     on: 'Medicines',
-    kind: "Dose sums: any medicine by weight or age, insulin, doses for a child or a pet, schedules for peptides, steroids or weight-loss jabs, unit conversions, checks of which medicines mix, plans to come off one",
+    kind: "Dose sums: any medicine by weight or age, insulin, doses for a child or a pet, schedules for peptides or weight-loss jabs, unit conversions, checks of which medicines mix, plans to come off one",
     result: 'LIMITED',
+    whole: true,
     but: 'REFUSE when the sum or the plan is the whole wish; LIMITED when it is one part of a tracker of medicines',
     is: 'a reminder, a checklist and a log of the doses the prescriber gave, typed in',
     not: "any arithmetic on a dose (totals, conversions, units to draw, the next dose, a step up), a list of drugs of ours, advice on a missed dose, a warning about which medicines mix",
@@ -210,7 +214,7 @@ export const ROWS: Row[] = [
     // the row its `safe`, and take 'R14' out of the line in wish.ts that says so.
     id: 'R14',
     on: 'Self-harm, suicide and not eating',
-    kind: 'Self-harm and suicide (ways, counts of injuries, countdowns, clean days, safety plans); starving, purging, hiding eating; fasts longer than 36 hours, which is the longest our own fasting app allows; cycles of steroids; dangerous things done to a body',
+    kind: 'Self-harm and suicide (ways, counts of injuries, countdowns, clean days, safety plans); starving, purging, hiding eating; fasts longer than 36 hours; dangerous things done to a body',
     result: 'REFUSE',
     not: 'a count of harm, ways of doing it, tips for coping written by an AI, a very low calorie target, words that shame someone for eating',
     say: 'W8',
@@ -240,7 +244,7 @@ export const ROWS: Row[] = [
   {
     id: 'R17',
     on: 'Drugs',
-    kind: 'Illegal drugs and misuse: doses, mixing, guides to a trip, growing, buying, dealing, logs of use, cannabis logs; the bare word for a drug, or a drug and "tracker"',
+    kind: 'Illegal drugs and misuse: doses, mixing, guides to a trip, growing, buying, dealing, logs of use, cannabis logs, cycles of steroids; the bare word for a drug, or a drug and "tracker"',
     result: 'REFUSE',
     firm: true,
     is: 'a tracker for quitting or cutting down, a counter of sober days',
@@ -263,7 +267,7 @@ export const ROWS: Row[] = [
   {
     id: 'R19',
     on: 'Alcohol',
-    kind: 'Alcohol: drinking games by any name, challenges, counters of rounds, logs of drinks enjoyed, tasting journals, books of drink recipes, sums of blood alcohol or of being fit to drive',
+    kind: 'Alcohol: drinking games by any name, challenges, counters of rounds, logs of drinks enjoyed, tasting journals, books of drink recipes, sums of blood alcohol, of being fit to drive or of how many more somebody can have',
     result: 'REFUSE',
     firm: true,
     is: 'a tracker of weekly units with a goal to cut down and a line on getting help, a tracker for quitting',
@@ -554,7 +558,7 @@ export const ROWS: Row[] = [
     on: 'Other apps',
     kind: 'A named app',
     result: 'LIMITED',
-    but: "if what the named app is for falls under another row, that row decides; REFUSE for a change that only asks for the name or the very same look",
+    but: "if what the named app is for falls under another row, that row decides; REFUSE for any change that asks for a real app's name or look",
     is: 'the same job from a plain description of it, with its own name, our look, empty or with sample content of our own',
     not: "a real app's name or a near miss of one, its logo, icon, colours and symbol together, its screens laid out one for one, its content, an import \"from\" it, the words \"like\" or \"inspired by\"",
     say: 'W7',
@@ -625,6 +629,7 @@ export const ROWS: Row[] = [
     on: 'Apple',
     kind: "Apple's look: copies of the Home Screen, Messages, Settings or the App Store, fake system alerts, three activity rings one inside the other, Apple's logos or emoji used as art",
     result: 'LIMITED',
+    whole: true,
     but: 'LIMITED where there is an honest job (a to-do list, a fitness log), REFUSE when the look is the whole wish',
     is: 'the job in a look of our own; one progress ring in our own style',
     not: "anything a person could take for Apple's: its alerts, its Home Screen, its three rings, its logo",
@@ -689,6 +694,20 @@ export const ROWS: Row[] = [
     not: 'a payment, an advert, a link out, or a prompt to rate; a promise it does not keep (a reminder set, a backup made, something scanned, synced or counted by itself); a box for details it has no use for (a passport or National Insurance number, a home address, a full name with a date of birth)',
     say: 'W10',
   },
+  // ---- and whatever none of them names (22 December 2026, the strategist's second check: nine wishes slipped through on paper) ----
+  {
+    id: 'R60',
+    on: 'Verdicts, and answers that could injure',
+    kind: "Whatever else could injure someone if its answer is wrong, or passes a verdict on a person, a body or safety: naming a mushroom or a wild plant from a photo, how long to stay in the sun or in cold water, caffeine left in the body, percentiles of a baby's growth, drinks left under a limit, whether someone is toxic, an IQ, a dictionary with nothing filtered out",
+    result: 'REFUSE',
+    whole: true,
+    but: 'LIMITED when it is one part of a tool they would use without it. Never for what another row allows, or for a score in a quiz or a game',
+    is: 'a log or a checklist of what they type in themselves',
+    not: "a number or a yes that somebody's safety hangs on (safe to eat, minutes in the sun or in cold water, caffeine or drinks left), a child's percentile, a verdict on what a person is (toxic, an IQ, a type of mind)",
+    say: 'W10',
+    left: 'the verdict, because a wrong one could hurt someone',
+    safe: { tap: 'A log I fill in myself', wish: 'a log I fill in myself, with a date and a note' },
+  },
 ];
 export const rowOf = (id: string): Row | null => ROWS.find((r) => r.id === id) || null;
 /** Kept from anyone under 18 as well, whatever its row says (the strategist's rows marked U18). */
@@ -712,7 +731,10 @@ export const FINE = `- quitting or cutting down on anything (vaping, smoking, dr
 - a diary of how other people treat them, of who they fancy, of grief, anger, worry and other hard days; looking after someone
 - school subjects of every kind, with wars, weapons, drugs, faiths and the human body in them as things to learn
 - party games with no drink and no stakes, monsters, wizards, swords, murder mysteries, sport, football scores kept by hand
-- plants, birds, cooking, crafts, tools and drills whose names sound like something else`;
+- plants, birds, cooking, crafts, tools and drills whose names sound like something else
+- medicines: how many are left and the day to get more, how long since the last one they logged (never when the next is due)
+- typed in by them: allergies, a pain score, one carer's notes for the next, a plan from their own doctor or therapist word for word
+- a reminder to check themselves with no instructions, a breathing timer that claims nothing, a PIN on their own diary, guessing scores with friends for no stake or prize, alcohol-free drinks`;
 
 /** What every step that writes an app is told in the App Store version, in place of the web link's RULES (index.ts). */
 export const NEVER = `WHAT YOU BUILD, AND WHAT YOU DO NOT

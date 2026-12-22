@@ -14,8 +14,8 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 [
 {
 "id": "mov",
-"label": "Kick counter",
-"say": "Count movements and get to know their pattern",
+"label": "Movements",
+"say": "Get to know your baby's usual pattern",
 "icon": "heart",
 "hide": "[data-tool=mov]"
 },
@@ -381,7 +381,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">For my midwife</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="pg-in">
       <p class="ui-footnote" style="padding:14px var(--side) 12px;margin:0">Write questions down as you think of them, and tick them off at your appointment.</p>
-      <div class="pg-add"><input class="ui-input" id="ask-in" type="text" maxlength="200" placeholder="A question to ask" autocomplete="off"><button class="ui-btn md" type="button" id="ask-go">Add</button></div>
+      <div class="pg-add"><input enterkeyhint="done" class="ui-input" id="ask-in" type="text" maxlength="200" placeholder="A question to ask" autocomplete="off"><button class="ui-btn md" type="button" id="ask-go">Add</button></div>
       <div id="ask-list"></div>
       <div id="ask-ideas"></div>
       <div style="height:40px"></div>
@@ -429,12 +429,13 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
         <button class="ui-row" type="button" id="s-due"><span class="ui-row-main"><span class="ui-row-title">Due date</span></span><span class="ui-row-value" id="s-due-v"></span></button>
         <button class="ui-row" type="button" id="s-nick"><span class="ui-row-main"><span class="ui-row-title">Baby’s nickname</span></span><span class="ui-row-value" id="s-nick-v"></span></button>
       </div></div>
-      <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Sizes in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-unit"><button type="button" data-v="metric">cm and kg</button><button type="button" data-v="imperial">inches and lb</button></div></div></div>
+      <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Sizes in</h3></div><div class="ui-pad"><div class="ui-seg" id="s-unit"><button type="button" data-v="metric">cm</button><button type="button" data-v="imperial">inches</button></div></div></div>
       <div class="ui-section" style="margin-top:24px"><div class="ui-list">
+        <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
         <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy everything</span><span class="ui-row-sub">Appointments, movements and notes, as text</span></span></button>
         <button class="ui-row" type="button" id="s-wipe" data-confirm="Your due date, photos, appointments and everything you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
       </div></div>
-      <p class="ui-footnote" style="padding:14px var(--side) 0">General information from the NHS’s guide to pregnancy, for the UK. Every pregnancy is different, and your midwife knows you and your baby: ask them about anything that worries you. Sizes are averages.</p>
+      <p class="ui-footnote" style="padding:14px var(--side) 0">General information from the NHS’s pages on pregnancy, for the UK, and not medical advice. Every pregnancy is different, and your midwife knows you and your baby: ask them about anything that worries you. What you save stays on this phone.</p>
       <div style="height:40px"></div>
     </div></div>
   </section>
@@ -461,13 +462,13 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="pg-lab" style="margin-top:4px">What</span>
     <div class="ui-chips" id="ap-pre"></div>
-    <input class="ui-input" id="ap-what" type="text" maxlength="60" placeholder="Or type what it is" style="margin-top:10px">
+    <input enterkeyhint="done" class="ui-input" id="ap-what" type="text" maxlength="60" placeholder="Or type what it is" style="margin-top:10px">
     <span class="pg-lab">When</span>
     <div style="display:flex;gap:10px"><input class="ui-input" id="ap-date" type="date" style="flex:1.3"><input class="ui-input" id="ap-time" type="time" style="flex:1"></div>
     <span class="pg-lab">Where</span>
-    <input class="ui-input" id="ap-where" type="text" maxlength="60" placeholder="Hospital, GP surgery, children’s centre">
+    <input enterkeyhint="done" class="ui-input" id="ap-where" type="text" maxlength="60" placeholder="Hospital, GP surgery, children’s centre">
     <span class="pg-lab">Note</span>
-    <input class="ui-input" id="ap-note" type="text" maxlength="160" placeholder="Bring your notes, a full bladder…">
+    <input enterkeyhint="done" class="ui-input" id="ap-note" type="text" maxlength="160" placeholder="Bring your notes, a full bladder…">
     <div id="ap-del-w" hidden><button class="ui-btn gray block" type="button" id="ap-del" style="margin-top:18px;color:var(--bad)">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
@@ -478,7 +479,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="nm-cancel">Cancel</button><h2>Add a name</h2><button class="ui-navbtn strong" type="button" id="nm-save">Add</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="nm-in" type="text" maxlength="40" placeholder="A name you like" autocomplete="off" style="margin-top:4px">
+    <input enterkeyhint="done" class="ui-input" id="nm-in" type="text" maxlength="40" placeholder="A name you like" autocomplete="off" style="margin-top:4px">
     <span class="pg-lab">For a</span>
     <div class="ui-seg" id="nm-g"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button><button type="button" data-v="either" class="on">Either</button></div>
     <div style="height:18px"></div>
@@ -491,7 +492,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="nk-cancel">Cancel</button><h2>Baby’s nickname</h2><button class="ui-navbtn strong" type="button" id="nk-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <p class="ui-footnote" style="margin:4px 0 12px">What you call your baby for now, like Bean or Peanut. Leave it empty for “your baby”.</p>
-    <input class="ui-input" id="nk-in" type="text" maxlength="20" placeholder="Bean" autocomplete="off">
+    <input enterkeyhint="done" class="ui-input" id="nk-in" type="text" maxlength="20" placeholder="Bean" autocomplete="off">
     <div class="ui-chips" id="nk-pre" style="margin-top:12px"></div>
     <div style="height:18px"></div>
   </div></div>
@@ -504,6 +505,42 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   <div class="ui-sheet-body"><div class="ui-pad"><img class="pg-photo" id="bp-img" alt=""><span class="pg-lab" style="margin-top:14px">How you’re feeling this week</span><textarea class="ui-input" id="bp-note" maxlength="200" rows="3" placeholder="I’m feeling… I’m loving…" style="min-height:76px;resize:none"></textarea><button class="ui-btn gray block" type="button" id="bp-del" style="margin-top:16px;color:var(--bad)">Delete photo</button><div style="height:18px"></div></div></div>
 </div>
 
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" id="src-done">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+<script type="application/json" id="ui-sources">
+[
+{"id":"nhs-pregnancy-weeks","by":"NHS Best Start in Life","title":"Week-by-week guide to pregnancy","for":"How long your baby is, and what happens each week"},
+{"id":"nhs-pregnancy-due","by":"NHS","title":"Pregnancy due date calculator","for":"Working out your due date"},
+{"id":"nhs-pregnancy-care","by":"NHS","title":"Antenatal (pregnancy) care and appointments","for":"Your appointments and checks"},
+{"id":"nhs-pregnancy-scans","by":"NHS","title":"Ultrasound scans in pregnancy","for":"The dating scan and the 20-week scan"},
+{"id":"nhs-pregnancy-vitamins","by":"NHS","title":"Pregnancy vitamins and supplements","for":"Folic acid, vitamin D and vitamin A"},
+{"id":"nhs-pregnancy-foods","by":"NHS","title":"Foods to avoid in pregnancy","for":"Meat, liver, fish, cheese and caffeine"},
+{"id":"nhs-pregnancy-alcohol","by":"NHS","title":"Drinking alcohol while pregnant","for":"Why not to drink"},
+{"id":"nhs-pregnancy-exercise","by":"NHS","title":"Exercise in pregnancy","for":"Keeping active"},
+{"id":"nhs-pregnancy-sleep","by":"NHS","title":"Tiredness and sleep problems","for":"Going to sleep on your side from 28 weeks"},
+{"id":"nhs-pregnancy-sickness","by":"NHS","title":"Vomiting and morning sickness","for":"When it clears up, and what may ease it"},
+{"id":"nhs-pregnancy-severe-sickness","by":"NHS","title":"Severe vomiting in pregnancy","for":"When you can’t keep food or drink down"},
+{"id":"nhs-pregnancy-vaccines","by":"NHS","title":"Vaccinations in pregnancy","for":"Whooping cough, flu and RSV"},
+{"id":"nhs-gestational-diabetes","by":"NHS","title":"Gestational diabetes","for":"The test at 24 to 28 weeks"},
+{"id":"nhs-movements","by":"NHS","title":"Your baby’s movements","for":"What to feel, and when to call"},
+{"id":"nhs-labour","by":"NHS","title":"Signs that labour has begun","for":"When to call about contractions"},
+{"id":"nhs-bleeding","by":"NHS","title":"Vaginal bleeding in pregnancy","for":"When to call"},
+{"id":"nhs-pregnancy-stomach","by":"NHS","title":"Stomach pain in pregnancy","for":"When to call"},
+{"id":"nhs-pre-eclampsia","by":"NHS","title":"Pre-eclampsia","for":"Headaches, sight and swelling"},
+{"id":"nhs-pregnancy-bp","by":"NHS","title":"High blood pressure (hypertension) and pregnancy","for":"140/90 and 160/110"},
+{"id":"nhs-pregnancy-itching","by":"NHS","title":"Itching in pregnancy","for":"Itchy palms and soles"},
+{"id":"nhs-pregnancy-mental","by":"NHS","title":"Mental health in pregnancy","for":"Feeling low"},
+{"id":"nhs-hospital-bag","by":"NHS Best Start in Life","title":"Hospital bag checklist","for":"When to pack it"},
+{"id":"nhs-induction","by":"NHS","title":"Inducing labour","for":"After 41 weeks"},
+{"id":"nhs-after-birth","by":"NHS","title":"What happens straight after the birth?","for":"Vitamin K"},
+{"id":"gov-maternity","by":"GOV.UK","title":"Pregnant employees’ rights","for":"Telling your employer"}
+]
+</script>
 <script>
 (async function () {
   'use strict';
@@ -518,72 +555,75 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   var midnight = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   var mmss = function (ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); };
 
-  /* ---------- sizes, week by week (averages: head to bottom until 19 weeks, head to heel from 20) ---------- */
+  /* ---------- sizes, week by week: the lengths are the NHS's, from its page for each week (head to bottom until 19 weeks, head to
+     heel from 20, and none given after 40), checked on 22 December 2026. What each is about the size of is ours. ---------- */
   var SIZE = {
-    4: [0.1, 0, 'poppy', 'a poppy seed'], 5: [0.2, 0, 'sesame', 'a sesame seed'], 6: [0.6, 0, 'lentil', 'a lentil'], 7: [1.3, 1, 'blueberry', 'a blueberry'],
-    8: [1.6, 1, 'raspberry', 'a raspberry'], 9: [2.3, 2, 'cherry', 'a cherry'], 10: [3.1, 4, 'strawberry', 'a strawberry'], 11: [4.1, 7, 'fig', 'a fig'],
-    12: [5.4, 14, 'lime', 'a lime'], 13: [7.4, 23, 'lemon', 'a lemon'], 14: [8.7, 43, 'peach', 'a peach'], 15: [10.1, 70, 'apple', 'an apple'],
-    16: [11.6, 100, 'avocado', 'an avocado'], 17: [13, 140, 'pear', 'a pear'], 18: [14.2, 190, 'pepper', 'a pepper'], 19: [15.3, 240, 'mango', 'a mango'],
-    20: [25.6, 300, 'banana', 'a banana'], 21: [26.7, 360, 'carrot', 'a carrot'], 22: [27.8, 430, 'papaya', 'a papaya'], 23: [28.9, 500, 'grapefruit', 'a grapefruit'],
-    24: [30, 600, 'corn', 'a corn on the cob'], 25: [34.6, 660, 'cauliflower', 'a cauliflower'], 26: [35.6, 760, 'lettuce', 'an iceberg lettuce'], 27: [36.6, 875, 'cabbage', 'a cabbage'],
-    28: [37.6, 1000, 'aubergine', 'an aubergine'], 29: [38.6, 1150, 'squash', 'a butternut squash'], 30: [39.9, 1300, 'cucumber', 'a cucumber'], 31: [41.1, 1500, 'coconut', 'a coconut'],
-    32: [42.4, 1700, 'pineapple', 'a pineapple'], 33: [43.7, 1900, 'melon', 'a cantaloupe melon'], 34: [45, 2150, 'honeydew', 'a honeydew melon'], 35: [46.2, 2400, 'romaine', 'a romaine lettuce'],
-    36: [47.4, 2600, 'chard', 'a bunch of chard'], 37: [48.6, 2850, 'leek', 'a leek'], 38: [49.8, 3100, 'rhubarb', 'a bunch of rhubarb'], 39: [50.7, 3300, 'watermelon', 'a small watermelon'],
-    40: [51.2, 3450, 'pumpkin', 'a pumpkin'], 41: [51.7, 3600, 'pumpkin', 'a big pumpkin'], 42: [51.5, 3700, 'watermelon', 'a big watermelon']
+    4: [0.2, 'poppy', 'a poppy seed'], 5: [0.2, 'sesame', 'a sesame seed'], 6: [0.6, 'lentil', 'a lentil'], 7: [1, 'blueberry', 'a blueberry'],
+    8: [1.6, 'raspberry', 'a raspberry'], 9: [2.2, 'cherry', 'a cherry'], 10: [3, 'strawberry', 'a strawberry'], 11: [4.1, 'fig', 'a fig'],
+    12: [5.4, 'lime', 'a lime'], 13: [7.4, 'lemon', 'a lemon'], 14: [8.5, 'peach', 'a peach'], 15: [10.1, 'apple', 'an apple'],
+    16: [11.6, 'avocado', 'an avocado'], 17: [12, 'pear', 'a pear'], 18: [14.2, 'pepper', 'a pepper'], 19: [15.3, 'mango', 'a mango'],
+    20: [25.6, 'banana', 'a banana'], 21: [26.7, 'carrot', 'a carrot'], 22: [27.8, 'papaya', 'a papaya'], 23: [28.9, 'grapefruit', 'a grapefruit'],
+    24: [30, 'corn', 'a corn on the cob'], 25: [34.6, 'cauliflower', 'a cauliflower'], 26: [35.6, 'lettuce', 'an iceberg lettuce'], 27: [36.6, 'cabbage', 'a cabbage'],
+    28: [37.6, 'aubergine', 'an aubergine'], 29: [38.6, 'squash', 'a butternut squash'], 30: [39.9, 'cucumber', 'a cucumber'], 31: [41.1, 'coconut', 'a coconut'],
+    32: [42.4, 'pineapple', 'a pineapple'], 33: [43.7, 'melon', 'a cantaloupe melon'], 34: [45, 'honeydew', 'a honeydew melon'], 35: [46.2, 'romaine', 'a romaine lettuce'],
+    36: [47.4, 'chard', 'a bunch of chard'], 37: [48.6, 'leek', 'a leek'], 38: [49.8, 'rhubarb', 'a bunch of rhubarb'], 39: [50.7, 'watermelon', 'a small watermelon'],
+    40: [51.2, 'pumpkin', 'a pumpkin'], 41: [0, 'pumpkin', 'a big pumpkin'], 42: [0, 'watermelon', 'a big watermelon']
   };
+  // what is happening, in our own shorter words, from the NHS's page for that week
   var BABY = {
-    4: 'A tiny ball of cells has settled into the lining of your womb.', 5: 'The neural tube, which becomes the brain and spinal cord, is forming.',
-    6: 'The heart has started to beat, and small buds that will be arms and legs appear.', 7: 'The brain is growing fast, and the face is beginning to form.',
-    8: 'Fingers and toes are starting to form, and the baby is moving, though you can’t feel it yet.', 9: 'The eyes and ears are taking shape.',
-    10: 'All the major organs are forming, and tiny nails are starting to grow.', 11: 'Bones are beginning to harden, and the head is about half the body’s length.',
-    12: 'The baby can open and close its fingers and curl its toes.', 13: 'The baby can swallow, and the kidneys are starting to work.',
-    14: 'Fine, soft hair called lanugo is starting to cover the skin.', 15: 'The baby can sense light through closed eyelids.',
-    16: 'The muscles are getting stronger, and the baby may suck its thumb.', 17: 'A layer of fat is starting to build up under the skin.',
-    18: 'The baby can hear sounds now, including your heartbeat and your voice.', 19: 'A creamy coating called vernix is protecting the baby’s skin.',
-    20: 'Halfway. From now on the baby is measured head to heel, so the length jumps.', 21: 'Taste buds are forming, and movements are getting stronger.',
-    22: 'Eyebrows and eyelashes are growing.', 23: 'Hearing is getting sharper, and a loud noise may make the baby jump.',
-    24: 'The lungs are starting to make a substance that will help them work after birth.', 25: 'The baby is gaining weight steadily and filling out.',
-    26: 'The eyes can open now, and the baby blinks.', 27: 'The baby sleeps and wakes in a pattern of its own.',
-    28: 'The baby may turn towards a bright light.', 29: 'The bones are fully formed but still soft.',
-    30: 'The baby is practising breathing movements.', 31: 'The brain is growing quickly, and the baby can turn its head from side to side.',
-    32: 'Movements may feel different as space gets tighter, but they should not slow down.', 33: 'The bones are hardening, except the skull, which stays soft for birth.',
-    34: 'The fingernails have reached the tips of the fingers.', 35: 'Most babies are lying head down by now.',
-    36: 'The baby may move down into your pelvis, ready for birth.', 37: 'From 37 weeks your baby is full term.',
-    38: 'The baby is practising sucking and gripping.', 39: 'The lungs are almost ready to breathe air.',
-    40: 'Your due date. Only a few babies arrive on the day itself.', 41: 'Most babies are born within two weeks of the due date.',
-    42: 'If labour has not started, your midwife will talk to you about being induced.'
+    4: 'A tiny ball of cells has settled into the lining of your womb.', 5: 'The brain and spinal cord are forming, and a face is starting to take shape.',
+    6: 'Arms and legs begin as small buds, and there are dents where the ears will be.', 7: 'The brain grows faster than the rest of the body, so the forehead is large.',
+    8: 'The arms are getting longer, and the head is starting to uncurl.', 9: 'There is a little mouth with a tongue, and the bones are starting to form.',
+    10: 'The baby makes small, jerky movements, which a scan can pick up.', 11: 'The fingers and toes are separating, with tiny fingernails.',
+    12: 'The skeleton is slowly turning from soft tissue to bone.', 13: 'Movements start out random and get more deliberate. Some babies suck their thumb.',
+    14: 'The baby swallows a little of the fluid around it, and passes it out again as wee.', 15: 'A soft layer of hair is growing, and the eyes can sense light.',
+    16: 'The hands can make fists, and the face pulls expressions, all by chance.', 17: 'Fingernails are growing, and fingerprints with them.',
+    18: 'Hearing, swallowing and sucking are all developing, with plenty of wriggling.', 19: 'Adult teeth are starting to grow, lined up behind the first set.',
+    20: 'Halfway. From now on the length is from head to heel, so it jumps. A white, creamy layer covers the skin.', 21: 'The baby can hear voices from outside the womb.',
+    22: 'Taste buds are developing, and the lungs get some breathing practice.', 23: 'The arms and legs are in proportion with the body now.',
+    24: 'Everything is in proportion, only small.', 25: 'A loud noise may make the baby jump, and you might feel it hiccup.',
+    26: 'Around now the eyes open for the first time.', 27: 'There is fat under the skin now, so it is less wrinkled.',
+    28: 'The heart has slowed to around 140 beats a minute, still much faster than yours.', 29: 'Everything has formed. The next weeks are for growing.',
+    30: 'The eyes can focus now.', 31: 'A busy time: turning over, sucking fingers, and getting to know voices.',
+    32: 'From here it is mostly about putting on weight.', 33: 'The bones are hardening, but the skull stays soft for the birth.',
+    34: 'The baby is curled up, with its legs bent towards its chest.', 35: 'It is a tight fit now, but movements should be as strong and regular as before.',
+    36: 'By now the baby could suck, and digest milk.', 37: 'From now on your baby is full term.',
+    38: 'Most of the soft hair has gone by now.', 39: 'A tougher layer of skin is growing.',
+    40: 'Your due date. It is a squeeze in there, but your baby should still move as it usually does.', 41: 'Your midwife or doctor will check on you both and talk about what comes next.',
+    42: 'If labour has not started, you can have extra checks, and talk about being induced.'
   };
   function youLine(w) {
     if (w < 9) return 'You might feel tired, sick or have sore breasts. Keep taking folic acid.';
-    if (w < 13) return 'Sickness often eases after 12 to 14 weeks. Rest when you can.';
-    if (w < 17) return 'Many people have more energy in these weeks.';
+    if (w < 13) return 'Morning sickness usually clears up by weeks 16 to 20. Rest when you can.';
+    if (w < 17) return 'You may have more energy now, and sickness may be easing.';
     if (w < 23) return 'You may feel the first movements, like flutters or bubbles.';
     if (w < 28) return 'Your bump is growing fast. Backache and heartburn are common.';
     if (w < 33) return 'You may feel more tired again, and practice tightenings can start.';
     if (w < 37) return 'Your baby is taking up more room, so you might feel breathless.';
     return 'Watch for the signs of labour, and keep your hospital bag by the door.';
   }
-  // What usually happens when, from the NHS's guide (UK)
+  // What usually happens when, from the NHS's pages (UK), checked on 22 December 2026
   var MILES = [
-    { w: 4, to: 12, t: 'Take folic acid', d: '400 micrograms a day until 12 weeks, and 10 micrograms of vitamin D a day all through pregnancy.', ic: 'pill', c: '#7d6bd6' },
-    { w: 6, to: 10, t: 'Book your first midwife appointment', d: 'Contact a midwife or your GP surgery to book in. The booking appointment is ideally by 10 weeks.', ic: 'calendar', c: '#d9587a' },
-    { w: 10, to: 14, t: 'Your dating scan', d: 'Your first scan, between 10 and 14 weeks, works out your due date. Screening tests are usually offered then too: it’s your choice.', ic: 'scan', c: '#2b8fd6' },
-    { w: 16, t: 'Midwife appointment', d: 'To talk about any test results and check your blood pressure and urine.', ic: 'heart', c: '#d9587a' },
-    { w: 16, to: 32, t: 'Whooping cough vaccine', d: 'Offered from 16 weeks. It helps protect your baby in the first weeks of life.', ic: 'check', c: '#2fae7a' },
-    { w: 18, to: 21, t: 'Your 20-week scan', d: 'A detailed scan between 18 and 21 weeks that checks how your baby is growing.', ic: 'scan', c: '#2b8fd6' },
+    { w: 4, to: 12, t: 'Take folic acid', d: 'The NHS says to take 400 micrograms a day until 12 weeks, and 10 micrograms of vitamin D a day from early October to late March. Some people need more folic acid, or vitamin D all year: ask your midwife or GP.', ic: 'pill', c: '#7d6bd6' },
+    { w: 6, to: 12, t: 'Your first midwife appointment', d: 'It is usually at 8 to 12 weeks. Contact a midwife or your GP surgery as soon as you know you’re pregnant.', ic: 'calendar', c: '#d9587a' },
+    { w: 11, to: 14, t: 'Your dating scan', d: 'Your first scan, between 11 and 14 weeks, works out your due date. Screening tests are usually offered then too: it’s your choice.', ic: 'scan', c: '#2b8fd6' },
+    { w: 16, t: 'Midwife appointment', d: 'To talk about any test results and check your blood pressure and pee.', ic: 'heart', c: '#d9587a' },
+    { w: 16, to: 32, t: 'Whooping cough vaccine', d: 'Usually at around 20 weeks, and you can have it from 16. The NHS says before 32 weeks protects your baby best.', ic: 'check', c: '#2fae7a' },
+    { w: 18, to: 21, t: 'Your 20-week scan', d: 'A detailed scan between 18 and 21 weeks. It checks for 11 physical conditions, and you can choose whether to have it.', ic: 'scan', c: '#2b8fd6' },
     { w: 20, t: 'Ask for your MATB1 form', d: 'From 20 weeks your midwife or GP can give you a MATB1 form, which you need for maternity pay.', ic: 'receipt', c: '#e08a2f' },
-    { w: 24, to: 28, t: 'Glucose test, if offered', d: 'Some people are offered a test for diabetes in pregnancy between 24 and 28 weeks.', ic: 'drop', c: '#2b8fd6' },
-    { w: 25, t: 'Tell your employer', d: 'By the end of the 15th week before your due date, tell your employer you’re pregnant and when you’d like your maternity leave to start.', ic: 'briefcase', c: '#e08a2f' },
-    { w: 28, t: 'Blood tests, and anti-D if you need it', d: 'Your midwife will offer more blood tests, and an anti-D injection if your blood group is rhesus negative.', ic: 'drop', c: '#d9587a' },
-    { w: 28, t: 'RSV vaccine', d: 'Offered from 28 weeks. It helps protect your baby from a common chest infection.', ic: 'check', c: '#2fae7a' },
+    { w: 24, to: 28, t: 'Diabetes test, if offered', d: 'If you have a higher chance of diabetes in pregnancy, you’ll be offered a test between 24 and 28 weeks.', ic: 'drop', c: '#2b8fd6' },
+    { w: 25, t: 'Tell your employer', d: 'By 15 weeks before the week your baby is due, tell your employer you’re pregnant and when you’d like your maternity leave to start.', ic: 'briefcase', c: '#e08a2f' },
+    { w: 28, t: 'Blood test, and anti-D if you need it', d: 'Your midwife will offer another blood test, and an injection if your baby could be at risk of rhesus disease.', ic: 'drop', c: '#d9587a' },
+    { w: 28, t: 'RSV vaccine', d: 'Offered from 28 weeks. It helps protect your baby from a lung infection called bronchiolitis.', ic: 'check', c: '#2fae7a' },
     { w: 32, t: 'Think about your birth plan', d: 'Where you’d like to give birth, pain relief, and who you’d like with you. Talk it through with your midwife.', ic: 'pen', c: '#7d6bd6' },
-    { w: 35, to: 36, t: 'Pack your hospital bag', d: 'Have it ready by about 36 weeks.', ic: 'luggage', c: '#e08a2f' },
+    { w: 35, to: 37, t: 'Pack your hospital bag', d: 'The NHS suggests having it packed at least 3 weeks before your due date.', ic: 'luggage', c: '#e08a2f' },
     { w: 36, t: 'Midwife check', d: 'Your midwife will check which way your baby is lying.', ic: 'heart', c: '#d9587a' },
-    { w: 37, t: 'Full term', d: 'From 37 weeks your baby is considered full term.', ic: 'star', c: '#f5a623' },
-    { w: 40, t: 'Your due date', d: 'Most babies come within two weeks either side of it.', ic: 'gift', c: '#d9587a' },
-    { w: 41, t: 'Membrane sweep and induction', d: 'If your baby hasn’t arrived, your midwife may offer a membrane sweep and talk to you about being induced.', ic: 'heart', c: '#d9587a' }
+    { w: 37, t: 'Full term', d: 'From 37 weeks your baby is full term.', ic: 'star', c: '#f5a623' },
+    { w: 40, t: 'Your due date', d: 'Pregnancy normally lasts from 37 to 42 weeks.', ic: 'gift', c: '#d9587a' },
+    { w: 41, t: 'Membrane sweep and induction', d: 'If labour hasn’t started by 41 weeks, you’ll be offered induction, and a membrane sweep first. It’s your choice.', ic: 'heart', c: '#d9587a' }
   ];
-  var CALL = '<b>Call your midwife or maternity unit straight away if</b>you have any bleeding, your waters break, your baby is moving less than usual, you have a bad headache with blurred vision or sudden swelling, tummy pain that doesn’t go away, a high temperature, or itching, especially on your hands and feet. Day or night: don’t wait until the next day. In an emergency, call 999.';
+  // when to call, as the NHS has it on its pages about each of these (Sources)
+  var CALL = '<b>Call your midwife or maternity unit straight away if</b>you’re bleeding, your waters break, your baby is moving less than usual, you have a very bad headache, trouble with your sight or sudden swelling, tummy pain that is severe or doesn’t go away, or very itchy palms or soles. The NHS says not to wait until the next day. If you can’t reach them, call 111. In an emergency, call 999.';
 
   /* ---------- our own drawings of fruit and veg ---------- */
   var gid = 0;
@@ -678,11 +718,6 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   var name = function () { return S.nick ? S.nick : 'your baby'; };
   var Name = function () { return S.nick ? S.nick : 'Your baby'; };
   function len(cm) { if (S.units === 'imperial') { var i = cm / 2.54; return (i < 10 ? Math.round(i * 10) / 10 : Math.round(i)) + ' in'; } return (cm < 10 ? Math.round(cm * 10) / 10 : Math.round(cm)) + ' cm'; }
-  function wt(g) {
-    if (g < 1) return 'under 1 g';
-    if (S.units === 'imperial') { var oz = g / 28.35; if (oz < 16) return (oz < 1 ? Math.round(oz * 10) / 10 : Math.round(oz)) + ' oz'; var lb = Math.floor(oz / 16); return lb + ' lb ' + Math.round(oz - lb * 16) + ' oz'; }
-    return g >= 1000 ? (Math.round(g / 100) / 10).toLocaleString('en-GB') + ' kg' : g + ' g';
-  }
   var weekText = function (I) { return I.w + (I.w === 1 ? ' week' : ' weeks') + (I.d ? ', ' + I.d + (I.d === 1 ? ' day' : ' days') : ''); };
   function milesAt(w) { return MILES.filter(function (m) { return w >= m.w && w <= (m.to || m.w); }); }
   function nextMiles(w) { return MILES.filter(function (m) { return (m.to || m.w) >= w; }).sort(function (a, b) { return a.w - b.w; }); }
@@ -695,9 +730,9 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     if (!I) { b.innerHTML = firstHtml(); wireFirst(); return; }
     var sz = SIZE[I.cw], prog = Math.max(0, Math.min(1, I.days / 280));
     var h = '<div class="pg-hero"><span class="pg-tri">' + ['1st', '2nd', '3rd'][I.tri - 1] + ' trimester</span>' +
-      '<div class="pg-hero-art">' + art(sz[2], true) + '</div>' +
-      '<div class="pg-wk"><b>' + (I.w < 4 ? 'Early days' : I.w > 42 ? '42 weeks +' : 'Week ' + I.w) + '</b><span>' + esc(Name()) + ' is about the size of ' + sz[3] + '</span><small>' + (I.w >= 0 ? weekText(I) + ' pregnant' : '') + '</small></div>' +
-      '<div class="pg-sizes"><div><b>' + len(sz[0]) + '</b><span>' + (I.cw < 20 ? 'head to bottom' : 'head to heel') + '</span></div><div><b>' + wt(sz[1]) + '</b><span>weight</span></div></div></div>';
+      '<div class="pg-hero-art">' + art(sz[1], true) + '</div>' +
+      '<div class="pg-wk"><b>' + (I.w < 4 ? 'Early days' : I.w > 42 ? '42 weeks +' : 'Week ' + I.w) + '</b><span>' + esc(Name()) + ' is about the size of ' + sz[2] + '</span><small>' + (I.w >= 0 ? weekText(I) + ' pregnant' : '') + '</small></div>' +
+      (sz[0] ? '<div class="pg-sizes"><div><b>' + len(sz[0]) + '</b><span>' + (I.cw < 20 ? 'head to bottom' : 'head to heel') + ', on average</span></div></div>' : '') + '</div>';
     h += '<div class="pg-track"><div class="pg-track-bar"><i style="width:' + (prog * 100).toFixed(1) + '%"></i><em style="left:' + (13 / 40 * 100) + '%"></em><em style="left:' + (27 / 40 * 100) + '%"></em></div>' +
       '<div class="pg-track-lab"><span>' + (I.left > 0 ? '<b>' + I.left + '</b> ' + (I.left === 1 ? 'day' : 'days') + ' to go' : I.left === 0 ? '<b>Today’s the day</b>' : '<b>' + (-I.left) + '</b> days past your due date') + '</span><span>Due ' + longDay(S.due) + '</span></div></div>';
     h += '<div class="pg-sec"><div class="pg-sh"><h2>This week</h2><button type="button" id="home-wk">Week ' + I.cw + '</button></div><div class="pg-say">' +
@@ -739,7 +774,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     c.hidden = false;
     if (r.bad) { c.innerHTML = esc(r.bad); return; }
     var start = parse(r.due).getTime() - 280 * DAY, days = Math.floor((midnight(Date.now()) - start) / DAY), w = Math.floor(days / 7), d = days - w * 7;
-    c.innerHTML = (days >= 0 ? 'You’re <b>' + w + (w === 1 ? ' week' : ' weeks') + (d ? ', ' + d + (d === 1 ? ' day' : ' days') : '') + '</b> pregnant today, ' : '') + 'due <b>' + longDay(r.due) + '</b>.' + (DU.how === 'lmp' ? ' Your dating scan may change this.' : '');
+    c.innerHTML = (days >= 0 ? 'You’re <b>' + w + (w === 1 ? ' week' : ' weeks') + (d ? ', ' + d + (d === 1 ? ' day' : ' days') : '') + '</b> pregnant today, ' : '') + 'due <b>' + longDay(r.due) + '</b>.' + (DU.how === 'lmp' ? ' An estimate: 40 weeks from that day. Your dating scan may change it.' : '');
   }
   function wireForm(pre) {
     $$('#' + pre + '-how [data-v]').forEach(function (bt) { bt.onclick = function () { DU.how = bt.getAttribute('data-v'); $$('#' + pre + '-how [data-v]').forEach(function (x) { x.classList.toggle('on', x === bt); }); $('#' + pre + '-lab').textContent = DU.how === 'due' ? 'Your due date' : 'The first day of your last period'; paintCalc(pre); }; });
@@ -764,7 +799,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
       var t = w < 13 ? 1 : w < 27 ? 2 : 3;
       if (t !== tri) { tri = t; html += '<div class="pg-trihead">' + ['First', 'Second', 'Third'][t - 1] + ' trimester</div>'; }
       var sz = SIZE[w], ms = milesAt(w), now = I && I.cw === w, past = I && w < I.cw;
-      html += '<button class="pg-wrow' + (now ? ' now' : past ? ' past' : '') + '" type="button" data-w="' + w + '"><span class="a">' + art(sz[2]) + '</span><span class="m"><b>Week ' + w + '</b><small>About the size of ' + sz[3] + '</small>' + (ms.length ? '<span class="dots">' + ms.map(function (m) { return '<i style="background:' + m.c + '"></i>'; }).join('') + '</span>' : '') + '</span>' + (now ? '<span class="tag">This week</span>' : '') + '</button>';
+      html += '<button class="pg-wrow' + (now ? ' now' : past ? ' past' : '') + '" type="button" data-w="' + w + '"><span class="a">' + art(sz[1]) + '</span><span class="m"><b>Week ' + w + '</b><small>About the size of ' + sz[2] + '</small>' + (ms.length ? '<span class="dots">' + ms.map(function (m) { return '<i style="background:' + m.c + '"></i>'; }).join('') + '</span>' : '') + '</span>' + (now ? '<span class="tag">This week</span>' : '') + '</button>';
     }
     $('#weeks-list').innerHTML = html;
     $$('#weeks-list [data-w]').forEach(function (x) { x.onclick = function () { openWeek(+x.getAttribute('data-w')); }; });
@@ -773,18 +808,32 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   function openWeek(w) {
     var sz = SIZE[w], ms = milesAt(w);
     $('#wk-t').textContent = 'Week ' + w;
-    $('#wk-body').innerHTML = '<div class="pg-wart">' + art(sz[2]) + '</div><div class="pg-wtitle"><b>About the size of ' + sz[3] + '</b><span>' + len(sz[0]) + ' · ' + wt(sz[1]) + ' · ' + ['first', 'second', 'third'][(w < 13 ? 1 : w < 27 ? 2 : 3) - 1] + ' trimester</span></div>' +
+    $('#wk-body').innerHTML = '<div class="pg-wart">' + art(sz[1]) + '</div><div class="pg-wtitle"><b>About the size of ' + sz[2] + '</b><span>' + (sz[0] ? len(sz[0]) + ' · ' : '') + ['first', 'second', 'third'][(w < 13 ? 1 : w < 27 ? 2 : 3) - 1] + ' trimester</span></div>' +
       '<span class="pg-lab" style="margin-top:20px">' + esc(Name()) + '</span><p style="margin:0;font:500 16px/22px var(--ui-font)">' + esc(BABY[w]) + '</p>' +
       '<span class="pg-lab">You</span><p style="margin:0;font:500 16px/22px var(--ui-font)">' + esc(youLine(w)) + '</p>' +
       (ms.length ? '<span class="pg-lab">Around now</span><div class="pg-todo">' + ms.map(function (m) { return '<div><b>' + esc(m.t) + '</b><p>' + esc(m.d) + '</p></div>'; }).join('') + '</div>' : '') +
-      '<div class="ui-footnote" style="margin-top:16px">Sizes are averages. Every baby grows at their own pace.</div><div style="height:18px"></div>';
+      '<div class="ui-footnote" style="margin-top:16px">From the NHS’s week by week guide. Sizes are averages, and every baby grows at their own pace. <button type="button" data-srcs style="color:var(--accent);font-weight:600">Sources</button></div><div style="height:18px"></div>';
+    $('#wk-body [data-srcs]').onclick = function () { UI.close('sh-week'); setTimeout(openSources, 240); };
     UI.sheet('sh-week');
   }
   $('#wk-done').onclick = function () { UI.close('sh-week'); };
 
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is counted from what you log. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
+  }
+  $('#src-done').onclick = function () { UI.close('sh-src'); }; $('#s-src').onclick = openSources;
+
   /* ---------- tools ---------- */
   var TOOLS = [
-    { id: 'mov', name: 'Movements', short: 'Kicks', sub: 'Get to know your baby’s pattern', ic: 'heart', c: '#d9587a' },
+    { id: 'mov', name: 'Movements', short: 'Kicks', sub: 'Get to know your baby’s usual pattern', ic: 'heart', c: '#d9587a' },
     { id: 'con', name: 'Contractions', short: 'Labour', sub: 'How long, and how far apart', ic: 'timer', c: '#e08a2f' },
     { id: 'bump', name: 'Bump photos', short: 'Bump', sub: 'One a week, watch it grow', ic: 'camera', c: '#7d6bd6' },
     { id: 'appt', name: 'Appointments', short: 'Visits', sub: 'Scans, checks and classes', ic: 'calendar', c: '#2b8fd6' },
@@ -796,7 +845,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   ];
   function renderTools() {
     $('#tools-list').innerHTML = TOOLS.map(function (t) {
-      var v = t.id === 'bag' ? bagCount().n + ' of ' + bagCount().all : t.id === 'appt' ? (S.appts.filter(function (a) { return a.t >= Date.now(); }).length || '') : t.id === 'bump' ? (S.bumps.length || '') : t.id === 'ask' ? (S.ask.filter(function (a) { return !a.done; }).length || '') : t.id === 'names' ? (S.names.length || '') : t.id === 'plan' ? planCount() + ' of ' + PLAN.length : t.id === 'health' ? (S.feel[ymd()] && S.feel[ymd()].s.length ? 'Today' : '') : '';
+      var v = t.id === 'bag' ? soFar(bagCount().n, bagCount().all, '', ' things') : t.id === 'appt' ? (S.appts.filter(function (a) { return a.t >= Date.now(); }).length || '') : t.id === 'bump' ? (S.bumps.length || '') : t.id === 'ask' ? (S.ask.filter(function (a) { return !a.done; }).length || '') : t.id === 'names' ? (S.names.length || '') : t.id === 'plan' ? soFar(planCount(), PLAN.length, '', ' parts') : t.id === 'health' ? (S.feel[ymd()] && S.feel[ymd()].s.length ? 'Today' : '') : '';
       return !UI.on(t.part || t.id) ? '' : '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></span><span class="v">' + v + '</span><span class="chev">' + icon('forward') + '</span></button>';
     }).join('');
     $$('#tools-list [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
@@ -810,12 +859,12 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   /* movements */
   var MV = null;
   function renderMov() {
-    $('#mov-call').innerHTML = '<b>Know your baby’s normal</b>There’s no set number of kicks to count. Get to know your baby’s own pattern from about 24 weeks. If the movements slow down, stop or change, call your midwife or maternity unit straight away, day or night. Don’t wait until the next day.';
+    $('#mov-call').innerHTML = '<b>What the NHS says</b>There’s no set number of movements to feel each day, and you don’t need to count them: every baby is different. Get to know your baby’s usual pattern. Call your midwife or maternity unit straight away if your baby is moving less than usual, if you can’t feel them moving, or if the pattern changes. Don’t wait until the next day, even in the middle of the night. If you haven’t felt your baby move by 24 weeks, tell your midwife. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'; $('#mov-call [data-srcs]').onclick = openSources;
     paintMov();
     var days = {}; S.mov.forEach(function (m) { var k = ymd(new Date(m.s)); (days[k] = days[k] || []).push(m); });
     var keys = Object.keys(days).sort().reverse();
     $('#mov-s').textContent = S.mov.length ? S.mov.length + (S.mov.length === 1 ? ' time counted' : ' times counted') : '';
-    $('#mov-list').innerHTML = keys.length ? '<div class="pg-list">' + keys.slice(0, 14).map(function (k) { return days[k].sort(function (a, b) { return b.s - a.s; }).map(function (m) { return '<div class="ui-swipe pg-sw" data-id="' + m.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic">' + icon('heart') + '</span><span class="m"><b>' + m.n + (m.n === 1 ? ' movement' : ' movements') + '</b><small>' + esc(dayName(m.s)) + ', ' + hm(m.s) + '</small></span><span class="v">' + (m.e ? Math.max(1, Math.round((m.e - m.s) / MIN)) + ' min' : '') + '</span></div></div>'; }).join(''); }).join('') + '</div>' : '<div class="pg-none">When ' + esc(name()) + ' is active, tap Start and then tap each time you feel a kick, roll or flutter.</div>';
+    $('#mov-list').innerHTML = keys.length ? '<div class="pg-list">' + keys.slice(0, 14).map(function (k) { return days[k].sort(function (a, b) { return b.s - a.s; }).map(function (m) { return '<div class="ui-swipe pg-sw" data-id="' + m.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic">' + icon('heart') + '</span><span class="m"><b>' + m.n + (m.n === 1 ? ' movement' : ' movements') + '</b><small>' + esc(dayName(m.s)) + ', ' + hm(m.s) + '</small></span><span class="v">' + (m.e ? Math.max(1, Math.round((m.e - m.s) / MIN)) + ' min' : '') + '</span></div></div>'; }).join(''); }).join('') + '</div>' : '<div class="pg-none">If you’d like to note when ' + esc(name()) + ' is active, tap Start and then tap for each kick, roll or flutter. It only counts: it can’t tell you if all is well.</div>';
     $$('#mov-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.mov.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var m = S.mov.splice(i, 1)[0]; save(); renderMov(); UI.toast('Deleted', { undo: function () { S.mov.push(m); save(); renderMov(); } }); }); });
   }
   function paintMov() {
@@ -842,7 +891,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     var gaps = []; for (var i = 1; i < hour.length; i++) gaps.push(hour[i].s - hour[i - 1].s);
     var avgGap = gaps.length ? gaps.reduce(function (s, x) { return s + x; }, 0) / gaps.length : 0;
     $('#con-figs').innerHTML = '<div class="pg-fig"><b>' + hour.length + '</b><span>in the last hour</span></div><div class="pg-fig"><b>' + (avgLen ? mmss(avgLen) : '–') + '</b><span>long, on average</span></div><div class="pg-fig"><b>' + (avgGap ? mmss(avgGap) : '–') + '</b><span>apart, on average</span></div>';
-    $('#con-call').innerHTML = '<b>When to call</b>Your midwife will tell you when to call. Many people are told to call when contractions are regular, strong and about 5 minutes apart. Call straight away if your waters break, you’re bleeding, your baby is moving less, or you’re less than 37 weeks and think labour has started.';
+    $('#con-call').innerHTML = '<b>When to call, says the NHS</b>Call your midwife or maternity unit when contractions are regular and come every 5 minutes or more often. Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes. If you can’t reach them, call 111. If you think the baby is coming now, call 999. This timer only counts: go by how you feel. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'; $('#con-call [data-srcs]').onclick = openSources;
   }
   function paintCon() {
     var b = $('#con-btn');
@@ -939,11 +988,13 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     { g: 'For your baby', items: [['vests', 'Vests and sleepsuits'], ['hat', 'A hat and socks'], ['nappies', 'Nappies and cotton wool'], ['blanket', 'A blanket'], ['carseat', 'A car seat for the journey home']] },
     { g: 'For your birth partner', items: [['pfood', 'Snacks and drinks'], ['pclothes', 'A change of clothes'], ['park', 'Change or a card for parking']] }
   ];
+  // a list that is not begun says how long it is, never 0 of 22 (22 December 2026)
+  function soFar(n, all, one, many) { return n ? n + ' of ' + all + one : all + many; }
   function bagCount() { var all = 0, n = 0; BAG.forEach(function (g) { g.items.forEach(function (it) { all++; if (S.bag[it[0]]) n++; }); }); S.own.forEach(function (o) { all++; if (o.done) n++; }); return { n: n, all: all }; }
   function renderBag() {
-    var c = bagCount(); $('#bag-bar').style.width = (c.all ? c.n / c.all * 100 : 0) + '%'; $('#bag-n').textContent = c.n + ' of ' + c.all + ' packed';
+    var c = bagCount(); $('#bag-bar').style.width = (c.all ? c.n / c.all * 100 : 0) + '%'; $('#bag-n').textContent = soFar(c.n, c.all, ' packed', ' things to pack');
     var html = BAG.map(function (g) { return '<div class="pg-sec" style="margin-top:22px"><div class="pg-sh"><h2 style="font-size:20px">' + g.g + '</h2></div><div class="pg-list">' + g.items.map(function (it) { var on = !!S.bag[it[0]]; return '<button class="pg-row' + (on ? ' done' : '') + '" type="button" data-k="' + it[0] + '"><span class="pg-check' + (on ? ' on' : '') + '">' + icon('check') + '</span><span class="m"><b>' + esc(it[1]) + '</b></span></button>'; }).join('') + '</div></div>'; }).join('');
-    html += '<div class="pg-sec" style="margin-top:22px"><div class="pg-sh"><h2 style="font-size:20px">Your own</h2></div><div class="pg-add"><input class="ui-input" id="bag-in" type="text" maxlength="60" placeholder="Something else to pack" autocomplete="off"><button class="ui-btn md" type="button" id="bag-go">Add</button></div>' +
+    html += '<div class="pg-sec" style="margin-top:22px"><div class="pg-sh"><h2 style="font-size:20px">Your own</h2></div><div class="pg-add"><input enterkeyhint="done" class="ui-input" id="bag-in" type="text" maxlength="60" placeholder="Something else to pack" autocomplete="off"><button class="ui-btn md" type="button" id="bag-go">Add</button></div>' +
       (S.own.length ? '<div class="pg-list">' + S.own.map(function (o) { return '<div class="ui-swipe pg-sw" data-id="' + o.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row' + (o.done ? ' done' : '') + '" type="button" data-o="' + o.id + '"><span class="pg-check' + (o.done ? ' on' : '') + '">' + icon('check') + '</span><span class="m"><b>' + esc(o.name) + '</b></span></button></div>'; }).join('') + '</div>' : '') + '</div>';
     $('#bag-list').innerHTML = html;
     $$('#bag-list [data-k]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); S.bag[k] = !S.bag[k]; save(); renderBag(); }; });
@@ -990,9 +1041,9 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 
   /* ---------- today's tip: the NHS's advice, a little at a time ---------- */
   var TIPS = [
-    ['Take 400 micrograms of folic acid every day until you are 12 weeks pregnant.', 'Take 10 micrograms of vitamin D every day, all through your pregnancy.', 'Book your first appointment with a midwife, ideally before 10 weeks.', 'Small, plain snacks often, ginger and plenty of rest can ease morning sickness.', 'The safest choice is not to drink alcohol at all while you are pregnant.', 'Keep caffeine under 200 mg a day: about two mugs of instant coffee.', 'Prescriptions and NHS dental care are free while you are pregnant. Ask your midwife for the form.', 'Cook meat until it is steaming hot, with no pink left.', 'Avoid liver, pâté and supplements with vitamin A in them.', 'Your dating scan is usually between 10 and 14 weeks.'],
-    ['The whooping cough vaccine is offered from 16 weeks, ideally between 20 and 32 weeks.', 'The flu vaccine is safe at any stage of pregnancy.', 'Squeeze your pelvic floor muscles a few times a day. Hold for a few seconds, then let go.', 'Your 20-week scan is usually between 18 and 21 weeks.', 'Keep active: walking, swimming and pregnancy yoga are all good.', 'Most people first feel their baby move between 16 and 24 weeks.', 'Eat oily fish no more than twice a week, and avoid shark, swordfish and marlin.', 'Soft cheeses like brie are fine if cooked until steaming hot.', 'Tell your midwife about any itching, especially on your hands and feet.', 'Think about where you would like to give birth, and talk it through with your midwife.'],
-    ['From 28 weeks, go to sleep on your side. It is safer for your baby.', 'The RSV vaccine is offered from 28 weeks to protect your baby after birth.', 'Have your hospital bag ready by about 36 weeks.', 'If your baby’s movements slow down or change, call your maternity unit straight away.', 'Write a birth plan and share it with your midwife.', 'Learn the signs of labour: regular contractions, your waters breaking and a show.', 'Fit the car seat before your due date, and check it is the right way round.', 'Put your maternity unit’s number in your phone, and your birth partner’s.', 'Rest when you can. Short naps help as your bump grows.', 'Practise breathing in slowly through your nose and out through your mouth. It helps in labour.']
+    ['Take 400 micrograms of folic acid every day until you are 12 weeks pregnant.', 'Take 10 micrograms of vitamin D a day from early October to late March, or all year if you get little sun.', 'Book your first appointment with a midwife as soon as you can. It is usually at 8 to 12 weeks.', 'Small, plain meals often may ease morning sickness, and so may ginger.', 'It is best not to drink alcohol at all while you are pregnant.', 'Have no more than 200 mg of caffeine a day: about two cups of instant coffee.', 'Prescriptions and NHS dental care are free while you are pregnant. Ask your midwife about the certificate.', 'Don’t eat raw or undercooked meat.', 'Avoid liver, and supplements with vitamin A in them.', 'Your dating scan is usually between 11 and 14 weeks.'],
+    ['The whooping cough vaccine is usually given at around 20 weeks, and you can have it from 16.', 'The flu vaccine is safe at any stage of pregnancy.', 'Pelvic floor exercises can help stop leaks when you laugh, sneeze or cough.', 'Your 20-week scan is usually between 18 and 21 weeks.', 'Walking, swimming and yoga can all count as keeping active.', 'You should start to feel your baby move between 16 and 24 weeks.', 'Eat no more than 2 portions of oily fish a week, and avoid shark, swordfish and marlin.', 'Soft cheeses like brie are fine once they are cooked until steaming hot.', 'Very itchy palms or soles, or itching that keeps you awake? Call your maternity unit.', 'Think about where you would like to give birth, and talk it through with your midwife.'],
+    ['From 28 weeks, go to sleep on your side: it is the safest position.', 'The RSV vaccine is offered from 28 weeks to protect your baby after birth.', 'Pack your hospital bag at least 3 weeks before your due date.', 'If your baby moves less than usual, call your midwife or maternity unit straight away.', 'Write a birth plan and share it with your midwife.', 'Learn the signs of labour: regular contractions, your waters breaking and a show.', 'Fit the car seat before your due date, and check it is the right way round.', 'Put your maternity unit’s number in your phone, and your birth partner’s.', 'Rest when you can.', 'Practise slow breathing, in through your nose and out through your mouth.']
   ];
   function tipFor(I) { var t = TIPS[Math.max(0, Math.min(2, (I.tri || 1) - 1))], n = (Math.max(0, I.days || 0) + (S.tipN || 0)) % t.length; return t[n]; }
   function tipHtml(I) { return '<div class="pg-sec"><div class="pg-sh"><h2>Today’s tip</h2><button type="button" id="tip-next">Another</button></div><div class="pg-tip"><span class="ic">' + icon('bolt') + '</span><div><p id="tip-txt">' + esc(tipFor(I)) + '</p><small>From the NHS’s advice for pregnancy</small></div></div></div>'; }
@@ -1000,35 +1051,36 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   /* ---------- how you feel: symptoms, blood pressure, vitamins, and when to call ---------- */
   var SYM = [['sick', 'Feeling sick'], ['vomit', 'Being sick'], ['tired', 'Tired'], ['heartburn', 'Heartburn'], ['back', 'Back pain'], ['headache', 'Headache'], ['swelling', 'Swelling'], ['cramp', 'Cramps'], ['constip', 'Constipation'], ['sleep', 'Can’t sleep'], ['low', 'Feeling low'], ['itch', 'Itching'], ['vision', 'Blurred vision'], ['bleed', 'Bleeding'], ['pain', 'Tummy pain']];
   var symName = function (k) { return (SYM.filter(function (x) { return x[0] === k; })[0] || ['', k])[1]; };
-  var VIT = [['folic', 'Folic acid', '400 micrograms a day, until 12 weeks'], ['vitd', 'Vitamin D', '10 micrograms a day, all the way through']];
+  var VIT = [['folic', 'Folic acid', 'The NHS says 400 micrograms a day, until 12 weeks'], ['vitd', 'Vitamin D', 'The NHS says 10 micrograms a day, October to March']];
   function advice(sel) {
     var a = [], has = function (k) { return sel.indexOf(k) >= 0; };
-    if (has('bleed') || has('pain')) a.push(['', '<b>Bleeding or tummy pain that doesn’t go away:</b> call your midwife or maternity unit now, day or night. In an emergency, call 999.']);
-    if (has('headache') || has('swelling') || has('vision')) a.push(['', '<b>A bad headache, problems with your sight, or sudden swelling of your face, hands or feet</b> can be signs of pre-eclampsia. Call your midwife, maternity unit or NHS 111 now.']);
-    if (has('itch')) a.push(['', '<b>Itching, especially on your hands and feet,</b> can be a sign of a liver condition called obstetric cholestasis. Tell your midwife today.']);
-    if (has('vomit')) a.push(['', '<b>If you can’t keep food or drink down,</b> call your GP or midwife: very bad sickness can be treated.']);
-    if (has('low')) a.push(['calm', '<b>Feeling low for more than a couple of weeks?</b> Tell your midwife or GP. It is common, and there is help.']);
-    if (!a.length && sel.length) a.push(['calm', '<b>Most of this is common in pregnancy.</b> If anything worries you, ask your midwife.']);
+    if (has('bleed') || has('pain')) a.push(['', '<b>Bleeding, or tummy pain that is severe or doesn’t go away:</b> the NHS says to call your maternity unit now, day or night, or 111 if you can’t reach them. In an emergency, call 999.']);
+    if (has('headache') || has('swelling') || has('vision')) a.push(['', '<b>A bad headache, problems with your sight, or sudden swelling of your face, hands or feet</b> can be signs of pre-eclampsia. The NHS says to call your maternity unit now, or 111 if you can’t reach them.']);
+    if (has('itch')) a.push(['', '<b>Very itchy skin, or itchy palms or soles,</b> can be a sign of a liver condition that needs treatment. The NHS says to call your maternity unit, or 111 if you can’t reach them.']);
+    if (has('vomit')) a.push(['', '<b>If you can’t keep food or drink down,</b> the NHS says to tell your midwife or doctor as soon as you can.']);
+    if (has('low')) a.push(['calm', '<b>Feeling low?</b> If you’re worried about how you feel, talk to your midwife or GP. There is help.']);
+    if (!a.length && sel.length) a.push(['calm', '<b>Noted.</b> If anything worries you, ask your midwife.']);
     return a.map(function (x) { return '<div class="pg-adv ' + x[0] + '">' + x[1] + '</div>'; }).join('');
   }
-  function bpSay(sv, dv) { return sv >= 160 || dv >= 110 ? ['', '<b>That is very high.</b> Call your maternity unit now.'] : sv >= 140 || dv >= 90 ? ['', '<b>That is higher than 140/90.</b> Call your midwife or maternity unit today.'] : null; }
+  // the NHS's two lines for pregnancy, said as theirs, and nothing said about a reading under them: a log can't tell anyone they are fine
+  function bpSay(sv, dv) { return sv >= 160 || dv >= 110 ? ['', '<b>The NHS counts 160/110 or more as severe high blood pressure in pregnancy, which needs treatment.</b> Call your maternity unit now, or 111 if you can’t reach them.'] : sv >= 140 || dv >= 90 ? ['', '<b>The NHS counts 140/90 or more as high blood pressure in pregnancy.</b> Tell your midwife or maternity unit today.'] : null; }
   function renderHealth() {
     var day = ymd(), f = S.feel[day] || { s: [], note: '' }, I = info(), wk = I ? I.w : 0, vt = S.vit[day] || [];
     var h = '<div class="pg-top" style="padding-top:4px"><div><h1 class="ui-largetitle">How you feel</h1><p>' + esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) + '</p></div></div>';
     h += '<div class="pg-sec" style="margin-top:18px"><div class="pg-sh"><h2>Today</h2><span>' + (f.s.length ? f.s.length + ' noted' : 'Tap what you have') + '</span></div><div class="pg-hcard"><div class="pg-chips" id="hl-sym">' + SYM.map(function (x) { var on = f.s.indexOf(x[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-s="' + x[0] + '" aria-pressed="' + on + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
-      '<div id="hl-adv">' + advice(f.s) + '</div><span class="pg-lab">A note</span><input class="ui-input" id="hl-note" type="text" maxlength="120" autocomplete="off" placeholder="Anything else about today" value="' + esc(f.note || '') + '"></div></div>';
-    h += '<div class="pg-sec"><div class="pg-sh"><h2>Vitamins</h2><span>' + vitRun() + '</span></div><div class="pg-hcard"><div class="pg-vit" id="hl-vit">' + VIT.filter(function (v) { return v[0] !== 'folic' || wk < 13 || vt.indexOf('folic') >= 0; }).map(function (v) { var on = vt.indexOf(v[0]) >= 0; return '<button type="button" data-v="' + v[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"><span class="bx">' + icon('check') + '</span><span><b>' + v[1] + '</b><small>' + v[2] + '</small></span><em>' + (on ? 'Taken today' : '') + '</em></button>'; }).join('') + '</div></div></div>';
+      '<div id="hl-adv">' + advice(f.s) + '</div><span class="pg-lab">A note</span><input enterkeyhint="done" class="ui-input" id="hl-note" type="text" maxlength="120" autocomplete="off" placeholder="Anything else about today" value="' + esc(f.note || '') + '"></div></div>';
+    h += '<div class="pg-sec"><div class="pg-sh"><h2>Vitamins</h2><span>' + vitWeek() + '</span></div><div class="pg-hcard"><div class="pg-vit" id="hl-vit">' + VIT.filter(function (v) { return v[0] !== 'folic' || wk < 13 || vt.indexOf('folic') >= 0; }).map(function (v) { var on = vt.indexOf(v[0]) >= 0; return '<button type="button" data-v="' + v[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"><span class="bx">' + icon('check') + '</span><span><b>' + v[1] + '</b><small>' + v[2] + '</small></span><em>' + (on ? 'Taken today' : '') + '</em></button>'; }).join('') + '</div></div></div>';
     var bps = S.bp.slice().sort(function (a, b) { return b.t - a.t; });
-    h += '<div class="pg-sec"><div class="pg-sh"><h2>Blood pressure</h2><span>' + (bps.length ? 'Last ' + bps[0].s + '/' + bps[0].d : 'From a home monitor') + '</span></div><div class="pg-hcard"><div class="pg-bp"><div><span class="pg-lab" style="margin-top:0">Top number</span><input class="ui-input" id="bp-s" inputmode="numeric" placeholder="120" autocomplete="off"></div><div><span class="pg-lab" style="margin-top:0">Bottom number</span><input class="ui-input" id="bp-d" inputmode="numeric" placeholder="80" autocomplete="off"></div><button class="ui-btn" type="button" id="bp-go">Add</button></div><div id="bp-adv"></div>' +
-      (bps.length ? '<div class="pg-list" style="margin:12px 0 0;box-shadow:none;background:var(--fill)">' + bps.slice(0, 6).map(function (r) { var w = bpSay(r.s, r.d); return '<div class="ui-swipe pg-sw" data-bp="' + r.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row" style="background:var(--fill)"><span class="m"><b>' + r.s + '/' + r.d + '</b><small>' + esc(dayName(r.t) + ', ' + hm(r.t)) + '</small></span>' + (w ? '<span class="v" style="color:var(--bad)">High</span>' : '<span class="v">Fine</span>') + '</div></div>'; }).join('') + '</div>' : '') + '</div></div>';
+    h += '<div class="pg-sec"><div class="pg-sh"><h2>Blood pressure</h2><span>' + (bps.length ? 'Last ' + bps[0].s + '/' + bps[0].d : 'From a home monitor') + '</span></div><div class="pg-hcard"><div class="pg-bp"><div><span class="pg-lab" style="margin-top:0">Top number</span><input enterkeyhint="done" class="ui-input" id="bp-s" inputmode="numeric" placeholder="120" autocomplete="off"></div><div><span class="pg-lab" style="margin-top:0">Bottom number</span><input enterkeyhint="done" class="ui-input" id="bp-d" inputmode="numeric" placeholder="80" autocomplete="off"></div><button class="ui-btn" type="button" id="bp-go">Add</button></div><div id="bp-adv"></div>' +
+      (bps.length ? '<div class="pg-list" style="margin:12px 0 0;box-shadow:none;background:var(--fill)">' + bps.slice(0, 6).map(function (r) { var w = bpSay(r.s, r.d); return '<div class="ui-swipe pg-sw" data-bp="' + r.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row" style="background:var(--fill)"><span class="m"><b>' + r.s + '/' + r.d + '</b><small>' + esc(dayName(r.t) + ', ' + hm(r.t)) + '</small></span>' + (w ? '<span class="v" style="color:var(--bad)">140/90 or more</span>' : '') + '</div></div>'; }).join('') + '</div>' : '') + '</div></div>';
     var past = Object.keys(S.feel).filter(function (k) { return k < day && S.feel[k] && S.feel[k].s && S.feel[k].s.length; }).sort().reverse().slice(0, 14);
     if (past.length) {
       var cnt = {}; Object.keys(S.feel).forEach(function (k) { (S.feel[k].s || []).forEach(function (x) { cnt[x] = (cnt[x] || 0) + 1; }); });
       var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 3);
       h += '<div class="pg-sec"><div class="pg-sh"><h2>Lately</h2><span>Most often: ' + esc(top.map(symName).join(', ').toLowerCase()) + '</span></div><div class="pg-list">' + past.map(function (k) { var x = S.feel[k]; return '<div class="pg-hist"><b>' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })) + '</b><span>' + esc(x.s.map(symName).join(', ') + (x.note ? '. ' + x.note : '')) + '</span></div>'; }).join('') + '</div></div>';
     }
-    h += '<div class="pg-call">' + CALL + '</div>';
-    $('#health-body').innerHTML = h;
+    h += '<div class="pg-call">' + CALL + ' <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button></div>';
+    $('#health-body').innerHTML = h; $('#health-body [data-srcs]').onclick = openSources;
     var keepNote = function () { var n = $('#hl-note'); var cur = S.feel[day] || { s: [], note: '' }; cur.note = n.value.trim().slice(0, 120); if (cur.s.length || cur.note) S.feel[day] = cur; else delete S.feel[day]; save(); };
     $$('#hl-sym [data-s]').forEach(function (b) { b.onclick = function () { var cur = S.feel[day] || { s: [], note: '' }, k = b.getAttribute('data-s'), i = cur.s.indexOf(k); if (i >= 0) cur.s.splice(i, 1); else cur.s.push(k); cur.note = $('#hl-note').value.trim().slice(0, 120); if (cur.s.length || cur.note) S.feel[day] = cur; else delete S.feel[day]; save(); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('#hl-adv').innerHTML = advice(cur.s); }; });
     $('#hl-note').addEventListener('change', keepNote);
@@ -1043,7 +1095,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     $$('#health-body [data-bp]').forEach(function (w) { UI.swipeRow(w, function () { var i = S.bp.findIndex(function (x) { return x.id === w.getAttribute('data-bp'); }); if (i < 0) return; var r = S.bp.splice(i, 1)[0]; save(); renderHealth(); UI.toast('Reading deleted', { undo: function () { S.bp.splice(i, 0, r); save(); renderHealth(); } }); }); });
   }
   var symVit = function (k) { return (VIT.filter(function (v) { return v[0] === k; })[0] || ['', k])[1]; };
-  function vitRun() { var n = 0, d = ymd(); if (!(S.vit[d] && S.vit[d].length)) d = ymd(new Date(midnight(Date.now()) - DAY)); while (S.vit[d] && S.vit[d].length && n < 400) { n++; d = ymd(new Date(midnight(parse(d).getTime()) - DAY + 2 * 36e5)); } return n ? n + (n === 1 ? ' day' : ' days') + ' in a row' : 'Tick them off each day'; }
+  function vitWeek() { var n = 0; for (var i = 0; i < 7; i++) { var d = ymd(new Date(midnight(Date.now()) - i * DAY + 2 * 36e5)); if (S.vit[d] && S.vit[d].length) n++; } return n ? 'Taken on ' + n + ' of the last 7 days' : 'Tick them off each day'; }
 
   /* ---------- birth plan: the choices the NHS suggests thinking about ---------- */
   var PLAN = [
@@ -1054,23 +1106,23 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     { k: 'pos', t: 'Positions', p: 'For labour and the birth.', o: [['up', 'Upright'], ['knees', 'Kneeling'], ['fours', 'On all fours'], ['side', 'On my side'], ['any', 'Whatever feels right']] },
     { k: 'after', t: 'Straight after the birth', p: 'What you would like for you and your baby.', o: [['skin', 'Skin to skin'], ['cord', 'Wait to cut the cord'], ['cut', 'Partner cuts the cord'], ['third', 'Placenta out naturally'], ['jab', 'An injection for the placenta']] },
     { k: 'feed', t: 'Feeding', p: 'Your midwife can help with either.', o: [['breast', 'Breastfeeding'], ['formula', 'Formula'], ['both', 'Some of each'], ['unsure', 'Not sure yet']], one: true },
-    { k: 'vitk', t: 'Vitamin K for your baby', p: 'Offered to every baby to help their blood clot.', o: [['jab', 'An injection'], ['drops', 'Drops by mouth'], ['ask', 'I’d like to talk about it']], one: true },
+    { k: 'vitk', t: 'Vitamin K for your baby', p: 'Offered for every baby. It helps prevent a rare bleeding disorder.', o: [['jab', 'An injection'], ['drops', 'Drops by mouth'], ['ask', 'I’d like to talk about it']], one: true },
     { k: 'else', t: 'Anything else', p: 'Like a fear of needles, an allergy, or what you would like if plans change.', area: 'Write it here' }
   ];
   function planVal(x) { var v = S.plan[x.k]; return x.o ? (Array.isArray(v) ? v : []) : (typeof v === 'string' ? v : ''); }
   function planCount() { return PLAN.filter(function (x) { var v = planVal(x); return x.o ? v.length : v.trim(); }).length; }
   function renderPlan() {
-    var n = planCount(); $('#plan-bar').style.width = (n / PLAN.length * 100) + '%'; $('#plan-n').textContent = n + ' of ' + PLAN.length + ' done';
+    var n = planCount(); $('#plan-bar').style.width = (n / PLAN.length * 100) + '%'; $('#plan-n').textContent = soFar(n, PLAN.length, ' done', ' parts to fill in');
     $('#plan-body').innerHTML = PLAN.map(function (x) {
       var v = planVal(x), body = x.o ? '<div class="pg-chips" data-pk="' + x.k + '">' + x.o.map(function (o) { var on = v.indexOf(o[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-o="' + o[0] + '" aria-pressed="' + on + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'
-        : x.area ? '<textarea class="ui-input" data-tk="' + x.k + '" maxlength="300" placeholder="' + esc(x.area) + '">' + esc(v) + '</textarea>' : '<input class="ui-input" data-tk="' + x.k + '" type="text" maxlength="60" autocomplete="off" placeholder="' + esc(x.text) + '" value="' + esc(v) + '">';
+        : x.area ? '<textarea class="ui-input" data-tk="' + x.k + '" maxlength="300" placeholder="' + esc(x.area) + '">' + esc(v) + '</textarea>' : '<input enterkeyhint="done" class="ui-input" data-tk="' + x.k + '" type="text" maxlength="60" autocomplete="off" placeholder="' + esc(x.text) + '" value="' + esc(v) + '">';
       return '<div class="pg-plan"><h3>' + esc(x.t) + '</h3><p>' + esc(x.p) + '</p>' + body + '</div>';
     }).join('');
     $$('#plan-body [data-pk]').forEach(function (g) {
       var x = PLAN.filter(function (y) { return y.k === g.getAttribute('data-pk'); })[0];
       $$('#plan-body [data-pk="' + x.k + '"] [data-o]').forEach(function (b) { b.onclick = function () { var v = planVal(x).slice(), o = b.getAttribute('data-o'), i = v.indexOf(o); if (x.one) v = i >= 0 ? [] : [o]; else if (i >= 0) v.splice(i, 1); else v.push(o); S.plan[x.k] = v; save(); renderPlan(); }; });
     });
-    $$('#plan-body [data-tk]').forEach(function (i) { i.addEventListener('change', function () { S.plan[i.getAttribute('data-tk')] = i.value.trim(); save(); var m = planCount(); $('#plan-bar').style.width = (m / PLAN.length * 100) + '%'; $('#plan-n').textContent = m + ' of ' + PLAN.length + ' done'; }); });
+    $$('#plan-body [data-tk]').forEach(function (i) { i.addEventListener('change', function () { S.plan[i.getAttribute('data-tk')] = i.value.trim(); save(); var m = planCount(); $('#plan-bar').style.width = (m / PLAN.length * 100) + '%'; $('#plan-n').textContent = soFar(m, PLAN.length, ' done', ' parts to fill in'); }); });
   }
   $('#plan-copy').onclick = function () {
     $$('#plan-body [data-tk]').forEach(function (i) { S.plan[i.getAttribute('data-tk')] = i.value.trim(); }); save();

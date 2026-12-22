@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- NAME: Meditation
 IDEA: Guided meditations and courses read aloud, breathing exercises, a timer with bells and calm sounds, and your minutes and streak.
-SHORT: Breathe, meditate, sleep better
+SHORT: Breathe, meditate, wind down
 PALETTE: #f6f7fb, #3d6fe0, #ffffff, #1b2033, #ffb347
 MODEL: Headspace, Calm, Insight Timer, Balance -->
 <html lang="en" data-seed="#3d6fe0" data-mood="light" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1">
@@ -82,7 +82,9 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-card .tick { color: var(--good); }
 
 /* figures and the week */
-.md-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 var(--side); }
+.md-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px; padding: 0 var(--side); }
+/* days in a row: the number, and this week as dots beside it (pick B, 21 December 2026) */
+.md-run { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .md-fig b { display: block; font: 800 28px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .md-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .md-week { margin: 0 var(--side); }
@@ -119,7 +121,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-pr { display: flex; gap: 8px; }
 #pl-fav[aria-pressed="true"] { background: #fff; color: #e0607e; }
 
-/* 17 December 2026: the leaders' depth (Headspace, Calm, Insight Timer, Balance) */
+/* 17 December 2026: the leaders' depth */
 .md-course { position: relative; margin: 18px var(--side) 0; border-radius: 24px; overflow: hidden; background: var(--surface); box-shadow: var(--lift); }
 .md-course .art { position: relative; display: block; height: 120px; }
 .md-course .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -224,7 +226,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
       <div class="md-sec"><div class="md-sh"><h2>Minutes each day</h2><span>Last 14 days</span></div><div class="md-week" id="p-bars"></div></div>
       <div class="md-sec"><div class="md-sh"><h2>Days you sat</h2></div><div class="md-week" id="p-cal"></div></div>
       <div class="md-sec"><div class="md-sh"><h2>How you felt after</h2></div><div class="md-week" id="p-mood"></div></div>
-      <div class="md-sec" id="p-helps-w"><div class="md-sh"><h2>What helps you most</h2></div><div id="p-helps"></div></div>
+      <div class="md-sec" id="p-helps-w"><div class="md-sh"><h2>What you feel best after</h2></div><div id="p-helps"></div></div>
       <div class="md-sec"><div class="md-sh"><h2>Milestones</h2><span id="p-bd-s"></span></div><div class="md-badges" id="p-bd"></div></div>
       <div class="md-sec"><div class="md-sh"><h2>Sessions</h2><span id="p-n"></span></div><div id="p-list"></div></div>
       
@@ -253,7 +255,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
         <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy your sessions</span><span class="ui-row-sub">As a spreadsheet</span></span></button>
         <button class="ui-row" type="button" id="s-wipe" data-confirm="Every session and your streak. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
       </div></div>
-      <p class="ui-footnote" style="padding:14px var(--side) 0">Meditation can help with stress and sleep, but it isn’t treatment. If you’re struggling, talk to your GP, or call Samaritans on 116 123, free, any time. Childline is 0800 1111.</p>
+      <p class="ui-footnote" style="padding:14px var(--side) 0">This is for some quiet time. It isn’t treatment or medical advice. Stop a breathing exercise if you feel dizzy. If you’re struggling, talk to your GP, or call Samaritans on 116 123, free, any time. If you’re under 19, Childline is free too, on 0800 1111.</p>
       <div style="height:40px"></div>
     </div></div>
   </section>
@@ -294,7 +296,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
       ['Now feel your whole body at once, breathing.', 8], ['Rest here for a while.', 10], ['Start to bring a little movement back. Wiggle your fingers and toes.', 2], ['When you’re ready, open your eyes.', .5]] },
     { id: 'stress', t: 'Let go of stress', mins: 5, kind: 'Meditation', when: 'day', c: ['#c8b6ff', '#7d6bd6'], scene: 'clouds', say: 'For when everything feels like too much.', lines: [
       ['Wherever you are, pause for a moment.', 1], ['Put one hand on your chest, or your belly, if that feels right.', 1], ['Breathe in slowly for four.', .8], ['And out for six, a little longer than the in-breath.', 1.2],
-      ['Again. In for four. Out for six.', 2], ['Longer out-breaths tell your body it’s safe to slow down.', 3], ['Notice what’s on your mind, without trying to fix it. Just name it: worrying, planning, remembering.', 4], ['Picture each thought as a cloud, drifting across the sky. You’re the sky, not the clouds.', 6],
+      ['Again. In for four. Out for six.', 2], ['Let each breath out be a little longer than the one in.', 3], ['Notice what’s on your mind, without trying to fix it. Just name it: worrying, planning, remembering.', 4], ['Picture each thought as a cloud, drifting across the sky. You’re the sky, not the clouds.', 6],
       ['Come back to the breath. In for four. Out for six.', 5], ['Notice your shoulders, your jaw, your hands. Let them loosen.', 4], ['You don’t have to solve everything right now. Just this breath.', 5], ['One more slow breath in. And out.', 1], ['When you’re ready, carry on, a little lighter.', .5]] },
     { id: 'sleep', t: 'Wind down for sleep', mins: 10, kind: 'Sleep', when: 'night', c: ['#7d6bd6', '#22305e'], scene: 'night', say: 'Let the day go, and drift off.', lines: [
       ['Get comfortable in bed, and let your eyes close.', 2], ['Take a long breath in, and sigh it out.', 2], ['Let the bed hold all of your weight. You don’t need to hold yourself up any more.', 4], ['Think back over your day, like a film playing quietly. You don’t need to judge it.', 6],
@@ -318,32 +320,32 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   var BREATHS = [
     { id: 'calm', t: 'Calm breathing', sub: 'In for 4, out for 6', ph: [['in', 4], ['out', 6]], c: ['#9fb4ff', '#3d6fe0'], scene: 'waves', mins: 2 },
     { id: 'box', t: 'Box breathing', sub: 'In, hold, out, hold, 4 each', ph: [['in', 4], ['hold', 4], ['out', 4], ['hold', 4]], c: ['#8fe0d2', '#2fa38f'], scene: 'hills', mins: 3 },
-    { id: '478', t: '4-7-8 for sleep', sub: 'In 4, hold 7, out 8', ph: [['in', 4], ['hold', 7], ['out', 8]], c: ['#7d6bd6', '#22305e'], scene: 'night', mins: 3 },
+    { id: '478', t: '4-7-8 at bedtime', sub: 'In 4, hold 7, out 8', ph: [['in', 4], ['hold', 7], ['out', 8]], c: ['#7d6bd6', '#22305e'], scene: 'night', mins: 3 },
     { id: 'even', t: 'Steady breathing', sub: 'In for 5, out for 5', ph: [['in', 5], ['out', 5]], c: ['#a8e0ff', '#2fb3c9'], scene: 'clouds', mins: 5 },
     { id: 'quick', t: 'One minute', sub: 'For a quick reset', ph: [['in', 4], ['out', 6]], c: ['#ffcf8a', '#ff8a5c'], scene: 'sunrise', mins: 1 }
   ];
   var SOUNDS = [['none', 'Silence'], ['rain', 'Rain'], ['sea', 'Waves'], ['brown', 'Deep hum']];
-  // courses, a day at a time (Headspace's Basics, Balance's plans): each day one of the sessions with its own opening line
+  // courses, a day at a time: each day one of the sessions with its own opening line
   var COURSES = [
     { id: 'basics10', t: 'Ten days of basics', sub: 'Learn to meditate in a few minutes a day', c: ['#9fb4ff', '#3d6fe0'], scene: 'hills', days: [
       ['basics', 'Day one. Today is just about noticing your breath. There is nothing to get right.'], ['arrive', 'Day two. Today, notice what it feels like to arrive, here, now.'],
       ['body', 'Day three. Today we move our attention slowly through the body.'], ['focus', 'Day four. Today, practise coming back each time your mind wanders.'],
-      ['stress', 'Day five. Today, try a longer breath out. It tells your body to slow down.'], ['grateful', 'Day six. Today, let good things land properly.'],
+      ['stress', 'Day five. Today, try a longer breath out, and see how it feels.'], ['grateful', 'Day six. Today, let good things land properly.'],
       ['kind', 'Day seven. Today, try being as kind to yourself as you would be to a friend.'], ['basics', 'Day eight. Back to the breath, with a week of practice behind you.'],
       ['body', 'Day nine. A slower body scan today. Take your time.'], ['arrive', 'Day ten. The last day. Notice how this feels compared with day one.']] },
     { id: 'calm7', t: 'A calmer week', sub: 'Seven days for when life is busy', c: ['#c8b6ff', '#7d6bd6'], scene: 'clouds', days: [
       ['stress', 'Day one. When things pile up, your breath is always here.'], ['kind', 'Day two. Stress gets louder when we judge ourselves for it.'],
       ['focus', 'Day three. One thing at a time.'], ['stress', 'Day four. Notice where stress sits in your body.'],
-      ['grateful', 'Day five. Stress narrows what we notice. Today we widen it.'], ['body', 'Day six. Let the body let go first, and the mind follows.'],
+      ['grateful', 'Day five. Today, notice more than the thing on your mind.'], ['body', 'Day six. Let the body let go first, and see what follows.'],
       ['arrive', 'Day seven. Notice what has changed this week.']] },
     { id: 'sleep7', t: 'Sleep better', sub: 'Seven nights to wind down well', c: ['#7d6bd6', '#22305e'], scene: 'night', days: [
-      ['sleep', 'Night one. Tonight is only about letting the day go.'], ['grateful', 'Night two. Ending on something good helps the mind settle.'],
-      ['body', 'Night three. A body scan in bed. It is fine to fall asleep.'], ['sleep', 'Night four. The same wind down as night one. Routines help sleep.'],
+      ['sleep', 'Night one. Tonight is only about letting the day go.'], ['grateful', 'Night two. Tonight, end the day on something good.'],
+      ['body', 'Night three. A body scan in bed. It is fine to fall asleep.'], ['sleep', 'Night four. The same wind down as night one, so it starts to feel familiar.'],
       ['kind', 'Night five. If you lie awake, be kind about it. It passes.'], ['body', 'Night six. Let your body grow heavy, part by part.'],
       ['sleep', 'Night seven. Your wind down is becoming a habit. Keep it.']] }
   ];
   var COF = {}; COURSES.forEach(function (c) { COF[c.id] = c; });
-  // what they'd like help with (Balance asks first): it picks the course to suggest and leads the day's sessions
+  // what they'd like help with: it picks the course to suggest and leads the day's sessions
   var AIMS = [['stress', 'Stress', 'calm7', ['stress', 'kind', 'body']], ['sleep', 'Sleep', 'sleep7', ['sleep', 'grateful', 'body']], ['focus', 'Focus', 'basics10', ['focus', 'arrive', 'basics']], ['kind', 'Being kinder to myself', 'calm7', ['kind', 'grateful', 'stress']], ['learn', 'Just learning', 'basics10', ['basics', 'arrive', 'body']]];
   var aimOf = function (id) { return AIMS.filter(function (a) { return a[0] === id; })[0] || null; };
   var gOf = function (id) { return GUIDED.filter(function (g) { return g.id === id; })[0]; };
@@ -384,8 +386,8 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 
   /* ---------- reading ---------- */
   function dayMins(k) { var a = parse(k).getTime(), b = a + DAY; return S.list.reduce(function (s, x) { return x.t >= a && x.t < b ? s + x.secs / 60 : s; }, 0); }
-  function streak() { var n = 0, d = new Date(); if (!dayMins(ymd(d))) d.setDate(d.getDate() - 1); while (dayMins(ymd(d)) > 0) { n++; d.setDate(d.getDate() - 1); } return n; }
-  function best() { var days = {}; S.list.forEach(function (x) { days[ymd(new Date(x.t))] = 1; }); var ks = Object.keys(days).sort(), b = 0, run = 0, prev = null; ks.forEach(function (k) { var t = parse(k).getTime(); run = prev != null && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; b = Math.max(b, run); prev = t; }); return b; }
+  // days in a row with a session; the kit gives one missed day a week a freeze (22 December 2026)
+  function inRow() { return UI.streak(S.list.filter(function (x) { return x.secs > 0; }).map(function (x) { return x.t; })); }
   function doneToday(ref) { var k = ymd(); return S.list.some(function (x) { return x.ref === ref && ymd(new Date(x.t)) === k; }); }
 
   /* ---------- today ---------- */
@@ -394,7 +396,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     var p = partOfDay(), today = ymd(), mins = dayMins(today);
     $('#hello').textContent = p === 'morning' ? 'Good morning' : p === 'day' ? 'Good afternoon' : 'Good evening';
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    $('#goal-s').textContent = S.goal ? Math.round(mins) + ' of ' + S.goal + ' min today' : (mins ? Math.round(mins) + ' min today' : '');
+    $('#goal-s').textContent = !mins ? (S.goal ? 'Goal ' + S.goal + ' min' : '') : Math.round(mins) + (S.goal ? ' of ' + S.goal : '') + ' min today'; // the goal until the first session, never 0 of 10 (pick A)
     // the day's three, chosen by the date so they change each day
     var dn = Math.floor(Date.now() / DAY), A = aimOf(S.aim), pick = function (w, k) { var l = GUIDED.filter(function (g) { return g.when === w || g.when === 'any'; }), mine = A ? l.filter(function (g) { return A[3].indexOf(g.id) >= 0; }) : []; if (mine.length) l = mine; return l[(dn + k) % l.length]; };
     renderCourse();
@@ -417,7 +419,9 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     }
     $('#week').parentElement.hidden = false;
     var wk = 0; for (var i = 0; i < 7; i++) wk += dayMins(ymd(new Date(Date.now() - i * DAY)));
-    $('#figs').innerHTML = '<div class="md-fig"><b>' + streak() + '</b><span>days in a row</span></div><div class="md-fig"><b>' + Math.round(wk) + '</b><span>min this week</span></div><div class="md-fig"><b>' + S.list.length + '</b><span>sessions</span></div>';
+    var r = inRow();
+    $('#figs').innerHTML = '<div class="md-run"><div class="md-fig"><b>' + (r.n || r.best) + '</b><span>' + (!r.n ? 'best run, in days' : r.n === 1 ? 'day in a row' : 'days in a row') + '</span></div><div id="run-dots"></div></div><div class="md-fig"><b>' + Math.round(wk) + '</b><span>min this week</span></div><div class="md-fig"><b>' + S.list.length + '</b><span>' + (S.list.length === 1 ? 'session' : 'sessions') + '</span></div>';
+    UI.dots($('#run-dots'), r);
     var items = []; var mon = new Date(); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
     for (var j = 0; j < 7; j++) { var d = new Date(mon); d.setDate(mon.getDate() + j); var k = ymd(d), m = d > new Date() ? 0 : dayMins(k); items.push({ label: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), v: m, parts: [{ v: 1, color: S.goal && m >= S.goal ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 45%, transparent)' }] }); }
     UI.bars($('#week'), { items: items, goal: S.goal || null, goalLabel: S.goal ? S.goal + ' min' : '', fmt: function (v) { return Math.round(v) + ' min'; }, height: 120 });
@@ -612,7 +616,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
       var x = { id: uid(), t: Date.now(), kind: P.kind, ref: P.ref, title: P.title, secs: P.secs, mood: mood || null }, cdone = '';
       // a course day counts once most of it has been sat through
       if (P.course && COF[P.course] && P.secs >= P.total * .6) { var cs = S.course[P.course] || (S.course[P.course] = { done: 0, start: Date.now() }), was = cs.done; cs.done = Math.max(cs.done, P.cday + 1); cs.last = Date.now(); x.course = P.course; if (cs.done > was) cdone = cs.done >= COF[P.course].days.length ? COF[P.course].t + ' finished. Well done.' : 'Day ' + cs.done + ' done. Day ' + (cs.done + 1) + ' tomorrow.'; }
-      S.list.push(x); save(); var st = streak(); close(); UI.toast(cdone || (st > 1 ? st + ' days in a row' : 'Saved'), { undo: function () { S.list = S.list.filter(function (y) { return y !== x; }); save(); renderAll(); } });
+      S.list.push(x); save(); var st = inRow().n; close(); UI.toast(cdone || (st > 1 ? st + ' days in a row' : 'Saved'), { undo: function () { S.list = S.list.filter(function (y) { return y !== x; }); save(); renderAll(); } });
     };
   }
   function face(v) {
@@ -625,10 +629,11 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   function renderProg() {
     var total = S.list.reduce(function (s, x) { return s + x.secs; }, 0) / 60;
     $('#p-sub').textContent = S.list.length ? 'Since ' + new Date(Math.min.apply(null, S.list.map(function (x) { return x.t; }))).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Your minutes add up here';
-    $('#p-figs').innerHTML = '<div class="md-fig"><b>' + Math.round(total) + '</b><span>minutes in all</span></div><div class="md-fig"><b>' + streak() + '</b><span>days in a row</span></div><div class="md-fig"><b>' + best() + '</b><span>best run</span></div>';
+    var r = inRow(); $('#p-figs').hidden = !S.list.length; // no row of zeros before the first session
+    $('#p-figs').innerHTML = '<div class="md-fig"><b>' + Math.round(total) + '</b><span>minutes in all</span></div><div class="md-fig"><b>' + r.n + '</b><span>' + (r.n === 1 ? 'day in a row' : 'days in a row') + '</span></div><div class="md-fig"><b>' + r.best + '</b><span>best run</span></div>';
     var items = []; for (var i = 13; i >= 0; i--) { var d = new Date(Date.now() - i * DAY), m = dayMins(ymd(d)); items.push({ label: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), v: m, parts: [{ v: 1, color: 'var(--accent)' }] }); }
     UI.bars($('#p-bars'), { items: items, goal: S.goal || null, goalLabel: S.goal ? S.goal + ' min' : '', fmt: function (v) { return Math.round(v) + ' min'; }, height: 120, every: 2 });
-    UI.calendar($('#p-cal'), { month: CM, mark: function (k) { return dayMins(k) > 0 ? 'on' : ''; } });
+    UI.calendar($('#p-cal'), { month: CM, mark: function (k) { return dayMins(k) > 0 ? 'on' : r.state(k) === 'freeze' ? 'frz' : ''; } });
     var rated = S.list.filter(function (x) { return x.mood; }), calmer = rated.filter(function (x) { return x.mood >= 4; }).length;
     $('#p-mood').innerHTML = rated.length ? '<div style="font:500 16px/22px var(--ui-font)"><b style="font:800 28px/1 var(--ui-display)">' + Math.round(calmer / rated.length * 100) + '%</b> of the time you felt calmer afterwards.</div>' : '<div style="font:500 15px/20px var(--ui-font);color:var(--ink2)">After each session, tap how you feel, and see what helps most.</div>';
     var list = S.list.slice().sort(function (a, b) { return b.t - a.t; }); $('#p-n').textContent = list.length ? list.length + ' in all' : '';
@@ -638,7 +643,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   }
 
 
-  // what leaves you calmest: the average "how do you feel" after each session done at least twice (Balance's insights)
+  // what leaves you calmest: the average "how do you feel" after each session done at least twice
   function renderHelps() {
     var by = {}; S.list.forEach(function (x) { if (!x.mood || !x.ref) return; (by[x.ref] = by[x.ref] || []).push(x.mood); });
     var rows = Object.keys(by).filter(function (k) { return by[k].length >= 2; }).map(function (k) { var g = gOf(k), b = BREATHS.filter(function (y) { return y.id === k; })[0], it = g || b; return it ? { it: it, n: by[k].length, avg: by[k].reduce(function (s, v) { return s + v; }, 0) / by[k].length } : null; }).filter(Boolean).sort(function (a, b) { return b.avg - a.avg; }).slice(0, 3);
@@ -651,7 +656,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     return '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="' + col + '" opacity=".16"/><circle cx="23" cy="23" r="16" fill="' + col + '"/><path d="M23 33c-6-2.5-9-6.5-9-11 4 0 7 2 9 5 2-3 5-5 9-5 0 4.5-3 8.5-9 11z" fill="#fff" opacity=".28"/><text x="23" y="' + (lbl.length > 2 ? 27 : 28) + '" text-anchor="middle" fill="#fff" style="font:800 ' + (lbl.length > 2 ? 11 : 13) + 'px var(--ui-font)">' + lbl + '</text></svg>';
   }
   function renderMiles() {
-    var n = S.list.length, b = best(), mins = S.list.reduce(function (s, x) { return s + x.secs; }, 0) / 60, got = 0;
+    var n = S.list.length, b = inRow().best, mins = S.list.reduce(function (s, x) { return s + x.secs; }, 0) / 60, got = 0;
     $('#p-bd').innerHTML = MILES.map(function (m) { var v = m[3] === 'n' ? n : m[3] === 's' ? b : mins, on = v >= m[2]; if (on) got++; return '<div class="md-bd' + (on ? '' : ' no') + '">' + mileArt(m, on) + '<b>' + esc(m[1]) + '</b><small>' + (on ? 'Done' : Math.floor(v) + ' of ' + m[2]) + '</small></div>'; }).join('');
     $('#p-bd-s').textContent = got + ' of ' + MILES.length;
   }

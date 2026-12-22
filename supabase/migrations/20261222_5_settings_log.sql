@@ -1,3 +1,7 @@
+-- NOT TO BE RUN (22 December 2026). 20261222_6_apple.sql does all of this, and does not write whole rows down: this one put the
+-- signing key into its log when it was run after that one (the review of the server). It stays because the server check proves that
+-- file 6 cleans up after it.
+--
 -- Every change to a switch or a limit on the server is written down by the database itself (22 December 2026, row 8.5 of
 -- tests/launch.md): what it was, what it became, when, and by which login. Apple's rule 2.5.19 asks us to be able to say what
 -- can be changed after a review and what was, and a list kept by hand misses the change made in a hurry.

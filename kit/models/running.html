@@ -46,7 +46,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 <style>
 /* Only what is this app's own; everything else is the kit. */
 :root { --run: #ffc83d; --walk: #7aa2ff; --warm: #2fd0c4; --fast: #ff5a4e; --night: #151a35; }
-/* A night-time running look (0.42, Julian: "too much white"): deep blue page, yellow for running, blue for walking. */
+/* A night-time running look (0.42): deep blue page, yellow for running, blue for walking. */
 .rn-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle { font-weight: 800; }
 .rn-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 14px) var(--side) 0; }
@@ -122,7 +122,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 
 /* the guided run: a dark screen of its own */
 #go { background: var(--night); color: #fff; }
-#go .ui-scroll { display: flex; flex-direction: column; }
+#go .ui-scroll { display: flex; flex-direction: column; padding-bottom: 0; } /* the buttons have a foot of their own */
 .rn-gtop { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
 .rn-gtop b { font: 700 17px/22px var(--ui-font); color: var(--run); display: inline-flex; align-items: center; gap: 8px; }
 .rn-live { width: 8px; height: 8px; border-radius: 50%; background: #34d27b; box-shadow: 0 0 0 0 rgba(52, 210, 123, .6); animation: rn-live 1.6s ease-out infinite; }
@@ -137,7 +137,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-route.small { height: 40px; width: 40px; border-radius: 12px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rn-live { animation: none; } }
 .rn-gtop button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
-.rn-dial { position: relative; width: min(330px, 84vw, 46vh); aspect-ratio: 1; margin: 14px auto 0; }
+.rn-dial { position: relative; width: min(330px, 84vw, 36vh); aspect-ratio: 1; margin: 12px auto 0; }
 .rn-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .rn-dial .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .rn-dial .ph { font: 800 22px/26px var(--ui-display); letter-spacing: -.01em; }
@@ -147,7 +147,20 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-dial .sweep { transition: stroke-dashoffset 250ms linear; }
 .rn-nextup { text-align: center; margin-top: 14px; font: 500 16px/21px var(--ui-font); color: rgba(255, 255, 255, .75); min-height: 21px; }
 .rn-nextup b { color: #fff; }
-.rn-ctl { display: flex; align-items: center; justify-content: center; gap: 28px; margin: auto 0 0; padding: 22px var(--side) calc(var(--safe-bottom) + 26px); }
+.rn-gps { text-align: center; margin: 8px var(--side) 0; font: 500 14px/19px var(--ui-font); color: rgba(255, 255, 255, .7); }
+.rn-gps:empty { display: none; }
+@media (max-height: 700px) { /* the smallest iPhone: End, Pause and Skip were cut by the bottom of the screen (22 December 2026) */
+  .rn-dial { margin-top: 6px; }
+  .rn-dial .big { font-size: 46px; }
+  .rn-dial .ph { font-size: 19px; line-height: 23px; }
+  .rn-dial .left { margin-top: 4px; }
+  .rn-figs3 { margin-top: 12px; }
+  .rn-figs3 div { padding: 8px 6px; }
+  .rn-nextup { margin-top: 8px; }
+  .rn-tip { margin-top: 6px; }
+  #go .rn-ctl { padding: 12px var(--side) calc(var(--safe-bottom) + 12px); }
+}
+.rn-ctl { display: flex; align-items: center; justify-content: center; gap: 28px; margin: auto 0 0; padding: 14px var(--side) calc(var(--safe-bottom) + 20px); }
 .rn-ctl button { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
 .rn-ctl button.main { width: 84px; height: 84px; background: var(--run); color: #1a1400; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .5); }
 .rn-ctl button svg.ui-i { width: 26px; height: 26px; }
@@ -206,7 +219,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-seg span { flex: 1; }
 .rn-seg b { font-variant-numeric: tabular-nums; }
 
-/* after the plan: the NHS's three kinds of run */
+/* after the plan: three kinds of run to keep going with */
 .rn-keep { display: grid; gap: 10px; margin: 0 var(--side); }
 .rn-kr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); text-align: left; color: var(--ink); }
 .rn-kr .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #1a1400; background: var(--c); }
@@ -357,6 +370,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
       <div class="rn-gtop"><button type="button" id="g-min" aria-label="Back"></button><b><i class="rn-live" id="g-live"></i><span id="g-title"></span></b><button type="button" id="g-voice" aria-label="Voice coach"></button></div>
       <div class="rn-dial" id="dial"></div>
       <div class="rn-figs3" id="g-live-figs"></div>
+      <p class="rn-gps" id="g-gps" role="status"></p>
       <div class="rn-nextup" id="nextup"></div>
       <p class="rn-tip" id="g-tip"></p>
       <div class="rn-ctl">
@@ -406,12 +420,12 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     <div class="rn-donebig" id="sv-big"></div>
     <p class="rn-donecap" id="sv-cap"></p>
     <div id="sv-when-w"><span class="rn-lab">When</span><input class="ui-input" id="sv-when" type="datetime-local"></div>
-    <div class="rn-two" id="sv-time-w"><div><span class="rn-lab">Minutes</span><input class="ui-input" id="sv-min" type="number" inputmode="numeric" min="0" max="600" placeholder="30"></div><div><span class="rn-lab">Seconds</span><input class="ui-input" id="sv-sec" type="number" inputmode="numeric" min="0" max="59" placeholder="0"></div></div>
-    <div class="rn-labrow"><span class="rn-lab" id="sv-dist-l">How far? (if you know)</span><span class="rn-pace" id="sv-pace"></span></div><input class="ui-input" id="sv-dist" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Optional">
+    <div class="rn-two" id="sv-time-w"><div><span class="rn-lab">Minutes</span><input enterkeyhint="done" class="ui-input" id="sv-min" type="number" inputmode="numeric" min="0" max="600" placeholder="30"></div><div><span class="rn-lab">Seconds</span><input enterkeyhint="done" class="ui-input" id="sv-sec" type="number" inputmode="numeric" min="0" max="59" placeholder="0"></div></div>
+    <div class="rn-labrow"><span class="rn-lab" id="sv-dist-l">How far? (if you know)</span><span class="rn-pace" id="sv-pace"></span></div><input enterkeyhint="done" class="ui-input" id="sv-dist" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Optional">
     <span class="rn-lab">How did it feel?</span>
     <div class="rn-feel" id="sv-feel"></div>
     <div id="sv-shoe-w" hidden><span class="rn-lab">Shoes</span><div class="rn-shoechips" id="sv-shoe"></div></div>
-    <span class="rn-lab">A note</span><input class="ui-input" id="sv-note" type="text" maxlength="80" placeholder="Optional">
+    <span class="rn-lab">A note</span><input enterkeyhint="done" class="ui-input" id="sv-note" type="text" maxlength="80" placeholder="Optional">
     <div id="sv-del-w" hidden><button class="ui-btn gray block" type="button" id="sv-del" style="margin-top:18px;color:var(--bad)">Delete this run</button></div>
     <div style="height:20px"></div>
   </div></div>
@@ -498,7 +512,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   }
   function c25k() { return C25K.map(function (w) { return Array.isArray(w[0][0]) && typeof w[1] === 'string' && !Array.isArray(w[1]) ? [w, w, w] : w; }); }
   var PLANS = {
-    c25k: { name: 'Couch to 5K', short: '9 weeks · from nothing to 30 minutes', badge: '5K', col: '#f5b301', weeks: c25k, flags: { 1: 'FLYING START', 5: 'HALFWAY', 9: 'YOU DID IT' }, goal: 'Run 30 minutes without stopping' },
+    c25k: { name: 'First 5K', short: '9 weeks · from nothing to 30 minutes', badge: '5K', col: '#f5b301', weeks: c25k, flags: { 1: 'FLYING START', 5: 'HALFWAY', 9: 'YOU DID IT' }, goal: 'Run 30 minutes without stopping' },
     k5: { name: 'Faster 5K', short: '6 weeks · for when you can run 30 minutes', badge: '5K', col: '#26b4cf', weeks: plan5k, flags: { 3: 'HALFWAY', 6: 'NEW BEST' }, goal: 'Your fastest 5K' },
     k10: { name: 'Get to 10K', short: '8 weeks · run 30 minutes now, 10K by the end', badge: '10K', col: '#2a54e0', weeks: plan10k, flags: { 4: 'HALFWAY', 8: '10K DONE' }, goal: 'Run 10 kilometres' },
     half: { name: 'Half marathon', short: '12 weeks · for when 10K feels fine', badge: '21K', col: '#ef4b3c', weeks: planHalf, flags: { 4: 'FIRST MONTH', 8: 'TWO THIRDS', 12: 'HALF DONE' }, goal: 'Run 21.1 kilometres' }
@@ -513,7 +527,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
       '<path d="M0 186 C80 160 140 172 210 150 C260 136 310 150 360 136 V200 H0Z" fill="#26346d"/>' +
       '<path d="M250 200 C262 176 286 160 300 150" stroke="#f5b301" stroke-width="10" fill="none" stroke-linecap="round" opacity=".55"/>' +
       '<path d="M250 200 C262 176 286 160 300 150" stroke="#12162a" stroke-width="1.6" stroke-dasharray="5 6" fill="none" opacity=".7"/>' +
-      [[40, 30], [90, 18], [150, 40], [210, 22], [330, 34], [20, 70], [120, 76], [250, 60]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.2" fill="#fff" opacity=".5"/>'; }).join('') + '</svg>';
+      /* kept to the right, clear of the words */ [[188, 10], [226, 17], [258, 8], [276, 32], [284, 60], [270, 82], [318, 22], [340, 52]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.2" fill="#fff" opacity=".5"/>'; }).join('') + '</svg>';
   }
   function badge(p, on) { // a race medal: ribbon and a disc with the distance
     var c = p.col;
@@ -613,7 +627,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     }
     $('#keep-sec').hidden = !!n; if (!n) keepRuns('#keep');
     var doneWeeks = 0; for (var w = 0; w < ws.length; w++) if (doneIn(w) === 3) doneWeeks++;
-    $('#path-s').textContent = doneWeeks + ' of ' + ws.length + ' weeks';
+    $('#path-s').textContent = (doneWeeks ? doneWeeks + ' of ' : '') + ws.length + ' weeks';
     var cur = n ? n.w : ws.length;
     var h = '';
     for (var k = 0; k < ws.length; k++) {
@@ -625,7 +639,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   }
   function renderWeek(w) {
     var ws = weeksOf(S.plan.id), n = nextRun();
-    $('#wk-s').textContent = doneIn(w) + ' of 3 done';
+    $('#wk-s').textContent = doneIn(w) ? doneIn(w) + ' of 3 done' : '3 runs';
     $('#week').innerHTML = [0, 1, 2].map(function (r) {
       var id = S.plan.done[w + '-' + r], run = id && S.runs.filter(function (x) { return x.id === id; })[0], now = n && n.w === w && n.r === r;
       return '<button class="rn-day' + (id ? ' done' : '') + (now ? ' now' : '') + '" type="button" data-w="' + w + '" data-r="' + r + '"><b>Run ' + (r + 1) + '</b><small>' + (run ? dayName(run.t) : mins(total(ws[w][r][0]))) + '</small><span class="ck">' + (id ? icon('check') : now ? icon('play') : '') + '</span></button>';
@@ -688,12 +702,19 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function startGuided(n) {
     var segs = n ? n.segs : null;
     UI.awake(true); // the coach talks to the end, whatever the phone's sleep setting
-    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '' };
+    G = { n: n, segs: segs, start: Date.now(), paused: 0, pauseAt: 0, seg: -1, free: !segs, km: 0, pts: [], last: null, gps: '', play: '', hold: true };
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { /* fine */ }
     $('#g-title').textContent = n ? (n.title || 'Week ' + (n.w + 1) + ' · Run ' + (n.r + 1)) : 'Free run';
     $('#g-tip').textContent = n ? 'Start your music now if you like. Keep this screen open to hear the coach.' : 'Run as long as you like, then tap End.';
-    trackStart();
-    UI.push('go'); tick(); clearInterval(tickT); tickT = setInterval(tick, 250);
+    // The clock begins once the question about where they are has been answered, whatever the answer (22 December 2026), or when they tap Start.
+    G.pauseAt = G.start;
+    UI.push('go'); clearInterval(tickT); tickT = setInterval(tick, 250);
+    trackStart(); if (G.gps !== 'wait') letGo();
+    tick();
+  }
+  function letGo() {
+    if (!G || !G.hold) return;
+    var n = G.n, segs = G.segs; G.hold = false; G.start = Date.now(); G.pauseAt = 0; tick();
     if (n) { speak((n.title ? n.title + '. ' : 'Week ' + (n.w + 1) + ', run ' + (n.r + 1) + '. ') + KIND[segs[0][0]].say); } else speak('Run started');
   }
 
@@ -707,6 +728,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   }
   function onLoc(v) {
     if (!G) return;
+    if (G.hold) setTimeout(letGo, 0);
     if (!v || v.error) { G.gps = v && v.error === 'denied' ? 'denied' : 'lost'; return; }
     if (v.acc > 40) { if (G.gps !== 'ok') G.gps = 'wait'; return; }
     G.gps = 'ok';
@@ -756,15 +778,16 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function figs(t) {
     var km = G.km, gps = G.gps;
     var d = gps === 'ok' || km > 0 ? dist(km) : gps === 'wait' ? 'Finding' : '–', p = km > .05 ? pace(t, km).replace(/ \/(km|mi)$/, '') : '–';
-    var gl = { ok: 'GPS on', wait: 'Finding GPS', off: 'No GPS', denied: 'GPS not allowed', lost: 'GPS lost' }[gps] || 'GPS';
-    return '<div><b>' + d + '</b><small>' + (S.unit === 'mi' ? 'miles' : 'distance') + '</small></div><div><b>' + p + '</b><small>pace /' + (S.unit === 'mi' ? 'mi' : 'km') + '</small></div><div><b>' + clock(t) + '</b><small>' + gl + '</small></div>';
+        return '<div><b>' + d + '</b><small>' + (S.unit === 'mi' ? 'miles' : 'distance') + '</small></div><div><b>' + p + '</b><small>pace /' + (S.unit === 'mi' ? 'mi' : 'km') + '</small></div><div><b>' + clock(t) + '</b><small>time</small></div>';
   }
+  // On a line of its own: under the time it read as the name of the time (22 December 2026).
+  function gpsSay() { return G.hold ? 'It starts when GPS is ready, or tap Start.' : { wait: 'Finding GPS', off: S.gps && canGps ? 'No GPS' : '', denied: 'GPS not allowed, so no distance', lost: 'GPS lost' }[G.gps] || ''; }
   var lastSay = -1;
   function tick() {
     if (!G) { clearInterval(tickT); return; }
     var t = elapsed(), mid = '';
     if (G.free) {
-      mid = '<div class="ph">' + (G.pauseAt ? 'Paused' : 'Running') + '</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.km > .05 ? dist(G.km) : Math.floor(t / 60) + (Math.floor(t / 60) === 1 ? ' minute' : ' minutes')) + '</div>';
+      mid = '<div class="ph">' + (G.hold ? 'Ready' : G.pauseAt ? 'Paused' : 'Running') + '</div><div class="big">' + clock(t) + '</div><div class="left">' + (G.km > .05 ? dist(G.km) : Math.floor(t / 60) + (Math.floor(t / 60) === 1 ? ' minute' : ' minutes')) + '</div>';
       $('#nextup').innerHTML = '';
     } else {
       var w = where(t);
@@ -775,20 +798,21 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
       }
       var k = KIND[G.segs[w.i][0]], nx = G.segs[w.i + 1];
       if (Math.ceil(w.left) === 10 && lastSay !== w.i && nx) { lastSay = w.i; speak('Ten seconds, then ' + KIND[nx[0]].name.toLowerCase()); }
-      mid = '<div class="ph" style="color:' + KIND_HEX[G.segs[w.i][0]] + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
+      mid = '<div class="ph" style="color:' + KIND_HEX[G.segs[w.i][0]] + '">' + k.name + '</div><div class="big">' + clock(w.left) + '</div><div class="left">' + (G.pauseAt && !G.hold ? 'Paused · ' : '') + clock(total(G.segs) - t) + ' to go</div>';
       $('#nextup').innerHTML = nx ? 'Next: <b>' + KIND[nx[0]].name + '</b> for ' + len(nx[1]) : '<b>Last part. Nearly there.</b>';
     }
     $('#dial').innerHTML = dial(t) + '<div class="mid">' + mid + '</div>';
     $('#g-live-figs').innerHTML = figs(t);
+    var gs = gpsSay(); if ($('#g-gps').textContent !== gs) $('#g-gps').textContent = gs;
     $('#g-live').className = 'rn-live' + (G.pauseAt ? ' off' : '');
     // the buttons are only touched when what they show changes, so a tap never lands on a button being rebuilt
-    var pl = G.pauseAt ? 'p' : 'r';
-    if (G.play !== pl) { G.play = pl; $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', G.pauseAt ? 'Carry on' : 'Pause'); $('#g-play-l').textContent = G.pauseAt ? 'Carry on' : 'Pause'; }
+    var pl = G.hold ? 'h' : G.pauseAt ? 'p' : 'r', on = G.hold ? 'Start' : G.pauseAt ? 'Carry on' : 'Pause';
+    if (G.play !== pl) { G.play = pl; $('#g-play').innerHTML = icon(G.pauseAt ? 'play' : 'pause'); $('#g-play').setAttribute('aria-label', on); $('#g-play-l').textContent = on; }
     var vo = S.voice ? '1' : '.45';
     if ($('#g-voice').style.opacity !== vo) { $('#g-voice').innerHTML = icon('speaker'); $('#g-voice').style.opacity = vo; }
   }
-  $('#g-play').onclick = function () { if (!G) return; if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
-  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
+  $('#g-play').onclick = function () { if (!G) return; if (G.hold) { letGo(); return; } if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
+  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } if (G.hold) letGo(); var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
   $('#g-voice').onclick = function () { S.voice = !S.voice; save(); tick(); UI.toast(S.voice ? 'Voice coach on' : 'Voice coach off'); };
   $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 3) { stopGuided(); UI.pop(); UI.toast('Run stopped before it began'); return; } finishGuided(false); };
   $('#g-min').onclick = $('#g-end').onclick;
@@ -879,9 +903,11 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function renderProg() {
     var R = S.runs, now = Date.now(), m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
     var month = R.filter(function (r) { return r.t >= m0.getTime(); }), sec = R.reduce(function (a, r) { return a + r.s; }, 0), km = R.reduce(function (a, r) { return a + (r.km || 0); }, 0);
-    var weeks = 0, w0 = monday(now); for (var i = 1; i < 60; i++) { var a = w0 - i * 7 * DAY; if (R.some(function (r) { return r.t >= a && r.t < a + 7 * DAY; })) weeks++; else break; } if (R.some(function (r) { return r.t >= w0; })) weeks++;
+    // every week with a run in it, all told (22 December 2026): a rest or a cold never takes the number back to nothing
+    var w0 = monday(now), wkSet = {}; R.forEach(function (r) { wkSet[monday(r.t)] = 1; }); var weeks = Object.keys(wkSet).length;
     $('#g-sub').textContent = R.length ? 'Since ' + new Date(Math.min.apply(null, R.map(function (r) { return r.t; }))).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Your runs, added up';
-    $('#g-figs').innerHTML = [[R.length, 'runs in all'], [mins(sec), 'running time'], [month.length, 'runs this month'], [weeks, weeks === 1 ? 'week in a row' : 'weeks in a row']].map(function (f) { return '<div class="rn-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
+    $('#g-figs').hidden = !R.length; // no row of zeros before the first run
+    $('#g-figs').innerHTML = [[R.length, 'runs in all'], [mins(sec), 'running time'], [month.length, 'runs this month'], [weeks, weeks === 1 ? 'week with a run' : 'weeks with a run']].map(function (f) { return '<div class="rn-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
     var byD = PV === 'dist' && R.some(function (r) { return r.km; }), items = []; for (var k = 9; k >= 0; k--) { var s = w0 - k * 7 * DAY, wr = R.filter(function (r) { return r.t >= s && r.t < s + 7 * DAY; }), v = byD ? wr.reduce(function (a, r) { return a + (r.km || 0); }, 0) / (S.unit === 'mi' ? KM : 1) : wr.reduce(function (a, r) { return a + r.s; }, 0) / 60; items.push({ label: new Date(s).getDate() + '', v: v }); }
     $$('#g-pv [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === (byD ? 'dist' : 'time'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('#g-wk-s').textContent = (byD ? (S.unit === 'mi' ? 'miles' : 'km') : 'minutes') + ', last 10 weeks';
@@ -891,17 +917,17 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     $('#g-best-s').textContent = withKm.length ? (withKm.length === R.length ? 'From every run' : 'From ' + withKm.length + ' of ' + R.length + ' runs') : 'Add how far, or use GPS';
     $('#g-best').innerHTML = [[km ? dist(km) : '–', 'in all'], [kmY ? dist(kmY) : '–', 'this year'], [kmM ? dist(kmM) : '–', 'this month'], [withKm.length ? dist(km / withKm.length) : '–', 'on an average run']].map(function (f) { return '<div class="rn-fig"><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('');
     var done = S.plan ? Object.keys(S.plan.done).length : 0, p = S.plan && PLANS[S.plan.id], wks = p ? weeksOf(S.plan.id).length : 0, fullWeeks = 0; if (S.plan) for (var q = 0; q < wks; q++) if (doneIn(q) === 3) fullWeeks++;
-    var MED = [['#26b4cf', 'First run', R.length >= 1], ['#f5b301', 'First week', fullWeeks >= 1], ['#2a54e0', '10 runs', R.length >= 10], ['#ef4b3c', 'Halfway', p && fullWeeks >= Math.ceil(wks / 2)], ['#7a5af8', '30 minutes', R.some(function (r) { return r.s >= 1800; })], ['#1fa971', '4 weeks in a row', weeks >= 4], ['#f08a24', '5K', R.some(function (r) { return r.km >= 5; })], ['#c0392b', 'Plan done', p && !nextRun()]];
+    var MED = [['#26b4cf', 'First run', R.length >= 1], ['#f5b301', 'First week', fullWeeks >= 1], ['#2a54e0', '10 runs', R.length >= 10], ['#ef4b3c', 'Halfway', p && fullWeeks >= Math.ceil(wks / 2)], ['#7a5af8', '30 minutes', R.some(function (r) { return r.s >= 1800; })], ['#1fa971', '4 weeks of runs', weeks >= 4], ['#f08a24', '5K', R.some(function (r) { return r.km >= 5; })], ['#c0392b', 'Plan done', p && !nextRun()]];
     $('#g-med-s').textContent = MED.filter(function (m) { return m[2]; }).length + ' of ' + MED.length;
     $('#g-meds').innerHTML = MED.map(function (m) { return '<div class="rn-med' + (m[2] ? '' : ' off') + '">' + medal(m[0], m[1], m[2]) + m[1] + '</div>'; }).join('');
   }
 
 
-  /* ---------- after the plan: the NHS's three kinds of run (Beyond Couch to 5K) ---------- */
+  /* ---------- after the plan: three kinds of run to keep going with ---------- */
   function keepList() {
     var st = Math.min(60, 40 + 5 * S.runs.filter(function (r) { return r.kind === 'stamina'; }).length);
     return [
-      { beyond: 'steady', title: 'Stepping stone', what: 'An easy 30 minutes, to keep your 5K', c: '#ffc83d', ic: 'walk', segs: W([['easy', 1800]]) },
+      { beyond: 'steady', title: 'Steady run', what: 'An easy 30 minutes, to keep your 5K', c: '#ffc83d', ic: 'walk', segs: W([['easy', 1800]]) },
       { beyond: 'speed', title: 'Speed', what: 'Six fast minutes, with easy running between', c: '#ff8a7a', ic: 'bolt', segs: W(rep(6, [['fast', 60], ['easy', 90]]).concat([['easy', 300]])) },
       { beyond: 'stamina', title: 'Stamina', what: st < 60 ? 'Easy and long, 5 minutes more each time' : 'Easy and long, a full hour', c: '#7aa2ff', ic: 'clock', segs: W([['easy', st * 60]]) }
     ];
@@ -930,7 +956,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     $('#g-recs').innerHTML = h; $('#g-rec-s').textContent = n + ' of ' + RECS.length + ' set';
   }
 
-  /* ---------- the month's goal (Runkeeper's challenges, Nike's monthly goals) ---------- */
+  /* ---------- the month's goal ---------- */
   function monthStart() { var d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); }
   function goalNow() { if (!S.goal) return null; var m = S.runs.filter(function (r) { return r.t >= monthStart(); }), v = S.goal.kind === 'km' ? m.reduce(function (a, r) { return a + (r.km || 0); }, 0) : m.length; return { v: v, of: S.goal.v, done: v >= S.goal.v - 1e-9 }; }
   function renderGoal() {
@@ -951,7 +977,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
       var shown = GL.kind === 'km' && GL.v ? +(S.unit === 'mi' ? GL.v / KM : GL.v).toFixed(1) : GL.v || '', picks = GL.kind === 'km' ? (S.unit === 'mi' ? [10, 20, 30, 50] : [20, 30, 50, 100]) : [4, 8, 12, 16];
       $('#gl-body').innerHTML = '<div class="ui-seg" id="gl-k"><button type="button" data-v="runs"' + (GL.kind === 'runs' ? ' class="on"' : '') + '>Runs</button><button type="button" data-v="km"' + (GL.kind === 'km' ? ' class="on"' : '') + '>' + (S.unit === 'mi' ? 'Miles' : 'Kilometres') + '</button></div>' +
         '<span class="rn-lab">How many each month?</span><div class="rn-shoechips" id="gl-p">' + picks.map(function (v) { var val = GL.kind === 'km' ? (S.unit === 'mi' ? v * KM : v) : v, on = Math.abs(val - GL.v) < 0.01; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-v="' + v + '" aria-pressed="' + on + '">' + v + '</button>'; }).join('') + '</div>' +
-        '<input class="ui-input" id="gl-n" inputmode="decimal" placeholder="Or your own number" value="' + shown + '" style="margin-top:10px">' + (S.goal ? '<button class="ui-btn gray block" type="button" id="gl-del" style="margin-top:16px;color:var(--bad)">No goal</button>' : '') + '<div style="height:16px"></div>';
+        '<input enterkeyhint="done" class="ui-input" id="gl-n" inputmode="decimal" placeholder="Or your own number" value="' + shown + '" style="margin-top:10px">' + (S.goal ? '<button class="ui-btn gray block" type="button" id="gl-del" style="margin-top:16px;color:var(--bad)">No goal</button>' : '') + '<div style="height:16px"></div>';
       $$('#gl-k [data-v]').forEach(function (b) { b.onclick = function () { GL.kind = b.getAttribute('data-v'); GL.v = 0; paint(); }; });
       $$('#gl-p [data-v]').forEach(function (b) { b.onclick = function () { var v = +b.getAttribute('data-v'); GL.v = GL.kind === 'km' ? (S.unit === 'mi' ? v * KM : v) : v; paint(); }; });
       var dl = $('#gl-del'); if (dl) dl.onclick = function () { var was = S.goal; S.goal = null; save(); UI.close('sh-goal'); renderGoal(); UI.toast('Goal removed', { undo: function () { S.goal = was; save(); renderGoal(); } }); };
@@ -966,7 +992,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   };
   $('#g-goal-edit').onclick = openGoalSheet;
 
-  /* ---------- shoes: how far each pair has gone (Nike Run Club's way) ---------- */
+  /* ---------- shoes: how far each pair has gone ---------- */
   var SHOE_C = ['#2a8fd6', '#ef4b3c', '#1fa971', '#f5a623', '#7a5af8', '#3d4458'];
   var shoeOf = function (id) { return S.shoes.filter(function (x) { return x.id === id; })[0] || null; };
   function shoeKm(x) { return x ? (x.start || 0) + S.runs.filter(function (r) { return r.shoe === x.id; }).reduce(function (a, r) { return a + (r.km || 0); }, 0) : 0; }
@@ -983,9 +1009,9 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     SH = x ? { x: x, name: x.name, c: x.c, start: x.start || 0 } : { x: null, name: '', c: SHOE_C[S.shoes.length % SHOE_C.length], start: 0 };
     var paint = function () {
       $('#sh-t').textContent = SH.x ? SH.x.name : 'A new pair';
-      $('#sh-body').innerHTML = '<span class="rn-lab" style="margin-top:4px">Name</span><input class="ui-input" id="sh-name" type="text" maxlength="30" autocomplete="off" placeholder="Like Blue trainers" value="' + esc(SH.name) + '">' +
+      $('#sh-body').innerHTML = '<span class="rn-lab" style="margin-top:4px">Name</span><input enterkeyhint="done" class="ui-input" id="sh-name" type="text" maxlength="30" autocomplete="off" placeholder="Like Blue trainers" value="' + esc(SH.name) + '">' +
         '<span class="rn-lab">Colour</span><div class="rn-cols" id="sh-cols">' + SHOE_C.map(function (c) { return '<button type="button" style="--c:' + c + '" data-c="' + c + '" aria-pressed="' + (SH.c === c) + '" aria-label="Colour"></button>'; }).join('') + '</div>' +
-        '<span class="rn-lab">Already run in them, in ' + (S.unit === 'mi' ? 'miles' : 'km') + '</span><input class="ui-input" id="sh-start" inputmode="decimal" placeholder="0" value="' + (SH.start ? +(S.unit === 'mi' ? SH.start / KM : SH.start).toFixed(1) : '') + '">' +
+        '<span class="rn-lab">Already run in them, in ' + (S.unit === 'mi' ? 'miles' : 'km') + '</span><input enterkeyhint="done" class="ui-input" id="sh-start" inputmode="decimal" placeholder="0" value="' + (SH.start ? +(S.unit === 'mi' ? SH.start / KM : SH.start).toFixed(1) : '') + '">' +
         (SH.x ? (S.shoe === SH.x.id ? '<p style="margin:18px 0 0;font:500 15px/20px var(--ui-font);color:var(--ink2)">Your usual pair: new runs use them.</p>' : SH.x.off ? '' : '<button class="ui-btn gray block" type="button" id="sh-usual" style="margin-top:16px">Make these my usual pair</button>') + '<button class="ui-btn gray block" type="button" id="sh-off" style="margin-top:10px">' + (SH.x.off ? 'Bring them back' : 'Retire them') + '</button><button class="ui-btn gray block" type="button" id="sh-del" style="margin-top:10px;color:var(--bad)">Delete</button>' : '') + '<div style="height:16px"></div>';
       var keep = function () { SH.name = $('#sh-name').value; var st = parseFloat(String($('#sh-start').value).replace(',', '.')); SH.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0; };
       $$('#sh-cols [data-c]').forEach(function (b) { b.onclick = function () { keep(); SH.c = b.getAttribute('data-c'); paint(); }; });

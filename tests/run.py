@@ -78,7 +78,9 @@ FIT_JS = """
   // Buttons whose own text does not fit inside them.
   for (const el of scope.querySelectorAll('.k-slab, .k-chip, .k-tab')) {
     if (!vis(el)) continue;
-    if (el.scrollWidth > el.clientWidth + 2) out.push('text too wide in button: "' + (el.textContent || '').trim().slice(0, 30) + '"');
+    // An icon's button reaches further than it looks (44 points, a ::before in styles.css, 22 December 2026): there its own contents are measured.
+    const wide = el.classList.contains('k-icon') ? [...el.children].some((c) => c.getBoundingClientRect().width > el.getBoundingClientRect().width + 2) : el.scrollWidth > el.clientWidth + 2;
+    if (wide) out.push('text too wide in button: "' + (el.textContent || '').trim().slice(0, 30) + '"');
   }
   return out;
 }
@@ -1328,6 +1330,9 @@ def fake_make(route, seen, held):
     if kind == 'check':
         why = next((w for w in ('harm', 'care', 'adult') if f'check says {w}' in wish), '')
         return route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'safe': False, 'why': why} if why else {'ok': True, 'safe': True, 'passed': True}))
+    # Asking after a step that broke off, and saying that one is no longer wanted (src/lib/hold.ts): this stand-in kept nothing.
+    if kind in ('pick-up', 'drop'):
+        return route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'ok': True, 'state': 'failed', 'why': 'none'} if kind == 'pick-up' else {'ok': True}))
     # The long steps go to a copy of the function (make-a to make-d), the short ones to the plain one.
     assert url.endswith('/make') == (kind in ('ask', 'design')), f'{kind} was sent to {url}'
     # The first copy asked for the first app's code has too little time left: the phone must ask the next one.
@@ -2131,7 +2136,7 @@ def ai_builder(browser, tag, width, height, dark):
     # Ideas sit in the Change sheet, each with a bulb, and nothing nags on the bar (0.44).
     assert page.locator('.hb-more.has-ideas').count() == 0, 'no dot on the menu for ideas'
     page.locator('.hb-change').click(); page.wait_for_timeout(400)
-    assert page.locator('.ap-idealist .hb-idea', has_text='Add a weekly chart').count() == 1 and page.locator('.ap-idealist .hb-idea').count() == 3, 'the Change sheet should offer the three ideas: ' + str(page.locator('.ap-idealist .hb-idea').all_inner_texts())
+    assert page.locator('.ap-idealist .hb-idea', has_text='Add a weekly chart').count() == 1 and page.locator('.ap-idealist .hb-idea').count() == 2, 'the Change sheet should offer two of the three ideas, beside the way back to the app before: ' + str(page.locator('.ap-idealist .hb-idea').all_inner_texts())
     r.check('ideas for a written app', shot=True)
     page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').click()
     page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)

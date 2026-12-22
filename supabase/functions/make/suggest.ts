@@ -13,7 +13,7 @@ focus: a focus timer: a plant grows while the phone is left alone
 planner: a day planner: the day as a timeline with times and free time
 todo: a to-do list: dates read as you type, today, upcoming, repeating tasks
 revision: a revision planner: exam dates, a timetable made for you, sessions with a timer
-sleep: a sleep log: a score, sleep debt, what your nights say, sounds, wind down
+sleep: a sleep log: each night next to their own goal, what their nights say, sounds, wind down
 running: a running coach: plans from a first run to a half marathon, guided runs
 weight: a weight log: a trend line through the ups and downs, a goal
 quit: quitting or cutting down on anything: time since, money won back, help through an urge
@@ -23,7 +23,7 @@ subs: subscriptions: what leaves the account and when, free trials, how to cance
 shopping: a shopping list by aisle, a running total, a list for each shop
 chores: children's jobs, stars and rewards, pocket money
 baby: a new baby's feeds, sleep, nappies, growth
-pregnancy: weeks and days, baby's size, appointments, kick counter
+pregnancy: weeks and days, baby's size, appointments, movements noted, contraction timer
 countdown: days until anything, birthdays that come round again
 journal: mood in a tap, a note and photos each day, look back
 books: reading log, want to read, a goal for the year

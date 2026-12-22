@@ -1,0 +1,6 @@
+/* "Not quite right?" on the strip above their first app, while they try it (orders B, 21 December 2026; lib/try.ts). It stands exactly where
+   "Customise" does and takes as much room: that word is still there, unseen, so nothing on the strip or in the app moves as this one comes or
+   goes. Two lines, because three words on one would push the app's name aside. Fetched only where there are plans. */
+.app .hb-cap .ff { position: relative; }
+.ff-room { visibility: hidden; }
+.ff-say { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13.5px; line-height: 1.12; text-align: center; white-space: normal; text-wrap: balance; }

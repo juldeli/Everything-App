@@ -364,7 +364,7 @@ const PlanCore = (function () {
   // P is a cleaned description: keep {id: {one, map, fields, day, name}}, lists {id: {cols, rows}}, nums {id: formula}, setMap {id: field}.
   const FN = { // what a formula can do, with the fewest and most things in its brackets
     count: [1, 1], sum: [2, 2], avg: [2, 2], max: [1, 6], min: [1, 6], last: [1, 1], first: [1, 1], best: [2, 2], least: [2, 2], distinct: [2, 2], rank: [2, 2],
-    run: [1, 2], longest: [1, 1], days: [1, 1], past: [1, 1], mine: [1, 1], open: [1, 1],
+    run: [1, 2], longest: [1, 2], days: [1, 1], past: [1, 1], mine: [1, 1], open: [1, 1],
     since: [1, 1], until: [1, 1], ago: [1, 1], day: [1, 1], clock: [1, 1], weekday: [1, 1], month: [1, 1], usual: [2, 2], steady: [2, 2],
     round: [1, 2], floor: [1, 1], ceil: [1, 1], abs: [1, 1], sqrt: [1, 1], sin: [1, 1], clamp: [3, 3], if: [2, 3], pct: [2, 2],
     nth: [2, 2], len: [1, 1], has: [2, 2], plural: [2, 2], group: [2, 2], lower: [1, 1],
@@ -494,8 +494,7 @@ const PlanCore = (function () {
       }
       case 'last': case 'first': case 'best': case 'least': { const k = list(g[0]); if (g[1]) inside(k, g[1]); return k.t === 'list' ? { t: 'thing', c: k.c } : k.t === 'lines' ? { t: 'text' } : { t: 'any' }; }
       case 'distinct': case 'rank': inside(list(g[0]), g[1]); return N();
-      case 'run': perDay(g[0]); if (g[1]) go(g[1]); return N();
-      case 'longest': perDay(g[0]); return N();
+      case 'run': case 'longest': perDay(g[0]); if (g[1]) go(g[1]); return N();
       case 'days': if (!isSpan(g[0])) { const k = go(g[0]); if (k.t !== 'num' && k.t !== 'any') bad('days( ) takes a number, week, month or year'); } return { t: 'days' };
       case 'past': go(g[0]); return { t: 'yes' };
       case 'mine': case 'open': {
@@ -726,8 +725,8 @@ const PlanCore = (function () {
       case 'best': case 'least': { let b = null, bw = 0; each(L(0), cx, sc, g[1], (y, x) => { y = num(y); if (y !== null && (b === null || (f === 'best' ? y > bw : y < bw))) { b = x; bw = y; } }); return b; }
       case 'distinct': { const s = new Set(); each(L(0), cx, sc, g[1], (y) => { if (y !== null && y !== undefined && y !== '') s.add(isThing(y) ? y.c + ':' + y.id : String(y).toLowerCase()); }); return s.size; }
       case 'rank': { let me = null; for (let s = sc; s && !me; s = s.up) me = s.it; if (!me) return null; let my = null; const all = []; each(L(0), cx, sc, g[1], (y, x) => { y = num(y) || 0; all.push(y); if (isThing(x) && x.id === me.id) my = y; }); return my === null ? null : 1 + all.filter((y) => y > my).length; }
-      case 'run': return runOf(g[0], g[1] ? n(1) || 0 : 0, cx, sc);
-      case 'longest': return longest(g[0], cx, sc);
+      case 'run': return runs(g[0], g[1] ? n(1) || 0 : 0, cx, sc, sc.day).n;
+      case 'longest': return runs(g[0], g[1] ? n(1) || 0 : 0, cx, sc, cx.today).best;
       case 'days': return dayList(g[0][0] === 'v' && /^(week|month|year)$/.test(g[0][1]) ? g[0][1] : n(0), cx, sc.day);
       case 'past': { const k = n(0) || 0; for (let s = sc; s; s = s.up) if (s.box && s.it) { const d = dayOf(s.it, cx); return !!d && d <= s.day && d > addDays(s.day, -k); } return null; }
       case 'mine': return mine(g[0][1], cx, sc);
@@ -762,24 +761,19 @@ const PlanCore = (function () {
     }
     return null;
   }
-  // Days in a row that pass a test, up to the day shown. Today not done yet never breaks it. "forgive" lets that many
-  // misses in any seven days pass (they add nothing), so one bad day does not wipe out a month.
-  function runOf(a, forgive, cx, sc) {
-    const first = firstDay(cx); if (!first) return 0;
-    const ok = (x) => truthy(work(a, cx, { it: null, up: sc, day: x }));
-    let d = sc.day, k = 0; const missed = [];
-    if (d === cx.today && !ok(d)) d = addDays(d, -1);
-    for (let i = 0; i < 1500 && d >= first && cx.left > 0; i++, d = addDays(d, -1)) {
-      if (ok(d)) { k++; continue; }
-      if (missed.filter((m) => i - m < 7).length >= forgive) break;
-      missed.push(i);
+  // Days in a row that pass a test, up to a day: { n: the run then, best: the longest one }. Today not done yet never breaks it.
+  // "forgive" lets that many days of each week, Monday to Sunday, be missed: they add nothing and break nothing. It counts from
+  // the first day on, just as UI.streak in kit/v1/kit.js does, so one of our own apps and a described one never give two
+  // answers for the same days (kit/plan/sums.mjs holds the two against each other).
+  function runs(a, forgive, cx, sc, to) {
+    const r = { n: 0, best: 0 }, used = new Map(); let d = firstDay(cx); if (!d) return r;
+    for (let i = 0; d <= to && i < 1500 && cx.left > 0; i++, d = addDays(d, 1)) {
+      if (truthy(work(a, cx, { it: null, up: sc, day: d }))) { if (++r.n > r.best) r.best = r.n; continue; }
+      if (d === cx.today) break;
+      const w = weekOf(d), had = used.get(w) || 0;
+      if (r.n && had < forgive) used.set(w, had + 1); else r.n = 0;
     }
-    return k;
-  }
-  function longest(a, cx, sc) {
-    const first = firstDay(cx); if (!first) return 0; let best = 0, k = 0;
-    for (let d = first, i = 0; d <= cx.today && i < 1500 && cx.left > 0; i++, d = addDays(d, 1)) { if (truthy(work(a, cx, { it: null, up: sc, day: d }))) { k++; if (k > best) best = k; } else if (d !== cx.today) k = 0; }
-    return best;
+    return r;
   }
   function firstDay(cx) { // the day the app was first used, or the earliest thing written down since
     if (cx._first !== undefined) return cx._first;

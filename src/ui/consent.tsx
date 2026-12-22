@@ -1,12 +1,18 @@
 // The one-time question before anything goes to the AI (see src/lib/consent.ts). Plain words, two buttons.
+import '../sheets.css';
 import '../you.css';
+import '../privacy2.css';
 import { PRIVACY_URL, STORE } from '../config';
-import { COACHES_SEND_SAVED, aiAgreed, answerAi, useAskingAi } from '../lib/consent';
+import { aiAgreed, answerAi, answerLook, useAskingAi, useAskingLook } from '../lib/consent';
+import { readyOpen } from '../lib/plan';
 import { acceptTerms, useTermsOk } from '../lib/terms';
 import { NeedsOk } from '../pieces/NeedsOk';
 import { PageText } from '../screens/Page';
 import { Sheet, Slab } from './kit';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRoute } from '../lib/router';
+import { useStore } from '../lib/store';
+import { SETTINGS0, type Settings, mayAskShare, patchSettings, setTracking } from '../lib/track';
 
 export function AiConsentHost() {
   const asking = useAskingAi();
@@ -43,6 +49,7 @@ export function AiConsentHost() {
  */
 function StoreAsk({ asking }: { asking: boolean }) {
   const terms = useTermsOk();
+  const looking = useAskingLook();
   return (
     <>
       <Terms open={asking && !terms} />
@@ -57,14 +64,9 @@ function StoreAsk({ asking }: { asking: boolean }) {
               Some apps ask Claude for help, like reading a photo of your meal or answering your question. Then that photo or question is sent too. Apps can also look things up,
               like the weather or a food. Then only what you search for is sent.
             </p>
-            {COACHES_SEND_SAVED ? (
-              <p>
-                What goes to Claude goes through our own server. We add nothing that says who you are. In a sleep, quit or skincare app, the coach also sends details you saved
-                there.
-              </p>
-            ) : (
-              <p>What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone.</p>
-            )}
+            {/* True since 22 December 2026 (rows 5.4 and 5.10): what is saved goes only when somebody asks about it. Beside such a button in one of
+                our own apps a line says what it sends, and for an app the AI wrote SendAsk (below) shows the words themselves first. */}
+            <p>What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone, unless you ask Claude about it.</p>
             <p>
               Anthropic deletes what we send within 30 days, unless it is flagged for breaking Anthropic’s rules or the law needs it kept longer. It is not used to train Claude.
             </p>
@@ -78,15 +80,94 @@ function StoreAsk({ asking }: { asking: boolean }) {
             <Slab size="lg" sound="back" onClick={() => answerAi(false)}>
               Not now
             </Slab>
-            <p className="ck-note">Not now sends nothing. You can still use the apps in Ready now. You can change this at any time in You, AI permission.</p>
+            <p className="ck-note">Not now sends nothing. {readyOpen() && 'You can still use the apps in Ready now. '}You can change this at any time in You, AI permission.</p>
             <a className="ck-link" href={PRIVACY_URL} target="_blank" rel="noreferrer">
               Privacy Policy
             </a>
           </div>
         </div>
       </Sheet>
+      {/* Look-ups go to our own server and not to Claude, so they are asked about by themselves (22 December 2026): asking for the weather
+          brought up the whole question about Claude. */}
+      <Sheet open={looking} onClose={() => answerLook(false)} title="Can this app look things up?">
+        <div className="k-consent sh-wrap">
+          <p>It sends what you search for, or roughly where you are for the weather, to our own server, which asks the source for it. We add nothing that says who you are.</p>
+          <Slab tone="acc" size="lg" sound="pick" onClick={() => answerLook(true)}>
+            Yes
+          </Slab>
+          <Slab size="lg" sound="back" onClick={() => answerLook(false)}>
+            Not now
+          </Slab>
+        </div>
+      </Sheet>
       <NeedsOk />
+      <ShareAsk />
     </>
+  );
+}
+
+/** Set once a mini app has been open on this phone (AppFrame.tsx). */
+export const OPENED = 'opened-one';
+
+/**
+ * Whether we may count which screens are used (22 December 2026, row 5.5 of tests/launch.md, reopened): asked once, of adults, when they
+ * come back from the first mini app they opened, so never over an app and never before there is anything to say it about. Nothing is
+ * counted until the yes (canTrack in lib/track.ts). Two buttons of one size and one colour; closing the sheet is a no.
+ */
+function ShareAsk() {
+  const s = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  const opened = useStore<boolean>(OPENED, false);
+  const { parts } = useRoute();
+  const no = () => patchSettings({ share: 'no' });
+  const now = opened && !parts[0] && mayAskShare(s);
+  // The library is seen first, and is there for the sheet to be drawn over: opened with the very first screen, it would stand outside the app.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!now) return setOpen(false);
+    const t = window.setTimeout(() => setOpen(true), 500);
+    return () => window.clearTimeout(t);
+  }, [now]);
+  return (
+    <Sheet open={now && open} onClose={no} title="Can we see which screens you use?">
+      <div className="p2-body p2-share">
+        <p>It helps us fix what is confusing. Never what you type. Change it any time in You.</p>
+        <Slab size="lg" sound="pick" onClick={() => setTracking(true)}>
+          Yes, share
+        </Slab>
+        <Slab size="lg" sound="back" onClick={no}>
+          No thanks
+        </Slab>
+      </div>
+    </Sheet>
+  );
+}
+
+/** What an app made with AI is about to send: its words, a few choices beside them, and a photo it was handed. */
+export type Going = { words: string; with: string[]; image: string };
+/**
+ * Before anything an app the AI wrote sends to Claude, in the App Store version (22 December 2026, row 5.10 of tests/launch.md): the very
+ * text, because nobody can say beforehand what a page like that puts in it. Every time, and closing it is "Not now".
+ */
+export function SendAsk({ name, going, onDone }: { name: string; going: Going | null; onDone: (ok: boolean) => void }) {
+  return (
+    <Sheet open={!!going} onClose={() => onDone(false)} title="Send this to Claude?">
+      {going && (
+        <div className="p2-body" data-private>
+          <p>{name} wants to send this to Claude, an AI made by Anthropic. This is all of it.</p>
+          <div className="p2-going" tabIndex={0} role="group" aria-label="What will be sent">
+            {going.image && <img src={going.image} alt="The photo that will be sent" />}
+            {going.words && <p>{going.words}</p>}
+            {going.with.length > 0 && <p>{going.with.join('\n')}</p>}
+          </div>
+          <Slab tone="acc" size="lg" sound="pick" onClick={() => onDone(true)}>
+            Send
+          </Slab>
+          <Slab size="lg" sound="back" onClick={() => onDone(false)}>
+            Not now
+          </Slab>
+        </div>
+      )}
+    </Sheet>
   );
 }
 

@@ -276,6 +276,57 @@ def t_file(b, e):
     return w
 
 
+def t_bring(b, e):
+    """What somebody brings in arrives as plain words, a web page they saved included (row 1.7 of tests/launch.md): nothing in a cell is
+    ever run, by our own page or by the app that asked."""
+    w = World(b, e)
+    ask = "document.getElementById('go').onclick = async () => { const r = await host.importRows({ what: 'your words', from: 'Paste them.', fields: [{ id: 'a', label: 'Word', type: 'text', need: true }, { id: 'b', label: 'Meaning', type: 'text' }] }); window.got = r; document.getElementById('out').textContent = r ? r.rows.map((x) => x.a + '=' + x.b).join('|') : 'nothing'; };"
+    w.plant([('brg1', 'Words', app('<button id="go">Bring in</button><p id="out"></p>', ask, 'Words'))])
+    f = w.enter()
+    nasty = '<img src=x onerror="window.top.postMessage(1);document.title=\'ran\'">'
+    f.locator('#go').click()
+    w.page.wait_for_selector('.im-paste')
+    w.page.fill('.im-paste', 'hello\t<script>document.title="ran"</script>\nbye\t' + nasty)
+    w.press('Use this')
+    w.page.wait_for_timeout(400)
+    rows = f.evaluate('window.got && window.got.rows')
+    soft = lambda x: x.replace('<', '‹').replace('>', '›')  # plainText in lib/table.ts: no app can take it for a tag, however it writes it
+    assert rows == [{'a': 'hello', 'b': soft('<script>document.title="ran"</script>')}, {'a': 'bye', 'b': soft(nasty)}], 'pasted cells did not arrive as plain words: ' + str(rows)
+    # The same in a page saved from a website: its table is read, its marks and its code are not.
+    f.locator('#go').click()
+    w.page.wait_for_selector('.im-paste')
+    html = '<html><body><script>window.__ran=1</script><table><tr><th>Word</th><th>Meaning</th></tr><tr><td>one<script>window.__ran=2</script></td><td><img src=x onerror="window.__ran=3"><b>eins</b></td></tr></table></body></html>'
+    w.page.set_input_files('input[aria-label="Choose a file"]', {'name': 'saved.html', 'mimeType': 'text/html', 'buffer': html.encode()})
+    w.page.wait_for_timeout(600)
+    if w.page.locator('.k-sheet >> text=Bring in 1').count(): w.press('Bring in 1')
+    rows = f.evaluate('window.got && window.got.rows')
+    assert len(rows) == 1 and rows[0]['b'] == 'eins' and '<' not in rows[0]['a'], 'a saved web page did not arrive as plain words: ' + str(rows)
+    assert w.page.evaluate('window.__ran === undefined'), 'code in a saved web page ran in our own page'
+    assert f.evaluate("document.title") != 'ran', 'a pasted cell ran in the app'
+    return w
+
+
+def t_bring_ours(b, e):
+    """And one of our own apps shows such a cell as the words it is: flashcards, the app people bring the most into."""
+    w = World(b, e)
+    w.plant([('crd1', 'Flashcards', model('flashcards'))], [['app-tour:crd1', ['off']]])
+    f = w.enter()
+    nasty = '<img src=x onerror="document.title=\'ran\'">'
+    f.evaluate("(x) => host.set('__probe', x)", 1)
+    f.evaluate("""() => { const b = [...document.querySelectorAll('button')].find((x) => /bring|import/i.test(x.innerText + ' ' + (x.getAttribute('aria-label') || '') + ' ' + x.id)); if (b) b.click(); }""")
+    w.page.wait_for_timeout(700)
+    if not w.page.locator('.im-paste').count():
+        f.evaluate("""() => { const b = [...document.querySelectorAll('button')].filter((x) => x.offsetParent && /bring|import|paste/i.test(x.innerText + ' ' + (x.getAttribute('aria-label') || '') + ' ' + x.id)).pop(); if (b) b.click(); }""")
+        w.page.wait_for_timeout(700)
+    w.page.wait_for_selector('.im-paste', timeout=5000)
+    w.page.fill('.im-paste', nasty + '\tun\nzwei\t<b onclick="1">two</b>')
+    w.press('Use this')
+    w.page.wait_for_timeout(1500)
+    assert f.evaluate("document.title") != 'ran' and not f.evaluate("document.querySelectorAll('img[src=x], b[onclick]').length"), 'a card that was brought in is read as code, not as words'
+    assert 'onerror' in f.evaluate("document.body.innerText") or 'onerror' in str(f.evaluate("JSON.stringify([...document.querySelectorAll('input,textarea')].map((x) => x.value))")), 'the cards did not come in at all: ' + f.evaluate("document.body.innerText")[:200]
+    return w
+
+
 def t_things(b, e):
     w = World(b, e)
     pic = "const i = new Image(); i.onload = () => { document.body.dataset.pic = 'yes' }; i.onerror = () => { document.body.dataset.pic = 'no' }; i.src = '%s'; document.body.append(i);" % (f'http://127.0.0.1:{PORT}/kit3d/' + sorted(p.name for p in (DIST / 'kit3d').glob('*.webp'))[0])
@@ -309,6 +360,9 @@ def t_copy(b, e):
     w.page.wait_for_timeout(300)
     assert f.evaluate("document.getElementById('u').value") == 'Eggs, milk', 'what was pasted: ' + repr(f.evaluate("document.getElementById('u').value"))
     assert f.evaluate("document.querySelectorAll('textarea').length") == 1, 'the hidden box was left behind'
+    # Reading what was copied is not an app's to do: an iPhone puts up a small "Paste", and our whole page stands still until it is answered.
+    said = f.evaluate("Promise.all(['readText', 'read'].map((k) => navigator.clipboard[k]().then(() => 'read it', (x) => x.name))).then((a) => [...a, document.execCommand('paste'), /native code/.test(navigator.clipboard.readText)])")
+    assert said == ['NotAllowedError', 'NotAllowedError', False, False], 'reading what was copied is left to the browser: ' + str(said)
     return w
 
 
@@ -377,7 +431,7 @@ def t_gone(b, e):
     return w
 
 
-TESTS = {'place': t_place, 'ai': t_ai, 'opens': t_opens, 'call': t_call, 'awake': t_awake, 'file': t_file, 'things': t_things, 'many': t_many, 'back': t_back, 'copy': t_copy, 'hang': t_hang, 'gone': t_gone}
+TESTS = {'place': t_place, 'ai': t_ai, 'opens': t_opens, 'call': t_call, 'awake': t_awake, 'file': t_file, 'bring': t_bring, 'ours': t_bring_ours, 'things': t_things, 'many': t_many, 'back': t_back, 'copy': t_copy, 'hang': t_hang, 'gone': t_gone}
 
 
 def main():

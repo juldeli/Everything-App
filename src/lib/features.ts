@@ -5,16 +5,26 @@
 //
 // A page lists its parts in <script type="application/json" id="ui-features"> ([{ id, label, say, icon, hide }]); the
 // kit hides the parts named in <html data-off="..."> before anything is drawn (kit/v1/kit.js).
+import { NATIVE, STORE } from '../config';
 import { htmlAttr, setAttr } from './kit';
 import { isIcon } from '../ui/icons';
 
 export type Feat = { id: string; label: string; say: string; icon: string };
 
+/** Parts that can never fill in the iPhone app, because nothing there looks up what they show (lib/net.ts: matches and league tables).
+ *  "Your team" in the morning brief only ever said that nothing was looked up (22 December 2026). Off there, and not offered. */
+const DEAD: readonly string[] = NATIVE ? ['sport'] : [];
+/** The page as this build can show it: without the parts that would stay empty. */
+export const liveParts = (html: string): string => (DEAD.length && allParts(html).some((f) => DEAD.includes(f.id)) ? withOff(html, [...offOf(html), ...DEAD]) : html);
+
 const ID = /^[a-z0-9_-]{1,24}$/i;
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 
 /** The parts a page can switch on and off, in its own order. */
-export function featuresOf(html: string): Feat[] {
+export const featuresOf = (html: string): Feat[] => allParts(html).filter((f) => !DEAD.includes(f.id) && !(STORE && f.label === ASK_BOX));
+/** Skincare's box that asks Claude, which the App Store version does not have (noBox in lib/host.ts): no switch for it there either. */
+const ASK_BOX = 'Answers to questions';
+function allParts(html: string): Feat[] {
   const m = /<script\b[^>]*\bid=["']ui-features["'][^>]*>([\s\S]*?)<\/script>/i.exec(html || '');
   if (!m) return [];
   let list: unknown;
@@ -34,7 +44,7 @@ export function featuresOf(html: string): Feat[] {
     if (!ID.test(id) || !label || seen.has(id)) continue;
     seen.add(id);
     const icon = clip(o.icon, 12);
-    out.push({ id, label, say: clip(o.say, 80), icon: isIcon(icon) ? icon : '' });
+    out.push({ id, label, say: clip((STORE && o.plain) || o.say, 80), icon: isIcon(icon) ? icon : '' });
   }
   return out.slice(0, 12);
 }

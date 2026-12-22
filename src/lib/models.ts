@@ -1,14 +1,8 @@
-// Ready-made apps (14 December 2026). Julian: an app must look and go as deep as the winners on the App Store, "it should
-// look extremely similar with the same amount of depth". Kinds built by hand from the leaders' own screens (kit/models):
-// flashcards, as Quizlet does them; a habit tracker, as Habit Tracker and HabitKit do it; a calorie counter, as Cal AI,
-// Lose It! and MyFitnessPal do it; a period tracker, as Flo and Clue do it; a workout log, as Hevy and Strong do it; a
-// mood journal, as Daylio and Five Minute Journal do it; a sleep log, as Sleep Cycle and Rise do it; a budget, as YNAB,
-// Emma and Spending Tracker do it; a weight tracker, as Happy Scale does it; a day planner, as Structured does it; a
-// to-do list, as Todoist, Microsoft To Do and TickTick do it (14 December, from
-// "How the winning apps are built" in the project). When someone
-// asks for one of these kinds, their app starts from it instead of being written from nothing: in the look and colour
+// Ready-made apps (14 December 2026): 32 kinds built by hand (kit/models), each as deep as the leading apps of its kind. When
+// someone asks for one of these kinds, their app starts from it instead of being written from nothing: in the look and colour
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
+import { NATIVE } from '../config';
 import { setAttr, htmlAttr, kitOf } from './kit';
 import { MODEL_COPIES as COPIES, baseOf, sameApp } from '../../supabase/functions/make/names';
 
@@ -19,8 +13,9 @@ export const isModel = (v: unknown): v is ModelId => typeof v === 'string' && (M
 // The apps each ready-made app copies (its page's MODEL line). An app someone names to copy is served the ready-made one
 // only when it is on that line: on 20 December "neateat app for recipes" was given the hand-made recipe book, when NeatEat
 // plans a week of meals to a shop and a budget. One list for the phone and the server (supabase/functions/make/names.ts);
-// npm run check compares it with every page's MODEL line.
-export const MODEL_COPIES = COPIES as Record<ModelId, readonly string[]>;
+// npm run check compares it with every page's MODEL line. It only ever matches what somebody typed; no screen shows it. Not in
+// the iPhone app (22 December 2026, row 4.3 of tests/launch.md): our server takes a named app out of a wish before it answers.
+export const MODEL_COPIES = (NATIVE ? {} : COPIES) as Record<ModelId, readonly string[]>;
 /** An App Store name without its tagline: "NeatEat - Meal Planner" is NeatEat. */
 export const baseName = (n: string): string => baseOf(n);
 /** Whether a ready-made app copies the app they named (a version of it counts: "Things 3"). */
@@ -36,9 +31,9 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   periods: ['When your next period is due', 'Your cycle as a ring of days', 'A calendar of past and coming periods', 'Log a period in one tap', 'Your average cycle and period'],
   workouts: ['Routines and empty workouts', "Last time's numbers in every set", 'Records found as you lift', '90 exercises, with how to do the main ones', 'Every workout by month'],
   journal: ['How are you? in one tap', 'Feelings and what you did', 'A note and photos for each day', 'Every entry by day', 'Search and on this day', 'A weekly review'],
-  sleep: ['Log a night in seconds', 'A sleep score out of 100, in three parts', 'The week as rings, and naps', 'What your own nights say', 'Sounds to fall asleep to, mixed', 'A body scan read to you'],
+  sleep: ['Log a night in seconds', 'Each night next to your own goal', 'The week as rings, and naps', 'What your own nights say', 'Sounds to fall asleep to, mixed', 'A body scan read to you'],
   budget: ['Every pound given a job', "What's left to spend this month", 'Spending logged in a tap', 'A target for each category', 'Spending as a list or a calendar', 'Money in and out, month by month', 'Bring in a bank statement'],
-  weight: ['Weigh in with one big number', 'A trend line through the ups and downs', 'Your goal and milestones, celebrated', 'A goal by a date, and what it means in a day', 'Every day or once a week', 'A logbook by month', 'Kilos, stones or pounds'],
+  weight: ['Weigh in with one big number', 'A trend line through the ups and downs', 'Your goal and milestones, celebrated', 'A goal by a date, and what it means in a week', 'Every day or once a week', 'A logbook by month', 'Kilos, stones or pounds'],
   planner: ['Your day as a timeline', 'Tasks as coloured blocks with times', 'The free time between them', 'What is on now, with the time left', 'A week strip to plan ahead', 'Tick tasks off as you go'],
   todo: ['Today by morning, afternoon and evening', 'Quick add that reads dates as you type', 'Your own lists, with sections', 'Plan today from what is waiting', 'Templates to start a list', 'Search every task'],
   meals: ['Your recipes in one place', 'Paste or snap a recipe to add it', "The week's meals planned", 'Fill your week in one tap', 'Servings that scale, in metric or cups', 'Cooking mode that keeps the screen on'],
@@ -46,7 +41,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   focus: ['A timer or a stopwatch', 'A plant that grows while you focus', 'It wilts if you give up', 'Pause for up to 5 minutes', 'A note on what you got done', "A chime when time's up"],
   books: ['Find any book, or scan its barcode', 'A cover for every book', "What you're reading, with your page", 'A timer with sounds for reading', 'Ratings with half stars, and notes', 'A reading calendar'],
   baby: ['A feed, sleep or nappy in one tap', 'A timer for each side', 'Nappy colours, with what the NHS says', 'Bottles, solids and allergens', 'Temperature, with when to call', 'A night light for night feeds', "Today's log to edit"],
-  fasting: ['One big ring for your fast, and your eating window after', 'Plans from 12:12 to one meal a day', 'Roughly what your body is doing', 'Water while you fast', 'Weight and milestones', 'How each fast felt'],
+  fasting: ['One big ring for your fast, and your eating window after', 'Plans from 12 to 20 hours', 'Put right a start or an end you forgot to tap', 'Water while you fast', 'Weight and milestones', 'How each fast felt'],
   water: ["Today's total in a glass that fills in the colours of what you drank", 'Cups that log in one tap', '19 drinks with their caffeine and sugar', 'A goal that rises on hot days', 'Challenges like a fizz-free week'],
   running: ['Plans from your first run to a half marathon', 'Guided runs with a voice coach', "Distance from your phone's GPS", 'Records, from 1 km to a half marathon', 'Speed and stamina runs for after the plan', 'Every run you do'],
   countdown: ['The next one big at the top, ticking to the second', 'Every countdown in its own colour and picture', 'Birthdays and anything that comes round again', 'How much of the wait is done, and the sleeps to go', 'Pin one to the top, or copy it to send', 'Search, and the next 7 or 30 days at a glance'],
@@ -56,7 +51,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   revision: ['Your subjects and exam dates', 'A timetable made for you', "Today's sessions, each with a timer", 'Every exam counted down, with a calendar', 'A checklist the day before each exam'],
   shopping: ['Your list as tiles by aisle, each with its own drawing', "Tap when it's in the basket, then finish the shop", 'Amounts read as you type: 2 pints of milk, 200g rice', 'Paste a whole list or a recipe', 'Which one, how many and a note on anything', "What goes with it, what's in season, your shop's aisle order"],
   intervals: ['A quick timer: work, rest, rounds and exercises', 'Your own timers of named steps, in sections if you like', "A big countdown in each part's colour, with what's up next", 'A beep, a bell, a whistle or a boxing bell, and a voice', 'Fourteen ready-made timers, from Tabata to brushing teeth', 'Halfway and 10 seconds called out, the screen kept on'],
-  chores: ["Each child's jobs by morning, after school and evening", 'A star for every job done, and bonus stars for being kind', 'Taking turns, and jobs up for grabs', 'Their own board to tick their jobs', 'Ideas for chores by age', 'Days off that keep their run going'],
+  chores: ["Each child's jobs by morning, after school and evening", 'A star for every job done, and bonus stars for being kind', 'Taking turns, and jobs up for grabs', 'Their own board to tick their jobs', 'Ideas for chores by age', 'Days off, when nothing counts as missed'],
   split: ['Groups for flats, trips and nights out, each with its picture and colour', 'Who owes who in every group, and overall', 'Settling up in as few payments as possible', 'Reminders to copy into your chat', 'Money that comes back, like a deposit', 'Every cost and payment in one place, to search'],
   brief: ['The weather where you are, hour by hour and 14 days ahead', 'Rain, wind, UV, air quality, pollen, sunrise and the moon', 'Your places, with home first', 'A few things to do today, ticked off', "What's left from yesterday, carried over", 'Read aloud by the phone, part by part'],
   golf: ['Every round scored hole by hole', 'A scorecard with birdies circled', 'Your courses and their tees', 'How far you hit each club, and which to take', 'Every round to look back on, with awards'],
@@ -76,7 +71,7 @@ export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: stri
   periods: { name: 'Period Tracker', line: "Know when your period's due", acc: '#e5446d', ask: 'a period tracker' },
   workouts: { name: 'Workout Log', line: 'Log every set, beat last time', acc: '#1f7aec', ask: 'a gym workout log' },
   journal: { name: 'Journal', line: 'How you feel, in a few taps', acc: '#1f9e6e', ask: 'a mood journal' },
-  sleep: { name: 'Sleep', line: 'Score your sleep each night', acc: '#f2a85b', ask: 'a sleep tracker' },
+  sleep: { name: 'Sleep', line: 'Your nights next to your goal', acc: '#f2a85b', ask: 'a sleep tracker' },
   budget: { name: 'Budget', line: 'Give every pound a job', acc: '#3d4fd6', ask: 'a budget' },
   weight: { name: 'Weight', line: 'Your trend towards your goal', acc: '#0f8b7d', ask: 'a weight tracker' },
   planner: { name: 'Planner', line: 'Your day as a timeline', acc: '#ef6f6c', ask: 'a day planner' },
@@ -91,7 +86,7 @@ export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: stri
   running: { name: 'Running', line: 'Guided runs, couch to half', acc: '#ffc83d', ask: 'a running plan' },
   countdown: { name: 'Countdowns', line: 'Days until what is next', acc: '#ff3b6b', ask: 'countdowns to the days that matter' },
   pregnancy: { name: 'Pregnancy', line: 'Week by week to your due date', acc: '#d9587a', ask: 'a pregnancy tracker' },
-  meditate: { name: 'Meditation', line: 'Breathe, meditate, sleep better', acc: '#3d6fe0', ask: 'a meditation app' },
+  meditate: { name: 'Meditation', line: 'Breathe, meditate, wind down', acc: '#3d6fe0', ask: 'a meditation app' },
   subs: { name: 'Subscriptions', line: 'What you pay, and when', acc: '#8c7cff', ask: 'a subscription tracker' },
   revision: { name: 'Revision', line: 'Your revision, day by day', acc: '#0b7a75', ask: 'a revision timetable' },
   shopping: { name: 'Shopping', line: 'Tap it on, tap it off', acc: '#e8453c', ask: 'a shopping list' },

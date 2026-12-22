@@ -89,3 +89,10 @@ export function sfx(kind: Sfx): void {
       break;
   }
 }
+
+// The reveal's four notes (?feel=reveal, order H, 22 December 2026): one for each of their answers as it lands, each a little higher than
+// the last, and the top one for the name. As short and as quiet as the rest here, and only with Sounds on.
+const LANDS = [523, 587, 659, 784];
+export function landNote(n: number): void {
+  if (getSettings().sound) tone(LANDS[Math.max(0, Math.min(LANDS.length - 1, n))], 0.18, 0, 'triangle', 0.07);
+}

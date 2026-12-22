@@ -1,7 +1,7 @@
 // The screens that say no, in the App Store version (22 December 2026, rows 2.6 and 3.3 of tests/launch.md): a wish we do not make, and
-// a phone that may make nothing new. Each says why in a line, has a way on, and our email as text for when we got it wrong. The one
-// about hurting themselves or not eating stays where it was, word for word (screens/Make.tsx). Opened from Make.tsx, and from an app
-// that asked Claude something (AppFrame.tsx).
+// a phone that may make nothing new. Each says why in a line, has a way on, and our email as text for when we got it wrong. And, on the web
+// link too, the one for somebody who may be hurting themselves or not eating (Care). Opened from Make.tsx, and from an app that asked
+// Claude something (AppFrame.tsx).
 import '../sheets.css';
 import { type ReactNode, useState } from 'react';
 import { deviceId } from '../lib/ai';
@@ -101,9 +101,54 @@ export function Refused({ sentence, own, asked, change, onChange, onBack, onSafe
   );
 }
 
-/** Our server's words about hurting themselves or not eating (W8 in its make/rules.ts), with every number a tap away. */
-export function CareWords({ say }: { say: string }) {
-  return <p>{say.split(/(116 123|0800 1111|\b999\b)/).map((t, i) => (i % 2 ? <a key={i} href={'tel:' + t.replace(/ /g, '')}>{t}</a> : t))}</p>;
+// The words Ready now has (screens/Ready.tsx), for when the phone noticed by itself.
+const HARD = 'If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on 116 123, any time, day or night. If you are under 19, Childline is free on 0800 1111. If someone is in danger right now, call 999.';
+const NUMBERS = /(116 123|0800 1111|\b999\b)/;
+/** The sentences, a new paragraph after each number: so no two of them stand under each other, too close for a finger. */
+function careful(say: string): string[] {
+  const out = [''];
+  for (const x of say.match(/[^.?]+[.?]*/g) || []) {
+    out[out.length - 1] += x;
+    if (NUMBERS.test(x)) out.push('');
+  }
+  return [...out.map((x) => x.trim()).filter(Boolean), 'Outside the UK, call your local emergency number.'];
+}
+
+/**
+ * For somebody who may be hurting themselves or not eating: the numbers to call, each a tap away, large and dark, as Ready now shows them
+ * (.rd-care), and the way back to say it differently, because such words can be harmless. `say` is what our server said (W8 in its
+ * make/rules.ts) when it was the one that noticed. When the phone noticed by itself (needsCare in lib/ai.ts) nothing has been asked, sent
+ * or counted (22 December 2026; until then the question about Claude came first, and the numbers after it, small and grey).
+ */
+export function Care({ say, change, onChange, onBack }: { say: string; change: string; onChange: () => void; onBack: () => void }) {
+  return (
+    <div className="scr mk mk2 h-v2">
+      <div className="scr-top">
+        <IconBtn label="Back" sound="back" onClick={onBack}>
+          <I.back />
+        </IconBtn>
+        <span className="h-brand mk-brand" aria-hidden="true">
+          Everything
+          <i />
+        </span>
+        <span style={{ width: 44 }} />
+      </div>
+      <div className="scr-body">
+        <div className="k-empty cw" role="status">
+          {careful(say || HARD).map((t) => (
+            <p key={t} className="rd-care">
+              {t.split(NUMBERS).map((x, i) => (i % 2 ? <a key={i} href={'tel:' + x.replace(/ /g, '')}>{x}</a> : x))}
+            </p>
+          ))}
+        </div>
+      </div>
+      <div className="scr-foot">
+        <Slab size="lg" sound="back" onClick={onChange}>
+          {change}
+        </Slab>
+      </div>
+    </div>
+  );
 }
 
 /** What a blocked phone can and cannot do. A block is ours, made by hand on our server (supabase/functions/_shared/blocked.ts): making,

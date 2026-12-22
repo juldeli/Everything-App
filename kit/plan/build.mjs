@@ -13,7 +13,7 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const at = (p) => join(root, p);
 // The fonts come from the test's own server, the one address the frame's rules then allow them from.
-globalThis.location = { origin: process.env.PLAN_ORIGIN || 'http://127.0.0.1:8814', pathname: '/' };
+globalThis.location = { origin: process.env.PLAN_ORIGIN || 'http://127.0.0.1:8814', pathname: '/', hash: '', search: '' };
 const server = await createServer({ root, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } });
 const { planApp, PLAN_ICONS } = await server.ssrLoadModule('/src/lib/planapp.ts');
 const { frameDoc } = await server.ssrLoadModule('/src/lib/make.ts');

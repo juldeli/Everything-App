@@ -3,6 +3,7 @@
 // so nobody is left believing that it all went.
 import { KEEP_URL } from '../config';
 import { clearReminders } from './native';
+import { toast } from '../ui/kit';
 import { go } from './router';
 import { read, wipe } from './store';
 import { TERMS_KEY } from './terms';
@@ -10,14 +11,14 @@ import { SETTINGS0, getSettings, patchSettings } from './track';
 
 /**
  * Empties the phone and starts the app again from its first screen. What stays is what the link gave this device (its code, and
- * whether it is the maker's), the phone's random name, the age answer with the yes to the terms that came with it, and the
- * choice not to share, which must never be undone quietly.
+ * whether it is the maker's), the phone's random name, the age answer with the yes to the terms that came with it, the choice
+ * not to share, which must never be undone quietly, and the plan Apple says they have, which deleting does not end (PAY).
  */
 export async function emptyPhone(): Promise<void> {
   const s = getSettings();
-  patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner, age: s.age, help: s.help });
+  patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner, age: s.age, help: s.help, share: s.share });
   await clearReminders();
-  await wipe(['settings', 'device', TERMS_KEY]);
+  await wipe(['settings', 'device', TERMS_KEY, 'plan']);
   go('');
   location.reload();
 }
@@ -47,6 +48,19 @@ function dropUsageName(): void {
   }
 }
 
+const SAY = 'ev-deleted'; // straight in localStorage, as in guard.ts: it has to outlast the wiping and the loading, and be there at once
+/** The page has loaded afresh after a deletion: said once, on the first screen (22 December 2026). Until then nothing said that it was done. */
+function sayDeleted(): void {
+  try {
+    if (!localStorage.getItem(SAY)) return;
+    localStorage.removeItem(SAY);
+    setTimeout(() => toast('Your data is deleted'), 600);
+  } catch {
+    /* storage blocked: it is deleted all the same */
+  }
+}
+if (typeof window !== 'undefined') sayDeleted();
+
 /** False when our server could not be reached: then everything is as it was. When it works the page loads afresh. */
 export async function deleteMyData(): Promise<boolean> {
   const device = read<string>('device', '');
@@ -54,6 +68,11 @@ export async function deleteMyData(): Promise<boolean> {
   if (device && !(await deleteRows(device))) return false;
   window.addEventListener('pagehide', dropUsageName);
   dropUsageName();
+  try {
+    localStorage.setItem(SAY, '1');
+  } catch {
+    /* storage blocked: then it is not said */
+  }
   await emptyPhone();
   return true;
 }

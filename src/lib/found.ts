@@ -3,7 +3,7 @@
 // is tracked, as found_us. Behind the pretend plans (?pay=1) or ?found=1 until it goes out with the App Store version.
 import { LINK } from '../config';
 import type { Q } from './make';
-import { payOn } from './plan';
+import { PAYS, payOn } from './plan';
 
 export const FOUND_Q: Q = {
   id: 'found-us',
@@ -22,6 +22,7 @@ export const FOUND_Q: Q = {
 };
 
 export function foundAsk(): boolean {
+  if (!PAYS) return false; // the iPhone app until plans are on: the question is not in it at all
   const said = LINK?.kept('found', 'found', ['1', '0']);
   return said ? said === '1' : payOn(); // nothing said: the plans switch decides
 }

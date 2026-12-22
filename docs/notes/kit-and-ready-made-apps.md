@@ -259,3 +259,31 @@ From the visual plan (`claude/Visual plan 20 Dec.md`; Julian, 20 December 02:25:
 - **Blind scores** (a separate agent, our two versions in a random order beside the leader, out of 10): calories flat 6.5, depth 7, Cal AI 8; habits flat 6.5, depth 7.5, Habit Tracker 7; meals flat 5.5, depth 7, ReciMe 7.5. Its gap list: real food photos, more colour per habit row, less chrome above the content.
 - **The AI art test** (`supabase/functions/art`, test only, guarded by the lab secret): makes one picture on fal (cheap: FLUX schnell, $0.003; good: Recraft V3, $0.04), returns it as base64, keeps what was spent in `settings.art` and refuses past $1 whatever the row says. Reads the secret `FAL_KEY` (or FAL_API_KEY, FAL_AI_KEY, FALAI_KEY), never returns or logs it; `action: 'ping'` reports only whether a key exists and the names of secrets with "fal" in them. **On 21 December no such secret existed: Julian has to add it in Supabase (Edge Functions, Secrets) before the test can run.** The plan: the habit tracker, five pictures (a sprout in a pot, an empty pot with seeds, a wooden medal, a glass of water, running shoes), one style, two tries on each model, about 43 cents.
 
+## What brings people back, and streaks (22 December 2026; Julian's picks A, B and yes of 21 December, 13:45)
+
+One table says what may bring people back to each kind of app, and nothing goes into an app unless its row has it: `src/lib/brings.ts`
+(streak, week, target, due; whether the milestone sheet comes; whether the phone may offer a daily reminder; and why). The app writer
+reads the same table. A streak is only where the thing is truly done every day.
+
+**`kit/v1/kit.js`, `kit/v1/kit.css`** (the new parts, for the AI's rules)
+- `UI.streak(days, {off})`: works out the run from the days with an entry. One freeze a week, Monday to Sunday, covers one
+  missed day; a second one in that week ends it; today is not missed until it is over. Gives `n, best, total, first, today,
+  spare, frozen, note, state(day)`. Saves nothing: it reads what the app already keeps, so no stored data is touched.
+- `UI.dots(el, run, {icon, bare})`: this week as seven dots (done, a freeze, missed, today, to come). App's accent, or
+  `--dots` and `--dots-ink` on it (`--dots-w`, `--dots-gap` for size). Read out by VoiceOver; a tap says the run's note.
+- `UI.milestone(runBefore, runAfter, {icon})`: the sheet `#ui-mile` at 3, 7, 30 and 100 days, once ever for each.
+- `UI.week(..., {run})` and the calendar mark `frz` show a freeze too. A frozen day is cold blue in every app, so it never
+  reads as done. `UI.line` has round figures on its axis (`per` for pounds). `.ui-fab.in-bar`: the + in the tab bar's own row.
+  Bars made of parts no longer show the bar's own colour as a grey cap.
+
+**Eight apps with a streak:** water, calories, journal, flashcards, books, meditation, skincare, habits (each habit its own).
+**Eleven apps where it came out:** to-do, fasting, chores, intervals, workouts, brief, revision, focus, running, sleep and
+pregnancy. Badge ids are kept and their meaning widened, so nobody loses one. **Meals:** its small faults only.
+**First sight (pick A):** as well as water, books, fasting, meditation and to-do: habits, workouts, savings, quit, chores,
+golf, baby, sleep, calories with no goal set, revision, running, pregnancy's lists, skincare, planner, the brief.
+**`scripts/check-catalog.mjs`:** one block at the end of the kit checks. **`tests/streaks.py`:** new. **`tests/faults.md`:** five lines.
+**`kit/out`:** generated, rebuilt from the last commit, committed on its own.
+
+**One older fault found on the way:** in chores, the Week tab did nothing for a child with no chores yet (drawing it failed on a
+button that was not there). It opens now, and the new test opens every tab of every app on day one.
+**The + in the tab bar** (`.ui-fab.in-bar`) takes taps on its whole square, not only on the round part.

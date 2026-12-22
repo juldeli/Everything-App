@@ -29,9 +29,21 @@ export function isDateFormat(id: number, code: string): boolean {
   return /[dy]/i.test(bare) || (/h/i.test(bare) && /:/.test(bare));
 }
 
+/** Only as many rows as are kept, cut off before anything reads them. A sheet of 450,000 lines held our page still for half a minute, and the
+ *  iPhone app takes a page that is silent for ten seconds for a frozen one (22 December 2026, SignOfLife.swift). */
+export function firstRows(xml: string): string {
+  let at = 0;
+  for (let n = 0; n < MAX_ROWS; n++) {
+    const end = xml.indexOf('</row>', at);
+    if (end < 0) return xml;
+    at = end + 6;
+  }
+  return xml.slice(0, at) + '</sheetData></worksheet>';
+}
+
 export function readXlsx(buf: ArrayBuffer): string[][] {
   const files = unzipSync(new Uint8Array(buf), { filter: (f) => /^xl\/(sharedStrings\.xml|styles\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(f.name) });
-  const xml = (name: string): Document | null => (files[name] ? new DOMParser().parseFromString(strFromU8(files[name]), 'application/xml') : null);
+  const xml = (name: string, cut = (t: string) => t): Document | null => (files[name] ? new DOMParser().parseFromString(cut(strFromU8(files[name])), 'application/xml') : null);
   const all = (doc: Document | Element | null, tag: string): Element[] => (doc ? Array.from(doc.getElementsByTagName(tag)) : []);
 
   const strings = all(xml('xl/sharedStrings.xml'), 'si').map((si) =>
@@ -61,7 +73,7 @@ export function readXlsx(buf: ArrayBuffer): string[][] {
       Object.keys(files)
         .filter((f) => f.startsWith('xl/worksheets/'))
         .sort()[0] || '';
-  const sheet = xml(path);
+  const sheet = xml(path, firstRows);
   if (!sheet) return [];
 
   const rows: string[][] = [];

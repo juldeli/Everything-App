@@ -14,6 +14,7 @@
 //   named copy (any kind): no look cards, font, colour or look question; it takes the first look ("Like …").
 //
 // The AI's other questions (what it must do) are asked for every kind; the name is asked for every kind.
+import { NATIVE } from '../config';
 import { PLAIN } from './features';
 import type { Brief, Q } from './make';
 
@@ -28,7 +29,8 @@ export const KINDS: Record<Sort, { look: boolean; font: boolean; colour: boolean
   other: { look: true, font: true, colour: true, lookQs: 1 },
 };
 
-const GAME = /\b(game|games|arcade|highscore|retro bowl|flappy|wordle|tetris|snake game|pong|platformer|shooter|dunk shot|sudoku|crossword|trivia game|quiz game)\b/i;
+// Games known by name are matched on the web link only: no other game is named in the iPhone app (22 December 2026, row 4.3).
+const GAME = new RegExp(`\\b(${NATIVE ? '' : 'retro bowl|flappy|wordle|tetris|pong|dunk shot|'}game|games|arcade|highscore|snake game|platformer|shooter|sudoku|crossword|trivia game|quiz game)\\b`, 'i');
 const TRACK = /\b(tracker|track|log|logger|counter|streak|diary|journal|habit|habits|calorie|calories|weight|sleep|period|mood|water)\b/i;
 const LIST = /\b(list|lists|to[- ]?do|todo|planner|plan|schedule|calendar|shopping|groceries|checklist|tasks?)\b/i;
 const TOOL = /\b(calculator|converter|timer|stopwatch|tool|generator|splitter|split|budget|countdown)\b/i;

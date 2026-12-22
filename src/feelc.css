@@ -1,0 +1,71 @@
+/* The run-up to the price with a feel of its own (order H, 22 December 2026): Still, in screens/PayV.tsx. Names start with ru-. Only fetched with
+   ?feel=runup (lib/feel.ts), so nobody else's page has any of it in it. The letters, the colours and the two plans are those of the
+   pay screens as they are (styles.css, pay2.css). Here is only what holds them still, and the two days.
+   --one, --need and --low are measured by stand() in PayV.tsx: the sheet's one height, how high the page that is up needs it to be,
+   and the button with the row under it. */
+
+.ru .pv-top { min-height: 0; }
+.ru .ru-hero, .ru .ru-hero .h-peek { animation: none; } /* nothing on this page moves by itself, the phone neither */
+.ru[data-tiny] .ru-hero { visibility: hidden; }
+
+.ru .ru-sheet { height: var(--one, 421px); padding: 0; border-radius: 0; background: none; box-shadow: none; animation: none; }
+.ru-paper { position: absolute; left: 0; right: 0; bottom: 0; height: var(--need, 421px); border-radius: 28px 28px 0 0; background: var(--paper); box-shadow: 0 -10px 30px rgba(0, 0, 0, .16); }
+.ru-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 max(24px, calc((100% - 520px) / 2)) max(16px, env(safe-area-inset-bottom)); background: var(--paper); }
+
+/* Each page's words, one over the other; only those of the page that is up are seen. */
+.ru-pane { position: absolute; left: 0; right: 0; top: 0; bottom: var(--low, 126px); display: flex; flex-direction: column; gap: 16px; padding: 28px max(24px, calc((100% - 520px) / 2)) 24px; overflow: hidden; visibility: hidden; }
+.ru-pane[data-on] { overflow: visible; visibility: visible; }
+.ru-pane > * { flex: none; }
+.ru .ru-pane .pv-h:focus-visible { outline: none; } /* it takes the focus when the page turns, and is nothing to press */
+.ru[data-long] .ru-pane[data-on] { overflow-y: auto; overscroll-behavior: contain; }
+.ru[data-short] .ru-pane { gap: 12px; padding-top: 22px; padding-bottom: 16px; }
+.ru[data-short] .ru-foot { gap: 8px; }
+
+/* What it will cost, with the two days: a dot for each at the margin, and a line from the one to the other. The line takes whatever
+   height the sheet has to spare. */
+.ru .ru-pane[data-step='cost'] .pv-h { font-size: 24px; }
+.ru .ru-pane .ru-days { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto; margin: 0; padding: 0; list-style: none; }
+.ru-days li { position: relative; padding-left: 24px; }
+.ru-days li:first-child { padding-bottom: 16px; }
+.ru-days li::before { content: ''; position: absolute; left: 0; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.ru-days li:first-child::after { content: ''; position: absolute; left: 4px; top: 9px; bottom: -9px; width: 2px; background: var(--ink); transform-origin: 50% 0; }
+.ru-day { display: block; font: 700 13px/18px var(--font); color: var(--ink2); }
+.ru-days b { display: block; font: 700 17px/22px var(--font); }
+.ru .ru-pane .ru-quiet { margin: 0; font: 400 15px/20px var(--font); color: var(--ink2); }
+.ru-pane[data-on] .ru-days li:first-child::after { animation: ru-draw .42s cubic-bezier(.2, .8, .2, 1) var(--wait, .32s) both; }
+.ru-pane[data-on] .ru-days li:last-child::before { animation: ru-pop .16s cubic-bezier(.2, .8, .2, 1) calc(var(--wait, .32s) + .42s) both; }
+@keyframes ru-draw { from { transform: scaleY(0); } }
+@keyframes ru-pop { from { transform: scale(0); } }
+
+/* The plans. What it costs and how to end it stand right above the button, whatever the plan that is chosen has to say. */
+.ru-pane[data-step='plans'] { padding-bottom: 12px; }
+.ru[data-short] .ru-pane[data-step='plans'] { padding-bottom: 8px; }
+.ru[data-short] .ru-pane:has(.pv-facts) { padding-top: 14px; } /* so that all of it is there on the smallest iPhone, under the test's own label too */
+.ru-pane > .pv-both:last-child { margin-top: auto; }
+.ru .pv-facts { gap: 8px; }
+
+/* The button's word, changed in its place. */
+.ru-word { display: grid; place-items: center; }
+.ru-word > span { grid-area: 1 / 1; }
+.ru-word.is-new > span { animation: ru-in .12s linear both; }
+.ru-word.is-new > span[aria-hidden] { animation: ru-out .12s linear both; }
+@keyframes ru-in { from { opacity: 0; } }
+@keyframes ru-out { to { opacity: 0; visibility: hidden; } }
+
+/* The paywall comes: the old page and the app in it are two pictures over the new one, which is live under them from the first
+   moment (comes, in PayV.tsx; it moves them itself). */
+html[data-ru='in'] { view-transition-name: none; }
+html[data-ru='in']::view-transition { pointer-events: none; }
+html[data-ru='in']::view-transition-group(ru-page), html[data-ru='in']::view-transition-group(ru-app) { animation: none; transform-origin: 0 0; }
+html[data-ru='in']::view-transition-old(ru-page), html[data-ru='in']::view-transition-old(ru-app) { animation: none; mix-blend-mode: normal; }
+html[data-ru='in']::view-transition-group(ru-page) { clip-path: inset(0 round var(--ru-r, 0px)); }
+/* And it goes: a fade from the grown phone to the page after paying. With less motion asked for, both are fades of 150 ms. */
+html[data-ru='done']::view-transition-old(root), html[data-ru='done']::view-transition-new(root) { animation-duration: .2s; }
+html[data-ru='calm']::view-transition-old(root), html[data-ru='calm']::view-transition-new(root) { animation-duration: .15s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ru-days li::before, .ru-days li::after { animation: none !important; } /* (without !important the second dot, whose own rule is stronger, came nearly a second late) */
+  /* styles.css has every change of style last a thousandth of a second here, so until the next frame each size is still the one from
+     before, and stand() measured those: a sheet 90 points too high, and a phone 43 wide on a small iPhone. */
+  .ru, .ru * { transition: none !important; }
+}

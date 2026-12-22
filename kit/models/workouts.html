@@ -16,7 +16,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 {
 "id": "explore",
 "label": "Ready-made routines",
-"say": "Twelve proven plans to start from, like push pull legs",
+"say": "Twelve ready-made plans to start from, like push pull legs",
 "icon": "list",
 "hide": "[data-act=explore], #explore"
 },
@@ -44,7 +44,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 {
 "id": "build",
 "label": "Build me a workout",
-"say": "Shows which muscles are rested, and builds today's workout around them",
+"say": "Shows what you trained longest ago, and builds today's workout from it",
 "icon": "sparkle",
 "hide": "#build-sec"
 },
@@ -93,8 +93,6 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-wtop strong { display: block; margin-top: 2px; font: 800 34px/1.05 var(--ui-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .wo-wtop strong em { font-style: normal; margin-left: 6px; font: 600 17px/22px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
 .wo-wtop p { margin: 5px 0 0; font: 400 14px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
-.wo-streak { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 15px; background: var(--fill); font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
-.wo-streak svg.ui-i { width: 17px; height: 17px; color: var(--warm); }
 .wo-bar { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
 .wo-bar .pl { transform-box: fill-box; transform-origin: center; }
 .wo-bar .pl.new { animation: wo-plate 520ms cubic-bezier(.2, .9, .3, 1.2) both; }
@@ -437,7 +435,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   .wo-bar .pl.new, .wo-mrow i span, .wo-sr.pop .wo-chk { animation: none; }
 }
 
-/* ready to train: each muscle by how rested it is (Fitbod's way) */
+/* what to train next: each muscle by how long ago it was trained */
 .wo-ready { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: center; margin: 0 var(--side); padding: 14px 16px 14px 10px; }
 .wo-ready .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
 .wo-ready .maps .wo-body { width: 100%; }
@@ -457,7 +455,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-bdchips { padding: 0 var(--side); }
 .wo-bdseg { margin: 0 var(--side); }
 
-/* badges (Stronger's plate club, and milestones) */
+/* badges and milestones */
 .wo-badges { display: flex; gap: 10px; overflow-x: auto; padding: 14px var(--side) 32px; margin: -14px 0 -26px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); }
 .wo-badges::-webkit-scrollbar { display: none; }
 .wo-badge { flex: none; width: 112px; padding: 14px 8px 12px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); text-align: center; scroll-snap-align: start; }
@@ -525,7 +523,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       <div class="wo-in">
         <div class="wo-top"><h1 class="ui-largetitle"><span data-appname>Workout Log</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
         <button class="wo-card wo-week" type="button" id="week"></button>
-        <div id="build-sec"><div class="wo-h"><h2>Ready to train</h2><span id="ready-sub"></span></div><div class="wo-card wo-ready" id="ready"></div></div>
+        <div id="build-sec"><div class="wo-h"><h2>What to train next</h2><span id="ready-sub"></span></div><div class="wo-card wo-ready" id="ready"></div></div>
         <div class="wo-h"><h2>Quick start</h2></div>
         <button class="wo-quick" type="button" id="quick"></button>
         <div class="wo-h"><h2>Routines</h2></div>
@@ -597,7 +595,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
         <div class="wo-h"><h2>Muscles worked</h2><div class="ui-seg" id="m-seg"><button type="button" data-v="7" class="on">7 days</button><button type="button" data-v="30">30 days</button></div></div>
         <div class="wo-mapsbig" id="p-maps"></div>
         <div class="wo-mlist" id="p-mlist"></div>
-        <div class="wo-h"><h2>Main lifts</h2><span>Best one-rep max</span></div>
+        <div class="wo-h"><h2>Main lifts</h2><span>One-rep max, estimated</span></div>
         <div class="wo-lifts" id="p-lifts"></div>
         <button class="wo-card wo-toolrow" type="button" id="p-1rm"></button>
         <div class="wo-h"><h2>Badges</h2><span id="p-bn"></span></div>
@@ -669,7 +667,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" type="button" data-back></button></div><div class="ui-nav-title">Explore</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wo-in">
-        <div class="wo-exhead"><h1>Explore routines</h1><p>Plans that work. Save one to your routines, or start it now.</p></div>
+        <div class="wo-exhead"><h1>Explore routines</h1><p>Save one to your routines, or start it now.</p></div>
         <div id="xp-list"></div>
         <div style="height:36px"></div>
       </div>
@@ -686,7 +684,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Workouts</h3></div><div class="ui-list" id="s-wk"></div><p class="ui-section-foot ui-footnote">The rest timer starts by itself when you tick a set. Each exercise can have its own.</p></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Barbell</h3></div><div class="ui-list" id="s-bar"></div><p class="ui-section-foot ui-footnote">Used by the plate calculator and for warm-up sets.</p></div>
         <div class="ui-section" id="s-meas"><div class="ui-section-head"><h3 class="ui-footnote">Body</h3></div><div class="ui-list" id="s-body"></div></div>
-        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your log</h3></div><div class="ui-list" id="s-data"></div></div>
+        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your log</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">The NHS says to work all the major muscles on at least 2 days a week. This is a log, not medical advice: stop if something hurts. What you save stays on this phone.</p></div>
         <div style="height:36px"></div>
       </div>
     </div>
@@ -749,7 +747,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-save">Back</button><h2 id="sv-t">Save workout</h2><span></span></div>
   <div class="ui-sheet-body">
     <div class="wo-sbody">
-      <input class="ui-input" id="sv-name" maxlength="40" placeholder="Workout name" autocomplete="off" style="height:52px;font:600 20px/26px var(--ui-font)">
+      <input enterkeyhint="done" class="ui-input" id="sv-name" maxlength="40" placeholder="Workout name" autocomplete="off" style="height:52px;font:600 20px/26px var(--ui-font)">
     </div>
     <div class="wo-figs" id="sv-figs"></div>
     <div class="wo-sbody"><label class="lb" for="sv-note">Note</label><textarea class="ui-input" id="sv-note" rows="3" placeholder="How did it go?" style="min-height:96px"></textarea></div>
@@ -809,7 +807,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 <div class="ui-sheet" id="sh-1rm" hidden role="dialog" aria-label="One-rep max">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span></span><h2>One-rep max</h2><button class="ui-navbtn" type="button" data-close="sh-1rm">Done</button></div>
-  <div class="ui-sheet-body"><div class="wo-sbody"><div class="wo-rmin"><label><span>Weight lifted</span><input class="ui-input" id="rm-kg" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>Reps</span><span class="ui-stepper"><button type="button" id="rm-dn" aria-label="Fewer reps"></button><span id="rm-r">5</span><button type="button" id="rm-up" aria-label="More reps"></button></span></label></div><div id="rm-out"></div><div style="height:12px"></div></div></div>
+  <div class="ui-sheet-body"><div class="wo-sbody"><div class="wo-rmin"><label><span>Weight lifted</span><input enterkeyhint="done" class="ui-input" id="rm-kg" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>Reps</span><span class="ui-stepper"><button type="button" id="rm-dn" aria-label="Fewer reps"></button><span id="rm-r">5</span><button type="button" id="rm-up" aria-label="More reps"></button></span></label></div><div id="rm-out"></div><div style="height:12px"></div></div></div>
 </div>
 
 <div class="ui-sheet" id="sh-cal" hidden role="dialog" aria-label="Calendar">
@@ -823,6 +821,20 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-csv">Done</button><h2>Your log</h2><span></span></div>
   <div class="ui-sheet-body"><div class="wo-sbody"><p class="wo-pnote" style="text-align:left;margin-top:0">One line for every set. Paste it into a spreadsheet.</p><textarea class="ui-input" id="csv-text" rows="12" readonly style="min-height:300px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea><div class="wo-sactions" style="padding-left:0;padding-right:0"><button class="ui-btn block" type="button" id="csv-copy">Copy</button></div></div></div>
 </div>
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" data-close="sh-src">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+<script type="application/json" id="ui-sources">
+[
+{"id":"one-rep-max","by":"Wikipedia","title":"One-repetition maximum","for":"The Epley formula"},
+{"id":"reynolds-1rm","by":"Journal of Strength and Conditioning Research, 2006","title":"Prediction of one repetition maximum strength","for":"Why 10 reps or fewer"},
+{"id":"nhs-activity","by":"NHS","title":"Physical activity guidelines for adults aged 19 to 64","for":"Working all the major muscles on at least 2 days a week"}
+]
+</script>
 <script>
 (async function () {
   'use strict';
@@ -1045,7 +1057,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     else if (s.km > best.km) out.push('km');
     return out;
   }
-  var PRNAME = { kg: 'Heaviest weight', rm: 'Best one-rep max', vol: 'Best set volume', reps: 'Most reps', sec: 'Longest time', km: 'Longest distance' };
+  var PRNAME = { kg: 'Heaviest weight', rm: 'Best estimated one-rep max', vol: 'Best set volume', reps: 'Most reps', sec: 'Longest time', km: 'Longest distance' };
   var prValue = function (x, k, s) { return k === 'kg' ? wshow(s.kg) + ' ' + wu() : k === 'rm' ? wshow(e1rm(s.kg, s.reps)) + ' ' + wu() : k === 'vol' ? comma(S.set.unit === 'lb' ? s.kg * s.reps * LB : s.kg * s.reps) + ' ' + wu() : k === 'reps' ? s.reps + ' reps' : k === 'sec' ? tfmt(s.sec) : dshow(s.km) + ' ' + du(); };
   // mark the records in a workout, against everything before it in time
   function markPRs(w) {
@@ -1072,12 +1084,9 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   var monday = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
   var inWeek = function (t, wk) { return t >= wk && t < wk + 7 * DAY + 3600e3; };
   function weekOf(wk) { return S.log.filter(function (w) { return inWeek(w.start, wk) && new Date(w.start) < new Date(wk + 7 * DAY); }); }
-  function streakWeeks() {
-    var wk = monday(Date.now()), n = 0;
-    if (!weekOf(wk).length) wk = monday(wk - DAY);
-    while (weekOf(wk).length) { n++; wk = monday(wk - DAY); if (n > 520) break; }
-    return n;
-  }
+  // how many weeks reached the weekly goal, all told (22 December 2026): lifting needs its rest days, so nothing here counts
+  // days, and a week off never takes the number back to nothing
+  function goalWeeks() { var by = {}; S.log.forEach(function (w) { var k = monday(w.start); by[k] = (by[k] || 0) + 1; }); return Object.keys(by).filter(function (k) { return by[k] >= S.set.goal; }).length; }
 
   /* ---------- ready-made routines ---------- */
   var EXPLORE = [
@@ -1114,19 +1123,19 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Workout Log'; });
     var wk = monday(Date.now()), list = weekOf(wk), goal = S.set.goal, n = list.length, mins = 0, vol = 0;
     list.forEach(function (w) { mins += (w.end - w.start) / 60000; vol += volOf(w); });
-    var st = streakWeeks(), days = '', L = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], t = today();
+    var days = '', L = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], t = today();
     for (var i = 0; i < 7; i++) {
       var key = ymd(new Date(wk + i * DAY + 3600e3)), on = list.some(function (w) { return ymd(new Date(w.start)) === key; });
       days += '<span class="wo-day' + (on ? ' on' : '') + (key === t ? ' today' : '') + '"><b>' + L[i] + '</b><i></i></span>';
     }
-    var sub = n ? dur(mins * 60000) + ' · ' + comma(S.set.unit === 'lb' ? vol * LB : vol) + ' ' + wu() + ' lifted' : n === 0 && S.log.length ? 'Your goal is ' + plural(goal, 'workout') + ' a week' : 'Every workout adds a plate to the bar';
-    $('#week').innerHTML = '<div class="wo-wtop"><div><small>This week</small><strong>' + n + '<em>of ' + goal + ' workouts</em></strong><p>' + esc(sub) + '</p></div>' +
-      (st ? '<span class="wo-streak">' + icon('flame') + plural(st, 'week') + '</span>' : '') + '</div>' + barArt(n, goal, lastPlates >= 0 && n > lastPlates) + '<div class="wo-days">' + days + '</div>';
-    $('#week').setAttribute('aria-label', 'This week: ' + n + ' of ' + goal + ' workouts');
+    var sub = n ? dur(mins * 60000) + ' · ' + comma(S.set.unit === 'lb' ? vol * LB : vol) + ' ' + wu() + ' lifted' : 'Every workout adds a plate to the bar';
+    // until the week's first workout it is the goal, never 0 of 3 (pick A, 21 December 2026)
+    $('#week').innerHTML = '<div class="wo-wtop"><div><small>' + (n ? 'This week' : 'This week’s goal') + '</small><strong>' + (n ? n + '<em>of ' + goal + ' workouts</em>' : goal + '<em>' + (goal === 1 ? 'workout' : 'workouts') + '</em>') + '</strong><p>' + esc(sub) + '</p></div></div>' + barArt(n, goal, lastPlates >= 0 && n > lastPlates) + '<div class="wo-days">' + days + '</div>';
+    $('#week').setAttribute('aria-label', n ? 'This week: ' + n + ' of ' + goal + ' workouts' : 'This week’s goal: ' + plural(goal, 'workout'));
     lastPlates = n;
     $('#my-n').textContent = S.routines.length ? String(S.routines.length) : '';
     if (!S.routines.length) {
-      $('#my-rts').innerHTML = '<div class="wo-card wo-rtempty">' + ART.plan + '<h3>Plan your week</h3><p>Make a routine once, then start it in one tap. Or pick one that already works.</p><div class="wo-two" style="padding:0"><button type="button" data-act="new">' + icon('add') + 'New routine</button><button type="button" data-act="explore">' + icon('search') + 'Explore</button></div></div>';
+      $('#my-rts').innerHTML = '<div class="wo-card wo-rtempty">' + ART.plan + '<h3>Plan your week</h3><p>Make a routine once, then start it in one tap. Or pick a ready-made one.</p><div class="wo-two" style="padding:0"><button type="button" data-act="new">' + icon('add') + 'New routine</button><button type="button" data-act="explore">' + icon('search') + 'Explore</button></div></div>';
     } else {
       $('#my-rts').innerHTML = S.routines.map(function (r) {
         var last = S.log.filter(function (w) { return w.rid === r.id; }).sort(function (a, b) { return b.start - a.start; })[0];
@@ -1626,7 +1635,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
   function renderNX() {
     var opt = function (list, cur, attr) { return '<div class="ui-chips" style="margin-top:8px">' + list.map(function (o) { return '<button class="ui-chip' + (o[0] === cur || (Array.isArray(cur) && cur.indexOf(o[0]) >= 0) ? ' on' : '') + '" type="button" data-' + attr + '="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
-    $('#nx-body').innerHTML = '<input class="ui-input" id="nx-name" maxlength="40" placeholder="Name, like Cable Fly (Low to High)" value="' + esc(NX.name) + '" autocomplete="off" style="height:50px;font:600 18px/24px var(--ui-font)">' +
+    $('#nx-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="nx-name" maxlength="40" placeholder="Name, like Cable Fly (Low to High)" value="' + esc(NX.name) + '" autocomplete="off" style="height:50px;font:600 18px/24px var(--ui-font)">' +
       '<label class="lb">Equipment</label>' + opt(Object.keys(EQ).map(function (k) { return [k, EQ[k][0]]; }), NX.eq, 'nxe') +
       '<label class="lb">How you count a set</label>' + opt(Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; }), NX.k, 'nxk') +
       '<label class="lb">Main muscle</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.p, 'nxm') +
@@ -1689,7 +1698,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       out.innerHTML = plateArt(list) + '<div class="wo-plist">' + (list.length ? Object.keys(counts).sort(function (a, b) { return b - a; }).map(function (p) { var c = PLATE[p] || ['#b9bdc6']; return '<span><i style="background:' + c[0] + (c[0] === '#f3f3f3' ? ';box-shadow:inset 0 0 0 1px #c9ccd3' : '') + '"></i>' + counts[p] + ' × ' + trim(+p, 2) + '</span>'; }).join('') : '<span>Just the bar</span>') + '</div>' +
         '<p class="wo-pnote">On each side, with a ' + trim(bar) + ' ' + wu() + ' bar.' + (left > 0.001 ? ' ' + trim(left * 2, 2) + ' ' + wu() + ' can\'t be made with your plates.' : '') + '</p>';
     };
-    $('#pl-body').innerHTML = '<div class="ui-bigfield"><input id="pl-in" inputmode="decimal" placeholder="0" value="' + (target != null ? esc(trim(target, 2)) : '') + '" aria-label="Weight on the bar"><span>' + wu() + '</span></div>' +
+    $('#pl-body').innerHTML = '<div class="ui-bigfield"><input enterkeyhint="done" id="pl-in" inputmode="decimal" placeholder="0" value="' + (target != null ? esc(trim(target, 2)) : '') + '" aria-label="Weight on the bar"><span>' + wu() + '</span></div>' +
       '<div class="ui-chips" style="justify-content:center">' + (S.set.unit === 'lb' ? [45, 35, 25, 15] : [20, 15, 10, 7]).map(function (b) { return '<button class="ui-chip' + (+S.set.bar === b ? ' on' : '') + '" type="button" data-bar="' + b + '">' + b + ' ' + wu() + ' bar</button>'; }).join('') + '</div><div id="pl-out"></div><div style="height:12px"></div>';
     $('#pl-in').oninput = draw;
     $$('#pl-body [data-bar]').forEach(function (b) { b.onclick = function () { S.set.bar = +b.getAttribute('data-bar'); save(); $$('#pl-body [data-bar]').forEach(function (c) { c.classList.toggle('on', c === b); }); draw(); }; });
@@ -1845,8 +1854,9 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   var PV = { m: 'n', days: 7 };
   function renderProg() {
     var all = S.log, now = Date.now(), mon = new Date(); mon.setDate(1); mon.setHours(0, 0, 0, 0);
-    var thisMonth = all.filter(function (w) { return w.start >= mon.getTime(); }).length, st = streakWeeks();
-    $('#p-figs').innerHTML = fig('Workouts', all.length) + fig('This month', thisMonth) + fig('Streak', st, st === 1 ? 'week' : 'weeks');
+    var thisMonth = all.filter(function (w) { return w.start >= mon.getTime(); }).length;
+    $('#p-figs').hidden = !all.length; // no row of zeros before the first workout
+    $('#p-figs').innerHTML = fig('Workouts', all.length) + fig('This month', thisMonth) + fig('Weeks at goal', goalWeeks());
     // twelve weeks
     var items = [], wk0 = monday(now), tot = 0, cnt = 0;
     for (var i = 11; i >= 0; i--) {
@@ -1901,7 +1911,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   $('#log-weight').onclick = function () {
     var last = S.body.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).pop(), day = today();
     var draw = function () {
-      $('#bw-body').innerHTML = '<div class="ui-bigfield"><input id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
+      $('#bw-body').innerHTML = '<div class="ui-bigfield"><input enterkeyhint="done" id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
         [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']].map(function (o) { return '<button class="ui-chip' + (day === o[0] ? ' on' : '') + '" type="button" data-bwd="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="wo-pnote">' + (last ? 'Last time: ' + wshow(last.kg) + ' ' + wu() + ', ' + esc(nice(parse(last.d).getTime(), { day: 'numeric', month: 'short' })) : 'Saved only on this phone.') + '</p>';
       $$('#bw-body [data-bwd]').forEach(function (b) { b.onclick = function () { day = b.getAttribute('data-bwd'); var v = $('#bw-in').value; draw(); $('#bw-in').value = v; }; });
     };
@@ -1916,6 +1926,18 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     setTimeout(function () { var i = $('#bw-in'); if (i) i.focus(); }, 380);
   };
 
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "Where the facts and sums here come from. The rest is counted from what you log. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
+  }
+
   /* ---------- Settings ---------- */
   function renderSet() {
     var seg = function (id, opts, cur) { return '<div class="ui-seg" id="' + id + '" style="width:150px">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (o[0] === cur ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'; };
@@ -1929,7 +1951,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $('#s-body').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Measurements in</span></span>' + seg('s-l', [['cm', 'cm'], ['in', 'inches']], S.set.len) + '</div><button class="ui-row" type="button" id="s-mopen"><span class="ui-row-main"><span class="ui-row-title">Body measurements</span><span class="ui-row-sub">' + (S.meas.length ? plural(S.meas.length, 'day') + ' measured' : 'Waist, chest, arms, body fat and more') + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
     $$('#s-l button').forEach(function (b) { b.onclick = function () { S.set.len = b.getAttribute('data-v'); save(); renderSet(); }; });
     $('#s-mopen').onclick = openMeas;
-    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-csv"><span class="ui-row-main"><span class="ui-row-title">Copy your log</span><span class="ui-row-sub">Every set, ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
+    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-csv"><span class="ui-row-main"><span class="ui-row-title">Copy your log</span><span class="ui-row-sub">Every set, ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the facts here come from</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>'; $('#s-src').onclick = openSources;
     UI.sw($('#s-sound'), !!S.set.sound);
     $$('#s-w button').forEach(function (b) { b.onclick = function () { var u = b.getAttribute('data-v'); if (u === S.set.unit) return; var wasDefault = S.set.unit === 'kg' ? S.set.bar === 20 : S.set.bar === 45; S.set.unit = u; S.set.plates = u === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]; if (wasDefault) S.set.bar = u === 'lb' ? 45 : 20; else S.set.bar = Math.round(u === 'lb' ? S.set.bar * LB : S.set.bar / LB); save(); renderSet(); renderAll(); }; });
     $$('#s-d button').forEach(function (b) { b.onclick = function () { S.set.dist = b.getAttribute('data-v'); save(); renderSet(); renderAll(); }; });
@@ -1954,7 +1976,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
   $('#csv-copy').onclick = async function () { var t = $('#csv-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet.' : 'Select the text and copy it'); };
 
-  /* ---------- workouts brought in (a Strong or Hevy export, or a spreadsheet) ---------- */
+  /* ---------- workouts brought in (a list from another app, or a spreadsheet) ---------- */
   // a day and maybe a time, read as local time; a day with no time is taken as midday
   function stamp(when, time) {
     var s = String(when == null ? '' : when).trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
@@ -2026,46 +2048,44 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
 
 
-  /* ---------- how rested each muscle is (Fitbod's way, kept simple) ---------- */
-  // a session leaves a muscle tired for a day, plus about four and a half hours for every hard set it did (a main muscle
-  // counts a set, a helping one half), four days at most. It is rested again once that much time has passed.
+  /* ---------- how long ago each muscle was trained, from their own log ---------- */
+  // A count of time and nothing more (22 December 2026). It said how "rested" each muscle was, from hours for every set that were our
+  // own guess: nobody's log can say that. 1 is three days ago or longer, and never trained counts as that.
   var BIG = ['chest', 'lats', 'upper_back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps', 'abs', 'calves', 'lower_back', 'traps', 'forearms', 'obliques'];
   function recovery() {
     var now = Date.now(), out = {};
     BIG.forEach(function (m) { out[m] = 1; });
     S.log.forEach(function (w) {
-      var age = (now - (w.end || w.start)) / 3600e3; if (age < 0 || age > 100) return;
-      var load = {};
-      w.ex.forEach(function (it) { var x = exOf(it.e), n = it.sets.filter(function (st) { return st.t !== 'w' && st.done !== false; }).length; x.p.forEach(function (m) { load[m] = (load[m] || 0) + n; }); x.s.forEach(function (m) { load[m] = (load[m] || 0) + n / 2; }); });
-      Object.keys(load).forEach(function (m) { if (!(m in out) || !load[m]) return; var need = Math.min(96, 24 + 4.5 * Math.min(load[m], 16)); out[m] = Math.min(out[m], Math.max(0, age / need)); });
+      var age = (now - (w.end || w.start)) / 3600e3; if (age < 0 || age >= 72) return;
+      w.ex.forEach(function (it) { var x = exOf(it.e); if (!it.sets.some(function (st) { return st.t !== 'w' && st.done !== false; })) return; x.p.concat(x.s).forEach(function (m) { if (m in out) out[m] = Math.min(out[m], age / 72); }); });
     });
     return out;
   }
-  var restTint = function (r) { return r >= 0.85 ? 'var(--done)' : r >= 0.5 ? 'var(--warm)' : 'var(--fail)'; };
+  var restTint = function (r) { return r >= 1 ? 'var(--done)' : r >= 1 / 3 ? 'var(--warm)' : 'var(--fail)'; };
   function renderReady() {
     var sec = $('#build-sec'); sec.hidden = !UI.on('build'); if (sec.hidden) return;
     var rec = recovery(), last = sorted()[0], heat = {};
     BIG.forEach(function (m) { heat[m] = 1; });
-    var fresh = BIG.filter(function (m) { return rec[m] >= 0.85; }), tired = BIG.filter(function (m) { return rec[m] < 0.85; }).sort(function (a, b) { return rec[a] - rec[b]; });
+    var fresh = BIG.filter(function (m) { return rec[m] >= 1; }), tired = BIG.filter(function (m) { return rec[m] < 1; }).sort(function (a, b) { return rec[a] - rec[b]; });
     var since = last ? Math.round((parse(today()) - parse(ymd(new Date(last.start)))) / DAY) : null;
-    var head = since == null ? 'Every muscle is rested' : since === 0 ? 'You trained today' : since === 1 ? 'You trained yesterday' : since + ' days since your last workout';
+    var head = since == null ? 'Nothing logged yet' : since === 0 ? 'You trained today' : since === 1 ? 'You trained yesterday' : since + ' days since your last workout';
     var names = tired.slice(0, 2).map(function (m) { return MUSCLES[m].toLowerCase(); });
-    var line = !tired.length ? 'Everything is fresh. Pick anything, or let it build you a full-body workout.' : fresh.length + ' of ' + BIG.length + ' muscle groups rested. Still recovering: ' + (tired.length > 2 ? names.join(', ') + ' and ' + (tired.length - 2) + ' more' : names.join(' and ')) + '.';
-    $('#ready-sub').textContent = 'From your last 4 days';
+    var line = !tired.length ? 'Nothing trained in the last 3 days. Pick anything, or let it build you a full-body workout.' : fresh.length + ' of ' + BIG.length + ' muscle groups not trained in the last 3 days. Most recent: ' + (tired.length > 2 ? names.join(', ') + ' and ' + (tired.length - 2) + ' more' : names.join(' and ')) + '.';
+    $('#ready-sub').textContent = 'From your log';
     var tint = function (m) { return restTint(rec[m]); };
-    $('#ready').innerHTML = '<div class="maps">' + bodySvg('front', heat, 'Front: how rested each muscle is', tint) + bodySvg('back', heat, 'Back: how rested each muscle is', tint) + '</div><div style="min-width:0"><h3>' + esc(head) + '</h3><p>' + esc(line) + '</p><div class="wo-rleg"><span><i style="background:var(--done)"></i>Rested</span><span><i style="background:var(--warm)"></i>Recovering</span><span><i style="background:var(--fail)"></i>Tired</span></div><button class="ui-btn" type="button" id="build-go">' + icon('bolt', 'sm') + ' Build a workout</button></div>';
+    $('#ready').innerHTML = '<div class="maps">' + bodySvg('front', heat, 'Front: how long ago each muscle was trained', tint) + bodySvg('back', heat, 'Back: how long ago each muscle was trained', tint) + '</div><div style="min-width:0"><h3>' + esc(head) + '</h3><p>' + esc(line) + '</p><div class="wo-rleg"><span><i style="background:var(--done)"></i>3 days or more</span><span><i style="background:var(--warm)"></i>1 to 3 days</span><span><i style="background:var(--fail)"></i>Last day</span></div><button class="ui-btn" type="button" id="build-go">' + icon('bolt', 'sm') + ' Build a workout</button></div>';
     $('#build-go').onclick = openBuild;
   }
 
-  /* ---------- build me a workout: from the rested muscles, the time and the kit they have ---------- */
-  var FOCUS = [['fresh', 'Most rested'], ['push', 'Push'], ['pull', 'Pull'], ['legs', 'Legs'], ['upper', 'Upper body'], ['full', 'Full body']];
+  /* ---------- build me a workout: from the muscles trained longest ago, the time and the kit they have ---------- */
+  var FOCUS = [['fresh', 'Least recent'], ['push', 'Push'], ['pull', 'Pull'], ['legs', 'Legs'], ['upper', 'Upper body'], ['full', 'Full body']];
   var FOCUS_M = { push: ['chest', 'shoulders', 'triceps'], pull: ['lats', 'upper_back', 'biceps'], legs: ['quads', 'hamstrings', 'glutes', 'calves'], upper: ['chest', 'lats', 'shoulders', 'upper_back', 'biceps', 'triceps'], full: ['quads', 'chest', 'lats', 'hamstrings', 'shoulders', 'abs'] };
   var EQS = [['bb', 'Barbell'], ['db', 'Dumbbells'], ['m', 'Machines'], ['c', 'Cables'], ['kb', 'Kettlebell'], ['bw', 'Body weight']];
   var BD = { focus: 'fresh', mins: 45, list: [] };
   function bdTargets() {
     if (BD.focus !== 'fresh') return FOCUS_M[BD.focus];
     var rec = recovery(), order = ['chest', 'lats', 'quads', 'shoulders', 'hamstrings', 'upper_back', 'glutes', 'biceps', 'triceps', 'abs', 'calves'];
-    var ok = order.filter(function (m) { return rec[m] >= 0.85; });
+    var ok = order.filter(function (m) { return rec[m] >= 1; });
     return ok.length >= 3 ? ok : order.slice().sort(function (a, b) { return rec[b] - rec[a]; }).slice(0, 5);
   }
   function bdCands(m, used) {
@@ -2127,20 +2147,21 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     });
     var n = S.log.length;
     [1, 10, 25, 50, 100, 250].forEach(function (k) { out.push({ id: 'w' + k, kind: 'count', n: k, title: k === 1 ? 'First workout' : k + ' workouts', sub: k === 1 ? 'The hardest one' : 'Logged', got: n >= k, prog: Math.min(1, n / k) }); });
-    var bestRun = 0, run = 0, wk = monday(Date.now()), first = S.log.length ? monday(Math.min.apply(null, S.log.map(function (w) { return w.start; }))) : wk;
-    for (var t = first; t <= wk; t = monday(t + 8 * DAY)) { if (weekOf(t).length >= S.set.goal) { run++; bestRun = Math.max(bestRun, run); } else if (t < wk) run = 0; }
-    [4, 12, 26].forEach(function (k) { out.push({ id: 's' + k, kind: 'streak', n: k, title: k + ' weeks in a row', sub: 'Your weekly goal met', got: bestRun >= k, prog: Math.min(1, bestRun / k) }); });
+    var gw = goalWeeks();
+    [4, 12, 26].forEach(function (k) { out.push({ id: 's' + k, kind: 'weeks', n: k, title: k + ' weeks at your goal', sub: 'Your weekly goal met', got: gw >= k, prog: Math.min(1, gw / k) }); });
     var vol = 0; S.log.forEach(function (w) { vol += volOf(w); });
     [10000, 100000, 1000000].forEach(function (k) { out.push({ id: 'v' + k, kind: 'vol', n: k / 1000, title: lb ? comma(k * LB) + ' lb lifted' : comma(k / 1000) + (k === 10000 ? ' tonnes' : ' tonnes') + ' lifted', sub: 'In all your workouts', got: vol >= k, prog: Math.min(1, vol / k) }); });
     return out;
   }
   function badgeArt(b) {
-    var col = { plate: ['#d8383a', '#ffe1df'], count: ['#2e6ad1', '#dde8fb'], streak: ['#e8860f', '#fdebd3'], vol: ['#7c5cff', '#e8e0ff'] }[b.kind], c = col[0], t = String(b.n);
+    var col = { plate: ['#d8383a', '#ffe1df'], count: ['#2e6ad1', '#dde8fb'], weeks: ['#e8860f', '#fdebd3'], vol: ['#7c5cff', '#e8e0ff'] }[b.kind], c = col[0], t = String(b.n);
     if (b.kind === 'plate') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><circle cx="32" cy="32" r="24" fill="' + c + '"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".35"/><circle cx="32" cy="32" r="6" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="3" fill="' + c + '"/><text x="32" y="22" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="800" fill="#fff">' + t + '</text><text x="32" y="49" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7" font-weight="700" fill="#fff" opacity=".85">' + (b.n === 1 ? 'PLATE' : 'PLATES') + '</text></svg>';
-    if (b.kind === 'streak') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><path d="M32 9c6 8 14 13 14 24a14 14 0 0 1-28 0c0-6.3 3.3-9.8 6.4-12.9.3 4.8 2 7.9 4.8 9.6-1.7-8.7 1.1-14.9 2.8-20.7z" fill="' + c + '"/><text x="32" y="44" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="800" fill="#fff">' + t + '</text></svg>';
+    if (b.kind === 'weeks') return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="' + col[1] + '"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="' + c + '"/><text x="32" y="35.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="16" font-weight="800" fill="#fff">' + t + '</text><text x="32" y="44" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7" font-weight="700" fill="#fff" opacity=".9">WEEKS</text></svg>';
     if (b.kind === 'vol') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><path d="M20 26h24l5 22H15z" fill="' + c + '"/><path d="M26 26a6 6 0 0 1 12 0" fill="none" stroke="' + c + '" stroke-width="4"/><text x="32" y="43" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 3 ? 8 : 10) + '" font-weight="800" fill="#fff">' + (b.n >= 1000 ? '1000' : t) + 't</text></svg>';
     return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="' + col[1] + '"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="' + c + '"/><text x="32" y="' + (t.length > 2 ? 37 : 38.5) + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 2 ? 14 : 17) + '" font-weight="800" fill="#fff">' + t + '</text></svg>';
   }
+  // a badge the new way of counting weeks hands over is simply there: it is not announced after the next workout as if just earned
+  badgeList().forEach(function (b) { if (b.kind === 'weeks' && b.got && !S.won[b.id]) S.won[b.id] = Date.now(); });
   function newBadges() {
     var got = [], now = Date.now();
     badgeList().forEach(function (b) { if (b.got && !S.won[b.id]) { S.won[b.id] = now; got.push(b); } });
@@ -2165,7 +2186,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function paint1rm() {
     $('#rm-r').textContent = RM.reps; $('#rm-dn').disabled = RM.reps <= 1; $('#rm-up').disabled = RM.reps >= 20;
     var est = RM.kg > 0 ? e1rm(RM.kg, RM.reps) : 0;
-    $('#rm-out').innerHTML = est ? '<div class="wo-rmbig"><small>Your one-rep max is about</small><b>' + wshow(est) + '<em>' + wu() + '</em></b></div><div class="wo-card wo-rmtable">' + PCTS.map(function (q) { return '<div><span>' + q[0] + '%</span><b>' + wshow(est * q[0] / 100) + ' ' + wu() + '</b><em>about ' + plural(q[1], 'rep') + '</em></div>'; }).join('') + '</div><p class="wo-pnote">A rough guide, from the Epley formula. It is closest for sets of 10 reps or fewer.</p>' : '<p class="wo-pnote" style="margin-top:20px">Put in a weight you lifted and how many reps you did, and it works out the most you could lift once.</p>';
+    $('#rm-out').innerHTML = est ? '<div class="wo-rmbig"><small>Your one-rep max is about</small><b>' + wshow(est) + '<em>' + wu() + '</em></b></div><div class="wo-card wo-rmtable">' + PCTS.map(function (q) { return '<div><span>' + q[0] + '%</span><b>' + wshow(est * q[0] / 100) + ' ' + wu() + '</b><em>about ' + plural(q[1], 'rep') + '</em></div>'; }).join('') + '</div><p class="wo-pnote">An estimate by the Epley formula: the weight, times 1 plus the reps divided by 30. Sums like this are closest for 10 reps or fewer.</p>' : '<p class="wo-pnote" style="margin-top:20px">Put in a weight you lifted and how many reps you did, and it works out the most you could lift once.</p>';
   }
   $('#rm-kg').oninput = function () { RM.kg = wfrom(this.value); paint1rm(); };
   $('#rm-dn').onclick = function () { RM.reps = Math.max(1, RM.reps - 1); paint1rm(); };
@@ -2210,7 +2231,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var lastV = {}; MEAS.forEach(function (m) { var L = measPts(m[0]); if (L.length) lastV[m[0]] = L[L.length - 1][m[0]]; });
     var days = [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']];
     $('#mm-body').innerHTML = '<div class="wo-mmdays" id="mm-days">' + days.map(function (o) { var on = MM.d === o[0]; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-mmd="' + o[0] + '" aria-pressed="' + on + '">' + o[1] + '</button>'; }).join('') + '<input type="date" id="mm-date" value="' + MM.d + '" max="' + today() + '" aria-label="The day you measured"></div>' +
-      '<div class="wo-mmgrid">' + MEAS.map(function (m) { return '<label class="wo-mmf"><span>' + m[1] + '</span><span class="in"><input inputmode="decimal" autocomplete="off" data-mm="' + m[0] + '" value="' + esc(MM.v[m[0]] || '') + '" placeholder="' + (lastV[m[0]] != null ? esc(mshow(m[0], lastV[m[0]])) : '0') + '"><em>' + munit(m[0]) + '</em></span></label>'; }).join('') + '</div>' +
+      '<div class="wo-mmgrid">' + MEAS.map(function (m) { return '<label class="wo-mmf"><span>' + m[1] + '</span><span class="in"><input enterkeyhint="done" inputmode="decimal" autocomplete="off" data-mm="' + m[0] + '" value="' + esc(MM.v[m[0]] || '') + '" placeholder="' + (lastV[m[0]] != null ? esc(mshow(m[0], lastV[m[0]])) : '0') + '"><em>' + munit(m[0]) + '</em></span></label>'; }).join('') + '</div>' +
       '<p class="wo-pnote">Fill in only what you measured. The grey numbers are your last ones.</p>';
     $$('#mm-body [data-mm]').forEach(function (i) { i.oninput = function () { MM.v[i.getAttribute('data-mm')] = i.value; }; });
     $$('#mm-days [data-mmd]').forEach(function (b) { b.onclick = function () { MM.d = b.getAttribute('data-mmd'); paintMeasLog(); }; });

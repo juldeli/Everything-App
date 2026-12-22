@@ -23,7 +23,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
 SHOTS = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--shots=')), None)  # a picture of every screen measured, for looking over by eye
-CHECK = 'c14'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c15'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -34,9 +34,12 @@ HOST = """
 window.__calls = 0;
 window.host = {
   photo: async () => { __calls++; return { id: 'p1', thumb: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', w: 1, h: 1 }; },
-  food: async () => { __calls++; return { items: [{ name: 'Toast', grams: 40, kcal: 110, protein: 4, carbs: 20, fat: 1 }], totals: { kcal: 110, protein: 4, carbs: 20, fat: 1 }, sure: 'medium' }; },
+  // three foods with names as long as Claude gives (22 December 2026): one called "Toast" hid that longer ones were cut in half
+  food: async () => { __calls++; return { items: [{ name: 'Eggs, fried', grams: 110, kcal: 216, protein: 15, carbs: 1, fat: 17 }, { name: 'Wholemeal toast with butter', grams: 90, kcal: 262, protein: 8, carbs: 33, fat: 11 }, { name: 'Flat white, whole milk', grams: 220, kcal: 110, protein: 6, carbs: 9, fat: 6 }], total: { kcal: 588, protein: 29, carbs: 43, fat: 34 }, totals: { kcal: 588, protein: 29, carbs: 43, fat: 34 }, sure: 'medium', note: 'Butter was counted at one teaspoon a slice.' }; },
   ai: async () => { __calls++; return null; },
-  web: async () => { __calls++; return null; },
+  // a photo is a photo, bright, dark or busy (22 December 2026): with none, no test ever saw the meal planner as people have it
+  web: async (src, q) => { __calls++; if (src !== 'image') return null; const words = String((q && q.q) || ''), n = [...words].reduce((a, c) => a + c.charCodeAt(0), 0), c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = ['#f3eee4', '#261b16', '#966e46'][n % 3]; x.fillRect(0, 0, 400, 300); x.fillStyle = ['#fffffd', '#463a34', '#e8e2d6'][n % 3]; x.beginPath(); x.arc(200, 160, 120, 0, 7); x.fill(); ['#c44826', '#de9634', '#5e8030'].forEach((k, i) => { x.fillStyle = k; x.beginPath(); x.arc(150 + i * 50, 150 + (i % 2) * 30, 34, 0, 7); x.fill(); });
+    return { found: true, title: words, image: c.toDataURL('image/jpeg', 0.7), w: 400, h: 300, credit: 'A. Cook, CC BY-SA 4.0, Wikimedia Commons', page: '', source: 'Wikimedia Commons' }; },
   importRows: async () => { __calls++; return null; },
   adult: async () => { __calls++; return true; },
 };
@@ -711,6 +714,15 @@ NOTITLE = r"""
 
 # One id names one thing, also for what the script writes (18 December: the running app's shoe sheet had a Save button
 # called sh-save, so the run sheet, also sh-save, never opened). npm run check looks at the markup; this at each screen.
+TWICE = r"""
+// The small title over a screen waits out of sight until the big one has gone under the bar. Seen while it waits, one name stands
+// on the screen twice (the settings of skincare and habits, until 22 December 2026).
+() => [...document.querySelectorAll('.ui-nav:not(.is-scrolled):not(.show-title) .ui-nav-title')].filter((t) => {
+  const r = t.getBoundingClientRect(); if (!t.textContent.trim() || !r.width || r.bottom < 0 || r.top > innerHeight || getComputedStyle(t).visibility === 'hidden') return false;
+  let o = 1; for (let b = t; b; b = b.parentElement) o *= parseFloat(getComputedStyle(b).opacity);
+  return o > 0.05;
+}).map((t) => `"${t.textContent.trim().slice(0, 24)}" stands on the screen twice, small above and large below`)
+"""
 DUPID = r"""
 () => { const seen = {}, out = []; for (const e of document.querySelectorAll('[id]')) { if (e.closest('svg')) continue; const k = e.id; if (seen[k]) { if (out.indexOf(k) < 0) out.push(k); } else seen[k] = 1; } return out.slice(0, 4).map((k) => 'two things share the id ' + k); }
 """
@@ -851,7 +863,7 @@ LINE = r"""
 LOOKS = [(SPILL, 'words run out of their box: '), (CORNERS, 'corners do not match: '), (CENTRE, 'icon not centred: '), (TINY, ''), (EMPTY, ''),
          (EDGE, 'words too near the side of the screen: '), (OFF, 'a control runs off the side of the screen: '), (ROW, ''), (COVER, 'hidden: '),
          (GLOW, ''), (CUTSHADOW, ''), (FAINT, 'words too faint to read: '), (CRAMP, 'words cramped in their pill: '),
-         (TEXTON, 'words on top of words: '), (ALIGN, ''), (NOTITLE, ''), (DUPID, ''), (ICON, ''), (TEXTWRAP, ''), (SMALL, ''), (LINE, '')]
+         (TEXTON, 'words on top of words: '), (ALIGN, ''), (NOTITLE, ''), (TWICE, ''), (DUPID, ''), (ICON, ''), (TEXTWRAP, ''), (SMALL, ''), (LINE, '')]
 # what looks at what is on screen, measured again a screenful at a time to the end of the page (19 December: the running
 # app's week dots, below the fold, were never measured)
 DOWN = [x for x in LOOKS if x[0] in (SPILL, CORNERS, CENTRE, EDGE, OFF, ROW, GLOW, CUTSHADOW, FAINT, CRAMP, TEXTON, ALIGN, ICON, SMALL)]

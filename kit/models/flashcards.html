@@ -60,7 +60,7 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 <!--KIT-->
 <style>
 /* What is this app's own. The kit does the rest. */
-:root { --yellow: #ffcd1f; --on-yellow: #282e3e; --sky: color-mix(in srgb, var(--accent) 26%, var(--surface)); --tint: color-mix(in srgb, var(--accent) 78%, #ffffff); --wash: color-mix(in srgb, var(--accent) 9%, #ffffff); --on-band: var(--accent-ink); --r-card: 18px; --lift: 0 10px 30px rgba(40, 46, 62, .10); }
+:root { --yellow: #ffcd1f; --on-yellow: #282e3e; --sky: color-mix(in srgb, var(--accent) 26%, var(--surface)); --tint: color-mix(in srgb, var(--accent) 78%, #ffffff); --wash: color-mix(in srgb, var(--accent) 9%, #ffffff); --on-band: var(--accent-ink); --r-card: 18px; --lift: 0 10px 30px rgba(40, 46, 62, .10); --dots: var(--warn); --dots-ink: #fff; }
 .ui-largetitle, .ui-title1, .ui-title2, .ui-title3 { font-weight: 800; }
 .fc-in { max-width: 720px; margin: 0 auto; }
 
@@ -98,6 +98,9 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 .fc-stat b { display: flex; align-items: center; justify-content: center; gap: 4px; font: 800 22px/26px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .fc-stat span { font: 500 12px/16px var(--ui-font); color: var(--ink2); }
 .fc-stat.streak { cursor: pointer; } .fc-stat.streak b { color: var(--warn); } .fc-stat.streak svg.ui-i { width: 20px; height: 20px; }
+/* days in a row: this week as dots under the figures, once there is a first day (pick B, 21 December 2026) */
+.fc-stats.two { grid-template-columns: 1fr 1fr; }
+.fc-run { grid-column: 1 / -1; display: block; margin: 14px 14px 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
 .fc-sec { margin-top: 30px; }
 .fc-sechead { display: flex; align-items: baseline; justify-content: space-between; padding: 0 var(--side); margin-bottom: 12px; }
 .fc-sechead h2 { font: 800 20px/25px var(--ui-display); letter-spacing: -0.015em; margin: 0; }
@@ -263,7 +266,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-timer { font: 800 34px/40px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; flex: none; margin-top: 8px; }
 .fc-matchhint { text-align: center; font: 500 13px/18px var(--ui-font); color: var(--ink3); margin: 2px 0 14px; flex: none; transition: opacity 240ms linear; }
 .fc-intro { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 var(--side) calc(24px + var(--safe-bottom)); }
-/* the game's picture and words fill the middle; Start sits at the foot, where the thumb is (Quizlet's Match) */
+/* the game's picture and words fill the middle; Start sits at the foot, where the thumb is */
 .fc-intro-c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
 .fc-intro-go { width: 100%; max-width: 420px; padding-top: 16px; }
 .fc-intro-go .fc-ybtn { width: 100%; justify-content: center; height: 52px; border-radius: 26px; }
@@ -297,10 +300,10 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-streakhead .flame { width: 76px; height: 76px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; background: var(--warn-soft); color: var(--warn); }
 .fc-streakhead .flame svg.ui-i { width: 40px; height: 40px; }
 .fc-streakhead b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
-.fc-streakhead p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px 0 0; }
+.fc-streakhead p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px auto 0; max-width: 310px; text-wrap: balance; }
 .fc-nudge { animation: ui-shake 360ms var(--ease); }
 
-/* spaced review (Anki, Noji and AlgoApp's way) */
+/* spaced review */
 .fc-duepill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--good-soft); color: color-mix(in oklab, var(--good) 72%, var(--ink)); font: 700 12px/1 var(--ui-font); margin-left: 6px; vertical-align: 1px; font-variant-numeric: tabular-nums; }
 .fc-rvcounts { display: flex; justify-content: center; gap: 18px; padding: 12px var(--side) 0; flex: none; font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; }
 .fc-rvcounts span { display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink3); padding-bottom: 3px; border-bottom: 2px solid transparent; transition: border-color 200ms linear; }
@@ -443,7 +446,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
           <div class="fc-hero" id="hero"></div>
         </div>
       </div>
-      <label class="fc-search" id="search-wrap"><span id="search-ic"></span><input id="search" type="search" placeholder="Search your sets and cards" autocomplete="off"><button class="clr" type="button" id="search-clr" hidden aria-label="Clear"></button></label>
+      <label class="fc-search" id="search-wrap"><span id="search-ic"></span><input enterkeyhint="search" id="search" type="search" placeholder="Search your sets and cards" autocomplete="off"><button class="clr" type="button" id="search-clr" hidden aria-label="Clear"></button></label>
       <div class="fc-in" id="home-main">
         <div class="fc-stats" id="stats"></div>
         <div class="fc-sec" id="sets-sec">
@@ -563,8 +566,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     <div class="ui-scroll" id="ed-scroll">
       <div class="fc-in">
         <div class="fc-editmeta">
-          <div class="fc-field big"><input id="ed-name" type="text" maxlength="80" autocomplete="off" placeholder="Subject, chapter, unit"><label for="ed-name">Title</label></div>
-          <div class="fc-field"><input id="ed-desc" type="text" maxlength="160" autocomplete="off" placeholder="Add a description"><label for="ed-desc">Description</label></div>
+          <div class="fc-field big"><input enterkeyhint="done" id="ed-name" type="text" maxlength="80" autocomplete="off" placeholder="Subject, chapter, unit"><label for="ed-name">Title</label></div>
+          <div class="fc-field"><input enterkeyhint="done" id="ed-desc" type="text" maxlength="160" autocomplete="off" placeholder="Add a description"><label for="ed-desc">Description</label></div>
           <div class="fc-langs">
             <div class="fc-field"><select id="ed-tl"></select><label for="ed-tl">Term language</label></div>
             <div class="fc-field"><select id="ed-dl"></select><label for="ed-dl">Definition language</label></div>
@@ -699,8 +702,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="im-cancel">Cancel</button><h2>Import</h2><button class="ui-navbtn strong" type="button" id="im-add" disabled>Add</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <p class="ui-subhead" style="margin:4px 0 14px">In Quizlet, open a set, tap the three dots, then Export, and copy. Paste it here: one card a line, with a tab between the term and its definition.</p>
-    <input class="ui-input" id="im-title" type="text" placeholder="Title, like Spanish verbs" autocomplete="off" maxlength="80" style="margin-bottom:10px">
+    <p class="ui-subhead" style="margin:4px 0 14px">In your other app, open a set and copy it as text. Paste it here: one card a line, with a tab between the term and its definition.</p>
+    <input enterkeyhint="done" class="ui-input" id="im-title" type="text" placeholder="Title, like Spanish verbs" autocomplete="off" maxlength="80" style="margin-bottom:10px">
     <textarea class="ui-input" id="im-text" placeholder="hablar&#9;to speak&#10;comer&#9;to eat" rows="8"></textarea>
     <p class="ui-footnote" id="im-count" style="margin-top:10px"></p>
   </div></div>
@@ -740,7 +743,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span></span><h2>Copy as text</h2><button class="ui-navbtn strong" type="button" id="cp-done">Done</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <p class="ui-subhead" style="margin:4px 0 12px">One card a line, with a tab between the sides. Quizlet, Anki and most flashcard apps can import it.</p>
+    <p class="ui-subhead" style="margin:4px 0 12px">One card a line, with a tab between the sides. Most flashcard apps can bring that in.</p>
     <textarea class="ui-input" id="cp-text" rows="8" readonly></textarea>
     <button class="ui-btn block" type="button" id="cp-go" style="margin-top:14px">Copy</button>
   </div></div>
@@ -814,6 +817,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   var plural = function (n, w, ws) { return n + ' ' + (n === 1 ? w : (ws || w + 's')); };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   var host = window.host || null;
+  // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
+  async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   var LANGS = [['', 'Not set'], ['en-GB', 'English'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German'], ['it-IT', 'Italian'], ['pt-PT', 'Portuguese'], ['nl-NL', 'Dutch'], ['zh-CN', 'Chinese'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean'], ['ar-SA', 'Arabic'], ['ru-RU', 'Russian'], ['hi-IN', 'Hindi'], ['la', 'Latin']];
   var COVERS = ['#4255ff', '#f2732b', '#18ae79', '#7c5cff', '#e0a800', '#0fa3b1'];
 
@@ -935,7 +940,10 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   var stateOf = function (c) { var p = S.prog[c.id] || {}; return p.m === 2 || (p.k === 1 && p.m !== 1) ? 'known' : (p.k === 0 || p.m === 1) ? 'learning' : 'new'; };
   var stats = function (set) { var o = { known: 0, learning: 0, new: 0, total: set.cards.length }; set.cards.forEach(function (c) { o[stateOf(c)]++; }); return o; };
   var studied = function () { S.days[ymd()] = 1; };
-  var streakNow = function () { var n = 0, d = new Date(); if (!S.days[ymd(d)]) d = new Date(Date.now() - DAY); while (S.days[ymd(d)]) { n++; d = new Date(d.getTime() - DAY); } return n; };
+  // days in a row you studied; the kit gives one missed day a week a freeze (22 December 2026). A run that this makes longer
+  // than it was has its badge from the start: nothing pops up when the app opens, and nothing is saved until you do something.
+  var run = function () { return UI.streak(S.days); };
+  (function () { var b = run().best; if (b >= 3 && !S.ach.streak3) S.ach.streak3 = Date.now(); if (b >= 7 && !S.ach.streak7) S.ach.streak7 = Date.now(); })();
   var sizeOf = function (s) { s = String(s || ''); return s.length > 140 ? 'xlong' : s.length > 40 ? 'long' : ''; };
   var norm = function (s) { return String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); };
   var answersOf = function (s) { return String(s).split(/[,;/]| or /).map(norm).filter(Boolean); };
@@ -967,13 +975,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   var frontLang = function () { return cur ? (S.opt.front === 'def' ? cur.dl : cur.tl) : ''; }, backLang = function () { return cur ? (S.opt.front === 'def' ? cur.tl : cur.dl) : ''; };
   var pool = function () { var c = cur.cards; if (S.opt.starred) { var st = c.filter(function (x) { return x.star; }); if (st.length) c = st; } return S.opt.shuffle ? shuffle(c) : c.slice(); };
   function awards() {
-    var known = S.sets.reduce(function (n, s) { return n + stats(s).known; }, 0), now = Date.now(), got1 = [];
-    var got = { first: S.sets.length > 0, streak3: streakNow() >= 3, streak7: streakNow() >= 7, perfect: S.sets.some(function (s) { return s.test === 100; }), speedy: S.sets.some(function (s) { return s.best && s.best < 30000; }), learned: S.sets.some(function (s) { return s.cards.length && s.cards.every(function (c) { return (S.prog[c.id] || {}).m === 2; }); }), hundred: known >= 100 };
+    var known = S.sets.reduce(function (n, s) { return n + stats(s).known; }, 0), now = Date.now(), got1 = [], best = run().best;
+    var got = { first: S.sets.length > 0, streak3: best >= 3, streak7: best >= 7, perfect: S.sets.some(function (s) { return s.test === 100; }), speedy: S.sets.some(function (s) { return s.best && s.best < 30000; }), learned: S.sets.some(function (s) { return s.cards.length && s.cards.every(function (c) { return (S.prog[c.id] || {}).m === 2; }); }), hundred: known >= 100 };
     AWARDS.forEach(function (a) { if (got[a[0]] && !S.ach[a[0]]) { S.ach[a[0]] = now; got1.push(a[1]); } });
     if (got1.length) { save(); UI.toast('New achievement: ' + got1[0]); }
   }
 
-  /* ---------- spaced review: Anki's way, kept simple ---------- */
+  /* ---------- spaced review, kept simple ---------- */
   // a card is new until rated; then learning (1 and 10 minutes), then on review days apart, each good answer
   // spacing it further by its ease; a miss sends it back to relearning. An exam date caps how far a card is put off.
   var MIN = 60e3, STEPS = [1, 10], RELEARN = 10;
@@ -1073,7 +1081,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   /* ---------- home ---------- */
   function renderHome() {
     awards();
-    var has = S.sets.length > 0, st = streakNow();
+    var has = S.sets.length > 0, r = run();
     var last = setById(S.last) || S.sets.slice().sort(function (a, b) { return (b.studied || b.made || 0) - (a.studied || a.made || 0); })[0];
     var hero = $('#hero'), due = has && UI.on('review') ? dueAll() : { nw: 0, lrn: 0, rev: 0 }, dn = due.lrn + due.rev;
     if (has && dn) {
@@ -1088,16 +1096,17 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $('#hero .fc-herobar i'); if (b) b.style.width = pct + '%'; }); });
       $('#hero-go').onclick = function () { cur = last; startMode(lm); };
     } else {
-      hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from Quizlet, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';
+      hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from another app, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';
       $('#hero-new').onclick = function () { openEdit(null); };
       $('#hero-imp').onclick = function () { importInto(null); };
     }
     var cards = S.sets.reduce(function (n, x) { return n + x.cards.length; }, 0);
-    $('#stats').innerHTML = '<div class="fc-stat"><b>' + S.sets.length + '</b><span>' + (S.sets.length === 1 ? 'Set' : 'Sets') + '</span></div><div class="fc-stat"><b>' + cards + '</b><span>Cards</span></div><div class="fc-stat streak" id="stat-streak" role="button" tabindex="0"><b>' + icon('flame') + st + '</b><span>Day streak</span></div>';
-    $('#stat-streak').onclick = openStreak;
+    $('#stats').innerHTML = '<div class="fc-stat"><b>' + S.sets.length + '</b><span>' + (S.sets.length === 1 ? 'Set' : 'Sets') + '</span></div><div class="fc-stat"><b>' + cards + '</b><span>Cards</span></div>' + (r.total ? '<div class="fc-stat streak" id="stat-streak" role="button" tabindex="0"><b>' + icon('flame') + (r.n || r.best) + '</b><span>' + (!r.n ? 'Best run' : r.n === 1 ? 'Day in a row' : 'Days in a row') + '</span></div><button class="fc-run" type="button" id="stat-week"><span class="wide" id="run-dots"></span></button>' : '');
+    $('#stats').hidden = !has; $('#stats').classList.toggle('two', !r.total); // no row of zeros before there is a set (pick A)
+    if (r.total) { UI.dots($('#run-dots'), r, { icon: 'flame' }); $('#stat-streak').onclick = $('#stat-week').onclick = openStreak; }
     $('#sets').hidden = !has; $('#home-empty').hidden = has;
     if (!has) {
-      $('#home-empty').innerHTML = ART.empty() + '<h3>No sets yet</h3><p>Create one, or bring your sets in from Quizlet in one go.</p><p style="margin-top:14px"><button class="ui-btn tinted md" type="button" id="empty-lib">' + icon('book', 'sm') + 'Find a ready-made set</button></p>' + (host && host.ai ? '<p style="margin-top:14px"><button class="ui-btn tinted md" type="button" id="empty-notes">' + icon('pen', 'sm') + 'Make cards from my notes</button></p>' : '');
+      $('#home-empty').innerHTML = ART.empty() + '<h3>No sets yet</h3><p>Create one, or bring your sets in from another app in one go.</p><p style="margin-top:14px"><button class="ui-btn tinted md" type="button" id="empty-lib">' + icon('book', 'sm') + 'Find a ready-made set</button></p>' + (host && host.ai ? '<p style="margin-top:14px"><button class="ui-btn tinted md" type="button" id="empty-notes">' + icon('pen', 'sm') + 'Make cards from my notes</button></p>' : '');
       var en = $('#empty-notes'); if (en) en.onclick = function () { openNotes(null); };
       $('#empty-lib').onclick = openLibrary;
     }
@@ -1129,9 +1138,9 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#aw-grid').innerHTML = AWARDS.map(function (a) { var on = S.ach[a[0]]; return '<div class="fc-badge' + (on ? '' : ' locked') + '">' + ART.badge[a[0]] + '<b>' + a[1] + '</b><p>' + a[2] + '</p><span>' + (on ? 'Earned ' + nice(on) : 'Not yet') + '</span></div>'; }).join('');
   }
   function openStreak() {
-    var st = streakNow();
-    $('#sk-head').innerHTML = '<div class="flame">' + icon('flame') + '</div><b>' + plural(st, 'day') + ' in a row</b><p>' + (S.days[ymd()] ? 'You have studied today. Come back tomorrow to keep it going.' : 'Study any set today to keep your streak going.') + '</p>';
-    UI.calendar($('#sk-cal'), { month: new Date(), mark: function (k) { return S.days[k] ? 'on' : ''; } });
+    var r = run();
+    $('#sk-head').innerHTML = '<div class="flame">' + icon('flame') + '</div><b>' + (r.n ? plural(r.n, 'day') + ' in a row' : 'Best run: ' + plural(r.best, 'day')) + '</b><p>' + (r.today ? 'You have studied today.' : r.n ? 'Study any set today to make it ' + (r.n + 1) + '.' : 'Study any set today to start a new one.') + (r.n ? ' ' + r.note + '.' : '') + '</p>';
+    UI.calendar($('#sk-cal'), { month: new Date(), mark: function (k) { return S.days[k] ? 'on' : r.state(k) === 'freeze' ? 'frz' : ''; } });
     UI.sheet('streak');
   }
   $('#sk-done').onclick = function () { UI.close('streak'); };
@@ -1331,7 +1340,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       $$('#ln-body .fc-opt').forEach(function (b) { b.onclick = function () { pick(b); }; });
       $('#ln-dk').onclick = function () { pick(null); };
     } else {
-      $('#ln-body').innerHTML = top + '<div class="fc-ans ui-rise"><p class="fc-anslabel" id="ln-label">Type the answer</p><input class="ui-input" id="ln-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" lang="' + esc(backLang() || 'en') + '"><p class="fc-hintline" id="ln-hint" hidden></p><div class="fc-wrrow" id="ln-row"><button class="ui-btn gray md" type="button" id="ln-hintbtn" style="flex:1">Hint</button><button class="ui-btn md" type="button" id="ln-check" style="flex:1">Answer</button></div><button class="fc-dk" type="button" id="ln-dk">Don’t know?</button></div>';
+      $('#ln-body').innerHTML = top + '<div class="fc-ans ui-rise"><p class="fc-anslabel" id="ln-label">Type the answer</p><input enterkeyhint="done" class="ui-input" id="ln-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" lang="' + esc(backLang() || 'en') + '"><p class="fc-hintline" id="ln-hint" hidden></p><div class="fc-wrrow" id="ln-row"><button class="ui-btn gray md" type="button" id="ln-hintbtn" style="flex:1">Hint</button><button class="ui-btn md" type="button" id="ln-check" style="flex:1">Answer</button></div><button class="fc-dk" type="button" id="ln-dk">Don’t know?</button></div>';
       var inp = $('#ln-in'); setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 360);
       var check = function (give) { if (L.locked) return; var v = inp.value; if (!give && !v.trim()) { inp.placeholder = 'Type an answer, or tap Don’t know'; inp.classList.remove('fc-nudge'); void inp.offsetWidth; inp.classList.add('fc-nudge'); inp.focus(); return; } L.locked = true; inp.disabled = true; var m = give ? false : marks(v, back(c)); answered(c, !!m, 'wr', v, m === 'close'); };
       $('#ln-check').onclick = function () { check(false); }; $('#ln-dk').onclick = function () { check(true); };
@@ -1413,7 +1422,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       var h = q.k !== last ? '<div class="fc-sechead" style="margin-top:24px"><h2>' + sec[q.k] + '</h2></div>' : ''; last = q.k;
       var inner = q.k === 'tf' ? '<div class="pair">' + esc(q.shown) + '</div><div class="tf"><button class="fc-opt" type="button" data-v="1">True</button><button class="fc-opt" type="button" data-v="0">False</button></div>'
         : q.k === 'mc' ? '<div class="fc-opts">' + q.opts.map(function (o, j) { return '<button class="fc-opt" type="button" data-v="' + j + '"><span class="n">' + (j + 1) + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '</div>'
-        : '<input class="ui-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" data-in>';
+        : '<input enterkeyhint="done" class="ui-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" data-in>';
       return h + '<div class="fc-qcard" data-q="' + i + '"><div class="top"><span>' + (S.opt.test.with === 'def' ? 'Term' : 'Definition') + '</span><span>' + (i + 1) + ' of ' + T.qs.length + '</span></div><div class="qt">' + esc(q.ask) + '</div>' + inner + '<div class="verdict" hidden></div></div>';
     }).join('') + '<div class="ui-pad" style="margin-top:22px"><button class="ui-btn block" type="button" id="ts-submit">Submit test</button></div></div>';
     $$('#ts-body .fc-qcard').forEach(function (el) {
@@ -1541,8 +1550,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function renderEditCards() {
     $('#ed-cards').innerHTML = E.cards.map(function (c, i) {
       return '<div class="fc-ecard" data-c="' + c.id + '"><div class="top"><span>' + (i + 1) + '</span><div>' + (host && (host.photo || host.web) ? '<button class="fc-ibtn" type="button" data-img="' + c.id + '" aria-label="' + (c.img ? 'Change the picture' : 'Add a picture') + '">' + icon('camera') + '</button>' : '') + '<button class="fc-ibtn" type="button" data-del="' + c.id + '" aria-label="Delete card">' + icon('delete') + '</button></div></div>' +
-        '<div class="fc-field"><input type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
-        '<div class="fc-field"><input type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
+        '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
+        '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
     }).join('');
     $$('#ed-cards input').forEach(function (inp) { inp.oninput = function () { var c = E.cards.find(function (x) { return x.id === inp.closest('[data-c]').getAttribute('data-c'); }); c[inp.getAttribute('data-f')] = inp.value; }; });
     $$('#ed-cards [data-del]').forEach(function (b) { b.onclick = function () { var i = E.cards.findIndex(function (x) { return x.id === b.getAttribute('data-del'); }); var gone = E.cards.splice(i, 1)[0]; renderEditCards(); UI.toast('Card deleted', { undo: function () { E.cards.splice(i, 0, gone); renderEditCards(); } }); }; });
@@ -1572,7 +1581,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     impTarget = target;
     if (host && typeof host.importRows === 'function') {
       try {
-        var r = await host.importRows({ what: 'your Quizlet sets', from: 'In Quizlet, open a set, tap the three dots, then Export, and copy the text.', fields: [{ id: 'term', label: 'Term', type: 'text', need: true, hints: ['term', 'front', 'word'] }, { id: 'def', label: 'Definition', type: 'text', need: true, hints: ['definition', 'back', 'meaning'] }] });
+        var r = await host.importRows({ what: 'your flashcard sets', from: 'In your other app, open a set and copy it as text, or save it as a spreadsheet file. Choose the file here, or paste the text.', fields: [{ id: 'term', label: 'Term', type: 'text', need: true, hints: ['term', 'front', 'word'] }, { id: 'def', label: 'Definition', type: 'text', need: true, hints: ['definition', 'back', 'meaning'] }] });
         if (r && r.rows && r.rows.length) addCards(rowsToCards(r.rows), r.name);
         return;
       } catch (e) { /* the paste sheet below */ }
@@ -1599,20 +1608,21 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var b = $('#nt-body');
     if (N.busy) { b.innerHTML = '<p class="ui-subhead" style="margin:4px 0 16px">Making your cards…</p><div style="display:grid;gap:10px"><div class="fc-shimmer"></div><div class="fc-shimmer"></div><div class="fc-shimmer"></div><div class="fc-shimmer"></div></div>'; return; }
     if (N.cards) {
-      b.innerHTML = '<p class="ui-subhead" style="margin:4px 0 14px">' + plural(N.cards.length, 'card') + ' made. Check them, then tap Add. You can change any of them later.</p><div style="display:grid;gap:8px">' + N.cards.map(function (c) { return '<div class="fc-term" style="grid-template-columns:1fr"><div><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div></div></div>'; }).join('') + '</div><button class="ui-btn block gray" type="button" id="nt-redo" style="margin-top:14px">Make them again</button>';
+      b.innerHTML = '<p class="ui-subhead" style="margin:4px 0 14px">' + plural(N.cards.length, 'card') + '. Written by AI, so it can be wrong: check them, then tap Add. You can change any of them later.</p><div style="display:grid;gap:8px">' + N.cards.map(function (c) { return '<div class="fc-term" style="grid-template-columns:1fr"><div><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div></div></div>'; }).join('') + '</div><button class="ui-btn block gray" type="button" id="nt-redo" style="margin-top:14px">Make them again</button>';
       $('#nt-redo').onclick = function () { N.cards = null; renderNotes(); };
       $('#nt-add').disabled = false; $('#nt-add').textContent = 'Add ' + N.cards.length; return;
     }
     $('#nt-add').disabled = true; $('#nt-add').textContent = 'Add';
     var sizes = [10, 20, 30, 50], own = sizes.indexOf(N.n) < 0;
-    b.innerHTML = '<p class="ui-subhead" style="margin:4px 0 14px">Paste your notes and the AI turns them into cards. It can get things wrong, so check them before you study.</p><textarea class="ui-input" id="nt-text" rows="7" placeholder="Paste a page of notes here"></textarea>' + (host && host.photo ? '<button class="ui-btn block gray" type="button" id="nt-photo" style="margin-top:10px">' + (N.photo ? 'Photo added. Use another' : 'Use a photo of my notes') + '</button>' : '') +
+    b.innerHTML = '<p class="ui-subhead" style="margin:4px 0 14px">Paste your notes and Claude, an AI, turns them into cards. It can get things wrong, so check them before you study.</p><textarea class="ui-input" id="nt-text" rows="7" placeholder="Paste a page of notes here"></textarea><p class="ui-footnote" id="nt-long" style="margin:6px 0 0" hidden>That\'s a lot: only the first 6,000 letters are read. Do the rest in a second go.</p>' + (host && host.photo ? '<button class="ui-btn block gray" type="button" id="nt-photo" style="margin-top:10px">' + (N.photo ? 'Photo added. Use another' : 'Use a photo of my notes') + '</button>' : '') +
       '<div class="ui-section-head" style="padding:0;margin-top:20px"><h3 class="ui-headline">How many cards</h3></div><div class="ui-chips" id="nt-n">' + sizes.map(function (x) { return '<button class="ui-chip' + (N.n === x ? ' on' : '') + '" type="button" data-n="' + x + '">' + x + '</button>'; }).join('') + '<button class="ui-chip' + (own ? ' on' : '') + '" type="button" data-n="own">' + (own ? N.n : 'Other') + '</button></div>' +
-      '<div id="nt-own" hidden style="margin-top:10px"><input class="ui-input" id="nt-own-n" type="number" min="1" max="200" inputmode="numeric" placeholder="Number of cards"></div>' +
+      '<div id="nt-own" hidden style="margin-top:10px"><input enterkeyhint="done" class="ui-input" id="nt-own-n" type="number" min="1" max="60" inputmode="numeric" placeholder="Number of cards, up to 60"></div>' +
       '<button class="ui-btn block" type="button" id="nt-go" style="margin-top:20px">Make cards</button>';
+    var long = function () { $('#nt-long').hidden = (N.text || '').trim().length <= 6000; };
     if (N.text) $('#nt-text').value = N.text;
-    $('#nt-text').oninput = function () { N.text = this.value; };
+    long(); $('#nt-text').oninput = function () { N.text = this.value; long(); };
     $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; UI.need('#nt-own-n'); return; } N.n = +v; renderNotes(); }; });
-    $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(200, x); };
+    $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(60, x); };
     var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo(); if (p) N.photo = p; renderNotes(); };
     $('#nt-go').onclick = makeFromNotes;
   }
@@ -1620,15 +1630,14 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var text = (N.text || '').trim();
     if (!text && !N.photo) { UI.toast('Paste some notes, or add a photo of them.'); return; }
     N.busy = true; renderNotes();
-    var ask = 'Make exactly ' + N.n + ' study flashcards from ' + (N.photo ? 'the notes in this photo' : 'these notes') + '. Each card has a short term and a clear definition, in the language of the notes. Answer only with JSON: {"cards":[{"term":"...","definition":"..."}]}.' + (text ? '\n\nNOTES:\n' + text.slice(0, 12000) : '');
+    // One of the phone's own jobs (22 December 2026): the notes they pasted, or their photo, and how many cards.
     var r = null;
-    try { r = await host.ai(ask, { json: true, photo: N.photo || undefined, max: 4000 }); } catch (e) { r = null; }
-    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = null; } }
-    if (r && typeof r === 'object' && !Array.isArray(r) && typeof r.text === 'string') { try { r = JSON.parse(r.text); } catch (e) { r = null; } }
+    try { r = await host.ai(text.slice(0, 6000), { job: 'cards', n: N.n, photo: N.photo || undefined }); } catch (e) { r = null; }
     var list = r && (Array.isArray(r) ? r : r.cards);
     N.busy = false;
+    if (r && r.no) { N.cards = null; renderNotes(); var said = $('#nt-body .ui-subhead'); if (said) said.textContent = r.no; return; }
     N.cards = Array.isArray(list) ? list.map(function (c) { return c && (c.term || c.t) && (c.definition || c.d) ? { id: uid(), t: String(c.term || c.t).slice(0, 400), d: String(c.definition || c.d).slice(0, 800), star: false } : null; }).filter(Boolean) : null;
-    if (!N.cards || !N.cards.length) { N.cards = null; renderNotes(); UI.toast('That did not work this time. Try again in a moment.'); return; }
+    if (!N.cards || !N.cards.length) { N.cards = null; renderNotes(); UI.toast(!r && await saidNo() ? 'Nothing was made. Tap to try again.' : 'That did not work this time. Try again in a moment.'); return; }
     renderNotes();
   }
   $('#nt-cancel').onclick = function () { UI.close('notes'); };
@@ -1778,21 +1787,24 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $('#ex-del').onclick = function () { var was = cur.exam; delete cur.exam; save(); UI.close('exam'); renderSet(); UI.toast('Exam date removed', { undo: function () { cur.exam = was; save(); renderSet(); } }); };
 
   /* ---------- a card explained, by the phone's AI ---------- */
-  var WHY = {};
+  var WHY = {}, NOW = false; // NOW: the last one ended in a "Not now"
   function openWhy(c) {
     var body = $('#why-body');
     var paint = function () {
       var w = WHY[c.id];
-      body.innerHTML = '<div class="fc-whycard"><b>' + esc(c.t) + '</b>' + esc(c.d) + '</div>' + (w == null ? '<div style="display:grid;gap:10px;margin-top:16px"><div class="fc-shimmer"></div><div class="fc-shimmer" style="width:70%"></div></div>' : w === false ? '<p class="fc-whytext">That didn’t work this time.</p><button class="ui-btn block gray" type="button" id="why-again" style="margin-top:14px">Try again</button>' : '<p class="fc-whytext">' + esc(w) + '</p><p class="ui-footnote" style="margin-top:14px">Written by AI, so it can be wrong. Check anything that matters.</p>') + '<div style="height:10px"></div>';
-      var a = $('#why-again'); if (a) a.onclick = function () { delete WHY[c.id]; go(); };
+      body.innerHTML = '<div class="fc-whycard"><b>' + esc(c.t) + '</b>' + esc(c.d) + '</div>' + (w === 'ask' ? '<button class="ui-btn block" type="button" id="why-go" style="margin-top:14px">Explain it</button><p class="ui-footnote" style="margin-top:8px">This sends the card, front and back, to Claude, an AI made by Anthropic.</p>' : w == null ? '<div style="display:grid;gap:10px;margin-top:16px"><div class="fc-shimmer"></div><div class="fc-shimmer" style="width:70%"></div></div>' : w === false ? '<p class="fc-whytext">' + (NOW ? 'Nothing was asked.' : 'Nothing came back this time.') + '</p><button class="ui-btn block gray" type="button" id="why-again" style="margin-top:14px">Try again</button>' : '<p class="fc-whytext">' + esc(w.no || w) + '</p>' + (w.no ? '' : '<p class="ui-footnote" style="margin-top:14px">Written by AI, so it can be wrong. Check anything that matters.</p>')) + '<div style="height:10px"></div>';
+      var a = $('#why-again') || $('#why-go'); if (a) a.onclick = function () { delete WHY[c.id]; go(); };
     };
     var go = async function () {
       paint(); var r = null;
-      try { r = await host.ai('A student is learning with this flashcard.\nFront: ' + c.t + '\nBack: ' + c.d + '\n\nIn under 90 words of plain English, explain why the back is the answer, and give one simple way to remember it. No heading and no list.', { max: 400 }); } catch (e) { r = null; }
-      var t = typeof r === 'string' ? r : r && typeof r.text === 'string' ? r.text : r && typeof r.answer === 'string' ? r.answer : '';
-      WHY[c.id] = t.trim() ? t.trim() : false; paint();
+      try { r = await host.ai('Front: ' + c.t + '\nBack: ' + c.d, { job: 'explain' }); } catch (e) { r = null; }
+      NOW = !r && await saidNo();
+      var t = typeof r === 'string' ? r : r && typeof r.text === 'string' ? r.text : '';
+      WHY[c.id] = r && r.no ? { no: String(r.no) } : t.trim() ? t.trim() : false; paint();
     };
     UI.sheet('why');
+    // In the App Store version the button that sends the card says so beside it (22 December 2026); until then opening this sent it.
+    if (WHY[c.id] == null && document.documentElement.getAttribute('data-store')) WHY[c.id] = 'ask';
     if (WHY[c.id] == null) go(); else paint();
   }
   $('#why-done').onclick = function () { UI.close('why'); };
@@ -1824,7 +1836,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (c.img) h += '<img class="fc-picprev" src="' + esc(c.img) + '" alt="">' + (c.cr ? '<p class="fc-credit">' + esc(c.cr) + '</p>' : '');
     if (PC.busy) h += '<div class="fc-shimmer" style="height:160px;margin-bottom:12px"></div>';
     else if (PC.found) h += '<p class="ui-subhead" style="margin:0 0 10px">Found this one. Use it?</p><img class="fc-picprev" src="' + esc(PC.found.image) + '" alt="">' + (PC.found.credit ? '<p class="fc-credit">' + esc(PC.found.credit) + '</p>' : '');
-    else if (PC.none) h += '<p class="ui-subhead" style="margin:0 0 12px">No picture found for that. Try a photo of your own.</p>';
+    else if (PC.none) h += '<p class="ui-subhead" style="margin:0 0 12px">' + (PC.none === 'not' ? 'Nothing was looked up. Tap Look again, or use a photo of your own.' : 'No picture found for that. Try a photo of your own.') + '</p>';
     else if (!c.img) h += '<p class="ui-subhead" style="margin:0 0 12px">A picture shows on the term side of the card.</p>';
     h += '<div class="fc-picbtns">' +
       (PC.found ? '<button class="ui-btn block" type="button" id="pc-use">Use this picture</button>' : '') +
@@ -1832,7 +1844,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       (host && typeof host.photo === 'function' ? '<button class="ui-btn block gray" type="button" id="pc-photo">' + icon('camera', 'sm') + 'Take or choose a photo</button>' : '') +
       (c.img ? '<button class="ui-btn block danger" type="button" id="pc-del">Remove the picture</button>' : '') + '</div><div style="height:10px"></div>';
     $('#pc-body').innerHTML = h;
-    var f = $('#pc-find'); if (f) f.onclick = async function () { PC.busy = true; PC.found = null; PC.none = false; paintPic(); var r = null; try { r = await host.web('image', { q: q }); } catch (e) { r = null; } if (r && r.found && r.image) { var sm = await shrink(r.image, 420); PC.found = { image: sm || r.image, credit: r.credit || '' }; } else PC.none = true; PC.busy = false; paintPic(); };
+    var f = $('#pc-find'); if (f) f.onclick = async function () { PC.busy = true; PC.found = null; PC.none = false; paintPic(); var r = null; try { r = await host.web('image', { q: q }); } catch (e) { r = null; } if (r && r.found && r.image) { var sm = await shrink(r.image, 420); PC.found = { image: sm || r.image, credit: r.credit || '' }; } else PC.none = r ? true : 'not'; PC.busy = false; paintPic(); }; // no answer at all ("Not now", no signal) is not "none found"
     var u = $('#pc-use'); if (u) u.onclick = function () { if (!roomForPics()) { UI.toast('No room for more pictures. Remove some first.'); return; } c.img = PC.found.image; c.cr = PC.found.credit || ''; PC.found = null; renderEditCards(); paintPic(); };
     var ph = $('#pc-photo'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { if (!roomForPics()) { UI.toast('No room for more pictures. Remove some first.'); return; } c.img = r.thumb; c.cr = ''; renderEditCards(); paintPic(); } };
     var dl = $('#pc-del'); if (dl) dl.onclick = function () { delete c.img; delete c.cr; renderEditCards(); paintPic(); };
@@ -1843,8 +1855,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   var PR = { days: 7 };
   function openProgress() { renderProgress(); UI.push('progress'); }
   function renderProgress() {
-    var today = S.log[ymd()] || { n: 0, t: 0 }, g = S.opt.goal, st = streakNow();
-    $('#pr-today').innerHTML = '<span class="ui-ring" id="pr-ring"><div><b style="font:800 17px/1 var(--ui-display)">' + today.n + '</b><small style="display:block;font:600 10px/13px var(--ui-font);color:var(--ink3)">of ' + g + '</small></div></span><div style="min-width:0"><h3>' + (today.n >= g ? 'Daily goal done' : today.n ? (g - today.n) + ' more to your goal' : 'Study ' + g + ' cards today') + '</h3><p>' + (st ? plural(st, 'day') + ' in a row' : 'Start a streak today') + (today.t >= 30 ? ', ' + fmtMins(today.t) + ' today' : '') + '</p><button class="fc-link" type="button" id="pr-goal">Change the goal</button></div>';
+    var today = S.log[ymd()] || { n: 0, t: 0 }, g = S.opt.goal, r = run();
+    $('#pr-today').innerHTML = '<span class="ui-ring" id="pr-ring"><div><b style="font:800 17px/1 var(--ui-display)">' + today.n + '</b><small style="display:block;font:600 10px/13px var(--ui-font);color:var(--ink3)">of ' + g + '</small></div></span><div style="min-width:0"><h3>' + (today.n >= g ? 'Daily goal done' : today.n ? (g - today.n) + ' more to your goal' : 'Study ' + g + ' cards today') + '</h3><p>' + (r.n ? plural(r.n, 'day') + ' in a row' : 'Start a streak today') + (today.t >= 30 ? ', ' + fmtMins(today.t) + ' today' : '') + '</p><button class="fc-link" type="button" id="pr-goal">Change the goal</button></div>';
     UI.ring($('#pr-ring'), Math.min(1, today.n / g), 76, 8, today.n >= g ? 'var(--good)' : 'var(--accent)');
     $('#pr-goal').onclick = openGoal;
     $$('#pr-range button').forEach(function (b) { var on = +b.getAttribute('data-v') === PR.days; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { PR.days = +b.getAttribute('data-v'); renderProgress(); }; });
@@ -1852,7 +1864,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var a = sum(0, PR.days), b = sum(PR.days, PR.days), acc = a.r + a.w ? Math.round(a.r / (a.r + a.w) * 100) : null, per = PR.days === 7 ? 'last week' : 'the month before';
     var chg = function (x, y) { if (!y) return '<em' + (x ? ' class="up">More than ' + per : '>Nothing yet') + '</em>'; var pc = Math.round((x - y) / y * 100); return '<em class="' + (pc > 0 ? 'up' : pc < 0 ? 'down' : '') + '">' + (pc > 0 ? 'Up ' + pc + '% on ' + per : pc < 0 ? 'Down ' + (-pc) + '% on ' + per : 'Same as ' + per) + '</em>'; };
     var fig = function (v, l, e) { return '<div class="fc-fig"><b>' + v + '</b><span>' + l + '</span>' + (e || '') + '</div>'; };
-    $('#pr-figs').innerHTML = fig(a.n, 'Cards studied', chg(a.n, b.n)) + fig(fmtMins(a.t), 'Time studying', chg(a.t, b.t)) + fig(a.d + '<small style="font:600 14px/1 var(--ui-font);color:var(--ink3)"> of ' + PR.days + '</small>', 'Days you studied', '') + fig(st, st === 1 ? 'Day in a row' : 'Days in a row', '');
+    $('#pr-figs').innerHTML = fig(a.n, 'Cards studied', chg(a.n, b.n)) + fig(fmtMins(a.t), 'Time studying', chg(a.t, b.t)) + fig(a.d + '<small style="font:600 14px/1 var(--ui-font);color:var(--ink3)"> of ' + PR.days + '</small>', 'Days you studied', '') + fig(r.n || r.best, !r.n && r.best ? 'Best run, in days' : r.n === 1 ? 'Day in a row' : 'Days in a row', '');
     var items = [], tItems = [];
     for (var i = PR.days - 1; i >= 0; i--) {
       var d = new Date(Date.now() - DAY * i), v = S.log[ymd(d)] || {}, lab = PR.days === 7 ? (i ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today') : String(d.getDate());
@@ -1884,7 +1896,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function openGoal() { paintGoal(); UI.sheet('goal'); }
   function paintGoal() {
     var opts = [10, 20, 30, 50, 100], own = opts.indexOf(S.opt.goal) < 0;
-    $('#gl-n').innerHTML = opts.map(function (n) { var on = S.opt.goal === n; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-g="' + n + '" aria-pressed="' + on + '">' + n + ' cards</button>'; }).join('') + '<input class="ui-input" id="gl-own" type="number" min="1" max="1000" inputmode="numeric" placeholder="Or type your own number" value="' + (own ? S.opt.goal : '') + '" style="margin-top:12px">';
+    $('#gl-n').innerHTML = opts.map(function (n) { var on = S.opt.goal === n; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-g="' + n + '" aria-pressed="' + on + '">' + n + ' cards</button>'; }).join('') + '<input enterkeyhint="done" class="ui-input" id="gl-own" type="number" min="1" max="1000" inputmode="numeric" placeholder="Or type your own number" value="' + (own ? S.opt.goal : '') + '" style="margin-top:12px">';
     $$('#gl-n [data-g]').forEach(function (b) { b.onclick = function () { S.opt.goal = +b.getAttribute('data-g'); save(); paintGoal(); }; });
     $('#gl-own').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) { S.opt.goal = Math.min(1000, x); save(); $$('#gl-n [data-g]').forEach(function (b) { var on = +b.getAttribute('data-g') === S.opt.goal; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); } };
   }

@@ -48,6 +48,11 @@ var CB=navigator.clipboard,wr=CB&&CB.writeText;
 function copyOld(t){var a=document.createElement('textarea'),was=document.activeElement,ok=false;a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove();if(was&&was!==document.body&&was.focus)was.focus({preventScroll:true});return ok}
 function copy(t){t=S(t);return(wr?A(wr,CB,[t]):Promise.reject()).catch(function(e){if(!copyOld(t))throw e||new DOMException('Not copied','NotAllowedError')})}
 if(CB)set(CB,'writeText',copy);else try{D(Navigator.prototype,'clipboard',{get:function(){return{writeText:copy}},configurable:false})}catch(e){}
+// Reading what was copied: no. Chrome refuses it in a sealed frame. An iPhone puts up its own small "Paste" instead, and our whole page stands
+// still until somebody answers it (22 December 2026, the self-test). Pasting by hand is not this, and goes on working.
+var CP=W.Clipboard&&Clipboard.prototype,no=function(){return Promise.reject(new DOMException('Not allowed','NotAllowedError'))},doIt=DP.execCommand;
+if(CP){set(CP,'readText',no);set(CP,'read',no)}
+set(DP,'execCommand',function(c,u,v){c=S(c);return A(find,low(c),['paste'])===0?false:A(doIt,this,[c,u,v])});
 // Going back moves the whole phone app's history, not the app's own. An app that keeps its screens this way gets a history of its own.
 // Each step holds its state and the "#..." the app was at, because an app may also move by that alone (location.hash='detail')
 // and go back from there with history.back(), or by the same way round.

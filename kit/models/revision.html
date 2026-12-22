@@ -49,8 +49,6 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-prog .ui-ring { flex: none; }
 .rv-prog b { display: block; font: 800 20px/24px var(--ui-display); letter-spacing: -0.01em; }
 .rv-prog span { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
-.rv-prog .st { margin-left: auto; text-align: right; flex: none; }
-.rv-prog .st b { font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* a session */
 .rv-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
@@ -343,10 +341,10 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="x-cancel">Cancel</button><h2 id="x-t">Add an exam</h2><button class="ui-navbtn strong" type="button" id="x-save">Add</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="rv-lab" style="margin-top:4px">Subject</span>
-    <input class="ui-input" id="x-subj" type="text" maxlength="40" placeholder="Maths, Biology, French…" autocomplete="off">
+    <input enterkeyhint="done" class="ui-input" id="x-subj" type="text" maxlength="40" placeholder="Maths, Biology, French…" autocomplete="off">
     <div class="rv-chips" id="x-pick" style="margin-top:10px"></div>
     <span class="rv-lab">Which paper</span>
-    <input class="ui-input" id="x-paper" type="text" maxlength="40" placeholder="Paper 1">
+    <input enterkeyhint="done" class="ui-input" id="x-paper" type="text" maxlength="40" placeholder="Paper 1">
     <span class="rv-lab">Date</span>
     <input class="ui-input" id="x-date" type="date">
     <span class="rv-lab">Time</span>
@@ -354,7 +352,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     <span class="rv-lab">How long</span>
     <div class="ui-seg" id="x-len"><button type="button" data-v="60">1 h</button><button type="button" data-v="90">1 h 30</button><button type="button" data-v="105">1 h 45</button><button type="button" data-v="120">2 h</button><button type="button" data-v="0">Not sure</button></div>
     <span class="rv-lab">Where</span>
-    <input class="ui-input" id="x-room" type="text" maxlength="40" placeholder="Like Sports hall, seat 42" autocomplete="off">
+    <input enterkeyhint="done" class="ui-input" id="x-room" type="text" maxlength="40" placeholder="Like Sports hall, seat 42" autocomplete="off">
     <div id="x-delw" hidden><button class="ui-btn gray block" type="button" id="x-del" style="margin-top:18px;color:var(--bad)">Delete this paper</button></div>
     <div style="height:20px"></div>
   </div></div>
@@ -366,7 +364,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="j-cancel">Cancel</button><h2>Subject</h2><button class="ui-navbtn strong" type="button" id="j-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="rv-lab" style="margin-top:4px">Name</span>
-    <input class="ui-input" id="j-name" type="text" maxlength="40">
+    <input enterkeyhint="done" class="ui-input" id="j-name" type="text" maxlength="40">
     <span class="rv-lab">How sure are you overall?</span>
     <div class="ui-seg" id="j-conf"><button type="button" data-v="1">Not yet</button><button type="button" data-v="2">Getting there</button><button type="button" data-v="3">Confident</button></div>
     <div data-f="grades">
@@ -406,10 +404,10 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   <div class="ui-sheet-body"><div class="ui-pad">
     <div id="pp-sw"><span class="rv-lab" style="margin-top:4px">Subject</span><div class="rv-chips" id="pp-s"></div></div>
     <span class="rv-lab">Which paper</span>
-    <input class="ui-input" id="pp-n" type="text" maxlength="50" placeholder="Like June 2024 Paper 1" autocomplete="off">
+    <input enterkeyhint="done" class="ui-input" id="pp-n" type="text" maxlength="50" placeholder="Like June 2024 Paper 1" autocomplete="off">
     <div class="rv-chips" id="pp-q" style="margin-top:10px"></div>
     <span class="rv-lab">Your mark</span>
-    <div class="rv-mark"><input class="ui-input" id="pp-got" type="number" inputmode="numeric" min="0" max="999" placeholder="52" aria-label="Marks you got"><span>out of</span><input class="ui-input" id="pp-of" type="number" inputmode="numeric" min="1" max="999" placeholder="80" aria-label="Marks it was out of"><b id="pp-pct"></b></div>
+    <div class="rv-mark"><input enterkeyhint="done" class="ui-input" id="pp-got" type="number" inputmode="numeric" min="0" max="999" placeholder="52" aria-label="Marks you got"><span>out of</span><input enterkeyhint="done" class="ui-input" id="pp-of" type="number" inputmode="numeric" min="1" max="999" placeholder="80" aria-label="Marks it was out of"><b id="pp-pct"></b></div>
     <div data-f="grades"><span class="rv-lab">Grade it got</span><div class="rv-gseg" id="pp-g"></div><p class="ui-footnote" style="margin:8px 0 0">Use the grade boundaries for that paper, which your exam board publishes. Leave it blank if you’re not sure.</p></div>
     <div id="pp-ww"><span class="rv-lab">Topics that cost you marks</span><div class="rv-chips" id="pp-w"></div><p class="ui-footnote" style="margin:8px 0 0">These turn red, so your timetable comes back to them first.</p></div>
     <span class="rv-lab">When</span>
@@ -425,7 +423,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="hw-cancel">Cancel</button><h2 id="hw-h">Add homework</h2><button class="ui-navbtn strong" type="button" id="hw-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="rv-lab" style="margin-top:4px">What is it?</span>
-    <input class="ui-input" id="hw-t" type="text" maxlength="80" placeholder="Like Finish the essay plan" autocomplete="off">
+    <input enterkeyhint="done" class="ui-input" id="hw-t" type="text" maxlength="80" placeholder="Like Finish the essay plan" autocomplete="off">
     <span class="rv-lab">Subject</span>
     <div class="rv-chips" id="hw-s"></div>
     <span class="rv-lab">Due</span>
@@ -515,7 +513,6 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     }
   }
   function keepPast(from) { var out = {}; Object.keys(S.slots).forEach(function (k) { if (k < from) out[k] = S.slots[k]; else { var d = (S.slots[k] || []).filter(function (x) { return x.done; }); if (d.length) out[k] = d; } }); return out; }
-  function streak() { var n = 0, k = today(); var did = function (d) { return (S.slots[d] || []).some(function (x) { return x.done; }); }; if (!did(k)) k = add(k, -1); while (did(k)) { n++; k = add(k, -1); } return n; }
 
   /* ---------- today ---------- */
   var ART = '<svg class="art" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="40" y="18" width="150" height="92" rx="10" fill="#e7f5f3" stroke="#0b7a75" stroke-width="2"/><g stroke="#0b7a75" stroke-width="2" opacity=".35"><line x1="40" y1="42" x2="190" y2="42"/><line x1="40" y1="64" x2="190" y2="64"/><line x1="40" y1="86" x2="190" y2="86"/><line x1="80" y1="18" x2="80" y2="110"/><line x1="115" y1="18" x2="115" y2="110"/><line x1="150" y1="18" x2="150" y2="110"/></g><rect x="84" y="46" width="27" height="14" rx="4" fill="#4263eb"/><rect x="119" y="68" width="27" height="14" rx="4" fill="#2f9e44"/><rect x="44" y="68" width="32" height="14" rx="4" fill="#e8590c"/><rect x="154" y="46" width="32" height="14" rx="4" fill="#d6336c"/><rect x="84" y="90" width="27" height="14" rx="4" fill="#7048e8"/><g transform="rotate(-24 250 70)"><rect x="226" y="36" width="42" height="74" rx="6" fill="#ffd43b"/><rect x="226" y="36" width="42" height="18" rx="6" fill="#f08c00"/><path d="M232 110h30l-15 18z" fill="#17202b"/></g></svg>';
@@ -543,8 +540,8 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     var nx = ps[0], c = col(nx.s), dn = gap(td, nx.p.date), then = ps.filter(function (x) { return x !== nx; })[0];
     h += '<button class="rv-next" type="button" data-subj="' + nx.s.id + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><small>Next exam</small><b>' + esc(nx.s.name) + '</b><span>' + esc(nx.p.label || 'Paper') + ' · ' + parse(nx.p.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (nx.p.time ? ', ' + (nx.p.time < '12' ? 'morning' : 'afternoon') : '') + '</span>' + (then ? '<span style="margin-top:6px;font-size:14px">Then ' + esc(then.s.name) + ' in ' + plural(gap(td, then.p.date), 'day') + '</span>' : '') + '<span class="days"><em>' + (dn === 0 ? 'Today' : dn) + '</em>' + (dn === 0 ? '' : '<i>' + (dn === 1 ? 'day to go' : 'days to go') + '</i>') + '</span></button>';
     h += readyHtml(td, ps);
-    var day = S.slots[td] || [], done = day.filter(function (x) { return x.done; }).length, st = streak();
-    if (day.length) h += '<div class="rv-prog"><div class="ui-ring" id="t-ring"></div><div><b>' + done + ' of ' + day.length + ' done</b><span>' + (done === day.length ? 'All done for today' : plural(day.length - done, 'session') + ' to go · about ' + ((day.length - done) * S.set.mins) + ' min') + '</span></div>' + (st ? '<div class="st"><b>' + st + '</b><span>' + (st === 1 ? 'day' : 'days') + ' in a row</span></div>' : '') + '</div>';
+    var day = S.slots[td] || [], done = day.filter(function (x) { return x.done; }).length;
+    if (day.length) h += '<div class="rv-prog"><div class="ui-ring" id="t-ring"></div><div><b>' + (done ? done + ' of ' + day.length + ' done' : plural(day.length, 'session') + ' today') + '</b><span>' + (done === day.length ? 'All done for today' : (done ? plural(day.length - done, 'session') + ' to go · about ' : 'About ') + ((day.length - done) * S.set.mins) + ' min') + '</span></div></div>';
     h += '<div class="rv-sec"><div class="rv-sh"><h2>Today’s sessions</h2><button type="button" id="t-extra">Add one</button></div>' + (day.length ? '<div class="rv-list">' + day.map(function (x) { return sesCard(x, td); }).join('') + '</div>' : '<p class="rv-quiet">' + (S.set.off.indexOf(new Date().getDay()) >= 0 ? 'A day off. Rest counts too.' : 'Nothing planned today.') + ' Tap Add one to fit in a session.</p>') + '</div>';
     if (on('homework')) { var hw = S.hw.filter(function (w) { return !w.done && w.due <= add(td, 7); }).sort(byDue), later = S.hw.filter(function (w) { return !w.done && w.due > add(td, 7); }).length; h += hwHtml(hw, 't-hw', 'Nothing due this week.' + (later ? ' ' + plural(later, 'piece') + ' due after that.' : ' Tap Add when you’re set some.')); }
     var tm = add(td, 1), tmr = S.slots[tm] || [];
@@ -665,7 +662,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   function finishSes(k, x, mins, how, m, quiet) {
     x.done = true; S.log.push({ id: uid(), at: Date.now(), slot: x.id, sub: x.sub, topic: x.topic, mins: Math.max(1, Math.round(mins)), how: how || 0, m: m || '' });
     if (how && x.topic) { var s = subOf(x.sub), t = s && (s.topics || []).filter(function (y) { return y.id === x.topic; })[0]; if (t) t.r = how; }
-    save(); renderAll(); var st = streak(), nb = newBadges(), msg = nb.length ? 'New badge: ' + nb[0] : st > 1 ? 'Saved · ' + st + ' days in a row' : 'Session saved';
+    save(); renderAll(); var nb = newBadges(), msg = nb.length ? 'New badge: ' + nb[0] : 'Session saved';
     if (!quiet) UI.toast(msg);
     return msg;
   }
@@ -868,7 +865,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     }
     if (on('homework')) h += hwHtml(S.hw.filter(function (w) { return w.sub === s.id && !w.done; }).sort(byDue), 'j-hw', 'No homework for ' + esc(s.name) + '.');
     var LS = listFor(s), miss = LS ? LS[2].filter(function (t) { return !(s.topics || []).some(function (x) { return x.t.toLowerCase() === t.toLowerCase(); }); }) : [];
-    h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + (n ? r[1] + ' red · ' + r[2] + ' amber · ' + r[3] + ' green' : 'Rate each one') + '</span></div><div style="display:flex;gap:8px;padding:0 var(--side);margin-bottom:10px"><input class="ui-input" id="j-new" type="text" maxlength="60" placeholder="Add a topic, like Cell biology" style="flex:1"><button class="ui-btn" type="button" id="j-addt" aria-label="Add the topic">' + icon('add') + '</button></div>';
+    h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + (n ? r[1] + ' red · ' + r[2] + ' amber · ' + r[3] + ' green' : 'Rate each one') + '</span></div><div style="display:flex;gap:8px;padding:0 var(--side);margin-bottom:10px"><input enterkeyhint="done" class="ui-input" id="j-new" type="text" maxlength="60" placeholder="Add a topic, like Cell biology" style="flex:1"><button class="ui-btn" type="button" id="j-addt" aria-label="Add the topic">' + icon('add') + '</button></div>';
     if (miss.length) h += '<div style="padding:0 var(--side) 12px"><button class="ui-btn tinted block" type="button" id="j-list">' + icon('add') + ' ' + (miss.length === LS[2].length ? 'Add ' + LS[1] : 'Add the ' + plural(miss.length, 'missing topic')) + '</button><p class="ui-footnote" style="margin:6px 0 0">' + LS[3] + '</p></div>';
     if (n) h += '<div class="ui-list" style="margin:0 var(--side)">' + s.topics.map(function (t) { return '<div class="ui-swipe" data-tid="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row rv-topic"><span class="t">' + esc(t.t) + '</span><span class="rv-ragbtns"><button type="button" data-r="1"' + (t.r === 1 ? ' class="on"' : '') + ' aria-label="Red: not yet">R</button><button type="button" data-r="2"' + (t.r === 2 ? ' class="on"' : '') + ' aria-label="Amber: getting there">A</button><button type="button" data-r="3"' + (t.r === 3 ? ' class="on"' : '') + ' aria-label="Green: got it">G</button></span></div></div>'; }).join('') + '</div><p class="rv-quiet" style="margin-top:10px;font-size:14px">Red topics come up most in your timetable. Swipe a topic to delete it.</p>';
     else h += '<p class="rv-quiet">Add the topics on your exam board’s list, then rate each one. You can paste a list, one topic on each line.</p>';
@@ -978,10 +975,12 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   var fmtM = function (m) { m = Math.round(m); return m >= 60 ? (Math.round(m / 6) / 10) + ' h' : m + ' min'; };
   var dayOf = function (l) { return ymd(new Date(l.at)); };
   function revDays() { var d = {}; S.log.forEach(function (l) { d[dayOf(l)] = 1; }); Object.keys(S.slots).forEach(function (k) { if ((S.slots[k] || []).some(function (x) { return x.done; })) d[k] = 1; }); return d; }
-  function bestRun() { var ks = Object.keys(revDays()).sort(), best = 0, run = 0, prev = null; ks.forEach(function (k) { run = prev && gap(prev, k) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; }); return best; }
-  var BADGES = [['first', '1', 'First session', '#0b7a75', function (x) { return x.n >= 1; }], ['row3', '3', '3 days in a row', '#e8590c', function (x) { return x.best >= 3; }], ['row7', '7', 'A week in a row', '#d6336c', function (x) { return x.best >= 7; }], ['s25', '25', '25 sessions', '#4263eb', function (x) { return x.n >= 25; }], ['h10', '10h', '10 hours', '#7048e8', function (x) { return x.mins >= 600; }], ['h50', '50h', '50 hours', '#1098ad', function (x) { return x.mins >= 3000; }], ['rated', 'RAG', 'Every topic rated', '#2f9e44', function (x) { return x.rated; }, 'topics'], ['paper', 'P1', 'First past paper', '#c2255c', function (x) { return x.pp >= 1; }, 'papers']];
-  function badgeFacts() { var tops = []; S.subs.forEach(function (sb) { tops = tops.concat(sb.topics || []); }); return { n: S.log.length, best: bestRun(), mins: S.log.reduce(function (a, l) { return a + l.mins; }, 0), rated: tops.length >= 3 && tops.every(function (t) { return t.r; }), pp: S.pp.length }; }
+  var BADGES = [['first', '1', 'First session', '#0b7a75', function (x) { return x.n >= 1; }], ['row3', '3', '3 days revised', '#e8590c', function (x) { return x.days >= 3; }], ['row7', '7', '7 days revised', '#d6336c', function (x) { return x.days >= 7; }], ['s25', '25', '25 sessions', '#4263eb', function (x) { return x.n >= 25; }], ['h10', '10h', '10 hours', '#7048e8', function (x) { return x.mins >= 600; }], ['h50', '50h', '50 hours', '#1098ad', function (x) { return x.mins >= 3000; }], ['rated', 'RAG', 'Every topic rated', '#2f9e44', function (x) { return x.rated; }, 'topics'], ['paper', 'P1', 'First past paper', '#c2255c', function (x) { return x.pp >= 1; }, 'papers']];
+  function badgeFacts() { var tops = []; S.subs.forEach(function (sb) { tops = tops.concat(sb.topics || []); }); return { n: S.log.length, days: Object.keys(revDays()).length, mins: S.log.reduce(function (a, l) { return a + l.mins; }, 0), rated: tops.length >= 3 && tops.every(function (t) { return t.r; }), pp: S.pp.length }; }
   var shownBadges = function () { return BADGES.filter(function (b) { return !b[5] || on(b[5]); }); };
+  // two badges were for days in a row; they are for as many days in all, so one earned is still earned, and one that the new
+  // way of counting hands over is simply there, not announced after the next session as if just won (22 December 2026)
+  (function () { var x = badgeFacts(); BADGES.forEach(function (b) { if (/^row/.test(b[0]) && b[4](x) && !S.won[b[0]]) S.won[b[0]] = ymd(new Date()); }); })();
   function newBadges() { if (!on('progress')) return []; var x = badgeFacts(), out = []; shownBadges().forEach(function (b) { if (b[4](x) && !S.won[b[0]]) { S.won[b[0]] = ymd(new Date()); out.push(b[2]); } }); if (out.length) save(); return out; }
   function medal(txt, c, got) { c = got ? c : 'var(--fill2)'; return '<svg viewBox="0 0 58 66" aria-hidden="true"><path d="M16 1h11l5 20H21z" fill="' + c + '" opacity=".75"/><path d="M42 1H31l-5 20h11z" fill="' + c + '"/><circle cx="29" cy="40" r="23" fill="' + c + '"/><circle cx="29" cy="40" r="18" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 2.5"/><text x="29" y="46" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="' + (txt.length > 2 ? 13 : 16) + '" fill="' + (got ? '#fff' : 'var(--ink3)') + '">' + txt + '</text></svg>'; }
   function don(segs, big, small, fmt) {
@@ -1002,7 +1001,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     var h = '<div class="ui-seg" id="g-seg" style="margin:14px var(--side) 0"><button type="button" data-v="week">7 days</button><button type="button" data-v="month">30 days</button><button type="button" data-v="all">All time</button></div>';
     var mins = logs.reduce(function (a, l) { return a + l.mins; }, 0), dd = {}; logs.forEach(function (l) { dd[dayOf(l)] = 1; });
     var first = S.log.reduce(function (a, l) { var k = dayOf(l); return !a || k < a ? k : a; }, ''), span = N || Math.max(1, first ? gap(first, td) + 1 : 1), nd = Object.keys(dd).length;
-    h += '<div class="rv-figs"><div><b>' + fmtM(mins) + '</b><small>revised</small></div><div><b>' + logs.length + '</b><small>' + (logs.length === 1 ? 'session' : 'sessions') + '</small></div><div><b>' + nd + '</b><small>' + (nd === 1 ? 'day' : 'days') + '</small></div><div><b>' + fmtM(mins / span) + '</b><small>a day</small></div></div>';
+    if (S.log.length) h += '<div class="rv-figs"><div><b>' + fmtM(mins) + '</b><small>revised</small></div><div><b>' + logs.length + '</b><small>' + (logs.length === 1 ? 'session' : 'sessions') + '</small></div><div><b>' + nd + '</b><small>' + (nd === 1 ? 'day' : 'days') + '</small></div><div><b>' + fmtM(mins / span) + '</b><small>a day</small></div></div>';
     if (!S.log.length) h += '<p class="rv-quiet" style="margin-top:18px">Finish a session and it shows up here: time each day, each subject, and badges as you go.</p>';
     else {
       h += '<div class="rv-sec"><div class="rv-sh"><h2>' + (N ? 'Each day' : 'Each week') + '</h2><span>minutes</span></div><div id="g-bars" style="padding:0 var(--side)"></div></div>';
@@ -1016,8 +1015,8 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     if (on('topics')) { var T = [0, 0, 0, 0]; S.subs.forEach(function (sb) { var r = ragOf(sb); for (var i = 0; i < 4; i++) T[i] += r[i]; }); var tn = T[0] + T[1] + T[2] + T[3]; if (tn) h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + T[3] + ' of ' + tn + ' green</span></div>' + don([{ v: T[3], c: 'var(--green)', label: 'Got it' }, { v: T[2], c: 'var(--amber)', label: 'Getting there' }, { v: T[1], c: 'var(--red)', label: 'Not yet' }, { v: T[0], c: 'var(--fill2)', label: 'Not rated' }], Math.round(T[3] / tn * 100) + '%', 'green', function (v) { return v; }) + '<div class="rv-bars" style="margin-top:18px">' + S.subs.filter(function (sb) { return (sb.topics || []).length; }).map(function (sb) { var r = ragOf(sb), n = sb.topics.length; return '<div class="rv-bar"><span>' + esc(sb.name) + '</span><b>' + Math.round(r[3] / n * 100) + '% green</b><i><em style="width:' + (r[3] / n * 100) + '%;background:var(--green)"></em><em style="width:' + (r[2] / n * 100) + '%;background:var(--amber)"></em><em style="width:' + (r[1] / n * 100) + '%;background:var(--red)"></em></i></div>'; }).join('') + '</div></div>'; }
     if (on('grades')) { var gs = S.subs.filter(function (sb) { return sb.tg || workingAt(sb); }); h += '<div class="rv-sec" data-f="grades"><div class="rv-sh"><h2>Grades</h2></div>' + (gs.length ? '<div class="ui-list" style="margin:0 var(--side)">' + gs.map(gradeRow).join('') + '</div>' : '<p class="rv-quiet">Open a subject and tap Set a target grade to see how close you are.</p>') + '</div>'; }
     if (on('papers')) { var pr = S.subs.map(function (sb) { return { sb: sb, ps: ppsOf(sb.id) }; }).filter(function (r) { return r.ps.length; }); h += '<div class="rv-sec" id="pg-pp" data-f="papers"><div class="rv-sh"><h2>Past papers</h2><button type="button" id="g-addpp">Log one</button></div>' + (pr.length ? '<div class="ui-list" style="margin:0 var(--side)">' + pr.map(function (r) { var l = r.ps[r.ps.length - 1], f = r.ps[0], best = Math.max.apply(null, r.ps.map(pct)), ch = pct(l) - pct(f); return '<button class="ui-row" type="button" data-subj="' + r.sb.id + '"><span class="rv-dot" style="background:' + col(r.sb) + ';width:12px;height:12px;margin-right:4px"></span><span class="ui-row-main"><span class="ui-row-title">' + esc(r.sb.name) + '</span><span class="ui-row-sub">' + plural(r.ps.length, 'paper') + ' · best ' + best + '%' + (r.ps.length > 1 && ch ? ' · <span style="color:' + (ch > 0 ? 'var(--good)' : 'var(--bad)') + ';font-weight:600">' + (ch > 0 ? 'up ' : 'down ') + Math.abs(ch) + '</span> since the first' : '') + '</span></span><span class="ui-row-value"><b style="color:var(--ink)">' + pct(l) + '%</b></span></button>'; }).join('') + '</div>' : '<p class="rv-quiet">Log a past paper with your mark, and your scores show here over time.</p>') + '</div>'; }
-    var rd = revDays(), st = streak(), br = bestRun();
-    h += '<div class="rv-sec"><div class="rv-sh"><h2>Days in a row</h2></div><div class="rv-runs"><div><b>' + st + '</b><small>now</small></div><div><b>' + br + '</b><small>best</small></div><div><b>' + Object.keys(rd).length + '</b><small>days revised</small></div></div><div id="g-cal" class="rv-calbox" style="margin-top:0"></div></div>';
+    var rd = revDays(), since = function (n) { return Object.keys(rd).filter(function (k) { return k > add(td, -n) && k <= td; }).length; };
+    h += '<div class="rv-sec"><div class="rv-sh"><h2>Days you revised</h2></div>' + (Object.keys(rd).length ? '<div class="rv-runs"><div><b>' + since(7) + '</b><small>in 7 days</small></div><div><b>' + since(30) + '</b><small>in 30 days</small></div><div><b>' + Object.keys(rd).length + '</b><small>in all</small></div></div>' : '') + '<div id="g-cal" class="rv-calbox" style="margin-top:0"></div></div>';
     var shown = shownBadges(), fx = badgeFacts();
     h += '<div class="rv-sec"><div class="rv-sh"><h2>Badges</h2><span>' + shown.filter(function (b) { return b[4](fx); }).length + ' of ' + shown.length + '</span></div><div class="rv-meds">' + shown.map(function (b) { var g = b[4](fx); if (g && !S.won[b[0]]) S.won[b[0]] = ymd(new Date()); return '<div class="rv-med' + (g ? ' on' : '') + '">' + medal(b[1], b[3], g) + b[2] + (g ? '<br><span style="font-weight:500;color:var(--ink3)">' + parse(S.won[b[0]]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</span>' : '') + '</div>'; }).join('') + '</div></div>';
     $('#g-body').innerHTML = h; save();

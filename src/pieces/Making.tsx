@@ -4,6 +4,7 @@ import '../making.css';
 import { useState } from 'react';
 import { NATIVE } from '../config';
 import { holdWish } from '../lib/make';
+import { readyOpen } from '../lib/plan';
 import type { Making } from '../lib/making';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -33,7 +34,7 @@ export function MakingLine({ making }: { making: Making }) {
   return (
     <>
       <p className={cx('mg-line', making.trying && 'is-trying')} role="status">
-        <b>{why}</b> {making.trying ? 'Trying again now.' : then}
+        <b>{why}</b> {making.trying ? 'Trying again now.' : readyOpen() ? then : then.replace(READY, '').trim()}
         {making.why === 'blocked' && (
           <>
             {' '}

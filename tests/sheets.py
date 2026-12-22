@@ -3,7 +3,7 @@ tests/launch.md, tried in a browser on the built app with every server stood in 
 
   python3 tests/sheets.py                 everything (needs a build in dist/, or DIST=...; about four minutes)
   python3 tests/sheets.py --only=list     parts whose name starts with this: list, safe, photo, once, menu, report, blocked,
-                                          refused, mine, repair, customise, mic, laws, iphone, web
+                                          refused, mine, repair, customise, undo, mic, laws, iphone, web
   python3 tests/sheets.py --shots=DIR     only saves a picture of every new screen, at two sizes, light and dark, with apps the AI really wrote
   python3 tests/sheets.py --engine=webkit in the iPhone's own engine
   DIST=/some/dist IOS=/some/dist-ios OLD=/a/dist/from/before python3 tests/sheets.py
@@ -125,7 +125,7 @@ class Phone:
             self.ctx.new_cdp_session(self.page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
         self.page.on('pageerror', lambda e: 'planted fault' in str(e) or self.wrong.append(str(e)[:200]))
         self.page.goto(BASE + 'seed')
-        self.page.evaluate(PUT, {'tools': list(tools), 'settings': {'invite': 't-secret', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult' if at == 'ios/' else ''}, 'ai-ok-2': True, 'ai-ok-3': True, 'terms-ok': TERMS, **{'app:' + k: v for k, v in (pages or {}).items()}, **(things or {})})
+        self.page.evaluate(PUT, {'tools': list(tools), 'settings': {'invite': 't-secret', 'seen': True, 'help': 'no', 'share': 'no', 'track': False, 'sound': False, 'age': 'adult' if at == 'ios/' else ''}, 'ai-ok-2': True, 'ai-ok-3': True, 'terms-ok': TERMS, **{'app:' + k: v for k, v in (pages or {}).items()}, **(things or {})})
         self.url = BASE + at + 'index.html' + query
         self.page.goto(self.url)
         self.page.wait_for_selector('#app .scr')
@@ -252,7 +252,7 @@ def part_safe(browser):
     if sorted(on_page) != sorted(rows_in_code()): fault('safe', f'the page shows {on_page} and the list holds {rows_in_code()}')
     empty = p.page.evaluate("[...document.querySelectorAll('.sf-row')].filter((r) => !r.querySelector('b').textContent.trim() || !r.querySelector('b + span').textContent.trim()).map((r) => r.dataset.op)")
     if empty: fault('safe', f'rows with no words: {empty}')
-    lead = 'A mini app can use what you save in it, a photo you hand it each time, and look-ups through our server. Nothing else on your phone.'
+    lead = 'A mini app can use what you save in it, a photo or a list you hand it each time, and look-ups through our server. It can’t read anything else on your phone.'
     if lead not in p.words('.sf'): fault('safe', 'the decided opening lines are not there, word for word')
     p.page.evaluate("document.querySelector('.sf-scr .scr-body').scrollTop = 1e6")
     f = p.enter('aiapp001')
@@ -291,6 +291,12 @@ def part_photo(browser):
     say('photo: the sheet names the app, in the decided words, each time it asks')
 
 
+def send(p, where):
+    """What an app made with AI is about to send stands on the screen (row 5.10, tests/privacy2.py): on it goes."""
+    if 'Send this to Claude?' in p.sheet(): p.press('Send')
+    else: fault(where, f'what goes to Claude is not shown first: "{p.sheet()[:60]}"')
+
+
 def part_once(browser):
     """An app made with AI asks once, before the first thing it looks up or asks Claude, and one yes covers both."""
     script = ASKS + "Promise.all([host.web('weather',{place:'Leeds'}),host.web('wiki',{q:'fern'}),host.web('books',{q:'ferns'})]).then(function(r){window.first=r});"
@@ -311,6 +317,7 @@ def part_once(browser):
     p.page.wait_for_timeout(300)
     if f.evaluate('said.look') != 'about weather' or len(p.to('net', 'web')) != 1: fault('once', f'after a yes: {f.evaluate("said.look")}, sent {p.to("net")}')
     p.tap(f, '#claude')
+    send(p, 'once')
     if p.sheet() or f.evaluate('said.claude') != 'about ai': fault('once', f'the same yes should cover Claude: "{p.sheet()[:40]}", {f.evaluate("said.claude")}')
     if p.read('app-ai:aiapp001') != 'both': fault('once', f'kept as {p.read("app-ai:aiapp001")}')
     # Another app has said nothing yet. It asks Claude first: the same one sheet, and then its look-ups go too.
@@ -319,6 +326,8 @@ def part_once(browser):
     p.tap(f, '#claude')
     if 'Let Fern Facts use look-ups and Claude?' not in p.sheet(): fault('once', f'the second app: "{p.sheet()[:60]}"')
     p.press('Yes, for this app')
+    p.page.wait_for_timeout(300)
+    send(p, 'once')
     p.tap(f, '#look')
     if p.sheet() or f.evaluate('said.look') != 'about weather': fault('once', 'one yes should be enough for the second app too')
     # One of ours looks things up without a question of its own, and asks before Claude in the sheet it has always had.
@@ -416,7 +425,7 @@ def part_report(browser):
     if 'Nan' in json.dumps(got, ensure_ascii=False): fault('report', 'the name they typed for the app went with the report')
     if p.page.locator('.ap-frame').count(): fault('report', 'the app is still running behind the sheet')
     p.press('Done')
-    if 'You reported this, so it is hidden' not in p.words() or 'What you saved in it is still on your phone' not in p.words(): fault('report', f'in its place: "{p.words()[:90]}"')
+    if 'Hidden after your report' not in p.words() or 'What you saved in it is still on your phone' not in p.words(): fault('report', f'in its place: "{p.words()[:90]}"')
     if (p.read('d:aiapp001') or {}).get('note') != secret or 'Plants' not in (p.read('app:aiapp001') or ''): fault('report', 'hiding it touched what was saved')
     p.go('')
     p.page.wait_for_selector('.h-ban')
@@ -427,7 +436,7 @@ def part_report(browser):
     p.page.wait_for_selector('.h-ban')
     p.go('t/aiapp001')
     p.page.wait_for_selector('.sh-no', timeout=4000)
-    p.page.get_by_role('button', name='Show it again').click()
+    p.page.get_by_role('button', name='Show again').click()
     p.page.wait_for_selector('.ap-frame.is-loaded')
     p.page.wait_for_timeout(500)
     if secret not in p.inner().evaluate("document.getElementById('was').textContent"): fault('report', 'shown again, the app has lost what was saved')
@@ -448,9 +457,9 @@ def part_report(browser):
     p.page.wait_for_timeout(200)
     if p.to('report')[-1].get('note') != 'It shouts at me': fault('report', f'their words went as {p.to("report")[-1].get("note")}')
     p.press('Hide it')
-    if 'You reported this' not in p.words(): fault('report', '"Hide it" did not hide it')
+    if 'Hidden after your report' not in p.words(): fault('report', '"Hide it" did not hide it')
     # No connection: they are told, the harmful one is hidden all the same, and it can be sent again.
-    p.page.get_by_role('button', name='Show it again').click()
+    p.page.get_by_role('button', name='Show again').click()
     p.report = False
     report_from(p, 'aiapp002')
     n = len(p.to('report'))
@@ -502,6 +511,7 @@ def part_blocked(browser):
     if p.read('app:aiapp001') != page: fault('blocked', 'the app was changed all the same')
     f = p.enter('aiapp001')
     p.tap(f, '#claude')
+    send(p, 'blocked')
     p.page.wait_for_timeout(300)
     looks('an app’s own question', p.sheet())
     p.press('Carry on with this app')
@@ -535,7 +545,7 @@ def part_blocked(browser):
 def part_refused(browser):
     """Every reason draws its screen; a wish that says nothing gets a question, and nothing is sent for it."""
     wish = 'a drinking game for my flat'
-    for why, words in (('declined', 'That is not something this app will build.'), ('adult', 'This kind of app is for over-18s.')):
+    for why, words in (('declined', 'That is not something this app will make.'), ('adult', 'This kind of app is for over-18s.')):
         p = Phone(browser, make={'ask': {'ok': False, 'why': why}}, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1>')})
         p.go('start')
         p.page.fill('.h-start .h-box', wish)
@@ -575,6 +585,9 @@ def part_refused(browser):
         p.page.get_by_role('button', name='A party game with forfeits').click()
         try: p.page.wait_for_selector('.jn-q', timeout=6000)
         except Exception: fault('refused', 'the safe version does not start a build')
+        for _ in range(40):  # on a quick machine the questions can be on the screen before the browser has told us what was sent
+            if len(p.to('make', 'ask')) > 1: break
+            p.page.wait_for_timeout(50)
         if p.to('make', 'ask')[-1].get('wish') != no['safe']: fault('refused', f'the safe version sent {p.to("make", "ask")[-1].get("wish")}')
     else: wait_for('refused', 'the server’s own reason and its safe version (three lines in lib/make.ts)')
     p.done('refused')
@@ -592,7 +605,10 @@ def part_refused(browser):
             eg.nth(1).click()
             p.page.get_by_role('button', name='Make it', exact=True).click()
             p.page.wait_for_selector('.jn-q', timeout=6000)
-            if p.to('make', 'ask')[-1].get('wish') != 'a shopping list sorted by aisle': fault('refused', f'an example sent {p.to("make", "ask")}')
+            for _ in range(40):
+                if p.to('make', 'ask'): break
+                p.page.wait_for_timeout(50)
+            if p.to('make', 'ask')[-1:][0].get('wish') != 'a shopping list sorted by aisle': fault('refused', f'an example sent {p.to("make", "ask")}')
         p.done('refused')
     # A real wish, however short, is never asked about.
     p = Phone(browser, make={'ask': ASK_LINES})
@@ -850,6 +866,9 @@ def screens(browser, size, dark, show=False):
     p.press('Yes, for this app')
     f.evaluate("() => { host.ai('What should I get my gran?'); }")
     p.page.wait_for_timeout(500)
+    yield p, 'what is about to be sent'
+    p.press('Send')
+    p.page.wait_for_timeout(300)
     yield p, 'blocked, over an app'
     p.press('Carry on with this app')
     p.page.locator('.hb-change').click()
@@ -969,6 +988,72 @@ def part_iphone(browser):
 
 
 # ------------------------------------------------------------------------------------------------ the web link, as testers know it
+def part_undo(browser):
+    """After a change, the way back is where the note says it is, whatever the app has in it (22 December 2026): on the web link under
+    Customise, because the gear there opens the app's own settings. An app with ideas in it, or one of ours, had none there."""
+    ideas = '<!-- IDEAS: Add a chart of the week | Sort them by last watered | A photo of each plant -->'
+    now, was = [app(f'<h1 id="v">Plants {v}</h1>{ideas}') for v in ('two', 'one')]
+    water = page_of('water')
+    for size in (SE, PRO):
+        p = Phone(browser, size=size, query='?i=t-secret', tools=[tool('aiapp001', 'Plant Diary', 1), tool('waterap1', 'Water')], pages={'aiapp001': now, 'waterap1': water}, things={'app-prev:aiapp001': was})
+        where = f'undo {size[0]}x{size[1]}'
+        p.enter('aiapp001')
+        p.page.locator('.hb-change').click()
+        p.page.wait_for_timeout(400)
+        row = p.page.locator('.k-sheet .hb-undo')
+        if row.count() != 1: fault(where, 'an app with ideas in it has no way back under Customise')
+        else:
+            if p.page.locator('.k-sheet .hb-idea').count() != 2: fault(where, f'{p.page.locator(".k-sheet .hb-idea").count()} ideas stand beside it, not two')
+            b = row.bounding_box()
+            if b['y'] + b['height'] > size[1] or b['height'] < 44: fault(where, f'it is not whole on the screen, or too small to tap: {b}')
+            row.click()
+            p.page.wait_for_timeout(700)
+            if 'Plants one' not in p.inner().locator('body').inner_text(): fault(where, 'it does not put the version before back')
+        p.enter('waterap1')
+        p.page.locator('.hb-change').click()
+        p.page.wait_for_timeout(300)
+        if p.page.locator('.k-sheet .hb-undo').count(): fault(where, 'it is there before anything was changed')
+        p.page.locator('.k-sheet .k-switch').nth(0).click()
+        p.page.wait_for_timeout(400)
+        row = p.page.locator('.k-sheet .hb-undo')
+        if row.count() != 1: fault(where, 'one of our own apps has no way back under Customise')
+        else:
+            row.scroll_into_view_if_needed()
+            row.click()
+            p.page.wait_for_timeout(600)
+            if p.read('app:waterap1') != water: fault(where, 'it does not put our own app back as it was')
+        p.done(where)
+    # Named again in the library: an app keeps the name it has now, so the page kept for Undo is renamed with it. Left as it was, Undo put the
+    # older name back inside the app, and one that somebody had typed went to the AI with the next change (22 December 2026).
+    p = Phone(browser, query='?i=t-secret', tools=[tool('aiapp001', 'Mabelwort', 1, given='Plant Diary')], pages={'aiapp001': app('<h1>Two</h1>', name='Mabelwort')}, things={'app-prev:aiapp001': app('<h1>One</h1>', name='Mabelwort')})
+    p.page.locator('[data-tid="aiapp001"]').first.dispatch_event('contextmenu')
+    p.page.locator('.h-hold-act', has_text='Rename').click()
+    p.page.wait_for_function("() => (document.querySelector('.k-sheet input') || {}).value === 'Mabelwort'")  # the box has its name in it first
+    p.page.wait_for_timeout(150)
+    p.page.locator('.k-sheet input').fill('Quillfern')
+    p.page.locator('.k-sheet').get_by_role('button', name='Save', exact=True).click()
+    p.page.wait_for_timeout(600)
+    for key, what in (('app:', 'the app'), ('app-prev:', 'the page kept for Undo')):
+        got = p.read(key + 'aiapp001')
+        if 'Mabelwort' in got or 'Quillfern' not in got: fault('undo', f'after a new name, {what} still has the older one in it')
+    p.done('undo')
+    # Customise on the smallest phone: every row of it can be reached, in our own apps with the longest lists. In 28 of the 32 its last row
+    # stood past the end of the sheet, and in the App Store version in four (22 December 2026).
+    for q in ('?i=t-secret', '?i=t-secret&apple=1'):
+        long = ('brief', 'golf', 'quit', 'savings', 'workouts')
+        p = Phone(browser, size=SE, query=q, tools=[tool(m + 'app1', m.title()) for m in long], pages={m + 'app1': page_of(m) for m in long})
+        for m in long:
+            p.enter(m + 'app1')
+            p.page.locator('.hb-change').click()
+            p.page.wait_for_timeout(300)
+            p.page.locator('.k-sheet .k-switch').nth(0).click()
+            p.page.wait_for_timeout(300)
+            end, row = p.page.evaluate("() => { const l = document.querySelector('.ap-parts').lastElementChild; l.scrollIntoView({ block: 'nearest' }); return [document.querySelector('.k-sheet'), l].map((e) => e.getBoundingClientRect().bottom); }")
+            if row > end - 8: fault('undo', f'{m} on the smallest phone, {q}: the last row of Customise ends {row - end:.0f} points past the end of the sheet')
+        p.done('undo')
+    say('undo: on the web link the last change is taken back from Customise, in an app with ideas and in one of ours, on two sizes of phone; every row of Customise can be reached on the smallest')
+
+
 def part_web(browser):
     """Without ?apple=1 nothing here shows: the same words as before, and the same pictures as a build from before."""
     tools = [tool('waterap1', 'Water', 9), tool('aiapp001', 'Plant Diary', 1)]
@@ -1024,7 +1109,7 @@ def part_web(browser):
         p.go('make?k=1')
         rest(400)
         yield p, 'the describe page'
-        p.page.locator('.mk-text').fill('test test')
+        p.page.locator('.mk-text').fill('a counter for my press-ups')
         p.page.get_by_role('button', name='Start building').click()
         rest(1500)
         yield p, 'blocked'
@@ -1061,7 +1146,7 @@ def part_web(browser):
 
 
 PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'mine': part_mine, 'repair': part_repair,
-         'customise': part_customise, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
+         'customise': part_customise, 'undo': part_undo, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
 
 
 def main():
