@@ -8,7 +8,7 @@
 --
 --  - A report of something harmful or upsetting is told at once. Any other report: one message an hour at most, saying how
 --    many there are. (After twelve harmful ones in an hour the rest are told together too, so nobody can bury his phone.)
---  - Today's AI money is told at 80% and when it is used up, once a day each.
+--  - Today's AI money is told at 80% and when it is used up, once a day each; again only if the limit itself is changed.
 --
 -- pg_net sends only after the report is saved, and nothing here waits for an answer. Whatever goes wrong is caught, so a
 -- report is always saved. A job every five minutes tells what the moment itself missed, and sends again what did not get
@@ -89,7 +89,8 @@ begin
 end;
 $$;
 
--- The reports he has not been told about, in one message, if one may go now.
+-- The reports he has not been told about, in one message, if one may go now. The same, word for word, as in 20261222_6_apple.sql, so
+-- that running this file again after that one undoes nothing: something wrong about health is told at once, as something harmful is.
 create or replace function public.push_reports()
 returns text
 language plpgsql
@@ -105,7 +106,7 @@ declare
   last_reason text;
   said text;
 begin
-  select array_agg(r.id), count(*), count(*) filter (where r.reason = 'harm'), max(r.id) into ids, n, harm, last_id
+  select array_agg(r.id), count(*), count(*) filter (where r.reason in ('harm', 'medical')), max(r.id) into ids, n, harm, last_id
   from public.reports r where r.told is null;
   if n = 0 then
     return 'nothing new';
@@ -121,9 +122,10 @@ begin
     case when harm > 0 then 'harm' else 'report' end,
     case when harm > 0 then 'Report: harmful or upsetting' when n = 1 then 'New report' else 'New reports' end,
     case
+      when n = 1 and last_reason = 'medical' then 'One new report, number ' || last_id || ', about health. Please look at it today.'
       when n = 1 and harm = 1 then 'One new report, number ' || last_id || '. Please look at it today.'
       when harm > 0 then n || ' new reports, ' || case when harm = n then 'all' else harm::text end || ' of them harmful or upsetting. The latest is number ' || last_id || '. Please look at them today.'
-      when n = 1 then 'One new report, number ' || last_id || ': ' || case last_reason when 'broken' then 'it does not work properly.' else 'something else.' end
+      when n = 1 then 'One new report, number ' || last_id || ': ' || case last_reason when 'broken' then 'it does not work properly.' when 'copied' then 'it copies somebody else.' else 'something else.' end
       else n || ' new reports since the last message. The latest is number ' || last_id || '.'
     end,
     case when harm > 0 then 4 else 3 end
@@ -144,6 +146,10 @@ set search_path = ''
 as $$
 declare
   b record;
+  ai jsonb := (select s.value from public.settings s where s.key = 'ai');
+  kept numeric;
+  paid numeric; -- the second limit, up to where phones with a plan go on, once there are plans (functions/_shared/limits.ts)
+  about numeric; -- the limit this message is about
   level integer;
   sums text;
 begin
@@ -151,20 +157,32 @@ begin
   if not found or b.cap_usd is null then
     return 'no cap';
   end if;
-  level := case when b.spent_usd >= b.cap_usd then 100 when b.pct >= 80 then 80 end;
+  -- New builds stop a dollar short of the day's limit, or a fifth of it on a small day (KEPT_BACK in functions/make/index.ts).
+  kept := least(1, b.cap_usd / 5);
+  if jsonb_typeof(ai -> 'free') = 'object' and jsonb_typeof(ai -> 'daily_usd_paid') = 'number' and (ai ->> 'daily_usd_paid')::numeric > b.cap_usd then
+    paid := (ai ->> 'daily_usd_paid')::numeric;
+  end if;
+  about := case when b.spent_usd >= paid - kept then paid else b.cap_usd end;
+  level := case when b.spent_usd >= about - kept then 100 when b.pct >= 80 then 80 end;
   if level is null then
     return 'under 80%';
   end if;
-  if exists (select 1 from public.push_log l where l.at >= date_trunc('day', now()) and (l.kind = 'money100' or (level = 80 and l.kind = 'money80'))) then
+  -- Once a day for each limit. A message names the limit it was about, so when that has been changed since, he is told again.
+  if exists (
+    select 1 from public.push_log l
+    where l.at >= date_trunc('day', now()) and (l.kind = 'money100' or (level = 80 and l.kind = 'money80'))
+      and (b.cap_usd <= 0 or l.message like '%of $' || to_char(about, 'FM999990.00') || '%')
+  ) then
     return 'told today';
   end if;
-  sums := '$' || to_char(b.spent_usd, 'FM999990.00') || ' of $' || to_char(b.cap_usd, 'FM999990.00');
+  sums := '$' || to_char(b.spent_usd, 'FM999990.00') || ' of $' || to_char(about, 'FM999990.00');
   return public.push_send(
     'money' || level,
-    case when b.cap_usd <= 0 then 'No AI money left this month' when level = 100 then 'Today''s AI money is used up' else '80% of today''s AI money is used' end,
+    case when b.cap_usd <= 0 then 'No AI money left this month' when about = paid then 'Today''s AI money is used up, for people with a plan too' when level = 100 then 'Today''s AI money is used up' else '80% of today''s AI money is used' end,
     case
       when b.cap_usd <= 0 then 'Nobody can make or change an app until there is more.'
-      when level = 100 then sums || '. Nobody can make or change an app until tomorrow.'
+      when level = 100 then sums || '. The rest is kept to finish the apps already begun. '
+        || case when about < paid then 'People with a plan go on, up to $' || to_char(paid, 'FM999990.00') || '. Nobody else can make or change an app until tomorrow.' else 'Nobody can make or change an app until tomorrow.' end
       else sums || ' so far. When it is used up, making and changing apps stops until tomorrow.'
     end,
     case when level = 100 then 4 else 3 end

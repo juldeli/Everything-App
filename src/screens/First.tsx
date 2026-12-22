@@ -7,8 +7,9 @@
 //   c   the control: the promise, the box, four starts.
 // Whatever they say travels to the build as one piece (wishOf), so nothing has to be asked again.
 import '../first.css';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { use, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { feels } from '../lib/feel';
 import { wishOf, type Version } from '../lib/first';
 import { useDictate } from '../lib/dictate';
 import { askForThree, carried, endsFor, FILMS, filmsFor, FROM_VIDEO, namesCompany, SAID_MAX, sentTo, underAge, type Film, type Idea, type Three } from '../lib/first-words';
@@ -21,6 +22,7 @@ import { useTools } from '../lib/tools';
 import { getSettings, patchSettings, track } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { EMark } from '../ui/mark';
+import type { Say } from '../pieces/Back';
 import { MakingLine } from '../pieces/Making';
 import { launch, useBeam } from './Home';
 import { useCalmFrame } from './Journey';
@@ -31,6 +33,15 @@ const touch = (): boolean => typeof matchMedia === 'function' && matchMedia('(po
 const vars = (o: Record<string, string>): CSSProperties => o as CSSProperties;
 const film = (kind: string): string => `loops/${kind}.mp4`;
 const still = (kind: string): string => `loops/${kind}.webp`;
+
+// The same three with a feel of their own (?feel=first, order H, 22 December 2026): the app fills the top of the phone, the words are
+// said in the box, and the way out. All of it is in pieces/Back.tsx, its look in feelb.css, and both are only fetched then: First
+// waits for them before it draws. Never with an await out here: one anywhere in the app makes the bundler cut everybody's main file
+// into three (its chunkOptimization goes off).
+const FEEL = feels('first');
+const MORE = FEEL ? import('../pieces/Back') : null;
+let F: typeof import('../pieces/Back') | null = null; // it, once it is here
+const FITS = { rows: 9, corner: false, pairs: false }; // without it, everything under the box fits (first.css sees to that)
 
 // The three beats of every film, in seconds (the same numbers as T in tools/loops/stage.html): it is said, it is made, it
 // is used. The film has no phone, clock or island in it: the page draws those, so the same film can fill a screen too.
@@ -199,7 +210,7 @@ function Peek({ model, name, from }: { model: Idea['model']; name: string; from:
     return () => m.removeEventListener('loadedmetadata', start);
   }, [model, from]);
   return (
-    <span className="fi-phone fi-small" data-phone aria-hidden="true">
+    <span className="fi-phone fi-small" data-phone={!FEEL || undefined} aria-hidden="true">
       <span className="fi-screen">
         {model ? (
           <video ref={v} className="is-on" src={film('s-' + model)} poster={still('s-' + model)} muted loop playsInline preload="auto" disablePictureInPicture />
@@ -245,13 +256,16 @@ type BoxProps = {
   onGo: (spoken: boolean) => void;
   onTyping: (on: boolean) => void;
   onLive: (on: boolean) => void;
+  /** With a feel of its own: where the letters of the example go, whether the box stands at its full height, that a finger is on it,
+   *  that its words are on their way, and whether they leave this screen (the arrow then flies while the block is already rising). */
+  feel?: { say: RefObject<Say>; tall: boolean; onTouch: () => void; onSend: () => void; leaves: boolean };
 };
 /**
  * One box, one coral button. Empty, the button is a microphone; with words in it, the button sends them. Where the phone
  * itself cannot listen to us (an iPhone, for now: see lib/dictate.ts) the microphone opens the keyboard and says where the
  * keyboard's own microphone is.
  */
-function Box({ text, setText, area, hint, after, label, go: goLabel, onGo, onTyping, onLive }: BoxProps) {
+function Box({ text, setText, area, hint, after, label, go: goLabel, onGo, onTyping, onLive, feel }: BoxProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const said = useRef(false);
@@ -281,9 +295,10 @@ function Box({ text, setText, area, hint, after, label, go: goLabel, onGo, onTyp
   useLayoutEffect(() => {
     const el = area.current;
     if (!el) return;
+    if (feel) return F?.grow(el, feel.tall ? 104 : 56);
     el.style.height = '0px';
     el.style.height = Math.min(168, Math.max(96, el.scrollHeight)) + 'px';
-  }, [text, hint, after]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text, hint, after, feel?.tall]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const talk = () => {
     sfx('tap');
@@ -294,10 +309,19 @@ function Box({ text, setText, area, hint, after, label, go: goLabel, onGo, onTyp
     el?.focus({ preventScroll: true }); // in the same tap, or an iPhone will not bring its keyboard up
     el?.setSelectionRange(el.value.length, el.value.length);
   };
+  const left = useRef(0);
   const send = (btn: Element | null) => {
     if (!full) return;
+    if (feel?.leaves && performance.now() - left.current < 900 && left.current) return; // two taps send it once
+    left.current = performance.now();
     if (d.on) d.toggle();
+    feel?.onSend();
     area.current?.blur();
+    if (feel?.leaves) {
+      launch(btn, () => undefined);
+      window.setTimeout(() => onGo(said.current), 120);
+      return;
+    }
     launch(btn, () => onGo(said.current));
   };
   const stay = (e: React.SyntheticEvent) => e.preventDefault(); // a tap on a button never takes the keyboard away first
@@ -312,13 +336,14 @@ function Box({ text, setText, area, hint, after, label, go: goLabel, onGo, onTyp
       : d.note;
   return (
     <div className="fi-ask">
-      <div className={cx('fi-box', full && 'is-full', d.on && 'is-live')} ref={wrap}>
+      <div className={cx('fi-box', full && 'is-full', d.on && 'is-live', feel?.tall && 'is-tall')} ref={wrap} onPointerDown={feel?.onTouch}>
         <textarea
           ref={area}
           className="fi-area"
           value={text}
           maxLength={SAID_MAX}
-          placeholder={hint}
+          placeholder={feel ? undefined : hint}
+          aria-placeholder={feel ? hint : undefined}
           aria-label={label}
           enterKeyHint="send"
           autoComplete="off"
@@ -337,7 +362,7 @@ function Box({ text, setText, area, hint, after, label, go: goLabel, onGo, onTyp
             <span data-own>{text}</span> <i>{after}</i>
           </div>
         )}
-        <canvas className="fi-beam" ref={cv} aria-hidden="true" />
+        {feel ? F && !text && <F.Said words={hint} say={feel.say} /> : <canvas className="fi-beam" ref={cv} aria-hidden="true" />}
         <div className="fi-btns">
           {full && !d.on && d.ear !== 'none' && (
             <button type="button" className="fi-mic" aria-label="Add more by talking" onMouseDown={stay} onClick={talk}>
@@ -410,6 +435,7 @@ type Step = 'ask' | 'look' | 'pick' | 'more' | 'care' | 'no';
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function First({ v, from }: { v: Version; from: string }) {
+  if (MORE) F = use(MORE);
   useCalmFrame();
   const tools = useTools();
   const [teen] = useState(underAge); // under 18: nothing here about calories, weight or fasting (lib/first-words.ts)
@@ -439,6 +465,21 @@ export default function First({ v, from }: { v: Version; from: string }) {
   const asked = useRef<AbortController | null>(null);
   const t0 = useRef(Date.now());
   const taps = useRef(0);
+  // Only with a feel of its own: the page, the letters in the empty box, a finger that has just touched it.
+  const scr = useRef<HTMLDivElement>(null);
+  const letters = useRef<Say>({ n: lead || calm() ? 999 : 0, hear: null });
+  const [touched, setTouched] = useState(0);
+  const sent = useRef(false); // their words are on their way: the window stays as it is until the answer is here, and moves once
+  const arrived = () => {
+    if (!FEEL) return;
+    sent.current = false;
+    setTyping(false);
+  };
+  useEffect(() => {
+    if (!touched) return;
+    const id = window.setTimeout(() => setTouched(0), 700); // it was only a touch: the rounds go on
+    return () => window.clearTimeout(id);
+  }, [touched]);
 
   useEffect(() => {
     track('first_look', { v, from: first || '' });
@@ -450,6 +491,7 @@ export default function First({ v, from }: { v: Version; from: string }) {
     if (!getSettings().seen) patchSettings({ seen: true });
     track('first_sent', { v, by, from: first || '', secs: Math.round((Date.now() - t0.current) / 1000), taps: taps.current, size: Math.min(9, Math.ceil(wish.length / 60)), ...more });
     holdWish(wish.trim().slice(0, 1200));
+    if (F) return F.lift(scr.current, () => go('make', { k: uid() }));
     go('make', { k: uid() });
   };
 
@@ -457,7 +499,7 @@ export default function First({ v, from }: { v: Version; from: string }) {
   const fillBox = (words: string, focus: boolean) => {
     flushSync(() => {
       setText(words);
-      if (focus && touch()) setTyping(true);
+      if (focus && (FEEL || touch())) setTyping(true);
     });
     const el = area.current;
     if (!focus || !el) return;
@@ -474,6 +516,7 @@ export default function First({ v, from }: { v: Version; from: string }) {
     setStep('look');
     const got = await askForThree(words, { day, not: turned.current, first, signal: ctl.signal });
     if (ctl.signal.aborted) return;
+    arrived();
     if (got.ok) {
       setThree(got.three);
       setStep('pick');
@@ -491,7 +534,7 @@ export default function First({ v, from }: { v: Version; from: string }) {
     const t = text.trim();
     if (!t) return;
     // Not possible just now: asked once more, and if it still is not, the words stay and the line by the box says why.
-    if (!making.can) return void making.again().then((ok) => ok && sendNow(latest.current.trim() || t, spoken));
+    if (!making.can) return void making.again().then((ok) => (ok ? sendNow(latest.current.trim() || t, spoken) : arrived()));
     sendNow(t, spoken);
   };
   const sendNow = (t: string, spoken: boolean) => {
@@ -506,6 +549,7 @@ export default function First({ v, from }: { v: Version; from: string }) {
 
   const back = () => {
     asked.current?.abort();
+    arrived();
     setText(said || text);
     setStep(turned.current.length ? 'more' : 'ask');
   };
@@ -519,13 +563,20 @@ export default function First({ v, from }: { v: Version; from: string }) {
 
   // The example in the empty box is what the film is saying, word by word as it says it.
   const f = shown.f;
-  const saying = v === 'a' ? f.says : v === 'b' ? f.ending : `${f.start || capital(f.ending)}`;
+  const example = (x: Film): string => (v === 'a' ? x.says : v === 'b' ? x.ending : `${x.start || capital(x.ending)}`);
+  const saying = example(f);
   const parts = saying.split(' ');
   const hint = day ? 'I’m up at six, get the kids to school, work till four and never know what’s for tea' : v === 'a' ? parts.slice(0, shown.words).join(' ') || ' ' : saying;
   const picked = v === 'b' && ends.some((x) => x.ending === text);
   // c: the start they picked is the app the phone above goes on showing, for as long as it is in the box.
   const start = v === 'c' ? films.find((x) => x.start && text.startsWith(x.start)) : undefined;
   const reel = useMemo(() => (start ? [start] : films), [start, films]);
+  // With a feel of its own the window turns to the apps suggested to them too, where one of the six films is of that app.
+  const stage = useMemo(() => {
+    const theirs = FEEL && step === 'pick' && three ? films.filter((x) => three.ideas.some((i) => i.model === x.kind)) : [];
+    return theirs.length ? theirs : reel;
+  }, [step, three, reel, films]);
+  const fit = F ? F.useRows(scr, step === 'ask' && v !== 'a', v === 'b' ? ends.length : 4, v === 'c' ? 40 : 0) : FITS;
 
   const echo = carried(said, teen); // said back to them above the three, and sent on with the one they tap
   const answering = step === 'ask' || step === 'more';
@@ -535,7 +586,7 @@ export default function First({ v, from }: { v: Version; from: string }) {
       <span className="h-brand">
         Everything<i aria-hidden="true" />
       </span>
-      {(v === 'a' || v === 'b') && step !== 'care' && <ReadyNow v={v} words="Ready now" typed={typed} className="is-corner" />}
+      {(FEEL ? v === 'a' || (answering && fit.corner) : v === 'a' || v === 'b') && step !== 'care' && <ReadyNow v={v} words="Ready now" typed={typed} className="is-corner" />}
       {tools.length > 0 && (
         <button type="button" className="h-lib" aria-label="Your apps" title="Your apps" onClick={() => go('', undefined, true)}>
           <span>
@@ -551,12 +602,12 @@ export default function First({ v, from }: { v: Version; from: string }) {
     </div>
   );
 
-  return (
-    <div className={cx('scr h-v2 fi', 'fi-' + v, typing && 'is-typing', lead && 'has-lead', making.why && 'has-why')} data-step={step} onPointerDownCapture={() => (taps.current += 1)}>
+  const page = (
+    <>
       {answering ? (
         <div className="scr-body" key="ask">
           {top}
-          <Films films={reel} hold={typing || live} onSay={(film_, words) => setShown({ f: film_, words })} />
+          {!FEEL && <Films films={reel} hold={typing || live} onSay={(film_, words) => setShown({ f: film_, words })} />}
           <div className="fi-say">
             <h1 className="fi-head">{head}</h1>
             {under && <p className="fi-under">{under}</p>}
@@ -574,11 +625,12 @@ export default function First({ v, from }: { v: Version; from: string }) {
             onTyping={(on) => {
               // On a phone the box moves to the top while the keyboard is up. Leaving waits a moment, so a tap on a button
               // that takes the keyboard away still lands on that button.
-              if (!touch()) return;
+              if (!FEEL && !touch()) return;
               if (on) setTyping(true);
-              else window.setTimeout(() => document.activeElement !== area.current && setTyping(false), 220);
+              else window.setTimeout(() => document.activeElement !== area.current && !sent.current && setTyping(false), 220);
             }}
             onLive={setLive}
+            feel={FEEL ? { say: letters, tall: typing || day || step === 'more', onTouch: () => setTouched((n) => n + 1), onSend: () => (sent.current = true), leaves: v !== 'a' } : undefined}
           />
           <MakingLine making={making} />
           {v === 'a' && (
@@ -603,10 +655,11 @@ export default function First({ v, from }: { v: Version; from: string }) {
           )}
           {v === 'b' && (
             <div className="fi-ends" role="group" aria-label="Ways to finish the sentence">
-              {ends.map((x) => (
+              {ends.map((x, i) => (
                 <button
                   key={x.kind}
                   type="button"
+                  hidden={FEEL && i >= fit.rows}
                   className={cx(text.startsWith(x.ending) && 'is-on')}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
@@ -621,23 +674,24 @@ export default function First({ v, from }: { v: Version; from: string }) {
                   </svg>
                 </button>
               ))}
-              <ReadyNow v={v} words="is ready now" typed={typed} />
+              {!(FEEL && fit.corner) && <ReadyNow v={v} words="is ready now" typed={typed} />}
             </div>
           )}
-          {v === 'c' && (
+          {v === 'c' && !(FEEL && fit.corner) && (
             <div className="fi-or">
               <span>Or start with one of these</span>
               <ReadyNow v={v} words="Ready now" typed={typed} />
             </div>
           )}
           {v === 'c' && (
-            <div className="fi-starts" role="group" aria-label="Start with one of these">
+            <div className={cx('fi-starts', FEEL && fit.pairs && 'is-pairs')} role="group" aria-label="Start with one of these">
               {films
                 .filter((x) => x.start)
                 .map((x, i) => (
                   <button
                     key={x.kind}
                     type="button"
+                    hidden={FEEL && i >= fit.rows}
                     className={cx(x === start && 'is-on')}
                     aria-label={x.start}
                     onClick={() => {
@@ -646,8 +700,8 @@ export default function First({ v, from }: { v: Version; from: string }) {
                       fillBox(x.start as string, false);
                     }}
                   >
-                    <span className="fi-pic" style={vars({ '--g': x.glow })}>
-                      <span className="fi-phone fi-mini" data-phone aria-hidden="true">
+                    <span className="fi-pic" style={vars({ '--g': x.glow, ...F?.spot(x.kind) })}>
+                      <span className="fi-phone fi-mini" data-phone={!FEEL || undefined} aria-hidden="true">
                         <span className="fi-screen">
                           <img src={still(x.kind)} alt="" />
                         </span>
@@ -751,6 +805,32 @@ export default function First({ v, from }: { v: Version; from: string }) {
             </div>
           )}
         </div>
+      )}
+    </>
+  );
+  return (
+    <div
+      ref={scr}
+      className={cx('scr h-v2 fi', 'fi-' + v, typing && 'is-typing', lead && 'has-lead', making.why && 'has-why', FEEL && 'ff', FEEL && (step === 'care' || step === 'no') && 'is-quiet')}
+      data-step={step}
+      onPointerDownCapture={() => (taps.current += 1)}
+    >
+      {F ? (
+        <F.Stage
+          films={stage}
+          opened={!!lead}
+          hold={answering && (typing || live || touched > 0 || text.trim() !== '')}
+          quiet={step === 'care' || step === 'no'}
+          words={example}
+          say={letters}
+          onFilm={(film_) => setShown({ f: film_, words: 99 })}
+          onTap={() => fillBox(text, true)}
+          arrives={step === 'pick' ? 'three' : v !== 'a' && step === 'ask' ? 'ends' : ''}
+        >
+          {page}
+        </F.Stage>
+      ) : (
+        page
       )}
     </div>
   );

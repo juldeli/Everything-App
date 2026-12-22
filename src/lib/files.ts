@@ -12,6 +12,28 @@ const DIR = 'ea';
 const GONE = Symbol('gone');
 const pending = new Map<string, unknown>();
 let timer = 0;
+// What has been changed and is not in a file yet, noted at once where a page that stops cannot lose it. Without it the older file won at the
+// next start, and an app made in the last third of a second before the page was stopped was gone from the library (22 December 2026).
+const LATE = 'ea-late';
+const writing = new Set<string>();
+function noteLate(): void {
+  try {
+    const all = [...new Set([...writing, ...pending.keys()])];
+    if (all.length) localStorage.setItem(LATE, JSON.stringify(all));
+    else localStorage.removeItem(LATE);
+  } catch {
+    /* no such storage: the files are at most a moment behind */
+  }
+}
+/** The keys whose file may be older than what the web view kept itself. */
+export function lateKeys(): Set<string> {
+  try {
+    const l: unknown = JSON.parse(localStorage.getItem(LATE) || '[]');
+    return new Set(Array.isArray(l) ? l.filter((k): k is string => typeof k === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
 const fileOf = (key: string): string => `${DIR}/${encodeURIComponent(key)}.json`;
 const keyOf = (name: string): string => decodeURIComponent(name.replace(/\.json$/, ''));
 
@@ -51,12 +73,14 @@ export async function loadFiles(): Promise<Map<string, unknown> | null> {
 export function saveFile(key: string, value: unknown): void {
   if (!fs) return;
   pending.set(key, value === undefined ? GONE : value);
+  noteLate();
   soon();
 }
 
 export function removeFile(key: string): void {
   if (!fs) return;
   pending.set(key, GONE);
+  noteLate();
   soon();
 }
 
@@ -73,6 +97,7 @@ export async function flushFiles(): Promise<void> {
   const { Filesystem, Directory, Encoding } = fs;
   const batch = [...pending.entries()];
   pending.clear();
+  for (const [key] of batch) writing.add(key);
   await Promise.all(
     batch.map(([key, value]) =>
       value === GONE
@@ -80,12 +105,15 @@ export async function flushFiles(): Promise<void> {
         : Filesystem.writeFile({ path: fileOf(key), directory: Directory.Data, encoding: Encoding.UTF8, data: JSON.stringify(value), recursive: true }).catch(() => undefined),
     ),
   );
+  for (const [key] of batch) writing.delete(key);
+  noteLate();
 }
 
 /** For "Reset the app": every file goes but the ones named. */
 export async function removeFilesExcept(keep: string[]): Promise<void> {
   if (!fs) return;
   pending.clear();
+  noteLate();
   const { Filesystem, Directory } = fs;
   const list = await Filesystem.readdir({ path: DIR, directory: Directory.Data }).catch(() => null);
   await Promise.all(

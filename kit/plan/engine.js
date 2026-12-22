@@ -424,7 +424,7 @@
     const q = (U.find[k] || '').trim().toLowerCase(); if (q) l = l.filter((x) => { const s = tpl(shown(x, b).t + ' ' + shown(x, b).s).textContent.toLowerCase(); return s.includes(q) || String(C.titleOf(x, cx)).toLowerCase().includes(q); });
     const canAdd = b.add !== false && P.keep[c] && !b.quiet && plus !== c, addKey = k + '.add', doAdd = () => run({ add: c, with: C.isObj(b.add) ? b.add : it && P.keep[c].fields.find((f) => f.k === 'of' && f.to === it.c) ? { [P.keep[c].fields.find((f) => f.k === 'of' && f.to === it.c).id]: it } : undefined }, it);
     const adder = canAdd && (!b.title || !l.length) && !(b.add === undefined && b.noadd) ? '<button type="button" class="pl-addrow"' + on(addKey, doAdd) + '>' + icon('add') + '<span>' + esc(typeof b.add === 'string' ? b.add : 'Add ' + aAn(K.one)) + '</span></button>' : '';
-    if (!l.length) return top + '<div class="pl-empty">' + (b.art && !whole ? art(b.art, it, 'sm') : '') + '<p>' + (q || (b.chips && whole) ? 'Nothing matches' : W(b.empty || 'No ' + (K.many || 'things') + ' yet', it)) + '</p></div>' + (q ? '' : adder);
+    if (!l.length) return top + '<div class="pl-empty">' + (b.art && !whole ? art(b.art, it, 'sm') : '') + '<p>' + (q || (b.chips && whole) ? 'Nothing matches' : W(b.empty || 'No ' + (K.many || 'things') + ' yet', it)) + '</p></div>' + (q ? '' : adder || (first && plus === c && !whole ? firstDo() : ''));
     const max = b.first && !U.all[k] && !q ? b.first : 400, cut = l.length > max; const seenL = l.slice(0, max);
     const st = b.as || L.rows; let out = '';
     if (b.group) {
@@ -437,7 +437,7 @@
     return top + '<div class="pl-listw">' + out + '</div>';
   };
   const kindFor1 = (src, it, vars) => C.kindFor(String(src), P, it ? it.c : null, vars);
-  const aAn = (w) => (/^[aeiou]/i.test(w || '') ? 'an ' : 'a ') + (w || 'thing');
+  const aAn = (w) => (/^(?!uni|us[aeu]|ute|uku|eu|ewe|on(?:e|ce)\b)[aeiou]|^(?:hour|honest|heir)/i.test(w || '') ? 'an ' : 'a ') + (w || 'thing'); // an urge, an hour, and a unit
   B.tops = (b, k, it) => { // which comes up most, or adds up to most
     const l = V(b.tops, it) || [], g = groupsOf(l, b.by, b.value), kk = kindFor1(b.tops, it), f = b.fmt || !b.value ? null : /\bthese\b/.test(b.value) ? (C.kindFor(b.value, P, null, { these: l }) || {}).f : kindF(b.value, kk && kk.c), top = Math.max(...g.map((x) => Math.abs(x.v)), 0), all = g.reduce((t, x) => t + Math.max(0, x.v), 0);
     if (!g.length) return '<p class="pl-nochart">' + W(b.empty || 'This fills in as you log.', it) + '</p>';
@@ -512,6 +512,11 @@
 
   /* ================================================================== screens */
   let plus = ''; // what the + button of the screen being drawn adds
+  // What the first screen is for, as a button as well, for as long as there is nothing there yet: under the words that say so, or at the
+  // end of the screen. A small + in the corner is not enough to go on (22 December 2026: one grey line, and nothing to do).
+  let first = null;
+  const firstDo = () => { const a = first, c = a.add || a.log || a.start || a.import; first = null; return '<div class="pl-btns as-row n1 is-first"><button type="button" class="pl-btn"' + on('first', () => run(a)) + '>' + icon(a.icon || 'add') + '<span class="pl-btl">' + W(a.label || (a.import ? 'Bring them in' : P.keep[c] ? (a.start ? 'Start ' : 'Add ') + aAn(P.keep[c].one) : 'Start')) + '</span></button></div>'; };
+  const asked = (l) => (l || []).some((b) => (b.kind === 'buttons' || b.kind === 'taps' || b.kind === 'photos') && (b.if === undefined || yes(b.if))); // the screen has buttons of its own
   const app = $('app'), block = (b, k, it) => { const f = B[b.kind]; if (!f || (b.if !== undefined && !yes(b.if, it))) return ''; let h = ''; try { h = f(b, k, it); } catch (e) { h = ''; report(e); } return h; };
   let told = false; const report = (e) => { if (!told) { told = true; setTimeout(() => { throw e; }, 0); } }; // one fault is passed on, and never stops the rest of the screen
   function head(b, k, it) {
@@ -547,7 +552,9 @@
     const sheet = (id, l) => '<div class="ui-sheet" id="' + id + '" role="dialog" aria-label="' + l + '" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head" data-part="head"></div><div class="ui-sheet-body"><div class="ui-pad" data-part="body"></div></div></div>';
     doc.body.insertAdjacentHTML('beforeend', sheet('sh-form', 'Details') + sheet('sh-pick', 'Choose') + sheet('sh-day', 'A day') + sheet('sh-more', 'More'));
   }
-  const navBar = (id, edit) => '<header class="ui-nav"><div class="ui-nav-l"><button type="button" class="ui-navbtn back" aria-label="Back"' + on('back', () => goBack()) + '>' + icon('back') + '</button></div><div class="ui-nav-title" data-part="title"></div><div class="ui-nav-r" data-part="acts"></div></header>';
+  // data-rd-off: the small title is out of sight until the large one has scrolled away, and the kit took it for words nobody can read and
+  // showed it, so both stood there (22 December 2026).
+  const navBar = (id, edit) => '<header class="ui-nav"><div class="ui-nav-l"><button type="button" class="ui-navbtn back" aria-label="Back"' + on('back', () => goBack()) + '>' + icon('back') + '</button></div><div class="ui-nav-title" data-rd-off data-part="title"></div><div class="ui-nav-r" data-part="acts"></div></header>';
   const part = (el, n) => el.querySelector('[data-part="' + n + '"]');
   // The screen that slides in has to be the last one on the page, or the one it covers is painted over it: from a child's own
   // page to Money in, say, which was made before it.
@@ -555,25 +562,45 @@
   function goBack() { const t = UI.top(); if (t === 'play') stopPlay(); if (/^pg/.test(t)) U.stack.pop(); UI.pop(); paint(); }
   function open(id) {
     if (id === 'set') return openSet(); const s = P.screens.find((x) => x.id === id); if (!s) return; U.day = null; U.week = 0; U.month = 0; newCx();
-    if (isTab(s) || s === P.screens[0]) { U.stack = []; draw(id); UI.show('s-' + id); } else { draw(id); rise('s-' + id); }
+    if (isTab(s) || s === P.screens[0]) { U.stack = []; draw(id); UI.show('s-' + id); } else { draw(id); rise('s-' + id); } fit();
   }
   function draw(id) {
-    const s = P.screens.find((x) => x.id === id), el = $('s-' + id), first = s === P.screens[0], top = isTab(s) || first; if (!el) return;
-    plus = (s.add && (s.add.add || s.add.log)) || '';
-    const A = s.art && P.art[s.art], lead = blocks(s.lead, id + '.L'), a = A ? art(s.art, null) : ''; let head1 = top ? topRow(s, first) : '';
+    const s = P.screens.find((x) => x.id === id), el = $('s-' + id), home = s === P.screens[0], top = isTab(s) || home; if (!el) return;
+    plus = (s.add && (s.add.add || s.add.log)) || ''; const none = home && !Object.keys(P.keep).some((c) => S.e[c].length);
+    first = home && s.add && !(S.e[plus] || []).length && !asked([...s.lead, ...s.blocks, ...(s.dock || [])]) ? s.add : null;
+    const A = s.art && P.art[s.art], lead = blocks(s.lead, id + '.L'), a = A ? art(s.art, null) : ''; let head1 = top ? topRow(s, home) : '';
     // where the lead hangs in the middle of the screen, the buttons still belong in the screen's own corners
     const corner = el.getAttribute('data-frame') === 'dock' && /class="pl-top no-title"/.test(head1); put(part(el, 'corner'), corner ? head1 : ''); if (corner) head1 = '';
-    put(part(el, 'ask'), first ? askCard() : '');
+    put(part(el, 'ask'), home ? askCard() : '');
     const at = A ? A.at : '';
     put(part(el, 'lead'), head1 || lead || a ? '<div class="pl-lead' + (lead || a ? '' : ' only-top') + (at ? ' at-' + at : '') + '"' + (A && at !== 'right' ? ' style="--ar:' + (A.w / A.h).toFixed(3) + '"' : '') + '>' + (at === 'behind' || at === 'top' ? a : '') + '<div class="pl-leadin">' + head1 + (at === 'centre' ? a : '') + (at === 'right' ? '<div class="pl-two"><div>' + lead + '</div>' + a + '</div>' : lead) + '</div>' + (at === 'under' ? a : '') + '</div>' : '');
-    put(part(el, 'body'), backTo() + blocks(s.blocks, id + '.B') + (L.nav === 'links' && first && main.length > 1 ? '<section class="pl-b" data-k="links">' + B.links({ links: main.slice(1).map((x) => x.id) }) + '</section>' : ''));
+    put(part(el, 'body'), backTo() + blocks(s.blocks, id + '.B') + (L.nav === 'links' && home && main.length > 1 ? '<section class="pl-b" data-k="links">' + B.links({ links: main.slice(1).map((x) => x.id) }) + '</section>' : '') + (first && none ? '<section class="pl-b" data-k="first">' + firstDo() + '</section>' : '')); first = null;
     if (s.dock) put(part(el, 'dock'), blocks(s.dock, id + '.D'));
     if (!top) put(part(el, 'title'), W(s.title));
+  }
+  // A number or a sentence is set as big as its count of letters allows (sizeOf), and that is a guess: in another type, beside a drawing
+  // or in one of the frames the same letters are wider, and they ran off the edge of a small phone (22 December 2026). So each is
+  // measured where it stands and made smaller until it fits, with the words beside it. One on a screen that is not showing waits.
+  function fit() {
+    app.querySelectorAll('.pl-big > .pl-num').forEach((n) => {
+      n.style.fontSize = ''; n.style.overflowWrap = ''; const box = n.parentNode.getBoundingClientRect(); if (!box.width) return; const r = doc.createRange(); r.selectNodeContents(n);
+      for (let i = 0; i < 4; i++) {
+        const t = r.getBoundingClientRect(), edge = Math.max(t.right, ...Array.from(n.parentNode.children).map((e) => e.getBoundingClientRect().right)), over = Math.max(edge - box.right, box.left - t.left); if (over <= 0.5 || !t.width) return;
+        n.style.fontSize = Math.max(18, Math.floor((parseFloat(getComputedStyle(n).fontSize) * Math.max(30, t.width - over)) / t.width)) + 'px';
+      }
+      n.style.overflowWrap = 'anywhere';
+    });
+    // A screen a few points too long gives a little when it is dragged, which feels broken. A drawing over or under the lead then stands
+    // a little smaller, by a third at most (22 December 2026: a sentence that ran to two lines in the evening made one 24 too long).
+    app.querySelectorAll('.pl-lead.at-top > .pl-art, .pl-lead.at-under > .pl-art').forEach((a) => {
+      a.style.height = ''; const sc = a.closest('.ui-scroll'); if (!sc || !sc.clientHeight) return;
+      const over = sc.scrollHeight - sc.clientHeight, h = a.getBoundingClientRect().height; if (over > 0 && over < 60 && over <= h / 3) a.style.height = h - over + 'px';
+    });
   }
   // A swipe from the left edge goes back by itself (the kit does it), so what is open is read from the kit, never remembered.
   const pages = () => { U.stack.length = Math.min(U.stack.length, UI.stack().filter((id) => /^pg/.test(id)).length); if (PL && !UI.stack().includes('play')) stopPlay(); };
   function page(x) { // a thing's own page: a child with their presents, a bird with its sightings
-    pages(); const n = U.stack.length + 1; if (n > 3) return; U.stack.push({ c: x.c, id: x.id }); drawPage(n - 1); rise('pg' + n);
+    pages(); const n = U.stack.length + 1; if (n > 3) return; U.stack.push({ c: x.c, id: x.id }); drawPage(n - 1); rise('pg' + n); fit();
   }
   function drawPage(i) {
     const at = U.stack[i], el = $('pg' + (i + 1)), x = cx.find(at.c, at.id), K = P.keep[at.c] || P.lists[at.c]; if (!x) { if (UI.top() === 'pg' + (i + 1)) { U.stack.length = i; UI.pop(); } return; }
@@ -587,6 +614,7 @@
     if (!C.isDay(U.day) || U.day > C.addDays(C.ymd(new Date()), 800)) U.day = null; newCx(); pages();
     UI.stack().forEach((id) => { if (id.slice(0, 2) === 's-') draw(id.slice(2)); else if (id === 'set') drawSet(); }); U.stack.forEach((q, i) => drawPage(i));
     if (F) drawForm(); const sd = $('sh-day'); if (sd && sd.classList.contains('is-open') && U.sheetDay) drawDay();
+    fit();
   }
 
   /* ================================================================== a few things first */
@@ -827,8 +855,13 @@
   doc.addEventListener('touchstart', (e) => { const w = e.target.closest && e.target.closest('[data-swipe]'); sx = null; if (w) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; sk = w.getAttribute('data-swipe'); } }, { passive: true });
   doc.addEventListener('touchend', (e) => { if (sx === null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return; const n = dx < 0 ? 1 : -1; if (U[sk] + n > 0) return; if (sk === 'month') lookMonth(n); else lookWeek(n); }, { passive: true });
   shell(); newCx();
-  if (Array.isArray(host.imported)) { const c = Object.keys(P.keep).find((q) => P.keep[q].import) || Object.keys(P.keep)[0]; if (fresh) host.imported.forEach((r) => { if (r && Array.isArray(r.rows)) take(c, r.rows, false); }); }
-  P.screens.forEach((s) => draw(s.id)); UI.show('s-' + P.screens[0].id);
+  // What they typed in or pasted while it was made says which list it is for (placeRows in src/lib/plans.ts). Without that it went to the
+  // first one there is, and what did not fit there was gone (22 December 2026).
+  if (Array.isArray(host.imported)) { const c = Object.keys(P.keep).find((q) => P.keep[q].import) || Object.keys(P.keep)[0]; if (fresh) host.imported.forEach((r) => { if (r && Array.isArray(r.rows)) take(typeof r.to === 'string' && C.own(P.keep, r.to) ? r.to : c, r.rows, false); }); }
+  // Its settings are drawn at the start too: the kit puts the app's own card before the first group it finds there, and with none yet that
+  // was Report and Remove, at the foot (22 December 2026).
+  P.screens.forEach((s) => draw(s.id)); drawSet(); UI.show('s-' + P.screens[0].id); fit();
+  addEventListener('resize', fit); if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit); // its own type can arrive a moment after the first drawing
   // Clocks: every second while something is being timed, else three times a minute; and a new day starts by itself.
   let beat = 0; setInterval(() => { if (doc.hidden) return; if (PL) return pages(); beat++; const live = Object.keys(P.keep).some((c) => P.keep[c].fields.some((f) => f.k === 'stop') && running(c)); if (live || beat % 20 === 0) paint(); }, 1000);
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden) paint(); });

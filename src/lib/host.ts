@@ -7,10 +7,12 @@
 // Some of it is only for our own apps, as they come in the build. So the other half of this file says which those are: ours().
 import { pageHash } from '../../supabase/functions/_shared/blocked';
 import { NATIVE, STORE } from '../config';
+import { BRINGS } from './brings';
 import { aiKitOf } from './kit';
 import type { ModelId } from './models';
 import { OURS } from './ours-list';
 import { modelIdOf } from './tour';
+import { getSettings } from './track';
 
 /**
  * Whether an app the AI wrote or changed may use a photo (row 1.6). Off, it is told no, our sheet never opens for it, and the
@@ -59,9 +61,10 @@ export const HOST: readonly HostRow[] = [
   { op: 'food', part: 'use', icon: 'food', who: 'any', ask: 'first', name: 'Read a meal', say: 'Claude reads it from your words or your photo, and only soon after a tap.' },
   { op: 'import', part: 'use', icon: 'note', who: 'any', ask: 'each', name: 'Bring in a list', say: 'You paste it or choose the file, in our own sheet. It arrives as plain words and numbers.' },
   { op: 'call', part: 'use', icon: 'chat', who: 'any', ask: 'phone', name: 'A phone number or an address', say: 'Only when you tap one in the app.' },
+  { op: 'open', part: 'use', icon: 'globe', who: 'any', ask: '', name: 'A page in Sources', say: 'Only one on our own list, like a page of the NHS, in your browser, and only when you tap it.' },
   { op: 'awake', part: 'use', icon: 'sun', who: 'any', ask: '', name: 'Keep the screen on', say: 'Only while it is open, for a timer or a recipe.' },
   { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'where you are', by: /\bhost\.location\b/ },
-  { op: 'adult', part: 'use', icon: 'person', who: 'ours', ask: '', name: 'Whether you are 18 or over', say: 'A yes or a no, and nothing else about you.', can: 'whether you are 18 or over', by: /\bhost\.adult\b/ },
+  { op: 'adult', part: 'use', icon: 'person', who: 'ours', ask: '', name: 'Whether you are 18 or over', say: 'A yes or a no, and nothing else about you.', can: 'whether you are 18 or over', by: /\bhost\.adult\b|\bdata-who\b/ },
   { op: 'remind', part: 'use', icon: 'bell', who: 'ours', ask: 'each', name: 'A daily reminder', say: 'You choose the time, in our own sheet.' },
   { op: 'look', part: 'small', who: 'any', ask: '', name: 'The colour at its top', say: 'So the bar above it matches.' },
   { op: 'buzz', part: 'small', who: 'any', ask: '', name: 'A small buzz', say: 'Short ones, for a tap or a timer.' },
@@ -70,6 +73,7 @@ export const HOST: readonly HostRow[] = [
   { op: 'tour', part: 'small', who: 'any', ask: '', name: 'Which tips you have seen', say: 'So each one shows once.' },
   { op: 'report', part: 'small', who: 'any', ask: '', name: 'A tap on Report in it', say: 'It opens our own sheet.' },
   { op: 'remove', part: 'small', who: 'any', ask: '', name: 'A tap on Remove in it', say: 'It opens our own menu, which asks you twice.' },
+  { op: 'cover', part: 'small', who: 'ours', ask: '', name: 'That it has a PIN', say: 'So a plain page covers it among your open apps.' },
   { op: 'nofile', part: 'small', who: 'any', ask: '', name: 'That it wanted a file', say: 'So we can say how to bring one in.' },
   { op: 'err', part: 'small', who: 'any', ask: '', name: 'That something in it went wrong', say: 'So we can offer to fix it.' },
   { op: 'use', part: 'small', who: 'any', ask: '', name: 'Which of its buttons you tap', say: NATIVE ? 'It is not kept and not sent.' : 'Kept only if you said yes to helping us, and never what you put in the app.' },
@@ -111,6 +115,14 @@ export function ours(html: string): boolean {
 /** Which of our own apps this is, or null for one the AI wrote or changed. */
 export const oursOf = (html: string): ModelId | null => (ours(html) ? modelIdOf(html) : null);
 
+/**
+ * One of our own pages as it goes into its frame, with a word on it about who is holding the phone: data-who="young" for somebody who said that
+ * they are under 18, else "grown" (the web link does not ask). So a list of choices leaves out what is not for a child (22 December 2026: the
+ * first screen of Quit offered "Porn", "Gambling" and "Weed" to somebody of 13), with no question and nothing to wait for. An app the AI wrote
+ * or changed is told nothing: Quit leaves the three out then too, and the others show what they always did.
+ */
+export const forWhom = (html: string): string => (ours(html) ? html.replace(/<html\b/i, `<html data-who="${['teen', 'u13'].includes(getSettings().age) ? 'young' : 'grown'}"`) : html);
+
 /* ---------- who may ---------- */
 
 const mayUse = (row: HostRow, whose: ModelId | null): boolean => row.who === 'any' || (!!whose && (row.who === 'ours' || row.who.includes(whose)));
@@ -127,15 +139,23 @@ export function hostSays(op: unknown, html: string): 'yes' | 'no' | 'none' {
 
 /**
  * What "My mini apps" says about an app. One of ours: what its page really asks for, as we wrote it. One made with AI: all that
- * our page would let it use, because nobody can promise which of it a page like that will ask for.
+ * our page would let it use, because nobody can promise which of it a page like that will ask for. One our own code drew from a
+ * description (`drawn`, lib/plans.ts) keeps things, and takes a photo when it has a place for one: AppFrame.tsx tells it no to the rest.
  */
-export function reach(html: string): string[] {
+export function reach(html: string, drawn = false): string[] {
+  if (drawn) return HOST.filter((r) => r.op === 'set' || (r.op === 'photo' && html.includes('"k":"photo"'))).map((r) => r.can as string);
   const whose = oursOf(html);
   return HOST.filter((r) => r.can && mayUse(r, whose) && (!whose || !r.by || r.by.test(html))).map((r) => r.can as string);
 }
 
 /**
- * The page as it goes into the frame, for an app that has no reminder of its own to ask for: the kit draws a "Daily reminder" row in
- * an app's settings where this mark is (lib/make.ts), and a tap on it would do nothing. Ours is in our own menu, for every app.
+ * May the phone offer a daily reminder for this app? Its kind's row says (lib/brings.ts, 22 December 2026: none for a kind with no
+ * daily reason): one of ours by its page, one made with AI by the KIND in its opening note. A kind nobody named: yes, as before.
  */
-export const withoutReminder = (doc: string, html: string): string => (NATIVE && !ours(html) ? doc.replace("'in-strip','can-remind'", "'in-strip'") : doc);
+export const mayRemind = (html: string): boolean => BRINGS[modelIdOf(html) || (/\n\s*KIND\s*:\s*([a-z]+)/i.exec(html.slice(0, 2500))?.[1] ?? '').toLowerCase()]?.remind ?? true;
+
+/**
+ * The page as it goes into the frame, for an app that has no reminder of its own to ask for: the kit draws a "Daily reminder" row in
+ * an app's settings where this mark is (lib/make.ts), and a tap on it would do nothing. Ours is in our own menu, where the app's kind allows one.
+ */
+export const withoutReminder = (doc: string, html: string): string => (NATIVE && !(ours(html) && mayRemind(html)) ? doc.replace("'in-strip','can-remind'", "'in-strip'") : doc);

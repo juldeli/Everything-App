@@ -4,7 +4,8 @@
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
 import { kit3dBase } from './depth';
-import { MAKE_URL, NATIVE, STORE } from '../config';
+import { CODE_WAY, MAKE_URL, NATIVE, PLAN_WAY, STORE } from '../config';
+import { heardWhy } from './ai';
 import { agreeToAi } from './consent';
 import { read, write } from './store';
 import { isIcon } from '../ui/icons';
@@ -13,16 +14,19 @@ import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings, silent } from './track';
 import { kitOf, aiKitOf, kitAccent, withKit, setAttr } from './kit';
 import { type ModelId, isModel, copiesModel } from './models';
+import { liveParts } from './features';
 import { heardNo, withoutNote } from './no';
 import { keepPass, leftIn, passIn, passOf, sayOf } from './pass';
+import { isPlan, keptAs, pageFor, prevPlan, setPlan, undoPlan } from './plans';
 import { TOUR_SCRIPT } from './tour';
 import { who } from './who';
+import { holds, seeThrough } from './hold';
 import { intoHead, seal } from './seal';
 import { appBack, edgeSwipe, footInset, showBox, tapAway, toTop } from './native';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
-/** left: the line about a part that was left out, in the App Store version (lib/pass.ts). */
-export type Made = { ok: true; html: string; how?: 'edit' | 'page'; left?: string } | { ok: false; why: string };
+/** left: the line about a part that was left out, in the App Store version (lib/pass.ts). how: 'plan' when html is a description (lib/plans.ts). */
+export type Made = { ok: true; html: string; how?: 'edit' | 'page' | 'plan'; left?: string } | { ok: false; why: string };
 
 /** Strips the code fences a model sometimes wraps its answer in. */
 export const tidy = (t: string): string =>
@@ -73,16 +77,27 @@ type Sent = { ok: true; text: string; left?: string } | { ok: false; why: string
 const LONG = ['code', 'build', 'change', 'repair', 'edit'];
 const COPIES = ['a', 'b', 'c', 'd'];
 let turn = Math.floor(Math.random() * COPIES.length);
-/** One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. */
+/**
+ * One call to the app writer, read as it arrives. Never throws. `onText` gets everything written so far. A long step goes on
+ * when the phone cannot listen, and is picked up after (22 December 2026, lib/hold.ts): this comes back when it is all here.
+ */
 export async function send(body: Record<string, unknown>, tell: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
   const onText = passIn(body, tell); // the App Store version's answer to a wish begins with its pass (lib/pass.ts)
-  let renewed = false;
   if (silent()) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent
   // Nothing goes to the AI before they have said that is all right (see consent.ts).
   if (!(await agreeToAi())) return { ok: false, why: 'consent' };
+  const r = await seeThrough(body, onText, signal, (more, got, line) => once({ ...body, ...more }, got, line));
+  if (r.ok) return { ok: true, ...leftIn(r.text) };
+  if (body.kind !== 'check' && body.kind !== 'suggest') heardWhy(r.why); // the day's limit, no signal: the first screen says so too
+  return r;
+}
+/** The call itself. why 'network': the line broke, before the answer or in the middle of it. */
+async function once(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
+  let renewed = false;
   try {
     // Sent as plain text, so the browser does not ask the server's permission first: one trip, not two.
-    const long = LONG.includes(String(body.kind));
+    // A description (lib/plans.ts) is ten seconds of writing, so it goes to the plain one, and an app with no other way has no copies to know of.
+    const long = CODE_WAY && LONG.includes(String(body.kind));
     let r: Response;
     for (let tries = 0; ; tries += 1) {
       r = await fetch(long ? `${MAKE_URL}-${COPIES[(turn += 1) % COPIES.length]}` : MAKE_URL, {
@@ -111,6 +126,7 @@ export async function send(body: Record<string, unknown>, tell: (soFar: string) 
       if (why !== 'retry' || tries >= 14) return { ok: false, why: why === 'retry' ? 'busy' : why };
       if (tries % COPIES.length === COPIES.length - 1) await new Promise((res) => setTimeout(res, 5000));
     }
+    holds(body.job, r);
     let text = '';
     if (r.body && typeof TextDecoderStream === 'function') {
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -124,7 +140,7 @@ export async function send(body: Record<string, unknown>, tell: (soFar: string) 
       text = await r.text(); // an older browser: no watching it form, but the answer still arrives
       onText(text);
     }
-    return { ok: true, ...leftIn(text) };
+    return { ok: true, text };
   } catch {
     return { ok: false, why: signal?.aborted ? 'stopped' : 'network' };
   }
@@ -155,6 +171,9 @@ export const declinedOf = (text: string): '' | 'declined' | 'declined_care' => {
   return m ? (m[1] ? 'declined_care' : 'declined') : '';
 };
 
+/** A finished app, as it is sent to be read: the description when that is what it is (lib/plans.ts), else the page. */
+const finished = (kept: string): Record<string, unknown> => (PLAN_WAY && isPlan(kept) ? { plan: kept } : { html: kept });
+
 /**
  * Reads a finished app before it opens (22 December 2026): '' when it may, else why not, in the words the screens already
  * have. Our server asks Haiku whether the app's words keep to the rules it was written by (kind "check" in
@@ -167,7 +186,7 @@ export async function checkApp(wish: string, html: string, signal?: AbortSignal)
   const stop = (): void => ctl.abort();
   const late = setTimeout(stop, 25000); // the server asks twice at most, nine seconds each
   signal?.addEventListener('abort', stop);
-  const r = await send({ kind: 'check', wish, html }, () => undefined, ctl.signal);
+  const r = await send({ kind: 'check', wish, ...finished(html) }, () => undefined, ctl.signal);
   clearTimeout(late);
   signal?.removeEventListener('abort', stop);
   if (!r.ok) return r.why === 'blocked' || r.why === 'age' ? r.why : '';
@@ -198,7 +217,7 @@ export async function seeApp(wish: string, html: string, signal?: AbortSignal): 
     const stop = (): void => ctl.abort();
     const late = setTimeout(stop, 35000); // the server asks twice at most, twelve seconds each, and reads the code first
     signal?.addEventListener('abort', stop);
-    const r = await send({ kind: 'check', wish, html }, () => undefined, ctl.signal);
+    const r = await send({ kind: 'check', wish, ...finished(html) }, () => undefined, ctl.signal);
     clearTimeout(late);
     signal?.removeEventListener('abort', stop);
     if (signal?.aborted) return shut('stopped');
@@ -313,8 +332,8 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
  * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
  * or the AI says the change needs the page written again, the whole page is written as before.
  */
-async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string }, signal?: AbortSignal, retried = false): Promise<Made> {
-  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass }, () => undefined, signal);
+async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string }, signal?: AbortSignal, retried = false, onText: (soFar: string) => void = () => undefined): Promise<Made> {
+  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass }, onText, signal);
   if (!r.ok) return r;
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
@@ -332,7 +351,7 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string }
   const dup = newDupIds(ask.html, e.html);
   if (dup.length) {
     if (retried) return { ok: false, why: 'edits_broke' };
-    return editApp({ ...ask, ask: ask.ask + '\n\nYour last try gave the id ' + dup.map((d) => '"' + d + '"').join(', ') + ' to a second element, which breaks the page: every id must be used once only. Pick new ids that the page does not already use.' }, signal, true);
+    return editApp({ ...ask, ask: ask.ask + '\n\nYour last try gave the id ' + dup.map((d) => '"' + d + '"').join(', ') + ' to a second element, which breaks the page: every id must be used once only. Pick new ids that the page does not already use.' }, signal, true, onText);
   }
   return { ok: true, html: e.html, how: 'edit', left: r.left };
 }
@@ -365,7 +384,7 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
   const page = 'html' in ask ? ask.html : '';
   const hand = kitOf(page) && !aiKitOf(page);
   if (ask.kind === 'change') {
-    const quick = await editApp(ask, signal);
+    const quick = await editApp(ask, signal, false, onText); // so the wait for a change moves as the edits come (Make.tsx)
     // unread: nobody could read the change (the App Store version), and a whole page would only be asked about again.
     if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
     if (hand) return quick;
@@ -824,7 +843,7 @@ const csp = () => {
 // under this tool, brings rows in (importRows), and since 0.14.0 looks things up (web), asks the AI (ai, food) and gets
 // a photo the person takes (photo), all answered in AppFrame.tsx. A script error is passed up too, so a broken app can
 // be sent for repair.
-const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};var j=null;if(o.job){j={};['job','what','way','to','about','from','until','n','quiz','taken'].forEach(function(k){var x=o[k];if(x===true||typeof x==='string'||typeof x==='number')j[k]=x;else if(Array.isArray(x))j[k]=x.map(String)})}return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null,job:j})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\([^)]*,\\s*0\\)|transparent/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
+const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};var j=null;if(o.job){j={};['job','what','way','to','about','from','until','n','quiz','taken'].forEach(function(k){var x=o[k];if(x===true||typeof x==='string'||typeof x==='number')j[k]=x;else if(Array.isArray(x))j[k]=x.map(String)})}return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null,job:j})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},open:function(k){parent.postMessage({__host:1,op:'open',v:String(k||'')},'*')},cover:function(on){parent.postMessage({__host:1,op:'cover',v:on===true},'*')},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\([^)]*,\\s*0\\)|transparent/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
 
 /**
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
@@ -872,7 +891,7 @@ const fitSafe = (doc: string, live: boolean): string => (NATIVE ? doc.replace(ED
 export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, inset?: { top: number; cap: number } | null): string {
   // A page built on the design kit gets its kit here, and a picked colour becomes the colour all its others come from.
   const kit = !!kitOf(html);
-  let doc = pageOf(html);
+  let doc = pageOf(liveParts(html));
   if (kit) doc = withKit(kitAccent(doc, shownAccent(accent, doc)), live);
   doc = fitSafe(doc, live);
   if (!live) {
@@ -1074,14 +1093,16 @@ export function stageOf(soFar: string): 0 | 1 | 2 | 3 {
   return 0;
 }
 
-export const appHtml = (id: string): string => read<string>('app:' + id, '');
+/** An app's page, whether it is kept as one or made from its description (lib/plans.ts). */
+export const appHtml = (id: string): string => pageFor(id);
 /** Saves a new version of an app and keeps the one before it, so a change can be undone. */
 export function saveAppHtml(id: string, html: string): void {
   const was = appHtml(id);
   if (was && was !== html) write('app-prev:' + id, was);
   write('app:' + id, html);
 }
-export const prevHtml = (id: string): string => read<string>('app-prev:' + id, '');
+/** The version before, as it is kept, or '' when there is nothing to undo. */
+export const prevHtml = (id: string): string => prevPlan(id) || read<string>('app-prev:' + id, '');
 /** The person's answers to the set-up questions, handed to the app every time it opens. */
 export const appSetup = (id: string): Record<string, unknown> => read<Record<string, unknown>>('app-setup:' + id, {});
 /** The font the person picked for this app, by id ('' for the app's own). */
@@ -1089,13 +1110,14 @@ export const appFontId = (id: string): string => {
   const v = read<string | null>('app-font:' + id, null);
   return typeof v === 'string' ? v : '';
 };
-export const saveAppFont = (id: string, font: string): void => write('app-font:' + id, font || null);
+// A described app holds its font and its colours itself, so there they change in the description.
+export const saveAppFont = (id: string, font: string): void => (PLAN_WAY && isPlan(keptAs(id)) ? setPlan(id, { font }) : write('app-font:' + id, font || null));
 /** The accent colour the person picked for this app ('' for the app's own). */
 export const appAccent = (id: string): string => {
   const v = read<string | null>('app-accent:' + id, null);
   return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '';
 };
-export const saveAppAccent = (id: string, accent: string): void => write('app-accent:' + id, accent || null);
+export const saveAppAccent = (id: string, accent: string): void => (PLAN_WAY && isPlan(keptAs(id)) ? setPlan(id, { accent }) : write('app-accent:' + id, accent || null));
 
 /**
  * Gives an app the name the person picked while it was written: every place the AI's name appears as written, or in
@@ -1224,6 +1246,7 @@ export const saveAppBrought = (id: string, b: Brought[]): void => write('app-imp
 export const saveAppSetup = (id: string, setup: Record<string, unknown>): void => write('app-setup:' + id, setup);
 /** Puts the version before back, and keeps the one it replaces in its place: undo, and undo again to redo. */
 export function undoApp(id: string): boolean {
+  if (PLAN_WAY && prevPlan(id)) return undoPlan(id);
   const prev = prevHtml(id);
   if (!prev) return false;
   const now = appHtml(id);

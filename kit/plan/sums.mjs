@@ -1,6 +1,7 @@
 // The sums, checked against answers worked out by hand (22 December 2026). A page that draws beautifully can still say a
 // wrong number, and nobody would see it: the first run of this found every subject in the revision app held against itself.
 //   node kit/plan/sums.mjs        prints what is wrong, and a last line with the count; leaves with 1 when anything is
+import { readFileSync } from 'node:fs';
 import { PlanCore as C } from './core.js';
 
 const fields = (o) => {
@@ -73,6 +74,25 @@ is('{-12.5|+£} {120|+£0} {1234.5|£} {0.456|0.0 kg} {33.333|%}', '\u2212£12.5
 is('{8 / 53.5|%}', '15%'); is('{8 / 53.5 * 100|0%}', '15%'); is('{pct(8, 53.5)|0%}', '15%'); is('{avg(children, spent / 200)|0.0%}', '13.4%'); is('{min(1, 30 / 20)|%}', '100%');
 // a day at a time, and everything up to a day
 is('{made} {run1}', '+£50 +£50', null, '2026-12-10'); is('{made} {run1}', '£0 +£29.50', null, '2026-12-12'); is('{made} {run1}', '+£12 +£41.50', null, '2026-12-15');
+
+// Days in a row. One of our own apps counts them with UI.streak (kit/v1/kit.js), a described one with run( ) and longest( ): the
+// kit's own lines are run here on the same 500 diaries, with a missed day a week forgiven, and the two must give one answer.
+const kit = readFileSync(new URL('../v1/kit.js', import.meta.url), 'utf8');
+const lines = kit.slice(kit.indexOf('function dayNo('), kit.indexOf('// UI.dots(el, run, o) draws'));
+const streak = new Function('ymd', 'toDate', 'dayKey', lines + '; return streak;')(() => '2026-12-15', (x) => new Date(x), (k) => k);
+let seed = 7;
+const dice = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+let two = 0;
+for (let i = 0; i < 500; i++) {
+  const back = 3 + Math.floor(dice() * 120), often = 0.35 + dice() * 0.62, days = [];
+  for (let d = back; d >= 0; d--) if (dice() < often) days.push(C.addDays('2026-12-15', -d));
+  const D = { ...P, keep: { did: { one: 'day', name: null, day: 'on', ...fields({ on: 'date' }) } }, nums: {} };
+  const c2 = new C.Cx(D, { born: C.addDays('2026-12-15', -Math.floor(dice() * 130)), set: {}, e: { did: days.map((on, k) => ({ id: 'd' + k, t: k + 1, on })) } }, now);
+  const ours = streak(days, {}), said = C.words('{run(count(did[day]) > 0, 1)} {longest(count(did[day]) > 0, 1)}', c2);
+  n++;
+  if (said !== `${ours.n} ${ours.best}` && !two++) wrong.push(`${days.join(' ')}: a described app says "${said}" days in a row and at best, and one of our own "${ours.n} ${ours.best}"`);
+}
+if (two > 1) wrong.push(`and ${two - 1} more diaries like it`);
 
 // what must be turned down, with a reason
 for (const f of ['sum(feeds)', 'feeds + 1', 'nothing', 'last(feeds).size', 'count(3)', 'mine(presents)', 'spent', 'left', 'day', 'a(', '1 +', "'x", 'feeds[3]', 'last(children) * 2', 'constructor', '__proto__', 'toString()', 'window.host', 'a.b.c.d', 'x;y', '{}', 'this', 'feeds[day].constructor', 'sum(feeds, constructor)', 'last(feeds).__proto__', 'eval(1)', 'Function("x")', 'feeds["constructor"]', '`x`', 'a=>a', 'import(1)']) {

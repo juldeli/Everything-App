@@ -4,7 +4,7 @@
 // Somebody who is not the writer reads a wish before anything is made, and signs for it: the pass. Every later step of that build
 // brings it back, or nothing is written. When an app is made without a part we do not make, one line says which. Both are kept in
 // memory only, beside the wish: a pass is good for a day, and one that has run out is asked for again (send in make.ts).
-import { STORE } from '../config';
+import { CODE_WAY, PLAN_WAY, STORE } from '../config';
 
 type Json = Record<string, unknown>;
 const obj = (t: string): Json => {
@@ -22,7 +22,7 @@ const passes = new Map<string, string>(); // a wish, as it was sent, and its pas
 const wishOf = (body: Json): string => (typeof body.wish === 'string' ? body.wish : '');
 export const keepPass = (body: Json, pass: unknown): boolean => typeof pass === 'string' && !!pass && !!passes.set(wishOf(body), pass);
 // A change brings none: it is read, with the app it changes. The one that puts right an app our server stopped has its own (clearApp).
-const BRING = ['design', 'code', 'build', 'repair', 'check'];
+const BRING = ['check', ...(CODE_WAY ? ['design', 'code', 'build', 'repair'] : []), ...(PLAN_WAY ? ['plan'] : [])]; // whichever way this build makes apps
 export function passOf(body: Json): Json {
   const pass = STORE && body.pass === undefined && BRING.includes(String(body.kind)) ? passes.get(wishOf(body)) : '';
   return pass ? { pass } : {};

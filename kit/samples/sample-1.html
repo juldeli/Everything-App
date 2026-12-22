@@ -1,0 +1,232 @@
+<!doctype html>
+<!--
+NAME: Study Pond
+IDEA: One calm screen: an axolotl swims in a pond while you study, happier as the minutes pass, and sad if you stop early.
+SHORT: Study while an axolotl swims
+PALETTE: #0f3b45, #ff9eb0, #14505c, #e8f7f4, #7fd1c4
+KIND: focus
+STYLE: nav none, action one big Start button, header none, list none, settings a sheet
+-->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Study Pond</title>
+<style>
+:root{
+--bg:#14505c;--ink:#e8f7f4;--ink2:#a9d6d0;--line:rgba(232,247,244,.16);--tint:rgba(232,247,244,.13);--accent:#ff9eb0;
+--display:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;--font:system-ui,-apple-system,sans-serif;
+--fs-hero:64px;--fs-head:22px;--fs-body:17px;--fs-sub:15px;--fs-cap:14px;--low:env(safe-area-inset-bottom,0px);
+--ease:cubic-bezier(.2,.8,.2,1);--sheet:cubic-bezier(.32,.72,0,1)
+}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+*::-webkit-scrollbar{display:none}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-body);line-height:1.3}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(#14505c,#0a2a33)}
+.pond{position:absolute;inset:0;width:100%;height:100%}
+#app::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:96px;background:linear-gradient(#14505c,rgba(20,80,92,0));pointer-events:none}
+.gear{position:absolute;z-index:3;top:16px;right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;transition:transform .15s var(--ease),opacity .15s}
+.gear:active{transform:scale(.92);opacity:.6}
+.gear svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;padding:20px 16px calc(16px + var(--low));min-height:0}
+.timer{text-align:center;width:100%}
+.time{font-family:var(--display);font-weight:700;font-size:var(--fs-hero);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.status{margin-top:8px;font-size:var(--fs-body);color:var(--ink2);min-height:22px}
+.mood{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.mood i{width:28px;height:4px;border-radius:2px;background:var(--line);transition:background .6s var(--ease)}
+.mood i.on{background:var(--accent)}
+.axo-box{flex:1;min-height:0;width:100%;max-width:560px;overflow:visible}
+.bottom{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.mins{display:flex;gap:8px;transition:opacity .25s var(--ease)}
+.mins.off{opacity:0;visibility:hidden}
+.chip{min-width:72px;height:44px;padding:0 14px;border-radius:22px;background:#2f616b;font-size:var(--fs-sub);font-variant-numeric:tabular-nums;white-space:nowrap;transition:transform .15s var(--ease),background .2s,color .2s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--ink);color:#0f3b45;font-weight:600}
+.go{width:100%;max-width:560px;height:56px;border-radius:16px;background:var(--accent);color:#3a0f1a;font-weight:700;font-size:var(--fs-body);transition:transform .15s var(--ease),background .25s,color .25s}
+.go:active{transform:scale(.98)}
+.go.quit{background:var(--tint);color:var(--ink)}
+.stat{font-size:var(--fs-cap);color:var(--ink2);font-variant-numeric:tabular-nums}
+#axo{transform-box:fill-box;transform-origin:50% 60%;transition:transform .8s var(--ease)}
+#bodyg{animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+#tail{transform-origin:150px 218px;animation:sway 3s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(7deg)}}
+.gill{animation:wave 2.4s ease-in-out infinite}
+.gill.r{animation-delay:-1.2s}
+@keyframes wave{50%{transform:rotate(-6deg)}}
+#lid{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#eyes,#cheeks,#brows,#tear{transition:opacity .4s}
+.sad #bodyg{animation:none;transform:translateY(12px)}
+.sad #tail{animation:none;transform:rotate(-12deg)}
+.sad .gill{animation:none;transform:rotate(14deg)}
+.sad #lid{animation:none}
+.sheetbg{position:absolute;inset:0;z-index:5;background:rgba(5,25,30,.6);opacity:0;visibility:hidden;transition:opacity .3s var(--ease),visibility .3s}
+.sheetbg.on{opacity:1;visibility:visible}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:#0c2f37;border-radius:20px 20px 0 0;padding:8px 16px calc(20px + var(--low));transform:translateY(105%);visibility:hidden;transition:transform .38s var(--sheet),visibility .38s}
+.sheet.on{transform:none;visibility:visible}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sh h2{font-family:var(--display);font-size:var(--fs-head);font-weight:700}
+.sh button{color:var(--accent);font-weight:700;min-width:44px;min-height:44px;text-align:right}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;border-top:1px solid var(--line)}
+.row small{display:block;color:var(--ink2);font-size:var(--fs-cap)}
+.sw{flex:none;width:51px;height:44px;position:relative}
+.sw::before{content:"";position:absolute;left:0;top:6px;width:51px;height:31px;border-radius:16px;background:var(--line);transition:background .25s}
+.sw::after{content:"";position:absolute;top:8px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}
+.sw.on::before{background:#d9677f}
+.sw.on::after{transform:translateX(20px)}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:44px;height:44px;border-radius:12px;background:var(--tint);font-size:var(--fs-head);line-height:1}
+.step button:active{transform:scale(.92)}
+.step b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.wipe{color:#ff9d94;font-weight:700;min-height:44px;min-width:44px;white-space:nowrap}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(88px + var(--low));z-index:7;background:var(--ink);color:#0f3b45;padding:14px 16px;border-radius:14px;font-size:var(--fs-sub);text-align:center;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .25s,transform .25s var(--ease),visibility .25s}
+.toast.on{opacity:1;visibility:visible;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.15s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<svg class="pond" viewBox="0 0 390 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<radialGradient id="light" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#7fd1c4" stop-opacity=".35"/><stop offset="1" stop-color="#7fd1c4" stop-opacity="0"/></radialGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6a73"/><stop offset="1" stop-color="#0d3a42"/></linearGradient>
+</defs>
+<rect width="390" height="640" fill="url(#light)"/>
+<path d="M60 0 L120 0 L190 640 L40 640Z" fill="#7fd1c4" opacity=".05"/>
+<path d="M230 0 L290 0 L380 640 L250 640Z" fill="#7fd1c4" opacity=".04"/>
+<path d="M0 500 Q100 470 200 495 T390 485 V640 H0Z" fill="url(#sand)"/>
+<g stroke="#2e8a7c" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M46 486 q-8 -34 4 -66"/><path d="M60 484 q10 -28 0 -50"/><path d="M338 486 q8 -38 -4 -74"/><path d="M324 488 q-10 -26 2 -48"/>
+</g>
+</svg>
+<button class="gear" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+<main>
+<div class="timer" id="timer">
+<div class="time" id="time">25:00</div>
+<div class="status" id="status" role="status">Ready when you are</div>
+<div class="mood" id="mood" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<svg class="axo-box" viewBox="30 112 300 208" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs>
+<radialGradient id="skin" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffd6dd"/><stop offset=".6" stop-color="#f7a9b8"/><stop offset="1" stop-color="#e58aa0"/></radialGradient>
+<linearGradient id="gillg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e86f8d"/><stop offset="1" stop-color="#ff9eb0"/></linearGradient>
+</defs>
+<g id="axo"><g id="bodyg">
+<g id="tail">
+<path d="M150 218 C190 200 250 215 280 250 C300 275 285 300 255 285 C225 270 190 262 150 250Z" fill="url(#skin)"/>
+<path d="M170 215 C215 190 270 205 296 245 C300 258 292 262 284 252 C262 222 220 212 175 228Z" fill="#e58aa0" opacity=".55"/>
+<path d="M190 235 q40 -6 70 20" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M118 240 q-30 8 -34 28 q6 4 14 -2 q2 8 10 6 q4 8 12 2 q10 -8 8 -34Z" fill="url(#skin)"/>
+<path d="M92 262 l-4 8 M100 266 l-2 9 M108 266 l1 9" stroke="#e58aa0" stroke-width="3" stroke-linecap="round"/>
+<path d="M205 250 q22 10 18 32 q-6 4 -13 -2 q-2 8 -10 6 q-4 6 -10 0 q-2 -22 15 -36Z" fill="url(#skin)"/>
+<path d="M212 282 l1 9 M220 280 l3 8" stroke="#e58aa0" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="170" cy="215" rx="82" ry="46" fill="url(#skin)"/>
+<ellipse cx="160" cy="232" rx="60" ry="22" fill="#fff" opacity=".22"/>
+<path d="M95 205 C85 182 110 160 140 156 C170 150 195 158 214 172 C232 186 242 205 236 222 C226 246 190 258 150 258 C115 258 98 240 95 205Z" fill="url(#skin)"/>
+<path d="M104 180 C118 162 150 154 176 158" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g fill="#d97a93" opacity=".6"><circle cx="150" cy="176" r="3"/><circle cx="174" cy="170" r="2.5"/><circle cx="200" cy="184" r="3"/><circle cx="188" cy="198" r="2.2"/><circle cx="214" cy="204" r="2.5"/><circle cx="130" cy="188" r="2.2"/></g>
+<g class="gill" style="transform-origin:112px 190px"><path d="M112 190 Q78 158 62 150 M110 186 Q82 176 56 176 M110 194 Q84 198 58 208" stroke="url(#gillg)" stroke-width="7" stroke-linecap="round" fill="none"/><g fill="#ff9eb0"><circle cx="62" cy="150" r="5"/><circle cx="56" cy="176" r="5"/><circle cx="58" cy="208" r="5"/></g></g>
+<g class="gill r" style="transform-origin:206px 178px"><path d="M206 178 Q232 146 252 138 M210 184 Q240 172 266 170 M210 192 Q238 198 262 208" stroke="url(#gillg)" stroke-width="7" stroke-linecap="round" fill="none"/><g fill="#ff9eb0"><circle cx="252" cy="138" r="5"/><circle cx="266" cy="170" r="5"/><circle cx="262" cy="208" r="5"/></g></g>
+<g id="lid"><circle cx="128" cy="196" r="9" fill="#17323a"/><circle cx="125" cy="193" r="3" fill="#fff"/><circle cx="196" cy="190" r="9" fill="#17323a"/><circle cx="193" cy="187" r="3" fill="#fff"/></g>
+<g id="brows" opacity="0" stroke="#17323a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M118 182 q10 -8 22 0"/><path d="M184 176 q10 -8 22 0"/></g>
+<g id="cheeks" fill="#ff7d9b"><ellipse cx="116" cy="216" rx="9" ry="5" opacity=".5"/><ellipse cx="208" cy="208" rx="9" ry="5" opacity=".5"/></g>
+<path id="mouth" d="M144 222 q18 14 38 -2" stroke="#9b4258" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<path id="tear" opacity="0" d="M128 208 q-5 9 0 12 q5 -3 0 -12Z" fill="#9fe7ff"/>
+</g></g>
+</svg>
+<div class="bottom" id="bottom">
+<div class="mins" id="mins"></div>
+<div class="stat" id="stat"></div>
+<button class="go" id="go">Start focusing</button>
+</div>
+</main>
+<div class="sheetbg" id="bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Settings">
+<div class="grab"></div>
+<div class="sh"><h2>Settings</h2><button id="done">Done</button></div>
+<div class="row"><div>Break<small>Minutes after each session</small></div><div class="step"><button id="bm" aria-label="Shorter break">−</button><b id="bv">5</b><button id="bp" aria-label="Longer break">+</button></div></div>
+<div class="row"><div>Your own length<small>Minutes of focus</small></div><div class="step"><button id="cm" aria-label="Less focus">−</button><b id="cv">25</b><button id="cp" aria-label="More focus">+</button></div></div>
+<div class="row"><div>A soft chime<small>When the time is up</small></div><button class="sw" id="snd" role="switch" aria-label="A soft chime"></button></div>
+<div class="row"><div>Start the totals again<small>Sessions and minutes go to nought</small></div><button class="wipe" id="reset">Clear</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+</div>
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+(async()=>{
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S={mins:25,brk:5,snd:true,done:0,total:0,custom:25,now:null};
+let run=null,mode='idle',tick=null,tt=null,sure=null;
+try{const v=await host.get('axo');if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
+// The session that is running is kept too, so leaving the app and coming back does not lose it.
+const save=()=>{S.now=run?{mode,end:run.end,len:run.len}:null;try{host.set('axo',S)}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>pad(Math.floor(s/60))+':'+pad(s%60);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2500)}
+function chime(){if(!S.snd)return;try{const c=new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.25;o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.15,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1)})}catch(e){}}
+// The words come in again when the screen turns to something else, so it never changes in one jump.
+function turn(){if(!still)for(const id of ['timer','bottom'])$(id).animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}
+function setMood(m){
+const sad=m==='sad',joy=m==='joy';
+$('app').classList.toggle('sad',sad);
+$('brows').style.opacity=sad?1:0;$('tear').style.opacity=sad?1:0;$('cheeks').style.opacity=sad?.3:1;
+$('mouth').setAttribute('d',sad?'M146 232 q18 -14 38 -2':joy?'M140 218 q22 24 46 -4':'M144 222 q18 14 38 -2');
+$('axo').style.transform=joy?'scale(1.05)':'none';
+}
+function mood(p){const n=Math.min(5,Math.floor(p*5)+(mode==='focus'?1:0));[...$('mood').children].forEach((e,i)=>e.classList.toggle('on',i<n))}
+function chips(){const opts=[15,25,45];if(!opts.includes(S.custom))opts.push(S.custom);opts.sort((a,b)=>a-b);
+const h=opts.map(m=>'<button class="chip'+(m===S.mins?' on':'')+'" aria-pressed="'+(m===S.mins)+'" data-m="'+m+'">'+m+' min</button>').join('');
+if($('mins').innerHTML!==h)$('mins').innerHTML=h;$('mins').classList.toggle('off',mode!=='idle')}
+function stat(){const m=Math.floor(S.total/60);$('stat').textContent=S.done?S.done+(S.done===1?' session, ':' sessions, ')+m+(m===1?' minute':' minutes')+' of focus':'Your sessions add up here'}
+function paint(){
+const left=run?Math.max(0,Math.round((run.end-Date.now())/1000)):S.mins*60;
+$('time').textContent=fmt(left);
+const go=$('go');
+go.classList.toggle('quit',mode==='focus'||mode==='break');
+go.textContent=mode==='idle'?'Start focusing':mode==='focus'?'Give up':mode==='break'?'Skip the break':'Try again';
+let say='Ready when you are';
+if(mode==='focus'){const p=1-left/run.len;mood(p);setMood(p>.6?'joy':'happy');say=p>.6?'Your axolotl is thriving':p>.25?'Settling in nicely':'Swimming alongside you'}
+else if(mode==='break'){mood(1);setMood('joy');say='Break time. Have a stretch'}
+else if(mode==='sad'){mood(0);setMood('sad');say='It is sad you stopped'}
+else{mood(0);setMood('happy')}
+if($('status').textContent!==say)$('status').textContent=say;
+chips();stat();
+}
+// The minutes are up: counted, then the break, if it is not over as well by now.
+function finish(){
+const till=run.end+S.brk*60000,was=mode;
+if(was==='focus'){S.done++;S.total+=run.len;chime();toast('Session complete. Well done.')}
+if(was==='focus'&&S.brk>0&&till>Date.now()){mode='break';run={end:till,len:S.brk*60}}
+else{mode='idle';run=null;clearInterval(tick)}
+save();turn()}
+function loop(){if(!run)return;while(run&&Date.now()>=run.end)finish();paint()}
+const beat=()=>{clearInterval(tick);tick=setInterval(loop,500)};
+$('go').onclick=()=>{
+if(mode==='idle'){mode='focus';run={end:Date.now()+S.mins*60000,len:S.mins*60};beat()}
+else if(mode==='focus'){clearInterval(tick);mode='sad';run=null}
+else{clearInterval(tick);mode='idle';run=null}
+save();paint();turn()};
+$('mins').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.mins=+b.dataset.m;save();paint()};
+const open=v=>{$('bg').classList.toggle('on',v);$('sheet').classList.toggle('on',v)};
+$('gear').onclick=()=>open(true);$('bg').onclick=()=>open(false);$('done').onclick=()=>open(false);
+function opts(){$('bv').textContent=S.brk;$('cv').textContent=S.custom;$('snd').classList.toggle('on',S.snd);$('snd').setAttribute('aria-checked',S.snd)}
+const brk=n=>{S.brk=Math.max(0,Math.min(30,S.brk+n));save();opts()};
+const own=n=>{S.custom=Math.max(1,Math.min(180,S.custom+n));S.mins=S.custom;save();opts();paint()};
+$('bm').onclick=()=>brk(-1);$('bp').onclick=()=>brk(1);
+$('cm').onclick=()=>own(-1);$('cp').onclick=()=>own(1);
+$('snd').onclick=()=>{S.snd=!S.snd;save();opts()};
+$('reset').onclick=()=>{const b=$('reset');clearTimeout(sure);
+if(b.dataset.sure){delete b.dataset.sure;b.textContent='Clear';S.done=0;S.total=0;save();paint();toast('Totals cleared')}
+else{b.dataset.sure='1';b.textContent='Tap again';sure=setTimeout(()=>{delete b.dataset.sure;b.textContent='Clear'},3000)}};
+document.addEventListener('visibilitychange',loop);
+if(S.now&&S.now.end>0&&S.now.len>0){mode=S.now.mode==='break'?'break':'focus';run={end:S.now.end,len:S.now.len};beat();loop()}
+opts();paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<!--
+NAME: Ride Diary
+IDEA: A log of every roller coaster you ride, rated for its drops and its airtime, with a count for each park, drawn in 16-bit pixel art.
+SHORT: Every coaster, drop by drop
+PALETTE: #1d3461, #ffb703, #14213d, #f1f5f9, #8fa3c0
+KIND: other
+STYLE: nav none (one screen, with stats and settings opened from it), action the big Log button, list ticket stubs, settings a panel that slides in. Art style pixel art
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ride Diary</title>
+<style>
+:root{--bg:#14213d;--bg2:#1d3461;--ink:#f1f5f9;--mute:#a5b6cf;--tint:rgba(241,245,249,.12);--low:env(safe-area-inset-bottom,0px);--line:rgba(241,245,249,.14);--accent:#ffb703;--green:#5fd38d;--red:#ff6b6b;
+--display:ui-monospace,"SF Mono",Menlo,monospace;--font:system-ui,-apple-system,sans-serif;
+--fs-hero:56px;--fs-head:22px;--fs-body:17px;--fs-sub:15px;--fs-cap:14px;--r1:10px}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+*::-webkit-scrollbar{display:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-body);line-height:1.3}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:transform .15s,opacity .15s}
+button:active,.row:active{transform:scale(.97);opacity:.85}
+input,textarea{font:inherit;font-size:var(--fs-body);color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:var(--r1);padding:12px;width:100%;outline:0;user-select:text}
+#app{height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.hb{position:absolute;z-index:1;top:12px;right:12px;display:flex;gap:4px}
+.ib{width:44px;height:44px;display:grid;place-items:center;color:var(--ink)}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(88px + var(--low))}
+.hero{position:relative;height:clamp(184px,30vh,300px);overflow:hidden;background:#1d3461}
+.hero svg.sc{position:absolute;inset:0;width:100%;height:100%}
+.count{position:absolute;left:16px;top:16px}
+.count b{display:block;font-family:var(--display);font-size:var(--fs-hero);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.count span{font-size:var(--fs-sub);color:var(--mute)}
+.figs{display:flex;padding:20px 16px 0;gap:0}
+.fig{flex:1;white-space:nowrap}
+.fig+.fig{padding-left:14px;border-left:1px solid var(--line)}
+.fig b{display:block;font-family:var(--display);font-size:var(--fs-head);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.fig span{font-size:var(--fs-cap);color:var(--mute)}
+h2{font-size:var(--fs-head);font-weight:700;letter-spacing:-.02em;line-height:1.1;padding:clamp(20px,4vh,32px) 16px 10px}
+.pk{display:flex;align-items:center;gap:12px;padding:8px 16px}
+.pk .n{flex:0 0 112px;font-size:var(--fs-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{flex:1;height:12px;background:rgba(241,245,249,.08);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);width:0;transition:width .6s cubic-bezier(.2,.8,.2,1);background-image:repeating-linear-gradient(90deg,transparent 0 5px,rgba(20,33,61,.45) 5px 6px)}
+.pk .c{width:28px;text-align:right;font-family:var(--display);font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);margin-left:16px;padding-left:0;position:relative}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t span{font-size:var(--fs-sub);color:var(--mute)}
+.stub{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:var(--display);font-size:var(--fs-cap);color:var(--mute)}
+.pips{display:flex;gap:2px}
+.pips i{width:8px;height:8px;background:rgba(241,245,249,.16)}
+.pips i.on{background:var(--accent)}
+.pips.a i.on{background:var(--green)}
+.empty{padding:8px 16px;color:var(--mute);font-size:var(--fs-sub)}
+.fab{position:absolute;left:16px;right:16px;bottom:calc(16px + var(--low));height:56px;background:var(--accent);color:#14213d;font-family:var(--display);font-weight:700;font-size:var(--fs-body);letter-spacing:-.02em;border-radius:16px;box-shadow:0 4px 0 #b57f00;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.fab:active{transform:translateY(3px);box-shadow:0 1px 0 #b57f00}
+.fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.bd{position:absolute;inset:0;background:rgba(5,10,24,.6);opacity:0;pointer-events:none;transition:opacity .3s}
+.bd.on{opacity:1;pointer-events:auto}
+.sh{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:var(--bg2);border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .36s cubic-bezier(.32,.72,0,1),visibility .36s;display:flex;flex-direction:column;visibility:hidden}
+.sh.tall{height:90%}
+.sh.on{transform:none;visibility:visible}
+.grab{width:36px;height:4px;background:var(--line);margin:8px auto 0;border-radius:2px}
+.sh .hd{display:flex;align-items:center;justify-content:space-between;padding:4px 8px}
+.sh .hd b{font-size:var(--fs-body)}
+.tx{padding:12px 8px;min-width:44px;min-height:44px;color:var(--accent);font-size:var(--fs-body)}
+.tx.d{color:var(--mute)}
+.body{padding:8px 16px calc(24px + var(--low));overflow-y:auto;overscroll-behavior:contain;flex:1}
+label{display:block;font-size:var(--fs-sub);color:var(--mute);margin:16px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:10px 14px;background:var(--tint);border-radius:var(--r1);font-size:var(--fs-sub);min-height:44px}
+.chip.on{background:var(--accent);color:#14213d;font-weight:600}
+.rate{display:flex;gap:8px;align-items:center}
+.rate button{width:44px;height:44px;display:grid;place-items:center}
+.rate svg{width:30px;height:30px}
+.rate .v{font-family:var(--display);width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.del{color:var(--red);padding:16px 0;font-size:var(--fs-body);margin-top:24px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.tg{flex:none;width:52px;height:44px;position:relative}
+.tg::before{content:"";position:absolute;left:0;top:7px;width:52px;height:30px;border-radius:15px;background:rgba(241,245,249,.18);transition:background .2s}
+.tg::after{content:"";position:absolute;top:10px;left:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:transform .2s}
+.tg.on::before{background:#2f9e63}.tg.on::after{transform:translateX(22px)}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(88px + var(--low));background:var(--ink);color:#14213d;padding:12px 16px;border-radius:var(--r1);display:flex;justify-content:space-between;align-items:center;opacity:0;visibility:hidden;transform:translateY(12px);transition:all .25s}
+.toast.on{opacity:1;visibility:visible;transform:none}
+.toast button{font-weight:700;color:#14213d}
+.sug{border-bottom:1px solid var(--line);padding:12px 0;width:100%;text-align:left}
+.sug span{color:var(--mute);font-size:var(--fs-sub)}
+.fl{position:absolute;inset:0;background:var(--bg);transform:translateX(100%);transition:transform .36s cubic-bezier(.32,.72,0,1),visibility .36s;display:flex;flex-direction:column;visibility:hidden}
+.fl.on{transform:none;visibility:visible}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.15s!important;animation:none!important}}
+.car{transform:translate(58px,15px);animation:ride 7s linear infinite}
+.car:nth-child(1){transform:translate(63px,15px)}
+.car:nth-child(3){transform:translate(53px,19px)}
+.car:nth-child(2){animation-delay:-.27s}
+.car:nth-child(1){animation-delay:-.54s}
+@keyframes ride{0%{transform:translate(-6px,43px)}7%{transform:translate(4px,43px)}15%{transform:translate(13px,39px)}21%{transform:translate(21px,35px)}25%{transform:translate(26px,36px)}31%{transform:translate(35px,45px)}35%{transform:translate(40px,44px)}58%{transform:translate(54px,18px)}64%{transform:translate(60px,15px)}68%{transform:translate(65px,17px)}73%{transform:translate(71px,30px)}78%{transform:translate(77px,45px)}85%{transform:translate(84px,43px)}100%{transform:translate(100px,41px)}}
+</style></head>
+<body><div id="app">
+<main id="main">
+<div class="hero"><svg class="sc" viewBox="0 0 96 59" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true">
+<rect y="42" width="96" height="22" fill="#16294d"/>
+<g fill="#2a4a85"><rect x="50" y="8" width="2" height="2"/><rect x="66" y="6" width="2" height="2"/><rect x="38" y="26" width="2" height="2"/><rect x="80" y="12" width="2" height="2"/><rect x="82" y="32" width="2" height="2"/></g>
+<g fill="#0f1d38"><rect y="56" width="96" height="8"/><rect x="10" y="46" width="2" height="10"/><rect x="22" y="40" width="2" height="16"/><rect x="38" y="50" width="2" height="6"/><rect x="48" y="38" width="2" height="18"/><rect x="60" y="20" width="2" height="36"/><rect x="72" y="36" width="2" height="20"/><rect x="88" y="46" width="2" height="10"/></g>
+<g fill="var(--accent)"><rect y="46" width="8" height="2"/><rect x="8" y="44" width="4" height="2"/><rect x="12" y="42" width="4" height="2"/><rect x="16" y="40" width="4" height="2"/><rect x="20" y="38" width="8" height="2"/><rect x="28" y="40" width="2" height="2"/><rect x="30" y="42" width="2" height="4"/><rect x="32" y="46" width="2" height="2"/><rect x="34" y="48" width="8" height="2"/><rect x="42" y="46" width="2" height="2"/><rect x="44" y="42" width="2" height="4"/><rect x="46" y="38" width="2" height="4"/><rect x="48" y="34" width="2" height="4"/><rect x="50" y="30" width="2" height="4"/><rect x="52" y="26" width="2" height="4"/><rect x="54" y="22" width="2" height="4"/><rect x="56" y="20" width="2" height="2"/><rect x="58" y="18" width="8" height="2"/><rect x="66" y="20" width="2" height="2"/><rect x="68" y="22" width="2" height="4"/><rect x="70" y="26" width="2" height="6"/><rect x="72" y="32" width="2" height="6"/><rect x="74" y="38" width="2" height="6"/><rect x="76" y="44" width="2" height="4"/><rect x="78" y="48" width="6" height="2"/><rect x="84" y="46" width="4" height="2"/><rect x="88" y="44" width="8" height="2"/></g>
+<g id="train"><g class="car"><rect width="4" height="3" fill="#ff6b6b"/><rect x="1" y="-2" width="2" height="2" fill="#f1f5f9"/></g><g class="car"><rect width="4" height="3" fill="#ff6b6b"/><rect x="1" y="-2" width="2" height="2" fill="#f1f5f9"/></g><g class="car"><rect width="4" height="3" fill="#ff6b6b"/><rect x="1" y="-2" width="2" height="2" fill="#f1f5f9"/></g></g>
+</svg><div class="hb"><button class="ib" id="bStats" aria-label="Stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V5M15 20v-9M20 20V8"/></svg></button><button class="ib" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z"/><circle cx="12" cy="12" r="3.2"/></svg></button></div><div class="count"><b id="tot">0</b><span id="totl">coasters ridden</span></div></div>
+<div class="figs"><div class="fig"><b id="fp">0</b><span>parks</span></div><div class="fig"><b id="fd">–</b><span>drop rating</span></div><div class="fig"><b id="fa">–</b><span>airtime rating</span></div></div>
+<h2>By park</h2><div id="parks"></div>
+<h2>Rides</h2><div id="diary"></div>
+</main>
+<button class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log a ride</button>
+<div class="bd" id="bd"></div>
+<div class="sh tall" id="shLog" role="dialog" aria-label="A ride"><div class="grab"></div><div class="hd"><button class="tx d" id="lcancel">Cancel</button><b id="ltitle">New ride</b><button class="tx" id="lsave">Save</button></div><div class="body">
+<label for="iname">Coaster</label><input id="iname" placeholder="e.g. the big wooden one" autocomplete="off">
+<div id="sugs"></div>
+<label for="ipark">Park</label><input id="ipark" placeholder="e.g. the one by the sea" autocomplete="off">
+<div class="chips" id="pchips" style="margin-top:8px"></div>
+<label>Drops</label><div class="rate" id="rd"></div>
+<label>Airtime</label><div class="rate" id="ra"></div>
+<label for="idate">Date ridden</label><input id="idate" type="date">
+<label for="inote">Note</label><input id="inote" placeholder="Optional" autocomplete="off">
+<button class="del" id="ldel" style="display:none">Delete this ride</button></div></div>
+<div class="sh" id="shStats" role="dialog" aria-label="Stats"><div class="grab"></div><div class="hd"><span style="width:60px"></span><b>Stats</b><button class="tx" data-close>Done</button></div><div class="body" id="statsBody"></div></div>
+<div class="fl" id="fl"><div class="hd" style="display:flex;justify-content:space-between;align-items:center;padding:12px 8px"><span style="width:60px"></span><b>Settings</b><button class="tx" id="flclose">Done</button></div><div class="body">
+<div class="sw"><span>Show airtime ratings</span><button class="tg on" id="tgA" role="switch" aria-label="Show airtime ratings"></button></div>
+<div class="sw"><span>Animate the train</span><button class="tg on" id="tgM" role="switch" aria-label="Animate the train"></button></div>
+<label>Sort rides by</label><div class="chips" id="sortc"></div>
+<button class="del" id="wipe">Delete all rides</button></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tund">Undo</button></div>
+</div>
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+let S={rides:[],showA:true,motion:true,sort:'date'},ed=null,dv=0,av=0,undo=null,tt;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const D=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd=s=>{const[a,b,c]=s.split('-').map(Number);return c+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][b-1]+' '+a};
+const save=()=>{try{host.set('cl1',S)}catch(e){}};
+const star=on=>`<svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="${on?'var(--accent)':'rgba(241,245,249,.18)'}" d="M3 0h2v2h3v2H6v1h1v3H5V6H3v2H1V5h1V4H0V2h3z"/></svg>`;
+const bolt=on=>`<svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="${on?'var(--green)':'rgba(241,245,249,.18)'}" d="M4 0h3v1H6v2h2v1H5v1h1v1H4v2H2V6h1V5H2V4h2V3H3V1h1z"/></svg>`;
+function pips(n,c){let h='';for(let i=1;i<=5;i++)h+=`<i class="${i<=n?'on':''}"></i>`;return`<div class="pips ${c||''}">${h}</div>`}
+function roll(el,to){const from=+el.dataset.v||0;el.dataset.v=to;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/450);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+function avg(k){const v=S.rides.map(r=>r[k]).filter(x=>x>0);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'–'}
+function parkMap(){const m={};S.rides.forEach(r=>{(m[r.park]=m[r.park]||new Set()).add(r.name.toLowerCase())});return Object.entries(m).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
+function uniq(){return new Set(S.rides.map(r=>r.park+'|'+r.name.toLowerCase())).size}
+function render(){
+roll($('tot'),uniq());$('totl').textContent=uniq()===1?'coaster ridden':'coasters ridden';
+const pm=parkMap();roll($('fp'),pm.length);$('fd').textContent=avg('drop');$('fa').textContent=S.showA?avg('air'):'–';
+$('fa').parentNode.style.display=S.showA?'':'none';
+const mx=Math.max(1,...pm.map(p=>p[1]));
+const pe=$('parks');
+if(!pm.length)pe.innerHTML='<div class="empty">Each park you go to shows here, with how many of its coasters you have ridden.</div>';
+else{pe.innerHTML=pm.map(p=>`<div class="pk"><span class="n">${esc(p[0])}</span><div class="bar"><i data-w="${p[1]/mx*100}"></i></div><span class="c">${p[1]}</span></div>`).join('');requestAnimationFrame(()=>requestAnimationFrame(()=>pe.querySelectorAll('i').forEach(i=>i.style.width=i.dataset.w+'%')))}
+let L=S.rides.map((r,i)=>[r,i]);
+if(S.sort==='date')L.sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1]);
+else if(S.sort==='drop')L.sort((a,b)=>b[0].drop-a[0].drop);
+else L.sort((a,b)=>a[0].name.localeCompare(b[0].name));
+$('diary').innerHTML=L.length?L.map(([r,i])=>`<div class="row" data-i="${i}"><div class="t"><b>${esc(r.name)}</b><span>${esc(r.park)} · ${fd(r.date)}</span></div><div class="stub">${pips(r.drop)}${S.showA?pips(r.air,'a'):''}</div></div>`).join(''):'<div class="empty">Your rides show here, newest first, each with its ratings.</div>';
+document.querySelectorAll('.car').forEach(c=>c.style.animationPlayState=S.motion?'running':'paused');
+}
+function open(id){$('bd').classList.add('on');$(id).classList.add('on')}
+function closeAll(){$('bd').classList.remove('on');['shLog','shStats'].forEach(i=>$(i).classList.remove('on'));document.activeElement&&document.activeElement.blur()}
+function rateUI(){$('rd').innerHTML=[1,2,3,4,5].map(i=>`<button data-k="d" data-v="${i}" aria-label="Drops, ${i} of 5">${star(i<=dv)}</button>`).join('')+`<span class="v">${dv||'–'}</span>`;
+$('ra').innerHTML=[1,2,3,4,5].map(i=>`<button data-k="a" data-v="${i}" aria-label="Airtime, ${i} of 5">${bolt(i<=av)}</button>`).join('')+`<span class="v">${av||'–'}</span>`}
+function chips(){const pm=parkMap().map(p=>p[0]).slice(0,6);$('pchips').innerHTML=pm.map(p=>`<button class="chip ${$('ipark').value===p?'on':''}" data-p="${esc(p)}">${esc(p)}</button>`).join('')}
+function openLog(i){ed=i;const r=i==null?null:S.rides[i];
+$('ltitle').textContent=r?'Edit ride':'New ride';$('iname').value=r?r.name:'';$('ipark').value=r?r.park:(S.rides.length?S.rides[S.rides.length-1].park:'');
+dv=r?r.drop:4;av=r?r.air:3;$('idate').value=r?r.date:D();$('inote').value=r?r.note||'':'';$('ldel').style.display=r?'':'none';$('sugs').innerHTML='';rateUI();chips();open('shLog')}
+function toast(m,u){$('tmsg').textContent=m;undo=u;$('tund').style.display=u?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),u?5000:2500)}
+$('fab').onclick=()=>openLog(null);
+$('lcancel').onclick=closeAll;$('bd').onclick=()=>{closeAll()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
+$('iname').oninput=()=>{const q=$('iname').value.trim().toLowerCase();if(q.length<2){$('sugs').innerHTML='';return}
+const m=[...new Map(S.rides.map(r=>[r.park+'|'+r.name.toLowerCase(),[r.name,r.park]])).values()].filter(x=>x[0].toLowerCase().includes(q)).slice(0,4);$('sugs').innerHTML=m.map((x,i)=>`<button class="sug" data-s="${i}"><b>${esc(x[0])}</b> <span>${esc(x[1])}</span></button>`).join('');$('sugs').m=m}
+$('sugs').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const x=$('sugs').m[b.dataset.s];$('iname').value=x[0];$('ipark').value=x[1];$('sugs').innerHTML='';chips()};
+$('ipark').oninput=chips;
+$('pchips').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;$('ipark').value=b.dataset.p;chips()};
+$('shLog').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k==='d')dv=+b.dataset.v;else av=+b.dataset.v;rateUI()});
+$('lsave').onclick=()=>{const n=$('iname').value.trim(),p=$('ipark').value.trim();if(!n||!p){toast('Add a coaster name and a park');return}
+const r={name:n,park:p,drop:dv||1,air:av||1,date:$('idate').value||D(),note:$('inote').value.trim()};
+if(ed==null)S.rides.push(r);else S.rides[ed]=r;save();closeAll();render();toast(ed==null?'Ride logged':'Ride updated')};
+$('ldel').onclick=()=>{const r=S.rides[ed],i=ed;S.rides.splice(i,1);save();closeAll();render();toast('Ride deleted',()=>{S.rides.splice(i,0,r);save();render()})};
+$('tund').onclick=()=>{if(undo)undo();undo=null;$('toast').classList.remove('on')};
+$('diary').onclick=e=>{const r=e.target.closest('.row');if(r)openLog(+r.dataset.i)};
+function stats(){const R=S.rides;if(!R.length){$('statsBody').innerHTML='<div class="empty" style="padding:0">Log a few rides to see your stats.</div>';return}
+const top=[...R].sort((a,b)=>(b.drop+b.air)-(a.drop+a.air))[0];
+const dist=[1,2,3,4,5].map(n=>R.filter(r=>r.drop===n).length),mx=Math.max(1,...dist);
+const yrs={};R.forEach(r=>{const y=r.date.slice(0,4);yrs[y]=(yrs[y]||0)+1});
+$('statsBody').innerHTML=`<div class="figs" style="padding:0"><div class="fig"><b>${R.length}</b><span>rides logged</span></div><div class="fig"><b>${uniq()}</b><span>different coasters</span></div></div>
+<h2 style="padding:24px 0 12px">Top ride</h2><div style="font-weight:700">${esc(top.name)}</div><div style="color:var(--mute);font-size:var(--fs-sub)">${esc(top.park)} · drops ${top.drop}/5 · airtime ${top.air}/5</div>
+<h2 style="padding:24px 0 12px">Drop ratings</h2>${dist.map((c,i)=>`<div class="pk" style="padding:6px 0"><span class="n" style="flex-basis:48px">${i+1} star</span><div class="bar"><i style="width:${c/mx*100}%"></i></div><span class="c">${c}</span></div>`).join('')}
+<h2 style="padding:24px 0 12px">Rides per year</h2>${Object.entries(yrs).sort().reverse().map(([y,c])=>`<div class="pk" style="padding:6px 0"><span class="n" style="flex-basis:48px">${y}</span><div class="bar"><i style="width:${c/R.length*100}%"></i></div><span class="c">${c}</span></div>`).join('')}`}
+$('bStats').onclick=()=>{stats();open('shStats')};
+function setUI(){for(const [b,v] of [['tgA',S.showA],['tgM',S.motion]]){$(b).classList.toggle('on',v);$(b).setAttribute('aria-checked',v)}
+$('sortc').innerHTML=[['date','Newest'],['drop','Best drop'],['name','A to Z']].map(x=>`<button class="chip ${S.sort===x[0]?'on':''}" data-so="${x[0]}">${x[1]}</button>`).join('')}
+$('bSet').onclick=()=>{setUI();$('fl').classList.add('on')};$('flclose').onclick=()=>$('fl').classList.remove('on');
+$('tgA').onclick=()=>{S.showA=!S.showA;save();setUI();render()};$('tgM').onclick=()=>{S.motion=!S.motion;save();setUI();render()};
+$('sortc').onclick=e=>{const b=e.target.closest('[data-so]');if(!b)return;S.sort=b.dataset.so;save();setUI();render()};
+$('wipe').onclick=()=>{if(!S.rides.length)return;const old=S.rides;S.rides=[];save();$('fl').classList.remove('on');render();toast('All rides deleted',()=>{S.rides=old;save();render()})};
+(async()=>{try{const v=await host.get('cl1');if(v&&Array.isArray(v.rides))S={rides:v.rides,showA:v.showA!==false,motion:v.motion!==false,sort:v.sort||'date'}}catch(e){}
+render()})();
+</script></body></html>

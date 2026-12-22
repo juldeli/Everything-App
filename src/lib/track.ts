@@ -137,11 +137,28 @@ export const plainError = (m: string): string =>
 const SOURCES = ['food', 'barcode', 'place', 'weather', 'fx', 'crypto', 'news', 'tech', 'wiki', 'define', 'books', 'image', 'sports', 'table'];
 export const sourceName = (x: unknown): string => (SOURCES.includes(String(x)) ? String(x) : 'other');
 
+// Apps, tools and ideas about somebody's health, by the names our code gives them. Which one somebody has says something about
+// them, so nothing we count names it (22 December 2026, row 5.4 of tests/launch.md): it says "health" in its place.
+const HEALTH = new Set(['calories', 'weight', 'fasting', 'periods', 'pregnancy', 'baby', 'sleep', 'sleepy', 'skincare', 'meditate', 'quit', 'water', 'workouts', 'intervals', 'stretch', 'symptoms', 'protein', 'gym']);
+export const aboutHealth = (id: unknown): boolean => HEALTH.has(String(id ?? '').replace(/^(kit-|fit:)/, ''));
+/** The same in the words on one of our own buttons ("for my period"). */
+const HEALTH_WORDS = /\b(calori\w*|macros?|protein|diet\w*|weigh\w*|fast(ing)?|periods?|cycle|pregnan\w*|bab(y|ies)|napp(y|ies)|sleep\w*|bedtime|skin\w*|meditat\w*|breath\w*|quit\w*|smok\w*|vap\w*|sober|drink\w*|water|workouts?|gym|stretch\w*|moods?|symptoms?|pills?|medic\w*|vitamins?|migraines?|pain\w*)\b/i;
+
 /** Whether an event may go, and what it may say. "Your answer stays on this phone" (Age.tsx): the age is never sent. */
-function fit(event: string, props: Props): Props | null {
+export function fit(event: string, props: Props): Props | null {
   if (event === 'age_set') return null;
-  if (event === 'app_net' && props.src) return { ...props, src: sourceName(props.src) };
-  return props;
+  const out: Props = { ...props };
+  if (event === 'app_net' && out.src) out.src = sourceName(out.src);
+  if (out.why === 'declined_care') out.why = 'declined'; // never that somebody's words worried us
+  let health = false;
+  for (const k of ['model', 'def', 'key', 'from', 'at']) {
+    if (!aboutHealth(out[k])) continue;
+    out[k] = k === 'at' ? 'fit:health' : 'health';
+    health = true;
+  }
+  if (typeof out.label === 'string' && HEALTH_WORDS.test(out.label)) out.label = 'health';
+  if (health) for (const k of ['top', 'id', 'tab']) delete out[k]; // where it stood in our own list would name it, and so would one of its parts
+  return out;
 }
 
 type Sending = { event?: string; properties?: Record<string, unknown> } | null;
@@ -150,6 +167,8 @@ function lastLook(e: Sending): Sending {
   // PostHog works out a town, a postcode area and a point on the map from the internet address of whatever is sent, unless the
   // event says not to (found in the live data, 22 December 2026). The privacy page says no location is kept, so every one says so.
   if (e) e.properties = { ...e.properties, $geoip_disable: true };
+  // Nor the phone's time zone ("Europe/London"), which says about where somebody is, and which nothing of ours reads (22 December 2026).
+  if (e?.properties) for (const k of ['$timezone', '$timezone_offset']) delete e.properties[k];
   const list = e?.event === '$exception' ? e.properties?.$exception_list : null;
   if (Array.isArray(list)) for (const x of list as { value?: unknown }[]) if (x && typeof x.value === 'string') x.value = plainError(x.value);
   return e;
@@ -192,8 +211,14 @@ async function load(): Promise<void> {
       rageclick: false,
       mask_all_text: true,
       mask_all_element_attributes: true,
+      // The library sends the page's address with everything, and a link from a video can name a kind in it ("&from=periods"), which
+      // says something about whoever opened it. Our own events say it, or "health" in its place (fit() above).
+      mask_personal_data_properties: true,
+      custom_personal_data_properties: ['from'],
       disable_session_recording: true,
       disable_surveys: true,
+      // It asked PostHog which features are switched on for this phone, with its time zone, past the last look below. We use none of them.
+      advanced_disable_feature_flags: true,
       persistence: 'localStorage',
       person_profiles: 'identified_only',
       // Nothing is fetched to run after the app is installed (22 December 2026): the library loads its recorder, and

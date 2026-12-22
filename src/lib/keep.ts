@@ -7,12 +7,13 @@
 // no, anyone under 13, or the private preview. Sending never gets in the way: it is fire and forget.
 // Since 22 December 2026 everything goes through plain() below, which takes out what the screens say never leaves: the
 // words on a button tapped inside an app, and a name typed for an app.
-import { KEEP_URL, LOOK, PREVIEW } from '../config';
+import { KEEP_URL, LOOK, PLAN_WAY, PREVIEW, STORE } from '../config';
 import { deviceId } from './ai';
 import { getSettings, ownName, plainError, silent, sourceName } from './track';
 import { read, remove, write } from './store';
 import { aiKitOf, kitOf, withKit } from './kit';
 import { type Brought, renameApp, scriptsParse } from './make';
+import { isPlan, keptAs, namePlan, pageFor } from './plans';
 import { retitle } from './models';
 import { getTools } from './tools';
 import { addDays, dayKey } from './util';
@@ -20,10 +21,12 @@ import type { Tool } from '../recipe/types';
 
 export type KeepKind = 'wish' | 'journey' | 'app' | 'change' | 'idea' | 'usage' | 'stop';
 
-export const helping = (): boolean => !PREVIEW && !LOOK && getSettings().help === 'yes' && !silent();
+// The App Store version never asks the helping question and has none of this, so there it neither sends nor holds anything
+// (22 December 2026: the last twelve wishes were kept on the phone, waiting for a question that never comes).
+export const helping = (): boolean => !STORE && !PREVIEW && !LOOK && getSettings().help === 'yes' && !silent();
 
 function post(body: Record<string, unknown>): Promise<boolean> {
-  if (silent()) return Promise.resolve(false); // under 13, or the age question not answered yet
+  if (STORE || silent()) return Promise.resolve(false); // the App Store version, under 13, or the age question not answered yet
   const text = JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() });
   // keepalive lets a small one finish while the page is closing (browsers cap those at 64KB); a page goes the usual way.
   return fetch(KEEP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text, keepalive: text.length < 60000 })
@@ -43,10 +46,10 @@ const HELD = 'keep-held';
 const HOLD: KeepKind[] = ['wish', 'journey', 'app', 'stop'];
 const undecided = (): boolean => {
   const s = getSettings();
-  return !PREVIEW && !LOOK && !s.help && !silent();
+  return !STORE && !PREVIEW && !LOOK && !s.help && !silent();
 };
 
-/** A page ready to be sent: the name in it now, a way to put the person's own back, and whether theirs could be taken out. */
+/** A page ready to be sent, or a description (lib/plans.ts): the name in it now, a way to put the person's own back, and whether theirs could be taken out. */
 export type Unnamed = { html: string; name: string; back: (x: string) => string; clean: boolean };
 /**
  * An app's page as it may leave the phone: without a name the person typed for it, because the box they typed it in says
@@ -59,6 +62,8 @@ export function withoutName(t: Tool | undefined, html: string): Unnamed {
   const as = (x: string, clean: boolean): Unnamed => ({ html: x, name: t?.name || '', back: (y) => y, clean });
   const given = t?.o.given || '';
   if (!t || !given) return as(html, !t);
+  // A described app has its name in one place, and its few lines about itself follow it (22 December 2026).
+  if (PLAN_WAY && isPlan(html)) return ownName(t) ? { html: namePlan(html, given), name: given, back: (x) => namePlan(x, t.name), clean: true } : as(html, true);
   // A ready-made app carries its name in its title and opening note only.
   if (kitOf(html) && !aiKitOf(html)) return ownName(t) ? { html: retitle(html, given), name: given, back: (x) => retitle(x, t.name), clean: true } : as(html, true);
   // Typed while it was made, then changed in the library: the first one can still be inside.
@@ -107,7 +112,7 @@ export function standInSetup(setup: Record<string, unknown>, page: string): Reco
  */
 function plainUse(tool: string, ev: unknown): unknown[] {
   if (!Array.isArray(ev)) return [];
-  const html = read<string>('app:' + tool, '');
+  const html = pageFor(tool);
   const page = new Set(html.match(/[A-Za-z][\w-]*/g) || []);
   const tab = (e: Record<string, unknown>): string => ((e.r === 'tab' || /\btab/i.test(String(e.c || ''))) && typeof e.l === 'string' && html.includes(e.l) ? e.l : '');
   const spelt = (x: unknown): string =>
@@ -150,6 +155,7 @@ export const heldCount = (): number => read<KeepItem[]>(HELD, []).length;
 
 /** Sends one thing to keep, if this person is helping test it; holds it on the phone while they have not been asked. */
 export function keep(kind: KeepKind, p: { tool?: string; words?: string; data?: Record<string, unknown>; html?: string } = {}): void {
+  if (STORE) return;
   if (helping()) return void send({ kind, ...p });
   if (!undecided() || !HOLD.includes(kind)) return;
   let all = read<KeepItem[]>(HELD, []);
@@ -168,11 +174,12 @@ export function keep(kind: KeepKind, p: { tool?: string; words?: string; data?: 
 
 /** After a yes: sends what was held from before they were asked, one after another. After a no: throws it away. */
 export function settleHeld(yes: boolean): void {
+  if (STORE) return;
   const all = read<KeepItem[]>(HELD, []);
   if (!all.length) return;
   remove(HELD);
   if (!yes || !helping()) return;
-  void all.reduce<Promise<unknown>>((p, x) => p.then(() => send(x.kind === 'app' && x.tool && !x.html ? { ...x, html: read<string>('app:' + x.tool, '') } : x)), Promise.resolve());
+  void all.reduce<Promise<unknown>>((p, x) => p.then(() => send(x.kind === 'app' && x.tool && !x.html ? { ...x, html: keptAs(x.tool) } : x)), Promise.resolve());
 }
 
 /** Deletes everything this phone has sent. Works whatever the answer now is. */

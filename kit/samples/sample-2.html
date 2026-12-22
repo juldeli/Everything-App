@@ -1,0 +1,265 @@
+<!doctype html>
+<!--
+NAME: Snail Races
+IDEA: A race book for your snails: line them up, time each heat on a big stopwatch, and see who wins and how their shells grow, drawn in crayon.
+SHORT: Time your snails, heat by heat
+PALETTE: #f6efdc, #e0653a, #2f4a3a, #fffaf0, #6b5f4a
+KIND: other
+STYLE: nav three crayon tabs across the top, action the big drawn stopwatch, list ticket stubs for races and picture cards for racers, settings the back of the card, flipped
+-->
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Snail Races</title>
+<style>
+:root{--bg:#f6efdc;--accent:#e0653a;--act:#a93c17;--low:env(safe-area-inset-bottom,0px);--ink:#2f4a3a;--paper:#fffaf0;--quiet:#6b5f4a;--line:rgba(47,74,58,.18);--red:#b3362b;--green:#2f7a4a;
+--display:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;--font:system-ui,-apple-system,sans-serif;
+--fs-hero:56px;--fs-title:34px;--fs-head:22px;--fs-body:17px;--fs-sub:15px;--fs-cap:14px;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--r1:6px;--r2:12px;--ease:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+*::-webkit-scrollbar{display:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-body);line-height:1.3}
+body{display:flex;flex-direction:column;height:100dvh;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:transform .15s,opacity .15s}
+button:active,.row:active{transform:scale(.97);opacity:.8}
+input,select,textarea{font:inherit;font-size:var(--fs-body);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:var(--r1);padding:var(--s3);width:100%;user-select:text;-webkit-user-select:text}
+label{display:block;font-size:var(--fs-sub);color:var(--quiet);margin:var(--s3) 0 var(--s1)}
+.gear{width:44px;height:44px;display:grid;place-items:center;color:var(--ink)}
+.top{display:flex;align-items:center;padding:0 var(--s4);flex:none;border-bottom:1px solid var(--line)}
+.tabs{flex:1;display:flex;gap:var(--s2)}
+.tab{flex:1;padding:var(--s3) 0;font-size:var(--fs-body);color:var(--quiet);position:relative;min-height:44px}
+.tab.on{color:var(--ink);font-weight:700}
+.tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:var(--accent);border-radius:4px;filter:url(#rough)}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
+.pg{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:var(--s4) var(--s4) calc(var(--s4) + var(--low));opacity:0;visibility:hidden;pointer-events:none;transform:translateX(20px);transition:opacity .25s,transform .3s var(--ease),visibility .3s}
+.pg.on{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.hero{font-family:var(--display);font-weight:700;font-size:var(--fs-hero);letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.sub{font-size:var(--fs-sub);color:var(--quiet)}
+.cap{font-size:var(--fs-cap);color:var(--quiet)}
+h2{font-family:var(--display);font-size:var(--fs-head);font-weight:700;line-height:1.1;margin:var(--s6) 0 var(--s3)}
+.band{margin:calc(var(--s4)*-1) calc(var(--s4)*-1) 0;background:var(--ink);color:var(--paper);position:relative;overflow:hidden;padding:var(--s4) var(--s4) 76px}
+.band svg.bg{position:absolute;left:0;bottom:0;width:100%;height:58px}
+.band .rider{position:absolute;left:24px;bottom:24px;--ink:#f6efdc}
+.band .in{position:relative;display:flex;flex-direction:column;align-items:center}
+.dial{display:grid;place-items:center;width:clamp(160px,27vh,220px);height:clamp(160px,27vh,220px);margin:var(--s3) 0 0;color:var(--paper)}
+.dial:active{transform:scale(.98)}
+.dial>*{grid-area:1/1}
+.dial .t{font-family:var(--display);font-weight:700;font-size:clamp(44px,7.4vh,var(--fs-hero));line-height:1;margin-bottom:12px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--paper)}
+.dial .tl{font-size:var(--fs-cap);color:rgba(255,250,240,.8);align-self:end;margin-bottom:22%}
+.btn{background:var(--act);color:var(--paper);font-weight:700;padding:var(--s3) var(--s5);border-radius:var(--r2);min-height:48px;white-space:nowrap}
+.btn.ghost{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink)}
+.txt{color:var(--act);font-weight:700;padding:var(--s2) 0;min-width:44px;min-height:44px}
+.figs{display:flex;gap:var(--s5);margin-top:var(--s4)}
+.fig .n{font-family:var(--display);font-weight:700;font-size:var(--fs-head);font-variant-numeric:tabular-nums;line-height:1.1}
+.row{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line);position:relative;min-height:56px}
+.row .grow{flex:1;min-width:0}
+.row .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip{padding:var(--s2) var(--s4);border-radius:99px;border:1px solid var(--line);min-height:44px;background:var(--paper);display:flex;align-items:center;gap:var(--s2)}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.stub{background:var(--paper);border:1px dashed var(--line);border-radius:var(--r1);padding:var(--s3) var(--s4);margin-bottom:var(--s3);display:flex;gap:var(--s3);align-items:center;position:relative;filter:drop-shadow(0 1px 1px rgba(47,74,58,.12))}
+.stub .div{width:0;align-self:stretch;border-left:2px dotted var(--line)}
+.pol{background:var(--paper);padding:var(--s3) var(--s3) var(--s3);border-radius:3px;box-shadow:0 1px 2px rgba(47,74,58,.15),0 4px 10px rgba(47,74,58,.08);text-align:left;width:100%}
+.pol .ph{aspect-ratio:1;background:color-mix(in srgb,var(--accent) 12%,var(--bg));display:grid;place-items:center;overflow:hidden;margin-bottom:var(--s2)}
+.pol .ph img{width:100%;height:100%;object-fit:cover}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.first{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s2);padding:clamp(8px,3vh,32px) 0 0}
+.first h2{margin:0}
+.first .btn{width:100%;margin-top:var(--s3)}
+.empty{padding:var(--s5) 0;color:var(--quiet);font-size:var(--fs-sub);display:flex;gap:var(--s3);align-items:center}
+.scrim{position:fixed;inset:0;background:rgba(30,40,30,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;background:var(--bg);border-radius:var(--r2) var(--r2) 0 0;transform:translateY(105%);visibility:hidden;transition:transform .38s var(--ease),visibility .38s;z-index:21;display:flex;flex-direction:column}
+.sheet.on{transform:none;visibility:visible}
+.sheet.tall{height:88dvh}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);flex:none}
+.sh b{font-family:var(--display)}
+.grab{width:36px;height:4px;background:var(--line);border-radius:4px;margin:var(--s2) auto 0;flex:none}
+.sb{overflow-y:auto;padding:var(--s2) var(--s4) calc(var(--s6) + var(--low));flex:1;overscroll-behavior:contain}
+.toast{position:fixed;left:var(--s4);right:var(--s4);bottom:calc(var(--s4) + var(--low));background:var(--ink);color:var(--paper);padding:var(--s3) var(--s4);border-radius:var(--r2);display:flex;justify-content:space-between;align-items:center;opacity:0;visibility:hidden;transform:translateY(20px);transition:.3s var(--ease);z-index:30;font-size:var(--fs-sub)}
+.toast.on{opacity:1;visibility:visible;transform:none}
+.toast button{color:#ffc9b3;font-weight:700;padding:var(--s2)}
+.flip{position:absolute;inset:0;background:var(--paper);transform:rotateY(90deg);opacity:0;visibility:hidden;transition:transform .4s var(--ease),opacity .25s,visibility .4s;z-index:10;overflow-y:auto;padding:var(--s4) var(--s4) calc(var(--s4) + var(--low));transform-origin:right center}
+.flip.on{transform:none;opacity:1;visibility:visible}
+.sw{width:51px;height:31px;border-radius:99px;background:var(--line);position:relative;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw.on{background:var(--accent)}.sw.on::after{transform:translateX(20px)}
+.del{color:var(--red);font-weight:700}
+.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--accent) 16%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px;transition:width .6s var(--ease)}
+.pick{display:flex;gap:var(--s2);overflow-x:auto;padding:var(--s2) 0}
+.hide{display:none!important}
+.lane{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.lane .btn{padding:var(--s2) var(--s4);min-height:44px}
+.crown{color:var(--accent)}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wob{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.run .snl{animation:wob .8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.15s!important;animation:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+<filter id="rough2"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2"/></filter>
+<symbol id="snail" viewBox="0 0 64 48"><g filter="url(#rough)"><path d="M6 40c-2-6 2-9 8-9h34c6 0 10 3 12 9z" fill="color-mix(in srgb,var(--ink) 55%,#e8d9a8)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path d="M8 33c-1-8-4-14-3-20" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><path d="M12 31c1-8-1-13 1-18" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><circle cx="5" cy="12" r="2.2" fill="var(--ink)"/><circle cx="13" cy="12" r="2.2" fill="var(--ink)"/><circle cx="34" cy="22" r="15" fill="var(--accent)" stroke="var(--ink)" stroke-width="2"/><path d="M34 22m-2 0a2 2 0 1 1 4 0a5 5 0 1 1-10 0a9 9 0 1 1 18 0a12 12 0 1 1-24 0" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><path d="M26 12c3-3 7-4 10-3" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".6"/></g></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z"/><circle cx="12" cy="12" r="3.2"/></g></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 18 3 7l5 4 4-6 4 6 5-4-1 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<div class="top"><div class="tabs" role="tablist"><button class="tab on" role="tab" aria-selected="true" data-t="race">Race</button><button class="tab" role="tab" aria-selected="false" data-t="snails">Snails</button><button class="tab" role="tab" aria-selected="false" data-t="log">Results</button></div><button class="gear" id="gear" aria-label="Settings"><svg width="24" height="24"><use href="#i-gear"/></svg></button></div>
+<main>
+<section class="pg on" id="p-race"></section>
+<section class="pg" id="p-snails"></section>
+<section class="pg" id="p-log"></section>
+<div class="flip" id="back"></div>
+</main>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Snail Races"></div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tund">Undo</button></div>
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+let S={snails:[],races:[],measures:[],opts:{track:30,unit:'cm',goal:0}},cur={sel:[],run:false,start:0,times:{},done:{}},tab='race',undo=null,tt=null,raf=0,openId=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const fmt=ms=>{const t=Math.floor(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+String(s).padStart(2,'0')};
+const fmtL=ms=>{const t=Math.floor(ms/100)/10,m=Math.floor(t/60),s=(t-m*60).toFixed(1);return m+':'+(s<10?'0':'')+s};
+const save=()=>{try{host.set('snailrace',S)}catch(e){}};
+const sn=id=>S.snails.find(x=>x.id==id);
+const mm=v=>S.opts.unit=='cm'?(v/10).toFixed(1)+' cm':v.toFixed(0)+' mm';
+function snailSvg(w,h,st){return '<svg width="'+w+'" height="'+h+'" class="snl" aria-hidden="true" style="'+(st||'')+'"><use href="#snail"/></svg>'}
+function avatar(s,sz){return s.photo?'<img src="'+s.photo+'" style="width:'+sz+'px;height:'+sz+'px;border-radius:50%;object-fit:cover">':snailSvg(sz,sz*.75)}
+function stats(s){const rs=S.races.filter(r=>r.res.some(x=>x.id==s.id));const w=rs.filter(r=>r.res[0]&&r.res[0].id==s.id);const ts=[];rs.forEach(r=>r.res.forEach(x=>{if(x.id==s.id&&x.ms)ts.push(x.ms)}));return{n:rs.length,w:w.length,best:ts.length?Math.min(...ts):null}}
+function lastM(s){const m=S.measures.filter(x=>x.id==s.id).sort((a,b)=>a.d<b.d?-1:1);return m[m.length-1]}
+function render(){rRace();rSnails();rLog();rBack()}
+function rRace(){
+const p=$('p-race');const run=cur.run;const n=S.snails.length;
+const sel=cur.sel.filter(id=>sn(id));
+let el=run?Date.now()-cur.start:0;
+let h='<div class="band'+(run?' run':'')+'"><svg class="bg" preserveAspectRatio="none" viewBox="0 0 390 58" aria-hidden="true"><path d="M0 14c60-16 120 8 200-4s140-12 190 0v48H0z" fill="#3d6350"/><path d="M0 34c80-10 150 8 230-4s110-6 160 2v26H0z" fill="#1f3a2c"/></svg><span class="rider" aria-hidden="true">'+snailSvg(52,39)+'</span><div class="in">';
+h+='<div class="sub" style="color:rgba(255,250,240,.86)">'+(run?'Heat in progress':sel.length?sel.length+' on the line, '+S.opts.track+' cm to go':'Pick your racers for '+S.opts.track+' cm')+'</div>';
+h+='<button class="dial" id="dial" aria-label="'+(run?'Finish them all':'Start the heat')+'"><svg width="100%" height="100%" viewBox="0 0 200 200" style="overflow:visible" aria-hidden="true"><g filter="url(#rough)"><circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,250,240,.35)" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/><circle id="arc" cx="100" cy="100" r="92" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="578" stroke-dashoffset="'+(run?578-578*((el%60000)/60000):578)+'" transform="rotate(-90 100 100)"/></g></svg><span class="t" id="clk">'+(run?fmt(el):'0:00')+'</span><span class="tl">'+(run?'Tap to finish':'Tap to start')+'</span></button></div></div>';
+if(!n){h+='<div class="first">'+snailSvg(132,99)+'<h2>No racers yet</h2><div class="sub">Give your first snail a name, and it can race.</div><button class="btn" id="addfirst">Add a snail</button></div>'}
+else{
+h+='<h2>'+(run?'On the track':'Lined up')+'</h2>';
+if(!run){h+='<div class="chips">'+S.snails.map(s=>'<button class="chip'+(sel.includes(s.id)?' on':'')+'" data-pick="'+s.id+'">'+esc(s.name)+'</button>').join('')+'</div>'}
+else{h+=sel.map(id=>{const s=sn(id);const dn=cur.done[id];return '<div class="lane"><div>'+avatar(s,44)+'</div><div class="grow" style="flex:1"><div style="font-weight:700">'+esc(s.name)+'</div><div class="cap">'+(dn?'Finished':'On its way')+'</div></div>'+(dn?'<div class="num">'+fmtL(cur.times[id])+'</div>':'<button class="btn" data-fin="'+id+'">Finished</button>')+'</div>'}).join('')+'<div style="display:flex;gap:12px;margin-top:16px"><button class="btn ghost" id="cancel">Cancel heat</button></div>'}
+const rs=[...S.races].sort((a,b)=>b.t-a.t);
+const wins=S.snails.map(s=>({s,w:stats(s).w})).sort((a,b)=>b.w-a.w);
+h+='<div class="figs"><div class="fig"><div class="n">'+S.races.length+'</div><div class="cap">races</div></div><div class="fig"><div class="n">'+n+'</div><div class="cap">snails</div></div><div class="fig"><div class="n">'+(S.races.length&&wins[0].w?esc(wins[0].s.name):'–')+'</div><div class="cap">most wins</div></div></div>'}
+p.innerHTML=h;
+bindRace()}
+function bindRace(){
+const af=$('addfirst');if(af)af.onclick=()=>snailSheet();
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const id=b.dataset.pick;const i=cur.sel.indexOf(id);if(i<0)cur.sel.push(id);else cur.sel.splice(i,1);rRace()});
+document.querySelectorAll('[data-fin]').forEach(b=>b.onclick=()=>finish(b.dataset.fin));
+const c=$('cancel');if(c)c.onclick=()=>{cur={sel:cur.sel,run:false,start:0,times:{},done:{}};cancelAnimationFrame(raf);rRace()};
+const d=$('dial');if(d)d.onclick=()=>{
+if(!cur.run){const sel=cur.sel.filter(id=>sn(id));if(!sel.length){toast('Pick at least one snail first');return}cur.run=true;cur.start=Date.now();cur.times={};cur.done={};rRace();tick()}
+else{sel_all()}}}
+function sel_all(){const el=Date.now()-cur.start;cur.sel.filter(id=>sn(id)).forEach(id=>{if(!cur.done[id]){cur.done[id]=1;cur.times[id]=el}});endHeat()}
+function finish(id){cur.done[id]=1;cur.times[id]=Date.now()-cur.start;if(cur.sel.filter(i=>sn(i)).every(i=>cur.done[i]))endHeat();else rRace()}
+function tick(){cancelAnimationFrame(raf);const f=()=>{if(!cur.run)return;const el=Date.now()-cur.start;const c=$('clk');if(c)c.textContent=fmt(el);const a=$('arc');if(a)a.setAttribute('stroke-dashoffset',578-578*((el%60000)/60000));raf=requestAnimationFrame(f)};f()}
+function endHeat(){cancelAnimationFrame(raf);const ids=cur.sel.filter(id=>sn(id));const res=ids.map(id=>({id,ms:cur.times[id]})).sort((a,b)=>a.ms-b.ms);const sp=ids.length==1;cur.run=false;
+const race={id:uid(),t:Date.now(),d:today(),res,len:S.opts.track,note:''};S.races.push(race);save();cur.done={};cur.times={};rRace();rLog();rSnails();raceSheet(race.id,true)}
+function raceSheet(id,fresh){
+const r=S.races.find(x=>x.id==id);if(!r)return;
+let h=sh(fresh?'Heat finished':'Race · '+fd(r.d));
+h+='<div class="sb">';
+if(r.res.length>1&&fresh){h+='<div style="text-align:center;padding:16px 0"><svg width="48" height="48" class="crown" style="color:var(--accent)"><use href="#i-crown"/></svg><div class="hero" style="font-size:var(--fs-title)">'+esc(sn(r.res[0].id)?sn(r.res[0].id).name:'?')+' wins</div><div class="sub">in '+fmtL(r.res[0].ms)+'</div></div>'}
+else if(fresh){h+='<div style="text-align:center;padding:16px 0"><div class="hero" style="font-size:var(--fs-title)">'+fmtL(r.res[0].ms)+'</div><div class="sub">for '+esc(sn(r.res[0].id)?sn(r.res[0].id).name:'?')+'</div></div>'}
+h+=r.res.map((x,i)=>{const s=sn(x.id);return '<div class="row"><div class="num" style="width:28px;text-align:left;color:var(--quiet)">'+(i+1)+'</div>'+avatar(s||{},36)+'<div class="grow nm">'+esc(s?s.name:'Gone')+'</div><div class="num">'+fmtL(x.ms)+'</div></div>'}).join('');
+h+='<label>Note (weather, surface, lettuce bribe)</label><input id="rnote" value="'+esc(r.note)+'" autocomplete="off">';
+h+='<div style="display:flex;justify-content:space-between;margin-top:24px"><button class="del" id="rdel" style="min-height:44px">Delete race</button><button class="btn" id="rdone">Done</button></div></div>';
+open_(h);
+$('rdone').onclick=()=>{r.note=$('rnote').value;save();close_();rLog()};
+$('rdel').onclick=()=>{const i=S.races.indexOf(r);S.races.splice(i,1);save();close_();render();toast('Race deleted',()=>{S.races.splice(i,0,r);save();render()})}}
+function sh(t,l,rr){return '<div class="grab"></div><div class="sh"><button class="txt" onclick="close_()">'+(l||'Close')+'</button><b>'+t+'</b><span style="width:60px">'+(rr||'')+'</span></div>'}
+function open_(h,tall){const s=$('sheet');s.innerHTML=h;s.className='sheet'+(tall?' tall':'');requestAnimationFrame(()=>{s.classList.add('on');$('scrim').classList.add('on')});drag(s)}
+function close_(){$('sheet').classList.remove('on');$('scrim').classList.remove('on');document.activeElement&&document.activeElement.blur()}
+$('scrim').onclick=close_;
+function drag(s){let y0=0,dy=0,on=0;const g=s.querySelector('.grab');if(!g)return;g.style.padding='12px 0';g.style.background='none';g.innerHTML='<div style="width:36px;height:4px;background:var(--line);border-radius:4px;margin:auto"></div>';
+g.ontouchstart=e=>{y0=e.touches[0].clientY;on=1;s.style.transition='none'};
+g.ontouchmove=e=>{if(!on)return;dy=Math.max(0,e.touches[0].clientY-y0);s.style.transform='translateY('+dy+'px)'};
+g.ontouchend=()=>{on=0;s.style.transition='';s.style.transform='';if(dy>s.offsetHeight/3)close_();dy=0}}
+function rSnails(){
+const p=$('p-snails');let h='<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Racers</h2><button class="btn" id="addsn" style="padding:8px 16px;min-height:44px">Add snail</button></div>';
+if(!S.snails.length)h+='<div class="empty">'+snailSvg(64,48)+'<div>No snails yet. Give your first racer a name, a shell colour and a start measurement.</div></div>';
+else{h+='<div class="grid" style="margin-top:16px">'+S.snails.map(s=>{const st=stats(s),m=lastM(s);return '<button class="pol" data-sn="'+s.id+'"><div class="ph">'+(s.photo?'<img src="'+s.photo+'">':snailSvg(90,68))+'</div><div class="nm" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(s.name)+'</div><div class="cap">'+st.w+' wins · '+st.n+' races</div><div class="cap">Shell '+(m?mm(m.v):'not measured')+'</div></button>'}).join('')+'</div>'}
+p.innerHTML=h;$('addsn').onclick=()=>snailSheet();p.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>detail(b.dataset.sn))}
+function snailSheet(id){
+const s=id?sn(id):null;let photo=s?s.photo:'';
+let h=sh(s?'Edit snail':'New snail','Cancel','<button class="txt" id="ssave">Save</button>');
+h+='<div class="sb"><label>Name</label><input id="sname" value="'+esc(s?s.name:'')+'" autocomplete="off" placeholder="e.g. Dash">';
+h+='<label>Shell colour or markings</label><input id="scol" value="'+esc(s?s.col||'':'')+'" autocomplete="off" placeholder="e.g. banded brown">';
+if(!s){h+='<label>Shell width now ('+S.opts.unit+')</label><input id="sw" inputmode="decimal" autocomplete="off" placeholder="optional">'}
+h+='<label>Photo</label><button class="btn ghost" id="sphoto" style="display:flex;align-items:center;gap:8px"><svg width="20" height="20"><use href="#i-cam"/></svg><span id="pl">'+(photo?'Change photo':'Take or choose a photo')+'</span></button>';
+if(s)h+='<div style="margin-top:32px"><button class="del" id="sdel" style="min-height:44px">Delete snail</button></div>';
+h+='</div>';open_(h,true);
+$('sphoto').onclick=async()=>{if(typeof host.photo!=='function'){toast('Photos are not available here');return}const p=await host.photo();if(p){photo=p.thumb;$('pl').textContent='Photo added'}};
+$('ssave').onclick=()=>{const n=$('sname').value.trim();if(!n){$('sname').focus();return}
+if(s){s.name=n;s.col=$('scol').value;s.photo=photo}else{const ns={id:uid(),name:n,col:$('scol').value,photo};S.snails.push(ns);const w=parseFloat($('sw').value);if(w>0)S.measures.push({id:ns.id,d:today(),v:S.opts.unit=='cm'?w*10:w})}
+save();close_();render();if(openId&&s)setTimeout(()=>detail(openId),400)};
+if($('sdel'))$('sdel').onclick=()=>{const i=S.snails.indexOf(s);const ms=S.measures.filter(m=>m.id==s.id);S.snails.splice(i,1);S.measures=S.measures.filter(m=>m.id!=s.id);cur.sel=cur.sel.filter(x=>x!=s.id);save();close_();render();toast(s.name+' removed',()=>{S.snails.splice(i,0,s);S.measures.push(...ms);save();render()})}}
+function chart(pts,lab){
+if(pts.length<2)return '<div class="cap" style="padding:12px 0">Measure again on another day and the growth line appears here.</div>';
+const W=340,H=150,pl=36,pb=22,pt=10,pr=10;const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)*.9,y1=Math.max(...ys)*1.08;
+const X=x=>pl+(x1==x0?.5:(x-x0)/(x1-x0))*(W-pl-pr),Y=y=>pt+(1-(y-y0)/((y1-y0)||1))*(H-pt-pb);
+let g='';for(let i=0;i<4;i++){const v=y0+(y1-y0)*i/3,yy=Y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="13" fill="var(--quiet)">'+(S.opts.unit=='cm'?(v/10).toFixed(1):v.toFixed(0))+'</text>'}
+const path=pts.map((p,i)=>(i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join('');
+return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block"><g style="font-family:var(--font)">'+g+'</g><g filter="url(#rough)"><path d="'+path+'" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+pts.map(p=>'<circle cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="4.5" fill="var(--paper)" stroke="var(--accent)" stroke-width="2.5"/>').join('')+'</g><text x="'+pl+'" y="'+(H-4)+'" font-size="13" fill="var(--quiet)">'+fd(pts[0].d)+'</text><text x="'+(W-pr)+'" y="'+(H-4)+'" text-anchor="end" font-size="13" fill="var(--quiet)">'+fd(pts[pts.length-1].d)+'</text></svg>'}
+function detail(id){
+const s=sn(id);if(!s)return;openId=id;const st=stats(s);
+const ms=S.measures.filter(m=>m.id==id).sort((a,b)=>a.d<b.d?-1:1);
+const pts=ms.map(m=>({x:new Date(m.d).getTime(),y:m.v,d:m.d}));
+const rs=S.races.filter(r=>r.res.some(x=>x.id==id)).sort((a,b)=>a.t-b.t);
+const rp=rs.map(r=>({x:r.t,y:r.res.find(x=>x.id==id).ms,d:r.d}));
+let h=sh(esc(s.name),'Close','<button class="txt" id="dedit">Edit</button>');
+h+='<div class="sb"><div style="display:flex;gap:16px;align-items:center;padding:12px 0">'+avatar(s,72)+'<div><div class="sub">'+esc(s.col||'No markings noted')+'</div><div class="figs" style="margin-top:8px"><div class="fig"><div class="n">'+st.w+'</div><div class="cap">wins</div></div><div class="fig"><div class="n">'+st.n+'</div><div class="cap">races</div></div><div class="fig"><div class="n">'+(st.best?fmtL(st.best):'–')+'</div><div class="cap">best</div></div></div></div></div>';
+h+='<h2>Shell growth</h2>'+chart(pts)+'<button class="btn" id="dmeas" style="margin-top:12px">Measure shell</button>';
+if(ms.length){h+='<div style="margin-top:12px">'+[...ms].reverse().map(m=>'<div class="row" style="min-height:48px"><div class="grow sub">'+fd(m.d)+'</div><div class="num">'+mm(m.v)+'</div><button class="cap del" data-dm="'+m.d+'|'+m.v+'" style="min-width:44px;min-height:44px">Remove</button></div>').join('')+'</div>'}
+h+='<h2>Race times</h2>'+(rp.length>1?chart2(rp):'<div class="cap">'+(rp.length?'One race so far. Race again to see a trend.':'No races yet.')+'</div>');
+h+='</div>';open_(h,true);
+$('dedit').onclick=()=>{close_();setTimeout(()=>snailSheet(id),400)};
+$('dmeas').onclick=()=>measSheet(id);
+document.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{const[d,v]=b.dataset.dm.split('|');const i=S.measures.findIndex(m=>m.id==id&&m.d==d&&m.v==v);const m=S.measures.splice(i,1)[0];save();render();detail(id);toast('Measurement removed',()=>{S.measures.push(m);save();render()})})}
+function chart2(pts){const W=340,H=130,pl=40,pb=22,pt=10,pr=10;const ys=pts.map(p=>p.y);const y0=Math.min(...ys)*.9,y1=Math.max(...ys)*1.08;const n=pts.length;
+const X=i=>pl+(n==1?.5:i/(n-1))*(W-pl-pr),Y=y=>pt+(1-(y-y0)/((y1-y0)||1))*(H-pt-pb);
+let g='';for(let i=0;i<3;i++){const v=y0+(y1-y0)*i/2,yy=Y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="13" fill="var(--quiet)">'+fmt(v)+'</text>'}
+return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block"><g style="font-family:var(--font)">'+g+'</g><g filter="url(#rough)"><path d="'+pts.map((p,i)=>(i?'L':'M')+X(i)+' '+Y(p.y)).join('')+'" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+pts.map((p,i)=>'<circle cx="'+X(i)+'" cy="'+Y(p.y)+'" r="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>').join('')+'</g></svg><div class="cap">Lower is faster</div>'}
+function measSheet(id){
+const s=sn(id);const l=lastM(s);
+let h=sh('Measure '+esc(s.name),'Cancel','<button class="txt" id="msave">Save</button>');
+h+='<div class="sb"><label>Shell width ('+S.opts.unit+')</label><input id="mv" inputmode="decimal" autocomplete="off" placeholder="'+(l?(S.opts.unit=='cm'?(l.v/10).toFixed(1):l.v):'e.g. '+(S.opts.unit=='cm'?'3.2':'32'))+'"><label>Date</label><input id="md" type="date" value="'+today()+'"><div class="cap" style="margin-top:12px">Measure across the widest part of the shell, from the same angle each time.</div></div>';
+open_(h,true);setTimeout(()=>$('mv').focus(),400);
+$('msave').onclick=()=>{const v=parseFloat($('mv').value.replace(',','.'));if(!(v>0)){$('mv').focus();return}S.measures.push({id,d:$('md').value||today(),v:S.opts.unit=='cm'?v*10:v});save();render();detail(id)}}
+function rLog(){
+const p=$('p-log');const rs=[...S.races].sort((a,b)=>b.t-a.t);
+let h='<h2 style="margin-top:0">Leaderboard</h2>';
+if(!S.races.length)h+='<div class="empty">'+snailSvg(64,48)+'<div>Finished heats land here as ticket stubs, with the winner and the time.</div></div>';
+else{
+const lb=S.snails.map(s=>({s,st:stats(s)})).filter(x=>x.st.n).sort((a,b)=>b.st.w-a.st.w||(a.st.best||1e9)-(b.st.best||1e9));
+const mx=Math.max(1,...lb.map(x=>x.st.w));
+h+=lb.map((x,i)=>'<div class="row"><div class="num" style="width:24px;text-align:left;color:var(--quiet)">'+(i+1)+'</div>'+avatar(x.s,36)+'<div class="grow"><div class="nm">'+esc(x.s.name)+'</div><div class="bar" style="margin-top:6px"><i style="width:'+(x.st.w/mx*100)+'%"></i></div></div><div style="text-align:right"><div class="num">'+x.st.w+' / '+x.st.n+'</div><div class="cap">best '+(x.st.best?fmtL(x.st.best):'–')+'</div></div></div>').join('');
+h+='<h2>All races</h2>'+rs.map(r=>{const w=sn(r.res[0].id);return '<button class="stub" data-r="'+r.id+'" style="width:100%;text-align:left"><div style="min-width:48px"><div class="cap">'+fd(r.d).split(' ')[1]+'</div><div class="hero" style="font-size:var(--fs-head)">'+fd(r.d).split(' ')[0]+'</div></div><div class="div"></div><div style="flex:1;min-width:0"><div class="nm" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(r.res.length>1?'<svg width="16" height="16" class="crown" style="vertical-align:-2px"><use href="#i-crown"/></svg> ':'')+esc(w?w.name:'Gone')+'</div><div class="cap">'+r.res.length+(r.res.length>1?' racers':' racer')+(r.note?' · '+esc(r.note):'')+'</div></div><div class="num">'+fmtL(r.res[0].ms)+'</div></button>'}).join('')}
+p.innerHTML=h;p.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>raceSheet(b.dataset.r))}
+function rBack(){
+const b=$('back');
+b.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Settings</h2><button class="txt" id="bdone">Done</button></div>'+
+'<label>Track length (cm)</label><input id="otr" inputmode="numeric" value="'+S.opts.track+'" autocomplete="off">'+
+'<label>Shell units</label><div class="chips"><button class="chip'+(S.opts.unit=='cm'?' on':'')+'" data-u="cm">Centimetres</button><button class="chip'+(S.opts.unit=='mm'?' on':'')+'" data-u="mm">Millimetres</button></div>'+
+'<h2>Your data</h2><div class="row"><div class="grow">Snails</div><div class="num">'+S.snails.length+'</div></div><div class="row"><div class="grow">Races</div><div class="num">'+S.races.length+'</div></div><div class="row"><div class="grow">Measurements</div><div class="num">'+S.measures.length+'</div></div>'+
+'<div style="margin-top:32px"><button class="del" id="oreset" style="min-height:44px">Erase everything</button></div>';
+$('bdone').onclick=()=>$('back').classList.remove('on');
+$('otr').onchange=e=>{const v=parseInt(e.target.value);if(v>0){S.opts.track=v;save();rRace()}};
+b.querySelectorAll('[data-u]').forEach(c=>c.onclick=()=>{S.opts.unit=c.dataset.u;save();render();$('back').classList.add('on')});
+$('oreset').onclick=()=>{if($('oreset').dataset.s){const o=S;S={snails:[],races:[],measures:[],opts:o.opts};save();render();$('back').classList.remove('on');toast('Everything erased',()=>{S=o;save();render()})}else{$('oreset').dataset.s=1;$('oreset').textContent='Tap again to erase everything'}}}
+$('gear').onclick=()=>$('back').classList.toggle('on');
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.t;document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('on',x==t);x.setAttribute('aria-selected',x==t)});document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id=='p-'+tab));$('back').classList.remove('on')});
+function toast(m,u){$('tmsg').textContent=m;const b=$('tund');b.style.display=u?'':'none';undo=u;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),u?5000:2500)}
+$('tund').onclick=()=>{if(undo)undo();undo=null;$('toast').classList.remove('on')};
+(async()=>{try{const v=await host.get('snailrace');if(v&&v.snails)S=Object.assign(S,v);S.opts=Object.assign({track:30,unit:'cm',goal:0},S.opts||{});if(!Array.isArray(S.measures))S.measures=[];if(!Array.isArray(S.races))S.races=[]}catch(e){}
+render()})();
+</script></body></html>

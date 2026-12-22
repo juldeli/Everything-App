@@ -206,17 +206,20 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 .mb-end svg.art { width: 92px; height: 70px; display: block; margin: 0 auto; overflow: visible; }
 .mb-end h3 { margin: 10px 0 2px; font: 800 21px/26px var(--ui-display); }
 .mb-end p { margin: 0; font: 500 14px/20px var(--ui-font); color: var(--ink2); }
-.mb-streak { display: flex; justify-content: center; gap: 8px; margin: 14px 0 6px; }
-.mb-streak span { display: grid; place-items: center; gap: 4px; font: 600 11px/14px var(--ui-font); color: var(--ink3); }
-.mb-streak i { width: 26px; height: 26px; border-radius: 50%; background: var(--fill2); display: grid; place-items: center; color: #fff; }
-.mb-streak i svg { width: 14px; height: 14px; }
-.mb-streak span.on i { background: var(--sun); }
-.mb-streak span.today { color: var(--ink); }
 .mb-end .ui-btn { margin-top: 14px; }
+.mb-end .mb-src { margin-top: 14px; }
 .mb-src { margin: 14px 4px 0; font: 500 12px/17px var(--ui-font); color: var(--ink3); }
 .mb-skel { height: 64px; margin: 0 var(--side); border-radius: 20px; background: linear-gradient(90deg, var(--fill) 0%, var(--fill2) 50%, var(--fill) 100%); background-size: 200% 100%; animation: mb-shim 1.4s linear infinite; }
 @keyframes mb-shim { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.mb-wait { display: none; }
 .mb-off { margin: 0 var(--side); padding: 14px 16px; border-radius: 18px; background: var(--fill); font: 500 14px/20px var(--ui-font); color: var(--ink2); }
+button.mb-off { display: block; width: calc(100% - 2 * var(--side)); text-align: left; }
+button.mb-off:active { background: var(--fill2); }
+.mb-panel button.mb-off, .mb-word button.mb-off, .ui-sheet button.mb-off { width: 100%; margin: 0; }
+.mb-panel button.mb-off { padding: 14px 0; background: none; }
+.mb-word .mb-off, .mb-word .mb-skel { margin: 12px 0 0; background-color: color-mix(in srgb, var(--bg) 16%, transparent); color: var(--bg); }
+.mb-word button.mb-off { margin-top: 12px; }
+.mb-word .mb-skel { background-image: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--bg) 14%, transparent) 50%, transparent 100%); }
 
 /* the weather, in full */
 .mb-band { --sky1: #4f8fe6; --sky2: #8fc1f5; color: #fff; background: linear-gradient(180deg, var(--sky1), var(--sky2)); padding: calc(var(--safe-top) + 8px) var(--side) 20px; position: relative; overflow: hidden; }
@@ -435,7 +438,7 @@ html.ui-still .mb-drop { animation: none; }
   <div class="ui-sheet-head"><span></span><h2>Your places</h2><button class="ui-navbtn" type="button" data-close="sh-place">Done</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="mb-places" id="pl-mine"></div>
-    <input class="ui-input" id="pl-q" type="search" autocomplete="off" placeholder="Add a town or city, like Leeds" style="margin-top:12px">
+    <input enterkeyhint="search" class="ui-input" id="pl-q" type="search" autocomplete="off" placeholder="Add a town or city, like Leeds" style="margin-top:12px">
     <div class="mb-places" id="pl-list"></div>
     <div style="height:12px"></div>
   </div></div>
@@ -690,14 +693,13 @@ html.ui-still .mb-drop { animation: none; }
       pic: { title: 'Morning mist on a mountain lake', text: 'Mist lifting off a mountain lake at sunrise, with the first light catching the peaks behind.', credit: 'Example picture' } } };
     IMG = { date: ymd(new Date()), items: [demoLead()], pic: demoPotd(), art: demoLong() }; saveImg();
     S.cache.money = { at: Date.now() - 40 * 6e4, v: { rates: { USD: 1.268, EUR: 1.203 }, prev: { USD: 1.265, EUR: 1.205 }, prevDay: 'yesterday', btc: { price: 74120, change24h: 1.8 }, eth: { price: 2640, change24h: -0.4 } } };
-    S.cache.tech = { at: Date.now() - 30 * 6e4, v: { items: [{ title: 'A tiny open-source text editor that fits in a single file', points: 812, comments: 214, url: 'https://example.org/editor' }, { title: 'How a small team rebuilt their search in a weekend', points: 640, comments: 151, url: 'https://example.org/search' }, { title: 'Show: a pocket synthesiser made from a calculator', points: 455, comments: 98, url: 'https://example.org/synth' }, { title: 'The hidden maths of train timetables', points: 390, comments: 120, url: 'https://example.org/trains' }, { title: 'Why old video games still look sharp', points: 301, comments: 77, url: 'https://example.org/pixels' }] } };
+    S.cache.tech = { at: Date.now() - 30 * 6e4, v: { items: [{ title: 'A tiny open-source text editor that fits in a single file', points: 812, comments: 214, url: 'example.org/editor' }, { title: 'How a small team rebuilt their search in a weekend', points: 640, comments: 151, url: 'example.org/search' }, { title: 'Show: a pocket synthesiser made from a calculator', points: 455, comments: 98, url: 'example.org/synth' }, { title: 'The hidden maths of train timetables', points: 390, comments: 120, url: 'example.org/trains' }, { title: 'Why old video games still look sharp', points: 301, comments: 77, url: 'example.org/pixels' }] } };
     var sat = new Date(); sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7 || 7)); sat.setHours(15, 0, 0, 0);
     S.team = { lg: 'eng.1', name: 'Kingsbridge FC', short: 'KBF' };
     S.cache.sport = { at: Date.now() - 25 * 6e4, lg: 'eng.1', v: { league: 'League', rows: demoTable(), games: [{ when: sat.toISOString(), state: 'pre', clock: '', home: { name: 'Kingsbridge FC', short: 'KBF', score: null }, away: { name: 'Harbour Town', short: 'HT', score: null }, venue: 'Riverside Park' }] } };
     S.cache.word = { w: todayWord(), v: { word: 'serendipity', phonetic: '/ˌsɛr.ənˈdɪp.ɪ.ti/', meanings: [{ part: 'noun', defs: [{ text: 'The happy chance of finding something good without looking for it.', example: 'By pure serendipity, they met again on the same train.' }] }] } };
     var dago = function (n) { var d = new Date(); d.setDate(d.getDate() - n); return d.getTime(); };
     S.words = { seen: [{ w: 'serendipity', m: 'The happy chance of finding something good without looking for it.', at: dago(0) }, { w: 'petrichor', m: 'The pleasant smell of earth after rain.', at: dago(1) }, { w: 'halcyon', m: 'Calm, peaceful and happy, especially of a time in the past.', at: dago(2) }, { w: 'ephemeral', m: 'Lasting for only a short time.', at: dago(3) }, { w: 'lucid', m: 'Clear and easy to understand.', at: dago(4) }, { w: 'zenith', m: 'The highest point reached by something.', at: dago(5) }], saved: ['petrichor', 'halcyon'] };
-    S.reads = [1, 2, 3].map(function (n) { var d = new Date(); d.setDate(d.getDate() - n); return ymd(d); });
     S.day = { date: ymd(new Date()), items: [{ id: uid(), t: 'Reply to the landlord about the boiler', done: true }, { id: uid(), t: 'Book a haircut', done: false }, { id: uid(), t: 'Pick up a birthday card for Mum', done: false, carried: true }] };
     save();
   }
@@ -729,22 +731,64 @@ html.ui-still .mb-drop { animation: none; }
     return { ic: 'cloud', t: 'A small chance of a shower' };
   }
 
+  /* ---------- what is being looked up, and what came back with nothing (22 December 2026) ----------
+     Every lookup goes through Everything, which asks first whether it may. After "Not now", or with no signal, the answer is
+     nothing, and the page used to wait on grey blocks for ever with no word of why. A block is there only while its own
+     lookup is out (fifteen seconds at most; what comes later is still drawn); after that, one line that asks again. */
+  var OUT = {}; // how many lookups are out for each part: wx, news (its picture and this day in history too), tech, sport, money, word
+  var AGAIN = 'Nothing was looked up. Tap to try again.';
+  /* Nothing at all is looked up before they ask for it (22 December 2026, row 7.1 of tests/launch.md): the first time, the page is
+     what is on the phone already (the day, their own list) and one button. Anybody who has had an answer before gets the day
+     looked up as the page opens, as before: a town or a team is only ever picked from one. */
+  var ASKED = false, NONE = false; // the button was tapped since the page opened; and nothing came of it
+  var live = function () { var c = S.cache; return DEMO || !can() || ASKED || !!S.set.live || S.places.length > 0 || !!S.team || !!(c.news || c.tech || c.money || c.word || c.sport) || Object.keys(c.wxp || {}).length > 0; };
+  function getDay() {
+    ASKED = true; NONE = false; render();
+    fetchAll().then(function (n) { if (n > 0) { S.set.live = true; save(); } else if (n === 0) { ASKED = false; NONE = true; render(); } });
+  }
+  function gap(part, h, off, top) {
+    var st = top ? 'margin-top:16px' : '';
+    if (!can()) return '<div class="mb-off" style="' + st + '">' + off + '</div>';
+    return OUT[part] ? '<div class="mb-skel" data-gap="' + part + '" style="height:' + h + 'px;' + st + '"></div>' : '<button class="mb-off" type="button" data-gap="' + part + '" style="' + st + '">' + AGAIN + '</button>';
+  }
+  var PAINT = {
+    wx: function () { renderWx(); if (UI.top() === 'wxs') renderWxs(); }, news: function () { renderNews(); renderPic(); renderOtd(); },
+    tech: function () { renderTech(); }, sport: function () { renderSport(); }, money: function () { renderMoney(); }, word: function () { renderWord(); }
+  };
+  // one part's lookup, start to end. get draws the part itself when something came, and says whether it did
+  async function look(part, get) {
+    var paint = function () { if ($('[data-gap="' + part + '"]')) PAINT[part](); }, got = false;
+    OUT[part] = (OUT[part] || 0) + 1; paint();
+    var p = get(); p.then(function (ok) { if (ok) renderEnd(); }, function () { /* the line says so */ });
+    try { got = await Promise.race([p, new Promise(function (r) { setTimeout(r, 15000); })]); } catch (e) { got = false; }
+    OUT[part]--; paint(); return !!got;
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('button[data-gap]')) return;
+    fetchAll().then(function (n) { if (!n) UI.toast('Still nothing. Try again in a moment'); });
+  });
+
   /* ---------- the page ---------- */
   var greet = function () { var h = new Date().getHours(); return h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
   function hello() {
     $('#h-hello').textContent = greet();
-    $('#h-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + readMins() + ' min read';
+    $('#h-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (live() ? ' · ' + readMins() + ' min read' : '');
   }
   var wxC = function () { var p = place(); return p ? S.cache.wxp[pkey(p)] || null : null; };
   var wxNow = function () { var c = wxC(); return c ? c.v : null; };
   function renderWx() {
     var el = $('#wx');
+    if (!live()) {
+      var both = UI.on('news');
+      el.innerHTML = '<div class="mb-where">' + ART_WHERE + '<h3>The weather' + (both ? ' and the news' : '') + '</h3><p>' + (NONE ? 'Nothing was looked up. Tap to try again.' : (both ? 'They come' : 'It comes') + ' from the internet, so nothing is looked up until you ask.') + '</p><button class="ui-btn block" type="button" id="wx-get">Get today\'s weather' + (both ? ' and news' : '') + '</button></div>';
+      $('#wx-get').onclick = getDay; return;
+    }
     if (!place()) {
       el.innerHTML = '<div class="mb-where">' + ART_WHERE + '<h3>Where are you?</h3><p>For the weather where you are, each morning.</p><button class="ui-btn block" type="button" id="wx-set">' + icon('search') + ' Find my town</button></div>';
       $('#wx-set').onclick = openPlaces; return;
     }
     var c = wxC(), v = wxNow();
-    if (!v || !v.now) { el.innerHTML = can() ? '<div class="mb-skel" style="height:250px;margin-top:16px"></div>' : '<div class="mb-off" style="margin-top:16px">The weather comes in when this app runs inside Everything.</div>'; return; }
+    if (!v || !v.now) { el.innerHTML = gap('wx', 250, 'The weather comes in when this app runs inside Everything.', true); return; }
     var now = v.now, d0 = (v.days || [])[0] || {}, k = now.kind || 'cloud', night = now.day === false, hu = headsUp(v);
     var hrs = (v.hours || []).slice(0, 24).map(function (h, i) { return '<div class="mb-hour"><small>' + (i ? esc(h.time) : 'Now') + '</small>' + wxArt(h.kind, isDay(h)) + '<b>' + tC(h.temp) + '°</b><em>' + (h.rain >= 20 ? h.rain + '%' : '') + '</em></div>'; }).join('');
     var nowH = new Date().getHours() + new Date().getMinutes() / 60, srH = toH(d0.sunrise), ssH = toH(d0.sunset);
@@ -774,7 +818,7 @@ html.ui-still .mb-drop { animation: none; }
     var now = Date.now(); Object.keys(GONE).forEach(function (id) { if (now - GONE[id].t > 4500) delete GONE[id]; });
     var items = S.day.items, done = items.filter(function (x) { return x.done; }).length, rows = items.map(function (x) { return { x: x }; });
     Object.keys(GONE).forEach(function (id) { var g = GONE[id]; rows.splice(Math.min(g.i, rows.length), 0, { g: g, id: id }); });
-    $('#d-s').textContent = items.length ? done + ' of ' + items.length + ' done' : '';
+    $('#d-s').textContent = !items.length ? '' : done ? done + ' of ' + items.length + ' done' : items.length + ' to do';
     $('#day').innerHTML = rows.map(function (o) { if (o.g) return '<div class="mb-task gone" data-gone="' + o.id + '"><span>Removed</span><button type="button" data-undo>Undo</button></div>'; var x = o.x; return '<div class="mb-task' + (x.done ? ' done' : '') + '" data-id="' + x.id + '"><button class="mb-tick" type="button" data-tick aria-label="' + (x.done ? 'Not done yet' : 'Done') + '">' + icon('check') + '</button><b>' + esc(x.t) + (x.carried && !x.done ? '<small>From yesterday</small>' : '') + '</b><button class="x" type="button" data-x aria-label="Remove">' + icon('close') + '</button></div>'; }).join('') +
       '<label class="mb-add">' + icon('add') + '<input id="d-new" type="text" maxlength="80" enterkeyhint="done" placeholder="' + (items.length ? 'Something else today' : 'What do you want done today?') + '"></label>';
     $$('#day [data-tick]').forEach(function (b) { b.onclick = function () { var x = itemOf(b); x.done = !x.done; save(); renderDay(); if (x.done && S.day.items.every(function (y) { return y.done; })) UI.toast('All done for today'); }; });
@@ -790,7 +834,7 @@ html.ui-still .mb-drop { animation: none; }
   function renderNews() {
     var c = S.cache.news, v = newsV(), items = v ? v.items || [] : [];
     $('#n-s').textContent = c ? 'Wikipedia · ' + ago(c.at) : '';
-    if (!items.length) { $('#news').innerHTML = can() ? '<div class="mb-skel" style="height:260px"></div>' : '<div class="mb-off">Top stories come in when this app runs inside Everything.</div>'; }
+    if (!items.length) { $('#news').innerHTML = gap('news', 260, 'Top stories come in when this app runs inside Everything.'); }
     else {
       var lead = items[0], limg = (IMG.items || [])[0];
       var about = (lead.about || []).map(function (a) { return a.title; }).slice(0, 2);
@@ -799,15 +843,15 @@ html.ui-still .mb-drop { animation: none; }
       $$('#news [data-n]').forEach(function (b) { b.onclick = function () { openStory(+b.getAttribute('data-n')); }; });
     }
     var rd = v ? v.read || [] : [];
-    $('#reads').innerHTML = rd.length ? '<div class="mb-list" style="margin-top:0">' + rd.slice(0, 6).map(function (r, i) { return '<button class="mb-read-row" type="button" data-r="' + i + '"><i>' + (i + 1) + '</i><span style="min-width:0"><b>' + esc(r.title) + '</b><small>' + esc(r.text || '') + '</small></span><em>' + views(r.views) + '</em></button>'; }).join('') + '</div><p class="mb-src" style="margin:10px var(--side) 0">The most read pages on Wikipedia</p>' : (can() && !c ? '<div class="mb-skel" style="height:240px"></div>' : '<div class="mb-off">What people are reading comes in a few hours into the day.</div>');
+    $('#reads').innerHTML = rd.length ? '<div class="mb-list" style="margin-top:0">' + rd.slice(0, 6).map(function (r, i) { return '<button class="mb-read-row" type="button" data-r="' + i + '"><i>' + (i + 1) + '</i><span style="min-width:0"><b>' + esc(r.title) + '</b><small>' + esc(r.text || '') + '</small></span><em>' + views(r.views) + '</em></button>'; }).join('') + '</div><p class="mb-src" style="margin:10px var(--side) 0">The most read pages on Wikipedia</p>' : (can() && !c ? gap('news', 240) : '<div class="mb-off">What people are reading comes in a few hours into the day.</div>');
     $$('#reads [data-r]').forEach(function (b) { b.onclick = function () { openPage(rd[+b.getAttribute('data-r')]); }; });
     renderTech();
   }
   var views = function (n) { return n == null ? '' : n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm reads' : n >= 1000 ? Math.round(n / 1000) + 'k reads' : n + ' reads'; };
   function renderTech() {
     var c = S.cache.tech, v = c && c.v, items = v ? v.items || [] : [];
-    if (!items.length) { $('#tech').innerHTML = can() ? '<div class="mb-skel" style="height:240px"></div>' : '<div class="mb-off">Tech stories come in when this app runs inside Everything.</div>'; return; }
-    var dom = function (u) { var m = /^https?:\/\/(?:www\.)?([^/]+)/.exec(u || ''); return m ? m[1] : ''; };
+    if (!items.length) { $('#tech').innerHTML = gap('tech', 240, 'Tech stories come in when this app runs inside Everything.'); return; }
+    var dom = function (u) { var m = /^(?:https?:\/\/)?(?:www\.)?([^/]+)/.exec(u || ''); return m ? m[1] : ''; };
     $('#tech').innerHTML = '<div class="mb-list" style="margin-top:0">' + items.slice(0, 5).map(function (t, i) { return '<div class="mb-ti"><i>' + (i + 1) + '</i><b>' + esc(t.title) + (dom(t.url) ? '<small>' + esc(dom(t.url)) + '</small>' : '') + '</b><em>' + icon('chat') + (t.comments != null ? t.comments : t.points || 0) + '</em></div>'; }).join('') + '</div><p class="mb-src" style="margin:10px var(--side) 0">Most talked about on Hacker News · ' + ago(c.at) + '</p>';
   }
 
@@ -819,7 +863,7 @@ html.ui-still .mb-drop { animation: none; }
     if (head) head.textContent = !v || (p && im) ? 'Picture of the day' : 'Something to read';
     $('#pic').innerHTML = p && im ? '<button class="mb-pic" type="button" id="pic-open"><img alt="" src="' + esc(im) + '"><span class="cap"><b>' + esc(p.text || p.title) + '</b><small>' + esc(p.credit || '') + '</small></span></button>' : '';
     if ($('#pic-open')) $('#pic-open').onclick = openPic;
-    if (!v) { $('#long').innerHTML = can() ? '<div class="mb-skel" style="height:220px"></div>' : '<div class="mb-off">The picture of the day comes in when this app runs inside Everything.</div>'; return; }
+    if (!v) { $('#long').innerHTML = gap('news', 220, 'The picture of the day comes in when this app runs inside Everything.'); return; }
     if (!a) { $('#long').innerHTML = p && im ? '' : '<div class="mb-off">Nothing here today. Have a look tomorrow.</div>'; return; }
     var ai = IMG.art;
     $('#long').innerHTML = '<button class="mb-long" type="button" id="long-open"' + (p && im ? '' : ' style="margin-top:0"') + '><span style="min-width:0"><span class="kk">Something to read</span><b>' + esc(a.title) + '</b>' + (a.desc ? '<small>' + esc(a.desc) + '</small>' : '') + '<span class="tx">' + esc(a.text || '') + '</span></span>' + (ai ? '<img alt="" src="' + esc(ai) + '">' : '<span class="bk">' + ART_BOOK + '</span>') + '</button>';
@@ -831,7 +875,7 @@ html.ui-still .mb-drop { animation: none; }
   function renderOtd() {
     var v = newsV(), od = v ? v.onthisday || [] : [];
     $('#o-s').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-    if (!od.length) { $('#otd').innerHTML = can() ? '<div class="mb-skel" style="height:140px"></div>' : '<div class="mb-off">This day in history comes in when this app runs inside Everything.</div>'; return; }
+    if (!od.length) { $('#otd').innerHTML = gap('news', 140, 'This day in history comes in when this app runs inside Everything.'); return; }
     var first = od[0], rest = od.slice(1, OTD_ALL ? 6 : 3);
     $('#otd').innerHTML = '<div class="mb-otd"><b>' + esc(first.year) + '</b><p>' + esc(first.text) + '</p>' + (rest.length ? '<div class="more">' + rest.map(function (o) { return '<div><em>' + esc(o.year) + '</em>' + esc(o.text) + '</div>'; }).join('') + '</div>' : '') + (od.length > 3 ? '<button class="all" type="button" id="otd-all">' + (OTD_ALL ? 'Show fewer' : 'More from this day') + '</button>' : '') + '</div>';
     if ($('#otd-all')) $('#otd-all').onclick = function () { OTD_ALL = !OTD_ALL; renderOtd(); };
@@ -845,7 +889,7 @@ html.ui-still .mb-drop { animation: none; }
     if (!t) { $('#s-s').textContent = ''; el.innerHTML = '<div class="mb-follow">' + ART_BALL + '<div><b>Follow a team</b><p>Their next game or the score, and where they are in the league.</p><button class="ui-btn sm" type="button" id="sp-pick">Pick your team</button></div></div>'; $('#sp-pick').onclick = openTeam; return; }
     var c = S.cache.sport, v = c && c.lg === t.lg ? c.v : null;
     $('#s-s').textContent = c && v ? ago(c.at) : '';
-    if (!v) { el.innerHTML = can() ? '<div class="mb-skel" style="height:220px"></div>' : '<div class="mb-off">Scores come in when this app runs inside Everything.</div>'; return; }
+    if (!v) { el.innerHTML = gap('sport', 220, 'Scores come in when this app runs inside Everything.'); return; }
     var rows = v.rows || [], me = -1;
     rows.forEach(function (r, i) { if (me < 0 && same(r.team, t.name)) me = i; });
     var r = rows[me], lgName = (LEAGUES.filter(function (l) { return l[0] === t.lg; })[0] || [0, v.league || 'the league'])[1];
@@ -867,25 +911,27 @@ html.ui-still .mb-drop { animation: none; }
   function renderMoney() {
     var cur = S.set.cur, c = S.cache.money && (S.cache.money.cur || 'GBP') === cur ? S.cache.money : null, v = c && c.v;
     $('#m-s').textContent = c ? ago(c.at) : '';
-    if (!v || !v.rates) { $('#money').innerHTML = can() ? '<div class="mb-skel" style="height:180px"></div>' : '<div class="mb-off">Rates come in when this app runs inside Everything.</div>'; return; }
+    if (!v || !v.rates) { $('#money').innerHTML = gap('money', 180, 'Rates come in when this app runs inside Everything.'); return; }
     var others = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; });
     var chg = function (n, label) { if (n == null || isNaN(n)) return '<em></em>'; return '<em class="' + (n > 0.0001 ? 'up' : n < -0.0001 ? 'dn' : '') + '">' + (Math.abs(n) > 0.0001 ? icon(n > 0 ? 'up2' : 'down2') + pct(n) : 'No change') + '</em><span class="w">' + label + '</span>'; };
     var cells = others.map(function (o) { var r = v.rates[o], p = v.prev && v.prev[o]; return '<div class="mb-rate"><small>' + SYM[cur] + '1 in ' + CNAME[o] + 's</small><b>' + (r ? SYM[o] + r.toFixed(3) : '–') + '</b>' + chg(r && p ? (r - p) / p * 100 : null, 'since ' + (v.prevDay || 'yesterday')) + '</div>'; });
     [['btc', 'Bitcoin'], ['eth', 'Ethereum']].forEach(function (x) { var b = v[x[0]]; cells.push('<div class="mb-rate"><small>' + x[1] + '</small><b>' + (b && b.price ? SYM[cur] + Math.round(b.price).toLocaleString('en-GB') : '–') + '</b>' + chg(b ? b.change24h : null, 'today') + '</div>'); });
-    $('#money').innerHTML = '<div class="mb-money">' + cells.join('') + '</div><div class="mb-conv"><label>' + SYM[cur] + '<input id="cv" type="text" inputmode="decimal" maxlength="12" value="' + esc(String(S.set.conv || 100)) + '" aria-label="Amount to change"></label><div class="out" id="cv-out"></div></div>';
+    $('#money').innerHTML = '<div class="mb-money">' + cells.join('') + '</div><div class="mb-conv"><label>' + SYM[cur] + '<input enterkeyhint="done" id="cv" type="text" inputmode="decimal" maxlength="12" value="' + esc(String(S.set.conv || 100)) + '" aria-label="Amount to change"></label><div class="out" id="cv-out"></div></div>';
     var paint = function () { var n = parseFloat(String($('#cv').value).replace(/[^0-9.]/g, '')); $('#cv-out').innerHTML = isNaN(n) ? 'Type an amount' : others.map(function (o) { var r = v.rates[o]; return r ? '<b>' + SYM[o] + (n * r).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>' : ''; }).filter(Boolean).join('<br>'); };
     $('#cv').oninput = function () { var n = parseFloat(String(this.value).replace(/[^0-9.]/g, '')); if (!isNaN(n)) { S.set.conv = n; save(); } paint(); };
     paint();
   }
 
-  /* a word to learn */
+  /* a word to learn. The word is on this page, so it is there at once; only what it means is looked up */
+  var wordNow = function () { var c = S.cache.word; return c && c.w === todayWord() && c.v && (c.v.meanings || []).length ? c.v : null; };
   function renderWord() {
-    var c = S.cache.word, v = c && c.v, n = S.words.seen.length;
+    var v = wordNow(), n = S.words.seen.length;
     $('#w-all').innerHTML = n ? 'Your words (' + n + ')' + icon('forward') : '';
-    if (!v || !v.meanings || !v.meanings.length) { $('#word').innerHTML = can() ? '<div class="mb-skel" style="height:170px"></div>' : '<div class="mb-off">The word of the day comes in when this app runs inside Everything.</div>'; return; }
+    var sayIt = UI.canSay() ? '<button type="button" id="w-say">' + icon('speaker') + ' Say it</button>' : '', say = function (w) { var sb = $('#w-say'); if (sb) sb.onclick = function () { UI.say(w, 'en-GB'); }; };
+    if (!v) { $('#word').innerHTML = '<div class="mb-word"><h3>' + todayWord() + '</h3>' + gap('word', 48, 'What it means comes in when this app runs inside Everything.') + (sayIt && '<div class="acts">' + sayIt + '</div>') + '</div>'; say(todayWord()); return; }
     var m = v.meanings[0], d = (m.defs || [])[0] || {}, sv = S.words.saved.indexOf(v.word) >= 0;
-    $('#word').innerHTML = '<div class="mb-word"><h3>' + esc(v.word) + '</h3>' + (v.phonetic ? '<div class="ph">' + esc(v.phonetic) + '</div>' : '') + '<div class="pt">' + esc(m.part || '') + '</div><p>' + esc(d.text || '') + '</p>' + (d.example ? '<div class="eg">“' + esc(d.example) + '”</div>' : '') + '<div class="acts">' + (UI.canSay() ? '<button type="button" id="w-say">' + icon('speaker') + ' Say it</button>' : '') + '<button type="button" id="w-save" class="' + (sv ? 'on' : '') + '" aria-pressed="' + sv + '">' + icon('heart') + (sv ? ' Saved' : ' Save') + '</button></div></div>';
-    var sb = $('#w-say'); if (sb) sb.onclick = function () { UI.say(v.word, 'en-GB'); };
+    $('#word').innerHTML = '<div class="mb-word"><h3>' + esc(v.word) + '</h3>' + (v.phonetic ? '<div class="ph">' + esc(v.phonetic) + '</div>' : '') + '<div class="pt">' + esc(m.part || '') + '</div><p>' + esc(d.text || '') + '</p>' + (d.example ? '<div class="eg">“' + esc(d.example) + '”</div>' : '') + '<div class="acts">' + sayIt + '<button type="button" id="w-save" class="' + (sv ? 'on' : '') + '" aria-pressed="' + sv + '">' + icon('heart') + (sv ? ' Saved' : ' Save') + '</button></div></div>';
+    say(v.word);
     $('#w-save').onclick = function () { toggleSave(v.word); renderWord(); UI.toast(S.words.saved.indexOf(v.word) >= 0 ? 'Saved to your words' : 'Taken off your words'); };
   }
   function toggleSave(w) { var i = S.words.saved.indexOf(w); if (i >= 0) S.words.saved.splice(i, 1); else S.words.saved.unshift(w); save(); }
@@ -895,14 +941,11 @@ html.ui-still .mb-drop { animation: none; }
     if (!S.words.seen.some(function (x) { return x.w === v.word; })) { S.words.seen.unshift({ w: v.word, m: String(mean).slice(0, 220), at: Date.now() }); S.words.seen = S.words.seen.slice(0, 365); save(); }
   }
 
-  /* the end of the brief: you're up to date, and the days you have read it */
-  function markRead() { var t = ymd(new Date()); if (S.reads.indexOf(t) < 0) { S.reads.push(t); S.reads = S.reads.slice(-90); save(); } }
-  function streak() { var n = 0, d = new Date(); while (S.reads.indexOf(ymd(d)) >= 0) { n++; d.setDate(d.getDate() - 1); } return n; }
+  /* the end of the brief: you're up to date. It used to count the days you had read it; a paper does not, and there is a new
+     one tomorrow whatever you did today (22 December 2026) */
   function renderEnd() {
-    var st = streak(), d = new Date(), wd = (d.getDay() + 6) % 7, mon = new Date(d); mon.setDate(d.getDate() - wd);
-    var dots = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (l, i) { var x = new Date(mon); x.setDate(mon.getDate() + i); var on = S.reads.indexOf(ymd(x)) >= 0; return '<span class="' + (on ? 'on' : '') + (i === wd ? ' today' : '') + '"><i>' + (on ? icon('check') : '') + '</i>' + l + '</span>'; }).join('');
     var c = S.cache, w = wxC(), last = Math.max.apply(null, ['news', 'money', 'tech', 'sport'].map(function (k) { return c[k] && c[k].at || 0; }).concat(w ? w.at : 0));
-    $('#end').innerHTML = '<div class="mb-end">' + ART_CUP + '<h3>You\'re up to date</h3><p>' + (st > 1 ? 'You\'ve read your brief ' + st + ' days in a row.' : 'That\'s your brief for today.') + '</p><div class="mb-streak">' + dots + '</div><p>' + (last ? 'Updated ' + ago(last) : 'Pull in the latest any time') + '</p><button class="ui-btn gray" type="button" id="end-refresh">' + icon('repeat') + ' Refresh</button><p class="mb-src" id="src"></p></div>';
+    $('#end').innerHTML = '<div class="mb-end">' + ART_CUP + '<h3>' + (last ? 'You\'re up to date' : 'That\'s all for now') + '</h3><p>' + (last ? 'That\'s your brief for today.</p><p style="margin-top:10px">Updated ' + ago(last) : 'Tap Refresh to look up the rest.') + '</p><button class="ui-btn gray" type="button" id="end-refresh">' + icon('repeat') + ' Refresh</button><p class="mb-src" id="src"></p></div>';
     $('#end-refresh').onclick = refresh;
     renderSrc();
   }
@@ -924,7 +967,11 @@ html.ui-still .mb-drop { animation: none; }
     if (UI.on('word')) w += 30;
     return Math.max(1, Math.round(w / 200 + 1));
   }
-  function render() { hello(); renderWx(); renderDay(); renderNews(); renderPic(); renderOtd(); renderSport(); renderMoney(); renderWord(); renderEnd(); }
+  // a town or a team picked in Settings before anything was looked up: the rest of the page comes with it
+  function begin() { if ($('#home .mb-wait')) { render(); fetchAll(); } }
+  // the parts that are looked up wait, unseen, until the first look-up is asked for
+  function waiting() { var on = live(); $$('#home .mb-sec[data-f]').forEach(function (s) { s.classList.toggle('mb-wait', !on); }); $('#end').hidden = !on; }
+  function render() { waiting(); hello(); renderWx(); renderDay(); renderNews(); renderPic(); renderOtd(); renderSport(); renderMoney(); renderWord(); renderEnd(); }
 
   /* ---------- the weather, in full ---------- */
   var clamp = function (n, a, b) { return Math.max(a, Math.min(b, n)); };
@@ -1067,11 +1114,13 @@ html.ui-still .mb-drop { animation: none; }
     var back = '<div class="row"><button class="back" type="button" id="b-back">' + icon('back') + 'Brief</button>' + (c ? '<small style="font:500 13px/18px var(--ui-font);opacity:.85">Updated ' + ago(c.at) + '</small>' : '') + '</div>';
     if (!v || !v.now) {
       band.removeAttribute('data-k'); band.removeAttribute('data-night');
-      band.innerHTML = back + '<div class="pls">' + chips + '</div><h2 style="margin-top:22px">' + (can() ? 'Getting the weather for ' + esc(p.name) : 'The weather comes in when this app runs inside Everything.') + '</h2>';
-      ['#b-parts', '#b-chart', '#b-days', '#b-tiles'].forEach(function (s) { $(s).innerHTML = can() ? '<div class="mb-skel" style="margin:0;height:120px"></div>' : ''; });
+      band.innerHTML = back + '<div class="pls">' + chips + '</div><h2 style="margin-top:22px">' + (!can() ? 'The weather comes in when this app runs inside Everything.' : (OUT.wx ? 'Getting the weather for ' : 'No weather yet for ') + esc(p.name)) + '</h2>';
+      $('#b-parts').innerHTML = can() ? gap('wx', 120) : '';
+      ['#b-chart', '#b-days', '#b-tiles'].forEach(function (s) { $(s).innerHTML = can() && OUT.wx ? '<div class="mb-skel" style="margin:0;height:120px"></div>' : ''; $(s).closest('.mb-sec').hidden = can() && !OUT.wx; });
       $('#b-tday').textContent = '';
     } else {
       var now = v.now, d0 = (v.days || [])[0] || {}, k = now.kind || 'cloud', night = now.day === false, hu = headsUp(v);
+      ['#b-chart', '#b-days', '#b-tiles'].forEach(function (s) { $(s).closest('.mb-sec').hidden = false; });
       band.setAttribute('data-k', k); if (night) band.setAttribute('data-night', ''); else band.removeAttribute('data-night');
       band.innerHTML = back + '<div class="pls">' + chips + '</div><div class="big"><span class="t">' + tC(now.temp) + '°</span><span class="a">' + wxArt(k, !night, false, true) + '</span></div><h2>' + esc(summary(now)) + '</h2><p>High ' + tC(d0.hi) + '° · Low ' + tC(d0.lo) + '° · Feels like ' + tC(now.feels) + '°</p>' + (hu ? '<div class="mb-heads">' + icon(hu.ic) + '<span>' + esc(hu.t) + '</span></div>' : '');
       $('#b-tday').textContent = d0.sunrise ? 'Sun up ' + d0.sunrise + ' to ' + d0.sunset : '';
@@ -1092,7 +1141,7 @@ html.ui-still .mb-drop { animation: none; }
   function pickPlace(i) {
     if (i === S.pi || !S.places[i]) return;
     S.pi = i; save(); placeChanged();
-    var c = wxC(); if (!c || Date.now() - c.at > 15 * 6e4) fetchWx(place());
+    var c = wxC(); if (!c || Date.now() - c.at > 15 * 6e4) look('wx', function () { return fetchWx(S.places[i]); });
   }
   function placeChanged() { renderWx(); if (UI.top() === 'wxs') renderWxs(); renderSet(); renderEnd(); }
   function openPlaces() { $('#pl-q').value = ''; $('#pl-list').innerHTML = ''; renderMine(); UI.sheet('sh-place'); }
@@ -1114,14 +1163,15 @@ html.ui-still .mb-drop { animation: none; }
     plT = setTimeout(async function () {
       var r = null; try { r = await host.web('place', { q: q }); } catch (e) { r = null; }
       if ($('#pl-q').value.trim() !== q) return;
-      var ps = r && r.places || [];
+      if (!r) { list.innerHTML = '<button class="mb-off" type="button" id="pl-again">' + AGAIN + '</button>'; $('#pl-again').onclick = function () { $('#pl-q').oninput(); }; return; }
+      var ps = r.places || [];
       list.innerHTML = ps.length ? ps.slice(0, 6).map(function (p, i) { return '<button class="mb-place" type="button" data-p="' + i + '">' + icon('add') + '<span><b>' + esc(p.name) + '</b><small>' + esc([p.region, p.country].filter(Boolean).join(', ')) + '</small></span></button>'; }).join('') : '<div class="mb-off" style="margin:0">No place by that name. Try a bigger town nearby.</div>';
       $$('#pl-list [data-p]').forEach(function (b) { b.onclick = function () {
         var p = ps[+b.getAttribute('data-p')], np = { name: p.name, region: p.region || '', country: p.country || '', lat: p.lat, lon: p.lon }, k = pkey(np), have = -1;
         S.places.forEach(function (x, j) { if (pkey(x) === k) have = j; });
         if (have < 0 && S.places.length >= 5) { UI.toast('Keep up to five places. Remove one first'); return; }
         if (have < 0) { S.places.push(np); have = S.places.length - 1; }
-        S.pi = have; save(); UI.close('sh-place'); placeChanged(); fetchWx(np); UI.toast('Weather for ' + np.name);
+        S.pi = have; save(); UI.close('sh-place'); placeChanged(); look('wx', function () { return fetchWx(np); }); begin(); UI.toast('Weather for ' + np.name);
       }; });
     }, 350);
   };
@@ -1179,14 +1229,14 @@ html.ui-still .mb-drop { animation: none; }
       var r = null; try { r = await host.web('table', { league: lg }); } catch (e) { r = null; }
       if (lg !== TM_LG) return;
       rows = r && r.rows;
-      if (!rows || !rows.length) { el.innerHTML = '<div class="mb-off" style="margin:0">Could not get the teams just now. Try again in a minute.</div>'; return; }
+      if (!rows || !rows.length) { el.innerHTML = '<button class="mb-off" type="button" id="tm-again">' + AGAIN + '</button>'; $('#tm-again').onclick = loadTeams; return; }
       TABLES[lg] = rows;
     }
     el.innerHTML = rows.map(function (r, i) { return '<button class="mb-place' + (S.team && S.team.lg === lg && same(S.team.name, r.team) ? ' on' : '') + '" type="button" data-t="' + i + '"><span class="mb-crest">' + crest(r.team, r.short) + '</span><span><b>' + esc(r.team) + '</b><small>' + nth(r.rank) + (r.points != null ? ' · ' + r.points + ' pts' : '') + '</small></span></button>'; }).join('');
     $$('#tm-list [data-t]').forEach(function (b) { b.onclick = function () {
       var r = rows[+b.getAttribute('data-t')];
       if (S.cache.sport && S.cache.sport.lg !== lg) delete S.cache.sport;
-      S.team = { lg: lg, name: r.team, short: r.short || '' }; save(); UI.close('sh-team'); renderSport(); renderSet(); fetchSport(); UI.toast('Following ' + r.team);
+      S.team = { lg: lg, name: r.team, short: r.short || '' }; save(); UI.close('sh-team'); renderSport(); renderSet(); look('sport', fetchSport); begin(); UI.toast('Following ' + r.team);
     }; });
   }
   $('#tm-off').onclick = function () { var was = S.team; S.team = null; save(); UI.close('sh-team'); renderSport(); renderSet(); UI.toast('Stopped following ' + was.name, { undo: function () { S.team = was; save(); renderSport(); renderSet(); } }); };
@@ -1268,8 +1318,8 @@ html.ui-still .mb-drop { animation: none; }
       if (m.btc && m.btc.change24h != null) ms += ' Bitcoin is ' + (m.btc.change24h >= 0 ? 'up ' : 'down ') + Math.abs(m.btc.change24h).toFixed(1) + ' percent today.';
       parts.push({ t: 'Money', s: ms });
     }
-    var wc = S.cache.word;
-    if (UI.on('word') && wc && wc.v && (wc.v.meanings || []).length) { var df = ((wc.v.meanings[0].defs || [])[0] || {}).text || ''; parts.push({ t: 'Word of the day', s: 'Today\'s word is ' + wc.v.word + '. It means: ' + df }); }
+    var wc = wordNow();
+    if (UI.on('word') && wc) { var df = ((wc.meanings[0].defs || [])[0] || {}).text || ''; parts.push({ t: 'Word of the day', s: 'Today\'s word is ' + wc.word + '. It means: ' + df }); }
     parts.push({ t: 'That\'s your brief', s: 'That\'s your brief. Have a good day.' });
     return parts;
   }
@@ -1318,7 +1368,7 @@ html.ui-still .mb-drop { animation: none; }
     var seg = function (id, key, after) { $$(id + ' [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === S.set[key]; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.onclick = function () { if (S.set[key] === b.getAttribute('data-v')) return; S.set[key] = b.getAttribute('data-v'); save(); renderSet(); after(); }; }); };
     seg('#st-temp', 'temp', function () { renderWx(); renderEnd(); });
     seg('#st-wind', 'wind', function () { renderWx(); });
-    seg('#st-cur', 'cur', function () { renderMoney(); fetchAll(); });
+    seg('#st-cur', 'cur', function () { renderMoney(); if (live()) fetchAll(); });
     $('#st-team-s').textContent = S.team ? S.team.name : 'Not following a team';
     UI.sw($('#st-carry'), S.set.carry);
   }
@@ -1336,43 +1386,44 @@ html.ui-still .mb-drop { animation: none; }
     UI.toast('Everything deleted', { undo: function () { S = JSON.parse(was); IMG = JSON.parse(wasImg); save(); saveImg(); render(); renderSet(); } });
   };
 
-  /* ---------- fetching, kept for a while so the page opens at once ---------- */
-  var busy = false;
+  /* ---------- fetching, kept for a while so the page opens at once. Each says whether something came ---------- */
   async function fetchWx(p) {
-    if (!can() || DEMO || !p) return;
+    if (!can() || DEMO || !p) return false;
     var r = null; try { r = await host.web('weather', { lat: p.lat, lon: p.lon, days: 14, air: true }); } catch (e) { r = null; }
-    if (!r || !r.now) return;
+    if (!r || !r.now) return false;
     S.cache.wxp[pkey(p)] = { at: Date.now(), v: r };
     Object.keys(S.cache.wxp).forEach(function (k) { if (!S.places.some(function (x) { return pkey(x) === k; })) delete S.cache.wxp[k]; });
     save();
-    if (place() && pkey(place()) === pkey(p)) { renderWx(); if (UI.top() === 'wxs') renderWxs(); }
+    if (place() && pkey(place()) === pkey(p)) PAINT.wx();
+    return true;
   }
   async function fetchNews() {
     var r = await host.web('news', { pics: true });
-    if (!r || !(r.items || r.onthisday)) return;
+    if (!r || !(r.items || r.onthisday)) return false;
     // the pictures go apart from everything else; only their credits stay with the words
     IMG = { date: ymd(new Date()), items: (r.items || []).map(function (n) { return n.pic && n.pic.image || null; }), pic: r.pic && r.pic.image || null, art: r.article && r.article.pic && r.article.pic.image || null };
     (r.items || []).forEach(function (n) { if (n.pic) n.pic = { credit: n.pic.credit || '' }; });
     if (r.pic) delete r.pic.image;
     if (r.article && r.article.pic) r.article.pic = { credit: r.article.pic.credit || '' };
-    S.cache.news = { at: Date.now(), v: r }; saveImg();
-    hello(); renderNews(); renderPic(); renderOtd();
+    S.cache.news = { at: Date.now(), v: r }; saveImg(); save();
+    hello(); PAINT.news(); return true;
   }
-  async function fetchTech() { var r = await host.web('tech', {}); if (r && r.items) { S.cache.tech = { at: Date.now(), v: r }; renderTech(); } }
+  async function fetchTech() { var r = await host.web('tech', {}); if (!r || !r.items) return false; S.cache.tech = { at: Date.now(), v: r }; save(); renderTech(); return true; }
   var dayWord = function (d) { var y = new Date(); y.setDate(y.getDate() - 1); return d === ymd(y) ? 'yesterday' : new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' }); };
   async function fetchMoney() {
     var cur = S.set.cur, to = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; }).join(',');
     var rr = await Promise.all([host.web('fx', { from: cur, to: to }), host.web('crypto', { ids: 'bitcoin,ethereum', vs: cur.toLowerCase() })].map(function (p) { return p.catch(function () { return null; }); }));
-    var fx = rr[0], cg = rr[1]; if (!fx || !fx.rates) return;
+    var fx = rr[0], cg = rr[1]; if (S.set.cur !== cur) return fetchMoney(); // another currency was picked meanwhile
+    if (!fx || !fx.rates) return false;
     var prev = null, prevDay = '';
     if (fx.date) { var d = new Date(fx.date + 'T12:00'); d.setDate(d.getDate() - 1); var pr = null; try { pr = await host.web('fx', { from: cur, to: to, date: ymd(d) }); } catch (e) { pr = null; } if (pr && pr.rates && pr.date && pr.date !== fx.date) { prev = pr.rates; prevDay = dayWord(pr.date); } }
-    if (S.set.cur !== cur) return;
+    if (S.set.cur !== cur) return fetchMoney();
     S.cache.money = { at: Date.now(), cur: cur, v: { rates: fx.rates, prev: prev, prevDay: prevDay, btc: cg && cg.prices && cg.prices.bitcoin || null, eth: cg && cg.prices && cg.prices.ethereum || null } };
-    renderMoney();
+    save(); renderMoney(); return true;
   }
   // this round's game: today's, else last night's result, else the next one in the coming week
   async function fetchSport() {
-    var t = S.team; if (!t || !can() || DEMO) return;
+    var t = S.team; if (!t || !can() || DEMO) return false;
     var tb = null; try { tb = await host.web('table', { league: t.lg }); } catch (e) { tb = null; }
     var games = [], lg = '', ds = [0, -1, 1, 2, 3, 4, 5, 6];
     for (var i = 0; i < ds.length && !games.length; i++) {
@@ -1383,36 +1434,39 @@ html.ui-still .mb-drop { animation: none; }
       games = (r.games || []).filter(function (x) { return same(x.home && x.home.name, t.name) || same(x.away && x.away.name, t.name); });
       if (ds[i] === -1 && games.length && games[0].state !== 'post') games = [];
     }
-    if (!S.team || S.team.name !== t.name) return;
-    if (!(tb && tb.rows && tb.rows.length) && !games.length) return;
+    if (!S.team || S.team.name !== t.name) return fetchSport();
+    if (!(tb && tb.rows && tb.rows.length) && !games.length) return false;
     S.cache.sport = { at: Date.now(), lg: t.lg, v: { league: (tb && tb.league) || lg, rows: tb && tb.rows || [], games: games } };
-    save(); renderSport();
+    save(); renderSport(); return true;
   }
   async function wordToday() {
     var w = todayWord();
-    if (S.cache.word && S.cache.word.w === w && S.cache.word.v) { seeWord(S.cache.word.v); return; }
     var i0 = WORDS.indexOf(w);
     for (var k = 0; k < 3; k++) {
       var ww = WORDS[(i0 + k) % WORDS.length], r = null;
       try { r = await host.web('define', { word: ww }); } catch (e) { r = null; }
-      if (r && r.meanings && r.meanings.length) { S.cache.word = { w: w, v: r }; seeWord(r); save(); renderWord(); return; }
+      if (r && r.meanings && r.meanings.length) { S.cache.word = { w: w, v: r }; seeWord(r); save(); renderWord(); return true; }
     }
+    return false;
   }
+  // everything that is missing or old, or everything there is; a part already out is not asked for twice. -> how many came
   async function fetchAll(force) {
-    if (!can() || busy || DEMO) return; busy = true;
-    var fresh = function (k, mins) { return !force && S.cache[k] && S.cache[k].at && Date.now() - S.cache[k].at < mins * 6e4; }, jobs = [], c = wxC();
-    if (place() && (force || !c || Date.now() - c.at > 15 * 6e4)) jobs.push(fetchWx(place()));
-    if ((UI.on('news') || UI.on('otd') || UI.on('pic')) && !fresh('news', 30)) jobs.push(fetchNews());
-    if (UI.on('news') && !fresh('tech', 30)) jobs.push(fetchTech());
-    if (UI.on('money') && (!fresh('money', 60) || (S.cache.money.cur || 'GBP') !== S.set.cur)) jobs.push(fetchMoney());
-    if (UI.on('sport') && S.team && (force || !(S.cache.sport && S.cache.sport.lg === S.team.lg && Date.now() - S.cache.sport.at < 20 * 6e4))) jobs.push(fetchSport());
-    if (UI.on('word')) jobs.push(wordToday());
-    try { await Promise.all(jobs.map(function (p) { return p.catch(function () { return null; }); })); } finally { busy = false; save(); renderEnd(); }
+    if (!can() || DEMO) return 0;
+    var old = function (k, mins) { return !(S.cache[k] && S.cache[k].at && Date.now() - S.cache[k].at < mins * 6e4); }, jobs = [], c = wxC(), p = place(), v = newsV();
+    var ask = function (part, stale, get) { if ((force || stale) && !OUT[part]) jobs.push(look(part, get)); };
+    if (p) ask('wx', !c || Date.now() - c.at > 15 * 6e4, function () { return fetchWx(p); });
+    if (UI.on('news') || UI.on('otd') || UI.on('pic')) ask('news', old('news', 30) || !(v.items || []).length || !(v.onthisday || []).length, fetchNews);
+    if (UI.on('news')) ask('tech', old('tech', 30), fetchTech);
+    if (UI.on('money')) ask('money', old('money', 60) || (S.cache.money.cur || 'GBP') !== S.set.cur, fetchMoney);
+    if (UI.on('sport') && S.team) ask('sport', old('sport', 20) || S.cache.sport.lg !== S.team.lg, fetchSport);
+    if (UI.on('word')) { if (wordNow()) seeWord(wordNow()); else ask('word', true, wordToday); }
+    var came = (await Promise.all(jobs)).filter(Boolean).length;
+    save(); renderEnd(); return jobs.length ? came : -1; // -1: there was nothing to look up
   }
   function refresh() {
     if (DEMO) { UI.toast('Up to date'); return; }
     if (!can()) { UI.toast('The latest comes in when this app runs inside Everything'); return; }
-    UI.toast('Getting the latest'); fetchAll(true).then(function () { render(); });
+    UI.toast('Getting the latest'); fetchAll(true).then(function (n) { render(); if (!n) UI.toast('Still nothing. Try again in a moment'); });
   }
 
   /* ---------- start ---------- */
@@ -1421,9 +1475,9 @@ html.ui-still .mb-drop { animation: none; }
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   var lb = $('#h-listen'); lb.innerHTML = icon('phones'); lb.hidden = !UI.canSay(); lb.onclick = openListen;
   $('#w-all').onclick = function () { if (S.words.seen.length) openWords(); };
-  markRead(); render(); renderSet(); UI.show('home');
-  fetchAll();
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible') return; markRead(); render(); fetchAll(); });
+  render(); renderSet(); UI.show('home');
+  if (live()) fetchAll();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible') return; render(); if (live()) fetchAll(); });
 })();
 </script>
 </body>

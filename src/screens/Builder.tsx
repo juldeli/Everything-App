@@ -440,6 +440,8 @@ export function Builder({ route }: { route: Route }) {
    * what they meant: the AI is asked again, and told to build theirs from scratch.
    */
   const think = async (wish: string, at: 'area' | 'group' | 'tool', not = '') => {
+    // Before anything is sent or asked (22 December 2026): the phone knows such words by itself.
+    if (needsCare(wish)) return setDeclined('care');
     const from = not && draft.sent ? draft.sent.from : s;
     const run = (thinkRun.current += 1);
     const t0 = Date.now();
@@ -538,9 +540,9 @@ export function Builder({ route }: { route: Route }) {
   const saveOther = (text: string) => {
     setSheet(null);
     hideWords(text);
-    // With no AI to notice, words about hurting themselves or not eating are looked for here (ai.ts): the kind message, and
+    // With or without the AI, words about hurting themselves or not eating are looked for here (ai.ts): the kind message, and
     // never a log with that name. Nothing about it is sent.
-    if (!ai && other?.kind === 'text' && needsCare(text)) return setDeclined('care');
+    if (other?.kind === 'text' && needsCare(text)) return setDeclined('care');
     if (item.kind === 'area' || item.kind === 'group' || item.kind === 'tool') {
       if (ai) return void think(text, item.kind);
       if (item.kind === 'area') draft.area = 'other';
@@ -819,7 +821,7 @@ export function CareWords() {
     <>
       <p>This app cannot help with that one.</p>
       <p>
-        If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>.
+        If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>. Outside the UK, call your local emergency number.
       </p>
     </>
   );

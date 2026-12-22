@@ -1,10 +1,11 @@
 // Local-first storage. Everything a person makes lives on their device and is
 // held in memory while the app runs, so screens never wait on a load.
-// Keys: 'tools' (the recipes), 'settings', 'd:<toolId>' (each tool's data), and 'tools-held'
-// (saved tools this version could not read, kept until one can: see cleanTools).
+// Keys: 'tools' (the recipes), 'settings', 'd:<toolId>' (each tool's data), 'tools-held'
+// (saved tools this version could not read, kept until one can: see cleanTools), and 'last-here'
+// (when Everything was last open, for the return after some days: pieces/Back.tsx, only with ?feel=back).
 import { entries, set, del, delMany, keys } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import { loadFiles, removeFile, removeFilesExcept, saveFile } from './files';
+import { lateKeys, loadFiles, removeFile, removeFilesExcept, saveFile } from './files';
 import { LOOK } from '../config';
 
 type Listener = () => void;
@@ -37,8 +38,13 @@ export async function boot(): Promise<void> {
     }
   }
   if (files) {
-    for (const [k, v] of mem) if (!files.has(k)) saveFile(k, v);
-    for (const [k, v] of files) mem.set(k, v);
+    const late = mem.size ? lateKeys() : new Set<string>(); // the page was stopped before these reached their files: its own copy is the newer one
+    const had = new Set(mem.keys());
+    for (const [k, v] of mem) if (!files.has(k) || late.has(k)) saveFile(k, v);
+    for (const [k, v] of files) {
+      if (!late.has(k)) mem.set(k, v);
+      else if (!had.has(k)) removeFile(k);
+    }
   }
   // A look link (config.ts) reads what is on the device, so its settings carry over (the AI question already answered,
   // the maker's mark), but keeps nothing on it: from here on everything stays in memory, for this visit only.

@@ -86,3 +86,12 @@ Julian, 14:22, by voice: the hairline on the journal's tab bar still ran through
 - **Named apps:** a short wish (one to four words after "make me a") is the first App Store search (`winning()` in `make`), so "Dunk shot" finds Dunk Shot.
 - **Decks for Julian (standing rule):** "The pay flow, screen by screen" (https://claude.ai/artifact/W1JX51AbDmRJRixnGQQYyJ) and "Make another, three ways" (https://claude.ai/artifact/HsQV2j6t6hncEeNyuxtcw3). Mockups for a deck: `/home/claude/madeck/mk.py` draws options over a real library screenshot.
 
+## The whole test in the cloud (22 December 2026)
+
+A full test took this machine three to five hours once the kit had changed: two cores, and every page of our own apps walked again. GitHub's own machines are free for a public repository and run up to twenty jobs at once, so the same parts now run there side by side.
+
+- **One list of parts:** `tests/part.sh`. `npm test` (`tests/all.sh`) runs them here, `.github/workflows/test.yml` runs them there. A new test goes into that file and nowhere else.
+- **`bash scripts/try.sh`** sends what is committed to the branch `try`, as one commit on top of `main` with none of the branch's own history, waits, and prints which parts passed. Everything they said is then in `/tmp/try`, with `apps-pass.json`, the list of our own apps' pages that passed (put it in `tests/` and commit it).
+- **What stays here:** the checks that read the private lists of test wishes (`WISHES=... node scripts/server-check.mjs`, `scripts/wish-check.mjs`). They are never pushed, so the cloud leaves them out and says so.
+- **Nothing there has a key.** Every test stands in for our server, the shop and the phone, and stops every other address.
+- The results come back on the branch `test-results`, because a run's own log cannot be read without signing in to GitHub.

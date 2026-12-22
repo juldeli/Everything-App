@@ -60,7 +60,6 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '[data-act]', say: 'Tap here when your period starts and ends, so it learns your cycle.' },
       { sel: '#quick', say: 'Tap these to note how you feel today.' },
-      { sel: '#cards', say: 'Swipe these cards for your chance of pregnancy and ways to feel better.', need: '#cards .pd-ic' },
       { sel: '[data-tab=cal]', say: 'Your calendar shows past and coming periods.' },
     ],
   },
@@ -68,7 +67,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#quick', say: 'Tap here to start a workout and log your sets.' },
       { sel: '#explore', say: 'Not sure what to do? Pick a ready-made plan here.' },
-      { sel: '#build-go', say: 'Not sure what to train? It builds a workout from your rested muscles.' },
+      { sel: '#build-go', say: 'Not sure what to train? It builds a workout for you.' },
       { sel: '[data-tab=prog]', say: 'Your records and progress are in here.' },
     ],
   },
@@ -83,8 +82,8 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   sleep: {
     tips: [
       { sel: '#ask-log', say: 'Tap here each morning to log how you slept.' },
-      { sel: '#energy', say: 'Your energy through the day, worked out from your sleep.' },
-      { sel: '#why', say: 'Tap to see how your sleep score is worked out.' },
+      { sel: '#tonight', say: 'When to go to bed tonight, for your own goal and your usual wake-up.' },
+      { sel: '#why', say: 'Tap to see how your time asleep is worked out.' },
       { sel: '[data-tab=wd]', say: 'Breathing, sounds and a body scan for bedtime are in Wind down.' },
     ],
   },
@@ -132,7 +131,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#presets', say: "Pick what you're quitting to start counting." },
       { sel: '#sos', say: 'Feeling an urge? Tap here to ride it out.' },
-      { sel: '#home [data-tab=wins]', say: 'The money you keep and your health coming back are in Wins.', need: '#sos' },
+      { sel: '#home [data-tab=wins]', say: 'The money you keep, and what changes after you stop, are in Wins.', need: '#sos' },
       { sel: '#home [data-tab=prog]', say: 'Your milestones and every free day are in Progress.', need: '#sos' },
     ],
   },
@@ -164,7 +163,6 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#go', say: 'Tap to start your fast. It counts the hours for you.' },
       { sel: '#plan-btn', say: 'Tap to change your plan, like 16:8.' },
-      { sel: '#stage-btn', say: 'See roughly what your body is doing as the hours pass.' },
       { sel: '[data-hist]', say: 'Your past fasts, weight and milestones are in here.' },
     ],
   },
@@ -196,7 +194,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     wait: '#f-go',
     tips: [
       { sel: '#home-wk', say: 'Tap to read about this week, for you and the baby.' },
-      { sel: '[data-tab=tools]', say: 'Count kicks and time contractions in Tools.' },
+      { sel: '[data-tab=tools]', say: 'Note movements and time contractions in Tools.' },
     ],
   },
   meditate: {
@@ -275,7 +273,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#t-plan', say: 'Answer two questions, then tap here for a routine made for your skin.' },
       { sel: '.sk-start', say: 'Tap Start to be guided through your routine, step by step.' },
-      { sel: '#t-check', say: 'Take a selfie to see how your skin is doing, area by area.' },
+      { sel: '#t-check', say: 'Take a photo now and then, and put two of them side by side.' },
       { sel: '[data-tab=diary]', say: "Note how your skin's doing in the Diary.", need: '.sk-tick' },
     ],
   },

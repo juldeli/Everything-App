@@ -26,8 +26,6 @@
 	<string>Your running and golf apps use where you are while they are open, to measure how far you go. It stays on your phone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo for one of your apps, such as a meal to estimate its calories. Photos you send to an AI feature go to Anthropic's Claude.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a photo for one of your apps, such as a meal or a page of notes. Photos you send to an AI feature go to Anthropic's Claude.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

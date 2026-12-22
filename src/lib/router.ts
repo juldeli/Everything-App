@@ -2,6 +2,7 @@
 // phone's back gesture walk through screens (and builder steps) for free.
 import { useMemo, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
+import { APP_LINKS } from '../config';
 
 export type Route = { parts: string[]; q: Record<string, string> };
 
@@ -10,7 +11,16 @@ export function parseHash(hash: string): Route {
   const [p, qs = ''] = h.split('?');
   const q: Record<string, string> = {};
   new URLSearchParams(qs).forEach((v, k) => (q[k] = v));
-  return { parts: p.split('/').filter(Boolean).map(decodeURIComponent), q };
+  return { parts: p.split('/').filter(Boolean).map(plain), q };
+}
+/** A part of an address as words. One that is broken ("#/%") stays as it is: read as words it stopped the whole app before its first
+ *  screen (found 22 December 2026). */
+function plain(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
 }
 
 export function href(path: string, q?: Record<string, string | number | undefined>): string {
@@ -38,11 +48,33 @@ export function back(fallback = ''): void {
   else go(fallback, undefined, true);
 }
 
+/* ---------- a link to a mini app (lib/links.ts, 22 December 2026): only with APP_LINKS ---------- */
+// What a link names ("#/m/water") is taken out of the address before anything looks at it, and held here until the screen that opens
+// it asks (screens/Private.tsx). The page's address goes along with whatever is counted (track.ts), and "#/m/periods" would say
+// something about a person. A broken one ("#/m/%") would stop this router as well, which reads the parts of an address as words.
+let linked = '';
+/** Shows the screen that opens a link, with what it names. Named nothing, that screen says that the mini app is private. */
+export function openLink(name: string, replace = false): void {
+  linked = name.slice(0, 80); // no real one is as long
+  go('m', { k: Math.random().toString(36).slice(2, 10) }, replace); // another address each time, or a second link would change nothing
+}
+/** What the link named, once. */
+export function takeLink(): string {
+  const name = linked;
+  linked = '';
+  return name;
+}
+function readLink(): void {
+  const m = /^#\/?m\/([^?]*)/.exec(location.hash);
+  if (m) openLink(m[1], true);
+}
+
 // Moving between Everything's screens animates (Julian, 15 December: "no smooth transitions between pages"): a screen
 // further in slides in from the right and the one behind slides a little left, back is the reverse, and an app opens
 // from the library by growing into place and shrinks back into it. Steps inside one screen (builder steps, the
 // journey) are left alone. Uses the browser's view transitions, so nothing in the screens themselves has to change.
 const RANK: Record<string, number> = { '': 0, x: 0, start: 1, you: 1, ready: 1, mine: 1, safe: 2, page: 2, make: 2, new: 2 };
+if (APP_LINKS && typeof location !== 'undefined') readLink(); // before the first look at the address
 let shown = typeof location !== 'undefined' ? parseHash(location.hash).parts : [];
 function kindOf(from: string[], to: string[]): string | null {
   const a = from[0] || '', b = to[0] || '';
@@ -72,8 +104,10 @@ export function isMoving(): boolean {
 }
 const listen = (fn: () => void) => {
   const on = () => {
+    if (APP_LINKS) readLink();
     const to = parseHash(location.hash).parts;
-    const kind = kindOf(shown, to);
+    // A link opens its app from the screen that is there, with nothing moving in between.
+    const kind = APP_LINKS && to[0] === 'm' ? null : kindOf(shown, to);
     shown = to;
     const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
     const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

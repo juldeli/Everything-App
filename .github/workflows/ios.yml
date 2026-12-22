@@ -1,22 +1,23 @@
 # The iPhone app (0.13): builds it for the iPhone simulator on a Mac in the cloud, opens it, and saves a picture of what
-# it shows, so every change can be seen running on an iPhone without a Mac of our own. Uploading to TestFlight and the
-# App Store needs the Apple developer account first; that step is added once there is one.
+# it shows, so every change can be seen running on an iPhone without a Mac of our own. Since 22 December 2026 it also shows
+# there that a mini app cannot get out of its box and that one that freezes is put right (tests/ios/cloud.py), and fails if not.
+# Uploading to TestFlight and the App Store needs the Apple developer account first; that step is added once there is one.
 name: iPhone app
 
 on:
   workflow_dispatch:
   push:
     branches: [main, iphone-test] # iphone-test: the lead's own tries, before main
-    paths: ['src/**', 'kit/**', 'tests/ios/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'vite.config.ts', 'package.json', 'package-lock.json', 'scripts/ios-check.mjs', '.github/workflows/ios.yml']
+    paths: ['src/**', 'kit/**', 'tests/ios/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'vite.config.ts', 'package.json', 'package-lock.json', 'scripts/ios-check.mjs', 'scripts/selftest-build.mjs', '.github/workflows/ios.yml']
 
 permissions:
   contents: write # only to put the latest pictures on the iphone-shots branch
 
 jobs:
   simulator:
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
+    runs-on: xcode-27 # iOS 27, with the Xcode a Mac gets from the App Store today
+    timeout-minutes: 170
+    steps: &simulator
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
@@ -38,11 +39,17 @@ jobs:
       - name: The iPhone app holds what it should, and nothing else
         run: npm run check:ios
 
+      # The hostile page of tests/ios/selftest.tsx, which goes into a copy of the app further down. Outside this folder, so it can
+      # never be in the app itself.
+      - name: Build the self-test's pages
+        timeout-minutes: 5
+        run: node scripts/selftest-build.mjs --out=/tmp/selftest --auto
+
       # The Xcode is named, never whatever the machine happens to have on the day (Apple refuses uploads from some of
       # them). WANT is the one to use; every one on the machine is written into the notes, so the next can be chosen.
       - name: Which Xcode
         run: |
-          WANT="26.6" # iOS 26.5 SDK, on the machine since 22 December 2026; look at xcode-notes.txt before choosing another
+          WANT="27.3" # iOS 27.3 SDK, on the machine since 22 December 2026; look at xcode-notes.txt before choosing another
           mkdir -p shots
           { echo "On this machine:"; ls -d /Applications/Xcode*.app; sw_vers; } | tee shots/xcode-notes.txt
           if [ -n "$WANT" ]; then
@@ -57,7 +64,8 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log \
+            | grep -E "error:|App/App/[A-Za-z]+\.swift:.*warning:|BUILD (SUCCEEDED|FAILED)" | tee shots/build-notes.txt || true
           APP=build/Build/Products/Debug-iphonesimulator/App.app
           test -d "$APP"
           # Apple's upload machine turns down an app with no privacy manifest in it, or one it cannot read: looked for in the
@@ -88,78 +96,76 @@ jobs:
           ls -la shots
           cat shots/icon-notes.txt
 
-      # Booting a fresh simulator on a cloud Mac can stall for a long time, so nothing here waits without a limit.
-      - name: Open it on a simulated iPhone and take pictures
-        timeout-minutes: 15
+      # Can a mini app reach the phone? (tests/ios/escape.html, in a copy of the app, here only.) Opened first with the native locks off,
+      # when it must get out, then with them on, when it must not. This starts the simulator too, and waits until it is really
+      # ready: a fresh one on a cloud Mac says it is on minutes before it can open an app. Nothing here waits without a limit.
+      - name: Start a simulated iPhone, and let a mini app try to reach the phone
+        timeout-minutes: 30
         run: |
           xcrun simctl list runtimes
-          DEV=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          best = None
-          for rt, devs in json.load(sys.stdin)['devices'].items():
-              if 'iOS' not in rt: continue
-              ver = tuple(int(x) for x in rt.split('iOS-')[-1].split('-') if x.isdigit())
-              for d in devs:
-                  if d.get('isAvailable') and d['name'].startswith('iPhone') and 'Max' not in d['name'] and 'Plus' not in d['name']:
-                      if best is None or ver > best[0]: best = (ver, d['udid'], d['name'])
-          print(best[1])
-          ")
+          DEV=$(python3 tests/ios/cloud.py pick | tail -1)
           echo "Simulator: $DEV"
-          xcrun simctl boot "$DEV" || true
-          for i in $(seq 1 60); do
-            if xcrun simctl list devices | grep "$DEV" | grep -q Booted; then echo "booted after $((i * 5))s"; break; fi
-            sleep 5
-          done
-          sleep 30
-          mkdir -p shots
+          test -n "$DEV"
           echo "DEV=$DEV" >> "$GITHUB_ENV"
-          # Can a mini app reach the phone? (tests/ios/escape.html, in a copy of the app, here only.) Opened first with the
-          # native locks off, when it must get out, then with them on, when it must not.
-          TESTAPP=/tmp/escape/App.app
-          mkdir -p /tmp/escape && cp -R build/Build/Products/Debug-iphonesimulator/App.app "$TESTAPP"
-          cp tests/ios/escape.html "$TESTAPP/public/index.html"
-          xcrun simctl install "$DEV" "$TESTAPP"
-          try() {
-            xcrun simctl launch "$DEV" com.juldeli.everything "${@:2}"
-            sleep 22
-            xcrun simctl io "$DEV" screenshot "shots/escape-$1.png"
-            DATA=$(xcrun simctl get_app_container "$DEV" com.juldeli.everything data)
-            cp "$DATA/Documents/escape-result.json" "shots/escape-$1.json" 2>/dev/null || echo '{"verdict":"NO ANSWER"}' > "shots/escape-$1.json"
-            rm -f "$DATA/Documents/escape-result.json"
-            xcrun simctl terminate "$DEV" com.juldeli.everything || true
-            echo "escape test, $1: $(cat "shots/escape-$1.json")" | tee -a shots/escape-notes.txt
-          }
-          try locks-off -EscapeControl YES
-          try locks-on
-          xcrun simctl uninstall "$DEV" com.juldeli.everything
-          xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch "$DEV" com.juldeli.everything
-          sleep 20
-          xcrun simctl io "$DEV" screenshot shots/1-first-open-light.png
-          xcrun simctl ui "$DEV" appearance dark || true
-          xcrun simctl terminate "$DEV" com.juldeli.everything || true
-          xcrun simctl launch "$DEV" com.juldeli.everything
-          sleep 15
-          xcrun simctl io "$DEV" screenshot shots/2-first-open-dark.png
+          DEV="$DEV" python3 tests/ios/cloud.py escape
 
-      - name: A mini app must not reach the phone
+      # The app itself with an app in its library that freezes, after which it must open a new page by itself (ios/App/App/SignOfLife.swift).
+      # Then twelve ways out in the real frame, the last a loop that never ends. What they found is judged below, so that the
+      # pictures are taken either way.
+      - name: An app that freezes, in the app itself
+        if: ${{ !cancelled() && env.DEV }}
+        timeout-minutes: 15
+        run: python3 tests/ios/cloud.py frozen
+
+      - name: The self-test, with the locks on and off
+        if: ${{ !cancelled() && env.DEV }}
+        timeout-minutes: 25
+        run: python3 tests/ios/cloud.py selftest
+
+      # An iPhone 17 Pro, a small iPhone and an iPad (upright and turned), one after another. A picture that is missing never fails
+      # the run (shots/pictures-notes.txt says which there are).
+      - name: Take pictures on three sizes
+        if: ${{ !cancelled() && env.DEV }}
+        timeout-minutes: 65
+        continue-on-error: true
+        run: python3 tests/ios/cloud.py pictures
+
+      - name: A mini app must not reach the phone, nor freeze it
         if: always()
         run: |
-          cat shots/escape-notes.txt
-          grep -q '"verdict":"GOT OUT"' shots/escape-locks-off.json || { echo "With the locks off nothing got out, so the test proves nothing."; exit 1; }
-          grep -q '"verdict":"HELD"' shots/escape-locks-on.json || { echo "A mini app got past the native locks (ios/App/App/Bridge.swift)."; exit 1; }
+          cat shots/escape-notes.txt shots/frozen-notes.txt shots/selftest-notes.txt || true
+          set -o pipefail
+          python3 tests/ios/cloud.py verdict | tee shots/verdict-notes.txt
+
+      # The folder that is opened in Xcode to run the self-test on a real iPhone (scripts/selftest-build.mjs --xcode), built as that Mac will.
+      - name: The folder for a Mac builds for a real iPhone
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        continue-on-error: true
+        run: |
+          node scripts/selftest-build.mjs --xcode=/tmp/seal-test
+          xcodebuild -workspace "/tmp/seal-test/Seal test.xcworkspace" -scheme App -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath /tmp/for-iphone CODE_SIGNING_ALLOWED=NO build 2>&1 | tee folder.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | tee shots/folder-notes.txt || true
+          test -d /tmp/for-iphone/Build/Products/Debug-iphoneos/App.app
 
       # The latest pictures, on a branch of their own that is replaced each time (it never grows), so they can be looked
       # at on GitHub or fetched with git: git fetch origin iphone-shots.
       - name: Keep the latest pictures on the iphone-shots branch
         if: always() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/iphone-test')
         run: |
-          mkdir -p /tmp/out && cp shots/*.png /tmp/out/ 2>/dev/null; cp shots/*.txt shots/*.json /tmp/out/ 2>/dev/null || true
+          mkdir -p /tmp/out; cp shots/*.png shots/*.txt shots/*.json /tmp/out/ 2>/dev/null || true
           cd /tmp/out
           git init -q -b iphone-shots
           git config user.name "iPhone build"
           git config user.email "actions@users.noreply.github.com"
           printf '# The iPhone app on a simulated iPhone\n\nFrom commit %s, built %s.\n\n![Light](1-first-open-light.png) ![Dark](2-first-open-dark.png)\n\n## The app icon in each Home Screen look\n\n![Default](icon-Default.png) ![Dark](icon-Dark.png) ![Clear light](icon-ClearLight.png) ![Clear dark](icon-ClearDark.png) ![Tinted light](icon-TintedLight.png) ![Tinted dark](icon-TintedDark.png)\n' "${GITHUB_SHA::7}" "$(date -u +'%d %b %Y %H:%M UTC')" > README.md
+          {
+            printf '\n## Other screens and sizes\n\n'
+            for F in [3456]-*.png se-*.png ipad-*.png selftest-*.png frozen-*.png; do if [ -f "$F" ]; then printf '![%s](%s) ' "${F%.png}" "$F"; fi; done
+            printf '\n\n## What the tests said\n\n```\n'
+            cat build-notes.txt verdict-notes.txt escape-notes.txt frozen-notes.txt selftest-notes.txt pictures-notes.txt simctl-notes.txt 2>/dev/null || true
+            printf '```\n'
+          } >> README.md
           git add -A && git commit -q -m "Pictures from ${GITHUB_SHA::7}"
           git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:iphone-shots
 
@@ -170,4 +176,93 @@ jobs:
           path: |
             shots
             xcodebuild.log
+            folder.log
           if-no-files-found: ignore
+
+  # GitHub drops a job that has waited 15 minutes for a Mac, which it did to most of them on 22 December 2026; one that asked just after another
+  # had been dropped had its Mac within five seconds, twice out of twice. So the same is asked for again, up to twice, and only then.
+  simulator-2:
+    needs: simulator
+    if: ${{ always() && needs.simulator.result == 'cancelled' }}
+    runs-on: xcode-27
+    timeout-minutes: 170
+    steps: *simulator
+
+  simulator-3:
+    needs: simulator-2
+    if: ${{ always() && needs.simulator-2.result == 'cancelled' }}
+    runs-on: xcode-27
+    timeout-minutes: 170
+    steps: *simulator
+
+  # The same on the iOS before this one, with its own Xcode, whenever GitHub has such a machine free. It never holds anything up: it says what it
+  # found on a branch of its own, iphone-shots-26.
+  older-ios:
+    runs-on: macos-26-intel # the newer Macs are short today and drop a job after a quarter of an hour; these are free too
+    timeout-minutes: 80
+    continue-on-error: true
+    steps: &older
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: The app's pages and the self-test's
+        timeout-minutes: 10
+        run: |
+          VITE_NATIVE=1 npx vite build --outDir dist-ios
+          npx cap sync ios
+          node scripts/selftest-build.mjs --out=/tmp/selftest --auto
+          mkdir -p shots
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26.[0-9].app | tail -1)"
+          { ls -d /Applications/Xcode*.app; sw_vers; echo; echo "Used:"; xcodebuild -version; } | tee shots/xcode-notes.txt
+
+      - name: Build the app for this simulator
+        timeout-minutes: 20
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild.log \
+            | grep -E "error:|App/App/[A-Za-z]+\.swift:.*warning:|BUILD (SUCCEEDED|FAILED)" | tee shots/build-notes.txt || true
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+
+      - name: An app that freezes, and the self-test
+        timeout-minutes: 45
+        run: |
+          export DEV=$(python3 tests/ios/cloud.py pick | tail -1)
+          python3 tests/ios/cloud.py frozen || true
+          python3 tests/ios/cloud.py selftest || true
+          set -o pipefail
+          python3 tests/ios/cloud.py verdict frozen selftest | tee shots/verdict-notes.txt
+
+      - name: Keep what it showed on the iphone-shots-26 branch
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/iphone-test') }}
+        run: |
+          mkdir -p /tmp/out && cp shots/* /tmp/out/
+          cd /tmp/out
+          git init -q -b iphone-shots-26
+          git config user.name "iPhone build"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "iOS 26, from ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:iphone-shots-26
+
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: iphone-ios-26
+          path: |
+            shots
+            xcodebuild.log
+          if-no-files-found: ignore
+
+  older-ios-2:
+    needs: older-ios
+    if: ${{ always() && needs.older-ios.result == 'cancelled' }}
+    runs-on: macos-26-intel # the newer Macs are short today and drop a job after a quarter of an hour; these are free too
+    timeout-minutes: 80
+    continue-on-error: true
+    steps: *older

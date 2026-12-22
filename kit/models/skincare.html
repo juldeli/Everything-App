@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- NAME: Skincare Routine
-IDEA: Your morning and evening steps in the right order with a player to follow, a skin check from a selfie, what is in a product and whether it suits you, heads-ups when actives clash, and a skin diary with photos.
+IDEA: Your morning and evening steps in the right order with a player to follow, what is in a product, heads-ups when actives clash, and a skin diary with photos to compare.
 SHORT: Morning and evening, step by step
 PALETTE: #f6f4f5, #b8476b, #ffffff, #221a1e, #f2a65a
 MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
@@ -15,22 +15,22 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 [
 {"id":"shelf","label":"Your products","say":"Every product, what is in it, and when it expires","icon":"layers","hide":"[data-tab=shelf], [data-f~=shelf]"},
 {"id":"diary","label":"Skin diary","say":"How your skin is each day, and what you noticed","icon":"note","hide":"[data-tab=diary], [data-f~=diary]"},
-{"id":"photos","label":"Progress photos","say":"A photo in your diary, and two side by side","icon":"camera","hide":"[data-f~=photos]"},
+{"id":"photos","label":"Progress photos","say":"A photo in your diary now and then, and two side by side","icon":"camera","hide":"[data-f~=photos]"},
 {"id":"clash","label":"Ingredient clashes","say":"A heads-up when two actives shouldn't share a night","icon":"shield","hide":"[data-f~=clash]"},
 {"id":"insights","label":"Progress","say":"How often you keep it up, and what seems to help","icon":"chart","hide":"[data-tab=ins], [data-f~=insights]"},
-{"id":"check","label":"Skin check and advice","say":"A selfie read area by area, and answers about your routine","icon":"camera","hide":"[data-f~=check]"}
+{"id":"check","label":"Answers to questions","say":"Ask about skin care and get a short answer","icon":"chat","hide":"[data-f~=check]"}
 ]
 </script>
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
-:root { --am: #e8893a; --am-soft: #fcefe2; --pm: #5b5fc7; --pm-soft: #ecedfb; --s5: #3aa76d; --s4: #8cc152; --s3: #f2b43c; --s2: #f08a4b; --s1: #e0554f; }
+:root { --dots: var(--am); --dots-ink: #fff; --am: #e8893a; --am-soft: #fcefe2; --pm: #5b5fc7; --pm-soft: #ecedfb; --s5: #3aa76d; --s4: #8cc152; --s3: #f2b43c; --s2: #f08a4b; --s1: #e0554f; }
 .sk-in { max-width: 720px; margin: 0 auto; }
 .sk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 6px) var(--side) 0; }
 .sk-top p { margin: 2px 0 0; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .sk-top .acts { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; flex: none; }
 .sk-streak { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px; border-radius: 17px; background: var(--surface); box-shadow: var(--shadow); font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink); }
-.sk-streak svg.ui-i { width: 18px; height: 18px; color: var(--am); }
+.sk-streak svg.ui-i { width: 18px; height: 18px; color: var(--dots); }
 .sk-week { margin: 14px var(--side) 0; }
 .sk-sec { margin-top: 26px; }
 .sk-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 var(--side); margin-bottom: 10px; }
@@ -287,19 +287,9 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-skin-last b { display: block; font: 700 16px/21px var(--ui-display); }
 .sk-skin-last small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 .sk-skin-last small.w { color: var(--ink2); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sk-skin-last .ui-ring > div { font: 800 15px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
 .sk-skin-last svg.ui-i.chev { width: 16px; height: 16px; color: var(--ink3); flex: none; }
 .sk-skin-again { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 16px; border-top: 1px solid var(--line); font: 600 15px/20px var(--ui-font); color: var(--accent); text-align: left; }
 .sk-skin-again svg.ui-i { width: 19px; height: 19px; }
-.sk-selfie { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 4px; }
-.sk-selfie img.pt { width: 104px; height: 132px; border-radius: 18px; display: block; }
-.sk-tipsl { display: grid; gap: 10px; }
-.sk-tipsl div { display: flex; gap: 10px; align-items: center; font: 500 15px/20px var(--ui-font); color: var(--ink); }
-.sk-tipsl span { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
-.sk-tipsl svg.ui-i { width: 18px; height: 18px; }
-.sk-scan { position: relative; width: 168px; aspect-ratio: 3 / 4; margin: 8px auto 0; border-radius: 22px; overflow: hidden; background: var(--fill); }
-.sk-scan img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sk-scan i { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); animation: sk-scan 1.8s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
 @keyframes sk-scan { from { transform: translateY(0); } to { transform: translateY(221px); } }
 .sk-reading { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 0 18px; text-align: center; }
 .sk-reading b { font: 700 17px/22px var(--ui-font); }
@@ -310,43 +300,12 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 @keyframes sk-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 
 /* a skin check's result */
-.sk-res-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 16px var(--side) 0; }
-.sk-res-top figure { margin: 0; border-radius: 22px; overflow: hidden; background: var(--fill); aspect-ratio: 3 / 4; }
-.sk-res-top figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sk-res-top .mapbox { border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); padding: 10px 10px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.sk-res-top .mapbox .sk-map { width: 100%; max-width: 150px; }
-.sk-res-top .mapbox small { margin-top: 6px; font: 600 13px/17px var(--ui-font); color: var(--ink2); text-align: center; }
 .sk-map { display: block; width: 100%; height: auto; }
 .sk-map .zone { fill: var(--accent); fill-opacity: 0; stroke: var(--accent); stroke-opacity: 0; stroke-width: 1.6; transition: fill-opacity var(--t-tick) linear; }
 .sk-map .zone.on { fill-opacity: .45; stroke-opacity: .85; }
 .sk-map.edit .zone { stroke-opacity: .5; stroke-dasharray: 3 3; cursor: pointer; }
 .sk-map.edit .zone.on { stroke-dasharray: none; }
 .sk-mapedit { max-width: 200px; margin: 0 auto; }
-.sk-score { margin: 14px var(--side) 0; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); display: flex; gap: 16px; align-items: center; }
-.sk-score .ui-ring > div { font: 800 26px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.sk-score b { display: block; font: 700 18px/23px var(--ui-display); }
-.sk-score p { margin: 4px 0 0; font: 400 14px/20px var(--ui-font); color: var(--ink2); }
-.sk-areas { margin: 0 var(--side); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
-.sk-ar2 { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 16px 11px 12px; }
-.sk-ar2 + .sk-ar2 { border-top: 1px solid var(--line); }
-.sk-ar2 .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; }
-.sk-ar2 .ic svg.ui-i { width: 21px; height: 21px; }
-.sk-ar2 .mid { min-width: 0; }
-.sk-ar2 b { display: block; font: 600 15px/20px var(--ui-font); }
-.sk-ar2 .meter { display: block; height: 6px; border-radius: 3px; background: var(--fill); margin-top: 6px; overflow: hidden; }
-.sk-ar2 .meter i { display: block; height: 100%; border-radius: 3px; transition: width var(--t-row) var(--ease); }
-.sk-ar2 .w { text-align: right; font: 600 14px/18px var(--ui-font); color: var(--ink2); white-space: nowrap; min-width: 64px; }
-.sk-ar2 .w strong { display: block; font: 800 18px/22px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
-.sk-ar2 .w small { display: block; font: 600 12px/16px var(--ui-font); }
-.sk-ar2 .w small.up { color: var(--good); } .sk-ar2 .w small.dn { color: var(--bad); }
-.sk-focus { margin: 0 var(--side); display: grid; gap: 10px; }
-.sk-fc { padding: 14px 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
-.sk-fc h4 { margin: 0; display: flex; align-items: center; gap: 8px; font: 700 16px/21px var(--ui-font); }
-.sk-fc h4 svg.ui-i { width: 20px; height: 20px; flex: none; }
-.sk-fc p { margin: 6px 0 0; font: 400 14px/20px var(--ui-font); color: var(--ink2); }
-.sk-fc .have { margin-top: 10px; display: flex; gap: 6px; align-items: flex-start; font: 500 13px/18px var(--ui-font); color: var(--good); }
-.sk-fc .have svg.ui-i { width: 16px; height: 16px; flex: none; margin-top: 1px; }
-.sk-fc .ui-btn { margin-top: 12px; }
 
 /* building a routine on the first open */
 .sk-tpl.hi { background: var(--accent-soft); margin-bottom: 4px; }
@@ -387,10 +346,6 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-askprof span { flex: 1; min-width: 0; }
 .sk-askprof b { display: block; font: 600 15px/20px var(--ui-font); }
 .sk-askprof small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
-.sk-match { margin: 14px var(--side) 0; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); display: flex; gap: 16px; align-items: center; }
-.sk-match .ui-ring > div { font: 800 21px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.sk-match b { display: block; font: 700 19px/24px var(--ui-display); }
-.sk-match p { margin: 4px 0 0; font: 400 14px/20px var(--ui-font); color: var(--ink2); }
 .sk-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 var(--side); margin-top: 12px; }
 .sk-tags span { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 15px; font: 600 13px/30px var(--ui-font); background: var(--fill); color: var(--ink2); }
 .sk-tags span svg.ui-i { width: 14px; height: 14px; margin-left: -2px; }
@@ -430,26 +385,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-tip p { margin: 2px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink); }
 .sk-tip button { margin-top: 6px; padding: 0; font: 600 14px/20px var(--ui-font); color: var(--accent); }
 
-/* progress: checks over time, and where breakouts come up */
-.sk-strip { margin: 0 var(--side); padding: 14px 14px 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
-.sk-strip .grid { display: grid; grid-template-columns: minmax(96px, 1.4fr) repeat(var(--n), minmax(0, 1fr)); gap: 6px 6px; align-items: center; }
-.sk-strip .lab { font: 500 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sk-strip i { height: 16px; border-radius: 5px; }
-.sk-strip .d { display: flex; flex-direction: column; align-items: center; padding: 0; color: var(--ink2); }
-.sk-strip .d b { font: 700 14px/16px var(--ui-font); color: var(--ink); font-variant-numeric: tabular-nums; }
-.sk-strip .d small { font: 500 11px/14px var(--ui-font); color: var(--ink3); }
-.sk-strip .key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font: 500 12px/16px var(--ui-font); color: var(--ink2); }
-.sk-strip .key span { display: inline-flex; align-items: center; gap: 5px; }
-.sk-strip .key i { width: 10px; height: 10px; border-radius: 3px; }
-.sk-chart { margin: 0 var(--side) 12px; padding: 14px 14px 6px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
-.sk-chart .top { display: flex; align-items: baseline; gap: 8px; padding: 0 2px 4px; }
-.sk-chart .top b { font: 800 30px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.sk-chart .top span { font: 500 14px/18px var(--ui-font); color: var(--ink2); }
-.sk-tn { margin: 12px var(--side) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.sk-tn button { padding: 0; text-align: center; color: var(--ink); }
-.sk-tn img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; display: block; background: var(--fill); }
-.sk-tn span { display: block; margin-top: 6px; font: 600 13px/18px var(--ui-font); }
-.sk-tn span small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink3); }
+/* progress: where breakouts come up */
 .sk-where { margin: 0 var(--side); padding: 14px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; }
 .sk-where .zl { display: grid; gap: 9px; }
 .sk-where .zr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; font: 500 14px/18px var(--ui-font); }
@@ -472,14 +408,16 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-a + .sk-q { margin-top: 10px; }
 .sk-gpl .sk-why { margin: 0; }
 .sk-gpl .sos { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--bad) 10%, var(--surface)); font: 600 14px/20px var(--ui-font); color: var(--ink); }
-@media (prefers-reduced-motion: reduce) { .sk-fb svg, .sk-tick { transition: none; } .sk-scan i, .sk-busy i, .sk-pdone .burst { animation: none; } .sk-busy i { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .sk-fb svg, .sk-tick { transition: none; } .sk-busy i, .sk-pdone .burst { animation: none; } .sk-busy i { opacity: .7; } }
+/* the small way to where a fact comes from: as high as a finger, in line with the words above it */
+.sk-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
 </style>
 </head>
 <body>
 <div class="ui-app" id="app">
   <section class="ui-screen has-tabbar" id="today">
     <div class="ui-scroll"><div class="sk-in">
-      <div class="sk-top"><div style="min-width:0"><h1 class="ui-largetitle" id="t-title">Today</h1><p id="t-date"></p></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about your skin" data-f="check" hidden></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
+      <div class="sk-top"><div style="min-width:0"><h1 class="ui-largetitle" id="t-title">Today</h1><p id="t-date"></p></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about skin care" data-f="check" hidden></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div class="sk-week" id="t-week"></div>
       <div id="t-body"></div>
     </div></div>
@@ -541,10 +479,11 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
         <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Pregnant or breastfeeding</span><span class="ui-row-sub">Retinoids get a heads-up</span></span><button class="ui-switch" type="button" role="switch" id="st-preg" aria-label="Pregnant or breastfeeding"></button></div>
         <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Ease in new actives</span><span class="ui-row-sub">New retinol and acids start on fewer nights</span></span><button class="ui-switch" type="button" role="switch" id="st-ease" aria-label="Ease in new actives"></button></div>
         <button class="ui-row" type="button" id="st-gp"><span class="ui-row-main"><span class="ui-row-title">When to see a pharmacist or GP</span><span class="ui-row-sub">Signs it’s worth asking</span></span></button>
+        <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my routine</span><span class="ui-row-sub">As a list, morning and evening</span></span></button>
         <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Your routine, your products and your diary. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
-      <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP.</p>
+      <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP. What you save stays on this phone. Only a question you type, or a photo of a pack, is sent to Claude.</p>
     </div></div>
   </section>
 
@@ -569,7 +508,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   </section>
 
   <section class="ui-screen" id="sc" hidden>
-    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title" id="sc-t">Skin check</div><div class="ui-nav-r"></div></header>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title" id="sc-t">Your photo</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="sk-in" id="sc-body"></div></div>
   </section>
 
@@ -603,15 +542,9 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   <div class="ui-sheet-body"><div class="ui-pad" id="ck-body"></div></div>
 </div>
 
-<div class="ui-sheet" id="sh-self" hidden role="dialog" aria-label="Check your skin">
+<div class="ui-sheet full" id="sh-ask" hidden role="dialog" aria-label="Ask about skin care">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-self">Cancel</button><h2>Check your skin</h2><span style="width:60px"></span></div>
-  <div class="ui-sheet-body"><div class="ui-pad" id="sf-body"></div></div>
-</div>
-
-<div class="ui-sheet full" id="sh-ask" hidden role="dialog" aria-label="Ask about your skin">
-  <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-ask">Close</button><h2>Ask about your skin</h2><button class="ui-navbtn" type="button" id="ak-clear" hidden>Clear</button></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-ask">Close</button><h2>Ask about skin care</h2><button class="ui-navbtn" type="button" id="ak-clear" hidden>Clear</button></div>
   <div class="ui-sheet-body"><div class="ui-pad" id="ak-body"></div></div>
 </div>
 
@@ -621,11 +554,42 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   <div class="ui-sheet-body"><div class="ui-pad sk-gpl" id="gp-body"></div></div>
 </div>
 
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" data-close="sh-src">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+<script type="application/json" id="ui-sources">
+[
+{"id":"nhs-acne","by":"NHS","title":"Acne","for":"Washing, picking, salicylic acid and benzoyl peroxide, what brings spots on, and when to see a GP"},
+{"id":"nhs-sunscreen","by":"NHS","title":"Sunscreen and sun safety","for":"Factor 30, how to put it on, and every 2 hours"},
+{"id":"nhs-moles","by":"NHS","title":"Moles","for":"When to have a mole looked at"},
+{"id":"nhs-anaphylaxis","by":"NHS","title":"Anaphylaxis","for":"When to call 999"},
+{"id":"bumps-retinoids","by":"UK Teratology Information Service","title":"Retinoid gels and creams","for":"Avoiding retinoids in pregnancy"},
+{"id":"aad-retinol","by":"American Academy of Dermatology","title":"Retinoid or retinol?","for":"At night, with sunscreen by day"},
+{"id":"aad-patch","by":"American Academy of Dermatology","title":"How to test skin care products","for":"Trying a new product on a small patch first"},
+{"id":"aad-dry","by":"American Academy of Dermatology","title":"Tips for relieving dry skin","for":"Warm water, patting dry, and moisturiser on damp skin"},
+{"id":"dermnet-aha","by":"DermNet","title":"Alpha hydroxy acid facial treatments","for":"What glycolic and lactic acid do, and using them at night"},
+{"id":"fda-aha","by":"US Food and Drug Administration","title":"Alpha Hydroxy Acids","for":"Being careful in the sun with them"},
+{"id":"dermnet-salicylic","by":"DermNet","title":"Salicylic acid","for":"What it is used on"},
+{"id":"dermnet-benzoyl","by":"DermNet","title":"Benzoyl peroxide","for":"What it is used on, dryness and bleaching"},
+{"id":"dermnet-azelaic","by":"DermNet","title":"Azelaic acid","for":"What it is used on"},
+{"id":"dermnet-niacinamide","by":"DermNet","title":"Nicotinamide","for":"What niacinamide is used on"},
+{"id":"dermnet-vitamin-c","by":"DermNet","title":"Vitamin C cream","for":"What it is used on"},
+{"id":"dermnet-melasma","by":"DermNet","title":"Melasma","for":"What is used on dark marks"},
+{"id":"dermnet-moisturisers","by":"DermNet","title":"Emollients and moisturisers","for":"What glycerin, urea and oils do"},
+{"id":"dermnet-fragrance","by":"DermNet","title":"Fragrance allergy","for":"Being allergic to a scent"}
+]
+</script>
 <script>
 (async function () {
   'use strict';
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'skincare:v1', host = window.host || null;
+  // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told that it failed.
+  async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   var DEMO = root.getAttribute('data-demo') === '1';
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var today = function () { return ymd(new Date()); };
@@ -642,7 +606,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     eye: ['Eye cream', 7, 'both', '#ead6c3', 'tube'], moisturiser: ['Moisturiser', 8, 'both', '#f2ddca', 'jar'], oil: ['Face oil', 9, 'pm', '#f3cf7e', 'dropper'],
     spf: ['Sunscreen', 10, 'am', '#ffd76e', 'tube'], mask: ['Mask', 11, 'pm', '#bccca7', 'jar']
   };
-  var ACT = [['ret', 'Retinol', 'A retinoid: smoother skin and fewer breakouts over time. Start slowly, use it at night, and wear sunscreen by day.'], ['aha', 'AHA', 'An exfoliating acid such as glycolic or lactic: brighter, smoother skin. Use it at night, a few times a week.'], ['bha', 'BHA', 'Salicylic acid: clears pores. A few times a week is usually enough.'], ['vitc', 'Vitamin C', 'An antioxidant that brightens. Usually in the morning, under sunscreen.'], ['bp', 'Benzoyl peroxide', 'For spots. It can bleach fabric and break down some retinoids.'], ['nia', 'Niacinamide', 'Calms redness and oil. Goes with most things.'], ['aze', 'Azelaic acid', 'Helps redness and spots. Gentle enough for most skin.'], ['ha', 'Hyaluronic acid', 'Holds water in the skin. Goes on damp skin, under moisturiser.'], ['pep', 'Peptides', 'Support firmness. Go with most things.'], ['cer', 'Ceramides', 'Repair the skin’s barrier. Go with everything.'], ['pha', 'PHA', 'The gentlest exfoliating acid. Usually fine for sensitive skin.']];
+  var ACT = [['ret', 'Retinol', 'A retinoid. Use it at night, eased in, with sunscreen by day.'], ['aha', 'AHA', 'An exfoliating acid, like glycolic or lactic. It helps dead skin cells come away. Use it at night.'], ['bha', 'BHA', 'Salicylic acid, used on spots and blackheads.'], ['vitc', 'Vitamin C', 'An antioxidant. Usually in the morning, under sunscreen.'], ['bp', 'Benzoyl peroxide', 'Used on spots. It can dry the skin, and it bleaches fabric.'], ['nia', 'Niacinamide', 'Vitamin B3, used on spots, shine and uneven tone.'], ['aze', 'Azelaic acid', 'Used on spots, redness and the marks spots leave.'], ['ha', 'Hyaluronic acid', 'Holds water in the skin. Moisturiser goes on top.'], ['pep', 'Peptides', 'Short chains of amino acids, often in creams for fine lines.'], ['cer', 'Ceramides', 'Fats of a kind found in skin, often in moisturisers.'], ['pha', 'PHA', 'An exfoliating acid, often in products for sensitive skin.']];
   var actName = function (k) { var a = ACT.filter(function (x) { return x[0] === k; })[0]; return a ? a[1] : k; };
   var RATE = { 5: 'Great', 4: 'Good', 3: 'Okay', 2: 'Not great', 1: 'Bad' };
   var CONC = [['breakouts', 'Breakouts'], ['redness', 'Redness'], ['dry', 'Dryness'], ['oily', 'Oiliness'], ['irritated', 'Irritation'], ['spots', 'Dark spots'], ['dull', 'Dullness'], ['texture', 'Texture']];
@@ -670,43 +634,28 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   function si(n) { return '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SI[n] + '</svg>'; }
 
 
-  /* ---------- the skin check: what it looks at, and the face it marks ---------- */
-  var AREAS = [
-    ['breakouts', 'Breakouts', '<circle cx="8" cy="9" r="2.3"/><circle cx="15.6" cy="7.4" r="1.7"/><circle cx="13.2" cy="15.2" r="2.7"/>', '#e0554f'],
-    ['redness', 'Redness', '<path d="M12 21a6 6 0 0 0 6-6c0-3.6-3-5.6-4-9.2-2.6 2-3 4-3 6.1-1-.8-1.6-2-1.7-3.2C7.6 10.4 6 12.6 6 15a6 6 0 0 0 6 6z"/>', '#e8746a'],
-    ['texture', 'Texture and pores', '<circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/><circle cx="17" cy="7" r="1.3"/><circle cx="7" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="17" cy="12" r="1.3"/><circle cx="7" cy="17" r="1.3"/><circle cx="12" cy="17" r="1.3"/><circle cx="17" cy="17" r="1.3"/>', '#b07a5a'],
-    ['spots', 'Dark spots', '<circle cx="9" cy="10" r="3.6"/><circle cx="16.2" cy="15.4" r="2.5"/>', '#9a6b4f'],
-    ['lines', 'Fine lines', '<path d="M4 9c2.6-2 5.4-2 8 0s5.4 2 8 0M4 15c2.6-2 5.4-2 8 0s5.4 2 8 0"/>', '#8a7fb8'],
-    ['eyes', 'Under eyes', '<path d="M3 11.5s3.5-5 9-5 9 5 9 5-3.5 5-9 5-9-5-9-5z"/><circle cx="12" cy="11.5" r="2.4"/><path d="M6.5 19c3.3 1.4 7.7 1.4 11 0"/>', '#6f7fae'],
-    ['dry', 'Dryness', '<path d="M12 3.5c3 3.6 5 6.3 5 9a5 5 0 0 1-10 0c0-2.7 2-5.4 5-9z"/><path d="M10.6 10.2l2 2.2-1.6 1.9 1.8 2"/>', '#5b9bd5'],
-    ['oil', 'Shine', '<path d="M12 3.5c3 3.6 5 6.3 5 9a5 5 0 0 1-10 0c0-2.7 2-5.4 5-9z"/><path d="M9.6 13.4a2.8 2.8 0 0 0 2.6 2.6"/>', '#d9a23a']
-  ];
-  var areaName = function (k) { var a = AREAS.filter(function (x) { return x[0] === k; })[0]; return a ? a[1] : k; };
-  function aico(k, col) { var a = AREAS.filter(function (x) { return x[0] === k; })[0]; return '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="' + (col || 'currentColor') + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (a ? a[2] : '') + '</svg>'; }
-  var LV = [['None', 'var(--s5)'], ['A little', 'var(--s4)'], ['Some', 'var(--s3)'], ['A lot', 'var(--s1)']];
-  var LVW = { none: 0, 'a little': 1, little: 1, mild: 1, some: 2, moderate: 2, 'a lot': 3, lot: 3, severe: 3 };
-  var LVS = [96, 82, 64, 46];
+  /* ---------- what they want to work on, and the face they mark ---------- */
   // what helps each thing they want to work on, what in a routine already covers it, and the step to add when nothing does
   var NEEDS = {
-    breakouts: ['Breakouts', 'A BHA (salicylic acid) two or three nights a week keeps pores clear. Try not to pick: the marks last longer than the spot.', ['bha', 'bp', 'aze', 'ret'], { type: 'exfoliant', name: 'BHA (salicylic acid)', act: ['bha'], am: false, days: [2, 6] }],
-    redness: ['Redness', 'Go gentle: fragrance-free products, lukewarm water and sunscreen every day. Niacinamide or azelaic acid can calm it.', ['nia', 'aze', 'cer'], { type: 'serum', name: 'Niacinamide serum', act: ['nia'], pm: false }],
-    dry: ['Dryness', 'A hydrating serum on damp skin, then a richer moisturiser on top. Lukewarm water, not hot.', ['ha', 'cer'], { type: 'serum', name: 'Hydrating serum', act: ['ha'] }],
-    oil: ['Shine', 'Don’t scrub it away: over-cleansing makes skin oilier. Niacinamide and a light gel moisturiser help.', ['nia', 'bha'], { type: 'serum', name: 'Niacinamide serum', act: ['nia'], pm: false }],
-    spots: ['Dark spots', 'Sunscreen every day matters most, as marks darken in the sun. Vitamin C in the morning helps them fade.', ['vitc', 'nia', 'aze', 'ret'], { type: 'serum', name: 'Vitamin C serum', act: ['vitc'], pm: false }],
-    dull: ['Dullness', 'An exfoliating acid once or twice a week, and vitamin C in the morning, bring back the glow.', ['aha', 'vitc', 'pha'], { type: 'exfoliant', name: 'AHA (glycolic or lactic)', act: ['aha'], am: false, days: [2, 6] }],
-    texture: ['Texture', 'An AHA once or twice a week, or retinol eased in, smooths the surface over a few weeks.', ['aha', 'bha', 'ret', 'pha'], { type: 'exfoliant', name: 'AHA (glycolic or lactic)', act: ['aha'], am: false, days: [2, 6] }],
-    lines: ['Fine lines', 'Sunscreen every day is the best thing for fine lines, then retinol at night, eased in.', ['ret', 'pep'], { type: 'treatment', name: 'Retinol', act: ['ret'], am: false, days: 'ease' }],
-    eyes: ['Under eyes', 'Sleep helps, and a light eye cream can soften dryness. Dark circles are often down to genes and thin skin.', ['eye'], { type: 'eye', name: 'Eye cream' }]
+    breakouts: ['Breakouts', 'The NHS suggests salicylic acid or benzoyl peroxide, and a pharmacist can help you choose. Don’t pick or squeeze: it can leave scars.', ['bha', 'bp', 'aze', 'ret'], { type: 'exfoliant', name: 'BHA (salicylic acid)', act: ['bha'], am: false, days: [2, 6] }],
+    redness: ['Redness', 'Keep it gentle: fragrance-free products, no scrubbing, and sunscreen. If your face stays red, ask a pharmacist or your GP.', ['nia', 'aze', 'cer'], { type: 'serum', name: 'Niacinamide serum', act: ['nia'], pm: false }],
+    dry: ['Dryness', 'Something that holds water, like hyaluronic acid or glycerin, then a moisturiser on top. Warm water, not hot.', ['ha', 'cer'], { type: 'serum', name: 'Hydrating serum', act: ['ha'] }],
+    oil: ['Shine', 'Wash gently twice a day, without scrubbing. Niacinamide is often used for shine.', ['nia', 'bha'], { type: 'serum', name: 'Niacinamide serum', act: ['nia'], pm: false }],
+    spots: ['Dark spots', 'Sunscreen every day. Vitamin C, azelaic acid and niacinamide are often used on marks.', ['vitc', 'nia', 'aze', 'ret'], { type: 'serum', name: 'Vitamin C serum', act: ['vitc'], pm: false }],
+    dull: ['Dullness', 'An exfoliating acid, once or twice a week at night, helps dead skin cells come away from the surface.', ['aha', 'vitc', 'pha'], { type: 'exfoliant', name: 'AHA (glycolic or lactic)', act: ['aha'], am: false, days: [2, 6] }],
+    texture: ['Texture', 'An exfoliating acid at night, or retinol eased in, is often used for this.', ['aha', 'bha', 'ret', 'pha'], { type: 'exfoliant', name: 'AHA (glycolic or lactic)', act: ['aha'], am: false, days: [2, 6] }],
+    lines: ['Fine lines', 'Sunscreen every day, and retinol at night, eased in.', ['ret', 'pep'], { type: 'treatment', name: 'Retinol', act: ['ret'], am: false, days: 'ease' }],
+    eyes: ['Under eyes', 'A light eye cream can soften dry skin there.', ['eye'], { type: 'eye', name: 'Eye cream' }]
   };
   var GOALS = [['breakouts', 'Breakouts'], ['redness', 'Redness'], ['dry', 'Dryness'], ['oil', 'Shine'], ['spots', 'Dark spots'], ['dull', 'Dullness'], ['texture', 'Texture'], ['lines', 'Fine lines']];
   var SKINS = [['Dry', 'Feels tight, can flake'], ['Oily', 'Shiny all over by midday'], ['Combination', 'Oily T-zone, drier cheeks'], ['Normal', 'Rarely a bother'], ['Sensitive', 'Stings or goes red easily']];
   var ZONES = [['forehead', 'Forehead'], ['nose', 'Nose'], ['lcheek', 'Left cheek'], ['rcheek', 'Right cheek'], ['chin', 'Chin'], ['jaw', 'Jawline']];
   var ZHINT = {
-    forehead: 'Forehead spots can come from hair products, a fringe, hats and sweat. Rinse your hairline after the gym.',
-    nose: 'The nose makes the most oil, so blackheads gather there. A BHA helps; squeezing doesn’t.',
-    cheeks: 'Cheeks meet phones, pillowcases and hands. Wipe your phone and change your pillowcase twice a week.',
-    chin: 'The chin and jaw are common places for breakouts around periods and other hormone changes.',
-    jaw: 'Along the jaw, hormones often play a part, and so can chin straps, scarves and resting your face on your hand.'
+    forehead: 'Hair products that make your skin greasy can bring on spots, says the NHS. Keep them off your forehead.',
+    nose: 'Don’t pick or squeeze spots: it can leave scars.',
+    cheeks: 'Don’t pick or squeeze spots: it can leave scars.',
+    chin: 'Changes in hormones, like around a period, can bring on spots. Your diary can show you if yours do.',
+    jaw: 'Changes in hormones, like around a period, can bring on spots. Your diary can show you if yours do.'
   };
   // a face as if in a mirror: tap where the breakouts are
   function faceMap(on, opt) {
@@ -729,7 +678,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       z('chin', '<ellipse cx="100" cy="191" rx="22" ry="11"/>') +
       z('jaw', '<ellipse cx="56" cy="178" rx="21" ry="9" transform="rotate(42 56 178)"/>') + z('jaw', '<ellipse cx="144" cy="178" rx="21" ry="9" transform="rotate(-42 144 178)"/>') + '</svg>';
   }
-  // a drawn portrait for the skin check card, and for the example checks (never a real person)
+  // a drawn portrait for the photo card, and for the example photos (never a real person)
   function portrait(n, bg) {
     var dots = [[57, 99], [65, 97], [45, 91], [76, 90], [56, 56], [67, 58], [41, 82], [80, 80]].slice(0, n || 0).map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i % 3 ? 1.5 : 2) + '" fill="#d9645a" opacity=".72"/>'; }).join('');
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><rect width="120" height="160" fill="' + (bg || '#efe4ea') + '"/><circle cx="96" cy="26" r="30" fill="#fff" opacity=".45"/>' +
@@ -747,107 +696,100 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 
   /* ---------- how each step goes on, for the routine player ---------- */
   var HOW = {
-    cleanser: ['Massage onto damp skin for about a minute, then rinse with lukewarm water and pat dry.', 60, 'Massage for a minute'],
+    cleanser: ['Massage onto damp skin for about a minute, then rinse with warm water and pat dry.', 60, 'Massage for a minute'],
     exfoliant: ['Smooth onto clean, dry skin with a cotton pad or your hands, away from your eyes and lips. Leave it on unless the pack says to rinse.', 0],
     toner: ['Press a few drops into your skin with clean hands, or sweep it on with a cotton pad.', 0],
     essence: ['Pat a few drops into your skin until it sinks in.', 0],
     serum: ['Press two or three drops over your face and neck, and give it a minute to sink in.', 60, 'Let it sink in'],
-    treatment: ['A pea-sized amount for your whole face, on dry skin. Keep it away from the corners of your nose, eyes and mouth.', 60, 'Let it settle'],
-    eye: ['Tap a rice-grain amount along the bone around each eye with your ring finger.', 0],
+    treatment: ['A thin layer on dry skin, as much as the pack says. Keep it away from your eyes and lips.', 60, 'Let it settle'],
+    eye: ['Tap a little along the bone around each eye.', 0],
     moisturiser: ['Smooth over your face and neck while your skin is still a little damp.', 0],
     oil: ['Press two or three drops over your skin, after your moisturiser.', 0],
-    spf: ['About two finger lengths for your face and neck, as the last step. Put it on 15 minutes before you go out, and top it up every 2 hours outdoors.', 0],
+    spf: ['The last step, over your face, neck and ears. If you’ll be out long enough to burn, put it on 30 minutes before you go, again just before, and then every 2 hours.', 0],
     mask: ['Spread an even layer over clean skin, leave it on for 10 to 15 minutes or as the pack says, then rinse.', 600, 'Leave it on']
   };
 
-  /* ---------- a tip a day, in plain words ---------- */
+  /* ---------- a tip a day, in our own shorter words, each from a page named in Sources (checked on 22 December 2026) ---------- */
   var TIPS = [
-    'Sunscreen is the one step that helps every skin type. Put it on every morning, even when it’s cloudy.',
-    'New product? Try it on a small patch, like behind your ear, for a couple of days first.',
-    'Give a new product four to six weeks before you decide whether it works.',
-    'Lukewarm water is kinder to skin than hot. Hot water strips its natural oils.',
-    'Change your pillowcase twice a week. It collects oil, sweat and hair products.',
-    'Wipe your phone screen. It touches your cheek more than you think.',
-    'Retinol and exfoliating acids on different nights make irritation much less likely.',
-    'Pat skin dry with a clean towel instead of rubbing it.',
-    'Thinnest to thickest: water-light products first, creams and oils after.',
-    'Vitamin C works best in the morning, under your sunscreen.',
-    'Picking a spot can leave a mark that lasts for months. A spot patch stops the urge.',
-    'Moisturiser goes on best while your skin is still a little damp.',
-    'Two finger lengths of sunscreen covers your face and neck.',
-    'Top up sunscreen every two hours when you’re outdoors, and after swimming.',
-    'Stinging that lasts more than a few minutes is your skin asking for a break.',
-    'One active at a time: add new ones a few weeks apart, so you know what’s working.',
-    'Wash your make-up brushes once a week.',
-    'Your neck counts. Take your routine down to your collarbones.',
-    'A gentle cleanser at night is enough for most people in the morning, or just water.',
-    'Breakouts often flare in the week before a period. Logging it helps you spot the pattern.',
-    'Sleep is a skincare step: skin repairs itself overnight.',
-    'Expired products can stop working or irritate. Check the little open-jar symbol.',
-    'Hyaluronic acid needs water to hold on to: use it on damp skin, then moisturise.',
-    'Sweat after the gym can clog pores. Rinse your face soon after a workout.',
-    'Dark marks after spots fade faster with daily sunscreen.',
-    'Fragrance-free is a good choice if your skin goes red or stings easily.',
-    'Tight and shiny at the same time usually means dehydrated, not oily.',
-    'A cool flannel for a minute helps puffy morning eyes.',
-    'Skin changes with the seasons. A richer moisturiser in winter is normal.',
-    'Photos in the same spot, in the same light, make progress easier to see.'
+    'The NHS says to use sunscreen of at least factor 30, with 4 stars or more for UVA.',
+    'Out for long enough to burn? Put sunscreen on 30 minutes before you go out, and again just before.',
+    'Put sunscreen on again every 2 hours, and straight after you’ve been in water.',
+    'Don’t forget your ears and neck when you put sunscreen on.',
+    'Most people don’t put on enough sunscreen. A thin layer protects you less.',
+    'For spots, wash twice a day with a gentle cleanser.',
+    'Don’t pick or squeeze spots: it can leave scars.',
+    'Scrubbing can irritate your skin and make spots worse.',
+    'Take your make-up off at the end of the day.',
+    'Look for “non-comedogenic” on the pack: it means it won’t clog pores.',
+    'A pharmacist can recommend something for spots.',
+    'New product? Try it on a small patch twice a day for 7 to 10 days first, like the bend of your elbow.',
+    'Retinol goes on at night, with sunscreen in the day: it can make skin more sensitive to the sun.',
+    'Exfoliating acids go on at night, and on different nights from retinol.',
+    'Benzoyl peroxide bleaches. Let it dry before your skin touches a towel or a pillowcase.',
+    'Pat your skin dry instead of rubbing it.',
+    'Moisturiser goes on best while your skin is still damp.',
+    'If your skin is dry, use warm water, not hot.',
+    'Some people are allergic to fragrance. If your skin is dry or sensitive, look for fragrance-free.',
+    'The little open jar on a pack says how many months it keeps once it’s open.',
+    'Photos in the same spot, in the same light, make changes easier to see.'
   ];
 
   /* ---------- what is in a product: names on the pack, and what they do ---------- */
-  // [pattern, what we call it, what it does, active key (for clashes), concerns it helps, a flag, only an active when this high up the list]
+  // [pattern, what we call it, what it is, active key (for clashes), what it is often used on, a flag, only an active when this high up the list]
+  // Said as what it is and what it is used on, never as what it will do (22 December 2026). Which oils clog pores went: that comes from
+  // old tests nobody agrees on, and "non-comedogenic" on the pack says it better.
   var INGR = [
-    [/\bretinol\b/, 'Retinol', 'A retinoid: smoother, clearer skin over time. Night only, eased in, with sunscreen by day.', 'ret', ['lines', 'texture', 'breakouts', 'spots']],
-    [/\bretinal(dehyde)?\b/, 'Retinal', 'A fast-working retinoid. Night only, eased in.', 'ret', ['lines', 'texture', 'breakouts', 'spots']],
-    [/retinyl (palmitate|propionate|acetate|retinoate)/, 'Retinyl ester', 'A gentle form of retinoid.', 'ret', ['lines', 'texture']],
-    [/hydroxypinacolone retinoate/, 'Retinoate', 'A gentler retinoid.', 'ret', ['lines', 'texture', 'breakouts']],
-    [/\badapalene\b/, 'Adapalene', 'A retinoid for spots. In the UK it’s usually prescribed.', 'ret', ['breakouts', 'texture']],
-    [/\bbakuchiol\b/, 'Bakuchiol', 'A plant extract used as a gentler stand-in for retinol.', '', ['lines', 'texture']],
-    [/glycolic acid/, 'Glycolic acid', 'An AHA that exfoliates the surface for smoother, brighter skin.', 'aha', ['dull', 'texture', 'spots']],
-    [/lactic acid/, 'Lactic acid', 'A gentle AHA that hydrates as it exfoliates.', 'aha', ['dull', 'texture', 'dry']],
-    [/mandelic acid/, 'Mandelic acid', 'A gentle AHA that often suits sensitive and spot-prone skin.', 'aha', ['dull', 'texture', 'breakouts']],
-    [/\b(malic|tartaric) acid/, 'Fruit acid', 'A mild exfoliating acid.', 'aha', ['dull'], '', 10],
-    [/gluconolactone|lactobionic acid/, 'PHA', 'The gentlest exfoliating acid, usually fine for sensitive skin.', 'pha', ['dull', 'texture']],
-    [/salicylic acid|betaine salicylate/, 'Salicylic acid', 'A BHA that clears inside pores: fewer blackheads and spots.', 'bha', ['breakouts', 'oil', 'texture']],
-    [/azelaic acid|azeloyl/, 'Azelaic acid', 'Calms redness and helps spots and marks. Gentle for most skin.', 'aze', ['redness', 'breakouts', 'spots']],
-    [/benzoyl peroxide/, 'Benzoyl peroxide', 'Clears the bacteria behind spots. It can bleach towels and pillowcases.', 'bp', ['breakouts']],
-    [/\bascorbic acid|ascorbyl glucoside|sodium ascorbyl phosphate|magnesium ascorbyl phosphate|ethyl ascorbic|tetrahexyldecyl ascorbate|ascorbyl tetraisopalmitate/, 'Vitamin C', 'Brightens, fades marks and protects against daily damage.', 'vitc', ['spots', 'dull', 'lines']],
-    [/niacinamide/, 'Niacinamide', 'Calms redness, controls shine and helps marks. Goes with most things.', 'nia', ['redness', 'oil', 'spots', 'breakouts', 'texture']],
-    [/tranexamic acid/, 'Tranexamic acid', 'Helps fade dark marks.', '', ['spots']],
-    [/arbutin/, 'Arbutin', 'Helps fade dark marks.', '', ['spots']],
-    [/kojic acid/, 'Kojic acid', 'Helps fade dark marks. Can irritate sensitive skin.', '', ['spots']],
-    [/glycyrrhiza|licorice|liquorice|glycyrrhizate/, 'Liquorice', 'Calms and evens tone.', '', ['redness', 'spots']],
-    [/\bsulfur\b|\bsulphur\b/, 'Sulphur', 'Dries out spots. It can smell a little.', '', ['breakouts']],
-    [/zinc pca|zinc gluconate/, 'Zinc', 'Helps control shine and spots.', '', ['oil', 'breakouts']],
-    [/peptide|palmitoyl (tri|tetra|penta|hexa|oligo)|copper tripeptide|argireline/, 'Peptides', 'Support firmness. Go with most things.', 'pep', ['lines']],
-    [/hyaluronic acid|hyaluronate/, 'Hyaluronic acid', 'Holds water in the skin for plumper, softer skin.', 'ha', ['dry', 'lines']],
-    [/^glycerine?$/, 'Glycerin', 'A simple, very good hydrator.', '', ['dry']],
-    [/^urea$/, 'Urea', 'Hydrates and softens rough patches.', '', ['dry', 'texture']],
-    [/squalane/, 'Squalane', 'A light oil that softens without feeling greasy.', '', ['dry']],
-    [/ceramide|phytosphingosine/, 'Ceramides', 'Repair the skin’s barrier. Go with everything.', 'cer', ['dry', 'redness']],
-    [/^cholesterol$/, 'Cholesterol', 'Supports the barrier alongside ceramides.', '', ['dry']],
-    [/panthenol/, 'Panthenol', 'Vitamin B5: soothes and hydrates.', '', ['dry', 'redness']],
-    [/allantoin/, 'Allantoin', 'Soothes and softens.', '', ['redness']],
-    [/centella asiatica|madecassoside|asiaticoside|madecassic acid/, 'Centella', 'Calms red, irritated skin.', '', ['redness', 'breakouts']],
-    [/avena sativa|colloidal oat/, 'Oat', 'Soothes dry, itchy skin.', '', ['dry', 'redness']],
-    [/camellia sinensis|green tea/, 'Green tea', 'An antioxidant that calms.', '', ['redness', 'oil']],
+    [/\bretinol\b/, 'Retinol', 'A retinoid, made from vitamin A. At night, eased in, with sunscreen by day.', 'ret', ['lines', 'texture', 'breakouts', 'spots']],
+    [/\bretinal(dehyde)?\b/, 'Retinal', 'A retinoid. At night, eased in, with sunscreen by day.', 'ret', ['lines', 'texture', 'breakouts', 'spots']],
+    [/retinyl (palmitate|propionate|acetate|retinoate)/, 'Retinyl ester', 'A retinoid. At night, with sunscreen by day.', 'ret', ['lines', 'texture']],
+    [/hydroxypinacolone retinoate/, 'Retinoate', 'A retinoid. At night, with sunscreen by day.', 'ret', ['lines', 'texture', 'breakouts']],
+    [/\badapalene\b/, 'Adapalene', 'A retinoid medicine for spots. In the UK it’s prescribed.', 'ret', ['breakouts', 'texture']],
+    [/\bbakuchiol\b/, 'Bakuchiol', 'A plant extract, often sold as an alternative to retinol. It isn’t a retinoid.', '', ['lines', 'texture']],
+    [/glycolic acid/, 'Glycolic acid', 'An AHA. It helps dead skin cells come away from the surface.', 'aha', ['dull', 'texture', 'spots']],
+    [/lactic acid/, 'Lactic acid', 'An AHA. It helps dead skin cells come away from the surface.', 'aha', ['dull', 'texture', 'dry']],
+    [/mandelic acid/, 'Mandelic acid', 'An AHA, an exfoliating acid.', 'aha', ['dull', 'texture', 'breakouts']],
+    [/\b(malic|tartaric) acid/, 'Fruit acid', 'An AHA, an exfoliating acid.', 'aha', ['dull'], '', 10],
+    [/gluconolactone|lactobionic acid/, 'PHA', 'An exfoliating acid, often in products for sensitive skin.', 'pha', ['dull', 'texture']],
+    [/salicylic acid|betaine salicylate/, 'Salicylic acid', 'A BHA, used on spots and blackheads.', 'bha', ['breakouts', 'oil', 'texture']],
+    [/azelaic acid|azeloyl/, 'Azelaic acid', 'Used on spots, redness and the marks spots leave.', 'aze', ['redness', 'breakouts', 'spots']],
+    [/benzoyl peroxide/, 'Benzoyl peroxide', 'Used on spots. It can dry the skin, and it bleaches towels and pillowcases.', 'bp', ['breakouts']],
+    [/\bascorbic acid|ascorbyl glucoside|sodium ascorbyl phosphate|magnesium ascorbyl phosphate|ethyl ascorbic|tetrahexyldecyl ascorbate|ascorbyl tetraisopalmitate/, 'Vitamin C', 'An antioxidant, often used on marks and fine lines.', 'vitc', ['spots', 'dull', 'lines']],
+    [/niacinamide/, 'Niacinamide', 'Vitamin B3, used on spots, shine and uneven tone.', 'nia', ['redness', 'oil', 'spots', 'breakouts', 'texture']],
+    [/tranexamic acid/, 'Tranexamic acid', 'Used on dark marks.', '', ['spots']],
+    [/arbutin/, 'Arbutin', 'Often in products for dark marks.', '', ['spots']],
+    [/kojic acid/, 'Kojic acid', 'Used on dark marks.', '', ['spots']],
+    [/glycyrrhiza|licorice|liquorice|glycyrrhizate/, 'Liquorice', 'A plant extract, often in products for uneven tone.', '', ['redness', 'spots']],
+    [/\bsulfur\b|\bsulphur\b/, 'Sulphur', 'Often in products for spots. It can smell a little.', '', ['breakouts']],
+    [/zinc pca|zinc gluconate/, 'Zinc', 'A mineral, often in products for oily skin.', '', ['oil', 'breakouts']],
+    [/peptide|palmitoyl (tri|tetra|penta|hexa|oligo)|copper tripeptide|argireline/, 'Peptides', 'Short chains of amino acids, often in creams for fine lines.', 'pep', ['lines']],
+    [/hyaluronic acid|hyaluronate/, 'Hyaluronic acid', 'Holds water in the skin.', 'ha', ['dry', 'lines']],
+    [/^glycerine?$/, 'Glycerin', 'Draws water into the skin.', '', ['dry']],
+    [/^urea$/, 'Urea', 'Draws in water and softens rough skin. It can sting on broken skin.', '', ['dry', 'texture']],
+    [/squalane/, 'Squalane', 'A light oil that softens the skin.', '', ['dry']],
+    [/ceramide|phytosphingosine/, 'Ceramides', 'Fats of a kind found in skin, often in moisturisers.', 'cer', ['dry', 'redness']],
+    [/^cholesterol$/, 'Cholesterol', 'A fat found in skin, often next to ceramides.', '', ['dry']],
+    [/panthenol/, 'Panthenol', 'Vitamin B5, often in products for dry skin.', '', ['dry', 'redness']],
+    [/allantoin/, 'Allantoin', 'Often in products for sensitive skin.', '', ['redness']],
+    [/centella asiatica|madecassoside|asiaticoside|madecassic acid/, 'Centella', 'A plant extract, often in products for sensitive skin.', '', ['redness', 'breakouts']],
+    [/avena sativa|colloidal oat/, 'Oat', 'Used on dry, itchy skin.', '', ['dry', 'redness']],
+    [/camellia sinensis|green tea/, 'Green tea', 'An antioxidant.', '', ['redness', 'oil']],
     [/^tocopherol$|tocopheryl acetate/, 'Vitamin E', 'An antioxidant that also keeps the formula fresh.', '', ['dry']],
-    [/ferulic acid/, 'Ferulic acid', 'An antioxidant that helps vitamin C work.', '', ['spots', 'lines']],
+    [/ferulic acid/, 'Ferulic acid', 'An antioxidant, often next to vitamin C.', '', ['spots', 'lines']],
     [/resveratrol/, 'Resveratrol', 'An antioxidant.', '', ['lines']],
-    [/snail secretion filtrate|snail mucin/, 'Snail mucin', 'Hydrates and soothes.', '', ['dry']],
-    [/beta-?glucan/, 'Beta-glucan', 'Soothes and hydrates.', '', ['dry', 'redness']],
-    [/aloe barbadensis|aloe vera/, 'Aloe', 'Soothes.', '', ['redness']],
-    [/caffeine/, 'Caffeine', 'Can briefly de-puff.', '', []],
+    [/snail secretion filtrate|snail mucin/, 'Snail mucin', 'Made from snail slime, often in products for dry skin.', '', ['dry']],
+    [/beta-?glucan/, 'Beta-glucan', 'Often in products for dry skin.', '', ['dry', 'redness']],
+    [/aloe barbadensis|aloe vera/, 'Aloe', 'From the aloe plant, often in soothing gels.', '', ['redness']],
+    [/caffeine/, 'Caffeine', 'Often in eye creams.', '', []],
     [/butyrospermum parkii|shea butter/, 'Shea butter', 'Rich and softening.', '', ['dry']],
     [/(cetyl|cetearyl|stearyl|behenyl|myristyl) alcohol/, 'Fatty alcohol', 'Softens and thickens. Not the drying kind of alcohol.', '', []],
-    [/melaleuca alternifolia|tea tree/, 'Tea tree oil', 'Can help spots, but it’s an essential oil that can irritate.', '', ['breakouts'], 'eo'],
-    [/theobroma cacao/, 'Cocoa butter', 'Rich, and can clog pores for some people.', '', ['dry'], 'pore'],
-    [/cocos nucifera|coconut oil/, 'Coconut oil', 'Can clog pores for some people.', '', ['dry'], 'pore'],
-    [/isopropyl (myristate|palmitate|isostearate|lanolate)|myristyl myristate|laureth-4|acetylated lanolin|triticum vulgare germ oil|wheat germ oil/, '', 'Can clog pores for some people.', '', [], 'pore'],
-    [/^parfum$|^fragrance$|^aroma$|\bparfum\b|\(fragrance\)/, 'Fragrance', 'Added scent: a common cause of irritation for sensitive skin.', '', [], 'frag'],
-    [/^(limonene|linalool|citronellol|geraniol|eugenol|isoeugenol|citral|coumarin|farnesol|hexyl cinnamal|benzyl salicylate|benzyl benzoate|benzyl cinnamate|cinnamyl alcohol|amyl cinnamal|hydroxycitronellal|alpha-isomethyl ionone|butylphenyl methylpropional|anise alcohol)$/, '', 'Part of a fragrance. Can irritate sensitive skin.', '', [], 'frag'],
-    [/lavandula|lavender oil|citrus .*(peel|fruit|leaf) oil|bergamot|mentha piperita|peppermint|eucalyptus|rosmarinus officinalis leaf oil|cinnamomum|ylang|eugenia caryophyllus|cymbopogon|pelargonium graveolens|rosa damascena flower oil/, '', 'An essential oil: smells lovely, can irritate.', '', [], 'eo'],
-    [/^alcohol denat\.?$|^alcohol$|denatured alcohol|^sd alcohol|^ethanol$|isopropyl alcohol/, 'Drying alcohol', 'High up the list it can dry and irritate, though it helps light textures sink in.', '', [], 'alc'],
+    [/melaleuca alternifolia|tea tree/, 'Tea tree oil', 'An essential oil, often in products for spots. Some people are allergic to it.', '', ['breakouts'], 'eo'],
+    [/theobroma cacao/, 'Cocoa butter', 'Rich and softening.', '', ['dry']],
+    [/cocos nucifera|coconut oil/, 'Coconut oil', 'An oil that softens the skin.', '', ['dry']],
+    [/isopropyl (myristate|palmitate|isostearate|lanolate)|myristyl myristate|laureth-4|acetylated lanolin|triticum vulgare germ oil|wheat germ oil/, '', 'Softens the skin and helps a cream spread.', '', []],
+    [/^parfum$|^fragrance$|^aroma$|\bparfum\b|\(fragrance\)/, 'Fragrance', 'Added scent. Some people are allergic to it.', '', [], 'frag'],
+    [/^(limonene|linalool|citronellol|geraniol|eugenol|isoeugenol|citral|coumarin|farnesol|hexyl cinnamal|benzyl salicylate|benzyl benzoate|benzyl cinnamate|cinnamyl alcohol|amyl cinnamal|hydroxycitronellal|alpha-isomethyl ionone|butylphenyl methylpropional|anise alcohol)$/, '', 'Part of a scent. Some people are allergic to it.', '', [], 'frag'],
+    [/lavandula|lavender oil|citrus .*(peel|fruit|leaf) oil|bergamot|mentha piperita|peppermint|eucalyptus|rosmarinus officinalis leaf oil|cinnamomum|ylang|eugenia caryophyllus|cymbopogon|pelargonium graveolens|rosa damascena flower oil/, '', 'An essential oil. Some people are allergic to these.', '', [], 'eo'],
+    [/^alcohol denat\.?$|^alcohol$|denatured alcohol|^sd alcohol|^ethanol$|isopropyl alcohol/, 'Drying alcohol', 'High up the list it can dry the skin.', '', [], 'alc'],
     [/zinc oxide|titanium dioxide|butyl methoxydibenzoylmethane|avobenzone|octocrylene|homosalate|ethylhexyl salicylate|ethylhexyl methoxycinnamate|octinoxate|bis-ethylhexyloxyphenol methoxyphenyl triazine|methylene bis-benzotriazolyl|diethylamino hydroxybenzoyl hexyl benzoate|ethylhexyl triazone|diethylhexyl butamido triazone|drometrizole trisiloxane|terephthalylidene dicamphor|phenylbenzimidazole sulfonic acid|tris-biphenyl triazine|benzophenone-3|oxybenzone/, '', 'A sunscreen filter.', '', [], 'spf'],
     [/^aqua\b|^water\b|^eau\b/, 'Water', 'The base of most products.', '', []]
   ];
@@ -892,13 +834,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       }
     }
     S.done[t0] = { am: S.prods.filter(function (p) { return due(p, t0, 'am'); }).slice(0, 3).map(function (p) { return p.id; }), pm: [] };
-    S.set.skin = 'Combination'; S.set.conc = ['breakouts', 'spots', 'dry']; S.adult = true;
-    var CK0 = function (d, n, bg, a, s, z, sum) { var o = { id: uid(), d: addDays(t0, -d), t: 0, thumb: dataSvg(portrait(n, bg)), a: {}, s: {}, z: z, light: 'good', type: 'combination', sum: sum }; AREAS.forEach(function (x, j) { o.a[x[0]] = a[j]; o.s[x[0]] = s[j]; }); return o; };
-    S.checks = [
-      CK0(32, 7, '#ece3e8', [2, 2, 1, 1, 0, 1, 2, 1], [58, 66, 80, 79, 95, 81, 63, 78], ['chin', 'jaw', 'forehead'], 'Some breakouts along your chin and jaw, a little redness around them, and dry patches on your cheeks.'),
-      CK0(17, 4, '#e9e5ec', [1, 1, 1, 1, 0, 1, 1, 1], [76, 78, 82, 80, 95, 83, 77, 80], ['chin', 'jaw'], 'Calmer than last time: fewer breakouts, and your cheeks look less dry.'),
-      CK0(3, 1, '#e6e8ee', [1, 0, 1, 1, 0, 1, 0, 1], [84, 89, 85, 83, 96, 84, 88, 82], ['chin'], 'Clearer again. A couple of small spots on your chin, and an even, calm tone everywhere else.')
-    ];
+    S.set.skin = 'Combination'; S.set.conc = ['breakouts', 'spots', 'dry'];
+    [[32, 7, '#ece3e8', 2], [17, 4, '#e9e5ec', 3], [3, 1, '#e6e8ee', 4]].forEach(function (x) { var k = addDays(t0, -x[0]); S.diary[k] = S.diary[k] || { r: x[3], c: ['breakouts'], f: [], note: '', z: ['chin'] }; S.diary[k].ph = { id: null, thumb: dataSvg(portrait(x[1], x[2])) }; });
     save();
   }
 
@@ -927,19 +864,19 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   function ticks(k, when) { return ((S.done[k] || {})[when]) || []; }
   function frac(k) { var a = steps(k, 'am'), b = steps(k, 'pm'), n = a.length + b.length; if (!n) return null; var t = ticks(k, 'am'), u = ticks(k, 'pm'); return (a.filter(function (p) { return t.indexOf(p.id) >= 0; }).length + b.filter(function (p) { return u.indexOf(p.id) >= 0; }).length) / n; }
   function full(k, when) { var st = steps(k, when), t = ticks(k, when); return st.length > 0 && st.every(function (p) { return t.indexOf(p.id) >= 0; }); }
-  function streak() { var k = today(), n = 0; if (frac(k) !== 1) k = addDays(k, -1); for (var i = 0; i < 400; i++) { var f = frac(k); if (f === 1) { n++; k = addDays(k, -1); } else break; } return n; }
+  // days in a row with any step ticked; the kit gives one missed day a week a freeze (22 December 2026)
+  function run(but) { return UI.streak(Object.keys(S.done).filter(function (k) { var d = S.done[k] || {}; return k !== but && ((d.am || []).length || (d.pm || []).length); })); }
   function expiry(p) { if (!p.opened || !p.pao) return null; var d = new Date(p.opened + 'T12:00'); d.setMonth(d.getMonth() + p.pao); return ymd(d); }
   function expText(p) { var e = expiry(p); if (!e) return null; var n = between(today(), e); return n < 0 ? ['bad', 'Expired ' + (n === -1 ? 'yesterday' : -n + ' days ago')] : n === 0 ? ['bad', 'Expires today'] : n <= 30 ? ['warn', 'Use within ' + n + ' day' + (n === 1 ? '' : 's')] : ['', 'Good until ' + nice(e, { month: 'short', year: 'numeric' })]; }
   function uses(p) { var n = 0; Object.keys(S.done).forEach(function (k) { var d = S.done[k]; if ((d.am || []).indexOf(p.id) >= 0) n++; if ((d.pm || []).indexOf(p.id) >= 0) n++; }); return n; }
   // which actives should not share a routine: general guidance, kept short
   function clashes(list, when) {
     var has = function (a) { return list.filter(function (p) { return (p.act || []).indexOf(a) >= 0; }); }, out = [];
-    var ret = has('ret'), aha = has('aha'), bha = has('bha'), bp = has('bp'), vc = has('vitc');
-    if (ret.length && (aha.length || bha.length)) out.push(['Retinol and an exfoliating acid together', 'Both on the same night can dry and irritate skin. Try them on different nights.']);
-    else if (aha.length && bha.length && aha.some(function (p) { return bha.indexOf(p) < 0; })) out.push(['Two exfoliating acids together', 'One exfoliant a night is usually plenty.']);
-    if (ret.length && bp.length) out.push(['Retinol and benzoyl peroxide together', 'Benzoyl peroxide can break down some retinoids. Use them at different times of day.']);
-    if (vc.length && bp.length) out.push(['Vitamin C and benzoyl peroxide together', 'Benzoyl peroxide can make vitamin C work less well. Use them at different times of day.']);
-    if (when === 'am' && (ret.length || aha.length)) out.push(['Retinol or an AHA in the morning', 'They make skin more sensitive to the sun, so they usually go on at night.']);
+    var ret = has('ret'), aha = has('aha'), bha = has('bha'), bp = has('bp');
+    if (ret.length && (aha.length || bha.length)) out.push(['Retinol and an exfoliating acid together', 'Both can dry and irritate the skin. Try them on different nights.']);
+    else if (aha.length && bha.length && aha.some(function (p) { return bha.indexOf(p) < 0; })) out.push(['Two exfoliating acids together', 'Try one a night.']);
+    if (ret.length && bp.length) out.push(['Retinol and benzoyl peroxide together', 'Both can dry the skin. Try them at different times of day.']);
+    if (when === 'am' && (ret.length || aha.length)) out.push(['Retinol or an AHA in the morning', 'Skin can be more sensitive to the sun with these, so they go on at night.']);
     return out;
   }
   function needsSpf() { var inUse = S.prods.filter(function (p) { return p.status === 'use'; }); return inUse.some(function (p) { return (p.act || []).some(function (a) { return ['ret', 'aha', 'bha'].indexOf(a) >= 0; }); }) && !inUse.some(function (p) { return p.type === 'spf' && p.am; }); }
@@ -953,23 +890,24 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   var SEL = today(), PLANV = false;
   function renderToday() {
     var t = today(); if (SEL > t) SEL = t;
-    $('#t-date').textContent = SEL === t ? nice(t) : nice(SEL);
+    var r = run(), sk = $('#t-streak');
+    $('#t-date').textContent = (SEL === t ? nice(t) : nice(SEL)) + (r.state(SEL) === 'freeze' ? '. Your freeze covered it.' : '');
     $('#t-title').textContent = SEL === t ? 'Today' : SEL === addDays(t, -1) ? 'Yesterday' : nice(SEL, { weekday: 'long' });
-    var st = streak(), sk = $('#t-streak'); sk.hidden = st < 2; sk.innerHTML = icon('flame') + st;
+    sk.hidden = r.n < 2; sk.innerHTML = icon('flame') + r.n; sk.setAttribute('role', 'img'); sk.setAttribute('aria-label', r.n + ' days in a row');
     $('#t-ask').hidden = !(UI.on('check') && canAsk());
-    UI.week($('#t-week'), { sel: SEL, frac: frac, onTap: function (k) { SEL = k; renderToday(); }, onWeek: function (d) { var k = addDays(SEL, 7 * d); SEL = k > t ? t : k; renderToday(); } });
+    UI.week($('#t-week'), { sel: SEL, frac: frac, run: r, onTap: function (k) { SEL = k; renderToday(); }, onWeek: function (d) { var k = addDays(SEL, 7 * d); SEL = k > t ? t : k; renderToday(); } });
     var html = '';
     if (!S.prods.some(function (p) { return p.status === 'use'; })) html += helloCard();
     else {
       var hour = new Date().getHours(), first = SEL === t && hour >= 15 ? ['pm', 'am'] : ['am', 'pm'];
       first.forEach(function (w) { html += routineCard(w); });
-      if (S.set.preg && S.prods.some(function (p) { return p.status === 'use' && (p.act || []).indexOf('ret') >= 0; })) html += '<div class="sk-note">' + si('warn') + '<span><b>Retinoids and pregnancy</b><span>They aren’t recommended in pregnancy or while breastfeeding. Ask your midwife, GP or pharmacist about pausing yours.</span></span></div>';
+      if (S.set.preg && S.prods.some(function (p) { return p.status === 'use' && (p.act || []).indexOf('ret') >= 0; })) html += '<div class="sk-note">' + si('warn') + '<span><b>Retinoids and pregnancy</b><span>The advice is to avoid them in pregnancy, to be on the safe side. Ask your midwife, GP or pharmacist about yours, also if you’re breastfeeding.</span></span></div>';
       if (UI.on('clash')) {
         var notes = clashes(steps(SEL, 'pm'), 'pm').concat(clashes(steps(SEL, 'am'), 'am'));
         notes.forEach(function (n) { html += '<div class="sk-note" data-f="clash">' + si('warn') + '<span><b>' + esc(n[0]) + '</b><span>' + esc(n[1]) + '</span></span></div>'; });
-        if (needsSpf()) html += '<div class="sk-note sun" data-f="clash">' + si('sun') + '<span><b>Sunscreen every morning</b><span>Retinol and acids make skin more sensitive to the sun. Add a sunscreen to your morning.</span></span></div>';
+        if (needsSpf()) html += '<div class="sk-note sun" data-f="clash">' + si('sun') + '<span><b>Sunscreen every morning</b><span>Skin can be more sensitive to the sun with retinol or an exfoliating acid. Add a sunscreen to your morning.</span></span></div>';
       }
-      html += skinCard();
+      html += photoCard();
       if (UI.on('diary')) {
         var e = S.diary[SEL];
         html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>' + (SEL === t ? 'How’s your skin today?' : 'Your skin that day') + '</h2></div>' + (e ? loggedCard(SEL, e) : '<div class="sk-check">' + faces(null, 'data-qr') + '</div>') + '</div>';
@@ -985,9 +923,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     $$('#t-body [data-qr]').forEach(function (b) { b.onclick = function () { openEntry(SEL, +b.getAttribute('data-qr')); }; });
     $$('#t-body [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 46, 5, rg.getAttribute('data-col')); });
     var lg = $('#t-body [data-log]'); if (lg) lg.onclick = function () { openEntry(lg.getAttribute('data-log')); };
-    var ck = $('#t-check'); if (ck) ck.onclick = openSelfie;
-    var sc = $('#t-scan'); if (sc) sc.onclick = openSelfie;
-    var la = $('#t-last'); if (la) la.onclick = function () { var c = S.checks[S.checks.length - 1]; if (c) openCheckResult(c.id); };
+    var ck = $('#t-check'); if (ck) ck.onclick = takePhoto;
+    var la = $('#t-last'); if (la) la.onclick = function () { var L = photoList(), x = L[L.length - 1]; if (L.length >= 2) { CMP = null; renderCmp(); UI.push('cmp'); } else if (S.diary[x.k]) openEntry(x.k); else openCheckResult(x.check); };
     var tp = $('#t-tip'); if (tp) tp.onclick = function () { tipOff++; var x = $('#t-tipx'); x.textContent = tipToday(); x.classList.remove('ui-rise'); void x.offsetWidth; x.classList.add('ui-rise'); };
     $$('#t-body [data-qs]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qs'); S.set.skin = S.set.skin === v ? '' : v; save(); renderToday(); }; });
     $$('#t-body [data-qc]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-qc'), i = S.set.conc.indexOf(v); if (i >= 0) S.set.conc.splice(i, 1); else S.set.conc.push(v); save(); b.classList.toggle('on', i < 0); }; });
@@ -1010,7 +947,6 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
         '<button class="ui-btn block" type="button" id="t-use" style="margin-top:16px">Use this routine</button><button class="ui-btn plain block" type="button" id="t-redo" style="margin-top:4px">Change my answers</button>';
     } else {
       html += '<h3>Build your routine</h3><p>Two quick questions and we’ll put together the steps for your skin, in the right order.</p>' +
-        (UI.on('check') && canCheck() ? '<button type="button" class="sk-tpl hi" id="t-scan" data-f="check"><span class="bts">' + icon('camera') + '</span><div><b>Start with a skin check</b><small>A selfie shows what to work on</small></div></button>' : '') +
         '<div class="sk-lab">Your skin type</div><div class="ui-chips">' + SKINS.map(function (s) { return '<button type="button" class="ui-chip' + (P.type === s[0] ? ' on' : '') + '" data-qs="' + s[0] + '">' + s[0] + '</button>'; }).join('') + '</div>' + (P.type ? '<p class="sk-qhint">' + esc(SKINS.filter(function (s) { return s[0] === P.type; })[0][1]) + '</p>' : '') +
         '<div class="sk-lab">What would you like to work on?</div><div class="ui-chips">' + GOALS.map(function (g) { return '<button type="button" class="ui-chip' + (P.conc.indexOf(g[0]) >= 0 ? ' on' : '') + '" data-qc="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div>' +
         '<button class="ui-btn block" type="button" id="t-plan" style="margin-top:18px">Build my routine</button>' +
@@ -1024,18 +960,23 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var list = steps(SEL, w), tk = ticks(SEL, w), n = list.filter(function (p) { return tk.indexOf(p.id) >= 0; }).length, all = list.length && n === list.length;
     var later = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm) && !due(p, SEL, w); });
     var nextOf = function (p) { for (var i = 1; i <= 14; i++) { var k = addDays(SEL, i); if (due(p, k, w)) return i === 1 ? (w === 'pm' ? 'tomorrow night' : 'tomorrow') : WD[dow(k)]; } return ''; };
-    return '<div class="sk-rt ' + w + '"><div class="sk-rt-h"><span class="sk-rt-ic">' + si(w === 'am' ? 'sun' : 'moon') + '</span><div><b>' + (w === 'am' ? 'Morning' : 'Evening') + '</b><small>' + (list.length ? (all ? 'All ' + list.length + ' done' : n + ' of ' + list.length + ' done') : 'Nothing ' + (w === 'am' ? 'this morning' : 'tonight')) + '</small></div>' + (list.length && !all ? '<button type="button" class="sk-start" data-play="' + w + '">' + icon('play') + 'Start</button>' : '') + '<button type="button" class="edit" data-edit="' + w + '">Edit</button></div>' +
+    return '<div class="sk-rt ' + w + '"><div class="sk-rt-h"><span class="sk-rt-ic">' + si(w === 'am' ? 'sun' : 'moon') + '</span><div><b>' + (w === 'am' ? 'Morning' : 'Evening') + '</b><small>' + (list.length ? (all ? 'All ' + list.length + ' done' : n ? n + ' of ' + list.length + ' done' : list.length + (list.length === 1 ? ' step' : ' steps')) : 'Nothing ' + (w === 'am' ? 'this morning' : 'tonight')) + '</small></div>' + (list.length && !all ? '<button type="button" class="sk-start" data-play="' + w + '">' + icon('play') + 'Start</button>' : '') + '<button type="button" class="edit" data-edit="' + w + '">Edit</button></div>' +
       (list.length ? '<div class="sk-bar"><i style="width:' + Math.round(n / list.length * 100) + '%"></i></div>' : '') +
       list.map(function (p, i) { var on = tk.indexOf(p.id) >= 0; return '<div class="sk-step' + (on ? ' done' : '') + '" data-step="' + p.id + '" data-w="' + w + '" role="button" tabindex="0">' + bottle(p.type, p.col) + '<div><b>' + (i + 1) + '. ' + esc(TYPES[p.type] ? TYPES[p.type][0] : 'Step') + '</b><small>' + esc(p.name === (TYPES[p.type] || [])[0] ? (p.days === 'ease' ? schedText(p, SEL) : 'Your ' + TYPES[p.type][0].toLowerCase()) : p.name) + '</small></div><button type="button" class="sk-tick" data-tick="' + p.id + '" data-w="' + w + '" aria-label="' + (on ? 'Not done' : 'Done') + '">' + icon('check') + '</button></div>'; }).join('') +
       (all ? '<div class="sk-alldone">' + icon('check') + (w === 'am' ? 'Morning done. Nice.' : 'Evening done. Sleep well.') + '</div>' : '') +
       (!list.length && !later.length ? '<div class="sk-rt-empty">Add a step and it shows here, in the right order.</div>' : '') +
       (later.length ? '<div class="sk-rt-foot">Not ' + (w === 'am' ? 'today' : 'tonight') + ': ' + later.map(function (p) { var nx = nextOf(p); return esc(p.name) + (nx ? ' (' + nx + ')' : ''); }).join(', ') + '</div>' : '') + '</div>';
   }
+  // The sheet at 3, 7, 30 and 100 days, once each. It waits until they have stopped ticking, and never breaks into the
+  // step-by-step player: a routine is several taps, and only the last of them is the end of it.
+  var MW = 0;
+  function mile() { clearTimeout(MW); MW = setTimeout(function () { if (UI.top() === 'play') { mile(); return; } UI.milestone(run(today()), run(), { icon: 'flame' }); }, 1600); }
   function tick(w, id) {
     var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || [];
     var i = d[w].indexOf(id); if (i >= 0) d[w].splice(i, 1); else d[w].push(id);
     var was = full(SEL, w) && i < 0; save(); renderToday();
     if (was) UI.toast(w === 'am' ? 'Morning routine done' : 'Evening routine done');
+    if (i < 0 && SEL === today()) mile();
   }
   function faces(sel, attr) { return '<div class="sk-faces">' + [5, 4, 3, 2, 1].map(function (r) { return '<button type="button" class="sk-fb' + (sel === r ? ' on' : '') + '" ' + attr + '="' + r + '" aria-label="' + RATE[r] + '">' + face(r, 'x') + RATE[r] + '</button>'; }).join('') + '</div>'; }
   function loggedCard(k, e) { var bits = (e.c || []).map(function (c) { return lbl(CONC, c); }).concat((e.f || []).map(function (f) { return lbl(FACT, f); })); return '<button type="button" class="sk-logged" data-log="' + k + '">' + face(e.r) + '<div><b>' + RATE[e.r] + '</b><small>' + esc(bits.length ? bits.join(' · ') : e.note || 'Tap to add more') + '</small></div>' + (e.ph && e.ph.thumb && UI.on('photos') ? '<img alt="" src="' + esc(e.ph.thumb) + '">' : '') + '</button>'; }
@@ -1078,7 +1019,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   function renderShelf() {
     $$('#sh-seg [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === SEG); });
     var list = S.prods.filter(function (p) { return p.status === SEG; }).sort(order), html = '';
-    if (SEG === 'use') html += '<div class="sk-pcard"><svg class="art" viewBox="0 0 64 72" aria-hidden="true"><g transform="translate(2 4) scale(1.12)">' + bottle('serum').replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g><circle cx="44" cy="45" r="12" fill="#fff" fill-opacity=".75" stroke="var(--accent)" stroke-width="4"/><path d="M53 54l7 7" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/></svg><div><b>Check a product</b><small>' + (canSnap() ? 'Snap the ingredients, or paste them,' : 'Paste the ingredients') + ' to see what’s in it and whether it suits your skin.</small><div class="row"><button class="ui-btn sm" type="button" id="shelf-chk">' + icon(canSnap() ? 'camera' : 'search') + (canSnap() ? 'Snap ingredients' : 'Check one') + '</button></div></div></div>';
+    if (SEG === 'use') html += '<div class="sk-pcard"><svg class="art" viewBox="0 0 64 72" aria-hidden="true"><g transform="translate(2 4) scale(1.12)">' + bottle('serum').replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g><circle cx="44" cy="45" r="12" fill="#fff" fill-opacity=".75" stroke="var(--accent)" stroke-width="4"/><path d="M53 54l7 7" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/></svg><div><b>Check a product</b><small>' + (canSnap() ? 'Snap the ingredients, or paste them,' : 'Paste the ingredients') + ' to see what’s in it, next to your skin type.</small><div class="row"><button class="ui-btn sm" type="button" id="shelf-chk">' + icon(canSnap() ? 'camera' : 'search') + (canSnap() ? 'Snap ingredients' : 'Check one') + '</button></div></div></div>';
     if (SEG === 'use') {
       var soon = S.prods.filter(function (p) { return p.status !== 'done' && expText(p) && expText(p)[0]; }).sort(function (a, b) { return expiry(a) < expiry(b) ? -1 : 1; });
       if (soon.length) html += '<div class="sk-sec" style="margin-top:22px"><div class="sk-sh"><h2>Use soon</h2></div><div class="sk-soon">' + soon.map(function (p) { var e = between(today(), expiry(p)), when = e < 0 ? 'Expired ' + nice(expiry(p), { day: 'numeric', month: 'short' }) : 'left to use it', big = e < 0 ? 'Expired' : e + (e === 1 ? ' day' : ' days'); return soon.length === 1 ? '<button type="button" class="sk-sc one' + (e < 0 ? ' bad' : '') + '" data-p="' + p.id + '">' + bottle(p.type, p.col) + '<span><b>' + esc(p.name) + '</b><small>' + esc(p.brand || (TYPES[p.type] || [''])[0]) + ' · opened ' + nice(p.opened, { day: 'numeric', month: 'short' }) + '</small></span><strong>' + big + '<small>' + (e < 0 ? '' : when) + '</small></strong></button>' : '<button type="button" class="sk-sc' + (e < 0 ? ' bad' : '') + '" data-p="' + p.id + '">' + bottle(p.type, p.col) + '<b>' + esc(p.name) + '</b><strong>' + big + '</strong><small>' + when + '</small></button>'; }).join('') + '</div></div>';
@@ -1112,8 +1053,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     if (chips.length) html += '<div class="sk-chips" style="margin-top:16px">' + chips.join('') + '</div>';
     if (p.how) html += '<div class="sk-sec"><div class="sk-sh"><h2>How you use it</h2></div><p class="sk-explain" style="margin-top:0">' + esc(p.how) + '</p></div>';
     if (UI.on('shelf')) {
-      if (p.ing && p.ing.length) html += '<div class="sk-sec" data-f="shelf"><div class="sk-sh"><h2>For your skin</h2><button type="button" id="pd-ing">Change</button></div><div class="sk-pdan">' + analysisHtml(analyse(p.ing), !PDALL) + '</div></div>';
-      else html += '<div class="sk-sec" data-f="shelf"><button type="button" class="sk-snaprow" id="pd-ing"><span class="ic">' + icon('search') + '</span><span><b>Check its ingredients</b><small>What’s in it, and how it suits your skin</small></span>' + icon('forward') + '</button></div>';
+      if (p.ing && p.ing.length) html += '<div class="sk-sec" data-f="shelf"><div class="sk-sh"><h2>For your skin</h2><button type="button" id="pd-ing">Change</button></div><div class="sk-pdan">' + analysisHtml(analyse(p.ing), !PDALL) + (p.ingAi ? BYAI : '') + '</div></div>';
+      else html += '<div class="sk-sec" data-f="shelf"><button type="button" class="sk-snaprow" id="pd-ing"><span class="ic">' + icon('search') + '</span><span><b>Check its ingredients</b><small>What’s in it, next to your skin type</small></span>' + icon('forward') + '</button></div>';
     }
     var ef = UI.on('diary') ? effects().filter(function (x) { return x.p === p; })[0] : null;
     if (ef) html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>Since you started it</h2></div><div class="sk-eff"><div><b>' + Math.round(ef.b * 100) + '%</b><span>Good skin days before</span></div><div><b>' + Math.round(ef.a * 100) + '%</b><span>Good skin days since</span></div></div><p class="sk-explain">From your diary, in the weeks before and after you started it. A pattern, not proof.</p></div>';
@@ -1122,7 +1063,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       html += '<div class="sk-sec" data-f="shelf"><div class="sk-sh"><h2>Since you opened it</h2></div><div class="sk-life"><div class="ui-progress"><i style="width:' + Math.max(2, Math.min(100, used / life * 100)) + '%;background:' + (et[0] === 'bad' ? 'var(--bad)' : et[0] === 'warn' ? 'var(--warn)' : 'var(--accent)') + '"></i></div><p><span>Opened ' + nice(p.opened, { day: 'numeric', month: 'short' }) + '</span><span>' + et[1] + '</span></p></div></div>';
     }
     html += '<div class="sk-sec"><div class="ui-figures"><div class="ui-figure"><b>' + n + '</b><span>Times used</span></div>' + (p.price ? '<div class="ui-figure"><b>£' + (+p.price).toFixed(2) + '</b><span>It cost</span></div><div class="ui-figure"><b>£' + (p.price / Math.max(1, n)).toFixed(2) + '</b><span>A use</span></div>' : '<div class="ui-figure"><b>' + (p.opened ? between(p.opened, p.fin || today()) : 0) + '</b><span>Days open</span></div>') + '</div></div>';
-    if ((p.act || []).length) html += '<div class="sk-sec"><div class="sk-sh"><h2>What’s in it</h2></div><div class="sk-alist">' + p.act.map(function (a) { var x = ACT.filter(function (q) { return q[0] === a; })[0]; return x ? '<div class="sk-ar"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div>' : ''; }).join('') + '</div></div>';
+    if ((p.act || []).length) html += '<div class="sk-sec"><div class="sk-sh"><h2>' + (UI.on('shelf') && p.ing && p.ing.length ? 'Good to know' : 'What’s in it') + '</h2></div><div class="sk-alist">' + p.act.map(function (a) { var x = ACT.filter(function (q) { return q[0] === a; })[0]; return x ? '<div class="sk-ar"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div>' : ''; }).join('') + '</div></div>';
     html += '<div class="sk-act">' + (p.status === 'new' ? '<button class="ui-btn block" type="button" id="pd-open">Opened it today</button>' : '') + (p.status === 'use' ? '<button class="ui-btn gray block" type="button" id="pd-fin">I’ve finished it</button>' : '') + (p.status === 'done' ? '<button class="ui-btn block" type="button" id="pd-again">Using it again</button>' : '') + '<button class="ui-btn danger block" type="button" id="pd-del" data-confirm="This product, from your routine and your shelf. You can undo it straight after.">Delete it</button></div><div style="height:28px"></div>';
     $('#pd-body').innerHTML = html;
     $$('#pd-body [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 84, 9, rg.getAttribute('data-col')); });
@@ -1149,19 +1090,19 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   function renderPF() {
     var p = PF, body = $('#pf-body'), sc = body.parentNode, y = sc.scrollTop;
     var html = '<div class="sk-lab" style="margin-top:6px">What it is</div><div class="sk-types">' + Object.keys(TYPES).map(function (k) { return '<button type="button" class="sk-ty' + (p.type === k ? ' on' : '') + '" data-ty="' + k + '">' + bottle(k) + TYPES[k][0] + '</button>'; }).join('') + '</div>' +
-      '<div class="sk-lab">Name</div><input class="ui-input" id="pf-name" type="text" maxlength="40" placeholder="Like Barrier Cream" value="' + esc(p.name) + '">' +
-      '<div class="sk-lab">Brand (if you like)</div><input class="ui-input" id="pf-brand" type="text" maxlength="30" placeholder="Brand" value="' + esc(p.brand || '') + '">' +
+      '<div class="sk-lab">Name</div><input enterkeyhint="done" class="ui-input" id="pf-name" type="text" maxlength="40" placeholder="Like Barrier Cream" value="' + esc(p.name) + '">' +
+      '<div class="sk-lab">Brand (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-brand" type="text" maxlength="30" placeholder="Brand" value="' + esc(p.brand || '') + '">' +
       '<div class="sk-lab">When you use it</div><div class="ui-seg" id="pf-when"><button type="button" data-v="am"' + (p.am && !p.pm ? ' class="on"' : '') + '>Morning</button><button type="button" data-v="pm"' + (p.pm && !p.am ? ' class="on"' : '') + '>Evening</button><button type="button" data-v="both"' + (p.am && p.pm ? ' class="on"' : '') + '>Both</button></div>' +
       '<div class="sk-lab">How often</div><div class="ui-chips" id="pf-days">' + [['all', 'Every day'], ['alt', 'Every other day'], ['some', 'Some days'], ['ease', 'Ease in']].map(function (x) { var on = x[0] === 'some' ? Array.isArray(p.days) : p.days === x[0]; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-dv="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       (Array.isArray(p.days) ? '<div class="sk-wds">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button type="button" data-wd="' + d + '"' + (p.days.indexOf(d) >= 0 ? ' class="on"' : '') + '>' + WD[d][0] + '</button>'; }).join('') + '</div>' : '') +
-      (p.days === 'ease' ? '<p class="sk-explain" style="margin:10px 0 0">Two nights a week for two weeks, then three, then every other night. Skin gets used to it with less irritation.</p>' : '') +
+      (p.days === 'ease' ? '<p class="sk-explain" style="margin:10px 0 0">A slow start: two nights a week for two weeks, then three, then every other night. If the pack says something else, follow the pack.</p>' : '') +
       '<div class="sk-lab">What’s in it</div><div class="ui-chips" id="pf-act">' + ACT.map(function (a) { return '<button type="button" class="ui-chip' + ((p.act || []).indexOf(a[0]) >= 0 ? ' on' : '') + '" data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="sk-lab">How you use it (if you like)</div><input class="ui-input" id="pf-how" type="text" maxlength="140" placeholder="Like: two pumps, on damp skin" value="' + esc(p.how || '') + '">' +
+      '<div class="sk-lab">How you use it (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-how" type="text" maxlength="140" placeholder="Like: two pumps, on damp skin" value="' + esc(p.how || '') + '">' +
       '<div data-f="shelf"><div class="sk-lab">Opened</div><div class="ui-chips" id="pf-open">' + [['new', 'Not yet'], ['today', 'Today'], ['other', 'Another day']].map(function (x) { var on = x[0] === 'new' ? p.status === 'new' : x[0] === 'today' ? p.status !== 'new' && p.opened === today() : p.status !== 'new' && p.opened && p.opened !== today(); return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-op="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       (p.status !== 'new' && p.opened && p.opened !== today() ? '<input class="ui-input" type="date" id="pf-od" value="' + p.opened + '" max="' + today() + '" style="margin-top:10px">' : '') +
       '<div class="sk-lab">Use within, once open</div><div class="ui-chips" id="pf-pao">' + [3, 6, 12, 24].map(function (m) { return '<button type="button" class="ui-chip' + (p.pao === m ? ' on' : '') + '" data-pao="' + m + '">' + m + ' months</button>'; }).join('') + '<button type="button" class="ui-chip' + (!p.pao ? ' on' : '') + '" data-pao="0">Not sure</button></div>' +
       '<p class="sk-explain" style="margin:8px 0 0">It’s the little open jar on the pack, like 12M.</p>' +
-      '<div class="sk-lab">Price (if you like)</div><input class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="£" value="' + (p.price == null ? '' : esc(p.price)) + '"></div>' +
+      '<div class="sk-lab">Price (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="£" value="' + (p.price == null ? '' : esc(p.price)) + '"></div>' +
       (!p.isNew ? '<button class="ui-btn danger block" type="button" id="pf-del" style="margin-top:22px">Delete this product</button>' : '') + '<div style="height:20px"></div>';
     body.innerHTML = html; sc.scrollTop = y;
     $$('[data-ty]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ty'), T = TYPES[k], was = TYPES[p.type]; if (!p.name || (was && p.name === was[0])) p.name = ''; p.type = k; if (p.isNew) { p.am = T[2] !== 'pm'; p.pm = T[2] !== 'am'; } renderPF(); }; });
@@ -1203,7 +1144,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       '<div class="sk-lab">How is it?</div>' + faces(e.r, 'data-er') +
       '<div class="sk-lab">Anything you noticed</div><div class="ui-chips">' + CONC.map(function (c) { return '<button type="button" class="ui-chip' + (e.c.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-ec="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (e.c.indexOf('breakouts') >= 0 ? '<div class="sk-lab">Where? Tap as if looking in a mirror</div><div class="sk-mapedit">' + faceMap(e.z, { edit: true }) + '</div>' : '') +
-      '<div class="sk-lab">What else went on</div><div class="ui-chips">' + FACT.map(function (c) { return '<button type="button" class="ui-chip' + (e.f.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-ef="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="sk-lab">What else went on</div><div class="ui-chips">' + FACT.filter(function (c) { return c[0] !== 'alcohol' || root.getAttribute('data-who') !== 'young' || e.f.indexOf(c[0]) >= 0; }).map(function (c) { return '<button type="button" class="ui-chip' + (e.f.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-ef="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (UI.on('photos') && host && typeof host.photo === 'function' ? '<div data-f="photos"><div class="sk-lab">A photo</div><button type="button" class="sk-photo" id="en-ph">' + (e.ph && e.ph.thumb ? '<img alt="" src="' + esc(e.ph.thumb) + '">Take another' : icon('camera') + 'Add a photo, to compare later') + '</button></div>' : '') +
       '<div class="sk-lab">A note</div><textarea class="ui-input" id="en-note" rows="3" maxlength="300" placeholder="Like a new cleanser, or a late night" style="height:auto;padding:12px 14px">' + esc(e.note) + '</textarea>' +
       (e.had ? '<button class="ui-btn danger block" type="button" id="en-del" style="margin-top:20px">Delete this day</button>' : '') + '<div style="height:20px"></div>';
@@ -1243,7 +1184,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   var CMP = null;
   function renderCmp() {
     var L = photoList(), keys = L.map(function (x) { return x.k; }), th = {}; L.forEach(function (x) { th[x.k] = x.thumb; });
-    if (keys.length < 2) { $('#cmp-body').innerHTML = '<div class="ui-empty"><h2 class="ui-title3">Two photos to compare</h2><p class="ui-subhead">Add a photo in your diary or take a skin check.</p></div>'; return; }
+    if (keys.length < 2) { $('#cmp-body').innerHTML = '<div class="ui-empty"><h2 class="ui-title3">Two photos to compare</h2><p class="ui-subhead">Add a photo to your diary on two different days.</p></div>'; return; }
     if (!CMP || keys.indexOf(CMP[0]) < 0 || keys.indexOf(CMP[1]) < 0) CMP = [keys[0], keys[keys.length - 1]];
     var fig = function (k) { return '<figure><img alt="" src="' + esc(th[k]) + '"><figcaption>' + esc(nice(k, { day: 'numeric', month: 'short' })) + '</figcaption></figure>'; };
     $('#cmp-body').innerHTML = '<div class="ui-head"><h1 class="ui-largetitle">Compare</h1><p class="ui-subhead">' + between(CMP[0], CMP[1]) + ' days apart</p></div><div class="sk-sec" style="margin-top:16px"><div class="sk-cmp">' + fig(CMP[0]) + fig(CMP[1]) + '</div></div><div class="sk-thumbs">' + keys.map(function (k) { return '<button type="button" data-ck="' + k + '" class="' + (k === CMP[0] ? 'a' : k === CMP[1] ? 'b' : '') + '"><img alt="" src="' + esc(th[k]) + '">' + esc(nice(k, { day: 'numeric', month: 'short' })) + '</button>'; }).join('') + '</div><p class="sk-explain">Tap a day to put it on the left; tap again to put it on the right. Same light and the same spot make the fairest comparison.</p>';
@@ -1257,17 +1198,10 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     $('#in-sub').textContent = days.length ? 'Your last ' + days.length + ' day' + (days.length === 1 ? '' : 's') : '';
     var html = '';
     if (!S.prods.length && !S.checks.length) { $('#in-body').innerHTML = '<div class="ui-empty"><div class="mark">' + icon('chart') + '</div><h2 class="ui-title3">Progress starts with a routine</h2><p class="ui-subhead">Tick off your steps and note your skin, and this fills up.</p></div>'; return; }
-    var CH = S.checks.slice(-6);
-    if (UI.on('check') && CH.length) {
-      var lastc = S.checks[S.checks.length - 1], firstc = S.checks[0];
-      html += '<div class="sk-sec" data-f="check" style="margin-top:18px"><div class="sk-sh"><h2>Skin checks</h2>' + (canCheck() ? '<button type="button" id="in-new">Check now</button>' : '<span>' + S.checks.length + '</span>') + '</div>';
-      if (S.adult && S.checks.length >= 2) { var dd = overall(lastc) - overall(firstc); html += '<div class="sk-chart"><div class="top"><b>' + overall(lastc) + '</b><span>Skin score' + (dd ? ', ' + (dd > 0 ? 'up ' : 'down ') + Math.abs(dd) + ' since ' + esc(nice(firstc.d, { day: 'numeric', month: 'short' })) : '') + '</span></div><div id="in-line"></div></div>'; }
-      html += '<div class="sk-strip" style="--n:' + CH.length + '"><div class="grid"><span></span>' + CH.map(function (c) { var d = new Date(c.d + 'T12:00'); return '<button type="button" class="d" data-ck="' + c.id + '" aria-label="The check on ' + esc(nice(c.d, { day: 'numeric', month: 'long' })) + '"><b>' + d.getDate() + '</b><small>' + d.toLocaleDateString('en-GB', { month: 'short' }) + '</small></button>'; }).join('') +
-        AREAS.map(function (a) { return '<span class="lab">' + esc(a[1].replace(' and pores', '')) + '</span>' + CH.map(function (c) { var l = c.a[a[0]] || 0; return '<i style="background:' + LV[l][1] + '" title="' + LV[l][0] + '"></i>'; }).join(''); }).join('') + '</div><div class="key">' + LV.map(function (l) { return '<span><i style="background:' + l[1] + '"></i>' + l[0] + '</span>'; }).join('') + '</div></div>';
-      if (S.checks.length >= 2 && firstc.thumb && lastc.thumb) html += '<div class="sk-tn"><button type="button" data-ck="' + firstc.id + '"><img alt="" src="' + esc(firstc.thumb) + '"><span>First check<small>' + esc(nice(firstc.d, { day: 'numeric', month: 'short' })) + '</small></span></button><button type="button" data-ck="' + lastc.id + '"><img alt="" src="' + esc(lastc.thumb) + '"><span>Latest<small>' + esc(nice(lastc.d, { day: 'numeric', month: 'short' })) + '</small></span></button></div>';
-      html += '</div>';
-    }
-    if (S.prods.length) html += '<div class="sk-sec" style="margin-top:' + (UI.on('check') && S.checks.length ? 26 : 18) + 'px"><div class="sk-rings"><div><div class="ui-ring" data-ring="' + (amN ? amD / amN : 0) + '" data-col="var(--am)"><div>' + (amN ? Math.round(amD / amN * 100) + '%' : '–') + '</div></div><b>Mornings</b><small>' + amD + ' of ' + amN + ' days</small></div><div><div class="ui-ring" data-ring="' + (pmN ? pmD / pmN : 0) + '" data-col="var(--pm)"><div>' + (pmN ? Math.round(pmD / pmN * 100) + '%' : '–') + '</div></div><b>Evenings</b><small>' + pmD + ' of ' + pmN + ' days</small></div></div></div>';
+    // selfies kept from before: the pictures and their days, never a level or a score
+    var OLD = S.checks.filter(function (c) { return c.thumb || c.sum; }).slice(-8);
+    if (OLD.length) html += '<div class="sk-sec" style="margin-top:18px"><div class="sk-sh"><h2>Earlier selfies</h2><span>' + S.checks.length + '</span></div><div class="sk-thumbs">' + OLD.map(function (c) { return '<button type="button" data-ck="' + c.id + '" aria-label="The selfie from ' + esc(nice(c.d, { day: 'numeric', month: 'long' })) + '"><img alt="" src="' + esc(c.thumb || dataSvg(portrait(0))) + '">' + esc(nice(c.d, { day: 'numeric', month: 'short' })) + '</button>'; }).join('') + '</div></div>';
+    if (S.prods.length) html += '<div class="sk-sec" style="margin-top:' + (OLD.length ? 26 : 18) + 'px"><div class="sk-rings"><div><div class="ui-ring" data-ring="' + (amN ? amD / amN : 0) + '" data-col="var(--am)"><div>' + (amN ? Math.round(amD / amN * 100) + '%' : '–') + '</div></div><b>Mornings</b><small>' + amD + ' of ' + amN + ' days</small></div><div><div class="ui-ring" data-ring="' + (pmN ? pmD / pmN : 0) + '" data-col="var(--pm)"><div>' + (pmN ? Math.round(pmD / pmN * 100) + '%' : '–') + '</div></div><b>Evenings</b><small>' + pmD + ' of ' + pmN + ' days</small></div></div></div>';
     if (S.prods.length) html += '<div class="sk-sec"><div class="sk-sh"><h2>Days you kept it up</h2></div><div class="sk-cal" id="in-cal"></div></div>';
     var ks = Object.keys(S.diary).filter(function (k) { return k > addDays(t, -60); });
     if (UI.on('diary') && ks.length) {
@@ -1278,11 +1212,10 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       var after = ks.filter(function (k) { return full(addDays(k, -1), 'pm'); }), skip = ks.filter(function (k) { return steps(addDays(k, -1), 'pm').length && !full(addDays(k, -1), 'pm'); });
       if (after.length >= 3 && skip.length >= 2) help.unshift(['The morning after your evening routine', avg(after) - avg(skip), after.length]);
       help = help.filter(function (h) { return Math.abs(h[1]) >= 0.25; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 5);
-      if (help.length) html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>What seems to matter</h2></div><div class="sk-help">' + help.map(function (h) { return '<div class="sk-hr"><span>' + esc(h[0]) + '<small>' + h[2] + ' days</small></span><b class="' + (h[1] > 0 ? 'up' : 'dn') + '">' + si(h[1] > 0 ? 'up' : 'down') + (h[1] > 0 ? 'Better skin' : 'Worse skin') + '</b></div>'; }).join('') + '</div><p class="sk-explain">How your skin was on those days, against the rest. A pattern, not proof.</p></div>';
+      if (help.length) html += '<div class="sk-sec" data-f="diary"><div class="sk-sh"><h2>What seems to matter</h2></div><div class="sk-help">' + help.map(function (h) { return '<div class="sk-hr"><span>' + esc(h[0]) + '<small>' + h[2] + ' days</small></span><b class="' + (h[1] > 0 ? 'up' : 'dn') + '">' + si(h[1] > 0 ? 'up' : 'down') + (h[1] > 0 ? 'Better days' : 'Worse days') + '</b></div>'; }).join('') + '</div><p class="sk-explain">How your skin was on those days, against the rest. A pattern, not proof.</p></div>';
       var zc = { forehead: 0, nose: 0, lcheek: 0, rcheek: 0, chin: 0, jaw: 0 }, zr = { forehead: 0, nose: 0, cheeks: 0, chin: 0, jaw: 0 }, zn = 0;
       var addZ = function (z) { if (!z || !z.length) return; zn++; z.forEach(function (q) { if (zc[q] != null) zc[q]++; }); ['forehead', 'nose', 'chin', 'jaw'].forEach(function (q) { if (z.indexOf(q) >= 0) zr[q]++; }); if (z.indexOf('lcheek') >= 0 || z.indexOf('rcheek') >= 0) zr.cheeks++; };
       ks.forEach(function (k) { var e = S.diary[k]; if ((e.c || []).indexOf('breakouts') >= 0) addZ(e.z); });
-      if (UI.on('check')) S.checks.forEach(function (c) { if (c.d > addDays(t, -60) && !(S.diary[c.d] && (S.diary[c.d].z || []).length)) addZ(c.z); });
       if (zn >= 2) {
         var heat = {}, mx = 0; Object.keys(zc).forEach(function (q) { mx = Math.max(mx, zc[q]); }); Object.keys(zc).forEach(function (q) { heat[q] = mx ? zc[q] / mx : 0; });
         var zrows = Object.keys(zr).filter(function (q) { return zr[q]; }).sort(function (a, b) { return zr[b] - zr[a]; }), zlab = { forehead: 'Forehead', nose: 'Nose', cheeks: 'Cheeks', chin: 'Chin', jaw: 'Jawline' };
@@ -1299,8 +1232,6 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     $('#in-body').innerHTML = html + '<div style="height:16px"></div>';
     $$('#in-body [data-ck]').forEach(function (b) { b.onclick = function () { openCheckResult(b.getAttribute('data-ck')); }; });
     $$('#in-body [data-pp]').forEach(function (b) { b.onclick = function () { openProductPage(b.getAttribute('data-pp')); }; });
-    var inn = $('#in-new'); if (inn) inn.onclick = openSelfie;
-    var il = $('#in-line'); if (il) UI.line(il, { points: S.checks.map(function (c) { return { t: c.d, v: overall(c) }; }), height: 140, fmt: function (v) { return Math.round(v); } });
     $$('#in-body [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 96, 10, rg.getAttribute('data-col')); });
     if ($('#in-cal')) UI.calendar($('#in-cal'), { month: new Date(), mark: function (k) { if (k < firstDay() || k > t) return ''; var a = full(k, 'am'), b = full(k, 'pm'); return a && b ? 'both' : a || b ? 'half' : ''; } });
   }
@@ -1336,7 +1267,6 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     if (n[2][0] === 'eye') return S.prods.some(function (p) { return p.status === 'use' && p.type === 'eye'; });
     var acts = inUseActs(); return n[2].some(function (a) { return acts.indexOf(a) >= 0; });
   }
-  function coveredBy(g) { var n = NEEDS[g]; if (!n) return []; return S.prods.filter(function (p) { return p.status === 'use' && (n[2][0] === 'eye' ? p.type === 'eye' : (p.act || []).some(function (a) { return n[2].indexOf(a) >= 0; })); }); }
   // the step to add for something they want to work on, swapped for sensitive skin and pregnancy
   function stepFor(g) {
     var n = NEEDS[g]; if (!n) return null;
@@ -1373,7 +1303,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   // what is missing from the routine they have, for what they want to work on
   function gaps() {
     var out = [], seen = {};
-    if (!S.prods.some(function (p) { return p.status === 'use' && p.type === 'spf' && p.am; })) out.push({ g: 'spf', t: 'Sunscreen every morning', say: 'It protects everything else you do, and keeps marks from darkening.', step: { type: 'spf', name: 'Sunscreen, SPF 30 or higher', pm: false } });
+    if (!S.prods.some(function (p) { return p.status === 'use' && p.type === 'spf' && p.am; })) out.push({ g: 'spf', t: 'Sunscreen every morning', say: 'The last step of the morning. The NHS says at least factor 30.', step: { type: 'spf', name: 'Sunscreen, SPF 30 or higher', pm: false } });
     prof().conc.forEach(function (g) { var s = stepFor(g); if (!s || covered(g) || seen[s.name]) return; seen[s.name] = 1; out.push({ g: g, t: 'For your ' + NEEDS[g][0].toLowerCase(), say: NEEDS[g][1], step: s }); });
     return out;
   }
@@ -1399,7 +1329,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   }
   function matchIng(name) { var n = String(name).toLowerCase(); for (var i = 0; i < INGR.length; i++) if (INGR[i][0].test(n)) return INGR[i]; return null; }
   function analyse(list) {
-    var P = prof(), found = [], acts = [], flags = { frag: [], eo: [], alc: [], pore: [] }, filters = 0, helps = {};
+    var P = prof(), found = [], acts = [], flags = { frag: [], eo: [], alc: [] }, filters = 0, helps = {};
     (list || []).forEach(function (raw, pos) {
       var x = matchIng(raw); if (!x) return;
       if (x[6] && pos >= x[6]) return; // this low down it's there to balance the formula, not to work on skin
@@ -1412,31 +1342,25 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
       if (nm !== 'Water' && !found.some(function (f) { return f.n === nm; })) found.push({ n: nm, say: fl === '' && x[5] === 'alc' ? 'A small amount, low down the list.' : x[2], raw: raw, pos: pos, flag: fl, act: x[3] || '', good: (x[4] || []).some(function (g) { return P.conc.indexOf(g) >= 0; }) });
     });
     if (filters) found.push({ n: 'Sunscreen filters', say: filters + ' UV filter' + (filters === 1 ? '' : 's') + ': it protects from the sun.', raw: '', pos: 99, flag: '', act: '', good: false });
-    var score = 70, why = [], sens = P.type === 'Sensitive', dryT = P.type === 'Dry', oilyT = P.type === 'Oily' || P.type === 'Combination';
-    var red = P.conc.indexOf('redness') >= 0, br = P.conc.indexOf('breakouts') >= 0 || P.type === 'Oily';
+    var why = [], sens = P.type === 'Sensitive', dryT = P.type === 'Dry';
     var has = function (re) { return found.some(function (f) { return re.test(f.n); }); };
-    if (P.preg && acts.indexOf('ret') >= 0) why.push(['bad', 'Not for now', 'Retinoids aren’t recommended in pregnancy or while breastfeeding. Ask your midwife, GP or pharmacist.']);
-    Object.keys(helps).forEach(function (g) { why.push(['good', 'Helps your ' + NEEDS[g][0].toLowerCase(), helps[g].join(', ')]); });
-    score += Math.min(3, Object.keys(helps).length) * 7;
-    if (dryT && has(/Hyaluronic|Glycerin|Ceramides|Squalane|Shea|Urea|Panthenol/)) { score += 5; if (!helps.dry) why.push(['good', 'Hydrating, for dry skin', found.filter(function (f) { return /Hyaluronic|Glycerin|Ceramides|Squalane|Shea|Urea|Panthenol/.test(f.n); }).map(function (f) { return f.n; }).slice(0, 3).join(', ')]); }
-    if (oilyT && has(/Niacinamide|Salicylic|Zinc/)) score += 5;
-    if (sens && has(/Centella|Panthenol|Oat|Allantoin|Ceramides|Aloe|Beta-glucan/)) { score += 5; why.push(['good', 'Soothing, for sensitive skin', found.filter(function (f) { return /Centella|Panthenol|Oat|Allantoin|Ceramides|Aloe|Beta-glucan/.test(f.n); }).map(function (f) { return f.n; }).slice(0, 3).join(', ')]); }
-    if (flags.frag.length) { score -= sens || red ? 14 : 5; why.push(['warn', 'Contains fragrance', (sens || red ? 'A common cause of stinging and redness for skin like yours.' : 'Fine for lots of people, and a common irritant.') + ' (' + flags.frag.slice(0, 3).join(', ') + ')']); }
-    else if (found.length) why.push(['good', 'Fragrance-free', 'Nothing added just for scent.']);
-    if (flags.eo.length) { score -= sens || red ? 10 : 4; why.push(['warn', 'Essential oils', flags.eo.slice(0, 3).join(', ') + ' can irritate.']); }
-    if (flags.alc.length) { score -= dryT || sens ? 12 : 4; why.push(['warn', 'Drying alcohol near the top', dryT ? 'It can leave dry skin tighter.' : sens ? 'It can sting sensitive skin.' : 'It helps light textures sink in, and can dry some skin.']); }
-    if (flags.pore.length) { score -= br ? 14 : 3; why.push([br ? 'warn' : 'note', 'May clog pores', flags.pore.slice(0, 3).join(', ') + (br ? ': worth knowing for spot-prone skin.' : ': only a worry if you break out easily.')]); }
-    if (sens && acts.some(function (a) { return ['ret', 'aha', 'bha', 'bp'].indexOf(a) >= 0; })) { score -= 6; why.push(['warn', 'A strong active', 'Patch test it first, and ease it in a couple of nights a week.']); }
-    if (P.preg && acts.indexOf('ret') >= 0) score = Math.min(score, 30);
-    score = Math.max(12, Math.min(97, Math.round(score)));
+    if (P.preg && acts.indexOf('ret') >= 0) why.push(['bad', 'Not for now', 'The advice is to avoid retinoids in pregnancy, to be on the safe side. Ask your midwife, GP or pharmacist, also if you’re breastfeeding.']);
+    Object.keys(helps).forEach(function (g) { why.push(['good', 'Often used for ' + NEEDS[g][0].toLowerCase(), helps[g].join(', ')]); });
+    var hold = /Hyaluronic|Glycerin|Ceramides|Squalane|Shea|Urea|Panthenol/, soft = /Centella|Panthenol|Oat|Allantoin|Ceramides|Aloe|Beta-glucan/, named = function (re) { return found.filter(function (f) { return re.test(f.n); }).map(function (f) { return f.n; }).slice(0, 3).join(', '); };
+    if (dryT && has(hold) && !helps.dry) why.push(['good', 'Moisturising, for dry skin', named(hold)]);
+    if (sens && has(soft)) why.push(['good', 'Often in products for sensitive skin', named(soft)]);
+    if (flags.frag.length) why.push(['warn', 'Has a scent', 'Some people are allergic to fragrance. (' + flags.frag.slice(0, 3).join(', ') + ')']);
+    else if (found.length) why.push(['good', 'No scent we know of', 'None of the scents we know are on its list.']);
+    if (flags.eo.length) why.push(['warn', 'Essential oils', 'Some people are allergic to these. (' + flags.eo.slice(0, 3).join(', ') + ')']);
+    if (flags.alc.length) why.push(['warn', 'Drying alcohol near the top', 'It can dry the skin.']);
+    if (sens && acts.some(function (a) { return ['ret', 'aha', 'bha', 'bp'].indexOf(a) >= 0; })) why.push(['warn', 'A strong active', 'Try it on a small patch first, and ease it in.']);
     var tags = [];
-    tags.push(flags.frag.length ? ['warn', 'Fragrance'] : ['good', 'Fragrance-free']);
+    tags.push(flags.frag.length ? ['warn', 'Fragrance'] : ['good', 'No scent we know of']);
     tags.push(flags.alc.length ? ['warn', 'Drying alcohol'] : ['good', 'No drying alcohol']);
-    tags.push(flags.pore.length ? ['warn', 'May clog pores'] : ['good', 'No common pore-cloggers']);
     if (flags.eo.length) tags.push(['warn', 'Essential oils']);
     if (filters) tags.push(['good', 'Sun protection']);
     if (acts.indexOf('ret') >= 0) tags.push(['', 'Has a retinoid']);
-    return { found: found, acts: acts, flags: flags, filters: filters, score: score, verdict: score >= 82 ? 'Great match' : score >= 66 ? 'Good match' : score >= 48 ? 'Okay match' : 'Not a great match', why: why, tags: tags };
+    return { found: found, acts: acts, flags: flags, filters: filters, why: why, tags: tags };
   }
   function guessType(name, kind, an) {
     if (kind && TYPES[kind]) return kind;
@@ -1459,14 +1383,15 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   function whenFor(acts) { if (acts.indexOf('ret') >= 0 || acts.indexOf('aha') >= 0 || acts.indexOf('bha') >= 0 || acts.indexOf('pha') >= 0) return 'pm'; if (acts.indexOf('vitc') >= 0) return 'am'; return ''; }
   function analysisHtml(an, compact) {
     var html = '';
-    if (hasProf()) html += '<div class="sk-match"><div class="ui-ring" data-ring="' + (an.score / 100) + '" data-col="' + (an.score >= 66 ? 'var(--good)' : an.score >= 48 ? 'var(--warn)' : 'var(--bad)') + '"><div>' + an.score + '%</div></div><div><b>' + esc(an.verdict) + '</b><p>How well it suits your ' + esc(prof().type ? prof().type.toLowerCase() + ' skin' : 'skin') + (prof().conc.length ? ' and what you’re working on' : '') + '.</p></div></div>';
-    else html += '<button type="button" class="sk-askprof" data-prof>' + icon('person') + '<span><b>How well does it suit you?</b><small>Tell us your skin type to see</small></span>' + icon('forward') + '</button>';
+    // said in words, with what it is read from: it was a match out of 100, from a sum of ours that no source gives (22 December 2026)
+    if (hasProf()) html += '<p class="sk-explain" style="margin:16px var(--side) 0">From its ingredients, next to what you told us: ' + esc((prof().type ? prof().type.toLowerCase() + ' skin' : 'your skin') + (prof().conc.length ? ', working on ' + prof().conc.map(function (g) { return NEEDS[g] ? NEEDS[g][0].toLowerCase() : ''; }).filter(Boolean).join(', ') : '')) + '. It isn’t a test of the product.</p>';
+    else html += '<button type="button" class="sk-askprof" data-prof>' + icon('person') + '<span><b>Set it next to your skin</b><small>Add your skin type and what you’re working on</small></span>' + icon('forward') + '</button>';
     html += '<div class="sk-tags">' + an.tags.map(function (t) { return '<span class="' + t[0] + '">' + (t[0] === 'good' ? icon('check') : '') + esc(t[1]) + '</span>'; }).join('') + '</div>';
     var why = an.why.filter(function (w) { return w[0] !== 'note' || !compact; });
     if (why.length) html += '<div class="sk-sec" style="margin-top:16px"><div class="sk-why">' + why.slice(0, compact ? 4 : 8).map(function (w) { return '<div class="sk-wy"><span class="dot ' + w[0] + '">' + (w[0] === 'good' ? icon('check') : w[0] === 'bad' ? icon('x') : si('bang')) + '</span><span><b>' + esc(w[1]) + '</b><span>' + esc(w[2]) + '</span></span></div>'; }).join('') + '</div></div>';
     if (an.found.length) {
       var rows = an.found.slice(0).sort(function (a, b) { return (b.act ? 2 : 0) + (b.good ? 1 : 0) + (b.flag ? 1 : 0) - ((a.act ? 2 : 0) + (a.good ? 1 : 0) + (a.flag ? 1 : 0)) || a.pos - b.pos; });
-      html += '<div class="sk-sec"><div class="sk-sh"><h2>What’s in it</h2><span>' + an.found.length + ' we know</span></div><div class="sk-alist">' + rows.slice(0, compact ? 6 : 40).map(function (f) { return '<div class="sk-ar"><b>' + esc(f.n) + (f.flag ? ' <em class="fl">' + (f.flag === 'pore' ? 'May clog pores' : f.flag === 'alc' ? 'Drying' : 'Can irritate') + '</em>' : f.good ? ' <em class="gd">For you</em>' : '') + '</b><span>' + esc(f.say) + '</span></div>'; }).join('') + '</div>' + (compact && rows.length > 6 ? '<div class="ui-pad" style="margin-top:10px"><button class="ui-btn gray block sm" type="button" data-allin>See all ' + rows.length + '</button></div>' : '') + '</div>';
+      html += '<div class="sk-sec"><div class="sk-sh"><h2>What’s in it</h2><span>' + an.found.length + ' we know</span></div><div class="sk-alist">' + rows.slice(0, compact ? 6 : 40).map(function (f) { return '<div class="sk-ar"><b>' + esc(f.n) + (f.flag ? ' <em class="fl">' + (f.flag === 'alc' ? 'Drying' : 'Scent') + '</em>' : f.good ? ' <em class="gd">For you</em>' : '') + '</b><span>' + esc(f.say) + '</span></div>'; }).join('') + '</div>' + (compact && rows.length > 6 ? '<div class="ui-pad" style="margin-top:10px"><button class="ui-btn gray block sm" type="button" data-allin>See all ' + rows.length + '</button></div>' : '') + '</div>';
     } else html += '<p class="sk-explain" style="margin-top:16px">None of these are ingredients we know yet. Check the list is complete, from the first ingredient to the last.</p>';
     return html;
   }
@@ -1481,8 +1406,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var html;
     if (CK.busy) html = '<div class="sk-reading"><span class="sk-busy"><i></i><i></i><i></i></span><b>Reading the ingredients</b><small>This takes a few seconds</small></div>';
     else {
-      html = '<p class="sk-explain" style="margin:4px 0 14px">' + (p ? 'Add ' + esc(p.name) + '’s ingredients to see what’s in it and how it suits your skin.' : 'See what’s in it and whether it suits your skin, before you buy it or while it’s on your shelf.') + '</p>';
-      if (canSnap()) html += '<button type="button" class="sk-snap" id="ck-snap"><span class="ic">' + icon('camera') + '</span><span><b>Take a photo of the ingredients</b><small>On the back of the pack, usually starting with Aqua or Water</small></span></button><div class="sk-or"><span>or paste them</span></div>';
+      html = '<p class="sk-explain" style="margin:4px 0 14px">' + (p ? 'Add ' + esc(p.name) + '’s ingredients to see what’s in it, next to your skin type.' : 'See what’s in it, next to your skin type, before you buy it or while it’s on your shelf.') + '</p>';
+      if (canSnap()) html += '<button type="button" class="sk-snap" id="ck-snap"><span class="ic">' + icon('camera') + '</span><span><b>Take a photo of the ingredients</b><small>On the back of the pack, usually starting with Aqua or Water</small></span></button><p class="sk-explain" style="margin:8px 0 0">Claude reads the photo, and Anthropic deletes it within 30 days. A list you paste is read on this phone.</p><div class="sk-or"><span>or paste them</span></div>';
       else html += '<div class="sk-lab" style="margin-top:0">Paste the ingredients</div>';
       html += '<textarea class="ui-input" id="ck-text" rows="6" maxlength="4000" placeholder="Aqua, Glycerin, Niacinamide…" style="height:auto;min-height:132px;padding:12px 14px;font:400 15px/21px var(--ui-font)">' + esc(CK.text) + '</textarea><button class="ui-btn block" type="button" id="ck-go" style="margin-top:12px">Check it</button><div style="height:12px"></div>';
     }
@@ -1494,19 +1419,20 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   async function snapIngredients() {
     var ph = null; try { ph = await host.photo(); } catch (e) { ph = null; } if (!ph) return;
     CK.busy = true; renderCheckSheet();
-    var ask = 'Read the ingredients list printed on this skincare product. Answer only JSON: {"found": true or false, "name": the product name or null, "brand": the brand or null, "kind": one of "cleanser", "exfoliant", "toner", "essence", "serum", "treatment", "eye", "moisturiser", "oil", "spf", "mask", or null, "ingredients": [each ingredient exactly as printed, in order]}. If you can’t see an ingredients list, set found to false and ingredients to [].';
-    var a = null; try { a = await host.ai(ask, { photo: ph, json: true, max: 1400 }); } catch (e) { a = null; }
-    if (a && typeof a === 'string') { try { var m = a.match(/\{[\s\S]*\}/); a = m ? JSON.parse(m[0]) : null; } catch (e) { a = null; } }
-    CK.busy = false;
-    var list = a && Array.isArray(a.ingredients) ? a.ingredients.map(String).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 80) : [];
-    if (list.length < 3) { renderCheckSheet(); UI.toast('Couldn’t read the ingredients. Try a closer, sharper photo, or paste them.'); return; }
-    checked({ ing: list, name: a.name ? String(a.name).slice(0, 40) : '', brand: a.brand ? String(a.brand).slice(0, 30) : '', kind: a.kind ? String(a.kind) : '' });
+    // the one named job that reads a list off a pack. What the product is called and what kind it is are the person's to say.
+    var a = null; try { a = await host.ai('', { job: 'read', what: 'ingredients', photo: ph }); } catch (e) { a = null; }
+    CK.busy = false; renderCheckSheet();
+    if (a && a.no) { UI.toast(a.no); return; }
+    var list = a && (a.lines || a.ingredients) || []; list = (Array.isArray(list) ? list : []).map(String).join(', '); list = splitIng(list);
+    if (!a) { UI.toast('Nothing was read. Try again, or paste them.'); return; }
+    if (list.length < 3) { UI.toast('Couldn’t read the ingredients. Try a closer, sharper photo, or paste them.'); return; }
+    checked({ ing: list, ai: true });
   }
-  var PC = null;
+  var PC = null, BYAI = '<p class="sk-explain">Read from your photo by AI, so it can be wrong. Check it against the pack.</p>';
   function checked(r) {
     var p = CK.pid ? S.prods.filter(function (x) { return x.id === CK.pid; })[0] : null;
     if (p) {
-      var an = analyse(r.ing); p.ing = r.ing; an.acts.forEach(function (a) { if ((p.act || []).indexOf(a) < 0 && ACT.some(function (q) { return q[0] === a; })) (p.act = p.act || []).push(a); });
+      var an = analyse(r.ing); p.ing = r.ing; if (r.ai) p.ingAi = true; else delete p.ingAi; an.acts.forEach(function (a) { if ((p.act || []).indexOf(a) < 0 && ACT.some(function (q) { return q[0] === a; })) (p.act = p.act || []).push(a); });
       save(); UI.close('sh-chk'); renderAll(); if (UI.top() === 'pd') renderProductPage(); UI.toast('Ingredients saved to ' + p.name); return;
     }
     PC = r; UI.close('sh-chk'); renderPC(); setTimeout(function () { UI.push('pc'); }, 220);
@@ -1516,115 +1442,48 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var an = analyse(r.ing), type = guessType(r.name, r.kind, an), T = TYPES[type];
     $('#pc-t').textContent = r.name || 'This product';
     var html = '<div class="sk-hero" style="background:' + T[3] + '33">' + bottle(type) + '<h1 class="ui-title1">' + esc(r.name || 'This product') + '</h1><p>' + esc([r.brand, T[0]].filter(Boolean).join(' · ')) + '</p></div>';
-    html += analysisHtml(an, false);
+    html += analysisHtml(an, false) + (r.ai ? BYAI : '');
     var cl = routineClashes(an.acts, whenFor(an.acts));
     if (UI.on('clash') && S.prods.some(function (p) { return p.status === 'use'; })) html += '<div class="sk-sec" data-f="clash"><div class="sk-sh"><h2>With your routine</h2></div>' + (cl.length ? cl.map(function (c) { return '<div class="sk-note">' + si('warn') + '<span><b>Not with your ' + esc(c[0]) + '</b><span>' + esc(c[1]) + '</span></span></div>'; }).join('') : '<div class="sk-note ok">' + icon('check') + '<span><b>Goes with what you use</b><span>Nothing in it clashes with your routine.</span></span></div>') + '</div>';
     html += '<details class="sk-full"><summary>Full list, as printed</summary><p>' + esc(r.ing.join(', ')) + '</p></details>';
-    html += '<div class="sk-act"><button class="ui-btn block" type="button" id="pc-add">' + icon('add') + 'Add to my products</button><button class="ui-btn gray block" type="button" id="pc-again">Check another</button></div><p class="sk-explain">A guide to what’s in it, not medical advice. Everyone’s skin is different, so patch test anything new.</p><div style="height:28px"></div>';
+    html += '<div class="sk-act"><button class="ui-btn block" type="button" id="pc-add">' + icon('add') + 'Add to my products</button><button class="ui-btn gray block" type="button" id="pc-again">Check another</button></div><p class="sk-explain">A guide to what’s in it, not medical advice. Try anything new on a small patch first.</p><div style="height:28px"></div>';
     $('#pc-body').innerHTML = html;
     $$('#pc-body [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 84, 9, rg.getAttribute('data-col')); });
     $$('#pc-body [data-prof]').forEach(function (b) { b.onclick = function () { renderSet(); UI.push('set'); }; });
-    $('#pc-add').onclick = function () { openProduct(null, false, null, 'use'); Object.assign(PF, { name: r.name || '', brand: r.brand || '', type: type, act: an.acts.filter(function (a) { return ACT.some(function (q) { return q[0] === a; }); }), ing: r.ing }); var w = stepWhen({ type: type }); PF.am = w.am; PF.pm = w.pm; if ((an.acts.indexOf('ret') >= 0 || an.acts.indexOf('aha') >= 0 || an.acts.indexOf('bha') >= 0) && ['cleanser', 'mask', 'spf'].indexOf(type) < 0) { PF.am = false; PF.pm = true; } renderPF(); };
+    $('#pc-add').onclick = function () { openProduct(null, false, null, 'use'); Object.assign(PF, { name: r.name || '', brand: r.brand || '', type: type, act: an.acts.filter(function (a) { return ACT.some(function (q) { return q[0] === a; }); }), ing: r.ing, ingAi: r.ai || undefined }); var w = stepWhen({ type: type }); PF.am = w.am; PF.pm = w.pm; if ((an.acts.indexOf('ret') >= 0 || an.acts.indexOf('aha') >= 0 || an.acts.indexOf('bha') >= 0) && ['cleanser', 'mask', 'spf'].indexOf(type) < 0) { PF.am = false; PF.pm = true; } renderPF(); };
     $('#pc-again').onclick = function () { UI.pop(); setTimeout(function () { openCheck(null); }, 260); };
   }
 
-  /* ---------- the skin check: a selfie, read area by area ---------- */
-  var canCheck = function () { return !!(host && typeof host.photo === 'function' && typeof host.ai === 'function'); };
-  var SF = { busy: false, thumb: null };
-  function openSelfie() { SF = { busy: false, thumb: null }; renderSelfie(); UI.sheet('sh-self'); }
-  function renderSelfie() {
-    var html;
-    if (SF.busy) html = '<div class="sk-scan">' + (SF.thumb ? '<img alt="" src="' + esc(SF.thumb) + '">' : '') + '<i></i></div><div class="sk-reading" style="padding-top:14px"><span class="sk-busy"><i></i><i></i><i></i></span><b>Reading your skin</b><small>About ten seconds</small></div>';
-    else html = '<div class="sk-selfie"><img class="pt" alt="" src="' + dataSvg(portrait(0)) + '"><div class="sk-tipsl">' +
-      [['sun', 'Face a window or soft daylight'], ['drop', 'Clean skin: no make-up, hair back'], ['phone', 'Hold your phone straight on, at arm’s length']].map(function (x) { return '<div><span>' + icon(x[0]) + '</span>' + x[1] + '</div>'; }).join('') + '</div></div>' +
-      '<button class="ui-btn block" type="button" id="sf-go" style="margin-top:18px">' + icon('camera') + 'Take a selfie</button>' +
-      '<p class="sk-explain" style="margin:12px 0 0">The AI reads the photo and doesn’t keep it. A small copy stays on this phone, so you can see your progress. It’s a guide, not a diagnosis.</p><div style="height:14px"></div>';
-    $('#sf-body').innerHTML = html;
-    var g = $('#sf-go'); if (g) g.onclick = takeSelfie;
+  /* ---------- a photo for the diary, for them to compare (22 December 2026). It was a selfie the AI read area by area, with a score for
+     adults. A phone's picture is no measure of anybody's skin, so that went, for every age: they say what they see, in the diary, and
+     no photo of a face is sent anywhere from here ---------- */
+  var canPhoto = function () { return UI.on('photos') && UI.on('diary') && !!(host && typeof host.photo === 'function'); };
+  async function takePhoto() {
+    var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (!r || !r.thumb) return;
+    openEntry(today()); EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry();
   }
-  function skinAsk(adult) {
-    return 'This is a selfie the person took for their own skincare diary. Describe only what you can see of their skin, kindly and plainly, the way a skincare guide would. Never name a medical condition or diagnose.\n' +
-      'Answer only JSON: {"face": true or false (false if there is no clear human face), "light": "good" or "dim" or "uneven", "areas": {' + AREAS.map(function (a) { return '"' + a[0] + '": "none" or "a little" or "some" or "a lot"'; }).join(', ') + '}' +
-      (adult ? ', "scores": {' + AREAS.map(function (a) { return '"' + a[0] + '": 0 to 100'; }).join(', ') + '} where 100 means that area is completely clear' : '') +
-      ', "zones": [where breakouts are visible, any of "forehead", "nose", "lcheek" (the cheek on the left of the photo), "rcheek", "chin", "jaw"], "type": "dry" or "oily" or "combination" or "normal", or null if you can’t tell, "summary": "one or two short, kind sentences about what you see"}.\n' +
-      'breakouts: spots, bumps or blackheads. redness: red or flushed patches. texture: uneven texture or visible pores. spots: dark marks or uneven tone. lines: fine lines or wrinkles. eyes: dark circles or puffiness. dry: flaky or tight-looking skin. oil: shine.';
-  }
-  function readCheck(a, thumb) {
-    if (a && typeof a === 'string') { try { var m = a.match(/\{[\s\S]*\}/); a = m ? JSON.parse(m[0]) : null; } catch (e) { a = null; } }
-    if (!a || typeof a !== 'object') return null;
-    if (a.face === false) return 'noface';
-    var ar = a.areas && typeof a.areas === 'object' ? a.areas : {}, lv = {}, sc = {}, any = false;
-    AREAS.forEach(function (x) {
-      var v = ar[x[0]], n = typeof v === 'number' ? Math.max(0, Math.min(3, Math.round(v))) : LVW[String(v == null ? '' : v).toLowerCase().trim()];
-      if (n == null) n = 0; else any = true; lv[x[0]] = n;
-      var s = a.scores && +a.scores[x[0]]; if (isFinite(s) && s > 0) sc[x[0]] = Math.max(1, Math.min(100, Math.round(s)));
-    });
-    if (!any) return null;
-    var zones = (Array.isArray(a.zones) ? a.zones : []).map(String).filter(function (z, i, all) { return ZONES.some(function (q) { return q[0] === z; }) && all.indexOf(z) === i; });
-    var ty = String(a.type || '').toLowerCase();
-    return { id: uid(), d: today(), t: Date.now(), thumb: thumb || '', a: lv, s: Object.keys(sc).length ? sc : null, z: zones, light: ['good', 'dim', 'uneven'].indexOf(a.light) >= 0 ? a.light : 'good', type: ['dry', 'oily', 'combination', 'normal'].indexOf(ty) >= 0 ? ty : '', sum: String(a.summary || '').replace(/!/g, '.').slice(0, 240) };
-  }
-  async function takeSelfie() {
-    if (typeof host.adult === 'function') { try { var ad = await host.adult(); S.adult = ad === true; save(); } catch (e) { /* asked again next time */ } }
-    var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
-    SF.busy = true; SF.thumb = p.thumb || null; renderSelfie();
-    var a = null; try { a = await host.ai(skinAsk(!!S.adult), { photo: p, json: true, max: 900 }); } catch (e) { a = null; }
-    SF.busy = false;
-    var c = readCheck(a, p.thumb || '');
-    if (c === 'noface') { renderSelfie(); UI.toast('We couldn’t see a face clearly. Try again, straight on, in good light.'); return; }
-    if (!c) { renderSelfie(); UI.toast('Couldn’t read that one. Try again in a moment, in good light.'); return; }
-    S.checks.push(c);
-    S.checks.forEach(function (x, i) { if (i < S.checks.length - 24) x.thumb = ''; });
-    if (!S.set.skin && c.type) S.set.skin = titleCase(c.type);
-    save(); UI.close('sh-self'); renderAll();
-    setTimeout(function () { openCheckResult(c.id); }, 240);
-  }
-  function areaScore(c, k) { return c.s && c.s[k] ? c.s[k] : LVS[c.a[k] || 0]; }
-  function overall(c) { var t = 0; AREAS.forEach(function (x) { t += areaScore(c, x[0]); }); return Math.round(t / AREAS.length); }
-  function topAreas(c, n) { return AREAS.map(function (x) { return x[0]; }).filter(function (k) { return c.a[k] > 0; }).sort(function (a, b) { return c.a[b] - c.a[a] || (c.s ? areaScore(c, a) - areaScore(c, b) : 0); }).slice(0, n || 2); }
-  function checkWords(c) { var t = topAreas(c, 2); return t.length ? t.map(function (k) { return areaName(k) + ': ' + LV[c.a[k]][0].toLowerCase(); }).join(' · ') : 'Looking calm and clear'; }
   var zoneWords = function (z) { var n = []; z.forEach(function (q) { var w = q === 'lcheek' || q === 'rcheek' ? 'cheeks' : q === 'jaw' ? 'jawline' : q; if (n.indexOf(w) < 0) n.push(w); }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
   var SCID = null;
   function openCheckResult(id) { SCID = id; renderSC(); UI.push('sc'); }
+  // a selfie from before then, as it was kept: the picture, its day and the sentence said about it. Its levels and scores stay where they
+  // were saved and are not shown
   function renderSC() {
-    var i = -1; S.checks.forEach(function (x, j) { if (x.id === SCID) i = j; }); var c = S.checks[i]; if (!c) return;
-    var prev = i > 0 ? S.checks[i - 1] : null, adult = !!S.adult, html = '';
+    var c = S.checks.filter(function (x) { return x.id === SCID; })[0]; if (!c) return;
     $('#sc-t').textContent = c.d === today() ? 'Today' : nice(c.d, { day: 'numeric', month: 'short' });
-    html += '<div class="ui-head"><h1 class="ui-largetitle">Your skin</h1><p class="ui-subhead">' + esc(nice(c.d)) + (prev ? ' · ' + between(prev.d, c.d) + ' days after your last check' : '') + '</p></div>';
-    html += '<div class="sk-res-top"><figure>' + (c.thumb ? '<img alt="Your selfie" src="' + esc(c.thumb) + '">' : '<img alt="" src="' + dataSvg(portrait(0)) + '">') + '</figure><div class="mapbox">' + faceMap(c.z) + '<small>' + (c.z.length ? 'Breakouts on your ' + esc(zoneWords(c.z)) : 'No breakouts seen') + '</small></div></div>';
-    if (c.light !== 'good') html += '<div class="sk-note">' + si('sun') + '<span><b>The light was ' + (c.light === 'dim' ? 'dim' : 'uneven') + '</b><span>So this is a rough read. Next time, face a window in daylight.</span></span></div>';
-    if (adult) { var sc0 = overall(c), d0 = prev ? sc0 - overall(prev) : 0; html += '<div class="sk-score"><div class="ui-ring" data-ring="' + (sc0 / 100) + '" data-col="' + (sc0 >= 80 ? 'var(--good)' : sc0 >= 62 ? 'var(--warn)' : 'var(--bad)') + '"><div>' + sc0 + '</div></div><div><b>Skin score</b><p>' + (prev ? (d0 > 0 ? 'Up ' + d0 + ' since ' + nice(prev.d, { day: 'numeric', month: 'short' }) + '. ' : d0 < 0 ? 'Down ' + (-d0) + ' since ' + nice(prev.d, { day: 'numeric', month: 'short' }) + '. ' : 'The same as last time. ') : '') + esc(c.sum || '') + '</p></div></div>'; }
-    else html += '<div class="sk-score words"><div><b>' + esc(checkWords(c)) + '</b><p>' + esc(c.sum || 'Here’s what the photo shows, area by area.') + '</p></div></div>';
-    html += '<div class="sk-sec"><div class="sk-sh"><h2>Area by area</h2></div><div class="sk-areas">' + AREAS.map(function (x) {
-      var k = x[0], l = c.a[k] || 0, s = areaScore(c, k), ch = '';
-      if (prev) { var b = adult ? s - areaScore(prev, k) : (prev.a[k] || 0) - l; ch = adult ? (Math.abs(b) >= 3 ? (b > 0 ? 'Better' : 'Worse') : '') : (b > 0 ? 'Better' : b < 0 ? 'Worse' : ''); }
-      return '<div class="sk-ar2"><span class="ic" style="color:' + x[3] + ';background:' + x[3] + '1f">' + aico(k) + '</span><span class="mid"><b>' + esc(x[1]) + '</b><span class="meter"><i style="width:' + Math.round((adult ? s / 100 : [1, 0.7, 0.45, 0.22][l]) * 100) + '%;background:' + LV[l][1] + '"></i></span></span><span class="w">' + (adult ? '<strong>' + s + '</strong>' : '') + LV[l][0] + (ch ? '<small class="' + (ch === 'Better' ? 'up' : 'dn') + '">' + ch + '</small>' : '') + '</span></div>';
-    }).join('') + '</div></div>';
-    var focus = topAreas(c, 2);
-    html += '<div class="sk-sec"><div class="sk-sh"><h2>' + (focus.length ? 'What to focus on' : 'Keep it up') + '</h2></div><div class="sk-focus">';
-    if (!focus.length) html += '<div class="sk-fc"><h4>' + icon('check') + 'Your skin looks calm</h4><p>Keep doing what you’re doing, and keep up the sunscreen. Check again in a week or two to see how it holds.</p></div>';
-    focus.forEach(function (k) {
-      var by = coveredBy(k), st = stepFor(k), have = by.length ? '<div class="have">' + icon('check') + 'You already use ' + esc(by.map(function (p) { return p.name; }).slice(0, 2).join(' and ')) + '</div>' : '';
-      html += '<div class="sk-fc"><h4 style="color:' + AREAS.filter(function (x) { return x[0] === k; })[0][3] + '">' + aico(k) + '<span style="color:var(--ink)">' + esc(areaName(k)) + '</span></h4><p>' + esc(NEEDS[k][1]) + '</p>' + have + (!by.length && st && S.prods.some(function (p) { return p.status === 'use'; }) ? '<button class="ui-btn tinted sm" type="button" data-addf="' + k + '">' + icon('add') + 'Add ' + esc(st.name.replace(/ \(.*\)$/, '')) + ' to my routine</button>' : '') + '</div>';
-    });
-    html += '</div></div>';
-    if (!S.prods.some(function (p) { return p.status === 'use'; })) html += '<div class="sk-act"><button class="ui-btn block" type="button" id="sc-plan">' + icon('list') + 'Build a routine for this</button></div>';
-    html += '<div class="sk-act">' + (photoList().length >= 2 && UI.on('photos') ? '<button class="ui-btn gray block" type="button" id="sc-cmp">' + icon('camera') + 'Compare photos</button>' : '') + '<button class="ui-btn plain block" type="button" id="sc-gp">When to see a pharmacist or GP</button><button class="ui-btn danger block" type="button" id="sc-del">Delete this check</button></div><div style="height:28px"></div>';
-    $('#sc-body').innerHTML = html;
-    $$('#sc-body [data-ring]').forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 84, 9, rg.getAttribute('data-col')); });
-    $$('#sc-body [data-addf]').forEach(function (b) { b.onclick = function () { addStep(stepFor(b.getAttribute('data-addf'))); renderSC(); }; });
-    var pl = $('#sc-plan'); if (pl) pl.onclick = function () { var g = topAreas(c, 3).filter(function (k) { return GOALS.some(function (q) { return q[0] === k; }); }); S.set.conc = g; if (!S.set.skin && c.type) S.set.skin = titleCase(c.type); save(); PLANV = true; UI.pop(); renderAll(); };
+    $('#sc-body').innerHTML = '<div class="ui-head"><h1 class="ui-largetitle">Your photo</h1><p class="ui-subhead">' + esc(nice(c.d)) + '</p></div><img alt="Your selfie" src="' + esc(c.thumb || dataSvg(portrait(0))) + '" style="display:block;width:min(260px,64vw);aspect-ratio:3/4;object-fit:cover;border-radius:22px;margin:18px auto 0">' +
+      (c.sum ? '<div class="sk-note" style="margin-top:18px"><span><b>What the app said then</b><span>' + esc(c.sum) + '</span></span></div>' : '') +
+      '<p class="sk-explain" style="margin-top:14px">Photos aren’t read by AI here any more. This one stays on your phone until you delete it.</p>' +
+      '<div class="sk-act">' + (photoList().length >= 2 && UI.on('photos') ? '<button class="ui-btn gray block" type="button" id="sc-cmp">' + icon('camera') + 'Compare photos</button>' : '') + '<button class="ui-btn danger block" type="button" id="sc-del">Delete this photo</button></div><div style="height:28px"></div>';
     var cm = $('#sc-cmp'); if (cm) cm.onclick = function () { var L = photoList(); CMP = [L[0].k, L[L.length - 1].k]; renderCmp(); UI.push('cmp'); };
-    $('#sc-gp').onclick = function () { UI.sheet('sh-gp'); };
-    $('#sc-del').onclick = function () { var j = S.checks.indexOf(c); if (j < 0) return; S.checks.splice(j, 1); save(); UI.pop(); renderAll(); UI.toast('Check deleted', { undo: function () { S.checks.splice(j, 0, c); save(); renderAll(); } }); };
+    $('#sc-del').onclick = function () { var j = S.checks.indexOf(c); if (j < 0) return; S.checks.splice(j, 1); save(); UI.pop(); renderAll(); UI.toast('Photo deleted', { undo: function () { S.checks.splice(j, 0, c); save(); renderAll(); } }); };
   }
-  function skinCard() {
-    if (!UI.on('check') || !canCheck()) return '';
-    var last = S.checks[S.checks.length - 1];
-    if (!last) return '<div class="sk-skin" data-f="check"><div class="sk-skin-new"><img class="pt" alt="" src="' + dataSvg(portrait(0)) + '"><div><h3>Check your skin</h3><p>A selfie, read area by area, with what to focus on.</p><button class="ui-btn sm" type="button" id="t-check">' + icon('camera') + 'Take a selfie</button></div></div></div>';
-    var ago = between(last.d, today()), adult = !!S.adult;
-    return '<div class="sk-skin" data-f="check"><button type="button" class="sk-skin-last" id="t-last"><img alt="" src="' + esc(last.thumb || dataSvg(portrait(0))) + '"><span class="mid"><b>Your skin</b><small>' + (ago === 0 ? 'Checked today' : ago === 1 ? 'Checked yesterday' : 'Checked ' + ago + ' days ago') + '</small><small class="w">' + esc(checkWords(last)) + '</small></span>' + (adult ? '<span class="ui-ring sm" data-ring="' + (overall(last) / 100) + '" data-col="' + (overall(last) >= 80 ? 'var(--good)' : overall(last) >= 62 ? 'var(--warn)' : 'var(--bad)') + '"><div>' + overall(last) + '</div></span>' : icon('forward').replace('class="ui-i"', 'class="ui-i chev"')) + '</button>' +
-      (ago >= 6 ? '<button type="button" class="sk-skin-again" id="t-check">' + icon('camera') + (ago >= 14 ? 'It’s been ' + Math.floor(ago / 7) + ' weeks. Check again' : 'It’s been a week. Check again') + '</button>' : '') + '</div>';
+  function photoCard() {
+    if (!canPhoto()) return '';
+    var L = photoList(), last = L[L.length - 1];
+    if (!last) return '<div class="sk-skin" data-f="photos"><div class="sk-skin-new"><img class="pt" alt="" src="' + dataSvg(portrait(0)) + '"><div><h3>A photo for your diary</h3><p>Same spot, same light, every week or two. Then put two side by side.</p><button class="ui-btn sm" type="button" id="t-check">' + icon('camera') + 'Take a photo</button></div></div></div>';
+    var ago = between(last.k, today());
+    return '<div class="sk-skin" data-f="photos"><button type="button" class="sk-skin-last" id="t-last"><img alt="" src="' + esc(last.thumb) + '"><span class="mid"><b>Your last photo</b><small>' + (ago === 0 ? 'Taken today' : ago === 1 ? 'Taken yesterday' : 'Taken ' + ago + ' days ago') + '</small><small class="w">' + (L.length >= 2 ? 'Compare it with your first' : 'See that day') + '</small></span>' + icon('forward').replace('class="ui-i"', 'class="ui-i chev"') + '</button>' +
+      (ago >= 6 ? '<button type="button" class="sk-skin-again" id="t-check">' + icon('camera') + (ago >= 14 ? 'It’s been ' + Math.floor(ago / 7) + ' weeks. Take another' : 'It’s been a week. Take another') + '</button>' : '') + '</div>';
   }
   function photoList() {
     var by = {};
@@ -1653,7 +1512,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var bar = '<div class="sk-pbar">' + list.map(function (p, i) { return '<i class="' + (tk.indexOf(p.id) >= 0 ? 'on' : '') + (i === PL.i && !PL.done ? ' now' : '') + '"></i>'; }).join('') + '</div>';
     var html;
     if (PL.done || !list.length) {
-      var n = list.filter(function (p) { return tk.indexOf(p.id) >= 0; }).length, all = n === list.length && list.length, st = streak();
+      var n = list.filter(function (p) { return tk.indexOf(p.id) >= 0; }).length, all = n === list.length && list.length, st = run().n;
       html = bar + '<div class="sk-pdone"><div class="burst">' + icon('check') + '</div><h2>' + (all ? (w === 'am' ? 'Morning done' : 'Evening done') : n + ' of ' + list.length + ' done') + '</h2><p>' + (all ? (st >= 2 ? st + ' days in a row. ' : '') + (w === 'am' ? 'Have a good day.' : 'Sleep well.') : 'The rest can wait. Every step counts.') + '</p>' +
         '<div class="sk-pdl">' + list.map(function (p) { var on = tk.indexOf(p.id) >= 0, T = TYPES[p.type] || TYPES.serum; return '<div class="sk-pdr' + (on ? '' : ' skip') + '">' + bottle(p.type, p.col) + '<span><b>' + esc(T[0]) + '</b><small>' + esc(p.name) + '</small></span><em>' + (on ? icon('check') : 'Skipped') + '</em></div>'; }).join('') + '</div></div><div class="sk-pacts one"><button class="ui-btn block" type="button" id="pl-home">Back to today</button></div>';
     } else {
@@ -1669,7 +1528,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var rg = $('#pl-ring'); if (rg) UI.ring(rg, 1, 92, 8, rg.getAttribute('data-col'));
     var nextOpen = function (from) { for (var j = from; j < list.length; j++) if (ticks(SEL, w).indexOf(list[j].id) < 0) return j; return -1; };
     var go = function (j) { if (j < 0 || j >= list.length) { PL.done = true; } else PL.i = j; renderPlay(); };
-    var dn = $('#pl-done'); if (dn) dn.onclick = function () { var p = list[PL.i]; var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || []; if (d[w].indexOf(p.id) < 0) d[w].push(p.id); save(); var j = nextOpen(PL.i + 1); if (j < 0) j = nextOpen(0); go(j); };
+    var dn = $('#pl-done'); if (dn) dn.onclick = function () { var p = list[PL.i]; var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || []; if (d[w].indexOf(p.id) < 0) d[w].push(p.id); save(); if (SEL === today()) mile(); var j = nextOpen(PL.i + 1); if (j < 0) j = nextOpen(0); go(j); };
     var sk = $('#pl-skip'); if (sk) sk.onclick = function () { go(PL.i + 1 < list.length ? PL.i + 1 : -1); };
     var bk = $('#pl-back'); if (bk) bk.onclick = function () { if (PL.i > 0) go(PL.i - 1); };
     var tm = $('#pl-time'); if (tm) tm.onclick = function () {
@@ -1683,28 +1542,20 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     };
   }
 
-  /* ---------- asking about their skin ---------- */
+  /* ---------- asking about skin care: what is sent is the question they typed and nothing else (22 December 2026): not their skin type,
+     their routine, their diary, that they are pregnant, or what they asked before ---------- */
   var canAsk = function () { return !!(host && typeof host.ai === 'function'); };
   var ASKB = false;
   var SUGQ = ['What order should my products go in?', 'Can I use retinol and vitamin C together?', 'How long until a new product works?', 'What can help my breakouts?', 'Do I need sunscreen in winter?'];
   function openAsk() { renderAsk(); UI.sheet('sh-ask'); }
-  function askContext() {
-    var P = prof(), t = today(), lines = [];
-    lines.push('About them: skin type ' + (P.type || 'not given') + '. Working on: ' + (P.conc.length ? P.conc.map(function (g) { return NEEDS[g] ? NEEDS[g][0].toLowerCase() : g; }).join(', ') : 'nothing given') + '.' + (P.preg ? ' Pregnant or breastfeeding.' : ''));
-    ['am', 'pm'].forEach(function (w) { var l = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); }).sort(order); lines.push((w === 'am' ? 'Morning' : 'Evening') + ' routine: ' + (l.length ? l.map(function (p) { return (TYPES[p.type] || [''])[0] + ' (' + p.name + ((p.act || []).length ? ', ' + p.act.map(actName).join(', ') : '') + ((p.days || 'all') !== 'all' ? ', ' + schedText(p, t).toLowerCase() : '') + ')'; }).join('; ') : 'nothing yet')); });
-    var ks = Object.keys(S.diary).filter(function (k) { return k > addDays(t, -15); });
-    if (ks.length) { var good = ks.filter(function (k) { return S.diary[k].r >= 4; }).length, cc = {}; ks.forEach(function (k) { (S.diary[k].c || []).forEach(function (c) { cc[c] = (cc[c] || 0) + 1; }); }); lines.push('Their skin diary, last two weeks: good or great on ' + good + ' of ' + ks.length + ' days noted' + (Object.keys(cc).length ? '; noticed ' + Object.keys(cc).map(function (c) { return lbl(CONC, c).toLowerCase() + ' (' + cc[c] + ' days)'; }).join(', ') : '') + '.'); }
-    var c = S.checks[S.checks.length - 1]; if (c) lines.push('Their last skin check (' + between(c.d, t) + ' days ago): ' + checkWords(c) + '.');
-    return lines.join('\n');
-  }
   function renderAsk() {
-    var html = '<div class="sk-askin"><textarea class="ui-input" id="ak-q" rows="2" maxlength="400" placeholder="Ask about your skin or your routine"></textarea><button class="ui-btn" type="button" id="ak-go"' + (ASKB ? ' disabled' : '') + '>Ask</button></div>';
+    var html = '<div class="sk-askin"><textarea enterkeyhint="send" class="ui-input" id="ak-q" rows="2" maxlength="400" placeholder="Ask a question about skin care"></textarea><button class="ui-btn" type="button" id="ak-go"' + (ASKB ? ' disabled' : '') + '>Ask</button></div>';
     if (!S.chat.length && !ASKB) html += '<div class="sk-lab">Try asking</div><div class="sk-sugs">' + SUGQ.map(function (q, i) { return '<button type="button" data-sq="' + i + '">' + esc(q) + '</button>'; }).join('') + '</div>';
     var pairs = [], cur = null;
     S.chat.forEach(function (m) { if (m.me) { cur = { q: m.t, a: null }; pairs.push(cur); } else if (cur) cur.a = m.t; });
     if (ASKB && pairs.length) pairs[pairs.length - 1].busy = true;
     if (pairs.length) html += '<div class="sk-chat">' + pairs.reverse().map(function (x) { return '<div class="sk-q">' + esc(x.q) + '</div>' + (x.busy ? '<div class="sk-a"><span class="sk-busy"><i></i><i></i><i></i></span></div>' : x.a != null ? '<div class="sk-a">' + esc(x.a) + '</div>' : ''); }).join('') + '</div>';
-    html += '<p class="sk-explain" style="margin:16px 0 0">General guidance from an AI, which can get things wrong. It isn’t medical advice: for a skin problem, ask a pharmacist or your GP.</p><div style="height:16px"></div>';
+    html += '<p class="sk-explain" style="margin:16px 0 0">Only the question you type is sent to Claude, never your routine, your diary or your photos. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. It isn’t medical advice: for a skin problem, ask a pharmacist or your GP.</p><div style="height:16px"></div>';
     $('#ak-body').innerHTML = html;
     $('#ak-clear').hidden = !S.chat.length || ASKB;
     var q = $('#ak-q'), go = $('#ak-go');
@@ -1716,10 +1567,11 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     q = String(q || '').trim(); if (ASKB) return;
     if (!q) { UI.need($('#ak-q'), 'Type a question first'); return; }
     S.chat.push({ me: 1, t: q.slice(0, 400) }); ASKB = true; renderAsk();
-    var a = null; try { a = await host.ai(askContext() + '\n\nTheir question: ' + q + '\n\nAnswer in under 120 words, plainly, as general skincare guidance for them. If it needs a pharmacist or doctor, say so.', { max: 500 }); } catch (e) { a = null; }
+    var a = null; try { a = await host.ai(q.slice(0, 400), { job: 'coach', about: 'skin care' }); } catch (e) { a = null; }
     ASKB = false;
-    var t = typeof a === 'string' ? a : a && typeof a === 'object' ? (a.text || a.answer || '') : '';
-    S.chat.push({ me: 0, t: t ? String(t).replace(/\*\*/g, '').slice(0, 1400) : 'Sorry, I couldn’t answer just now. Try again in a moment.' });
+    // its few sentences, one of ours when it was not asked, or words on their own (the old way)
+    var t = typeof a === 'string' ? a : a && typeof a === 'object' ? (a.no || a.text || a.answer || '') : '';
+    S.chat.push({ me: 0, t: t ? String(t).replace(/\*\*/g, '').slice(0, 1400) : await saidNo() ? 'Nothing was asked. Send it again when you want to.' : 'It couldn’t answer just now. Try again in a moment.' });
     S.chat = S.chat.slice(-30); save(); renderAsk();
   }
 
@@ -1740,6 +1592,19 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   var tipOff = 0;
   function tipToday() { var d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return TIPS[(n + tipOff) % TIPS.length]; }
 
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is counted from what you log. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
+  }
+  $('#s-src').onclick = openSources;
+
   /* ---------- moving around ---------- */
   function tab(to) {
     if (UI.top() === to) { var sc = document.querySelector('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -1758,13 +1623,15 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   $('#t-ask').innerHTML = icon('chat'); $('#t-ask').onclick = openAsk;
   $('#ak-clear').onclick = function () { var keep = S.chat.slice(); S.chat = []; save(); renderAsk(); UI.toast('Cleared', { undo: function () { S.chat = keep; save(); renderAsk(); } }); };
   $('#gp-body').innerHTML = '<p class="sk-explain" style="margin:4px 0 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
-    ['Spots are painful, deep or leaving scars', 'A pharmacist can suggest treatments, and your GP can prescribe stronger ones.'],
-    ['Nothing has helped after two or three months', 'Most products take weeks to work. If yours haven’t by then, it’s worth asking.'],
-    ['A product makes your skin sting, swell or blister', 'Stop using it. If it doesn’t settle in a day or two, see a pharmacist.'],
-    ['A mole changes shape, size or colour, bleeds or itches', 'See your GP. Most changes are nothing serious, but it’s worth checking.'],
+    ['Your spots are deep, painful or leaving scars', 'See your GP. They can prescribe stronger treatments than you can buy.'],
+    ['You’ve tried treating spots and they aren’t getting better', 'A pharmacist can suggest something else, or see your GP.'],
+    ['Your skin is hot, swollen and red', 'It can be a sign of infection. Redness can be harder to see on brown and black skin.'],
+    ['A product makes your skin sting, swell or blister', 'Stop using it and ask a pharmacist.'],
+    ['A mole changes size, shape or colour, or it’s painful, itchy, bleeding or crusty', 'See your GP.'],
     ['You’re pregnant or breastfeeding', 'Check any treatment with your midwife, GP or pharmacist first.'],
-    ['Your skin is getting you down', 'Skin problems can affect how you feel. Your GP can help with both.']
-  ].map(function (x) { return '<div class="sk-wy"><span class="dot warn">' + si('bang') + '</span><span><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div><div class="sos">If your face, lips or tongue swell, or you find it hard to breathe, call 999.</div><div style="height:16px"></div>';
+    ['Your skin is getting you down', 'Your GP can help with that too.']
+  ].map(function (x) { return '<div class="sk-wy"><span class="dot warn">' + si('bang') + '</span><span><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div><div class="sos">If your throat or tongue swells, or you find it hard to breathe, call 999.</div><button class="sk-srcb" type="button" data-srcs>Sources</button><div style="height:16px"></div>';
+  $('#gp-body [data-srcs]').onclick = function () { UI.close('sh-gp'); setTimeout(openSources, 240); };
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); SEL = today(); } renderToday(); });
   try { renderAll(); } catch (e) { console.error(e); }

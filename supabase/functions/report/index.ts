@@ -66,26 +66,32 @@ Deno.serve(async (req: Request) => {
   const given = str(b.reason, 8) === 'other' && REASONS.includes(str(b.kind, 8)) ? str(b.kind, 8) : str(b.reason, 8);
   const reason = given && !REASONS.includes(given) ? 'other' : given;
   const code = str(b.code, 24).replace(/[^A-Za-z0-9_-]/g, '');
-  if (!['app', 'tool'].includes(what) || !REASONS.includes(reason) || device.length < 6) return answer(req, { ok: false, why: 'bad_request' }, 400);
+  if (!['app', 'tool'].includes(what) || !REASONS.includes(reason) || (device && device.length < 6)) return answer(req, { ok: false, why: 'bad_request' }, 400);
 
   const since = new Date(Date.now() - 86400000).toISOString();
+  // Nobody under 13 sends a name for the phone (22 December 2026): theirs are counted together, with room for many phones.
   const recent = await db.from('reports').select('id', { count: 'exact', head: true }).eq('device', device).gte('at', since);
   if (recent.error) return answer(req, { ok: false, why: 'server' }, 500);
-  if ((recent.count || 0) >= 30) return answer(req, { ok: false, why: 'limit' }, 429);
+  if ((recent.count || 0) >= (device ? 30 : 300)) return answer(req, { ok: false, why: 'limit' }, 429);
 
-  const ins = await db
-    .from('reports')
-    .insert({
-      code,
-      device,
-      what,
-      reason,
-      note: str(b.note, 500).trim() || null,
-      name: str(b.name, 80).trim() || null,
-      body: str(b.body, 400000) || null,
-    })
-    .select('id')
-    .maybeSingle();
+  const save = (as: string) =>
+    db
+      .from('reports')
+      .insert({
+        code,
+        device,
+        what,
+        reason: as,
+        note: str(b.note, 500).trim() || null,
+        name: str(b.name, 80).trim() || null,
+        body: str(b.body, 400000) || null,
+      })
+      .select('id')
+      .maybeSingle();
+  let ins = await save(reason);
+  // A database that has not had 20261222_6_apple.sql yet turns the two newest reasons away. The report is kept all the same: the phone
+  // says the reason in words in the note.
+  if (ins.error && ['medical', 'copied'].includes(reason)) ins = await save('other');
   if (ins.error) return answer(req, { ok: false, why: 'server' }, 500);
   const id = (ins.data as { id?: number } | null)?.id;
   return answer(req, { ok: true, ...(id ? { id } : {}) });

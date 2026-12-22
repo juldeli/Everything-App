@@ -64,9 +64,20 @@ Julian, 12:56: the icon looked weird when the Home Screen was tinted or dark. An
 | `tests/library.py` (1 minute) | The library with 1, 4 and 12 apps at four sizes, and three open apps | Anything but wide cards; a grid of icons, a dock, page dots, a shop's word; our bar covered or cut |
 | `tests/ready.py` (5 minutes) | "Ready now", with the server on, full, off, blocked, silent and with no network | An app that does not open without the AI; the older builder; anything sent for an under 13 |
 | `tests/privacy.py` (2 minutes) | Every letter that leaves the page, opened, in both builds | A typed word, a saved entry, a name, an age or a location in any of them; code fetched to run |
-| `tests/escape.py`, `tests/sealed.py` | 115 hostile apps through the real door; what a sealed app may still do | One that gets out; something allowed that stopped working |
+| `tests/escape.py`, `tests/sealed.py` | 116 hostile apps through the real door; what a sealed app may still do | One that gets out; something allowed that stopped working |
+| `tests/selftest.py` (15 minutes) | The self-test a real iPhone runs, in both browsers with the phone stood in for, and the real iPhone app with an app that freezes | A mini app that gets out in any of 65 tries; a control in which too little gets out; a frozen page that does not come back within 14 seconds, or a working one that is let go |
+| `tests/ios/cloud-test.py` (a few minutes) | The cloud build's own script, with Xcode stood in for | A cloud run with something wrong in it that would still be green |
 | The cloud build (`.github/workflows/ios.yml`) | The app on Apple's simulator, with the native locks off and on | A mini app that reaches the phone with them on; or that does not with them off, which would mean the test proves nothing |
 
 - **An under 13's shelf** (Ready.tsx) leaves off calories, weight, fasting, quit, pregnancy and the brief: a safe default until Julian says otherwise.
 - **The older builder is not in the iPhone app**, nor its lists: `vite.config.ts` marks the files in `src/recipe` and `src/pieces` as having no effect of their own, so one that nothing uses is left out whole.
 - **The cloud build names its Xcode** (`WANT` in the workflow, 26.6 since 22 December). `xcode-notes.txt` on the `iphone-shots` branch lists the others on that machine. A run that dies after 15 minutes with "not acquired by Runner" means GitHub had no Mac free: push again.
+
+## Where look-ups may come from once plans are on (22 December 2026)
+
+Read on the makers' own pages that day. An app that sells a subscription is a commercial one, and three of our sources care:
+
+- **Weather, Open-Meteo:** its free service is for non-commercial use only, and an app with subscriptions counts as commercial (open-meteo.com/en/terms). Before `PAY_LIVE`: use Apple's own WeatherKit, 500,000 calls a month included in the developer membership (developer.apple.com/weatherkit), which asks for its mark and a link beside the weather; or pay Open-Meteo.
+- **Crypto prices, CoinGecko:** the free plan needs "Data provided by CoinGecko" beside the numbers, and a commercial licence starts at $35 a month (coingecko.com/en/api/pricing). Before `PAY_LIVE`: leave this look-up out of the App Store version (one line in `functions/net`), unless somebody asks for it.
+- **Foods, Open Food Facts:** free for everybody, but under a licence that asks for "© Open Food Facts contributors" with a link on every screen that uses it, on the store page and on a legal page (wiki.openfoodfacts.org/ODBL_License). It takes 15 product look-ups and 10 searches a minute from one address, and all our phones share our server's: `per_source` in settings `net` holds us under that.
+

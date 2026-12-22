@@ -1,0 +1,48 @@
+/* What a first-time reviewer's walk found, put right (22 December 2026; tests/fixwalks.py measures each of these). Read after styles.css. */
+
+/* ---- the numbers to call (Care in pieces/No.tsx) ---- */
+/* As large and as dark as in Ready now, from the top of the page, and never cut on a small phone or with large text. A number is 45 points for
+   a finger and takes no more room in its line than any other word. */
+.app .k-empty.cw { display: block; place-items: normal; padding: 0; overflow-y: auto; overscroll-behavior: contain; text-align: left; font-weight: 400; color: var(--ink); }
+.app .k-empty.cw a[href^='tel:'] { padding: 9px 4px; margin: -9px -4px; }
+
+/* ---- the way to the open app (screens/Journey.tsx) ---- */
+/* No word alone on the last line of a question or of what is said under it ("What is your budget for / presents?"). */
+.app .jn-ask { text-wrap: balance; }
+.app .jn-q > p.small { text-wrap: pretty; }
+
+/* ---- a wish with nothing in it yet (screens/Make.tsx) ---- */
+/* "Make it" looks as a button does that cannot be tapped, and takes the tap all the same: the cursor goes to the box, and the line under it
+   says what is missing. */
+.app[data-jn] .mk2 .scr-foot .k-slab.is-acc.is-off, .app[data-jn] .mk2 .scr-foot .k-slab.is-acc.is-off:active { background: var(--card); color: var(--ink3); opacity: 1; }
+.app .mk-miss { font-weight: 600; color: var(--ink); }
+
+/* ---- a wish longer than we take ---- */
+.app .wish-cut { margin: 8px 0 0; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--ink); text-align: left; }
+
+/* ---- an app they reported as harmful, in the library (screens/Home.tsx) ---- */
+/* Grey, with no colour or letter of the app's left on it. Two greys of the page's own, 5 to 1 on each other, light and dark. */
+.app .h-ban.is-hid { --hid: #55555b; --card-ink: var(--hid); --bg2: #f2f2f7; --acc2: #8e8e93; background: #e5e5ea; color: var(--hid); }
+.app .h-ban.is-hid .h-ban-idea { opacity: 1; white-space: normal; }
+.app .h-ban.is-hid .h-ban-icon { filter: grayscale(1); opacity: 0.55; box-shadow: none; }
+.app .h-ban.is-hid .h-peek { filter: none; }
+.app .h-ban.is-hid .h-peek-screen, .app .h-ban.is-hid .h-peek-still { background: #f2f2f7 !important; }
+html[data-dark='1'] .app .h-ban.is-hid { --hid: #b4b4ba; --bg2: #3a3a3c; background: #2c2c2e; }
+html[data-dark='1'] .app .h-ban.is-hid .h-peek-screen, html[data-dark='1'] .app .h-ban.is-hid .h-peek-still { background: #3a3a3c !important; }
+
+/* ---- names whole ---- */
+/* A sheet's title that does not fit on its line takes a second one, and no more (two kinds of sheet have a rule of their own for it: sheets.css, you.css).
+   One that fits stays exactly where it was. */
+.app[data-jn] .k-sheet:not(:has(.sh-wrap)) .k-sheet-head:not(:has(+ .k-sheet-body > .k-consent)) .h2.clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; }
+
+/* ---- the wait for a change (screens/Make.tsx) ---- */
+/* The phone fits its stage; its shadow was cut off flat under it. */
+.app .mk-stage { overflow: visible; }
+/* Its letters keep their feet: a line this tight cut the bottom off a g. The card stays the height it was. */
+.app .jn-font-aa { padding: 0.15em 0 0.25em; margin: -0.15em 0 -0.25em; }
+
+/* Every button of ours takes a finger over 44 points, however small it is drawn (22 December 2026, row 9.2): the reach is wider than the drawing. */
+.y-apps, .h-brandbtn { position: relative; }
+.y-apps::before, .h-brandbtn::before { content: ''; position: absolute; inset: -9px -4px; }
+.app .hb-cap .hb-home::before { inset: -6px -3px; }
+.app .hb-cap .hb-more::before { inset: -6px -3px; }

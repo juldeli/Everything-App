@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- NAME: Sleep
-IDEA: Your night in one score, the sleep you owe, sounds to fall asleep to, and when your energy will peak today.
-SHORT: Score your sleep each night
+IDEA: How long you slept against your own goal, tonight's bedtime, what your nights have in common, and sounds to fall asleep to.
+SHORT: Your nights next to your goal
 PALETTE: #0c1124, #f2a85b, #161d38, #eef0fb, #8b7cf6
 MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 <html lang="en" data-seed="#f2a85b" data-mood="dark" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1"
@@ -14,16 +14,9 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 <script type="application/json" id="ui-features">
 [
 {
-"id": "energy",
-"label": "Your energy today",
-"say": "When you'll feel sharp and when you'll dip",
-"icon": "bolt",
-"hide": ".sl-h:has(#en-from), #energy"
-},
-{
 "id": "debt",
-"label": "Sleep debt",
-"say": "How much sleep you owe from the last two weeks",
+"label": "Under your goal",
+"say": "How far under your goal your last two weeks add up to",
 "icon": "scale",
 "hide": ".sl-h:has(+ #debt), #debt"
 },
@@ -80,14 +73,15 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-nav { display: flex; align-items: center; justify-content: space-between; padding: 2px calc(var(--side) - 8px) 0; }
 .sl-nav b { font: 600 15px/20px var(--ui-font); color: var(--ink2); text-align: center; }
 
-/* the score, on a night sky (our own drawing) */
+/* how long you slept, on a night sky (our own drawing) */
 .sl-hero { position: relative; overflow: hidden; margin: 10px var(--side) 0; padding: 22px 18px 18px; border-radius: 26px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--dusk) 30%, var(--surface)) 0%, var(--surface) 62%); text-align: center; }
 .sl-hero svg.sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sl-ring { position: relative; width: 210px; height: 210px; margin: 0 auto; display: grid; place-items: center; }
 .sl-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(135deg); }
 .sl-ring .arc { transition: stroke-dashoffset 900ms cubic-bezier(.2, .8, .2, 1); }
 .sl-ring div small { display: block; margin-bottom: 4px; font: 600 13px/16px var(--ui-font); color: var(--ink2); }
-.sl-ring div b { display: block; font: 800 64px/1.08 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.sl-ring div b { display: block; font: 800 46px/1.1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.sl-ring div b em { font-style: normal; font-size: 22px; letter-spacing: 0; margin: 0 2px 0 1px; }
 .sl-ring div span { display: block; margin-top: 4px; font: 600 16px/21px var(--ui-font); color: var(--accent); }
 .sl-hero .why { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
 .sl-hero .why svg.ui-i { width: 15px; height: 15px; }
@@ -116,23 +110,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-tags span { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 14px; background: var(--fill); font: 500 13px/1 var(--ui-font); }
 .sl-tags svg.ui-i { width: 14px; height: 14px; color: var(--ink2); }
 
-/* energy through the day (Rise's way), worked out from when you woke */
-.sl-energy { margin: 0 var(--side); padding: 14px 12px 12px; }
-.sl-energy .now { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px 8px; }
-.sl-energy .now b { font: 700 18px/23px var(--ui-font); }
-.sl-energy .now span { font: 500 14px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
-.sl-energy svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sl-sched { margin-top: 10px; }
-.sl-sched div { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; }
-.sl-sched div + div { border-top: .5px solid var(--line); }
-.sl-sched i { width: 10px; height: 10px; border-radius: 50%; }
-.sl-sched b { font: 600 15px/20px var(--ui-font); }
-.sl-sched small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
-.sl-sched span.m { min-width: 0; text-align: left; }
-.sl-sched span.t { font: 600 14px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sl-sched div.on b { color: var(--accent); }
-
-/* sleep debt */
+/* how far under the goal the last two weeks add up to */
 .sl-debt { margin: 0 var(--side); padding: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
 .sl-debt .big b { display: block; font: 800 40px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .sl-debt .big small { display: block; margin-top: 4px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
@@ -140,7 +118,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-debt p b { color: var(--ink); font-weight: 600; }
 .sl-debtbar { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; align-items: end; height: 44px; }
 .sl-debtbar i { display: block; border-radius: 3px 3px 1px 1px; background: var(--fill2); min-height: 3px; }
-.sl-debtbar i.owe { background: var(--warmth); }
+.sl-debtbar i.under { background: var(--warmth); }
 
 /* logging a night */
 .sl-sbody { padding: 4px var(--side) 0; }
@@ -192,7 +170,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-eff em.dn { color: color-mix(in oklab, var(--warmth) 62%, var(--ink)); }
 .sl-hist { display: grid; gap: 8px; padding: 0 var(--side); }
 .sl-hrow { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; }
-.sl-hrow .sc { width: 46px; height: 46px; position: relative; display: grid; place-items: center; font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
+.sl-hrow .sc { width: 46px; height: 46px; position: relative; display: grid; place-items: center; font: 700 12px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
 .sl-hrow .sc svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .sl-hrow b { display: block; font: 600 15px/20px var(--ui-font); }
 .sl-hrow small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
@@ -219,16 +197,9 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 
 @media (prefers-reduced-motion: reduce) { .sl-ring .arc, .sl-breath .orb { transition-duration: 1ms; } }
 
-/* 17 December 2026: the leaders' depth (SleepWatch, ShutEye, Pillow, Sleep Cycle, Rise, AutoSleep, BetterSleep) */
+/* 17 December 2026: as deep as the leaders of the kind */
 .sl-wk { margin: 6px calc(var(--side) - 4px) 0; }
 .sl-nav { margin-top: 2px; }
-.sl-subs { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: -8px -6px 4px; }
-.sl-subs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 14px; transition: background var(--t-tick) linear; }
-.sl-subs button:active { background: color-mix(in srgb, var(--ink) 7%, transparent); }
-.sl-subs small { font: 500 12px/16px var(--ui-font); color: var(--ink2); }
-.sl-subs span { display: inline-flex; align-items: center; gap: 5px; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
-.sl-subs span > svg:first-child { width: 18px; height: 18px; transform: rotate(-90deg); }
-.sl-subs span svg.ui-i { width: 13px; height: 13px; margin-left: -2px; color: var(--ink3); }
 .sl-tags .feel svg { width: 16px; height: 16px; }
 .sl-naps { display: grid; gap: 6px; margin-top: 12px; }
 .sl-nap { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 14px; background: var(--fill); text-align: left; }
@@ -242,7 +213,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-nmin button { height: 46px; border-radius: 14px; background: var(--fill); font: 600 15px/20px var(--ui-font); color: var(--ink); transition: background var(--t-tick) linear; }
 .sl-nmin button.on { background: var(--accent); color: var(--accent-ink); }
 
-/* for you: what your own nights say (SleepWatch's way) */
+/* for you: what your own nights say */
 .sl-fy { display: grid; gap: 8px; padding: 0 var(--side); }
 .sl-fyc { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); text-align: left; }
 .sl-fyc .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); }
@@ -269,7 +240,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-compose button { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .sl-compose button svg.ui-i { width: 22px; height: 22px; transform: rotate(-90deg); }
 
-/* trends: changes, the month as rings (AutoSleep's history), your body clock */
+/* trends: changes, the month as rings, the middle of your sleep */
 .sl-fig i { display: block; margin-top: 1px; font: 600 12px/16px var(--ui-font); font-style: normal; color: var(--ink3); font-variant-numeric: tabular-nums; }
 .sl-fig i.up { color: color-mix(in oklab, var(--good) 70%, var(--ink)); }
 .sl-fig i.dn { color: color-mix(in oklab, var(--warmth) 62%, var(--ink)); }
@@ -294,7 +265,7 @@ button.sl-md:active { transform: scale(.92); }
 .sl-clock p.small { margin-top: 10px; font-size: 13px; line-height: 18px; color: var(--ink3); }
 .sl-clock svg { display: block; width: 100%; height: auto; margin: 14px 0 2px; overflow: visible; }
 
-/* sounds to fall asleep to, mixed your way (BetterSleep, ShutEye) */
+/* sounds to fall asleep to, mixed your way */
 .sl-snds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .sl-snd { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border-radius: 20px; background: var(--surface); color: var(--ink); font: 600 14px/18px var(--ui-font); min-width: 0; transition: background var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .sl-snd:active { transform: scale(.96); transition-duration: 60ms; }
@@ -349,6 +320,8 @@ html.ui-still .sl-snd.on svg { animation: none; }
 .sl-tip p { margin: 0 0 12px; font: 400 16px/23px var(--ui-font); }
 .sl-tip p.src { font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 @media (prefers-reduced-motion: reduce) { .sl-snd.on svg { animation: none; } .sl-pline { transition-duration: 1ms; } }
+/* the small way to where a fact comes from: as high as a finger, in line with the words above it */
+.sl-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -364,9 +337,9 @@ html.ui-still .sl-snd.on svg { animation: none; }
         <div class="sl-nav"><button class="ui-iconbtn bare" type="button" id="n-prev" aria-label="Night before"></button><b id="n-label"></b><button class="ui-iconbtn bare" type="button" id="n-next" aria-label="Night after"></button></div>
         <div id="night"></div>
         <div id="foryou"></div>
-        <div class="sl-h"><h2>Your energy today</h2><span id="en-from"></span></div>
-        <div class="sl-card sl-energy" id="energy"></div>
-        <div class="sl-h"><h2>Sleep debt</h2><span>Last 14 nights</span></div>
+        <div class="sl-h"><h2>Tonight</h2><button type="button" id="tn-more">Wind down</button></div>
+        <div class="sl-card sl-tl" id="tonight" style="margin-top:0"></div>
+        <div class="sl-h"><h2>Under your goal</h2><span>Last 14 nights</span></div>
         <div class="sl-card sl-debt" id="debt"></div>
         <div style="height:28px"></div>
       </div>
@@ -395,9 +368,9 @@ html.ui-still .sl-snd.on svg { animation: none; }
         <div class="sl-card sl-month" id="tr-month"></div>
         <div class="sl-h"><h2>By day of the week</h2><span>Last 90 days</span></div>
         <div class="sl-card sl-chart" id="tr-wd"></div>
-        <div class="sl-h"><h2>Your body clock</h2></div>
+        <div class="sl-h"><h2>The middle of your sleep</h2></div>
         <div class="sl-card sl-clock" id="tr-clock"></div>
-        <div class="sl-h"><h2>What changes your sleep</h2></div>
+        <div class="sl-h"><h2>With each note, and without</h2></div>
         <div class="sl-card sl-effects" id="tr-eff"></div>
         <div class="sl-h"><h2>Every night</h2></div>
         <div class="sl-hist" id="tr-list"></div>
@@ -417,7 +390,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     <div class="ui-scroll">
       <div class="sl-in">
         <div class="sl-top"><h1 class="ui-largetitle">Wind down</h1></div>
-        <p class="sl-pnote" style="margin-top:0">Slow breathing tells your body it's time to rest. Follow the circle.</p>
+        <p class="sl-pnote" style="margin-top:0">Slow breathing before bed. Follow the circle, and stop if you feel dizzy.</p>
         <div class="sl-breath" id="br"><span class="ringo"></span><span class="orb" id="br-orb" data-glow></span><div><b id="br-say">Ready</b><span id="br-left"></span></div></div>
         <div class="sl-bopts" id="br-opts"></div>
         <div style="display:flex;justify-content:center;margin-top:14px"><button class="ui-btn" type="button" id="br-go" style="height:48px;padding:0 30px">Start</button></div>
@@ -426,7 +399,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
         <div class="sl-snds" id="snds"></div>
         <div id="mix"></div>
         <div class="sl-sndbar"><div class="ui-seg" id="snd-for"><button type="button" data-m="15">15 min</button><button type="button" data-m="30">30 min</button><button type="button" data-m="60">1 hour</button><button type="button" data-m="0">All night</button></div></div>
-        <p class="sl-pnote" style="margin-top:10px">Tap up to four to mix them. Your phone makes them as they play, so nothing is downloaded, and they fade out gently at the end. Keep the app open: some phones stop sound when the screen locks.</p>
+        <p class="sl-pnote" style="margin-top:10px">Tap up to four to mix them. Your phone makes them as they play, with no internet needed, and they fade out gently at the end. Keep the app open: some phones stop sound when the screen locks.</p>
         </div>
         <div id="guides-wrap">
         <div class="sl-h"><h2>Drift off</h2><span>Read to you</span></div>
@@ -452,8 +425,8 @@ html.ui-still .sl-snd.on svg { animation: none; }
     <div class="ui-scroll">
       <div class="sl-in">
         <div style="padding:2px var(--side) 0"><h1 style="margin:0;font:800 28px/34px var(--ui-display);letter-spacing:-0.02em">Settings</h1></div>
-        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your sleep</h3></div><div class="ui-list" id="s-goal"></div><p class="ui-section-foot ui-footnote">Most adults need 7 to 9 hours, and teenagers 8 to 10.</p></div>
-        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your nights</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">Everything stays on this phone. Energy times are a guide, not a measurement.</p></div>
+        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your sleep</h3></div><div class="ui-list" id="s-goal"></div><p class="ui-section-foot ui-footnote">The NHS says adults need 7 to 9 hours, and children 9 to 13.</p></div>
+        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your nights</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">What you save stays on this phone. The coach is sent only the question you type to it, never your nights. Everything here comes from what you log, not from sensors. It is a diary, not medical advice.</p></div>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -467,9 +440,9 @@ html.ui-still .sl-snd.on svg { animation: none; }
   <div class="ui-sheet-body"><div class="sl-sbody" id="lg-body"></div></div>
 </div>
 
-<div class="ui-sheet" id="sh-info" hidden role="dialog" aria-label="How your score works">
+<div class="ui-sheet" id="sh-info" hidden role="dialog" aria-label="How your time asleep is worked out">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><span></span><h2>Your score</h2><button class="ui-navbtn" type="button" data-close="sh-info">Done</button></div>
+  <div class="ui-sheet-head"><span></span><h2>Time asleep</h2><button class="ui-navbtn" type="button" data-close="sh-info">Done</button></div>
   <div class="ui-sheet-body"><div class="ui-list" id="info-list"></div><p class="sl-pnote" id="info-note"></p></div>
 </div>
 
@@ -497,10 +470,11 @@ html.ui-still .sl-snd.on svg { animation: none; }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span style="width:60px"></span><h2>Sleep coach</h2><button class="ui-navbtn" type="button" data-close="sh-coach">Close</button></div>
   <div class="ui-sheet-body" id="k-body">
+    <p class="sl-pnote" id="k-mine" style="margin:4px var(--side) 12px"></p>
     <div class="sl-chat" id="k-chat"></div>
     <div class="sl-prompts" id="k-prompts"></div>
-    <p class="sl-aisay">Answers come from an AI that reads the nights you've logged. It can get things wrong, and it isn't medical advice.</p>
-    <div class="sl-compose"><textarea id="k-in" rows="1" maxlength="400" placeholder="Ask about your sleep"></textarea><button type="button" id="k-send" aria-label="Send"></button></div>
+    <p class="sl-aisay">Only the question you type is sent to Claude, never your nights. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong, and it isn't medical advice.</p>
+    <div class="sl-compose"><textarea enterkeyhint="send" id="k-in" rows="1" maxlength="400" placeholder="Ask a question about sleep"></textarea><button type="button" id="k-send" aria-label="Send"></button></div>
   </div>
 </div>
 
@@ -521,12 +495,28 @@ html.ui-still .sl-snd.on svg { animation: none; }
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Done</button><h2>Your nights</h2><span></span></div>
   <div class="ui-sheet-body"><div style="padding:0 var(--side)"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="height:50px;margin-top:14px">Copy</button></div></div>
 </div>
+<!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
+     their addresses are in src/lib/sources.ts, never in here -->
+<div class="ui-sheet" id="sh-src" hidden role="dialog" aria-label="Sources">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>Sources</h2><button class="ui-navbtn strong" type="button" data-close="sh-src">Done</button></div>
+  <div class="ui-sheet-body"><p class="ui-footnote ui-pad" id="src-say" style="margin:0 0 12px"></p><div class="ui-list" id="src-list"></div><div style="height:20px"></div></div>
+</div>
+<script type="application/json" id="ui-sources">
+[
+{"id":"nhs-insomnia","by":"NHS","title":"Insomnia","for":"How much sleep people need, and what helps: the same times, tea, coffee and alcohol, exercise, naps, and when to see a GP"},
+{"id":"nhs-sleep-better","by":"NHS Every Mind Matters","title":"Fall asleep faster and sleep better","for":"An hour without screens, and getting up after about 20 minutes awake"},
+{"id":"sleep-charity-room","by":"The Sleep Charity","title":"Sleep Environment","for":"16 to 18°C"}
+]
+</script>
 <script>
 (async function () {
   'use strict';
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'sleep:v1', DAY = 864e5, H = 36e5, M = 6e4;
   var host = window.host || null;
+  // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
+  async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
   var today = function () { return ymd(new Date()); };
   var addDays = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
@@ -567,33 +557,24 @@ html.ui-still .sl-snd.on svg { animation: none; }
   var NOTE = {}; NOTES.forEach(function (n) { NOTE[n[0]] = { name: n[1], ic: n[2] }; });
   var FEELS = { 1: 'Exhausted', 2: 'Tired', 3: 'OK', 4: 'Rested', 5: 'Refreshed' };
 
-  /* ---------- the score: how long against your goal, how regular, how rested, how much of the night was sleep ---------- */
+  /* ---------- a night next to your goal: how much of it you slept, and nothing else (22 December 2026). It was a score out of 100
+     from the time, the bedtime and how they felt, which no health body measures sleep by ---------- */
   function usualBed(beforeKey) {
     var ks = keys().filter(function (k) { return k < beforeKey; }).slice(-7);
     if (ks.length < 3) return null;
     var m = ks.map(function (k) { var b = new Date(S.nights[k].bed); var v = b.getHours() * 60 + b.getMinutes(); return v < 720 ? v + 1440 : v; }).sort(function (a, b) { return a - b; });
     return m[Math.floor(m.length / 2)];
   }
-  function score(k) {
-    var n = S.nights[k]; if (!n) return null;
-    var parts = [], a = asleep(n), ib = inBed(n);
-    var dur = Math.round(Math.min(1, a / goalMs()) * 50); parts.push(['Time asleep', dur, 50, hm(a) + ' of your ' + S.set.goal + ' hours']);
-    var ub = usualBed(k), b = new Date(n.bed), bm = b.getHours() * 60 + b.getMinutes(); if (bm < 720) bm += 1440;
-    var diff = ub == null ? null : Math.abs(bm - ub), reg = diff == null ? 15 : diff <= 30 ? 20 : diff <= 60 ? 14 : diff <= 90 ? 8 : 3;
-    parts.push(['Regular bedtime', reg, 20, diff == null ? 'A few more nights and this compares with your usual' : diff <= 30 ? 'Within half an hour of your usual' : Math.round(diff / 6) / 10 + ' hours from your usual']);
-    var rest = n.feel ? Math.round((n.feel - 1) / 4 * 20) : 12; parts.push(['How rested you felt', rest, 20, n.feel ? FEELS[n.feel] : 'Not said']);
-    var eff = ib ? a / ib : 0, ef = eff >= .9 ? 10 : eff >= .85 ? 8 : eff >= .8 ? 5 : 2; parts.push(['Asleep while in bed', ef, 10, Math.round(eff * 100) + '% of the time']);
-    var total = parts.reduce(function (s, p) { return s + p[1]; }, 0);
-    return { total: total, parts: parts, label: total >= 85 ? 'Very good' : total >= 70 ? 'Good' : total >= 55 ? 'Fair' : 'Poor' };
-  }
-  // sleep debt (Rise's way): what you're short of your goal over the last 14 nights, the recent ones counting more
-  function debtAt(k) {
+  var partOf = function (k) { var n = S.nights[k]; return n ? asleep(n) / goalMs() : null; };
+  var pct = function (k) { return Math.round(partOf(k) * 100) + '%'; };
+  // at the goal (or within a quarter of an hour of it) in the app's own colour, under it in the dusk one: never a red for a night
+  var ringCol = function (k) { return partOf(k) * goalMs() >= goalMs() - 15 * M ? 'var(--accent)' : 'var(--dusk)'; };
+  // the hours under the goal over the last 14 nights, added up, naps counted if they count them
+  function underAt(k) {
     var d = 0, bars = [];
     for (var i = 13; i >= 0; i--) {
-      var kk = addDays(k, -i), n = S.nights[kk];
-      if (!n) { bars.push(null); continue; }
-      var got = dayAsleep(kk), short = Math.max(0, goalMs() - got), w = 1 - i * 0.05;
-      d += short * w; bars.push(got);
+      var kk = addDays(k, -i); if (!S.nights[kk]) { bars.push(null); continue; }
+      var got = dayAsleep(kk); d += Math.max(0, goalMs() - got); bars.push(got);
     }
     return { ms: d, bars: bars };
   }
@@ -615,29 +596,19 @@ html.ui-still .sl-snd.on svg { animation: none; }
     var r = (size - width) / 2, C = 2 * Math.PI * r;
     return '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" style="stroke:var(--fill2)" stroke-width="' + width + '"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" style="stroke:' + col + '" stroke-width="' + width + '" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2) + '"/></svg>';
   }
-  var scoreCol = function (t) { return t >= 85 ? 'var(--good)' : t >= 70 ? 'var(--accent)' : t >= 55 ? 'var(--warmth)' : 'var(--bad)'; };
 
-  /* ---------- energy through the day, from when you woke (a guide, not a measurement) ---------- */
-  function energyAt(t, debtH) {
-    var g = function (c, w) { return Math.exp(-Math.pow((t - c) / w, 2)); };
-    var e = 0.52 + 0.32 * g(3.6, 2.1) - 0.22 * g(8, 1.4) + 0.26 * g(11.6, 1.8) - 0.5 / (1 + Math.exp(-(t - 14.6) / 0.9));
-    if (t < 1.5) e *= 0.5 + 0.5 * (t / 1.5);
-    return Math.max(0.04, e * (1 - Math.min(0.28, debtH * 0.035)));
-  }
-  var ZONES = [['grog', 'Waking up', 'Grogginess wears off. Hold off hard thinking.', 0, 1.5, '#8b93b8'], ['peak1', 'Morning peak', 'Your best time for focus.', 2.5, 5, 'var(--accent)'], ['dip', 'Afternoon dip', 'A short walk or a nap under 20 minutes helps.', 7, 9, 'var(--deep)'], ['peak2', 'Evening peak', 'A second wind. Good for exercise.', 10.5, 12.5, 'var(--accent)'], ['wind', 'Wind down', 'Dim the lights, put the phone away.', 13.5, 15, 'var(--dusk)']];
-
-  /* ---------- the night: score, times, notes ---------- */
+  /* ---------- the night: time asleep, times, notes ---------- */
   var V = { k: null }, WK = { end: null };
   // the night shown: the one picked, else last night (logged or not, so the morning starts with it)
   function nightKey() { return V.k || today(); }
-  // the week as rings (ShutEye, Pillow, AutoSleep): each a night's score, tap one to see it, swipe for weeks before
+  // the week as rings: each night as a part of the goal, tap one to see it, swipe for weeks before
   function renderWeek(k, keep) {
     var t = today();
     if (!keep && (!WK.end || k > WK.end || k <= addDays(WK.end, -7))) WK.end = addDays(k, 3) > t ? t : addDays(k, 3);
     UI.week($('#wk'), {
       sel: k, end: WK.end,
-      frac: function (d) { var sc = score(d); return sc ? Math.max(.04, sc.total / 100) : null; },
-      color: function (d) { var sc = score(d); return sc ? scoreCol(sc.total) : 'var(--accent)'; },
+      frac: function (d) { var f = partOf(d); return f == null ? null : Math.max(.04, Math.min(1, f)); },
+      color: function (d) { return S.nights[d] ? ringCol(d) : 'var(--accent)'; },
       onTap: function (d) { var dir = d > nightKey() ? 1 : d < nightKey() ? -1 : 0; V.k = d; renderNight(); slideNight(dir); },
       onWeek: function (dir) { var e = addDays(WK.end, dir * 7), first = keys()[0]; if (e > today()) e = today(); if (dir < 0 && (!first || addDays(e, 6) < first)) return; WK.end = e; renderWeek(nightKey(), true); }
     });
@@ -655,25 +626,23 @@ html.ui-still .sl-snd.on svg { animation: none; }
       $('#night').innerHTML = '<div class="sl-ask">' + sky(7) + MOON + '<h2>How did you sleep?</h2><p>Tell it when you went to bed and when you woke up. It takes ten seconds.</p><button class="ui-btn" type="button" id="ask-log">' + (k === today() ? 'Log last night' : 'Log this night') + '</button></div>';
       $('#ask-log').onclick = function () { openLog(k); };
     } else {
-      var sc = score(k), C = 2 * Math.PI * 92, arc = 0.75, P = sc.parts, naps = napsOf(k);
-      // three parts of the score, Sleep Cycle's way: how long, how steady, how well
-      var subs = [['Duration', P[0][1] / P[0][2]], ['Regularity', P[1][1] / P[1][2]], ['Quality', (P[2][1] + P[3][1]) / (P[2][2] + P[3][2])]];
+      var C = 2 * Math.PI * 92, arc = 0.75, naps = napsOf(k), a = asleep(n), part = Math.min(1, partOf(k)), ub = usualBed(k), am = Math.round(a / M), off = a - goalMs();
       var tags = (n.feel ? '<span class="feel">' + feelFace(n.feel) + 'Woke up ' + esc(FEELS[n.feel].toLowerCase()) + '</span>' : '') + (n.notes || []).map(function (id) { var x = NOTE[id] || { name: id, ic: 'star' }; return '<span>' + icon(x.ic) + esc(x.name) + '</span>'; }).join('');
       $('#night').innerHTML = '<div class="sl-hero">' + sky(k.length + new Date(k).getDate()) +
-        '<div class="sl-subs" id="why">' + subs.map(function (x) { var v = Math.round(x[1] * 100); return '<button type="button" aria-label="' + x[0] + ' ' + v + ' out of 100. See how your score is worked out"><small>' + x[0] + '</small><span>' + ringSvg(x[1], 18, 3, scoreCol(v)) + v + icon('forward', 'sm') + '</span></button>'; }).join('') + '</div>' +
-        '<div class="sl-ring"><svg viewBox="0 0 210 210" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--dusk)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="105" cy="105" r="92" fill="none" style="stroke:var(--fill2)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '"/><circle class="arc" cx="105" cy="105" r="92" fill="none" stroke="url(#sg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (C * arc).toFixed(2) + '" data-to="' + (C * arc * (1 - sc.total / 100)).toFixed(2) + '"/></svg>' +
-        '<div><small>Sleep score</small><b>' + sc.total + '</b><span>' + sc.label + '</span></div></div>' +
-        '<div class="sl-three"><div><small>Asleep</small><b>' + hmParts(asleep(n)) + '</b></div><div><small>In bed</small><b>' + hmParts(inBed(n)) + '</b></div><div><small>Sleep debt</small><b>' + hmParts(debtAt(k).ms) + '</b></div></div></div>' +
+        '<div class="sl-ring"><svg viewBox="0 0 210 210" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--dusk)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="105" cy="105" r="92" fill="none" style="stroke:var(--fill2)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '"/><circle class="arc" cx="105" cy="105" r="92" fill="none" stroke="url(#sg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (C * arc).toFixed(2) + '" data-to="' + (C * arc * (1 - part)).toFixed(2) + '"/></svg>' +
+        '<div><small>Asleep</small><b>' + Math.floor(am / 60) + '<em>h</em>' + String(am % 60).padStart(2, '0') + '<em>m</em></b><span>' + pct(k) + ' of your ' + S.set.goal + 'h</span></div></div>' +
+        '<div style="text-align:center"><button type="button" class="why" id="why">How this is worked out' + icon('forward', 'sm') + '</button></div>' +
+        '<div class="sl-three"><div><small>In bed</small><b>' + hmParts(inBed(n)) + '</b></div><div><small>Usual bedtime</small><b>' + (ub == null ? '–' : hhmm(ub)) + '</b></div><div><small>' + (off < 0 ? 'Under goal' : 'Over goal') + '</small><b>' + hmParts(Math.abs(off)) + '</b></div></div></div>' +
         '<div class="sl-card sl-tl">' + timeline(n) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
-        (naps.length ? '<div class="sl-naps">' + naps.map(function (x, i) { return '<button type="button" class="sl-nap" data-nap="' + i + '"><span class="ic">' + icon('sun') + '</span><span><b>Nap at ' + clock(x.t) + '</b><small>' + mins(x.mins) + (x.mins <= 30 ? '' : ', a long one') + '</small></span>' + icon('forward') + '</button>'; }).join('') + '</div>' : '') +
+        (naps.length ? '<div class="sl-naps">' + naps.map(function (x, i) { return '<button type="button" class="sl-nap" data-nap="' + i + '"><span class="ic">' + icon('sun') + '</span><span><b>Nap at ' + clock(x.t) + '</b><small>' + mins(x.mins) + '' + '</small></span>' + icon('forward') + '</button>'; }).join('') + '</div>' : '') +
         '<div class="acts2"><button class="ui-btn gray sm" type="button" id="edit-n">' + icon('edit', 'sm') + ' Edit</button><button class="ui-btn gray sm" type="button" id="add-nap">' + icon('add', 'sm') + ' Add a nap</button></div></div>';
       requestAnimationFrame(function () { requestAnimationFrame(function () { var a = $('#night .arc'); if (a) a.setAttribute('stroke-dashoffset', a.getAttribute('data-to')); }); });
-      $$('#why button').forEach(function (b) { b.onclick = function () { info(sc, n); }; });
+      $('#why').onclick = function () { info(n); };
       $('#edit-n').onclick = function () { openLog(k); };
       $('#add-nap').onclick = function () { openNap(k); };
       $$('#night [data-nap]').forEach(function (b) { b.onclick = function () { openNap(k, +b.getAttribute('data-nap')); }; });
     }
-    renderForYou(); renderEnergy(k); renderDebt(k);
+    renderForYou(); renderTonight(); renderUnder(k);
   }
   function timeline(n) {
     var b = new Date(n.bed), w = new Date(n.wake), lat = (n.lat || 0) * M, aw = (n.awake || 0) * M, span = Math.max(1, n.wake - n.bed);
@@ -686,9 +655,10 @@ html.ui-still .sl-snd.on svg { animation: none; }
     return '<div class="row"><div><small>Went to bed</small>' + clock(n.bed) + '</div><div><small>Woke up</small>' + clock(n.wake) + '</div></div>' + s +
       '<div class="lg"><span><i style="background:var(--deep)"></i>Asleep</span>' + (lat ? '<span><i style="background:var(--fill2)"></i>Falling asleep ' + n.lat + ' min</span>' : '') + (aw ? '<span><i style="background:var(--warmth)"></i>Awake ' + n.awake + ' min</span>' : '') + '</div>';
   }
-  function info(sc, n) {
-    $('#info-list').innerHTML = sc.parts.map(function (p) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(p[0]) + '</span><span class="ui-row-sub">' + esc(p[3]) + '</span></span><span class="ui-row-value" style="font-weight:600;color:var(--ink)">' + p[1] + ' / ' + p[2] + '</span></div>'; }).join('');
-    $('#info-note').textContent = 'Out of 100. Sleep long enough for you, at a steady time, and the score follows. It comes from what you log, not from sensors.';
+  function info(n) {
+    var row = function (t, sub, v) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + t + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><span class="ui-row-value" style="font-weight:600;color:var(--ink)">' + v + '</span></div>'; };
+    $('#info-list').innerHTML = row('In bed', clock(n.bed) + ' to ' + clock(n.wake), hm(inBed(n))) + row('Falling asleep', n.lat ? 'Taken off' : 'Not said', n.lat ? n.lat + ' min' : '–') + row('Awake in the night', n.awake ? 'Taken off' : n.awake === 0 ? 'Not at all' : 'Not said', n.awake ? n.awake + ' min' : '–') + row('Asleep', '', hm(asleep(n))) + row('Your goal', 'Change it in Settings', S.set.goal + 'h');
+    $('#info-note').textContent = 'An estimate from the times you logged, not from sensors. The ring is how much of your own goal that is. It says nothing about how well you slept.';
     UI.sheet('sh-info');
   }
   // Another night slides in from the side it comes from, so moving between nights is never a jump.
@@ -697,7 +667,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   $('#n-next').onclick = function () { var ks = keys(), k = nightKey(), next = ks.filter(function (x) { return x > k; })[0]; V.k = next || today(); if (V.k >= today()) V.k = null; renderNight(); slideNight(1); };
 
 
-  /* ---------- naps (Rise counts them towards what you owe) ---------- */
+  /* ---------- naps ---------- */
   var NP = null;
   function openNap(k, i) {
     var list = napsOf(k), x = i != null ? list[i] : null, raw = S.naps[k] || [];
@@ -708,7 +678,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     var d2 = new Date(NP.t), hh = String(d2.getHours()).padStart(2, '0') + ':' + String(d2.getMinutes()).padStart(2, '0');
     $('#np-body').innerHTML = '<div class="sl-q" style="margin-top:4px"><h3>Started at<span>' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'short' })) + '</span></h3><label class="sl-time"><small>' + icon('clock') + 'Time</small><input type="time" id="np-time" value="' + hh + '"></label></div>' +
       '<div class="sl-q"><h3>How long</h3><div class="sl-nmin">' + [10, 15, 20, 30, 45, 60].map(function (m) { return '<button type="button" data-mins="' + m + '"' + (NP.mins === m ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + (m < 60 ? m + ' min' : '1 hour') + '</button>'; }).join('') + '</div></div>' +
-      '<p class="sl-pnote" style="margin:14px 0 0">Under 20 minutes, before about 3pm, gives a lift without making tonight harder.</p>' +
+      '<p class="sl-pnote" style="margin:14px 0 0">If you have trouble sleeping at night, the NHS says not to nap in the day.</p>' +
       '<div class="sl-save"><button class="ui-btn" type="button" id="np-go">' + (x ? 'Save changes' : 'Save nap') + '</button>' + (x ? '<button class="ui-btn plain block" type="button" id="np-del" style="color:var(--bad);margin-top:6px">Delete this nap</button>' : '') + '</div>';
     $$('#np-body [data-mins]').forEach(function (b) { b.onclick = function () { NP.mins = +b.getAttribute('data-mins'); $$('#np-body [data-mins]').forEach(function (c) { var on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }; });
     $('#np-go').onclick = saveNap;
@@ -723,10 +693,10 @@ html.ui-still .sl-snd.on svg { animation: none; }
     var list = (S.naps[NP.k] || []).slice(), item = { t: d.getTime(), mins: NP.mins };
     if (NP.idx >= 0) list[NP.idx] = item; else list.push(item);
     S.naps[NP.k] = list; save(); UI.close('sh-nap'); renderAll();
-    UI.toast(NP.idx >= 0 ? 'Nap updated' : 'Nap saved' + (S.set.naps ? '. It counts towards what you owe.' : ''));
+    UI.toast(NP.idx >= 0 ? 'Nap updated' : 'Nap saved' + (S.set.naps ? '. It counts in your day.' : ''));
   }
 
-  /* ---------- for you: what your own nights say (SleepWatch's insights) ---------- */
+  /* ---------- for you: what your own nights say. A pattern in the log, said as one: never what caused it ---------- */
   // average sleep on nights with each note against nights without it
   function effects() {
     var all = keys().map(function (k) { return S.nights[k]; }), rows = [];
@@ -744,15 +714,15 @@ html.ui-still .sl-snd.on svg { animation: none; }
   function insights() {
     var ks = keys(), out = [];
     if (ks.length < 5) return out;
-    // nights in a row at the goal, ending with the latest
+    // how many of the latest nights, one after another, reached the goal: said once it is two, never counted up as a run to keep
     var run = 0;
     for (var i = ks.length - 1; i >= 0; i--) { if (i < ks.length - 1 && addDays(ks[i], 1) !== ks[i + 1]) break; if (asleep(S.nights[ks[i]]) >= goalMs() - 15 * M) run++; else break; }
-    if (run >= 2) out.push({ ic: 'star', tone: 'good', t: run + ' nights in a row at your goal', s: 'Same wake-up time tomorrow keeps it going.' });
+    if (run >= 2) out.push({ ic: 'star', tone: 'good', t: 'Your last ' + run + ' nights all reached your goal', s: 'The NHS suggests the same times every day, weekends too.' });
     var ef = effects().filter(function (r) { return Math.abs(r.d) >= 15; });
     var worst = ef.filter(function (r) { return r.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
     var best = ef.filter(function (r) { return r.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0];
-    if (worst) out.push({ ic: worst.x[2], tone: 'warn', t: (SAY[worst.x[0]] || worst.x[1]) + ' costs you sleep', s: 'You sleep about ' + mins(worst.d) + ' less on those ' + worst.n + ' nights.' });
-    if (best) out.push({ ic: best.x[2], tone: 'good', t: (SAY[best.x[0]] || best.x[1]) + ' helps you sleep', s: 'You sleep about ' + mins(best.d) + ' more on those ' + best.n + ' nights.' });
+    if (worst) out.push({ ic: worst.x[2], tone: 'warn', t: (SAY[worst.x[0]] || worst.x[1]) + ', less sleep', s: 'About ' + mins(worst.d) + ' less on the ' + worst.n + ' nights you noted it.' });
+    if (best) out.push({ ic: best.x[2], tone: 'good', t: (SAY[best.x[0]] || best.x[1]) + ', more sleep', s: 'About ' + mins(best.d) + ' more on the ' + best.n + ' nights you noted it.' });
     // a night of the week that stands out (the evening it starts)
     var recent = ks.filter(function (k) { return k > addDays(today(), -91); });
     if (recent.length >= 14) {
@@ -765,7 +735,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
         var diff = (avgOf(a) - avgOf(others)) / M;
         if (diff <= -25 && (!worstW || diff < worstW.d)) worstW = { w: w, d: diff };
       });
-      if (worstW) out.push({ ic: 'calendar', tone: 'warn', t: 'Watch your ' + WEEKDAY[worstW.w] + ' nights', s: 'You sleep about ' + mins(worstW.d) + ' less than on other nights.' });
+      if (worstW) out.push({ ic: 'calendar', tone: 'warn', t: 'Less sleep on ' + WEEKDAY[worstW.w] + ' nights', s: 'About ' + mins(worstW.d) + ' less than on your other nights.' });
     }
     // a steady bedtime, or one that moves around
     var last7 = ks.filter(function (k) { return k > addDays(today(), -9); }).slice(-7);
@@ -773,13 +743,13 @@ html.ui-still .sl-snd.on svg { animation: none; }
       var beds = last7.map(function (k) { return bedMin(S.nights[k]); }).sort(function (a, b) { return a - b; }), med = beds[Math.floor(beds.length / 2)];
       var near = beds.filter(function (b) { return Math.abs(b - med) <= 30; }).length, spread = beds[beds.length - 1] - beds[0];
       if (near >= 5) out.push({ ic: 'moon', tone: 'good', t: 'A steady bedtime', s: near + ' of your last ' + last7.length + ' nights started within half an hour of each other.' });
-      else if (spread >= 120) out.push({ ic: 'clock', tone: 'warn', t: 'Your bedtime moves around', s: 'It moved by about ' + mins(spread) + ' this week. A steady time helps most.' });
+      else if (spread >= 120) out.push({ ic: 'clock', tone: 'warn', t: 'Your bedtime moves around', s: 'It moved by about ' + mins(spread) + ' this week. The NHS suggests around the same time each night.' });
     }
-    // sleeping in at weekends, like a small jet lag each week
+    // later nights at weekends
     var month = ks.filter(function (k) { return k > addDays(today(), -29); }), fr = month.filter(freeNight), wk = month.filter(function (k) { return !freeNight(k); });
     if (fr.length >= 2 && wk.length >= 3) {
       var lag = avgOf(fr.map(function (k) { return midOf(S.nights[k]); })) - avgOf(wk.map(function (k) { return midOf(S.nights[k]); }));
-      if (lag >= 60) out.push({ ic: 'luggage', tone: 'warn', t: 'You sleep in at weekends', s: 'Your sleep moves about ' + mins(lag) + ' later on Friday and Saturday nights, like a small jet lag each week.' });
+      if (lag >= 60) out.push({ ic: 'luggage', tone: 'warn', t: 'Later nights at weekends', s: 'On Friday and Saturday nights your sleep is about ' + mins(lag) + ' later.' });
     }
     return out.slice(0, 3);
   }
@@ -789,78 +759,55 @@ html.ui-still .sl-snd.on svg { animation: none; }
     if (!list.length && !coach) { $('#foryou').innerHTML = ''; return; }
     $('#foryou').innerHTML = '<div class="sl-h"><h2>For you</h2>' + (list.length ? '<span>From your nights</span>' : '') + '</div><div class="sl-fy">' +
       list.map(function (x) { return '<div class="sl-fyc ' + x.tone + '"><span class="ic">' + icon(x.ic) + '</span><span><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></span></div>'; }).join('') +
-      (coach ? '<button type="button" class="sl-fyc coach" id="open-coach"><span class="ic">' + icon('chat') + '</span><span><b>Ask your sleep coach</b><small>Questions about your nights, answered from what you log</small></span>' + icon('forward') + '</button>' : '') + '</div>';
+      (coach ? '<button type="button" class="sl-fyc coach" id="open-coach"><span class="ic">' + icon('chat') + '</span><span><b>Ask the sleep coach</b><small>It sees only the question you type, not your nights</small></span>' + icon('forward') + '</button>' : '') + '</div>';
     if (coach) $('#open-coach').onclick = function () { paintChat(); UI.sheet('sh-coach'); };
   }
 
-  /* ---------- the coach (SleepWatch's and Sleep Cycle's AI coach), only where the phone can ask ---------- */
-  var talk = { msgs: [], busy: false }, PROMPTS = ['Why do I feel tired?', 'How can I fall asleep faster?', 'What should I change this week?'];
+  /* ---------- the coach, only where the phone can ask. It is sent the question they typed and nothing else (22 December 2026): no
+     nights, no goal, no earlier question. What their own log says is put beside the answer here, on the phone. ---------- */
+  var talk = { msgs: [], busy: false }, PROMPTS = ['How can I fall asleep faster?', 'I keep waking up at 3am. What can I try?', 'What helps after a bad night?'];
+  // what came back: the coach's few sentences, one of ours when it was not asked, or words on their own (the old way)
+  var saidOf = function (a) { return String(typeof a === 'string' ? a : a ? a.no || a.text || a.answer || a.reply || '' : '').trim(); };
   function paintChat() {
+    var ks = keys().slice(-7); $('#k-mine').textContent = ks.length ? 'From your log, which stays here: ' + hm(avgOf(ks.map(function (k) { return asleep(S.nights[k]); }))) + ' asleep on average over ' + (ks.length === 1 ? 'one night' : 'your last ' + ks.length + ' nights') + ', next to your ' + S.set.goal + ' hours. Type anything you want it to know.' : 'Type anything you want it to know about how you sleep.';
     $('#k-chat').innerHTML = talk.msgs.map(function (m) { return '<div class="sl-msg ' + m.who + '">' + esc(m.text) + '</div>'; }).join('') + (talk.busy ? '<div class="sl-msg ai wait"><i></i><i></i><i></i></div>' : '');
     $('#k-prompts').innerHTML = talk.msgs.length ? '' : PROMPTS.map(function (p) { return '<button type="button">' + esc(p) + '</button>'; }).join('');
     $$('#k-prompts button').forEach(function (b) { b.onclick = function () { sendTalk(b.textContent); }; });
     var body = $('#k-body'); setTimeout(function () { body.scrollTop = body.scrollHeight; }, 30);
   }
-  function sleepSummary() {
-    var ks = keys().slice(-14);
-    var lines = ks.map(function (k) {
-      var n = S.nights[k], np = napMs(k);
-      return nice(parse(k).getTime(), { weekday: 'short', day: 'numeric', month: 'short' }) + ': bed ' + clock(n.bed) + ', up ' + clock(n.wake) + ', asleep ' + hm(asleep(n)) +
-        (n.lat ? ', ' + n.lat + ' min to fall asleep' : '') + (n.awake ? ', awake ' + n.awake + ' min in the night' : '') + (n.feel ? ', felt ' + FEELS[n.feel].toLowerCase() : '') +
-        ((n.notes || []).length ? ', notes: ' + n.notes.map(function (id) { return (NOTE[id] || { name: id }).name.toLowerCase(); }).join(', ') : '') + (np ? ', nap of ' + Math.round(np / M) + ' min' : '');
-    });
-    return 'Their sleep goal is ' + S.set.goal + ' hours and they usually wake at ' + S.set.wake + '. Sleep debt over two weeks: ' + (Math.round(debtAt(today()).ms / H * 10) / 10) + ' hours.\n' +
-      (lines.length ? 'Their last ' + lines.length + ' nights:\n' + lines.join('\n') : 'They have not logged any nights yet.');
-  }
   async function sendTalk(text) {
     text = String(text || '').trim(); if (!text) { UI.need('#k-in', 'Write a question first.'); return; }
     if (talk.busy) return;
     talk.msgs.push({ who: 'me', text: text.slice(0, 400) }); talk.busy = true; $('#k-in').value = ''; paintChat();
-    var hist = talk.msgs.slice(-8).map(function (m) { return (m.who === 'me' ? 'Them: ' : 'You: ') + m.text; }).join('\n');
-    var q = 'You are a calm sleep coach inside a sleep diary app. Answer from their own nights below, in three to five short sentences of plain UK English, with one or two specific things to try tonight or this week. No diagnosis and no medicines. If they describe trouble sleeping on most nights for three months or more, loud snoring with pauses in breathing, or falling asleep in the day without meaning to, say it is worth talking to a GP.\n\n' + sleepSummary() + '\n\n' + hist + '\nYou:';
-    var a = null; try { a = await host.ai(q); } catch (e) { a = null; }
-    var out = typeof a === 'string' ? a : a && (a.text || a.answer || a.reply) || '';
+    var a = null; try { a = await host.ai(text.slice(0, 400), { job: 'coach', about: 'sleep' }); } catch (e) { a = null; }
     talk.busy = false;
-    talk.msgs.push({ who: 'ai', text: out ? String(out).trim().slice(0, 1400) : 'I couldn\'t answer just now. Try again in a moment.' });
+    talk.msgs.push({ who: 'ai', text: saidOf(a).slice(0, 1400) || (await saidNo() ? 'Nothing was asked. Send it again when you want to.' : 'It couldn\'t answer just now. Try again in a moment.') });
     paintChat();
   }
   $('#k-send').innerHTML = icon('forward');
   $('#k-send').onclick = function () { sendTalk($('#k-in').value); };
   $('#k-in').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendTalk($('#k-in').value); } };
 
-  /* ---------- energy ---------- */
-  function renderEnergy(k) {
-    var n = S.nights[today()], wakeT, from;
-    if (n) { wakeT = n.wake; from = 'You woke at ' + clock(n.wake); }
-    else { var d = new Date(); d.setHours(0, 0, 0, 0); wakeT = d.getTime() + minsOf(S.set.wake) * M; from = 'Usual wake-up ' + S.set.wake; }
-    var debtH = debtAt(today()).ms / H, now = (Date.now() - wakeT) / H;
-    var W = 330, Ht = 120, L = 6, R = 6, T = 8, B = 22, span = 17, xs = function (t) { return L + t / span * (W - L - R); }, ys = function (e) { return T + (1 - e) * (Ht - T - B); };
-    var pts = []; for (var t = 0; t <= span + 0.01; t += 0.25) pts.push([xs(t), ys(energyAt(t, debtH))]);
-    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="Your energy through the day"><defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></linearGradient></defs>';
-    ZONES.forEach(function (z) { svg += '<rect x="' + xs(z[3]).toFixed(1) + '" y="' + T + '" width="' + (xs(z[4]) - xs(z[3])).toFixed(1) + '" height="' + (Ht - T - B) + '" rx="6" style="fill:' + z[5] + '" opacity=".08"/>'; });
-    svg += '<path d="' + d + ' L' + xs(span).toFixed(1) + ' ' + (Ht - B) + ' L' + xs(0) + ' ' + (Ht - B) + ' Z" fill="url(#eg)"/><path d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
-    [0, 4, 8, 12, 16].forEach(function (t) { svg += '<text x="' + xs(t).toFixed(1) + '" y="' + (Ht - 6) + '" text-anchor="' + (t === 0 ? 'start' : t === 16 ? 'end' : 'middle') + '" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + clock(wakeT + t * H) + '</text>'; });
-    if (now >= 0 && now <= span) svg += '<line x1="' + xs(now).toFixed(1) + '" x2="' + xs(now).toFixed(1) + '" y1="' + T + '" y2="' + (Ht - B) + '" style="stroke:var(--ink2)" stroke-dasharray="2 3"/><circle cx="' + xs(now).toFixed(1) + '" cy="' + ys(energyAt(now, debtH)).toFixed(1) + '" r="5.5" style="fill:var(--ink);stroke:var(--surface)" stroke-width="2.5"/>';
-    svg += '</svg>';
-    var cur = ZONES.filter(function (z) { return now >= z[3] && now < z[4]; })[0];
-    var bedT = wakeT - 0 + 0; var nextWake = new Date(wakeT); nextWake.setDate(nextWake.getDate() + 1); nextWake.setHours(0, 0, 0, 0); nextWake = nextWake.getTime() + minsOf(S.set.wake) * M;
-    var bedtime = nextWake - goalMs() - 15 * M;
-    var head = now < 0 ? 'Before you\'re up' : now > span ? 'Time to sleep' : cur ? cur[1] : now < 7 ? 'Steady' : now < 10.5 ? 'Picking up' : 'Easing off';
-    $('#en-from').textContent = from;
-    $('#energy').innerHTML = '<div class="now"><b>' + esc(head) + '</b><span>Now ' + clock(Date.now()) + '</span></div>' + svg + '<div class="sl-sched">' +
-      ZONES.map(function (z) { return '<div class="' + (cur === z ? 'on' : '') + '"><i style="background:' + z[5] + '"></i><span class="m"><b>' + esc(z[1]) + '</b><small>' + esc(z[2]) + '</small></span><span class="t">' + clock(wakeT + z[3] * H) + '–' + clock(wakeT + z[4] * H) + '</span></div>'; }).join('') +
-      '<div><i style="background:var(--deep)"></i><span class="m"><b>Bedtime</b><small>For ' + S.set.goal + ' hours before ' + S.set.wake + ' tomorrow</small></span><span class="t">' + clock(bedtime) + '</span></div></div>' +
-      (debtH >= 2 ? '<p class="sl-pnote" style="margin:10px 4px 0">With ' + Math.round(debtH * 10) / 10 + ' hours of sleep debt, your peaks are lower today.</p>' : '');
+  /* ---------- tonight: when to go to bed for the goal and the usual wake-up, with a quarter of an hour to fall asleep ---------- */
+  function tonight() {
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var wake = t.getTime() + DAY + minsOf(S.set.wake) * M, bed = wake - goalMs() - 15 * M;
+    if (bed - Date.now() > 20 * H) { wake -= DAY; bed -= DAY; }
+    return { bed: bed, wake: wake };
+  }
+  function renderTonight() {
+    var T = tonight();
+    $('#tonight').innerHTML = '<div class="row"><div><small>Go to bed</small>' + clock(T.bed) + '</div><div><small>Wake up</small>' + clock(T.wake) + '</div></div><p class="sl-mfoot" style="margin:8px 0 0">For your ' + S.set.goal + ' hours, with 15 minutes to fall asleep.</p>';
+    $('#tn-more').hidden = !UI.on('wd'); $('#tn-more').onclick = function () { renderBreath(); renderRoutine(); UI.show('wd'); };
   }
 
-  /* ---------- debt ---------- */
-  function renderDebt(k) {
-    var D = debtAt(k), h = D.ms / H, max = Math.max(goalMs() * 1.25, Math.max.apply(null, D.bars.map(function (x) { return x || 0; })));
+  /* ---------- the hours under the goal: a sum of their own nights, never something owed ---------- */
+  function renderUnder(k) {
+    var D = underAt(k), h = Math.round(D.ms / H * 10) / 10, max = Math.max(goalMs() * 1.25, Math.max.apply(null, D.bars.map(function (x) { return x || 0; })));
     var nights = D.bars.filter(function (x) { return x != null; }).length;
-    $('#debt').innerHTML = '<div class="big"><b>' + (Math.round(h * 10) / 10) + '<span style="font-size:18px;color:var(--ink2);margin-left:3px">h</span></b><small>you owe</small></div>' +
-      '<p>' + (nights < 3 ? 'Log a few more nights and this shows how much sleep you owe your body.' : h < 1 ? '<b>You\'re all square.</b> You\'ve slept close to your ' + S.set.goal + ' hours.' : h < 5 ? '<b>A little behind.</b> An earlier night or two will pay it back.' : '<b>Quite a lot behind.</b> Go to bed a bit earlier for a few nights rather than sleeping in.') + '</p>' +
-      '<div class="sl-debtbar">' + D.bars.map(function (x) { return '<i class="' + (x != null && x < goalMs() ? 'owe' : '') + '" style="height:' + (x == null ? 3 : Math.max(4, x / max * 44)).toFixed(1) + 'px' + (x == null ? ';opacity:.4' : '') + '"></i>'; }).join('') + '</div>';
+    $('#debt').innerHTML = (nights ? '<div class="big"><b>' + h + '<span style="font-size:18px;color:var(--ink2);margin-left:3px">h</span></b><small>under</small></div>' : '') + // nothing to add up before there is a night
+      '<p' + (nights ? '' : ' style="grid-column:1/-1"') + '>' + (nights < 3 ? 'Log a few more nights and this adds up the hours you slept under your goal.' : h < 1 ? '<b>Close to your goal.</b> You slept about your ' + S.set.goal + ' hours on the ' + nights + ' nights you logged.' : 'The nights under your ' + S.set.goal + ' hours, added up over the ' + nights + ' you logged' + (S.set.naps ? ', naps counted' : '') + '.') + '</p>' +
+      '<div class="sl-debtbar">' + D.bars.map(function (x) { return '<i class="' + (x != null && x < goalMs() ? 'under' : '') + '" style="height:' + (x == null ? 3 : Math.max(4, x / max * 44)).toFixed(1) + 'px' + (x == null ? ';opacity:.4' : '') + '"></i>'; }).join('') + '</div>';
   }
 
   /* ---------- logging a night ---------- */
@@ -887,7 +834,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
       '<div class="sl-q"><h3>How do you feel?</h3><div class="sl-feel">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-feel="' + v + '"' + (LG.feel === v ? ' class="on"' : '') + '>' + feelFace(v) + FEELS[v] + '</button>'; }).join('') + '</div></div>' +
       '<div class="sl-q"><h3>Fell asleep after<span>Optional</span></h3>' + chips('lat', [[5, 'Straight away'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, 'An hour'], [90, 'Longer']], LG.lat) + '</div>' +
       '<div class="sl-q"><h3>Awake in the night<span>Optional</span></h3>' + chips('awake', [[0, 'Not at all'], [10, '10 min'], [20, '20 min'], [40, '40 min'], [60, 'An hour'], [120, '2 hours']], LG.awake) + '</div>' +
-      '<div class="sl-q"><h3>Sleep notes<span>What might have made a difference</span></h3><div class="sl-notes">' + NOTES.map(function (x) { return '<button type="button" class="sl-note' + (LG.notes.indexOf(x[0]) >= 0 ? ' on' : '') + '" data-note="' + x[0] + '">' + icon(x[2]) + x[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="sl-q"><h3>Sleep notes<span>What might have made a difference</span></h3><div class="sl-notes">' + NOTES.filter(function (x) { return x[0] !== 'alcohol' || root.getAttribute('data-who') !== 'young' || LG.notes.indexOf(x[0]) >= 0; }).map(function (x) { return '<button type="button" class="sl-note' + (LG.notes.indexOf(x[0]) >= 0 ? ' on' : '') + '" data-note="' + x[0] + '">' + icon(x[2]) + x[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="sl-q"><h3>Anything else<span>Dreams, how the night went</span></h3><textarea class="ui-input" id="lg-text" rows="3" maxlength="1000" placeholder="Write it here…" style="min-height:84px">' + esc(LG.text || '') + '</textarea></div>' +
       '<div class="sl-save"><button class="ui-btn" type="button" id="lg-go">Save night</button>' + (S.nights[LG.k] ? '<button class="ui-btn plain block" type="button" id="lg-del" style="color:var(--bad);margin-top:6px">Delete this night</button>' : '') + '</div>';
     var setT = function (which, val) {
@@ -921,7 +868,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     if (LG.wake > Date.now() + 5 * M) { UI.toast('That wake-up time hasn\'t happened yet'); return; }
     var k = LG.k, n = { bed: LG.bed, wake: LG.wake, lat: LG.lat, awake: LG.awake, feel: LG.feel || 0, notes: LG.notes.slice(), text: (LG.text || '').trim() };
     var was = !!S.nights[k]; S.nights[k] = n; save(); UI.close('sh-log'); V.k = k === today() ? null : k; renderAll();
-    var sc = score(k); UI.toast(was ? 'Night updated' : 'Saved. Score ' + sc.total + ', ' + sc.label.toLowerCase() + '.');
+    UI.toast(was ? 'Night updated' : 'Saved. ' + hm(asleep(n)) + ' asleep.');
   }
 
   /* ---------- Trends ---------- */
@@ -931,14 +878,14 @@ html.ui-still .sl-snd.on svg { animation: none; }
     for (i = TV.n - 1; i >= 0; i--) { var k = addDays(end, -i); list.push({ k: k, n: S.nights[k] }); }
     var got = list.filter(function (x) { return x.n; });
     var avgA = got.length ? got.reduce(function (s, x) { return s + asleep(x.n); }, 0) / got.length : 0;
-    var avgS = got.length ? Math.round(got.reduce(function (s, x) { return s + score(x.k).total; }, 0) / got.length) : 0;
+    var atG = function (k) { return partOf(k) * goalMs() >= goalMs() - 15 * M; }, hit = got.filter(function (x) { return atG(x.k); }).length;
     var beds = got.map(function (x) { var b = new Date(x.n.bed), m = b.getHours() * 60 + b.getMinutes(); return m < 720 ? m + 1440 : m; });
     var mean = beds.length ? beds.reduce(function (a, b) { return a + b; }, 0) / beds.length : 0, sd = beds.length > 1 ? Math.sqrt(beds.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / beds.length) : 0;
-    // against the same number of days before (Pillow's "2% lower than the previous week")
+    // against the same number of days before
     var prev = []; for (i = 2 * TV.n - 1; i >= TV.n; i--) { var pk = addDays(end, -i); if (S.nights[pk]) prev.push(pk); }
-    var pA = prev.length ? avgOf(prev.map(function (k) { return asleep(S.nights[k]); })) : null, pS = prev.length ? avgOf(prev.map(function (k) { return score(k).total; })) : null;
+    var pA = prev.length ? avgOf(prev.map(function (k) { return asleep(S.nights[k]); })) : null, pH = prev.length ? prev.filter(atG).length : null;
     var chg = function (d, unit) { if (d == null || !got.length) return '<i>&nbsp;</i>'; var r = Math.round(d); return r ? '<i class="' + (r > 0 ? 'up' : 'dn') + '">' + (r > 0 ? '+' : '−') + Math.abs(r) + unit + '</i>' : '<i>No change</i>'; };
-    $('#tr-figs').innerHTML = '<div class="sl-fig"><small>Average asleep</small><b>' + (got.length ? hm(avgA).replace(' ', '<em></em>') : '–') + '</b>' + chg(pA == null ? null : (avgA - pA) / M, ' min') + '</div><div class="sl-fig"><small>Average score</small><b>' + (got.length ? avgS : '–') + '</b>' + chg(pS == null ? null : avgS - pS, '') + '</div><div class="sl-fig"><small>Nights logged</small><b>' + got.length + '<em>of ' + TV.n + '</em></b><i>&nbsp;</i></div>';
+    $('#tr-figs').innerHTML = '<div class="sl-fig"><small>Average asleep</small><b>' + (got.length ? hm(avgA).replace(' ', '<em></em>') : '–') + '</b>' + chg(pA == null ? null : (avgA - pA) / M, ' min') + '</div><div class="sl-fig"><small>At your goal</small><b>' + (got.length ? hit + '<em>of ' + got.length + '</em>' : '–') + '</b>' + chg(pH == null ? null : hit - pH, '') + '</div><div class="sl-fig"><small>Nights logged</small><b>' + got.length + '<em>of ' + TV.n + '</em></b><i>&nbsp;</i></div>';
     $('#tr-vs').textContent = got.length && prev.length ? 'Small numbers compare with the ' + (TV.n === 7 ? 'week' : TV.n === 30 ? 'month' : '3 months') + ' before.' : '';
     $('#tr-goal').textContent = 'Goal ' + S.set.goal + 'h';
     var every = TV.n <= 7 ? 1 : TV.n <= 30 ? 5 : 15;
@@ -961,7 +908,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     $('#tr-when').innerHTML = got.length ? svg + '</svg>' : '<p class="sl-pnote" style="margin:4px">Each night shows here as a bar from bed to waking.</p>';
     $('#tr-reg').textContent = beds.length > 2 ? 'Bedtime varies ±' + Math.round(sd) + ' min' : '';
     renderMonth(); renderWeekdays(); renderClock();
-    // what changes your sleep: average asleep with each note against without (all nights, at least two of each)
+    // average asleep on nights with each note against nights without it (all nights, at least two of each): a pattern, not a cause
     var all = keys().map(function (k) { return S.nights[k]; }), rows = [];
     NOTES.forEach(function (x) {
       var w = all.filter(function (n) { return (n.notes || []).indexOf(x[0]) >= 0; }), wo = all.filter(function (n) { return (n.notes || []).indexOf(x[0]) < 0; });
@@ -970,14 +917,14 @@ html.ui-still .sl-snd.on svg { animation: none; }
       rows.push({ x: x, d: (a - b) / M, n: w.length });
     });
     rows = rows.filter(function (r) { return Math.abs(r.d) >= 8; }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); }).slice(0, 6);
-    $('#tr-eff').innerHTML = rows.length ? rows.map(function (r) { return '<div class="sl-eff"><span class="ic">' + icon(r.x[2]) + '</span><span><b>' + esc(r.x[1]) + '</b><small>' + plural(r.n, 'night') + '</small></span><em class="' + (r.d > 0 ? 'up' : 'dn') + '">' + (r.d > 0 ? '+' : '−') + Math.round(Math.abs(r.d)) + ' min</em></div>'; }).join('') : '<p class="sl-pnote" style="margin:10px 14px">Add sleep notes when you log. Once a note comes up a few times, this shows how much sleep it costs or gives you.</p>';
+    $('#tr-eff').innerHTML = rows.length ? rows.map(function (r) { return '<div class="sl-eff"><span class="ic">' + icon(r.x[2]) + '</span><span><b>' + esc(r.x[1]) + '</b><small>' + plural(r.n, 'night') + '</small></span><em class="' + (r.d > 0 ? 'up' : 'dn') + '">' + (r.d > 0 ? '+' : '−') + Math.round(Math.abs(r.d)) + ' min</em></div>'; }).join('') + '<p class="sl-pnote" style="margin:8px 14px 10px;font-size:13px;line-height:18px">Time asleep on nights with the note, next to nights without it. A pattern in your log, not proof of why.</p>' : '<p class="sl-pnote" style="margin:10px 14px">Add sleep notes when you log. Once a note comes up a few times, this shows how long you slept on those nights next to the others.</p>';
     // every night
     var L2 = keys().slice().reverse().slice(0, Math.max(TV.n, 14));
-    $('#tr-list').innerHTML = L2.length ? L2.map(function (k) { var n = S.nights[k], sc = score(k); return '<button type="button" class="sl-card sl-hrow" data-night="' + k + '"><span class="sc">' + ringSvg(sc.total / 100, 46, 4.5, scoreCol(sc.total)) + sc.total + '</span><span><b>' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'short' })) + '</b><small>' + clock(n.bed) + ' – ' + clock(n.wake) + (n.feel ? ' · ' + esc(FEELS[n.feel]) : '') + '</small></span><span>' + hm(asleep(n)) + '</span></button>'; }).join('') : '<p class="sl-pnote" style="margin:0">Your nights will show here.</p>';
+    $('#tr-list').innerHTML = L2.length ? L2.map(function (k) { var n = S.nights[k]; return '<button type="button" class="sl-card sl-hrow" data-night="' + k + '"><span class="sc">' + ringSvg(partOf(k), 46, 4.5, ringCol(k)) + pct(k) + '</span><span><b>' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'short' })) + '</b><small>' + clock(n.bed) + ' – ' + clock(n.wake) + (n.feel ? ' · ' + esc(FEELS[n.feel]) : '') + '</small></span><span>' + hm(asleep(n)) + '</span></button>'; }).join('') : '<p class="sl-pnote" style="margin:0">Your nights will show here.</p>';
     $$('#tr-list [data-night]').forEach(function (b) { b.onclick = function () { V.k = b.getAttribute('data-night'); if (V.k === today()) V.k = null; renderNight(); UI.show('sl'); }; });
   }
   $$('#tr-seg button').forEach(function (b) { b.onclick = function () { TV.n = +b.getAttribute('data-v'); $$('#tr-seg button').forEach(function (c) { c.classList.toggle('on', c === b); }); renderTrends(); }; });
-  // your nights as a month of rings (AutoSleep's history): tap one to see it
+  // your nights as a month of rings: tap one to see it
   var TM = { m: null };
   function renderMonth() {
     var now = new Date(), m = TM.m || new Date(now.getFullYear(), now.getMonth(), 1), t = today(), first = keys()[0];
@@ -985,9 +932,9 @@ html.ui-still .sl-snd.on svg { animation: none; }
     var lead = (m.getDay() + 6) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '', logged = 0, atGoal = 0;
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
-      var k = ymd(new Date(m.getFullYear(), m.getMonth(), d)), sc = score(k);
+      var k = ymd(new Date(m.getFullYear(), m.getMonth(), d)), sc = S.nights[k];
       if (sc) { logged++; if (asleep(S.nights[k]) >= goalMs() - 15 * M) atGoal++; }
-      cells += sc ? '<button type="button" class="sl-md' + (k === t ? ' today' : '') + '" data-night="' + k + '" aria-label="' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'long' })) + ', score ' + sc.total + '">' + ringSvg(sc.total / 100, 40, 3.5, scoreCol(sc.total)) + '<span>' + d + '</span></button>'
+      cells += sc ? '<button type="button" class="sl-md' + (k === t ? ' today' : '') + '" data-night="' + k + '" aria-label="' + esc(nice(parse(k).getTime(), { weekday: 'long', day: 'numeric', month: 'long' })) + ', ' + hm(asleep(sc)) + ' asleep">' + ringSvg(partOf(k), 40, 3.5, ringCol(k)) + '<span>' + d + '</span></button>'
         : '<span class="sl-md ' + (k > t ? 'fut' : 'none') + (k === t ? ' today' : '') + '"><span>' + d + '</span></span>';
     }
     $('#tr-month').innerHTML = '<div class="ui-cal-head"><button type="button" class="ui-iconbtn bare" data-mo="-1" aria-label="Month before"' + (canBack ? '' : ' disabled style="opacity:.3"') + '>' + icon('back') + '</button><b>' + m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button type="button" class="ui-iconbtn bare" data-mo="1" aria-label="Month after"' + (atNow ? ' disabled style="opacity:.3"' : '') + '>' + icon('forward') + '</button></div>' +
@@ -996,35 +943,33 @@ html.ui-still .sl-snd.on svg { animation: none; }
     $$('#tr-month [data-mo]').forEach(function (b) { b.onclick = function () { TM.m = new Date(m.getFullYear(), m.getMonth() + Number(b.getAttribute('data-mo')), 1); renderMonth(); }; });
     $$('#tr-month [data-night]').forEach(function (b) { b.onclick = function () { V.k = b.getAttribute('data-night'); renderNight(); UI.show('sl'); }; });
   }
-  // the night that starts each evening of the week (SleepWatch's "watch your Fridays")
+  // the night that starts each evening of the week
   function renderWeekdays() {
     var byW = [[], [], [], [], [], [], []], from = addDays(today(), -91);
     keys().filter(function (k) { return k > from; }).forEach(function (k) { byW[(parse(addDays(k, -1)).getDay() + 6) % 7].push(dayAsleep(k)); });
     if (!byW.some(function (a) { return a.length; })) { $('#tr-wd').innerHTML = '<p class="sl-pnote" style="margin:4px">Each night of the week shows here once you\'ve logged a few.</p>'; return; }
     UI.bars($('#tr-wd'), { items: byW.map(function (a, i) { return { label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], v: a.length ? Math.round(avgOf(a) / H * 10) / 10 : 0 }; }), goal: S.set.goal, goalLabel: S.set.goal + 'h', fmt: function (v) { return v + 'h'; }, height: 120 });
   }
-  // early bird or night owl, from the middle of your sleep (Pillow's chronotype)
+  // the middle of their sleep on a line, all nights and weekends: a time and nothing more (22 December 2026: it named them an early
+  // bird or a night owl, and said when they were sharpest)
   function renderClock() {
     var ks = keys().filter(function (k) { return k > addDays(today(), -31); });
-    var sun = function (x, y) { var r = ''; for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; r += '<path d="M' + (x + Math.cos(a) * 7.5).toFixed(1) + ' ' + (y + Math.sin(a) * 7.5).toFixed(1) + 'L' + (x + Math.cos(a) * 10).toFixed(1) + ' ' + (y + Math.sin(a) * 10).toFixed(1) + '" style="stroke:var(--warmth)" stroke-width="1.6" stroke-linecap="round"/>'; } return r + '<circle cx="' + x + '" cy="' + y + '" r="5" style="fill:var(--warmth)"/>'; };
-    var moon = function (x, y) { return '<path d="M' + (x + 2) + ' ' + (y - 8) + 'a8 8 0 1 0 6 13 8.5 8.5 0 0 1-6-13z" style="fill:var(--dusk)"/>'; };
-    if (ks.length < 5) { $('#tr-clock').innerHTML = '<span class="type">Early bird or night owl?</span><p>Log five nights and this shows which you are, from the middle of your sleep.</p>'; return; }
+    if (ks.length < 5) { $('#tr-clock').innerHTML = '<p style="margin:0">Log five nights and this shows the time halfway between falling asleep and waking up, and how far it moves at weekends.</p>'; return; }
     var all = avgOf(ks.map(function (k) { return midOf(S.nights[k]); })), fr = ks.filter(freeNight), we = fr.length >= 2 ? avgOf(fr.map(function (k) { return midOf(S.nights[k]); })) : null;
-    var type = all < 180 ? ['Early bird', 'You sleep early and wake early. Mornings are when you\'re sharpest.'] : all < 300 ? ['In between', 'Not strongly early or late, so a steady routine suits you well.'] : ['Night owl', 'Your body clock runs late. Daylight soon after waking helps pull it earlier.'];
     var W = 320, x = function (m) { return 30 + (Math.max(0, Math.min(420, m))) / 420 * (W - 60); };
     var svg = '<svg viewBox="0 0 ' + W + ' 66" role="img" aria-label="The middle of your sleep on a line from midnight to 7am"><defs><linearGradient id="clk" x1="0" x2="1"><stop offset="0" style="stop-color:var(--warmth)"/><stop offset="1" style="stop-color:var(--dusk)"/></linearGradient></defs>' +
-      sun(10, 30) + moon(W - 12, 30) + '<rect x="30" y="25" width="' + (W - 60) + '" height="10" rx="5" fill="url(#clk)" opacity=".9"/>';
+      '<rect x="30" y="25" width="' + (W - 60) + '" height="10" rx="5" fill="url(#clk)" opacity=".9"/>';
     [60, 180, 300].forEach(function (m) { svg += '<text x="' + x(m).toFixed(1) + '" y="60" text-anchor="middle" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + hhmm(m) + '</text>'; });
     if (we != null && Math.abs(we - all) >= 20) svg += '<circle cx="' + x(we).toFixed(1) + '" cy="30" r="7" style="fill:var(--surface);stroke:var(--ink2)" stroke-width="2" stroke-dasharray="2.5 2"/>';
     svg += '<circle cx="' + x(all).toFixed(1) + '" cy="30" r="9" style="fill:var(--surface);stroke:var(--ink)" stroke-width="3"/><text x="' + x(all).toFixed(1) + '" y="12" text-anchor="middle" style="fill:var(--ink);font:700 12px var(--ui-font)">' + hhmm(all) + '</text></svg>';
-    $('#tr-clock').innerHTML = '<span class="type">' + type[0] + '</span><p>The middle of your sleep is about ' + hhmm(all) + (we != null && Math.abs(we - all) >= 20 ? ', and ' + hhmm(we) + ' at weekends (the dotted ring)' : '') + '. ' + type[1] + '</p>' + svg + '<p class="small">A rough guide from your last month of nights.</p>';
+    $('#tr-clock').innerHTML = '<span class="type">About ' + hhmm(all) + '</span><p>Halfway between falling asleep and waking up' + (we != null && Math.abs(we - all) >= 20 ? ', and about ' + hhmm(we) + ' at weekends (the dotted ring)' : '') + '.</p>' + svg + '<p class="small">Worked out from your last month of nights.</p>';
   }
 
 
   /* ---------- Wind down: slow breathing, and tonight's times ---------- */
   var BR = { p: '478', run: false, timer: 0, rounds: 4 };
   var PATTERNS = { '478': ['4-7-8', [['Breathe in', 4], ['Hold', 7], ['Breathe out', 8]]], box: ['Box', [['Breathe in', 4], ['Hold', 4], ['Breathe out', 4], ['Hold', 4]]], slow: ['Slow', [['Breathe in', 4], ['Breathe out', 6]]] };
-  /* ---------- sounds to sleep to, made by the phone as they play, up to four mixed (BetterSleep, ShutEye) ---------- */
+  /* ---------- sounds to sleep to, made by the phone as they play, up to four mixed ---------- */
   var SND = [
     ['rain', 'Rain', '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M17 28a9 9 0 0 1 1.5-17.9A12 12 0 0 1 41 14a8 8 0 0 1-.5 14z" fill="#8b7cf6" opacity=".9"/><path d="M19 34l-3 7M28 34l-3 7M37 34l-3 7M23.5 43l-2 4.5M32.5 43l-2 4.5" stroke="#9fd0ff" stroke-width="2.6" stroke-linecap="round"/></svg>'],
     ['sea', 'Waves', '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="38" cy="16" r="7" fill="#f2a85b"/><path d="M6 32c5-5 10-5 15 0s10 5 15 0 10-5 15 0" fill="none" stroke="#5aa9f5" stroke-width="3.2" stroke-linecap="round"/><path d="M6 42c5-5 10-5 15 0s10 5 15 0 10-5 15 0" fill="none" stroke="#3a7fd0" stroke-width="3.2" stroke-linecap="round"/></svg>'],
@@ -1125,7 +1070,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   }
   $$('#snd-for [data-m]').forEach(function (b) { b.onclick = function () { S.snd.mins = +b.getAttribute('data-m'); save(); if (Object.keys(SN.play).length) SN.end = S.snd.mins ? Date.now() + S.snd.mins * 6e4 : 0; renderSounds(); }; });
 
-  /* ---------- drift off: sessions read aloud by the phone's own voice (BetterSleep, Calm, Rise) ---------- */
+  /* ---------- drift off: sessions read aloud by the phone's own voice ---------- */
   var GUIDES = [
     { id: 'scan', name: 'Body scan', sub: 'Let each part of you grow heavy', lines: [
       ['Get comfortable, on your back or on your side.', 6], ['Let your eyes close when they\'re ready.', 8], ['Take a slow breath in through your nose, and let it go.', 10],
@@ -1240,41 +1185,43 @@ html.ui-still .sl-snd.on svg { animation: none; }
     next();
   };
   function renderRoutine() {
-    var now = Date.now(), t = new Date(); t.setHours(0, 0, 0, 0);
-    var wakeT = t.getTime() + DAY + minsOf(S.set.wake) * M, bed = wakeT - goalMs() - 15 * M;
-    if (bed - now > 20 * H) { wakeT -= DAY; bed -= DAY; }
-    var steps = [['cup', 'Last caffeine', 'It stays in your body for hours', bed - 8 * H], ['fork', 'Last big meal', 'Digesting keeps you up', bed - 3 * H], ['phone', 'Dim the lights, screens away', 'Bright light pushes your sleep later', bed - H], ['leaf', 'Wind down', 'Breathe, read, something slow', bed - 30 * M], ['moon', 'Bedtime', 'For ' + S.set.goal + ' hours of sleep', bed], ['sun', 'Wake up', 'Get daylight early if you can', wakeT]];
+    // each time is the NHS's: none of these in the 6, 4 and 1 hours before bed (Sources). Bedtime is the goal back from waking up.
+    var now = Date.now(), T = tonight(), bed = T.bed;
+    var steps = [['cup', 'Last tea, coffee or alcohol', 'None in the 6 hours before bed', bed - 6 * H], ['dumbbell', 'Exercise over', 'None in the 4 hours before bed', bed - 4 * H], ['phone', 'Screens away', 'Relax for the last hour', bed - H], ['leaf', 'Wind down', 'Breathe, read, something slow', bed - 30 * M], ['moon', 'Bedtime', 'For your ' + S.set.goal + ' hours', bed], ['sun', 'Wake up', 'The same time every day if you can', T.wake]];
     $('#rt-for').textContent = 'Up at ' + S.set.wake;
     $('#routine').innerHTML = steps.map(function (s) { return '<div class="sl-step' + (s[3] < now ? ' past' : '') + '"><span class="ic">' + icon(s[0]) + '</span><span><b>' + esc(s[1]) + '</b><small>' + esc(s[2]) + '</small></span><span class="t">' + clock(s[3]) + '</span></div>'; }).join('');
   }
 
 
-  /* ---------- good to know (Rise's Learn, Pillow's tips), in our own words ---------- */
+  /* ---------- good to know: the NHS's advice and The Sleep Charity's, in our own shorter words (each checked against its page on
+     22 December 2026, and named in Sources) ---------- */
   var TIPS = [
-    ['sun', 'Keep one wake-up time', 'Weekends too', ['Your body clock sets itself mostly by when you wake up, not when you go to bed. Getting up at the same time every day, weekends included, is the most useful habit for better sleep.', 'After a late night, still get up at your usual time, and go to bed a little earlier the next evening.']],
-    ['cup', 'Caffeine lasts for hours', 'Have the last one by early afternoon', ['Caffeine keeps working for many hours after your last cup, so an afternoon coffee can still be in you at bedtime. Tea, cola, energy drinks and chocolate count too.', 'Try having your last one before 2pm for a week and see if you fall asleep more easily.']],
-    ['bolt', 'Daylight early, dim light late', 'Light sets your body clock', ['Bright light soon after you wake tells your body clock the day has started, so you feel sleepy earlier that evening. Ten minutes outside helps, even on a cloudy day.', 'In the last hour before bed, keep the lights low and put screens away.']],
-    ['clock', 'Naps: short and early', 'Under 20 minutes, before 3pm', ['A short nap can lift you through the afternoon dip. Keep it under 20 minutes so you don\'t wake up groggy, and before about 3pm so it doesn\'t eat into tonight\'s sleep.', 'If you sleep badly at night, try going without naps for a while.']],
-    ['moon', 'Can\'t sleep? Get up', 'Don\'t lie awake for long', ['If you\'ve been lying awake for what feels like 20 minutes, get up and do something quiet in dim light, like reading, until you feel sleepy. Then go back to bed.', 'It teaches your body that bed is for sleeping, not for lying awake.']],
-    ['bed', 'Cool, dark and quiet', 'Set the room up for sleep', ['Most people sleep best in a cool room, around 16 to 18°C, with the curtains closed and as little noise as possible.', 'Blackout blinds, an eye mask, earplugs or a steady sound like a fan can all help.']]
+    ['sun', 'Keep the same times', 'Weekends too', ['Get up at the same time every day, and go to bed at around the same time each night.', 'After a bad night, keep to your usual hours rather than sleeping in.']],
+    ['cup', 'Tea, coffee and alcohol', 'None in the 6 hours before bed', ['Drinks with caffeine can keep you awake. That is tea and coffee, and cola and energy drinks too.', 'The NHS says not to have tea, coffee or alcohol, or smoke, in the 6 hours before you go to bed. A big meal late at night doesn\'t help either.']],
+    ['phone', 'Screens away early', 'For the last hour', ['Try not to use a phone, a tablet or a computer for an hour before bed. The light can make it harder to fall asleep.', 'Do something that relaxes you instead, like a bath or a book.']],
+    ['dumbbell', 'Exercise in the day', 'Not in the last 4 hours', ['Being active in the day can help you sleep.', 'The NHS says to leave at least 4 hours between exercise and bed.']],
+    ['clock', 'Naps', 'If you sleep badly at night', ['If you have trouble sleeping at night, the NHS says not to nap in the day.', 'If you do nap, log it here, and you can see how the night after it went.']],
+    ['moon', 'Can\'t sleep? Get up', 'After about 20 minutes', ['If you\'re still awake after around 20 minutes, get up and sit somewhere comfortable. Read, or listen to something quiet, until you feel sleepy.']],
+    ['bed', 'Cool, dark and quiet', 'Set the room up for sleep', ['Curtains or blinds, an eye mask and ear plugs can all help.', 'The Sleep Charity says the best bedroom temperature is around 16 to 18°C.']]
   ];
   function renderTips() {
     $('#tips').innerHTML = TIPS.map(function (t, i) { return '<button type="button" class="sl-tiprow" data-tip="' + i + '"><span class="ic">' + icon(t[0]) + '</span><span><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></span>' + icon('forward') + '</button>'; }).join('');
-    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="src">From the NHS\'s advice on sleeping well. If you have trouble sleeping on most nights for three months or more, talk to a GP.</p>'; UI.sheet('sh-tip'); }; });
+    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="src">General advice from the NHS and The Sleep Charity, not medical advice. See a GP if changing your habits hasn\'t worked, or if you\'ve had trouble sleeping for months.</p><button class="sl-srcb" type="button" data-srcs>Sources</button>'; $('#tp-body [data-srcs]').onclick = function () { UI.close('sh-tip'); setTimeout(openSources, 240); }; UI.sheet('sh-tip'); }; });
   }
 
   /* ---------- Settings ---------- */
   function renderSet() {
     $('#s-goal').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sleep goal</span></span><span class="ui-stepper"><button type="button" id="g-dn" aria-label="Less">' + icon('minus') + '</button><span id="g-v">' + S.set.goal + 'h</span><button type="button" id="g-up" aria-label="More">' + icon('add') + '</button></span></div>' +
-      '<label class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Usual wake-up</span><span class="ui-row-sub">For your energy times and bedtime</span></span><input type="time" id="s-wake" value="' + esc(S.set.wake) + '" style="flex:none;width:auto;text-align:right;color:var(--accent);font-weight:600"></label>' +
+      '<label class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Usual wake-up</span><span class="ui-row-sub">For tonight\'s bedtime</span></span><input type="time" id="s-wake" value="' + esc(S.set.wake) + '" style="flex:none;width:auto;text-align:right;color:var(--accent);font-weight:600"></label>' +
       '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Count naps in your sleep</span></span><button class="ui-switch" type="button" role="switch" id="s-naps" aria-label="Count naps in your sleep" aria-checked="' + (S.set.naps ? 'true' : 'false') + '"></button></div>';
     $('#g-dn').onclick = function () { S.set.goal = Math.max(5, S.set.goal - 0.5); $('#g-v').textContent = S.set.goal + 'h'; save(); };
     $('#g-up').onclick = function () { S.set.goal = Math.min(11, S.set.goal + 0.5); $('#g-v').textContent = S.set.goal + 'h'; save(); };
-    $('#s-wake').onchange = function () { if (/^\d{2}:\d{2}$/.test(this.value)) { S.set.wake = this.value; save(); } };
+    $('#s-wake').onchange = function () { if (/^\d{2}:\d{2}$/.test(this.value)) { S.set.wake = this.value; save(); renderTonight(); } };
     $('#s-naps').onclick = function () { S.set.naps = !S.set.naps; UI.sw(this, S.set.naps); save(); renderAll(); };
-    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy your nights</span><span class="ui-row-sub">Ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
+    $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy your nights</span><span class="ui-row-sub">Ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
+    $('#s-src').onclick = openSources;
     $('#s-copy').onclick = function () {
-      $('#tx-text').value = ['Night,Went to bed,Woke up,In bed (h),Asleep (h),Naps (min),Score,Felt,Notes'].concat(keys().slice().reverse().map(function (k) { var n = S.nights[k]; return [k, clock(n.bed), clock(n.wake), hrs(inBed(n)), hrs(asleep(n)), Math.round(napMs(k) / M), score(k).total, n.feel ? FEELS[n.feel] : '', '"' + (n.notes || []).map(function (id) { return (NOTE[id] || { name: id }).name; }).join('; ') + '"'].join(','); })).join('\n');
+      $('#tx-text').value = ['Night,Went to bed,Woke up,In bed (h),Asleep (h),Naps (min),Of goal,Felt,Notes'].concat(keys().slice().reverse().map(function (k) { var n = S.nights[k]; return [k, clock(n.bed), clock(n.wake), hrs(inBed(n)), hrs(asleep(n)), Math.round(napMs(k) / M), pct(k), n.feel ? FEELS[n.feel] : '', '"' + (n.notes || []).map(function (id) { return (NOTE[id] || { name: id }).name; }).join('; ') + '"'].join(','); })).join('\n');
       UI.sheet('sh-text');
     };
     $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every night you\'ve logged. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = clone(S.nights); S.nights = {}; save(); V.k = null; renderAll(); UI.toast('Everything deleted', { undo: function () { S.nights = keep; save(); renderAll(); }, ms: 6000 }); } }); };
@@ -1288,7 +1235,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   }
   $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet.' : 'Select the text and copy it'); };
 
-  /* ---------- nights brought in (a spreadsheet, or another app's export) ---------- */
+  /* ---------- nights brought in (a spreadsheet) ---------- */
   function bringIn() {
     var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0;
     var tm = function (v) { var m = String(v == null ? '' : v).match(/(\d{1,2}):(\d{2})\s*([ap]\.?m)?/i); if (!m) return null; var h = m[3] ? +m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0) : +m[1]; return h * 60 + (+m[2]); };
@@ -1303,6 +1250,18 @@ html.ui-still .sl-snd.on svg { animation: none; }
       });
     });
     if (n) { save(); setTimeout(function () { UI.toast(plural(n, 'night') + ' brought in'); }, 600); }
+  }
+
+  /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */
+  function openSources() {
+    var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
+    $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is added up from what you log. Checked in December 2026.";
+    $('#src-list').innerHTML = list.map(function (s) {
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
+    }).join('');
+    $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
+    UI.sheet('sh-src');
   }
 
   /* ---------- example nights, only for a preview ---------- */
@@ -1355,7 +1314,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   });
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (BR.run) stopBreath(); return; } if (today() !== lastDay) { lastDay = today(); V.k = null; } renderAll(); });
-  setInterval(function () { if (!document.hidden && UI.top() === 'sl') renderEnergy(nightKey()); }, 5 * 60e3);
+  setInterval(function () { if (!document.hidden && UI.top() === 'sl') renderTonight(); }, 5 * 60e3);
   renderGuides(); renderTips(); renderSounds();
   renderNight(); UI.show('sl');
 })();

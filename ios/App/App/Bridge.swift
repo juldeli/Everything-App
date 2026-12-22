@@ -33,6 +33,23 @@ final class EverythingViewController: CAPBridgeViewController {
         if let capacitor { messages.add(OurPageOnly(next: capacitor), name: "bridge") }
         asks = OurAnswers(next: web.uiDelegate as? NSObject)
         web.uiDelegate = asks
+        SignOfLife.shared.listen(to: web) // a page that stops answering is let go, and a new one opened (SignOfLife.swift)
+    }
+
+    /// On an iPad this app is a window the size of a phone, and since iPadOS 26 that window has three buttons of its own over its top left
+    /// corner. In the pictures of 22 December they covered the first letters of "Everything", the name of an open app, and the cross of one
+    /// being made. Our page keeps clear of the clock by itself (env(safe-area-inset-top)), so on an iPad it is told that the top goes as
+    /// deep as those buttons. Row 9.1 of tests/launch.md.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard #available(iOS 26.0, *), UIDevice.current.model.hasPrefix("iPad"), let window = view.window else { return }
+        let clear = window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top
+        let deeper = max(0, clear - window.safeAreaInsets.top)
+        #if DEBUG
+        // For the cloud build's notes (tests/ios/cloud.py): what this iPad answers. A real app says nothing.
+        noted("iPad corner \(clear) clock \(window.safeAreaInsets.top) deeper \(deeper) window \(window.bounds.size)")
+        #endif
+        if abs(additionalSafeAreaInsets.top - deeper) > 0.5 { additionalSafeAreaInsets.top = deeper }
     }
 }
 

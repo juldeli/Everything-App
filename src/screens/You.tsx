@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { MAKER, PREVIEW, PRIVACY_URL, PUBLIC_CODE, STORE, STORE_VERSION, SUPPORT_URL, VERSION } from '../config';
 import { aiOn } from '../lib/ai';
 import { emptyPhone } from '../lib/forget';
+import { ours } from '../lib/host';
+import { appHtml } from '../lib/make';
 import { go } from '../lib/router';
 import { read, useStore } from '../lib/store';
 import { forgetKept, settleHeld } from '../lib/keep';
@@ -14,7 +16,7 @@ import { markStyle, useLook } from './Home';
 import { RestoreRow, StoreRows } from './YouStore';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
-import { payOn, usePlan } from '../lib/plan';
+import { PAYS, payOn, usePlan } from '../lib/plan';
 
 const ICON = import.meta.env.BASE_URL + 'icon-192.png';
 
@@ -23,6 +25,8 @@ export function You() {
   const apps = Array.isArray(tools) ? tools.length : 0;
   const list = (Array.isArray(tools) ? (tools as Tool[]) : []).slice().reverse();
   const made7 = list.filter((t) => Date.now() - t.made < 7 * 86400000).length;
+  // One of our own, only opened from Ready now, was not made by them: then it says how many apps, and not that they were made (22 December 2026).
+  const some = list.some((t) => ours(appHtml(t.id)));
   const plan = usePlan();
   const planName = plan.tier === 'year' ? 'Yearly' : plan.tier === 'month' ? 'Monthly' : STORE ? 'No plan' : 'Free';
   useCalmFrame();
@@ -51,7 +55,7 @@ export function You() {
           <div className="y-stats">
             <div>
               <b>{apps}</b>
-              <span>{apps === 1 ? 'app made' : 'apps made'}</span>
+              <span>{(apps === 1 ? 'app' : 'apps') + (some ? '' : ' made')}</span>
             </div>
             <div>
               <b>{made7}</b>
@@ -73,17 +77,20 @@ export function You() {
             </button>
           )}
         </div>
-        {payOn() && (
-          <div className="y-group">
-            <button type="button" className="y-row y-link" onClick={() => go('pay', { w: 'plan' })}>
-              <span className="y-ico" style={{ ['--t' as string]: '#ff9500' }}><LineIcon name="star" size={18} /></span>
-              <span className="r-main"><span className="r-title">Your plan</span></span>
-              <span className="y-val">{planName}</span>
-              <I.next />
-            </button>
-            {STORE && <RestoreRow />}
-          </div>
-        )}
+        {/* A question with two answers, so that the iPhone app leaves all of it out until plans are on (lib/plan.ts, PAYS). */}
+        {PAYS
+          ? payOn() && (
+              <div className="y-group">
+                <button type="button" className="y-row y-link" onClick={() => go('pay', { w: 'plan' })}>
+                  <span className="y-ico" style={{ ['--t' as string]: '#ff9500' }}><LineIcon name="star" size={18} /></span>
+                  <span className="r-main"><span className="r-title">Your plan</span></span>
+                  <span className="y-val">{planName}</span>
+                  <I.next />
+                </button>
+                {STORE && <RestoreRow />}
+              </div>
+            )
+          : null}
         {STORE ? <StoreRows /> : <WebRows />}
       </div>
     </div>

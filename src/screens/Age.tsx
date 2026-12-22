@@ -36,7 +36,7 @@ export function Age() {
     patchSettings({ age, seen: true, ...(age === 'adult' && SHARE_FIRST === 'adult' ? {} : { track: false, rec: false }) });
     if (age === 'u13') {
       blockAi();
-      toast('Making apps with AI is for 13 and over. The ready-made tools are all yours');
+      toast('The ready-made apps are all yours');
     }
     bootTracking(); // starts only if sharing is on
     bootAi(); // the check whether this phone may use the AI waited for this answer; nothing is sent for under 13

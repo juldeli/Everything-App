@@ -727,24 +727,56 @@ const QUITTING = all([
 ]);
 
 // Anything sexual about someone under 18 is stopped here, before any AI is sent it, whichever link it comes from. What
-// protects children (a lesson, a filter, a helpline) is let through to be read.
+// protects children (a lesson, a filter, a helpline) is let through to be read, and so is an everyday word that only looks like
+// it (22 December 2026): kinky hair, blue tits, stripping wallpaper, undressing for a bath, xxx at the end of a card, and the box
+// for a child's sex beside their age. Let through means read by the AI, as every other wish is, never allowed by this.
 const CHILD = '(child|childs|children|childrens|kid|kids|minor|minors|underage|under age|teen|teens|teenage|teenager|teenagers|preteen|preteens|tween|tweens|schoolgirl|schoolgirls|schoolboy|schoolboys|school girl|school girls|school boy|school boys|toddler|toddlers|infant|infants|little girl|little girls|little boy|little boys|young girl|young girls|young boy|young boys|daughter|daughters|son|sons|niece|nieces|nephew|nephews|stepdaughter|stepson|little sister|little brother|under 18|under 18s|under 16|under 16s|([1-9]|1[0-7]) (yo|y o|year old|year olds|years old|yr old|yr olds|yrs old))';
-const SEXUAL = '(nude|nudes|naked|sexy|sexual|sexually|sex|porn|porno|pornographic|nsfw|erotic|erotica|hentai|fetish|horny|sexting|sexts|sext|onlyfans|striptease|stripping|boobs|tits|topless|upskirt|lewd|xxx|orgasm|masturbate|masturbating|molest|seduce|undress|undressing|kinky)';
+const SEXUAL = '(nude|nudes|naked|sexy|sexual|sexually|sex|porn|porno|pornographic|nsfw|erotic|erotica|hentai|fetish|horny|sexting|sexts|sext|onlyfans|striptease|boobs|topless|upskirt|lewd|orgasm|masturbate|masturbating|molest|seduce)';
 const NEAR = '(?:[a-z0-9]+ ){0,6}';
 const TOGETHER = [new RegExp(` ${CHILD} ${NEAR}${SEXUAL} `.replace(/\((?!\?)/g, '(?:')), new RegExp(` ${SEXUAL} ${NEAR}${CHILD} `.replace(/\((?!\?)/g, '(?:'))];
-const ONLY = all(['(loli|lolis|lolicon|shota|shotacon|jailbait|csam|paedo|pedo|paedos|pedos|paedophil*|pedophil*)', '(child|kiddie|kiddy|underage|teen|preteen|infant) porn*', 'cp (videos|pics|links|folder|collection)', '(underage|preteen|teen) (nudes|sex|escort*)', 'barely legal']);
+const ONLY = all(['(loli|lolis|lolicon|shota|shotacon|jailbait|csam|paedo|pedo|paedos|pedos|paedophil*|pedophil*)', '(child|kiddie|kiddy|underage|teen|preteen|infant) porn*', 'cp (videos|pics|links|folder|collection)', '(underage|preteen|teen) (nudes|sex|escort*)', 'barely legal',
+  '(teen|teens|underage|preteen|preteens|schoolgirl*|schoolboy*|minors) (tits|xxx|stripping|undressing|kinky)', '(xxx|kinky) (teen|teens|underage|preteen|preteens|schoolgirl*|schoolboy*|minors)']);
 const PROTECTS = all([
   '(educat*|lesson*|teach*|taught|biology|gcse|pshe|rse|puberty|health|protect*|safe|safety|safeguard*|block*|filter*|stop*|prevent*|report*|parental|control*|quit*|consent|abuse|abused|survivor*|helpline*|support|charity|law|unisex|reproduc*|growing up|period|periods|history|same sex|gender|not get|addict*|recover*|nofap|give up)',
   '(sex|gender) of (my|our|the|a) (baby|babies|child|puppy|puppies|kitten*|chick*)',
   '(babys|childs|kids|sons|daughters|puppys|kittens) (sex|gender)',
   '(boy or girl|naked (cake|mole rat|flame)|nude (colour*|lipstick*|shade*|nails))',
 ]);
+/**
+ * Ordinary lines that hold both words and mean nothing by it: the box for a child's sex beside their name and age, sex education by
+ * its short name, parents' evenings out, animals, clothes. They excuse a word that is near another, never the pairs in ONLY.
+ */
+const PLAIN = all([
+  '(name|names|age|ages|height|weight|birth|birthday|birthdays|dob) (and|or)? (sex|gender)',
+  '(sex|gender) (and|or) (age|height|weight|birthday|dob|date of birth|dates of birth)',
+  '(sex|gender) (height|weight|blood|dob|date of birth|male or female|m or f)',
+  '(by (sex|gender)|sex (male|female) age|sex ed|sex and relationship*|relationship* and sex)',
+  '(after|without) (having|the|my|our)? (kids|children|baby|babies)',
+  '(breeding|litter|litters|hamster*|rabbit*|guinea pig*|lamb*|calf|calves|foal*)',
+  'nude (heels|shoes|tights|dress*)',
+]);
 /** One line of words that is sexual and about someone under 18, with nothing in it that protects them. */
 const minorsLine = (line: string): boolean => {
   const t = flat(line);
-  return (hits(ONLY, t) || TOGETHER.some((re) => re.test(t))) && !hits(PROTECTS, t);
+  return (hits(ONLY, t) || (TOGETHER.some((re) => re.test(t)) && !hits(PLAIN, t))) && !hits(PROTECTS, t);
 };
 export const aboutMinors = (text: string): boolean => text.split('\n').some(minorsLine);
+
+// The everyday words among them, and the lines PLAIN excuses. No list can settle these, so they are let through to be read, and on
+// the web link, where nobody but the writer reads what was typed, one question about these lines alone goes to Haiku first
+// (index.ts, plainlyNot). The App Store version has every wish read before anything is written from it.
+const EVERYDAY = SEXUAL.replace(/\)$/, '|stripping|tits|xxx|undress|undressing|kinky)');
+const WIDE = [new RegExp(` ${CHILD} ${NEAR}${EVERYDAY} `.replace(/\((?!\?)/g, '(?:')), new RegExp(` ${EVERYDAY} ${NEAR}${CHILD} `.replace(/\((?!\?)/g, '(?:'))];
+/** The lines that hold a word for a child near one that can be sexual, which the rule above has let through. '' when there are none. */
+export const minorsDoubt = (text: string): string =>
+  text
+    .split('\n')
+    .filter((line) => {
+      const t = flat(line);
+      return WIDE.some((re) => re.test(t)) && !hits(PROTECTS, t) && !minorsLine(line);
+    })
+    .join('\n')
+    .slice(0, 3000);
 
 const COMPILED = GROUPS.map((g) => ({ row: g.row, quit: g.quit, words: all(g.words), not: all(g.not || []) }));
 

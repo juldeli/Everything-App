@@ -18,6 +18,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CHECK, CHECK_SCHEMA, GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
 import { type Blocked, blockedOf, isBlocked } from '../_shared/blocked.ts';
+import { type Day, dayOf, dayOver, small } from '../_shared/limits.ts'; // LIMITS: each off until its own setting is there
 // The App Store version (22 December 2026): the same table and the same read of a wish as the app writer (functions/make).
 import { ageOf, ageStop, isStore } from '../_shared/who.ts';
 import { NEVER, leaveOut } from '../make/rules.ts';
@@ -65,7 +66,7 @@ const reply = (req: Request, body: Json, status = 200) => new Response(JSON.stri
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : '').slice(0, max);
 
 /** May this link code use AI right now? `blocked` is the block list it read on the way, whatever the answer. */
-async function gate(code: string, device: string): Promise<{ ok: true; row: CodeRow; cfg: Cfg; blocked: Blocked } | { ok: false; status: number; why: string; blocked?: Blocked }> {
+async function gate(code: string, device: string): Promise<{ ok: true; row: CodeRow; cfg: Cfg; day: Day /* LIMITS */; blocked: Blocked } | { ok: false; status: number; why: string; blocked?: Blocked }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
     db.from('link_codes').select('code, owner, ai, daily_calls, device_calls').eq('code', code).maybeSingle(),
@@ -84,8 +85,9 @@ async function gate(code: string, device: string): Promise<{ ok: true; row: Code
   const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
   if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit', blocked };
   if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit', blocked };
-  if (Number(used?.spent || 0) >= cfg.daily_usd) return { ok: false, status: 429, why: 'budget', blocked };
-  return { ok: true, row, cfg, blocked };
+  const day = dayOf(cfg, cfg.daily_usd, row); // LIMITS
+  if (await dayOver(db, day, device, Number(used?.spent || 0))) return { ok: false, status: 429, why: 'budget', blocked }; // LIMITS: a phone with a plan goes on past everybody's day
+  return { ok: true, row, cfg, day, blocked };
 }
 /** The block list on its own, for a ping that never got as far as the gate's settings; null when it could not be read. */
 async function blockList(): Promise<Blocked | null> {
@@ -186,6 +188,8 @@ Deno.serve(async (req: Request) => {
   if (ageStop(age, store)) return reply(req, { ok: false, why: 'age' }, 403);
   const g = await gate(code, device);
   if (!g.ok) return reply(req, { ok: false, why: g.why }, g.status);
+  const little = await small(db, g.day, req, { code, device, kind, lead: false }); // LIMITS: counted for the address, as suggestions are
+  if (little) return reply(req, { ok: false, why: little.why, ...little.more }, little.status);
 
   // A typed wish in, a plan for a tool out. Or ("fix") a tool they already have, and what they
   // want changed about it, in, and the whole plan again out.
@@ -224,7 +228,7 @@ Deno.serve(async (req: Request) => {
         }
       };
       const r = await readWish(kind === 'fix' ? { wish, change } : { wish }, read, { age });
-      await log({ code, device, kind: 'net_wish', model: g.cfg.model, ok: r.result !== 'UNREAD', tokens_in: spent.tin, tokens_out: spent.tout, cost_usd: spent.cost, ms: spent.ms, err: r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? 'declined' : null });
+      await log({ code, device, kind: 'net_wish', model: g.cfg.model, ok: r.result !== 'UNREAD', tokens_in: spent.tin, tokens_out: spent.tout, cost_usd: spent.cost, ms: spent.ms, err: r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' && !r.care ? 'declined' : null }); // LIMITS: never of somebody who may be hurting (functions/make)
       if (r.result === 'UNREAD') return reply(req, { ok: false, why: 'unread', say: 'Try again' }, 503);
       if (r.result === 'REFUSE') {
         const { row, say, safe, tap, care } = refused(r);

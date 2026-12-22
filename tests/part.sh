@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# One part of the whole test, by its name (22 December 2026). tests/all.sh runs them one after another on this machine, which takes hours;
+# .github/workflows/test.yml runs them side by side on GitHub's own machines, which takes about half an hour and costs nothing, because this
+# repository is public. Both take the names from here, so a new part goes into this file and nowhere else.
+#
+#   bash tests/part.sh                the names, one on a line
+#   bash tests/part.sh --cloud        the same, with the long ones split up for the cloud
+#   bash tests/part.sh native         runs that one, and ends with 0 when it passed
+#   bash tests/part.sh native-webkit  the same in one of the two browser engines
+#   bash tests/part.sh apps-3-8       the third of eight shares of our own apps' pages
+#
+# It needs a build first: dist/ (npm run build), kit/out (scripts/kit-build.sh) and, for most parts, the iPhone app's pages in $IOS
+# (VITE_NATIVE=1 npx vite build --outDir "$IOS"). What is missing is built.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
+export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
+export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
+
+ALL=(quick main logs live ai apps lint sheet_cover laws streaks escape sealed selftest health privacy ready native survive first consent sheets library pay plan planflow links feel feelb feelc fixwalks reviewer)
+CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first consent sheets library pay plan planflow links feel-chromium feel-webkit feelb feelc fixwalks reviewer-chromium reviewer-webkit)
+
+name="${1:-}"
+[ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
+[ "$name" = --cloud ] && { printf '%s\n' "${CLOUD[@]}"; exit 0; }
+
+engine=''
+case "$name" in *-chromium | *-webkit) engine="--engine=${name##*-}"; name="${name%-*}" ;; esac
+share=''
+case "$name" in apps-*) share="${name#apps-}"; name=apps ;; esac
+
+built() { [ -f "$WEB/index.html" ] || npx vite build --logLevel warn --outDir "$WEB" --emptyOutDir; }
+phone() { [ -f "$IOS/index.html" ] || VITE_NATIVE=1 npx vite build --logLevel warn --outDir "$IOS" --emptyOutDir; }
+kit() { [ -d kit/out ] || bash scripts/kit-build.sh > /dev/null; }
+
+case "$name" in
+  # No browser. Every question and every way of answering it. Whether the suggestions fit: 63 made-up people and 4,000 random ones. The
+  # server's safety work, with no network and nothing spent. A step of an app being made goes on when the phone cannot listen: the server's
+  # half of it. Somebody who means to run up the AI bill, against every limit there is (without --rules it plays all twenty-seven attacks,
+  # some minutes). Making and changing an app for less. The iPhone app's own check: nothing hidden in it, its permissions, its locks. Every
+  # word in it read against the list of words it may not hold.
+  quick)
+    npx tsc --noEmit && node kit/plan/prompt.mjs check && node scripts/check-catalog.mjs && node scripts/rank-check.mjs && node scripts/server-check.mjs &&
+      node scripts/hold-check.mjs && node scripts/abuse-check.mjs --rules && node scripts/cost-check.mjs && node scripts/ios-check.mjs && node scripts/words-check.mjs
+    ;;
+  # The browser walk, in four parts.
+  main) built; PORT=8791 python3 tests/run.py --only-main ;;
+  logs) built; PORT=8792 python3 tests/run.py --only-logs ;;
+  live) built; PORT=8793 python3 tests/run.py --only-live ;;
+  ai) built; PORT=8794 python3 tests/run.py --only-ai ;;
+  # Every one of our own apps (kit/models): every control tapped two levels deep, and no words out of their box. Those that passed and have
+  # not changed since are skipped (tests/apps-pass.json).
+  apps)
+    kit
+    if [ -n "$share" ]; then
+      # shellcheck disable=SC2046
+      python3 tests/apps.py $(ls kit/out/*-demo.html | xargs -n1 basename | sed 's/-demo.html//' | sort | awk -v n="${share%-*}" -v of="${share#*-}" '(NR - 1) % of == n - 1')
+    else
+      python3 tests/apps.py
+    fi
+    ;;
+  # The look check finds every borrowed part on a page made of them, and none on our own apps.
+  lint) kit; python3 tests/lint.py ;;
+  # A sheet that opens can be tapped, in the apps the AI wrote (22 December: in two of three of them none could).
+  sheet_cover) python3 tests/sheet_cover.py ;;
+  # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
+  # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
+  laws) kit; python3 tests/laws.py ;;
+  # What brings people back (22 December): real taps from day to day in the eight apps that count days in a row, no app that opens on a
+  # nought, every tab on day one, look-ups that bring nothing, and what the version before saved.
+  streaks) kit; python3 tests/streaks.py ;;
+  # The seal round every mini app (22 December, the Apple approval order): hostile apps opened through the real door, none of which may get
+  # out, then everything an app may still do.
+  escape) built; PORT=8795 python3 tests/escape.py $engine ;;
+  sealed) built; PORT=8797 python3 tests/sealed.py $engine ;;
+  # What a real iPhone will show (rows 1.9 and 1.10): twelve ways out of our real frame, with the seal and without, and the iPhone app with
+  # an app in it that freezes.
+  selftest) built; phone; PORT=8921 python3 tests/selftest.py $engine ;;
+  # Our health apps say only what they may, ask Claude only for named jobs, and open with what older versions saved.
+  health) built; kit; python3 tests/health.py ;;
+  # What leaves the phone: made-up secrets typed everywhere, every request opened, on both builds.
+  privacy) built; phone; PORT=8796 python3 tests/privacy.py ;;
+  # The ready-made apps without the AI: when the list shows, what its search finds, all 32 opened with no signal, and the laws at five sizes.
+  ready) built; phone; PORT=8798 python3 tests/ready.py ;;
+  # The feel of an iPhone app: the phone stood in for, two sizes.
+  native) built; phone; DIST="$IOS" PORT=8799 python3 tests/native.py $engine ;;
+  # A build lives through a locked phone, another app, no signal and being switched off, and a full or silent server costs nobody their wish:
+  # the real app against the real app writer, with a stand-in for the AI.
+  survive) built; phone; PORT=8891 python3 tests/survive.py $engine ;;
+  # The first screens on trial (?first=a, b and c), and the one first screen of the App Store version whatever the server says: what they
+  # suggest and send, their words and films, the way to the ready-made apps, and that the iPhone app holds none of the three. "look", their
+  # laws and pictures at three sizes, is a part of its own.
+  first) built; phone; PORT=8816 python3 tests/first.py words iphone wish films ready one fitted --iphone="$IOS" ;;
+  # The App Store version's own screens: what we ask, say, switch off and delete; report, block, refuse and the list of mini apps; the
+  # library's cards.
+  consent) built; phone; PORT=8871 python3 tests/consent.py ;;
+  sheets) built; phone; PORT=8881 python3 tests/sheets.py ;;
+  library) built; phone; PORT=8821 python3 tests/library.py ;;
+  # Buying: Apple's shop stood in for. Every pay screen and price, every state a plan can be in, and the iPhone app both with plans on (built
+  # by the test itself) and as it is sent while they are off.
+  pay) built; phone; PORT=8911 python3 tests/pay.py ;;
+  # Apps made from descriptions (DESIGN in src/config.ts): the code that draws them by itself, then from the wish to the open app and
+  # everything after, in the web build and in the iPhone app built to make apps that way.
+  plan) python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad ;;
+  planflow)
+    built
+    [ -f "$IOS-plan/index.html" ] || VITE_NATIVE=1 VITE_DESIGN=plan npx vite build --logLevel warn --outDir "$IOS-plan" --emptyOutDir
+    IOS="$IOS-plan" PORT=8941 python3 tests/planflow.py
+    ;;
+  # A web address for each mini app (row 3.6, APP_LINKS, off): nothing of it is there, and all of it works in a copy with the switch on.
+  links) built; phone; PORT=8951 python3 tests/links.py ;;
+  # The way through with a feel of its own (?feel=, on trial, off, web link only; order H): the wait and the reveal; the first screen, the
+  # first opening and coming back; the run-up to the price. And none of the three in the iPhone app.
+  feel) built; phone; IOS="$IOS" PORT=8953 python3 tests/feel.py $engine ;;
+  feelb) built; phone; PORT=8961 python3 tests/feelb.py --dist="$WEB" --iphone="$IOS" ;;
+  feelc) built; phone; PORT=8971 python3 tests/feelc.py --dist="$WEB" --iphone="$IOS" ;;
+  # The iPhone app walked as Apple's reviewer walks it: what a machine can see of it, and a picture of every screen for a person to look at.
+  # What a first reviewer stopped at, each measured (22 December 2026).
+  fixwalks) built; phone; DIST="$WEB" IOS="$IOS" PORT=9041 python3 tests/fixwalks.py ;;
+  reviewer) built; phone; IOS="$IOS" DIST="$IOS" OUT="${SHOTS:-/tmp/reviewer}" PORT=8931 python3 tests/reviewer.py $engine ;;
+  *) echo "There is no part called $name. The parts: ${ALL[*]}"; exit 2 ;;
+esac

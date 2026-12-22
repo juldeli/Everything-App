@@ -2,13 +2,71 @@
 // "make sure the game is engaging enough but still simple"). Tap the ball to keep it up. Each tap scores, the ball gets a
 // little livelier as the score climbs, and a star now and then is worth 3 if the ball flies through it. The best score is
 // kept on the phone. No rules to read; it stops the moment the app is ready, because the screen moves on.
+//
+// With ?feel=wait (order H, 22 December 2026) the floor is the line of how far the app has come, and the ball sits on it: it rolls on
+// when more has been written and stands still when nothing has. A tap on it is the same game, and a dropped ball rolls back to its place.
 import { useEffect, useRef, useState } from 'react';
+import { NATIVE } from '../config';
 import { sfx } from '../lib/sound';
 
 type Bit = { x: number; y: number; vx: number; vy: number; life: number; c: string };
 type Pop = { x: number; y: number; t: number; text: string };
 
+/** How far the app has come (0 to 1). `end`: all of it is here. `quiet`: a wait too short for a game, so nothing asks for a tap. `over`: the
+ *  app is ready, and the ball goes to the end of the line wherever it was. */
+export type Line = { at: number; end?: boolean; quiet?: boolean; over?: boolean };
+/** Where the ball is on the screen, for what comes after the wait (Reveal in screens/ToolHost.tsx), and the line it is on. */
+export type BallAt = { x: number; y: number; r: number; turn: number; line: { x: number; y: number; w: number } | null };
+
+/** The curve of things that travel and stop (.32, .72, 0, 1), for what is drawn by hand. */
+const settle = (k: number): number => {
+  if (k <= 0 || k >= 1) return k <= 0 ? 0 : 1;
+  let a = 0, b = 1, t = k;
+  for (let i = 0; i < 24; i++) {
+    t = (a + b) / 2;
+    if (3 * (1 - t) * (1 - t) * t * 0.32 + t * t * t < k) a = t;
+    else b = t;
+  }
+  return 3 * (1 - t) * (1 - t) * t * 0.72 + 3 * (1 - t) * t * t + t * t * t;
+};
+
+/** The ball, round the point the drawing is at, with light on it. `turn` is how far it has rolled: the line round it turns, the light stays. */
+export function drawBall(ctx: CanvasRenderingContext2D, r: number, acc: string, turn = 0): void {
+  const grad = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.18, acc);
+  grad.addColorStop(1, acc);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2);
+  ctx.stroke();
+  if (turn) ctx.rotate(turn);
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.95, 0);
+  ctx.quadraticCurveTo(0, r * 0.45, r * 0.95, 0);
+  ctx.stroke();
+}
+
+const THICK = 4; // the line
+const STEP = 0.02; // the ball rolls on once this much more of the app is here, so each roll is seen and none is a creep
 const BEST = 'keepy-best';
+/** The line, from its left end to `to`, its ends rounded. */
+const bar = (ctx: CanvasRenderingContext2D, y: number, to: number, colour: string) => {
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = THICK;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(THICK / 2, y + THICK / 2);
+  ctx.lineTo(Math.max(THICK / 2 + 0.01, to - THICK / 2), y + THICK / 2);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+};
 const readBest = () => {
   try {
     return Number(localStorage.getItem(BEST)) || 0;
@@ -17,7 +75,7 @@ const readBest = () => {
   }
 };
 
-export function Keepy({ ink, acc }: { ink: string; acc: string }) {
+export function Keepy({ ink, acc, line, ball }: { ink: string; acc: string; line?: Line; ball?: { current: (() => BallAt) | null } }) {
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
@@ -27,7 +85,21 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
   const st = useRef({
     x: 0.5, y: 0.35, vx: 0, vy: 0, r: 24, w: 320, h: 180, score: 0, squash: 0, down: 0, started: false,
     trail: [] as { x: number; y: number }[], bits: [] as Bit[], pops: [] as Pop[], star: null as null | { x: number; y: number; t: number },
+    // On the line: how far along it the ball belongs, how far it is coloured, how far the ball has turned, a roll under way, and how long
+    // a word about a drop stays.
+    at: -1, full: 0, turn: 0, roll: null as null | { x: number; y: number; to: number; t: number; ms: number }, said: 0,
   });
+  const on = useRef(line);
+  on.current = line;
+  useEffect(() => {
+    if (!ball) return;
+    ball.current = () => {
+      const s = st.current;
+      const b = (box.current as HTMLDivElement).getBoundingClientRect();
+      return { x: b.left + s.x * s.w, y: b.top + s.y * s.h, r: s.r, turn: s.turn, line: on.current ? { x: b.left, y: b.top + s.h - 10, w: s.w } : null };
+    };
+    return () => void (ball.current = null);
+  }, [ball]);
   useEffect(() => {
     const c = cv.current;
     const b = box.current;
@@ -47,11 +119,42 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
     let raf = 0;
     let last = performance.now();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Its place on the line, for a share of the way: the ball touches neither end's edge.
+    const place = (at: number): number => (st.current.r + at * (st.current.w - 2 * st.current.r)) / st.current.w;
+    const rollTo = (at: number, ms: number) => {
+      const s = st.current;
+      s.at = at;
+      s.roll = calm ? null : { x: s.x, y: s.y, to: place(at), t: 0, ms };
+    };
     const tick = (now: number) => {
       const s = st.current;
-      const dt = Math.min(0.033, (now - last) / 1000);
+      const gone = now - last;
+      const dt = Math.min(0.033, gone / 1000);
       last = now;
       const floorY = s.h - 10;
+      const L = NATIVE ? undefined : on.current; // written so that the iPhone app holds none of the line while it is on trial
+      if (L) {
+        const at = Math.max(0, Math.min(1, L.at));
+        const more = at - s.at >= STEP || at < s.at || (!!L.end && at !== s.at);
+        if (s.at < 0) (s.at = at), (s.x = s.full = place(at)); // there as the screen opens: nothing has happened yet
+        else if (s.started && L.over) (s.started = false), rollTo(at, 400);
+        else if (more && s.started) s.at = at; // in play: the line goes on, and the ball comes back to its new place
+        else if (more) rollTo(at, L.end ? 500 : 800);
+        if (s.said > 0 && (s.said -= gone) <= 0) setNote('');
+        if (s.started) s.full += (place(s.at) - s.full) * (calm ? 1 : Math.min(1, gone / 160));
+        else {
+          const was = s.x;
+          s.y = (floorY - s.r) / s.h;
+          if (s.roll) {
+            const k = Math.min(1, (s.roll.t += gone) / s.roll.ms);
+            s.x = s.roll.x + (s.roll.to - s.roll.x) * settle(k);
+            s.y = s.roll.y + (s.y - s.roll.y) * Math.min(1, (k * 2) ** 2); // from the air, when it was in play as the app came in
+            if (k >= 1) s.roll = null;
+          } else s.x = place(s.at);
+          s.turn += ((s.x - was) * s.w) / s.r;
+          s.full = Math.min(place(s.at), Math.max(s.full, s.x)); // a ball that was dropped somewhere else rolls home over it
+        }
+      }
       if (s.started && s.down <= 0) {
         // Livelier as the score climbs, never unfair.
         const g = 900 + Math.min(s.score, 40) * 14;
@@ -61,7 +164,7 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
         if (s.x * s.w < s.r) (s.x = s.r / s.w), (s.vx = Math.abs(s.vx) * 0.9);
         if (s.x * s.w > s.w - s.r) (s.x = 1 - s.r / s.w), (s.vx = -Math.abs(s.vx) * 0.9);
         if (s.y * s.h < s.r) (s.y = s.r / s.h), (s.vy = Math.abs(s.vy) * 0.35);
-        if (s.y * s.h > floorY - s.r) {
+        if (s.y * s.h > floorY - s.r && (!L || s.vy > 0)) {
           // Dropped: a small bounce on the floor, then a fresh ball after a moment.
           s.y = (floorY - s.r) / s.h;
           if (s.score) {
@@ -74,6 +177,12 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
           s.vy = 0;
           s.vx = 0;
           s.star = null;
+          if (L) {
+            s.down = 0;
+            s.started = false;
+            s.said = 900;
+            rollTo(s.at, 400);
+          }
         }
         // A star now and then: through it is worth 3.
         if (!s.star && s.score >= 3 && Math.random() < dt * 0.35) s.star = { x: 0.2 + Math.random() * 0.6, y: 0.18 + Math.random() * 0.3, t: 0 };
@@ -91,6 +200,8 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
             sfx('pick');
           } else if (s.star.t > 6) s.star = null;
         }
+      } else if (L) {
+        // on the line, above
       } else if (!s.started && s.down <= 0) {
         s.y = 0.32 + Math.sin(now / 420) * 0.025; // waiting for the first tap, it bobs
       } else if (s.down > 0) {
@@ -118,12 +229,21 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
         // The floor and the ball's shadow on it, smaller the higher it flies.
         ctx.globalAlpha = 0.14;
         ctx.fillStyle = ink;
-        ctx.fillRect(0, floorY, s.w, 2);
+        if (L) bar(ctx, floorY, s.w, ink);
+        else ctx.fillRect(0, floorY, s.w, 2);
         const lift = Math.max(0, Math.min(1, (floorY - by) / s.h));
-        ctx.globalAlpha = 0.18 * (1 - lift * 0.7);
-        ctx.beginPath();
-        ctx.ellipse(bx, floorY - 1, s.r * (1.1 - lift * 0.5), s.r * 0.22, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (!L || s.started) {
+          ctx.globalAlpha = 0.18 * (1 - lift * 0.7);
+          ctx.beginPath();
+          ctx.ellipse(bx, floorY - 1, s.r * (1.1 - lift * 0.5), s.r * 0.22, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (L) {
+          // In their colour as far as the ball's place; all the way when the ball is at the end.
+          const x = s.full * s.w;
+          ctx.globalAlpha = 1;
+          bar(ctx, floorY, x + s.r * Math.max(0, Math.min(1, (x - s.w + 2 * s.r) / s.r)), acc);
+        }
         // The trail.
         if (!calm && s.started)
           s.trail.forEach((t, i) => {
@@ -151,24 +271,7 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
         ctx.save();
         ctx.translate(bx, by);
         ctx.scale(1 + s.squash * 0.18, 1 - s.squash * 0.18);
-        const grad = ctx.createRadialGradient(-s.r * 0.35, -s.r * 0.4, s.r * 0.1, 0, 0, s.r);
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.18, acc);
-        grad.addColorStop(1, acc);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, s.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 0.22;
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, s.r * 0.98, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-s.r * 0.95, 0);
-        ctx.quadraticCurveTo(0, s.r * 0.45, s.r * 0.95, 0);
-        ctx.stroke();
+        drawBall(ctx, s.r, acc, s.turn);
         ctx.restore();
         // Sparks and the +1s.
         for (const p of s.bits) {
@@ -204,7 +307,7 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
   }, [best]);
   const tap = (e: React.PointerEvent) => {
     const s = st.current;
-    if (s.down > 0) return;
+    if (s.down > 0 || (!NATIVE && (on.current?.quiet || on.current?.over))) return;
     const r = cv.current!.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
     const bx = s.x * s.w, by = s.y * s.h;
@@ -228,13 +331,15 @@ export function Keepy({ ink, acc }: { ink: string; acc: string }) {
   return (
     <div ref={box} className="kp" style={{ ['--kp-ink' as string]: ink } as React.CSSProperties}>
       <canvas ref={cv} className="kp-cv" onPointerDown={tap} aria-label="Tap the ball to keep it up" />
-      <span className="kp-score">
-        <b key={bump} className="num">
-          {score}
-        </b>
-        {best > 0 && <span>Best {best}</span>}
-      </span>
-      {(note || score === 0) && <span className="kp-hint">{note || 'Tap the ball to keep it up'}</span>}
+      {!line?.quiet && (
+        <span className="kp-score">
+          <b key={bump} className="num">
+            {score}
+          </b>
+          {best > 0 && <span>Best {best}</span>}
+        </span>
+      )}
+      {!line?.quiet && (note || score === 0) && <span className="kp-hint">{note || 'Tap the ball to keep it up'}</span>}
     </div>
   );
 }

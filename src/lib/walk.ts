@@ -53,6 +53,9 @@ function anims(){try{return document.getAnimations?document.getAnimations():[]}c
 function fresh(before){return anims().filter(function(a){if(before.indexOf(a)>=0)return false;try{if(a.effect.getTiming().iterations===Infinity)return false;var t=a.effect.target;if(!t||!t.getBoundingClientRect)return false;var r=t.getBoundingClientRect();return (r.width>=W*0.4&&r.height>=100)||r.width*r.height>=W*H*0.25}catch(e){return false}})}
 function scrolls(){var s=(document.scrollingElement||document.documentElement).scrollTop;[].forEach.call(document.querySelectorAll('.ui-scroll,main,[class*="scroll"]'),function(e){s+=e.scrollTop||0});return s}
 function sheetsOpen(){return document.querySelectorAll('.ui-sheet.is-open').length}
+// A sheet that opens and cannot be tapped (22 December 2026): the kit's cover lay over every sheet the AI had put inside ui-app, and the tap
+// check, which leaves out what it cannot hit, said nothing.
+function shutIn(s){var l=[].filter.call(s.querySelectorAll(SEL+',input,select,textarea'),function(el){return !el.disabled&&shown(el)&&onScreen(el.getBoundingClientRect())});return l.length>0&&!l.some(hit)}
 function depth(){try{return window.UI&&UI.stack?UI.stack().length:0}catch(e){return 0}}
 var still=document.createElement('style');still.textContent='*,*::before,*::after{transition:none!important;animation:none!important}';
 function flush(){void document.documentElement.offsetWidth;try{document.getAnimations()}catch(e){}}
@@ -61,7 +64,7 @@ var base={tabs:[],top:null,fp:null,vt:{__n:0}};
 function recordBase(){base.tabs=[].slice.call(document.querySelectorAll('.ui-tabbar .ui-tab.on,.ui-seg > button.on,[role=tab][aria-selected=true]'));try{base.top=window.UI&&UI.top?UI.top():null}catch(e){}base.fp=sigs();base.vt=vtext()}
 function restore(){instant(true);try{[].forEach.call(document.querySelectorAll('.ui-toast.is-open'),function(t){t.classList.remove('is-open')});if(window.UI&&UI.close){var n=0;while(sheetsOpen()&&n++<6)UI.close();n=0;while(depth()>1&&n++<6)UI.pop();if(base.top&&UI.top()!==base.top)UI.show(base.top)}else{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))}base.tabs.forEach(function(b){if(b.isConnected&&!b.matches(CHOSEN))try{b.click()}catch(e){}})}catch(e){}instant(false)}
 function tap(el){try{var r=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:9,pointerType:'touch',isPrimary:true};if(window.PointerEvent){el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new PointerEvent('pointerup',o))}el.click()}catch(e){errs.push(String((e&&e.message)||e).slice(0,140))}}
-var F={dead:[],wrap:[],clip:[],snap:[],err:[],spill:[],gear:[],own:[],band:[],tbar:[]},DBG=[];
+var F={shut:[],dead:[],wrap:[],clip:[],snap:[],err:[],spill:[],gear:[],own:[],band:[],tbar:[]},DBG=[];
 // The small faults real apps never have (fussy.ts), on every screen and sheet a tap opens, measured once movement has
 // settled (a sheet half way in would read as faint words or a covered button).
 var FZ={};function settle(){instant(true);try{anims().forEach(function(a){try{if(a.effect.getTiming().iterations!==Infinity)a.finish()}catch(e){}})}catch(e){}}
@@ -114,7 +117,7 @@ async function run(){await sleep(900);await topBars();recordBase();look(document
  var done={},n=0,openers=[],top0=window.UI&&UI.top?UI.top():null,tops={};
  while(n<22&&!over()){var next=null,l=keyed(document);for(var i=0;i<l.length;i++)if(!done[l[i].k]){next=l[i];break}if(!next)break;done[next.k]=1;n++;
   var opened=await probe(next.el,next.L);if(opened&&openers.length<2&&window.UI)openers.push(next.k);
-  if(opened){await sleep(260);var sc=document.querySelector('.ui-sheet.is-open')||(window.UI&&UI.top?document.getElementById(UI.top()):null);if(sc){look(sc);fussy(sc)}}
+  if(opened){await sleep(260);var sc=document.querySelector('.ui-sheet.is-open')||(window.UI&&UI.top?document.getElementById(UI.top()):null);if(sc){if(sc.matches('.ui-sheet')&&shutIn(sc))add('shut',next.L);look(sc);fussy(sc)}}
   else if(top0&&UI.top()!==top0&&!tops[UI.top()]){tops[UI.top()]=1;await sleep(260);var ts=document.getElementById(UI.top());if(ts){look(ts);fussy(ts)}} // a tab: UI.show starts a new stack, so it never counts as opened
   restore();await sleep(40);if(!back()){restore();await sleep(80);if(!back()){recordBase();DBG.push('new start after '+next.L)}}}
  for(var j=0;j<openers.length&&!over();j++){
@@ -125,6 +128,7 @@ async function run(){await sleep(900);await topBars();recordBase();look(document
   for(var k=0;k<inner.length&&!over();k++){if(k){if(!open())break;await sleep(60);scope=document.querySelector('.ui-sheet.is-open')||(UI.top?document.getElementById(UI.top()):null);if(!scope)break}var c=find(inner[k].k,scope);if(!c)continue;await probe(c,inner[k].L,true);n++}}
  restore();
  var out=[];function q(a){return a.slice(0,4).map(function(t){return '"'+t+'"'}).join(', ')}
+ if(F.shut.length)out.push({id:'walk_shut',say:'A sheet opens and nothing in it can be tapped, because something lies over it. It opens from: '+q(F.shut)+'. Put every sheet after the closing </div> of ui-app, beside it and never inside it, and lay nothing of your own over an open sheet.'});
  if(F.wrap.length)out.push({id:'walk_wrap',say:'These button or chip labels are squeezed onto two or more lines: '+q(F.wrap)+'. Every label stays on one line: use the kit\'s ui-chip in ui-chips (or ui-chips scroll for one line that scrolls sideways) and ui-btn, and never give a chip or button a width, a height or wrapping of its own.'});
  if(F.clip.length)out.push({id:'walk_clip',say:'These controls are cut off by the box or the edge they sit against: '+q(F.clip)+'. Give them room: a row of chips is the kit\'s ui-chips scroll, which runs edge to edge with its own padding, and nothing grows past its box when chosen.'});
  if(F.snap.length)out.push({id:'walk_snap',say:'Tapping these swaps what fills the screen with no movement at all: '+q(F.snap)+'. Move between them with the kit: UI.show(id) for tabs (it fades in), a ui-seg with data-panes or UI.panes(box, i) for panes in one screen (they slide in from the side chosen), UI.push(id) for a screen, UI.sheet(id) for a sheet.'});

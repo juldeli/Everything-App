@@ -5,6 +5,8 @@
 //   - a word that makes Everything sound like an app builder, a store or a test version
 //   - another company's app name
 //   - an exclamation mark, a long dash or an emoji (the house rules for words)
+// and when a note in what is written into a mini app (the kit, our 32 pages) names another company's app, or Julian: nobody reads
+// those, but they are in the app's files, where Apple can (22 December 2026).
 // Reading the finished app, not the source, is the point: what only the web link shows is not in it, and what a switch
 // leaves in by mistake is.
 //
@@ -37,11 +39,15 @@ const BARRED = [
   { re: /\b(?:lines? of )?code\b/i, not: /\b(?:post ?code|bar ?code|promo code|colou?r code|country code|dress code|highway code|sort code)s?\b/i },
   { re: /\biphone app\b/i },
   { re: /\bbeing written\b|\bbuilds? itself\b|\brewrite it\b|\bstart building\b|\bbeing built\b/i },
+  // Our own screens on the way from a wish to the open app and to a change (22 December 2026, the first-time reviewer's walk): an app is made
+  // there, never built, and nothing is counted in lines. An app of ours may build a workout, a habit or a timetable.
+  { re: /\bbuil(?:d|ds|t|ding)\b|\blines? written\b|\blast line\b|\bwriting your app\b|\bwrit(?:e|es|ing|ten) (?:it|your app|the app)\b|\bapp is written\b/i, own: true },
   { re: /\bbeta\b|\bbeing tested\b|\btest version\b|\bhelp test\b|\btestflight\b|\bcoming soon\b/i },
   { re: /\bapp library\b|\btrending\b|\bhand-?made\b/i },
   { re: /\bfor life\b|\bnever lose your apps\b|\bin your phone'?s backup\b|\byours to keep\b/i },
   { re: /\bjulian\b/i },
 ];
+const OWN = /^src\/(?:screens|pieces|ui)\/|^src\/lib\/(?:ai|making|hold)\.ts/; // where those screens' words are
 // Exactly this and nothing else on a button or a heading: the words of a store.
 const LABELS = /^(?:get|top|install|open in app store|free)$/i;
 // Names of other companies' apps. No screen of ours says one, in an example or anywhere else (row 4.3).
@@ -58,7 +64,8 @@ const FINE = [
   [/^placeholder="–"|" placeholder="–"|data-f="g" placeholder="–"/, 'a dash that stands for an empty box'],
   [/from published shot-tracking data|which your exam board publishes/, 'published by somebody else, and true'],
   [/text PAC to 65075 for a code/, 'what a phone company sends'],
-  [/^(?:App Store|Google Play)$|Open the Play Store and tap your profile|For the App Store, Apple handles refunds/, 'the subscriptions app says where a subscription was bought, so it can be stopped there'],
+  [/^(?:Paid through the )?App Store$|For the App Store, Apple handles refunds/, 'the subscriptions app says where a subscription was bought, so it can be stopped there'],
+  [/^Harvard Health Publishing$/, 'who wrote a page in Sources, by its own name'],
   [/^Hinge forward from your hips/, 'an exercise'],
 ];
 // Files whose texts nobody reads on a screen: words to match a wish with, and faults told to the AI.
@@ -131,8 +138,17 @@ function wordsIn(s) {
   return out;
 }
 
+/** The notes in a page, a script or a style held as text. */
+const notesOf = (s) => [...s.matchAll(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?:^|[\n;{}),])[ \t]*\/\/[^\n]*/g)].map((m) => flat(m[0]));
+
 const found = [];
 const every = [];
+let notes = 0;
+function judgeNote(s, where) {
+  notes += 1;
+  const r = RIVALS.exec(s) || /\bjulian\b/i.exec(s);
+  if (r) found.push(`${where}: a note names ${r[0]}\n      ${s.slice(Math.max(0, r.index - 90), r.index + 130)}`);
+}
 function judge(s, where) {
   s = flat(s);
   if (!isWords(s) || UNSEEN.test(where.replace(/:\d+$/, '')) || FINE.some(([re]) => re.test(s))) return;
@@ -141,6 +157,7 @@ function judge(s, where) {
   every.push(`${where}\t${s}`);
   const say = (why) => found.push(`${where}: ${why}\n      ${s.slice(0, 220)}`);
   for (const b of BARRED) {
+    if (b.own && !OWN.test(where)) continue;
     const m = b.re.exec(b.not ? s.replace(new RegExp(b.not.source, 'gi'), ' ') : s);
     if (m) say(`says "${m[0]}"`);
   }
@@ -179,6 +196,7 @@ try {
       // A script of ours held as text (the lock, the tips): its own texts, not the script itself.
       const script = !page && t.s.length > 400 && /\bfunction\b|=>/.test(t.s);
       const where = w.file + (w.line ? ':' + w.line : '');
+      if (t.s.length > 400 && /<!--|\/\*|\/\//.test(t.s)) for (const s of notesOf(t.s)) judgeNote(s, page ? w.file : where);
       if (page) for (const s of wordsOfPage(t.s)) judge(s, w.file);
       else if (script) for (const x of textsOfPart(t.s)) for (const s of wordsIn(x.s)) judge(s, where);
       else for (const s of wordsIn(t.s)) judge(s, where);
@@ -195,4 +213,4 @@ if (bad.length) {
   console.log(`Words a person reads in the iPhone app that should not be there:\n  ${bad.join('\n  ')}\n${bad.length} problem${bad.length === 1 ? '' : 's'} in ${every.length} lines of text.`);
   process.exit(1);
 }
-console.log(`words: ${every.length} lines of text in the iPhone app, none of them a store's, a builder's or another company's.`);
+console.log(`words: ${every.length} lines of text in the iPhone app, none of them a store's, a builder's or another company's. ${notes} notes in what mini apps are written with, and none names an app or a person.`);

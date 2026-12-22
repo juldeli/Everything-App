@@ -10,14 +10,14 @@ import { SETTINGS0, getSettings, patchSettings } from './track';
 
 /**
  * Empties the phone and starts the app again from its first screen. What stays is what the link gave this device (its code, and
- * whether it is the maker's), the phone's random name, the age answer with the yes to the terms that came with it, and the
- * choice not to share, which must never be undone quietly.
+ * whether it is the maker's), the phone's random name, the age answer with the yes to the terms that came with it, the choice
+ * not to share, which must never be undone quietly, and the plan Apple says they have, which deleting does not end (PAY).
  */
 export async function emptyPhone(): Promise<void> {
   const s = getSettings();
   patchSettings({ ...SETTINGS0, track: s.track, invite: s.invite, owner: s.owner, age: s.age, help: s.help });
   await clearReminders();
-  await wipe(['settings', 'device', TERMS_KEY]);
+  await wipe(['settings', 'device', TERMS_KEY, 'plan']);
   go('');
   location.reload();
 }

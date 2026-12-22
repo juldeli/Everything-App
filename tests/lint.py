@@ -23,7 +23,7 @@ pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/l
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)
 TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear', 'walk_band', 'walk_tbar']
-wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html'), os.path.join(ROOT, 'tests/lint/shut.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 wout = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', wout] + wpages, check=True, cwd=ROOT)
 problems = []
@@ -96,6 +96,8 @@ with sync_playwright() as p:
             if 'walk_own' not in got: problems.append('an AI page on the kit that builds its own chips, sheet and switch should be told to use the kit\'s (walk_own)')
         elif name == 'sheetfault.html':
             if 'walk_faint_text' not in got: problems.append('words too pale to read on a sheet a tap opens should be reported by the tap check (walk_faint_text)')
+        elif name == 'shut.html':
+            if 'walk_shut' not in got: problems.append('a sheet that opens with something lying over all of it should be reported by the tap check (walk_shut)')
         else:
             wrong = [i for i in got if i.startswith('walk_')]
             if wrong: problems.append(f'{name}, a hand-made app, should pass the tap check: ' + ', '.join(wrong))

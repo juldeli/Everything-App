@@ -397,6 +397,8 @@
   }
   function openSheet(id, opts) {
     var el = $(id); if (!el) return;
+    // Inside ui-app, which is a layer of its own, a sheet lay under the dark cover and every tap in it only closed it (22 December 2026)
+    if (el.closest('.ui-app')) doc.body.appendChild(el);
     var b = backdrop(); b.hidden = false; el.hidden = false; el.style.transform = '';
     // a sheet opened over another sits on top of it, whatever their order in the page
     openSheets = openSheets.filter(function (x) { return x !== el; });
@@ -458,7 +460,7 @@
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
     toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
     if (!on) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
-    var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
+    var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
   }
   function hideToast() {
@@ -625,7 +627,8 @@
 
   /* ---------------- the week along the top: seven days, each with a ring of how much of it, today marked ---------------- */
   // o: {sel: 'YYYY-MM-DD', end: 'YYYY-MM-DD' (optional: the seven days ending that day, else Monday to Sunday of sel's week),
-  //     frac(key) -> 0..1 or null, color(key, frac) -> css colour, onTap(key), onWeek(-1 | 1)}. Days still to come cannot be tapped.
+  //     frac(key) -> 0..1 or null, color(key, frac) -> css colour, onTap(key), onWeek(-1 | 1), run: from UI.streak, so a missed
+  //     day its freeze covered shows a snowflake}. Days still to come cannot be tapped.
   function week(el, o) {
     var sel = dayKey(o.sel) || ymd(), p = (dayKey(o.end) || sel).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), today = ymd();
     var mon = new Date(d); if (o.end) mon.setDate(d.getDate() - 6); else mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
@@ -634,10 +637,11 @@
       var day = new Date(mon); day.setDate(mon.getDate() + i);
       var k = ymd(day), fut = k > today, f = !fut && o.frac ? o.frac(k) : null;
       f = f == null ? null : Math.max(0, Math.min(1, f));
-      html += '<button type="button" class="ui-wday' + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (fut ? ' fut' : '') + (f == null ? ' none' : '') + '" data-d="' + k + '"' + (fut ? ' disabled' : '') +
-        ' aria-label="' + day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '"><b>' + W[day.getDay()] + '</b><span class="ui-wring"><svg viewBox="0 0 38 38"><circle class="t" cx="19" cy="19" r="' + r + '"/>' +
+      var ice = !!(o.run && o.run.state(k) === 'freeze');
+      html += '<button type="button" class="ui-wday' + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (fut ? ' fut' : '') + (f == null ? ' none' : '') + (ice ? ' frz' : '') + '" data-d="' + k + '"' + (fut ? ' disabled' : '') +
+        ' aria-label="' + day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (ice ? ', a freeze' : '') + '"><b>' + W[day.getDay()] + '</b><span class="ui-wring"><svg viewBox="0 0 38 38"><circle class="t" cx="19" cy="19" r="' + r + '"/>' +
         (f ? '<circle class="b" cx="19" cy="19" r="' + r + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(2) + '"' + (o.color ? ' style="stroke:' + o.color(k, f) + '"' : '') + '/>' : '') +
-        '</svg><i>' + day.getDate() + '</i></span></button>';
+        '</svg><i>' + (ice ? icon('snow') : day.getDate()) + '</i></span></button>';
     }
     el.classList.add('ui-week'); el.innerHTML = html;
     el.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (o.onTap) o.onTap(b.getAttribute('data-d')); }; });
@@ -652,6 +656,88 @@
     el._onWeek = o.onWeek;
   }
 
+  /* ---------------- days in a row, with one freeze a week (22 December 2026, Julian's picks from the streak deck) ----------------
+     Only for a kind of app whose row in src/lib/brings.ts says it may have a streak: the thing is truly done every day.
+     Whole days are counted by number (day 0 is Thursday 1 January 1970), so the clocks changing never moves one. */
+  function dayNo(k) { var p = String(k).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function noDay(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function weekNo(n) { return Math.floor((n + 3) / 7); } // Monday to Sunday
+  function dayName(n) { return new Date(n * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); }
+  // UI.streak(days, o) works out the run from the days something was logged. days: a list ('YYYY-MM-DD', a Date or a time;
+  // any order, repeats are fine) or an object keyed by day. Any entry counts. Each week, Monday to Sunday, one freeze covers
+  // one missed day; a second missed day in the same week ends the run. Today is not missed until it is over. o.off(key) ->
+  // true for a day it is not meant for (a habit for weekdays): it neither counts nor breaks. Nothing is saved: it is read
+  // afresh from the app's own entries, so the history, the best run and the total are never lost.
+  // -> { n: days in the run now, best: the longest run, total: days with an entry, first: the first of them or '', today: is
+  //      there one today, spare: is this week's freeze still there, frozen: the day it kept in this run this week or '',
+  //      note: one line about it, state(key): 'done' | 'freeze' | 'missed' | 'today' (nothing yet) | 'next' (to come) |
+  //      'off' | '' (before the first) }
+  function streak(days, o) {
+    o = o || {};
+    var t = dayNo(ymd()), wk = weekNo(t), on = {}, mark = {}, used = {}, first = null, from = 0, total = 0, n = 0, best = 0;
+    (Array.isArray(days) ? days : Object.keys(days || {}).filter(function (k) { return days[k]; })).forEach(function (d) {
+      var x = dayNo(typeof d === 'string' ? d.slice(0, 10) : d == null ? '' : ymd(toDate(d))); if (!(x <= t) || on[x]) return; // a day to come never counts
+      on[x] = true; total++; if (first == null || x < first) first = x;
+    });
+    if (first != null) for (var d = first; d <= t; d++) {
+      if (on[d]) { mark[d] = 'done'; if (!n) from = d; n++; if (n > best) best = n; continue; }
+      if (d === t) break;
+      if (o.off && o.off(noDay(d))) { mark[d] = 'off'; continue; }
+      if (n && used[weekNo(d)] == null) { used[weekNo(d)] = d; mark[d] = 'freeze'; continue; }
+      mark[d] = 'missed'; n = 0;
+    }
+    var ice = used[wk], r = { n: n, best: best, total: total, first: first == null ? '' : noDay(first), today: !!on[t], spare: ice == null, frozen: n && ice > from ? noDay(ice) : '',
+      state: function (k) { var x = dayNo(dayKey(k)); return x > t ? 'next' : mark[x] || (x !== t ? '' : o.off && o.off(noDay(t)) ? 'off' : 'today'); } };
+    r.note = !n ? (best > 1 ? 'Your best run is ' + best + ' days' : '') : r.frozen ? 'Your freeze covered ' + (ice === t - 1 ? 'yesterday' : dayName(ice)) :
+      !r.spare ? 'This week\u2019s freeze is used, and a new one comes on Monday' : 'Miss a day ' + (weekNo(t + 1) === wk ? 'this' : 'next') + ' week and your freeze keeps the run going';
+    return r;
+  }
+  // UI.dots(el, run, o) draws this week, Monday to Sunday, as seven dots: done, a freeze, missed, today (a ring until there
+  // is an entry) and to come. In the app's accent, or its own streak colour as --dots on the element (words on it --dots-ink).
+  // A tap on them says the run's note, so the snowflake is never a puzzle, unless they sit in a button of the app's own.
+  // o: {icon: what a done day shows, 'check' unless the app already has a flame, bare: true for no letters under them}.
+  var DOTSAY = { done: 'done', freeze: 'a freeze', missed: 'missed', today: 'nothing yet', next: 'to come', off: 'a day off', '': 'before you started' };
+  function dots(el, run, o) {
+    el = $(el); if (!el) return; o = o || {};
+    var t = dayNo(ymd()), mon = t - (t + 3) % 7, html = '', say = [], was = el._now;
+    for (var i = 0; i < 7; i++) {
+      var st = run.state(noDay(mon + i)), now = mon + i === t;
+      html += '<span class="' + (st || 'before') + (now ? ' now' : '') + (now && was === 'today' && st === 'done' ? ' new' : '') + '"><i>' + (st === 'done' ? icon(o.icon || 'check') : st === 'freeze' ? icon('snow') : '') + '</i>' + (o.bare ? '' : '<b>' + 'MTWTFSS'.charAt(i) + '</b>') + '</span>';
+      say.push(dayName(mon + i) + ' ' + DOTSAY[st]); if (now) el._now = st;
+    }
+    if (!el.classList.contains('ui-dots')) el.classList.add('ui-dots');
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'This week: ' + say.join(', ') + (run.note ? '. ' + run.note : '')); el.innerHTML = html;
+    el._note = run.note;
+    if (!el._tap) { el._tap = 1; el.addEventListener('click', function () { if (el._note && !el.closest('button, a, [role=button]')) toast(el._note); }); }
+  }
+  // UI.milestone(was, run, o) goes straight after an entry: was is the run worked out just before it, run the one after. When
+  // that entry takes the longest run to 3, 7, 30 or 100 days for the first time, a small sheet slides up, once ever for each.
+  // Never call it when the app opens. A run reached before this version is already in was.best, so it never sets one off.
+  // o: {icon: as in UI.dots}. Only for an app whose row allows it and that has no milestones of its own.
+  var MILES = [[3, 'Three days in a row'], [7, 'A week in a row'], [30, 'A month in a row'], [100, 'A hundred days in a row']], mileEl = null;
+  function milestone(was, run, o) {
+    var hit = null; MILES.forEach(function (m) { if (run.n >= m[0] && was.best < m[0]) hit = m; });
+    if (!hit) return;
+    store.get('miles:v1').then(function (seen) {
+      seen = seen && typeof seen === 'object' ? seen : {};
+      if (seen[hit[0]] && ymd(new Date(seen[hit[0]])) >= was.first) return; // seen before everything was deleted and begun again: it counts afresh
+      MILES.forEach(function (m) { if (m[0] <= hit[0]) seen[m[0]] = Date.now(); }); store.set('miles:v1', seen);
+      var tries = 0, open = function () {
+        if (openSheets.length && tries++ < 40) { setTimeout(open, 300); return; } // the sheet the entry was made in closes first
+        if (!mileEl) {
+          mileEl = doc.createElement('div'); mileEl.className = 'ui-sheet ui-mile'; mileEl.id = 'ui-mile'; mileEl.hidden = true; mileEl.setAttribute('role', 'dialog'); mileEl.setAttribute('aria-labelledby', 'ui-mile-n');
+          mileEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-body"><div class="ui-pad"><div class="ui-mile-ic"></div><h2 class="ui-mile-n" id="ui-mile-n"></h2><p class="ui-mile-t"></p><p class="ui-mile-p"></p><button class="ui-btn block" type="button">Keep going</button></div></div>';
+          doc.body.appendChild(mileEl); mileEl.querySelector('.ui-btn').onclick = function () { closeSheet(mileEl); };
+        }
+        mileEl.querySelector('.ui-mile-ic').innerHTML = icon((o && o.icon) || 'check');
+        mileEl.querySelector('.ui-mile-n').textContent = hit[0] + ' days'; mileEl.querySelector('.ui-mile-t').textContent = hit[1];
+        mileEl.querySelector('.ui-mile-p').textContent = run.spare ? run.note + '.' : 'This week\u2019s freeze is used. You get a new one on Monday.';
+        openSheet(mileEl);
+      };
+      setTimeout(open, 700);
+    });
+  }
+
   /* ---------------- bars by day, with a goal line; a bar may be made of parts ---------------- */
   // o: {items: [{label, v, parts: [{v, color}], cls}], goal, goalLabel, fmt(v), height}. Labels are left out where there are too many to read.
   function bars(el, o) {
@@ -663,7 +749,7 @@
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
-      if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
+      if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
@@ -672,7 +758,21 @@
   }
 
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
-  // o: {points: [{t: ms, v}], goal, goalLabel, fmt(v), height, from: ms, to: ms}. Points are joined in time order.
+  // round figures for the axis, in the units shown (per: how many of them one v is, 2.2 for kilos shown in pounds): steps of
+  // 1, 2 or 5 and their tens, two to four of them, far enough apart to read and never the same twice (22 December 2026: a
+  // weight chart read 72.4, 69.3 and 66.2)
+  function ticks(lo, hi, per, room, fmt) {
+    var a = lo * per, span = (hi - lo) * per, e = Math.pow(10, Math.floor(Math.log(span) / Math.LN10) - 1), one = null;
+    for (var k = 0; k < 9; k++) {
+      var step = e * [1, 2, 5][k % 3] * Math.pow(10, Math.floor(k / 3)), list = [], said = {}, twice = false;
+      if (step / span * room < 28) continue;
+      for (var i = Math.ceil((a + span * 0.05) / step); i * step <= a + span * 0.95; i++) { var v = Math.round(i * step * 1e6) / 1e6 / per, w = String(fmt(v)); if (said[w]) twice = true; said[w] = 1; list.unshift(v); }
+      if (list.length >= 2 && !twice) return list;
+      if (list.length === 1 && !one) one = list;
+    }
+    return one || [hi - (hi - lo) * 0.12, (hi + lo) / 2, lo + (hi - lo) * 0.12];
+  }
+  // o: {points: [{t: ms, v}], goal, goalLabel, fmt(v), height, from: ms, to: ms, per}. Points are joined in time order.
   function line(el, o) {
     var tm = function (t) { return typeof t === 'number' ? t : toDate(t).getTime(); };
     var pts = (o.points || []).filter(function (p) { return p.v != null && isFinite(p.v); }).map(function (p) { return { t: tm(p.t), v: +p.v }; }).sort(function (a, b) { return a.t - b.t; });
@@ -683,7 +783,7 @@
     var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), span = hi - lo || Math.max(1, Math.abs(hi) * 0.05);
     lo -= span * 0.12; hi += span * 0.12;
     // room on the right for the longest label, so a long figure (£3,103) never runs out of the chart
-    var labN = Math.max.apply(null, [hi - (hi - lo) * 0.12, (hi + lo) / 2, lo + (hi - lo) * 0.12].map(function (v) { return String(fmt(v)).length; }));
+    var axis = ticks(lo, hi, o.per || 1, H - padT - padB, fmt), labN = Math.max.apply(null, axis.map(function (v) { return String(fmt(v)).length; }));
     padR = Math.max(44, Math.ceil(labN * 7) + 14);
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
@@ -693,7 +793,7 @@
       d += ' C' + (b[0] + (c2[0] - a[0]) / 6).toFixed(1) + ' ' + (b[1] + (c2[1] - a[1]) / 6).toFixed(1) + ' ' + (c2[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + (c2[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1);
     }
     var last = xy[xy.length - 1], gid = 'ui-lg' + Math.random().toString(36).slice(2, 7), grid = '';
-    [hi - (hi - lo) * 0.12, (hi + lo) / 2, lo + (hi - lo) * 0.12].forEach(function (v) { grid += '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
+    axis.forEach(function (v) { grid += (o.goal != null && Math.abs(Y(v) - Y(o.goal)) < 4 ? '' : '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>') + '<text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
     var goal = o.goal != null ? '<line class="goal" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '"/><text class="goal" x="6" y="' + (Y(o.goal) - 6).toFixed(1) + '">' + esc(o.goalLabel || ('Goal ' + fmt(o.goal))) + '</text>' : '';
     var day = function (t) { return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
     el.classList.add('ui-line');
@@ -732,6 +832,7 @@
     var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
     for (var i = 0; i < all.length; i++) {
       var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
+      var at = sc.scrollTop; // measured without the padding given below, a page scrolled to its end moves up: it goes back where it was
       sc.style.paddingBottom = '';
       var gaps = sc.querySelectorAll('[data-snug]');
       for (var g = 0; g < gaps.length; g++) { gaps[g].style.height = gaps[g].getAttribute('data-snug'); gaps[g].removeAttribute('data-snug'); }
@@ -759,7 +860,10 @@
       if (extra > 0) {
         var sp = sc.querySelectorAll('div[style*="height"]'), last = null;
         for (var j2 = sp.length - 1; j2 >= 0 && !last; j2--) if (!sp[j2].children.length && !sp[j2].textContent.trim() && !sp[j2].nextElementSibling) last = sp[j2];
-        if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; } }
+        if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; extra = 0; } }
+        // It cannot be made to fit: then it scrolls by a real amount, never by a few points that only feel loose (22 December 2026: the
+        // to-do app on an iPhone SE, once its + stood in the tab bar and the page no longer kept room for it).
+        if (extra > 1 && sc.classList.contains('ui-scroll')) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
       }
     }
   }
@@ -789,7 +893,7 @@
     [/fast|plan|calorie|energy|streak/, 'flame', '#ff9500'],
     [/diet|eat|meal|allerg|leave out|food|recipe/, 'fork', '#34c759'],
     [/people|serving|family/, 'people', '#af52de'],
-    [/book|read/, 'book', '#a2845e'],
+    [/^\s*sources?\b|book|read/, 'book', '#a2845e'],
     [/habit|tag|list|categor|group/, 'list', '#5856d6'],
     [/entr(y|ies)|pages|journal|writ/, 'pen', '#a2845e'],
     [/\bsince\b|started|joined/, 'calendar', '#ff3b30'],
@@ -894,6 +998,9 @@
       var el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, script, style, [disabled], [aria-disabled="true"], [data-rd-off]') || !el.getClientRects().length) continue;
       var st = getComputedStyle(el); if (st.visibility === 'hidden') continue;
+      // the small title waits out of sight until the big one has gone under the bar: faded out, not badly written. Brought back
+      // here, "Settings" stood on the screen twice (found by looking at a described app's settings, 22 December 2026)
+      if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
       var lay = [], pic = false, up = 1;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
         var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
@@ -1017,6 +1124,12 @@
     }
   }
   function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
+  // something with it (the box was emptied for the next thing, or another box has the cursor by now).
+  doc.addEventListener('keydown', function (e) {
+    var t = e.target, was; if (e.key !== 'Enter' || e.isComposing || !t || t.tagName !== 'INPUT' || !/^(?:done|search|go)$/.test(t.getAttribute('enterkeyhint') || '')) return;
+    was = t.value; setTimeout(function () { if (doc.activeElement === t && t.value === was) t.blur(); }, 0);
+  });
   function snugWatch() {
     try { new MutationObserver(snugSoon).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] }); } catch (e) { /* old browser: the padding stays */ }
     window.addEventListener('resize', snugSoon); snugSoon();
@@ -1135,7 +1248,11 @@
       var hs = doc.querySelectorAll('.ui-largetitle, h1');
       for (var i = 0; i < hs.length; i++) {
         var h = hs[i]; if (h.closest('.ui-settings, .ui-sheet, .ui-sethead')) continue;
-        if (!h.classList.contains('ui-host-named') && String(h.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase() === name) { h.classList.add('ui-host-named'); var pr = h.parentElement, ps = pr && getComputedStyle(pr); if (ps && /flex/.test(ps.display) && /^row/.test(ps.flexDirection)) pr.classList.add('ui-host-namedrow'); }
+        var same = String(h.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase() === name;
+        // A title that was the app's name for a moment and says something else since is a title again (22 December 2026: "Running" became
+        // "First 5K" after the first look, and in a quicker browser the page had no title at all).
+        if (!same && h.classList.contains('ui-host-named')) { h.classList.remove('ui-host-named'); if (h.parentElement) h.parentElement.classList.remove('ui-host-namedrow'); }
+        if (!h.classList.contains('ui-host-named') && same) { h.classList.add('ui-host-named'); var pr = h.parentElement, ps = pr && getComputedStyle(pr); if (ps && /flex/.test(ps.display) && /^row/.test(ps.flexDirection)) pr.classList.add('ui-host-namedrow'); }
       }
     }
     var bs = doc.querySelectorAll('button, a, [role=button], [role=tab]'), first = null, firstTop = null;
@@ -1243,7 +1360,114 @@
   function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
   if (doc.body) motionWatch(); else doc.addEventListener('DOMContentLoaded', motionWatch);
 
-  window.UI = { on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  /* ---------- parts that draw from data (22 December 2026, orders E, step 6) ----------
+     What the AI writes most often by hand in an app of its own: a sheet with a form (its boxes, filling them in, reading them, Save,
+     Cancel, Delete with Undo: about 3,000 letters each), rows from a list, and chips to choose from. Here the app says what it has, and
+     the kit draws it with the parts there are. The words in every one of them are plain text: nothing they typed is ever markup.
+
+     UI.rows('foods', S.food, f => ({title: f.n, sub: f.who, value: gbp(f.p), icon: 'cup'}), {tap: openFood, from: S.food, done: draw, gone: 'Dish removed', empty: 'No dishes yet.'})
+     UI.chips('flt', [['all', 'All'], ['buy', 'Still to buy']], flt, v => { flt = v; draw(); })
+     UI.form({words: ['Add a dish', 'Edit dish', 'Delete dish', 'Dish removed'], of: f, fresh: {id: nid(), m: 'Pudding'}, into: S.food, done: draw,
+       boxes: [['n', 'Dish', {hint: 'Roast potatoes', need: 'Add a dish first'}], ['m', 'Which meal', {pick: MEALS}], ['p', 'Price', {type: 'number'}]]})
+     UI.drop(S.food, f, draw, 'Dish removed')  takes one thing out of its list, and puts it back on Undo */
+  function drop(from, thing, done, said) {
+    var i = from.indexOf(thing); if (i < 0) return;
+    from.splice(i, 1); done();
+    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+  }
+
+  /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
+     the place of an icon. o.tap(thing): the row was tapped. o.lead(thing): its icon or its box was, which then is a button of its own. o.group(thing): words that stand above the first of each group.
+     o.from: the list the things live in, and with it each row swipes to delete, with Undo; o.done(): save and draw again; o.gone: what is
+     said then. o.empty: words for when there is nothing. */
+  function rows(id, things, row, o) {
+    var el = $(id), was, open = '<div class="ui-list ui-rows' + (o && o.plain ? ' ui-plain' : '') + '">'; o = o || {};
+    el.innerHTML = !things.length ? (o.empty ? '<p class="ui-subhead ui-pad">' + esc(o.empty) + '</p>' : '') : things.map(function (t, i) {
+      var r = row(t), n = ' type="button" data-i="' + i + '"', all = o.tap && !o.lead, g = o.group ? o.group(t) : '', head = i && g === was ? '' : (i ? '</div>' : '') + (g ? '<h3 class="ui-footnote ui-rows-head">' + esc(g) + '</h3>' : '') + open;
+      was = g;
+      var box = r.tick != null, pic = box ? '<span class="ui-tick' + (r.tick ? ' on' : '') + '">' + icon('check') + '</span>' : r.icon ? icon(r.icon) : '', aria = box ? ' role="checkbox" aria-checked="' + !!r.tick + '"' : '';
+      var words = '<span class="ui-row-title">' + esc(r.title) + '</span>' + (r.sub ? '<span class="ui-row-sub">' + esc(r.sub) + '</span>' : '');
+      var h = (all ? '<button data-tap' + n + aria : '<div') + ' class="ui-row' + (pic ? ' has-icon' : '') + (r.tick ? ' is-done' : '') + (r.cls ? ' ' + r.cls : '') + '">'
+        + (!pic ? '' : o.lead ? '<button data-lead' + n + aria + ' class="ui-row-icon" aria-label="' + esc(o.leadSay || r.title) + '">' + pic + '</button>' : '<span class="ui-row-icon">' + pic + '</span>')
+        + (all || !o.tap ? '<span class="ui-row-main">' + words + '</span>' : '<button data-tap' + n + ' class="ui-row-main">' + words + '</button>')
+        + (r.value == null || r.value === '' ? '' : '<span class="ui-row-value">' + esc(r.value) + '</span>') + (all ? '</button>' : '</div>');
+      return head + (o.from ? '<div class="ui-swipe"><button type="button" class="ui-swipe-act">Delete</button><div class="ui-swipe-row">' + h + '</div></div>' : h);
+    }).join('') + '</div>';
+    [].forEach.call(el.querySelectorAll('.ui-swipe'), function (w, i) { swipeRow(w, function () { drop(o.from, things[i], o.done, o.gone); }); });
+    el.onclick = function (e) {
+      var b = e.target.closest('[data-tap], [data-lead]'); if (!b) return;
+      (b.hasAttribute('data-tap') ? o.tap : o.lead)(things[+b.getAttribute('data-i')]);
+    };
+  }
+
+  /* options: [value, words], or words alone. chosen: one value, or a list of them when several count. pick(chosen): after each tap. */
+  function chips(id, options, chosen, pick) {
+    var el = $(id), many = Array.isArray(chosen), val = function (x) { return Array.isArray(x) ? x[0] : x; };
+    el.classList.add('ui-chips');
+    el.innerHTML = options.map(function (x) { return '<button type="button" class="ui-chip">' + esc(Array.isArray(x) ? x[1] : x) + '</button>'; }).join('');
+    var paint = function () { [].forEach.call(el.children, function (b, i) { var v = val(options[i]), on = many ? chosen.indexOf(v) >= 0 : chosen === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+    [].forEach.call(el.children, function (b, i) {
+      b.onclick = function () {
+        var v = val(options[i]), k = many ? chosen.indexOf(v) : 0;
+        if (!many) chosen = v; else if (k < 0) chosen.push(v); else chosen.splice(k, 1);
+        paint(); if (pick) pick(chosen);
+      };
+    });
+    paint();
+  }
+
+  /* A sheet that asks for one thing. words: [title when new, title when not, the delete button, what is said after it]. of: the thing being
+     changed, or nothing. fresh: what a new one starts with. start: what the boxes start with, when that is not the thing itself. into: the list it goes in. done(thing, isNew): save and draw again. say: a line at
+     the top. check(v): words when it cannot be saved yet, or [key, words] to point at a box. save(v, of): instead of into, to put it away yourself.
+     boxes: [key, label, {hint, need: words when left empty, type: 'text' (also number, money, date, time, datetime-local) or 'note',
+     pick: options (one), picks: options (several), step: [least, most, by]}]. Numbers are saved as numbers. */
+  var formEl = null;
+  function form(o) {
+    if (!formEl) {
+      formEl = doc.createElement('div'); formEl.className = 'ui-sheet'; formEl.id = 'ui-form'; formEl.hidden = true; formEl.setAttribute('role', 'dialog');
+      formEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button type="button" class="ui-navbtn">Cancel</button><h2></h2><button type="button" class="ui-navbtn strong">Save</button></div><div class="ui-sheet-body"><div class="ui-pad"></div></div>';
+      doc.body.appendChild(formEl); formEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(formEl); };
+    }
+    var w = o.words, start = o.start || o.of || o.fresh || {}, v = {}, box = formEl.querySelector('.ui-pad'), at = {};
+    for (var k in start) v[k] = Array.isArray(start[k]) ? start[k].slice() : start[k];
+    formEl.querySelector('h2').textContent = o.of ? w[1] : w[0];
+    box.innerHTML = o.say ? '<p class="ui-subhead">' + esc(o.say) + '</p>' : '';
+    o.boxes.forEach(function (b) {
+      var key = b[0], q = b[2] || {}, num = q.type === 'number' || q.type === 'money', el;
+      var lab = doc.createElement('label'); lab.className = 'ui-footnote ui-form-lab'; lab.textContent = b[1]; lab.htmlFor = 'ui-form-' + key; box.appendChild(lab);
+      if (q.pick || q.picks) {
+        el = doc.createElement('div'); box.appendChild(el);
+        chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.step) {
+        if (v[key] == null) v[key] = q.step[0];
+        el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
+        var show = function () { el.children[1].textContent = v[key]; }, by = function (d) { return function () { v[key] = Math.min(q.step[1], Math.max(q.step[0], +(+v[key] + d * (q.step[2] || 1)).toFixed(4))); show(); }; };
+        el.children[0].onclick = by(-1); el.children[2].onclick = by(1); show();
+      } else {
+        el = doc.createElement(q.type === 'note' ? 'textarea' : 'input'); el.className = 'ui-input'; el.autocomplete = 'off';
+        if (q.type === 'note') { el.rows = 4; el.style.cssText = 'height:auto;padding-top:12px'; } else el.type = num ? 'text' : q.type || 'text';
+        if (num) el.inputMode = 'decimal';
+        el.placeholder = q.hint || ''; el.value = v[key] == null || (num && !v[key]) ? '' : v[key];
+        el.oninput = function () { v[key] = num ? parseFloat(el.value.replace(/[^\d.-]/g, '')) || 0 : el.value.trim(); }; box.appendChild(el);
+      }
+      el.id = 'ui-form-' + key; at[key] = el;
+    });
+    formEl.querySelector('.strong').onclick = function () {
+      for (var i = 0; i < o.boxes.length; i++) { var q = o.boxes[i][2] || {}, x = v[o.boxes[i][0]]; if (q.need && (x == null || x === '' || x === 0 || x.length === 0)) return need(at[o.boxes[i][0]], q.need); }
+      var bad = o.check && o.check(v); if (bad) return need(Array.isArray(bad) ? at[bad[0]] : null, Array.isArray(bad) ? bad[1] : bad);
+      closeSheet(formEl);
+      if (o.save) return o.save(v, o.of);
+      if (o.of) Object.assign(o.of, v); else o.into.push(v);
+      o.done(o.of || v, !o.of);
+    };
+    if (o.of && o.into && w[2]) {
+      var del = doc.createElement('button'); del.type = 'button'; del.className = 'ui-btn danger block'; del.style.marginTop = '32px'; del.textContent = w[2]; box.appendChild(del);
+      del.onclick = function () { closeSheet(formEl); drop(o.into, o.of, o.done, w[3]); };
+    }
+    openSheet(formEl);
+  }
+
+  window.UI = { rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });

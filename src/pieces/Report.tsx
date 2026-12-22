@@ -6,7 +6,7 @@ import { STORE } from '../config';
 import { OUR_EMAIL, type Reason, hideApp, reportOf, reportState, sendReport, useHidden } from '../lib/report';
 import { go } from '../lib/router';
 import { removeTool } from '../lib/tools';
-import { track } from '../lib/track';
+import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
 import { useCalmFrame } from '../screens/Journey';
 import { I, IconBtn, Sheet, Slab, TextSheet, toast } from '../ui/kit';
@@ -43,6 +43,7 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
     setStep('going');
     setStep((await sendReport({ ...reportOf(tool), reason, note }, tool.id)) ? 'sent' : 'lost');
   };
+  const young = getSettings().age === 'u13'; // the five reasons and no box to type in, and nothing that tells whose phone it is (lib/report.ts)
   const harm = last.current.reason === 'harm';
   const what = tool.cfg.kind === 'app' ? 'app' : 'tool';
   if (!STORE) return null;
@@ -52,12 +53,12 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
         {(step === 'why' || step === 'going') && (
           <div className="t-menu sh-body">
             {REASONS.map(([id, label]) => (
-              <Slab key={id} size="lg" disabled={step === 'going'} onClick={() => (id === 'other' ? setStep('words') : void send(id))}>
+              <Slab key={id} size="lg" disabled={step === 'going'} onClick={() => (id === 'other' && !young ? setStep('words') : void send(id))}>
                 {label}
               </Slab>
             ))}
             <p className="sh-small" role="status">
-              {step === 'going' ? 'Sending it.' : `We get the ${what} itself, your reason and a random number for this phone. Never what you saved in it.`}
+              {step === 'going' ? 'Sending it.' : young ? `We get the ${what} itself and your reason. Never what you saved in it.` : `We get the ${what} itself, your reason and a random number for this phone. Never what you saved in it.`}
             </p>
             <p className="sh-small">
               Or write to us: <OurEmail />

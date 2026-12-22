@@ -15,7 +15,7 @@ import { GROUPS, type Match, match, shelfOn } from '../lib/match';
 import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
 import { MODEL_CARD, type ModelId, loadModel } from '../lib/models';
 import { type AppsOff, OFF_KEY, modelIsOff } from '../lib/off';
-import { needsPlan } from '../lib/plan';
+import { needsPlan, smallKind } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
@@ -32,7 +32,10 @@ import { useCalmFrame } from './Journey';
 // Left off for somebody who said they are under 13 (22 December 2026): eating less, weight and going without food (the calorie
 // app says itself that it is for 13 and over); quitting, which lists grown-up habits; pregnancy; and the morning brief, which
 // is made of lookups, and nothing is looked up for them. A safe default until Julian says otherwise.
-const NOT_UNDER_13: readonly ModelId[] = ['calories', 'weight', 'fasting', 'quit', 'pregnancy', 'brief'];
+export const NOT_UNDER_13: readonly ModelId[] = ['calories', 'weight', 'fasting', 'quit', 'pregnancy', 'brief'];
+// And for 13 to 17, the three the AI will not make for them either (ADULTS in the server's rules): goals for losing weight and
+// going without food. An app they have already stays theirs.
+export const NOT_UNDER_18: readonly ModelId[] = ['calories', 'weight', 'fasting'];
 
 /** Which of the ready-made apps they already have, and the app it is: tapping it again opens theirs, never a second,
  *  empty one with nothing of theirs in it. The newest, if there are two. */
@@ -148,6 +151,7 @@ export function Ready({ words }: { words?: string }) {
   const ai = useAi();
   const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   const young = settings.age === 'u13';
+  const not = young ? NOT_UNDER_13 : settings.age === 'teen' ? NOT_UNDER_18 : [];
   // Whatever they had already said comes with them: from the first screen's box, or from an app that could not be started.
   const [text, setText] = useState(() => words ?? takeWish());
   const [finding, setFinding] = useState(false); // the title folds away once they use the box, and stays folded
@@ -164,7 +168,7 @@ export function Ready({ words }: { words?: string }) {
   const calm = useLeftAlone(text);
   const offList = useStore<AppsOff>(OFF_KEY, null);
   // Nor one that is switched off for everyone (lib/off.ts): it would only open shut.
-  const all = (ids: readonly ModelId[]) => ids.filter((id) => (!young || !NOT_UNDER_13.includes(id)) && !modelIsOff(id, offList));
+  const all = (ids: readonly ModelId[]) => ids.filter((id) => !not.includes(id) && !modelIsOff(id, offList));
   const found = all(said.ids);
   const care = said.care && calm;
   const show = said.sure && found.length > 0 ? 'fits' : said.care || !said.asked || !calm || text.trim().length < 3 ? '' : found.length ? 'nearest' : 'none';
@@ -183,7 +187,7 @@ export function Ready({ words }: { words?: string }) {
       return go('t/' + has);
     }
     // One more app than their plan allows goes to the plans first, as it does from the "Make me a…" box (off until plans are real).
-    if (needsPlan()) {
+    if (!smallKind(id) && needsPlan()) {
       holdWish(MODEL_CARD[id].ask);
       return go('pay', { w: 'more' });
     }
@@ -281,7 +285,7 @@ export function Ready({ words }: { words?: string }) {
             {care && (
               <p className="rd-care">
                 If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19,
-                Childline is free on <a href="tel:08001111">0800 1111</a>.
+                Childline is free on <a href="tel:08001111">0800 1111</a>. Outside the UK, call your local emergency number.
               </p>
             )}
             {show === 'fits' && (

@@ -6,7 +6,7 @@
 // of approved public sources or asks Claude, with a daily limit for each phone. A few sources that turn servers away but
 // answer phones (live scores and league tables) are read here, on the phone, the way the daily brief already reads them.
 // Before anything first leaves the phone, the person is asked once (consent.ts).
-import { NATIVE, NET_URL } from '../config';
+import { NATIVE, NET_URL, STORE } from '../config';
 import { agreeToAi, agreeToLook } from './consent';
 import { silent, sourceName } from './track';
 import { who } from './who';
@@ -40,6 +40,31 @@ export async function netCall(body: Json, ms = 45000): Promise<NetResult> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ---- a named job, while our old server is still live ----
+//
+// Our own apps name a job (supabase/functions/net/jobs.ts) and leave its instructions to our server. The one that was live on 22 December 2026
+// (983c46e) knows no jobs: it is handed the bare words and answers in plain ones, and eight buttons in seven ready-made apps said that it did not
+// work. So when words come back where a thing was asked for, the web link says here what the job is, as the apps did before 0.87. The new
+// server never answers so. This whole part goes once that one is live.
+const TOLD: Record<string, (o: Json) => string> = {
+  cards: (o) => `Make exactly ${Number(o.n) || 20} study cards from the notes given here (words or a photo). Each has a short term and a clear definition, in the language of the notes. JSON: {"cards":[{"term":"...","definition":"...","wrong":[]}]}`,
+  plan: (o) => `Turn what this person wrote into tasks for one day, from ${o.from || '08:00'} until ${o.until || '22:00'}${arr(o.taken).length ? `, clear of these times: ${arr(o.taken).join(', ')}` : ''}. A sensible order, realistic lengths, no overlaps, a short gap where they have to get somewhere, their own words for each task, short. start is HH:MM on a 24-hour clock, or empty for something with no sensible time. At most 12 tasks. JSON: {"tasks":[{"title":"Gym","start":"07:30","mins":60}]}`,
+  steps: () => 'Turn this description of a timer into its steps. rounds: how many times to go through them all (1 if not said). restEach: seconds of rest after each step. restRound: between rounds. ready: before the first. cool: after the last (0 if none). JSON: {"name":"a short name or empty","steps":[{"name":"...","secs":30}],"rounds":1,"restEach":0,"restRound":0,"ready":0,"cool":0}',
+  recipe: () => 'Read this recipe (pasted, or a photo of a page or a card). Keep the cook\u2019s own amounts and words, and never add an ingredient or a step that is not there. ingredients: one item to a line, amount first, metric if both are given. steps: one to a line, without numbers. meal: breakfast, lunch, dinner or snack. found is false when there is no recipe. JSON: {"found":true,"title":"...","serves":4,"minutes":30,"ingredients":["..."],"steps":["..."],"meal":"dinner","source":""}',
+  read: (o) => `Write out what is printed or written in the photo, exactly as it is there${({ list: ': the things on the list, or the ingredients of the recipe, one to a line, with any amount in front', number: ': only the long number under the barcode or on the card, on one line with no spaces', ingredients: ': the ingredients printed on the pack, one to a line, in order' } as Record<string, string>)[String(o.what)] || ', one thing to a line'}. found is false when there is nothing to read. JSON: {"found":true,"lines":["..."]}`,
+};
+let older = false; // it has answered so on this page before
+/** A question to Claude from inside an app. */
+export async function netAsk(body: Json): Promise<NetResult> {
+  const told = STORE ? undefined : TOLD[String(body.job)];
+  if (!older || !told) {
+    const r = await netCall(body);
+    if (!told || !r.ok || typeof r.data !== 'string') return r;
+    older = true;
+  }
+  return netCall({ kind: 'ai', ask: `${told(body)}${body.ask ? `\n\nWHAT THEY GAVE\n${body.ask}` : ''}`.slice(0, 6000), json: true, max: 1500, adult: body.adult, image: body.image });
 }
 
 // ---- sources read on the phone ----

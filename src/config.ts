@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.86.0';
+export const VERSION = '0.87.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -69,6 +69,26 @@ export const STORE = NATIVE || LINK?.kept('apple', 'apple', ['1'], '0') === '1';
  * Either way nothing is counted before the age answer or under 13, and the switch is under You ("Share how I use it").
  */
 export const SHARE_FIRST: 'adult' | 'asked' = 'adult' as 'adult' | 'asked';
+
+/** A web address for each mini app (22 December 2026, row 3.6 of tests/launch.md; App Review Guideline 4.7.4). Off, and then none of it is
+ *  in either build: scripts/ios-check.mjs looks. What has to be there before this may say true stands at the top of lib/links.ts. */
+export const APP_LINKS = false;
+
+/**
+ * Which way a new app is made (22 December 2026, rows 7.4 and 7.5 of tests/launch.md). JULIAN DECIDES THIS ONE.
+ *   'code'  as it is today: the AI writes the app as a page, and the page runs in a sealed frame
+ *   'plan'  the AI writes a description (data, no code: kit/plan/FORMAT.md), and code that ships inside Everything draws it
+ *           (lib/planapp.ts checks it, lib/plans.ts keeps, dresses and changes it)
+ * Fixed when the app is built (VITE_DESIGN=plan). On the web link also ?design=b for the tab, and ?design=a ends it.
+ */
+export const DESIGN: 'code' | 'plan' = import.meta.env.VITE_DESIGN === 'plan' || LINK?.kept('design', 'design', ['b'], 'a') === 'b' ? 'plan' : 'code';
+/**
+ * Whether each way is in this build at all. The iPhone app holds only the chosen one, because Apple allows nothing dormant in it: the
+ * other's requests and everything only it uses are left out (scripts/ios-check.mjs builds it both ways and looks). The web link holds
+ * both whatever DESIGN says, so an app somebody has always opens, and changes the way it was made.
+ */
+export const CODE_WAY = !NATIVE || DESIGN === 'code';
+export const PLAN_WAY = !NATIVE || DESIGN === 'plan';
 
 // A look link (?look=<id>,<id>…, CLAUDE.md "A look link", 0.22.6): the real app, opening on a library of test apps the
 // AI wrote, kept on the server in the table spike_apps, and of the ready-made apps by name or all of them (look=all,

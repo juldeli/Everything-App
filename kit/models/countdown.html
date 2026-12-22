@@ -294,7 +294,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     <div class="ui-scroll">
       <div class="cd-in">
         <div class="cd-top"><h1 class="ui-largetitle">Countdowns</h1><div class="cd-rbs"><button class="cd-rb" type="button" id="h-cal" aria-label="Calendar"></button><button class="cd-rb" type="button" id="h-set" aria-label="Settings"></button></div></div>
-        <div class="cd-search" id="srch-w" hidden><input class="ui-input" id="srch" type="search" placeholder="Search your countdowns" autocomplete="off"><button class="cd-cancel" type="button" id="srch-x">Cancel</button></div>
+        <div class="cd-search" id="srch-w" hidden><input enterkeyhint="search" class="ui-input" id="srch" type="search" placeholder="Search your countdowns" autocomplete="off"><button class="cd-cancel" type="button" id="srch-x">Cancel</button></div>
         <div class="cd-tags" id="tags"></div>
         <div id="next"></div>
         <div class="cd-list" id="list"></div>
@@ -370,19 +370,19 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="cd-preview" id="e-prev"></div>
     <span class="cd-lab">What are you counting down to?</span>
-    <input class="ui-input" id="e-name" type="text" maxlength="40" placeholder="Holiday, a birthday, an exam…" autocomplete="off">
+    <input enterkeyhint="done" class="ui-input" id="e-name" type="text" maxlength="40" placeholder="Holiday, a birthday, an exam…" autocomplete="off">
     <div class="cd-quick" id="e-quick"></div>
     <div id="e-upw"><div class="ui-list" style="margin:16px 0 0"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Count up instead</span><span class="ui-row-sub">The days since it happened, with milestones</span></span><button class="ui-switch" type="button" role="switch" id="e-up" aria-label="Count up instead"></button></div></div></div>
     <span class="cd-lab" id="e-whenlab">When</span>
     <div class="cd-two"><input class="ui-input" id="e-date" type="date"><input class="ui-input" id="e-time" type="time"></div>
     <div id="e-repw"><span class="cd-lab">Comes round again</span>
     <div class="ui-seg" id="e-rep"><button type="button" data-v="">Never</button><button type="button" data-v="y">Every year</button><button type="button" data-v="m">Month</button><button type="button" data-v="w">Week</button></div></div>
-    <div id="e-born-w" hidden><span class="cd-lab">Born in (to show their age)</span><input class="ui-input" id="e-born" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Optional, like 1990"></div>
+    <div id="e-born-w" hidden><span class="cd-lab">Born in (to show their age)</span><input enterkeyhint="done" class="ui-input" id="e-born" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Optional, like 1990"></div>
     <div id="e-tagw"><span class="cd-lab">Group</span>
     <div class="ui-chips" id="e-tag"></div></div>
     <span class="cd-lab">Colour</span>
     <div class="cd-cols" id="e-col"></div>
-    <div id="e-phw"><span class="cd-lab">Photo</span><div class="cd-phed" id="e-ph"></div><div class="cd-find" id="e-findw" hidden><input class="ui-input" id="e-findq" type="search" placeholder="Lisbon, a beach, a birthday cake…" aria-label="Words to find a picture"><button class="ui-btn gray" type="button" id="e-findgo">Find</button></div></div>
+    <div id="e-phw"><span class="cd-lab">Photo</span><div class="cd-phed" id="e-ph"></div><div class="cd-find" id="e-findw" hidden><input enterkeyhint="search" class="ui-input" id="e-findq" type="search" placeholder="Lisbon, a beach, a birthday cake…" aria-label="Words to find a picture"><button class="ui-btn gray" type="button" id="e-findgo">Find</button></div></div>
     <div id="e-styw"><span class="cd-lab">Show the wait as</span><div class="cd-sty" id="e-sty"></div></div>
     <span class="cd-lab">Picture</span>
     <div class="cd-icons" id="e-ic"></div>
@@ -398,7 +398,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="t-cancel">Cancel</button><h2 id="t-t">Group</h2><button class="ui-navbtn strong" type="button" id="t-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input class="ui-input" id="t-name" type="text" maxlength="20" placeholder="Like Family, or Uni" autocomplete="off" style="margin-top:6px">
+    <input enterkeyhint="done" class="ui-input" id="t-name" type="text" maxlength="20" placeholder="Like Family, or Uni" autocomplete="off" style="margin-top:6px">
     <div id="t-del-w" hidden><button class="ui-btn gray block" type="button" id="t-del" style="margin-top:16px;color:var(--bad)">Delete this group</button></div>
     <div style="height:18px"></div>
   </div></div>
@@ -599,7 +599,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     var top = mode === 'next' && !q && list.length ? list[0] : null; heroId = top ? top.id : null;
     $('#next').innerHTML = top ? hero(top) : '';
     if (top) list = list.slice(1);
-    // a short list never leaves half the screen empty (Julian, 15 December): something new to count down to, one tap each
+    // a short list never leaves half the screen empty (15 December): something new to count down to, one tap each
     var few = !q && list.length + (top ? 1 : 0) + upl.length < 4;
     $('#list').innerHTML = (list.length ? list.map(row).join('') : top ? '' : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'Nothing called that.' : mode === 'past' ? 'Nothing has gone by yet.' : 'Nothing coming up here.') + '</div>') + (few && !upl.length ? moreTiles(list.length + (top ? 1 : 0)) : '');
     $('#list').hidden = !$('#list').innerHTML;
@@ -789,7 +789,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     $('#e-sty').innerHTML = STYS.map(function (x) { var on = x[0] === cur; return '<button type="button" data-sty="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[2] + x[1] + '</button>'; }).join('');
     $$('#e-sty [data-sty]').forEach(function (b) { b.onclick = function () { E.sty = b.getAttribute('data-sty'); paintSty(); preview(); }; });
   }
-  // a photo behind it: their own, or one found for it (Days and TimeCount)
+  // a photo behind it: their own, or one found for it
   function paintPh() {
     var can = window.host && typeof window.host.photo === 'function', web = window.host && typeof window.host.web === 'function', el = $('#e-ph');
     el.innerHTML = (E.ph ? '<img alt="" src="' + E.ph + '">' : '') + '<span class="btns">' + (can ? '<button class="ui-btn gray sm" type="button" id="e-phown">' + icon('camera') + (E.ph ? ' Another' : ' Your photo') + '</button>' : '') + (web ? '<button class="ui-btn gray sm" type="button" id="e-phfind">' + icon('search') + ' Find one</button>' : '') + (E.ph ? '<button class="ui-btn plain sm" type="button" id="e-phx" style="color:var(--bad)">Remove</button>' : '') + (E.ph && E.phc ? '<small>Photo: ' + esc(E.phc) + '</small>' : '') + (!can && !web ? '<small>Photos can be added in the app on your phone.</small>' : '') + '</span>';
@@ -803,7 +803,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     var b = this; b.disabled = true; b.textContent = 'Finding…';
     var r = null; try { r = await window.host.web('image', { q: w }); } catch (e) { r = null; }
     b.disabled = false; b.textContent = 'Find';
-    if (!r || !r.found || !r.image) { UI.toast('No picture found for that. Try other words'); return; }
+    if (!r) { UI.toast('Nothing was looked up. Tap Find to try again'); return; } // "Not now", or no signal: not the same as none found
+    if (!r.found || !r.image) { UI.toast('No picture found for that. Try other words'); return; }
     if (phBytes() + r.image.length > 2.4e6) { UI.toast('There’s no room for more photos. Remove some first'); return; }
     E.ph = r.image; E.phc = r.credit || ''; $('#e-findw').hidden = true; paintPh(); preview();
   };

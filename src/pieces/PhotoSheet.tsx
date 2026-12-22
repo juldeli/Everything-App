@@ -10,8 +10,9 @@ import { track } from '../lib/track';
 import { Sheet, Slab } from '../ui/kit';
 
 /** `name`: the app that asks, as it is called in the library (22 December 2026, row 1.6 of tests/launch.md). Whether an app made with AI
- *  may ask at all is one setting: AI_PHOTOS in lib/host.ts. */
-export function PhotoSheet({ open, name, onDone }: { open: boolean; name: string; onDone: (p: Photo | null) => void }) {
+ *  may ask at all is one setting: AI_PHOTOS in lib/host.ts. `read`: whether this app can have the photo read by Claude. A photo for a
+ *  journal cannot, nor any photo under 13, and there the sheet says where it stays instead (22 December 2026). */
+export function PhotoSheet({ open, name, read, onDone }: { open: boolean; name: string; read: boolean; onDone: (p: Photo | null) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const take = useRef<HTMLInputElement>(null);
@@ -44,8 +45,8 @@ export function PhotoSheet({ open, name, onDone }: { open: boolean; name: string
     <Sheet open={open} onClose={() => onDone(null)} title="Add a photo">
       <div className="ph-body">
         <p className="small muted">
-          {name || 'This app'} wants a photo, for example of your meal or a page. If the app reads it, the photo is sent to Claude (Anthropic), which deletes it within 30 days
-          unless it is flagged or the law needs it kept longer.
+          {name || 'This app'} wants a photo, for example of your meal or a page.{' '}
+          {read ? 'If the app reads it, the photo is sent to Claude (Anthropic), which deletes it within 30 days unless it is flagged or the law needs it kept longer.' : 'It stays on this phone.'}
         </p>
         <Slab tone="acc" size="lg" wide sound="pick" disabled={busy} onClick={() => (off.current ? setErr('The camera is off for this app. You can turn it on in your phone’s Settings, or choose a photo.') : take.current?.click())}>
           {busy ? 'Getting it ready…' : 'Take a photo'}

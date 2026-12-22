@@ -14,7 +14,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 [
 {
 "id": "pomo",
-"label": "Pomodoro",
+"label": "Rounds",
 "say": "Focus and breaks in rounds, with a minute of breathing to rest",
 "icon": "repeat",
 "hide": "#mode [data-v=pomo], #pomo, #brk-br, #d-breathe"
@@ -253,7 +253,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     <div class="ui-scroll">
       <div class="fo-in">
         <div class="fo-top"><div><h1 class="ui-largetitle" id="home-title">Focus</h1><p id="home-sub"></p></div><div class="fo-rbs"><button class="fo-rb" type="button" id="snd-btn" aria-label="Sounds while you focus"></button><button class="fo-rb" type="button" data-garden aria-label="Your garden"></button><button class="fo-rb" type="button" data-settings aria-label="Settings"></button></div></div>
-        <div class="fo-modes" id="modes"><div class="ui-seg" id="mode"><button type="button" data-v="timer">Timer</button><button type="button" data-v="pomo">Pomodoro</button><button type="button" data-v="watch">Stopwatch</button></div></div>
+        <div class="fo-modes" id="modes"><div class="ui-seg" id="mode"><button type="button" data-v="timer">Timer</button><button type="button" data-v="pomo">Rounds</button><button type="button" data-v="watch">Stopwatch</button></div></div>
         <div class="fo-stage">
           <button class="fo-tag" type="button" id="tagbtn"><i id="tag-dot"></i><span id="tag-name"></span><span data-ti="down"></span></button>
           <div class="fo-dial" id="dial"><svg class="ring" viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="46"/><circle class="b" id="ringb" cx="50" cy="50" r="46" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg><div class="pl" id="plant"></div></div>
@@ -298,7 +298,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     <div class="ui-scroll">
       <div class="fo-in">
         <div class="fo-top" style="padding-top:4px"><h1 class="ui-largetitle">Settings</h1></div>
-        <div class="ui-section" style="margin-top:18px"><div class="ui-section-head"><h3 class="ui-headline">Pomodoro</h3></div><div class="ui-list">
+        <div class="ui-section" style="margin-top:18px"><div class="ui-section-head"><h3 class="ui-headline">Rounds</h3></div><div class="ui-list">
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Focus</span></span><div class="ui-stepper"><button type="button" data-st="pf:-5" aria-label="Shorter">−</button><b id="st-pf"></b><button type="button" data-st="pf:5" aria-label="Longer">+</button></div></div>
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Short break</span></span><div class="ui-stepper"><button type="button" data-st="pb:-1" aria-label="Shorter">−</button><b id="st-pb"></b><button type="button" data-st="pb:1" aria-label="Longer">+</button></div></div>
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Long break</span></span><div class="ui-stepper"><button type="button" data-st="pl:-5" aria-label="Shorter">−</button><b id="st-pl"></b><button type="button" data-st="pl:5" aria-label="Longer">+</button></div></div>
@@ -344,7 +344,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="k-cancel">Cancel</button><h2>Task</h2><button class="ui-navbtn strong" type="button" id="k-save">Save</button></div>
   <div class="ui-sheet-body">
-    <div class="ui-pad" style="margin-top:6px"><input class="ui-input" id="k-name" type="text" maxlength="60" placeholder="Essay plan" autocomplete="off"></div>
+    <div class="ui-pad" style="margin-top:6px"><input enterkeyhint="done" class="ui-input" id="k-name" type="text" maxlength="60" placeholder="Essay plan" autocomplete="off"></div>
     <div class="ui-section" style="margin-top:20px"><div class="ui-list">
       <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sessions planned</span><span class="ui-row-sub" id="k-est-s"></span></span><div class="ui-stepper"><button type="button" id="k-less" aria-label="Fewer">&minus;</button><b id="k-est"></b><button type="button" id="k-more" aria-label="More">+</button></div></div>
     </div></div>
@@ -369,7 +369,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     </div></div>
     <div class="ui-section" style="margin-top:20px" id="e-tags-w"><div class="ui-section-head"><h3 class="ui-headline">Tag</h3></div><div class="ui-pad"><div class="ui-chips" id="e-tags"></div></div></div>
     <div class="ui-section" style="margin-top:20px" id="e-task-w"><div class="ui-section-head"><h3 class="ui-headline">Task</h3></div><div class="ui-pad"><div class="ui-chips" id="e-tasks"></div></div></div>
-    <div class="ui-section" style="margin-top:20px"><div class="ui-section-head"><h3 class="ui-headline">What you got done</h3></div><div class="ui-pad"><input class="ui-input" id="e-note" type="text" maxlength="120" placeholder="Optional" autocomplete="off"></div></div>
+    <div class="ui-section" style="margin-top:20px"><div class="ui-section-head"><h3 class="ui-headline">What you got done</h3></div><div class="ui-pad"><input enterkeyhint="done" class="ui-input" id="e-note" type="text" maxlength="120" placeholder="Optional" autocomplete="off"></div></div>
     <div class="ui-pad" style="margin-top:22px" id="e-del-w"><button class="ui-btn danger block" type="button" id="e-del">Delete session</button></div>
     <div style="height:20px"></div>
   </div>
@@ -401,7 +401,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="g2-cancel">Cancel</button><h2 id="g2-title">New tag</h2><button class="ui-navbtn strong" type="button" id="g2-save">Save</button></div>
   <div class="ui-sheet-body">
-    <div class="ui-pad" style="margin-top:6px"><input class="ui-input" id="g2-name" type="text" maxlength="20" placeholder="Maths revision" autocomplete="off"></div>
+    <div class="ui-pad" style="margin-top:6px"><input enterkeyhint="done" class="ui-input" id="g2-name" type="text" maxlength="20" placeholder="Maths revision" autocomplete="off"></div>
     <div class="ui-section" style="margin-top:20px"><div class="ui-section-head"><h3 class="ui-headline">Colour</h3></div><div class="fo-colors" id="g2-colors"></div></div>
     <div class="ui-pad" style="margin-top:22px" id="g2-del-wrap"><button class="ui-btn danger block" type="button" id="g2-del">Delete tag</button></div>
     <div style="height:20px"></div>
@@ -412,7 +412,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 <div class="ui-sheet" id="len" hidden role="dialog" aria-label="How long?">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="n-cancel">Cancel</button><h2>How long?</h2><button class="ui-navbtn strong" type="button" id="n-save">Set</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad" style="margin-top:8px"><input class="ui-input" id="n-min" type="number" inputmode="numeric" min="1" max="240" placeholder="Minutes, 1 to 240"></div><div style="height:20px"></div></div>
+  <div class="ui-sheet-body"><div class="ui-pad" style="margin-top:8px"><input enterkeyhint="done" class="ui-input" id="n-min" type="number" inputmode="numeric" min="1" max="240" placeholder="Minutes, 1 to 240"></div><div style="height:20px"></div></div>
 </div>
 
 <!-- the end of a session -->
@@ -424,7 +424,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
       <div class="art" id="d-art"></div>
       <h1 id="d-title"></h1>
       <p id="d-text"></p>
-      <div class="fo-dnote"><input class="ui-input" id="d-note" type="text" maxlength="120" placeholder="What did you get done?" autocomplete="off"></div>
+      <div class="fo-dnote"><input enterkeyhint="done" class="ui-input" id="d-note" type="text" maxlength="120" placeholder="What did you get done?" autocomplete="off"></div>
       <button class="fo-dtask" type="button" id="d-task" hidden></button>
       <div class="acts" id="d-acts"></div>
     </div>
@@ -485,7 +485,6 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   var hhmm = function (d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
   var dayName = function (k) { return k === ymd() ? 'Today' : k === add(ymd(), -1) ? 'Yesterday' : parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
   var HOLD = 5 * MIN;
-  function streak() { var days = {}; S.sessions.forEach(function (x) { if (x.ok) days[ymd(new Date(x.t))] = 1; }); var k = ymd(), n = 0; if (!days[k]) k = add(k, -1); while (days[k]) { n++; k = add(k, -1); } return n; }
   function taskLine(t, st) { if (!t.est) return st.n ? st.n + (st.n === 1 ? ' session, ' : ' sessions, ') + hm(st.mins) : 'Not started'; return st.n <= t.est ? st.n + ' of ' + t.est + ' sessions' : st.n + ' sessions, ' + (st.n - t.est) + ' more than planned'; }
   var short = function (t, n) { return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; };
 
@@ -658,8 +657,8 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     $('#d-art').innerHTML = plant(s.plant, ok ? 4 : 2, !ok);
     $('#d-title').textContent = ok ? 'You grew a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' wilted.';
     var next = PLANTS.filter(function (x) { return !unlocked(x); })[0];
-    var what = UI.on('tags') ? tagOf(s.tag).name.toLowerCase() : 'focus', stk = streak();
-    $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine() + (stk > 1 ? ', ' + stk + ' days in a row' : '') + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more grows a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
+    var what = UI.on('tags') ? tagOf(s.tag).name.toLowerCase() : 'focus';
+    $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine() + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more grows a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
     $('#d-note').value = s.note || ''; $('#d-note').oninput = function () { var v = this.value.trim(); if (v) s.note = v.slice(0, 120); else delete s.note; save(); };
     var dk = s.task ? taskOf(s.task) : null, dt = $('#d-task'); dt.hidden = !dk || !UI.on('tasks');
     if (dk) {
@@ -870,8 +869,8 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     $('#g-garden').innerHTML = island(list.slice().sort(function (a, b) { return a.t - b.t; }));
     var wilted = list.length - ok.length, avg = ok.length ? mins / ok.length : 0, longest = ok.reduce(function (a, s) { return Math.max(a, s.mins); }, 0), byDay = {};
     ok.forEach(function (s) { var k = ymd(new Date(s.t)); byDay[k] = (byDay[k] || 0) + s.mins; });
-    var best = Object.keys(byDay).reduce(function (a, k) { return Math.max(a, byDay[k]); }, 0), stk = streak();
-    $('#g-figs').innerHTML = fig(ok.length, 'grown') + fig(wilted, 'wilted') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + fig(stk, stk === 1 ? 'day in a row' : 'days in a row');
+    var best = Object.keys(byDay).reduce(function (a, k) { return Math.max(a, byDay[k]); }, 0), fd = Object.keys(byDay).length, at = ok.reduce(function (a, s) { return Math.min(a, s.t); }, Infinity);
+    $('#g-figs').innerHTML = fig(ok.length, 'grown') + fig(wilted, 'wilted') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
     var items = [], k, partsFor = function (ss, div) { if (!tON) return null; var by = {}; ss.forEach(function (s) { by[s.tag] = (by[s.tag] || 0) + s.mins; }); return S.tags.filter(function (t) { return by[t.id]; }).map(function (t) { return { v: by[t.id] / (div || 1), color: t.color }; }); }, sum = function (ss) { return ss.reduce(function (a, s) { return a + s.mins; }, 0); };
     if (per === 'day') { for (var h = 6; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
     else if (per === 'year') { for (var m = 0; m < 12; m++) { var mm = m, ss2 = ok.filter(function (s) { return new Date(s.t).getMonth() === mm; }); items.push({ label: 'JFMAMJJASOND'[m], v: sum(ss2) / 60, parts: partsFor(ss2, 60) }); } $('#g-bars-t').textContent = 'Each month'; }
@@ -892,7 +891,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     renderList(list);
     renderPlants();
   }
-  // the garden as a small island, the way Forest shows a day or a week: one plant for each session, on its own square
+  // the garden as a small island: one plant for each session, on its own square
   function island(list) {
     var k = list.length, N = Math.max(3, Math.min(7, Math.ceil(Math.sqrt(k)))), cap = N * N, shown = list.slice(-cap), more = k > cap;
     var W = 340, cx = W / 2, IW = Math.min(300, 140 + N * 26), TW = IW / N, TH = TW / 2, D = 22, T = Math.round(TW * 1.4 + (k ? 16 : 70)), H = Math.round(T + IW / 2 + D + (more ? 46 : 22));
