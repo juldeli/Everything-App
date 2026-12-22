@@ -100,21 +100,23 @@ export function standInSetup(setup: Record<string, unknown>, page: string): Reco
 }
 
 /**
- * How an app is used, as it may be sent: which controls, never what is in them. The words on a tapped button go, because in
- * a diary or a habit app they are what the person wrote, or an entry of its own (a task, a mood, a symptom). A control's
- * name in the code, its style and the key something is saved under go only when the app's own page spells them out: an app
- * can build one from something that was typed.
+ * How an app is used, as it may be sent: which controls, never what is in them. The words on a tapped button are taken out,
+ * because in a diary or a habit app they are what the person wrote, or an entry of its own (a task, a mood, a symptom). Only
+ * the name of one of the app's own tabs stays. That, a control's name in the code, its style and the key something is saved
+ * under are sent only when the app's own page spells them out: an app can build one from something that was typed.
  */
 function plainUse(tool: string, ev: unknown): unknown[] {
   if (!Array.isArray(ev)) return [];
-  const page = new Set(read<string>('app:' + tool, '').match(/[A-Za-z][\w-]*/g) || []);
+  const html = read<string>('app:' + tool, '');
+  const page = new Set(html.match(/[A-Za-z][\w-]*/g) || []);
+  const tab = (e: Record<string, unknown>): string => ((e.r === 'tab' || /\btab/i.test(String(e.c || ''))) && typeof e.l === 'string' && html.includes(e.l) ? e.l : '');
   const spelt = (x: unknown): string =>
     String(x || '')
       .split(/\s+/)
       .filter((w) => page.has(w) || /^ui-[a-z-]+$/.test(w)) // ui-: the kit's own, which is not in the page
       .join(' ');
   return (ev as Record<string, unknown>[]).map((e) => {
-    if (e.t === 'tap') return { t: 'tap', s: e.s, tag: e.tag, r: e.r, id: spelt(e.id), c: spelt(e.c) };
+    if (e.t === 'tap') return { t: 'tap', s: e.s, tag: e.tag, r: e.r, id: spelt(e.id), c: spelt(e.c), l: tab(e) };
     if (e.t === 'save') return { ...e, k: spelt(e.k) };
     if (e.t === 'web') return { ...e, src: sourceName(e.src) };
     if (e.t === 'err') return { ...e, m: plainError(String(e.m || '')) };

@@ -5,7 +5,7 @@ import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { type Had, aiOn, askFix, askPlan, needsCare, takeFix } from '../lib/ai';
 import { applyTheme, getTools, saveTool } from '../lib/tools';
-import { getSettings, hideWords, track } from '../lib/track';
+import { getSettings, hideWords, plainError, track } from '../lib/track';
 import { write } from '../lib/store';
 import { cx, dayKey } from '../lib/util';
 import { MAKER } from '../config';
@@ -267,7 +267,7 @@ export function Builder({ route }: { route: Route }) {
     const keep = draft.editId ? getTools().find((t) => t.id === draft.editId) : undefined;
     const res = makeTool(def, draft.c, keep ? { id: keep.id, made: keep.made } : undefined);
     if (!res.ok) {
-      track('builder_error', { def: def.id, why: res.why });
+      track('builder_error', { def: def.id, why: plainError(res.why) }); // the reason can quote an answer they typed
       toast('That did not build. Change an answer and try again.');
       return;
     }

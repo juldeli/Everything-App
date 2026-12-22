@@ -9,7 +9,7 @@
 import { NET_URL } from '../config';
 import { deviceId } from './ai';
 import { agreeToAi } from './consent';
-import { getSettings, silent } from './track';
+import { getSettings, silent, sourceName } from './track';
 
 type Json = Record<string, unknown>;
 export type NetResult = { ok: true; data: unknown } | { ok: false; why: string };
@@ -119,6 +119,9 @@ const LOCAL: Record<string, (q: Json) => Promise<unknown>> = {
 
 /** One lookup for a written app: on the phone for the few sources read here, otherwise through the server. */
 export async function netWeb(src: string, q: Json): Promise<NetResult> {
+  // Only what there is to look things up in. The name comes from the app, and a muddled app could hand over something
+  // somebody saved in it as if it were one (22 December 2026). The server turned those away, but it had read them by then.
+  if (sourceName(src.trim()) === 'other') return { ok: false, why: 'no_source' };
   const local = LOCAL[src];
   if (!local) return netCall({ kind: 'web', src, q });
   if (silent()) return { ok: false, why: 'age' };
