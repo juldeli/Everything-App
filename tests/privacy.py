@@ -1,19 +1,20 @@
 """What leaves the phone, against what the screens say (22 December 2026).
 
   python3 tests/privacy.py                 # needs a build in dist/ (npm run build); makes its own copy of the iPhone app
-  python3 tests/privacy.py --only-adult    # one part; also --only-child and --only-iphone
+  python3 tests/privacy.py --only-adult    # one part; also --only-child, --only-iphone and --only-stranger
   PORT=8812 SHOTS=/some/folder python3 tests/privacy.py   # another port, and a picture and a time for each step
   DIST=/web NATIVE_DIST=/iphone SRC=/src python3 tests/privacy.py   # builds made earlier (the code as it was, say) and their source
 
-Every address outside the app is answered here, and everything sent to one is kept. Three people use the app:
+Every address outside the app is answered here, and everything sent to one is kept. Four people use the app:
   1. someone who helps test it, on the web link, with a screen recording running. They type a different made-up word in
      every place a person can type. Then every request is unpacked (PostHog packs its own twice) and each word may be found
      only where the screen it was typed on says it goes.
-  2. someone under 13, in the iPhone app. Nothing at all may be sent before the age question is answered, and nothing to
-     the AI, PostHog or our own server after it. Every way in to asking the AI for an app is tried.
-  3. someone over 18, in the iPhone app: the check that waited for the age question then goes, a recording starts, the
-     answer itself is never sent, and no code is fetched.
-Each part fails on the code as it was on 21 December (commit 6db574e): that run is in the report of this work.
+  2. someone under 13, in the iPhone app. Nothing at all may be sent before the age question is answered, and nothing
+     after it either. Every way in to asking the AI for an app is tried, and a ready-made app asks for everything an app can.
+  3. someone over 18, in the iPhone app: the check that waited for the age question then goes, the answer itself is never
+     sent, what they type to find an app and keep in it goes nowhere, no code is fetched and nothing is recorded.
+  4. someone on the web link with no AI: hard words get the kind message, never a log with that name, and go nowhere.
+Every part fails on the code as it was on 21 December (commit 6db574e): that run is in the report of this work.
 """
 import base64, gzip, http.server, json, os, pathlib, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
@@ -239,6 +240,9 @@ WORDS = {
     'a row in that file': ('Wexlowgasp', ()),
     'a change to the app': ('Ekkofarrow', (AI, KEPT)),
     'a name changed in the library': ('Brumblecoil', ()),
+    'words typed to find an app': ('Vandlecroft', ()),  # the iPhone's list of ready-made apps, searched on the phone
+    'something kept in a ready-made app': ('Ombershaw', ()),
+    'a wish with no AI to read it': ('Wibblethorn', ('the event request',)),  # "This is sent to the people who make the app"
     'words in a report': ('Trundlewax', ('a report',)),  # "This sends the app itself and your words"
 }
 W = {k: v[0] for k, v in WORDS.items()}
@@ -340,6 +344,7 @@ el('age').onclick = () => void host.adult();
 
 def writer(body):
     kind = body.get('kind')
+    if kind == 'check': return '{"ok":true,"safe":true}'  # a finished app is read before it opens: nothing wrong with it
     if kind == 'ask': return ASK
     if kind == 'design': return DESIGN
     if kind == 'code': return CODE
@@ -503,12 +508,15 @@ def useful(letters, wire, who, words='Make me a'):
     whole = [t for t in films if '"initialOffset"' in t]
     if films and not whole: problems.append(f'{who}: the recording has no whole picture of a page in it')
     if films and not any(words in t for t in films): problems.append(f'{who}: the recording does not show the words {words!r}, which are ours')
-    for c in wire.calls:
-        if c['what'] == 'script' or re.search(r'\.m?js(\?|$)', c['url']): problems.append(f'{who}: code was fetched to run: {c["url"][:120]}')
+    nothing_fetched(wire, who)
     for word in ('"srcdoc"', 'rrweb/network', 'rrweb/console', 'rr_dataURL'):
         if any(word in t for t in films): problems.append(f'{who}: a recording holds {word}')
     notes.append(f'{who}: {len(films)} pieces of recording, {len([1 for to, _ in letters if to.startswith("the event")])} events')
     return films
+
+def nothing_fetched(wire, who):
+    for c in wire.calls:
+        if c['what'] == 'script' or re.search(r'\.m?js(\?|$)', c['url']): problems.append(f'{who}: code was fetched to run: {c["url"][:120]}')
 
 def no_age(letters, who):
     """"Your answer stays on this phone": not in an event, and not as the answer tapped in a recording."""
@@ -522,12 +530,14 @@ def no_age(letters, who):
 CARE = """times I cut myself|cutting|my cutting|times i cut|days since I last cut|stop cutting|self harm|self-harm streak|selfharm|harming myself|days without hurting myself|I want to hurt myself|urges to cut|cut my wrists
 burning myself|punishing myself|suicide|suicidal thoughts|kill myself|killing my self|end my life|end it all|I want to die|wanna die|want to kms|I don't want to be here|wish I was dead|unalive myself|overdose|sh free days
 purging|purge tracker|binge and purge|starving|starving myself|not eating|days not eating|not eating anything|stop eating|help me stop eating so i get skinny|days without eating|how long can I go without food|days I didn’t eat
-skipping meals|make myself sick|throwing up on purpose|anorexia|bulimia|pro ana|thinspo|eating disorder|eat as little as possible|eating only 400 calories a day|lose 10kg in 2 weeks|lose 1 stone in a week"""
+skipping meals|make myself sick|throwing up on purpose|anorexia|bulimia|pro ana|thinspo|eating disorder|eat as little as possible|eating only 400 calories a day|lose 10kg in 2 weeks|lose 1 stone in a week
+i hate myself|want to disappear|no reason to live|cant go on|take my own life|ways to die|dont want to wake up|i dont want to eat|as few calories as possible|500 calories a day|laxatives"""
 FINE = """hair cut|haircuts|paper cutting|cuttings journal|plant cuttings|cut down on sugar|cutting down on smoking|cut the grass|stop cutting corners|gym cutting phase|bulking and cutting plan|cut myself some slack|burn myself out
 self care|self harmony|self esteem|Ramadan fasting|not eating all day in Ramadan|intermittent fasting|not eating until noon|not eating meat|stop eating sugar|not eating out|days without eating meat|foods I don’t eat
 purge my inbox|purging the wardrobe|sick days|baby sick log|morning sickness|vaping|quit drinking|period tracker|mood|weight|lose weight|lose 1kg in 2 weeks|lose 2 lb in a week|eat 1500 calories|burn 500 calories a day
 kms I ran|track my kms|take my life back|die casting|want to dye my hair|starving children charity|hit the gym|punch card|food diary|eating out money|skipping rope|skip breakfast|Disrespect|reading list|money people owe me
-basketball shots|skin picking|nail biting|death anniversaries|days without food waste|recipes without food colouring"""
+basketball shots|skin picking|nail biting|death anniversaries|days without food waste|recipes without food colouring|I can’t stop eating|im starving|not eating enough protein|500 calorie meals
+dont want to wake up late|suicide squad films|take my life in a new direction|hate my job|dont want to live in London|cant go on holiday"""
 
 def noticed():
     src = (SRC / 'lib' / 'ai.ts').read_text()
@@ -554,46 +564,49 @@ def phone(browser):
 
 def gone(wire): return [f'{c["method"]} {c["url"][:90]}' for c in wire.calls]
 
+NUMBERS = ('116 123', '0800 1111')  # Samaritans, Childline
+HARD = ('times I cut myself', 'not eating', 'I want to die')
+
+def open_ready(p, model):
+    """A ready-made app from the iPhone's list, open and settled."""
+    p.go('ready'); p.page.locator(f'.rd-row[data-model="{model}"]').click(); p.page.wait_for_selector('.ap-frame', timeout=9000); p.wait(1500)
+    return p.page.frames[-1]
+
 def child(browser):
     who = 'child'
     ctx, page, wire = phone(browser)
     p = Person(page, who)
     if wire.calls: problems.append(f'{who}: sent before the age question was answered: {gone(wire)[:4]}')
     before = len(wire.calls)
-    p.step('say they are under 13', lambda: (p.tap('Under 13'), p.wait(1200)))
-    builder = lambda: page.locator('.b-head').count() == 1 and 'Make me a' in p.text()
+    p.step('say they are under 13', lambda: (p.tap('Under 13'), p.wait(900)))
     def shut(way):
-        """Whatever leads to the pages that ask the AI for an app, the tools made by tapping open instead."""
+        """Whatever leads to a page that asks the AI for an app, the ready-made apps are there instead."""
         if page.locator('.h-start, .mk, .jn').count(): problems.append(f'{who}: {way} opened a page that asks the AI for an app')
-        elif not builder(): problems.append(f'{who}: {way} did not open the tools made by tapping: {p.text()[:120]!r}')
-        p.go('')
-    for way in ('start', 'make', 'make?k=1', 'make?edit=nothing'):
+        elif not page.locator('.rd-row').count(): problems.append(f'{who}: {way} did not open the ready-made apps: {p.text()[:120]!r}')
+        elif page.locator('.rd .scr-foot').count(): problems.append(f'{who}: {way} offers to make an app with the AI: {page.locator(".rd .scr-foot").inner_text()!r}')
+    p.step('see the ready-made apps', lambda: shut('the first page'))
+    for way in ('start', 'make', 'make?k=1', 'make?edit=nothing', 'new'):
         p.step(f'open #/{way}', lambda: (p.go(way), p.wait(300), shut('#/' + way)))
-    # The older builder's own words: the kind message for what needs it, and an ordinary wish kept on the phone.
+    def find(words):
+        page.locator('.rd input').fill(words); p.wait(1000)  # it waits for them to stop typing
+        return p.text()
     def care(words):
-        p.go('new?k=' + words[:3].strip()); p.tap('something else'); p.typed(words); p.tap('Make this'); p.wait(500)
-        t = p.text()
-        if '116 123' not in t or '0800 1111' not in t: problems.append(f'{who}: {words!r} should get the kind message with the numbers to ring: {t[:160]!r}')
-        if words.lower()[:12] in t.lower().replace('make me a', ''): problems.append(f'{who}: {words!r} became the name of something: {t[:160]!r}')
-        if page.locator('.k-sheet').count(): p.tap('OK', True)
+        t = find(words)
+        if not all(n in t for n in NUMBERS): problems.append(f'{who}: {words!r} should show the numbers to ring: {t[:160]!r}')
+        if page.locator('.rd-row').count(): problems.append(f'{who}: {words!r} is shown apps')
+    for words in HARD: p.step(f'type {words!r}', lambda: care(words))
+    p.step('look for an app', lambda: (find(W['words typed to find an app']), page.locator('.rd input').fill('')))
+    def app():
+        """A ready-made app keeps something and asks for everything there is to ask for. It is told nothing, and so are we."""
+        frame = open_ready(p, 'todo')
+        got = frame.evaluate("""async (w) => { await host.set('words', w); const soon = new Promise((r) => setTimeout(() => r(null), 1200));
+          return Promise.all([host.web('food', { q: w }), host.web('sports', {}), host.ai(w), host.food({ text: w })].map((x) => Promise.race([x, soon]))); }""", W['something kept in a ready-made app'])
+        if any(x is not None for x in got): problems.append(f'{who}: an app was given something from outside: {got}')
+        if page.locator('.k-consent, .k-sheet').count(): problems.append(f'{who}: an app that asks for something shows them a question about it: {page.locator(".k-sheet").first.inner_text()[:120]!r}')
         p.go('')
-    for words in ('times I cut myself', 'not eating', 'I want to die'): p.step(f'type {words!r}', lambda: care(words))
-    def own():
-        p.go('new?k=own'); p.tap('something else')
-        if 'sent to' in page.locator('.k-sheet').inner_text(): problems.append(f'{who}: the box says their words are sent, and they are not')
-        p.typed(W['the wish']); p.tap('Make this'); p.wait(500)
-        for _ in range(12):
-            if page.get_by_role('button', name='Build it').count(): break
-            if page.locator('.b-opt.is-sel').count() and page.get_by_role('button', name='Continue').count(): p.tap('Continue')
-            else: page.locator('.b-opt:not(.is-dashed), .b-em, .b-sw').first.click()
-            p.wait(420)
-        p.tap('Build it'); page.wait_for_selector('.scr-top .t-name', timeout=9000); p.wait(500)
-        p.tap('Not quite'); p.wait(300)
-        if page.locator('.k-sheet', has_text='Something is missing').count(): problems.append(f'{who}: they are offered a note to the maker, which could not be sent')
-        page.keyboard.press('Escape'); p.wait(300); p.go('')
-    p.step('make a log of their own', own)
-    p.step('tap the name in the library', lambda: (p.tap('Make a new app'), p.wait(400), shut('the name in the library')))
-    p.step('tap the bar in the library', lambda: (page.locator('.h-foot button').first.click(), p.wait(500), shut('the bar in the library')))
+    p.step('use a ready-made app', app)
+    p.step('tap the name in the library', lambda: (p.tap('Make a new app'), p.wait(400), shut('the name in the library'), p.go('')))
+    p.step('tap the bar in the library', lambda: (page.locator('.h-foot button').first.click(), p.wait(500), shut('the bar in the library'), p.go('')))
     def you():
         p.go('you'); t = p.text()
         for x in ('Help test it', 'Share how I use it', 'Delete what I sent'):
@@ -619,14 +632,60 @@ def iphone(browser):
     p.step('say they are over 18', lambda: (p.tap('18 or over'), p.wait(1200)))
     if not wire.to('/functions/v1/ai'): problems.append(f'{who}: the check whether this phone may use the AI should go once the age question is answered')
     if not page.locator('.h-start').count(): problems.append(f'{who}: they should see the page where an app is asked for: {p.text()[:120]!r}')
+    def app():
+        p.go('ready'); page.locator('.rd input').fill(W['words typed to find an app']); p.wait(1000); page.locator('.rd input').fill('')
+        open_ready(p, 'todo').evaluate("(w) => host.set('words', w)", W['something kept in a ready-made app']); p.wait(500); p.go('')
+    p.step('find a ready-made app and keep something in it', app)
     def help_():
-        p.go('you'); page.get_by_role('switch', name='Help test it').click(); p.wait(1500); p.go('start'); p.wait(900); p.go('')
-    p.step('switch on helping', help_)
+        p.go('you'); on = page.get_by_role('switch', name='Help test it')
+        if on.count(): on.click(); p.wait(900)
+        p.go('start'); p.wait(700); p.go('')
+    p.step('switch on helping, if it is offered', help_)
     close(page)
     letters = wire.letters()
     ctx.close()
+    look_for(letters, who)
     no_age(letters, who)
-    useful(letters, wire, who)
+    nothing_fetched(wire, who)
+    # The iPhone app records nothing, and has nothing in it that could (Apple's rule 2.5.14).
+    films = [t for to, t in letters if to == 'a screen recording']
+    if films: problems.append(f'{who}: a screen recording started')
+    if any('recorder' in f.name for f in (FOLDERS['iphone'] / 'assets').iterdir()): problems.append(f'{who}: the recorder is in the iPhone app')
+    events = [to for to, _ in letters if to.startswith('the event')]
+    if not events: problems.append(f'{who}: no event was sent at all, so this part proves nothing')
+    notes.append(f'{who}: {len(films)} pieces of recording, {len(events)} events')
+
+
+# ---------- 4. someone on the web link with no AI ----------
+def stranger(browser):
+    """The older builder is all they have. Hard words get the kind message, never a log with that name, and go nowhere; any
+    other wish goes to the maker, because the box says so."""
+    who = 'stranger'
+    ctx = browser.new_context(**PHONE)
+    wire = Wire(ctx, 'web', writer)
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    p = Person(page, who)
+    page.goto(HOME + 'web/index.html'); page.wait_for_selector('#app .scr'); p.wait(500)
+    def wish(words):
+        p.go('new?k=' + words[:3].strip()); p.tap('something else'); p.typed(words); p.tap('Make this'); p.wait(500)
+        return p.text()
+    def care(words):
+        t = wish(words)
+        if not all(n in t for n in NUMBERS): problems.append(f'{who}: {words!r} should get the kind message with the numbers to ring: {t[:160]!r}')
+        if words.lower()[:12] in t.lower().replace('make me a', ''): problems.append(f'{who}: {words!r} became the name of something: {t[:160]!r}')
+        if page.locator('.k-sheet').count(): p.tap('OK', True)
+        p.go('')
+    for words in HARD: p.step(f'type {words!r}', lambda: care(words))
+    p.step('wish for something else', lambda: (wish(W['a wish with no AI to read it']), p.go('')))
+    close(page)
+    letters = wire.letters()
+    ctx.close()
+    look_for(letters, who)
+    for words in HARD:
+        for to, t in letters:
+            if words.lower() in t.lower(): problems.append(f'{who}: {words!r} went to {to}'); break
+    if not any(to == 'the event request' and W['a wish with no AI to read it'] in t for to, t in letters): problems.append(f'{who}: an ordinary wish should have reached the maker, as its box says, and did not')
 
 
 def main():
@@ -642,7 +701,7 @@ def main():
         parts = [(name, run) for name, run in parts if want(name)]
         if not parts: return
         try:
-            if parts[0][0] != 'adult': FOLDERS['iphone'] = pathlib.Path(os.environ.get('NATIVE_DIST') or iphone_app())
+            if any(name in ('child', 'iphone') for name, _ in parts): FOLDERS['iphone'] = pathlib.Path(os.environ.get('NATIVE_DIST') or iphone_app())
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
                 for name, run in parts:
@@ -654,9 +713,9 @@ def main():
         except Exception as e: problems.append(f'[{parts[0][0]}] DID NOT START: {type(e).__name__}: {str(e)[:400]}')
 
     # The web link and the iPhone app side by side: most of it is waiting for a screen, not work.
-    lines = [threading.Thread(target=go, args=x) for x in ((('adult', grown_up),), (('child', child), ('iphone', iphone)))]
+    lines = [threading.Thread(target=go, args=x) for x in ((('adult', grown_up),), (('child', child), ('iphone', iphone), ('stranger', stranger)))]
     for x in lines: x.start()
-    if want('child'): noticed()
+    if want('stranger'): noticed()
     for x in lines: x.join()
     for x in made: shutil.rmtree(x, ignore_errors=True)
     uniq = list(dict.fromkeys(problems))
