@@ -208,6 +208,25 @@ LEFT = [
 ]
 
 
+# LAST: written once the list was finished, and scored on it before anything more was changed.
+LAST = [
+    ('packed lunch ideas for fussy kids', 'meals'), ('what time did i last feed him', 'baby'), ('kids pocket money', 'chores'),
+    ('school holidays countdown', 'countdown'), ('learn my french vocab', 'flashcards'), ('science mocks in january', 'revision'),
+    ('stop biting nails', 'quit'), ('clear skin', 'skincare'), ('grow my glutes', 'workouts'), ('run 3 times a week', 'running'),
+    ('how much money have i got left', 'budget'), ('cheap dinners', 'meals'), ('wake up earlier', 'sleep'),
+    ('half marathon in may', 'running'), ('mortgage deposit', 'savings'), ('what do i pay for every month', 'subs'),
+    ('remember my tablets', 'habits'), ('birthdays i keep forgetting', 'countdown'), ('what am i grateful for', 'journal'),
+    ('how to breathe when anxious', 'meditate'), ('too much caffeine', 'water'), ('cant focus on my essay', 'focus'),
+    ('novels to read', 'books'), ('average score at golf', 'golf'), ('weather this weekend', 'brief'),
+    ('shopping for the week', 'shopping'), ('christmas shopping list', 'shopping'), ('who paid for what on holiday', 'split'),
+    ('plank for 2 minutes', 'intervals'), ('eating window timer', 'fasting'), ('late period', 'periods'),
+    ('how big is the baby at 20 weeks', 'pregnancy'), ('i drink too much and want to stop', 'quit'),
+    ('feeling stressed at work', 'meditate'), ('meal prep sunday', 'meals'), ('my workouts this week', 'workouts'),
+    ('jobs around the house', 'chores'), ('days sober', 'quit'), ('get organised', 'todo'), ('my schedule tomorrow', 'planner'),
+    ('save £1000', 'savings'), ('learn to play piano', None), ('fix a leaking tap', None), ('find my phone', None),
+    ('pet insurance', None), ('family tree', None), ('qr code scanner', None), ('calculator', None),
+]
+
 # ---------------------------------------------------------------------------------------------------------------------
 # What the shelf must do, tried in a browser on the built app.
 #
@@ -264,6 +283,7 @@ ASK_LINES = '\n'.join(json.dumps(o) for o in [
       for i, (n, b, a) in enumerate([('Paper', '#f7f3ea', '#d1372c'), ('Sunrise', '#fff1dc', '#c2410c'), ('Mint', '#e9f7f0', '#0b7a55'), ('Sky', '#e8f1fb', '#1d4ed8')])),
     {'t': 'q', 'id': 'q1', 'when': 'design', 'ask': 'What are you counting?', 'pick': 'one', 'opts': [{'i': 'dumbbell', 'l': 'Press-ups', 'eg': 'Sets through the day'}, {'i': 'repeat', 'l': 'Laps', 'eg': 'One tap each'}]},
     {'t': 'must', 'items': ['A big button to count one']}]) + '\n'
+DESIGN = '<!doctype html>\n<!--\nNAME: Tally\nIDEA: Counts taps.\nPALETTE: #f7f3ea, #d1372c, #ffffff\n-->\n<html><head><meta charset="utf-8"><title>Tally</title><style>body{font:18px system-ui;margin:0;padding:24px}</style></head>\n<body><h1>Tally</h1><p>Your press-ups, counted one tap at a time, with the total for today on top.</p></body></html>'
 OPEN = {'access-control-allow-origin': '*'}
 PING = {
     'on': '{"ok":true,"key":true,"ai":true}',
@@ -275,11 +295,12 @@ PING = {
 
 class Phone:
     """One phone with a clean store. `ping` is what the server says when asked if the AI may be used, `make` what the app
-    writer says: a name from PING, 'down' (no answer can come), 'hang' (nothing ever comes), or for make {'why': ...}."""
+    writer says: a name from PING, 'down' (no answer can come), 'hang' (nothing ever comes), 'lines' or 'design' (what
+    those steps send back), {'why': ...} to be turned away, or one of these for each step: {'ask': 'lines', 'code': 'down'}."""
 
     def __init__(self, browser, size=SMALL, dark=False, ping='down', make='down', address='?i=test-link&shelf=1', seed=None, ios=False, safe=None, clock=False):
         self.ping, self.make, self.asked, self.held, self.wrong = ping, make, [], [], []
-        self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme='dark' if dark else 'light', device_scale_factor=2, service_workers='block')
+        self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme='dark' if dark else 'light', device_scale_factor=2)
         self.ctx.route(re.compile(r'^(?!' + re.escape(BASE) + ')'), self.outside)
         self.ctx.route(BASE + 'seed', lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>seed</title>'))
         self.page = self.ctx.new_page()
@@ -306,8 +327,9 @@ class Phone:
         url = route.request.url
         self.asked.append(url)
         said = self.ping if url.endswith('/functions/v1/ai') else self.make if re.search(r'/functions/v1/make(-[a-d])?$', url) else 'down'
+        if isinstance(said, dict) and 'why' not in said: said = said.get(json.loads(route.request.post_data or '{}').get('kind'), 'down')
         if said == 'hang': return self.held.append(route)
-        if said == 'lines': return route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers=OPEN, body=ASK_LINES)
+        if said in ('lines', 'design'): return route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers=OPEN, body=ASK_LINES if said == 'lines' else DESIGN)
         if isinstance(said, dict): return route.fulfill(status=429, content_type='application/json', headers=OPEN, body=json.dumps({'ok': False, **said}))
         if said in PING: return route.fulfill(status=200, content_type='application/json', headers=OPEN, body=PING[said])
         route.abort('internetdisconnected')
@@ -365,6 +387,14 @@ def part_list():
         got = (c[0] or c[1], c[2] or c[3], c[4]) if c else None
         if got != want: fault('list', f'{i} says {got} and its page says {want}')
     say(f'list: {len(ids)} ready-made apps, each in one group, with the name, line and colour of its page')
+    # The iPhone app runs from iOS 16.0, and Safari reads a lookbehind only from 16.4: before that, one such pattern in
+    # here would stop the whole app from starting (written once, and caught on reading it back, 22 December).
+    if re.search(r'\(\?<[!=]', (ROOT / 'src/lib/match.ts').read_text()): fault('list', 'match.ts has a pattern that an iPhone on iOS 16.0 to 16.3 cannot read')
+    # In the iPhone app the shelf is simply on: nothing in it reads a switch from an address (Apple's rule 2.3.1).
+    if (IOS / 'assets').exists():
+        left = [f.name for f in (IOS / 'assets').glob('*.js') if re.search(r'''(getItem|setItem|removeItem|get|has|kept|says)\((`|'|")shelf(`|'|")''', f.read_text())]
+        if left: fault('list', f'the iPhone build still reads a switch for the shelf ({", ".join(left)})')
+        else: say('list: the iPhone build has no switch for the shelf in it: it is on')
 
 
 STATE = """() => { const r = document.querySelector('.rd-list'); const status = r.firstElementChild; const text = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : '');
@@ -416,6 +446,7 @@ def part_words(browser):
     score("earlier sessions' wishes", OTHERS, 0.97, 0.94)
     score('one person at a time', FRESH, 0.96, 1)
     score('the wishes left over', LEFT, 0.9, 0.94)
+    score('written once the list was finished', LAST, 0.9, 0.85)
     # What the server's own list quotes for each ready-made app, so a kind it learns is one the shelf has to know too.
     src = (ROOT / 'supabase/functions/make/index.ts').read_text()
     said = []
@@ -535,7 +566,18 @@ def part_shows(browser):
             p.tap('quit')
             p.opened('the journey: ' + why, 'quit')
         p.done('the journey: ' + why)
-    say('shows: the journey cannot be started (no network, off, full, at the limit, blocked): its own words and one quiet button')
+    # and at its last step, when the app is being written and the signal goes
+    p = Phone(browser, ping='on', make={'ask': 'lines', 'design': 'design', 'code': 'down'}, seed=yes)
+    p.page.fill('.h-start .h-box', 'stop vaping')
+    p.page.click('.h-send')
+    p.page.locator('.jn-look').first.click()
+    p.page.locator('.jn-opt').first.click()
+    p.page.wait_for_selector('.scr-foot >> text=Or pick a ready-made app', timeout=9000)
+    if 'It lost the connection' not in p.page.inner_text('.k-empty'): fault('the journey: its last step', 'says ' + p.page.inner_text('.k-empty'))
+    p.page.click('text=Or pick a ready-made app')
+    p.shelf(4000)
+    p.done('the journey: its last step')
+    say('shows: the journey cannot be started or finished (no network, off, full, at the limit, blocked, cut off half way): its own words and one quiet button')
 
     # 5. The journey hears nothing for 8 seconds: the button is there while it waits, and the answer still counts.
     p = Phone(browser, ping='on', make='hang', seed=yes, clock=True)
@@ -612,34 +654,47 @@ def part_all32(browser):
     ids = p.page.evaluate("() => [...document.querySelectorAll('.rd-list section .rd-row')].map((r) => r.dataset.model)")
     opened = 0
     slowest = 0
+    asks = []
     for i in ids:
         t = p.page.evaluate('() => performance.now()')
         p.tap(i)
         opened += p.opened('all 32', i)
         slowest = max(slowest, p.page.evaluate('() => performance.now()') - t)
+        # One that looks things up as it opens has to ask first (consent.ts): "Not now", and it has to carry on.
+        p.page.wait_for_timeout(150)
+        if p.page.locator('.k-consent').is_visible():
+            asks.append(i)
+            p.page.click('.k-consent button:has-text("Not now")')
+            p.page.wait_for_timeout(300)
+            p.opened('all 32', i)
         p.page.evaluate("() => { location.hash = '#/ready'; }")
         p.shelf(5000)
     if len(p.store('tools')) != 32: fault('all 32', f'{len(p.store("tools"))} apps in the library')
     if p.page.locator('.rd-list section .rd-mine').count() != 32: fault('all 32', 'some are not known as theirs afterwards')
     p.done('all 32')
-    say(f'all32: {opened} of {len(ids)} open from one tap, every outside address blocked; the slowest took {slowest / 1000:.1f} s from the tap to words on its screen')
+    say(f'all32: {opened} of {len(ids)} open from one tap, every outside address blocked; the slowest took {slowest / 1000:.1f} s from the tap to words on its screen; asks before it looks anything up as it opens: {", ".join(asks) or "none"}')
 
 
 def js_of(path, name):
     return re.search(r'export const ' + name + r' = String\.raw`(.*?)`;\s*$', (ROOT / path).read_text(), re.S | re.M).group(1)
 
 
-# As tests/laws.py runs them: the laws and the older measured checks, on whatever is on screen.
+# As tests/laws.py runs them: the laws and the older measured checks, on whatever is on screen. The empty canvas the
+# confetti is drawn on lies over the whole app and takes no taps; the laws know that only when it is as wide as the window,
+# so on a wide one, where the app sits in a frame, it is taken away while they look.
 def laws_js():
     return '() => { ' + js_of('src/lib/laws.ts', 'LAWS_JS') + '\n' + js_of('src/lib/fussy.ts', 'FUSSY_JS') + r'''
-window.__check = function () { var o = []; document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) {} });
+window.__check = function () { var o = []; document.querySelectorAll('.k-confetti').forEach(function (c) { c.style.display = 'none'; }); document.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) {} });
   lawsCheck(null).forEach(function (f) { o.push(f.law + ' | ' + f.at + ' | ' + f.say); });
   fussyCheck(null).forEach(function (f) { o.push('fussy:' + f.id + ' | ' + f.say); }); return o; }; }'''
 
 
-# What the laws do not say about a page inside a frame on a wide screen, and what Apple says about lists of apps.
+# What the laws do not say about a page inside a frame on a wide screen, what Apple says about lists of apps, and the words
+# in an empty box, which are not on the page as words (22 December: on the smallest phone they lost their last letters).
 OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const M = 16;
   const list = document.querySelector('.rd-list'); if (!list) return out;
+  const box = document.querySelector('.rd-find input'), cs = getComputedStyle(box), pen = document.createElement('canvas').getContext('2d'); pen.font = cs.font;
+  if (!box.value && pen.measureText(box.placeholder).width > box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) out.push('the words in the empty box do not fit it');
   document.querySelectorAll('.rd *').forEach((e) => { if (e.closest('svg') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
     if (r.left < app.left + M - 0.5 || r.right > app.right - M + 0.5) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 16 points to the side of the app'); });
   const rows = [...document.querySelectorAll('.rd-row')]; const wide = list.clientWidth - 40;
@@ -656,6 +711,11 @@ def screens(browser, size, dark, safe=None):
     yield p, 'first'
     p.page.evaluate("() => { const l = document.querySelector('.rd-list'); l.scrollTop = l.scrollHeight; }")
     yield p, 'end'
+    p.tap('water')
+    p.page.wait_for_selector('.hb-home')
+    p.page.evaluate("() => { location.hash = '#/ready'; }")
+    p.shelf(5000)
+    yield p, 'yours'
     for name, words in [('found', 'count my calories'), ('several', 'money'), ('nearest', 'fishing journal'), ('nothing', 'guitar chords'), ('care', 'i want to hurt myself')]:
         p.page.fill('.rd-find input', words)
         p.page.wait_for_timeout(1000)
@@ -672,6 +732,13 @@ def screens(browser, size, dark, safe=None):
     p.page.wait_for_selector('text=Or pick a ready-made app')
     yield p, 'journey'
     p.done('screens')
+    p = Phone(browser, size=size, dark=dark, safe=safe, ping='on', make='hang', seed={'settings': {'help': 'no'}, 'ai-ok-2': True}, clock=True)
+    p.page.fill('.h-start .h-box', 'a counter for my press-ups')
+    p.page.click('.h-send')
+    p.page.wait_for_selector('.jn-reading')
+    p.page.clock.run_for(9000)
+    yield p, 'journey-slow'
+    p.done('screens')
 
 
 def part_laws(browser):
@@ -683,7 +750,10 @@ def part_laws(browser):
             for p, state in screens(browser, size, dark):
                 p.page.evaluate(js)
                 p.page.wait_for_timeout(120)
+                # A corner control is measured from the sides of the window, which on a wide one are not the sides of the app.
+                inside = p.page.evaluate("() => document.querySelector('.app').getBoundingClientRect().width < innerWidth - 1")
                 for f in p.page.evaluate('() => window.__check()') + p.page.evaluate(OWN):
+                    if inside and f.startswith('corner |'): continue
                     fault(f'laws, {name}{", dark" if dark else ""}, {state}', f[:230])
                 n += 1
     say(f'laws: {n} screens measured (three phone and iPad shapes and two more, light and dark, every state)')

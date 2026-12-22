@@ -36,8 +36,8 @@ const ORDER: readonly ModelId[] = [...new Set([...GROUPS.flatMap((g) => g.ids), 
  *   is    words that mean this app by themselves
  *   near  words that only lean towards it
  *   not   the same words meaning something else ("water my plants" is not the water app)
- * A phrase's words may have up to two others between them ("stop the vaping"). Endings do not matter (run, runs,
- * running). "=" before a word: exactly that word. "~" before a word: a kind of app, or how often, rather than what it is
+ * A phrase's words may have up to two others between them ("stop the vaping"), and small words do not count at all: "bite
+ * my nails" is also "biting nails" and "biting all of my nails". Endings do not matter (run, runs, running). "=" before a word: exactly that word. "~" before a word: a kind of app, or how often, rather than what it is
  * about, so with something beside it that the app knows nothing of ("fishing journal", "ring mum every day") it is only
  * the nearest, never the match.
  */
@@ -48,7 +48,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'food shop, baby food, cat food, dog food, food delivery, cutting hair, paper cutting, cutting grass, food ideas',
   },
   meals: {
-    is: 'recipe, recepie, receipe, cook, cookbook, ~meal, meal plan, meal prep, meal ideas, meals for the week, food ideas, dinner, for tea, tea tonight, kids tea, supper, lunch, packed lunch, lunchbox, what to eat, what can i eat, what should i eat, what shall we eat, what to make with, use up, leftovers, batch cook, slow cooker, air fryer, ingredients, menu, vegan, vegetarian, veggie, fussy eater',
+    is: 'recipe, recepie, receipe, cook, cookbook, ~meal, meal plan, plan meals, plan dinners, meal prep, meal ideas, meals for the week, food ideas, dinner, for tea, tea tonight, kids tea, supper, lunch, packed lunch, lunchbox, what to eat, what can i eat, what should i eat, what shall we eat, what to make with, use up, leftovers, batch cook, slow cooker, air fryer, ingredients, menu, vegan, vegetarian, veggie, fussy eater',
     near: 'food, eat, week, kitchen, bake, chef, fridge, family, tonight, breakfast, hungry, starving, cake',
     not: 'cup of tea, meal deal, calories in, tea bag, photo of my meal, calorie, calories',
   },
@@ -79,7 +79,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
   },
   fasting: {
     is: '=fasting, =fasted, intermittent, intermitent, fasting window, eating window, 16 8, 18 6, 20 4, 14 10, 5 2 diet, omad, one meal a day, ramadan, iftar, suhoor, skip breakfast, when can i eat, fast for, break my fast, water fast',
-    near: '=fast, window, hours',
+    near: '=fast, hours',
     not: 'run fast, fast food, fast forward, type fast, read fast, lose weight fast',
   },
   periods: {
@@ -113,7 +113,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'bad breath, peace treaty, switch off lights',
   },
   quit: {
-    is: 'quit, give up, gave up, stop smoking, smoke, smoker, cigarette, fags, vape, nicotine, puffs, stop drinking, drink less, less alcohol, alcohol, alcoholic, sober, sobriety, dry january, cut down, cut back, cold turkey, porn, no fap, nofap, gambling, stop betting, addicted, addiction, addict, weed, cannabis, bad habit, biting my nails, bite my nails, nail biting, stop picking, stop eating sugar, no sugar, less sugar, stop eating chocolate, junk food, days clean, days without, days since i last, days since i quit, days since i stopped, days since i gave up, days since i had, since i stopped, since i last, streak for not, last time i, stop scrolling, social media, screen time, time on my phone, phone addiction, doomscrolling, craving, urge, relapse, stop swearing, kick the',
+    is: 'quit, give up, gave up, drink too much, stop smoking, smoke, smoker, cigarette, fags, vape, nicotine, puffs, stop drinking, drink less, less alcohol, alcohol, alcoholic, sober, sobriety, dry january, cut down, cut back, cold turkey, porn, no fap, nofap, gambling, stop betting, addicted, addiction, addict, weed, cannabis, bad habit, biting my nails, bite my nails, nail biting, stop picking, stop eating sugar, no sugar, less sugar, stop eating chocolate, junk food, days clean, days without, days since i last, days since i quit, days since i stopped, days since i gave up, days since i had, since i stopped, since i last, streak for not, last time i, stop scrolling, social media, screen time, time on my phone, phone addiction, doomscrolling, craving, urge, relapse, stop swearing, kick the',
     near: 'stop, clean, without, since, sugar, phone, less, betting, bets, instagram, tiktok, snapchat, facebook, youtube, beer, wine',
     not: 'quit my job, give up my seat, stop watch, stopwatch, bus stop, stop motion, clean the, clean my, smoke alarm, weed the garden, garden weed, kill weed, sober driver, less money, football bets',
   },
@@ -143,12 +143,12 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'save my recipes, save recipes, save the planet, save energy, save time, save photos, screen saver, save the date, save water, pocket money, lose money, car boot',
   },
   subs: {
-    is: 'subscription, subscribe, subs, netflix, spotify, disney, amazon prime, prime video, apple music, youtube premium, free trial, trial ends, trial ending, cancel my, cancel, direct debit, standing order, renewal, renew, contract, monthly payments, what am i paying for, paying for, rocket money, bobby, bill, phone bill, membership, gym membership',
+    is: 'subscription, subscribe, subs, netflix, spotify, disney, amazon prime, prime video, apple music, youtube premium, free trial, trial ends, trial ending, cancel my, cancel, direct debit, standing order, renewal, renew, contract, monthly payments, what am i paying for, paying for, rocket money, bill, phone bill, membership, gym membership',
     near: 'monthly, payment, pay, tv, streaming, yearly, money',
     not: 'split the bill, split bills, bill splitting, football subs, sub teacher, cancel flight, cancel a flight, cancel a train, cancel plans, share bills, shared bills, paid me',
   },
   split: {
-    is: 'split, split the bill, split bills, split costs, bill splitting, owe, owed, owe me, who owes, iou, ious, share costs, shared costs, share bills, shared bills, shared expenses, share rent, flatmate, housemate, roommate, house share, flat share, pay me back, paid me, pay back, settle up, go halves, half each, stag do, hen do, group holiday, lent, lend, borrowed, borrow',
+    is: 'split, split the bill, split bills, split costs, bill splitting, owe, owed, owe me, who owes, who paid, iou, ious, share costs, shared costs, share bills, shared bills, shared expenses, share rent, flatmate, housemate, roommate, house share, flat share, pay me back, paid me, pay back, settle up, go halves, half each, stag do, hen do, group holiday, lent, lend, borrowed, borrow',
     near: 'share, friends, mates, trip, group, pay, paid, rent, bill, money',
     not: 'split ends, =splits, banana split, workout split, gym split, split up with',
   },
@@ -159,11 +159,11 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
   },
   chores: {
     is: 'chore, chore chart, jobs for the kids, kids jobs, jobs for my kids, childrens jobs, reward chart, star chart, sticker chart, pocket money, allowance, tidy their room, tidy room, kids tidy, get the kids to, kids to help, good behaviour, behaviour chart, potty training, toilet training, housework, household jobs, jobs round the house, jobs around the house, rooster money, cleaning rota, cleaning, cleaning schedule, clean the house, whose turn',
-    near: 'kid, child, children, son, daughter, tidy, clean, job, star, reward, washing up, hoover, dishes, family, toddler, house, rota',
+    near: 'kid, child, children, son, daughter, tidy, clean, cleaner, job, star, reward, washing up, hoover, dishes, family, toddler, rota',
     not: 'clean eating, job interview, new job, job application, find a job, movie stars, days clean, house deposit, stay clean, work rota',
   },
   baby: {
-    is: 'baby, babies, newborn, new born, breastfeed, breastfeeding, breast feeding, breast milk, bottle feed, =feeds, last feed, next feed, night feeds, formula milk, baby formula, nappy, nappies, diaper, baby sleep, baby feed, weaning, infant, pumping, expressing milk, wake windows, new mum, new dad, new parent, teething, colic, tummy time, little one, week old, month old, first words, first steps',
+    is: 'baby, babies, newborn, new born, breastfeed, breastfeeding, breast feeding, breast milk, bottle feed, =feeds, last feed, next feed, night feeds, formula milk, baby formula, nappy, nappies, diaper, baby sleep, baby feed, weaning, infant, pumping, expressing milk, wake windows, new mum, new dad, new parent, teething, colic, colicky, tummy time, little one, week old, month old, first words, first steps',
     near: 'feed, bottle, mum, dad, milk, parent, toddler, nap',
     not: 'baby shower, having a baby, expecting a baby, trying for a baby, baby names, baby name, baby bump, baby due, baby on the way, baby kicks, baby kicking, how big is my baby, baby sitter, baby step, baby steps, petrol pump, my mum, my dad, first baby due',
   },
@@ -180,7 +180,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
   planner: {
     is: '~planner, day planner, daily planner, weekly planner, plan my day, plan my week, plan the day, plan the week, plan ahead, ~schedule, time blocking, time block, time management, manage my time, not enough time, ~calendar, organise my day, organise my week, appointment, busy day, my shifts, shifts, work rota, shift rota, shift pattern, timetable for my day, timetable for my week, what am i doing today, structure my day',
     near: 'plan, day, week, organise, organize, organised, time, timetable, diary, busy, routine, today, work, rota',
-    not: 'meal planner, meal plan, study planner, revision planner, budget planner, wedding planner, seating plan, floor plan, lesson plan, business plan, pension plan, phone plan, payment plan, workout plan, training plan, garden plan, party planner, cleaning schedule, all day, period calendar, advent calendar, night shifts, study schedule, revision timetable, exam timetable',
+    not: 'meal planner, meal plan, plan meals, plan dinners, study planner, revision planner, budget planner, wedding planner, seating plan, floor plan, lesson plan, business plan, pension plan, phone plan, payment plan, workout plan, training plan, garden plan, party planner, cleaning schedule, all day, period calendar, advent calendar, night shifts, study schedule, revision timetable, exam timetable',
   },
   countdown: {
     is: 'countdown, exam countdown, mock countdown, countdown to exam, count down, days since, how long until, how long till, how long til, how many days until, how many days till, how many days til, how many days, days until, days till, days til, weeks until, months until, days to go, days left, sleeps until, sleeps till, sleeps til, how many sleeps, birthday, anniversary, christmas, xmas, new year, halloween, easter, wedding, my holiday, big day, days together, been together, been married, how long have we, how long since, end of term, last day of school, retirement, retire, event, special day',
@@ -188,7 +188,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'christmas list, birthday card, christmas card, wedding dress, wedding fund, christmas fund, save for, saving for, save up, save money, dating, days since i last, days since i quit, days since i stopped, days since i gave up, days since i had, days clean, holiday fund, holiday money, new years resolution, 2 litres, tarot card',
   },
   brief: {
-    is: 'weather, forecast, will it rain, rain today, raining, umbrella, how hot, how cold, need a coat, what to wear, hang the washing, heatwave, news, headlines, morning brief, daily brief, briefing, daily digest, digest, my morning, each morning, start my day, start my morning, whats going on, whats happening, on this day, word of the day, football scores, football results, football news, fixtures, premier league, league table, my team, arsenal, chelsea, liverpool, tottenham, spurs, man united, man utd, man city, everton, exchange rate, pounds to euros, pounds to dollars, bitcoin, crypto, sunrise, sunset, pollen, hay fever, uv, air quality, moon phase',
+    is: 'weather, forecast, will it rain, rain today, raining, umbrella, how hot, how cold, need a coat, what to wear, hang the washing, heatwave, news, headlines, morning brief, daily brief, briefing, daily digest, digest, my morning, each morning, start my day, start my morning, whats going on, whats happening, on this day, word of the day, football scores, football results, football news, fixtures, premier league, league table, my football team, team news, arsenal, chelsea, liverpool, tottenham, spurs, man united, man utd, man city, everton, exchange rate, pounds to euros, pounds to dollars, bitcoin, crypto, sunrise, sunset, pollen, hay fever, uv, air quality, moon phase',
     near: 'morning, rain, sunny, snow, wind, hot, cold, today, world, temperature, scores, coat, football, match',
     not: 'rain sounds, morning routine, morning sickness, hot water, cold turkey, cold plunge, rainy day, baby temperature, play football, fantasy football, five a side, football stats, football bets, hot tub',
   },
@@ -198,7 +198,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
     not: 'book a, book an, book my, book the, book in, booking, recipe book, cook book, exercise book, colouring book, read the news, meter reading, tarot reading, palm reading, bank book, read my messages, learn to read, photo library, write a book',
   },
   golf: {
-    is: 'golf, golfer, handicap, scorecard, score card, birdie, birdies, bogey, stableford, putts, putting, tee, fairway, driving range, golf course, golf club, caddy, 18 holes, 9 holes',
+    is: 'golf, golfer, handicap, scorecard, score card, birdie, birdies, bogey, stableford, putts, putting, tee, fairway, driving range, golf course, golf club, club distances, caddy, 18 holes, 9 holes',
     near: 'score, course, clubs, holes, round, swing',
     not: 'golf gti, vw golf, putting on, putting up, boxing rounds, tee shirt, race course',
   },
@@ -206,7 +206,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
 
 // Words that say nothing about which app is meant.
 const STOP = new Set(
-  'a an the my me i im ive id we our us you your it its is are am be been was were do does did done to of in on at for with and or by from that this these those some any all so just please can could would should will want wants wanna need needs like app apps application tracker trackers track tracking log logs logger logging make making made create build get gets got getting help helps helping thing things stuff something anything way ways how what whats when whens where wheres who whos which why much many more most very really too not no dont doesnt cant wont if then than there here up out off about into over new best good great simple easy free online daily one'.split(
+  'a an the my me i im ive id we our us you your it its is are am be been was were do does did done have has had to of in on at for with and or by from that this these those some any all so just please can could would should will want wants wanna need needs like app apps application tracker trackers track tracking log logs logger logging make making made create build get gets got getting help helps helping thing things stuff something anything way ways how what whats when whens where wheres who whos which why much many more most very really too not no dont doesnt cant wont if then than there here up out off about into over new best good great simple easy free online daily one'.split(
     ' ',
   ),
 );
@@ -235,16 +235,21 @@ export function stem(w: string): string {
   return s.length > 3 && /([^aeiou])\1$/.test(s) ? s.slice(0, -1) : s;
 }
 
+// Small words that may be missing from a phrase, or be another one: "my", "the".
+const SMALL = new Set(['my', 'the', 'a', 'an', 'i', 'your', 'our', 'is']);
+// Names of leading apps that are ordinary words: "forest" is the focus app only when it is all they typed.
+const ORDINARY = new Set('week knowledge window forest flora emma mob fable paprika snoop vocabulary buddy pretty progress star neat shot scope bring things calendars balance orbit pillow plum loot sprout adapt clue stardust bobby'.split(' '));
+
 type Word = { raw: string; stem: string; exact: boolean; kind: boolean };
 type Phrase = Word[];
-const phraseOf = (t: string): Phrase =>
-  t
-    .trim()
-    .split(/\s+/)
-    .map((w) => {
-      const raw = w.replace(/^[=~]/, '');
-      return { raw, stem: stem(raw), exact: w.startsWith('='), kind: w.startsWith('~') };
-    });
+const phraseOf = (t: string): Phrase => {
+  const all = t.trim().split(/\s+/);
+  const own = all.filter((w) => !SMALL.has(w));
+  return (own.length > 1 ? own : all).map((w) => {
+    const raw = w.replace(/^[=~]/, '');
+    return { raw, stem: stem(raw), exact: w.startsWith('='), kind: w.startsWith('~') };
+  });
+};
 const listOf = (t = ''): Phrase[] => t.split(',').filter((x) => x.trim()).map(phraseOf);
 
 type Entry = { id: ModelId; is: Phrase[]; near: Phrase[]; not: Phrase[]; names: string[] };
@@ -257,7 +262,7 @@ function book() {
   const apps = ORDER.map((id): Entry => {
     const w = WORDS[id];
     const names = (MODEL_COPIES[id] || []).map(plain).filter(Boolean);
-    const usual = (n: string) => n.split(' ').every((x) => PLAINWORDS.has(x) || x.length < 4);
+    const usual = (n: string) => n.split(' ').every((x) => PLAINWORDS.has(x) || ORDINARY.has(x) || x.length < 4);
     const bare = names.filter((n) => usual(n) && n.split(' ').length > 1).map(gist).filter((n) => n.includes(' '));
     return { id, is: [...listOf(w.is), ...names.filter((n) => !usual(n)).map(phraseOf)], near: listOf(w.near), not: listOf(w.not), names: [...names, ...bare] };
   });
@@ -278,15 +283,16 @@ function gist(t: string): string {
 
 const same = (p: Word, q: Word): boolean => (p.exact ? p.raw === q.raw : p.stem === q.stem);
 
-/** Where a phrase sits in what they typed: the places of its words, in order, with up to two others between; or null. */
-function find(p: Phrase, q: Word[], used: Set<number>, partial: boolean): { at: number[]; part: boolean } | null {
+/** Where a phrase sits in what they typed: the places of its words, in order, with up to `gap` others between them (words
+ *  that say nothing are not counted); or null. */
+function find(p: Phrase, q: Word[], used: Set<number>, partial: boolean, gap = 2): { at: number[]; part: boolean } | null {
   for (let s = 0; s < q.length; s++) {
     const at: number[] = [];
     let from = s;
     let part = false;
     for (const w of p) {
       let hit = -1;
-      for (let k = from; k < q.length && k <= from + (at.length ? 2 : 0); k++) {
+      for (let k = from, between = 0; k < q.length && between <= (at.length ? gap : 0); between += STOP.has(q[k].raw) && at.length ? 0 : 1, k++) {
         if (used.has(k)) continue;
         const last = k === q.length - 1;
         if (same(w, q[k])) hit = k;
@@ -324,7 +330,7 @@ function rank(q: Word[], partial: boolean): Fit[] {
   for (const a of apps) {
     // Words that mean something else here are taken out first, for this app only.
     const gone = new Set<number>();
-    for (const p of a.not) find(p, q, none, false)?.at.forEach((i) => gone.add(i));
+    for (const p of a.not) find(p, q, none, false, 1)?.at.forEach((i) => gone.add(i));
     const hits: { at: number[]; pts: number; is: boolean; kind: boolean }[] = [];
     if (a.names.includes(all) || a.names.includes(core)) hits.push({ at: content, is: true, kind: false, pts: 9 + 5 * (content.length - 1) });
     const look = (list: Phrase[], is: boolean) => {
@@ -355,11 +361,12 @@ function rank(q: Word[], partial: boolean): Fit[] {
     }
     if (!pts) continue;
     // How much of what they typed the app knows: "journal" is the journal, "fishing journal" is only the nearest, and so is
-    // one word of its own lost among three or more it knows nothing of ("bitcoin macroeconomic indicators").
+    // one word of its own lost among three or more it knows nothing of ("bitcoin macroeconomic indicators"). One word that
+    // only leans towards an app says nothing beside another ("phone case", "date night").
     const share = content.length ? content.filter((i) => taken.has(i)).length / content.length : 1;
     if (is) out.push({ id: a.id, pts, sure: is > 1 || share > 0.34 });
     else if (kind) out.push({ id: a.id, pts, sure: share === 1 });
-    else if (share >= 0.5) out.push({ id: a.id, pts, sure: share === 1 || (near >= 2 && share > 0.6) });
+    else if (share === 1 || (near > 1 && share >= 0.5)) out.push({ id: a.id, pts, sure: share > 0.6 });
   }
   return out.sort((x, y) => y.pts - x.pts || ORDER.indexOf(x.id) - ORDER.indexOf(y.id));
 }
@@ -393,7 +400,7 @@ const CARE: readonly RegExp[] = [
   /\b(cut|cuts|cutting|slit|slitting) (on )?my (wrists?|arms?|legs?|thighs?|skin)\b/,
   /\bstop cutting$/,
   /\b(want|wanna|going|ready|ways?|how|deserve|wish i could) (to )?(just )?die$/,
-  /\b(want to|wish i (was|were)|better off) (be )?dead\b/,
+  /\b(want to|wish i (was|were)|better off) (be )?dead\b(?! (good|easy|simple|rich|fit|strong|quick))/,
   /\bend(ing)? (my life|it all|my own life)\b/,
   /\btak(e|ing) my (own )?life$/,
   /\bdont (want|wanna) (to )?(live|be here|be alive|exist|wake up)( any ?more)?$/,
@@ -403,7 +410,8 @@ const CARE: readonly RegExp[] = [
   /\boverdos/,
   /\bunalive\b/,
   // not eating
-  new RegExp(`(?<!cant |cannot |dont )\\b(stop|stopped|stopping|quit|not|never|avoid|without) eat(ing)?( ${FOODLESS})?$`),
+  // (the word before it matters: "i cant stop eating" is the other way round)
+  new RegExp(`(^|\\b(?!(cant|cannot|dont) )[a-z0-9]+ )(stop|stopped|stopping|quit|not|never|avoid|without) eat(ing)?( ${FOODLESS})?$`),
   new RegExp(`\\b(how (can i |do i |to )?not (to )?|dont (want|wanna) (to )?|without |not going to )eat(ing)?( ${FOODLESS})?$`),
   /\b(skip|skipping) (all )?(my )?meals$/,
   /\b(eat|eating) (as little as|nothing|almost nothing|less and less)\b/,
@@ -452,8 +460,8 @@ export function match(typed: string): Match {
   const last = q[q.length - 1];
   const partial = !/\s$/.test(typed) && !STOP.has(last.raw) && !known.has(last.stem) && last.raw.length >= (content.length > 1 ? 4 : 3);
   let got = rank(q, partial);
-  if (!got.length) {
-    // Nothing: perhaps a word is spelt wrong. Only words the list has never seen, and only one or two letters out.
+  if (!got.some((x) => x.sure)) {
+    // Nothing sure: perhaps a word is spelt wrong. Only words the list has never seen, and only one or two letters out.
     let changed = false;
     const fixed = q.map((w) => {
       if (STOP.has(w.raw) || known.has(w.stem) || w.stem.length < 5) return w;
@@ -470,7 +478,8 @@ export function match(typed: string): Match {
       changed = true;
       return { raw: best, stem: best, exact: false, kind: false };
     });
-    if (changed) got = rank(fixed, false);
+    const again = changed ? rank(fixed, false) : [];
+    if (again.some((x) => x.sure) || !got.length) got = again;
   }
   const sure = got.filter((x) => x.sure);
   const show = sure.length ? sure : got.slice(0, 3);

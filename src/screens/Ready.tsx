@@ -195,6 +195,8 @@ export function Ready({ words }: { words?: string }) {
     go('make', { k: uid() });
   };
 
+  const above = show === 'fits' || show === 'nearest' ? found : []; // shown at the top, so not again in its group
+  const groups = GROUPS.map((g) => ({ name: g.name, ids: all(g.ids).filter((id) => !above.includes(id)) })).filter((g) => g.ids.length > 0);
   const rows = (ids: readonly ModelId[]) => ids.map((id) => <Row key={id} id={id} mine={mine.has(id)} busy={opening === id} onTap={tap} />);
   return (
     <div className={cx('scr h-v2 rd', finding && 'is-finding')}>
@@ -215,10 +217,20 @@ export function Ready({ words }: { words?: string }) {
         <div className="rd-head" aria-hidden={finding || undefined}>
           <div>
             <h1 className="h-make">Pick an app</h1>
-            <p className="h-lede">{!ai && !young && settings.invite ? 'New apps can’t be made right now. These ones are ready.' : 'Ready to use. Tap one and it opens.'}</p>
+            <p className="h-lede">
+              {!ai && !young && settings.invite ? (
+                <>
+                  New apps can’t be made right now.
+                  <br />
+                  These ones are ready.
+                </>
+              ) : (
+                'Ready to use. Tap one and it opens.'
+              )}
+            </p>
           </div>
         </div>
-        <div className="rd-find">
+        <div className={cx('rd-find', text && 'has-text')}>
           <LineIcon name="search" size={20} />
           <input
             ref={box}
@@ -261,18 +273,22 @@ export function Ready({ words }: { words?: string }) {
               </p>
             )}
             {show === 'fits' && (
-              <h2 className="rd-h">
-                Best match<span className="sr-only">: {MODEL_CARD[found[0]].name}</span>
+              <h2 className="rd-h" aria-label={'Best match: ' + MODEL_CARD[found[0]].name}>
+                Best match
               </h2>
             )}
             {show === 'nearest' && (
               <p className="rd-say">
-                <b>None of these does exactly that.</b> {found.length > 1 ? 'These are the nearest.' : 'This is the nearest.'}
+                <b>None of these does exactly that.</b>
+                <br />
+                {found.length > 1 ? 'These are the nearest.' : 'This is the nearest.'}
               </p>
             )}
             {show === 'none' && (
               <p className="rd-say">
-                <b>None of these does that.</b> Here is everything that is ready.
+                <b>None of these does that.</b>
+                <br />
+                Here is everything that is ready.
               </p>
             )}
           </div>
@@ -281,10 +297,10 @@ export function Ready({ words }: { words?: string }) {
           {show === 'fits' && rows(found.slice(1))}
           {show === 'nearest' && rows(found)}
           {!care &&
-            GROUPS.map((g) => (
+            groups.map((g) => (
               <section key={g.name}>
                 <h2 className="rd-h">{g.name}</h2>
-                {rows(all(g.ids))}
+                {rows(g.ids)}
               </section>
             ))}
         </div>
