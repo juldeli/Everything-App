@@ -17,7 +17,7 @@ import { DictField, TextSheet } from '../ui/kit';
 import { createPortal } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
 import { retitle } from '../lib/models';
-import { kitOf } from '../lib/kit';
+import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
 import { shelfOn } from '../lib/match';
@@ -440,7 +440,7 @@ function NameSheet({ tool, onDone }: { tool: Tool | null; onDone: () => void }) 
         const name = text.replace(/\s+/g, ' ').trim().slice(0, 28);
         if (!t || !name || name === t.name) return onDone();
         const html = appHtml(t.id);
-        if (html) write('app:' + t.id, kitOf(html) ? retitle(html, name) : renameApp(html, t.name, name));
+        if (html) write('app:' + t.id, kitOf(html) && !aiKitOf(html) ? retitle(html, name) : renameApp(html, t.name, name));
         saveTool({ ...t, name });
         track('tool_renamed', { def: t.def });
         toast('Renamed');

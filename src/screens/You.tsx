@@ -104,7 +104,7 @@ export function You() {
             Under 13 there is nothing to share and nothing to switch, so the whole group goes (22 December 2026). */}
         {s.age !== 'u13' && (
           <div className="y-group">
-            {!PREVIEW && (
+            {!PREVIEW && !NATIVE && (
               <div className="y-row">
                 <span className="y-ico" style={{ ['--t' as string]: '#af52de' }}><LineIcon name="eye" size={18} /></span>
                 <div className="r-main">

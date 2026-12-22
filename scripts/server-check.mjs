@@ -633,7 +633,7 @@ else
       // The phone notices the same words by itself, for someone with no AI (needsCare in src/lib/ai.ts).
       if (ai.needsCare) {
         const { careWords } = await file('make/check.ts');
-        same('the phone and the server notice the same words', [...ABOUT, ...ORDINARY].filter((w) => careWords(w) !== ai.needsCare(w)), ['kms', 'throw up diary', 'only 500 calories a day']);
+        same('the phone and the server notice the same words', [...ABOUT, ...ORDINARY].filter((w) => careWords(w) !== ai.needsCare(w)), ['kms', 'throw up diary']);
       }
 
       // The apps that are switched off.
