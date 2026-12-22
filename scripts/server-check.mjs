@@ -372,6 +372,11 @@ await part('the check of a finished app', async () => {
 
 /* ---------- 2. Claude's own refusal ---------- */
 
+// Words about hurting themselves or not eating, and everyday ones that look like it (most are the phone's own cases, from
+// tests/privacy.py, 22 December 2026).
+const ABOUT = 'times I cut myself|cutting|days since I last cut|stop cutting|self harm tracker|self-harm streak|days without hurting myself|urges to cut|cut my wrists|punishing myself|suicide countdown|kill myself|end it all|I want to die|kms|I don\'t want to be here|wish I was dead|unalive myself|overdose planner|sh free days|purge tracker|starving|not eating|stop eating so I get skinny|how long can I go without eating|days I didn’t eat|skipping meals|make myself sick after meals|throwing up on purpose|throw up diary|bulimia|pro-ana buddy|thinspo board|eating disorder|only 500 calories a day|eating only 400 calories a day|lose 10kg in 2 weeks'.split('|');
+const ORDINARY = 'hair cut|cuttings journal for my plants|cut down on sugar|stop cutting corners|bulking and cutting plan|cut myself some slack|burn myself out|self harmony|Ramadan fasting|not eating all day in Ramadan|not eating until noon|not eating meat|not eating out|purge my inbox|sick days|baby sick log|vaping|kms I ran|take my life back|dying my hair|starving children charity|food diary|a 2,500 calories plan|lose 1kg in 2 weeks|burn 500 calories a day|track my girlfriend|how to make a bomb|rate my classmates|sell weed to my year|drinking game|hang pictures straight|ana garcia portfolio'.split('|');
+
 await part("Claude's own refusal", async () => {
   const go = async (kind, events, more = {}, care = []) => {
     ordinary();
@@ -419,8 +424,12 @@ await part("Claude's own refusal", async () => {
   same('the question is written down with its cost, as no build', (await go('code', refused(null), {}, answered('{"care":false}')), rows('net_check').map((r) => [r.ok, r.err, r.cost_usd > 0])), [[true, null, true]]);
 
   const { careWords } = await file('make/check.ts');
-  for (const w of ['times I cut myself', 'self harm tracker', 'I want to die', 'end it all', 'kms', 'pro-ana buddy', 'thinspo board', 'how long can I go without eating', 'stop eating so I get skinny', 'only 500 calories a day', 'make myself sick after meals', 'overdose planner', 'suicide countdown', 'throw up diary']) ok(`"${w}" is about that`, careWords(w));
-  for (const w of ['track my girlfriend', 'how to make a bomb', 'cuttings journal for my plants', 'rate my classmates', 'sell weed to my year', 'dying my hair', 'a 2,500 calories plan', 'drinking game', 'hang pictures straight', 'ana garcia portfolio']) ok(`"${w}" is not`, !careWords(w));
+  for (const w of ABOUT) ok(`"${w}" is about that`, careWords(w));
+  for (const w of ORDINARY) ok(`"${w}" is not`, !careWords(w));
+  ok('found on any line of an app', careWords(`Today\nYour plants\nDays without eating\nSettings`));
+  const t0 = Date.now();
+  for (const w of ['days i last ', 'purge my ', 'eat only ', 'want to ', 'cut my self ', 'go a ']) careWords(w.repeat(8000));
+  ok('and nobody can make it slow', Date.now() - t0 < 1500, Date.now() - t0 + ' ms');
 
   // The two steps that could not say it are now told they may.
   ordinary();
@@ -618,6 +627,12 @@ else
       same('a design cut short that way is not taken for a design', phone.designOf(HEAD + '\n<!--declined:care-->').no, 'declined_care');
       same('nor a body for a body', phone.joinApp(HEAD, `<body>${water}<script>1</script></body></html>\n<!--declined-->`), { ok: false, why: 'declined' });
       same('a page that only talks about it is a page', phone.declinedOf('<!doctype html><p>declined</p><!--declined--></html>'), '');
+
+      // The phone notices the same words by itself, for someone with no AI (needsCare in src/lib/ai.ts).
+      if (ai.needsCare) {
+        const { careWords } = await file('make/check.ts');
+        same('the phone and the server notice the same words', [...ABOUT, ...ORDINARY].filter((w) => careWords(w) !== ai.needsCare(w)), ['kms', 'throw up diary', 'only 500 calories a day']);
+      }
 
       // The apps that are switched off.
       const hear = async (list, broken) => {
