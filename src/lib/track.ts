@@ -231,9 +231,10 @@ async function load(): Promise<void> {
  * which then has nothing to fetch. The stand-in the private preview uses has no recorder, and never records.
  */
 async function record(): Promise<void> {
+  if (NATIVE) return; // never in the iPhone app, and the recorder is not in it (22 December 2026; scripts/ios-check.mjs)
   try {
-    // Written out in full, not as PREVIEW, so the preview's build drops this line and never goes looking for the file.
-    if (import.meta.env.VITE_PREVIEW !== '1') await import('posthog-js/dist/posthog-recorder');
+    // Written out in full, not as PREVIEW and NATIVE, so those two builds drop this line and never go looking for the file.
+    if (import.meta.env.VITE_PREVIEW !== '1' && import.meta.env.VITE_NATIVE !== '1') await import('posthog-js/dist/posthog-recorder');
   } catch {
     return; // not to be had: no recording, and the app works the same
   }

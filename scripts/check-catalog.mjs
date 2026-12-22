@@ -812,6 +812,11 @@ try {
       same('a file with a header', csv.head, ['Id', 'Close time', 'Symbol', 'Profit (£)', 'Fees']);
       same('columns matched by name and kind', T.guessMap(csv, trades), { date: 1, symbol: 2, pnl: 3 });
       same('cleaned rows; an empty row is skipped', T.applyMap(csv, trades, { date: 1, symbol: 2, pnl: 3 }), [{ date: '2024-03-12T14:05', symbol: 'AAPL', pnl: 1234.5 }, { date: '2024-03-13T09:30', symbol: 'TSLA', pnl: -12.3 }]);
+      const T1 = [{ id: 'a', label: 'A', type: 'text', need: true, hints: [] }, { id: 'b', label: 'B', type: 'text', need: false, hints: [] }];
+      const bring = (a, b) => T.applyMap({ head: null, rows: [[a, b]] }, T1, { a: 0, b: 1 })[0];
+      same('a script in a cell arrives as words', bring('<script>top.x=1</script>', '<img src=x onerror=alert(1)>'), { a: '‹script›top.x=1‹/script›', b: '‹img src=x onerror=alert(1)›' });
+      same('so does a tag that never closes, a note, and one inside another', bring('<svg onload=alert(1)', '<!-- <<b>x</b> -->'), { a: '‹svg onload=alert(1)', b: '‹!-- <‹b›x‹/b› -->' });
+      same('sums and arrows are left as they are', bring('x < 5 and y > 3', 'a <- b, 3<4, <3'), { a: 'x < 5 and y > 3', b: 'a <- b, 3<4, <3' });
       same('a row missing a needed value is skipped', T.applyMap(T.headed(T.readText('Date,Profit\n12/03/2024,5\n,7'), trades), trades, { date: 0, pnl: 1 }).length, 1);
       same('a header without names, found by kind', T.headed(T.readText('When,How much\n12/03/2024,5\n13/03/2024,7'), trades).head, ['When', 'How much']);
       same('JSON rows', T.readJsonRows('[{"a":1,"b":"x"},{"a":2}]'), [['a', 'b'], ['1', 'x'], ['2', '']]);

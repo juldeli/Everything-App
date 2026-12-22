@@ -302,6 +302,13 @@ export function guessMap(t: Table, fields: Field[]): Record<string, number> {
   return map;
 }
 
+/**
+ * Words brought in are words, whatever they look like (22 December 2026, Apple's "nothing comes in"): a mini app may put them
+ * straight into its page, so a mark that would start a tag there is swapped for its look-alike. "<b>" arrives as "‹b›" and
+ * reads the same; a sum ("x < 5") is left alone, because a browser takes a "<" with a space after it as a "<".
+ */
+export const plainText = (v: string): string => v.replace(/<([a-z/!?][^<>]*)>/gi, '‹$1›').replace(/<(?=[a-z/!?])/gi, '‹');
+
 /** The rows, as the app asked for them: one object per row with each field cleaned to its type. */
 export function applyMap(t: Table, fields: Field[], map: Record<string, number>): Record<string, string | number | null>[] {
   const how = fields.map((f) => {
@@ -322,7 +329,7 @@ export function applyMap(t: Table, fields: Field[], map: Record<string, number>)
     let empty = true;
     for (const h of how) {
       const raw = h.col === undefined ? '' : (r[h.col] ?? '');
-      const v = h.f.type === 'number' ? readNumber(raw, h.comma) : h.f.type === 'date' ? readDate(raw, h.dayFirst, h.withTime) : raw || null;
+      const v = h.f.type === 'number' ? readNumber(raw, h.comma) : h.f.type === 'date' ? readDate(raw, h.dayFirst, h.withTime) : plainText(raw) || null;
       o[h.f.id] = v;
       if (v !== null && v !== '') empty = false;
     }

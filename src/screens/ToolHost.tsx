@@ -72,7 +72,8 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
 
   const cfg = tool.cfg;
   // An app the AI wrote has a frame of its own: a slim bar with the way home, its name, and Change.
-  if (cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.wish} fresh={route.q.fresh === '1'} />;
+  // The iPhone app has no other kind (22 December 2026): the tools made by tapping are the web link's, and are left out of it.
+  if (NATIVE || cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.kind === 'app' ? cfg.wish : ''} fresh={route.q.fresh === '1'} />;
   return (
     // data-tap: a recording leaves out everything under the top bar (track.ts), because these tools draw what somebody saved
     // straight into this page (22 December 2026).

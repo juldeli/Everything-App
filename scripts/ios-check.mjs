@@ -41,6 +41,8 @@ const NEVER = {
 // A switch that goes through LINK can still leave the screen it opens in the app, shut (src/config.ts says why), and this
 // check cannot see that by itself: when a new switch has words or a key of its own, add them here.
 const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
+// The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
+const NO_FILE = /posthog-recorder/;
 const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'pay-demo', 'pay-demo-first', 'pay-v', 'runup', 'ask-each'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
@@ -50,6 +52,16 @@ const OURS = [
   { re: /\bsessionStorage\b(?:\.\w+\(\s*["'`]([\w-]+))?/g, say: 'keeps a switch for the tab' },
   // vite.config.ts hands this app an empty address, so a switch that did not go through LINK shows up as one of these.
   { re: /\bnew URLSearchParams\((?:""|''|``)\)|\/\[\?&\]\w+=/g, say: 'reads the address without going through LINK (src/config.ts)', names: near },
+];
+
+// Every address written in the app's code. A new one is added here on purpose: an app's lookups go through our own server
+// (src/lib/net.ts), so no source of theirs may be here (row 1.8 of tests/launch.md).
+const HOSTS = [
+  /^wzlxbzkpatcvcgdozpmt\.supabase\.co$/, // our server
+  /^(eu\.i|us\.i|us|app|www)?\.?posthog\.com$/, // the tracking library's own names; ours is eu.i (src/config.ts)
+  /^juldeli\.github\.io$/, // the privacy and help pages
+  /^(www|apps)\.apple\.com$/, /^www\.anthropic\.com$/, // pages a person can open
+  /^(www\.)?(w3|schema|json-schema|example)\.org$/, /^react\.dev$/, /^sentry\.io$/, /^yandex\.com$/, // names inside libraries, never opened
 ];
 
 // A script or a style from another site. React makes script tags too, but only ones the app's own pages ask for.
@@ -105,6 +117,7 @@ function lookAt(name, chunk, out) {
   for (const m of chunk.code.matchAll(/["'`]([a-z][a-z:-]{2,30})["'`]/g)) if (TEST_KEYS.includes(m[1])) add(m.index, test, `"${m[1]}"`);
   for (const r of FOREIGN) for (const m of chunk.code.matchAll(r.re)) if (!r.not?.test(from(m.index).file)) add(m.index, r.say, m[0].slice(0, 60));
   for (const m of chunk.code.matchAll(FOREIGN_TAG)) add(m.index, 'has a script or a style from another site', m[0].slice(0, 80));
+  for (const m of chunk.code.matchAll(/\bhttps?:\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})/gi)) if (!HOSTS.some((h) => h.test(m[1].toLowerCase()))) add(m.index, 'holds an address this check does not know (HOSTS, in scripts/ios-check.mjs)', m[0].slice(0, 60));
   for (const f of found.values()) {
     const lines = [...f.lines].sort((a, b) => a - b).slice(0, 6).join(', ');
     const said = `${f.file}${lines ? ':' + lines : ''}${f.file === f.built ? '' : ` (in ${f.built})`} ${f.say}${f.what.size ? ': ' + [...f.what].join(', ') : ''}`;
@@ -125,6 +138,7 @@ async function theApp() {
     const all = files(out).filter((f) => !f.endsWith('.map'));
     for (const f of all) {
       if (NEVER[f]) problems.push(`${f} is in the iPhone app: ${NEVER[f]}`);
+      else if (NO_FILE.test(f)) problems.push(`${f} is in the iPhone app: nothing may record the screen there`);
       else if (!KNOWN.some((k) => k.test(f))) problems.push(`${f} is in the iPhone app, and this check does not know it (KNOWN, in scripts/ios-check.mjs)`);
     }
     for (const c of chunks) lookAt(c.fileName, c, out);
