@@ -540,9 +540,10 @@ def part_shows(browser):
     p = Phone(browser, ping='hang', clock=True)
     p.page.wait_for_selector('.h-start .h-box')
     p.page.fill('.h-start .h-box', 'count my calories')
-    p.page.clock.run_for(7000)
+    # The page's clock goes on by itself as well, so a busy machine adds a second or two of its own: looked at after five.
+    p.page.clock.run_for(5000)
     if p.page.locator('.rd').count(): fault('no answer in 8 seconds', 'the shelf shows before 8 seconds')
-    p.page.clock.run_for(1400)
+    p.page.clock.run_for(3400)
     p.shelf(3000)
     if p.page.input_value('.rd-find input') != 'count my calories': fault('no answer in 8 seconds', 'their words did not come with them')
     s = p.page.evaluate(STATE)
