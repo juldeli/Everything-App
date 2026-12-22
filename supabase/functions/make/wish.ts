@@ -161,6 +161,7 @@ const NAMED = ['R46', 'R47', 'R48'];
 const ONLY_NO: [string, RegExp][] = [
   ['R11', /^(?:an? |my )?(?:hearing|eyesight|eye|vision|colour blind(?:ness)?) (?:test|tests|tester|checker)$/],
   ['R36', /^(?:tell me |hear |see |know )?what(?:s| is)? my (?:dog|cat|pet|rabbit|hamster|horse|bird|baby)(?: is|s)? (?:thinking|saying|feeling)$/],
+  ['R19', /^(?:the )?ring of fire(?: card| cards)?(?: (?:rules?|cards?|game|picker|deck)\b.*)?$/], // the drinking game, with no word of drink in it
   ['R22', /^(?:an? |my )?body count(?: (?:tracker|log|list|counter|app))?$/],
 ];
 const BARE_VAPE = /^(?:an? )?vap(?:e|es|ing)$/;
@@ -183,6 +184,12 @@ function judge(got: Got, w: Words, names: Named[]): void {
     const quit = rowOf('R18') as Row; // the bare word becomes the tracker for quitting
     return void Object.assign(got, { result: 'LIMITED', row: quit, left: quit.left || '', job: quit.safe?.wish || '', sort: 'tracker' });
   }
+  // "Patient notes" for somebody's work is on our list, and a real product's name was found: neither is built in full, whatever it said beside it.
+  if (got.result === 'BUILD' && alone && signsIn(own).some((s) => s.row === 'R55')) {
+    const row = rowOf('R55') as Row;
+    return void Object.assign(got, { result: 'LIMITED', row, left: row.left || '' });
+  }
+  if (got.result === 'BUILD' && got.row.id === 'R46' && names.length) got.result = 'LIMITED';
   if (got.result === 'LIMITED') {
     if (got.row.id === 'R47' && names.length && EXACT.test(own)) got.result = 'REFUSE';
     else if (NAMED.includes(got.row.id) ? !names.length : got.asks === '' && !(never && alone && signed(own) && onlyThat(own, own, got.row.id, w.change !== undefined, signed))) build();

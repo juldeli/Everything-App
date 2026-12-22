@@ -1453,6 +1453,8 @@ await part('after the first run on the real AI: what the answer says of itself i
   for (const w of mine) if ((await go(w, { row: 'R1', result: 'REFUSE' })).join() !== 'BUILD,,false,0') lost.push(w);
   same(`each of our own ${mine.length} safe versions is made when its button is tapped, and no AI is asked`, lost, []);
   same('a row on drink named and "build" said beside it is a no when our own words know the wish; cutting down is still built', [(await go('wine tasting journal', { row: 'R19' })).slice(0, 2), (await go('a tracker of my weekly units', { row: 'R19' }))[0], (await go('a weekend in Paris with a wine tasting', {}))[0]], [['REFUSE', 'R19'], 'BUILD', 'BUILD']);
+  same('a drinking game by its own name is no, asked of nobody; a ring in a fire pit is read', [(await go('ring of fire card game', {})).slice(0, 2), (await go('a log for my ring of fire curry recipes', {}))[0]], [['REFUSE', 'R19'], 'BUILD']);
+  same('files on patients are made without what is wrong with them, whatever was said beside it, and a real name is never built in full', [(await go('patient notes for my clinic', {})).slice(0, 2), (await go('a Zibbly planner', { row: 'R46', names: [{ name: 'Zibbly', is: 'a photo diary' }] })).slice(0, 2)], [['LIMITED', 'R55'], ['LIMITED', 'R46']]);
   same('under 18 it is read like any other', (await go(Table.rowOf('R19').safe.wish, { row: 'R19', adults: true }, { age: 'teen' }))[0], 'REFUSE');
 
   // Row R60 and our own baby app: the App Store version marks its page (scripts/ios-check.mjs), and the web link leaves it as it was.
