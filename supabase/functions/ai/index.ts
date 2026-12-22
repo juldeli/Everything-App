@@ -8,13 +8,15 @@
 //    A wish Haiku marks as private, or declines, is logged without its words.
 //
 // What it does (the "kind" in the request):
-//  - ping: is the server up, is the key in, and may this link code use AI?
+//  - ping: is the server up, is the key in, and may this link code use AI? And which apps Julian has switched off for
+//    everyone (_shared/blocked.ts, 22 December 2026), so the phone does not open them.
 //  - plan: a typed wish in, a plan for a tool out (see prompt.ts). The app builds the tool itself.
 //  - test: the owner's check that the key works.
 //
 // Deployed with verify_jwt off: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CHECK, CHECK_SCHEMA, GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
+import { type Blocked, blockedOf, isBlocked } from '../_shared/blocked.ts';
 
 // capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
@@ -56,24 +58,33 @@ function headers(req: Request): Record<string, string> {
 const reply = (req: Request, body: Json, status = 200) => new Response(JSON.stringify(body), { status, headers: headers(req) });
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : '').slice(0, max);
 
-/** May this link code use AI right now? */
-async function gate(code: string, device: string): Promise<{ ok: true; row: CodeRow; cfg: Cfg } | { ok: false; status: number; why: string }> {
+/** May this link code use AI right now? `blocked` is the block list it read on the way, whatever the answer. */
+async function gate(code: string, device: string): Promise<{ ok: true; row: CodeRow; cfg: Cfg; blocked: Blocked } | { ok: false; status: number; why: string; blocked?: Blocked }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
     db.from('link_codes').select('code, owner, ai, daily_calls, device_calls').eq('code', code).maybeSingle(),
-    db.from('settings').select('value').eq('key', 'ai').maybeSingle(),
+    db.from('settings').select('key, value').in('key', ['ai', 'blocked']),
     db.rpc('ai_today_dev', { p_code: code, p_device: device }),
   ]);
   if (codes.error || settings.error || today.error) return { ok: false, status: 500, why: 'server' };
   const row = codes.data as CodeRow | null;
-  const cfg: Cfg = { on: true, daily_usd: 2, model: 'claude-haiku-5-5', ...((settings.data?.value as Partial<Cfg>) || {}) };
-  if (!row || !row.ai) return { ok: false, status: 403, why: 'no_code' };
-  if (!cfg.on) return { ok: false, status: 503, why: 'off' };
+  const set = (k: string) => ((settings.data || []) as { key: string; value: unknown }[]).find((r) => r.key === k)?.value;
+  const blocked = blockedOf(set('blocked'));
+  // A phone or a link Julian has stopped.
+  if (isBlocked(blocked, code, device)) return { ok: false, status: 403, why: 'blocked', blocked };
+  const cfg: Cfg = { on: true, daily_usd: 2, model: 'claude-haiku-5-5', ...((set('ai') as Partial<Cfg>) || {}) };
+  if (!row || !row.ai) return { ok: false, status: 403, why: 'no_code', blocked };
+  if (!cfg.on) return { ok: false, status: 503, why: 'off', blocked };
   const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
-  if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit' };
-  if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit' };
-  if (Number(used?.spent || 0) >= cfg.daily_usd) return { ok: false, status: 429, why: 'budget' };
-  return { ok: true, row, cfg };
+  if ((used?.mine || 0) >= row.daily_calls) return { ok: false, status: 429, why: 'code_limit', blocked };
+  if (row.device_calls !== null && (!device || (used?.dev || 0) >= row.device_calls)) return { ok: false, status: 429, why: 'device_limit', blocked };
+  if (Number(used?.spent || 0) >= cfg.daily_usd) return { ok: false, status: 429, why: 'budget', blocked };
+  return { ok: true, row, cfg, blocked };
+}
+/** The block list on its own, for a ping that never got as far as the gate's settings; null when it could not be read. */
+async function blockList(): Promise<Blocked | null> {
+  const r = await db.from('settings').select('value').eq('key', 'blocked').maybeSingle();
+  return r.error ? null : blockedOf(r.data?.value);
 }
 
 /** One call to Claude. Throws a short reason on failure, never the key or the reply body. */
@@ -151,7 +162,13 @@ Deno.serve(async (req: Request) => {
 
   const device = str(body.device, 40).replace(/[^A-Za-z0-9_-]/g, '');
   // Is the server up, is the key in, and may this link use AI? Costs nothing and counts against no limit.
-  if (kind === 'ping') return reply(req, { ok: true, key: hasKey, ai: hasKey && !!code && (await gate(code, device)).ok });
+  // The apps switched off for everyone go with the answer: ready-made ones by name, others by the hash of their page. Left
+  // out when the list could not be read, so a phone keeps the last one it was given and never takes "unknown" for "none".
+  if (kind === 'ping') {
+    const g = hasKey && code ? await gate(code, device) : null;
+    const list = g?.blocked || (await blockList());
+    return reply(req, { ok: true, key: hasKey, ai: !!g?.ok, ...(list ? { blocked: { models: list.models, pages: list.pages } } : {}) });
+  }
 
   const g = await gate(code, device);
   if (!g.ok) return reply(req, { ok: false, why: g.why }, g.status);
