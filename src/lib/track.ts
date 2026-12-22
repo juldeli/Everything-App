@@ -8,7 +8,8 @@
 //    turns them on. Recordings hide what is typed into any box either way.
 //  - A recording never holds what somebody saved, and never words of theirs that a screen of ours prints again
 //    (22 December 2026): see "What a recording leaves out" below.
-//  - Under 13, and in the iPhone app until the age question is answered, nothing is sent at all (silent()).
+//  - Under 13, and in the iPhone app until the age question is answered, nothing is sent (silent()). The one exception
+//    is a report somebody chooses to send, whose sheet says what goes (report.ts).
 //  - Nothing is fetched to run: the recorder is part of the app.
 import { LINK, LOOK, NATIVE, POSTHOG_HOST, POSTHOG_KEY, PREVIEW, PUBLIC_CODE, VERSION } from '../config';
 import { read, write } from './store';
@@ -52,7 +53,8 @@ const queue: [string, Props][] = [];
 /**
  * Whether this phone may send nothing at all, to anyone (22 December 2026): under 13, always; and in the iPhone app until
  * the age question is answered, as the person may turn out to be under 13. Every sender asks this first (here, ai.ts,
- * net.ts, keep.ts and the AI question in consent.ts), so a way in that somebody missed still sends nothing.
+ * net.ts, keep.ts and the AI question in consent.ts, which make.ts goes through), so a way in that somebody missed still
+ * sends nothing.
  */
 export const silent = (): boolean => {
   const { age } = getSettings();

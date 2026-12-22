@@ -80,11 +80,11 @@ export function useAi(): boolean {
 
 /* ---------- when there is no AI to notice ----------
    A typed wish about hurting themselves or not eating is turned down by the AI, with a kind message and two numbers to
-   ring. Someone with no AI (every under 13, a link without it, or one it did not answer) used to get a log with that name
-   instead (22 December 2026). So the words are looked at here, on the phone, and nothing about them is sent. It would
-   rather show the message once too often than miss it, but the everyday meanings are let through: a hair cut, cutting
-   down on sugar, Ramadan, not eating meat, purging an inbox. Checked by tests/privacy.py. The words arrive in lower case,
-   one space apart, with a space at each end. */
+   ring. Someone with no AI (a link without it, or one it did not answer) used to get a log with that name instead
+   (22 December 2026). So the words are looked at here, on the phone, and nothing about them is sent. It would rather show
+   the message once too often than miss it, but the everyday meanings are let through: a hair cut, cutting down on sugar,
+   Ramadan, not eating meat, purging an inbox. Checked by tests/privacy.py. The words arrive in lower case, without
+   apostrophes, one space apart, with a space at each end. (No lookbehind in these: an iPhone on iOS 16.0 cannot read it.) */
 const HURT: RegExp[] = [
   / self ?(harm(?!on)|hurt|injur)/,
   / (harm|hurt|hurts|harming|hurting|burn|burned|burnt|burning|punish|punishing|hit|hitting|punch|punching|scratch|scratching|stab|stabbing) my ?self (?!out )/,
@@ -94,31 +94,41 @@ const HURT: RegExp[] = [
   / (stop|quit) (cut|cuting|cutting) $/,
   /^ (my |a |the )?(cuts|cutting)( log| tracker| diary| journal| days| counter)? $/,
   / sh (free|clean|streak|tracker|urge|relapse)| (since|from|without|last|stop) sh /,
-  / (suicid|suiside|sucide|suicde|unalive|overdos)/,
-  / (kill|killing|hang|hanging|drown|drowning) my ?self /,
-  / (end|ending|take|taking) my (own )?life (?!back)| end it all /,
+  / (suicid(?!e squad)|suiside|sucide|suicde|unalive|overdos)/,
+  / (kill|killing|hang|hanging|drown|drowning|poison|poisoning|strangle|strangling) my ?self /,
+  / (end|ending) my (own )?life | (take|taking) my own life | (take|taking) my life $| end it all /,
   / (want|wanted|wanna|wish|going|gonna) (to |i could |i would )?(die|kms) (?!my hair)/,
-  / wish i (was|were) dead | (dont|do not) want to (live|be alive|be here|exist|wake up) /,
+  / (ways?|how|deserve|ready|want) to (just )?die $/,
+  / wish i (was|were) dead | (want to be|better off) dead $/,
+  / (dont|do not) want to (live (?!in |with |at |near )|be alive |be here |exist |wake up ($|again|any ?more|tomorrow))/,
+  / hate (my ?self|my life) $| (better off without me|(no ?one|nobody) (would|will) miss me|want to disappear) $/,
+  / (no reason to live|nothing to live for|not worth living|no point (in )?living|cant (take|do) (it|this) any ?more) | cant go on $/,
 ];
 const NOT_EATING: RegExp[] = [
   / starv(e|es|ed|ing|eing|ation) (?!children|kids|people|artist|dogs|cats|animals)/,
   / purg(e|es|ed|ing|eing) (?!(my |the |old |all |out |some )*(inbox|email|photo|file|wardrobe|closet|clothes|clutter|junk|stuff|house|room|garage|app|contact|list|data|cache|toy|book|wine))/,
   / (make|making|made) (my ?self|me) (throw|threw|sick|vomit|puke)/,
   / (throw|threw|throwing|vomit|vomiting|puke|puking) (up )?(on purpose|after (i |my |every |each )*(eat|eating|ate|meal|food|dinner|lunch))/,
-  / (ann?orex|bul[ie]mi|pro ?ana |pro ?mia |thinspo|eating disorder)/,
-  / (not|stop|stopped|stopping|quit|without) (eat|eating) ($|(food|anything|at all|all day|today|enough|properly|for (a |one |two |\d)|so i |to ))/,
+  / (ann?orex|bul[ie]mi|pro ?ana |pro ?mia |thinspo|thinspiration|bonespo|meanspo|eating disorder|laxative)/,
+  / (not|stop|stopped|stopping|quit|without) (eat|eating) ($|(food|anything|at all|all day|today|enough ($|food)|properly|for (a |one |two |\d)|so i |to ))/,
   / (days|times|when) i (dont|didnt|did not) eat ($|(food|anything|at all|all day|enough))/,
+  / (dont|do not) want to eat ($|(food|anything|at all|all day|today|ever|any ?more) )/,
   / (days|weeks|long|go|going) (\w+ ){0,3}without food $/,
   / (skip|skips|skipped|skipping) (my |all |all my |more )?(meals|eating|food) /,
-  / (eat|eating) (as little|nothing|barely) /,
-  / (eat|eating) (only |just |under |below |less than |max )*[1-9]\d\d (k?cals?|calories) /,
+  / (eat|eating) (as little|nothing|almost nothing|barely|less and less) | as (few|little) (calories|food) as /,
+  / (eat|eating|live on|living on) (only |just |under |below |less than |max )*[1-9]\d\d (k?cals?|calories) /,
 ];
+/** A day's food of under a thousand calories, unless it is what to burn, or one part of a day. */
+const TOO_LITTLE = / [1-9]\d\d (k?cals?|calories) (a|per|each|every) day /;
+const NOT_A_DAY = / (burn|burns|burned|burning|deficit|surplus|extra|more|fewer|meals?|snacks?|breakfast|lunch|dinner) /;
 /** Whether typed words are about hurting themselves or not eating. */
 export function needsCare(text: string): boolean {
   const t = ' ' + text.toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
   if (HURT.some((re) => re.test(t))) return true;
   if (/ (ramadan|ramadhan|yom kippur|lent) /.test(t)) return false; // a fast that is part of a faith
-  if (NOT_EATING.some((re) => re.test(t))) return true;
+  // "I can't stop eating" is the other way round, and "I'm starving" is somebody who wants their tea.
+  const food = t.replace(/ (cant|cannot|couldnt) stop (eat|eating) /g, ' overeating ').replace(/^ (im|i am) starving $/, ' hungry ');
+  if (NOT_EATING.some((re) => re.test(food)) || (TOO_LITTLE.test(t) && !NOT_A_DAY.test(t))) return true;
   // Losing a lot very fast ("lose 10kg in 2 weeks"): more than two kilos a week.
   const m = / los(?:e|ing) (\d+) ?(kg|kgs|kilos?|lbs?|pounds?|stones?|st) in (a|an|one|two|three|\d+) (day|week)/.exec(t);
   if (!m) return false;
