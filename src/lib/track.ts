@@ -129,7 +129,7 @@ function label(name: string, value: string): string {
 /** An error in words we can send. The browser quotes what went wrong, and what went wrong can be a line somebody pasted
  *  ("Unexpected token 'M', "Mum's birthday" is not valid JSON"), so quotes go, except the short name of a piece of code. */
 export const plainError = (m: string): string =>
-  (/JSON/i.test(m) ? m.replace(/["'`\u201c].*["'`\u201d]/gs, '\u2026') : m)
+  (/JSON/i.test(m) || m.split("'").length % 2 === 0 ? m.replace(/["'`\u201c].*["'`\u201d]/gs, '\u2026') : m)
     .replace(/(\b(?:reading|setting|execute|construct|on|property|evaluating) )?(["'`\u201c])(.*?)["'`\u201d]/gs, (all, before: string | undefined, _q, inside: string) => (before && /^[\w$.]{1,40}$/.test(inside) ? all : (before || '') + '\u2026'))
     .slice(0, 300);
 

@@ -177,6 +177,54 @@ def t_ai(b, e):
     return w
 
 
+def t_opens(b, e):
+    """Opening an app is a tap: one that asks the AI as it opens gets an answer the first time, straight after it was made."""
+    w = World(b, e)
+    w.plant([('news1', 'Price Note', app('<h1>Today</h1>', "host.ai('In a line?').then((r) => { document.title = JSON.stringify(r) })", 'Price Note'))], [['app-ai:news1', True]])
+    w.page.evaluate("location.hash='#/t/news1'")
+    w.page.wait_for_selector('.ap-frame', timeout=8000)
+    for _ in range(30):
+        if w.inner().evaluate('document.title') != 'Price Note': break
+        w.page.wait_for_timeout(200)
+    assert 'An answer' in w.inner().evaluate('document.title'), 'an app that asks the AI as it opens was told: ' + w.inner().evaluate('document.title')
+    return w
+
+
+def t_back(b, e):
+    """An app that moves by its address, or by pushState, goes back with history.back(), and our own app stays where it is."""
+    w = World(b, e)
+    go = """const show = () => { document.title = location.hash || 'home' }; addEventListener('hashchange', show); addEventListener('popstate', show);
+      document.getElementById('in').onclick = () => { location.hash = 'detail' }; document.getElementById('deep').onclick = () => { location.hash = 'more' };
+      document.getElementById('push').onclick = () => { history.pushState({ a: 1 }, ''); document.title = 'pushed' }; document.getElementById('out').onclick = () => history.back(); show()"""
+    w.plant([('hash1', 'Steps', app('<button id="in">In</button><button id="deep">Deeper</button><button id="push">Push</button><button id="out">Back</button>', go, 'Steps'))])
+    f = w.enter('Steps')
+    said = []
+    for tap in ('in', 'deep', 'out', 'out', 'out', 'push', 'out', 'in', 'out'):
+        f.locator('#' + tap).click()
+        w.page.wait_for_timeout(250)
+        said.append(f.evaluate('document.title'))
+    assert said == ['#detail', '#more', '#detail', 'home', 'home', 'pushed', 'home', '#detail', 'home'], 'the steps went: ' + str(said)
+    assert w.page.locator('.ap-frame').count() == 1 and '/t/' in w.page.url, 'going back in the app moved ours: ' + w.page.url
+    return w
+
+
+def t_many(b, e):
+    """What an app saves and reads back is never dropped, however much of it there is: a dropped one was never answered."""
+    w = World(b, e)
+    n = 2500
+    w.plant([('many1', 'Words', app('<button id="save">Save</button><button id="read">Read</button>', """const N = %d; const all = (f) => Promise.all([...Array(N).keys()].map(f));
+      document.getElementById('save').onclick = () => all((i) => host.set('w:' + i, { f: 'mot ' + i })).then((r) => { document.title = 'saved ' + r.filter(Boolean).length });
+      document.getElementById('read').onclick = () => all((i) => host.get('w:' + i)).then((r) => { document.title = 'read ' + r.filter(Boolean).length });""" % n, 'Words'))])
+    f = w.enter('Words')
+    for tap, want in (('save', f'saved {n}'), ('read', f'read {n}')):
+        f.locator('#' + tap).click()
+        for _ in range(150):
+            if f.evaluate('document.title') == want: break
+            w.page.wait_for_timeout(200)
+        assert f.evaluate('document.title') == want, f'{tap}: ' + f.evaluate('document.title')
+    return w
+
+
 def t_call(b, e):
     w = World(b, e)
     w.plant([('quitapp', 'Quit', app('<a id="call" href="tel:116123">Call Samaritans</a><a id="bad" href="tel:*21*0900#">Odd</a>', "setTimeout(() => parent.postMessage({ __host: 1, op: 'call', v: 'tel:0900123456' }, '*'), 7000)", 'Quit'))])
@@ -302,7 +350,34 @@ def t_hang(b, e):
     return w
 
 
-TESTS = {'place': t_place, 'ai': t_ai, 'call': t_call, 'awake': t_awake, 'file': t_file, 'things': t_things, 'copy': t_copy, 'hang': t_hang}
+def t_gone(b, e):
+    """Swiped away in the app switcher, which an iPhone tells the page nothing about, the library has its pictures next time. Opened
+    again by the phone itself, as it does when a page has eaten the memory, whatever was running shows as a still picture."""
+    w = World(b, e)
+    w.ctx.add_init_script("for (const t of ['pagehide', 'visibilitychange']) window.addEventListener(t, (x) => { if (window.__dead) x.stopImmediatePropagation() }, true)")
+    good = [('okapp%d' % i, 'Fine %d' % i, app('<h1>Fine</h1>', '', 'Fine %d' % i)) for i in (1, 2, 3)]
+    w.plant(good)
+    w.page.reload()
+    w.page.wait_for_selector('.h-ban', timeout=8000)
+    w.page.wait_for_timeout(3500)
+    noted = w.page.evaluate("localStorage.getItem('ev-live')")
+    assert noted and 'okapp1' in noted, 'the apps that are running should be noted: ' + str(noted)
+    w.page.evaluate('window.__dead = true')
+    w.page.goto('about:blank')
+    w.page.goto(SITE + '?i=t-secret&ask=1#/')
+    w.page.wait_for_selector('.h-ban', timeout=8000)
+    w.page.wait_for_timeout(2500)
+    assert w.page.locator('.h-peek-still').count() == 0, 'swiped away and opened again, the library lost its pictures'
+    w.page.wait_for_timeout(1000)
+    w.page.evaluate('window.__dead = true')
+    w.page.reload()
+    w.page.wait_for_selector('.h-ban', timeout=8000)
+    w.page.wait_for_timeout(2500)
+    assert w.page.locator('.h-peek-still').count() == 3, 'opened again by the phone after a stop, the apps that were running should be still pictures'
+    return w
+
+
+TESTS = {'place': t_place, 'ai': t_ai, 'opens': t_opens, 'call': t_call, 'awake': t_awake, 'file': t_file, 'things': t_things, 'many': t_many, 'back': t_back, 'copy': t_copy, 'hang': t_hang, 'gone': t_gone}
 
 
 def main():

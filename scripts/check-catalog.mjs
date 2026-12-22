@@ -672,6 +672,23 @@ try {
         '<title>Flipside</title><h1>FLIPSIDE</h1><p>Flipside, your sets.</p><script>let deckhandSets=1;host.get("Deckhands")</script>',
       );
       same('a name with a dollar sign stays as typed', renameApp('<h1>Deckhand</h1>', 'Deckhand', 'Cash $1'), '<h1>Cash $1</h1>');
+      // A quote in a name ended the words round it in the app's code, so nothing in the app ran, and it was sent for repair
+      // again and again (22 December 2026, the review of 0.85.0). In code it is written the way code writes one.
+      for (const name of ["Mum's list", 'My "best" list', 'Back`tick', 'Up \\ down', 'x</script>y', 'Cash ${1}']) {
+        const page = "<title>Deckhand</title><h1>Deckhand</h1><script>var a='Welcome to Deckhand',b=\"Deckhand export\",c=`DECKHAND`;window.out=a+'|'+b+'|'+c</script>";
+        const named = renameApp(page, 'Deckhand', name);
+        const code = named.slice(named.indexOf('<script>') + 8, named.lastIndexOf('</script>'));
+        const win = {};
+        let said = '';
+        try {
+          new Function('window', code)(win);
+          said = win.out;
+        } catch (e) {
+          said = 'broken: ' + e.message;
+        }
+        same(`an app renamed to ${name} still runs, with its name in it`, said, `Welcome to ${name}|${name} export|${name.toUpperCase()}`);
+        same(`and ${name} comes out again as it went in`, renameApp(named, name, 'Deckhand'), page);
+      }
       const six = accentsFor('#4255ff');
       same('six colours, its own first, all different', [six.length, six[0].name, six[0].hex, new Set(six.map((x) => x.name)).size], [6, 'Its own', '#4255ff', 6]);
       same('a white accent gets ready colours', accentsFor('#ffffff').map((x) => x.hex).slice(0, 3), ['#ffffff', '#4255ff', '#16a34a']);

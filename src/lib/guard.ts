@@ -4,8 +4,9 @@
 //
 // So an app is noted here before it starts and crossed out once it has, and every app that is running is noted for as long as
 // it runs. Leaving or hiding Everything clears both, which a stopped page cannot do. Whatever is still noted at the next
-// start is what stopped us (the ones that were starting, or, if none was, every one that was running): its preview stays a
-// picture until the person has opened it and it has run properly, and the library works, so it can be removed.
+// start is what stopped us (the ones that were starting, or, if none was and the phone had to open us again by itself, every one
+// that was running): its preview stays a picture until the person has opened it and it has run properly, and the library works,
+// so it can be removed.
 // Kept in localStorage, which is written at once (the database would still be waiting when the page stops).
 import { read, write } from './store';
 
@@ -52,11 +53,26 @@ const listed = (key: string): string[] => {
   }
 };
 
+/**
+ * Whether the phone opened our page again by itself, as it does at once when a page has eaten the memory. A person who swipes
+ * Everything away and comes back later starts it afresh.
+ */
+function reopened(): boolean {
+  try {
+    return (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
+  } catch {
+    return false;
+  }
+}
+
 /** At start-up: what was starting, or running, when the app last stopped. True when something was, so the app opens at home. */
 export function bootGuard(): boolean {
   const first = listed(KEYS.now);
   const rest = listed(KEYS.live);
-  const ids = first.length ? first : rest;
+  // The ones that were only running count when the phone opened us again by itself. On a fresh start they say nothing: an iPhone
+  // tells a page nothing when Everything is swiped away in the app switcher (WebKit bugs 206213 and 199854), so every app in the
+  // library lost its picture until it had been opened again (22 December 2026, found by the review of 0.85.0).
+  const ids = first.length ? first : reopened() ? rest : [];
   for (const id of ids) write(stuckKey(id), true);
   const seen = (gone: boolean): void => {
     away = gone;

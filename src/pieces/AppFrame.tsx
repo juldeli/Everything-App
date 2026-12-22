@@ -64,7 +64,13 @@ const mayPlace = (html: string): boolean => {
 };
 // A fault's text can quote what was saved ("My diary te"... is not valid JSON). It is sent for repair, so anything quoted that
 // is not in the app's own page is taken out first.
-export const plainErr = (m: string, html: string): string => m.replace(/(["'`])((?:(?!\1)[\s\S]){2,})\1/g, (all, q: string, words: string) => (html.includes(words) ? all : q + '\u2026' + q)).slice(0, 300);
+export const plainErr = (m: string, html: string): string => {
+  const bare = m.replace(/(["'`])((?:(?!\1)[\s\S]){2,})\1/g, (all, q: string, words: string) => (html.includes(words) ? all : q + '\u2026' + q));
+  // An apostrophe in their words ends the quote early and leaves the rest of them behind (reading 'Mum's tablets'): then
+  // everything from the first mark to the last goes.
+  const odd = ['"', "'", '`'].some((q) => m.split(q).length % 2 === 0);
+  return (bare !== m || odd ? m.replace(/["'`][\s\S]*["'`]/, '\u2026') : m).slice(0, 300);
+};
 
 export type AppLook = { bg: string; s: boolean; n: boolean };
 export type HostInset = { top: number; cap: number };
@@ -111,7 +117,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const tried = useRef<Set<string>>(new Set()); // versions already sent for repair once: never twice, or a stubborn fault would cost money in a loop
   const [mending, setMending] = useState(false);
   const lastCall = useRef(0);
-  const tappedAt = useRef(0); // the last time the person really tapped, in the app or in a sheet of ours
+  const tappedAt = useRef(Date.now()); // the last time the person really tapped, in the app or in a sheet of ours; opening it counts
   const lastFix = useRef<LatLon | null>(null); // where the phone was last said to be: never sent on (tellsWhere)
   // An import the app asked for: the sheet is open until the person brings rows in or closes it.
   const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
@@ -137,6 +143,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     if (t - m.t > 1000) (m.t = t), (m.all = 0), (m.drawn = 0);
     m.all++;
     if (op === 'look' || op === 'menu') m.drawn++;
+    // Never what it saves or reads back: one dropped would never be answered, and the app would wait for it for good.
+    if (op === 'get' || op === 'set') return false;
     return m.all > PER_SEC.all || ((op === 'look' || op === 'menu') && m.drawn > PER_SEC.drawn);
   };
   // Whether this app may know where the phone is (lib/ask.ts), until it is closed: the sheet is open until the person answers.
@@ -283,7 +291,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     const mend = (err: string) => {
       // Only a fault as the app starts is sent for repair by itself. Later ones are left for the person to describe.
       if (mending || !aiOn() || Date.now() - born.current > 6000 || tried.current.has(html)) return;
+      const often = tried.current.size > 1; // twice each time it is opened: a fault that comes back with every new page would go on being paid for
       tried.current.add(html);
+      if (often) return toast('This app has a fault. Tap Customise to say what is wrong.');
       setMending(true);
       track('app_repair', { stage: 'start' });
       const sent = withoutName(tool, html); // a name they typed for it stays on this phone, as its box says
@@ -292,6 +302,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const no = wrote.ok ? await checkApp(wish, wrote.html) : '';
         const r = no ? ({ ok: false, why: no } as const) : wrote;
         setMending(false);
+        if (!read<string>('app:' + tool.id, '')) return; // removed meanwhile: its page must not come back
         track('app_repair', { stage: r.ok ? 'done' : 'fail', why: r.ok ? null : r.why });
         if (r.ok) {
           const page = sent.back(r.html);
@@ -512,6 +523,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           if (shot) {
             if (p) {
               const now = Date.now();
+              tappedAt.current = now; // choosing it was their tap, however long they looked for it
               for (const [k, x] of photos.current) if (now - x.at > 30 * 60000) photos.current.delete(k);
               while (photos.current.size >= 6) photos.current.delete(photos.current.keys().next().value as string);
               const pid = 'p' + now.toString(36) + Math.random().toString(36).slice(2, 8);

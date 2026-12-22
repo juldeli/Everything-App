@@ -49,11 +49,14 @@ function copyOld(t){var a=document.createElement('textarea'),was=document.active
 function copy(t){t=S(t);return(wr?A(wr,CB,[t]):Promise.reject()).catch(function(e){if(!copyOld(t))throw e||new DOMException('Not copied','NotAllowedError')})}
 if(CB)set(CB,'writeText',copy);else try{D(Navigator.prototype,'clipboard',{get:function(){return{writeText:copy}},configurable:false})}catch(e){}
 // Going back moves the whole phone app's history, not the app's own. An app that keeps its screens this way gets a history of its own.
-var H=History.prototype,st=[null],at=0;
-function step(n){var to=Math.max(0,Math.min(st.length-1,at+n));if(!n||to===at)return;at=to;A(later,W,[function(){try{W.dispatchEvent(new PopStateEvent('popstate',{state:st[at]}))}catch(e){}},0])}
+// Each step holds its state and the "#..." the app was at, because an app may also move by that alone (location.hash='detail')
+// and go back from there with history.back(), or by the same way round.
+var H=History.prototype,st=[{s:null,h:''}],at=0,ours=false;
+function step(n){var to=Math.max(0,Math.min(st.length-1,at+n));if(!n||to===at)return;at=to;A(later,W,[function(){var e=st[at];if(location.hash!==e.h){ours=true;location.hash=e.h}try{W.dispatchEvent(new PopStateEvent('popstate',{state:e.s}))}catch(x){}},0])}
+A(listen,W,['hashchange',function(){if(ours){ours=false;return}st.length=at+1;st[++at]={s:null,h:location.hash}},true]);
 set(H,'back',function(){step(-1)});set(H,'forward',function(){step(1)});set(H,'go',function(n){step(n|0)});
-set(H,'pushState',function(s){st.length=at+1;st[++at]=s});set(H,'replaceState',function(s){st[at]=s});
-try{D(H,'state',{get:function(){return st[at]},configurable:false});D(H,'length',{get:function(){return st.length},configurable:false})}catch(e){}
+set(H,'pushState',function(s){st.length=at+1;st[++at]={s:s,h:location.hash}});set(H,'replaceState',function(s){st[at]={s:s,h:location.hash}});
+try{D(H,'state',{get:function(){return st[at].s},configurable:false});D(H,'length',{get:function(){return st.length},configurable:false})}catch(e){}
 // The phone's file picker. A picture is asked for through our own sheet (host.photo) and handed to the box as if it had been
 // chosen; any other kind of file is brought in with host.importRows, so the box stays shut and we say so.
 var IP=HTMLInputElement.prototype,busy=false,openPicker=IP.showPicker;

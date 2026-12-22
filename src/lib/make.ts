@@ -684,6 +684,8 @@ export function nameOf(html: string): string {
 // drawings and pictures handed over by the phone can), so it is hidden rather than shown as a broken box (0.19).
 // Also the finish every good app has, whatever the AI wrote (13 December, night): smooth type and balanced headings.
 // The kit's own 3D pictures (public/kit3d, 20 December 2026) are the one address a picture may come from, so they stay shown.
+// And no ring round a button on a phone: closing a sheet gives the focus back to the button that opened it (kit.js, outOf), and
+// an iPhone draws a blue ring round anything code gives the focus to (22 December 2026).
 const keep3d = (() => {
   try {
     return `:not([src^="${kit3dBase().replace(/"/g, '')}"])`;
@@ -691,7 +693,7 @@ const keep3d = (() => {
     return '';
   }
 })();
-const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"]${keep3d},img[src^="https:"]${keep3d},img[src^="//"]{display:none!important}html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}h1,h2,h3{text-wrap:balance}</style>`;
+const BARS = `<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}img[src^="http:"]${keep3d},img[src^="https:"]${keep3d},img[src^="//"]{display:none!important}html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}h1,h2,h3{text-wrap:balance}@media (hover:none){button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:none}}</style>`;
 // Fonts may come from this app's own fonts folder (a picked font), and nothing else may load from anywhere.
 const csp = () => {
   let fonts = '';
@@ -972,9 +974,15 @@ export function renameApp(html: string, from: string, to: string): string {
   if (!a || !b || a === b) return html;
   const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const swap = (doc: string, x: string, y: string) => doc.replace(new RegExp('(^|[^A-Za-z0-9_-])' + esc(x) + '(?![A-Za-z0-9_])', 'g'), (_m, pre: string) => pre + y);
-  let out = swap(html, a, b);
-  if (a.toUpperCase() !== a && a.length > 2) out = swap(out, a.toUpperCase(), b.toUpperCase());
-  return out;
+  // In the app's code a quote in a name ends the words round it ("Mum's list" in 'Welcome to Urge Log') and nothing in the app
+  // runs, so there it is written the way code writes one, and looked for both ways when it is taken out again (22 December 2026,
+  // found by the review of 0.85.0). The same for what would end the script itself (<) or start a sum (${).
+  const code = (x: string) => x.replace(/[\\'"`<]|\$(?=\{)/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  const pairs = a.toUpperCase() !== a && a.length > 2 ? [[a, b], [a.toUpperCase(), b.toUpperCase()]] : [[a, b]];
+  return html
+    .split(/(<script\b[^>]*>[\s\S]*?<\/script>)/i)
+    .map((part, i) => pairs.reduce((p, [x, y]) => (i % 2 ? swap(code(x) === x ? p : swap(p, code(x), code(y)), x, code(y)) : swap(p, x, y)), part))
+    .join('');
 }
 
 /** Colour names a person would use, by hue. */

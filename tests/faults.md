@@ -100,3 +100,12 @@ Every fault reported becomes a check that fails the build, never only a written 
 - 22 Dec: an app that never stopped running froze the library at every opening, for good. It is now noted before it starts and shown as a still picture next time (src/lib/guard.ts, tests/sealed.py `hang`); the first version blamed the app beside it too.
 - 22 Dec: a tap that opened a sheet left VoiceOver on the button behind it, and the screens under a pushed one could still be read (kit.js `into`, `outOf`, `inert`).
 - 22 Dec: a sheet asked for within 0.7 seconds of another closing never came ("Are you 18 or over?" after a closed photo sheet): the guard against an app that nags turned it down. It now waits half a second and opens. tests/run.py, the AI part. The picture of an app being written also carried the lock's script into a frame that may run none, one line in the browser's log each time (`npm run check`).
+- 22 Dec, the review of 0.85.0 before it went live (a helper that had not seen the work; every one proved, then fixed):
+  - a name with a quote in it ("Mum's list") broke an AI app's code, and it was then sent for repair without end (26 paid repairs in nine seconds with a stand-in). `npm run check`, "still runs, with its name in it"; an app is sent for repair twice at most each time it is opened.
+  - a fault's text kept part of what was saved when that held an apostrophe (`plainErr`, `plainError`).
+  - swiped away on an iPhone, the library lost every app's picture. tests/sealed.py `gone`.
+  - a blue ring stayed round the button that opened a sheet, on iPhones (BARS in src/lib/make.ts).
+  - an app that asks the AI as it opens, or after a slow photo, was turned down. `opens`.
+  - Back did nothing in an app that moves by its address. `back`.
+  - an app that saves over 1,500 things one by one never opened. `many`; escape case `lie-saves`.
+  - an app removed while it was being repaired came back in part.
