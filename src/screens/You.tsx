@@ -100,34 +100,37 @@ export function You() {
             </button>
           </div>
         )}
-        {/* Then the settings, grouped as Settings groups them: what is shared, this app, help, and the one that wipes. */}
-        <div className="y-group">
-          {!PREVIEW && s.age !== 'u13' && (
-            <div className="y-row">
-              <span className="y-ico" style={{ ['--t' as string]: '#af52de' }}><LineIcon name="eye" size={18} /></span>
-              <div className="r-main">
-                <span className="r-title">Help test it</span>
-                <span className="r-sub">{MAKER} sees your apps, never what is in them.</span>
+        {/* Then the settings, grouped as Settings groups them: what is shared, this app, help, and the one that wipes.
+            Under 13 there is nothing to share and nothing to switch, so the whole group goes (22 December 2026). */}
+        {s.age !== 'u13' && (
+          <div className="y-group">
+            {!PREVIEW && (
+              <div className="y-row">
+                <span className="y-ico" style={{ ['--t' as string]: '#af52de' }}><LineIcon name="eye" size={18} /></span>
+                <div className="r-main">
+                  <span className="r-title">Help test it</span>
+                  <span className="r-sub">{MAKER} sees your apps, never what is in them.</span>
+                </div>
+                <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => (setHelp(on), settleHeld(on))} />
               </div>
-              <Switch label="Help test it" on={s.help === 'yes'} onChange={(on) => (setHelp(on), settleHeld(on))} />
+            )}
+            <div className="y-row">
+              <span className="y-ico" style={{ ['--t' as string]: '#007aff' }}><LineIcon name="chart" size={18} /></span>
+              <div className="r-main">
+                <span className="r-title">Share how I use it</span>
+                <span className="r-sub">{PREVIEW ? 'Off in this preview.' : 'Screens and buttons, never your words.'}</span>
+              </div>
+              <Switch label="Share how I use it" on={!PREVIEW && s.track} onChange={(on) => !PREVIEW && setTracking(on)} />
             </div>
-          )}
-          <div className="y-row">
-            <span className="y-ico" style={{ ['--t' as string]: '#007aff' }}><LineIcon name="chart" size={18} /></span>
-            <div className="r-main">
-              <span className="r-title">Share how I use it</span>
-              <span className="r-sub">{PREVIEW ? 'Off in this preview.' : 'Screens and buttons, never your words.'}</span>
-            </div>
-            <Switch label="Share how I use it" on={!PREVIEW && s.track} onChange={(on) => !PREVIEW && setTracking(on)} />
+            {!PREVIEW && (
+              <button type="button" className="y-row y-link y-forget" onClick={() => setSheet('forget')}>
+                <span className="y-ico" style={{ ['--t' as string]: '#8e8e93' }}><I.trash /></span>
+                <span className="r-main"><span className="r-title">Delete what I sent</span></span>
+                <I.next />
+              </button>
+            )}
           </div>
-          {!PREVIEW && s.age !== 'u13' && (
-            <button type="button" className="y-row y-link y-forget" onClick={() => setSheet('forget')}>
-              <span className="y-ico" style={{ ['--t' as string]: '#8e8e93' }}><I.trash /></span>
-              <span className="r-main"><span className="r-title">Delete what I sent</span></span>
-              <I.next />
-            </button>
-          )}
-        </div>
+        )}
         <div className="y-group">
           <div className="y-row">
             <span className="y-ico" style={{ ['--t' as string]: '#ff2d55' }}><LineIcon name="speaker" size={18} /></span>
@@ -229,7 +232,7 @@ export function You() {
           <p className="muted small">
             What you ask for goes to an AI (Claude), which writes your app. Nothing you put inside your apps is sent anywhere.
           </p>
-        ) : (
+        ) : s.age === 'u13' ? null : (
           <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what. It goes straight to {MAKER}.</p>
         )}
         <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>

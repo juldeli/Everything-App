@@ -1,21 +1,22 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MAKER, NATIVE } from '../config';
-import { aiOn, holdFix, useAi } from '../lib/ai';
+import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
 import { REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport } from '../lib/report';
 import { appHtml, conceptOf, holdAsk, ideasOf, inkOn, prevHtml, saveAppHtml, undoApp } from '../lib/make';
 import { featuresOf, offOf, withOff } from '../lib/features';
 import { read, remove, useStore, write } from '../lib/store';
-import { keep } from '../lib/keep';
+import { keep, withoutName } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
 import { go, type Route, useSettled } from '../lib/router';
 import { removeTool, saveTool, useTools } from '../lib/tools';
 import { useTry } from '../lib/try';
-import { track } from '../lib/track';
+import { getSettings, ownName, track } from '../lib/track';
 import { modelIdOf, tourOf } from '../lib/tour';
 import { cx, uid } from '../lib/util';
 import { AppFrame, type AppLook, type HostInset, type HostItem } from '../pieces/AppFrame';
+import { CareWords } from './Builder';
 import { useCalmFrame } from './Journey';
 import { Brief } from '../pieces/Brief';
 import { Cards } from '../pieces/Cards';
@@ -45,7 +46,9 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   const [wish, setWish] = useState(false);
   const [report, setReport] = useState(false);
   const [remind, setRemind] = useState(false);
+  const [care, setCare] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
+  useTapSheets(tool.cfg.kind !== 'app');
 
   useEffect(() => {
     track('tool_open', {
@@ -70,7 +73,9 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
   // An app the AI wrote has a frame of its own: a slim bar with the way home, its name, and Change.
   if (cfg.kind === 'app') return <WrittenApp tool={tool} wish={cfg.wish} fresh={route.q.fresh === '1'} />;
   return (
-    <div className="scr">
+    // data-tap: a recording leaves out everything under the top bar (track.ts), because these tools draw what somebody saved
+    // straight into this page (22 December 2026).
+    <div className="scr" data-tap="1">
       <div className="scr-top">
         <IconBtn label="Home" sound="back" onClick={() => go('')}>
           <I.home />
@@ -196,21 +201,26 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
           >
             <LineIcon name="eye" size={22} /> It does not look right
           </Slab>
-          <Slab
-            size="lg"
-            onClick={() => {
-              setFix(false);
-              setWish(true);
-            }}
-          >
-            <LineIcon name="plus" size={22} /> Something is missing
-          </Slab>
+          {/* Not under 13: it is a note to the maker, and nothing of theirs is ever sent (22 December 2026). */}
+          {getSettings().age !== 'u13' && (
+            <Slab
+              size="lg"
+              onClick={() => {
+                setFix(false);
+                setWish(true);
+              }}
+            >
+              <LineIcon name="plus" size={22} /> Something is missing
+            </Slab>
+          )}
         </div>
       </Sheet>
       <TextSheet
         open={wish}
         onClose={() => setWish(false)}
         onSave={(text) => {
+          // With no AI to notice what the words are about, they are looked at here (needsCare in ai.ts). Nothing is sent.
+          if (!canFix && needsCare(text)) return (setWish(false), setCare(true));
           if (askFit) answerFit('no', canFix ? 'ai' : 'missing');
           setWish(false);
           if (canFix) {
@@ -233,10 +243,27 @@ export function ToolHost({ tool, route }: { tool: Tool; route: Route }) {
         dictate={canFix}
         note={canFix ? `This goes to our AI, which changes your tool, and to ${MAKER}. What you have logged is kept.` : `This goes to ${MAKER}, who can add it.`}
       />
+      <Sheet open={care} onClose={() => setCare(false)} title="Not one for this app">
+        <CareWords />
+        <Slab tone="acc" size="lg" onClick={() => setCare(false)}>
+          OK
+        </Slab>
+      </Sheet>
       <ReportFlow open={report} onClose={() => setReport(false)} what="tool" name={tool.name} body={() => JSON.stringify(tool.plan || tool.cfg)} />
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );
+}
+
+/** While a tool made by tapping is open, its sheets are left out of a recording too. They hang from the app's own element,
+ *  outside the tool, so that element carries the mark (track.ts reads it). */
+function useTapSheets(on: boolean): void {
+  useLayoutEffect(() => {
+    const app = document.getElementById('app');
+    if (!on || !app) return;
+    app.dataset.tapSheets = '1';
+    return () => void delete app.dataset.tapSheets;
+  }, [on]);
 }
 
 const NO_REMINDERS: Record<string, Reminder> = {};
@@ -468,7 +495,7 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
             <p className="ap-rv-kick">Made for you</p>
             <h2 className="ap-rv-name">{tool.name}</h2>
             {reveal.length > 0 && (
-              <ul className="ap-rv-list">
+              <ul className="ap-rv-list" data-own>
                 {reveal.map((r) => (
                   <li key={r}>
                     <LineIcon name="check" size={16} />
@@ -494,7 +521,7 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
                 cmd.current?.('tap', it.id);
               }}
             >
-              <LineIcon name={/setting/i.test(it.label) ? 'sliders' : 'list'} size={22} /> {it.label}
+              <LineIcon name={/setting/i.test(it.label) ? 'sliders' : 'list'} size={22} /> <span data-own>{it.label}</span>
             </Slab>
           ))}
           {!!prevHtml(tool.id) && (
@@ -581,7 +608,8 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
             <div className="ap-idealist">
               {ideas.length > 0 && <p className="ap-ideas-h">Or tap an idea</p>}
               {ideas.map((x, i) => (
-                <Slab key={x} size="lg" className="hb-idea" onClick={() => (setChange(false), addIdea(x, i))}>
+                // A ready-made app's ideas are what they asked for while it was made, their own words among them; the rest are the AI's.
+                <Slab key={x} size="lg" className="hb-idea" data-own={modelIdOf(html) ? '' : undefined} onClick={() => (setChange(false), addIdea(x, i))}>
                   <LineIcon name="bulb" size={20} /> {x}
                 </Slab>
               ))}
@@ -662,7 +690,8 @@ function WrittenApp({ tool, wish, fresh = false }: { tool: Tool; wish: string; f
           )}
         </div>
       </Sheet>
-      <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={tool.name} body={() => withKit(appHtml(tool.id))} />
+      {/* A name they typed "stays on this phone" (Journey.tsx), so a report carries the name the AI gave it (22 December 2026). */}
+      <ReportFlow open={report} onClose={() => setReport(false)} what="app" name={ownName(tool) ? tool.o.given || '' : tool.name} body={() => withKit(withoutName(tool, appHtml(tool.id)).html)} />
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );

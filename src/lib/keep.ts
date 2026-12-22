@@ -5,20 +5,25 @@
 // Never what they save inside their apps: entries, notes, numbers, rows brought in or typed in while an app is
 // written. Of those only counts and sizes are sent. Never a wish the AI turned down. Nothing at all for anyone who said
 // no, anyone under 13, or the private preview. Sending never gets in the way: it is fire and forget.
+// Since 22 December 2026 everything goes through plain() below, which takes out what the screens say never leaves: the
+// words on a button tapped inside an app, and a name typed for an app.
 import { KEEP_URL, LOOK, PREVIEW } from '../config';
 import { deviceId } from './ai';
-import { getSettings } from './track';
+import { getSettings, ownName, plainError, silent, sourceName } from './track';
 import { read, remove, write } from './store';
-import { withKit } from './kit';
+import { aiKitOf, kitOf, withKit } from './kit';
+import { type Brought, renameApp, scriptsParse } from './make';
+import { retitle } from './models';
+import { getTools } from './tools';
+import { addDays, dayKey } from './util';
+import type { Tool } from '../recipe/types';
 
 export type KeepKind = 'wish' | 'journey' | 'app' | 'change' | 'idea' | 'usage' | 'stop';
 
-export const helping = (): boolean => {
-  const s = getSettings();
-  return !PREVIEW && !LOOK && s.help === 'yes' && s.age !== 'u13';
-};
+export const helping = (): boolean => !PREVIEW && !LOOK && getSettings().help === 'yes' && !silent();
 
 function post(body: Record<string, unknown>): Promise<boolean> {
+  if (silent()) return Promise.resolve(false); // under 13, or the age question not answered yet
   const text = JSON.stringify({ ...body, code: getSettings().invite, device: deviceId() });
   // keepalive lets a small one finish while the page is closing (browsers cap those at 64KB); a page goes the usual way.
   return fetch(KEEP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text, keepalive: text.length < 60000 })
@@ -38,12 +43,97 @@ const HELD = 'keep-held';
 const HOLD: KeepKind[] = ['wish', 'journey', 'app', 'stop'];
 const undecided = (): boolean => {
   const s = getSettings();
-  return !PREVIEW && !LOOK && !s.help && s.age !== 'u13';
+  return !PREVIEW && !LOOK && !s.help && !silent();
 };
+
+/**
+ * An app's page as it may leave the phone: without a name the person typed for it, because the box they typed it in says
+ * "It stays on this phone". The name the AI gave the app goes back in its place, and back() puts theirs in again (a page
+ * the AI has changed comes home that way). A name that is also a word the app's own code uses cannot be swapped cleanly
+ * ("Map"), and an app made before 22 December has no record of whose name it is: both go as they are.
+ */
+export function withoutName(t: Tool | undefined, html: string): { html: string; back: (x: string) => string; clean: boolean } {
+  const as = (x: string, clean: boolean) => ({ html: x, back: (y: string) => y, clean });
+  const given = t?.o.given || '';
+  if (!t || !given) return as(html, !t);
+  // A ready-made app carries its name in its title and opening note only.
+  if (kitOf(html) && !aiKitOf(html)) return ownName(t) ? { html: retitle(html, given), back: (x) => retitle(x, t.name), clean: true } : as(html, true);
+  // Typed while it was made, then changed in the library: the first one can still be inside.
+  const page = t.o.named && t.o.named !== t.name ? renameApp(html, t.o.named, t.name) : html;
+  if (!ownName(t)) return as(page, true);
+  const bare = renameApp(page, t.name, given);
+  const back = (x: string) => renameApp(x, given, t.name);
+  return back(bare) === page && scriptsParse(bare) !== false ? { html: bare, back, clean: true } : as(page, false);
+}
+
+/**
+ * Words of the same shape with nothing in them: letters become x, and numbers keep their length only. The unseen look check
+ * (lint.ts) reports what it finds by quoting the words on the screen, and that report goes to the AI. So it is shown the
+ * app with these where the person's rows, set-up answers and typed name would be, each of which a screen says stays on
+ * the phone (22 December 2026).
+ */
+export function standIn(text: string): string {
+  let run = 0;
+  return text.replace(/\p{L}/gu, (c) => (c === c.toLowerCase() ? 'x' : 'X')).replace(/\d|\D/g, (c) => (/\d/.test(c) ? (run++ ? '0' : '1') : ((run = 0), c)));
+}
+/** Rows for that check: as many, as long, with their days as far on or as far back, and none of the person's in them. */
+export function standInRows(all: Brought[]): Brought[] {
+  const today = dayKey();
+  const cell = (v: string | number | null, i: number): string | number | null => {
+    if (typeof v === 'number') return Number(standIn(String(v))) || 1;
+    if (typeof v !== 'string') return v;
+    const d = /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2})?$/.exec(v);
+    if (!d) return standIn(v);
+    return (d[1] === today ? today : addDays(today, (d[1] > today ? 1 : -1) * (7 + (i % 21)))) + (d[2] ? 'T10:00' : '');
+  };
+  return all.map((x) => ({ name: standIn(x.name), rows: x.rows.map((r, i) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, cell(v, i)]))) }));
+}
+/** Set-up answers for that check: one the app's own page spells out is an option the AI wrote, and stays; the rest are typed. */
+export function standInSetup(setup: Record<string, unknown>, page: string): Record<string, unknown> {
+  const spelt = (v: string): boolean => /\p{L}{2}/u.test(v) && ['"', "'", '`', '>'].some((q) => page.includes(q + v));
+  const one = (v: unknown): unknown => (typeof v === 'string' ? (spelt(v) ? v : standIn(v)) : Array.isArray(v) ? v.map(one) : v);
+  return Object.fromEntries(Object.entries(setup).map(([k, v]) => [k, one(v)]));
+}
+
+/**
+ * How an app is used, as it may be sent: which controls, never what is in them. The words on a tapped button go, because in
+ * a diary or a habit app they are what the person wrote, or an entry of its own (a task, a mood, a symptom). A control's
+ * name in the code, its style and the key something is saved under go only when the app's own page spells them out: an app
+ * can build one from something that was typed.
+ */
+function plainUse(tool: string, ev: unknown): unknown[] {
+  if (!Array.isArray(ev)) return [];
+  const page = new Set(read<string>('app:' + tool, '').match(/[A-Za-z][\w-]*/g) || []);
+  const spelt = (x: unknown): string =>
+    String(x || '')
+      .split(/\s+/)
+      .filter((w) => page.has(w) || /^ui-[a-z-]+$/.test(w)) // ui-: the kit's own, which is not in the page
+      .join(' ');
+  return (ev as Record<string, unknown>[]).map((e) => {
+    if (e.t === 'tap') return { t: 'tap', s: e.s, tag: e.tag, r: e.r, id: spelt(e.id), c: spelt(e.c) };
+    if (e.t === 'save') return { ...e, k: spelt(e.k) };
+    if (e.t === 'web') return { ...e, src: sourceName(e.src) };
+    if (e.t === 'err') return { ...e, m: plainError(String(e.m || '')) };
+    return e;
+  });
+}
+
+/** One thing to keep, with everything the screens say never leaves the phone taken out of it. */
+function plain(x: KeepItem): { data: Record<string, unknown> | null; html: string } {
+  const t = x.tool ? getTools().find((y) => y.id === x.tool) : undefined;
+  const data = x.data ? { ...x.data } : null;
+  if (data && x.kind === 'usage') data.ev = plainUse(x.tool || '', data.ev);
+  if (data && typeof data.err === 'string') data.err = plainError(data.err);
+  if (data && t && typeof data.name === 'string' && ownName(t)) data.name = t.o.given || '';
+  if (!x.html) return { data, html: '' };
+  const page = withoutName(t, x.html);
+  // Where the name could not be taken out cleanly, it still goes from the title and the opening note, which nothing runs.
+  return { data, html: withKit(page.clean || !t || !ownName(t) ? page.html : retitle(page.html, t.o.given || 'My app')) }; // a page built on the kit goes whole, so Julian's page can show it
+}
 
 function send(x: KeepItem): Promise<boolean> {
   try {
-    return post({ op: 'put', kind: x.kind, tool: x.tool || '', words: (x.words || '').slice(0, 4000), data: x.data || null, html: x.html ? withKit(x.html) : '' }); // a page built on the kit goes whole, so Julian's page can show it
+    return post({ op: 'put', kind: x.kind, tool: x.tool || '', words: (x.words || '').slice(0, 4000), ...plain(x) });
   } catch {
     return Promise.resolve(false); // offline or blocked: the app works the same without it
   }

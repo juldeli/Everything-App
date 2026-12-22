@@ -4,15 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { MAKER } from '../config';
 import { useAi } from '../lib/ai';
 import { BigPhone, Journey, useCalmFrame } from './Journey';
-import { appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, fixLook, frameDoc, holdWish, hasScreen, inkOn, nameOf, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
+import { appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, fixLook, frameDoc, holdWish, hasScreen, inkOn, nameOf, peekWish, renameApp, saveAppHtml, stageOf, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
 import { lintApp, lintAsk } from '../lib/lint';
 import { countEdit, needsPlan } from '../lib/plan';
 import { fontById } from '../lib/fonts';
-import { keep } from '../lib/keep';
+import { keep, standIn, standInRows, standInSetup, withoutName } from '../lib/keep';
 import { go, type Route } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { getTools, saveTool } from '../lib/tools';
-import { track } from '../lib/track';
+import { hideWords, ownName, track } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
 import { HINTS, useTyped } from '../lib/typed';
@@ -41,6 +41,10 @@ const FAIL: Record<string, string> = {
   edits_broke: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
 };
 
+/** The plans page repeats a held wish, in its heading and on a button, with "make me a" taken off the front: a recording
+ *  stars out both (track.ts). */
+const hideWish = (w: string): void => hideWords(w, w.trim().replace(/^(make me|make|build me|build|create|i want|i need|give me)\s+(an?\s+)?/i, ''));
+
 export function Make({ route }: { route: Route }) {
   const editId = route.q.edit || '';
   const old = editId ? getTools().find((t) => t.id === editId) : undefined;
@@ -53,6 +57,8 @@ export function Make({ route }: { route: Route }) {
   const [checking, setChecking] = useState(false);
   const [phase, setPhase] = useState<'ask' | 'journey' | 'writing' | 'fail'>(editId && ask ? 'writing' : first ? 'journey' : 'ask');
   const [round, setRound] = useState(first ? 1 : 0); // a fresh journey each time they start again
+  // Whether the wish was sent off from this page, which says Julian does not see it (22 December 2026): then he does not.
+  const [here, setHere] = useState(false);
   const [soFar, setSoFar] = useState('');
   const [shown, setShown] = useState('');
   const [secs, setSecs] = useState(0);
@@ -64,11 +70,14 @@ export function Make({ route }: { route: Route }) {
   useCalmFrame();
 
   useEffect(() => {
-    if (gated) go('pay', { w: 'more' }, true);
+    if (!gated) return;
+    hideWish(peekWish());
+    go('pay', { w: 'more' }, true);
   }, [gated]);
   const run = (wish: string) => {
     // A new app is built on the journey: looks and questions, answered while it is made. A change is one rewrite.
     if (!old && needsPlan()) {
+      hideWish(wish);
       holdWish(wish);
       return go('pay', { w: 'more' }, true);
     }
@@ -85,11 +94,14 @@ export function Make({ route }: { route: Route }) {
     setSecs(0);
     setPhase('writing');
     track('app_make', { stage: 'start', kind });
-    const req = old
+    // The page goes to the AI with the name it gave the app: a name they typed "stays on this phone" (Journey.tsx). Theirs
+    // goes back in when the page comes home (22 December 2026).
+    const sent = old ? withoutName(old, appHtml(old.id)) : null;
+    const req = old && sent
       ? ({
           kind: 'change',
           wish: oldWish,
-          html: appHtml(old.id),
+          html: sent.html,
           ask: wish,
         } as const)
       : ({ kind: 'build', wish } as const);
@@ -117,15 +129,21 @@ export function Make({ route }: { route: Route }) {
         setChecking(true);
         const id0 = old.id, fid = appFontId(id0), font = fid ? fontById(fid) : null, acc = appAccent(id0) || null;
         const before = appHtml(id0);
+        // What it finds quotes the words on the screen, and goes to the AI: so the check sees stand-ins for a name they
+        // typed, their set-up answers and the rows they brought in (keep.ts), and the AI's own name in the page it fixes.
+        const setup = standInSetup(appSetup(id0), r.html), rows = standInRows(appBrought(id0));
+        const shape = ownName(old) && old.o.given ? standIn(old.name) : '';
+        const seen = (page: string) => (shape ? renameApp(page, old.name, shape) : page);
         void Promise.all([
-          lintApp(r.html, appSetup(id0), appBrought(id0), font, acc),
-          lintApp(before, appSetup(id0), appBrought(id0), font, acc),
+          lintApp(seen(r.html), setup, rows, font, acc),
+          lintApp(seen(before), setup, rows, font, acc),
         ]).then(async ([now, was]) => {
           const broke = now.filter((f) => !was.some((w) => w.id === f.id));
           let html = r.html;
           if (broke.length) {
-            const fixed = await fixLook(oldWish, html, lintAsk(broke), stop.current?.signal);
-            if (fixed.ok) html = fixed.html;
+            const bare = withoutName(old, html);
+            const fixed = await fixLook(oldWish, bare.html, shape ? renameApp(lintAsk(broke), shape, old.o.given) : lintAsk(broke), stop.current?.signal);
+            if (fixed.ok) html = bare.back(fixed.html);
           }
           track('app_lint', { after: 'change', found: broke.map((f) => f.id).join(','), fixed: html !== r.html ? 1 : 0 });
           done({ ...r, html }, true);
@@ -167,7 +185,7 @@ export function Make({ route }: { route: Route }) {
       saveTool(made.tool);
       go('t/' + id, { fresh: '1' }, true);
     };
-    void writeApp(req, (t) => void (latest.current = t), stop.current.signal).then((r) => done(r, false));
+    void writeApp(req, (t) => void (latest.current = t), stop.current.signal).then((r) => done(r.ok && sent ? { ...r, html: sent.back(r.html) } : r, false));
   };
 
   // A change starts writing at once: the words came with the person from the app they were in.
@@ -205,6 +223,7 @@ export function Make({ route }: { route: Route }) {
       <Journey
         key={round}
         wish={text.trim()}
+        quiet={here}
         onBack={() => setPhase('ask')}
         onFail={(w) => {
           // "Not now" to sending it to the AI: back to their words, nothing lost.
@@ -353,7 +372,7 @@ export function Make({ route }: { route: Route }) {
         </div>
       </div>
       <div className="scr-foot">
-        <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => run(text.trim())}>
+        <Slab tone="acc" size="lg" sound="pick" disabled={!ok} onClick={() => (setHere(true), run(text.trim()))}>
           {ai ? 'Start building' : 'This link cannot make new apps'}
         </Slab>
         {/* No way to the older tap builder here any more (Julian, 15 December): it made apps nobody wanted. It stays in the

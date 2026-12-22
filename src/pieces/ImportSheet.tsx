@@ -2,6 +2,7 @@
 // them (what Quizlet's Export copies, or cells copied from a spreadsheet) or by choosing a file (CSV, Excel, a statement
 // saved as a web page). It runs outside the sealed app, on the phone; nothing is sent anywhere. The person sees which
 // column goes to which of the app's fields and can change it, then the cleaned rows are handed to the app.
+// data-own: their file's name and samples of what is in it, which a recording stars out (22 December 2026; track.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Field, type Table, applyMap, columnsOf, guessMap, headed, readHtmlTable, readJsonRows, readText } from '../lib/table';
 import { track } from '../lib/track';
@@ -154,7 +155,7 @@ export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone:
       ) : (
         <>
           <p className="small muted">
-            {table?.rows.length.toLocaleString()} rows in {name === 'Pasted' ? 'what you pasted' : name}. Check which column goes where.
+            {table?.rows.length.toLocaleString()} rows in {name === 'Pasted' ? 'what you pasted' : <span data-own>{name}</span>}. Check which column goes where.
           </p>
           <div className="im-map">
             {fields.map((f) => (
@@ -165,6 +166,7 @@ export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone:
                 </span>
                 <select
                   className="k-input"
+                  data-own
                   value={map[f.id] ?? -1}
                   onChange={(e) => {
                     const v = Number(e.target.value);
@@ -189,10 +191,12 @@ export function ImportSheet({ spec, onDone }: { spec: ImportSpec | null; onDone:
           {rows[0] && (
             <p className="small im-first">
               <b>First one: </b>
-              {fields
-                .filter((f) => map[f.id] !== undefined)
-                .map((f) => `${f.label} ${show(rows[0][f.id])}`)
-                .join(' · ')}
+              <span data-own>
+                {fields
+                  .filter((f) => map[f.id] !== undefined)
+                  .map((f) => `${f.label} ${show(rows[0][f.id])}`)
+                  .join(' · ')}
+              </span>
             </p>
           )}
           {missing.length > 0 && <p className="small im-err">Choose a column for {missing.map((f) => f.label).join(' and ')}.</p>}

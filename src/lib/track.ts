@@ -79,7 +79,8 @@ const OWN = '[data-own], .h-rename, .pw-wish-text b';
 // an app still being made. Kept in memory only.
 const theirs = new Set<string>();
 export function hideWords(...words: string[]): void {
-  for (const w of words) if (w.trim()) theirs.add(w.trim().toLowerCase());
+  // Two letters at least: a bare "5" would star out every 5 on the page. A number shown back is marked data-own instead.
+  for (const w of words) if (/\p{L}{2}/u.test(w)) theirs.add(w.trim().toLowerCase());
 }
 
 /** Names of apps the person typed. An app keeps the name the AI or we gave it in o.given: any other name is theirs (one
