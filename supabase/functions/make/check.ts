@@ -51,6 +51,7 @@ export function stringsOf(js: string): string[] {
   const open: { buf: string; braces: number }[] = [];
   let i = 0;
   let value = false; // whether what came just before is a value (then a slash divides), or not (then it starts a pattern)
+  let spare = 2e6; // how many letters may be read a second time, in all, to make sense of broken code; after that it is skipped
 
   const escape = (): string => {
     // At a backslash: returns what it stands for and steps past it.
@@ -114,7 +115,7 @@ export function stringsOf(js: string): string[] {
       }
       // Quotes that never close on their line were not quotes (a pattern read wrongly): start again just after them.
       if (done) out.push(buf);
-      else i = from;
+      else if ((spare -= i - from) > 0) i = from;
       value = true;
     } else if (c === '`') {
       i += 1;
@@ -134,7 +135,8 @@ export function stringsOf(js: string): string[] {
         else if (js[j] === ']') set = false;
         j += 1;
       }
-      i = js[j] === '/' ? j + 1 : i + 1;
+      if (js[j] === '/') i = j + 1;
+      else i = (spare -= j - i) > 0 ? i + 1 : j;
       value = true;
     } else if (/[\p{L}\p{N}_$]/u.test(c)) {
       const from = i;
@@ -158,53 +160,80 @@ export function stringsOf(js: string): string[] {
   return out;
 }
 
-const TAG = /<!--[\s\S]*?(?:-->|$)|<[!/]?[a-z][^\s<>/"'=]*(?:[^<>"']|"[^"]*(?:"|$)|'[^']*(?:'|$))*>?/gi;
-const ATTR = /([a-z][\w:-]*)\s*=\s*(?:"([^"]*)|'([^']*)|([^\s"'<>`]+))/gi;
+// The page is gone over once, by hand, whatever is in it: anyone can send one here, and a page made to be slow to read (a
+// hundred thousand tags that never close) must not keep the server busy.
+
+/** Where the tag that starts at `from` ends: after its ">", at the next "<" if that comes first, or where the page stops. */
+function tagEnd(t: string, from: number): number {
+  let i = from + 1;
+  while (i < t.length) {
+    const c = t[i];
+    if (c === '>') return i + 1;
+    if (c === '<') return i;
+    if (c === '"' || c === "'") {
+      const shut = t.indexOf(c, i + 1);
+      if (shut < 0) return t.length;
+      i = shut;
+    }
+    i += 1;
+  }
+  return t.length;
+}
+
 const LABEL = /^(?:aria-label|aria-description|aria-valuetext|title|placeholder|alt|value|label|content|data-(?:confirm|sub|label|title|say|tip|name|text|hint))$/i;
+/** The words a tag carries for people: its label, its title, what stands in an empty box. */
+function labels(tag: string, add: (t: string) => void): void {
+  for (const a of tag.matchAll(/(?:^|[\s"'/])([a-z][\w:-]*)\s*=\s*(?:"([^"]*)|'([^']*)|([^\s"'<>`]+))/gi)) if (LABEL.test(a[1])) add(a[2] ?? a[3] ?? a[4] ?? '');
+}
 
 /** The words in a piece of markup: what is between the tags, and their labels. */
 function markup(html: string, add: (t: string) => void): void {
   let at = 0;
-  let t = html;
   // A piece cut out of the middle of a tag ('" class="x">Delete</button>') starts with the end of that tag.
-  const lead = /^[^<>]*["'=\s/]?>/.exec(t);
-  if (lead && /^\s*\/?>|["'=]/.test(lead[0])) {
-    labels(lead[0], add);
-    t = t.slice(lead[0].length);
+  const open = html.indexOf('<');
+  const shut = html.indexOf('>');
+  if (shut >= 0 && (open < 0 || shut < open) && /^\s*\/?$|["'=]/.test(html.slice(0, shut))) {
+    labels(html.slice(0, shut), add);
+    at = shut + 1;
   }
-  for (const m of t.matchAll(TAG)) {
-    add(t.slice(at, m.index));
-    if (!m[0].startsWith('<!--')) labels(m[0], add);
-    at = (m.index || 0) + m[0].length;
+  let from = at; // where the text being read began
+  while ((at = html.indexOf('<', at)) >= 0) {
+    if (!/[a-z/!]/i.test(html[at + 1] || '')) {
+      at += 1; // "a < b" is not a tag
+      continue;
+    }
+    add(html.slice(from, at));
+    if (html.startsWith('<!--', at)) {
+      const end = html.indexOf('-->', at + 4);
+      at = end < 0 ? html.length : end + 3;
+    } else {
+      const end = tagEnd(html, at);
+      labels(html.slice(at, end), add);
+      at = end;
+    }
+    from = at;
   }
-  add(t.slice(at));
-}
-function labels(tag: string, add: (t: string) => void): void {
-  for (const a of tag.matchAll(ATTR)) if (LABEL.test(a[1])) add(a[2] ?? a[3] ?? a[4] ?? '');
+  add(html.slice(from));
 }
 
-/**
- * Takes every <name>...</name> out of a page: what was inside each, and the page without them. It goes over the page once,
- * whatever is in it: anyone can send a page here, and one made of nothing but openings must not keep the server busy.
- */
+/** Takes every <name>...</name> out of a page: what was inside each, and the page without them. */
 function without(html: string, name: string): { inside: string[]; rest: string } {
   const open = new RegExp(`<${name}(?=[\\s>/])`, 'gi');
-  const tag = /(?:[^>"']|"[^"]*"|'[^']*')*>/y;
-  const shut = new RegExp(`</${name}(?=[\\s>/])[^>]*>?`, 'gi');
+  const shut = new RegExp(`</${name}(?=[\\s>/])`, 'gi');
   const inside: string[] = [];
   let rest = '';
   let at = 0;
   for (;;) {
     open.lastIndex = at;
     const m = open.exec(html);
-    tag.lastIndex = m ? m.index : 0;
-    const t = m && tag.exec(html);
-    if (!m || !t) break; // no more of them, or one that never closes: the page ends inside it
-    shut.lastIndex = tag.lastIndex;
-    const end = shut.exec(html);
-    inside.push(html.slice(tag.lastIndex, end ? end.index : html.length));
+    if (!m) break;
     rest += html.slice(at, m.index) + ' ';
-    at = end ? end.index + end[0].length : html.length;
+    const from = tagEnd(html, m.index);
+    shut.lastIndex = from;
+    const end = shut.exec(html);
+    inside.push(html.slice(from, end ? end.index : html.length));
+    if (!end) return { inside, rest };
+    at = tagEnd(html, end.index);
   }
   return { inside, rest: rest + html.slice(at) };
 }
@@ -252,7 +281,7 @@ export function wordsOf(html: string, max = 60000): Words {
   into = script;
   for (const js of scripts) {
     for (const s of stringsOf(js)) {
-      if (/[<>]/.test(s) && /<[a-z/!]|>/i.test(s)) markup(s, add);
+      if (/[<>]/.test(s)) markup(s, add);
       else add(s);
     }
   }
