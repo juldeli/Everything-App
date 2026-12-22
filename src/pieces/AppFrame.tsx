@@ -41,9 +41,10 @@ const LIMIT_SAID = { done: false };
 // How much one app may say in a second (tests/escape.py: twenty thousand messages). A real app sends a handful, or a few
 // hundred as it saves a lot at once; past this they are dropped, so a runaway app cannot bury the phone.
 const PER_SEC = { all: 1500, drawn: 40 };
-// A sheet of ours that an app opened (a photo, an import, an age, where you are): once the person has closed it, the app
-// cannot put it straight back, and after five in a minute it stays shut for the rest of that minute.
-const NAG = { rest: 700, most: 5 };
+// A sheet of ours that an app opened (a photo, an import, an age, where you are): once the person has closed it, the next one
+// waits half a second, so none is put straight back, and after five in a minute they stay shut for the rest of that minute.
+// It waits rather than being turned down: a person can close one and tap the next button that fast (the walk, 22 December).
+const NAG = { rest: 500, most: 5 };
 // How long after a tap an app may still ask the AI (22 December 2026): long enough for a photo to be taken and checked, too
 // short for an app left open to go on asking by itself.
 const TAP = 90_000;
@@ -126,8 +127,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const mayOpen = (): boolean => {
     const t = Date.now();
     shut.current = shut.current.filter((x) => t - x < 60000);
-    return shut.current.length < NAG.most && t - (shut.current[shut.current.length - 1] || 0) > NAG.rest;
+    return shut.current.length < NAG.most;
   };
+  const restLeft = (): number => NAG.rest - (Date.now() - (shut.current[shut.current.length - 1] || 0));
   const said = useRef({ t: 0, all: 0, drawn: 0 });
   const tooMuch = (op: unknown): boolean => {
     const t = Date.now();
@@ -265,6 +267,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       const key = 'app-ai:' + tool.id;
       if (!askEach() || read<boolean>(key, false)) return true;
       if (askedAi.current || !(await agreeToAi()) || !mayOpen()) return false;
+      if (restLeft() > 0) await new Promise((r) => window.setTimeout(r, restLeft()));
+      if (askedAi.current) return false;
       const ok = await new Promise<boolean>((yes) => {
         askedAi.current = yes;
         setAskAi(true);
@@ -303,6 +307,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (!d || typeof d !== 'object' || d.__host !== 1 || tooMuch(d.op)) return;
       const act = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
       if (!act || act.isActive) tappedAt.current = Date.now();
+      // One of our sheets, asked for as another closes: a moment later, the same question again.
+      if ((d.op === 'import' || d.op === 'photo' || d.op === 'adult' || (d.op === 'loc' && d.v !== 'stop')) && restLeft() > 0) return void window.setTimeout(() => on(e), restLeft() + 20);
       if (d.op === 'get' && typeof d.k === 'string') win.postMessage({ __host: 1, id: d.id, v: Object.prototype.hasOwnProperty.call(kv.current, d.k) ? kv.current[d.k] : null }, '*');
       else if (d.op === 'set' && d.k === '__proto__') win.postMessage({ __host: 1, id: d.id, v: false }, '*');
       else if (d.op === 'set' && typeof d.k === 'string') {

@@ -445,6 +445,9 @@ try {
     if (!live.includes('window.x=1')) problems.add('a live app must keep its own script');
     if (still.includes('window.x') || still.includes('window.host=') || !still.includes('Content-Security-Policy') || !still.includes('<h1>Hi</h1>')) problems.add('a page still being written must be shown without any script, and locked');
     if (frameDoc(top + '<body><h1>Hi</h1><p cla', false).includes('<p cla')) problems.add('a tag cut off half-way must be left out of the picture');
+    // It goes in a frame that may run nothing, so a script in it (ours too) only fills the browser's log (22 December 2026).
+    if (/<script/i.test(still)) problems.add('a picture of a page must hold no script at all, the lock included');
+    if (!/<script/i.test(live)) problems.add('an open app must carry the lock');
     // The journey: what the first step sends is read line by line and trusted for nothing.
     {
       const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText, scriptsParse, newDupIds } = await server.ssrLoadModule('/src/lib/make.ts');

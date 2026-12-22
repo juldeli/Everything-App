@@ -765,7 +765,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     : live
       ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
       : '';
-  return seal(intoHead(doc, BARS + type + colour + room + (live ? SHIM + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp());
+  return seal(intoHead(doc, BARS + type + colour + room + (live ? SHIM + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
 }
 
 /**

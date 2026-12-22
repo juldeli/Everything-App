@@ -253,7 +253,11 @@ export function intoHead(doc: string, add: string): string {
   return doc.slice(0, p) + add + doc.slice(p);
 }
 
-/** The finished page for a frame: the rules first (and no names looked up ahead of a tap), then the lock, then the app's own page. */
-export function seal(doc: string, rules: string): string {
-  return '<!doctype html>' + rules + '<meta http-equiv="x-dns-prefetch-control" content="off">' + LOCK + withoutBarred(doc).replace(/^\s*<!doctype[^>]*>/i, '');
+/**
+ * The finished page for a frame: the rules first (and no names looked up ahead of a tap), then the lock, then the app's own
+ * page. `runs` is false only for a picture of a page, in a frame that may run no script at all (sandbox=""): the lock could
+ * not run there either, and each one left a line in the browser's log saying so.
+ */
+export function seal(doc: string, rules: string, runs = true): string {
+  return '<!doctype html>' + rules + '<meta http-equiv="x-dns-prefetch-control" content="off">' + (runs ? LOCK : '') + withoutBarred(doc).replace(/^\s*<!doctype[^>]*>/i, '');
 }

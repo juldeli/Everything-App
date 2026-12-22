@@ -293,7 +293,9 @@ def t_hang(b, e):
     w.page.get_by_role('button', name='Remove').first.click()
     w.page.wait_for_timeout(250)
     w.page.get_by_role('button', name='Tap again').first.click()
-    w.page.wait_for_timeout(1500)
+    for _ in range(40):  # it folds away first, which takes longer when the machine is busy
+        if not w.page.locator('.h-ban', has_text='Stuck').count(): break
+        w.page.wait_for_timeout(200)
     assert w.page.locator('.h-ban', has_text='Stuck').count() == 0, 'the app that froze could not be removed'
     left = w.read('app:stuck1')
     assert left is None, 'the page of a removed app is still on the phone'
