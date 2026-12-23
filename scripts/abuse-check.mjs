@@ -1261,6 +1261,45 @@ async function rules() {
     same('wishes that are read and turned down count too, though no app comes of them', [no.filter((r) => !r.why).length, no.filter((r) => r.why === 'budget (address)').length, await db.one('select n from public.ai_address')], [60, 40, '0']);
   });
 
+  await part('TestFlight: no caps, and three purses', async () => {
+    const tf = () => phone({ code: 'app-tf-0123456789abcdef' });
+    await db.ask("delete from public.testers; insert into public.link_codes (code, note, daily_calls, uncapped) values ('app-tf-0123456789abcdef', 'TestFlight', 2000, true) on conflict do nothing", 'postgres');
+    await run(morning({ ...ALL_ON, daily_usd: 0 }, { cap: 0 })); // everybody's day is at nothing
+    const [a, app] = [tf(), phone()];
+    same('with the day at nothing, a TestFlight phone gets its app and changes it', await run(person(a)), '');
+    ok('an App Store phone is refused', /budget/.test(await run(person(app))), await run(person(app)));
+    same('and so is a link of the web', /budget/.test(await run(person(phone({ code: 'web-tester' })))), true);
+    same('its questions inside apps go through, past sixty', (await run(at(1, async () => { const w = []; for (let i = 0; i < 70; i += 1) (w.push((await post('net', a, { kind: 'ai', ask: 'what is a fern?' })).why), await wait(2000)); return w; })))[0].filter(Boolean), []);
+    ok('it has a number, and nothing it asked for is beside it', (await db.one('select count(*), min(name), count(no) from public.testers')) === '1||1', await db.one('select * from public.testers'));
+
+    await run(morning(ALL_ON, { ours: true }));
+    const many = [];
+    const b = tf();
+    for (let i = 0; i < 9; i += 1) (many.push(await run(person(b))), await run(wait(1000)));
+    same('nine apps in a day from one phone', many, Array(9).fill(''));
+    ok('which is more than everybody else has for the day between them', AI.usd > 5, usd(AI.usd));
+    same('and none of it is taken from them', await run(person(phone())), '');
+    ok('nor told to Julian as the day used up', Number(await db.one('select spent_usd from public.ai_budget_now')) < 1, await db.one('select * from public.ai_budget_now'));
+
+    // One phone of his own, on the App Store's link, by hand.
+    await run(morning({ ...ALL_ON, daily_usd: 0 }, { cap: 0 }));
+    const his = phone();
+    await db.ask(`insert into public.testers (device, code, name, open) values (${quote(his.name)}, 'app-ios', 'Julian', true)`, 'postgres');
+    same('a phone opened by hand goes on, on the link everybody has', await run(person(his)), '');
+    same('and only that one', /budget/.test(await run(person(phone()))), true);
+    same('stopping it by hand still works', await (async () => { await db.ask(`insert into public.settings (key, value) values ('blocked', '{"devices": ["${his.name}"]}') on conflict (key) do update set value = excluded.value`, 'postgres'); const r = await run(post('make', his, { kind: 'ask', wish: WISH })); await db.ask("update public.settings set value = '{}' where key = 'blocked'", 'postgres'); return r.why; })(), 'blocked');
+
+    // Our own tests: three dollars a day unless it says otherwise.
+    await run(morning(ALL_ON));
+    await db.ask("insert into public.ai_calls (at, code, device, kind, cost_usd) values (test.now(), 'lead', 'wish-test', 'app_code', 50)", 'postgres');
+    same('our tests far past their allowance change nothing for anybody', [await run(person(phone())), await run(person(tf()))], ['', '']);
+    const left = async (code, device) => Number(await db.one(`select ${await db.one("select value ->> 'daily_usd' from public.settings where key = 'ai'")} - spent from public.ai_today_dev('${code}', '${device}')`));
+    ok('and they have nothing left', (await left('', 'wish-test')) < -40, await left('', 'wish-test'));
+    await db.ask("update public.settings set value = value || '{\"tests_usd\": 62}' where key = 'ai'", 'postgres');
+    same('until they are given more', Math.round(await left('', 'wish-test')), 12);
+    await db.ask("delete from public.testers; delete from public.link_codes where uncapped", 'postgres');
+  });
+
   await part('the database file', async () => {
     const F = '20261222_9_limits.sql';
     if (!FILES.includes(F)) throw new Error('there is no such file');
@@ -1271,6 +1310,7 @@ async function rules() {
     const all = () => [pg('pg_dump', ['-h', pgDir, '-U', 'postgres', '--schema-only', '--schema=public', 'twice']).replace(/^\\(un)?restrict .*$/gm, ''), psql('twice', 'select cost_usd, held_usd from ai_calls; select n from ai_address; select count(*), max(salt) from ai_salt; select count(*) from cron.job')];
     const once = all();
     psql('twice', migration(F));
+    psql('twice', migration('20261223_2_testers.sql')); // which writes some of its functions anew, and is run after it whenever it is
     same('a second time changes nothing', JSON.stringify(all()) === JSON.stringify(once), true);
     const without = FILES.filter((f) => f !== '20261222_8_free.sql');
     makeDatabase('noplans', without, (x) => x);
