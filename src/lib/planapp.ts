@@ -4,10 +4,17 @@
 // nothing: every name, number, colour, formula and drawing is read, checked and copied out afresh, so what reaches the
 // page is only what is known here. A part that makes no sense is left out and said so in `notes`; a description that
 // would not make a whole app is refused with a reason that can be sent straight back to the AI.
+//
+// Before any of that it is read by kit/plan/closed.js (22 December 2026, row 7.7 of tests/launch.md): in the App Store version a
+// description is only settings for parts that are here already. One that repeats something, feeds one calculation into another, says "if
+// this, do that", changes what is saved or carries words to be run is refused as a whole. What the rest of this file reads are the words
+// closed.js writes for the engine, and never the description's own.
+import { closed } from '../../kit/plan/closed.js';
 import { PlanCore as C, type Field, type Kind, type PlanData, type Scope } from '../../kit/plan/core.js';
 import core from '../../kit/plan/core.js?raw';
 import engine from '../../kit/plan/engine.js?raw';
 import css from '../../kit/plan/plan.css?raw';
+import { STORE } from '../config';
 import { fontById, type AppFont } from './fonts';
 import { contrast, readable } from './make';
 
@@ -959,6 +966,18 @@ const BLOCK: Record<string, Make> = {
     o.only = R.maybe(w + ' only', b.only, () => R.fx(b.only, inner));
     o.empty = R.words(b.empty, 40) || undefined;
   },
+  plan: (R, b, o, _sc, w) => {
+    const c = R.kept(b.plan);
+    const K = R.P.keep[c];
+    const f = C.own(K.map, String(b.done)) ? K.map[String(b.done)] : null;
+    if (!K.day || K.map[K.day].k !== 'date') bad(c + ' has no day');
+    if (!f || f.k !== 'yes') bad(c + ' has nothing to tick');
+    o.plan = c;
+    o.done = b.done;
+    o.missed = one(b.missed, ['next', 'today', 'stay']) || 'next';
+    o.row = R.row(b.row, { c, up: null }, w);
+    o.empty = R.words(b.empty, 40) || undefined;
+  },
   picks: (R, b, o, sc, w) => {
     const l = R.listOf(b.picks, sc);
     const inner: Scope = { c: l.c, up: null };
@@ -1068,16 +1087,38 @@ function pageFor(P: PlanData, demo: unknown): string {
 
 /**
  * A description turned into a page for the sealed frame (frameDoc), with its font, or a reason why not. `demo` is example
- * content for a design review; it is never made up by the engine.
+ * content for a design review; it is never made up by the engine. `strict` is how the App Store version reads: only what
+ * kit/plan/closed.js allows. The web link, where a description is on trial (?design=b), also still opens one written before that rule,
+ * with its sums as formulas; the iPhone app has no such way in it.
  */
-export function planApp(src: unknown, opts: { demo?: unknown } = {}): PlanMade {
-  const R = new Reader();
+export function planApp(src: unknown, opts: { demo?: unknown; strict?: boolean } = {}): PlanMade {
+  const read = (d: Json, given: Json, notes: string[]): PlanMade => {
+    const R = new Reader();
+    try {
+      const P = R.read(given);
+      return { ok: true, html: pageFor(P, opts.demo), font: fontById(P.look.font), notes: [...notes, ...R.notes], plan: P, json: JSON.stringify(d) };
+    } catch (e) {
+      const also = notes.filter((n) => !said(e).includes(n)).slice(0, 3); // what was left out is often why the rest makes no sense
+      return { ok: false, why: [said(e), ...also].join('; '), notes: [...notes, ...R.notes] };
+    }
+  };
   try {
     const d = readJson(src);
-    const P = R.read(d);
-    return { ok: true, html: pageFor(P, opts.demo), font: fontById(P.look.font), notes: R.notes, plan: P, json: JSON.stringify(d) };
+    const c = closed(d);
+    if (!c.faults.length) {
+      const made = read(d, c.d, c.notes);
+      if (made.ok || STORE || opts.strict) return made;
+      const before = read(d, d, []);
+      return before.ok ? before : made;
+    }
+    if (!STORE && !opts.strict) {
+      const before = read(d, d, []);
+      if (before.ok || !Object.values(isObj(d.nums) ? d.nums : {}).some(isObj)) return before;
+    }
+    const all = c.faults.map((f) => f.say);
+    return { ok: false, why: (all.length > 1 ? all.slice(0, 5).map((x, i) => `${i + 1}) ${x}`).join('; ') : all[0]) + '. A description holds only settings: names, words, numbers, and calculations from the list', notes: c.notes };
   } catch (e) {
-    return { ok: false, why: e instanceof C.Bad ? e.message : 'it could not be read', notes: R.notes };
+    return { ok: false, why: e instanceof C.Bad ? e.message : 'it could not be read', notes: [] };
   }
 }
 export type { Kind };

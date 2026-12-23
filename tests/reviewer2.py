@@ -233,15 +233,15 @@ class Phone(N.Phone):
         """An app's first tips, read to the end as a person does. Says what they said."""
         said = []
         for _ in range(8):
-            t = f.locator('.tip.on')
-            if not until(lambda: t.count(), 1500): break
+            t = f.locator('everything-tips .tip')
+            if not until(lambda: t.count() and t.first.evaluate("(e) => +getComputedStyle(e).opacity > 0.98 && getComputedStyle(e).visibility !== 'hidden'"), 1500): break
             said.append(flat(t.locator('.say').inner_text()))
             t.locator('.next').click()
             self.wait(600)
         return said
 
     def ready(self, model, tips=True):
-        """One of our own apps, from Ready now, opened with a tap."""
+        """One of our own apps, from the list, opened with a tap."""
         self.page.evaluate("location.hash = '#/ready'")
         self.page.wait_for_selector('.rd-row')
         self.wait(600)
@@ -261,7 +261,7 @@ class Phone(N.Phone):
             except Exception:
                 self.tips(f)  # one that came late, on a busy machine, lies over it
                 x.first.click(timeout=9000)
-        except Exception as e: raise Stuck(f'cannot tap "{name}" in the app: {" ".join(str(e).split())[:200]}')
+        except Exception as e: raise Stuck(f'cannot tap "{name}" in the app: {" ".join(str(e).split())[:700]}')
         self.wait(wait)
 
     def left(self):
@@ -395,7 +395,7 @@ def w5_nosignal(k):
     w.wait(1600)
     k.stop('tapped-after')
     k.must(w.page.input_value('.h-start .h-box') == 'a log for my sourdough starter', 'the words they typed went')
-    w.tap('Ready now')
+    w.tap('See apps that still open')
     k.stop('ready-now')
     w.tap('Clear')
     w.tap(None, '.rd-row[data-model="water"]', wait=300)
@@ -482,8 +482,8 @@ def w5_silent(k):
         until(lambda: w.where() == 'lost', 90000)
         k.stop('no-answer-later')
     print('    it says: ' + w.text('.k-empty')[:300], flush=True)
-    if w.has('Or pick a ready-made app'):
-        w.tap('Or pick a ready-made app')
+    if w.has('See apps that still open'):
+        w.tap('See apps that still open')
         k.stop('ready-made')
         w.tap('Make it with AI')  # the way back: an iPhone has no other here
         k.stop('and-back')
@@ -540,7 +540,7 @@ def w5_full(k):
         until(lambda: w.where() == 'lost', 30000)
         k.stop('full')
         print('    it says: ' + w.text('.k-empty')[:300], flush=True)
-        w.tap('Or pick a ready-made app')
+        w.tap('See apps that still open')
         k.stop('ready-now')
         w.page.evaluate("location.hash = '#/start'")  # what "Describe my own app" does there
         w.wait(1200)
@@ -619,7 +619,7 @@ def w5_killed(k):
     if w.has('.k-consent'): w.tap('Not now')
     w.wait(900)
     k.stop('not-now')
-    box = w.page.locator('.h-start .h-box, .mk-text, .rd-find input')  # "Not now" leads to Ready now, their words in its box
+    box = w.page.locator('.h-start .h-box, .mk-text, .rd-find input')  # "Not now" leads to the list of apps, their words in its box
     k.must(box.count() and box.first.input_value() == WISH, 'after "Not now" the words they had typed are gone')
 
 
@@ -1074,13 +1074,13 @@ def w8_delete(k):
     w.ready('journal')
     w.tap('Home', wait=2500)
     k.stop('library')
-    w.tap('My mini apps')
+    w.tap('You and settings')
+    w.tap('All your mini apps')
     k.stop('mine')
     w.tap('How your apps are kept safe')
     w.tap('Back')
     k.must(w.has('My mini apps'), 'Back from the safety page does not lead to My mini apps')
     w.tap('Back')
-    w.tap('You and settings')
     k.stop('you')
     w.tap('Delete my data')
     k.stop('delete')
@@ -1162,7 +1162,8 @@ def around(k, w):
     """Every other screen of ours, and our sheets over a ready-made app."""
     fresh()
     w.grow()
-    w.tap('Ready now')
+    w.page.evaluate("location.hash = '#/ready'")
+    w.wait(900)
     yield 'ready-now'
     w.page.fill('.rd-find input', 'guitar chords')
     w.wait(900)
@@ -1187,10 +1188,10 @@ def around(k, w):
     w.tap('Close')
     w.tap('Home', wait=2200)
     yield 'library'
-    w.tap('My mini apps')
+    w.tap('You and settings')
+    w.tap('All your mini apps')
     yield 'mine'
     w.tap('Back')
-    w.tap('You and settings')
     yield 'you'
     w.tap('Delete my data')
     yield 'delete'

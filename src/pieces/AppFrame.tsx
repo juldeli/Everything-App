@@ -2,6 +2,7 @@
 // way out is window.host (see lib/make.ts), which this piece answers: values are kept on the device under this tool;
 // rows the person brings in come through ImportSheet; and since 0.14.0, lookups, AI answers and photos come through
 // here too (lib/net.ts and PhotoSheet), each with a limit per minute so a faulty app cannot run up a bill in a loop.
+import { mayJob } from '../lib/widest';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
 import { CODE_WAY, LINK, NATIVE, STORE } from '../config';
@@ -14,6 +15,7 @@ import { drawn, isPlan, keptAs, useKept } from '../lib/plans';
 import { pageHash } from '../../supabase/functions/_shared/blocked';
 import { fontById, useFontReady } from '../lib/fonts';
 import { flushFiles } from '../lib/files';
+import { plainErr } from '../lib/plain-err';
 import { read, useStore, write } from '../lib/store';
 import { helping, keep, withoutName } from '../lib/keep';
 import { getSettings, patchSettings, silent, track } from '../lib/track';
@@ -40,6 +42,7 @@ import { type Going, OPENED, SendAsk } from '../ui/consent';
 import { sourceOf } from '../lib/sources';
 import { ended, isStuck, started, starting, stuckKey } from '../lib/guard';
 import { feels } from '../lib/feel';
+import { filming } from '../lib/film';
 import type { Opening } from './Back';
 
 type Kv = Record<string, unknown>;
@@ -85,20 +88,11 @@ const mayPlace = (html: string): boolean => {
   const m = aiKitOf(html) ? null : modelIdOf(html);
   return m === 'running' || m === 'golf';
 };
-// A fault's text can quote what was saved ("My diary te"... is not valid JSON). It is sent for repair, so anything quoted that
-// is not in the app's own page is taken out first.
-export const plainErr = (m: string, html: string): string => {
-  const bare = m.replace(/(["'`])((?:(?!\1)[\s\S]){2,})\1/g, (all, q: string, words: string) => (html.includes(words) ? all : q + '\u2026' + q));
-  // An apostrophe in their words ends the quote early and leaves the rest of them behind (reading 'Mum's tablets'): then
-  // everything from the first mark to the last goes.
-  const odd = ['"', "'", '`'].some((q) => m.split(q).length % 2 === 0);
-  return (bare !== m || odd ? m.replace(/["'`][\s\S]*["'`]/, '\u2026') : m).slice(0, 300);
-};
 
 export type AppLook = { bg: string; s: boolean; n: boolean };
 export type HostInset = { top: number; cap: number };
 export type HostItem = { id: string; label: string };
-export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onSaved }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null }; onHostOp?: (op: 'report' | 'remove' | 'remind') => void; onSaved?: () => void }) {
+export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onSaved, under, onUp }: { tool: Tool; wish: string; onLook?: (l: AppLook) => void; inset?: HostInset | null; onMenu?: (items: HostItem[]) => void; cmd?: { current: ((op: string, v: unknown) => void) | null }; onHostOp?: (op: 'report' | 'remove' | 'remind') => void; onSaved?: () => void; under?: boolean; onUp?: () => void }) {
   const lookRef = useRef(onLook);
   lookRef.current = onLook;
   const menuRef = useRef(onMenu);
@@ -112,6 +106,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const [firstInset] = useState<HostInset | null>(() => inset || null);
   // The page fades in once it has loaded, over the app's own colour, rather than drawing itself in pieces (0.49).
   const [loaded, setLoaded] = useState(false);
+  const upRef = useRef(onUp);
+  upRef.current = onUp;
   const insetRef = useRef(inset);
   insetRef.current = inset;
   const sendInset = () => {
@@ -257,7 +253,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const up = () => {
     sendInset();
     tellNewApp();
-    setLoaded(true);
+    // With a picture of it standing there already (`under`, ToolHost.tsx) it takes over once it has read what was saved in it and drawn
+    // that, or its numbers would go away and come back. It can be tapped from now on, seen or not.
+    window.setTimeout(() => (setLoaded(true), window.setTimeout(() => upRef.current?.(), 240)), under ? 380 : 0);
     if (STORE && !read<boolean>(OPENED, false)) write(OPENED, true); // the question about counting waits for this (ui/consent.tsx)
     window.setTimeout(() => started(tool.id), 1500);
   };
@@ -311,6 +309,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       const words = String((op === 'ai' ? v.ask : v.text) || '').slice(0, op === 'ai' ? 6000 : 1500);
       const job = op === 'ai' ? jobOf(v.job) : {}; // one of our server's named jobs (lib/pass.ts)
       if ((pid && !image) || (!image && !words.trim())) return null;
+      if (op === 'ai' && STORE && !mayJob(job.job)) return null; // not a job of this version's: never "Send this to Claude?" for a question that is then not sent (23 December 2026)
       if (job.job === 'coach' && noBox(html)) return null; // no typing to an AI in a quit, sleep or skincare app
       // Only shortly after a tap, never with where the phone is in it, and only once this app has been allowed to.
       if (Date.now() - tappedAt.current > TAP || tellsWhere(words + ' ' + JSON.stringify(job), lastFix.current)) return null;
@@ -628,7 +627,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
           .filter((x) => x.id && x.label)
           .slice(0, 4);
         menuRef.current?.(items);
-      } else if (d.op === 'tour' && first?.hears(d, html, toursOn(), (v) => win.postMessage({ __host: 1, id: d.id, v }, '*'))) {
+      } else if (d.op === 'tour' && first?.hears(d, html, toursOn() && !filming(tool.id), (v) => win.postMessage({ __host: 1, id: d.id, v }, '*'))) {
         // ?feel=open: answered there
       } else if (d.op === 'tour') {
         // The tips the app has not shown yet; then each one as it is shown, or all of them off when closed with the cross.
@@ -636,7 +635,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const was = read<TourSeen | null>(key, null);
         if (d.v === 'ask' && typeof d.id === 'number') {
           // Never under the reveal (?feel=reveal, Reveal in screens/ToolHost.tsx): a new app gets its tips once that has gone.
-          const tell = (): void => void (!NATIVE && document.documentElement.hasAttribute('data-rv') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() ? unseenTips(html, was) : null }, '*'));
+          const tell = (): void => void (!NATIVE && document.documentElement.hasAttribute('data-rv') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() && !filming(tool.id) ? unseenTips(html, was) : null }, '*'));
           tell();
         } else if (d.v === 'seen' && typeof d.k === 'string' && was !== 'off') {
           const had = Array.isArray(was) ? was : [];

@@ -158,3 +158,5 @@ html[data-dark='1'] .h-ban[data-nap] .h-peek-screen { background: #3a3a3c; }
 .h-lib2:is([data-back='quick'], [data-back='fade']) .h-brandbtn { visibility: visible; animation: bk-show 0.15s linear both; }
 .h-lib2[data-back='fade'] .bk-line, .h-lib2[data-back='fade'] .h-brandbtn { transition-duration: 0.2s; animation-duration: 0.2s; }
 @keyframes bk-show { from { opacity: 0; } }
+
+.h-ban[data-nap] .h-peek-last { display: none; }

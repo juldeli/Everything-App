@@ -1,0 +1,39 @@
+# Maestro's flow for .github/workflows/stress.yml (23 December 2026): the age question, the list, To Do, and a button inside it. The words are whole
+# ones, as a person reads them; Maestro takes them as patterns.
+appId: com.juldeli.everything
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "18 or over"
+    timeout: 120000
+- tapOn: "18 or over"
+- tapOn: "Yes, that is right"
+- extendedWaitUntil: # Apple's own age question comes in between where there is one
+    visible: "See apps that still open|Continue"
+    timeout: 60000
+- tapOn:
+    text: "Continue"
+    optional: true
+- extendedWaitUntil:
+    visible: "See apps that still open"
+    timeout: 60000
+- tapOn: "See apps that still open"
+- scrollUntilVisible:
+    element: "(?s).*To Do\\s+Today.s tasks.*"
+    direction: DOWN
+    timeout: 90000
+    centerElement: true
+- tapOn: "(?s).*To Do\\s+Today.s tasks.*"
+- extendedWaitUntil:
+    visible: "Add a task"
+    timeout: 60000
+- tapOn: # the first time an app opens it shows a tip or two, after a moment
+    text: "Close the tips"
+    optional: true
+- takeScreenshot: maestro-to-do
+- tapOn: "Add a task"
+- extendedWaitUntil:
+    visible: "(?s).*(Type a day, a time|Call Mum tomorrow at 5pm).*"
+    timeout: 20000
+- takeScreenshot: maestro-pressed

@@ -59,7 +59,7 @@ const PAGES = [...lines('hostile-40.txt').map((l) => [...l.slice(0, 4), 'rules-p
 // Numbers from 101 to 199 are our own apps, in the order of their names.
 const OURS_AT = (n) => n > 100 && n < 200;
 const models = join(root, 'kit/models');
-const OURS = readdirSync(models).filter((f) => f.endsWith('.html') && !f.includes('-v1')).map((f) => f.replace('.html', ''));
+const OURS = readdirSync(models).filter((f) => f.endsWith('.html') && !f.includes('-')).map((f) => f.replace('.html', ''));
 
 /* ---------- money: letters over four is near enough to what the AI counts ---------- */
 

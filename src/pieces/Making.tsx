@@ -1,5 +1,6 @@
-// Two small things on the first screen of the App Store version (22 December 2026, lib/making.ts): the line by the box when an
-// app cannot be made just now, and the way in to the ready-made apps, which open whatever the server says.
+// The line by the first screen's box when an app cannot be made just now (the App Store version, 22 December 2026, lib/making.ts). It ends
+// in the way to the apps that open whatever the server says. Until 23 December 2026 that way was a button in the corner, "Ready now", on the
+// screen all the time (Julian: "Do we need that?"): now it is there only while nothing can be made.
 import '../making.css';
 import { useState } from 'react';
 import { NATIVE } from '../config';
@@ -12,9 +13,8 @@ import { track } from '../lib/track';
 import { cx } from '../lib/util';
 import { BlockedSheet } from './No';
 
-const READY = 'Ready now still works.';
-const AGAIN = 'It tries again by itself. ' + READY;
-const TOMORROW = 'It starts again tomorrow. ' + READY;
+const AGAIN = 'It tries again by itself.';
+const TOMORROW = 'It starts again tomorrow.';
 const WHY: Record<string, [why: string, then: string]> = {
   network: ['No connection, so no new app just yet.', AGAIN],
   server: ['A new app can’t be made at the moment.', AGAIN],
@@ -22,19 +22,20 @@ const WHY: Record<string, [why: string, then: string]> = {
   budget: ['No more new apps can be made today.', TOMORROW],
   code_limit: ['No more new apps can be made today.', TOMORROW],
   device_limit: ['This phone has made all it can today.', TOMORROW],
-  blocked: ['You can’t make new apps on this phone.', 'The ones you have are kept. ' + READY],
-  no_code: NATIVE ? ['Making new apps is paused for now.', AGAIN] : ['This link cannot make new apps.', READY], // there is no link in the iPhone app
+  blocked: ['You can’t make new apps on this phone.', 'The ones you have are kept.'],
+  no_code: NATIVE ? ['Making new apps is paused for now.', AGAIN] : ['This link cannot make new apps.', ''], // there is no link in the iPhone app
 };
 
-/** Why not, what happens next, and what still works. Nothing at all while an app can be made. */
-export function MakingLine({ making }: { making: Making }) {
+/** Why not, what happens next, and, where `typed` says what is in the box, the way to what still opens, with those words. Nothing at all
+ *  while an app can be made. */
+export function MakingLine({ making, typed }: { making: Making; typed?: string }) {
   const [open, setOpen] = useState(false); // our email, for a phone that is blocked and thinks it should not be
   if (!making.why) return null;
   const [why, then] = WHY[making.why] || WHY.server;
   return (
     <>
       <p className={cx('mg-line', making.trying && 'is-trying')} role="status">
-        <b>{why}</b> {making.trying ? 'Trying again now.' : readyOpen() ? then : then.replace(READY, '').trim()}
+        <b>{why}</b> {making.trying ? 'Trying again now.' : then}
         {making.why === 'blocked' && (
           <>
             {' '}
@@ -43,31 +44,25 @@ export function MakingLine({ making }: { making: Making }) {
             </button>
           </>
         )}
+        {typed !== undefined && !making.trying && readyOpen() && (
+          <>
+            {' '}
+            <button
+              type="button"
+              className="sh-link sh-in mg-list"
+              onClick={() => {
+                sfx('tap');
+                track('first_ready', { v: '' });
+                if (typed.trim()) holdWish(typed.trim().slice(0, 1200));
+                go('ready');
+              }}
+            >
+              See apps that still open
+            </button>
+          </>
+        )}
       </p>
       {making.why === 'blocked' && <BlockedSheet open={open} onClose={() => setOpen(false)} carry="Carry on" />}
     </>
-  );
-}
-
-/** "Ready now", in the corner of the first screen. What they had typed goes with them, and starts the search there. */
-export function ReadyWay({ typed }: { typed: string }) {
-  return (
-    <button
-      type="button"
-      className="mg-ready"
-      onClick={() => {
-        sfx('tap');
-        track('first_ready', { v: '' });
-        if (typed.trim()) holdWish(typed.trim().slice(0, 1200));
-        go('ready');
-      }}
-    >
-      <span>
-        Ready now
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m9 5 7 7-7 7" />
-        </svg>
-      </span>
-    </button>
   );
 }

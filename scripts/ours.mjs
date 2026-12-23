@@ -9,7 +9,7 @@
 //   node scripts/ours.mjs             adds the pages as they are now (a few seconds)
 //   node scripts/ours.mjs --history   and every version of them that git remembers (run once, 22 December 2026)
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -33,6 +33,8 @@ try {
       ? git('log', '--reverse', '--format=%H', '--', page).split('\n').filter(Boolean).flatMap((c) => { try { return [git('show', `${c}:${page}`)]; } catch { return []; } })
       : [];
     pages.push(readFileSync(join(root, page), 'utf8'), (await phone.ssrLoadModule(`/${page}?raw`)).default);
+    const drawn = page.replace('.html', '-draw.html'); // its new look, only with ?draw=1 (kit/draw.py)
+    if (existsSync(join(root, drawn))) pages.push(readFileSync(join(root, drawn), 'utf8'));
     const had = (OURS[id] || '').split(' ').filter(Boolean);
     const all = [...had];
     // An early version may have kept its things under another name: no phone would take it for this app.
@@ -52,7 +54,9 @@ try {
     const page = `kit/models/${id}.html`;
     const was = (LINES[id]?.all || '').match(/.{7}/g) || [];
     const [a, b] = [readFileSync(join(root, page), 'utf8'), (await phone.ssrLoadModule(`/${page}?raw`)).default].map((h) => allWords(h).text.split('\n').map(lineKey));
-    const all = [...new Set([...was, ...a, ...b])];
+    const drawn = page.replace('.html', '-draw.html');
+    const c = existsSync(join(root, drawn)) ? allWords(readFileSync(join(root, drawn), 'utf8')).text.split('\n').map(lineKey) : [];
+    const all = [...new Set([...was, ...a, ...b, ...c])];
     const n = new Set(b).size; // as few as the iPhone's page has
     if (all.length !== was.length || LINES[id]?.n !== n) more += 1;
     keys[id] = { n, all: all.join('') };

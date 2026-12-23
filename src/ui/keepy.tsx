@@ -3,6 +3,10 @@
 // little livelier as the score climbs, and a star now and then is worth 3 if the ball flies through it. The best score is
 // kept on the phone. No rules to read; it stops the moment the app is ready, because the screen moves on.
 //
+// Every tap plays, wherever it lands (23 December 2026, Julian on his iPhone: "I'm tapping, and it's not going"). It took only a tap near
+// the ball, measured from where the ball is when the finger lands and not from where it was seen, and none for most of a second after a
+// drop. Now a tap anywhere sends the ball up, further the nearer it is, and a tap after a drop starts again. tests/keepy.py.
+//
 // With ?feel=wait (order H, 22 December 2026) the floor is the line of how far the app has come, and the ball sits on it: it rolls on
 // when more has been written and stands still when nothing has. A tap on it is the same game, and a dropped ball rolls back to its place.
 import { useEffect, useRef, useState } from 'react';
@@ -163,8 +167,8 @@ export function Keepy({ ink, acc, line, ball }: { ink: string; acc: string; line
         s.x += (s.vx * dt) / s.w;
         if (s.x * s.w < s.r) (s.x = s.r / s.w), (s.vx = Math.abs(s.vx) * 0.9);
         if (s.x * s.w > s.w - s.r) (s.x = 1 - s.r / s.w), (s.vx = -Math.abs(s.vx) * 0.9);
-        if (s.y * s.h < s.r) (s.y = s.r / s.h), (s.vy = Math.abs(s.vy) * 0.35);
-        if (s.y * s.h > floorY - s.r && (!L || s.vy > 0)) {
+        if (s.y * s.h < s.r) (s.y = s.r / s.h), (s.vy = Math.max(0, s.vy)); // it stops at the top and falls: thrown back down, a tap up there sent it the wrong way
+        if (s.y * s.h > floorY - s.r && s.vy > 0) {
           // Dropped: a small bounce on the floor, then a fresh ball after a moment.
           s.y = (floorY - s.r) / s.h;
           if (s.score) {
@@ -307,19 +311,21 @@ export function Keepy({ ink, acc, line, ball }: { ink: string; acc: string; line
   }, [best]);
   const tap = (e: React.PointerEvent) => {
     const s = st.current;
-    if (s.down > 0 || (!NATIVE && (on.current?.quiet || on.current?.over))) return;
+    // The app is ready and the ball is on its way to the end of the line, where the next screen takes it from: a tap is felt, and it rolls on.
+    if (!NATIVE && on.current?.over) return void (s.squash = 1);
     const r = cv.current!.getBoundingClientRect();
-    const px = e.clientX - r.left, py = e.clientY - r.top;
     const bx = s.x * s.w, by = s.y * s.h;
-    const dx = px - bx, dy = py - by;
-    // Forgiving: anywhere near the ball counts.
-    if (dx * dx + dy * dy > (s.r * 2.6) ** 2) return;
+    const dx = e.clientX - r.left - bx, dy = e.clientY - r.top - by;
+    // All of it on the ball or near it, and still well over half from the far corner.
+    const near = s.r * 2.6;
+    const lift = 1 - 0.4 * Math.min(1, Math.max(0, Math.hypot(dx, dy) - near) / Math.max(1, Math.hypot(s.w, s.h) - near));
+    s.down = 0; // dropped a moment ago: this tap starts again, from where it lies
     s.started = true;
-    s.vy = -(540 + Math.min(s.score, 40) * 6);
-    s.vx = Math.max(-260, Math.min(260, -dx * 6 + (Math.random() - 0.5) * 60));
+    s.vy = -(540 + Math.min(s.score, 40) * 6) * lift;
+    s.vx = Math.max(-260, Math.min(260, -dx * 6 + (Math.random() - 0.5) * 60)) * lift;
     s.squash = 1;
     s.score += 1;
-    s.pops.push({ x: bx, y: by - s.r - 8, t: 0, text: '+1' });
+    s.pops.push({ x: bx, y: Math.max(22, by - s.r - 8), t: 0, text: '+1' }); // seen when the ball is at the top too
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       for (let i = 0; i < 8; i++) s.bits.push({ x: bx, y: by + s.r * 0.6, vx: (Math.random() - 0.5) * 220, vy: 60 + Math.random() * 120, life: 0.45, c: acc });
     setScore(s.score);
@@ -329,8 +335,8 @@ export function Keepy({ ink, acc, line, ball }: { ink: string; acc: string; line
     sfx('tap');
   };
   return (
-    <div ref={box} className="kp" style={{ ['--kp-ink' as string]: ink } as React.CSSProperties}>
-      <canvas ref={cv} className="kp-cv" onPointerDown={tap} aria-label="Tap the ball to keep it up" />
+    <div ref={box} className="kp" onPointerDown={tap} style={{ ['--kp-ink' as string]: ink } as React.CSSProperties}>
+      <canvas ref={cv} className="kp-cv" aria-label="Tap the ball to keep it up" />
       {!line?.quiet && (
         <span className="kp-score">
           <b key={bump} className="num">

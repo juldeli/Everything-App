@@ -1436,7 +1436,7 @@ def ai_builder(browser, tag, width, height, dark):
     hint0 = page.locator('.h-box').get_attribute('placeholder')
     page.wait_for_timeout(3400)
     assert page.locator('.h-box').get_attribute('placeholder') != hint0, f'the examples should move on by themselves, the box showing the words for each: still "{hint0}"'
-    assert page.locator('.h-card').count() == 24 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
+    assert page.locator('.h-card').count() == 23 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
     # They follow a swipe, and dots under them show there are more (0.44).
     assert page.locator('.h-dots .h-dot').count() == 7, 'the dots should show under the examples'
     before = page.locator('.h-box').get_attribute('placeholder')
@@ -1925,7 +1925,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.mk-text').fill('a tally counter for my press-ups, slow please')
     page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
     r.check('journey, reading the wish', shot=True)
-    assert 'Reading what you asked for' in r.text() and 'Stay on this screen' in r.text(), 'while the wish is read the screen should say so, and say to stay'
+    assert 'Reading what you asked for' in r.text(), 'while the wish is read the screen should say so'
     for route in made_held: route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers={'access-control-allow-origin': '*'}, body=ASK_LINES)
     made_held.clear(); page.wait_for_timeout(900)
     r.check('journey looks', shot=True)
@@ -2392,7 +2392,7 @@ def ai_builder(browser, tag, width, height, dark):
 TIP1, TIP2 = '44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'
 
 def first_tips(browser, tag, width, height, dark):
-    """First-time tips (0.51, a friend's feedback via Julian): small pop-outs over an app that blur the rest and point at one
+    """First-time tips (0.51, a friend's feedback via Julian): small pop-outs over an app that dim the rest and point at one
     control at a time, one or two at a quiet moment, each shown once; the cross turns them off; Customise shows them again.
     On a look link (keeps nothing) with tours=1, as the walk turns them off everywhere else."""
     ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
@@ -2418,8 +2418,8 @@ def first_tips(browser, tag, width, height, dark):
     assert say().inner_text() == 'Tap a cup each time you drink.', 'the first tip should point at the cups: ' + say().inner_text()
     assert fr.locator('everything-tips .next').inner_text() == 'Next' and fr.locator('everything-tips .dots b').count() == 2, 'two tips at a time, with Next on the first'
     geo = page.frame_locator('.ap-frame').locator('body').evaluate("""() => { const h = document.querySelector('everything-tips').shadowRoot; const t = h.querySelector('.tip').getBoundingClientRect(), g = h.querySelector('.ring').getBoundingClientRect(), c = document.querySelector('#cups').getBoundingClientRect();
-      return { inside: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight, ring: g.left <= c.left && g.right >= c.right && g.top <= c.top && g.bottom >= c.bottom, apart: t.top >= g.bottom || t.bottom <= g.top, blur: /blur/.test(getComputedStyle(h.querySelector('.dim')).backdropFilter || getComputedStyle(h.querySelector('.dim')).webkitBackdropFilter || '') } }""")
-    assert all(geo.values()), 'the tip should sit on screen beside the cups, with a ring round them and the rest blurred: ' + str(geo)
+      return { inside: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight, ring: g.left <= c.left && g.right >= c.right && g.top <= c.top && g.bottom >= c.bottom, apart: t.top >= g.bottom || t.bottom <= g.top, dark: !!h.querySelector('.dim path') && +getComputedStyle(h.querySelector('.dim')).opacity > 0.99 } }""")
+    assert all(geo.values()), 'the tip should sit on screen beside the cups, with a ring round them and the rest dimmed: ' + str(geo)
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(900)
     # Water's other tips (17 December: four of them): the second of the pair is whichever comes next on screen
     second = say().inner_text()
@@ -2455,6 +2455,23 @@ def first_tips(browser, tag, width, height, dark):
     fr.locator('#add').click(); page.wait_for_timeout(250)
     assert fr.locator('#n').inner_text() == '1', 'the app should take taps once the tip has gone'
     r.check('tips done', shot=False)
+    # ?film=1 (23 December 2026): nothing of ours over a new app until it has been left once; the tips come the next time, and by hand at once.
+    page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look={TIP1},{TIP2}&tours=1&film=1')
+    page.wait_for_selector('.h-bans', timeout=6000); page.wait_for_timeout(500)
+    open_app(0); page.wait_for_timeout(2500)
+    fr.locator('.wa-cup').first.click()
+    for _ in range(20):
+        page.wait_for_timeout(500)
+        over = page.locator('.sheet.is-open, .sheet[open], [role=dialog]').count()
+        assert fr.locator('everything-tips').count() == 0 and not over, 'with ?film=1 nothing of ours may come over a new app before it has been left once'
+    r.home(); page.wait_for_timeout(500)
+    open_app(0)
+    say().wait_for(timeout=9000)
+    assert say().inner_text() == 'Tap a cup each time you drink.', 'the tips held back for filming should come the next time the app is opened'
+    fr.locator('everything-tips .x').click(); page.wait_for_timeout(400)
+    r.home(); page.wait_for_timeout(500)
+    open_app(1); page.wait_for_timeout(4500)
+    assert fr.locator('everything-tips').count() == 0, 'each app waits for its own first leaving'
     ctx.close()
 
 LOOK1, LOOK2, LOOK_GONE = '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'
@@ -2506,10 +2523,10 @@ def look_link(browser, tag, width, height, dark):
     assert side[0] in ('hidden', 'clip') or side[1] <= side[2], 'the library never drags sideways (found 20 Dec: Make another\'s row made it scroll 20 points): ' + str(side)
     hs = page.evaluate("() => [...document.querySelectorAll('.h-ban')].map((e) => Math.round(e.getBoundingClientRect().height))")
     assert max(hs) <= 180, 'with two apps the cards should keep their size, not stretch to fill the page: ' + str(hs)
-    assert page.locator('.h-next-item').count() >= 2, 'the room under a short library should hold ideas for the next app'
+    assert page.locator('.h-next-item').count() >= 10, 'the room under a short library should hold ideas for the next app'
     keys = [e.get_attribute('data-key') for e in page.locator('.h-next-item').all()]
-    TEN = ['kit-calories', 'kit-habits', 'kit-budget', 'kit-workouts', 'kit-flashcards', 'kit-todo', 'kit-meals', 'kit-periods', 'game-hoop', 'kit-water']
-    assert keys == TEN[:len(keys)], 'Make another should show the top ten first, number one in the first place (Julian, 20 Dec): ' + str(keys)
+    # Ten in a row at least and no idea twice (Julian, 23 December 2026); which ones: scripts/another-check.mjs, and the swipes: tests/another.py.
+    assert len(keys) >= 10 and len(set(keys)) == len(keys), 'Make another holds ten ideas at least, and none twice: ' + str(keys)
     names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
     assert names == ['Look One', 'Look Two'], 'a look link should show the test apps it names, first at the top: ' + str(names)
     assert not page.locator('.scr.help').count(), 'a look link asks nothing about helping test it'
@@ -2554,8 +2571,10 @@ def look_link(browser, tag, width, height, dark):
     r.check('own library after a look link', shot=False)
     ctx.close()
 
-# Every phone preview starts below its drawn screen's rounded corner (20 Dec 2026, Julian: "the bezel of the iPhone is in
-# conflict with the titles"): the content's top edge sits at least the corner radius below the screen's top edge.
+# Every phone preview starts at the top of its drawn screen, as a picture of an app does (Julian, 23 Dec 2026, of the empty band as tall
+# as the round corner that was there from 20 December: "It just looks weird"). Every page has room of its own over its first words, and that
+# is what keeps the corner clear of them ("the bezel of the iPhone is in conflict with the titles", 20 Dec): measured on the picture itself,
+# letter by letter, by python3 tests/moves.py tops.
 PREVIEW_JS = """() => {
   const out = [];
   const pairs = [['.h-peek-screen', '.h-peek-frame'], ['.h-next-pic', ':scope > i'], ['.h-card-scr', 'img'], ['.pw-wish-phone > span', ':scope > i']];
@@ -2563,9 +2582,7 @@ PREVIEW_JS = """() => {
     const c = s.querySelector(inner); if (!c) continue;
     const a = s.getBoundingClientRect(), b = c.getBoundingClientRect();
     if (a.width < 20 || a.height < 20) continue;
-    const scale = a.width / (s.offsetWidth || a.width);
-    const r = (parseFloat(getComputedStyle(s).borderTopLeftRadius) || 0) * scale;
-    if (b.top - a.top < r - 0.5) out.push(scr + ': content starts ' + (b.top - a.top).toFixed(1) + ' below the top, inside a corner of ' + r.toFixed(1));
+    if (b.top - a.top < -0.5 || b.top - a.top > a.width * 0.07) out.push(scr + ': content starts ' + (b.top - a.top).toFixed(1) + ' below the top of a screen ' + a.width.toFixed(0) + ' wide');
   }
   return out;
 }"""
@@ -2807,7 +2824,7 @@ def phones_true(page, label):
 def previews_clear(page, label):
     phones_true(page, label)
     bad = page.evaluate(PREVIEW_JS)
-    assert not bad, label + ': every preview starts below the phone frame\'s corner: ' + str(bad[:4])
+    assert not bad, label + ': every preview starts near the top of its drawn screen: ' + str(bad[:4])
     bad = page.evaluate(CARDS_JS)
     assert not bad, label + ': a card\'s words stay clear of its phone, whole and balanced: ' + str(bad[:5])
 
@@ -2825,7 +2842,7 @@ def look_all(browser, tag, width, height, dark):
     page.route('**/functions/v1/net', lambda route: ok(route, '{"ok":false}'))
     page.route('**/functions/v1/keep', lambda route: (sent.append('keep'), ok(route)))
     page.route('**/*posthog.com/**', lambda route: (sent.append('posthog'), ok(route, '{}')))
-    models = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith('-v1'))
+    models = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith(('-v1', '-draw')))
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=all')
     page.wait_for_selector('.h-bans', timeout=15000)
     page.wait_for_timeout(900)
@@ -2920,7 +2937,7 @@ def pay_flow(browser, tag, width, height, dark):
     page.locator('.pw-switch button').nth(1).click(); page.wait_for_timeout(300)
     # Making another app on the free plan: the plans, named after what they asked for; after paying, that wish first.
     page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-    idea = page.locator('.h-next-item').first
+    idea = page.locator('.h-next-item:not([data-key^="kit-"])').first  # one of our own opens at once
     words = idea.locator('.h-next-words').inner_text().strip().lower()
     idea.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
     assert words in page.locator('.pw-wish').inner_text().lower(), 'the second-app paywall names what they asked for: ' + words
@@ -2932,10 +2949,12 @@ def pay_flow(browser, tag, width, height, dark):
     page.evaluate("location.hash = '#/pay?w=more'"); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(400)
     assert page.locator('.pw-wish').count() == 0, 'a wish left behind by going back never names a later paywall'
     page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-    page.locator('.h-next-item').first.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
+    idea = page.locator('.h-next-item:not([data-key^="kit-"])').first  # the row may have moved on since: what has been seen comes later (23 December 2026)
+    words = idea.locator('.h-next-words').inner_text().strip().lower()
+    idea.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
     page.click('.pw-go'); page.wait_for_selector('.pw-done', timeout=6000); page.wait_for_timeout(600)
     assert page.locator('.pw-alt', has_text='Make something else').count() == 1, 'after paying, never forced: something else is offered'
-    assert words.split()[0] in page.locator('.pw-go').inner_text().lower(), 'after paying, what they asked for comes first'
+    assert words.split()[0] in page.locator('.pw-go').inner_text().lower() or (len(words) > 24 and page.locator('.pw-go').inner_text() == 'Make it'), 'after paying, what they asked for comes first: "' + words + '", and the button says "' + page.locator('.pw-go').inner_text() + '"'
     r.check('paywall after paying', shot=True)
     assert 'Yearly' in page.locator('.pw-title').inner_text()
     page.evaluate("location.hash = '#/you'"); page.wait_for_selector('.you'); page.wait_for_timeout(400)
@@ -3061,6 +3080,10 @@ def kind_questions(browser, tag, width, height, dark):
             h = page.locator('.jn-ask').first.inner_text().strip() if page.locator('.jn-ask').count() else ''
             if h and (not heads or heads[-1] != h): heads.append(h)
             for b in page.locator('.jn-none b').all(): nones.add(b.inner_text().strip())
+            # A choice's words are whole or not there, never cut in half (23 December 2026, six choices on a small iPhone)
+            cut = page.evaluate("""() => [...document.querySelectorAll('.jn-opts .jn-opt')].flatMap((t) => { const r = t.getBoundingClientRect();
+              return [...t.querySelectorAll('b,.jn-eg')].filter((x) => { const q = x.getBoundingClientRect(); return q.width > 2 && q.bottom > r.bottom - 5; }).map((x) => x.textContent.slice(0, 40)); })""")
+            assert not cut, 'a choice whose words are cut in half: ' + str(cut)
             if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame').count(): break
             if h == 'Which one?':
                 assert page.locator('.jn-which img, .jn-which image, .jn-which [style*="url("]').count() == 0, 'which one: names in words, never the apps\' pictures'
@@ -3180,7 +3203,7 @@ def pay_versions(browser, tag, width, height, dark):
             assert '3 days free' in page.locator('.pv-plansub').inner_text(), 'Yearly says it starts with 3 days free'
             page.locator('.pv-big button').first.click(); page.wait_for_timeout(400); check('monthly')
         page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(400)
-        page.locator('.h-next-item').first.click(); page.wait_for_selector('.pv-p2', timeout=6000); page.wait_for_timeout(500); check('second app')
+        page.locator('.h-next-item:not([data-key^="kit-"])').first.click(); page.wait_for_selector('.pv-p2', timeout=6000); page.wait_for_timeout(500); check('second app')
         page.locator('.pv-x').click(); page.wait_for_timeout(400)
         assert page.locator('.pv').count() == 0, 'the X leaves the paywall'
     ctx.close()
@@ -3247,7 +3270,7 @@ def phones_sizes(browser, devices=None):
             page.wait_for_selector('.pw-first', timeout=10000); page.wait_for_timeout(900)
             check('the older paywall')
             page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-            page.locator('.h-next-item').nth(1).click(); page.wait_for_selector('.pw-plans', timeout=8000); page.wait_for_timeout(900)
+            page.locator('.h-next-item:not([data-key^="kit-"])').first.click(); page.wait_for_selector('.pw-plans', timeout=8000); page.wait_for_timeout(900)
             check('the older second-app paywall')
             for v in 'abc':
                 page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=habits&pay=1&v={v}')
@@ -3259,7 +3282,7 @@ def phones_sizes(browser, devices=None):
                     page.locator('.pv-go').click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
                     check(f'paywall {v}, plans')
                 page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-                page.locator('.h-next-item').nth(1).click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
+                page.locator('.h-next-item:not([data-key^="kit-"])').first.click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
                 check(f'paywall {v}, second app')
             page.goto(f'http://127.0.0.1:{PORT}/index.html?pay=0')
             page.wait_for_timeout(300)

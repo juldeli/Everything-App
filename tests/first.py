@@ -22,7 +22,8 @@ to app, is tests/landing.py. (Versions a, b and c of the first screen went the s
   films   the films on the three cards play apart from each other, and a still where a phone will not play them
   ready   "Ready now" in the corner: the ready-made apps, one tap away, opening with no AI and nothing sent
   one     one first screen whatever the server says, in the App Store version (?apple=1) and on the question: on, off, full,
-          blocked, silent, no network. The box and Ready now stay, a line says why, the words stay, it tries again by itself
+          blocked, silent, no network. The box stays, a line says why and leads to the apps that still open, the words stay, it tries
+          again by itself
   same    with no switch the screen is today's, and not one byte of the new ones is fetched
 """
 import json, os, pathlib, re, subprocess, sys, time
@@ -552,7 +553,7 @@ def both(s, name):
     yes(p.locator('.fi-wall').all_inner_texts() == [WALL], f'{name}: the line at the foot: {p.locator(".fi-wall").all_inner_texts()}')
     yes(p.evaluate("() => { const w = document.querySelector('.fi-wall').getBoundingClientRect(), b = document.querySelector('.fi-box').getBoundingClientRect(); return w.top >= b.bottom && w.bottom <= innerHeight }"), f'{name}: the line is on the screen, under the box')
     seen = [r for r in (p.locator('.fi-ready').nth(i) for i in range(p.locator('.fi-ready').count())) if r.is_visible()]
-    if yes(len(seen) == 1 and 'ready now' in seen[0].inner_text().lower(), f'{name}: one way in to what is ready now: {len(seen)}'):
+    if yes(len(seen) == 1 and 'pick an app' in seen[0].inner_text().lower(), f'{name}: one way in to what is ready now: {len(seen)}'):
         b = seen[0].bounding_box()
         yes(b['height'] >= 43.5 and b['width'] >= 43.5 and b['y'] + b['height'] <= p.viewport_size['height'], f'{name}: Ready now is big enough and on the screen: {b}')
 
@@ -929,7 +930,7 @@ def ready(browser):
         s.p.wait_for_timeout(400)
         s.p.locator('.fi-ready').click()
         s.p.wait_for_selector('.rd-row', timeout=6000)
-        yes(s.p.locator('.rd h1').inner_text() == 'Ready now' and s.p.locator('.rd-row').count() >= 20, 'Ready now opens the ready-made apps')
+        yes(s.p.locator('.rd h1').inner_text() == 'Pick an app' and s.p.locator('.rd-row').count() >= 20, 'the button in the corner opens the list of apps')
         s.p.wait_for_timeout(900)
         had, top = s.p.locator('.rd input').input_value(), s.p.locator('.rd-row').first.get_attribute('data-model')
         yes(had == 'my money is gone by the 20th' and top == 'budget', f'their words are there, and Budget is the first it shows: {had!r}, {top}')
@@ -960,9 +961,9 @@ WHY = {  # what the server says -> how the line by the box begins
 def one(browser):
     for v in ('', 'a'):
         name = 'the question' if v else 'the App Store version'
-        root, box, go_, ready_ = ('.h-start', '.h-start .h-box', '.h-start .h-send', '.h-start .mg-ready') if not v else ('.fi', '.fi .fi-area', '.fi .fi-go', '.fi .fi-ready')
+        root, box, go_ = ('.h-start', '.h-start .h-box', '.h-start .h-send') if not v else ('.fi', '.fi .fi-area', '.fi .fi-go')
         extra = '' if v else '&apple=1'
-        there = lambda s: s.p.locator(root).count() == 1 and s.p.locator(box).is_visible() and any(s.p.locator(ready_).nth(i).is_visible() for i in range(s.p.locator(ready_).count())) and s.p.locator('.rd, .hm-empty').count() == 0
+        there = lambda s: s.p.locator(root).count() == 1 and s.p.locator(box).is_visible() and s.p.locator('.rd, .hm-empty').count() == 0
         looked = 0
         for ping, says in WHY.items():
             if v and ping not in ('budget', 'down'):  # the same code; every reason is read once, on the App Store version
@@ -977,9 +978,10 @@ def one(browser):
                         s.done()
                         continue
                     s.p.wait_for_timeout(500)
-                    yes(there(s), f'{name}, {ping} {tag}: the same first screen, with its box and Ready now')
+                    yes(there(s), f'{name}, {ping} {tag}: the same first screen, with its box')
                     line = s.p.locator('.mg-line').inner_text()
-                    yes(line.startswith(says) and 'Ready now' in line, f'{name}, {ping}: the line says why, and what still works: {line}')
+                    # On the App Store version it ends in the way to the apps that still open; the question has a button for that.
+                    yes(line.startswith(says) and 'Ready now' not in line and (v or line.endswith('See apps that still open')), f'{name}, {ping}: the line says why, and leads to what still opens: {line}')
                     look_at(s, f'one {v or "store"} {ping} {tag} {"dark" if dark else "light"}', root=root)
                     looked += 1
                     s.done()
@@ -1038,7 +1040,7 @@ def one(browser):
     # Today's web link is as it was: with no AI, the older page, and no line anywhere.
     s = Screen(browser, '', ping='no', old=True)
     s.p.wait_for_timeout(700)
-    yes(s.p.locator('.mg-line, .mg-ready').count() == 0 and s.p.locator('.h-start').count() == 0, 'today’s web link with no AI is as it was')
+    yes(s.p.locator('.mg-line, .mg-list').count() == 0 and s.p.locator('.h-start').count() == 0, 'today’s web link with no AI is as it was')
     s.done()
     print('  silent for good, under 13, and today’s link')
 

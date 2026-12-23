@@ -6,6 +6,7 @@ import { useDictate } from '../lib/dictate';
 import { cx, fmt } from '../lib/util';
 import { type MoStyle, type MoView, plantStage } from '../lib/momentum';
 import { haptic } from '../lib/native';
+import { moves } from '../lib/router';
 import { sfx } from '../lib/sound';
 import type { Hue } from '../recipe/types';
 
@@ -145,7 +146,7 @@ export function Sheet({
   if (open) last.current = { children, title, action };
   const was = useRef(open);
   useEffect(() => {
-    const quiet = (navigator as Navigator & { webdriver?: boolean }).webdriver || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const quiet = !moves() || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (was.current && !open && !quiet) {
       setLeaving(true);
       const t = window.setTimeout(() => setLeaving(false), 180);

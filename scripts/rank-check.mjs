@@ -575,7 +575,7 @@ try {
       if (i.model && match(i.words + ' ').ids[0] !== i.model && !has([app('Mine: ' + i.words)]).includes(i.model)) bad(`"${i.words}" does not lead to the ready-made ${i.model}`);
       if (!!i.pic !== existsSync(`${root}public/gallery/ex-${i.key}.webp`)) bad(`${i.key}: ${i.pic ? 'its picture is not there' : 'it has a picture the table does not know of'}`);
     }
-    for (const f of readdirSync(root + 'public/gallery')) if (f.startsWith('ex-') && f !== 'ex-dogtalk.webp' && !IDEAS.some((i) => `ex-${i.key}.webp` === f)) bad(`${f} is a picture of no idea`);
+    for (const f of readdirSync(root + 'public/gallery')) if (f.startsWith('ex-') && !IDEAS.some((i) => `ex-${i.key}.webp` === f)) bad(`${f} is a picture of no idea`);
     if (HELP.length > 6 || new Set(HELP.flatMap((h) => h.areas)).size !== Object.keys(PAYS).length) bad('the question has more than six answers, or misses a part of life');
     return `${IDEAS.filter((i) => i.model).length} ready-made, ${IDEAS.filter((i) => !i.model).length} for the AI, ${IDEAS.filter((i) => i.pic).length} with a picture`;
   });
@@ -615,6 +615,9 @@ try {
       const { signsIn } = await load('/supabase/functions/make/signs.ts');
       const { knownIn } = await load('/supabase/functions/make/door.ts');
       for (const [key, w] of shown) if (signsIn(w).length || knownIn(w).length) bad(`${key}: "${w}" is on them`);
+      // And the phones that slide past on the first screen (a reviewer's find, 23 December 2026: "what my dog is thinking" was offered there and turned down).
+      const { EXAMPLES } = await load('/src/lib/examples.ts');
+      for (const e of EXAMPLES) if (signsIn(e.words).length || knownIn(e.words).length) bad(`the first screen offers "${e.words}", and our server turns it down`);
     });
 
   // ---------- learning ----------

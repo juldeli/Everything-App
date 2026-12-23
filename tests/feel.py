@@ -247,6 +247,10 @@ def still(p, where, ms=1700):
     """Nothing comes for a while: nothing on the board, the line, the phone or the ball may move. (The words for the time left may.)"""
     look = """() => { const r = (s) => { const e = document.querySelector(s); if (!e) return ''; const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((x) => x.toFixed(2)).join() };
       return JSON.stringify([__board(), (__ball() || {}).sum, r('.jn-bigphone'), r('.fl-board'), r('.kp')]) }"""
+    for _ in range(20):  # the screen itself may still be arriving on a slow machine
+        a = p.page.evaluate(look)
+        p.page.wait_for_timeout(200)
+        if p.page.evaluate(look) == a: break
     a, n = p.page.evaluate(look), len([m for m in moves(p) if m['b']])
     for _ in range(4):
         p.page.wait_for_timeout(ms // 4)
@@ -518,7 +522,7 @@ def part_ball(b):
     f.push(code[:12000])
     tick(p, 1500)
     z = p.page.evaluate(BALL)
-    want = r + (4 + 26 + 70 * min(.97, 12000 / 50000)) / 100 * (z['w'] - 2 * r)
+    want = r + int(27 + 68 * .9 * 12000 / 50000) / 100 * (z['w'] - 2 * r) # src/lib/percent.ts, before the app's own script begins
     if abs(z['x'] - want) > z['w'] * .021 or abs(z['full'] - z['x']) > 3: fault('ball', f'with 12,000 letters it should be at {want:.0f} and the line full to it: {z}')
     # The same game: a tap keeps it up and scores; let fall, it goes home.
     p.page.evaluate("(f) => { const ball = eval(f); window.__top = 1e9; const go = () => { const b = ball(); if (b) __top = Math.min(__top, b.y); requestAnimationFrame(go); }; go(); }", BALL)

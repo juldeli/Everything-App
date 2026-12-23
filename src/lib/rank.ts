@@ -20,11 +20,14 @@
 //   - the first is never one that scores low, and none of the first six is habits, periods or meditation, unless they asked
 //   - no two from the same part of life side by side, and no more than two trackers in any six
 //   - when they said what they want help with, at least one from somewhere else, so it is not a bubble
+//   - nothing kept from under 18s, and in the App Store version nothing about health until their words or apps are about it (kept.ts)
 // The same person gets the same list every time. `seed` moves near equals about, for a little variety between visits.
 //
 // scripts/rank-check.mjs holds it to 63 made-up people and a few thousand random ones.
 import { HELP, IDEAS, NEXT_TO, PAYS, type Area, type HelpId, type Idea } from './ideas';
+import { kept, unasked } from './kept';
 import { match } from './match';
+import { MODEL_IDS } from './models';
 import type { Kind } from './suggest';
 
 export type Made = { name: string; wish?: string; model?: string | null };
@@ -57,6 +60,8 @@ export type Want = {
   seed?: number;
   /** Scores learned from real use, in place of the table's (see `rescore`). */
   scores?: Readonly<Record<string, number>>;
+  /** Ideas with a picture the table does not know of, by key (CARDS in examples.ts). */
+  drawn?: readonly string[];
 };
 
 /** One for each place, so that the four do not drift apart. */
@@ -83,6 +88,7 @@ const HALF = 0.5;
 const PICKED = 70;
 const PICKED_ONLY = 20; // a chore chart, a revision timetable: the pick is what says they have children, or exams
 const NEXT = 15;
+const LIVED = 25; // in the same part of life as an app they have, for the two in five of Make another
 const OURS = 10;
 const TAPPED = 20;
 const PASSED = 4;
@@ -243,11 +249,13 @@ type Scored = {
   beside?: string;
   /** The points it has from what they typed. */
   typed: number;
+  /** The points it has from the apps they made (`another`, below). */
+  mine: number;
 };
 
 /** Every idea that may be shown to this person, with its points, best first, and the most points anything has for what they
- *  typed, shown or not. Null: show somebody to talk to instead. */
-function scored(who: Who, want: Want): { all: Scored[]; most: number } | null {
+ *  typed, shown or not. Null: show somebody to talk to instead. `anybody`: the ones that are only for some people as well. */
+function scored(who: Who, want: Want, anybody = false): { all: Scored[]; most: number } | null {
   const said = heard(who.typed || '');
   if (!said) return null;
   const { points: typed, about } = said;
@@ -273,6 +281,10 @@ function scored(who: Who, want: Want): { all: Scored[]; most: number } | null {
   const besideAll = goesWith([...about, ...mine], near);
   const besideMine = goesWith(mine, near);
   const out: Scored[] = [];
+  // Everything they have said for themselves: only that can open an idea about health in the App Store version (row 9.5).
+  const ownWords = [who.typed || '', ...(who.made || []).flatMap((m) => [m.name, m.wish || ''])].join(' ');
+  // The parts of life their own apps are in, and the ones next to them.
+  const lived = new Set<Area>([...mine, ...near].flatMap((k) => IDEAS.find((i) => i.kind === k)?.area || []));
   IDEAS.forEach((i, order) => {
     const asked = typed.get(i.key) || 0;
     // What goes with the app they typed is for the others in the list: it must not lift a word of theirs above that app.
@@ -281,18 +293,22 @@ function scored(who: Who, want: Want): { all: Scored[]; most: number } | null {
     const inPick = areasOf(i).some((a) => picked.has(a));
     // Whether it may be shown at all.
     if (mine.includes(i.kind)) return;
-    if (want.pictures && (!i.pic || (want.pictures === 'first' && i.pic !== 'first'))) return;
+    if (i.model && !MODEL_IDS.includes(i.model)) return; // not in this build (NO_HEALTH in config.ts)
+    if (want.pictures && !want.drawn?.includes(i.key) && (!i.pic || (want.pictures === 'first' && i.pic !== 'first'))) return;
     if (want.without?.some((x) => x === i.kind || (x === 'game' && i.form === 'game'))) return;
     if (i.adult && (who.age === 'teen' || who.age === 'u13')) return;
     if (who.age === 'u13' && (!i.model || UNDER_13.includes(i.model))) return;
     if (i.not?.some((k) => mine.includes(k) || (!asked && about.includes(k)))) return;
-    if (i.who && !asked && !by && !tapped && !(i.who === 'area' && inPick)) return;
+    // An app's name can hold "weight" or "fast" and mean neither, so for somebody under 18 it opens nothing: only what they type does.
+    if (kept(i.words, who.typed) || unasked(i.words, ownWords)) return;
+    if (i.who && !anybody && !asked && !by && !tapped && !(i.who === 'area' && inPick)) return;
     const left = Math.min(PASSED_MOST, PASSED * (who.passed?.[i.key] ?? who.passed?.[i.kind] ?? 0));
     const area = inPick ? PICKED + (i.who === 'area' && picked.has(i.area) ? PICKED_ONLY : 0) : areaNext(i.area) ? NEXT : 0;
     const points =
       baseOf(i, want.scores) + asked + (by?.n || 0) + area + (tapped ? TAPPED : 0) + (i.model ? OURS : 0) - left + (want.seed ? wobble(want.seed, i.key) * 3 : 0) - order / 1000;
     const why: Why = asked >= TOLD_TOO ? 'asked' : by && by.n >= PICKED ? 'beside' : inPick ? 'picked' : by ? 'beside' : asked ? 'asked' : tapped ? 'tapped' : 'score';
-    out.push({ i, words: (by && i.when?.[by.of]) || i.words, points, why, ...(by ? { beside: by.of } : {}), typed: asked });
+    const pull = (besideMine.get(i.kind)?.n || 0) + (areasOf(i).some((a) => lived.has(a)) ? LIVED : [...lived].some((a) => NEXT_TO[a].includes(i.area)) ? NEXT : 0);
+    out.push({ i, words: (by && i.when?.[by.of]) || i.words, points, why, ...(by ? { beside: by.of } : {}), typed: asked, mine: pull });
   });
   return { all: out.sort((a, b) => b.points - a.points), most: Math.max(0, ...typed.values()) };
 }
@@ -344,6 +360,46 @@ export function rank(who: Who = {}, want: Want = {}): Ranked[] {
     why: c.i.wild && !asked(c) ? 'surprise' : picked.size && c.why === 'score' && at === out.findIndex(outside) ? 'else' : c.why,
     ...(c.beside ? { beside: c.beside } : {}),
   }));
+}
+
+// ---------- Make another ----------
+
+/** A card in Make another, and why it is there: it goes with what they have made, or it is one of the best we can show anybody. */
+export type Card = Ranked & { from: 'theirs' | 'best' };
+/** Of every five cards two come from what they have already made, the first among them, and three are the most popular and the best we can
+ *  show off (Julian, 23 December 2026: "so we're trying to figure out more and more who they are"). */
+const MIX: readonly Card['from'][] = ['theirs', 'best', 'best', 'theirs', 'best'];
+/** Guesses about somebody's body or home that are never made to fill a row: only their own words or apps bring these. */
+const PRIVATE: readonly string[] = ['baby', 'pregnancy', 'periods', 'quit', 'fasting', 'symptoms'];
+
+/**
+ * The cards of Make another, best first and no kind of app twice. Every one has a picture, so every one is a ready-made app or an idea
+ * whose picture is of the real thing. Where the ideas that go with their apps run out the best take their places, and the other way round.
+ */
+export function another(who: Who = {}, want: Want = {}): Card[] {
+  const can = scored({ ...who, typed: '' }, { ...want, pictures: 'card' });
+  if (!can) return [];
+  const count = want.count ?? 10;
+  // Chore charts, revision and golf are only for some people, but we make them well: they stand at the end when there is still room.
+  const some = scored({ ...who, typed: '' }, { ...want, pictures: 'card' }, true)!.all.filter((c) => !can.all.some((o) => o.i === c.i) && !PRIVATE.includes(c.i.kind));
+  const best = (c: Scored): number => baseOf(c.i, want.scores) + (c.i.model ? OURS : 0) - PASSED * Math.min(PASSED_MOST / PASSED, who.passed?.[c.i.key] ?? 0) + (who.tapped?.includes(c.i.key) ? TAPPED : 0) + (want.seed ? wobble(want.seed, c.i.key) * 3 : 0);
+  const theirs = (c: Scored): number => c.mine * 2 + best(c) / 2;
+  const out: (Scored & { from: Card['from'] })[] = [];
+  const calm = (c: Scored): boolean => c.i.area !== out[out.length - 1]?.i.area && (c.i.form !== 'tracker' || out.slice(-5).filter((o) => o.i.form === 'tracker').length < 2) && c.i.form !== out[out.length - 1]?.i.form;
+  const open = (all: readonly Scored[]): Scored[] => all.filter((c) => !out.some((o) => o.i.kind === c.i.kind) && (!c.i.later || out.length >= LATER_FROM));
+  while (out.length < count) {
+    const free = open(can.all);
+    const pull = free.filter((c) => c.mine > 0);
+    const mine = MIX[out.length % MIX.length] === 'theirs' && pull.length > 0;
+    let from = mine ? pull : free;
+    if (!from.length) from = open(some);
+    if (!from.length) break;
+    const worth = mine ? theirs : best;
+    const easy = from.filter(calm);
+    const next = (easy.length ? easy : from).reduce((a, b) => (worth(b) > worth(a) ? b : a));
+    out.push({ ...next, from: mine ? 'theirs' : 'best' });
+  }
+  return out.map((c) => ({ ...c.i, words: c.words, points: Math.round(c.points), why: c.why, from: c.from, ...(c.beside ? { beside: c.beside } : {}) }));
 }
 
 /**

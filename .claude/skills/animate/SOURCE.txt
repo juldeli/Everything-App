@@ -1,0 +1,2 @@
+https://github.com/motiondivision/ai-kit at commit 293de53a125d2f1626a5a315fe33d99b0b5349a6
+Licence: MIT, as its package says (motion-ai 14.5.0, "license": "MIT"); the repository holds no licence file. By Matt Perry, https://motion.dev

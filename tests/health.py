@@ -1,6 +1,6 @@
 """What our own 32 apps say about the body, what they send to Claude, and whether they open what people saved in them before
 (22 December 2026, rows 2.5, 2.8, 4.3 and 5.4 of tests/launch.md). Chromium, on the ready-made pages in kit/out, on a clock that
-stands at one moment. Seven parts:
+stands at one moment. Eight parts:
 
   saved    every one of the 32 opened with what an older version of it saved: a few weeks in each, kept from the pages as they
            were before this round (tests/health-saves.json.gz), and the shapes from further back that are written out below. Every
@@ -23,7 +23,10 @@ stands at one moment. Seven parts:
 
   fertile  the period app: no guessed fertile day in the App Store version, whatever was saved, and as ever on the web link
 
-  python3 tests/health.py [--only=saved,words,asks,lookups,sources,growth,fertile] [app ...]      (needs scripts/kit-build.sh; about four minutes)
+  screen   Sleep keeps the screen on while a sound or a reading plays, because a phone that locks stops both, and lets go when it ends, is stopped,
+           paused or closed; and nobody is offered "All night", also not somebody who had it saved
+
+  python3 tests/health.py [--only=saved,words,asks,lookups,sources,growth,fertile,screen] [app ...]      (needs scripts/kit-build.sh; about four minutes)
   KIT_OUT=/some/pages python3 tests/health.py                 other pages, such as the ones from before
   python3 tests/health.py --links                             asks every address in src/lib/sources.ts whether it is still there (curl)
   python3 tests/health.py --keep=/pages/as/they/were          writes what those pages save into tests/health-saves.json.gz"""
@@ -33,9 +36,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = pathlib.Path(os.environ.get('KIT_OUT', ROOT / 'kit' / 'out'))
 PORT = int(os.environ.get('PORT', '8908'))
 arg = lambda name: next((a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith(f'--{name}=')), '')
-ONLY = arg('only').split(',') if arg('only') else ['saved', 'words', 'asks', 'lookups', 'sources', 'growth', 'fertile']
+ONLY = arg('only').split(',') if arg('only') else ['saved', 'words', 'asks', 'lookups', 'sources', 'growth', 'fertile', 'screen']
 NAMES = [a for a in sys.argv[1:] if not a.startswith('-')]
-ALL = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith('-v1'))
+ALL = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith(('-v1', '-draw')))
 SAVES = ROOT / 'tests' / 'health-saves.json.gz'
 NOW = datetime.datetime(2026, 12, 22, 12, 40, tzinfo=datetime.timezone.utc)
 HEALTH = ['periods', 'weight', 'calories', 'fasting', 'water', 'sleep', 'quit', 'skincare', 'baby', 'pregnancy', 'workouts', 'meditate']
@@ -516,6 +519,31 @@ def part_fertile(browser):
     print(f'fertile: {found}', flush=True)
 
 
+def part_screen(browser):
+    """Sleep and the phone's own lock (23 December 2026). It said "Playing all night", and the sound stopped when the iPhone locked itself."""
+    if NAMES and 'sleep' not in NAMES: return
+    p = Phone(browser, 'sleep', saved={'sleep:v1': {'nights': {}, 'set': {'goal': 8, 'wake': '07:00'}, 'snd': {'vol': {'rain': 0.4}, 'mins': 0}}})
+    p.ctx.add_init_script("""window.__held = 0; const lock = { request: async () => { __held++; return { release: async () => { __held--; } }; } };
+      Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => lock });""")
+    p.open()
+    def held(yes, what): check(p.js('() => window.__held') == (1 if yes else 0), f'sleep, screen: {what}: {"the screen is not kept on" if yes else "it is still kept on"}')
+    p.tap('.ui-screen:not([hidden]) [data-tab=wd]')
+    said = p.js("() => [...document.querySelectorAll('#snd-for button')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : ''))")
+    check(said == ['15 min', '30 min', '1 hour*'], f'sleep, screen: somebody who had "All night" is offered {said}')
+    held(False, 'nothing plays')
+    p.tap('[data-snd=rain]'); held(True, 'rain plays')
+    p.tap('#snd-stop'); held(False, 'stopped')
+    p.tap('[data-m="15"]'); p.tap('[data-snd=sea]'); p.wait(14 * 60000); held(True, 'waves, after 14 of 15 minutes')
+    p.wait(65000); held(True, 'while it fades')
+    p.wait(30000); held(False, 'faded out')
+    p.tap('[data-guide=count]'); held(False, 'a reading opened and not started')
+    p.tap('#gd-play'); held(True, 'a reading runs')
+    p.tap('#gd-play'); held(False, 'paused')
+    p.tap('#gd-play'); p.js("() => UI.close('sh-guide')"); p.wait(900); held(False, 'closed while it read')
+    p.close()
+    print('screen: Sleep keeps it on only while something plays', flush=True)
+
+
 def part_links():
     from concurrent.futures import ThreadPoolExecutor
     ua = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'
@@ -539,7 +567,7 @@ else:
         browser = pw.chromium.launch()
         if arg('keep'): keep(browser, PAGES)
         else:
-            for name, part in [('saved', part_saved), ('words', part_words), ('asks', part_asks), ('lookups', part_lookups), ('sources', part_sources), ('growth', part_growth), ('fertile', part_fertile)]:
+            for name, part in [('saved', part_saved), ('words', part_words), ('asks', part_asks), ('lookups', part_lookups), ('sources', part_sources), ('growth', part_growth), ('fertile', part_fertile), ('screen', part_screen)]:
                 if name in ONLY: part(browser)
         browser.close()
 print(f'health: {good} checks held, {len(bad)} did not' + ('' if not bad else ':\n  ' + '\n  '.join(bad[:60])))

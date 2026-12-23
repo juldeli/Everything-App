@@ -10,6 +10,7 @@ import { NATIVE, NET_URL, STORE } from '../config';
 import { agreeToAi, agreeToLook } from './consent';
 import { silent, sourceName } from './track';
 import { who } from './who';
+import { fromThem, mayJob, mayLookUp } from './widest';
 
 type Json = Record<string, unknown>;
 export type NetResult = { ok: true; data: unknown } | { ok: false; why: string };
@@ -58,6 +59,7 @@ const TOLD: Record<string, (o: Json) => string> = {
 let older = false; // it has answered so on this page before
 /** A question to Claude from inside an app. */
 export async function netAsk(body: Json): Promise<NetResult> {
+  if (STORE && !mayJob(body.job)) return { ok: false, why: 'no_job' }; // not one of this version's, whatever our server would do with it (widest.ts)
   const told = STORE ? undefined : TOLD[String(body.job)];
   if (!older || !told) {
     const r = await netCall(body);
@@ -151,7 +153,12 @@ export async function netWeb(src: string, q: Json): Promise<NetResult> {
   if (sourceName(src.trim()) === 'other') return { ok: false, why: 'no_source' };
   if (NATIVE && (src === 'sports' || src === 'table')) return { ok: false, why: 'no_source' };
   const local = LOCAL[src];
-  if (!local) return netCall({ kind: 'web', src, q });
+  if (!local) {
+    if (STORE && !mayLookUp(src)) return { ok: false, why: 'no_source' };
+    const r = await netCall({ kind: 'web', src, q });
+    // From the company it was when Apple looked, or from nobody (widest.ts).
+    return STORE && r.ok && !fromThem(src, r.data) ? { ok: false, why: 'no_source' } : r;
+  }
   if (silent()) return { ok: false, why: 'age' };
   if (!(await agreeToLook())) return { ok: false, why: 'consent' };
   try {

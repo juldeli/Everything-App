@@ -181,7 +181,7 @@ export const passes = (why: string): boolean => why in PASSES;
 export function whyNow(why: string, of: 'wish' | 'answers' | 'change'): string {
   const [first, then] = PASSES[why] || PASSES.server;
   const kept = of === 'answers' ? 'Your answers are kept' : 'What you asked for is kept';
-  const still = of === 'change' ? 'Your app works as it did.' : !readyOpen() ? '' : shelfOn() ? 'The ready-made apps still work.' : 'The apps you have still work.';
+  const still = of === 'change' ? 'Your app works as it did.' : !readyOpen() ? '' : shelfOn() ? 'Some apps still open.' : 'The apps you have still work.';
   return `${of === 'answers' && why === 'network' ? 'It lost the connection.' : first} ${kept}, and ${then}. ${still}`.trim();
 }
 

@@ -10,6 +10,7 @@
  * <!--TOUR: [{"sel":"#add","say":"Tap + to add your first plant."}]--> and is read the same way.
  * Which tips each app has seen is kept on the phone under app-tour:<id>; closing them with the cross turns them off.
  */
+import { DRAW } from '../config';
 import RUN from './tour-run.js?raw';
 import { kitOf } from './kit';
 import type { ModelId } from './models';
@@ -116,7 +117,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '.ui-fab[data-add]', say: "Tap + and type a task, like 'call Mum tomorrow 6pm'." },
       { sel: '[data-tab=up]', say: "Upcoming shows what's due on the days ahead." },
       { sel: '.td-ck', say: 'Tap the circle to tick a task off.' },
-      { sel: '#td-sug', say: 'Tap the sun to plan today from what is waiting.' },
+      { sel: '#td-sug', say: 'Tap the sun to plan today from what is waiting.', need: '.td-ck' },
     ],
   },
   meals: {
@@ -343,4 +344,13 @@ export function unseenTips(html: string, seen: TourSeen | null | undefined): Tou
   const had = Array.isArray(seen) ? seen : [];
   const tips = plan.tips.filter((t) => !had.includes(t.sel));
   return tips.length ? { wait: plan.wait, tips } : null;
+}
+
+// Their new look (?draw=1): no ring, and a pot where the plant was.
+if (DRAW) {
+  const say = (id: ModelId, sel: string, words: string) => { const t = MODEL_TOUR[id].tips.find((x) => x.sel === sel); if (t) t.say = words; };
+  say('calories', '#fab', 'Tap + Food to log a meal: snap a photo, say it, or search.');
+  say('calories', '#hero-btn', 'Tap the loaf to switch between left and eaten.');
+  say('focus', '#go', 'Tap to start. The pot takes shape while you focus.');
+  say('focus', '[data-garden]', 'Every pot you make stands on your shelves.');
 }

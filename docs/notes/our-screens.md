@@ -17,7 +17,7 @@ Moved here word for word from CLAUDE.md on 22 December 2026 (it had grown to 448
 - The strip back, a cleaner first screen, background runs (0.44.0, 15 December 2026, night)
 - The library measured, the strip with the name, a livelier first screen (0.45.0, 16 December 2026)
 - Julian's run-through, and parts you switch on (0.49.0, 16 December 2026)
-- Make another as cards like their apps (0.75.0, 19 December 2026)
+- Make another as cards like their apps (0.75.0, 19 December 2026), and ten in a row (23 December 2026)
 - Two landing screens on trial (22 December 2026)
 
 ## The first screen (0.15, 12 December 2026)
@@ -197,6 +197,18 @@ Julian, 13:48 to 14:01, by voice, going through 0.48 on his laptop. His rule fro
 
 Julian, 21:41, on the deck "Make another, three ways": "i like A". The ideas under a short library are now cards the same shape and finish as the app cards above them (`NextIdeas` in Home.tsx, styles under "Make another, as cards like their apps (0.75)"): each in its idea's own colour (`glow` in examples.ts, as `--g`), its words large on the left with a black "+ Make it" capsule (white in dark), the top of the app in a drawn phone on the right, cut by the card's bottom edge. One swipe moves the row sideways, the next card showing at the edge; a tall page gets up to three rows that swipe together (`useBanFit`: rows of at least 120 points, never taller than the app cards, three ideas a row), so the room is filled, never left blank. Below 140 points the cards go compact (`is-low`). The walk's checks on kinds and on whole words still hold (`.h-next-item`, `.h-next-words`, `data-form`). Pay flow picks from the same evening are in `claude/Pay flow plan.md`.
 
+
+## Make another, the list of apps and You (23 December 2026)
+
+Julian, after using it on his own iPhone, on four things:
+
+- **"Ready now" is gone** from the first screen and the library ("Do we need that?"). Nothing says which apps are ready-made. The list itself (`Ready.tsx`, now headed "Pick an app") shows in three cases only: no signal or a server that cannot make one (the line by the box ends in "See apps that still open", `MakingLine`), the AI refused ("Not now" goes straight there), and under 13. Otherwise our own apps stand among the cards of Make another and a tap opens one at once, with no question, no wait and no AI (`makeReady`).
+- **The button with three lines is gone.** The list Apple asks for (4.7.4, `Mine.tsx`) is one row in You, "All your mini apps", in the App Store version, and Back from it comes back to You. Not on the web link: there the library is the list, and the row pushed "Reset the app" off a small phone.
+- **Which cards** (`another` in `src/lib/rank.ts`, `cardsFor` in `src/lib/examples.ts`): of every five, two go with what they have already made, the first card among them, and three are the best we can show anybody (the table's scores, our own apps a little higher). No kind of app twice, two trackers at most in any six, habits, periods and meditation never among the first six, nothing they have. What is kept from under 18s and, in the App Store version, health nobody has asked about never gets in (`kept.ts`). Chore charts, revision and golf fill the end of a row when nothing else is left. The ranker is on for everybody and `?rank=1` is gone.
+- **Their pictures:** eleven of our own had none, so they could never be offered. `scripts/card-shot.py` takes them (`public/gallery/card-kit-*.webp`); take them again when such an app changes how it looks.
+- **How many:** ten in a row, as many rows as fit (three at most) and as there are ideas for (`useBanFit`); where the ideas for one more row run out, the rows that are there stand a little taller. The room after the last card is what lets every swipe, the last too, end with a card 20 from the left.
+- A card counts as seen (`idea_seen`, and what goes down the list for being left alone) only once it has been on the screen.
+- Tests: `tests/another.py` (both engines) and `scripts/another-check.mjs`.
 
 ## Six moments with a feel of their own (`?feel=`, order H, 22 December 2026; on trial, off, web link only)
 

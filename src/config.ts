@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.88.0';
+export const VERSION = '0.89.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -97,9 +97,14 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan';
 // the page closes, so the person's own library is never touched. Nothing is tracked or sent to keep either. Made for
 // Julian to try apps the way they will really sit in his library.
 export const LOOK = !NATIVE && LINK?.says('look') != null;
-// The ranker behind every place that suggests an app (src/lib/rank.ts, 22 December 2026): only with ?rank=1 on the web link, kept
-// for the tab until ?rank=0, so testers see no change until Julian has looked. When he says yes this is simply true.
-export const RANK = !NATIVE && LINK?.kept('rank', 'rank', ['1'], '0') === '1';
+// The new look of Calories, Flashcards and Focus, so that none of the three recalls a known app (22 December 2026, row 4.3 of
+// tests/launch.md; kit/draw.py). Only with ?draw=1 on the web link, for the tab until ?draw=0: Julian picks first. None of it is in the
+// iPhone app until then (DRAWN in src/lib/models.ts).
+export const DRAW = !NATIVE && LINK?.kept('draw', 'draw', ['1'], '0') === '1';
+// For filming (23 December 2026, Next round item 46): with ?film=1 the first-time tips wait until a new app has been left once, so nothing of
+// ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
+// until ?film=0; src/lib/film.ts.
+export const FILM = !NATIVE && LINK?.kept('film', 'film', ['1'], '0') === '1';
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
 export const PRIVACY_URL = SITE + 'privacy.html';
@@ -127,3 +132,9 @@ export const KEEP_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/k
 export const AI_BUILDER = !PREVIEW;
 // Reading calories from a photo of a plate: not built yet.
 export const AI_PHOTO = false;
+
+/** Apple's own question about age beside ours (lib/age.ts): only in a build made with it, on the day the app holds the right to ask. */
+export const APPLE_AGE = NATIVE && import.meta.env.VITE_APPLE_AGE === '1';
+/** The iPhone app without its four apps for periods, pregnancy, sleep and quitting (scripts/without-health.mjs, 22 December 2026): only
+ *  for the day Apple asks, and only by building it so (VITE_NO_HEALTH=1). */
+export const NO_HEALTH = NATIVE && import.meta.env.VITE_NO_HEALTH === '1';

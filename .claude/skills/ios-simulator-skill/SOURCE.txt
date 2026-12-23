@@ -1,0 +1,3 @@
+https://github.com/conorluddy/ios-simulator-skill at commit 86fb9ba90a438bd2ee7ab640165bd77da396d941 (version 1.8.0), folder ios-simulator-skill/skills/ios-simulator-skill, unchanged
+Licence: MIT, Copyright (c) 2025 Conor Luddy (LICENSE)
+Needs a Mac with Xcode and idb 1.7 or later. It runs in .github/workflows/stress.yml, never in the app. No hooks. It keeps notes and a cache in ~/.ios-simulator-skill.

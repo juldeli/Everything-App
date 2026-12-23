@@ -231,10 +231,11 @@ function watch(job: string, line: AbortController, length: () => number): () => 
 }
 
 const spent: number[] = []; // when steps were lost that had been begun
-/** Three that had been begun, and so paid for, lost within the hour: from then on it is asked for again by a tap, not by itself (`cut`
- *  is no reason that passes). A server that ended every worker was asked for one app's code 8 times and for its drawing 18 times,
+/** Three that had been begun, and so paid for, lost within the hour: from then on it is asked for again by a tap, not by itself (`lost`
+ *  is no reason that passes). The word is its own (23 December 2026): it was `cut`, which also means that a page ran past its room and is then
+ *  asked for again by itself, shorter (remakeApp in make.ts), so one tap could begin four paid steps. A server that ended every worker was asked for one app's code 8 times and for its drawing 18 times,
  *  with nobody touching the phone (22 December 2026, the review of 6ebbd88). */
-const again = (): Sent => ({ ok: false, why: spent.filter((t) => Date.now() - t < 3_600_000).length < 3 ? 'network' : 'cut' });
+const again = (): Sent => ({ ok: false, why: spent.filter((t) => Date.now() - t < 3_600_000).length < 3 ? 'network' : 'lost' });
 const lost = (): Sent => (spent.push(Date.now()), again());
 // Steps that are all here, by their marks. Their names are kept until what they gave has been put away by whoever asked for it.
 const over = new Map<string, string>();

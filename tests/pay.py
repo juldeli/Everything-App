@@ -905,7 +905,7 @@ def screens(browser, size, dark):
     p.open('', shop='fr', as_='never')
     p.page.wait_for_selector('.h-next-item')
     p.wait(500)
-    p.page.locator('.h-next-item').first.click()
+    p.page.locator('.h-next-item:not([data-key^="kit-"])').first.click()  # one of our own opens at once
     p.page.wait_for_selector('.pl-have, .pv')
     if p.page.locator('.pl-have').count(): p.press('Make my own version')
     p.page.wait_for_selector('.pv')

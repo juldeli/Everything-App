@@ -2,9 +2,9 @@
 // new buttons that carry on the sentence: first what kind of app, then what it is for, then a twist. People type
 // ordinary things ("timer for studying"); the twists are where it turns into something nobody would think to ask
 // for ("with a cat that sits with me"). Worked out on the phone from fixed lists: nothing typed here leaves it.
-import { RANK } from '../config';
+import { STORE } from '../config';
 import { ends } from './rank';
-import { kept } from './kept';
+import { kept, unasked } from './kept';
 import { getSettings } from './track';
 
 export type Chip = {
@@ -22,8 +22,9 @@ export type Kind = 'tracker' | 'planner' | 'timer' | 'game' | 'journal' | 'flash
 export const STARTERS: { label: string; word: string }[] = [
   { label: 'Tracker', word: 'tracker' },
   { label: 'Planner', word: 'planner' },
-  { label: 'Timer', word: 'timer' },
-  { label: 'Game', word: 'game' },
+  // In the App Store version a start says what it is for (row 9.5, 22 December 2026): a timer is on every phone already.
+  STORE ? { label: 'Study timer', word: 'study timer' } : { label: 'Timer', word: 'timer' },
+  STORE ? { label: 'Word game', word: 'word game' } : { label: 'Game', word: 'game' },
 ];
 
 // The words that say what kind of app it is. The first word is the one a button adds.
@@ -42,14 +43,14 @@ const KINDS: Record<Kind, string[]> = {
 
 // What each kind is for, once the kind is there: the most wanted first.
 const FOR: Record<Kind, string[]> = {
-  tracker: ['for my period', 'for calories', 'for the baby', 'for my sleep'],
+  tracker: STORE ? ['for my spending', 'for my reading', 'for the baby', 'for my car'] : ['for my period', 'for calories', 'for the baby', 'for my sleep'],
   planner: ['for meals', 'for my week', 'for chores', 'for Christmas'],
   timer: ['for studying', 'for workouts', 'for cooking', 'for brushing teeth'],
   game: ['to learn French', 'for times tables', 'for spelling', 'about my dog'],
   journal: ['for gratitude', 'for my dreams', 'for my mood', 'for the kids'],
   flashcards: ['for French', 'for my exams', 'for anatomy', 'for driving theory'],
   list: ['for shopping', 'for packing', 'for Christmas presents', 'for films to watch'],
-  coach: ['for running', 'for the gym', 'for my sleep', 'for walking'],
+  coach: ['for running', 'for the gym', STORE ? 'for my revision' : 'for my sleep', 'for walking'],
   tutor: ['for French', 'for maths', 'for chess', 'for spelling'],
   collection: ['for rocks', 'for my dog', 'for recipes', 'for places I have been'],
 };
@@ -184,14 +185,14 @@ function context(t: string): Chip[] {
     const typed = wordsOf(waits ? t.slice(0, waits.index) : t);
     // Never repeat a word already typed ("chore chart" with "a weekly chart", "shopping list" with "for shopping").
     const again = wordsOf(c.label).some((w) => w.length > 3 && typed.includes(w));
-    if (out.length < 4 && !again && !kept(c.label, t) && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
+    if (out.length < 4 && !again && !unasked(c.label, t) && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
   };
   if (waits) {
     const before = t.slice(0, waits.index);
     const k = kindOf(before);
     const about = topicOf(before);
     const lead = waits[0].trim().toLowerCase() + ' ';
-    const first = !k || about || twisted(before) ? [] : RANK ? ends(k, { age: getSettings().age }, 12, FOR[k]) : FOR[k];
+    const first = !k || about || twisted(before) ? [] : ends(k, { age: getSettings().age }, 12, FOR[k]);
     const surprises = k === 'game' || k === 'timer' ? [...(about?.wild ?? []), ...(k === 'game' ? LIKE : [])] : [];
     for (const f of [...first, ...(about?.plain ?? []), ...(k ? KPLAIN[k] : []), ...surprises])
       if (f.toLowerCase().startsWith(lead)) push({ label: f, next: join(before, f) + (first.includes(f) ? ' ' : '') });
@@ -200,8 +201,9 @@ function context(t: string): Chip[] {
   const kind = kindOf(t);
   const topic = topicOf(t);
   if (kind && !topic && !twisted(t)) {
-    // With the ranker the best kinds come first ("for my period" was first for every tracker); this list fills what is left.
-    for (const f of RANK ? ends(kind, { age: getSettings().age }, 4, FOR[kind]) : FOR[kind]) push({ label: f, next: join(t, f) + ' ' });
+    // The best kinds first ("for my period" was first for every tracker); this file's own list fills what is left. More are asked for
+    // than are shown, because some are held back (kept.ts).
+    for (const f of ends(kind, { age: getSettings().age }, 12, FOR[kind])) push({ label: f, next: join(t, f) + ' ' });
     return out;
   }
   if (topic && !kind) {

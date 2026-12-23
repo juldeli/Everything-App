@@ -10,34 +10,70 @@
 // Tapping an answer also accepts the Terms of Use and the Content rules (22 December 2026, row 3.4): the line says so, both
 // open from it, and the yes is kept with their version (terms.ts) before anything can be made. A thumb that hit the wrong
 // answer can put it right once; after that the answer is fixed.
+//
+// Then Apple's own question, where the phone has one (lib/age.ts, the same day): the stricter of the two is what is kept. Under 13 from
+// us is the strictest there is, so Apple is not asked. Until its sheet is answered there is no age, so nothing is sent.
 import '../you.css';
-import { useState } from 'react';
-import { SHARE_FIRST } from '../config';
+import { useRef, useState } from 'react';
+import { APPLE_AGE, SHARE_FIRST } from '../config';
+import { type Ages, askApple, stricter } from '../lib/age';
 import { blockAi, bootAi } from '../lib/ai';
 import { href } from '../lib/router';
 import { acceptTerms } from '../lib/terms';
 import { bootTracking, patchSettings } from '../lib/track';
-import { Slab } from '../ui/kit';
+import { Slab, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
 
-type Ages = 'u13' | 'teen' | 'adult';
 const SAID: Record<Ages, string> = { u13: 'Under 13', teen: '13 to 17', adult: '18 or over' };
 
 export function Age() {
   useCalmFrame(); // the same calm, flat frame as the first screen it leads to
   const [said, setSaid] = useState<Ages | ''>(''); // tapped, and asked whether it is right
   const [again, setAgain] = useState(false); // put right once: the next answer counts at once
+  const [wait, setWait] = useState<Ages | ''>(''); // answered here, and Apple's sheet may be up
+  const [slow, setSlow] = useState(false); // nothing for ten seconds: a way on. With Apple's sheet over it, nobody can tap it
+  const sure = useRef<Ages | ''>(''); // what has been kept
   const pick = (age: Ages) => {
     if (!again) return setSaid(age);
-    keep(age);
+    void keep(age);
   };
-  const keep = (age: Ages) => {
+  const keep = async (age: Ages) => {
     acceptTerms();
+    if (age === 'u13') return settle(age);
+    setWait(age);
+    const t = window.setTimeout(() => setSlow(true), 10000);
+    const apples = await askApple();
+    window.clearTimeout(t);
+    const both = stricter(age, apples);
+    // They had gone on without it, and it came after all: it still counts when it is the stricter.
+    if (sure.current && both === sure.current) return;
+    settle(both);
+    if (APPLE_AGE && both !== age) toast(`Your Apple Account says ${both === 'u13' ? 'you are under 13' : 'you are 13 to 17'}, so we go by that.`);
+  };
+  const settle = (age: Ages) => {
+    sure.current = age;
     patchSettings({ age, seen: true, ...(age === 'adult' && SHARE_FIRST === 'adult' ? {} : { track: false, rec: false }) });
     if (age === 'u13') blockAi(); // the page they come to says why (Ready.tsx)
     bootTracking(); // starts only if sharing is on
     bootAi(); // the check whether this phone may use the AI waited for this answer; nothing is sent for under 13
   };
+  if (wait)
+    return (
+      <div className="scr age">
+        <div className="scr-body">
+          <div className="age-in" role="status">
+            <h1 className="h-make">One moment</h1>
+          </div>
+        </div>
+        {slow && (
+          <div className="scr-foot">
+            <Slab size="lg" onClick={() => settle(wait)}>
+              Continue
+            </Slab>
+          </div>
+        )}
+      </div>
+    );
   if (said)
     return (
       <div className="scr age">
@@ -48,7 +84,7 @@ export function Age() {
           </div>
         </div>
         <div className="scr-foot">
-          <Slab size="lg" onClick={() => keep(said)}>
+          <Slab size="lg" onClick={() => void keep(said)}>
             Yes, that is right
           </Slab>
           <Slab size="lg" sound="back" onClick={() => (setSaid(''), setAgain(true))}>
@@ -62,7 +98,7 @@ export function Age() {
       <div className="scr-body">
         <div className="age-in">
           <h1 className="h-make">How old are you?</h1>
-          <p className="muted">So the app works the right way for you. Your age group goes to our server with what you ask for, and is not kept there.</p>
+          <p className="muted">Your age group goes to our server with what you ask for, and is not kept there.</p>
         </div>
       </div>
       <div className="scr-foot">

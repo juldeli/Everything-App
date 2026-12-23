@@ -1,0 +1,1 @@
+https://github.com/Logiaweb/limora-unslop at commit 3f7f5908bdbf8f900d4982d5c92129fe7d3e3757 (without its share-video template, sounds and pictures)

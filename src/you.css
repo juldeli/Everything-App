@@ -19,7 +19,7 @@
 .app[data-jn] .ck-foot .ck-ask { margin: 0 0 10px; font-size: 16px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
 .ck-foot .k-slab + .k-slab { margin-top: 8px; }
 .app[data-jn] .ck-foot .ck-note { margin: 10px 0 0; font-size: 13px; line-height: 1.35; color: var(--ink2); text-wrap: pretty; }
-.k-consent .ck-link { align-self: flex-start; display: flex; align-items: center; min-height: 44px; margin: 0 -8px -12px; padding: 0 8px; font-size: 15px; font-weight: 600; }
+:is(.k-consent, .p2-share) .ck-link { align-self: flex-start; display: flex; align-items: center; min-height: 44px; margin: 0 -8px -12px; padding: 0 8px; font-size: 15px; font-weight: 600; }
 
 /* ---------- the note over an app that needs a yes (pieces/NeedsOk.tsx) ---------- */
 /* Under our own strip, over the app, and under every sheet of ours. */

@@ -50,6 +50,7 @@ import {
   extrasText,
   peekDoc,
   scriptsParse,
+  MOST_QS,
   checkApp,
   clearApp,
   seeApp,
@@ -70,6 +71,7 @@ import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
 import { match, shelfOn } from '../lib/match';
 import { kept } from '../lib/kept';
+import { Percent } from '../lib/percent';
 import { clearPlan, drawn, dressPlan, placeRows, planBody, planFonts, planLeft, planMade, planName, planShare, planSteps, savePlan, writePlan } from '../lib/plans';
 import { aiAgreed } from '../lib/consent';
 import { type BallAt, Keepy } from '../ui/keepy';
@@ -155,6 +157,7 @@ export function useCalmFrame() {
 // unopened: nobody could read a finished app, in the App Store version (row 2.3 of tests/launch.md), so it stays shut.
 const WHY: Record<string, string> = {
   unopened: 'Your app is made, but it could not be checked just now, so it is not open yet. It is kept, and it tries again by itself.',
+  lost: 'It broke off before it was finished, more than once. Your answers are kept: try again in a while.',
   cut: STORE ? 'It ran out of time before it was finished. Your answers are kept: try again and it starts afresh.' : 'It ran out of time before the last line. Your answers are kept: try again and it writes it afresh.',
   ai: STORE ? 'The AI could not make it this time. Your answers are kept: try again.' : 'The AI could not write it this time. Your answers are kept: try again.',
 };
@@ -552,6 +555,8 @@ function InFont({ as = '', style, children }: { as?: string; style?: CSSProperti
 /** `quiet`: they typed the wish on the page that says Julian does not see it (Make.tsx), so for someone helping test it
  *  everything is kept but its words (22 December 2026). `k` names this build in the address, and `from` is the same one as it
  *  was when the phone was switched off, to go on from (lib/hold.ts). */
+// What the first step is told beside the wish: in the App Store version, the most questions it may write.
+const ASK: Record<string, unknown> = STORE ? { most: MOST_QS } : {};
 export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFail }: { wish: string; quiet?: boolean; k?: string; from?: HeldBuild | null; onBack: () => void; onFail: (why: string) => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const said = quiet ? '' : wish; // the wish, as it is kept
@@ -599,6 +604,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   // An app made from a description (DESIGN in config.ts): since when everything has been answered, and whether there was still enough of
   // the wait to come then for a game.
   const waited = useRef({ from: 0, game: false });
+  const far = useRef(new Percent());
   // ?feel=wait and ?feel=reveal (order H): which lines have come, the board as it stood when the last parts were put right, since when the
   // wait has been on the screen, where its ball is, and that the app is ready and the wait is closing.
   const came = useRef<Come & { of: string; chars: number; board: OnBoard | null }>({ of: '', chars: 0, in: [], line: [], board: null });
@@ -619,7 +625,9 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   // An app made from a description is asked for once, so all of the AI's questions come before it and every answer goes in. One of our own
   // apps is opened there as it is, because no AI adds to a page: so it is asked only which of its parts it should have.
   const asks: Q[] = DESIGN !== 'plan' ? brief.qs : brief.model && model.current.state !== 'none' ? [] : brief.qs.map((x) => ({ ...x, when: 'design' }));
-  const qs: Q[] = [...(featQ.current ? [featQ.current] : []), ...keepQs(asks.filter((q) => q.when === 'design'), st ? st.lookQs : 0).slice(0, featQ.current ? 2 : undefined), ...asks.filter((q) => q.when === 'build'), ...(PAYS && foundAsk() ? [FOUND_Q] : [])];
+  const wanted: Q[] = [...(featQ.current ? [featQ.current] : []), ...keepQs(asks.filter((q) => q.when === 'design'), st ? st.lookQs : 0).slice(0, featQ.current ? 2 : undefined), ...asks.filter((q) => q.when === 'build')];
+  // Our own two (which parts, where they found us) count towards the most as well, in the App Store version (MOST_QS in lib/make.ts).
+  const qs: Q[] = [...(STORE ? wanted.slice(0, MOST_QS - (PAYS && foundAsk() ? 1 : 0)) : wanted), ...(PAYS && foundAsk() ? [FOUND_Q] : [])];
   const firstBuild = 1 + qs.filter((q) => q.when === 'design').length;
   const q: Q | undefined = at > 0 ? qs[at - 1] : undefined;
   const allDesign = ask.current.state === 'done' && qs.filter((x) => x.when === 'design').every((x) => ans[x.id]);
@@ -704,13 +712,13 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         run(sent.kind, r, sent.body);
         r.t0 = began;
       }
-      if (ask.current.state === 'idle') run('ask', ask.current, {});
+      if (ask.current.state === 'idle') run('ask', ask.current, ASK);
     } else {
       track('app_make', { stage: 'start', kind: 'journey' });
       // The share who finish building reads builder_start and builder_done (Sunday review, 20 Dec: they had not fired since
       // 11 Dec, because only the older tap builder sent them). The journey sends both too.
       track('builder_start', { mode: 'journey' });
-      run('ask', ask.current, {});
+      run('ask', ask.current, ASK);
     }
     const clock = window.setInterval(() => {
       setSecs(Math.round((Date.now() - t0.current) / 1000));
@@ -914,7 +922,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         starting(tid.current); // an app that stops our whole page while it is looked at is not looked at again (lib/guard.ts)
         const sig = stop.current.signal;
         void (async () => {
-          const reading = STORE ? Promise.resolve('') : checkApp(wish, dressed, sig);
+          let play = ''; // a game that does not do what its choices said: what one edit would put right (23 December 2026)
+          const reading = STORE ? Promise.resolve('') : checkApp(wish, dressed, sig, (fix) => (play = fix));
           const seen = STORE ? seeApp(wish, dressed, sig) : undefined;
           let again = '';
           // What it finds quotes the words on the screen and goes to the AI, so nothing of theirs is on the screen it sees:
@@ -924,8 +933,19 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           const shape = typedName && named ? standIn(named) : named;
           const faults = d.model || from?.stuck ? [] : await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
           pol.found = faults.map((f) => f.id);
+          // One try at it, before how it looks. It may open as it is, so if the edit does not fit, or what comes of it is not passed, it does.
+          let base = dressed;
+          const told = seen ? await seen : (await reading, undefined);
+          if (told && !told.no) play = told.play || '';
+          if (play && !d.model) {
+            const played = await fixLook(wish, dressed, play, sig, told?.pass);
+            if (played.ok) {
+              again = base = played.html;
+              pol.html = callIt(played.html);
+            }
+          }
           if (faults.length) {
-            const fixed = await fixLook(wish, dressed, shape ? renameApp(lintAsk(faults), shape, given) : lintAsk(faults), sig);
+            const fixed = await fixLook(wish, base, shape ? renameApp(lintAsk(faults), shape, given) : lintAsk(faults), sig);
             if (fixed.ok) {
               again = fixed.html;
               pol.html = callIt(fixed.html);
@@ -937,8 +957,12 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           if (STORE) {
             // Only what our server has passed opens here (row 2.3 of tests/launch.md). A name they typed stays on this phone, as ever.
             const last = again || dressed;
-            const clear = await clearApp(wish, last, sig, again ? undefined : seen);
+            let clear = await clearApp(wish, last, sig, again ? undefined : seen);
             if (ended.current) return;
+            if (!clear.ok && base !== dressed && !sig.aborted) {
+              clear = { ok: true, html: last }; // the game as it was first written, which was passed
+              pol.html = '';
+            }
             if (!clear.ok) {
               const turned = clear.why === 'declined' || clear.why === 'adult';
               if (d.model && clear.why !== 'declined_care') {
@@ -959,7 +983,12 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
             pol.state = 'done';
             return tick();
           }
-          const no = (await reading) || (again ? await checkApp(wish, again, sig) : '');
+          const first = await reading;
+          let no = first || (again ? await checkApp(wish, again, sig) : '');
+          if (no && !first && base !== dressed) {
+            no = ''; // the game as it was first written, which was read and is fine
+            pol.html = '';
+          }
           if (no === 'adult') pol.adult = true;
           else if (no) return fail(no, 'check');
           pol.state = 'done';
@@ -1312,7 +1341,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   }
   const shelfLink = shelfOn() ? (
     <Slab tone="flat" onClick={toShelf}>
-      Or pick a ready-made app
+      See apps that still open
     </Slab>
   ) : null;
   if (!agreed.current && aiAgreed()) {
@@ -1333,7 +1362,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     polish.current = { state: 'idle', t0: 0, html: '', found: [], left: [] };
     if (ask.current.state !== 'done') {
       ask.current = fresh();
-      run('ask', ask.current, {});
+      run('ask', ask.current, ASK);
     }
     setLost('');
   };
@@ -1390,12 +1419,19 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const c = code.current;
   // An app made from a description: a quarter of the way is the look and the questions, the rest is its one answer.
   const share = DESIGN === 'plan' ? planShare(c.text.length, !!c.again) : 0;
-  const pct = DESIGN === 'plan' && !d.model
-    ? Math.round(c.state === 'done' ? (polish.current.state === 'done' ? 100 : 97) : c.state === 'run' ? 25 + 70 * share : (brief.looks.length ? 4 : 0) + (qs.length ? (20 * Object.keys(ans).length) / qs.length : 0))
-    : d.model
-    ? // On the board's line nothing goes by the clock: how long a change will be is not known, so each part of it counts for a little less.
-      Math.round(30 + 70 * (c.state === 'done' ? 1 : c.state === 'run' ? (WAIT ? 0.95 * (c.text.length / (c.text.length + 2500)) : Math.min(0.95, (Date.now() - c.t0) / 30000)) : 0))
-    : Math.round((brief.looks.length ? 4 : 0) + 26 * (d.state === 'done' ? 1 : Math.min(0.95, d.text.length / 15000)) + 70 * (c.state === 'done' ? 1 : Math.min(0.97, c.text.length / 50000)));
+  // How far along it is (lib/percent.ts): never by the clock, never back, never at a standstill just before the end.
+  const pct = far.current.at({
+    done: c.state === 'done',
+    checked: c.state === 'done' && polish.current.state === 'done',
+    ...(DESIGN === 'plan' && !d.model
+      ? { share: c.state === 'run' ? 25 + 70 * share : (brief.looks.length ? 4 : 0) + (qs.length ? (20 * Object.keys(ans).length) / qs.length : 0) }
+      : d.model
+        ? // How long a change will be is not known, so each part of it counts for a little less.
+          { share: 30 + (c.state === 'run' ? 65 * (c.text.length / (c.text.length + 2500)) : 0) }
+        : c.state === 'run'
+          ? { code: c.text }
+          : { design: (brief.looks.length ? 0.15 : 0) + 0.85 * (d.state === 'done' ? 1 : Math.min(0.95, d.text.length / 15000)) }),
+  });
   const picking = !!brief.which && ask.current.state === 'done';
   const choosing = look === null && brief.looks.length > 0; // nothing of it is made before a look is picked
   const cut = lineDown() || [ask.current, d, c].some((r) => r.cut);
@@ -1550,7 +1586,6 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     body = (
       <div className="jn-q jn-looks-in">
         <h2 className="jn-ask">Pick its look</h2>
-        <p className="small muted">{brief.looks.length ? (DESIGN === 'plan' ? 'Four drawn for what you asked. Tap the one you like.' : STORE ? 'Four drawn for what you asked. Tap one and it starts.' : 'Four drawn for what you asked. Tap one and the build starts.') : 'Drawing four looks for what you asked.'}</p>
         <div className="jn-looks">
           {[0, 1, 2, 3].map((i) =>
             brief.looks[i] ? (
@@ -1596,14 +1631,14 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     ) : (
       <div className="jn-q">
         <h2 className="jn-ask">{q.ask}</h2>
-        <p className="small muted">{q.id === 'feat' ? 'It starts with the basics. Tap whatever else you want in it.' : q.pick === 'many' ? 'Tap every one you want.' : q.pick === 'one' ? 'Tap one.' : 'Type it in.'}</p>
+        {q.pick === 'many' && <p className="small muted">{q.id === 'feat' ? 'It has the basics. Tap what else you want.' : 'Tap every one you want.'}</p>}
         {q.pick === 'text' ? (
           <button type="button" className={cx('jn-type', mine?.own && 'on')} data-own={!!mine?.own || undefined} onClick={() => setTyping('q')}>
             {/* The hint stands here and nowhere else on the page (22 December 2026: "Such as £200" was there twice). */}
             {mine?.own || q.hint || 'Tap to type'}
           </button>
         ) : (
-          <div className={cx('jn-opts', q.opts.length > 4 && 'tight')}>
+          <div className={cx('jn-opts', q.opts.length > 4 && 'tight')} style={{ ['--r' as string]: Math.ceil(q.opts.length / 2) } as React.CSSProperties}>
             {q.opts.map((o) => {
               const subs = subOf(o);
               const on = picked.includes(o.l) || subs.length > 0;
@@ -1690,7 +1725,6 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     body = (
       <div className="jn-q">
         <h2 className="jn-ask">Pick its font</h2>
-        <p className="small muted">{there ? 'It is made. Now make it yours.' : cut ? 'It goes on when your connection is back. Make it yours while you wait.' : STORE || DESIGN === 'plan' ? 'It is being made now. Make it yours while you wait.' : 'It is being written now. Make it yours while you wait.'}</p>
         <div className="jn-fonts">
           {options.map((f) => (
             <button
@@ -1724,7 +1758,6 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     body = (
       <div className="jn-q">
         <h2 className="jn-ask">Pick its colour</h2>
-        <p className="small muted">For its buttons and highlights. You see it straight away.</p>
         <div className="jn-looks six">
           {accentsFor(lookObj.acc, lookObj.bg).map((x, i) => (
             <LookCard
@@ -1753,7 +1786,6 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     body = (
       <div className="jn-q">
         <h2 className="jn-ask">What should it be called?</h2>
-        <p className="small muted">Tap one, or type your own.</p>
         <div className="jn-fonts">
           {names.map((n, i) => (
             <button
@@ -1978,9 +2010,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         <div className="t-name">
           <span className="clip">{brief.name || 'Your app'}</span>
         </div>
-        <span className="small num" style={{ minWidth: 44, textAlign: 'right' }}>
-          {waiting ? '' : `${Math.min(secs, Math.round((Date.now() - t0.current) / 1000))}s`}
-        </span>
+        <span style={{ width: 44 }} />
       </div>
       <div className="jn-strip">
         <span className="jn-prog">
@@ -1992,7 +2022,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           <span className="mk-bar" aria-hidden="true">
             <i style={{ width: pct + '%' }} />
           </span>
-          <span className="small muted">{picking ? 'Tap the one you use, and it starts.' : failed || cut ? 'Everything you answered is kept.' : DESIGN === 'plan' && c.state === 'idle' ? (brief.model && model.current.state !== 'none' ? 'A few taps and it opens.' : 'A few taps, then it takes about 20 seconds to make.') : c.state === 'done' ? 'It opens when you have finished choosing.' : choosing ? (STORE ? 'It goes on if your phone locks.' : 'Stay on this screen.') : STORE ? 'It is being made while you choose. It goes on if your phone locks.' : 'Stay on this screen. It is being built while you choose.'}</span>
+          <span className="small muted">{picking ? 'Tap the one you use, and it starts.' : failed || cut ? 'Everything you answered is kept.' : DESIGN === 'plan' && c.state === 'idle' ? (brief.model && model.current.state !== 'none' ? 'A few taps and it opens.' : 'A few taps, then it takes about 20 seconds to make.') : c.state === 'done' || (!choosing && (at !== 1 || d.model)) ? '\u00a0' : choosing ? (STORE ? 'It goes on if your phone locks.' : 'Stay on this screen.') : STORE ? 'It is being made while you choose.' : 'It is being built while you choose.'}</span>
         </span>
         {/* Their app in the corner: the look's colour at first, then a real picture of the screen being drawn. */}
         <span className={cx('jn-thumb', !lookObj && !thumb && 'jn-ghost')} data-phone style={lookObj ? { background: lookObj.bg } : undefined} aria-hidden="true">

@@ -1,0 +1,2001 @@
+{
+ "1": {
+  "when": "23 December 2026, 03:55",
+  "bots": [
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   126,
+   127,
+   128,
+   129,
+   130,
+   131,
+   132,
+   133,
+   134,
+   135,
+   136,
+   137,
+   138,
+   139,
+   140,
+   141,
+   142,
+   143,
+   144,
+   145,
+   146,
+   147,
+   148,
+   149,
+   150,
+   151,
+   152,
+   153,
+   154,
+   155,
+   156,
+   157,
+   158,
+   159,
+   160,
+   161,
+   162,
+   163,
+   164,
+   165,
+   166,
+   167,
+   168,
+   169,
+   170,
+   171,
+   172,
+   173,
+   174,
+   175,
+   176,
+   177,
+   178,
+   179,
+   180
+  ],
+  "steps": 1111,
+  "minutes": 40.3,
+  "new": [],
+  "faults": {
+   "lost tap|app books: Your shelf|Read": {
+    "kind": "lost tap",
+    "screen": "app books: Your shelf",
+    "thing": "Read",
+    "say": "\"Read\" did nothing on the first tap and answered the second (change Reading Want to read Read Stopped )",
+    "seeds": [
+     102
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "102-0-lost-tap.png",
+    "film": "102-6s.mp4",
+    "engines": [
+     "webkit iPhone app"
+    ]
+   },
+   "slow|app brief: Hello|swipe": {
+    "kind": "slow",
+    "screen": "app brief: Hello",
+    "thing": "swipe",
+    "say": "the page was busy for 511 ms in one go after a swipe; 38 frames came later than 1/20 of a second, the longest wait 550 ms",
+    "seeds": [
+     103
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app brief: Settings|tap-back": {
+    "kind": "slow",
+    "screen": "app brief: Settings",
+    "thing": "tap-back",
+    "say": "the page was busy for 648 ms in one go after a tap-back; 12 frames came later than 1/20 of a second, the longest wait 700 ms",
+    "seeds": [
+     103
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app brief: Settings|scroll": {
+    "kind": "slow",
+    "screen": "app brief: Settings",
+    "thing": "scroll",
+    "say": "the page was busy for 504 ms in one go after a scroll; 55 frames came later than 1/20 of a second, the longest wait 483 ms",
+    "seeds": [
+     103
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|library|tap": {
+    "kind": "slow",
+    "screen": "library",
+    "thing": "tap",
+    "say": "the page was busy for 234 ms in one go after a tap; 8 frames came later than 1/20 of a second, the longest wait 200 ms",
+    "seeds": [
+     103,
+     121,
+     130,
+     158,
+     161,
+     162,
+     170,
+     173
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web",
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app brief|go": {
+    "kind": "slow",
+    "screen": "app brief",
+    "thing": "go",
+    "say": "the page was busy for 534 ms in one go after a go; 3 frames came later than 1/20 of a second, the longest wait 1083 ms",
+    "seeds": [
+     103
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app brief: Hello|scroll": {
+    "kind": "slow",
+    "screen": "app brief: Hello",
+    "thing": "scroll",
+    "say": "the page was busy for 452 ms in one go after a scroll; 9 frames came later than 1/20 of a second, the longest wait 350 ms",
+    "seeds": [
+     103
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app chores|tap-back": {
+    "kind": "slow",
+    "screen": "app chores",
+    "thing": "tap-back",
+    "say": "the page was busy for 159 ms in one go after a tap-back; 1 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     106
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "lost tap|app chores: Today + sheet \"A child\"|frog": {
+    "kind": "lost tap",
+    "screen": "app chores: Today + sheet \"A child\"",
+    "thing": "frog",
+    "say": "\"frog\" did nothing on the first tap and answered the second (change .ch-faces)",
+    "seeds": [
+     106
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "106-1-lost-tap.png",
+    "film": "106-19s.mp4",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|library|double": {
+    "kind": "slow",
+    "screen": "library",
+    "thing": "double",
+    "say": "the page was busy for 170 ms in one go after a double; 5 frames came later than 1/20 of a second, the longest wait 283 ms",
+    "seeds": [
+     109,
+     166
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web",
+     "chromium iPhone app"
+    ]
+   },
+   "slow|library|swipe": {
+    "kind": "slow",
+    "screen": "library",
+    "thing": "swipe",
+    "say": "the page was busy for 402 ms in one go after a swipe; 6 frames came later than 1/20 of a second, the longest wait 400 ms",
+    "seeds": [
+     112,
+     157,
+     161
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app",
+     "chromium web"
+    ]
+   },
+   "late|app habits + sheet \"Habits\": Today|Settings": {
+    "kind": "late",
+    "screen": "app habits + sheet \"Habits\": Today",
+    "thing": "Settings",
+    "say": "\"Settings\" was answered 729 ms after the tap (change)",
+    "seeds": [
+     112
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "112-1-late.png",
+    "film": "112-13s.mp4",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app habits + sheet \"Habits\": Today|tap": {
+    "kind": "slow",
+    "screen": "app habits + sheet \"Habits\": Today",
+    "thing": "tap",
+    "say": "the page was busy for 421 ms in one go after a tap; 29 frames came later than 1/20 of a second, the longest wait 433 ms",
+    "seeds": [
+     112
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "late|app habits + sheet \"Daily reminder\": Today|Daily reminder": {
+    "kind": "late",
+    "screen": "app habits + sheet \"Daily reminder\": Today",
+    "thing": "Daily reminder",
+    "say": "\"Daily reminder\" was answered 812 ms after the tap (change)",
+    "seeds": [
+     112
+    ],
+    "steps": [
+     112,
+     [
+      3,
+      4
+     ]
+    ],
+    "again": true,
+    "pic": "112-3-late.png",
+    "film": "112-17s.mp4",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app habits + sheet \"Daily reminder\": Today|tap": {
+    "kind": "slow",
+    "screen": "app habits + sheet \"Daily reminder\": Today",
+    "thing": "tap",
+    "say": "the page was busy for 607 ms in one go after a tap; 15 frames came later than 1/20 of a second, the longest wait 650 ms",
+    "seeds": [
+     112
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app habits: Today|hold": {
+    "kind": "slow",
+    "screen": "app habits: Today",
+    "thing": "hold",
+    "say": "the page was busy for 293 ms in one go after a hold; 33 frames came later than 1/20 of a second, the longest wait 300 ms",
+    "seeds": [
+     112
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app meals: Recipes + sheet \"New recipe\"|tap": {
+    "kind": "slow",
+    "screen": "app meals: Recipes + sheet \"New recipe\"",
+    "thing": "tap",
+    "say": "the page was busy for 176 ms in one go after a tap; 4 frames came later than 1/20 of a second, the longest wait 167 ms",
+    "seeds": [
+     115
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app meals: pl|tap": {
+    "kind": "slow",
+    "screen": "app meals: pl",
+    "thing": "tap",
+    "say": "the page was busy for 193 ms in one go after a tap; 4 frames came later than 1/20 of a second, the longest wait 467 ms",
+    "seeds": [
+     115
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app meals: pl|rest": {
+    "kind": "slow",
+    "screen": "app meals: pl",
+    "thing": "rest",
+    "say": "the page was busy for 621 ms in one go after a rest; 19 frames came later than 1/20 of a second, the longest wait 600 ms",
+    "seeds": [
+     115
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app planner: # December|tap-tap": {
+    "kind": "slow",
+    "screen": "app planner: # December",
+    "thing": "tap-tap",
+    "say": "the page was busy for 179 ms in one go after a tap-tap; 1 frames came later than 1/20 of a second, the longest wait 183 ms",
+    "seeds": [
+     118
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app planner + sheet \"Customise\": # December|tap-tap": {
+    "kind": "slow",
+    "screen": "app planner + sheet \"Customise\": # December",
+    "thing": "tap-tap",
+    "say": "the page was busy for 302 ms in one go after a tap-tap; 8 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     118
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app revision|go": {
+    "kind": "slow",
+    "screen": "app revision",
+    "thing": "go",
+    "say": "the page was busy for 203 ms in one go after a go; 6 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     121
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app revision: Today + sheet \"An exam\"|tap": {
+    "kind": "slow",
+    "screen": "app revision: Today + sheet \"An exam\"",
+    "thing": "tap",
+    "say": "the page was busy for 407 ms in one go after a tap; 2 frames came later than 1/20 of a second, the longest wait 417 ms",
+    "seeds": [
+     121
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "late|app revision + sheet \"Customise\": Today|Customise": {
+    "kind": "late",
+    "screen": "app revision + sheet \"Customise\": Today",
+    "thing": "Customise",
+    "say": "\"Customise\" was answered 621 ms after the tap (change)",
+    "seeds": [
+     121
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "121-3-late.png",
+    "film": "121-15s.mp4",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app revision + sheet \"Customise\": Today|tap": {
+    "kind": "slow",
+    "screen": "app revision + sheet \"Customise\": Today",
+    "thing": "tap",
+    "say": "the page was busy for 459 ms in one go after a tap; 16 frames came later than 1/20 of a second, the longest wait 450 ms",
+    "seeds": [
+     121
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "late|app shopping + sheet \"Customise\": In season in December|Customise": {
+    "kind": "late",
+    "screen": "app shopping + sheet \"Customise\": In season in December",
+    "thing": "Customise",
+    "say": "\"Customise\" was answered 840 ms after the tap (asks depth)",
+    "seeds": [
+     124
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "124-0-late.png",
+    "film": "124-11s.mp4",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app shopping + sheet \"Customise\": In season in December|tap": {
+    "kind": "slow",
+    "screen": "app shopping + sheet \"Customise\": In season in December",
+    "thing": "tap",
+    "say": "the page was busy for 437 ms in one go after a tap; 31 frames came later than 1/20 of a second, the longest wait 633 ms",
+    "seeds": [
+     124
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app shopping + sheet \"Customise\": In season in December|scroll": {
+    "kind": "slow",
+    "screen": "app shopping + sheet \"Customise\": In season in December",
+    "thing": "scroll",
+    "say": "the page was busy for 971 ms in one go after a scroll; 46 frames came later than 1/20 of a second, the longest wait 1017 ms",
+    "seeds": [
+     124
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app split + sheet \"Customise\": Groups|tap": {
+    "kind": "slow",
+    "screen": "app split + sheet \"Customise\": Groups",
+    "thing": "tap",
+    "say": "the page was busy for 589 ms in one go after a tap; 7 frames came later than 1/20 of a second, the longest wait 600 ms",
+    "seeds": [
+     127
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app split: Groups|close": {
+    "kind": "slow",
+    "screen": "app split: Groups",
+    "thing": "close",
+    "say": "the page was busy for 241 ms in one go after a close; 2 frames came later than 1/20 of a second, the longest wait 267 ms",
+    "seeds": [
+     127
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app split: Activity|close": {
+    "kind": "slow",
+    "screen": "app split: Activity",
+    "thing": "close",
+    "say": "the page was busy for 170 ms in one go after a close; 4 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     127
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app water|double": {
+    "kind": "slow",
+    "screen": "app water",
+    "thing": "double",
+    "say": "the page was busy for 198 ms in one go after a double; 6 frames came later than 1/20 of a second, the longest wait 233 ms",
+    "seeds": [
+     130
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|made app: home|scroll": {
+    "kind": "slow",
+    "screen": "made app: home",
+    "thing": "scroll",
+    "say": "the page was busy for 160 ms in one go after a scroll; 3 frames came later than 1/20 of a second, the longest wait 150 ms",
+    "seeds": [
+     130
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "words|you: You + sheet \"On your home screen\"|overlap: Add to Home screen": {
+    "kind": "words",
+    "screen": "you: You + sheet \"On your home screen\"",
+    "thing": "overlap: Add to Home screen",
+    "say": "Two \"Install app\" and \"Add to Home screen\" overlap. Like things sit apart, on the spacing scale (8, 12, 16 or 24 points).",
+    "seeds": [
+     141,
+     173
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "141-0-words.png",
+    "film": "",
+    "engines": [
+     "webkit web",
+     "chromium web"
+    ]
+   },
+   "flash|the wait": {
+    "kind": "flash",
+    "screen": "the wait",
+    "thing": "the whole screen",
+    "say": "nothing on the screen for 479 ms, 36.2 s into the film",
+    "seeds": [
+     145
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "145-0-flash.png",
+    "film": "145-36s.mp4",
+    "engines": [
+     "webkit iPhone app"
+    ]
+   },
+   "flash|my mini apps": {
+    "kind": "flash",
+    "screen": "my mini apps",
+    "thing": "the whole screen",
+    "say": "nothing on the screen for 279 ms, 15.8 s into the film",
+    "seeds": [
+     154
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "154-0-flash.png",
+    "film": "154-15s.mp4",
+    "engines": [
+     "webkit iPhone app"
+    ]
+   },
+   "slow|start|tap": {
+    "kind": "slow",
+    "screen": "start",
+    "thing": "tap",
+    "say": "the page was busy for 187 ms in one go after a tap; 11 frames came later than 1/20 of a second, the longest wait 267 ms",
+    "seeds": [
+     155
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|make: Pick its look|scroll": {
+    "kind": "slow",
+    "screen": "make: Pick its look",
+    "thing": "scroll",
+    "say": "the page was busy for 211 ms in one go after a scroll; 11 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     155
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|make: Who do you buy for? + sheet \"Who do you buy for?\"|tap": {
+    "kind": "slow",
+    "screen": "make: Who do you buy for? + sheet \"Who do you buy for?\"",
+    "thing": "tap",
+    "say": "the page was busy for 214 ms in one go after a tap; 3 frames came later than 1/20 of a second, the longest wait 167 ms",
+    "seeds": [
+     155
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|start: Make me a…|scroll": {
+    "kind": "slow",
+    "screen": "start: Make me a…",
+    "thing": "scroll",
+    "say": "the page was busy for 150 ms in one go after a scroll; 3 frames came later than 1/20 of a second, the longest wait 367 ms",
+    "seeds": [
+     155,
+     161,
+     164
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web",
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app habits: Start your first habit|scroll": {
+    "kind": "slow",
+    "screen": "app habits: Start your first habit",
+    "thing": "scroll",
+    "say": "the page was busy for 873 ms in one go after a scroll; 17 frames came later than 1/20 of a second, the longest wait 1283 ms",
+    "seeds": [
+     156
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app habits: Start your first habit|tap": {
+    "kind": "slow",
+    "screen": "app habits: Start your first habit",
+    "thing": "tap",
+    "say": "the page was busy for 1994 ms in one go after a tap; 7 frames came later than 1/20 of a second, the longest wait 2017 ms",
+    "seeds": [
+     156
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "late|app habits + sheet \"Habits\": Start your first habit|Settings": {
+    "kind": "late",
+    "screen": "app habits + sheet \"Habits\": Start your first habit",
+    "thing": "Settings",
+    "say": "\"Settings\" was answered 583 ms after the tap (change)",
+    "seeds": [
+     156
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "156-2-late.png",
+    "film": "156-18s.mp4",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|app habits + sheet \"Habits\": Start your first habit|tap": {
+    "kind": "slow",
+    "screen": "app habits + sheet \"Habits\": Start your first habit",
+    "thing": "tap",
+    "say": "the page was busy for 304 ms in one go after a tap; 18 frames came later than 1/20 of a second, the longest wait 317 ms",
+    "seeds": [
+     156
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "late|app habits + sheet \"Habits\": Start your first habit|Remove this app": {
+    "kind": "late",
+    "screen": "app habits + sheet \"Habits\": Start your first habit",
+    "thing": "Remove this app",
+    "say": "\"Remove this app\" was answered 643 ms after the tap (change)",
+    "seeds": [
+     156
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "156-4-late.png",
+    "film": "156-18s.mp4",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|you: You|tap": {
+    "kind": "slow",
+    "screen": "you: You",
+    "thing": "tap",
+    "say": "the page was busy for 436 ms in one go after a tap; 22 frames came later than 1/20 of a second, the longest wait 583 ms",
+    "seeds": [
+     157
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|you: You|scroll": {
+    "kind": "slow",
+    "screen": "you: You",
+    "thing": "scroll",
+    "say": "the page was busy for 229 ms in one go after a scroll; 3 frames came later than 1/20 of a second, the longest wait 300 ms",
+    "seeds": [
+     157,
+     164
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|page terms: Terms of Use|scroll": {
+    "kind": "slow",
+    "screen": "page terms: Terms of Use",
+    "thing": "scroll",
+    "say": "the page was busy for 151 ms in one go after a scroll; 2 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     157
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|start: Make me a…|type": {
+    "kind": "slow",
+    "screen": "start: Make me a…",
+    "thing": "type",
+    "say": "the page was busy for 235 ms in one go after a type; 7 frames came later than 1/20 of a second, the longest wait 433 ms",
+    "seeds": [
+     159,
+     164
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web",
+     "chromium iPhone app"
+    ]
+   },
+   "slow|start: Make me a…|tap-tap": {
+    "kind": "slow",
+    "screen": "start: Make me a…",
+    "thing": "tap-tap",
+    "say": "the page was busy for 153 ms in one go after a tap-tap; 8 frames came later than 1/20 of a second, the longest wait 183 ms",
+    "seeds": [
+     159,
+     161
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|start: Make me a…|tap": {
+    "kind": "slow",
+    "screen": "start: Make me a…",
+    "thing": "tap",
+    "say": "the page was busy for 153 ms in one go after a tap; 6 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     159
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|start: Make me a…|double": {
+    "kind": "slow",
+    "screen": "start: Make me a…",
+    "thing": "double",
+    "say": "the page was busy for 530 ms in one go after a double; 8 frames came later than 1/20 of a second, the longest wait 633 ms",
+    "seeds": [
+     159
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|page rules: Content rules|scroll": {
+    "kind": "slow",
+    "screen": "page rules: Content rules",
+    "thing": "scroll",
+    "say": "the page was busy for 270 ms in one go after a scroll; 3 frames came later than 1/20 of a second, the longest wait 250 ms",
+    "seeds": [
+     160
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|first: How old are you?|tap-back": {
+    "kind": "slow",
+    "screen": "first: How old are you?",
+    "thing": "tap-back",
+    "say": "the page was busy for 213 ms in one go after a tap-back; 2 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     160
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|first: How old are you?|tap": {
+    "kind": "slow",
+    "screen": "first: How old are you?",
+    "thing": "tap",
+    "say": "the page was busy for 261 ms in one go after a tap; 6 frames came later than 1/20 of a second, the longest wait 250 ms",
+    "seeds": [
+     160
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|library|scroll": {
+    "kind": "slow",
+    "screen": "library",
+    "thing": "scroll",
+    "say": "the page was busy for 150 ms in one go after a scroll; 14 frames came later than 1/20 of a second, the longest wait 200 ms",
+    "seeds": [
+     161,
+     163,
+     164,
+     169,
+     170
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web",
+     "chromium iPhone app"
+    ]
+   },
+   "slow|you: You|double": {
+    "kind": "slow",
+    "screen": "you: You",
+    "thing": "double",
+    "say": "the page was busy for 198 ms in one go after a double; 2 frames came later than 1/20 of a second, the longest wait 217 ms",
+    "seeds": [
+     163
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|you: You + sheet \"What is real\"|tap": {
+    "kind": "slow",
+    "screen": "you: You + sheet \"What is real\"",
+    "thing": "tap",
+    "say": "the page was busy for 169 ms in one go after a tap; 1 frames came later than 1/20 of a second, the longest wait 167 ms",
+    "seeds": [
+     163
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|you: You|close": {
+    "kind": "slow",
+    "screen": "you: You",
+    "thing": "close",
+    "say": "the page was busy for 156 ms in one go after a close; 1 frames came later than 1/20 of a second, the longest wait 250 ms",
+    "seeds": [
+     163
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|library + sheet \"h-hold-acts\"|hold": {
+    "kind": "slow",
+    "screen": "library + sheet \"h-hold-acts\"",
+    "thing": "hold",
+    "say": "the page was busy for 159 ms in one go after a hold; 35 frames came later than 1/20 of a second, the longest wait 567 ms",
+    "seeds": [
+     163
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|start: Make me a…|close": {
+    "kind": "slow",
+    "screen": "start: Make me a…",
+    "thing": "close",
+    "say": "the page was busy for 212 ms in one go after a close; 6 frames came later than 1/20 of a second, the longest wait 650 ms",
+    "seeds": [
+     163
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|library|back": {
+    "kind": "slow",
+    "screen": "library",
+    "thing": "back",
+    "say": "the page was busy for 193 ms in one go after a back; 4 frames came later than 1/20 of a second, the longest wait 250 ms",
+    "seeds": [
+     166
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|make: Making Christmas Planner|scroll": {
+    "kind": "slow",
+    "screen": "make: Making Christmas Planner",
+    "thing": "scroll",
+    "say": "the page was busy for 323 ms in one go after a scroll; 33 frames came later than 1/20 of a second, the longest wait 600 ms",
+    "seeds": [
+     167
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|make|tap-tap": {
+    "kind": "slow",
+    "screen": "make",
+    "thing": "tap-tap",
+    "say": "the page was busy for 198 ms in one go after a tap-tap; 6 frames came later than 1/20 of a second, the longest wait 433 ms",
+    "seeds": [
+     167
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|make: Make me a…|tap": {
+    "kind": "slow",
+    "screen": "make: Make me a…",
+    "thing": "tap",
+    "say": "the page was busy for 178 ms in one go after a tap; 1 frames came later than 1/20 of a second, the longest wait 200 ms",
+    "seeds": [
+     169
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|app meals: Plan your week + sheet \"Tomorrow, # Dec\"|scroll": {
+    "kind": "slow",
+    "screen": "app meals: Plan your week + sheet \"Tomorrow, # Dec\"",
+    "thing": "scroll",
+    "say": "the page was busy for 157 ms in one go after a scroll; 3 frames came later than 1/20 of a second, the longest wait 133 ms",
+    "seeds": [
+     169
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|made app: home|swipe": {
+    "kind": "slow",
+    "screen": "made app: home",
+    "thing": "swipe",
+    "say": "the page was busy for 173 ms in one go after a swipe; 17 frames came later than 1/20 of a second, the longest wait 267 ms",
+    "seeds": [
+     170
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|made app + sheet \"What should change?\": home|tap": {
+    "kind": "slow",
+    "screen": "made app + sheet \"What should change?\": home",
+    "thing": "tap",
+    "say": "the page was busy for 164 ms in one go after a tap; 3 frames came later than 1/20 of a second, the longest wait 183 ms",
+    "seeds": [
+     170
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|made app + sheet \"What should change?\": home|type": {
+    "kind": "slow",
+    "screen": "made app + sheet \"What should change?\": home",
+    "thing": "type",
+    "say": "the page was busy for 1447 ms in one go after a type; 37 frames came later than 1/20 of a second, the longest wait 1567 ms",
+    "seeds": [
+     171
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|start: Tell us about your day|tap-back": {
+    "kind": "slow",
+    "screen": "start: Tell us about your day",
+    "thing": "tap-back",
+    "say": "the page was busy for 155 ms in one go after a tap-back; 4 frames came later than 1/20 of a second, the longest wait 183 ms",
+    "seeds": [
+     172
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|made app|tap": {
+    "kind": "slow",
+    "screen": "made app",
+    "thing": "tap",
+    "say": "the page was busy for 152 ms in one go after a tap; 3 frames came later than 1/20 of a second, the longest wait 233 ms",
+    "seeds": [
+     172,
+     175
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web",
+     "chromium iPhone app"
+    ]
+   },
+   "slow|made app: Let's get to know your cycle|scroll": {
+    "kind": "slow",
+    "screen": "made app: Let's get to know your cycle",
+    "thing": "scroll",
+    "say": "the page was busy for 437 ms in one go after a scroll; 9 frames came later than 1/20 of a second, the longest wait 450 ms",
+    "seeds": [
+     172
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|ready: Pick an app|scroll": {
+    "kind": "slow",
+    "screen": "ready: Pick an app",
+    "thing": "scroll",
+    "say": "the page was busy for 170 ms in one go after a scroll; 4 frames came later than 1/20 of a second, the longest wait 150 ms",
+    "seeds": [
+     173,
+     175
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web",
+     "chromium iPhone app"
+    ]
+   },
+   "slow|made app: Today|tap": {
+    "kind": "slow",
+    "screen": "made app: Today",
+    "thing": "tap",
+    "say": "the page was busy for 1184 ms in one go after a tap; 1 frames came later than 1/20 of a second, the longest wait 1350 ms",
+    "seeds": [
+     173
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|you: You + sheet \"On your home screen\"|tap": {
+    "kind": "slow",
+    "screen": "you: You + sheet \"On your home screen\"",
+    "thing": "tap",
+    "say": "the page was busy for 169 ms in one go after a tap; 2 frames came later than 1/20 of a second, the longest wait 167 ms",
+    "seeds": [
+     173
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium web"
+    ]
+   },
+   "slow|made app: Timer + sheet \"Choose\"|tap": {
+    "kind": "slow",
+    "screen": "made app: Timer + sheet \"Choose\"",
+    "thing": "tap",
+    "say": "the page was busy for 410 ms in one go after a tap; 1 frames came later than 1/20 of a second, the longest wait 250 ms",
+    "seeds": [
+     175
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|ready|tap-back": {
+    "kind": "slow",
+    "screen": "ready",
+    "thing": "tap-back",
+    "say": "the page was busy for 275 ms in one go after a tap-back; 4 frames came later than 1/20 of a second, the longest wait 317 ms",
+    "seeds": [
+     175
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|ready: Pick an app|tap-back": {
+    "kind": "slow",
+    "screen": "ready: Pick an app",
+    "thing": "tap-back",
+    "say": "the page was busy for 358 ms in one go after a tap-back; 4 frames came later than 1/20 of a second, the longest wait 383 ms",
+    "seeds": [
+     175
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "slow|made app: What to train next|hold": {
+    "kind": "slow",
+    "screen": "made app: What to train next",
+    "thing": "hold",
+    "say": "the page was busy for 196 ms in one go after a hold; 2 frames came later than 1/20 of a second, the longest wait 150 ms",
+    "seeds": [
+     175
+    ],
+    "steps": null,
+    "again": false,
+    "pic": "",
+    "film": "",
+    "engines": [
+     "chromium iPhone app"
+    ]
+   },
+   "blank|first|nothing to see": {
+    "kind": "blank",
+    "screen": "first",
+    "thing": "nothing to see",
+    "say": "on the screen {'words': 0, 'pics': 0}, in the app None, for a second",
+    "seeds": [
+     178
+    ],
+    "steps": null,
+    "again": true,
+    "pic": "178-0-blank.png",
+    "film": "178-7s.mp4",
+    "engines": [
+     "webkit iPhone app"
+    ]
+   }
+  },
+  "frames": [
+   [
+    "chromium",
+    "app brief",
+    183,
+    0.776,
+    117,
+    1083,
+    0.64,
+    648
+   ],
+   [
+    "chromium",
+    "app chores",
+    853,
+    0.132,
+    21,
+    217,
+    0.165,
+    159
+   ],
+   [
+    "chromium",
+    "app countdown",
+    576,
+    0.087,
+    13,
+    117,
+    0.11,
+    137
+   ],
+   [
+    "chromium",
+    "app flashcards",
+    739,
+    0.126,
+    37,
+    183,
+    0.06,
+    136
+   ],
+   [
+    "chromium",
+    "app habits",
+    457,
+    0.49,
+    153,
+    2017,
+    0.52,
+    1994
+   ],
+   [
+    "chromium",
+    "app meals",
+    720,
+    0.275,
+    81,
+    600,
+    0.287,
+    621
+   ],
+   [
+    "chromium",
+    "app meditate",
+    108,
+    0.278,
+    8,
+    350,
+    0.89,
+    103
+   ],
+   [
+    "chromium",
+    "app planner",
+    433,
+    0.376,
+    40,
+    217,
+    0.02,
+    302
+   ],
+   [
+    "chromium",
+    "app revision",
+    442,
+    0.256,
+    71,
+    450,
+    0.0,
+    459
+   ],
+   [
+    "chromium",
+    "app shopping",
+    134,
+    0.963,
+    117,
+    1017,
+    0.64,
+    971
+   ],
+   [
+    "chromium",
+    "app split",
+    653,
+    0.193,
+    62,
+    600,
+    0.48,
+    589
+   ],
+   [
+    "chromium",
+    "app water",
+    36,
+    0.333,
+    6,
+    233,
+    0.45,
+    198
+   ],
+   [
+    "chromium",
+    "first",
+    456,
+    0.086,
+    17,
+    250,
+    0.0,
+    261
+   ],
+   [
+    "chromium",
+    "library",
+    2092,
+    0.515,
+    413,
+    700,
+    0.298,
+    436
+   ],
+   [
+    "chromium",
+    "made app",
+    1422,
+    0.339,
+    219,
+    1567,
+    0.457,
+    1447
+   ],
+   [
+    "chromium",
+    "make",
+    1487,
+    0.284,
+    119,
+    600,
+    0.574,
+    537
+   ],
+   [
+    "chromium",
+    "mine",
+    195,
+    0.036,
+    5,
+    117,
+    0.11,
+    119
+   ],
+   [
+    "chromium",
+    "page rules",
+    236,
+    0.114,
+    8,
+    250,
+    0.5,
+    270
+   ],
+   [
+    "chromium",
+    "page terms",
+    559,
+    0.073,
+    19,
+    217,
+    0.333,
+    151
+   ],
+   [
+    "chromium",
+    "pay",
+    164,
+    0.024,
+    2,
+    83,
+    0.0,
+    94
+   ],
+   [
+    "chromium",
+    "ready",
+    582,
+    0.119,
+    27,
+    467,
+    0.155,
+    358
+   ],
+   [
+    "chromium",
+    "safe",
+    81,
+    0.049,
+    2,
+    233,
+    0.11,
+    134
+   ],
+   [
+    "chromium",
+    "start",
+    3308,
+    0.233,
+    193,
+    817,
+    0.231,
+    790
+   ],
+   [
+    "chromium",
+    "you",
+    1325,
+    0.105,
+    60,
+    583,
+    0.174,
+    436
+   ],
+   [
+    "webkit",
+    "app baby",
+    997,
+    0.04,
+    4,
+    128,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "app books",
+    300,
+    0.127,
+    21,
+    647,
+    0.02,
+    0
+   ],
+   [
+    "webkit",
+    "app budget",
+    286,
+    0.469,
+    94,
+    853,
+    0.13,
+    0
+   ],
+   [
+    "webkit",
+    "app calories",
+    608,
+    0.102,
+    46,
+    382,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "app countdown",
+    392,
+    0.625,
+    83,
+    1829,
+    0.375,
+    0
+   ],
+   [
+    "webkit",
+    "app fasting",
+    497,
+    0.272,
+    85,
+    690,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "app focus",
+    489,
+    0.35,
+    100,
+    1401,
+    0.3,
+    0
+   ],
+   [
+    "webkit",
+    "app golf",
+    136,
+    0.507,
+    43,
+    578,
+    0.173,
+    0
+   ],
+   [
+    "webkit",
+    "app intervals",
+    757,
+    0.141,
+    61,
+    696,
+    0.018,
+    0
+   ],
+   [
+    "webkit",
+    "app journal",
+    572,
+    0.257,
+    82,
+    794,
+    0.033,
+    0
+   ],
+   [
+    "webkit",
+    "app meals",
+    531,
+    0.137,
+    32,
+    572,
+    1.0,
+    0
+   ],
+   [
+    "webkit",
+    "app meditate",
+    229,
+    0.288,
+    60,
+    2561,
+    0.02,
+    0
+   ],
+   [
+    "webkit",
+    "app periods",
+    271,
+    0.295,
+    55,
+    1356,
+    0.1,
+    0
+   ],
+   [
+    "webkit",
+    "app planner",
+    383,
+    0.264,
+    54,
+    588,
+    0.355,
+    0
+   ],
+   [
+    "webkit",
+    "app pregnancy",
+    260,
+    0.642,
+    96,
+    743,
+    0.17,
+    0
+   ],
+   [
+    "webkit",
+    "app quit",
+    295,
+    0.929,
+    109,
+    982,
+    0.4,
+    0
+   ],
+   [
+    "webkit",
+    "app running",
+    461,
+    0.156,
+    38,
+    608,
+    0.04,
+    0
+   ],
+   [
+    "webkit",
+    "app savings",
+    110,
+    0.7,
+    49,
+    1746,
+    0.7,
+    0
+   ],
+   [
+    "webkit",
+    "app shopping",
+    30,
+    0.8,
+    18,
+    634,
+    1.0,
+    0
+   ],
+   [
+    "webkit",
+    "app skincare",
+    786,
+    0.151,
+    28,
+    610,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "app sleep",
+    642,
+    0.498,
+    104,
+    862,
+    0.565,
+    0
+   ],
+   [
+    "webkit",
+    "app subs",
+    213,
+    0.371,
+    55,
+    1078,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "app todo",
+    486,
+    0.214,
+    72,
+    594,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "app weight",
+    371,
+    0.288,
+    98,
+    879,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "app workouts",
+    98,
+    0.235,
+    21,
+    486,
+    0.06,
+    0
+   ],
+   [
+    "webkit",
+    "first",
+    447,
+    0.034,
+    14,
+    243,
+    0.026,
+    0
+   ],
+   [
+    "webkit",
+    "library",
+    1288,
+    0.457,
+    435,
+    2096,
+    0.355,
+    0
+   ],
+   [
+    "webkit",
+    "made app",
+    805,
+    0.544,
+    265,
+    1446,
+    0.555,
+    0
+   ],
+   [
+    "webkit",
+    "make",
+    1975,
+    0.38,
+    137,
+    1052,
+    0.446,
+    0
+   ],
+   [
+    "webkit",
+    "mine",
+    267,
+    0.082,
+    8,
+    348,
+    0.085,
+    0
+   ],
+   [
+    "webkit",
+    "pay",
+    387,
+    0.158,
+    38,
+    942,
+    0.0,
+    0
+   ],
+   [
+    "webkit",
+    "ready",
+    343,
+    0.087,
+    22,
+    869,
+    0.237,
+    0
+   ],
+   [
+    "webkit",
+    "safe",
+    190,
+    0.016,
+    0,
+    50,
+    0.06,
+    0
+   ],
+   [
+    "webkit",
+    "start",
+    2940,
+    0.307,
+    288,
+    1375,
+    0.264,
+    0
+   ],
+   [
+    "webkit",
+    "you",
+    907,
+    0.186,
+    121,
+    942,
+    0.426,
+    0
+   ]
+  ]
+ }
+}

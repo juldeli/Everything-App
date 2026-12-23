@@ -651,7 +651,7 @@ const SOURCES: Record<string, Source> = {
       try {
         j = arr(await getJson(`https://api.dictionaryapi.dev/api/v2/entries/en/${enc(w)}`));
       } catch (e) {
-        if (missing(e)) return { word: w, phonetic: '', meanings: [], source: 'Free Dictionary API' };
+        if (missing(e)) return { word: w, phonetic: '', meanings: [], source: 'Free Dictionary API, from Wiktionary, CC BY-SA 3.0' };
         throw e;
       }
       const e0 = obj(j[0]);
@@ -666,7 +666,7 @@ const SOURCES: Record<string, Source> = {
             .slice(0, 5)
             .map((x) => s(x, 30)),
         }));
-      return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API' };
+      return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API, from Wiktionary, CC BY-SA 3.0' };
     },
   },
   // A photo of a thing (a watch, a building, a dog's breed, a dish, a car), from Wikimedia Commons, where every file is free to
