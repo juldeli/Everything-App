@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Posters of Make another, one at a time (tools/posters/record.py)</title>
+<style>html,body{margin:0;background:#777}svg{display:block}</style>
+<div id="box"></div>
+<script src="/motion.js"></script>
+<script src="/art.js"></script>
+<script src="/scenes.js"></script>
+<script>
+// show(key) draws one; at(seconds) puts every one of its movements at that moment. Nothing runs by itself.
+let runs = [];
+// Light on everything that stands up: each thing of a drawing has a lit upper edge and a shaded lower one, worked out from its own outline, and a
+// soft shadow under it with a tight one where it touches. Then a little grain over the whole, as print has.
+const lit = (id, b, dy, sd, o) => `<filter id="${id}" x="-40%" y="-40%" width="180%" height="190%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="a"/><feOffset in="a" dx="${b * 0.9}" dy="${b * 1.3}" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="hi"/><feFlood flood-color="#fff" flood-opacity=".5"/><feComposite in2="hi" operator="in" result="hi2"/><feOffset in="a" dx="${-b * 0.9}" dy="${-b * 1.5}" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="lo"/><feFlood flood-color="#10082a" flood-opacity=".34"/><feComposite in2="lo" operator="in" result="lo2"/><feDropShadow in="SourceGraphic" dx="0" dy="${dy}" stdDeviation="${sd}" flood-color="#000" flood-opacity="${o}" result="s1"/><feDropShadow in="SourceGraphic" dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".22" result="s0"/><feMerge><feMergeNode in="s1"/><feMergeNode in="s0"/><feMergeNode in="hi2"/><feMergeNode in="lo2"/></feMerge></filter>`;
+const FX = '<defs>' + lit('sh', 4, 13, 12, 0.36) + lit('s2', 3, 8, 7, 0.3) + '<filter id="bl" x="-60%" y="-160%" width="220%" height="420%"><feGaussianBlur stdDeviation="6"/></filter><filter id="gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.1 -.52"/></filter><radialGradient id="vg" cx=".42" cy=".34" r=".86"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient></defs>';
+const TOP = '<rect width="248" height="330" filter="url(#gr)" opacity=".1"/>';
+window.show = (key) => {
+  runs.forEach((r) => r.stop());
+  const s = SCENES[key]();
+  document.querySelector('#box').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="248" height="330" viewBox="0 0 248 330">${FX}${s.svg.replace(/(<rect width="248" height="330" fill="url\(#li\)"\/>)/, '$1<rect width="248" height="330" fill="url(#vg)"/>')}${TOP}</svg>`;
+  runs = s.move.map(([q, k, o]) => { const e = document.querySelectorAll('#box ' + q); if (!e.length) throw new Error(key + ': nothing at ' + q); const c = Motion.animate(e, k, o); c.pause(); return c; });
+  at(0);
+  return s.move.length;
+};
+window.at = (t) => runs.forEach((r) => (r.time = Math.min(t, r.duration - 0.0001)));
+</script>

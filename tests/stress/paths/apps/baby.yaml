@@ -1,0 +1,18 @@
+# Baby, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Baby"
+  LINE: "Feeds. sleeps and nappies"
+  MARK: "(?s).*Who are we looking.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "First name"
+- inputText: "Sam"
+- tapOn: "Start"
+- extendedWaitUntil:
+    visible: "(?s)Feed.*"
+    timeout: 20000
+- takeScreenshot: baby-pressed
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

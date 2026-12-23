@@ -1,0 +1,48 @@
+# Planner, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Planner"
+  LINE: "Your day as a timeline"
+  MARK: "(?s).*Skip.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add a task"
+- extendedWaitUntil:
+    visible: "(?s)New task"
+    timeout: 20000
+- takeScreenshot: planner-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Skip.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Inbox"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Things people often need.*"
+    timeout: 20000
+- takeScreenshot: planner-inbox
+- tapOn:
+    text: "Timeline"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Skip.*"
+    timeout: 20000
+- takeScreenshot: planner-timeline
+- tapOn:
+    text: "Plan with AI"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Like. gym before work..*"
+    timeout: 20000
+- takeScreenshot: planner-plan-with-ai
+- tapOn:
+    text: "Settings"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Show free time.*"
+    timeout: 20000
+- takeScreenshot: planner-settings
+- runFlow: ../parts/home.yaml

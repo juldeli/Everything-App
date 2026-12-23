@@ -1,0 +1,39 @@
+# Sleep, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Sleep"
+  LINE: "Your nights next to your goal"
+  MARK: "(?s).*How did you sleep..*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Log a night"
+- extendedWaitUntil:
+    visible: "(?s)Last night"
+    timeout: 20000
+- takeScreenshot: sleep-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*How did you sleep..*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Sleep"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: sleep-sleep
+- tapOn:
+    text: "Trends"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Time asleep.*"
+    timeout: 20000
+- takeScreenshot: sleep-trends
+- tapOn:
+    text: "Wind down"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Sounds to sleep to.*"
+    timeout: 20000
+- takeScreenshot: sleep-wind-down
+- runFlow: ../parts/home.yaml

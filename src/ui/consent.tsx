@@ -80,7 +80,7 @@ function StoreAsk({ asking }: { asking: boolean }) {
             <Slab size="lg" sound="back" onClick={() => answerAi(false)}>
               Not now
             </Slab>
-            <p className="ck-note">Not now sends nothing. {readyOpen() && 'You can still use the apps in Ready now. '}You can change this at any time in You, AI permission.</p>
+            <p className="ck-note">Not now sends nothing. {readyOpen() && 'Some apps open without it. '}You can change this at any time in You, AI permission.</p>
             <a className="ck-link" href={PRIVACY_URL} target="_blank" rel="noreferrer">
               Privacy Policy
             </a>
@@ -91,7 +91,7 @@ function StoreAsk({ asking }: { asking: boolean }) {
           brought up the whole question about Claude. */}
       <Sheet open={looking} onClose={() => answerLook(false)} title="Can this app look things up?">
         <div className="k-consent sh-wrap">
-          <p>It sends what you search for, or roughly where you are for the weather, to our own server, which asks the source for it. We add nothing that says who you are.</p>
+          <p>It sends what you search for, or the town you type for the weather, to our own server, which asks the source for it. We add nothing that says who you are.</p>
           <Slab tone="acc" size="lg" sound="pick" onClick={() => answerLook(true)}>
             Yes
           </Slab>
@@ -130,13 +130,18 @@ function ShareAsk() {
   return (
     <Sheet open={now && open} onClose={no} title="Can we see which screens you use?">
       <div className="p2-body p2-share">
-        <p>It helps us fix what is confusing. Never what you type. Change it any time in You.</p>
+        <p>
+          It helps us fix what is confusing. Never what you type. The counts go to PostHog, with a random name for this phone. Change it any time in You.
+        </p>
         <Slab size="lg" sound="pick" onClick={() => setTracking(true)}>
           Yes, share
         </Slab>
         <Slab size="lg" sound="back" onClick={no}>
           No thanks
         </Slab>
+        <a className="ck-link" href={PRIVACY_URL} target="_blank" rel="noreferrer">
+          Privacy Policy
+        </a>
       </div>
     </Sheet>
   );

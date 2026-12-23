@@ -6,6 +6,7 @@ import { useDictate } from '../lib/dictate';
 import { cx, fmt } from '../lib/util';
 import { type MoStyle, type MoView, plantStage } from '../lib/momentum';
 import { haptic } from '../lib/native';
+import { moves } from '../lib/router';
 import { sfx } from '../lib/sound';
 import type { Hue } from '../recipe/types';
 
@@ -145,7 +146,7 @@ export function Sheet({
   if (open) last.current = { children, title, action };
   const was = useRef(open);
   useEffect(() => {
-    const quiet = (navigator as Navigator & { webdriver?: boolean }).webdriver || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const quiet = !moves() || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (was.current && !open && !quiet) {
       setLeaving(true);
       const t = window.setTimeout(() => setLeaving(false), 180);
@@ -356,7 +357,8 @@ export function NumberSheet({
 }
 
 /* ---------- dictation: a microphone inside a text box ---------- */
-/** The words of a text box, with a microphone in its corner where the browser can turn speech into words. */
+/** The words of a text box, with a microphone in its corner where the iPhone app or the browser can turn speech into words. `stays`: this
+ *  answer never leaves the phone, so the sound of it may not either (lib/dictate.ts). */
 export function DictField({
   value,
   onChange,
@@ -367,10 +369,12 @@ export function DictField({
   onEnter,
   className,
   label,
+  stays,
 }: {
   value: string;
   onChange: (v: string) => void;
   max: number;
+  stays?: boolean;
   placeholder?: string;
   multiline?: boolean;
   autoFocus?: boolean;
@@ -378,12 +382,13 @@ export function DictField({
   className?: string;
   label?: string;
 }) {
-  const d = useDictate(value, onChange, max);
+  const d = useDictate(value, onChange, max, stays);
+  const typed = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => (d.typed(), onChange(e.target.value));
   return (
     <div className={cx('k-dict', multiline && 'is-multi')}>
       <div className="k-dict-box">
         {multiline ? (
-          <textarea className={cx('k-input', className)} autoFocus={autoFocus} value={value} maxLength={max} placeholder={placeholder} aria-label={label} onChange={(e) => onChange(e.target.value)} />
+          <textarea className={cx('k-input', className)} autoFocus={autoFocus} value={value} maxLength={max} placeholder={placeholder} aria-label={label} onChange={typed} />
         ) : (
           <input
             className={cx('k-input', className)}
@@ -393,7 +398,7 @@ export function DictField({
             placeholder={placeholder}
             aria-label={label}
             enterKeyHint="done"
-            onChange={(e) => onChange(e.target.value)}
+            onChange={typed}
             onKeyDown={(e) => {
               if (e.key === 'Enter') onEnter?.();
             }}
@@ -413,7 +418,7 @@ export function DictField({
           </button>
         )}
       </div>
-      {(d.on || d.note) && (
+      {(d.on ? d.say : d.note) && (
         <p className={cx('k-dict-note small', d.on ? 'is-on' : 'muted')} role="status">
           {d.on ? d.say : d.note}
         </p>
@@ -448,7 +453,7 @@ export function TextSheet({
   note?: string;
   maxLength?: number;
   multiline?: boolean;
-  dictate?: boolean;
+  dictate?: boolean | 'stays';
 }) {
   const [v, setV] = useState(initial);
   useEffect(() => {
@@ -459,7 +464,7 @@ export function TextSheet({
   return (
     <Sheet open={open} onClose={onClose} title={title} top>
       {dictate ? (
-        <DictField value={v} onChange={setV} max={maxLength} placeholder={placeholder} multiline={multiline} autoFocus onEnter={save} label={title} />
+        <DictField value={v} onChange={setV} max={maxLength} placeholder={placeholder} multiline={multiline} autoFocus onEnter={save} label={title} stays={dictate === 'stays'} />
       ) : multiline ? (
         <textarea className="k-input" autoFocus value={v} maxLength={maxLength} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
       ) : (

@@ -36,7 +36,7 @@ export async function sendReport(r: { what: 'app' | 'tool'; reason: Reason; name
       method: 'POST',
       // Plain text, so the browser does not ask the server's permission first: one trip, not two.
       headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ ...r, ...(newer ? { reason: 'other', kind: r.reason } : {}), note: [newer, young ? '' : r.note].filter(Boolean).join('. '), ...from }),
+      body: JSON.stringify({ ...r, body: r.body.slice(0, 400000) /* as much as the server keeps: a longer message is not read */, ...(newer ? { reason: 'other', kind: r.reason } : {}), note: [newer, young ? '' : r.note].filter(Boolean).join('. '), ...from }),
       signal: ctl.signal,
     });
   const ctl = new AbortController();

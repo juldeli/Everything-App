@@ -1,0 +1,46 @@
+/* The moves between screens, again (23 December 2026, Julian on going to the library: "it doesn't look clean, it doesn't look smooth ...
+   He would like 60 frames a second everywhere"). tests/moves.py films every one of them and measures it. Only place, size and see-through
+   ever change, which a phone's graphics chip does by itself. */
+
+/* An app opens over the library and closes to it. Both used to be half see-through for most of the way, so two pages of words lay over each
+   other and the bare page showed through both. The one behind is whole all the way now; the one in front comes or goes in the first
+   moment, less than a tenth of a second. */
+html[data-vt='open']::view-transition-old(root) { animation-name: vt-back; }
+html[data-vt='open']::view-transition-new(root) { animation-name: vt-size, vt-seen; animation-duration: 0.34s, 0.07s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
+html[data-vt='close']::view-transition-new(root) { animation-name: vt-forth; }
+html[data-vt='close']::view-transition-old(root) { animation-name: vt-less, vt-unseen; animation-duration: 0.32s, 0.08s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
+/* One page turning into the other, in its place: the new one comes over the old one, which stays. */
+html[data-vt='fade']::view-transition-old(root) { animation-name: vt-stay; }
+html[data-vt='fade']::view-transition-new(root) { animation-name: vt-seen; animation-timing-function: linear; }
+@keyframes vt-size { from { transform: scale(0.92); } to { transform: none; } }
+@keyframes vt-less { from { transform: none; } to { transform: scale(0.92); } }
+@keyframes vt-back { from { transform: none; } to { transform: scale(0.96); } }
+@keyframes vt-forth { from { transform: scale(0.96); } to { transform: none; } }
+@keyframes vt-seen { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vt-unseen { from { opacity: 1; } to { opacity: 0; } }
+@keyframes vt-stay { from, to { opacity: 1; } }
+
+/* How an app looked the last time (lib/still.ts), under the app itself: in its card, and in its place as it opens. */
+.h-peek-frame, .h-peek-last { position: absolute; left: 0; top: 0; width: 340px; height: 760px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
+.h-peek-frame { z-index: 1; transition: none; } /* it comes in over the picture; away it goes at once, with the picture under it */
+.h-peek-frame.is-shown { transition: opacity 220ms ease-out; }
+.ap-last { position: absolute; left: 0; top: calc(var(--st) + 60px); width: 100%; height: calc(100% - var(--st) - 60px); border: 0; pointer-events: none; }
+.ap-sit { position: absolute; z-index: -1; left: 0; top: 80px; width: 170px; height: 300px; opacity: 0; pointer-events: none; }
+.ap-sit .h-peek { position: static; display: block; width: 170px; height: 356px; }
+.ap-sit .h-peek-screen { border-radius: 24px 24px 0 0; }
+
+/* The drawn phones start the picture of an app near the top, as any picture of one does (23 December 2026, Julian: "It just looks weird",
+   of the empty band as tall as the round corner). Every picture has room of its own over its first words; these few points are what keeps
+   the corner clear of them (PREVIEW_JS in tests/run.py measures it on the letters). */
+.h-card-scr img { top: calc(var(--w) * 0.012); }
+.h-next .h-next-pic > i { top: 4px; }
+.h-next.is-low .h-next-pic > i { top: 3px; }
+.pw-wish-phone > span > i { top: 4px; }
+
+/* The steps of making an app: each used to begin from nothing, so the page was empty for two to four frames between two questions, which is a
+   blink. It begins a little faint instead. */
+.jn-step { animation-name: mv-step; }
+@keyframes mv-step { from { opacity: 0.4; transform: scale(0.985); } }
+@media (prefers-reduced-motion: reduce) { .jn-step { animation-name: mv-step-calm; } }
+@keyframes mv-step-calm { from { opacity: 0.4; } }
+/* ?feel=back lays the picture of the last visit in grey itself (pieces/Back.tsx). */

@@ -22,7 +22,7 @@ PAGES = pathlib.Path(os.environ.get('KIT_OUT', ROOT / 'kit' / 'out'))
 PORT = int(os.environ.get('PORT', '8859'))
 ONLY = next((a.split('=', 1)[1].split(',') for a in sys.argv[1:] if a.startswith('--only=')), ['runs', 'old', 'open', 'nothing', 'small'])
 NAMES = [a for a in sys.argv[1:] if not a.startswith('-')]
-ALL = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith('-v1'))
+ALL = sorted(p.stem for p in (ROOT / 'kit' / 'models').glob('*.html') if not p.stem.endswith(('-v1', '-draw')))
 bad, good = [], 0
 
 

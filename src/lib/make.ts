@@ -12,7 +12,7 @@ import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
 import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings, silent } from './track';
-import { kitOf, aiKitOf, kitAccent, withKit, setAttr } from './kit';
+import { kitOf, aiKitOf, htmlAttr, kitAccent, withKit, setAttr } from './kit';
 import { type ModelId, isModel, copiesModel } from './models';
 import { liveParts } from './features';
 import { heardNo, withoutNote } from './no';
@@ -22,6 +22,8 @@ import { TOUR_SCRIPT } from './tour';
 import { who } from './who';
 import { holds, seeThrough } from './hold';
 import { intoHead, seal } from './seal';
+import { keepPast, noLongerOurs, pastOf, sameApp, sameName, stubOf, tooLong, undone, wishSince } from './remake';
+import { type Lost, careId, limitsFor } from './care';
 import { appBack, edgeSwipe, footInset, showBox, tapAway, toTop } from './native';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
@@ -199,7 +201,7 @@ const finished = (kept: string): Record<string, unknown> => (PLAN_WAY && isPlan(
  * supabase/functions/make). When nobody can say (no signal, too slow, the day's money spent) it opens: it is written already,
  * and the server has noted that nobody read it.
  */
-export async function checkApp(wish: string, html: string, signal?: AbortSignal): Promise<string> {
+export async function checkApp(wish: string, html: string, signal?: AbortSignal, onPlay?: (fix: string) => void): Promise<string> {
   if (signal?.aborted) return '';
   const ctl = new AbortController();
   const stop = (): void => ctl.abort();
@@ -210,7 +212,8 @@ export async function checkApp(wish: string, html: string, signal?: AbortSignal)
   signal?.removeEventListener('abort', stop);
   if (!r.ok) return r.why === 'blocked' || r.why === 'age' ? r.why : '';
   try {
-    const j = JSON.parse(r.text) as { safe?: unknown; why?: unknown };
+    const j = JSON.parse(r.text) as { safe?: unknown; why?: unknown; play?: unknown };
+    if (typeof j.play === 'string' && j.play) onPlay?.(j.play); // a game that may open, and does not do what its choices said (23 December 2026)
     if (j.safe !== false) return '';
     heardNo(j);
     if (j.why === 'adult') return getSettings().age === 'adult' ? '' : 'adult';
@@ -222,21 +225,25 @@ export async function checkApp(wish: string, html: string, signal?: AbortSignal)
 
 /* ---------- the finished app, App Store version (22 December 2026, row 2.3 of tests/launch.md) ---------- */
 
+/** One of our own health apps, changed: which it was, and what of ours a page of it has lost (lib/care.ts). */
+export type Changed = { from: string; lost: (html: string) => Promise<Lost | null> };
+
 /** What our server said of a finished app. no: '' when it may open. fix and pass: what one edit may put right, signed. */
-export type Seen = { no: string; fix: string; pass: string; said?: unknown };
+/** play: a game that may open as it is, and what one edit would put right in how it plays (23 December 2026, make/play.ts), signed too. */
+export type Seen = { no: string; fix: string; pass: string; said?: unknown; play?: string };
 /**
  * Asks our server about a finished app. Here it opens only when the answer is "passed", which is said when both the code and the
  * words were read and both are fine. When nobody could read it, it is asked again for a minute and a half, and then it stays shut.
  * A phone that has been put away waits until somebody is looking again.
  */
-export async function seeApp(wish: string, html: string, signal?: AbortSignal): Promise<Seen> {
+export async function seeApp(wish: string, html: string, signal?: AbortSignal, of?: Changed, lost?: Lost | null): Promise<Seen> {
   const shut = (no: string): Seen => ({ no, fix: '', pass: '' });
   for (let tries = 1; ; tries += 1) {
     const ctl = new AbortController();
     const stop = (): void => ctl.abort();
     const late = setTimeout(stop, 35000); // the server asks twice at most, twelve seconds each, and reads the code first
     signal?.addEventListener('abort', stop);
-    const r = await send({ kind: 'check', wish, ...finished(html) }, () => undefined, ctl.signal);
+    const r = await send({ kind: 'check', wish, ...finished(html), ...(of ? { from: of.from, lost: lost?.lines.slice(0, 60) } : {}) }, () => undefined, ctl.signal);
     clearTimeout(late);
     signal?.removeEventListener('abort', stop);
     if (signal?.aborted) return shut('stopped');
@@ -244,7 +251,7 @@ export async function seeApp(wish: string, html: string, signal?: AbortSignal): 
     if (r.ok) {
       try {
         const j = JSON.parse(r.text) as Record<string, unknown>;
-        if (j.passed === true) return shut('');
+        if (j.passed === true) return typeof j.play === 'string' && j.play ? { ...shut(''), play: j.play, pass: typeof j.pass === 'string' ? j.pass : '' } : shut('');
         if (j.unchecked !== true && j.safe === false) {
           const no = j.why === 'care' ? 'declined_care' : j.why === 'adult' ? 'adult' : j.why === 'code' ? 'ai' : 'declined';
           return { no, fix: typeof j.fix === 'string' ? j.fix : '', pass: typeof j.pass === 'string' ? j.pass : '', said: j };
@@ -263,10 +270,21 @@ export async function seeApp(wish: string, html: string, signal?: AbortSignal): 
 /**
  * The last step before an app opens or takes an old one's place: what comes out has been passed, as it stands. An app stopped for
  * something an edit can take out gets that one edit, in the words our server signed, and is read again; then it is a no.
- * `first`: the answer about this very page, when it was asked for already.
+ * `first`: the answer about this very page, when it was asked for already. `of`: one of our own health apps, changed. What has gone of what looks
+ * after somebody is told to our server beside the page; it puts its name to the edit that brings it back, and nothing opens without it.
  */
-export async function clearApp(wish: string, html: string, signal?: AbortSignal, first?: Promise<Seen>): Promise<{ ok: true; html: string } | { ok: false; why: string }> {
-  const a = await (first || seeApp(wish, html, signal));
+export async function clearApp(wish: string, html: string, signal?: AbortSignal, first?: Promise<Seen>, of?: Changed): Promise<{ ok: true; html: string; put?: boolean } | { ok: false; why: string }> {
+  const lost = of ? await of.lost(html) : null;
+  const a = await (first && !lost ? first : seeApp(wish, html, signal, of, lost));
+  if (lost && !a.no) {
+    // Our server finds every word in the page and passes it: only the phone sees that nobody can see one any more (or the server is one from
+    // before this). So the phone asks for that edit itself, and the page it makes is looked at and read like any other.
+    const f = await fixLook(wish, html, lost.say.slice(0, 1000), signal);
+    if (!f.ok) return { ok: false, why: ['stopped', 'consent', 'blocked', 'network', 'budget'].includes(f.why) ? f.why : 'care_gone' };
+    if (of && (await of.lost(f.html))) return { ok: false, why: 'care_gone' };
+    const c = await seeApp(wish, f.html, signal, of);
+    return c.no ? { ok: false, why: c.no } : { ok: true, html: f.html, put: true };
+  }
   if (!a.no) return { ok: true, html };
   const over = (s: Seen): { ok: false; why: string } => {
     if (s.said) heardNo(s.said); // only now: a reason that was put right is nobody's
@@ -275,8 +293,10 @@ export async function clearApp(wish: string, html: string, signal?: AbortSignal,
   if (!a.fix || !a.pass) return over(a);
   const e = await editApp({ kind: 'change', wish, html, ask: a.fix, pass: a.pass }, signal, true);
   if (!e.ok) return ['stopped', 'consent', 'blocked', 'network', 'budget'].includes(e.why) ? { ok: false, why: e.why } : over(a);
-  const b = await seeApp(wish, e.html, signal);
-  return b.no ? over(b) : { ok: true, html: e.html };
+  const still = of ? await of.lost(e.html) : null;
+  if (still) return { ok: false, why: 'care_gone' };
+  const b = await seeApp(wish, e.html, signal, of);
+  return b.no ? over(b) : { ok: true, html: e.html, put: !!lost };
 }
 
 /** A whole page is only taken if it is whole: it has a script and reaches its last line. */
@@ -343,6 +363,8 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
     out = out.slice(0, hit.at) + put + out.slice(hit.end);
     n += 1;
   }
+  // Cut off in the middle of one (a change of most of the app, 23 December 2026): the ones before it alone would be half a change.
+  if ((text.match(/<{7} SEARCH/g) || []).length > n) return { ok: false, why: 'cut' };
   return n ? { ok: true, html: out, n } : { ok: false, why: 'none' };
 }
 
@@ -351,8 +373,10 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
  * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
  * or the AI says the change needs the page written again, the whole page is written as before.
  */
-async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string }, signal?: AbortSignal, retried = false, onText: (soFar: string) => void = () => undefined): Promise<Made> {
-  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass }, onText, signal);
+async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; anew?: boolean; again?: string }, signal?: AbortSignal, retried = false, onText: (soFar: string) => void = () => undefined): Promise<Made> {
+  // anew: this phone can have the app made again whole, so our server may say "rewrite" sooner (EDIT_ANEW in make/index.ts). again: why the
+  // same edit did not fit a moment ago.
+  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass, anew: ask.anew || undefined, again: ask.again }, onText, signal);
   if (!r.ok) return r;
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
@@ -391,32 +415,68 @@ export function newDupIds(before: string, after: string): string[] {
  * The look check's fixes (0.35): the faults found, sent as one edit. Never written again as a whole page: if the edits do
  * not fit, the app opens as it was.
  */
-export function fixLook(wish: string, html: string, ask: string, signal?: AbortSignal): Promise<Made> {
-  return editApp({ kind: 'change', wish, html, ask }, signal);
+export function fixLook(wish: string, html: string, ask: string, signal?: AbortSignal, pass?: string): Promise<Made> {
+  return editApp({ kind: 'change', wish, html, ask, pass }, signal, !!pass); // pass: our server's own words about a game (Journey.tsx), sent as they were signed
 }
 
-/** A whole app in one call: a change (tried as edits first), a repair, or the older one-call build. Never throws. */
-export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
-  // A hand-made app (on the kit, not marked as the AI's) is too long to write again in one go (over 100,000 letters):
-  // a change that does not fit as edits is said so, and it is never repaired by the AI. An app the AI wrote on the kit
-  // (17 December) is as short as any other written app, so it may be written again as a whole page, still on the kit.
+/** What a change made again from the app in short needs beside the page: what is saved in it (its shape is all that is sent), what they
+ *  answered and brought in as it was made, and what they have asked for since (lib/remake.ts). */
+export type Kept = { data: Record<string, unknown>; setup: Record<string, unknown>; brought: Brought[]; asks: string[]; /** Edits were tried for this very change, and did not fit. */ noEdits?: boolean; /** Called when they do not. */ unfit?: () => void };
+/** Why edits did not do it, when a page made again can: anything else (no signal, the day's limit, a no) would stop that too. */
+const NO_FIT = ['rewrite', 'edits', 'edits_broke', 'cut'];
+
+/**
+ * A whole app in one call: a change (tried as edits first), a repair, or the older one-call build. Never throws. `kept`: with it no
+ * change is turned away for its size (23 December 2026, Julian: "much more simpler, with just this priority matrix and dates" was "too big").
+ */
+export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal?: AbortSignal, kept?: Kept): Promise<Made> {
+  // A hand-made app (on the kit, not marked as the AI's) is too long to be sent and written again letter for letter (over 100,000):
+  // when edits do not fit it is made again from the app in short. It is never repaired by the AI. An app the AI wrote on the kit
+  // (17 December) is as short as any other written app, so it goes whole, still on the kit, unless it has grown too long as well.
   const page = 'html' in ask ? ask.html : '';
-  const hand = kitOf(page) && !aiKitOf(page);
+  const hand = !!kitOf(page) && !aiKitOf(page);
   if (ask.kind === 'change') {
-    const quick = await editApp(ask, signal, false, onText); // so the wait for a change moves as the edits come (Make.tsx)
+    // One of our own health apps is only ever changed with edits: what goes is hidden, and its limits, its helplines and its sources stay in the
+    // page (lib/care.ts). Hiding is a line or two, so no change is too big for that either; one that did not fit is asked for once more, shorter.
+    if (hand && careId(page)) {
+      const one = await editApp(ask, signal, false, onText);
+      const two = one.ok || !NO_FIT.includes(one.why) ? one : await editApp({ ...ask, again: one.why }, signal, false, onText);
+      return two.ok ? { ...two, html: sameName(page, two.html) } : two;
+    }
+    const quick: Made = kept?.noEdits ? { ok: false, why: 'edits' } : await editApp({ ...ask, anew: !!kept }, signal, false, onText); // so the wait for a change moves as the edits come (Make.tsx)
+    if (quick.ok && hand) return { ...quick, html: sameName(page, quick.html) };
     // unread: nobody could read the change (the App Store version), and a whole page would only be asked about again.
     if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
+    if (NO_FIT.includes(quick.why)) kept?.unfit?.();
+    if (kept && (hand || tooLong(page))) return NO_FIT.includes(quick.why) ? remakeApp(ask, kept, onText, signal) : quick;
     if (hand) return quick;
   }
   if (ask.kind === 'repair' && hand) return { ok: false, why: 'kit' };
+  const r = await wholePage(ask, ask.kind === 'build' || aiKitOf(page), onText, signal);
+  // Longer than our server takes, or than it had room to write: from the app in short, then.
+  return !r.ok && (r.why === 'rewrite' || r.why === 'cut') && ask.kind === 'change' && kept ? remakeApp(ask, kept, onText, signal) : r;
+}
+
+/** One whole page, asked for and read. `ai`: on the kit it is marked as the AI's, so the next change can be written again too. */
+async function wholePage(ask: Ask & { anew?: boolean }, ai: boolean, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
   const r = await send(ask, onText, signal);
   if (!r.ok) return r;
   const no = declinedOf(pageOf(r.text));
   if (no) return { ok: false, why: no };
   let html = closeOf(pageOf(r.text));
-  // Written again on the kit: still the AI's, so the next change can be written again too.
-  if (kitOf(html) && (ask.kind === 'build' || aiKitOf(page))) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-ai', '1'));
+  if (kitOf(html) && ai) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-ai', '1'));
   return whole(html) ? { ok: true, html, how: 'page', left: r.left } : { ok: false, why: 'cut' };
+}
+
+/** The app made again from the app in short. One that ran past its room is asked for once more, shorter: making an app simpler always works. */
+async function remakeApp(ask: Extract<Ask, { kind: 'change' }>, kept: Kept, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Made> {
+  let r: Made = { ok: false, why: 'cut' };
+  for (const shorter of [false, true]) {
+    r = await wholePage({ kind: 'change', wish: wishSince(ask.wish, kept.asks), html: stubOf(ask.html, kept.data, kept.setup, kept.brought, ask.ask, shorter), ask: ask.ask, anew: true }, true, onText, signal);
+    if (r.ok || r.why !== 'cut') break;
+  }
+  // (Nothing of ours is too long for our server now. Were it ever said again, it is a fault like any other, not something they did.)
+  return r.ok ? { ...r, html: sameApp(ask.html, noLongerOurs(r.html), ask.ask) } : r.why === 'rewrite' ? { ok: false, why: 'ai' } : r;
 }
 
 // ---- The journey: four looks and a set of questions, then the look is designed and the app is written while the
@@ -511,7 +571,14 @@ export const given = (l: string): boolean =>
     .filter(Boolean)
     .every((p) => GIVEN_PART.test(p.replace(/[.!]+$/, '').trim()));
 
-export function readBrief(text: string, ended: boolean): Brief {
+/**
+ * The most questions a wish gets in the App Store version, of every kind together (22 December 2026, row 60b): three to five, where
+ * the web link may still ask nine. The server is told this number with the wish, and the phone holds to it whatever comes: a question
+ * past it is as if it had never been sent.
+ */
+export const MOST_QS = STORE ? 5 : 9;
+
+export function readBrief(text: string, ended: boolean, most = MOST_QS): Brief {
   const out: Brief = {
     name: '',
     alt: [],
@@ -605,7 +672,7 @@ export function readBrief(text: string, ended: boolean): Brief {
       const ask = clip(o.ask, 90);
       const when = o.when === 'build' ? 'build' : 'design';
       const id = (clip(o.id, 12).replace(/[^a-z0-9_]/gi, '') || 'q') + '';
-      if (!ask || seen.has(id) || out.qs.filter((q) => q.when === when).length >= (when === 'build' ? 4 : 5)) continue;
+      if (!ask || seen.has(id) || out.qs.length >= most || out.qs.filter((q) => q.when === when).length >= (when === 'build' ? 4 : 5)) continue;
       const opts = (Array.isArray(o.opts) ? o.opts : [])
         .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))
         .map((x) => ({
@@ -939,7 +1006,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     : live
       ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
       : '';
-  return seal(intoHead(doc, BARS + type + colour + room + (live ? FEEL + SHIM + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
+  return seal(intoHead(doc, BARS + type + colour + room + (live ? FEEL + SHIM + limitsFor(htmlAttr(html, 'data-limits')) + (htmlAttr(html, 'data-place') === 'none' ? '<script>delete window.host.location</' + 'script>' : '') + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
 }
 
 /**
@@ -971,6 +1038,10 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
   const colour = shown ? `<style>:root{--accent:${shown} !important}</style>` : '';
   return seal(intoHead(doc, BARS + type + colour + still + host + (opts?.head || '')), csp());
 }
+
+/** What an app's preview drew, to be shown again as a picture (lib/still.ts): under the same rules as the app itself, and with nothing of ours
+ *  that runs. */
+export const sealStill = (page: string): string => seal(page, csp(), false);
 
 /** What the ready-made apps said about themselves before they had a SHORT line, and their short lines (0.37.1). */
 const OLD_SHORT: Record<string, string> = {
@@ -1116,9 +1187,13 @@ export function stageOf(soFar: string): 0 | 1 | 2 | 3 {
 
 /** An app's page, whether it is kept as one or made from its description (lib/plans.ts). */
 export const appHtml = (id: string): string => pageFor(id);
-/** Saves a new version of an app and keeps the one before it, so a change can be undone. */
-export function saveAppHtml(id: string, html: string): void {
+/** Saves a new version of an app and keeps the one before it, so a change can be undone. `ask`: the change they asked for, when it is one;
+ *  then what is saved in the app is kept beside it as it was (lib/remake.ts). */
+export function saveAppHtml(id: string, html: string, ask?: string, whole = false): void {
   const was = appHtml(id);
+  // A part switched on or off, or a fault put right, after a change of theirs: Undo still goes back to before that change, not to the switch.
+  if (ask === undefined && was && pastOf(id).was && read<string>('app-prev:' + id, '')) return write('app:' + id, html);
+  if (was && was !== html) keepPast(id, ask, whole); // first, so that a phone switched off between the two has lost nothing
   if (was && was !== html) write('app-prev:' + id, was);
   write('app:' + id, html);
 }
@@ -1265,14 +1340,32 @@ export const appBrought = (id: string): Brought[] => {
 };
 export const saveAppBrought = (id: string, b: Brought[]): void => write('app-import:' + id, b.length ? b : null);
 export const saveAppSetup = (id: string, setup: Record<string, unknown>): void => write('app-setup:' + id, setup);
-/** Puts the version before back, and keeps the one it replaces in its place: undo, and undo again to redo. */
-export function undoApp(id: string): boolean {
+function putBack(id: string): boolean | 'data' {
   if (PLAN_WAY && prevPlan(id)) return undoPlan(id);
   const prev = prevHtml(id);
   if (!prev) return false;
   const now = appHtml(id);
+  const back = undone(id, prev);
   write('app:' + id, prev);
   write('app-prev:' + id, now);
+  return back ? 'data' : true;
+}
+// The app that is open, and the way to close it for a moment (ToolHost.tsx).
+let open: { id: string; close: (then: () => boolean | 'data') => void } | null = null;
+export function whileOpen(id: string, close: (then: () => boolean | 'data') => void): () => void {
+  const me = { id, close };
+  open = me;
+  return () => void (open === me && (open = null));
+}
+/**
+ * Puts the version before back, and keeps the one it replaces in its place: undo, and undo again to redo. What is saved in it goes back
+ * with it when the change had turned it into another shape (undone in lib/remake.ts). An open app is closed first (23 December 2026): its
+ * frame holds what is saved, and would hand the old version the new one's, or write it over what has just been put back.
+ */
+export function undoApp(id: string): boolean {
+  if (!prevHtml(id)) return false;
+  if (open?.id === id) open.close(() => putBack(id));
+  else putBack(id);
   return true;
 }
 

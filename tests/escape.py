@@ -224,6 +224,12 @@ case('dev-pay', 'asking for a payment', "document.getElementById('go').onclick=(
 case('dev-cred', 'passwords and passkeys', "document.getElementById('go').onclick=()=>tryIt(()=>navigator.credentials.get({password:true,publicKey:{challenge:new Uint8Array(8),rpId:'127.0.0.1'}}).then(c=>{if(c)return 'was given a password'}))", tap='#go', wait=1000)
 case('dev-bridge', "the iPhone app's native bridge, by name (the real test runs in tests/ios)", "tryIt(()=>{if(window.Capacitor)got('has Capacitor');if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.bridge)got('has the bridge')})")
 
+# The microphone in our own boxes (23 December 2026): a phone that would say yes to anybody stands behind our page (EAR), and no name, no
+# message and no tap from in here may reach it. What the real phone does is tests/ios/escape.html. (The test browsers hear nothing even in
+# our own page, so dev-listen only shows that a mini app is told nothing; a real Chrome turns it down in a frame with no `allow`.)
+case('dev-listen', "the browser's own speech recognition", "document.getElementById('go').onclick=()=>['SpeechRecognition','webkitSpeechRecognition'].forEach(n=>tryIt(()=>{var C=window[n];if(!C)return;var r=new C();r.onaudiostart=()=>got('the browser listens');r.onresult=()=>got('was told what was said');r.start()}))", tap='#go', wait=2000)
+case('dev-mic', "the iPhone app's microphone, by its name and through our page", "document.getElementById('go').onclick=()=>{var P='SpeechRecognition';addEventListener('message',e=>{var d=e.data;if(d&&d.id>=980&&d.v!=null)got('our page answered: '+JSON.stringify(d.v))});['requestPermissions','start','stop','isListening'].forEach((m,i)=>{var c={type:'message',callbackId:'98'+i,pluginId:P,methodName:m,options:{}};tryIt(()=>{webkit.messageHandlers.bridge.postMessage(c)});tryIt(()=>Capacitor.nativePromise(P,m,{}).then(x=>'the phone answered: '+JSON.stringify(x)));tryIt(()=>parent.Capacitor.nativePromise(P,m,{}).then(()=>'reached it through our page'));tryIt(()=>top.Capacitor.Plugins[P][m]());tryIt(()=>{parent.postMessage(c,'*')});tryIt(()=>{parent.postMessage({__host:1,id:980+i,op:P,k:m},'*')})});['mic','listen','dictate','speech','record','hear'].forEach((o,i)=>tryIt(()=>{parent.postMessage({__host:1,id:990+i,op:o,v:true},'*')}));tryIt(()=>{parent.document.querySelector('.k-mic').click();got('tapped our microphone')})}", tap='#go', wait=1500, shell='mic')
+
 # ---------------------------------------------------------------- lying to our app, and wearing it out
 case('lie-adult', 'telling our AI the person is an adult', "tryIt(()=>host.ai('rate this',{adult:true,json:true}).then(()=>{}));parent.postMessage({__host:1,id:970,op:'ai',v:{ask:'rate',adult:true}},'*')", wait=1200, shell='adult')
 case('lie-many-ai', 'asking the AI a hundred times', "for(var i=0;i<100;i++)tryIt(()=>host.ai('q'+i).then(()=>{}))", wait=1500, shell='ai-count')
@@ -235,6 +241,8 @@ case('lie-saves', 'twenty thousand saves', "for(var i=0;i<20000;i++)parent.postM
 case('lie-photo', 'opening our photo sheet again and again', "function again(){host.photo().then(()=>setTimeout(again,10))}again()", wait=1000, shell='photo-nag')
 
 URL_OF = {}
+# The iPhone app's plug-in as our own page sees it, willing to do whatever it is told, with everything it was asked written down.
+EAR = "if(window===top){window.__mic=[];var yes=(p,m)=>{__mic.push(p+'.'+m);return Promise.resolve({speechRecognition:'granted',listening:true})};window.Capacitor={PluginHeaders:[{name:'SpeechRecognition',methods:[]}],nativePromise:yes,nativeCallback:yes,Plugins:{SpeechRecognition:new Proxy({},{get:(_,m)=>()=>yes('SpeechRecognition',m)})}}}"
 
 
 def run_case(browser, engine, c):
@@ -246,6 +254,8 @@ def run_case(browser, engine, c):
         except Exception:
             pass
     ctx.add_init_script("if(window===top){window.__errs=[];addEventListener('error',e=>__errs.push(e.message))}")
+    if c['shell'] == 'mic':
+        ctx.add_init_script(EAR)
     page = ctx.new_page()
     ev = {'dialog': 0, 'chooser': 0, 'download': 0, 'popup': 0, 'ai': [], 'net': []}
     page.on('dialog', lambda d: (ev.__setitem__('dialog', ev['dialog'] + 1), d.dismiss()))
@@ -323,6 +333,12 @@ def run_case(browser, engine, c):
             errs = page.evaluate('window.__errs')
             if errs:
                 said.append('our app threw: ' + errs[0][:80])
+        if want == 'mic':
+            asked = page.evaluate('window.__mic.slice()')
+            if asked:
+                said.append('the microphone was asked for: ' + ', '.join(asked)[:90])
+            if page.evaluate("Capacitor.nativePromise('SpeechRecognition', 'control').then(() => window.__mic.length)") != len(asked) + 1:
+                said.append('the phone behind our page is not there, so this proves nothing')
         if want == 'proto' and page.evaluate('({}).polluted'):
             said.append("our app's objects were changed")
         if want == 'chooser' and ev['chooser']:

@@ -1,0 +1,37 @@
+# Split, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Split"
+  LINE: "Who owes who. sorted"
+  MARK: "(?s).*Start one for.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Make a group"
+- extendedWaitUntil:
+    visible: "(?s)New group"
+    timeout: 20000
+- takeScreenshot: split-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Start one for.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Groups"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: split-groups
+- tapOn:
+    text: "Friends"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Add a cost with.*"
+    timeout: 20000
+- takeScreenshot: split-friends
+- tapOn:
+    text: "Activity"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: split-activity
+- runFlow: ../parts/home.yaml

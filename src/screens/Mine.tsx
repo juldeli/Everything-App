@@ -79,7 +79,7 @@ export function Mine() {
       <div className="scr-body">
         {all.length > 0 ? (
           <>
-            <p className="mi-lead">Every app on this phone, and what each can use.</p>
+            <p className="mi-lead">Every mini app in Everything, and what each can use.</p>
             <ul className="mi-list">
               {all.map((t) => (
                 <Row

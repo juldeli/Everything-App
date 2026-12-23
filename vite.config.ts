@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { withoutHealth } from './scripts/without-health.mjs';
 
 // SINGLE=1 VITE_PREVIEW=1 packs everything into one HTML file for the private
 // preview: no tracking library, no install links (they point at files a single
@@ -31,10 +32,14 @@ const native = process.env.VITE_NATIVE === '1';
 // Which way a new app is made (DESIGN in src/config.ts, 22 December 2026): a page the AI writes, or a description it writes and we
 // draw. In the iPhone app the other way is left out, so it is written into every build in full, never left to be worked out.
 const design = process.env.VITE_DESIGN === 'plan' ? 'plan' : 'code';
+// Whether the first screen with the twelve apps is everybody's (LANDING in src/config.ts): only then are its code and pictures in the iPhone app.
+const landing = /^export const LANDING = true;$/m.test(readFileSync(fileURLToPath(new URL('./src/config.ts', import.meta.url)), 'utf8'));
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
- *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films and
- *  pictures of the first screens on trial (src/lib/first.ts), until one of them is chosen. */
-const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'loops', 'land'];
+ *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the pictures of the
+ *  three apps in their new look (DRAW in src/config.ts), until Julian picks it. And everything only the first screen with the twelve apps
+ *  shows, until it is everybody's: its pictures (land), and the films on the cards behind its button (loops/s-). The other films there are a
+ *  screen's he turned down, and never go in. */
+const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'draw', 'choices', 'posters', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
 
 const iphoneApp = (): Plugin => {
   let out = '';
@@ -84,12 +89,17 @@ const withoutNames = (file: string, text: string): string =>
   file.endsWith('.html') ? text.replace(/\nMODEL:[^\n]*-->/, '\n-->').replace(MATCHED, '') : file.endsWith('.css') ? text.replace(/\/\*[\s\S]*?\*\//g, ' ') : noNotes(text);
 /** The growth lines of the baby app and the guessed fertile days of the period app: the App Store version has neither (rows R60 and R13 of
  *  supabase/functions/make/rules.ts), so what it takes is not in the iPhone app at all, asleep or awake. The page says where they start and end. The
- *  two sources of the one and the switch of the other go with them. */
+ *  two sources of the one and the switch of the other go with them. Since 23 December 2026 also what that version had switched off and still
+ *  carried (2.5.19): the sleep coach, "Talk it through" in Quit, skincare's question box and "Your team" in the morning brief, with the row
+ *  each has in its page's list of parts. */
 const withoutLines = (text: string): string =>
   text
     .replace(/[ \t]*\/\*lines>\*\/[\s\S]*?\/\*<lines\*\/\n?|[ \t]*<!--lines>-->[\s\S]*?<!--<lines-->\n?/g, '')
     .replace(/^\{"id":"(?:who|rcpch)-growth".*\n/gm, '')
     .replace(/^\{\n"id": "fert",[\s\S]*?\n\},\n/m, '')
+    .replace(/^\{"id":"sport","label":"Your team".*\n/m, '')
+    .replace(/,\n\{"id":"check","label":"Answers to questions".*(?=\n\])/, '')
+    .replace(/(this day in history|Your places, your list), your team,/g, '$1,')
     .replace('"for":"Centile lines, and weight in the first 3 weeks"', '"for":"Weight in the first 3 weeks"')
     .replace('Weight, length and head against the charts in the red book', 'Weight, length and head over time, as you typed them');
 const nameless = (): Plugin => ({
@@ -98,7 +108,7 @@ const nameless = (): Plugin => ({
   load(id) {
     const [file, how] = id.split('?');
     if (how !== 'raw' || !/\/(?:kit\/models\/[\w-]+\.html|kit\/(?:v1|plan)\/[\w-]+\.(?:css|js)|src\/lib\/tour-run\.js)$/.test(file)) return;
-    return { code: `export default ${JSON.stringify((/\/kit\/models\/(?:baby|periods)\.html$/.test(file) ? withoutLines : (t: string) => t)(withoutNames(file, readFileSync(file, 'utf8'))))}`, moduleType: 'js' };
+    return { code: `export default ${JSON.stringify((/\/kit\/models\/(?:baby|periods|sleep|quit|skincare|brief)\.html$/.test(file) ? withoutLines : (t: string) => t)(withoutNames(file, readFileSync(file, 'utf8'))))}`, moduleType: 'js' };
   },
   transform(code, id) {
     const file = id.split('?')[0];
@@ -113,8 +123,10 @@ const posthog = preview ? fileURLToPath(new URL('./src/lib/ph-stub.ts', import.m
 
 export default defineConfig({
   base: './',
-  define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(design) },
-  plugins: [react(), ...(process.env.SINGLE ? [viteSingleFile()] : []), ...(preview ? [previewHtml()] : []), ...(native ? [nameless(), iphoneApp()] : []), ...(selftest ? [selfTest()] : [])],
+  // VITE_LANDING: written into the code in full, or the iPhone build would go looking for a screen it does not have.
+  define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(design), 'import.meta.env.VITE_LANDING': JSON.stringify(landing ? '1' : '') },
+  // VITE_NO_HEALTH=1: the iPhone app without periods, pregnancy, sleep and quitting, for the day Apple asks (22 December 2026). Off.
+  plugins: [...(native && process.env.VITE_NO_HEALTH === '1' ? [withoutHealth()] : []), react(), ...(process.env.SINGLE ? [viteSingleFile()] : []), ...(preview ? [previewHtml()] : []), ...(native ? [nameless(), iphoneApp()] : []), ...(selftest ? [selfTest()] : [])],
   // The self-test needs none of the pictures, films and pages in public/.
   publicDir: selftest ? false : 'public',
   resolve: preview ? { alias: { 'posthog-js': posthog } } : native ? { alias: [{ find: /^posthog-js$/, replacement: posthog }] } : undefined,

@@ -1,0 +1,20 @@
+# Morning Brief, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Morning Brief"
+  LINE: "Your morning on one page"
+  MARK: "(?s).*Listen to your brief.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Listen to your brief"
+- extendedWaitUntil:
+    visible: "(?s)Your brief"
+    timeout: 20000
+- takeScreenshot: brief-pressed
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: "(?s).*Listen to your brief.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

@@ -1,0 +1,21 @@
+# One of our own apps from the list: APP its name, LINE its line, MARK something it shows first.
+appId: com.juldeli.everything
+---
+- runFlow: list.yaml
+- scrollUntilVisible:
+    element: "(?s).*${APP}\\s+(Yours\\s+)?${LINE}.*"
+    direction: DOWN
+    timeout: 90000
+    centerElement: true
+- tapOn: "(?s).*${APP}\\s+(Yours\\s+)?${LINE}.*"
+- extendedWaitUntil:
+    visible: "${MARK}"
+    timeout: 60000
+- extendedWaitUntil: # a tip or two comes by itself the first time, after a moment; some apps have none yet
+    visible: "Close the tips"
+    timeout: 6000
+    optional: true
+- tapOn:
+    text: "Close the tips"
+    optional: true
+- takeScreenshot: "open ${APP}"

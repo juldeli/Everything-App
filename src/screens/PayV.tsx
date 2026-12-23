@@ -40,6 +40,7 @@ import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { Sheet, appEl, toast } from '../ui/kit';
 import { AppPeek, useLook } from './Home';
+import { PEEK_TOP } from '../lib/still';
 import { useCalmFrame } from './Journey';
 import { PageText } from './Page';
 
@@ -935,9 +936,9 @@ function comes(old: HTMLElement, change: () => void): void {
     }
     const h = hero.getBoundingClientRect();
     const s = (whole ? phone : screen).getBoundingClientRect();
-    // The app starts under the drawn screen's round corners, where AppPeek (Home.tsx) has it start.
+    // The app starts where AppPeek (Home.tsx) has it start.
     const k = s.width / 340;
-    const under = whole ? 0 : Math.max(54, Math.ceil(((parseFloat(getComputedStyle(screen).borderTopLeftRadius) || 0) + 5) / k)) * k;
+    const under = whole ? 0 : PEEK_TOP * k;
     const to = { left: s.left, top: s.top + under };
     const size = s.width / from.width;
     // Where the browser has put it: with its bars showing, not always `from`. One that cannot say puts it there.

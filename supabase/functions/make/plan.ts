@@ -16,6 +16,7 @@
 //
 // Plain parts only: no network, no Deno, so scripts/server-check.mjs and kit/plan/prompt.mjs can use it as it is.
 import { FONTS, FORMAT, ICONS, LOOK_WORDS, PLANS } from './planformat.ts';
+import { closed, refused } from '../../../kit/plan/closed.js'; // what a description may be: one file, the phone's too (row 7.7 of tests/launch.md)
 import { NEVER, WORDS } from './rules.ts';
 import type { Said } from './wish.ts';
 
@@ -31,25 +32,22 @@ export const isPlan = (kind: string): kind is 'plan' | 'replan' => kind === 'pla
 
 // ---- what the AI is told, the same for everybody ----
 
-const OPEN = `You make small personal apps for a phone. Someone says what they want in a few words and answers some questions by tapping. You write their app as data, in the format below, and code that is already on their phone draws it and runs it. It must feel made for this one person, and go as deep as an app they would pay for.
+const OPEN = `You make small personal apps for a phone. Someone says what they want in a few words and answers some questions by tapping. You write their app as data, in the format below, and code that is already on their phone draws it and runs it. It must feel made for this one person, and be worth paying for.
 
-YOUR ANSWER is the one JSON object and nothing else: no word before or after it, no code fence, no new lines or spaces for show. Most apps take 4,000 to 8,000 letters. Past 12,000 it is cut off, and they get nothing.`;
+YOUR ANSWER is the one JSON object and nothing else: no word before or after it, no code fence, no new lines or spaces for show. Most apps take 3,000 to 7,000 letters. Past 12,000 it is cut off and lost.`;
 
 // From twelve descriptions written by an AI in one go, for wishes that are in neither folder of kit/plan, and from 58 slips out of
 // habit made in a good one (22 December 2026): what was refused, and what was let in and was wrong. The unclear lines were put right
 // in FORMAT.md itself; these are the rest.
 const WRONG = `## Where it goes wrong
-- Names that sums already use (day, week, month, it, n, past) are the commonest fault, as a field, a column or a sum: write \`week1\`, \`english\`. No column is called \`group\` or \`star\`. A sum never has the name of a list, a setting or something kept: keep \`drinks\`, and the sum is \`had\`.
-- \`x.y\` asks a thing for one of its fields. A sum is no field: \`best(players, points).name\`, and for the number itself \`max(players, points)\`.
-- Sums are not JavaScript: one \`=\`, words in '…', \`none\` for what is not there, never \`===\`, \`null\`, \`Math.\` or \`.length\`, and no brackets after \`now\` and \`today\`. \`count\` takes only the list: \`count(runs[week and kind = 'Long'])\`. Add up with \`sum(runs[week], km)\`, never \`runs.km\`.
-- Only what has a \`date\`, \`at\` or \`start\` can be counted by day, week or month.
-- A date is never written in a sum: it is a setting (\`"race":"Race day: date"\`), used by its name. A sum has 320 letters at most: give a part of it a name of its own.
-- Words show a sum only in braces: \`"big":"{left}"\`, \`["{left}","to go"]\`, \`"row":["{name}","{where}","{price}"]\`.
-- Inside '…' an apostrophe is ’, as in 'Don’t'.
-- What is ticked off more than once a day has a kind of tick for each time (\`am\`, \`pm\`), or one tap ticks them all.
-- \`pick\` always has its answers, each after a \`|\`. \`with\` names only fields of the thing it writes down.
+- A formula, wherever it stands: \`"had":"count(cups[day])"\`, \`"{limit - had} left"\`, \`"{had > 3 ? 'Stop' : ''}"\` and \`"if"\` each lose the whole app. Pick the calculation that says it (\`left\`, \`above\`, \`share\`) and show its name. A \`goal\` is a number or a setting, never a calculation.
+- What needs a rule goes into a part that has one: \`limit\` colours what is over, \`plan\` moves what was missed, \`picks\` chooses. What no part does is left out.
+- Names already taken (day, week, month, it, n, past) are a common fault: write \`week1\`, \`english\`. No column is called \`group\` or \`star\`. Nothing shares a name: keep \`drinks\`, and the calculation is \`had\`.
+- Only what has a \`date\`, \`at\` or \`start\` can be counted by day, week or month. \`week\`, \`month\` and a chart of days want a calculation over \`day\`; a chart of \`"12 weeks"\` one over \`week\`.
+- \`"mine":true\` goes only where one thing is in hand: its \`row\`, \`under\` or \`page\`.
+- What is ticked off more than once a day has a kind of tick for each time (\`am\`, \`pm\`).
 - A shape is a word, numbers and a colour with spaces between, as in \`circle 95 118 60 accent\`: no SVG, no commas and no colour by an English name, or the drawing is lost.
-- Words are short: a \`say\` under 150 letters, a button under 30, what a figure is under 30.
+- Words are short: a \`say\` under 150 letters, a button or a figure's under 30.
 - Icons, by these names only: ${ICONS}.`;
 
 const KEEPS = `## What every app here keeps to
@@ -57,7 +55,7 @@ const KEEPS = `## What every app here keeps to
 - The first screen answers what they open it to know, and what they do every time is one tap there with the usual answer filled in. Five blocks on a screen at most: the rest has a screen of its own.
 - The first screen has its drawing: one thing from their own world, 8 to 25 shapes that fill the \`view\`, mostly in the look's own colours by name, moving with their number where that means something. Never a face on a thing, a person or a logo.
 - \`name\` is one to three plain words for what it is, the way people name their own things (Sleep Log, French Cards): no joke, no made-up word. \`idea\` is one sentence on what it does for them.
-- Days in a row (\`run\`, \`longest\`), \`goals\`, \`cheer\` and a goal for the day go in only when WHAT BRINGS PEOPLE BACK has them or they asked. Where it says a number of times a week, count weeks.
+- Days in a row (\`streak\`, \`longest\`), \`goals\`, \`cheer\` and a goal for the day go in only when WHAT BRINGS PEOPLE BACK has them or they asked. Where it says a number of times a week, count weeks.
 - A serious or private subject (money, health, quitting, study, loss) looks grown-up and calm. Playful is for children, a party, or when they asked.
 - Health is a plain log: what they typed in, added up. No score, no verdict, nothing called normal.
 - The usual answer of a setting is a common choice. What only they can know (their weight, a price, a date, a name) starts empty.
@@ -88,11 +86,12 @@ You wrote the app you are given, and they have been using it. Send the whole des
 // (kit/plan/prompt.mjs trial). Plain words, looked for at the start of a word. What they typed counts three times as much as what
 // they answered. To add a kind, add a line; the first of two that score the same wins.
 const NEAR: [string, string, string, string][] = [
+  ['week', 'gcse', 'meals', '(?:week(?:ly)?|day|daily) (?:plan|planner|schedule|board)|plan (?:my|the|our|a) (?:week|days?)|to-?do|tasks?\\b|(?:i|we) miss\\b|missed|reschedul|carry over|jobs? for the week|chores?\\b|rota\\b'],
   ['babyfeed', 'sleep', 'sourdough', 'baby|babies|newborn|feeds?\\b|feeding|napp(?:y|ies)|breast|bottle|pumping|contraction|toddler|pupp(?:y|ies)|kitten|dogs?\\b|cats?\\b|horse|walkies|litter'],
   ['sleep', 'sourdough', 'babyfeed', 'sleep|bed\\b|bedtime|wake|woke|naps?\\b|dream|mood|feel|pain|headache|migraine|symptom|pressure|glucose|sugar level|diabet|temperature|weigh|weight|period|cycle\\b|allerg|asthma|anxi|energy|diary|journal|gratitude'],
   ['urge', 'sleep', 'christmas', 'quit|stop\\b|stopped|cut(?:ting)? down|less\\b|smok|vap(?:e|ing)|cigarette|drink less|units|caffeine|screen ?time|urge|craving|sober|swear|nails|scroll|nofap|porn|days since|clean\\b'],
   ['urge', 'meals', 'sleep', '[ck]alorie|macros?\\b|protein|carbs'],
-  ['glutes', 'urge', 'christmas', 'habit|routine|every day|daily|tablet|pills?\\b|medicin|medication|vitamin|chore|jobs?\\b|reward|star chart|tick off|water\\b|skin|morning|evening|clean(?:ing)? rota'],
+  ['glutes', 'urge', 'christmas', 'habit|routine|every day|daily|tablet|pills?\\b|medicin|medication|vitamin|reward|star chart|tick off|water\\b|skin|morning|evening|clean(?:ing)? rota'],
   ['christmas', 'trading', 'meals', 'sav(?:e|ing)|budget|spend|spent|bills?\\b|debt|owe|split|pay\\b|paid|rent\\b|pocket money|pot\\b|money|fund|afford|overdraft|present|gift|christmas|birthday'],
   ['trading', 'christmas', 'warhammer', 'trad(?:e|es|ing)|profit|loss\\b|invest|shares|sales|sell|sold|client|invoice|hours\\b|shift|wage|tips|mileage|freelance|customer|orders?\\b|takings|import|spreadsheet|business|booking'],
   ['birds', 'warhammer', 'christmas', 'collect|spott?(?:ed|ing|er)?\\b|birds?\\b|planes?\\b|visited|been to|countr(?:y|ies)|films?\\b|movies|books?\\b|reading|records?\\b|vinyl|stamps|coins|wardrobe|museum|mountain|wildlife|lego|phrases|checklist|value'],
@@ -102,7 +101,7 @@ const NEAR: [string, string, string, string][] = [
   ['sourdough', 'birds', 'gcse', 'sourdough|starter\\b|bak(?:e|ing)|bread|brew|ferment|garden|allotment|plants?\\b|grow|seeds?\\b|sow|aquarium|fish tank|compost|batch|experiment|photograph|print|paint|knit|craft|woodwork|coffee'],
   ['glutes', 'sleep', 'gcse', 'gym|workout|exercis|train(?:ing)?\\b|lift|runs?\\b|running|marathon|5k|10k|stretch|yoga|physio|press-?ups|squat|swim|cycling|steps|muscle|strength|fit\\b|fitness|glute|plunge|looks'],
   ['pubquiz', 'warhammer', 'christmas', 'quiz(?:zes)?\\b|scor(?:e|es|er|ing)|teams?\\b|league|darts|golf|pool\\b|snooker|match(?:es)?\\b|tournament|game night|board games?|party|players?\\b|leaderboard|bingo|football|cricket|netball'],
-  ['gcse', 'christmas', 'meals', 'plan\\b|planner|trip\\b|holiday|travel|wedding|moving|event|calendar|timetable|schedule|deadline|project|countdown|to-?do|tasks?\\b|rota\\b|appointment'],
+  ['gcse', 'christmas', 'meals', 'plan\\b|planner|trip\\b|holiday|travel|wedding|moving|event|calendar|timetable|schedule|deadline|project|countdown|appointment'],
 ];
 const USUAL = ['christmas', 'sourdough', 'babyfeed'];
 const FINDS = NEAR.map(([a, b, c, words]) => ({ show: [a, b, c], find: new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})`, 'giu') }));
@@ -131,6 +130,7 @@ const MADE_FOR: Record<string, string> = {
   trading: 'a calendar of profit and loss for each day',
   urge: 'counting one habit and cutting it down, in private',
   warhammer: 'a builder of army lists with a limit on points',
+  week: 'a week of jobs, for someone who falls behind and wants what they missed to move by itself',
 };
 const shown = (keys: string[]): string =>
   `## Two apps in this format, made for other people
@@ -188,15 +188,29 @@ export type PlanAsk = {
   without: string;
 };
 
-/** A description as the phone sent it, as one line of JSON, or '' when it is not one (planApp in src/lib/planapp.ts would not open it). */
-export function planText(v: unknown): string {
+/**
+ * A description as the phone sent it, as one line of JSON, or '' when it is not one (planApp in src/lib/planapp.ts would not open it).
+ * `strict` is the App Store version: there it is also '' when it holds anything but settings (kit/plan/closed.js): something repeated, one
+ * calculation fed into another, "if this, do that", a change to what is saved, or words to be run. So none is changed, read or passed here.
+ */
+export function planText(v: unknown, strict = false): string {
   if (typeof v === 'string' && v.length > 200000) return '';
   try {
     const o: unknown = typeof v === 'string' ? JSON.parse(v.slice(v.indexOf('{'), v.lastIndexOf('}') + 1)) : v;
     const text = isObj(o) && isObj(o.keep) ? JSON.stringify(o) : '';
-    return text.length <= 80000 ? text : '';
+    return text.length <= 80000 && !(text && strict && refused(o)) ? text : '';
   } catch {
     return ''; // not JSON, or nested deeper than anything can read
+  }
+}
+/** The same description in the words the engine draws from, for the reads of a finished one (page.ts, finished.ts): its calculations are
+ *  written out there as sums, so that what is added up to what can be seen. One from before closed.js is that already. */
+export function planOpened(text: string): string {
+  try {
+    const { d, faults } = closed(JSON.parse(text));
+    return faults.length ? text : JSON.stringify(d).replace(/\ue000/g, ', ');
+  } catch {
+    return text;
   }
 }
 
@@ -211,7 +225,7 @@ export function planAsk(kind: string, b: Json, store: boolean, lead: boolean): P
     back = { text: words(b.back.text, 40000), why: oneLine(b.back.why, 1200) };
     if (!back.text || !back.why) return null;
   }
-  const plan = kind === 'replan' ? planText(b.plan) : '';
+  const plan = kind === 'replan' ? planText(b.plan, store) : '';
   if (kind === 'replan' && (!plan || !words(b.ask, 1000))) return null;
   return {
     look: typeof b.look === 'string' ? words(b.look, 700) : oneLine(L.name, 300),
@@ -233,7 +247,7 @@ export function planAsk(kind: string, b: Json, store: boolean, lead: boolean): P
 /** What index.ts has by now under the names every step uses: in the App Store version, read and without a name in it. */
 export type Told = { wish: string; ask: string; app: string; look: string; row: string; answers: string; must: string; imp: string; brief: string };
 const part = (head: string, body: string): string => (body ? `${head}\n${body}` : '');
-// The phone's check gives one reason, the first it meets, and there is one try at putting it right: three faults of three kinds would
+// The phone's check gives its reasons, the first it meets of each part, and there is one try at putting it right: three faults of three kinds would
 // cost the build (22 December 2026). So the AI is told that, and looks for the others itself.
 const MEND =
   'The check stops at the first fault it meets, and you have this one try. So put right what it says wherever it stands, then go through the rest with "Where it goes wrong" beside it and put right what you find. Change nothing else, and send the whole description again.';

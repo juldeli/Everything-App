@@ -5,9 +5,19 @@
  * Everything decides which tips an app has and which have been seen (src/lib/tour.ts). This script is written into
  * every live app's page by frameDoc. It asks the phone for the tips not seen yet, then waits for a quiet moment
  * (nothing open over the page, nothing touched for a second and a half) when a tip's control is on screen, and points
- * at it: the rest of the screen blurred and dimmed, the control left clear with a ring round it, and one plain
- * sentence beside it. One or two tips at a time, at most two times in one visit, so a tip turns up when the thing it
- * is about does (the tick circle once there is something to tick), never as a long tour.
+ * at it: the rest of the screen dimmed, the control left clear with a ring round it, and one plain sentence beside it.
+ * One or two tips at a time, at most two times in one visit, so a tip turns up when the thing it is about does (the
+ * tick circle once there is something to tick), never as a long tour, and never moving the page to look for one.
+ *
+ * "Show the tips again" is asked for, so there all of them come, one after another, the page scrolled to a control that is
+ * further down. One whose control is not there is left out.
+ *
+ * How they move (23 December 2026; Julian on his iPhone: "it super glitched, like all over the place"). Until then the
+ * rest of the screen was blurred through a mask with a hole in it, and Next slid the hole along by drawing a new mask for
+ * every picture. The iPhone's engine shows no mask, and so no dark and no blur at all, until it has read the new one: the page
+ * went bright, a bare ring slid over it, and the dark slammed back. Now nothing slides. A tip fades out where it stands,
+ * the page is scrolled if it must be, the control is waited for until it stands still, everything is put in its place out
+ * of sight, once, and it fades in: opacity and nothing else, the phone's own plain move. tests/tips.py looks at every picture.
  *
  * A tip says "Tap here and ...", with its control lit up. So a finger on the lit control does what it says: the tips go, and the tap is
  * the app's (22 December 2026; until then it only brought the next tip, and the app did as it was asked at the third tap).
@@ -24,7 +34,7 @@
     RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   } catch (e) {}
   var BUSY = '.ui-sheet.is-open,.ui-backdrop.is-open,dialog[open],[aria-modal="true"]';
-  var PER = 2; // tips shown together
+  var PER = 2; // tips shown together, when they come by themselves
   var VISITS = 2; // times tips may turn up in one visit
   var GAP = 25000; // time between those
   var plan = null;
@@ -34,6 +44,7 @@
   var lastEnd = 0;
   var rounds = 0;
   var open = false;
+  var asked = 0; // when "Show the tips again" was tapped, until they have come
   var timer = 0;
 
   function post(m) {
@@ -53,12 +64,14 @@
     if (!d || d.__host !== 1) return;
     if (d.id === ASK) return take(d.v);
     if (d.op === 'tour' && d.v && typeof d.v === 'object') {
-      // "Show the tips again": every tip, as soon as the page is quiet.
+      // "Show the tips again": every tip, at once. One that is up goes first.
+      if (open) end(false);
       seen = {};
       rounds = 0;
       lastEnd = 0;
-      quiet = 0;
       take(d.v);
+      if (plan) asked = Date.now();
+      soon();
     }
   });
   function ask() {
@@ -81,18 +94,27 @@
     plan = { wait: typeof v.wait === 'string' ? v.wait.slice(0, 160) : '', tips: tips };
     since = Date.now();
     clearInterval(timer);
-    timer = setInterval(tick, 700);
+    timer = setInterval(function () {
+      tick();
+    }, 700);
   }
   function stop() {
     clearInterval(timer);
     timer = 0;
   }
-  function tick() {
-    if (open || !plan) return;
+  // Asked for: not after the usual quiet moment but as soon as nothing is in the way. What is in the way for longer (a sheet of the
+  // app's own) is left to the usual look round, which still brings them all when it goes within half a minute.
+  function soon() {
+    if (!asked || !plan || open) return;
+    if (!tick(true) && Date.now() - asked < 1500) setTimeout(soon, 100);
+  }
+  function tick(atOnce) {
+    if (open || !plan || document.querySelector('everything-tips')) return;
     var now = Date.now();
+    if (asked && now - asked > 30000) asked = 0;
     if (rounds >= VISITS || now - since > 1800000) return stop();
     if (document.visibilityState !== 'visible') return;
-    if (now - quiet < 1600 || now - since < 1200) return;
+    if (!atOnce && (now - quiet < 1600 || now - since < 1200)) return;
     if (lastEnd && now - lastEnd < GAP) return;
     if (busy()) return;
     if (plan.wait && find(plan.wait)) return;
@@ -102,14 +124,17 @@
       var t = plan.tips[i];
       if (seen[t.sel]) continue;
       left++;
-      if (list.length >= PER) continue;
+      if (list.length >= PER && !asked) continue;
       // A tip about something that only matters once there is something in the app waits for that.
       if (t.need && !laid(t.need)) continue;
-      var el = find(t.sel);
+      var el = find(t.sel) || (asked && further(t.sel));
       if (el) list.push({ el: el, sel: t.sel, say: t.say });
     }
     if (!left) return stop();
-    if (list.length) show(list);
+    if (!list.length) return;
+    asked = 0;
+    show(list);
+    return true;
   }
 
   // Something on screen the person could see and tap: not hidden, not covered, not off the edge.
@@ -141,6 +166,28 @@
       return null;
     }
     for (var i = 0; i < all.length && i < 60; i++) if (shown(all[i])) return all[i];
+    return null;
+  }
+  // The same thing further up or down the page, or under a bar at its foot: it can be scrolled to, unless it stays in one place.
+  function further(sel) {
+    var all;
+    try {
+      all = document.querySelectorAll(sel);
+    } catch (e) {
+      return null;
+    }
+    for (var i = 0; i < all.length && i < 60; i++) {
+      var r = all[i].getBoundingClientRect();
+      if (r.width < 6 || r.height < 6 || r.left < -2 || r.right > innerWidth + 2) continue;
+      // Inside something that scrolls, whether or not that is itself pinned to the screen; what is pinned with nothing to scroll stays put.
+      for (var e = all[i], o = 1, rolls = false; e && e.nodeType === 1; e = e.parentElement) {
+        var cs = getComputedStyle(e);
+        o = cs.visibility === 'hidden' ? 0 : o * cs.opacity;
+        if (/auto|scroll/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 1) rolls = true;
+        if (cs.position === 'fixed' && !rolls) o = 0;
+      }
+      if (o > 0.5) return all[i];
+    }
     return null;
   }
   // Something in the page that is laid out (has a size), on screen or not.
@@ -204,26 +251,25 @@
 
   var CSS =
     ':host{all:initial}' +
-    '.w{position:fixed;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent;font:400 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased}' +
-    '.dim{position:fixed;inset:0;background:rgba(0,0,0,.34);-webkit-backdrop-filter:blur(7px) saturate(.92);backdrop-filter:blur(7px) saturate(.92);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;opacity:0;transition:opacity .28s ease}' +
-    ':host([data-dark]) .dim{background:rgba(0,0,0,.5)}' +
-    '.ring{position:fixed;left:0;top:0;box-sizing:border-box;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 28px rgba(0,0,0,.2);opacity:0;transition:opacity .22s ease}' +
-    '.ring i{position:absolute;inset:-2px;border-radius:inherit;animation:pulse 1.7s ease-out .6s infinite}' +
-    '@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}' +
-    '.w.in .dim,.w.in .ring{opacity:1}' +
-    '.tip{position:fixed;left:0;top:0;box-sizing:border-box;padding:15px 12px 12px 16px;border-radius:20px;background:#fff;color:#000;box-shadow:0 12px 40px rgba(0,0,0,.24),0 1px 3px rgba(0,0,0,.1);opacity:0;transform:translateY(var(--dy,6px)) scale(.97);transition:opacity .2s ease,transform .34s cubic-bezier(.2,.8,.2,1)}' +
+    '.w{position:fixed;inset:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;font:400 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased}' +
+    '.dim,.ring,.tip{opacity:0;will-change:opacity}' +
+    '.dim{position:fixed;inset:0}' +
+    '.dim svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;fill:rgba(0,0,0,.5)}' +
+    ':host([data-dark]) .dim svg{fill:rgba(0,0,0,.62)}' +
+    '.ring{position:fixed;left:0;top:0;box-sizing:border-box;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.06)}' +
+    '.tip{position:fixed;left:0;top:0;box-sizing:border-box;padding:15px 12px 12px 16px;border-radius:20px;background:#fff;color:#000;box-shadow:0 12px 40px rgba(0,0,0,.24),0 1px 3px rgba(0,0,0,.1);pointer-events:none}' +
+    '.on .tip{pointer-events:auto}' +
     ':host([data-dark]) .tip{background:#2c2c2e;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.55)}' +
-    '.tip.on{opacity:1;transform:none}' +
     '.tip:focus{outline:none}' +
     '.say{margin:0 34px 0 0;font-weight:500;text-wrap:pretty}' +
     '.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}' +
     '.dots{display:flex;gap:5px;padding-left:1px}' +
-    '.dots b{display:block;width:6px;height:6px;border-radius:3px;background:currentColor;opacity:.22;transition:width .25s ease,opacity .25s ease}' +
+    '.dots b{display:block;width:6px;height:6px;border-radius:3px;background:currentColor;opacity:.22}' +
     '.dots b.on{width:16px;opacity:.8}' +
     'button{-webkit-appearance:none;appearance:none;border:0;margin:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-    '.next{height:36px;min-width:84px;padding:0 18px;border-radius:18px;background:#000;color:#fff;font-size:15px;font-weight:600;letter-spacing:-0.01em;transition:transform .12s ease}' +
+    '.next{height:36px;min-width:84px;padding:0 18px;border-radius:18px;background:#000;color:#fff;font-size:15px;font-weight:600;letter-spacing:-0.01em}' +
     ':host([data-dark]) .next{background:#fff;color:#000}' +
-    '.next:active{transform:scale(.95)}' +
+    '.next:active{opacity:.7}' +
     '.x{position:absolute;top:7px;right:7px;width:32px;height:32px;border-radius:16px;background:transparent;display:grid;place-items:center;opacity:.5}' +
     '.x:active{background:rgba(128,128,128,.2)}' +
     '.next:focus-visible,.x:focus-visible{outline:2px solid #0a84ff;outline-offset:2px}' +
@@ -231,25 +277,29 @@
     ':host([data-dark]) .arr{color:#2c2c2e}' +
     '.arr.up{display:block;top:-9px}' +
     '.arr.down{display:block;bottom:-9px;transform:rotate(180deg)}' +
-    '.arr svg{display:block}' +
-    '@media (prefers-reduced-motion:reduce){.ring i{animation:none}.tip{transform:none;transition:opacity .12s linear}.dim{transition:opacity .12s linear}}';
+    '.arr svg{display:block}';
   var XSVG = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 12 12M12 2 2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
   var ASVG = '<svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><path d="M0 10C4 10 7 1 10 1S16 10 20 10Z" fill="currentColor"/></svg>';
 
-  var R, wrap, dim, ring, tip, say, dots, next, arr, items, at, cur, raf, watch;
+  // `turn` counts the moves from one tip to the next, so that what an older one was still waiting for is dropped; `cur` is where the ring is,
+  // while it can be seen, and `held` the tip it belongs to; `up` is whether a tap means the tip that shows.
+  var R, wrap, dim, ring, tip, say, dots, next, arr, items, at, cur, held, up, pressed;
+  var turn = 0;
   function show(list) {
     open = true;
     rounds++;
     items = list;
     at = -1;
     cur = null;
+    up = false;
+    pressed = 0;
     H = document.createElement('everything-tips');
     H.setAttribute('style', 'all:initial;position:fixed;left:0;top:0;width:100%;height:100%;display:block;z-index:2147483647');
     if (isDark()) H.setAttribute('data-dark', '');
     R = H.attachShadow({ mode: 'open' });
     R.innerHTML =
       '<style>' + CSS + '</style>' +
-      '<div class="w"><div class="dim"></div><div class="ring"><i></i></div>' +
+      '<div class="w"><div class="dim"></div><div class="ring"></div>' +
       '<div class="tip" role="dialog" aria-modal="true" aria-label="Tip" tabindex="-1"><span class="arr">' + ASVG + '</span>' +
       '<p class="say" aria-live="polite"></p><div class="row"><span class="dots"></span><button type="button" class="next"></button></div>' +
       '<button type="button" class="x" aria-label="Close the tips">' + XSVG + '</button></div></div>';
@@ -261,10 +311,14 @@
     dots = R.querySelector('.dots');
     next = R.querySelector('.next');
     arr = R.querySelector('.arr');
-    R.addEventListener('click', function (e) {
+    // On the layer itself, which says it can be pressed (cursor): an iPhone makes no click of a tap on something that does not.
+    wrap.addEventListener('click', function (e) {
       e.stopPropagation();
       var t = e.target;
       if (t && t.closest && t.closest('.x')) return end(true);
+      // Between two tips there is nothing to press, and the second tap of a double one is not for the tip that comes next.
+      if (!up || Date.now() - pressed < 350) return;
+      pressed = Date.now();
       if (e.isTrusted && !(t && t.closest && t.closest('.tip')) && lit(e.clientX, e.clientY)) return press(e.clientX, e.clientY);
       step();
     });
@@ -278,24 +332,10 @@
       });
     });
     addEventListener('keydown', key, true);
-    addEventListener('resize', relay);
+    addEventListener('resize', turned);
     document.documentElement.appendChild(H);
-    go(0, true);
-    // A control can move under the tip (a list filling in, a clock ticking): follow it.
-    watch = setInterval(function () {
-      if (!open || at < 0) return;
-      var el = items[at].el;
-      if (!el || !el.isConnected) {
-        el = find(items[at].sel);
-        if (!el) return;
-        items[at].el = el;
-      }
-      var b = box(el);
-      if (cur && (Math.abs(b.x - cur.x) > 2 || Math.abs(b.y - cur.y) > 2 || Math.abs(b.w - cur.w) > 2 || Math.abs(b.h - cur.h) > 2)) {
-        paint(b);
-        place(b);
-      }
-    }, 300);
+    go(0);
+    hold(H);
   }
   function lit(x, y) {
     return !!cur && x >= cur.x && x <= cur.x + cur.w && y >= cur.y && y <= cur.y + cur.h;
@@ -304,7 +344,7 @@
   // cursor (and the keyboard, as this is still the same tap), anything else a click. A finger on the ring beside the control means it too.
   function press(x, y) {
     var it = items[at];
-    var c = it.el && it.el.isConnected ? it.el : find(it.sel);
+    var c = target(it);
     H.style.pointerEvents = 'none';
     end(false);
     var el = document.elementFromPoint(x, y);
@@ -326,62 +366,122 @@
       end(true);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      step();
+      if (up) step();
     }
   }
-  function relay() {
+  // The phone was turned: everything is somewhere else now. The tip goes at once, and comes back when the page stands still again.
+  function turned() {
     if (!open || at < 0) return;
-    var el = items[at].el;
-    if (!el || !el.isConnected) return;
-    var b = box(el);
-    paint(b);
-    place(b);
+    wrap.classList.remove('on');
+    [dim, ring, tip].forEach(function (e) {
+      if (e.fading) e.fading.cancel();
+      e.style.opacity = 0;
+    });
+    up = false;
+    cur = null;
+    bring(++turn);
   }
   function step() {
     if (!open) return;
-    if (at + 1 < items.length) go(at + 1, false);
+    if (at + 1 < items.length) go(at + 1);
     else end(false);
   }
-  function go(i, first) {
+  function target(it) {
+    if (!it.el || !it.el.isConnected) it.el = find(it.sel) || further(it.sel);
+    return it.el;
+  }
+  // The tip that shows fades out where it is; only then is anything moved.
+  function go(i) {
+    var my = ++turn;
     at = i;
-    var it = items[i];
-    var el = it.el && it.el.isConnected ? it.el : find(it.sel);
-    if (!el) {
-      seen[it.sel] = 1;
-      return i + 1 < items.length ? go(i + 1, first) : end(false);
-    }
-    it.el = el;
-    seen[it.sel] = 1;
-    post({ __host: 1, op: 'tour', v: 'seen', k: it.sel });
-    var b = box(el);
-    var words = function () {
-      say.textContent = it.say;
-      next.textContent = i + 1 < items.length ? 'Next' : 'Got it';
-      var h = '';
-      if (items.length > 1) for (var j = 0; j < items.length; j++) h += '<b' + (j === i ? ' class="on"' : '') + '></b>';
-      dots.innerHTML = h;
+    up = false;
+    wrap.classList.remove('on');
+    if (!cur) return bring(my);
+    fade(0, function () {
+      if (my !== turn) return;
+      cur = null;
+      bring(my);
+    });
+  }
+  // The one move there is: opacity, from where it is now. It holds its last value (fill), which a CSS transition cannot: on a busy page the
+  // iPhone's engine lets go of a move that has ended before it draws the page again, and for one picture the tip flashed up as it was
+  // some moments before (23 December 2026, seen in the films of the books app). `then` once it is over.
+  function fade(to, then) {
+    var done = 0;
+    var over = function () {
+      if (!done++ && then) then();
     };
-    if (first) {
-      words();
-      paint(b);
-      place(b);
-      void tip.offsetWidth;
-      wrap.classList.add('in');
-      requestAnimationFrame(function () {
-        tip.classList.add('on');
-      });
+    [dim, ring, tip].forEach(function (e, i) {
+      var from = +getComputedStyle(e).opacity;
+      if (e.fading) e.fading.cancel();
+      e.fading = null;
+      e.style.opacity = to;
+      if (RM || !e.animate || from === to) return;
+      e.fading = e.animate([{ opacity: from }, { opacity: to }], { duration: 200, easing: 'ease', fill: 'forwards' });
+      if (i === 2) e.fading.onfinish = over;
+    });
+    if (!tip.fading) over();
+    else setTimeout(over, 1200); // a page that is put away hears of no end
+  }
+  // Out of sight: the page is scrolled to the control if it must be, everything comes to rest, and the tip is put beside it.
+  function bring(my) {
+    var it = items[at];
+    var el = target(it);
+    if (!el) return skip();
+    var away = !shown(el);
+    if (away)
+      try {
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: RM ? 'instant' : 'smooth' });
+      } catch (e) {}
+    var from = Date.now();
+    var still = from;
+    var was = null;
+    requestAnimationFrame(function look() {
+      if (my !== turn) return;
+      el = target(it);
+      if (!el) return skip();
+      var r = el.getBoundingClientRect();
+      var now = Date.now();
+      if (!was || Math.abs(r.left - was.left) > 0.5 || Math.abs(r.top - was.top) > 0.5 || Math.abs(r.width - was.width) > 0.5 || Math.abs(r.height - was.height) > 0.5) still = now;
+      was = r;
+      var there = shown(el);
+      // Still for a tenth of a second, or never still at all (a button that breathes): then as it is. A scroll may be slow to begin.
+      if ((now - still < 100 && now - from < 2500) || (away && !there && now - from < 900)) return requestAnimationFrame(look);
+      if (!there) return skip();
+      seen[it.sel] = 1;
+      post({ __host: 1, op: 'tour', v: 'seen', k: it.sel });
+      say.textContent = it.say;
+      next.textContent = at + 1 < items.length ? 'Next' : 'Got it';
+      var h = '';
+      if (items.length > 1) for (var j = 0; j < items.length; j++) h += '<b' + (j === at ? ' class="on"' : '') + '></b>';
+      dots.innerHTML = h;
+      held = it;
+      place(box(el));
+      wrap.classList.add('on');
+      fade(1);
+      up = true;
       focusNext();
-      return;
+    });
+  }
+  // Its control is not there after all, or something lies over it: on to the next.
+  function skip() {
+    items.splice(at, 1);
+    if (at < items.length) go(at);
+    else end(false);
+  }
+  // The app can still move the control under a tip that shows (a list filling in, a clock ticking): the ring is put on it again before
+  // the same picture is drawn, so it is never seen beside it. While nothing moves this only looks. A control that has gone takes its tip along.
+  function hold(h) {
+    if (!h.isConnected) return; // still while it fades: a press on the light may move the page
+    if (cur) {
+      var el = target(held);
+      if (el && el.getBoundingClientRect().width > 0) {
+        var b = box(el);
+        if (Math.abs(b.x - cur.x) > 0.5 || Math.abs(b.y - cur.y) > 0.5 || Math.abs(b.w - cur.w) > 0.5 || Math.abs(b.h - cur.h) > 0.5) place(b);
+      } else if (up) step();
     }
-    tip.classList.remove('on');
-    var from = cur;
-    move(from, b, function () {
-      words();
-      place(b);
-      requestAnimationFrame(function () {
-        tip.classList.add('on');
-      });
-      focusNext();
+    requestAnimationFrame(function () {
+      hold(h);
     });
   }
   // The tip itself takes the focus (not its button, which would show a focus ring nobody asked for), so a screen reader
@@ -394,23 +494,22 @@
   function end(off) {
     if (!open) return;
     open = false;
+    up = false;
+    turn++;
     lastEnd = Date.now();
     if (off) {
       plan = null;
       stop();
       post({ __host: 1, op: 'tour', v: 'off' });
     }
-    clearInterval(watch);
-    cancelAnimationFrame(raf);
     removeEventListener('keydown', key, true);
-    removeEventListener('resize', relay);
+    removeEventListener('resize', turned);
     var h = H;
     H = null;
-    wrap.classList.remove('in');
-    tip.classList.remove('on');
-    setTimeout(function () {
+    wrap.classList.remove('on');
+    fade(0, function () {
       if (h && h.parentNode) h.parentNode.removeChild(h);
-    }, RM ? 140 : 300);
+    });
   }
 
   // Where the clear space goes: the control and a little round it, with corners that follow its own.
@@ -442,41 +541,17 @@
     var a = 'A' + r + ' ' + r + ' 0 0 1 ';
     return 'M' + n(x + r) + ' ' + y + 'H' + n(x + w - r) + a + n(x + w) + ' ' + n(y + r) + 'V' + n(y + h - r) + a + n(x + w - r) + ' ' + n(y + h) + 'H' + n(x + r) + a + x + ' ' + n(y + h - r) + 'V' + n(y + r) + a + n(x + r) + ' ' + y + 'Z';
   }
-  function paint(b) {
+  // Everything in its place round the control. The dark is one flat shape with the control left out of it, drawn once.
+  // The tip goes under the control when there is room, else over it, else at the edge with more room; always on screen.
+  function place(b) {
     cur = b;
     var W = innerWidth;
     var Hh = innerHeight;
-    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + W + "' height='" + Hh + "' viewBox='0 0 " + W + ' ' + Hh + "'><path fill-rule='evenodd' d='M0 0H" + W + 'V' + Hh + 'H0Z' + hole(b) + "'/></svg>";
-    var url = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
-    dim.style.webkitMaskImage = url;
-    dim.style.maskImage = url;
+    dim.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" aria-hidden="true"><path fill-rule="evenodd" d="M0 0H' + W + 'V' + Hh + 'H0Z' + hole(b) + '"/></svg>';
     ring.style.transform = 'translate(' + n(b.x) + 'px,' + n(b.y) + 'px)';
     ring.style.width = n(b.w) + 'px';
     ring.style.height = n(b.h) + 'px';
     ring.style.borderRadius = n(b.r) + 'px';
-  }
-  function move(a, b, done) {
-    cancelAnimationFrame(raf);
-    if (RM || !a) {
-      paint(b);
-      return done();
-    }
-    var t0 = 0;
-    var D = 340;
-    function f(t) {
-      if (!t0) t0 = t;
-      var k = Math.min(1, (t - t0) / D);
-      var e = 1 - Math.pow(1 - k, 3);
-      paint({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e, r: a.r + (b.r - a.r) * e });
-      if (k < 1) raf = requestAnimationFrame(f);
-      else done();
-    }
-    raf = requestAnimationFrame(f);
-  }
-  // The tip goes under the control when there is room, else over it, else at the edge with more room; always on screen.
-  function place(b) {
-    var W = innerWidth;
-    var Hh = innerHeight;
     var m = 12;
     var g = 12;
     var w = Math.min(330, W - 2 * m);
@@ -497,7 +572,6 @@
     var left = Math.max(m, Math.min(W - m - w, cx - w / 2));
     tip.style.left = n(left) + 'px';
     tip.style.top = n(top) + 'px';
-    tip.style.setProperty('--dy', side === 'down' ? '6px' : '-6px');
     arr.className = 'arr' + (side ? ' ' + side : '');
     arr.style.left = n(Math.max(16, Math.min(w - 36, cx - left - 10))) + 'px';
   }

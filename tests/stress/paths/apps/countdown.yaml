@@ -1,0 +1,20 @@
+# Countdowns, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Countdowns"
+  LINE: "Days until what is next"
+  MARK: "(?s).*Something to look forward.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add a countdown"
+- extendedWaitUntil:
+    visible: "(?s)New countdown"
+    timeout: 20000
+- takeScreenshot: countdown-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Something to look forward.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

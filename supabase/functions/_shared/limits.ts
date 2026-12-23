@@ -1,13 +1,21 @@
 // Limits, so that nobody can run up the AI bill (22 December 2026, orders D). Julian, the evening before: "someone may just run a bunch of
 // experiments that run up the AI bill." They are held here, on the server, because whatever the phone checks can be taken out of it.
 //
-// EACH IS OFF UNTIL ITS OWN SETTING IS THERE (settings "ai"). While none is, nothing in this file does anything: the same words go to the
+// EACH BUT THE FIVE FOR AN ADDRESS IS OFF UNTIL ITS OWN SETTING IS THERE (settings "ai"). While none is, nothing else in this file does anything: the same words go to the
 // AI and to the phone, and the database is asked nothing more. A value that is not a number above nothing counts as not there.
 //
 //   "change_max": 28000      the most tokens a change or a repair may write when it writes the whole page again (52,000 without it). An app
-//                            that is too long for that is told so before anything is paid for, in words every phone has ("rewrite")
+//                            that is too long for that is told so before anything is paid for, in a word every phone has ("rewrite"). A phone
+//                            since 23 December 2026 answers that by sending the app in short (src/lib/remake.ts), and nobody is turned away
 //   "gap": 8                 how many steps one phone may begin in a minute
-//   "per_address": 200       how many new apps may be begun in a day from one internet address by phones that have not paid
+//   "per_address": 30        how many new apps may be begun in a day from one internet address by phones that have not paid
+//   "address_share": 0.5     how much of the day's money one address may use, by phones that have not paid
+//   "ask_per_address": 200   how many questions inside apps one address may ask in a day, for each link
+//   "keep_per_address": 60000    how much helpers at one address may send in a day, in thousands of letters (functions/keep)
+//   "report_per_address": 20     how many reports from one address keep their page in a day (functions/report). Past it they come in without
+//                            it: no report is ever turned away for where it comes from
+//                            THESE FIVE ARE ON BY THEMSELVES (23 December 2026), with the numbers above. 0 switches one off
+//
 //   "daily_usd_paid": 12     up to where a day goes on for phones with a plan, once everybody's ("daily_usd") is used up. Nobody has a plan
 //                            while "free" is off (_shared/free.ts), and until then it does nothing
 //   "phone_usd": {"free": 1.1, "trial": 1.9, "paid": 12}
@@ -45,15 +53,34 @@ type Json = Record<string, unknown>;
 // deno-lint-ignore no-explicit-any
 type Db = { from(table: string): any; rpc(name: string, args?: Json): any };
 
-export type Limits = { change: number; gap: number; address: number; phone: Json | null; small: number; plans: boolean; pause: unknown };
+export type Limits = { change: number; gap: number; address: number; share: number; phone: Json | null; small: number; plans: boolean; pause: unknown };
 /** What the gate hands on: the settings, up to where today's money goes (and for a phone with a plan, or 0), the day's counts of its link,
  *  and whether this step only finishes an app that is paid for. */
-export type Day = { set: Limits; upto: number; paid: number; code: number | null; phone: number | null; end: boolean };
+export type Day = { set: Limits; all: number; upto: number; paid: number; code: number | null; phone: number | null; end: boolean };
 /** Why a step may not begin, or null when it may. `more` goes to the phone beside it: which limit it was, how many minutes a pause lasts. */
 export type Stop = { why: string; status: number; more?: { of?: string; mins?: number } } | null;
 
 const above = (v: unknown, least = 0): number => (typeof v === 'number' && Number.isFinite(v) && v > least ? v : 0);
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
+
+/**
+ * WHY THESE NUMBERS (23 December 2026). Behind one address stands a family, or a whole school.
+ *   apps      30: everybody in a class of thirty begins one, or a family of six begins five each.
+ *   share     half a day's money: about five apps from start to finish on a day of $6, so a family has an evening of it, and at least as much is
+ *             left for everybody else. It grows with the day's money. A school that needs more has links of its own, which are not held to it.
+ *   ask       200 questions: forty each in a family of five, six each in a class of thirty. A quarter of a cent each, so fifty cents.
+ *   keep      60,000 thousand letters: twenty helpers who each send ten versions of an app, of 300,000 letters.
+ *   report    20 pages: more than a class sends on its worst day, and enough to see what is wrong.
+ */
+const ADDRESS = { apps: 30, share: 0.5, ask: 200, keep: 60000, report: 20 };
+/** A number as it was set, 0 when it was switched off, and ours when nothing was said or it says nothing. */
+const set1 = (v: unknown, ours: number): number => (v === false ? 0 : typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : ours);
+/** What one address may do in a day, for the functions that make no apps. */
+export const addressOf = (ai: unknown): { ask: number; keep: number; report: number } => ({
+  ask: Math.floor(set1(obj(ai).ask_per_address, ADDRESS.ask)),
+  keep: Math.floor(set1(obj(ai).keep_per_address, ADDRESS.keep)),
+  report: Math.floor(set1(obj(ai).report_per_address, ADDRESS.report)),
+});
 
 /** The settings, made safe. */
 export function limitsOf(ai: unknown): Limits {
@@ -63,7 +90,8 @@ export function limitsOf(ai: unknown): Limits {
   return {
     change: Math.floor(above(o.change_max, 1999)),
     gap: Math.floor(above(o.gap)),
-    address: Math.floor(above(o.per_address)),
+    address: Math.floor(set1(o.per_address, ADDRESS.apps)),
+    share: Math.min(1, set1(o.address_share, ADDRESS.share)),
     phone: Object.keys(phone).length && o.free ? phone : null,
     small: Math.floor(above(o.small)),
     plans: !!o.free, // the free app is counted and plans are sold (_shared/free.ts): then a phone knows the word "plan"
@@ -77,7 +105,7 @@ export function dayOf(ai: unknown, upto: number, row: { daily_calls: number; dev
   const set = limitsOf(ai);
   const paid = set.plans ? above(obj(ai).daily_usd_paid, all) : 0;
   const count = (n: number | null | undefined): number | null => (typeof n === 'number' ? n + more : null);
-  return { set, upto, paid: paid && paid - (all - upto), code: count(row?.daily_calls), phone: count(row?.device_calls), end: more > 0 };
+  return { set, all: above(all), upto, paid: paid && paid - (all - upto), code: count(row?.daily_calls), phone: count(row?.device_calls), end: more > 0 };
 }
 
 /**
@@ -144,6 +172,8 @@ export function netOf(address: string | null): string {
 const text = new TextEncoder();
 const env = (k: string): string => (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get(k) || '';
 let kept: { day: string; salt: string } | null = null; // this worker's copy of the day's salt: a worker is gone in minutes
+/** The connection a request comes from. The one place where the address is read. */
+const placeOf = (req: Request): string => netOf(req.headers.get('cf-connecting-ip'));
 /**
  * The code an address is counted under today. The address itself is never written down and never sent to the database: only this, made
  * with a salt that the database throws away every night (ai_salt_today) and a key that only our functions have. So once the day is over
@@ -152,19 +182,35 @@ let kept: { day: string; salt: string } | null = null; // this worker's copy of 
  * WHICH HEADER. cf-connecting-ip: Cloudflare, which stands in front of Supabase, writes it from the connection itself and over anything a
  * caller sends. Never x-forwarded-for: a caller's own words come first in it. With no such header nobody is counted or stopped.
  */
-async function codeOf(db: Db, req: Request): Promise<string> {
-  const net = netOf(req.headers.get('cf-connecting-ip'));
+export async function codeOf(db: Db, req: Request): Promise<string> {
+  const net = placeOf(req);
   if (!net) return '';
   const day = new Date().toISOString().slice(0, 10);
   if (kept?.day !== day) {
     const { data, error } = await db.rpc('ai_salt_today');
     if (error || typeof data !== 'string' || data.length < 32) return '';
     kept = { day, salt: data };
-    void db.from('ai_address').delete().lt('day', day).then(() => undefined, () => undefined); // the counts of the days before
+    for (const t of ['ai_address', 'day_use']) void db.from(t).delete().lt('day', day).then(() => undefined, () => undefined); // the counts of the days before
   }
   const key = await crypto.subtle.importKey('raw', text.encode(kept.salt + (env('SUPABASE_SERVICE_ROLE_KEY') || env('SUPABASE_SECRET_KEYS'))), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, text.encode(net)));
   return Array.from(mac.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Counts `add` more of something today, when there is room for `room` under `most` (day_count in 20261223_1_day_use.sql). A look that fails finds
+ * no room. A database that has not had that file yet counts nothing, and nobody is stopped.
+ */
+export async function countOf(db: Db, what: string, who: string, add: number, most: number, room = add): Promise<boolean> {
+  const { data, error } = await db.rpc('day_count', { p_what: what, p_who: who, p_add: Math.round(add), p_room: Math.round(room), p_most: Math.floor(most) });
+  if (error && ['PGRST202', '42883'].includes(error.code)) return true;
+  if (error) console.error('a count could not be made', error.code);
+  return !error && data === true;
+}
+/** The same for the address a request comes from. With no address, or the limit off, there is nothing to count. */
+export async function countHere(db: Db, req: Request, what: string, add: number, most: number): Promise<boolean> {
+  const who = most > 0 ? await codeOf(db, req) : '';
+  return !who || (await countOf(db, what, who, add, most));
 }
 
 // ---- what a step costs ----
@@ -174,6 +220,11 @@ const APP = 0.44;
 const NEW = ['ask', 'build', 'whole']; // begins an app. design, code, draw and plan belong to one that has begun
 const LAST = ['repair']; // puts right what somebody has already
 const AGAIN = ['change', 'repair']; // writes a whole page again
+
+/** About what each step costs, in cents, until it is known. Any other: a whole page. */
+const CENTS: Record<string, number> = { ask: 7, design: 10, edit: 12, draw: 15, plan: 7, replan: 7 };
+const WHOLE = 35;
+const BUILDING = ['design', 'code', 'draw', 'plan']; // go on with an app that has begun
 
 const bytes = (t: string): number => text.encode(t).length;
 /** The most a page may weigh to be sent to the AI at all, with change_max on: over our longest, and under what odd alphabets can cost. */
@@ -214,8 +265,21 @@ const stopIn = (r: ReturnType<typeof said>): Stop => (r && 'why' in r ? r : null
 export function turnOf(db: Db, day: Day, req: Request, who: Who) {
   const { set } = day;
   const shared = everybody(day, who.lead);
-  const on = set.gap > 0 || set.small > 0 || day.paid > 0 || (shared && (set.address > 0 || !!set.phone));
+  const here = shared && !!placeOf(req); // whether there is an address to count for
+  const on = set.gap > 0 || set.small > 0 || day.paid > 0 || (shared && !!set.phone) || (here && set.address > 0);
   let id = 0; // its row in ai_calls, once it has begun
+  // The share of the day's money that one address may use. A new app needs room for a whole one. What has begun may go on, and what somebody
+  // has may be mended, two apps past it, so nobody is stopped half way because somebody next door began one too.
+  const cents = CENTS[who.kind] ?? WHOLE;
+  let spent = ''; // the address it was counted for
+  const share = async (look: boolean): Promise<Stop> => {
+    const code = here && set.share > 0 ? await codeOf(db, req) : '';
+    if (!code) return null;
+    const most = Math.max(APP * 100, day.all * 100 * set.share) + (BUILDING.includes(who.kind) || LAST.includes(who.kind) || day.end ? 2 * APP * 100 : 0);
+    if (await countOf(db, 'cents', code, look ? 0 : cents, most, NEW.includes(who.kind) ? APP * 100 : cents)) return void (spent = look ? '' : code), null;
+    const { data } = await db.rpc('ai_plan_of', { p_device: who.device }); // somebody who has paid is not held to it
+    return data ? null : { why: 'budget', status: 429, more: { of: 'address' } };
+  };
   const ask = async (more: Json): Promise<Stop> => {
     const p: Json = { code: who.code, device: who.device, kind: who.as, new: NEW.includes(who.kind), last: LAST.includes(who.kind) || day.end, upto: day.upto, app: APP, plans: set.plans, ...more };
     if (day.paid) p.paid = day.paid;
@@ -234,20 +298,31 @@ export function turnOf(db: Db, day: Day, req: Request, who: Who) {
     on,
     /** Before anything is paid for: whether this step may begin. It is not counted yet, only that a wish is about to be read. */
     look: async (page: string): Promise<Stop> => {
+      const none = await share(true);
+      if (none) return none;
       if (set.change && (bytes(page) > PAGE || (AGAIN.includes(who.kind) && !fits(page, set.change)))) return { why: 'rewrite', status: 413 };
       return on ? ask({ look: true }) : null;
     },
     /** How much it may write. */
     max: (usual: number): number => (set.change && AGAIN.includes(who.kind) ? Math.min(usual, set.change) : usual),
     /** Straight before the AI is asked: counted, and the most it can cost written down. */
-    begin: (system: string, user: string, max: number, ai: { model: string; in: number; out: number }): Promise<Stop> =>
-      on ? ask({ model: ai.model, usd: Math.round(mostOf(system, user, max, ai) * 1e6) / 1e6 }) : Promise.resolve(null),
+    begin: async (system: string, user: string, max: number, ai: { model: string; in: number; out: number }): Promise<Stop> => {
+      const full = await share(false);
+      if (full) return full;
+      const no = on ? await ask({ model: ai.model, usd: Math.round(mostOf(system, user, max, ai) * 1e6) / 1e6 }) : null;
+      if (no && spent) await countOf(db, 'cents', spent, -cents, 0); // it does not begin after all
+      return no;
+    },
     /**
      * What it did cost, in the place of what it could have. Without a limit: a new row, as ever. The phone's name is not written a
      * second time: it may have asked for everything about it to be deleted since the first.
      */
     // deno-lint-ignore no-explicit-any
-    write: (row: Json): any => (id ? db.from('ai_calls').update({ ...row, code: undefined, device: undefined, held_usd: null }).eq('id', id) : db.from('ai_calls').insert(row)),
+    write: (row: Json): any => {
+      const more = Math.round(Number(row.cost_usd || 0) * 100) - cents;
+      if (spent && more) void countOf(db, 'cents', spent, more, 1e9).catch(() => undefined); // what it did cost, for its address too
+      return id ? db.from('ai_calls').update({ ...row, code: undefined, device: undefined, held_usd: null }).eq('id', id) : db.from('ai_calls').insert(row);
+    },
   };
 }
 
@@ -259,11 +334,12 @@ export function turnOf(db: Db, day: Day, req: Request, who: Who) {
  */
 export async function small(db: Db, day: Day, req: Request, who: { code: string; device: string; kind: string; lead: boolean }): Promise<Stop> {
   const { set } = day;
-  const shared = everybody(day, who.lead) && (set.address > 0 || !!set.phone);
+  const near = set.address > 0 && !!placeOf(req);
+  const shared = everybody(day, who.lead) && (near || !!set.phone);
   if (who.lead || !(shared || set.small)) return null;
   const read = who.kind === 'check' || who.kind === 'wish';
-  const p: Json = { code: who.code, device: who.device, read, app: APP, address: shared ? set.address : 0, ...(shared && set.phone ? { phone: set.phone } : {}), ...(set.small ? { small: set.small } : {}) };
-  if (!read && shared && set.address) p.who = await codeOf(db, req);
+  const p: Json = { code: who.code, device: who.device, read, app: APP, address: shared && near ? set.address : 0, ...(shared && set.phone ? { phone: set.phone } : {}), ...(set.small ? { small: set.small } : {}) };
+  if (!read && shared && near) p.who = await codeOf(db, req);
   return stopIn(said(await db.rpc('ai_small', { p })));
 }
 

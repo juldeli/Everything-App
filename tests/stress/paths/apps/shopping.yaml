@@ -1,0 +1,20 @@
+# Shopping, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Shopping"
+  LINE: "Tap it on. tap it off"
+  MARK: "(?s).*Your lists.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add several at once"
+- extendedWaitUntil:
+    visible: "(?s)Add several"
+    timeout: 20000
+- takeScreenshot: shopping-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Your lists.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

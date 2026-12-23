@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.88.0';
+export const VERSION = '0.89.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -76,6 +76,13 @@ export const SHARE_FIRST: 'adult' | 'asked' = 'asked' as 'adult' | 'asked';
 export const APP_LINKS = false;
 
 /**
+ * The first screen with our twelve apps, each turning into the next (screens/Land.tsx; Julian picked that change on 23 December 2026), and the
+ * one question behind its button. Off: only ?land=1 or 3 on the web link shows it (lib/first.ts), and the iPhone app holds none of it. On:
+ * everybody's first screen, there and here. vite.config.ts and scripts/ios-check.mjs read this very line, so it stays one line, true or false.
+ */
+export const LANDING = false;
+
+/**
  * Which way a new app is made (22 December 2026, rows 7.4 and 7.5 of tests/launch.md). JULIAN DECIDES THIS ONE.
  *   'code'  as it is today: the AI writes the app as a page, and the page runs in a sealed frame
  *   'plan'  the AI writes a description (data, no code: kit/plan/FORMAT.md), and code that ships inside Everything draws it
@@ -97,9 +104,28 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan';
 // the page closes, so the person's own library is never touched. Nothing is tracked or sent to keep either. Made for
 // Julian to try apps the way they will really sit in his library.
 export const LOOK = !NATIVE && LINK?.says('look') != null;
-// The ranker behind every place that suggests an app (src/lib/rank.ts, 22 December 2026): only with ?rank=1 on the web link, kept
-// for the tab until ?rank=0, so testers see no change until Julian has looked. When he says yes this is simply true.
-export const RANK = !NATIVE && LINK?.kept('rank', 'rank', ['1'], '0') === '1';
+// The new look of Calories, Flashcards and Focus, so that none of the three recalls a known app (22 December 2026, row 4.3 of
+// tests/launch.md; kit/draw.py). Only with ?draw=1 on the web link, for the tab until ?draw=0: Julian picks first. None of it is in the
+// iPhone app until then (DRAWN in src/lib/models.ts).
+export const DRAW = !NATIVE && LINK?.kept('draw', 'draw', ['1'], '0') === '1';
+// For filming (23 December 2026, Next round item 46): with ?film=1 the first-time tips wait until a new app has been left once, so nothing of
+// ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
+// until ?film=0; src/lib/film.ts.
+export const FILM = !NATIVE && LINK?.kept('film', 'film', ['1'], '0') === '1';
+// You, built again to the measures of a real one (23 December 2026, screens/You2.tsx): ?you=1 is matched to Cash App's account screen,
+// ?you=2 to the side screen of Apple's Journal. Web link only, for the tab until ?you=0; off for everybody until Julian has looked.
+export const YOU: '' | '1' | '2' = NATIVE ? '' : ((LINK?.kept('you', 'you', ['1', '2'], '0') || '') as '' | '1' | '2');
+// The library and Make another matched piece by piece to real screens (23 December 2026, Julian: "It doesn't look clean at all"). Only on the web
+// link and only for the tab, until he has picked one; none of it is in the iPhone app (scripts/ios-check.mjs).
+//   ?lib=1   the library as Apple Journal's feed, Make another as Apple Music's row of picks
+//   ?lib=2   Flighty's, and Disney+'s
+//   ?lib=3   Apple TV's, and Airbnb's
+//   ?lib=0   back to the one everybody has
+export const LIB = (NATIVE ? '' : LINK?.kept('lib', 'lib', ['1', '2', '3'], '0') || '') as '' | '1' | '2' | '3';
+// The wait while an app is made, two new ones for Julian to pick from (23 December 2026, on the percentage and the waiting game). With ?wait=1
+// a line comes down over their own app and uncovers it, its height the true percentage; with ?wait=2 their app stands over a sheet with a
+// bar for each step. Web link only, for the tab until ?wait=0; src/pieces/Uncover.tsx.
+export const WAITS = !NATIVE && (LINK?.kept('wait', 'wait', ['1', '2'], '0') as '1' | '2' | '' | undefined);
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
 export const PRIVACY_URL = SITE + 'privacy.html';
@@ -127,3 +153,9 @@ export const KEEP_URL = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/k
 export const AI_BUILDER = !PREVIEW;
 // Reading calories from a photo of a plate: not built yet.
 export const AI_PHOTO = false;
+
+/** Apple's own question about age beside ours (lib/age.ts): only in a build made with it, on the day the app holds the right to ask. */
+export const APPLE_AGE = NATIVE && import.meta.env.VITE_APPLE_AGE === '1';
+/** The iPhone app without its four apps for periods, pregnancy, sleep and quitting (scripts/without-health.mjs, 22 December 2026): only
+ *  for the day Apple asks, and only by building it so (VITE_NO_HEALTH=1). */
+export const NO_HEALTH = NATIVE && import.meta.env.VITE_NO_HEALTH === '1';

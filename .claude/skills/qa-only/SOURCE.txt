@@ -1,0 +1,5 @@
+https://github.com/garrytan/gstack at commit c036fbc0ef3c26eaa7d2e7813eaaa2be57afcda2, by Garry Tan
+Licence: MIT, Copyright (c) 2026 Garry Tan (LICENSE)
+From it: qa-only/ (SKILL.md, two sections), and in shared/ what they load: bin/gstack-qa-deadline, bin/gstack-qa-evidence, the nine files of lib/ those two import (unchanged), three sections, two templates and the list of issues of qa/.
+Changed here, 23 December 2026: SKILL.md ran two commands by itself as it loaded (a session, an update check, a usage log, a notes sync): taken out, with everything that wrote outside the report. Paths point into this folder. sections/preamble.md and shared/qa/sections/browser-setup.md are ours; the browser is tools/qa/browser.py. The worst-case pass is left out.
+Needs bun 1.4 or later. No hooks, no network.

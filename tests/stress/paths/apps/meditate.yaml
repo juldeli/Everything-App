@@ -1,0 +1,39 @@
+# Meditation, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Meditation"
+  LINE: "Breathe. meditate. wind down"
+  MARK: "(?s).*One minute of breathing.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: meditate-today
+- tapOn:
+    text: "Explore"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Guided.*"
+    timeout: 20000
+- takeScreenshot: meditate-explore
+- tapOn:
+    text: "Progress"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*How you felt after.*"
+    timeout: 20000
+- takeScreenshot: meditate-progress
+- tapOn:
+    text: "Today"
+    index: -1
+- tapOn: "One minute of breathing"
+- extendedWaitUntil:
+    visible: "Close"
+    timeout: 20000
+- takeScreenshot: meditate-pressed
+- tapOn: "Close"
+- runFlow: ../parts/home.yaml

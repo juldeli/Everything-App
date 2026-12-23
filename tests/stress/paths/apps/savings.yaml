@@ -1,0 +1,20 @@
+# Savings Goals, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Savings Goals"
+  LINE: "Watch each goal fill up"
+  MARK: "(?s).*Your goals.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "New goal"
+- extendedWaitUntil:
+    visible: "(?s)Cancel"
+    timeout: 20000
+- takeScreenshot: savings-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Your goals.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

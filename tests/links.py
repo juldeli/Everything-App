@@ -220,7 +220,7 @@ class Phone:
         try: self.page.wait_for_selector('.sh-mid h1', timeout=6000)
         except Exception: return fault(where, f'no page that says it is private; on the screen: {self.words()[:120]!r}')
         got = self.words('.sh-mid')
-        if got != PRIVATE + ' Go to Ready now': fault(where, f'it says {got!r}')
+        if got != PRIVATE + ' See the apps you can open': fault(where, f'it says {got!r}')
         if self.page.locator('.ap-frame').count(): fault(where, 'an app is on the screen as well')
 
     def outside(self):
@@ -436,7 +436,7 @@ def part_made(browser):
         p.done('made')
         # One kept as a description, which our own code draws (lib/plans.ts, the web link only as things are): the same.
         if not iphone:
-            text = (ROOT / 'kit/plan/plans/pubquiz.json').read_text()
+            text = (ROOT / 'kit/plan/closed/pubquiz.json').read_text()
             d = Phone(browser, 'mine', apps=[('descapp1', 'Quiz Night', None)], things={'app-plan:descapp1': text})
             d.page.wait_for_selector('.mi-row')
             got, told = copy(d, 'Quiz Night')
@@ -449,7 +449,7 @@ def part_made(browser):
         q = Phone(browser, 'm/' + names['Plant Diary'], apps=[('aiapp001', 'Plant Diary', written())]) if not iphone else Phone(browser, iphone=True, apps=[('aiapp001', 'Plant Diary', written())], waits=SITE + '#/m/' + names['Plant Diary'])
         q.private(f'made, on another phone, {kind}')
         if len(q.tools()) != 1 or q.outside(): fault('made', f'{kind}: another phone added something, or asked somebody: {q.outside()[:3]}')
-        q.press('Go to Ready now')
+        q.press('See the apps you can open')
         q.page.wait_for_selector('.rd-row', timeout=5000)
         q.done('made')
     say('made: each app made here has a link by chance that opens it here, open or shut, and says it is private anywhere else; one of ours keeps the link that opens on every phone')
@@ -601,7 +601,7 @@ def part_age(browser):
             p.follow(m)
             p.page.wait_for_selector('.rd-row', timeout=6000)
             told = p.toast()
-            if p.hash() != 'ready' or told != 'That one is not in Ready now on this phone': fault('age', f'{age}: a link to {m} leads to {p.hash()!r} and says {told!r}')
+            if p.hash() != 'ready' or told != 'That one does not open on this phone': fault('age', f'{age}: a link to {m} leads to {p.hash()!r} and says {told!r}')
         if p.tools(): fault('age', f'{age}: a link added {[t["name"] for t in p.tools()]}')
         for m in ('water', 'sample-1'):
             p.follow(m)
@@ -610,7 +610,7 @@ def part_age(browser):
         p.done('age')
     p = Phone(browser, 'm/water', things={'apps-off': {'models': ['water'], 'pages': []}})
     p.page.wait_for_selector('.rd-row', timeout=6000)
-    if p.tools() or p.toast() != 'That one is not in Ready now on this phone': fault('age', 'an app that is switched off for everyone came by its link')
+    if p.tools() or p.toast() != 'That one does not open on this phone': fault('age', 'an app that is switched off for everyone came by its link')
     p.done('age')
     # The first start of all, by a link: the question comes first, and then what they tapped.
     for name, key, title in (('water', 'water', ''), ('sample-2', '', 'Snail Races'), ('nothere', '', '')):

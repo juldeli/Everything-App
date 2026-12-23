@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- NAME: My films
+     Every film they have seen, in rows from best to worst (23 December 2026, the landing screen). Made by hand on the kit, because none of our
+     ready-made apps is one: somebody who asks for it has it made. No film in it is real, and every poster is drawn here. It works: a tap on a
+     letter puts the film you just watched in that row, and a tap on a film moves it up a row. -->
+<html lang="en-GB" data-seed="#ff5a5f" data-mood="dark" data-corners="round" data-density="regular" data-pin-dark="bg:#17121f;surface:#251d33;surface2:#251d33;ink:#fbf7ff" data-kit="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My films</title>
+<!--KIT-->
+<style>
+  .ui-largetitle { font-weight: 800; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 16px 12px; }
+  .top p { margin: 1px 0 0; font: 500 15px/20px var(--ui-font); color: #b3a8c4; }
+  .top .rb { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #fbf7ff; color: #17121f; }
+  .now { display: flex; gap: 14px; margin: 0 16px 14px; padding: 12px; border-radius: 22px; background: #2c2240; box-shadow: inset 0 0 0 1px #ffffff12; min-height: 118px; }
+  .now .po { width: 63px; height: 94px; border-radius: 9px; }
+  .now small { display: block; font: 600 13.5px/18px var(--ui-font); color: #b3a8c4; }
+  .now b { display: block; margin: 1px 0 11px; font: 700 19px/23px var(--ui-font); letter-spacing: -.02em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ls { display: flex; gap: 7px; }
+  .ls button { width: 36px; height: 39px; border-radius: 12px; background: var(--c); color: #17121f; font: 800 18px/39px var(--ui-font); }
+  .row { display: flex; align-items: center; height: 79px; margin: 0 16px 8px; border-radius: 16px; background: #221a30; overflow: hidden; }
+  .row > b { flex: none; width: 46px; height: 100%; display: grid; place-items: center; background: var(--c); color: #17121f; font: 800 27px/1 var(--ui-font); }
+  .row > div { display: flex; gap: 7px; padding: 0 0 0 7px; }
+  .po { display: block; flex: none; width: 45px; height: 67px; border-radius: 7px; overflow: hidden; background: #000; }
+  .po svg { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen" id="home"><div class="ui-scroll">
+  <div class="top"><div><h1 class="ui-largetitle">My films</h1><p id="sub"></p></div><button class="rb" type="button" id="add" aria-label="Add a film"></button></div>
+  <div id="now"></div><div id="rows"></div><div style="height:30px"></div>
+</div></section></div>
+<script>
+(async function () {
+  var KEY = 'films:v1', esc = UI.esc, $ = function (s) { return document.querySelector(s); }, T = [['S', '#ff7a7f'], ['A', '#ffb45c'], ['B', '#ffe066'], ['C', '#8fe08a'], ['D', '#86c5ff']];
+  var F = {
+    moon: 'Moon Diner', owls: 'Nine Owls', lemon: 'The Lemon Heist', comet: 'Slow Comet', sub: 'Grandma’s Submarine', harbour: 'Velvet Harbour', kite: 'The Kite Thief', boots: 'Two Left Boots',
+    lift: 'The Quiet Elevator', jar: 'Goodbye, Marmalade', dig: 'Midnight Allotment', storm: 'Salt and Thunder', light: 'Letters to a Lighthouse', spoon: 'Eleven Teaspoons', pond: 'The Tall Pond'
+  };
+  var S = (await UI.store.get(KEY)) || { rows: { S: ['moon', 'light', 'owls'], A: ['kite', 'sub', 'comet', 'jar'], B: ['harbour', 'boots', 'dig'], C: ['storm', 'lift', 'pond'], D: [] }, wait: ['lemon', 'spoon'], own: {}, more: 74 };
+
+  // ---------- the posters, each drawn on 60 by 90 ----------
+  var t = function (y, s, c, w, sp) { return '<text x="30" y="' + y + '" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="' + s + '" letter-spacing="' + (sp || 0) + '" fill="' + c + '">' + w + '</text>'; };
+  var bg = function (c) { return '<rect width="60" height="90" fill="' + c + '"/>'; };
+  var P = {
+    moon: bg('#141c4a') + '<circle cx="30" cy="34" r="20" fill="#ffe7a8"/><circle cx="23" cy="28" r="3.500" fill="#f0cd7c"/><circle cx="36" cy="38" r="5" fill="#f0cd7c"/><path d="M8 62h44v14H8z" fill="#e8475a"/><path d="M5 58h50v5H5z" fill="#fff"/><path d="M12 66h9v7h-9zM25.500 66h9v7h-9zM39 66h9v7h-9z" fill="#ffd66b"/>' + t(86, 7.6, '#fff', 'MOON DINER'),
+    owls: bg('#0f4a40') + [0, 1, 2].map(function (r) { return [0, 1, 2].map(function (c) { var x = 13 + c * 17, y = 15 + r * 18; return '<circle cx="' + (x - 3.6) + '" cy="' + y + '" r="3.8" fill="' + (r === 1 && c === 1 ? '#ff7a4d' : '#fdf3cf') + '"/><circle cx="' + (x + 3.6) + '" cy="' + y + '" r="3.8" fill="' + (r === 1 && c === 1 ? '#ff7a4d' : '#fdf3cf') + '"/><circle cx="' + (x - 3.2) + '" cy="' + y + '" r="1.7" fill="#0f2a26"/><circle cx="' + (x + 3.2) + '" cy="' + y + '" r="1.7" fill="#0f2a26"/>'; }).join(''); }).join('') + t(72, 12, '#fdf3cf', 'NINE') + t(83, 12, '#fdf3cf', 'OWLS'),
+    lemon: bg('#0e6f7d') + '<path d="M5 41C9 27 20 20 33 21c10 1 16 6 18 10l6 3-3 6c-2 13-12 21-25 21S5 54 5 41z" fill="#ffd92e"/><path d="M12 50c4 7 12 10 19 9 11-1 18-8 20-17 1 11-9 19-22 19-9 0-15-4-17-11z" fill="#f2b81c"/><path d="M5 33h48v11c-8 5-15 1-19-3h-8c-4 4-13 7-21 2z" fill="#17232b"/><circle cx="17" cy="38.500" r="3.400" fill="#fff"/><circle cx="41" cy="38.500" r="3.400" fill="#fff"/><path d="M48 20c3-8 8-9 12-8-1 6-5 9-12 8z" fill="#6fd08a"/>' + t(75, 11.500, '#ffe14d', 'LEMON') + t(85, 11, '#fff', 'HEIST'),
+    comet: bg('#4a2a86') + '<path d="M62-4L20 40l6 6z" fill="#ff9ecb" opacity=".8"/><path d="M62 8L22 42l4 5z" fill="#ffd9a0"/><circle cx="21" cy="45" r="8" fill="#fff3d6"/><g fill="#fff"><circle cx="10" cy="14" r="1"/><circle cx="24" cy="9" r="1.2"/><circle cx="50" cy="44" r="1.2"/><circle cx="40" cy="58" r="1"/><circle cx="8" cy="60" r="1"/></g>' + t(74, 12, '#fff', 'SLOW') + t(84, 9.2, '#ffd9a0', 'COMET'),
+    sub: bg('#0e8f9c') + '<path d="M0 0h60v18c-8 5-12-3-20 0s-12 5-20 0-14 4-20 0z" fill="#bdeef0"/><path d="M34 40V26h9v4h-5v10z" fill="#ffb23e"/><rect x="8" y="38" width="42" height="21" rx="10.500" fill="#ffb23e"/><path d="M48 48l8-7v15z" fill="#e58a1f"/><circle cx="19" cy="48" r="4" fill="#0b5a66"/><circle cx="30" cy="48" r="4" fill="#0b5a66"/><circle cx="41" cy="48" r="4" fill="#0b5a66"/>' + t(73, 7.6, '#fff', 'GRANDMA’S') + t(83, 7.6, '#fff', 'SUBMARINE'),
+    harbour: bg('#7c1f3f') + '<circle cx="30" cy="36" r="17" fill="#ff8a5b"/><path d="M0 44h60v20H0z" fill="#4d1030"/><path d="M16 46h28l-5 8H21z" fill="#ffe3cf"/><path d="M30 18v26H17z" fill="#ffe3cf"/><path d="M32 24v20h9z" fill="#ffc6a3"/>' + t(75, 10.500, '#ffe3cf', 'VELVET') + t(85, 8, '#ffe3cf', 'HARBOUR'),
+    kite: bg('#8fd3f5') + '<path d="M36 8L52 28 32 48 22 24z" fill="#ef4444"/><path d="M36 8L32 48 22 24z" fill="#c92f3a"/><path d="M32 48c-8 4-2 9-9 13s-9 1-12 6" stroke="#15324a" stroke-width="1.4" fill="none"/><path d="M27 52l-5-1 2 5zM19 62l-5-2 2 5z" fill="#ffd12e"/>' + t(77, 8.500, '#15324a', 'THE KITE') + t(86, 8.500, '#15324a', 'THIEF'),
+    boots: bg('#e9b23c') + '<path d="M9 16h15v26c10 2 9 6 9 12H9z" fill="#6b3a22"/><path d="M8 52h26v5H8z" fill="#3c2114"/><path d="M33 22h13v24c9 2 8 5 8 10H33z" fill="#8a4d2e"/><path d="M32 54h23v5H32z" fill="#3c2114"/><path d="M11 24h11M11 31h11M35 30h9M35 37h9" stroke="#e9b23c" stroke-width="1.6"/>' + t(73, 9, '#3c2114', 'TWO LEFT') + t(83, 9.500, '#3c2114', 'BOOTS'),
+    lift: bg('#2b3038') + '<path d="M10 12h18.500v46H10zM31.500 12H50v46H31.500z" fill="#8d97a5"/><path d="M28.500 12h3v46h-3z" fill="#fff3b8"/><path d="M28 4h4l-2-3z" fill="#ff6b5e"/>' + t(72, 8.500, '#fff', 'THE QUIET') + t(82, 8.200, '#fff', 'ELEVATOR'),
+    jar: bg('#ff8f3a') + '<rect x="16" y="20" width="28" height="36" rx="7" fill="#ffd08a"/><rect x="16" y="30" width="28" height="26" rx="7" fill="#e4571b"/><rect x="18" y="13" width="24" height="9" rx="3" fill="#fff5e6"/><rect x="20" y="35" width="20" height="12" rx="2" fill="#fff5e6"/><path d="M26 42c2 3 6 3 8 0" stroke="#e4571b" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="26" cy="39" r="1.200" fill="#e4571b"/><circle cx="34" cy="39" r="1.200" fill="#e4571b"/>' + t(71, 8.500, '#6b2208', 'GOODBYE,') + t(81, 7.200, '#6b2208', 'MARMALADE'),
+    dig: bg('#1d2b5c') + '<circle cx="45" cy="14" r="7" fill="#f7f0d4"/><path d="M0 46h60v18H0z" fill="#5b3822"/><g fill="#ff8a3d"><path d="M9 44h8l-4 16zM26 44h8l-4 18zM43 44h8l-4 16z"/></g><g stroke="#59c26b" stroke-width="2.400" stroke-linecap="round"><path d="M13 44v-9M10 43l-3-7M16 43l3-7M30 44v-11M27 43l-3-8M33 43l3-8M47 44v-9M44 43l-3-7M50 43l3-7"/></g>' + t(74, 8.800, '#fff', 'MIDNIGHT') + t(84, 7.400, '#fff', 'ALLOTMENT'),
+    storm: bg('#33475c') + '<path d="M34 4L20 32h10l-6 20 20-28H33l8-20z" fill="#ffe14d"/><path d="M0 50c8-9 14 5 22-2s12-6 18 0 12-4 20-1v18H0z" fill="#dff1f5"/><path d="M0 57c8-7 14 5 22-1s12-5 18 0 12-3 20-1v12H0z" fill="#7fb2c4"/>' + t(77, 8.800, '#fff', 'SALT AND') + t(86, 8.200, '#ffe14d', 'THUNDER'),
+    light: bg('#ffb199') + '<path d="M0 10l24 9v8L0 40zM60 10l-24 9v8l24 13z" fill="#fff4c4" opacity=".85"/><path d="M24 28h12l4 34H20z" fill="#fff"/><path d="M23.300 36h13.500l.9 8H22.400zM21.400 52h17.300l.9 8H20.500z" fill="#e23b4e"/><path d="M24 17h12v11H24z" fill="#23304d"/><path d="M27 19h6v7h-6z" fill="#ffe14d"/><path d="M22 17l8-7 8 7z" fill="#e23b4e"/><path d="M0 62h60v4H0z" fill="#23304d"/>' + t(76, 8, '#23304d', 'LETTERS TO A') .replace('font-size="8"', 'font-size="6.400"') + t(85, 7.600, '#23304d', 'LIGHTHOUSE'),
+    spoon: bg('#f7a8c4') + '<g fill="#fff"><ellipse cx="30" cy="20" rx="8" ry="11"/><rect x="28.200" y="29" width="3.600" height="32" rx="1.800"/></g><ellipse cx="30" cy="19" rx="5" ry="7.500" fill="#f3d3df"/>' + t(74, 9.500, '#7d1f47', 'ELEVEN') + t(84, 7.400, '#7d1f47', 'TEASPOONS'),
+    pond: bg('#2f7d5b') + '<ellipse cx="30" cy="48" rx="24" ry="9" fill="#8fdcc4"/><path d="M14 46V14M20 48V22M46 47V10M41 49V24" stroke="#c9efad" stroke-width="2.200" stroke-linecap="round"/><path d="M12 10h4v11h-4zM18 18h4v10h-4zM44 6h4v12h-4zM39 20h4v10h-4z" fill="#7a4a2a"/>' + t(74, 8.800, '#fff', 'THE TALL') + t(84, 10.500, '#fff', 'POND')
+  };
+  var COL = ['#5667d8', '#c85a8b', '#3f9f88', '#d98436'];
+  var poster = function (id) { var n = F[id] || S.own[id] || ''; return '<svg viewBox="0 0 60 90" role="img" aria-label="' + esc(n) + '">' + (P[id] || bg(COL[n.length % 4]) + t(50, Math.min(11, 74 / Math.max(5, n.length)), '#fff', esc(n))) + '</svg>'; };
+  function paint() {
+    var n = S.more; T.forEach(function (r) { n += S.rows[r[0]].length; }); var w = S.wait[0];
+    $('#sub').textContent = n + ' ranked, best to worst';
+    $('#now').innerHTML = w ? '<div class="now"><span class="po">' + poster(w) + '</span><div><small>Just watched</small><b>' + esc(F[w] || S.own[w]) + '</b><div class="ls">' + T.map(function (r) { return '<button type="button" data-to="' + r[0] + '" style="--c:' + r[1] + '">' + r[0] + '</button>'; }).join('') + '</div></div></div>' : '';
+    $('#rows').innerHTML = T.map(function (r) { return '<div class="row" style="--c:' + r[1] + '"><b>' + r[0] + '</b><div>' + S.rows[r[0]].map(function (f) { return '<button type="button" class="po" data-f="' + f + '">' + poster(f) + '</button>'; }).join('') + '</div></div>'; }).join('');
+  }
+  $('#add').innerHTML = UI.icon('add');
+  $('#add').onclick = function () { var n = prompt('Which film?'); if (!n) return; var id = 'o' + Date.now(); S.own[id] = n.slice(0, 40); S.wait.unshift(id); UI.store.set(KEY, S); paint(); };
+  document.addEventListener('click', function (e) {
+    var to = e.target.closest('[data-to]'), f = e.target.closest('[data-f]');
+    if (to) S.rows[to.dataset.to].push(S.wait.shift());
+    else if (f) { var k = T.map(function (r) { return r[0]; }), at = k.filter(function (r) { return S.rows[r].indexOf(f.dataset.f) >= 0; })[0], up = k[(k.indexOf(at) + 4) % 5]; S.rows[at].splice(S.rows[at].indexOf(f.dataset.f), 1); S.rows[up].push(f.dataset.f); }
+    else return;
+    UI.store.set(KEY, S); paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

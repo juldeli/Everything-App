@@ -7,11 +7,13 @@ import WebKit
 ///
 /// 1. Only our own page may talk to the phone. Capacitor listens to the whole web view, and every mini app runs in a frame
 ///    inside it, so without this a mini app could call any native plug-in by name: a web request to anywhere, our files,
-///    notifications, where the phone is.
+///    notifications, where the phone is, and the one that listens ("SpeechRecognition", behind the microphone in our own boxes).
 /// 2. A frame never goes to an address. Capacitor lets a frame load any site; ours only ever hold a page we hand over.
-/// 3. No page may have the live camera, the microphone or the motion sensors. Capacitor says yes to any page that asks.
+/// 3. No page may have the live camera, the microphone or the motion sensors. Capacitor says yes to any page that asks. Our own page
+///    does not get the sound either: the plug-in listens, Apple turns it into words, and only the words come to our page
+///    (src/lib/dictate.ts, 23 December 2026).
 ///
-/// tests/ios/escape.html tries the first two on a simulated iPhone at every push, with the locks off (it must get out, or the test
+/// tests/ios/escape.html tries the first two, and that plug-in by name, on a simulated iPhone at every push, with the locks off (it must get out, or the test
 /// proves nothing) and with them on (.github/workflows/ios.yml).
 final class EverythingViewController: CAPBridgeViewController {
     private var asks: OurAnswers? // kept here, because a web view does not keep hold of the one it asks

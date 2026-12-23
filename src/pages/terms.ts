@@ -14,7 +14,7 @@ export const TERMS: PageWords = {
     { h: 'Who it is for' },
     { p: 'Making an app is for people of 13 and over. Under 13, you can use the ready-made apps. If you are under 18, please read this with a parent or carer.' },
     { h: 'An AI gets things wrong' },
-    { p: 'Check anything that matters before you rely on it. Nothing in Everything is advice from a doctor, a lawyer or a money adviser. Never rely on it in an emergency: call 999.' },
+    { p: 'Check anything that matters before you rely on it. Nothing in Everything is advice from a doctor, a lawyer or a money adviser. Never rely on it in an emergency: call 999. Outside the UK, call your local emergency number.' },
     { h: 'What is yours' },
     { p: 'What you type and what you save is yours. The apps made for you are yours to use inside Everything. Our name, our design and our ready-made apps stay ours.' },
     { p: 'We use what you send us only as the Privacy Policy says, so that Everything can work.' },
@@ -25,8 +25,7 @@ export const TERMS: PageWords = {
     { p: 'There is a limit on how many apps one phone can make in a day, because each one costs us money.' },
     { p: 'When these terms are broken we may turn a wish down, switch an app off, or stop a phone making apps. Your other apps, and what you saved in them, stay on your phone. If you think we got it wrong, write to us and a person looks again.' },
     { p: 'We may change Everything, or stop offering it. When we change these terms in a way that matters, we ask you to accept them again before you make your next app.' },
-    { h: 'Paying' },
-    { p: 'Where there is a plan to buy, you see its price, what it gives you and when it renews before you pay. You pay Apple, and you end the plan in your Apple subscriptions. Deleting Everything, or your data, does not end a plan.' },
+    // ("Paying" comes back here the day plans can be bought: docs/pages/terms.md has its words.)
     { h: 'If something goes wrong' },
     { p: 'We look after Everything with reasonable care, but we do not promise that it always works or is never wrong.' },
     { p: 'If we break these terms or are careless, we are responsible for the loss that you and we could both have expected. Nothing here limits what the law does not let us limit, such as death or injury caused by our carelessness, or fraud. You keep every right the law gives you as a consumer.' },

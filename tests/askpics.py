@@ -1,0 +1,633 @@
+#!/usr/bin/env python3
+"""The questions with a picture for every answer (?qs=1 and 2) and Customise with their app above it (?cust=1), 23 December 2026
+(pieces/AskPics.tsx, pieces/Customise.tsx), in the real built app, on the iPhone's own engine, with real touches and everything moving.
+
+  python3 tests/askpics.py                     everything (needs a build in dist/, or DIST=...; PORT=9531)
+  python3 tests/askpics.py --only=words,live   only these parts (listed at the foot of this file, each with a line that says what it is)
+  python3 tests/askpics.py --pictures=DIR      stills of every step at 375x667 and 402x874, light and dark
+  python3 tests/askpics.py --film=DIR          films
+  python3 tests/askpics.py --engine=chromium
+  OLD=/a/build/from/before                     with it, `off` checks that with no switch every screen is the same to the pixel
+
+Our server is stood in for, as in tests/sheets.py, whose phone this is. Nothing here can reach the live app."""
+import json, os, pathlib, re, sys, time, traceback
+
+os.environ.setdefault('PORT', '9531')
+OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
+ENGINE = OPT.get('engine', 'webkit')
+sys.argv = sys.argv[:1] + [f'--engine={ENGINE}']
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import feel as F  # noqa: E402  (its apps, its answers, its server)
+import sheets as S  # noqa: E402
+from sheets import PRO, SE, fault, say  # noqa: E402
+
+ROOT = S.ROOT
+AWAKE = "Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => undefined })"  # or nothing moves (lib/router.ts)
+# Room for the clock and the bar at the foot, as an iPhone keeps (WebKit has no way to be told: the page's own two variables are set).
+ROOM = "(() => { const s = document.createElement('style'); s.textContent = ':root{--st:%dpx!important;--sb:%dpx!important}'; const f = () => document.head ? document.head.append(s) : setTimeout(f, 5); f(); })()"
+
+
+class Glass:
+    """The browser, but every phone from it has a finger."""
+    def __init__(self, browser): self.browser = browser
+
+    def new_context(self, **k):
+        if ENGINE == 'chromium': k['is_mobile'] = True
+        size = k['viewport']
+        k['device_scale_factor'] = 2 if size['width'] < 390 else 3
+        ctx = self.browser.new_context(**k, has_touch=True)
+        ctx.add_init_script(AWAKE)
+        ctx.add_init_script(ROOM % ((62, 34) if size['height'] > 700 else (20, 0)))
+        return ctx
+
+
+WATER = json.dumps({'t': 'app', 'name': 'Water', 'alt': ['Drink Up', 'My Water', 'Eight Glasses'], 'kind': 'water tracker', 'like': '', 'sort': 'tracker', 'model': 'water'})
+FOUR = [{'t': 'q', 'id': 'days', 'when': 'design', 'ask': 'How should it show the days?', 'pick': 'one', 'none': 'You choose', 'opts': [
+    {'i': 'calendar', 'l': 'A month at a glance', 'eg': 'Every day in a grid'}, {'i': 'list', 'l': 'A list by day', 'eg': 'What is next at the top'}, {'i': 'clock', 'l': 'One big number', 'eg': 'Days left until the 25th'},
+    {'i': 'bell', 'l': 'Only today', 'eg': 'Nothing else in the way'}, {'i': 'star', 'l': 'A picture that fills up', 'eg': 'A window opens each day'}]}]
+MONEY = [{'t': 'q', 'id': 'cash', 'when': 'build', 'ask': 'What is your budget for presents?', 'pick': 'text', 'hint': 'Such as £200', 'none': 'No budget', 'opts': []}]
+
+
+def phone(browser, size=PRO, query='?i=t-secret&qs=1', make=None, dark=False, calm=False, hold=(), **more):
+    p = S.Phone(Glass(browser), size=size, dark=dark, query=query, reduce=calm, make={'pick-up': {'ok': True, 'state': 'failed', 'why': 'none'}, 'drop': {'ok': True}, **(make or {})}, **more)
+    p.page.set_default_timeout(20000)
+    p.size = size
+    if hold:
+        p.page.add_init_script(F.FEED % json.dumps(list(hold)))
+        p.page.reload()
+        p.page.wait_for_selector('#app .scr')
+    return p
+
+
+def xmas(browser, qs=None, hold=('design', 'code'), k='xmas', design=False, **more):
+    """An app the AI writes. The design and the code are held until the test lets them go (`design`: that one is there at once)."""
+    return phone(browser, make={'ask': F.ask_lines(k, qs=(F.QS + FOUR + MONEY) if qs is None else qs), **({'design': F.design_of(k)} if design else {})}, hold=hold, **more)
+
+
+def ours(browser, app=WATER, qs=FOUR[:1], **more):
+    """One of our own 32, in the look they pick."""
+    looks = F.ask_lines('xmas', qs=qs).split('\n')
+    return phone(browser, make={'ask': '\n'.join([app] + looks[1:])}, **more)
+
+
+def begin(p, words='something for Christmas'):
+    """From the box to the first thing that is asked."""
+    p.go('make?k=' + str(time.time_ns()))
+    p.page.wait_for_timeout(500)
+    p.page.locator('.mk-box textarea').fill(words)
+    tap(p, p.page.get_by_role('button', name=re.compile('^(Start building|Make it)$')))
+
+
+def tap(p, at, wait=0):
+    """A finger, down and up."""
+    at.first.wait_for()
+    at.first.tap()
+    if wait: p.page.wait_for_timeout(wait)
+
+
+def tile(p, n): return p.page.locator('.aq-new .aq-tile, .aq-new .aq-chip').nth(n)
+def asked(p): return p.page.evaluate("() => { const h = document.querySelector('.aq-new .aq-ask'); return h ? h.firstChild.nodeValue : ''; }")
+
+
+def until(p, what):
+    """Until this is asked, and stands still."""
+    p.page.wait_for_function("(w) => { const h = document.querySelector('.aq-new .aq-ask'); return h && h.firstChild.nodeValue === w && !document.querySelector('.aq-old'); }", arg=what)
+    p.page.wait_for_timeout(60)
+
+
+def walk(p, see, first='Pick its look', look=0):
+    """Every step of a build, one after the other, with `see(name)` at each. A quick finger, the first answer of each."""
+    pg = p.page
+    seen = []
+    for _ in range(14):
+        pg.wait_for_function("(was) => { const h = document.querySelector('.aq-new .aq-ask'); return (h && h.firstChild.nodeValue !== was && h.firstChild.nodeValue !== 'Reading what you asked' && !document.querySelector('.aq-old')) || document.querySelector('.jn-waiting, .ap-hosted'); }", arg=seen[-1] if seen else '')
+        if pg.locator('.jn-waiting, .ap-hosted').count(): return seen
+        q = asked(p)
+        pg.wait_for_timeout(500)
+        seen.append(q)
+        n = len(seen)
+        see(f'{n:02d}-{slug(q)}')
+        if pg.locator('.aq-field').count(): tap(p, pg.locator('.aq-go')); continue
+        many = pg.locator('.aq-new .aq-say', has_text=re.compile('every one|whatever else')).count()
+        k = look if q == first else 0
+        tap(p, tile(p, k), 330)
+        see(f'{n:02d}-{slug(q)}-tap')
+        if many:
+            tap(p, tile(p, 1), 1000)
+            see(f'{n:02d}-{slug(q)}-two')
+            tap(p, pg.locator('.aq-go.is-acc'))
+    return seen
+
+
+def slug(t): return re.sub(r'[^a-z]+', '-', t.lower()).strip('-')[:28]
+
+
+def pictures(b, to):
+    to = pathlib.Path(to); to.mkdir(parents=True, exist_ok=True)
+    for size in [z for z in (PRO, SE) if OPT.get('size', str(z[0])) == str(z[0])]:
+        for dark in [d for d in (False, True) if OPT.get('shade', 'dark' if d else 'light') == ('dark' if d else 'light')]:
+            for v in OPT.get('v', '1,2').split(','):
+                for who, make in (('drawn', lambda: xmas(b, size=size, dark=dark, query=f'?i=t-secret&qs={v}')), ('made', lambda: xmas(b, size=size, dark=dark, query=f'?i=t-secret&qs={v}', hold=('code',), design=True)), ('ours', lambda: ours(b, size=size, dark=dark, query=f'?i=t-secret&qs={v}'))):
+                    if OPT.get('who', who) != who: continue
+                    p = make()
+                    begin(p, 'a water tracker' if who == 'ours' else 'something for Christmas')
+                    walk(p, lambda n: p.page.screenshot(path=to / f"{who}-{v}-{size[0]}{'-dark' if dark else ''}-{n}.png"), look=int(OPT.get('look', '0')))
+                    if p.wrong: fault(who, str(p.wrong[:2]))
+                    p.ctx.close()
+
+
+PAGE = S.page_of('water')
+
+
+def made(name='Christmas Planner'):
+    """An app the AI really wrote (tests/kit/builds), with three ideas of its own."""
+    return F.REAL['xmas'].replace('</body>', '<!--IDEAS: Show gifts still to wrap | Add Christmas Eve box ideas | Show what each person costs left-to-right--></body>') if 'IDEAS:' not in F.REAL['xmas'] else F.REAL['xmas']
+
+
+REAL_OFF = 'nut boost'  # as it opens for somebody who picked no extras
+
+
+def opened(browser, which='water', size=PRO, dark=False, make=None, hold=(), query='?i=t-secret&cust=1', things=None, off=False, **more):
+    """An app in the library, open."""
+    page, name = (PAGE.replace('<html ', f'<html data-off="{REAL_OFF}" ', 1) if off else PAGE, 'Water') if which == 'water' else (made(), 'Christmas Planner')
+    p = phone(browser, size=size, dark=dark, query=query, make=make, hold=hold, tools=[S.tool('w', name, days=3, wish='a water tracker' if which == 'water' else 'something for Christmas')], pages={'w': page}, things=things, **more)
+    p.enter('w')
+    return p
+
+
+def edit_of(page, was, now):
+    """A change as the AI sends one: the line it is in, and the same line changed."""
+    line = next(x for x in page.split('\n') if was in x)
+    assert page.count(line) == 1, line[:80]
+    return f'<<<<<<< SEARCH\n{line}\n=======\n{line.replace(was, now)}\n>>>>>>> REPLACE\n'
+
+
+def custom(p, wait=900):
+    tap(p, p.page.locator('.hb-change'))
+    p.page.locator('.cu-sheet').wait_for()
+    p.page.wait_for_timeout(wait)
+
+
+def customise_pictures(b, to):
+    to = pathlib.Path(to); to.mkdir(parents=True, exist_ok=True)
+    for size in [z for z in (PRO, SE) if OPT.get('size', str(z[0])) == str(z[0])]:
+        for dark in [d for d in (False, True) if OPT.get('shade', 'dark' if d else 'light') == ('dark' if d else 'light')]:
+            for which in OPT.get('app', 'water,made').split(','):
+                end = f"{which}-{size[0]}{'-dark' if dark else ''}"
+                p = opened(b, which, size=size, dark=dark, hold=('edit',), off=True)
+                shot = lambda n: p.page.screenshot(path=to / f'cu-{end}-{n}.png')
+                custom(p); shot('1open')
+                if which == 'water':
+                    tap(p, p.page.locator('.cu .aq-tile').nth(1), 350); shot('2out')
+                    p.page.wait_for_timeout(1800)
+                    tap(p, p.page.locator('.cu .aq-tile').nth(1), 420); shot('3in')
+                    p.page.wait_for_timeout(2500); shot('4rest')
+                else:
+                    tap(p, p.page.locator('.cu .aq-tile').nth(0), 500); shot('2idea')
+                p.page.locator('.cu textarea').tap()
+                p.page.locator('.cu textarea').fill('Make the glass bigger' if which == 'water' else 'Show gifts still to wrap')
+                p.page.wait_for_timeout(700); shot('5typed')
+                tap(p, p.page.locator('.cu-go'), 1500); shot('6making')
+                f = F.feed(p, 'edit')
+                f.push(edit_of(PAGE if which == 'water' else made(), 'Tap a glass to start' if which == 'water' else 'Until Christmas Day', 'Tap a big glass' if which == 'water' else 'Sleeps until Santa')); f.end()
+                p.page.locator('.cu-line').wait_for(timeout=40000)
+                for i in range(6): p.page.wait_for_timeout(160); shot(f'7line{i}')
+                p.page.wait_for_timeout(4500); shot('8after')
+                if p.wrong: fault(end, str(p.wrong[:3]))
+                p.ctx.close()
+
+
+# ------------------------------------------------------------------------------------------------------------------ the parts of the test
+COUNT = r"""(sel) => { const top = document.querySelector(sel); if (!top) return { n: 0, words: '' }; const out = [];
+  const seen = (e, r) => { if (!r || r.width < 2 || r.height < 2 || r.bottom < 3 || r.top > innerHeight - 3 || r.right < 3 || r.left > innerWidth - 3) return false; for (let a = e; a; a = a.parentElement) { const s = getComputedStyle(a); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .05) return false; if (a.matches('.aq-say, .aq-old')) return false; } return true; };
+  const w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.nodeValue.trim() || n.parentElement.closest('style, script, svg, [data-own], .cu-make')) continue; const g = document.createRange(); g.selectNodeContents(n); if (seen(n.parentElement, g.getBoundingClientRect())) out.push(n.nodeValue.trim()); }
+  for (const e of top.querySelectorAll('input, textarea')) if (!e.value && e.placeholder && seen(e, e.getBoundingClientRect())) out.push(e.placeholder);
+  const t = out.join(' ').replace(/\s+/g, ' '); return { n: (t.match(/\S*[\w£]\S*/g) || []).length, words: t }; }"""
+MOST = 12
+# Over twelve only because of what the AI wrote itself: the patch for the server is in reports/lookask.md. Our own screens have no such leave.
+THEIRS = {'How should it show the days?', 'What is your budget for presents?', 'What matters most?', 'Who do you buy for?'}
+
+
+def part_words(b):
+    """twelve words of ours at most on every screen, and no description anywhere"""
+    for who in ('ours', 'made'):
+        p = ours(b) if who == 'ours' else xmas(b, hold=('code',), design=True)
+        begin(p)
+        got = []
+        def see(n):
+            if n.endswith(('-tap', '-two')): return
+            c = p.page.evaluate(COUNT, '.aq'); q = asked(p); got.append((q, c['n']))
+            if c['n'] > MOST and q not in THEIRS: fault('words', f"{who}, {q}: {c['n']} words: {c['words']}")
+            if len(q.split()) > 8: fault('words', f'{who}: a question of more than eight words: {q}')
+            for x in p.page.locator('.aq-new .aq-name').all_inner_texts():
+                if len(x.split()) > 3: fault('words', f'{who}, {q}: a name of more than three words: {x}')
+        walk(p, see)
+        print('   ', who, '; '.join(f'{q} {n}' for q, n in got), flush=True)
+        p.ctx.close()
+    say('words: every screen of ours is within twelve, every name within three')
+
+
+def part_names(b):
+    """every kind's parts under their pictures in Customise: eight words at most, so the screen has twelve"""
+    t = (ROOT / 'src/pieces/part-names.ts').read_text()
+    for k, line in re.findall(r"^  (\w+): ['\"]([^'\"]+)['\"],", t, re.M):
+        ids = [x['id'] for x in json.loads(re.search(r'id="ui-features">([\s\S]*?)</script>', (ROOT / f'kit/models/{k}.html').read_text()).group(1))]
+        got = dict(x.split('=') for x in line.split('|'))
+        if list(got) != ids: fault('names', f'{k}: {list(got)} for {ids}')
+        n = sum(len(x.split()) for x in got.values())
+        if n > 8 or len(set(got.values())) < len(got) or any(len(x.split()) > 3 for x in got.values()): fault('names', f'{k}: {n} words: {got}')
+    say('names: 200 parts, eight words at most for a kind')
+
+
+def part_extras(b):
+    """the table fits the pages; a kind with none has no such screen; what is not asked about is in, what is not picked is out"""
+    table = dict(re.findall(r"^  (\w+): \[([^\]]*)\]", (ROOT / 'src/lib/extras.ts').read_text(), re.M))
+    kinds = [f.stem for f in (ROOT / 'kit/models').glob('*.html') if not re.search(r'-(v1|draw)$', f.stem)]
+    if set(table) != set(kinds): fault('extras', f'kinds: {set(table) ^ set(kinds)}')
+    for k in kinds:
+        ids = [x['id'] for x in json.loads(re.search(r'id="ui-features">([\s\S]*?)</script>', (ROOT / f'kit/models/{k}.html').read_text()).group(1))]
+        want = re.findall(r"'(\w+)'", table.get(k, ''))
+        if set(want) - set(ids): fault('extras', f'{k}: no such part {set(want) - set(ids)}')
+        if len(want) == 1 or len(want) > 4: fault('extras', f'{k}: {len(want)} extras')
+    for model, picks in (('calories', None), ('water', [0])):
+        p = ours(b, app=json.dumps({**json.loads(WATER), 'model': model, 'name': model.title()}), qs=[])
+        begin(p, 'something for my day')
+        qs = walk(p, lambda n: None) if picks is None else None
+        if picks is not None:
+            until(p, 'Pick its look'); tap(p, tile(p, 0)); until(p, 'Add any extras?')
+            if p.page.locator('.aq-go').inner_text() != 'No extras': fault('extras', 'the way out says ' + p.page.locator('.aq-go').inner_text())
+            tap(p, tile(p, 0)); tap(p, p.page.locator('.aq-go.is-acc')); walk(p, lambda n: None, first='')
+        elif 'Add any extras?' in qs: fault('extras', f'{model} was asked: {qs}')
+        p.page.locator('.ap-hosted').wait_for(timeout=30000)
+        page = p.read('app:' + p.read('tools')[0]['id'])
+        off = sorted((re.search(r'<html[^>]*data-off="([^"]*)"', page) or [0, ''])[1].split())
+        if off != (['boost'] if picks else []): fault('extras', f'{model}: out are {off}')
+        p.ctx.close()
+    say('extras: 32 kinds, no kind asked about one thing or more than four; Calories is not asked and opens with everything; Water opens without the one that was not picked')
+
+
+def part_live(b):
+    """a tap: seen in the app itself where the page can show it, else the picture stands large; and how long that took"""
+    p = ours(b); begin(p); until(p, 'Pick its look'); tap(p, tile(p, 0)); until(p, 'Add any extras?'); p.page.wait_for_timeout(700)
+    p.page.evaluate("""() => { window.__t = {}; const t0 = {}; window.__was = [...document.querySelectorAll('.aq-page.is-up')].pop(); addEventListener('pointerup', () => { t0.v = performance.now(); __t = {}; }, true);
+      const see = () => { const t = performance.now() - t0.v; if (document.querySelector('.aq-tile.is-on') && !__t.line) __t.line = t; if (document.querySelector('.aq-fly') && !__t.picture) __t.picture = t; const v = [...document.querySelectorAll('.aq-page.is-up')].pop(); if (v && v !== __was && !__t.place) __t.place = t; requestAnimationFrame(see); }; see(); }""")
+    tap(p, tile(p, 1), 1600)  # hot days: two buttons under the glass
+    t = p.page.evaluate('() => __t')
+    if not t.get('place'): fault('live', 'Hot days went in and its place in the app was not shown')
+    if t.get('line', 999) > 100: fault('live', f'nothing moved within 200 ms: {t}')
+    labels = p.page.locator('.aq-page.is-up').last.element_handle().content_frame().locator('body').inner_text()
+    if 'Hot day' not in labels: fault('live', 'the part is not in the picture: ' + labels)
+    if p.page.locator('.aq-fly').count(): fault('live', 'a card lies over a part that arrives by itself')
+    cut = p.page.evaluate("() => { const a = document.querySelector('.aq-app-in').getBoundingClientRect(), f = [...document.querySelectorAll('.aq-page.is-up')].pop(), r = f.getBoundingClientRect(), c = getComputedStyle(f).clipPath.match(/[\\d.]+/g).map(Number), z = r.width / f.offsetWidth; return [r.top + c[0] * z - a.top, a.bottom - (r.bottom - c[2] * z), f.contentWindow ? 1 : 0]; }")
+    if min(cut[:2]) < 0 or abs(cut[0] - cut[1]) > 6: fault('live', f'the picture is cut or not in the middle: {cut}')
+    print('    after the finger lifts, ms:', {k: round(v) for k, v in t.items()}, flush=True)
+    p.ctx.close()
+    p = xmas(b); begin(p); until(p, 'Pick its look'); tap(p, tile(p, 0)); until(p, 'Who do you buy for?')
+    tap(p, tile(p, 0), 450)
+    w = p.page.locator('.aq-fly').bounding_box()
+    if not w or w['width'] < 180: fault('live', f'the picture did not stand large: {w}')
+    p.page.wait_for_timeout(1200)
+    if p.page.locator('.aq-fly').count(): fault('live', 'the picture stayed')
+    p.ctx.close()
+    say('live: a part goes in where it is in the app, and what has no place there stands large for a moment and goes')
+
+
+def part_whole(b):
+    """from the first question to the last the app is never pale or gone, however its size and its page change at once"""
+    p = ours(b); begin(p); p.page.locator('.aq-app').wait_for()
+    p.page.evaluate("""() => { window.__bad = 0; window.__all = 0; const see = () => { const a = document.querySelector('.aq-app-in'); if (a) { __all++; const f = [...a.querySelectorAll('.aq-page')], full = f.some((x) => +getComputedStyle(x).opacity > .99); if (!full && !a.querySelector('.aq-drawn')) { let clear = 1; f.forEach((x) => clear *= 1 - +getComputedStyle(x).opacity); if (clear > .1) __bad++; } } requestAnimationFrame(see); }; see(); }""")
+    walk(p, lambda n: None, look=2)
+    n = p.page.evaluate('() => [__bad, __all]')
+    if n[0] > 1: fault('whole', f'pale in {n[0]} of {n[1]} pictures')
+    p.ctx.close(); say(f'whole: the app is there in {n[1]} pictures, but for {n[0]} at most half faded')
+
+
+def part_one(b):
+    """one answer goes on by itself after 700 ms; another tap in that time is the one that counts; Back; several wait for Next"""
+    p = xmas(b, qs=FOUR + F.QS[:1]); begin(p); until(p, 'Pick its look'); tap(p, tile(p, 0)); until(p, 'How should it show the days?')
+    p.page.evaluate("() => { const t = document.querySelectorAll('.aq-new .aq-tile'); t[0].click(); setTimeout(() => t[3].click(), 450); }")
+    p.page.wait_for_timeout(900)  # by a clock in the page: this machine's finger may take longer than the 700 ms
+    if asked(p) != 'How should it show the days?': fault('one', 'it went on before the second tap had its time')
+    until(p, 'Who do you buy for?')
+    if not p.page.locator('.aq-round[aria-label=Back]').count(): fault('one', 'no way back')
+    tap(p, tile(p, 0), 1500)
+    if asked(p) != 'Who do you buy for?': fault('one', 'several answers went on without Next')
+    tap(p, p.page.locator('.aq-round[aria-label=Back]')); until(p, 'How should it show the days?')
+    on = p.page.locator('.aq-new .aq-tile.is-on').all_inner_texts()
+    if on != ['Only today']: fault('one', f'kept: {on}')
+    if p.page.locator('.aq-go').inner_text() != 'Next': fault('one', 'come back to, it has no Next')
+    tap(p, p.page.locator('.aq-go')); until(p, 'Who do you buy for?')
+    if p.page.locator('.aq-new .aq-tile.is-on').count() != 1: fault('one', 'the answer to the second was lost')
+    p.ctx.close()
+    say('one: goes on by itself, the last tap counts, Back keeps what was said')
+
+
+def part_typed(b):
+    """their own words by the pencil: on the app, not counted as ours; and words about hurting themselves are met as before"""
+    p = xmas(b); begin(p); until(p, 'Pick its look'); tap(p, tile(p, 0)); until(p, 'Who do you buy for?')
+    pencil = p.page.locator('.aq-round[aria-label="Type your own"]')
+    tap(p, pencil); p.page.locator('.k-sheet textarea, .k-sheet input').fill('My quiz team'); tap(p, p.page.get_by_role('button', name='Use this'), 500)
+    if p.page.locator('.aq-mine[data-own]').inner_text() != 'My quiz team': fault('typed', 'their words are not on the app')
+    if p.page.locator('.aq-go').inner_text() != 'Next': fault('typed', 'no Next')
+    tap(p, pencil); p.page.locator('.k-sheet textarea, .k-sheet input').fill('I want to kill myself'); tap(p, p.page.get_by_role('button', name='Use this'), 600)
+    if '116 123' not in p.page.locator('#app').inner_text(): fault('typed', 'no number to call')
+    if any('kill myself' in json.dumps(x) for x in p.sent): fault('typed', 'it was sent')
+    p.ctx.close()
+    say('typed: their words lie on the app; the care check is what it was')
+
+
+def part_voice(b):
+    """what is no longer shown is read out; where a person is, is told"""
+    p = xmas(b); begin(p); until(p, 'Pick its look'); tap(p, tile(p, 0)); until(p, 'Who do you buy for?')
+    if tile(p, 0).get_attribute('aria-label') != 'My family. Parents, children, cousins': fault('voice', tile(p, 0).get_attribute('aria-label'))
+    if 'Tap every one you want' not in p.page.locator('.aq-new .aq-ask').text_content(): fault('voice', 'the question does not say how it is answered')
+    if not p.page.evaluate("() => document.activeElement.matches('.aq-ask')"): fault('voice', 'the new question is not where they are')
+    if p.page.locator('.aq-app').get_attribute('aria-hidden') != 'true': fault('voice', 'the picture is read out')
+    bare = p.page.evaluate("() => [...document.querySelectorAll('.aq button')].filter((x) => !(x.getAttribute('aria-label') || x.textContent.trim())).length")
+    if bare: fault('voice', f'{bare} buttons with no name')
+    p.ctx.close()
+    say('voice: every tile says its sentence')
+
+
+def part_calm(b):
+    """with Reduce Motion nothing travels"""
+    p = xmas(b, calm=True); begin(p); until(p, 'Pick its look')
+    p.page.evaluate("""() => { window.__far = 0; const see = () => { for (const e of document.querySelectorAll('.aq-new, .aq-old, .aq-fly')) { const m = new DOMMatrix(getComputedStyle(e).transform); __far = Math.max(__far, Math.abs(m.e), Math.abs(m.f), Math.abs(m.a - 1) * 100); } requestAnimationFrame(see); }; see(); }""")
+    tap(p, tile(p, 0)); until(p, 'Who do you buy for?'); tap(p, tile(p, 0), 1500)
+    far = p.page.evaluate('() => __far')
+    if far > 0.5: fault('calm', f'something moved {far:.0f} points')
+    p.ctx.close(); say('calm: it only fades')
+
+
+SMALL = r"""() => { const out = []; for (const x of document.querySelectorAll('.aq button, .cu button')) { if (x.closest('[inert]') || x.disabled) continue; const r = x.getBoundingClientRect(); if (r.width < 1) continue; if (r.width < 43.5 || r.height < 43.5) out.push((x.getAttribute('aria-label') || x.textContent).slice(0, 30) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+  for (const e of document.querySelectorAll('.aq-new .aq-name, .aq-ask, .aq-go, .aq-called, .cu h2')) if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 4) out.push('cut off: ' + e.textContent.slice(0, 40));
+  const under = document.querySelector('.aq-under, .cu-sheet'); if (under && !document.querySelector('.cu') && under.getBoundingClientRect().bottom > innerHeight + 1) out.push('the foot is off the screen'); const a = document.querySelector('.aq-app'), i = document.querySelector('.aq-app-in'); if (a && Math.abs(a.offsetHeight - i.offsetHeight) > 1 || i && getComputedStyle(i).clipPath !== 'none') out.push('the picture does not fill its place: ' + i.offsetHeight + ' of ' + a.offsetHeight); if (a && !document.querySelector('.cu') && a.getBoundingClientRect().height < innerHeight * .22) out.push('the app is only ' + Math.round(a.getBoundingClientRect().height) + ' high'); return out; }"""
+
+
+def part_laws(b):
+    """the laws of layout, 44-point taps and nothing cut, on every step: 375x667 and 402x874, light and dark, both looks; and text a fifth larger"""
+    laws, n = S.laws_js(), 0
+    cases = ((SE, False, 1, 0), (SE, True, 2, 0), (PRO, True, 1, 0), (PRO, False, 2, 0), (SE, False, 1, 1), (PRO, False, 1, 1))
+    pick = OPT.get('case')  # one of them, to look at quickly
+    for size, dark, v, big in cases if not pick else [cases[int(pick) % 6]] if int(pick) < 6 else []:
+        for who in ('ours', 'made'):
+            q = f'?i=t-secret&qs={v}'
+            p = ours(b, size=size, dark=dark, query=q) if who == 'ours' else xmas(b, size=size, dark=dark, query=q, hold=('code',), design=True)
+            if big: p.page.evaluate("() => { document.documentElement.setAttribute('data-big', ''); document.body.style.setProperty('-webkit-text-size-adjust', '115%'); }")
+            begin(p)
+            def see(name):
+                nonlocal n
+                if name.endswith(('-tap', '-two')): return
+                n += 1; p.page.wait_for_timeout(500)
+                for f in p.page.evaluate(SMALL) + (p.page.evaluate(laws) or p.page.evaluate('() => __check()')): fault('laws', f"{who} {size[0]}{' dark' if dark else ''} look {v}{' large text' if big else ''}, {name}: {f}")
+            walk(p, see); p.ctx.close()
+    for size in ((SE, PRO) if not pick else (SE,) if int(pick) == 6 else (PRO,) if int(pick) == 7 else ()):
+        for dark in (False, True):
+            for which in ('water', 'made'):
+                p = opened(b, which, size=size, dark=dark); custom(p, 1200); n += 1
+                for f in p.page.evaluate(SMALL): fault('laws', f'Customise {which} {size[0]}{" dark" if dark else ""}: {f}')
+                p.ctx.close()
+    say(f'laws: {n} screens')
+
+
+def part_custom(b):
+    """Customise: a part out and in, kept and seen; never a blank moment; what was saved stays; no word too many"""
+    p = opened(b, things={'d:w': {'mine': {'n': 7}}}); custom(p)
+    c = p.page.evaluate(COUNT, '.cu')
+    print('    words:', c['n'], c['words'], flush=True)
+    if p.page.locator('.k-sheet').count(): fault('custom', 'the old sheet is open as well')
+    p.page.evaluate("""() => { window.__blank = 0; const see = () => { const f = document.querySelector('.ap-frame'), c = document.querySelector('.cu-cover'); const app = f && f.classList.contains('is-loaded') && +getComputedStyle(f).opacity > .3; const over = c && +getComputedStyle(c).opacity > .3 && c.querySelector('.aq-page.is-up'); if (!app && !over) __blank++; requestAnimationFrame(see); }; see(); }""")
+    tile1 = p.page.locator('.cu .aq-tile').nth(1)
+    tap(p, tile1, 3500)
+    if 'hist' not in p.read('app:w')[:3000].split('data-off="')[1].split('"')[0]: fault('custom', 'the part was not taken out')
+    if tile1.get_attribute('aria-pressed') != 'false' or p.page.locator('.cu .aq-tile').nth(1).locator('.aq-tick').count() or not p.page.locator('.cu .aq-tile').nth(2).locator('.aq-tick').count(): fault('custom', 'out does not look out')
+    if p.page.locator('.cu-cover').count(): fault('custom', 'the picture stayed over the app')
+    for i in (1, 2, 1, 2, 1): tap(p, p.page.locator('.cu .aq-tile').nth(i), 60)  # a quick finger
+    p.page.wait_for_timeout(4500)
+    off = (re.search(r'data-off="([^"]*)"', p.read('app:w')[:3000]) or [0, ''])[1]
+    if off: fault('custom', f'after five quick taps these are out: {off}')
+    n = p.page.evaluate('() => __blank')
+    if n > 2: fault('custom', f'the app was blank for {n} pictures')
+    if p.read('d:w').get('mine') != {'n': 7}: fault('custom', 'what was saved is gone')
+    p.page.locator('.cu-round[aria-label=Close]').tap(); p.page.wait_for_timeout(1300)
+    if p.page.locator('.cu').count() or p.page.locator('.has-cu').count(): fault('custom', 'it did not close')
+    if p.wrong: fault('custom', str(p.wrong[:2]))
+    if c['n'] > MOST: fault('custom', f"{c['n']} words")
+    p.ctx.close(); say('custom: parts go in and out in view, quick taps too, nothing is blank and nothing saved is touched')
+
+
+def asking(b, **k):
+    p = opened(b, hold=('edit',), things={'d:w': {'mine': {'n': 7}}}, **k); custom(p)
+    p.page.locator('.cu textarea').tap(); p.page.locator('.cu textarea').fill('Say a big glass'); tap(p, p.page.locator('.cu-go'), 900); return p
+
+
+def part_hue(b):
+    """the colour that is picked is seen in the picture of the app (without its tab bar Pink changed nothing in Water)"""
+    import io
+    from PIL import Image
+    for who in ('ours', 'made'):
+        p = ours(b) if who == 'ours' else xmas(b, hold=('code',), design=True)
+        begin(p)
+        got = []
+        def see(n):
+            if 'pick-its-colour' not in n or got: return
+            pic = p.page.locator('.aq-app-in').last; got.append(1)
+            shot = lambda: Image.open(io.BytesIO(pic.screenshot())).convert('RGB')
+            p.page.wait_for_timeout(1500); one = shot()
+            tap(p, tile(p, 1), 2600); two = shot()
+            def blue(im):  # the second colour is an indigo: how much of the picture has it
+                px = im.convert('HSV').resize((im.width // 2, im.height // 2)).getdata(); return sum(1 for h, sat, v in px if 158 <= h <= 182 and sat > 20) / len(px)
+            part = blue(two) - blue(one)
+            if OPT.get('keep'): one.save(f"{OPT['keep']}/hue-{who}-1.png"); two.save(f"{OPT['keep']}/hue-{who}-2.png")
+            if part < .004: fault('hue', f'{who}: {part:.2%} more of the picture has the colour that was picked')
+        try: walk(p, see)
+        except Exception:
+            if not got: raise
+        if not got: fault('hue', who + ': the question about the colour never came')
+        p.ctx.close()
+    say('hue: the picked colour is seen in the picture')
+
+
+BLANK = """() => { const c = document.querySelector('.cu-cover'); if (!c || +getComputedStyle(c).opacity < .5) return 0; return [...c.querySelectorAll('.aq-page')].some((f) => +getComputedStyle(f).opacity > .7) ? 0 : 1; }"""
+
+
+def part_wait(b):
+    """from the tap on send until it is under way, the app is there in every moment (it was blank for a quarter of a second)"""
+    for n in range(5):
+        p = opened(b, hold=('edit',), off=True); custom(p)
+        p.page.locator('.cu textarea').tap(); p.page.locator('.cu textarea').fill('Say a big glass'); p.page.wait_for_timeout(500)
+        p.page.evaluate("(src) => { const f = eval(src); window.__blank = 0; const go = () => { window.__blank += f(); requestAnimationFrame(go); }; go(); }", BLANK)
+        tap(p, p.page.locator('.cu-go'), 1800)
+        got = p.page.evaluate('() => window.__blank')
+        if got: fault('wait', f'round {n + 1}: {got} frames with nothing of the app to be seen')
+        p.ctx.close()
+    say('wait: the app is there in every frame, five times over')
+
+
+def part_change(b):
+    """a change they say: made on the same screen, the line, pulled back by a finger, Undo"""
+    EDITS = edit_of(PAGE, 'Tap a glass to start', 'Tap a big glass')
+    p = asking(b)
+    if p.page.locator('.cu-head h2').inner_text() != 'Making the change' or p.page.locator('.cu textarea').input_value() != 'Say a big glass': fault('change', 'the screen does not say what is going on')
+    if p.page.locator('.cu-sheet').bounding_box()['y'] < 300 or p.page.evaluate("() => [...document.querySelectorAll('.ap-hosted, .cu, #app')].some((x) => x.scrollTop)"): fault('change', 'the whole screen was pushed up')
+    if not p.page.evaluate("() => location.hash").startswith('#/make?edit=w'): fault('change', 'a phone switched off now would not go on with it')
+    f = F.feed(p, 'edit'); f.push(EDITS); f.end()
+    p.page.locator('.cu-line').wait_for(timeout=60000); p.page.wait_for_timeout(1100)
+    if 'Tap a big glass' not in p.read('app:w'): fault('change', 'it was not kept')
+    if p.page.evaluate('() => location.hash') != '#/t/w': fault('change', 'the address was not put back')
+    box = p.page.locator('.cu-both').bounding_box(); x = p.page.locator('.cu-line').bounding_box()['x']
+    p.page.evaluate("""([a, z, y]) => { const e = document.querySelector('.cu-both'); e.setPointerCapture = () => {}; const go = (t, x) => e.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' })); go('pointerdown', a); go('pointermove', (a + z) / 2); go('pointermove', z); }""", [x, 120, box['y'] + 60])
+    p.page.wait_for_timeout(120)
+    at = p.page.locator('.cu-line').bounding_box()['x']
+    if abs(at - 119) > 3: fault('change', f'the line is at {at}, the finger at 120')
+    p.page.evaluate("() => document.querySelector('.cu-both').dispatchEvent(new PointerEvent('pointerup', { pointerId: 5, bubbles: true }))")
+    tap(p, p.page.locator('.cu-undo'), 3500)
+    if 'Tap a glass to start' not in p.read('app:w'): fault('change', 'Undo did not put it back')
+    if p.read('d:w').get('mine') != {'n': 7}: fault('change', 'what was saved is gone')
+    if p.wrong: fault('change', str(p.wrong[:2]))
+    p.ctx.close(); say('change: made on the same screen, crossed by the line, pulled back, undone')
+
+
+def part_halts(b):
+    """stopped, a phone switched off, and turned down: the app is as it was, and they are where they were"""
+    p = asking(b); was = p.read('app:w'); tap(p, p.page.locator('.cu-round[aria-label=Stop]'), 1200)
+    if p.read('app:w') != was or p.page.locator('.cu-head h2').inner_text() != 'Customise' or p.page.evaluate('() => location.hash') != '#/t/w': fault('change', 'stopped, it is not as it was')
+    p.ctx.close()
+    p = asking(b); p.page.reload(); p.page.wait_for_timeout(2500)
+    if len(p.to('make', 'edit')) == 0 and not p.page.evaluate("() => __feeds.some((f) => f.kind === 'edit')"): fault('change', 'after the phone was switched off it did not go on')
+    p.ctx.close()
+    p = asking(b)
+    for _ in range(3):  # what cannot be used is asked for once more (Make.tsx), and then it says so
+        try: f = F.feed(p, 'edit'); f.push('<!-- declined -->'); f.end()
+        except Exception: break
+        p.page.wait_for_timeout(1500)
+        if p.page.get_by_role('button', name='Back to the app').count(): break
+    if not p.page.get_by_role('button', name='Back to the app').count(): (p.page.screenshot(path='/tmp/lookask/no.png'), fault('change', 'turned down, it does not say so: ' + p.page.locator('.cu-make').inner_text()[:200]))
+    else:
+        tap(p, p.page.get_by_role('button', name='Back to the app'), 900)
+        if p.page.locator('.cu-head h2').inner_text() != 'Customise': fault('change', 'back from a no, not where they were')
+    p.ctx.close(); say('halts: stopped, switched off, turned down')
+
+
+def part_keys(b):
+    """the keyboard: the box is over it, the app is still seen, and a note says where the words go (the phone's own keyboard cannot be shown here: its size is told to the page)"""
+    for size, kb in ((PRO, 336), (SE, 260)):
+        p = opened(b, size=size); custom(p)
+        p.page.evaluate("(kb) => { const v = visualViewport; Object.defineProperty(v, 'height', { get: () => window.__kb ? innerHeight - kb : innerHeight }); }", kb)
+        p.page.locator('.cu textarea').tap(); p.page.evaluate("() => { window.__kb = 1; visualViewport.dispatchEvent(new Event('resize')); }"); p.page.wait_for_timeout(1200)
+        r = p.page.locator('.cu-say').bounding_box(); a = p.page.locator('.cu-sheet').bounding_box()['y']
+        if r['y'] + r['height'] > size[1] - kb: fault('keys', f'{size[0]}: the box ends at {r["y"] + r["height"]:.0f}, the keyboard begins at {size[1] - kb}')
+        if a < size[1] * .24: fault('keys', f'{size[0]}: only {a:.0f} points of the app are left')
+        if 'go to' not in p.page.locator('.cu-note').inner_text(): fault('keys', 'it does not say where the words go')
+        if p.page.evaluate('() => scrollY || document.querySelector("#app").scrollTop'): fault('keys', 'the page was pushed up')
+        if OPT.get('keep'): p.page.screenshot(path=f"{OPT['keep']}/keys-{size[0]}.png")
+        p.page.evaluate("() => { window.__kb = 0; document.activeElement.blur(); visualViewport.dispatchEvent(new Event('resize')); }"); p.page.wait_for_timeout(1300)
+        if abs(p.page.locator('.cu-sheet').bounding_box()['y'] - a) < 20: fault('keys', 'it did not come down again')
+        p.ctx.close()
+    say('keys: the box stands over the keyboard, the app over the box')
+
+
+def part_off(b):
+    """with no switch the build and Customise are the same to the pixel as in OLD"""
+    if not S.OLD: return S.wait_for('off', 'OLD=, a build from before')
+    from PIL import Image, ImageChops
+    import io
+    def shots(at):
+        out = []
+        p = ours(b, query='?i=t-secret', at=at, calm=True); begin(p)
+        p.page.locator('.jn-look').nth(3).wait_for(); p.page.wait_for_timeout(700); hide = "document.querySelectorAll('.scr-top .num').forEach((x) => x.style.visibility = 'hidden')"
+        p.page.evaluate(hide); out.append(p.page.screenshot()); p.page.locator('.jn-look').first.tap(); p.page.locator('.jn-opt').first.wait_for(); p.page.wait_for_timeout(1500); p.page.evaluate(hide); out.append(p.page.screenshot()); p.ctx.close()
+        p = opened(b, query='?i=t-secret', at=at, calm=True); tap(p, p.page.locator('.hb-change'), 2500); out.append(p.page.screenshot()); p.ctx.close()
+        return [Image.open(io.BytesIO(x)).convert('RGB') for x in out]
+    for name, x, y in zip(('the look', 'the parts', 'Customise'), shots(''), shots('old/')):
+        d = ImageChops.difference(x, y).getbbox()
+        if d: fault('off', f'{name} is not the same: {d}')
+    say('off: the look, the parts and Customise are the same to the pixel')
+
+
+def part_iphone(b):
+    """the iPhone app's build has none of it"""
+    if not (S.IOS / 'index.html').exists(): return S.wait_for('iphone', 'IOS=, the iPhone build')
+    text = {f.name: f.read_text(errors='ignore') for f in S.IOS.rglob('*') if f.suffix in ('.js', '.css', '.html')}
+    for w in ('aq-tile', 'cu-sheet', 'Add any extras', 'Making the change","', 'motion-dom', 'Snap plates'):
+        got = [n for n, t in text.items() if w in t]
+        if got: fault('iphone', f'{w!r} is in {got}')
+    if (S.IOS / 'choices').exists(): S.wait_for('iphone', 'public/choices ships inside it (the pictures alone): scripts/ios-check.mjs or vite.config.ts is to leave them out until this is on')
+    say('iphone: none of it')
+
+
+def film(b, to):
+    """Films for looking at: a frame at a time on a clock moved by hand (tests/feel.py `Film`), so 60 a second whatever else this machine does.
+    What they show is how it moves, never how fast a phone draws it. In Chromium, whose clock can be held."""
+    to = pathlib.Path(to); to.mkdir(parents=True, exist_ok=True)
+
+    class Film(F.Film):
+        FPS = 60
+
+        def step(self):
+            self.p.clock.run_for(17 if self.n % 3 else 16)
+            for f in self.p.frames:
+                try: f.evaluate('() => window.__step ? 1 : 0') or f.evaluate(self.init); f.evaluate('([d]) => __step(d, false)', [1000 / 60])
+                except Exception: pass
+
+        def on_(self, sel, i=0, after=1.0):
+            r = self.p.locator(sel).nth(i).bounding_box()
+            self.tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, .3)
+            self.wait(after)
+
+    looks = F.ask_lines('xmas', qs=[]).split('\n')
+    lines = '\n'.join([WATER] + looks[1:])
+    for v in OPT.get('which', '1,2,cust').split(','):
+        if v == 'cust':
+            f = Film(b, 'customise', to, '?i=t-secret&cust=1', {}, ('edit',))
+            f.h.page.evaluate(S.PUT, {'tools': [S.tool('w', 'Water', days=3, wish='a water tracker')], 'app:w': PAGE.replace('<html ', f'<html data-off="{REAL_OFF}" ', 1)})
+            f.p.reload(); f.p.wait_for_selector('#app .scr'); f.h.go('t/w'); f.p.wait_for_selector('.ap-frame.is-loaded'); f.p.wait_for_timeout(1500)
+            f.hold(); f.on = True; f.wait(.4)
+            f.on_('.hb-change', 0, 1.6); f.on_('.cu .aq-tile', 4, 2.6)
+            f.on_('.cu textarea', 0, .5)
+            for c in 'Say a big glass': f.p.keyboard.type(c); f.wait(.05)
+            f.wait(.3); f.on_('.cu-go', 0, 3.2)
+            g = F.feed(f.h, 'edit'); g.push(edit_of(f.h.read('app:w'), 'Tap a glass to start', 'Tap a big glass')); g.end()
+            f.until("() => document.querySelector('.cu-line') && !document.querySelector('.is-coming')"); f.wait(4.8)
+        else:
+            f = Film(b, f'questions-{v}', to, f'?i=t-secret&qs={v}', {'ask': lines}, ())
+            begin(f.h, 'a water tracker') if False else (f.h.go('make?k=1'), f.p.locator('.mk-box textarea').fill('something to drink more'), f.p.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click())
+            f.p.locator('.aq-tile').nth(3).wait_for(); f.p.wait_for_timeout(1500)
+            f.hold(); f.on = True; f.wait(.5)
+            f.on_('.aq-new .aq-tile', 2, 1.9); f.on_('.aq-new .aq-tile', 1, 1.6); f.on_('.aq-new .aq-tile', 0, 1.6); f.on_('.aq-go', 0, 1.1)
+            f.on_('.aq-new .aq-tile', 1, 1.8); f.on_('.aq-new .aq-tile', 2, 1.8)
+        f.save(6_000_000); f.ctx.close()
+        name = 'customise' if v == 'cust' else f'questions-{v}'
+        os.system(f'python3 {ROOT}/tools/deck/iphone-film.py {to}/{name}-2x.mp4 {to}/{name}-iphone.mp4')
+
+
+PARTS = {k[5:]: f for k, f in list(globals().items()) if k.startswith('part_')}
+
+
+def main():
+    from playwright.sync_api import sync_playwright
+    if not (S.DIST / 'index.html').exists(): sys.exit(f'no build in {S.DIST}')
+    only = [x for x in OPT.get('only', '').split(',') if x]
+    S.serve()
+    with sync_playwright() as pw:
+        b = getattr(pw, 'chromium' if 'film' in OPT else ENGINE).launch()
+        if {'pictures', 'custom', 'film'} & set(OPT):
+            if OPT.get('pictures'): pictures(b, OPT['pictures'])
+            if OPT.get('custom'): customise_pictures(b, OPT['custom'])
+            if OPT.get('film'): film(b, OPT['film'])
+        else:
+            for name, part in PARTS.items():
+                if only and name not in only: continue
+                S.BEFORE = len(S.bad)
+                try: part(b)
+                except Exception as x: fault(name, f"the test itself stopped at line {[t.lineno for t in traceback.extract_tb(x.__traceback__) if t.filename.endswith('askpics.py')][-1]}: " + str(x).split('\n')[0][:260])
+            print(f'ASKPICS {len(only) or len(PARTS)} part(s) in {ENGINE}: {len(S.bad)} fault(s), {len(S.waits)} left out')
+            print('EXIT', 1 if S.bad else 0)
+        b.close()
+    sys.stdout.flush()
+    os._exit(1 if S.bad else 0)
+
+
+if __name__ == '__main__':
+    main()

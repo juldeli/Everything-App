@@ -23,8 +23,9 @@
 //
 // Deployed with verify_jwt off, like the others: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { sized } from '../_shared/sized.ts';
 import { blockedOf, isBlocked } from '../_shared/blocked.ts';
-import { crowded, dayOf, dayOver } from '../_shared/limits.ts'; // LIMITS
+import { addressOf, countHere, countOf, crowded, dayOf, dayOver } from '../_shared/limits.ts'; // LIMITS
 // The App Store version (22 December 2026): who may ask, the named jobs, and what a lookup may look like.
 import { LOOKUP_AGES, ageOf, ageStop, isStore } from '../_shared/who.ts';
 import { ANSWER_SCHEMA, ANSWER_SYS, CARE_SAY, aboutMinors, answerSigns, askedSigns, jobAsk, jobOf, noAnswer, noSay, sayMinors } from './jobs.ts';
@@ -95,12 +96,12 @@ const plain = (html: string): string =>
 
 // ---- who may ask, and how often ----
 
-type Gate = { ok: true } | { ok: false; status: number; why: string };
+type Gate = { ok: true } | { ok: false; status: number; why: string; of?: string };
 /** A known link code with AI, within today's limits for this phone; for AI, within everyone's spend for the day too. */
-async function gate(code: string, device: string, what: 'web' | 'ai'): Promise<Gate> {
+async function gate(req: Request, code: string, device: string, what: 'web' | 'ai'): Promise<Gate> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code)) return { ok: false, status: 403, why: 'no_code' };
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(device)) return { ok: false, status: 400, why: 'no_device' };
-  const [c, set] = await Promise.all([db.from('link_codes').select('ai').eq('code', code).maybeSingle(), db.from('settings').select('key, value').in('key', ['ai', 'net', 'blocked'])]);
+  const [c, set] = await Promise.all([db.from('link_codes').select('ai, daily_calls, device_calls').eq('code', code).maybeSingle(), db.from('settings').select('key, value').in('key', ['ai', 'net', 'blocked'])]);
   if (c.error || set.error) return { ok: false, status: 500, why: 'server' };
   const rows = (set.data || []) as { key: string; value: Json }[];
   // A phone or a link Julian has stopped (22 December 2026).
@@ -110,16 +111,25 @@ async function gate(code: string, device: string, what: 'web' | 'ai'): Promise<G
   const net = { on: true, web_per_device: 600, ai_per_device: 60, ...obj(rows.find((r) => r.key === 'net')?.value) } as { on: boolean; web_per_device: number; ai_per_device: number; per_source?: unknown };
   if (!net.on || (what === 'ai' && !ai.on)) return { ok: false, status: 503, why: 'off' };
   pace = obj(net.per_source); // LIMITS
+  let left = 0; // how many more calls its link has today
   if (what === 'ai') {
     const t = await db.rpc('ai_today_dev', { p_code: code, p_device: device });
     if (t.error) return { ok: false, status: 500, why: 'server' };
-    const used = (Array.isArray(t.data) ? t.data[0] : t.data) as { spent: number } | null;
+    const used = (Array.isArray(t.data) ? t.data[0] : t.data) as { spent: number; mine?: number } | null;
+    left = (c.data as { daily_calls: number }).daily_calls - (used?.mine || 0);
     if (await dayOver(db, dayOf(ai, ai.daily_usd), device, Number(used?.spent || 0))) return { ok: false, status: 429, why: 'budget' }; // LIMITS: a phone with a plan goes on past everybody's day
     if (await crowded(db, ai)) return { ok: false, status: 429, why: 'busy' }; // LIMITS: too many in this minute, all phones together
   }
   const b = await db.rpc('net_bump', { p_device: device, p_kind: what });
   if (b.error) return { ok: false, status: 500, why: 'server' };
   if ((Number(b.data) || 0) > (what === 'ai' ? net.ai_per_device : net.web_per_device)) return { ok: false, status: 429, why: 'device_limit' };
+  if (what === 'ai') {
+    // LIMITS (23 December 2026): for each address, and for each link its number for a day, what was made with it counted in. Making is not held up
+    // by questions: a few people who ask a lot would stop everybody's apps. In a word whose line on the phone is true: it is used up until tomorrow.
+    if (!(await countHere(db, req, 'ask:' + code, 1, addressOf(ai).ask))) return { ok: false, status: 429, why: 'device_limit', of: 'address' };
+    // Not the App Store's own link, which every iPhone shares: its phones each have a number instead (device_calls), or some homes could use up everybody's.
+    if ((c.data as { device_calls: number | null }).device_calls == null && !(await countOf(db, 'link', code, 1, left))) return { ok: false, status: 429, why: 'device_limit', of: 'link' };
+  }
   return { ok: true };
 }
 
@@ -380,7 +390,7 @@ const SOURCES: Record<string, Source> = {
       const lon = num(q.lon);
       if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return `wx2:${lat.toFixed(2)},${lon.toFixed(2)}${tail}`;
       const p = s(q.place, 60).toLowerCase();
-      return p.length >= 2 ? `wx2:${p}${tail}` : null;
+      return p.length >= 2 ? `wx2:${p.replace(/:/g, ' ')}${tail}` : null; // a colon would let one lookup pass for another
     },
     run: async (q) => {
       let lat = num(q.lat);
@@ -651,7 +661,7 @@ const SOURCES: Record<string, Source> = {
       try {
         j = arr(await getJson(`https://api.dictionaryapi.dev/api/v2/entries/en/${enc(w)}`));
       } catch (e) {
-        if (missing(e)) return { word: w, phonetic: '', meanings: [], source: 'Free Dictionary API' };
+        if (missing(e)) return { word: w, phonetic: '', meanings: [], source: 'Free Dictionary API, from Wiktionary, CC BY-SA 3.0' };
         throw e;
       }
       const e0 = obj(j[0]);
@@ -666,7 +676,7 @@ const SOURCES: Record<string, Source> = {
             .slice(0, 5)
             .map((x) => s(x, 30)),
         }));
-      return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API' };
+      return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API, from Wiktionary, CC BY-SA 3.0' };
     },
   },
   // A photo of a thing (a watch, a building, a dog's breed, a dish, a car), from Wikimedia Commons, where every file is free to
@@ -803,12 +813,13 @@ function jsonIn(t: string): unknown {
   }
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(sized(3_500_000, cors, async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return no(req, 'post_only', 405);
   let b: Json;
   try {
     b = JSON.parse(await req.text()) as Json; // sent as plain text, which saves the browser a round trip
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Error('not an object');
   } catch {
     return no(req, 'bad_request', 400);
   }
@@ -821,7 +832,7 @@ Deno.serve(async (req: Request) => {
 
   if (kind === 'web') {
     const src = s(b.src, 20);
-    const S = SOURCES[src];
+    const S = Object.prototype.hasOwnProperty.call(SOURCES, src) ? SOURCES[src] : undefined;
     if (!S) return no(req, 'no_source', 400);
     if (ageStop(age, store, LOOKUP_AGES)) return no(req, 'age', 403);
     const q = store ? roughly(src, obj(b.q)) : obj(b.q);
@@ -830,7 +841,7 @@ Deno.serve(async (req: Request) => {
     if (store && barred(askedFor(q))) return reply(req, { ok: true, data: nothing(src) }); // a word we do not look up: the same as finding nothing
     const key = S.key(q);
     if (!key) return no(req, 'bad_request', 400);
-    const g = await gate(code, device, 'web');
+    const g = await gate(req, code, device, 'web');
     if (!g.ok) return no(req, g.why, g.status);
     try {
       const data = await cached(key, S.ttl, () => S.run(q));
@@ -851,8 +862,8 @@ Deno.serve(async (req: Request) => {
     const job = kind === 'ai' ? jobOf(b.job) : null;
     if (kind === 'ai' && !job && store) return no(req, 'job', 400);
     if (job && ((job.takes === 'photo' && !image) || (job.takes === 'words' && !words))) return no(req, 'bad_request', 400);
-    const g = await gate(code, device, 'ai');
-    if (!g.ok) return no(req, g.why, g.status);
+    const g = await gate(req, code, device, 'ai');
+    if (!g.ok) return reply(req, { ok: false, why: g.why, ...(g.of ? { of: g.of } : {}) }, g.status);
     // Anything sexual about a child is stopped by words alone, whichever link it comes from, before any AI is sent it.
     if (aboutMinors(words)) return no(req, 'declined', 403);
     if (job || (kind === 'food' && store)) {
@@ -986,4 +997,4 @@ Deno.serve(async (req: Request) => {
   }
 
   return no(req, 'bad_request', 400);
-});
+}));

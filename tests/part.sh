@@ -17,8 +17,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 reviewer)
-CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 reviewer-chromium reviewer-webkit)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen)
+CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium tips-webkit listen-chromium listen-webkit)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -40,7 +40,7 @@ case "$name" in
   # some minutes). Making and changing an app for less. The iPhone app's own check: nothing hidden in it, its permissions, its locks. Every
   # word in it read against the list of words it may not hold.
   quick)
-    npx tsc --noEmit && node kit/plan/prompt.mjs check && node scripts/check-catalog.mjs && node scripts/rank-check.mjs && node scripts/server-check.mjs &&
+    npx tsc --noEmit && npm run check && node scripts/rank-check.mjs && node scripts/server-check.mjs &&
       node scripts/hold-check.mjs && node scripts/abuse-check.mjs --rules && node scripts/cost-check.mjs && node scripts/ios-check.mjs && node scripts/words-check.mjs
     ;;
   # The browser walk, in four parts.
@@ -119,6 +119,9 @@ case "$name" in
   feelb) built; phone; PORT=8961 python3 tests/feelb.py --dist="$WEB" --iphone="$IOS" ;;
   feelc) built; phone; PORT=8971 python3 tests/feelc.py --dist="$WEB" --iphone="$IOS" ;;
   fixwalks2) built; phone; DIST="$WEB" IOS="$IOS" PORT=9051 python3 tests/fixwalks2.py ;;
+  # The tips over an app, every picture drawn (23 December 2026): "Show the tips again" in all of our own apps and three the AI wrote, Next to
+  # the end; the ring on its button in each picture, one plain fade each way, nothing else that moves; and people who tap fast or turn the phone.
+  tips) built; PORT=9431 python3 tests/tips.py --dist="$WEB" $engine ;;
   # Ready-made against made apps, the dates and words of the plans; then the one free fix (22 December 2026).
   plans2) built; PORT=9111 python3 tests/plans2.py ;;
   freefix) built; PORT=9112 python3 tests/freefix.py ;;
@@ -128,5 +131,22 @@ case "$name" in
   # What a first reviewer stopped at, each measured (22 December 2026).
   fixwalks) built; phone; DIST="$WEB" IOS="$IOS" PORT=9041 python3 tests/fixwalks.py ;;
   reviewer) built; phone; IOS="$IOS" DIST="$IOS" OUT="${SHOTS:-/tmp/reviewer}" PORT=8931 python3 tests/reviewer.py $engine ;;
+  # Apple's age question beside ours, an iPad's window, how many questions a wish gets, and the build without the four health apps.
+  shell)
+    built; phone
+    [ -f "$IOS-four/index.html" ] || VITE_NATIVE=1 VITE_NO_HEALTH=1 npx vite build --logLevel warn --outDir "$IOS-four" --emptyOutDir
+    DIST="$IOS" WEB="$WEB" FOUR="$IOS-four" PORT=9221 python3 tests/shell.py $engine
+    ;;
+  # His phone test of 23 December 2026, each fault measured: Make another, the waiting game, every move between screens, changes of any size,
+  # nothing cut off on a choice, and how much stands between a person and their first app.
+  another) built; phone; DIST="$WEB" IOS="$IOS" PORT=9431 python3 tests/another.py $engine ;;
+  keepy) built; PORT=9411 python3 tests/keepy.py $engine ;;
+  moves) built; PORT=9421 python3 tests/moves.py screens over steps made remove $engine ;;
+  change) built; WEB="$WEB" PORT=9401 python3 tests/change.py $engine ;;
+  opts) built; PORT=9471 python3 tests/opts.py ;;
+  opts-[a-d]) built; mapfile -t kinds < <(ls kit/models/*.html | grep -v -- -draw | xargs -n1 basename | sed 's/.html$//' | sort); n=$(($(printf '%d' "'${name#opts-}") - 97)); mine=(); for i in "${!kinds[@]}"; do [ $((i % 4)) = "$n" ] && mine+=("${kinds[$i]}"); done; PORT=9471 python3 tests/opts.py "${mine[@]}" && ENGINE=webkit PORT=9472 python3 tests/opts.py "${mine[@]:0:2}" ;;
+  less) built; phone; DIST="$WEB" IOS="$IOS" PORT=9461 python3 tests/less.py $engine ;;
+  # The microphone in the iPhone app's own boxes, with Apple's half of it stood in for (23 December 2026).
+  listen) built; phone; PORT=9481 python3 tests/first.py listen --iphone="$IOS" $engine ;;
   *) echo "There is no part called $name. The parts: ${ALL[*]}"; exit 2 ;;
 esac

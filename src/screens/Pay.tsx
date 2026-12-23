@@ -17,7 +17,7 @@
 // ending the pretend plan, and the paywalls that were not picked, the older one at the end of this file among them.
 import '../pay2.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { NATIVE, RANK } from '../config';
+import { NATIVE } from '../config';
 import { exampleImg } from '../lib/examples';
 import { exampleScreen } from '../lib/example-tops';
 import { appOf } from '../lib/first';
@@ -140,9 +140,9 @@ function Done({ of }: { of: string }) {
   const tools = useTools();
   const { goods } = useGoods();
   const changing = tools.some((t) => t.id === of); // they were changing this one, and what they asked for is still held
-  // What they had asked for. With the ranker, somebody who had asked for nothing is offered what goes best with their apps.
+  // What they had asked for. Somebody who had asked for nothing is offered what goes best with their apps.
   const [asked] = useState(() => peekWish());
-  const [next] = useState(() => (RANK && !asked && !changing ? rank(whoIs(tools), PLACES.paid).find((i) => shortName(i.words)) : undefined));
+  const [next] = useState(() => (!asked && !changing ? rank(whoIs(tools), PLACES.paid).find((i) => shortName(i.words)) : undefined));
   const wish = asked || (next ? shortName(next.words) : '');
   const [note, setNote] = useState<'' | 'yes' | 'no'>('');
   const open = a.open && a.tier !== 'free';

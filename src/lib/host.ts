@@ -8,6 +8,7 @@
 import { pageHash } from '../../supabase/functions/_shared/blocked';
 import { NATIVE, STORE } from '../config';
 import { BRINGS } from './brings';
+import { LIMITED } from './care';
 import { aiKitOf } from './kit';
 import type { ModelId } from './models';
 import { OURS } from './ours-list';
@@ -32,6 +33,8 @@ export type HostRow = {
   /** What the app gets, and what it does not. Each line is true only while AppFrame.tsx makes it so. */
   say: string;
   who: Who;
+  /** Of what is only for our own: these keep it when the AI has changed them, because it only ever takes something off the screen. */
+  still?: readonly ModelId[];
   ask: Asked;
   /** 'use': it matters to a person. 'small': how an app and the bar above it work together. */
   part: 'use' | 'small';
@@ -66,15 +69,17 @@ export const HOST: readonly HostRow[] = [
   { op: 'awake', part: 'use', icon: 'sun', who: 'any', ask: '', name: 'Keep the screen on', say: 'Only while it is open, for a timer or a recipe.' },
   { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'where you are', by: /\bhost\.location\b/ },
   { op: 'adult', part: 'use', icon: 'person', who: 'ours', ask: '', name: 'Whether you are 18 or over', say: 'A yes or a no, and nothing else about you.', can: 'whether you are 18 or over', by: /\bhost\.adult\b|\bdata-who\b/ },
-  { op: 'remind', part: 'use', icon: 'bell', who: 'ours', ask: 'each', name: 'A daily reminder', say: 'You choose the time, in our own sheet.' },
+  { op: 'remind', part: 'use', icon: 'bell', who: 'ours', ask: 'each', name: 'A daily reminder', say: 'You choose the time, in our own sheet. For an app AI wrote, only you can set one, in its menu.' },
   { op: 'look', part: 'small', who: 'any', ask: '', name: 'The colour at its top', say: 'So the bar above it matches.' },
-  { op: 'buzz', part: 'small', who: 'any', ask: '', name: 'A small buzz', say: 'Short ones, for a tap or a timer.' },
+  // The phone's own buzz is not handed to a page AI wrote, in the App Store version (4.7.2; 23 December 2026).
+  { op: 'buzz', part: 'small', who: STORE ? 'ours' : 'any', ask: '', name: 'A small buzz', say: 'Short ones, for a tap or a timer.' },
   { op: 'home', part: 'small', who: 'any', ask: '', name: 'A swipe back at its first screen', say: 'It takes you to your apps.' },
   { op: 'menu', part: 'small', who: 'any', ask: '', name: 'Its own settings button', say: 'So our menu can open its settings.' },
   { op: 'tour', part: 'small', who: 'any', ask: '', name: 'Which tips you have seen', say: 'So each one shows once.' },
   { op: 'report', part: 'small', who: 'any', ask: '', name: 'A tap on Report in it', say: 'It opens our own sheet.' },
   { op: 'remove', part: 'small', who: 'any', ask: '', name: 'A tap on Remove in it', say: 'It opens our own menu, which asks you twice.' },
-  { op: 'cover', part: 'small', who: 'ours', ask: '', name: 'That it has a PIN', say: 'So a plain page covers it among your open apps.' },
+  // A journal somebody has changed keeps its cover (23 December 2026), or their pages would lie open among the open apps from then on.
+  { op: 'cover', part: 'small', who: 'ours', still: ['journal'], ask: '', name: 'That it has a PIN', say: 'So a plain page covers it among your open apps.' },
   { op: 'nofile', part: 'small', who: 'any', ask: '', name: 'That it wanted a file', say: 'So we can say how to bring one in.' },
   { op: 'err', part: 'small', who: 'any', ask: '', name: 'That something in it went wrong', say: 'So we can offer to fix it.' },
   { op: 'use', part: 'small', who: 'any', ask: '', name: 'Which of its buttons you tap', say: NATIVE ? 'It is not kept and not sent.' : 'Kept only if you said yes to helping us, and never what you put in the app.' },
@@ -126,24 +131,45 @@ export const oursOf = (html: string): ModelId | null => (ours(html) ? modelIdOf(
  * no lines to hold a baby against, only the weights and lengths that were typed in (row R60 of the server's rules.ts, 22 December 2026). The web
  * link says nothing, and the app is as it was.
  */
-export const forWhom = (html: string): string => {
-  const who = ours(html) ? ` data-who="${['teen', 'u13'].includes(getSettings().age) ? 'young' : 'grown'}"` : '';
+export const forWhom = (page: string): string => {
+  const mine = ours(page);
+  const from = mine ? null : modelIdOf(page); // one of ours that the AI has changed (23 December 2026)
+  // It is told nothing of who holds the phone. What ours leaves out for somebody under 18 (wine and beer) is not in the page it is handed.
+  const html = from && ['teen', 'u13'].includes(getSettings().age) ? page.replace(/\b(root|document\.documentElement)\.getAttribute\('data-who'\) (===|!==) 'young'/g, (_all, _el, is: string) => (is === '===' ? 'true' : 'false')) : page;
+  // The limits of a health app hold whatever was changed (lib/care.ts), and one that may not know where it is has no part that asks.
+  const limits = from && LIMITED.includes(from) ? ` data-limits="${from}"` : '';
+  const place = STORE && from && PLACED.includes(from) ? ' data-place="none"' : '';
+  const who = mine ? ` data-who="${['teen', 'u13'].includes(getSettings().age) ? 'young' : 'grown'}"` : '';
   // The App Store version says so on the page of any app that began as one of ours (22 December 2026): quit, sleep and skincare then have
   // no box that asks Claude (noBox below), and planner and flashcards say beside the button what goes to it.
-  const store = STORE && modelIdOf(html) ? ' data-store="1"' : '';
+  const store = STORE && (modelIdOf(html) || noBox(html)) ? ' data-store="1"' : '';
   const growth = STORE && /['"]baby:v\d+['"]/.test(html) ? ' data-growth="plain"' : '';
-  return who || store || growth ? html.replace(/<html\b/i, `<html${who}${store}${growth}`) : html;
+  return who || store || growth || limits || place ? html.replace(/<html\b/i, `<html${who}${store}${growth}${limits}${place}`) : html;
 };
+
+/* ---------- one of ours that somebody has changed (23 December 2026, row 7.2 of tests/launch.md) ---------- */
+
+/** The two that measure how far with the phone: only as they came in the build (row 1.4), because a page the AI wrote is never told where it is. */
+const PLACED: readonly ModelId[] = ['running', 'golf'];
+/** What a change takes from this app, for the note under the box, so that nothing goes without a word; '' for the other thirty. */
+export const losesWhenChanged = (html: string): string => {
+  const id = STORE ? oursOf(html) : null;
+  return id === 'running' ? 'Once it is changed it can\u2019t follow where you are, so you type in how far you ran. ' : id === 'golf' ? 'Once it is changed it can\u2019t follow where you are, so it can\u2019t measure a shot. ' : '';
+};
+/** The page of a changed one as it is kept: Golf's switch for measuring a shot goes with the part, or Customise would offer what is not there. */
+export const withoutPlace = (html: string): string => (STORE && !ours(html) && modelIdOf(html) === 'golf' ? html.replace(/,?\s*\{\s*"id":\s*"gps"[^{}]*\}/, '') : html);
 
 /**
  * Whether this is a quit, sleep or skincare app, ours or one the AI has changed: in the App Store version nobody types to an AI in one
- * (22 December 2026, row 2.5). Its page has no box for it there, and AppFrame.tsx turns the coach's job away whatever the page does.
+ * (22 December 2026, row 2.5). Known by the name it keeps its things under, in either kind of quote: one made again whole has the other kind
+ * (noLongerOurs in lib/remake.ts), and was let through until the review of 0.89.0. Its page has no box for it there, and AppFrame.tsx turns the coach's job away whatever the page does.
  */
-export const noBox = (html: string): boolean => STORE && ['quit', 'sleep', 'skincare'].includes(modelIdOf(html) || '');
+export const noBox = (html: string): boolean => STORE && /['"](?:quit|sleep|skincare):v\d+['"]/.test(html);
 
 /* ---------- who may ---------- */
 
 const mayUse = (row: HostRow, whose: ModelId | null): boolean => row.who === 'any' || (!!whose && (row.who === 'ours' || row.who.includes(whose)));
+const keeps = (row: HostRow, html: string): boolean => !!row.still && row.still.includes(modelIdOf(html) as ModelId);
 
 /**
  * What our page does with something an app asks for. 'none': it is not on the list, so there is no answer, whatever it is.
@@ -152,7 +178,7 @@ const mayUse = (row: HostRow, whose: ModelId | null): boolean => row.who === 'an
  */
 export function hostSays(op: unknown, html: string): 'yes' | 'no' | 'none' {
   const row = HOST.find((r) => r.op === op);
-  return !row ? 'none' : !STORE || mayUse(row, oursOf(html)) ? 'yes' : 'no';
+  return !row ? 'none' : !STORE || mayUse(row, oursOf(html)) || keeps(row, html) ? 'yes' : 'no';
 }
 
 /**

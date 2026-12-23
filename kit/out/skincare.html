@@ -2583,6 +2583,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .sk-pr b.sk-eff2.dn { color: var(--bad); }
 .sk-pr b.sk-eff2 svg.ui-i { width: 20px; height: 20px; }
 
+/*lines>*/
 /* asking about their skin */
 .sk-askin { display: flex; gap: 8px; align-items: flex-end; margin-top: 4px; }
 .sk-askin textarea { flex: 1; min-width: 0; height: auto; min-height: 52px; max-height: 120px; resize: none; padding: 13px 14px; font: 400 16px/22px var(--ui-font); }
@@ -2593,6 +2594,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .sk-q { align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: 18px 18px 6px 18px; background: var(--accent); color: var(--accent-ink); font: 400 15px/21px var(--ui-font); }
 .sk-a { align-self: flex-start; max-width: 94%; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: var(--surface); box-shadow: var(--shadow); font: 400 15px/22px var(--ui-font); color: var(--ink); white-space: pre-wrap; }
 .sk-a + .sk-q { margin-top: 10px; }
+/*<lines*/
 .sk-gpl .sk-why { margin: 0; }
 .sk-gpl .sos { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--bad) 10%, var(--surface)); font: 600 14px/20px var(--ui-font); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .sk-fb svg, .sk-tick { transition: none; } .sk-busy i, .sk-pdone .burst { animation: none; } .sk-busy i { opacity: .7; } }
@@ -2604,7 +2606,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 <div class="ui-app" id="app">
   <section class="ui-screen has-tabbar" id="today">
     <div class="ui-scroll"><div class="sk-in">
-      <div class="sk-top"><div style="min-width:0"><h1 class="ui-largetitle" id="t-title">Today</h1><p id="t-date"></p></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about skin care" data-f="check" hidden></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
+      <div class="sk-top"><div style="min-width:0"><h1 class="ui-largetitle" id="t-title">Today</h1><p id="t-date"></p></div><div class="acts"><span class="sk-streak" id="t-streak" hidden></span><!--lines>--><button class="ui-roundbtn" type="button" id="t-ask" aria-label="Ask about skin care" data-f="check" hidden></button><!--<lines--><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div class="sk-week" id="t-week"></div>
       <div id="t-body"></div>
     </div></div>
@@ -2670,7 +2672,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my routine</span><span class="ui-row-sub">As a list, morning and evening</span></span></button>
         <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Your routine, your products and your diary. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
-      <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP. What you save stays on this phone. Only <span id="st-ask">a question you type, or </span>a photo of a pack<span id="st-ask2">,</span> is sent to Claude.</p>
+      <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP. What you save stays on this phone. Only<!--lines>--> <span id="st-ask">a question you type, or</span><!--<lines--> a photo of a pack<!--lines>--><span id="st-ask2">,</span><!--<lines--> is sent to Claude.</p>
     </div></div>
   </section>
 
@@ -2729,11 +2731,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   <div class="ui-sheet-body"><div class="ui-pad" id="ck-body"></div></div>
 </div>
 
-<div class="ui-sheet full" id="sh-ask" hidden role="dialog" aria-label="Ask about skin care">
+<!--lines>--><div class="ui-sheet full" id="sh-ask" hidden role="dialog" aria-label="Ask about skin care">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-ask">Close</button><h2>Ask about skin care</h2><button class="ui-navbtn" type="button" id="ak-clear" hidden>Clear</button></div>
   <div class="ui-sheet-body"><div class="ui-pad" id="ak-body"></div></div>
-</div>
+</div><!--<lines-->
 
 <div class="ui-sheet" id="sh-gp" hidden role="dialog" aria-label="When to see someone">
   <div class="ui-sheet-grab"></div>
@@ -2775,8 +2777,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   'use strict';
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'skincare:v1', host = window.host || null;
+  /*lines>*/
   // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told that it failed.
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
+  /*<lines*/
   var DEMO = root.getAttribute('data-demo') === '1';
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var today = function () { return ymd(new Date()); };
@@ -3081,7 +3085,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     $('#t-date').textContent = (SEL === t ? nice(t) : nice(SEL)) + (r.state(SEL) === 'freeze' ? '. Your freeze covered it.' : '');
     $('#t-title').textContent = SEL === t ? 'Today' : SEL === addDays(t, -1) ? 'Yesterday' : nice(SEL, { weekday: 'long' });
     sk.hidden = r.n < 2; sk.innerHTML = icon('flame') + r.n; sk.setAttribute('role', 'img'); sk.setAttribute('aria-label', r.n + ' days in a row');
+    /*lines>*/
     $('#t-ask').hidden = !(UI.on('check') && canAsk());
+    /*<lines*/
     UI.week($('#t-week'), { sel: SEL, frac: frac, run: r, onTap: function (k) { SEL = k; renderToday(); }, onWeek: function (d) { var k = addDays(SEL, 7 * d); SEL = k > t ? t : k; renderToday(); } });
     var html = '';
     if (!S.prods.some(function (p) { return p.status === 'use'; })) html += helloCard();
@@ -3729,9 +3735,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     };
   }
 
+  /*lines>*/
+  // No box that asks an AI in the App Store version (lib/host.ts). What stands between two marks like these is not in the iPhone app at all
+  // (vite.config.ts, 23 December 2026).
   /* ---------- asking about skin care: what is sent is the question they typed and nothing else (22 December 2026): not their skin type,
      their routine, their diary, that they are pregnant, or what they asked before ---------- */
-  var canAsk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); }; // no box that asks an AI in the App Store version (lib/host.ts)
+  var canAsk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); };
   var ASKB = false;
   var SUGQ = ['What order should my products go in?', 'Can I use retinol and vitamin C together?', 'How long until a new product works?', 'What can help my breakouts?', 'Do I need sunscreen in winter?'];
   function openAsk() { renderAsk(); UI.sheet('sh-ask'); }
@@ -3761,6 +3770,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     S.chat.push({ me: 0, t: t ? String(t).replace(/\*\*/g, '').slice(0, 1400) : await saidNo() ? 'Nothing was asked. Send it again when you want to.' : 'It couldn’t answer just now. Try again in a moment.' });
     S.chat = S.chat.slice(-30); save(); renderAsk();
   }
+  /*<lines*/
 
   /* ---------- what seems to help: their skin before and after a product ---------- */
   function effects() {
@@ -3807,8 +3817,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $('#sh-add').innerHTML = icon('add'); $('#sh-add').onclick = function () { openProduct(null, false, null, SEG === 'new' ? 'new' : 'use'); };
   $('#dy-add').innerHTML = icon('add');
+  /*lines>*/
   $('#t-ask').innerHTML = icon('chat'); $('#t-ask').onclick = openAsk; $('#st-ask').hidden = $('#st-ask2').hidden = !canAsk();
   $('#ak-clear').onclick = function () { var keep = S.chat.slice(); S.chat = []; save(); renderAsk(); UI.toast('Cleared', { undo: function () { S.chat = keep; save(); renderAsk(); } }); };
+  /*<lines*/
   $('#gp-body').innerHTML = '<p class="sk-explain" style="margin:4px 0 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
     ['Your spots are deep, painful or leaving scars', 'See your GP. They can prescribe stronger treatments than you can buy.'],
     ['You’ve tried treating spots and they aren’t getting better', 'A pharmacist can suggest something else, or see your GP.'],
@@ -3817,7 +3829,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     ['A mole changes size, shape or colour, or it’s painful, itchy, bleeding or crusty', 'See your GP.'],
     ['You’re pregnant or breastfeeding', 'Check any treatment with your midwife, GP or pharmacist first.'],
     ['Your skin is getting you down', 'Your GP can help with that too.']
-  ].map(function (x) { return '<div class="sk-wy"><span class="dot warn">' + si('bang') + '</span><span><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div><div class="sos">If your throat or tongue swells, or you find it hard to breathe, call 999.</div><button class="sk-srcb" type="button" data-srcs>Sources</button><div style="height:16px"></div>';
+  ].map(function (x) { return '<div class="sk-wy"><span class="dot warn">' + si('bang') + '</span><span><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div><div class="sos">If your throat or tongue swells, or you find it hard to breathe, call 999. Outside the UK, call your local emergency number.</div><button class="sk-srcb" type="button" data-srcs>Sources</button><div style="height:16px"></div>';
   $('#gp-body [data-srcs]').onclick = function () { UI.close('sh-gp'); setTimeout(openSources, 240); };
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); SEL = today(); } renderToday(); });

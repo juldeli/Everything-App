@@ -7,8 +7,6 @@
 .app .hb-id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; color: var(--apink, #111); }
 .app .hb-id .hb-name { flex: none; max-width: 100%; }
 
-/* My mini apps, beside You at the top of the library. */
-.h-top .h-mine { margin-left: auto; margin-right: -4px; }
 
 /* ---- sheets ---- */
 .app[data-jn] .sh-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 2px; }
@@ -63,7 +61,7 @@ html[data-dark='1'] .app[data-jn] .ap-fault { --paper: #1c1c1e; --card: #2c2c2e;
 html[data-dark='1'] .sf-list, html[data-dark='1'] .mi-list { background: #1c1c1e; }
 /* Over an app the page runs on under the sheet's foot, so it is plain that there is more of it. */
 .app[data-jn] .k-sheet:has(.sf) { padding-bottom: 0; overflow: hidden; }
-.app[data-jn] .k-sheet:has(.sf) .sh-body { padding-bottom: 24px; }
+.app[data-jn] .k-sheet:has(.sf) .sh-body { padding-bottom: calc(24px + var(--sb)); }
 /* Over an app the same words lie on a white sheet, so the lists are the grey ones there, and the words start where its title does. */
 .app[data-jn] .k-sheet .sf p, .k-sheet .sf-h { margin-left: 0; margin-right: 0; }
 .k-sheet .sf-list, html[data-dark='1'] .k-sheet .sf-list { background: var(--card); }

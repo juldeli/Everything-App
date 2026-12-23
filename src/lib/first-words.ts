@@ -10,6 +10,7 @@
 import { needsCare } from './ai'; // the one list of worrying words for the whole app (tests/privacy.py, tests/first.py)
 import { agreeToAi } from './consent';
 import { send } from './make';
+import { NO_HEALTH } from '../config';
 import { MODEL_COPIES, MODEL_IDS, type ModelId } from './models';
 import { TOP_TEN } from './top-ten';
 import { underAge } from './kept';
@@ -846,6 +847,8 @@ const plain = (v: unknown, max: number): string => {
   return s.length <= max ? s : '';
 };
 
+// What our server may still suggest in a build without those four (NO_HEALTH in config.ts).
+const FOUR = /\bperiods?\b(?! of)|\b(?:menstru|pregnan|sleep|quit(?!e\b))\w*/i;
 /**
  * Reads the server's answer, trusting nothing: three apps, each with a short name, a line that fits its card, and what to
  * ask for. One that is broken, too long or a repeat is dropped, and the phone's own suggestions fill its place.
@@ -866,7 +869,7 @@ export function readThree(text: string, said: string, first?: ModelId, teen = fa
     const o = (a || {}) as Record<string, unknown>;
     const model = MODEL_IDS.includes(o.model as ModelId) ? (o.model as ModelId) : '';
     const idea: Idea = { model, name: plain(o.name, NAME_MAX), line: plain(o.line, LINE_MAX), wish: plain(o.wish, 220) };
-    if (idea.name.length < 2 || idea.line.length < 8 || idea.wish.length < 6 || taken(idea) || (teen && keptBack(idea, said))) continue;
+    if (idea.name.length < 2 || idea.line.length < 8 || idea.wish.length < 6 || taken(idea) || (teen && keptBack(idea, said)) || (NO_HEALTH && FOUR.test(`${idea.name} ${idea.line} ${idea.wish}`))) continue;
     ideas.push(idea);
     if (ideas.length === 3) break;
   }

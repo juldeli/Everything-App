@@ -1,0 +1,32 @@
+# Books, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Books"
+  LINE: "Track every book you read"
+  MARK: "(?s).*Your shelf.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add a book"
+- extendedWaitUntil:
+    visible: "(?s)Type it in.*|Title or author"
+    timeout: 20000
+- takeScreenshot: books-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Your shelf.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Books"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: books-books
+- tapOn:
+    text: "Stats"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Your quotes Lines you.*"
+    timeout: 20000
+- takeScreenshot: books-stats
+- runFlow: ../parts/home.yaml

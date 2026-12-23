@@ -120,6 +120,8 @@ export const lineKey = (line: string): string => {
 };
 const known = new Map<string, Set<string>>();
 const linesOf = (id: string): Set<string> => known.get(id) || (known.set(id, new Set(LINES[id].all.match(/.{7}/g) || [])), known.get(id) as Set<string>);
+/** Whether one of our own apps says this line, or has said it: so it can be asked back into a page of it, whoever says that it has gone (care.ts). */
+export const oursIn = (id: string, line: string): boolean => !!LINES[id] && linesOf(id).has(lineKey(line));
 /**
  * Which of our own apps a page began as, and the words in it that are not ours: the reader judges those (22 December 2026: six of our own
  * were stopped for what we wrote in them ourselves). Nothing the page says of itself counts, neither a name nor a mark. It has to hold six in ten

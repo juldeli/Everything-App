@@ -62,6 +62,8 @@ const URL_ = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/keep';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+// A number, or nothing: what a phone sent is never put on the page as it came.
+const n0 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const day = (t) => new Date(t).toISOString().slice(0, 10);
 let KEY = '';
 try { KEY = localStorage.getItem('looks-key') || ''; } catch (e) { /* private mode */ }
@@ -93,7 +95,8 @@ async function openApp(id) {
   const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:">';
   const host = '<script>window.host=(function(){var m={};function n(){return Promise.resolve(null)}return{setup:{},get:function(k){return Promise.resolve(k in m?JSON.parse(m[k]):null)},set:function(k,v){m[k]=JSON.stringify(v===undefined?null:v);return Promise.resolve(true)},importRows:n,web:n,ai:n,food:n,photo:n}})();<\/script>';
   let html = String(j.html);
-  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + csp + host) : csp + host + html;
+  // The rules come before anything the app wrote, as in src/lib/seal.ts.
+  html = '<!doctype html>' + csp + host + html.replace(/^\s*<!doctype[^>]*>/i, '');
   $('frame').srcdoc = html;
   $('over').classList.add('on');
 }
@@ -157,10 +160,10 @@ async function load() {
       let body = '';
       if (r.kind === 'wish') body = '<span class="tag">asked</span>' + esc(r.words);
       else if (r.kind === 'journey') body = '<span class="tag">answers</span><details><summary>' + esc(d.app || 'their answers') + '</summary><pre>' + esc(['Look: ' + (d.look || ''), d.answers || '', d.imp ? 'Typed or brought in: ' + d.imp : ''].filter(Boolean).join('\n\n')) + '</pre></details>';
-      else if (r.kind === 'app') body = '<span class="tag app">' + esc(d.after && d.after !== 'build' ? 'app after ' + d.after : 'app made') + '</span><b>' + esc(d.name || nameOf[r.tool] || 'An app') + '</b>' + (d.secs ? ' in ' + d.secs + 's' : '') + (d.after === 'change' && d.how ? ' (' + esc(d.how) + ')' : '') + (d.first != null ? ', ' + d.first + ' first things typed in' : '') + (d.brought != null ? ', ' + d.brought + ' rows brought in' : '');
-      else if (r.kind === 'change') body = '<span class="tag">change</span>' + esc(r.words) + ' <span class="meta">' + (d.ok === false ? 'did not work (' + esc(d.why) + ')' : esc(d.how || '') + (d.secs ? ', ' + d.secs + 's' : '')) + '</span>';
+      else if (r.kind === 'app') body = '<span class="tag app">' + esc(d.after && d.after !== 'build' ? 'app after ' + d.after : 'app made') + '</span><b>' + esc(d.name || nameOf[r.tool] || 'An app') + '</b>' + (n0(d.secs) ? ' in ' + n0(d.secs) + 's' : '') + (d.after === 'change' && d.how ? ' (' + esc(d.how) + ')' : '') + (d.first != null ? ', ' + n0(d.first) + ' first things typed in' : '') + (d.brought != null ? ', ' + n0(d.brought) + ' rows brought in' : '');
+      else if (r.kind === 'change') body = '<span class="tag">change</span>' + esc(r.words) + ' <span class="meta">' + (d.ok === false ? 'did not work (' + esc(d.why) + ')' : esc(d.how || '') + (n0(d.secs) ? ', ' + n0(d.secs) + 's' : '')) + '</span>';
       else if (r.kind === 'idea') body = '<span class="tag">idea tapped</span>' + esc(r.words);
-      else if (r.kind === 'stop') body = '<span class="tag stop">stopped</span>' + esc(r.words) + ' <span class="meta">at ' + esc(d.at || '?') + (d.secs ? ' after ' + d.secs + 's' : '') + '</span>';
+      else if (r.kind === 'stop') body = '<span class="tag stop">stopped</span>' + esc(r.words) + ' <span class="meta">at ' + esc(d.at || '?') + (n0(d.secs) ? ' after ' + n0(d.secs) + 's' : '') + '</span>';
       return '<div class="row"><time>' + when(r.at) + '</time><div>' + body + '</div><div>' + (r.kind === 'app' ? '<button type="button" data-open="' + r.id + '">Open</button>' : '') + '</div></div>';
     }).join('');
     return '<section class="tester"><header><h2>' + esc(note || p.code || 'No code') + '</h2><span class="meta">' + esc(p.code) + ' · phone ' + esc(p.device.slice(0, 6)) + ' · first ' + when(p.first) + ' · last ' + when(p.last) + '</span></header>' + rows +

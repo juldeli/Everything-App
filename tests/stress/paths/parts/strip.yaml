@@ -1,0 +1,45 @@
+# Our strip over an app: Customise scrolls down and up again, the tips come when asked for and go to their end, Settings opens and closes.
+# (Julian, 23 December 2026: the tips "super glitched"; Customise did not scroll back.)
+appId: com.juldeli.everything
+---
+- tapOn: "Customise"
+- extendedWaitUntil:
+    visible: "In your app"
+    timeout: 15000
+- takeScreenshot: "customise ${APP}"
+- swipe:
+    start: "50%,80%"
+    end: "50%,45%"
+- swipe:
+    start: "50%,50%"
+    end: "50%,75%"
+- runFlow: # a pull at the top may put the sheet away, as a sheet does
+    when:
+      notVisible: "In your app"
+    commands:
+      - tapOn: "Customise"
+- extendedWaitUntil:
+    visible: "In your app"
+    timeout: 10000
+- tapOn: "Close"
+- tapOn:
+    text: "Settings"
+    index: 0 # the highest: some apps have a tab of the same name
+- extendedWaitUntil:
+    visible: "Report this app"
+    timeout: 15000
+- takeScreenshot: "settings ${APP}"
+- runFlow:
+    when:
+      visible: "Show the tips again"
+    commands:
+      - tapOn: "Show the tips again"
+      - runFlow: tips.yaml
+- runFlow:
+    when:
+      visible: "Report this app"
+    commands:
+      - tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Report this app"
+    timeout: 10000

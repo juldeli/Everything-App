@@ -1,0 +1,31 @@
+# "It glitches going in and out": into an app and home again, five times, quickly, then the library scrolled both ways. What a machine can say is
+# that nothing sticks and nothing is lost; whether it is smooth is for the film.
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/water.yaml
+- runFlow:
+    file: ../parts/home.yaml
+    env:
+      APP: "Water"
+- repeat:
+    times: 5
+    commands:
+      - tapOn: "Open Water.*"
+      - extendedWaitUntil:
+          visible: "Customise"
+          timeout: 10000
+      - tapOn:
+          text: "Home"
+          index: 0
+      - extendedWaitUntil:
+          visible: "Open Water.*"
+          timeout: 10000
+- swipe:
+    start: "50%,70%"
+    end: "50%,30%"
+- swipe:
+    start: "50%,30%"
+    end: "50%,70%"
+- extendedWaitUntil:
+    visible: "Open Water.*"
+    timeout: 10000

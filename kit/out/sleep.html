@@ -2406,12 +2406,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .sl-fyc .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); }
 .sl-fyc.good .ic { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
 .sl-fyc.warn .ic { background: color-mix(in srgb, var(--warmth) 22%, transparent); color: var(--warmth); }
+/*lines>*/
 .sl-fyc.coach .ic { background: color-mix(in srgb, var(--dusk) 26%, transparent); color: var(--dusk); }
+/*<lines*/
 .sl-fyc .ic svg.ui-i { width: 20px; height: 20px; }
 .sl-fyc b { display: block; font: 600 15px/20px var(--ui-font); }
 .sl-fyc small { display: block; margin-top: 1px; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 .sl-fyc > svg.ui-i { width: 16px; height: 16px; color: var(--ink3); }
 
+/*lines>*/
 /* the coach */
 .sl-chat { display: flex; flex-direction: column; gap: 10px; padding: 6px var(--side) 0; }
 .sl-msg { max-width: 86%; padding: 10px 14px; border-radius: 20px; font: 500 16px/22px var(--ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2426,6 +2429,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .sl-compose textarea { flex: 1; min-width: 0; resize: none; height: 44px; max-height: 120px; padding: 11px 14px; border: 0; border-radius: 22px; background: var(--fill); color: var(--ink); font: 500 16px/22px var(--ui-font); outline: none; }
 .sl-compose button { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .sl-compose button svg.ui-i { width: 22px; height: 22px; transform: rotate(-90deg); }
+/*<lines*/
 
 /* trends: changes, the month as rings, the middle of your sleep */
 .sl-fig i { display: block; margin-top: 1px; font: 600 12px/16px var(--ui-font); font-style: normal; color: var(--ink3); font-variant-numeric: tabular-nums; }
@@ -2585,8 +2589,8 @@ html.ui-still .sl-snd.on svg { animation: none; }
         <div class="sl-h"><h2>Sounds to sleep to</h2><span id="snd-state"></span></div>
         <div class="sl-snds" id="snds"></div>
         <div id="mix"></div>
-        <div class="sl-sndbar"><div class="ui-seg" id="snd-for"><button type="button" data-m="15">15 min</button><button type="button" data-m="30">30 min</button><button type="button" data-m="60">1 hour</button><button type="button" data-m="0">All night</button></div></div>
-        <p class="sl-pnote" style="margin-top:10px">Tap up to four to mix them. Your phone makes them as they play, with no internet needed, and they fade out gently at the end. Keep the app open: some phones stop sound when the screen locks.</p>
+        <div class="sl-sndbar"><div class="ui-seg" id="snd-for"><button type="button" data-m="15">15 min</button><button type="button" data-m="30">30 min</button><button type="button" data-m="60">1 hour</button></div></div>
+        <p class="sl-pnote" style="margin-top:10px">Tap up to four to mix them. Your phone makes them as they play, with no internet needed, and they fade out gently at the end. <span id="snd-lock"></span></p>
         </div>
         <div id="guides-wrap">
         <div class="sl-h"><h2>Drift off</h2><span>Read to you</span></div>
@@ -2613,7 +2617,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
       <div class="sl-in">
         <div style="padding:2px var(--side) 0"><h1 style="margin:0;font:800 28px/34px var(--ui-display);letter-spacing:-0.02em">Settings</h1></div>
         <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your sleep</h3></div><div class="ui-list" id="s-goal"></div><p class="ui-section-foot ui-footnote">The NHS says adults need 7 to 9 hours, and children 9 to 13.</p></div>
-        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your nights</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">What you save stays on this phone. <span id="s-coach">The coach is sent only the question you type to it, never your nights. </span>Everything here comes from what you log, not from sensors. It is a diary, not medical advice.</p></div>
+        <div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your nights</h3></div><div class="ui-list" id="s-data"></div><p class="ui-section-foot ui-footnote">What you save stays on this phone.<!--lines>--><span id="s-coach"> The coach is sent only the question you type to it, never your nights.</span><!--<lines--> Everything here comes from what you log, not from sensors. It is a diary, not medical advice.</p></div>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -2653,7 +2657,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   <div class="ui-sheet-body"><div class="sl-sbody" id="np-body"></div></div>
 </div>
 
-<div class="ui-sheet full" id="sh-coach" hidden role="dialog" aria-label="Sleep coach">
+<!--lines>--><div class="ui-sheet full" id="sh-coach" hidden role="dialog" aria-label="Sleep coach">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span style="width:60px"></span><h2>Sleep coach</h2><button class="ui-navbtn" type="button" data-close="sh-coach">Close</button></div>
   <div class="ui-sheet-body" id="k-body">
@@ -2663,7 +2667,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     <p class="sl-aisay">Only the question you type is sent to Claude, never your nights. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong, and it isn't medical advice.</p>
     <div class="sl-compose"><textarea enterkeyhint="send" id="k-in" rows="1" maxlength="400" placeholder="Ask a question about sleep"></textarea><button type="button" id="k-send" aria-label="Send"></button></div>
   </div>
-</div>
+</div><!--<lines-->
 
 <div class="ui-sheet full" id="sh-guide" hidden role="dialog" aria-labelledby="gd-t">
   <div class="ui-sheet-grab"></div>
@@ -2702,8 +2706,10 @@ html.ui-still .sl-snd.on svg { animation: none; }
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'sleep:v1', DAY = 864e5, H = 36e5, M = 6e4;
   var host = window.host || null;
+  /*lines>*/
   // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
+  /*<lines*/
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
   var today = function () { return ymd(new Date()); };
   var addDays = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
@@ -2727,6 +2733,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   S.naps = S.naps && typeof S.naps === 'object' ? S.naps : {};
   S.snd = Object.assign({ vol: {}, mins: 30 }, S.snd && typeof S.snd === 'object' ? S.snd : {});
   if (!S.snd.vol || typeof S.snd.vol !== 'object') S.snd.vol = {};
+  if (!(S.snd.mins > 0)) S.snd.mins = 60; // until 23 December 2026 it could be 0, for as long as it was open: no phone here can do that, as a locked one stops the sound
   var save = function () { UI.store.set(KEY, S); };
   var keys = function () { return Object.keys(S.nights).sort(); };
   var inBed = function (n) { return Math.max(0, n.wake - n.bed); };
@@ -2940,16 +2947,26 @@ html.ui-still .sl-snd.on svg { animation: none; }
     }
     return out.slice(0, 3);
   }
-  var canTalk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); }; // no box that asks an AI in the App Store version (lib/host.ts)
+  /*lines>*/
+  // No box that asks an AI in the App Store version (lib/host.ts). What stands between two marks like these is not in the iPhone app at all
+  // (vite.config.ts, 23 December 2026): the card, the chat behind it and every word of both.
+  var canTalk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); };
+  /*<lines*/
   function renderForYou() {
-    var list = insights(), coach = canTalk();
-    if (!list.length && !coach) { $('#foryou').innerHTML = ''; return; }
+    var list = insights(), last = '';
+    /*lines>*/
+    if (canTalk()) last = '<button type="button" class="sl-fyc coach" id="open-coach"><span class="ic">' + icon('chat') + '</span><span><b>Ask the sleep coach</b><small>It sees only the question you type, not your nights</small></span>' + icon('forward') + '</button>';
+    /*<lines*/
+    if (!list.length && !last) { $('#foryou').innerHTML = ''; return; }
     $('#foryou').innerHTML = '<div class="sl-h"><h2>For you</h2>' + (list.length ? '<span>From your nights</span>' : '') + '</div><div class="sl-fy">' +
       list.map(function (x) { return '<div class="sl-fyc ' + x.tone + '"><span class="ic">' + icon(x.ic) + '</span><span><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></span></div>'; }).join('') +
-      (coach ? '<button type="button" class="sl-fyc coach" id="open-coach"><span class="ic">' + icon('chat') + '</span><span><b>Ask the sleep coach</b><small>It sees only the question you type, not your nights</small></span>' + icon('forward') + '</button>' : '') + '</div>';
-    if (coach) $('#open-coach').onclick = function () { paintChat(); UI.sheet('sh-coach'); };
+      last + '</div>';
+    /*lines>*/
+    if (last) $('#open-coach').onclick = function () { paintChat(); UI.sheet('sh-coach'); };
+    /*<lines*/
   }
 
+  /*lines>*/
   /* ---------- the coach, only where the phone can ask. It is sent the question they typed and nothing else (22 December 2026): no
      nights, no goal, no earlier question. What their own log says is put beside the answer here, on the phone. ---------- */
   var talk = { msgs: [], busy: false }, PROMPTS = ['How can I fall asleep faster?', 'I keep waking up at 3am. What can I try?', 'What helps after a bad night?'];
@@ -2974,6 +2991,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   $('#k-send').innerHTML = icon('forward');
   $('#k-send').onclick = function () { sendTalk($('#k-in').value); };
   $('#k-in').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendTalk($('#k-in').value); } };
+  /*<lines*/
 
   /* ---------- tonight: when to go to bed for the goal and the usual wake-up, with a quarter of an hour to fall asleep ---------- */
   function tonight() {
@@ -3169,7 +3187,13 @@ html.ui-still .sl-snd.on svg { animation: none; }
     ['brown', 'Deep hum', '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 28h4l3-8 4 16 4-12 4 8 3-4h22" fill="none" stroke="#c98a5a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="28" r="22" fill="none" stroke="#c98a5a" stroke-width="2" opacity=".35"/></svg>']
   ];
   var SNDOF = {}; SND.forEach(function (x) { SNDOF[x[0]] = x; });
-  var SN = { ctx: null, bus: null, play: {}, end: 0, tick: 0, saveT: 0 };
+  var SN = { ctx: null, bus: null, play: {}, end: 0, tick: 0, saveT: 0, out: 0 };
+  /* A phone that locks itself stops the sound, and the voice that reads (23 December 2026). So the screen stays on while either is going, also as
+     a sound fades out, and not a moment longer. Our page lets go too when the app is left (src/pieces/AppFrame.tsx). Nobody can stop the
+     side button, or be sure of a browser, so the page says what a lock does: in the App Store version, where it is always an iPhone, by name. */
+  function stayOn() { UI.awake(Object.keys(SN.play).length > 0 || SN.out > Date.now() || !!(GP && GP.run)); }
+  var IPHONE = !!root.getAttribute('data-store');
+  $('#snd-lock').textContent = IPHONE ? 'A sound keeps the screen on while it plays. It stops if you lock your iPhone.' : 'Keep this page open: a sound stops if your phone locks.';
   var volOf = function (id) { var v = S.snd.vol[id]; return typeof v === 'number' ? Math.max(0, Math.min(1, v)) : .7; };
   function noiseBuf(ctx, kind) {
     var n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), last = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, i;
@@ -3216,10 +3240,10 @@ html.ui-still .sl-snd.on svg { animation: none; }
     if (SN.play[id]) return;
     if (Object.keys(SN.play).length >= 4) { UI.toast('Up to four at once. Take one out first.'); return; }
     var ctx = audio(); if (!ctx) { UI.toast('Sound can\'t play on this phone'); return; }
-    if (!Object.keys(SN.play).length) SN.end = S.snd.mins ? Date.now() + S.snd.mins * 6e4 : 0;
+    if (!Object.keys(SN.play).length) SN.end = Date.now() + S.snd.mins * 6e4;
     var s = buildSound(ctx, id); s.vol.connect(SN.bus); s.vol.gain.setTargetAtTime(volOf(id), ctx.currentTime, 1.1); SN.play[id] = s;
     clearInterval(SN.tick); SN.tick = setInterval(soundTick, 1000);
-    renderSounds();
+    stayOn(); renderSounds();
   }
   function endSound(s, fade) {
     try { s.vol.gain.cancelScheduledValues(SN.ctx.currentTime); s.vol.gain.setTargetAtTime(0, SN.ctx.currentTime, fade || .08); } catch (e) { /* fine */ }
@@ -3228,17 +3252,18 @@ html.ui-still .sl-snd.on svg { animation: none; }
   function dropSound(id) {
     var s = SN.play[id]; if (!s) return; delete SN.play[id]; endSound(s, .3);
     if (!Object.keys(SN.play).length) { clearInterval(SN.tick); SN.end = 0; }
-    renderSounds();
+    stayOn(); renderSounds();
   }
   function stopAllSounds(fade) {
     Object.keys(SN.play).forEach(function (id) { endSound(SN.play[id], fade ? 6 : .15); });
-    SN.play = {}; clearInterval(SN.tick); SN.end = 0; renderSounds();
+    SN.play = {}; clearInterval(SN.tick); SN.end = 0;
+    if (fade) { SN.out = Date.now() + 24e3; setTimeout(stayOn, 24100); } // as long as endSound takes over it
+    stayOn(); renderSounds();
   }
   function soundTick() { if (SN.end && Date.now() >= SN.end) stopAllSounds(true); else paintSoundState(); }
   function paintSoundState() {
     var el = $('#snd-state'); if (!el) return;
     if (!Object.keys(SN.play).length) { el.textContent = ''; return; }
-    if (!SN.end) { el.textContent = 'Playing all night'; return; }
     var m = Math.ceil(Math.max(0, SN.end - Date.now()) / 6e4);
     el.textContent = 'Fades out in ' + (m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ' min');
   }
@@ -3255,7 +3280,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     $$('#snd-for [data-m]').forEach(function (b) { var on = +b.getAttribute('data-m') === S.snd.mins; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     paintSoundState();
   }
-  $$('#snd-for [data-m]').forEach(function (b) { b.onclick = function () { S.snd.mins = +b.getAttribute('data-m'); save(); if (Object.keys(SN.play).length) SN.end = S.snd.mins ? Date.now() + S.snd.mins * 6e4 : 0; renderSounds(); }; });
+  $$('#snd-for [data-m]').forEach(function (b) { b.onclick = function () { S.snd.mins = +b.getAttribute('data-m'); save(); if (Object.keys(SN.play).length) SN.end = Date.now() + S.snd.mins * 6e4; renderSounds(); }; });
 
   /* ---------- drift off: sessions read aloud by the phone's own voice ---------- */
   var GUIDES = [
@@ -3298,7 +3323,9 @@ html.ui-still .sl-snd.on svg { animation: none; }
     }
     return '<svg viewBox="0 0 ' + W + ' 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + sky + st + art + '</svg>';
   }
+  /*lines>*/
   $('#s-coach').hidden = !canTalk();
+  /*<lines*/
   function renderGuides() {
     $('#guides').innerHTML = GUIDES.map(function (g) { return '<button type="button" class="sl-guide" data-guide="' + g.id + '"><span class="art">' + guideArt(g.id) + '</span><span><b>' + esc(g.name) + '</b><small>' + esc(g.sub) + ', ' + Math.round(g.secs / 60) + ' min</small></span><span class="go">' + icon('play') + '</span></button>'; }).join('');
     $$('#guides [data-guide]').forEach(function (b) { b.onclick = function () { openGuide(b.getAttribute('data-guide')); }; });
@@ -3312,7 +3339,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     $('#gd-t').textContent = g.name;
     $('#gd-body').innerHTML = '<div class="sl-pscene">' + guideArt(g.id, true) + '</div><p class="sl-pline" id="gd-line">' + esc(g.sub) + '</p><div class="sl-pbar"><i id="gd-bar"></i></div><div class="sl-ptime"><span id="gd-at">0:00</span><span id="gd-left">' + tmm(g.secs) + ' left</span></div>' +
       '<div class="sl-pctl"><button class="ui-btn" type="button" id="gd-play">' + icon('play', 'sm') + ' Start</button></div>' +
-      '<p class="sl-pnote">' + (canSpeak() ? 'Read by your phone\'s own voice. Turn the screen down and put the phone face down.' : 'This phone can\'t read aloud here, so the words show one at a time. Read along slowly.') + '</p>';
+      '<p class="sl-pnote">' + (canSpeak() ? 'Read by your phone\'s own voice. Turn the screen down if it is too bright.' : 'This phone can\'t read aloud here, so the words show one at a time. Read along slowly.') + (IPHONE ? ' It stops if you lock your iPhone.' : ' Keep this page open: it stops if your phone locks.') + '</p>';
     $('#gd-play').onclick = toggleGuide;
     UI.sheet('sh-guide', { onClose: stopGuide });
   }
@@ -3321,6 +3348,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     var g = GP.g, done = g.lines.slice(0, GP.i).reduce(function (s, l) { return s + lineSecs(l); }, 0);
     $('#gd-bar').style.width = (GP.i / g.lines.length * 100).toFixed(1) + '%';
     $('#gd-at').textContent = tmm(done); $('#gd-left').textContent = tmm(g.secs - done) + ' left';
+    stayOn();
     $('#gd-play').innerHTML = GP.done ? icon('repeat', 'sm') + ' Start again' : GP.run ? icon('pause', 'sm') + ' Pause' : GP.i ? icon('play', 'sm') + ' Carry on' : icon('play', 'sm') + ' Start';
   }
   function say(text, done) {
@@ -3345,7 +3373,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     else stepGuide();
     paintGuide();
   }
-  function stopGuide() { if (GP) { GP.run = false; clearTimeout(GP.timer); } GP = null; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* fine */ } }
+  function stopGuide() { if (GP) { GP.run = false; clearTimeout(GP.timer); } GP = null; stayOn(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* fine */ } }
 
   function renderBreath() {
     renderSounds();

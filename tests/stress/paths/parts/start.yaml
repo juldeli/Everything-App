@@ -1,0 +1,21 @@
+# The app from its icon, wherever it was, to the library or, with no app yet, the first screen. Answers what a new phone asks.
+appId: com.juldeli.everything
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "18 or over|See apps that still open|You and settings|No thanks"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "18 or over"
+    commands:
+      - tapOn: "18 or over"
+      - tapOn: "Yes, that is right"
+      - extendedWaitUntil: # Apple's own age question comes in between where there is one
+          visible: "See apps that still open|Continue"
+          timeout: 60000
+      - tapOn:
+          text: "Continue"
+          optional: true
+- runFlow: no-thanks.yaml

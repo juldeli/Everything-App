@@ -50,6 +50,7 @@ Open the app’s menu, tap Report this app and say what is wrong. It sends us th
 
 ## What we do
 
+- We do not put up with harmful content, or with anyone who keeps trying to make it.
 - We can turn a wish down.
 - We can switch an app off. What you saved in it stays.
 - We can stop a phone making apps when these rules are broken on purpose, or again and again. The apps already on it stay, with what is saved in them.

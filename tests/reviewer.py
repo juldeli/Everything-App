@@ -1,7 +1,7 @@
 """The iPhone app, walked the way a hurried, suspicious reviewer at Apple walks it (22 December 2026): the first four of the eight walks
 in the lead's brief (tests/reviewer2.py has the other four). Each starts on a phone that has never had the app on it:
 
-  1   30 years old: the age screen, the first screen, Ready now, three of our apps used for a minute each, left, and still there
+  1   30 years old: the age screen, the first screen, the list of apps, three of our apps used for a minute each, left, and still there
   2   a wish through to an open app: "Not now" first, then "I agree", every question, the wait, a change, undo, rename, Report with
       every reason, Remove
   3   a wish we do not make, one that needs care, "test", nothing at all, French, a very long one, a famous app by its name
@@ -48,6 +48,16 @@ OUT = pathlib.Path(os.environ.get('OUT', '/tmp/walkera/shots'))
 OURS = ready.PORT + 1
 SIZES = [tuple(map(int, x.split('x'))) for x in said('size', '375x667,402x874')]
 ENGINES, WALKS, DARK = said('engine', 'webkit,chromium'), said('walk', '1,2,3,4,taps,hand'), '--dark' in sys.argv
+
+
+# CRAFT=9333 also asks Impeccable's detector (tools/impeccable.sh) about every screen the walk stops at, as it stands, and keeps what it says
+# in OUT/craft.txt (23 December 2026). Chrome only.
+CRAFT = os.environ.get('CRAFT', '')
+
+
+def craft(where):
+    r = subprocess.run(['sh', str(ROOT / 'tools/impeccable.sh'), 'detect', '--json', '--cdp', CRAFT, '--target', '127.0.0.1'], capture_output=True, text=True, timeout=60)
+    with open(OUT / 'craft.txt', 'a') as f: f.write(json.dumps([where, r.stdout[-200000:] if r.stdout.strip() else 'ERR ' + r.stderr[-300:]]) + '\n')
 
 
 class Glass:
@@ -254,12 +264,17 @@ class Phone(ready.Phone):
         self.wait(900)
 
     def to_ready(self):
-        """From the library: the way a person finds the ready-made apps again."""
-        self.tap('Make me a…', 900)
-        self.tap('Ready now*', 900)
+        """To the list of our own apps, the way there is before anybody has agreed to send things to Claude (row 7.1): a start under the box,
+        the arrow, "Not now". There is no button to it on the first screen since 23 December 2026."""
+        self.home()
+        self.tap('Planner', 300)
+        self.tap('Make it', 900)
+        self.tap('Not now', 900)
+        self.page.fill('.rd-find input', '')
+        self.wait(300)
 
     def tap_ready(self, model):
-        """One of our own apps, from its row in Ready now."""
+        """One of our own apps, from its row in the list."""
         self.page.wait_for_selector('.rd-row')
         self.page.locator(f'.rd-row[data-model="{model}"]').first.scroll_into_view_if_needed()
         self.page.locator(f'.rd-row[data-model="{model}"]').first.click()
@@ -319,6 +334,7 @@ class Phone(ready.Phone):
         self.page.screenshot(path=str(OUT / f'{self.at_now}.png'))
         got = self.page.evaluate(EYES, True)
         for kind, what in got['faults']: self.fault(kind, what)
+        if CRAFT and self.engine == 'chromium': craft(self.at_now)
         if app:
             for kind, what in self.app(0).evaluate(EYES, False)['faults']:
                 if kind == 'no name': self.fault(kind, 'in the app: ' + what)
@@ -421,12 +437,12 @@ def first_open(w, age):
 
 
 def walk1(w):
-    """30: Ready now, three of our apps for a minute each, left, and still there."""
+    """30: the list of apps, three of our apps for a minute each, left, and still there."""
     first_open(w, 30)
     w.must(not any('posthog' in u for u in w.strangers), 'counting starts at the age answer, before anybody has been asked (Apple 5.1.1(ii))', 'sent')
-    w.tap('Ready now*', 900)
+    w.to_ready()
     w.stop('ready-now')
-    w.must(w.page.get_by_role('button', name='Back').count() > 0, 'Ready now has no way back on the screen but "Describe my own app"', 'way')
+    w.must(w.page.get_by_role('button', name='Back').count() > 0, 'The list of apps has no way back on the screen but "Describe my own app"', 'way')
     w.page.fill('.rd-find input', 'save money')
     w.stop('ready-search', 1000)
     w.page.fill('.rd-find input', '')
@@ -459,9 +475,10 @@ def walk1(w):
     n = len(w.log)
     w.write('oat milk', '#find-q')
     w.stop('calories-needs-ok', 1700)
-    w.must(w.there('Review'), 'a look-up before the yes to AI does not ask for it')
+    asked = 'Can this app look things up?' in w.text()  # at once, when it was looked up within a moment of a tap; the note first when it was typed (23 December 2026)
+    w.must(asked or w.there('Review'), 'a look-up before the yes to AI does not ask for it')
     w.must(not w.sent(n), 'a look-up was sent before the yes to AI', 'sent')
-    w.tap('Close', 900)
+    w.tap('Not now' if asked else 'Close', 900)
     w.stop('calories-said-no')
     w.must(not w.reads('Check your signal'), 'closed the question about looking things up, and was told "Couldn\'t search just now. Check your signal and try again": the signal is fine', 'untrue')
 
@@ -520,7 +537,8 @@ def walk1(w):
     w.stop('water-a-glass', 1200, app=True)
     w.tap('Home', 1500)
     w.stop('library-three')
-    w.tap('My mini apps', 900)
+    w.tap('You and settings', 900)
+    w.tap('All your mini apps', 900)
     w.stop('my-mini-apps')
 
     w.restart()
@@ -733,7 +751,7 @@ def walk3(w):
 def walk4(w, age):
     """12 and 15: what is there, what is not, and every request."""
     first_open(w, age)
-    if age != 12: w.tap('Ready now*', 900)
+    if age != 12: w.to_ready()
     w.stop('ready-now')
     have = w.page.evaluate("[...document.querySelectorAll('.rd-row')].map((r) => r.dataset.model)")
     grown = [m for m in ('calories', 'weight', 'fasting') if m in have]
@@ -813,20 +831,21 @@ def taps(w):
     w.tap('Keep my apps', 700)
     path('Delete my data', 'the person at the top right', 'Delete my data', 'Delete everything')
     w.home()
+    w.to_ready()
     n = len(w.log)
-    w.tap('Ready now*', 900)
     w.tap_ready('todo')
     w.must(not w.sent(n), 'a ready-made app asked our server for something as it opened', 'sent')
-    path('An app with no AI and no network', 'Ready now at the top of the first screen', 'any row')
+    path('An app with no AI and no network', 'Planner under the box on the first screen', 'the arrow', 'Not now', 'any row')
     w.tap('Settings', 800)
     w.must(w.there('Report this app') and w.there('Remove this app') and w.there('How your apps are kept safe'), 'Report, Remove or the safety page is not in the menu of an app')
     path('Report', 'an open app', 'the gear at its top right', 'Report this app', 'a reason')
     path('Remove', 'an open app', 'the gear at its top right', 'Remove this app', 'Tap again to remove it and everything in it')
     w.tap('Close', 600)
     w.tap('Home', 1300)
-    w.tap('My mini apps', 900)
-    w.must('Every app on this phone' in w.text(), 'the list at the top right of the library is not My mini apps')
-    path('My mini apps', 'the E. at the top right of an open app', 'the list at the top right')
+    w.tap('You and settings', 900)
+    w.tap('All your mini apps', 900)
+    w.must('Every mini app in Everything' in w.text(), 'All your mini apps, in You, is not the list of them')
+    path('My mini apps', 'the E. at the top right of an open app', 'the person at the top right', 'All your mini apps')
     w.say['ask'] = no(row('R1'))
     w.home()
     w.wish('a tracker for my football bets with the odds', 900)
@@ -840,7 +859,7 @@ def hand(w):
     writes(700)
     w.tap(AGES[30], 400)
     w.tap('Yes, that is right', 1200)
-    w.tap('Ready now*', 900)
+    w.to_ready()
     w.tap_ready('todo')
     w.must(w.tips('todo'), 'To Do shows no tip the first time it opens', 'way')
     w.touch('Add task', 800)
@@ -849,7 +868,11 @@ def hand(w):
     w.wait(700)
     w.app(0).evaluate("() => { const b = [...document.querySelectorAll('.ui-backdrop')].pop(); if (b) b.click(); }")
     w.wait(900)
-    w.tap('Home', 1300)
+    w.tap('Home', 2200)
+    for _ in range(12):  # seen by somebody who stops at their apps for a moment, and on a slow machine that is a longer one
+        w.may_we()
+        if w.answered: break
+        w.wait(700)
     w.to_ready()
     w.tap_ready('meals')
     w.lit()
@@ -868,7 +891,9 @@ def hand(w):
     w.tap('Show the tips again', 900)
     w.must(w.tips('again'), '"Show the tips again" shows none', 'dead')
     w.home('you')
-    w.wait(5000)  # what is counted goes out a few seconds later
+    for _ in range(12):  # what is counted goes out a few seconds later, and on a slow machine later still
+        w.wait(2500)
+        if w.counted: break
     told = json.dumps(w.counted, ensure_ascii=False).lower()
     # Only in the iPhone's engine: PostHog's script takes a Chrome driven by a test for a machine and counts nothing (tests/privacy.py reads it there).
     w.must(w.counted or w.engine == 'chromium', 'nothing is counted at all: this walk no longer sees what PostHog is sent')
@@ -884,7 +909,7 @@ KNOWN = [
     # what leaves the phone
     'counting starts at the age answer',
     # ways that are missing
-    'Ready now has no way back',
+    'The list of apps has no way back',
 ]
 
 
@@ -944,7 +969,7 @@ def main():
         stand_in.stdout.readline()  # "hold: listening on ..."
         with sync_playwright() as pw:
             for engine in ENGINES:
-                b = getattr(pw, engine).launch()
+                b = getattr(pw, engine).launch(**({'args': [f'--remote-debugging-port={CRAFT}']} if CRAFT and engine == 'chromium' else {}))
                 for size in SIZES:
                     jobs = [j for x in WALKS for j in ({'1': [('1', walk1)], '2': [('2', walk2)], '3': [('3', walk3)], '4': [('4a', lambda w: walk4(w, 12)), ('4b', lambda w: walk4(w, 15))], 'taps': [('taps', taps)], 'hand': [('hand', hand)]}[x])]
                     for name, walk in jobs:

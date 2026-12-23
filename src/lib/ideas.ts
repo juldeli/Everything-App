@@ -129,7 +129,7 @@ export const IDEAS: readonly Idea[] = [
   // pay 5: Strava about $10M a month, Runna about $1M [A]; the two that earn most of all health apps on UK iPhones [T]; 384,000 ratings [S].
   {
     key: 'kit-running', kind: 'running', model: 'running', words: 'running coach', area: 'body', form: 'coach', use: 3, pay: 5,
-    tags: ['running', 'runs', 'run tracker', 'couch to 5k', 'marathon'],
+    tags: ['running', 'runs', 'run tracker', 'first 5k', 'marathon'],
     near: ['workouts', 'sleep', 'stretch', 'calories'], not: ['pregnancy', 'baby'],
     ends: { coach: 'for running', tracker: 'for my runs' }, glow: '#d2a289', pic: 'first',
   },

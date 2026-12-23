@@ -1,0 +1,39 @@
+# Habits, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Habits"
+  LINE: "Tick off your habits each day"
+  MARK: "(?s).*Start your first habit.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "New habit"
+- extendedWaitUntil:
+    visible: "(?s)Read 20 pages"
+    timeout: 20000
+- takeScreenshot: habits-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Start your first habit.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: habits-today
+- tapOn:
+    text: "Habits"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Your habits.*"
+    timeout: 20000
+- takeScreenshot: habits-habits
+- tapOn:
+    text: "Progress"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Year.*"
+    timeout: 20000
+- takeScreenshot: habits-progress
+- runFlow: ../parts/home.yaml

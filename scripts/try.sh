@@ -6,6 +6,7 @@
 #   bash scripts/try.sh            sends, waits, prints the summary and puts everything into /tmp/try
 #   bash scripts/try.sh --look     sends nothing: fetches what the last one said
 #   bash scripts/try.sh --no-wait  sends, and comes back at once
+#   ONLY="shell-webkit feelb" bash scripts/try.sh ...   those parts alone: what failed, once it is mended
 set -euo pipefail
 cd "$(dirname "$0")/.."
 api=https://api.github.com/repos/juldeli/Everything-App/actions
@@ -19,7 +20,7 @@ fetch() {
 ! git grep -lE "^(<<<<<<< (HEAD|w-|apple)|>>>>>>> (w-|apple|origin))" HEAD -- src kit supabase scripts tests || { echo "A join was not finished in the files above."; exit 1; }
 git diff --quiet HEAD || { echo "Commit first: only what is committed is tried."; exit 1; }
 git fetch -q origin main
-c=$(git commit-tree "HEAD^{tree}" -p origin/main -m "To be tried: $(git log -1 --format=%s)")
+c=$(git commit-tree "HEAD^{tree}" -p origin/main -m "To be tried: $(git log -1 --format=%s)" ${ONLY:+-m "ONLY: $ONLY"})
 git push -q -f origin "$c:refs/heads/try"
 echo "Sent $c ($(git rev-parse --short HEAD) here)."
 [ "${1:-}" = --no-wait ] && exit 0

@@ -1,0 +1,128 @@
+/* The questions while an app is made, with a picture for every answer (?qs=1 and ?qs=2, 23 December 2026; pieces/AskPics.tsx), and the
+   tiles Customise shares with them (?cust=1; pieces/Customise.tsx). Fetched only when a link asks. Matched to Photoroom's shadows and to
+   Bitmoji's tops, piece by piece: reports/models-build.md, section 1. Margins 16, corners 8 and 14, one accent (their app's own). */
+.aq { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; color: var(--ink); -webkit-user-select: none; user-select: none; }
+.aq button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.aq-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the top: stop or back, how far along it is, and the pencil for their own words */
+.aq-top { flex: none; display: flex; align-items: center; gap: 14px; height: 52px; padding: 4px 16px; }
+.app[data-jn] .aq-round { flex: none; appearance: none; border: 0; padding: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--card); transition: transform .12s, background .12s; }
+.aq-round svg { width: 20px; height: 20px; }
+.aq-round .k-line { width: 21px; height: 21px; }
+.aq-round:active { transform: scale(.93); background: var(--card2); }
+.app[data-jn] .aq-round.is-none { background: none; }
+.aq-round.is-on { box-shadow: inset 0 0 0 2px var(--aa); }
+.aq-bar { flex: 1; height: 4px; border-radius: 4px; background: var(--card2); overflow: hidden; }
+.aq-bar i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--aa); transform-origin: 0 50%; transition: transform var(--turn) var(--ease), background var(--turn) var(--ease); }
+
+/* the question */
+.aq-slide { position: relative; }
+.aq-old { pointer-events: none; }
+.aq-qbox { flex: none; padding: 8px 16px 14px; min-height: 74px; display: grid; }
+.aq-qbox > div { display: grid; place-items: center; }
+.aq-ask { margin: 0; font-family: var(--display); font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -.02em; text-align: center; text-wrap: balance; outline: none; max-width: 340px; }
+
+/* their app: the biggest thing there is, flat, with no phone round it */
+.aq-stage { flex: 1; min-height: 0; margin: 0 16px; position: relative; display: flex; }
+.aq-app { flex: 1; min-width: 0; position: relative; }
+.aq-app-in { position: absolute; left: 0; right: 0; top: 0; height: 100%; overflow: hidden; border-radius: 8px; background: var(--abg); isolation: isolate; transition: background var(--turn) var(--ease); }
+.is-1 .aq-app-in::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .2); pointer-events: none; }
+.aq-page { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; opacity: 0; pointer-events: none; }
+.aq-page.is-up { opacity: 1; transition: opacity var(--turn) var(--ease); }
+.aq-drawn { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.aq-reading { flex: 1; display: grid; place-items: center; color: var(--ink); }
+.aq-mine { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; margin: auto; width: fit-content; max-width: calc(100% - 24px); padding: 13px 16px; border-radius: 10px; background: #fff; color: #000; font-size: 16px; line-height: 20px; font-weight: 500; box-shadow: 0 4px 16px rgba(0, 0, 0, .18); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* the picture of a choice on its way into the app */
+.aq-fly { position: fixed; z-index: 20; pointer-events: none; transform-origin: 0 0; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(0, 0, 0, .24); will-change: transform; }
+.aq-fly .aq-pic { width: 100%; height: 100%; border-radius: 14px; }
+.aq-fly .aq-called { font-size: 34px; line-height: 40px; }
+
+/* the choices */
+.aq-under { position: relative; z-index: 2; flex: none; padding: 16px 16px calc(12px + max(var(--sb), 0px)); display: flex; flex-direction: column; gap: 14px; }
+.aq-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.aq-tiles > * { grid-column: span 2; }
+.aq-tiles.n2 > *, .aq-tiles.n4 > * { grid-column: span 3; }
+.aq-tiles.n1 > * { grid-column: 1 / -1; }
+.aq-tiles.n5 > :nth-child(4) { grid-column: 2 / span 2; }
+.aq-tiles.is-names { --th: 74px !important; }
+.aq-tiles.is-names > * { grid-column: span 3; }
+.aq-tiles.is-names.n3 > :last-child { grid-column: 1 / -1; }
+.app[data-jn] .aq-tile { appearance: none; border: 0; padding: 0; background: none; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transition: transform .12s; }
+.aq-tile:active { transform: scale(.96); }
+.aq-pic { position: relative; display: grid; place-items: center; width: 100%; height: var(--th, 83px); border-radius: 8px; background: var(--card); overflow: hidden; transition: background .16s; }
+.aq-tiles.n2, .aq-tiles.n3 { --th: 98px; }
+.aq-glyph { width: 46px; height: 46px; color: var(--aa); }
+html[data-dark='1'] .aq-tile:not(.is-own, .is-off) > .aq-pic > .aq-glyph { color: color-mix(in srgb, var(--aa) 62%, #fff); }
+.aq-pic.is-big { background: color-mix(in srgb, var(--aa) 14%, var(--paper)); }
+.aq-pic.is-big .aq-glyph { width: 84px; height: 84px; }
+.aq-tick { position: absolute; z-index: 1; right: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--aa); color: var(--aaink); }
+.aq-pic .aq-tick svg { width: 13px; height: 13px; stroke-width: 3.2; }
+.aq-pic > svg:not(.k-line, .aq-glyph) { display: block; width: 100%; height: 100%; }
+.aq-pic .k-line { width: 30px; height: 30px; }
+.aq-tile > .aq-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .14); }
+.aq-tile.is-on > .aq-pic::after { box-shadow: inset 0 0 0 2px var(--aa); }
+.aq-tile.is-on:not(.is-own) > .aq-pic { background: color-mix(in srgb, var(--aa) 12%, var(--paper)); }
+.aq-tile.is-more > .aq-pic::before { content: ''; position: absolute; z-index: 1; right: 11px; bottom: 11px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: .5; }
+.aq-name { max-width: 100%; font-size: 15px; line-height: 18px; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.aq-tile.is-own > .aq-pic { background: var(--abg); color: var(--aink); }
+.aq-dot { width: 44px; height: 44px; border-radius: 50%; }
+.aq-called { max-width: calc(100% - 20px); font-size: 23px; line-height: 27px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; }
+.aq-tiles.is-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.aq-tiles.is-chips > * { grid-column: auto; }
+.app[data-jn] .aq-chip { appearance: none; border: 0; min-height: 50px; padding: 6px 12px; border-radius: 8px; background: var(--card); font-size: 16px; line-height: 20px; font-weight: 600; }
+.aq-chip.is-on { box-shadow: inset 0 0 0 2px var(--aa); }
+.app[data-jn] .aq-field { appearance: none; border: 0; width: 100%; min-height: 58px; padding: 0 18px; border-radius: 14px; background: var(--card); color: var(--ink2); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 18px; text-align: left; }
+.app[data-jn] .aq-field.is-on { color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 2px var(--aa); }
+.aq-got { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.aq-got li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 8px; background: var(--card); font-size: 16px; font-weight: 500; }
+.aq-got .k-line { color: var(--aa); flex: none; }
+.aq-got span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the one button */
+.aq-foot { display: flex; flex-direction: column; gap: 8px; }
+.app[data-jn] .aq-go { appearance: none; border: 0; width: 100%; min-height: 50px; padding: 0 20px; border-radius: 999px; background: var(--card); font-size: 17px; font-weight: 600; letter-spacing: -.01em; transition: transform .12s, background .16s; }
+.aq-go:active { transform: scale(.98); }
+.aq-go.is-on { box-shadow: inset 0 0 0 2px var(--aa); }
+.app[data-jn] .aq-go.is-acc { background: var(--aa); color: var(--aaink); }
+
+/* 2: the app fills the top half, edge to edge, and a white sheet lies over its foot (Bitmoji: 357 of 714 high, corners 10, three tiles a
+   row of 122 by 107, gaps 8, one bold line of 17 between two arrows) */
+.is-2 .aq-stage { margin: 0; padding-top: calc(var(--st) + 56px); background: var(--abg); transition: background var(--turn) var(--ease); }
+.is-2 .aq-app-in { border-radius: 0; }
+.is-2 .aq-top { position: absolute; z-index: 5; left: 0; right: 0; top: max(var(--st), 4px); }
+.app[data-jn] .is-2 .aq-round:not(.is-none) { background: color-mix(in srgb, var(--aink) 9%, var(--abg)); color: var(--aink); }
+.is-2 .aq-bar { background: color-mix(in srgb, var(--aink) 14%, var(--abg)); }
+.is-2 .aq-under { margin-top: -10px; border-radius: 10px 10px 0 0; background: var(--paper); padding-top: 0; gap: 10px; }
+.is-2 .aq-head { display: flex; align-items: center; min-height: 56px; margin: 0 -8px; }
+.is-2 .aq-qbox { flex: 1; min-width: 0; min-height: 0; padding: 0; overflow: hidden; }
+.is-2 .aq-ask { font-size: 17px; line-height: 21px; }
+.app[data-jn] .aq-arrow { flex: none; appearance: none; border: 0; background: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; color: var(--ink2); }
+.aq-arrow svg { width: 22px; height: 22px; }
+.aq-arrow:disabled { opacity: .3; }
+.is-2 { --th: 90px; }
+.is-2 .aq-tiles.n2, .is-2 .aq-tiles.n3 { --th: 107px; }
+
+.scr.jn.has-aq { padding-top: var(--st); }
+.app[data-jn] .scr.jn.has-aq { padding-top: max(var(--st), 8px); }
+/* three or fewer choices: as much air round them as the model has */
+@media (min-height: 760px) { .is-1 .aq-under.is-few { padding-top: 34px; gap: 24px; } }
+.scr.jn.has-aq:has(.is-2), .app[data-jn] .scr.jn.has-aq:has(.is-2) { padding-top: 0; }
+@media (max-height: 700px) {
+  .aq-qbox { min-height: 0; padding: 4px 16px 10px; }
+  .aq-ask { font-size: 21px; line-height: 25px; }
+  .aq-under { padding-top: 12px; gap: 10px; }
+  .aq { --th: 66px; }
+  .aq-tiles.n2, .aq-tiles.n3 { --th: 80px; }
+  .aq-glyph { width: 38px; height: 38px; }
+  .is-2 { --th: 72px; }
+  .is-2 .aq-tiles.n2, .is-2 .aq-tiles.n3 { --th: 84px; }
+  .is-2 .aq-head { min-height: 46px; }
+  .is-2 .aq-top { padding: 4px 24px; }
+  .aq-name { font-size: 14px; line-height: 17px; }
+  .aq-tile { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aq-bar i { transition: none; }
+  .aq button, .aq-round { transition: none; }
+}
