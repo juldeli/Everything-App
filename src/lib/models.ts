@@ -2,7 +2,7 @@
 // someone asks for one of these kinds, their app starts from it instead of being written from nothing: in the look and colour
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
-import { NATIVE } from '../config';
+import { DRAW, NATIVE } from '../config';
 import { setAttr, htmlAttr, kitOf } from './kit';
 import { MODEL_COPIES as COPIES, baseOf, sameApp } from '../../supabase/functions/make/names';
 
@@ -134,12 +134,30 @@ const LOAD: Record<ModelId, () => Promise<string>> = {
   skincare: () => import('../../kit/models/skincare.html?raw').then((m) => m.default),
   savings: () => import('../../kit/models/savings.html?raw').then((m) => m.default),
 };
+/** Their new look, only with ?draw=1 (DRAW in config.ts): the page, its line on the shelf and what the wait says of it. An app made before
+ *  keeps the page it was made with. (Asked in full, not as NATIVE or DRAW: only then does the iPhone build never go looking for the files.) */
+const DRAWN: Partial<Record<ModelId, () => Promise<string>>> = import.meta.env.VITE_NATIVE === '1'
+  ? {}
+  : {
+      calories: () => import('../../kit/models/calories-draw.html?raw').then((m) => m.default),
+      flashcards: () => import('../../kit/models/flashcards-draw.html?raw').then((m) => m.default),
+      focus: () => import('../../kit/models/focus-draw.html?raw').then((m) => m.default),
+    };
+if (DRAW) {
+  MODEL_CARD.calories.acc = '#8a2250';
+  MODEL_CARD.flashcards.acc = '#2a6a4a';
+  Object.assign(MODEL_CARD.focus, { line: 'Make a pot as you focus', acc: '#2c4a94' });
+  MODEL_HAS.calories = MODEL_HAS.calories.map((x) => (x === 'Calories left today in a big ring' ? 'Calories left today, as a loaf you cut from' : x));
+  MODEL_HAS.focus = MODEL_HAS.focus.map((x) => ({ 'A plant that grows while you focus': 'A pot that takes shape while you focus', 'It wilts if you give up': 'It collapses if you give up' })[x] || x);
+}
 const got = new Map<ModelId, Promise<string>>();
 /** The ready-made app's page, kept once loaded. Resolves to '' if it could not be loaded (then the app is written as usual). */
 export function loadModel(id: ModelId): Promise<string> {
   let p = got.get(id);
   if (!p) {
-    p = LOAD[id]().catch(() => {
+    // An app this build does not have (NO_HEALTH in config.ts) cannot be loaded either: one of those four on a phone that has it stays as it is.
+    const load = (DRAW && DRAWN[id]) || LOAD[id];
+    p = (load ? load() : Promise.reject(new Error('not here'))).catch(() => {
       got.delete(id);
       return '';
     });

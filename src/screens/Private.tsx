@@ -30,7 +30,7 @@ export function Private() {
           <h1 className="sh-say">This mini app is private.</h1>
           <p style={{ textWrap: 'balance' }}>It lives only on the phone it was made on.</p>
           <Slab tone="acc" size="lg" onClick={() => go('ready', undefined, true)}>
-            Go to Ready now
+            See the apps you can open
           </Slab>
         </div>
       </div>

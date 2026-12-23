@@ -101,6 +101,7 @@ jobs:
           grep -q '^passed' "said/$PART.how"
       - uses: actions/upload-artifact@v5
         if: always()
+        continue-on-error: true  # GitHub's own store not answering is no fault of the app (the part links, 23 December 2026)
         with:
           name: said-${{ matrix.part }}
           path: said

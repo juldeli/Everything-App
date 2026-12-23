@@ -66,9 +66,10 @@ export const HOST: readonly HostRow[] = [
   { op: 'awake', part: 'use', icon: 'sun', who: 'any', ask: '', name: 'Keep the screen on', say: 'Only while it is open, for a timer or a recipe.' },
   { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'where you are', by: /\bhost\.location\b/ },
   { op: 'adult', part: 'use', icon: 'person', who: 'ours', ask: '', name: 'Whether you are 18 or over', say: 'A yes or a no, and nothing else about you.', can: 'whether you are 18 or over', by: /\bhost\.adult\b|\bdata-who\b/ },
-  { op: 'remind', part: 'use', icon: 'bell', who: 'ours', ask: 'each', name: 'A daily reminder', say: 'You choose the time, in our own sheet.' },
+  { op: 'remind', part: 'use', icon: 'bell', who: 'ours', ask: 'each', name: 'A daily reminder', say: 'You choose the time, in our own sheet. For an app AI wrote, only you can set one, in its menu.' },
   { op: 'look', part: 'small', who: 'any', ask: '', name: 'The colour at its top', say: 'So the bar above it matches.' },
-  { op: 'buzz', part: 'small', who: 'any', ask: '', name: 'A small buzz', say: 'Short ones, for a tap or a timer.' },
+  // The phone's own buzz is not handed to a page AI wrote, in the App Store version (4.7.2; 23 December 2026).
+  { op: 'buzz', part: 'small', who: STORE ? 'ours' : 'any', ask: '', name: 'A small buzz', say: 'Short ones, for a tap or a timer.' },
   { op: 'home', part: 'small', who: 'any', ask: '', name: 'A swipe back at its first screen', say: 'It takes you to your apps.' },
   { op: 'menu', part: 'small', who: 'any', ask: '', name: 'Its own settings button', say: 'So our menu can open its settings.' },
   { op: 'tour', part: 'small', who: 'any', ask: '', name: 'Which tips you have seen', say: 'So each one shows once.' },
@@ -130,16 +131,17 @@ export const forWhom = (html: string): string => {
   const who = ours(html) ? ` data-who="${['teen', 'u13'].includes(getSettings().age) ? 'young' : 'grown'}"` : '';
   // The App Store version says so on the page of any app that began as one of ours (22 December 2026): quit, sleep and skincare then have
   // no box that asks Claude (noBox below), and planner and flashcards say beside the button what goes to it.
-  const store = STORE && modelIdOf(html) ? ' data-store="1"' : '';
+  const store = STORE && (modelIdOf(html) || noBox(html)) ? ' data-store="1"' : '';
   const growth = STORE && /['"]baby:v\d+['"]/.test(html) ? ' data-growth="plain"' : '';
   return who || store || growth ? html.replace(/<html\b/i, `<html${who}${store}${growth}`) : html;
 };
 
 /**
  * Whether this is a quit, sleep or skincare app, ours or one the AI has changed: in the App Store version nobody types to an AI in one
- * (22 December 2026, row 2.5). Its page has no box for it there, and AppFrame.tsx turns the coach's job away whatever the page does.
+ * (22 December 2026, row 2.5). Known by the name it keeps its things under, in either kind of quote: one made again whole has the other kind
+ * (noLongerOurs in lib/remake.ts), and was let through until the review of 0.89.0. Its page has no box for it there, and AppFrame.tsx turns the coach's job away whatever the page does.
  */
-export const noBox = (html: string): boolean => STORE && ['quit', 'sleep', 'skincare'].includes(modelIdOf(html) || '');
+export const noBox = (html: string): boolean => STORE && /['"](?:quit|sleep|skincare):v\d+['"]/.test(html);
 
 /* ---------- who may ---------- */
 

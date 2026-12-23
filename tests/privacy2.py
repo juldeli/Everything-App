@@ -69,7 +69,7 @@ PALETTE: #f7f3ea, #d1372c, #ffffff
 const out = (t) => { document.getElementById('out').textContent = t; }, ask = async () => { out('waiting'); const n = await host.get('note'); out('ai ' + JSON.stringify(await host.ai('A tip for this diary: ' + n, { job: 'coach', about: 'habits' }))); };
 host.get('note').then((n) => { document.getElementById('was').textContent = 'saved: ' + n; });
 document.getElementById('ask').onclick = ask; window.ask = ask;
-document.getElementById('two').onclick = async () => { out('waiting'); const r = await Promise.all([host.ai('first ' + await host.get('note')), host.ai('second')]); out('two ' + JSON.stringify(r)); };
+document.getElementById('two').onclick = async () => { out('waiting'); const r = await Promise.all([host.ai('first ' + await host.get('note'), { job: 'explain' }), host.ai('second', { job: 'explain' })]); out('two ' + JSON.stringify(r)); };
 document.getElementById('food').onclick = async () => { out('waiting'); out('food ' + JSON.stringify(await host.food({ text: await host.get('note') }))); };
 document.getElementById('look').onclick = async () => { out('waiting'); out('web ' + JSON.stringify(await host.web('weather', { place: 'Leeds' }))); };
 window.raw = (op, v) => { const id = 990 + Math.floor(Math.random() * 9e6); document.getElementById('odd').textContent = 'silence'; addEventListener('message', (e) => { if (e.data && (e.data.id === id || e.data.op === op)) document.getElementById('odd').textContent = 'answered'; }); parent.postMessage({ __host: 1, id, op, v }, '*'); };
@@ -120,7 +120,7 @@ def part_report(browser):
 
 
 # --------------------------------------------------------------------------------------------------------------- row 5.5
-ASKED = 'Can we see which screens you use? It helps us fix what is confusing. Never what you type. Change it any time in You. Yes, share No thanks'
+ASKED = 'Can we see which screens you use? It helps us fix what is confusing. Never what you type. The counts go to PostHog, with a random name for this phone. Change it any time in You. Yes, share No thanks Privacy Policy'
 def use_one(p):
     """Opens a ready-made app from the list, as somebody new would, and comes back."""
     p.go('#/ready')

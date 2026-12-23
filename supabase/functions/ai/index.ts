@@ -163,6 +163,7 @@ Deno.serve(async (req: Request) => {
   try {
     // The app sends JSON as plain text, which saves the browser a round trip.
     body = JSON.parse(await req.text()) as Json;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not an object');
   } catch {
     return reply(req, { ok: false, why: 'bad_request' }, 400);
   }

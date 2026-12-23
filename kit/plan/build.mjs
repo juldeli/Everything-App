@@ -3,6 +3,7 @@
 // check and the look check measure.
 //   node kit/plan/build.mjs OUT [key ...]        the descriptions in kit/plan/plans, empty and with their example content
 //   PLAN_SET=unseen node kit/plan/build.mjs OUT  the six drawn at random after the format was made (kit/plan/unseen)
+//   PLAN_SET=closed node kit/plan/build.mjs OUT  the thirteen the AI is shown, read as the App Store version reads them (kit/plan/closed)
 //   node kit/plan/build.mjs OUT --bad FILE.json  a list of [name, description] pairs: what became of each, and a page of each
 //                                                one that was let in
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,7 +21,8 @@ const { frameDoc } = await server.ssrLoadModule('/src/lib/make.ts');
 const { walkDoc } = await server.ssrLoadModule('/src/lib/walk.ts');
 const { lintDoc } = await server.ssrLoadModule('/src/lib/lint.ts');
 
-const [plans, demos] = process.env.PLAN_SET === 'unseen' ? ['kit/plan/unseen', 'kit/plan/unseen/demo'] : ['kit/plan/plans', 'kit/plan/demo'];
+const [plans, demos] = process.env.PLAN_SET === 'unseen' ? ['kit/plan/unseen', 'kit/plan/unseen/demo'] : process.env.PLAN_SET === 'closed' ? ['kit/plan/closed', 'kit/plan/demo'] : ['kit/plan/plans', 'kit/plan/demo'];
+const how = { strict: process.env.PLAN_SET === 'closed' };
 const [out, ...rest] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const report = {};
@@ -44,10 +46,10 @@ if (rest[0] === '--bad') {
   for (const k of keys) {
     const src = readFileSync(at(`${plans}/${k}.json`), 'utf8');
     const demo = JSON.parse(readFileSync(at(`${demos}/${k}.json`), 'utf8'));
-    const r = planApp(src);
+    const r = planApp(src, how);
     report[k] = { chars: src.length, ok: r.ok, why: r.ok ? '' : r.why, notes: r.notes };
     if (!r.ok) continue;
-    const d = planApp(src, { demo });
+    const d = planApp(src, { ...how, demo });
     report[k].font = r.font ? r.font.id : '';
     report[k].screens = r.plan.screens.map((s) => s.id);
     for (const [end, page] of [['', r], ['-demo', d]]) {

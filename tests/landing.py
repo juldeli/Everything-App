@@ -233,7 +233,7 @@ def island(pw):
     p.wait_for_timeout(600)
     m = p.evaluate("""() => { const e = document.querySelector('.h-peek-screen'), f = e.querySelector('iframe'); const s = new DOMMatrix(getComputedStyle(f).transform);
       return { kids: [...e.children].map((x) => x.tagName + '.' + x.className), down: s.f, round: parseFloat(getComputedStyle(e).borderTopLeftRadius) } }""")
-    yes(m['down'] >= m['round'] and len(m['kids']) == 1, f'the library: the app starts {m["down"]:.1f} points down, past a corner of {m["round"]}: {m}')
+    yes(0 <= m['down'] <= m['round'] / 2 and len(m['kids']) == 1, f'the library: the app starts {m["down"]:.1f} points down, near the top (since 23 December; tests/moves.py tops looks at the letters): {m}')
     keep(p, 'library-no-island')
     print(f'  the library: {m}')
     s.b.close()

@@ -72,7 +72,7 @@ def yes(ok, what):
 SIZES = [('375x667', 375, 667, 0, 0), ('402x874', 402, 874, 59, 34), ('820x1180', 820, 1180, 0, 0)]
 if OPT.get('size'):
     SIZES = [x for x in SIZES if x[0] == OPT['size']]
-KINDS = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'kit', 'models')) if f.endswith('.html') and not f.endswith('-v1.html'))
+KINDS = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'kit', 'models')) if f.endswith('.html') and not f.endswith(('-v1.html', '-draw.html')))
 OPEN = {'access-control-allow-origin': '*'}
 SETTINGS = {'track': False, 'rec': False, 'sound': False, 'invite': '', 'owner': False, 'seen': True, 'age': '', 'help': 'no'}
 
@@ -282,7 +282,7 @@ def first(browser):
                 yes(p.locator('.fi-wall').all_inner_texts() == [WALL], f"{name}: Apple's line is there")
                 yes(p.evaluate("() => { const h = document.querySelector('.fi-head').getBoundingClientRect(), w = document.querySelector('.fi-wall').getBoundingClientRect(), b = document.querySelector('.fi-box').getBoundingClientRect(); return w.top >= h.bottom - 1 && w.bottom <= b.top + 1 }"), f"{name}: Apple's line is between the heading and the box")
                 ready = [x for x in p.locator('.fi-ready').all() if x.is_visible()]
-                if yes(len(ready) == 1 and 'ready now' in ready[0].inner_text().lower(), f'{name}: one way in to what is ready now, not {len(ready)}'):
+                if yes(len(ready) == 1 and 'pick an app' in ready[0].inner_text().lower(), f'{name}: one way in to what is ready now, not {len(ready)}'):
                     b = ready[0].bounding_box()
                     yes(b['height'] >= 43.5 and b['y'] + b['height'] <= p.viewport_size['height'], f'{name}: and it can be tapped: {b}')
                 look(s, f'first {name}', root='.scr.ff')
@@ -452,7 +452,7 @@ def first_moves(browser):
             wall = p.evaluate("""() => { const w = document.querySelector('.fi-wall'); if (!w) return null; const lum = (c) => { const v = c.match(/[\\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }; const r = w.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { say: w.textContent, size: parseFloat(getComputedStyle(w).fontSize), light: (lum(getComputedStyle(w).color) + 0.05) / 0.05, seen: at === w || w.contains(at), low: r.bottom, H: innerHeight }; }""")
             yes(wall and wall['say'] == WALL and wall['seen'] and wall['size'] >= 13 and wall['light'] >= 4.5 and wall['low'] < wall['H'], f"{name}: Apple's line can be read: {wall}")
             ready = [x for x in p.locator('.fi-ready').all() if x.is_visible()]
-            yes(len(ready) == 1 and 'ready now' in ready[0].inner_text().lower(), f'{name}: Ready now is there')
+            yes(len(ready) == 1 and 'pick an app' in ready[0].inner_text().lower(), f'{name}: Ready now is there')
             look(s, f'first {name}', root='.scr.ff')
             ready[0].tap()
             p.wait_for_timeout(700)
@@ -635,6 +635,10 @@ def open_(browser):
                     break
                 s.p.wait_for_timeout(120)
             there = f.evaluate(TAPS, tip['sel'])
+            for _ in range(12):  # a button that is still growing into its place, on a slow machine, is measured once it stands
+                s.p.wait_for_timeout(150)
+                was, there = there, f.evaluate(TAPS, tip['sel'])
+                if (was and was['el']) == (there and there['el']): break
             if not a:
                 quiet += 1
                 s.shot(f'open {name} quiet')
@@ -1162,7 +1166,7 @@ def webkit(browser):
     for size in SIZES[:2]:
         for v in ('light', 'dark') if 'back' not in OPT.get('only', '') else ():  # --only=back: the return alone
             name = f'webkit {v} {size[0]}'
-            s = Page(browser, 'feel=first', size=size, dark=v == 'dark')
+            s = Page(browser, 'feel=first', size=size, dark=v == 'dark', seed={'settings': SETTINGS, 'ai-ok-2': True})
             p = s.p
             p.wait_for_selector('.scr.ff .fi-area', timeout=30000)
             rest(s)

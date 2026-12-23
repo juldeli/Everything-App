@@ -5,7 +5,8 @@
 // AI and to the phone, and the database is asked nothing more. A value that is not a number above nothing counts as not there.
 //
 //   "change_max": 28000      the most tokens a change or a repair may write when it writes the whole page again (52,000 without it). An app
-//                            that is too long for that is told so before anything is paid for, in words every phone has ("rewrite")
+//                            that is too long for that is told so before anything is paid for, in a word every phone has ("rewrite"). A phone
+//                            since 23 December 2026 answers that by sending the app in short (src/lib/remake.ts), and nobody is turned away
 //   "gap": 8                 how many steps one phone may begin in a minute
 //   "per_address": 200       how many new apps may be begun in a day from one internet address by phones that have not paid
 //   "daily_usd_paid": 12     up to where a day goes on for phones with a plan, once everybody's ("daily_usd") is used up. Nobody has a plan

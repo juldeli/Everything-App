@@ -353,62 +353,12 @@ try {
       if (!got || got[0] !== want[0] || got[1] !== want[1]) problems.add(`pasting ${JSON.stringify(line)} gave ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     }
   }
-  // The library's "Make another" ideas (18 December 2026; Julian, 16 December: "we got 4 trackers"): each a different
-  // kind of app, none they already have, the ones that go with their apps first, and a surprise in the last place.
+  // The top ten are ten, each with its picture. Which cards stand under "Make another" is held by scripts/another-check.mjs since 23 December 2026.
   {
-    const { nextIdeas, nextBeyond, EXAMPLES: SHOWN } = await server.ssrLoadModule('/src/lib/examples.ts');
-    for (const e of SHOWN) if (!e.form || !e.area) problems.add(`the example ${e.key} has no kind or part of life, so Make another cannot place it`);
-    const libs = [[], ['Calories a calorie tracker'], ['Calories calorie tracker', 'Water water tracker'], ['Flashcards make me a quizlet', 'Urge Log a tracker to count and cut down a habit', 'Christmas Planner a planner for christmas gifts', 'Sleep sleep tracker'], ['Look One a test app', 'Look Two a test app'], ['Revision revision timetable for my gcses'], ['Study Flashcards flashcards for studying', 'Food Diary a food diary']];
-    for (const have of libs)
-      for (const n of [1, 2, 4, 6]) {
-        const got = nextBeyond(have, n);
-        const said = `Make another for ${JSON.stringify(have)} (${n} ideas) gave ${JSON.stringify(got.map((e) => e.words))}`;
-        const words = new Set(have.join(' ').toLowerCase().match(/[a-z0-9-]+/g) ?? []);
-        if (got.length !== n && (got.length < 2 || got.length % 2)) problems.add(`${said}: not ${n} ideas, nor an even row`);
-        if (new Set(got.map((e) => e.form)).size !== got.length) problems.add(`${said}: two of one kind`);
-        if (got.filter((e) => e.form === 'tracker').length > 1) problems.add(`${said}: more than one tracker`);
-        if (got.some((e) => e.tags.some((t) => words.has(t)))) problems.add(`${said}: an app they already have`);
-        if (n >= 2 && !got[got.length - 1]?.wild) problems.add(`${said}: no surprise in the last place`);
-        if (got.some((e, i) => e.wild && got.slice(i + 1).some((x) => !x.wild))) problems.add(`${said}: a surprise before an everyday idea`);
-      }
-    // A library that already has nearly every kind still gets a full row, with no idea twice.
-    for (const n of [4, 6]) {
-      const full = nextBeyond(['calorie tracker', 'study timer', 'flashcards', 'shopping list', 'running coach', 'revision timetable', 'mood journal', 'gym workout log', 'meditation app'], n);
-      const said = `Make another for a library with nearly every kind (${n} ideas) gave ${JSON.stringify(full.map((e) => e.words))}`;
-      if (full.length < 2 || full.length % 2 || new Set(full.map((e) => e.key)).size !== full.length) problems.add(`${said}: not an even row of different ideas`);
-      if (full.some((e, i) => e.wild && full.slice(i + 1).some((x) => !x.wild))) problems.add(`${said}: a surprise before an everyday idea`);
-      if (full.filter((e) => e.form === 'tracker').length > 1) problems.add(`${said}: more than one tracker`);
-    }
-    // One app that names nearly every kind (the edge-case audit's case): never a row of trackers.
-    for (const n of [4, 6]) {
-      const hub = nextBeyond(['Life Hub an everything app for my calories, gym, study timer, flashcards, mood journal, shopping list, running, meditation, revision, my dog, zombies, the weather and my steps'], n);
-      if (hub.filter((e) => e.form === 'tracker').length > 1 || hub.length % 2) problems.add(`Make another for an app that names nearly every kind (${n} ideas) gave ${JSON.stringify(hub.map((e) => e.words))}`);
-    }
-    // The ones that go with their apps come first: after a calorie tracker, the first two are from food's neighbours.
-    const first = nextBeyond(['Calories a calorie tracker'], 4);
-    if (!first.slice(0, 2).every((e) => ['home', 'fitness', 'body'].includes(e.area)) || !first.some((e) => e.key === 'kit-shopping')) problems.add(`Make another after a calorie tracker gave ${JSON.stringify(first.map((e) => e.words))}: the first two should go with food (a shopping list, a run, a body tracker)`);
-    // Their own part of life ranks below the ones next to it (the design review's case): no second sleep app.
-    if (nextBeyond(['Sleep sleep tracker', 'Water water tracker'], 2).some((e) => e.area === 'sleep')) problems.add(`Make another offered a second sleep app to someone with a sleep tracker: ${JSON.stringify(nextBeyond(['Sleep sleep tracker', 'Water water tracker'], 2).map((e) => e.words))}`);
-    // Words joined by a hyphen, and the -ing and plural forms, count as the word.
-    for (const [have, key] of [['Calorie-Counter a calorie-counting app', 'kit-calories'], ['Journaling a daily journaling app', 'kit-journal'], ['My Habits', 'kit-habits']])
-      if (nextBeyond([have], 6).some((e) => e.key === key)) problems.add(`Make another offered ${key} to someone whose app is ${JSON.stringify(have)}`);
-    // The top ten come first (20 Dec 2026, Julian: "number one right in front of them"), in order, leaving out any they
-    // have; the rules above hold for the ideas beyond them.
-    {
-      const { TOP_TEN } = await server.ssrLoadModule('/src/lib/top-ten.ts');
-      if (TOP_TEN.length !== 10 || new Set(TOP_TEN.map((e) => e.key)).size !== 10) problems.add('the top ten is not ten different apps');
-      const fs = await import('node:fs');
-      for (const e of TOP_TEN) if (!fs.existsSync(root + 'public/gallery/ex-' + e.key + '.webp')) problems.add(`the top ten's ${e.key} has no picture`);
-      const want = (have, n) => { const w = new Set(have.join(' ').toLowerCase().match(/[a-z0-9-]+/g) ?? []); return TOP_TEN.filter((e) => !e.tags.some((t) => w.has(t))).slice(0, n).map((e) => e.key); };
-      for (const have of [[], ['Calories a calorie tracker'], ['Habits habit tracker', 'Budget budget planner'], ['Water water tracker']])
-        for (const n of [1, 3, 6]) {
-          const got = nextIdeas(have, n).map((e) => e.key);
-          if (JSON.stringify(got) !== JSON.stringify(want(have, n))) problems.add(`Make another for ${JSON.stringify(have)} (${n}) gave ${JSON.stringify(got)}, not the top ten in order: ${JSON.stringify(want(have, n))}`);
-        }
-      if (nextIdeas([], 1)[0]?.key !== 'kit-calories') problems.add('number one is not first in Make another');
-      const lots = nextIdeas(['calorie tracker', 'habit tracker', 'budget planner', 'gym workout', 'flashcards', 'to-do list', 'meal planner', 'period tracker', 'basketball game'], 4);
-      if (lots[0]?.key !== 'kit-water' || lots.length !== 4 || new Set(lots.map((e) => e.key)).size !== 4) problems.add(`with nine of the ten, Make another gave ${JSON.stringify(lots.map((e) => e.key))}: water first, then three more`);
-    }
+    const { TOP_TEN } = await server.ssrLoadModule('/src/lib/top-ten.ts');
+    if (TOP_TEN.length !== 10 || new Set(TOP_TEN.map((e) => e.key)).size !== 10) problems.add('the top ten is not ten different apps');
+    const fs = await import('node:fs');
+    for (const e of TOP_TEN) if (!fs.existsSync(root + 'public/gallery/ex-' + e.key + '.webp')) problems.add(`the top ten's ${e.key} has no picture`);
   }
   // Reading a page the AI is writing: its opening note, whether there is a screen to show yet, and what the sealed
   // frame is handed. Cases worked out by hand.
@@ -833,7 +783,8 @@ try {
           // A box that ends in the middle of a turn ("for my", "with a") gets what finishes it, never the same words again, and
           // never one that starts another turn (22 December 2026).
           const ends = (box) => suggest(box).map((c) => c.next.trim());
-          same('"tracker for my" is finished, not started again', ends('tracker for my '), ['tracker for my period', 'tracker for my sleep']);
+          const mine = ends('tracker for my '); // since 23 December 2026 the ranker chooses which, so what is held is their form
+          same('"tracker for my" is finished, not started again', [mine.length >= 2 && mine.length <= 4, new Set(mine).size === mine.length, mine.every((x) => /^tracker for my [a-z]+$/.test(x))], [true, true, true]);
           same('"timer with" is finished', ends('timer with '), ['timer with breaks', 'timer with a sound at the end', 'timer with a daily goal', 'timer with a history']);
           same('"list for the" has nothing that begins so', ends('list for the '), []);
           for (const st of STARTS)
@@ -855,9 +806,9 @@ try {
           write('settings', { ...(had || {}), age: 'teen' });
           const teen = everyBox.flatMap(heavy);
           // Nor the first screen's sliding phones, nor the library's Make another.
-          const { examplesFor, nextIdeas } = await server.ssrLoadModule('/src/lib/examples.ts');
+          const { examplesFor, cardsFor } = await server.ssrLoadModule('/src/lib/examples.ts');
           const off = (l) => l.map((e) => e.words).filter((x) => /calor|macro|fast|weight|diet/i.test(x));
-          same('under 18: the first screen and Make another', [off(examplesFor()), off(nextIdeas([], 8)), off(nextIdeas(['habit tracker', 'budget', 'gym log', 'flashcards', 'to-do list', 'meals', 'water'], 8)), examplesFor().length > 10], [[], [], [], true]);
+          same('under 18: the first screen and Make another', [off(examplesFor()), off(cardsFor({ age: 'teen' }, 30)), off(cardsFor({ age: 'teen', made: ['weight training', 'fast fives', 'diet coke'].map((name) => ({ name, wish: name })) }, 30)), examplesFor().length > 10], [[], [], [], true]);
           const asked = suggest('calorie ').map((c) => c.next.trim());
           write('settings', { ...(had || {}), age: 'adult' });
           const adult = everyBox.flatMap(heavy);

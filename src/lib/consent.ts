@@ -140,6 +140,8 @@ function leftAlone(app: string): boolean {
   return since < 3000 || (act ? !act.isActive : since < 10_000);
 }
 
+// Always the small note first, for a look-up too (tried without it on 23 December 2026: "Fill the gaps" in Meal Plan fetches pictures of the meals,
+// and the whole question came up over the week it had just planned). It is one tap more, once on a phone.
 function askOver(look: boolean): Promise<boolean> {
   const app = openApp();
   if (leftAlone(app)) return Promise.resolve(false);

@@ -235,7 +235,8 @@ export function Ready({ words }: { words?: string }) {
         </div>
         <div className="rd-head" aria-hidden={finding || undefined}>
           <div>
-            <h1 className="h-make">Ready now</h1>
+            {/* Not "Ready now", and nothing here says which apps are made by hand (Julian, 23 December 2026). */}
+            <h1 className="h-make">Pick an app</h1>
             <p className="h-lede">
               {!ai && !young && settings.invite ? (
                 <>
@@ -245,7 +246,7 @@ export function Ready({ words }: { words?: string }) {
                 </>
               ) : young ? (
                 // Said here, where it covers nothing, and not in a note over the title as they come from the age question (22 December 2026).
-                'Making an app of your own is for 13 and over. The ready-made apps are all yours.'
+                'Making an app of your own is for 13 and over. These are all yours.'
               ) : (
                 'Tap one and it opens.'
               )}
@@ -310,7 +311,7 @@ export function Ready({ words }: { words?: string }) {
               <p className="rd-say">
                 <b>None of these does that.</b>
                 <br />
-                Here is everything that is ready.
+                Here is the whole list.
               </p>
             )}
           </div>

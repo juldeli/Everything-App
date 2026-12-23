@@ -17,6 +17,7 @@ import type { ModelId } from '../lib/models';
 import { counted, firstSeen, getPlan, payOn } from '../lib/plan';
 import { getTools } from '../lib/tools';
 import { parseHash } from '../lib/router';
+import { PEEK_TOP } from '../lib/still';
 import { read, write } from '../lib/store';
 import { TOUR_SCRIPT, type TourSeen, modelIdOf, unseenTips } from '../lib/tour';
 import { cx, dayKey, daysBetween } from '../lib/util';
@@ -149,9 +150,9 @@ function Return({ since, onDone }: { since: number; onDone: () => void }) {
       const kind = html ? modelIdOf(html) : null;
       const kept = read<Record<string, unknown>>('d:' + id, {});
       if (!into?.clientWidth || !kind || !CALENDAR.includes(kind) || isStuck(id) || into.querySelector('.h-peek-still') || !Object.keys(kept).length || JSON.stringify(kept).length > 400_000) return [];
-      // As AppPeek lays its page out (Home.tsx): 340 points wide, and below the drawn screen's round corner.
+      // As AppPeek lays its page out (Home.tsx): 340 points wide, and as far down.
       const scale = into.clientWidth / 340;
-      const down = Math.max(54, Math.ceil(((parseFloat(getComputedStyle(into).borderTopLeftRadius) || 0) + 5) / scale));
+      const down = PEEK_TOP;
       const doc = peekDoc(forWhom(html), kept, appSetup(id), appBrought(id), fontById(read<string | null>('app-font:' + id, null)), read<string | null>('app-accent:' + id, null), { head: clockAt(since) });
       c.dataset.then = '';
       return [{ id, doc, into, scale, down }];

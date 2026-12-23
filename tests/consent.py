@@ -39,7 +39,7 @@ UNDER = [
     'Do you agree to Everything sending this to Anthropic?',
     'I agree',
     'Not now',
-    'Not now sends nothing. You can still use the apps in Ready now. You can change this at any time in You, AI permission.',
+    'Not now sends nothing. Some apps open without it. You can change this at any time in You, AI permission.',
     'Privacy Policy',
 ]
 AGE_LINE = 'By tapping an answer you accept the Terms of Use and the Content rules.'
@@ -71,7 +71,7 @@ PALETTE: #f7f3ea, #d1372c, #ffffff
 <body><h1>%s</h1><button id="ask">Ask Claude</button><button id="look">Look it up</button><button id="own">Add one</button><p id="out">Tap one of these to try it.</p><p id="n">0</p>
 <script>
 const say = (t) => { document.getElementById('out').textContent = t; };
-const ask = async () => { say('waiting'); const r = await host.ai('How long do I boil an egg?'); say('ai ' + JSON.stringify(r)); };
+const ask = async () => { say('waiting'); const r = await host.ai('How long do I boil an egg?', { job: 'explain' }); say('ai ' + JSON.stringify(r)); };
 const look = async () => { say('waiting'); const r = await host.web('weather', { place: 'Leeds' }); say('web ' + JSON.stringify(r)); };
 document.getElementById('ask').onclick = ask; document.getElementById('look').onclick = look;
 document.getElementById('own').onclick = () => { const n = document.getElementById('n'); n.textContent = +n.textContent + 1; };
@@ -106,7 +106,7 @@ class Phone(ready.Phone):
         body = json.loads(route.request.post_data or '{}')
         self.sent.append((m.group(1), body))
         ok = lambda j, status=200: (self.asked.append(route.request.url), route.fulfill(status=status, content_type='application/json', headers=ready.OPEN, body=json.dumps(j)))
-        if m.group(1) == 'net': return ok({'ok': True, 'data': 'Seven minutes'} if body.get('kind') == 'ai' else {'ok': True, 'data': {'place': 'Leeds'}})
+        if m.group(1) == 'net': return ok({'ok': True, 'data': 'Seven minutes'} if body.get('kind') == 'ai' else {'ok': True, 'data': {'place': 'Leeds', 'source': 'Open-Meteo'}})
         if m.group(1) == 'keep' and self.keep != 'down': return ok({'ok': True, 'n': 4}) if self.keep == 'yes' else ok({'ok': False, 'why': 'bad_kind'}, 400)
         super().outside(route)
 
@@ -315,6 +315,7 @@ def part_app(browser):
             f.click('#look')
             if not p.has('.nk'): fault(where, 'a look-up is not asked about')
             elif 'Claude' in p.text('.nk'): fault(where, 'a look-up says it goes to Claude')
+            elif p.page.locator('.k-sheet').count(): fault(where, 'a look-up brings the whole question up over the app by itself')  # 23 December 2026
             else: p.page.click('.nk [aria-label="Close"]')
             f.wait_for_function("() => document.getElementById('out').textContent !== 'waiting'")
             if f.inner_text('#out') != 'web null': fault(where, f'after it is closed the app is told {f.inner_text("#out")!r}')
@@ -372,9 +373,9 @@ def part_you(browser):
     p = Phone(browser, ios=True, address='#/you', ping='on', seed={**APPS, **GROWN})
     p.page.wait_for_selector('.you')
     rows = p.page.evaluate(ROWS)
-    want = ['AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
+    want = ['All your mini apps', 'AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
     # "Look-ups" is there only while the AI is off (22 December 2026): a yes to Claude covers them.
-    if not p.page.locator('.y-row:has-text("AI permission") [aria-checked="true"]').count(): want.insert(1, 'Look-ups')
+    if not p.page.locator('.y-row:has-text("AI permission") [aria-checked="true"]').count(): want.insert(2, 'Look-ups')
     if [r['t'] for r in rows] != want: fault('you', f'the rows are {[r["t"] for r in rows]}')
     by = {r['t']: r for r in rows}
     ai = by.get('AI permission') or {}
@@ -425,7 +426,7 @@ def part_you(browser):
     p = Phone(browser, address='?i=test-link&apple=1&pay=1#/you', ping='on', seed={'settings': {'help': 'no'}})
     p.page.wait_for_selector('.you')
     got = [r['t'] for r in p.page.evaluate(ROWS)]
-    if got[:2] != ['Your plan', 'Restore purchases']: fault('you', f'with plans on the rows start {got[:3]}')
+    if got[:3] != ['All your mini apps', 'Your plan', 'Restore purchases']: fault('you', f'with plans on the rows start {got[:4]}')
     p.done('you')
     return 'you: nine rows in their words, the switch and its question, the App Store\'s version, our address, and the two pages'
 

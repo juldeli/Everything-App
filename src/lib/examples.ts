@@ -1,5 +1,8 @@
-import { NATIVE, STORE } from '../config';
-import { kept } from './kept';
+import { DRAW, NATIVE, STORE } from '../config';
+import { kept, unasked } from './kept';
+import { exampleScreen } from './example-tops';
+import type { ModelId } from './models';
+import { type Card, type Who, another } from './rank';
 import { TOP_TEN } from './top-ten';
 // The real apps the builder made, shown sliding past on the first screen. Two that people already pay for, then one
 // surprise that nobody would think to ask for (each surprise is modelled on a strange app that makes real money: a cat
@@ -42,7 +45,6 @@ export const EXAMPLES: Example[] = [
   { key: 'kit-fasting', words: 'fasting tracker', glow: '#ff8c4a', tags: ['fasting', 'fast'], form: 'tracker', area: 'food' },
   { key: 'kit-flashcards', words: 'flashcards for my Spanish', glow: '#7d8cf0', tags: ['flashcards', 'cards', 'french', 'spanish', 'vocab', ...(NATIVE ? [] : ['quizlet'])], form: 'cards', area: 'study' },
   { key: 'kit-sleep', words: 'sleep tracker', glow: '#8990d2', tags: ['sleep', 'sleeping', 'bedtime', 'nap'], form: 'tracker', area: 'sleep' },
-  { key: 'dogtalk', words: 'what my dog is thinking', wild: true, glow: '#f0a24a', tags: ['dog', 'dogs', 'puppy', 'thinking', 'translator'], form: 'toy', area: 'pets' },
   { key: 'kit-quit', words: 'quit vaping tracker', glow: '#8990d2', tags: ['quit', 'quitting', 'vape', 'vaping', 'smoking', 'sober'], form: 'tracker', area: 'habits' },
   { key: 'kit-focus', words: 'study timer', glow: '#94d289', tags: ['study', 'studying', 'focus', 'pomodoro', 'timer'], form: 'timer', area: 'study' },
   { key: 'kit-weight', words: 'weight tracker', glow: '#89d2cb', tags: ['weight', 'weigh', 'scale', 'kg'], form: 'tracker', area: 'body' },
@@ -61,14 +63,16 @@ export const EXAMPLES: Example[] = [
   { key: 'sleepy', words: 'sleep tracker with sleepy animals', wild: true, glow: '#8990d2', tags: ['animals', 'sleepy', 'sleep'], form: 'tracker', area: 'sleep' },
 ];
 
-export const exampleImg = (key: string) => import.meta.env.BASE_URL + 'gallery/ex-' + key + '.webp';
+// With ?draw=1 the three apps with a new look (DRAW in config.ts) have a picture of it.
+export const exampleImg = (key: string) => import.meta.env.BASE_URL + (DRAW && /^kit-(?:calories|flashcards|focus)$/.test(key) ? 'draw' : 'gallery') + '/ex-' + key + '.webp';
+if (DRAW) for (const e of [...EXAMPLES, ...TOP_TEN]) e.glow = ({ 'kit-calories': '#dca6bd', 'kit-flashcards': '#a3cfb6', 'kit-focus': '#a9b8e2' } as Record<string, string>)[e.key] || e.glow;
 
 // The picture of the sleepy animals shows a score for a night's sleep, and nothing here gives a night a score any more (22 December
 // 2026, row 2.8 of tests/launch.md): not in the App Store version, where a picture has to be of what is made.
 const held = (e: Example): boolean => kept(e.words) || (STORE && e.key === 'sleepy');
 
 /** The ones this person is shown: not the ones kept from under 18s (kept.ts). */
-export const examplesFor = (): Example[] => EXAMPLES.filter((e) => !held(e));
+export const examplesFor = (): Example[] => EXAMPLES.filter((e) => !held(e) && !unasked(e.words));
 
 /** The example that best matches what is in the box, if any word of it does. */
 export function matchExample(text: string, shown: readonly Example[] = EXAMPLES): number {
@@ -86,123 +90,32 @@ export function matchExample(text: string, shown: readonly Example[] = EXAMPLES)
   return best;
 }
 
-/** Parts of life that go together: someone with a calorie tracker is likely to want a shopping list or a gym log next. */
-const NEAR: Record<string, string[]> = {
-  food: ['fitness', 'home', 'body'],
-  body: ['food', 'fitness', 'sleep'],
-  fitness: ['food', 'body', 'sleep'],
-  study: ['mind', 'sleep', 'day'],
-  mind: ['sleep', 'habits', 'study'],
-  sleep: ['mind', 'body'],
-  habits: ['mind', 'fitness', 'body'],
-  home: ['food', 'money'],
-  money: ['home', 'day'],
-  family: ['body', 'sleep', 'home'],
-  pets: ['home', 'fitness'],
-  day: ['money', 'study'],
+// ---------- the cards of Make another ----------
+
+/** Cards of the ready-made apps the first screen has no picture of (23 December 2026, scripts/card-shot.py): the colour at the top and at the
+ *  foot of each. Their pictures are public/gallery/card-<key>.webp. */
+const CARDS: Record<string, readonly [top: string, foot: string]> = {
+  'kit-baby': ['#fef2f2', '#fef3f0'],
+  'kit-books': ['#fef2f2', '#fef2f2'],
+  'kit-brief': ['#f6f4f2', '#f6f4f0'],
+  'kit-chores': ['#fef2f2', '#fcf4f0'],
+  'kit-countdown': ['#fcf3f4', '#fcf3f4'],
+  'kit-golf': ['#1e714a', '#f2f5f1'],
+  'kit-intervals': ['#fef2f2', '#fef2f2'],
+  'kit-planner': ['#ffffff', '#ffffff'],
+  'kit-savings': ['#f3f5f5', '#f3f5f5'],
+  'kit-skincare': ['#f6f4f5', '#f6f4f5'],
+  'kit-split': ['#eef8f5', '#eef8f5'],
 };
-/** The words that say what kind of app someone already has, even one no example matches ("my Christmas planner"). */
-const FORM_WORDS: [Form, string[]][] = [
-  ['tracker', ['tracker', 'tracking', 'counter']],
-  ['timer', ['timer', 'pomodoro', 'stopwatch']],
-  ['cards', ['flashcards', ...(NATIVE ? [] : ['quizlet'])]],
-  ['list', ['list', 'checklist', 'shopping']],
-  ['coach', ['coach']],
-  ['planner', ['planner', 'timetable', 'schedule']],
-  ['journal', ['journal', 'diary']],
-  ['log', ['log', 'logbook']],
-  ['game', ['game', 'quiz']],
-];
+export const cardImg = (key: string): string => (CARDS[key] ? `${import.meta.env.BASE_URL}gallery/card-${key}.webp` : exampleImg(key));
+export const cardScreen = (key: string): string => (CARDS[key] ? `linear-gradient(to bottom, ${CARDS[key][0]} 0 50%, ${CARDS[key][1]} 50% 100%)` : exampleScreen(key));
 
-/**
- * The library's "Make another" ideas (18 December 2026, Julian on 16 December: "we got 4 trackers"): apps they do not
- * have yet, each a different kind, the ones that go with the apps they already have first, and in the last place a
- * surprise of yet another kind. The first, average pick is the most popular trackers in a row; what only this person has
- * is their own library, so the ideas start from it (the antialgorithm skill, the creative layer). Same library, same ideas.
- */
-/** Make another: the top ten first, in order, leaving out any they have (lib/top-ten.ts); then, for any room left,
- *  ideas of other kinds that go with their apps (nextBeyond). */
-export function nextIdeas(have: string[], count: number): Example[] {
-  if (count < 1) return [];
-  const words = wordSet(have);
-  const top = TOP_TEN.filter((e) => !kept(e.words) && !e.tags.some((t) => words.has(t))).slice(0, count);
-  if (top.length >= count) return top;
-  const skip = new Set([...top.map((e) => e.key), ...TOP_TEN.map((e) => e.key)]);
-  return [...top, ...nextBeyond(have, count - top.length, skip)];
-}
+/** What a card says when a tap opens a ready-made app as it comes: nothing about Spanish is in it yet. */
+const AS_IT_COMES: Partial<Record<ModelId, string>> = { flashcards: 'flashcards' };
 
-function wordSet(have: string[]): Set<string> {
-  const words = new Set<string>();
-  for (const w of have.flatMap((h) => String(h ?? '').slice(0, 2000).toLowerCase().match(/[a-z0-9-]+/g) ?? []))
-    for (const p of [w, ...w.split('-')])
-      if (p) {
-        words.add(p);
-        if (p.length > 5 && p.endsWith('ing')) words.add(p.slice(0, -3));
-        if (p.length > 3 && p.endsWith('s')) words.add(p.slice(0, -1));
-      }
-  return words;
-}
-
-/** Ideas beyond the top ten: each a different kind, the ones that go with their apps first, a surprise last. */
-export function nextBeyond(have: string[], count: number, skip: Set<string> = new Set()): Example[] {
-  if (count < 1) return [];
-  // Whole words, their parts when joined by a hyphen ("calorie-counter"), and their plain form ("journaling", "habits").
-  const words = new Set<string>();
-  for (const w of have.flatMap((h) => String(h ?? '').slice(0, 2000).toLowerCase().match(/[a-z0-9-]+/g) ?? []))
-    for (const p of [w, ...w.split('-')])
-      if (p) {
-        words.add(p);
-        if (p.length > 5 && p.endsWith('ing')) words.add(p.slice(0, -3));
-        if (p.length > 3 && p.endsWith('s')) words.add(p.slice(0, -1));
-      }
-  const had = EXAMPLES.filter((e) => e.tags.some((t) => words.has(t)));
-  const forms = new Set<Form>(had.map((e) => e.form));
-  for (const [f, ws] of FORM_WORDS) if (ws.some((w) => words.has(w))) forms.add(f);
-  const areas = new Set(had.map((e) => e.area));
-  const near = new Set([...areas].flatMap((a) => NEAR[a] ?? []));
-  // Their own parts of life rank below the ones next to them: a second sleep app is not what goes with a sleep app.
-  const left = EXAMPLES.map((e, i) => ({ e, s: (areas.has(e.area) ? 1 : near.has(e.area) ? 3 : 0) + (forms.has(e.form) ? 0 : 2) - i / 100 })).filter(
-    ({ e }) => !had.includes(e) && !skip.has(e.key) && !held(e),
-  );
-  const out: Example[] = [];
-  // The best one left of this sort that is a kind not offered yet, and better still a part of life not offered yet (a
-  // running coach and a zombie run side by side are two kinds of app about the same thing).
-  const take = (wild: boolean) => {
-    let best: Example | null = null;
-    let top = -Infinity;
-    for (const { e, s } of left) {
-      if (!!e.wild !== wild || out.includes(e) || out.some((o) => o.form === e.form)) continue;
-      const v = s - (out.some((o) => o.area === e.area) ? 3 : 0);
-      if (v > top) {
-        top = v;
-        best = e;
-      }
-    }
-    if (best) out.push(best);
-    return !!best;
-  };
-  for (let k = 0; k < (count >= 2 ? count - 1 : count); k++) if (!take(false)) break;
-  if (count >= 2) take(true) || take(false);
-  // A library that already has most kinds: fill the row from the rest, a new kind first (another surprise if need be),
-  // then anything but a second tracker, never a second tracker (a row of trackers is the fault this fixes). Everyday
-  // ideas stay in front of the surprises, so a surprise never comes before an everyday idea.
-  const rest = left.slice().sort((a, b) => b.s - a.s).map(({ e }) => e);
-  while (out.length < count) {
-    const e =
-      rest.find((x) => !out.includes(x) && !out.some((o) => o.form === x.form)) ??
-      rest.find((x) => !out.includes(x) && x.form !== 'tracker');
-    if (!e) break;
-    const firstWild = out.findIndex((o) => o.wild);
-    if (e.wild || firstWild < 0) out.push(e);
-    else out.splice(firstWild, 0, e);
-  }
-  // Short of the number asked for, with rows of two: an even number. Drop one of the extra surprises if there are any,
-  // else the last everyday idea, so the last surprise stays; one idea alone would leave half a row, so then none.
-  if (out.length < count && count % 2 === 0 && out.length % 2 === 1) {
-    if (out.length === 1) return [];
-    const wilds = out.flatMap((o, i) => (o.wild ? [i] : []));
-    const plain = out.flatMap((o, i) => (o.wild ? [] : [i]));
-    out.splice(wilds.length >= 2 ? wilds[wilds.length - 2] : plain.length ? plain[plain.length - 1] : out.length - 1, 1);
-  }
-  return out;
-}
+/** The cards for this person, best first (`another` in rank.ts). `off`: whether a ready-made app is switched off for everyone. */
+export const cardsFor = (who: Who, count: number, off: (id: ModelId) => boolean = () => false): Card[] =>
+  another(who, { count: count + 8, drawn: Object.keys(CARDS) })
+    .filter((c) => !(c.model && off(c.model)) && !(STORE && c.key === 'sleepy'))
+    .slice(0, count)
+    .map((c) => ({ ...c, words: (c.model && AS_IT_COMES[c.model]) || c.words }));

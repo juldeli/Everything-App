@@ -48,6 +48,7 @@ Deno.serve(async (req: Request) => {
   let b: Json;
   try {
     b = JSON.parse(await req.text()) as Json; // sent as plain text, which saves the browser a round trip
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Error('not an object');
   } catch {
     return answer(req, { ok: false, why: 'bad_request' }, 400);
   }
@@ -72,7 +73,9 @@ Deno.serve(async (req: Request) => {
   // Nobody under 13 sends a name for the phone (22 December 2026): theirs are counted together, with room for many phones.
   const recent = await db.from('reports').select('id', { count: 'exact', head: true }).eq('device', device).gte('at', since);
   if (recent.error) return answer(req, { ok: false, why: 'server' }, 500);
-  if ((recent.count || 0) >= (device ? 30 : 300)) return answer(req, { ok: false, why: 'limit' }, 429);
+  // Past the 300 that nameless phones share, a report still comes in, without its page, so nobody can shut that door for children.
+  const many = (recent.count || 0) >= 300;
+  if ((recent.count || 0) >= (device ? 30 : 5000)) return answer(req, { ok: false, why: 'limit' }, 429);
 
   const save = (as: string) =>
     db
@@ -84,7 +87,7 @@ Deno.serve(async (req: Request) => {
         reason: as,
         note: str(b.note, 500).trim() || null,
         name: str(b.name, 80).trim() || null,
-        body: str(b.body, 400000) || null,
+        body: many ? null : str(b.body, 400000) || null,
       })
       .select('id')
       .maybeSingle();

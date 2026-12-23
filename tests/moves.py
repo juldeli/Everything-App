@@ -1,0 +1,540 @@
+#!/usr/bin/env python3
+"""Every move between screens, frame by frame, with the animations on (23 December 2026). Until then no test had seen one: the router does
+not move for a browser that is driven by a test, unless its link says ?moves=1, which only this does (src/lib/router.ts).
+
+  npm run build && python3 tests/moves.py              everything, in the iPhone's engine and in Chrome's, light and dark
+  python3 tests/moves.py screens sheets steps          any of the parts
+      --engine=webkit|chromium   one engine            --size=402x874     one size
+      --light | --dark                                 --quick            one size, light in one engine and dark in the other
+      --dist=DIR                 another build         --shots=DIR        a sheet of the frames of every move
+      --only=WORDS               only the moves whose name holds one of these (screens), or only these of our apps (tops)
+
+  screens   from each screen to the next and back. The browser's own pictures of the two are stopped and moved on by hand, 24 ms at a time:
+              - it begins with the screen that was there (not with the next one, up a moment before it moves)
+              - it ends with everything there: what is drawn once it has landed is what is there two seconds later
+              - no frame is unlike both its neighbours (a flash), and nothing goes back the way it came
+              - two pages are half see-through over each other for a tenth of a second at most, and the bare page never shows through
+  apple     the same in the App Store version, where more than one part of the page listens for the address
+  swipe     a screen the phone's own swipe has already moved is not moved again
+  over      a second move begun in the middle of the first: nothing jumps, and the last one asked for is where it ends
+  sheets    every sheet comes and goes the way it should: no step back, nothing of another size after it has landed
+  steps     the steps of making an app: the page is never empty between two of them
+  made      from the wait to the app that has just been made: it is there soon after the page is
+  remove    a card taken out of the library: the ones under it glide up and stay
+  stills    the picture of an app is there on the next visit, goes with its app, and does nothing
+  tops      the drawn phones: the app starts near the top, and no letter or mark of it lies under a round corner
+  time      how long the slowest frame of each move is here, and what filled it (told, never a fault: this is not a phone)
+"""
+import functools, http.server, io, json, os, re, socketserver, sys, threading, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
+sys.argv = sys.argv[:1]
+sys.path.insert(0, HERE)
+import feelb as F  # noqa: E402  (a phone with a library in it)
+import ready as R  # noqa: E402  (what the stand-in for our server answers)
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+
+DIST = OPT.get('dist') or os.environ.get('DIST') or os.path.join(ROOT, 'dist')
+PORT = int(os.environ.get('PORT', '9421'))
+STEP = 24
+bad = []
+
+
+def no(what):
+    bad.append(what)
+    print('  FAULT ', what, flush=True)
+
+
+def yes(ok, what):
+    if not ok: no(what)
+    return ok
+
+
+def serve():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    s = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), functools.partial(Quiet, directory=str(DIST)))
+    s.daemon_threads = True
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+
+
+# The light round the box and the apps sliding past move all the time and are not what is looked at. An app's own clock may tick over.
+INIT = """
+if (window === top) {
+  Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+  const quiet = () => { const s = document.createElement('style'); s.textContent = '.h-beam, .h-dots { visibility: hidden !important }'; document.documentElement.append(s); };
+  document.documentElement ? quiet() : document.addEventListener('DOMContentLoaded', quiet);
+  window.__vts = []; window.__hold = false; window.__long = [];
+  const go = document.startViewTransition && document.startViewTransition.bind(document);
+  window.__pics = () => document.getAnimations().filter((a) => /^::view-transition/.test((a.effect && a.effect.pseudoElement) || ''));
+  if (go) document.startViewTransition = (cb) => {
+    const at = performance.now(), v = { ready: false, done: false, err: '', at };
+    window.__vts.push(v);
+    const t = go(cb);
+    t.ready.then(() => { if (window.__hold) window.__pics().forEach((a) => a.pause()); v.ready = true; v.began = performance.now(); v.kind = document.documentElement.dataset.vt || ''; }, (e) => { v.err = String(e); });
+    t.finished.then(() => { v.done = true; v.ended = performance.now(); }, () => { v.done = true; v.ended = performance.now(); });
+    return t;
+  };
+  // The first screen shows the next app every three seconds: here it stays on one.
+  const every = window.setInterval.bind(window);
+  window.setInterval = (f, ms, ...r) => (ms === 3000 ? 0 : every(f, ms, ...r));
+}
+"""
+SETTINGS = {**F.SETTINGS, 'share': 'no', 'age': 'adult'}
+
+
+class Phone(F.Page):
+    def __init__(self, browser, size=(402, 874), dark=False, q='', kinds=('todo', 'budget', 'water'), at='', seed=None, agreed=True, init='', tag=''):
+        self.answer, self.tag = {}, tag
+        s = seed if seed is not None else F.library(*kinds)
+        s['settings'] = {**SETTINGS, **({} if 'apple' in q else {'age': ''})}
+        if agreed: s['ai-ok-2'] = True
+        super().__init__(browser, 'moves=1' + (f'&{q}' if q else ''), size=(f'{size[0]}x{size[1]}', size[0], size[1], 0, 0), dark=dark, seed=s, port=PORT, tours=False, init=INIT + init, at=at)
+
+    def make(self, route):
+        kind = json.loads(route.request.post_data or '{}').get('kind')
+        said = self.answer.get(kind)
+        if said == 'WAIT': return
+        if said is None: return route.fulfill(status=400, content_type='application/json', headers=F.OPEN, body='{"ok":false,"why":"bad_request"}')
+        if kind == 'pick-up' or kind == 'drop': return route.fulfill(status=200, content_type='application/json', headers=F.OPEN, body=json.dumps({'ok': True, 'state': 'failed', 'why': 'none'}))
+        route.fulfill(status=200, content_type='text/plain; charset=utf-8', headers=F.OPEN, body=said)
+
+    def seen(self, most=12000):
+        """The library, with every app that is on the screen drawn in its phone."""
+        self.p.wait_for_selector('.h-ban', timeout=20000)
+        try: self.p.wait_for_function("() => { const all = [...document.querySelectorAll('.h-peek')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.width; }); return all.length && all.every((e) => e.querySelector('.is-shown')); }", timeout=most)
+        except Exception: no('the previews were never drawn')
+        self.p.wait_for_timeout(900)
+
+    def shot(self):
+        return Image.open(io.BytesIO(self.p.screenshot(scale='css'))).convert('RGB')
+
+    def end(self, where):
+        for e in dict.fromkeys(self.errors): no(f'{where}: an error on the page: {e}')
+        for r in self.held:
+            try: r.abort()
+            except Exception: pass
+        self.ctx.unroute_all(behavior='ignoreErrors')
+        self.ctx.close()
+
+
+def arr(im): return np.asarray(im).astype(np.int16)
+
+
+def unlike(a, b, cell=16, by=26):
+    """How much of the picture (0 to 1) is another picture: squares whose average differs, so a letter drawn a hair to one side is nothing."""
+    d = np.abs(arr(a) - arr(b)).mean(2)
+    h, w = d.shape[0] // cell, d.shape[1] // cell
+    return float((d[:h * cell, :w * cell].reshape(h, cell, w, cell).mean((1, 3)) > by).mean())
+
+
+def sheet(name, ims):
+    if not OPT.get('shots') or not ims: return
+    os.makedirs(OPT['shots'], exist_ok=True)
+    w = 180
+    small = [i.resize((w, i.height * w // i.width)) for i in ims]
+    cols, h = 10, small[0].height
+    s = Image.new('RGB', (cols * (w + 6), (len(small) + cols - 1) // cols * (h + 6)), (255, 0, 255))
+    for k, i in enumerate(small): s.paste(i, (k % cols * (w + 6), k // cols * (h + 6)))
+    s.save(os.path.join(OPT['shots'], re.sub(r'[^\w-]+', '-', name).strip('-') + '.png'))
+
+
+LAYERS = """() => ['old', 'new'].map((k) => { const s = getComputedStyle(document.documentElement, `::view-transition-${k}(root)`); const m = s.transform && s.transform !== 'none' ? new DOMMatrix(s.transform) : new DOMMatrix(); return { o: +s.opacity, x: m.e, y: m.f, k: m.a }; })"""
+
+
+def move(s, name, act, rest=2000, still=True):
+    """One change of screen, its frames measured. `still`: the screen it lands on is not to change by itself afterwards."""
+    if OPT.get('only') and not any(w in name for w in OPT['only'].split(',')):
+        act()
+        return s.p.wait_for_timeout(rest)
+    p = s.p
+    before = s.shot()
+    n = p.evaluate('() => { window.__hold = true; return window.__vts.length; }')
+    act()
+    try: p.wait_for_function('(n) => { const v = window.__vts[n]; return v && (v.ready || v.err || v.done); }', arg=n, timeout=6000)
+    except Exception:
+        p.evaluate('() => { window.__hold = false; }')
+        no(f'{name}: the screen changed without a move')
+        return p.wait_for_timeout(rest)
+    ends = p.evaluate("() => Math.max(0, ...window.__pics().filter((a) => !/group|image-pair/.test(a.effect.pseudoElement)).map((a) => a.effect.getComputedTiming().endTime))")
+    ims, lay = [], []
+    t = 0
+    while True:
+        t = min(t, ends)
+        p.evaluate('(t) => window.__pics().forEach((a) => { a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime - 0.01); })', t)
+        lay.append(p.evaluate(LAYERS))
+        ims.append(s.shot())
+        if t >= ends: break
+        t += STEP
+    p.evaluate('() => { window.__hold = false; window.__pics().forEach((a) => a.finish()); }')
+    after = []
+    for ms in (30, 120, 250, 400):
+        p.wait_for_timeout(ms)
+        after.append(s.shot())
+    p.wait_for_timeout(rest)
+    last = s.shot()
+    sheet(f'{s.tag} {name}', [before, *ims, *after, last])
+    # (A finger on a card presses it in a little.)
+    yes(unlike(before, ims[0]) < 0.09, f'{name}: it begins with another picture than the screen that was there ({unlike(before, ims[0]):.0%} of it)')
+    if still:
+        yes(unlike(ims[-1], last) < 0.012, f'{name}: {unlike(ims[-1], last):.1%} of the screen is filled in after it has landed')
+        for i, a in enumerate(after): yes(unlike(a, last) < 0.012 or unlike(a, ims[-1]) < 0.012, f'{name}: for a moment after it has landed ({i}) it is neither one nor the other')
+    light = [float(arr(i).mean()) for i in ims]
+    for i in range(1, len(ims) - 1):
+        a, b, c = light[i - 1:i + 2]
+        out = max(min(a, c) - b, b - max(a, c))
+        yes(out < 6, f'{name}: a flash at {i * STEP} ms: the page is {out:.0f} lighter or darker than just before and just after')
+    both = sum(1 for o, w in lay if 0.05 < o['o'] < 0.95 or 0.05 < w['o'] < 0.95) * STEP
+    if both: yes(both <= 5 * STEP, f'{name}: two pages lie half see-through over each other for {both} ms')
+    yes(all(max(o['o'], w['o']) > 0.97 for o, w in lay), f'{name}: both pages are see-through at once, and the bare page shows through them')
+    for which in (0, 1):
+        for axis in 'xyk':
+            v = [f[which][axis] for f in lay]
+            way = 1 if v[-1] >= v[0] else -1
+            back = max((way * (a - b) for a, b in zip(v, v[1:])), default=0)
+            yes(back < (0.002 if axis == 'k' else 0.6), f'{name}: the {"next" if which else "old"} screen goes back the way it came by {back:.3f}')
+    yes(not p.evaluate("() => document.documentElement.dataset.vt || ''"), f'{name}: the page still says it is moving')
+    print(f'     {s.tag} {name}: {len(ims)} frames, {ends:.0f} ms; filled in after it landed {unlike(ims[-1], last):.1%}', flush=True)
+
+
+def tap(s, sel, n=0): return lambda: s.p.locator(sel).nth(n).tap()
+def back(s): return lambda: s.p.evaluate('() => history.back()')
+
+
+def around(s, apple=False):
+    p = s.p
+    s.seen()
+    move(s, 'library to You', tap(s, '[aria-label="You and settings"]'))
+    move(s, 'You to library', back(s))
+    if apple:
+        move(s, 'library to My mini apps', lambda *_: s.p.evaluate("location.hash = '#/mine'"))
+        move(s, 'My mini apps to library', back(s))
+    move(s, 'library to app', tap(s, '.h-ban'))
+    move(s, 'app to library by the E', tap(s, '.hb-home'))
+    move(s, 'library to second app', tap(s, '.h-ban', 1))
+    move(s, 'app to library by going back', back(s))
+    move(s, 'library to first screen', tap(s, '.h-brandbtn'), still=False)
+    move(s, 'first screen to library', tap(s, '[aria-label="Your apps"]'))
+    if p.locator('.h-next-item').count(): move(s, 'Make another to the build', tap(s, '.h-next-item'), still=False)
+
+
+def part_screens(b, o):
+    s = Phone(b, **o)
+    around(s)
+    s.end('screens')
+
+
+def part_apple(b, o):
+    s = Phone(b, **{**o, 'q': 'apple=1', 'tag': o['tag'] + ' apple'})
+    around(s, apple=True)
+    s.end('apple')
+
+
+def part_swipe(b, o):
+    s = Phone(b, **o)
+    s.seen()
+    s.p.evaluate("() => { location.hash = '#/you' }")
+    s.p.wait_for_timeout(900)
+    n = s.p.evaluate("() => { Object.defineProperty(PopStateEvent.prototype, 'hasUAVisualTransition', { configurable: true, get: () => true }); const n = window.__vts.length; history.back(); return n; }")
+    s.p.wait_for_selector('.h-ban', timeout=5000)
+    s.p.wait_for_timeout(400)
+    yes(s.p.evaluate('() => window.__vts.length') == n, 'swipe: the phone had moved the screens itself, and we moved them again')
+    s.end('swipe')
+
+
+def part_over(b, o):
+    s = Phone(b, **o)
+    s.seen()
+    p = s.p
+    for ms in (30, 120, 260):
+        r = p.evaluate("""(ms) => new Promise((ok) => { const n = window.__vts.length, seen = []; const id = location.hash; document.querySelector('.h-ban').click();
+          const t0 = performance.now(); let gone = false;
+          (function f() { const t = performance.now() - t0; const k = getComputedStyle(document.documentElement, '::view-transition-new(root)'); seen.push([t, window.__vts.length - n, k.transform, +k.opacity]);
+            if (!gone && t > ms) { gone = true; history.back(); } t < 2200 ? requestAnimationFrame(f) : ok({ vts: window.__vts.slice(n), seen, at: location.hash, lib: !!document.querySelector('.h-ban'), app: !!document.querySelector('.scr.ap') }); })(); })""", ms)
+        v = r['vts']
+        yes(r['lib'] and not r['app'], f'over {ms}: it ends on the wrong screen ({r["at"]})')
+        yes(len(v) == 2 and all(x['done'] and not x['err'] for x in v), f'over {ms}: {len(v)} moves: {v}')
+        if len(v) == 2:
+            yes(v[1]['at'] >= v[0]['ended'] - 1, f'over {ms}: the second began {v[0]["ended"] - v[1]["at"]:.0f} ms before the first had ended, which jumps to its end')
+            yes(v[1]['at'] - v[0]['began'] - ms < 420, f'over {ms}: going back was left waiting {v[1]["at"] - v[0]["began"] - ms:.0f} ms')
+        p.wait_for_timeout(600)
+    s.end('over')
+
+
+SHEET = """([ms, act]) => new Promise((ok) => { const all = []; const t0 = performance.now(); eval(act);
+  (function f() { const e = [...document.querySelectorAll('.k-sheet-wrap')].pop(), s = e && e.querySelector('.k-sheet'); const r = s && s.getBoundingClientRect(); all.push(s ? { t: performance.now() - t0, top: r.top, h: r.height, o: +getComputedStyle(s).opacity, w: +getComputedStyle(e).opacity } : { t: performance.now() - t0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
+
+
+def part_sheets(b, o):
+    for q in ('', 'apple=1'):
+        s = Phone(b, **{**o, 'q': q})
+        s.seen()
+        p = s.p
+        p.locator('.h-ban').first.tap()
+        p.wait_for_selector('.ap-frame.is-loaded', timeout=15000)
+        p.wait_for_timeout(900)
+        sheets = [('Customise', '.hb-change')] + ([('the app\\u2019s menu', '.hb-gear')] if q else [])
+        for name, sel in sheets:
+            where = f'{o["tag"]} {q} sheet {name}'
+            if not p.locator(sel).count(): continue
+            for way, act in (('comes', f"document.querySelector('{sel}').click()"), ('goes', "[...document.querySelectorAll('.k-sheet-wrap [aria-label=Close]')].pop().click()")):
+                a = [x for x in p.evaluate(SHEET, [700, act]) if 'top' in x]
+                if not yes(len(a) > 4, f'{where} {way}: only {len(a)} frames of it'): continue
+                steps = [x['top'] - y['top'] for x, y in zip(a, a[1:])]
+                wrong = min(steps) if way == 'comes' else max(steps)
+                yes(abs(wrong) < 1 or (wrong >= 0) == (way == 'comes'), f'{where} {way}: it goes back the way it came by {abs(wrong):.0f}')
+                yes(max(x['h'] for x in a) - min(x['h'] for x in a) < 1, f'{where} {way}: it changes size on the way')
+                if way == 'comes':
+                    late = [x for x in a if x['t'] > 330]
+                    yes(late and max(x['top'] for x in late) - min(x['top'] for x in late) < 0.6 and late[0]['o'] > 0.99, f'{where}: it is still settling after a third of a second')
+                p.wait_for_timeout(350)
+        s.end('sheets')
+
+
+# The steps of making an app: what is on the page at each frame round a tap.
+STEPS = """([ms, act]) => new Promise((ok) => { const all = []; const t0 = performance.now(); eval(act);
+  const seen = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+  (function f() { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2')].pop(); all.push({ t: Math.round(performance.now() - t0), say: h ? h.textContent.slice(0, 30) : '', o: h ? seen(h) : 0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
+
+
+def part_steps(b, o):
+    s = Phone(b, **o)
+    s.answer = {"ask": R.ASK_LINES, "design": R.DESIGN, "code": "WAIT", "pick-up": "", "drop": ""}  # the code never comes: only the steps are looked at
+    s.seen()
+    p = s.p
+    p.evaluate("() => { location.hash = '#/start' }")
+    p.wait_for_selector('.h-ask textarea', timeout=9000)
+    p.locator('.h-ask textarea').fill('a press-up counter')
+    p.locator('.h-send').tap()
+    p.wait_for_selector('.jn-look:not(.jn-ghost)', timeout=20000)
+    p.wait_for_timeout(1200)
+    ims = [s.shot()]
+    for k in range(6):
+        pick = p.evaluate("() => { const e = ['.jn-look:not(.jn-ghost)', '.jn-opt', '.jn-font'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); if (!e) return ''; e.setAttribute('data-pick', ''); return e.className; }")
+        if not pick: break
+        was = p.evaluate("() => { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2')].pop(); return h ? h.textContent.slice(0, 30) : ''; }")
+        a = p.evaluate(STEPS, [900, "document.querySelector('[data-pick]').click()"])
+        p.evaluate("() => document.querySelectorAll('[data-pick]').forEach((e) => e.removeAttribute('data-pick'))")
+        gone = [x for x in a if x['o'] < 0.3]
+        last = a[-1]['say']
+        yes(len(gone) <= 1, f'{o["tag"]} steps, {was!r} to {last!r}: nothing can be read on {len(gone)} frames, {gone[0]["t"] if gone else 0} to {gone[-1]["t"] if gone else 0} ms')
+        print(f'     {o["tag"]} step {was!r} to {last!r}: {len(a)} frames, {len(gone)} of them empty', flush=True)
+        p.wait_for_timeout(300)
+        ims.append(s.shot())
+        if last == was:
+            go = p.locator('.jn-foot .k-slab, .jn-next')
+            if not go.count(): break
+            p.evaluate(STEPS, [600, "[...document.querySelectorAll('.jn-foot .k-slab, .jn-next')].pop().click()"])
+    sheet(o['tag'] + ' steps', ims)
+    s.end('steps')
+
+
+CODE = '<body><h1>Tally</h1><p id="n">0</p><p>Your press-ups, counted one tap at a time, with the total for today on top.</p><button id="b" style="font:600 18px system-ui;padding:16px 24px">Count one</button><script>var n=0;document.getElementById("b").addEventListener("click",function(){n++;document.getElementById("n").textContent=n;window.host.set("n",n)});window.host.get("n").then(function(v){n=+v||0;document.getElementById("n").textContent=n});</' + 'script></body></html>'
+
+
+def part_made(b, o):
+    s = Phone(b, **o)
+    s.answer = {'ask': R.ASK_LINES, 'design': R.DESIGN, 'code': CODE, 'pick-up': '', 'drop': ''}
+    s.seen()
+    p = s.p
+    p.evaluate("() => { location.hash = '#/start' }")
+    p.wait_for_selector('.h-ask textarea', timeout=9000)
+    p.locator('.h-ask textarea').fill('a press-up counter')
+    p.evaluate("""() => { window.__m = []; const t0 = performance.now(); (function f() { const a = document.querySelector('.scr.ap .ap-frame'); const on = !!document.querySelector('.scr.ap'); if (on) window.__m.push([performance.now(), a ? +getComputedStyle(a).opacity : 0, document.documentElement.dataset.vt || '']); requestAnimationFrame(f); })(); }""")
+    p.locator('.h-send').tap()
+    t0 = time.time()
+    while time.time() - t0 < 45 and not p.evaluate("() => location.hash.startsWith('#/t/')"):
+        p.evaluate("""() => { const e = ['.jn-look:not(.jn-ghost)', '.jn-opt', '.jn-font', '.jn-chip', '.jn-none'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); const w = document.querySelector('.jn-ask')?.textContent; if (e && window.__was !== w) { window.__was = w; e.click(); } else { const go = [...document.querySelectorAll('.jn-foot .k-slab, .jn-foot button, .scr-foot .k-slab')].filter((x) => !x.disabled && !x.classList.contains('jn-typebar')).pop(); if (go) go.click(); } }""")
+        p.wait_for_timeout(700)
+    try: p.wait_for_selector('.ap-frame.is-loaded', timeout=15000)
+    except Exception:
+        s.shot().save('/tmp/moves-made.png')
+        no(f'{o["tag"]} made: no app came ({p.evaluate("() => location.hash")}, {p.evaluate("() => document.body.innerText.slice(0, 160)")!r})')
+        return s.end('made')
+    p.wait_for_timeout(600)
+    m = p.evaluate('() => window.__m')
+    there = next((x[0] for x in m if x[1] > 0.95), None)
+    print(f'     {o["tag"]} made: the app was whole {there - m[0][0]:.0f} ms after its page came up; the change of screens took {next((x[0] for x in m if not x[2]), m[-1][0]) - m[0][0]:.0f} ms', flush=True)
+    yes(there - m[0][0] < 1200, f'{o["tag"]} made: the page of a new app stood empty for {there - m[0][0]:.0f} ms')
+    s.end('made')
+
+
+GLIDE = """(ms) => new Promise((ok) => { const all = [], t0 = performance.now(); (function f() { all.push({ t: performance.now() - t0, c: Object.fromEntries([...document.querySelectorAll('.h-ban, .h-next')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.tid || 'next', [r.top, r.height]]; })) }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
+
+
+def part_remove(b, o):
+    s = Phone(b, **o)
+    s.seen()
+    p = s.p
+    box = p.locator('.h-ban').first.bounding_box()
+    x, y = box['x'] + 60, box['y'] + 60
+    p.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, button: 0, clientX: x, clientY: y, pointerType: 'touch' })); }", [x, y])
+    p.wait_for_selector('.h-hold-act.is-danger', timeout=4000)
+    p.wait_for_timeout(700)
+    p.locator('.h-hold-act.is-danger').tap()
+    p.wait_for_timeout(500)
+    gone = p.locator('.h-ban').first.get_attribute('data-tid')
+    p.evaluate("(js) => { window.__g = (0, eval)(js)(1700); }", GLIDE)
+    p.locator('.h-hold-act.is-danger').tap()
+    a = p.evaluate('() => window.__g')
+    yes(p.locator('.h-ban').count() == 2, 'remove: the card is still there')
+    for k in a[0]['c']:
+        if k == gone: continue
+        if OPT.get('tell'): print('     ', k, [(round(f['t']), *map(round, f['c'][k])) for f in a if k in f['c']])
+        v = [(f['t'], *f['c'][k]) for f in a if k in f['c']]
+        for (t0, y0, h0), (t1, y1, h1) in zip(v, v[1:]):
+            most = 6 + 2.2 * max(16.7, t1 - t0)  # the glide is at its quickest about 2 points in a thousandth of a second (172 points in 380 ms on the phone's own curve)
+            yes(abs(y1 - y0) <= most, f'{o["tag"]} remove: {k} jumps {y1 - y0:.0f} at {t1:.0f} ms (in {t1 - t0:.0f} ms)')
+            if k != 'next': yes(abs(h1 - h0) <= 4 + 0.6 * (t1 - t0), f'{o["tag"]} remove: {k} changes height by {h1 - h0:.0f} at {t1:.0f} ms')
+        ys = [y for _, y, _ in v]
+        yes(max((b - a for a, b in zip(ys, ys[1:])), default=0) < 1.5, f'{o["tag"]} remove: {k} goes down again by {max(b - a for a, b in zip(ys, ys[1:])):.0f}')
+    s.end('remove')
+
+
+DRAWER = """() => new Promise((ok) => { const q = indexedDB.open('everything-stills'); q.onsuccess = () => { const d = q.result; if (!d.objectStoreNames.contains('stills')) return d.close(), ok([]); const g = d.transaction('stills').objectStore('stills').getAllKeys(); g.onsuccess = () => (d.close(), ok(g.result)); }; q.onerror = () => ok([]); })"""
+
+
+def part_stills(b, o):
+    s = Phone(b, **o)
+    s.seen()
+    p = s.p
+    kept = p.evaluate(DRAWER)
+    yes(len(kept) == 3, f'stills: pictures of {kept} are kept, of three apps')
+    # The next visit: the cards are whole before one of the apps has started.
+    s.ctx.add_init_script("window.__first = null; (function f() { const c = [...document.querySelectorAll('.h-peek-screen')].slice(0, 2); if (c.length && c.every((e) => e.querySelector('iframe')) && !window.__first) window.__first = c.map((e) => e.querySelector('iframe').className); requestAnimationFrame(f); })();")
+    p.reload()
+    p.wait_for_function('() => window.__first', timeout=15000)
+    yes(all('h-peek-last' in c for c in p.evaluate('() => window.__first')), f"stills: on the next visit the phones start with {p.evaluate('() => window.__first')}")
+    f = p.evaluate("() => { const e = document.querySelector('.h-peek-last'); return e ? [e.getAttribute('sandbox'), /<script[^>]*>[^<]/i.test(e.srcdoc), /Content-Security-Policy/.test(e.srcdoc.slice(0, 400))] : null; }")
+    yes(f is None or f == ['', False, True], f'stills: a picture may do something: {f}')
+    s.seen()
+    yes(p.locator('.h-peek-last').count() == 0, 'stills: the picture is still there under the app')
+    # Taken out of the library: its picture goes too.
+    p.evaluate("""() => new Promise((ok) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const t = q.result.transaction('keyval', 'readwrite').objectStore('keyval'); const g = t.get('tools'); g.onsuccess = () => { t.put(g.result.slice(1), 'tools').onsuccess = () => ok(); }; }; })""")
+    p.reload()
+    p.wait_for_selector('.h-ban', timeout=15000)
+    p.wait_for_timeout(1500)
+    yes(len(p.evaluate(DRAWER)) == 2, f'stills: an app was removed, and {p.evaluate(DRAWER)} are kept')
+    # An app that has never been in the library: its picture is taken while it is open, and its phone is never empty.
+    s.end('stills')
+    s = Phone(b, **{**o, 'at': '#/t/water2'})
+    s.p.wait_for_selector('.ap-frame.is-loaded', timeout=15000)
+    try: s.p.wait_for_function("() => new Promise((ok) => { const q = indexedDB.open('everything-stills'); q.onsuccess = () => { const d = q.result; if (!d.objectStoreNames.contains('stills')) return d.close(), ok(false); const g = d.transaction('stills').objectStore('stills').getAllKeys(); g.onsuccess = () => (d.close(), ok(g.result.includes('water2'))); }; })", timeout=12000)
+    except Exception: no('stills: a new app was open for twelve seconds and there is no picture of it')
+    yes(s.p.locator('.ap-sit').count() == 0, 'stills: what took the picture is still there')
+    s.end('stills, first time')
+
+
+def corner(pic, r, where, name):
+    """The picture of a drawn screen with its corners left square: is there ink where the round corner will be, and how far down does it
+    begin? `r` is the corner's radius as a share of the width."""
+    a = arr(pic)
+    h, w = a.shape[:2]
+    r *= w
+    d = np.zeros((h, w), bool)
+    d[:, 1:] = np.abs(np.diff(a, axis=1)).sum(2) > 90
+    d[1:, :] |= np.abs(np.diff(a, axis=0)).sum(2) > 90
+    d[:3] = d[:, :3] = d[:, -3:] = False  # the edge of the screen itself
+    ys, xs = np.nonzero(d[:h // 2])
+    x = np.minimum(xs, w - 1 - xs)
+    under = (x < r) & (ys < r) & (np.hypot(r - x, r - ys) > r - w * 0.008)
+    yes(under.sum() == 0, f'{where} tops: {name}: {int(under.sum())} points of its letters or marks lie under the round corner')
+    first = float(ys.min() if len(ys) else h) / w
+    return first
+
+
+SQUARE = '.h-peek-screen, .h-next-pic, .h-card-scr, .h-card { border-radius: 0 !important } .h-peek, .h-next-phone, .h-ban, .h-next-item { filter: none !important }'
+SCREENS = """(q) => [...document.querySelectorAll(q)].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: Math.min(r.bottom, e.closest('.h-ban, .h-next-item, .h-show').getBoundingClientRect().bottom) - r.top, r: parseFloat(getComputedStyle(e).borderTopLeftRadius), name: (e.closest('[data-tid], [data-key]') || e).dataset.tid || (e.closest('[data-key]') || e).dataset.key || '' }; }).filter((b) => b.x >= -1 && b.x + b.w <= innerWidth + 1 && b.y >= 0 && b.y + b.h <= innerHeight)"""
+
+
+def part_tops(b, o):
+    kinds = [k for k in F.KINDS if not OPT.get('only') or k in OPT['only'].split(',')]
+    said, ims = [], []
+    for i in range(0, len(kinds), 3):
+        s = Phone(b, **{**o, 'kinds': kinds[i:i + 3]})
+        s.seen()
+        if i == 0:
+            looks = [('.h-peek-screen', 'card'), ('.h-next-pic', 'Make another')]
+        else: looks = [('.h-peek-screen', 'card')]
+        here = [(what, c) for q, what in looks for c in s.p.evaluate(SCREENS, q)]
+        s.p.add_style_tag(content=SQUARE)
+        for what, c in here:
+            pic = Image.open(io.BytesIO(s.p.screenshot(clip={'x': c['x'], 'y': c['y'], 'width': c['w'], 'height': max(30, c['h'])}))).convert('RGB')
+            ims.append(pic)
+            said.append((round(corner(pic, c['r'] / c['w'], o['tag'], f'{what} {c["name"]}'), 3), what, c['name']))
+        if i == 0:
+            s.p.evaluate("() => { location.hash = '#/start' }")
+            s.p.wait_for_selector('.h-card[data-d="0"] img')
+            s.p.wait_for_timeout(1500)
+            n = s.p.locator('.h-card').count()
+            ring = 0.115  # .h-card-scr in src/styles.css
+            s.p.add_style_tag(content=SQUARE)
+            for k in range(n):
+                c = next((x for x in s.p.evaluate(SCREENS, '.h-card[data-d="0"] .h-card-scr')), None)
+                if c:
+                    pic = Image.open(io.BytesIO(s.p.screenshot(clip={'x': c['x'], 'y': c['y'], 'width': c['w'], 'height': c['h'] * 0.5}))).convert('RGB')
+                    ims.append(pic)
+                    said.append((round(corner(pic, ring, o['tag'], f'first screen {c["name"]}'), 3), 'first screen', c['name']))
+                e = s.p.locator('.h-show').bounding_box()
+                s.p.evaluate("""([x, y]) => { const e = document.querySelector('.h-show'); const f = (t, x) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 9, clientX: x, clientY: y, pointerType: 'touch' })); f('pointerdown', x); f('pointermove', x - 30); f('pointermove', x - 90); f('pointerup', x - 90); }""", [e['x'] + 200, e['y'] + 80])
+                s.p.wait_for_timeout(500)
+                s.p.wait_for_function("() => ![...document.querySelectorAll('.h-card')].some((e) => e.getAnimations().length)", timeout=9000)
+        s.end('tops')
+    said.sort()
+    if said: yes(said[len(said) // 2][0] < 0.09, f'{o["tag"]} tops: half of them have nothing for the first {said[len(said) // 2][0]:.0%} of their width')
+    if ims and OPT.get('shots'): sheet(o['tag'] + ' tops', [i.crop((0, 0, i.width, min(i.height, i.width))).resize((180, 180)) for i in ims])
+    print(f'     {o["tag"]} tops: {len(said)} drawn phones; the first ink from {said[0]} to {said[-1]} of the width down', flush=True)
+
+
+def part_time(b, o):
+    s = Phone(b, **o)
+    s.seen()
+    p = s.p
+    if b.browser_type.name == 'chromium':
+        p.evaluate("() => new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push([e.startTime, e.duration, (e.scripts || []).map((x) => (x.sourceFunctionName || x.invoker || '') + ' ' + Math.round(x.duration)).slice(0, 3).join(', ')]))).observe({ type: 'long-animation-frame', buffered: false })")
+    rec = """(act) => new Promise((ok) => { const n = window.__vts.length, t0 = performance.now(), f = []; let l = t0; window.__long.length = 0; eval(act); (function g(t) { const w = performance.now(); f.push([w - t0, w - l]); l = w; w - t0 < 1500 ? requestAnimationFrame(g) : ok({ f, v: window.__vts.slice(n).map((v) => [v.at - t0, v.began - t0, v.ended - t0]), long: window.__long.map((x) => [Math.round(x[0] - t0), Math.round(x[1]), x[2]]) }); })(); })"""
+    for name, act in (('library to app', "document.querySelector('.h-ban').click()"), ('app to library', "document.querySelector('.hb-home').click()"), ('library to You', "document.querySelector('[aria-label=\"You and settings\"]').click()"), ('You to library', 'history.back()'),
+                      ('library to first screen', "document.querySelector('.h-brandbtn').click()"), ('first screen to library', "document.querySelector('[aria-label=\"Your apps\"]').click()")):
+        r = p.evaluate(rec, act)
+        if not r['v']: continue
+        at, began, ended = r['v'][0]
+        during = [d for t, d in r['f'] if began + 5 < t <= ended + 5]
+        print(f'     {o["tag"]} {name}: tap to moving {began:.0f} ms; {len(during)} frames, the slowest {max(during or [0]):.0f} ms, {sum(1 for d in during if d > 20)} late; heavy: {[x for x in r["long"] if x[0] < ended][:4]}', flush=True)
+        p.wait_for_timeout(1500)
+    s.end('time')
+
+
+PARTS = ['screens', 'apple', 'swipe', 'over', 'sheets', 'steps', 'made', 'remove', 'stills', 'tops', 'time']
+
+
+def main():
+    from playwright.sync_api import sync_playwright
+    unknown = [a for a in ARGS if a not in PARTS]
+    if unknown: sys.exit(f'no such part: {unknown}. The parts: {PARTS}')
+    serve()
+    with sync_playwright() as pw:
+        for engine in ([OPT['engine']] if OPT.get('engine') else ['webkit', 'chromium']):
+            b = pw.webkit.launch() if engine == 'webkit' else pw.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None, args=['--no-sandbox'])
+            sizes = [tuple(map(int, OPT['size'].split('x')))] if OPT.get('size') else [(402, 874)] if OPT.get('quick') else [(402, 874), (375, 667)]
+            for size in sizes:
+                shades = [False] if OPT.get('light') else [True] if OPT.get('dark') else [engine == 'chromium'] if OPT.get('quick') else [False, True]
+                for dark in shades:
+                    for part in ARGS or PARTS:
+                        if part in ('swipe', 'over', 'stills', 'remove', 'time') and dark and len(shades) > 1: continue  # nothing in them has a colour
+                        tag = f'{engine} {size[0]} {"dark" if dark else "light"}'
+                        t0 = time.time()
+                        try: globals()['part_' + part](b, {'size': size, 'dark': dark, 'tag': tag})
+                        except Exception as e: no(f'{tag} {part}: stopped: ' + ' '.join(str(e).split())[:260])
+                        print(f'{tag} {part}: {time.time() - t0:.0f} s', flush=True)
+            b.close()
+    print(f'\n{len(bad)} faults')
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

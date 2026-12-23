@@ -1,5 +1,8 @@
 import AVFoundation
 import Capacitor
+#if APPLE_AGE && canImport(DeclaredAgeRange)
+import DeclaredAgeRange
+#endif
 import UIKit
 
 /// What our page cannot do for itself to feel like an app (22 December 2026; its own half is in src/lib/native.ts).
@@ -12,6 +15,9 @@ extension EverythingViewController {
         // the list that is on the screen.
         NotificationCenter.default.addObserver(self, selector: #selector(clockTapped), name: .capacitorStatusBarTapped, object: nil)
         bridge?.registerPluginInstance(EverythingAllows())
+        #if APPLE_AGE
+        bridge?.registerPluginInstance(EverythingAge())
+        #endif
     }
 
     @objc private func clockTapped() {
@@ -65,3 +71,37 @@ final class EverythingAllows: CAPInstancePlugin, CAPBridgedPlugin {
         }
     }
 }
+
+/// Apple's own question about age, for our age screen (22 December 2026, row 2.4 of tests/launch.md; the web half is src/lib/age.ts). It
+/// passes on the two ends of the range and nothing else, and says nothing at all when there is none: an iPhone before iOS 26, no Apple
+/// Account, "Don't share", any error. Then the answer on our own screen stands alone.
+///
+/// Apple answers only an app that holds its Declared Age Range right (com.apple.developer.declared-age-range). This one does not hold it
+/// yet, so none of this is in the app until it is built with APPLE_AGE: docs/notes/app-store.md, "Apple's age range".
+#if APPLE_AGE
+final class EverythingAge: CAPInstancePlugin, CAPBridgedPlugin {
+    let identifier = "EverythingAge"
+    let jsName = "EverythingAge"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "range", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func range(_ call: CAPPluginCall) {
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 26.0, *) {
+            Task { @MainActor [weak self] in
+                guard let over = self?.bridge?.viewController else { return call.resolve() }
+                var ends: [String: Any] = [:]
+                if case let .sharing(range)? = try? await AgeRangeService.shared.requestAgeRange(ageGates: 13, 18, in: over) {
+                    if let from = range.lowerBound { ends["from"] = from }
+                    if let to = range.upperBound { ends["to"] = to }
+                }
+                call.resolve(ends)
+            }
+            return
+        }
+        #endif
+        call.resolve()
+    }
+}
+#endif

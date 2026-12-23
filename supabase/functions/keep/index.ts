@@ -69,6 +69,7 @@ Deno.serve(async (req: Request) => {
   let b: Json;
   try {
     b = JSON.parse(await req.text()) as Json; // sent as plain text, which saves the browser a round trip
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Error('not an object');
   } catch {
     return answer(req, { ok: false, why: 'bad_request' }, 400);
   }
@@ -89,7 +90,8 @@ Deno.serve(async (req: Request) => {
     const device = clean(b.device, 40);
     const code = clean(b.code, 24);
     if (!KINDS.includes(kind) || device.length < 6) return answer(req, { ok: false, why: 'bad_request' }, 400);
-    if (!(await linkCodes()).has(code)) return answer(req, { ok: false, why: 'unknown_code' }, 403);
+    // The App Store version never sends here (helping() in src/lib/keep.ts), and its code is known to everybody.
+    if (code === 'app-ios' || !(await linkCodes()).has(code)) return answer(req, { ok: false, why: 'unknown_code' }, 403);
     const since = new Date(Date.now() - 86400000).toISOString();
     const recent = await db.from('kept').select('id', { count: 'exact', head: true }).eq('device', device).gte('at', since);
     if (recent.error) return answer(req, { ok: false, why: 'server' }, 500);

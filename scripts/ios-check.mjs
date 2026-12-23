@@ -17,6 +17,11 @@
 //     each must hold its own way and not a line of the other
 //   - the name of another company's app, on a screen, in a note or in a list of words to match; one of our own 32 apps that would
 //     not be known as ours without the line that names them; or any code that went out with the notes (vite.config.ts, nameless)
+//   - a part of one of our own 32 apps that this version has not got (GONE below, and every look-up and part a page names): a feature that is
+//     in the app and never shows is the dormant kind of 2.5.19, with its words, its code and the name of whoever would answer it
+//
+//   - in the build without the four health apps (VITE_NO_HEALTH=1, scripts/without-health.mjs), which is made for this alone: a page, a
+//     picture, a card, a search word or a suggestion of any of the four. And VITE_NO_HEALTH left on for the usual build
 //
 //   npm run check:ios    (about fifteen seconds; npm run build:ios runs it too)
 import { execFileSync } from 'node:child_process';
@@ -27,6 +32,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, createServer, parseAst } from 'vite';
+import { FOUR } from './without-health.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const problems = [];
@@ -51,6 +57,8 @@ const NEVER = {
 const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
+// The new look of three apps, until Julian picks it (DRAW in src/config.ts).
+const NOT_YET = /(?:calories|flashcards|focus)-draw-/;
 const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
@@ -79,7 +87,7 @@ const BUYING = ['Where did you find us?', 'Your plan', 'Restore purchases', 'try
 const PLANS_ON = /export const PAY_LIVE = true;/.test(readFileSync(join(root, 'src/lib/plan.ts'), 'utf8'));
 // A web address for each mini app (row 3.6). While that is off (APP_LINKS in src/config.ts) the app holds none of it: not its words, nor
 // the name it is kept under, nor the three examples that the AI wrote.
-const LINKS = ['Copy its link', 'Three examples made by the AI', 'This mini app is private.', 'Go to Ready now', 'app-link:', 'sample-1', 'appUrlOpen', 'Study Pond', 'Snail Races', 'Ride Diary'];
+const LINKS = ['Copy its link', 'Three examples made by the AI', 'This mini app is private.', 'See the apps you can open', 'app-link:', 'sample-1', 'appUrlOpen', 'Study Pond', 'Snail Races', 'Ride Diary'];
 const LINKS_ON = /^export const APP_LINKS = true;$/m.test(readFileSync(join(root, 'src/config.ts'), 'utf8'));
 // What is only for people who help test the web link: it is held on the phone there until they are asked, and here nobody is asked.
 const HELPING = ['keep-held', 'Help make Everything better?'];
@@ -142,6 +150,7 @@ function lookAt(name, chunk, out) {
     }
   const test = 'holds something only for testing';
   for (const w of TEST_WORDS) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) add(i, test, `"${w}"`);
+  if (!name.endsWith('.html')) for (const w of LEFT_OUT) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) add(i, 'holds a part of our own apps that this version has not got (LEFT_OUT, in scripts/ios-check.mjs)', `"${w}"`);
   // (Our own mini apps have plans of their own: a fasting plan, a running plan. Those are pages of the kit.)
   if (!PLANS_ON) for (const w of BUYING) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) if (/^src\//.test(from(i).file)) add(i, 'holds a piece of buying while plans are off', `"${w}"`);
   // (The word for the shell's own message stands in its plug-in's file too, so only our files count.)
@@ -177,7 +186,7 @@ const WAYS = {
   },
   plan: {
     says: { 'a request for a description': asks('plan'), 'a request to change one': asks('replan'), 'a page drawn from one': /data-frame-is=/, 'words on the screen about its second try': /Putting the last parts right/ },
-    only: { 'src/lib/plans.ts': ['writePlan', 'changePlan', 'clearPlan', 'lostNames'], 'src/lib/planapp.ts': ['pageFor', 'tones'], 'kit/plan/core.js': [''] },
+    only: { 'src/lib/plans.ts': ['writePlan', 'changePlan', 'clearPlan', 'lostNames'], 'src/lib/planapp.ts': ['pageFor', 'tones'], 'kit/plan/core.js': [''], 'kit/plan/closed.js': [''] },
   },
 };
 /** Every line of our own files that something in a built script came from. */
@@ -247,6 +256,7 @@ async function theApp(design) {
     oneWay(design, chunks, out);
     for (const f of all) {
       if (NEVER[f]) problems.push(`${f} is in the iPhone app: ${NEVER[f]}`);
+      else if (NOT_YET.test(f)) problems.push(`${f} is in the iPhone app: the new look of three apps is only on the web link (DRAWN in src/lib/models.ts)`);
       else if (NO_FILE.test(f)) problems.push(`${f} is in the iPhone app: nothing may record the screen there`);
       else if (!KNOWN.some((k) => k.test(f))) problems.push(`${f} is in the iPhone app, and this check does not know it (KNOWN, in scripts/ios-check.mjs)`);
     }
@@ -269,6 +279,24 @@ async function theApp(design) {
 /** Code without where each piece of it stands: the same for two scripts that differ only in their notes. */
 const bones = (code) => JSON.stringify(parseAst(code.replace(/^\s*<script\b[^>]*>|<\/script>\s*$/gi, '')), (k, v) => (k === 'start' || k === 'end' || k === 'range' || k === 'loc' || k === 'raw' ? undefined : typeof v === 'bigint' ? String(v) : v));
 
+/** What the App Store version of a page has not got (23 December 2026; the marks round each part, and withoutLines in vite.config.ts): the three boxes
+ *  that ask Claude a question about sleep, quitting or skin, and the football team in the morning brief. `gone` may be nowhere in the page this
+ *  app carries, and `web` has to be in the one the web link has, or this would be looking for words that have changed. */
+const GONE = {
+  sleep: { what: 'the sleep coach', gone: /sleep coach|the coach\b|canTalk|open-coach|s-coach|k-chat|host\.ai\b|\bClaude\b|Anthropic/i, web: /Ask the sleep coach/ },
+  quit: { what: 'the chat about an urge', gone: /talk it through|canTalk|openCoach|s-talk|k-chat|host\.ai\b|\bClaude\b|Anthropic/i, web: /Talk it through/ },
+  skincare: { what: 'the question box', gone: /answers to questions|ask about skin care|question you type|try asking|canAsk|t-ask|sh-ask|job: 'coach'/i, web: /Ask about skin care/ },
+  brief: { what: '"Your team"', gone: /ESPN|\byour team\b|follow a team|Premier League|Bundesliga|sh-team|st-team|fetchSport|renderSport|mb-team|host\.web\('(?:sports|table)'/i, web: /scores from ESPN/ },
+};
+/** The same, looked for in every file of code in the finished app, whichever of ours it came from. */
+const LEFT_OUT = ['sleep coach', 'Sleep coach', 'When an urge hits, or after a slip', 'Answers to questions', 'a question about skin care', 'Follow a team', 'ESPN'];
+/** Sleep makes its sounds only while the phone is awake (no right to play in the background, and none asked for), so it keeps the screen on while
+ *  one plays and says what a lock does. "All night", which it offered until 23 December 2026, can never have been true on an iPhone. */
+const SOUND = { 'keeps the screen on while a sound or a reading plays': /UI\.awake\(/, 'says what a lock does': /It stops if you lock your iPhone\./ };
+const SOUND_NOT = /all night<|playing all night|phone face down|some phones stop/i;
+/** Where a page tells people to call 999 or 111, it says once what to do outside the UK: Apple looks at apps in the United States too. */
+const ABROAD = /Outside the UK, call your local emergency number\./g;
+
 /** Read twice, as the web link has them and as this app does, and compared. */
 async function thePages() {
   const open = (o) => createServer({ root, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] }, ...o });
@@ -279,6 +307,8 @@ async function thePages() {
     const { ours } = await web.ssrLoadModule('/src/lib/host.ts');
     const inApp = (await app.ssrLoadModule('/src/lib/host.ts')).forWhom;
     const raw = async (server, file) => String((await server.ssrLoadModule(`/${file}?raw`)).default);
+    const { mayLookUp, mayJob } = await app.ssrLoadModule('/src/lib/widest.ts');
+    const { featuresOf } = await app.ssrLoadModule('/src/lib/features.ts');
     for (const id of MODEL_IDS) {
       const file = `kit/models/${id}.html`;
       const [a, b] = [readFileSync(join(root, file), 'utf8'), await raw(app, file)];
@@ -297,16 +327,52 @@ async function thePages() {
         if (left) problems.push(`${file} still holds what it takes to guess a fertile day, "${left[0]}" (withoutLines in vite.config.ts)`);
         if (!/Fertile window/.test(a) || !/\/\*lines>\*\//.test(a)) problems.push(`${file} has lost its fertile window, or the marks round it, on the web link`);
       }
+      const part = GONE[id];
+      if (part) {
+        const left = part.gone.exec(b) || /lines>|<lines/.exec(b);
+        if (left) problems.push(`${file} still holds ${part.what}, which this app has not got: "${left[0]}" (withoutLines in vite.config.ts)`);
+        if (!part.web.test(a) || !/lines>/.test(a)) problems.push(`${file} has lost ${part.what}, or the marks round it, on the web link (GONE, in scripts/ios-check.mjs)`);
+      }
+      // And any page: nothing it asks for, and no part it lists, is something this app would never do. The first is how "Your team" stayed in here.
+      for (const m of b.matchAll(/\bhost\.web\(\s*'([\w-]+)'/g)) if (!mayLookUp(m[1])) problems.push(`${file} looks up "${m[1]}", which this app never does (LOOKUPS in src/lib/widest.ts)`);
+      for (const m of b.matchAll(/\bjob: *'([\w-]+)'/g)) if (!mayJob(m[1])) problems.push(`${file} asks Claude for "${m[1]}", which is not a job of this app's (AI_JOBS in src/lib/widest.ts)`);
+      const listed = /<script\b[^>]*\bid="ui-features"[^>]*>([\s\S]*?)<\/script>/.exec(b);
+      if (listed) {
+        let all = [];
+        try { all = JSON.parse(listed[1]).map((f) => f.id); } catch { problems.push(`${file} has a list of parts that cannot be read in this app`); }
+        const shown = featuresOf(b).map((f) => f.id);
+        for (const f of all) if (!shown.includes(f)) problems.push(`${file} lists a part this app never shows, "${f}" (src/lib/features.ts): leave it out in withoutLines, vite.config.ts`);
+      }
+      if (/\bcall (?:<[^>]*>)?(?:999|111)\b/i.test(b) && (b.match(ABROAD) || []).length !== 1) problems.push(`${file} gives the UK's numbers, and says ${(b.match(ABROAD) || []).length} times what to do anywhere else (ABROAD, in scripts/ios-check.mjs)`);
+      if (id === 'sleep') {
+        for (const [what, re] of Object.entries(SOUND)) if (!re.test(b)) problems.push(`${file} no longer ${what} (SOUND, in scripts/ios-check.mjs)`);
+        for (const [where, page] of [['this app', b], ['the web link', a]]) if (SOUND_NOT.test(page)) problems.push(`${file} promises a sound that a locked phone stops, in ${where}: "${SOUND_NOT.exec(page)[0]}"`);
+      }
       if (!ours(b)) problems.push(`${file} is not known as ours in this app: run node scripts/ours.mjs and commit the list`);
-      if (!['baby', 'periods'].includes(id) && a.replace(/\nMODEL:[^\n]*-->/, '\n-->').length - b.length > 160) problems.push(`${file} lost more than names on its way into this app`);
+      if (!['baby', 'periods', ...Object.keys(GONE)].includes(id) && a.replace(/\nMODEL:[^\n]*-->/, '\n-->').length - b.length > 160) problems.push(`${file} lost more than names on its way into this app`);
       for (const m of b.matchAll(/<script(?![^>]*\bjson)[^>]*>([\s\S]*?)<\/script>/gi)) try { parseAst(m[1]); } catch (e) { problems.push(`${file} no longer runs in this app: ${String(e.message).split('\n')[0]}`); }
     }
+    const terms = readFileSync(join(root, 'src/pages/terms.ts'), 'utf8');
+    if (/call 999/.test(terms) && (terms.match(ABROAD) || []).length !== 1) problems.push('src/pages/terms.ts gives the UK\'s number and not what to do anywhere else (ABROAD, in scripts/ios-check.mjs)');
     const same = (what, a, b) => { try { if (bones(a) !== bones(b)) problems.push(`${what} is not the same code in this app: something went with its notes`); } catch (e) { problems.push(`${what} cannot be read: ${String(e.message).split('\n')[0]}`); } };
     for (const file of ['kit/v1/kit.js', 'kit/v1/depth.js', 'kit/plan/core.js', 'kit/plan/engine.js', 'src/lib/tour-run.js']) same(file, readFileSync(join(root, file), 'utf8'), await raw(app, file));
     for (const file of ['src/lib/laws.ts', 'src/lib/fussy.ts', 'src/lib/walk.ts', 'src/lib/lint.ts']) {
       const [a, b] = [await web.ssrLoadModule(`/${file}`), await app.ssrLoadModule(`/${file}`)];
       for (const k of Object.keys(a)) if (typeof a[k] === 'string' && /function/.test(a[k])) same(`${file}, ${k},`, a[k], b[k]);
     }
+    // Row 9.5: for somebody new, no example, button or idea of ours is about health, quitting or going without food, and no start is only
+    // "Timer" or "Game". Once they have such an app, or say it themselves, it is there.
+    const { STARTERS, suggest } = await app.ssrLoadModule('/src/lib/suggest.ts');
+    const { examplesFor, cardsFor } = await app.ssrLoadModule('/src/lib/examples.ts');
+    const cards = (...made) => cardsFor({ made: made.map((wish) => ({ name: 'Mine', wish })), age: 'adult' }, 30).map((c) => c.words);
+    const ill = /calor|macro|fast|diet|weight|period|cycle|pregnan|quit|vap|smok|sober|water|sleep|meditat|mood|skin/i;
+    const words = [...examplesFor().map((e) => e.words), ...cards(), ...cards('flashcards', 'to-do list')];
+    for (const s of STARTERS) words.push(s.label, ...suggest(s.word + ' ').map((c) => c.label));
+    for (const k of ['tracker', 'planner', 'timer', 'game', 'journal', 'list', 'coach']) words.push(...suggest(k + ' ').map((c) => c.label));
+    for (const w of new Set(words)) if (ill.test(w)) problems.push(`"${w}" is offered to somebody new in this app (unasked in src/lib/kept.ts, row 9.5)`);
+    for (const s of STARTERS) if (/^(?:timer|game)$/i.test(s.label)) problems.push(`the first screen starts with a bare "${s.label}" in this app (row 9.5)`);
+    if (examplesFor().length < 8) problems.push('fewer than eight examples are left for the first screen of this app');
+    if (!cards('fasting timer').some((w) => ill.test(w))) problems.push('somebody with a fasting app is offered nothing that goes with it (row 9.5 is for somebody new)');
     return MODEL_IDS.length;
   } finally {
     await web.close();
@@ -483,6 +549,57 @@ function theSame() {
   return all.length;
 }
 
+/* ---------- the build without periods, pregnancy, sleep and quitting (22 December 2026) ---------- */
+
+/** Every line our lists have about the four, and any list about anything, for the search below. */
+async function theFour() {
+  const server = await createServer({ root, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } });
+  const [mine, rest] = [new Set(), new Set()];
+  let ids = 0;
+  try {
+    const read = async (f) => Object.values(await server.ssrLoadModule(`/src/lib/${f}.ts`));
+    const strings = (v, into) => (typeof v === 'string' ? into.add(v) : v instanceof RegExp ? undefined : v && typeof v === 'object' ? Object.values(v).forEach((x) => strings(x, into)) : undefined);
+    const isOne = (v) => v && typeof v === 'object' && [v.key, v.kind, v.model].some((k) => FOUR.includes(String(k).replace(/^kit-/, '')) || k === 'sleepy');
+    const look = (v) => {
+      if (!v || typeof v !== 'object' || v instanceof RegExp) return strings(v, rest);
+      if (Array.isArray(v)) return v.forEach((x) => (isOne(x) ? strings({ ...x, tags: 0 }, mine) : look(x))); // tags are typed, never shown
+      for (const [k, x] of Object.entries(v)) (FOUR.includes(k) ? strings(x, mine) : look(x));
+    };
+    ids = (await server.ssrLoadModule('/src/lib/models.ts')).MODEL_IDS.length;
+    for (const f of ['models', 'examples', 'top-ten', 'ideas', 'first-words']) (await read(f)).forEach(look);
+  } finally {
+    await server.close();
+  }
+  const lines = [...mine].filter((t) => !rest.has(t) && / /.test(t) && t.length > 8);
+  if (lines.length < 40) problems.push(`only ${lines.length} lines are known to be about the four health apps, so this check would miss them`);
+
+  const out = mkdtempSync(join(tmpdir(), 'ios-check-'));
+  process.env.VITE_NATIVE = '1';
+  delete process.env.VITE_DESIGN;
+  process.env.VITE_NO_HEALTH = '1';
+  try {
+    const made = await build({ root, logLevel: 'error', build: { outDir: out, emptyOutDir: true } });
+    const code = [made].flat().flatMap((o) => o.output).filter((o) => o.type === 'chunk').map((o) => o.code).join('\n');
+    const say = (t) => problems.push(`the build without the four health apps still has ${t}`);
+    for (const id of FOUR) {
+      const page = readFileSync(join(root, `kit/models/${id}.html`), 'utf8');
+      const key = /\bKEY\s*=\s*'([a-z]+:v\d+)'/.exec(page)?.[1];
+      if (!key) problems.push(`kit/models/${id}.html has no KEY to look for`);
+      else if (code.includes(key)) say(`the page of ${id}`);
+    }
+    for (const t of lines) if (code.includes(t)) say(`"${t}"`);
+    for (const f of files(out)) if (/(?:^|[-/])(?:periods|pregnancy|sleep|quit|sleepy)[.-]/.test(f)) say(f);
+    const left = (/["`](flashcards.habits.[a-z .]+)["`]\.split/.exec(code)?.[1] || '').split(/[ .]/); // MODEL_IDS, as the build writes it
+    if (left.length !== ids - FOUR.length || left.some((x) => FOUR.includes(x))) problems.push(`the build without the four health apps lists ${left.length} ready-made apps, not ${ids - FOUR.length}`);
+    return { lines: lines.length, left: left.length };
+  } finally {
+    delete process.env.VITE_NO_HEALTH;
+    if (out.startsWith(join(tmpdir(), 'ios-check-'))) rmSync(out, { recursive: true, force: true });
+  }
+}
+
+if (process.env.VITE_NO_HEALTH) problems.push('VITE_NO_HEALTH is set, which leaves four of the ready-made apps out');
+delete process.env.VITE_NO_HEALTH;
 if (process.env.VITE_SELFTEST) problems.push('VITE_SELFTEST is set, which builds the self-test in place of the app');
 for (const dir of ['dist-ios', 'ios/App/App/public']) theSelfTest(join(root, dir), dir);
 const types = theManifest();
@@ -493,6 +610,7 @@ const same = theSame();
 const app = await theApp('code');
 const plan = await theApp('plan');
 const pages = await thePages();
+const four = process.env.VITE_SELFTEST ? null : await theFour(); // the self-test is already stopped above, and has no pictures to look through
 const all = [...new Set(problems)]; // a fault that is in both is one fault
 
 if (all.length) {
@@ -502,3 +620,4 @@ if (all.length) {
 console.log(`iPhone app: nothing hidden (${app.files} files, ${app.chunks} of them code). Privacy manifest: in the app, ${types} kinds of data, no tracking. ${ASKS.length} permission texts, no background, the locks and Capacitor's fix are in. ${same} files of code, on the phone and the server, and none asks who is looking. No other company is named: ${pages} apps of our own are in it without the line that names those they were measured against, and are still known as ours.
 Built to make apps as pages: ${app.weighs}. As descriptions (VITE_DESIGN=plan): ${plan.weighs}. Each holds its own way and nothing of the other.`);
 if (LINKS_ON) console.log(`Links to mini apps are on${waits.length ? `, and no link opens this app on a real iPhone yet:\n  ${waits.join('\n  ')}` : '.'}`);
+if (four) console.log(`Without periods, pregnancy, sleep and quitting (VITE_NO_HEALTH=1, for the day Apple asks): ${four.left} ready-made apps, and none of ${four.lines} lines about the four.`);

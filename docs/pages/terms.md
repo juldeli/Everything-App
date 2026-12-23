@@ -4,7 +4,7 @@ What waits for Julian:
 
 1. Who "we" are. Apple asks for a name and an address for questions and complaints in terms like these (its Minimum Terms, point 8). Only the email is here, because his name and address in public are his to decide.
 2. Whether a person who knows the law reads it before it goes public.
-3. The plans: the part called Paying is short until plans can be bought.
+3. The plans: nothing can be bought yet, so the app says nothing of paying (Apple asks where it is, 2.1; 23 December 2026). The day plans go on, this comes back before "If something goes wrong", under the heading Paying: "Where there is a plan to buy, you see its price, what it gives you and when it renews before you pay. You pay Apple, and you end the plan in your Apple subscriptions. Deleting Everything, or your data, does not end a plan."
 4. "We answer as soon as we can" has no number of days on purpose.
 
 ---
@@ -23,7 +23,7 @@ Making an app is for people of 13 and over. Under 13, you can use the ready-made
 
 ## An AI gets things wrong
 
-Check anything that matters before you rely on it. Nothing in Everything is advice from a doctor, a lawyer or a money adviser. Never rely on it in an emergency: call 999.
+Check anything that matters before you rely on it. Nothing in Everything is advice from a doctor, a lawyer or a money adviser. Never rely on it in an emergency: call 999. Outside the UK, call your local emergency number.
 
 ## What is yours
 
@@ -44,10 +44,6 @@ There is a limit on how many apps one phone can make in a day, because each one 
 When these terms are broken we may turn a wish down, switch an app off, or stop a phone making apps. Your other apps, and what you saved in them, stay on your phone. If you think we got it wrong, write to us and a person looks again.
 
 We may change Everything, or stop offering it. When we change these terms in a way that matters, we ask you to accept them again before you make your next app.
-
-## Paying
-
-Where there is a plan to buy, you see its price, what it gives you and when it renews before you pay. You pay Apple, and you end the plan in your Apple subscriptions. Deleting Everything, or your data, does not end a plan.
 
 ## If something goes wrong
 

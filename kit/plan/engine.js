@@ -465,6 +465,31 @@
       return '<div class="pl-dr' + (d === cx.today ? ' today' : '') + (d < cx.today ? ' past' : '') + '" data-k="' + d + '">' + (xs.length ? xs.map((x) => { const r = shown(x, b); return '<button type="button" class="pl-db"' + on(k + '.' + d + '.' + x.id, () => slot(b, d, x)) + '>' + h + '<span class="pl-rm"><span class="pl-rt">' + r.t + '</span>' + (r.s ? '<span class="pl-rs">' + r.s + '</span>' : '') + '</span>' + (r.v ? '<span class="pl-rv">' + r.v + '</span>' : '') + '</button>'; }).join('') : '<button type="button" class="pl-db is-empty"' + on(k + '.' + d, () => slot(b, d, null)) + '>' + h + '<span class="pl-rm"><span class="pl-rt">' + W(b.empty || 'Add ' + aAn(K.one), it) + '</span></span>' + icon('add') + '</button>') + '</div>';
     }).join('') + '</div><div class="pl-btns as-row n2">' + (filled < 7 ? '<button type="button" class="pl-btn"' + on(k + '.fill', () => fillWeek(b, ds)) + '>' + icon('shuffle') + '<span class="pl-btl">' + (filled ? 'Fill the gaps' : 'Fill the week') + '</span></button>' : '') + '<button type="button" class="pl-btn is-cool"' + on(k + '.menu', () => weekMenu(b, ds)) + '>' + icon('repeat') + '<span class="pl-btl">Repeat a week</span></button></div></div>';
   };
+  // A week of jobs, each with its day and a tick. One that was missed (its day has gone and it is not ticked) is where the part's one setting
+  // puts it: on the next day with the least on it, on today, or where it was. Nothing saved is changed by that: it is worked out each time
+  // the screen is drawn, and only a tap ("Tick off", or a new day in its own form) writes anything down (22 December 2026).
+  function planned(b) {
+    const c = b.plan, K = P.keep[c], at = new Map(), late = [], put1 = (d, x, was) => { if (!at.has(d)) at.set(d, []); at.get(d).push({ x: x, was: was }); };
+    cx.all(c).forEach((x) => { const d = x.r[K.day]; if (!C.isDay(d)) return; if (d < cx.today && !C.truthy(x.r[b.done]) && b.missed !== 'stay') late.push([d, x]); else put1(d, x, null); });
+    late.sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : (p[1].r.t || 0) - (q[1].r.t || 0))).forEach(([was, x]) => {
+      let day = cx.today; if (b.missed === 'next') { let few = 1e9; for (let i = 0; i < 7; i++) { const d = C.addDays(cx.today, i), n = (at.get(d) || []).length; if (n < few) { few = n; day = d; } if (!n) break; } }
+      put1(day, x, was);
+    });
+    return at;
+  }
+  B.plan = (b, k, it) => {
+    const c = b.plan, K = P.keep[c], ds = weekDays(), at = planned(b), nm = U.week === 0 ? 'This week' : U.week === 1 ? 'Next week' : U.week === -1 ? 'Last week' : C.dayDate(ds[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' to ' + C.dayDate(ds[6]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const all = ds.reduce((n, d) => n + (at.get(d) || []).length, 0), before = ds.map((d) => (cx.byDay(c).get(C.addDays(d, -7)) || [])), had = before.reduce((n, l) => n + l.length, 0);
+    const turn = (n) => { U.week += n; paint(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; app.querySelectorAll('.pl-plan .pl-dl').forEach((e) => e.animate([{ opacity: 0, transform: 'translateX(' + n * 28 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' })); }; // the other week comes in from its own side
+    const flip = (q, d) => { const yes1 = C.truthy(q.x.r[b.done]); buzz(); patch(c, q.x.id, yes1 ? { [b.done]: false } : { [b.done]: true, [K.day]: q.was ? cx.today : q.x.r[K.day] }, yes1 ? 'Not done' : 'Done'); if (!yes1) cheer(); };
+    return '<div class="pl-days pl-plan">' + mover(k, esc(nm), () => turn(-1), U.week < 8 ? () => turn(1) : null) + '<div class="pl-dl">' + ds.map((d) => {
+      const dd = C.dayDate(d), l = at.get(d) || [];
+      return '<div class="pl-dr' + (d === cx.today ? ' today' : '') + (d < cx.today ? ' past' : '') + '" data-k="' + d + '"><span class="pl-dd' + (d === cx.today ? ' today' : '') + '"><b>' + dd.toLocaleDateString('en-GB', { weekday: 'short' }) + '</b><i>' + dd.getDate() + '</i></span><div class="pl-pjs">' + l.map((q) => {
+        const r = shown(q.x, b), on1 = C.truthy(q.x.r[b.done]), id = k + '.' + q.x.id, t = C.titleOf(q.x, cx);
+        return '<div class="pl-row' + (on1 ? ' is-done' : '') + '" data-k="' + esc(q.x.id) + '"><button type="button" class="pl-tick' + (on1 ? ' on' : '') + '" aria-pressed="' + on1 + '" aria-label="' + (on1 ? 'Done: ' : 'Tick off ') + esc(t) + '"' + on(id + '.t', () => flip(q, d)) + '><span>' + icon('done') + '</span></button><button type="button" class="pl-rowb"' + on(id, () => tapRow(q.x)) + '><span class="pl-rm"><span class="pl-rt">' + r.t + '</span>' + (q.was ? '<span class="pl-rs">Moved from ' + esc(C.dayDate(q.was).toLocaleDateString('en-GB', C.dayNum(cx.today) - C.dayNum(q.was) < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' })) + '</span>' : r.s ? '<span class="pl-rs">' + r.s + '</span>' : '') + '</span>' + (r.v ? '<span class="pl-rv">' + r.v + '</span>' : '') + '</button></div>';
+      }).join('') + (l.length ? '' : '<p class="pl-pno">' + (d < cx.today ? 'Nothing planned' : W(b.empty || 'Free', it)) + '</p>') + '</div>' + (d < cx.today ? '' : '<button type="button" class="pl-padd" aria-label="Add on ' + dd.toLocaleDateString('en-GB', { weekday: 'long' }) + '"' + on(k + '.' + d, () => form(c, null, blank(c, { [K.day]: d }))) + '>' + icon('add') + '</button>') + '</div>';
+    }).join('') + '</div>' + (!all && had && U.week >= 0 ? '<div class="pl-btns as-row n1"><button type="button" class="pl-btn"' + on(k + '.same', () => change('Week copied', () => { before.forEach((l, i) => l.forEach((x) => S.e[c].push(Object.assign({}, x.r, { id: uid(), t: Date.now(), [K.day]: ds[i], [b.done]: false })))); })) + '>' + icon('repeat') + '<span class="pl-btl">Same as the week before</span></button></div>' : '') + '</div>';
+  };
   // Today's few, worked out: the ones with the highest score, chosen once in the morning so ticking one never moves the rest.
   function picksOf(b, k) {
     const key = k + '|' + cx.day, l = V(b.picks) || [], n = Math.max(1, Math.min(8, num(b.take) || 3)); let p = S.picks[key];
@@ -516,7 +541,7 @@
   // end of the screen. A small + in the corner is not enough to go on (22 December 2026: one grey line, and nothing to do).
   let first = null;
   const firstDo = () => { const a = first, c = a.add || a.log || a.start || a.import; first = null; return '<div class="pl-btns as-row n1 is-first"><button type="button" class="pl-btn"' + on('first', () => run(a)) + '>' + icon(a.icon || 'add') + '<span class="pl-btl">' + W(a.label || (a.import ? 'Bring them in' : P.keep[c] ? (a.start ? 'Start ' : 'Add ') + aAn(P.keep[c].one) : 'Start')) + '</span></button></div>'; };
-  const asked = (l) => (l || []).some((b) => (b.kind === 'buttons' || b.kind === 'taps' || b.kind === 'photos') && (b.if === undefined || yes(b.if))); // the screen has buttons of its own
+  const asked = (l) => (l || []).some((b) => (b.kind === 'buttons' || b.kind === 'taps' || b.kind === 'photos' || b.kind === 'plan') && (b.if === undefined || yes(b.if))); // the screen has buttons of its own
   const app = $('app'), block = (b, k, it) => { const f = B[b.kind]; if (!f || (b.if !== undefined && !yes(b.if, it))) return ''; let h = ''; try { h = f(b, k, it); } catch (e) { h = ''; report(e); } return h; };
   let told = false; const report = (e) => { if (!told) { told = true; setTimeout(() => { throw e; }, 0); } }; // one fault is passed on, and never stops the rest of the screen
   function head(b, k, it) {

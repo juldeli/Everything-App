@@ -380,7 +380,7 @@ const SOURCES: Record<string, Source> = {
       const lon = num(q.lon);
       if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return `wx2:${lat.toFixed(2)},${lon.toFixed(2)}${tail}`;
       const p = s(q.place, 60).toLowerCase();
-      return p.length >= 2 ? `wx2:${p}${tail}` : null;
+      return p.length >= 2 ? `wx2:${p.replace(/:/g, ' ')}${tail}` : null; // a colon would let one lookup pass for another
     },
     run: async (q) => {
       let lat = num(q.lat);
@@ -651,7 +651,7 @@ const SOURCES: Record<string, Source> = {
       try {
         j = arr(await getJson(`https://api.dictionaryapi.dev/api/v2/entries/en/${enc(w)}`));
       } catch (e) {
-        if (missing(e)) return { word: w, phonetic: '', meanings: [], source: 'Free Dictionary API' };
+        if (missing(e)) return { word: w, phonetic: '', meanings: [], source: 'Free Dictionary API, from Wiktionary, CC BY-SA 3.0' };
         throw e;
       }
       const e0 = obj(j[0]);
@@ -666,7 +666,7 @@ const SOURCES: Record<string, Source> = {
             .slice(0, 5)
             .map((x) => s(x, 30)),
         }));
-      return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API' };
+      return { word: s(e0.word, 40) || w, phonetic: s(e0.phonetic, 40), meanings, source: 'Free Dictionary API, from Wiktionary, CC BY-SA 3.0' };
     },
   },
   // A photo of a thing (a watch, a building, a dog's breed, a dish, a car), from Wikimedia Commons, where every file is free to
@@ -809,6 +809,7 @@ Deno.serve(async (req: Request) => {
   let b: Json;
   try {
     b = JSON.parse(await req.text()) as Json; // sent as plain text, which saves the browser a round trip
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Error('not an object');
   } catch {
     return no(req, 'bad_request', 400);
   }
@@ -821,7 +822,7 @@ Deno.serve(async (req: Request) => {
 
   if (kind === 'web') {
     const src = s(b.src, 20);
-    const S = SOURCES[src];
+    const S = Object.prototype.hasOwnProperty.call(SOURCES, src) ? SOURCES[src] : undefined;
     if (!S) return no(req, 'no_source', 400);
     if (ageStop(age, store, LOOKUP_AGES)) return no(req, 'age', 403);
     const q = store ? roughly(src, obj(b.q)) : obj(b.q);

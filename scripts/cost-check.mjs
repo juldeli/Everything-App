@@ -177,6 +177,10 @@ const LOOK = 'a calm night. Colours: background #0d2125, raised surfaces #16333a
 const full = (kind, html = KIT_PAGE) => ({ kind, wish: 'a small app', app: APP, look: LOOK, answers: 'Who is it for?\n- me', must: '- A big number', html, ask: 'Make the number bigger', err: 'x is not defined', art: 'a cat', imp: '', device: 'phone123456' });
 const STEPS = ['ask', 'design', 'code', 'edit', 'change', 'repair', 'whole', 'build', 'draw', 'plan', 'replan'];
 
+// What the writer of descriptions is told is its own text (make/plan.ts), changed with the format (22 December 2026, row 7.7) and by nothing
+// here: held against itself instead. The rest of its request is held against what it was, like everybody's.
+const apart = (kind, calls) => (kind === 'plan' ? calls.map((c) => (c.stream ? { ...c, system: c.system.length } : c)) : calls);
+
 await part('nothing on: every step is what it was, letter for letter', async () => {
   for (const settings of [{}, { shared_cache: true }]) {
     S.ai = settings;
@@ -190,7 +194,7 @@ await part('nothing on: every step is what it was, letter for letter', async () 
           for (const h of [now, was]) {
             const more = way === 'the web link' ? {} : await store(h, 'a small app');
             const r = await ask(h, { ...full(kind, page), ...more });
-            got.push({ status: r.status, text: big(r).length ? '' : r.text, calls: r.calls });
+            got.push({ status: r.status, text: big(r).length ? '' : r.text, calls: apart(kind, r.calls) });
           }
           same(`${way}, ${kind}${settings.shared_cache ? ', with the shared block on' : ''}: the same requests`, got[0], got[1]);
           ok(`${way}, ${kind}: there was one to compare`, got[0].calls.some((c) => c.stream) || /plan/.test(kind), got[0]);
@@ -343,7 +347,9 @@ await part('put back: the phone finds each edit in the whole page, and makes the
       const got = Out.settle(p.html, ranges, edit(find, find + '\u00a0'));
       if (!one) continue;
       if (!got.ok) {
-        ok(`${p.name}: ${got.why}`, got.why === 'twice', find.slice(0, 80));
+        // A cut in the middle of a name takes that name away: refusing it is right.
+        const split = /[\w$]$/.test(find) && /^[\w$]/.test(p.html.slice(from + find.length));
+        ok(`${p.name}: ${got.why}`, got.why === 'twice' || (got.why === 'gone' && split), find.slice(0, 80));
         continue;
       }
       done += 1;
@@ -572,7 +578,8 @@ await part('and every way back to the whole page', async () => {
   for (const kind of STEPS.filter((x) => x !== 'edit')) {
     const a = await ask(now, full(kind));
     S.ai = {};
-    same(`${kind}: not touched by it`, a.calls, (await ask(was, full(kind))).calls);
+    same(`${kind}: not touched by it`, apart(kind, a.calls), apart(kind, (await ask(was, full(kind))).calls));
+    if (kind === 'plan') same('plan: nor a word of what its writer is told', a.calls, (await ask(now, full(kind))).calls);
     S.ai = { outline: true };
   }
   S.ai = {};

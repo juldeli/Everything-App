@@ -2,7 +2,7 @@
 // phone's back gesture walk through screens (and builder steps) for free.
 import { useMemo, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { APP_LINKS } from '../config';
+import { APP_LINKS, LINK } from '../config';
 
 export type Route = { parts: string[]; q: Record<string, string> };
 
@@ -95,45 +95,124 @@ export function useSettled(): boolean {
       settledSubs.add(f);
       return () => settledSubs.delete(f);
     },
-    () => moving === 0,
+    () => moving === 0 && !next,
   );
 }
 /** True while a screen change is animating (read once when a screen mounts, to skip its own entrance animation). */
 export function isMoving(): boolean {
   return moving > 0;
 }
-const listen = (fn: () => void) => {
-  const on = () => {
-    if (APP_LINKS) readLink();
-    const to = parseHash(location.hash).parts;
-    // A link opens its app from the screen that is there, with nothing moving in between.
-    const kind = APP_LINKS && to[0] === 'm' ? null : kindOf(shown, to);
-    shown = to;
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
-    const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!kind || !doc.startViewTransition || (navigator as Navigator & { webdriver?: boolean }).webdriver || document.hidden) return fn();
-    document.documentElement.dataset.vt = slow ? 'fade' : kind;
-    moving++;
-    const done = () => {
-      moving = Math.max(0, moving - 1);
-      if (!moving) {
-        delete document.documentElement.dataset.vt;
-        settledSubs.forEach((f) => f());
-      }
-    };
-    try {
-      const t = doc.startViewTransition(() => flushSync(fn));
-      t.finished.finally(done);
-    } catch {
-      done();
-      fn();
-    }
+/** Whether screens and sheets move here. Not under a test that drives the browser, which looks at a page the moment it is there, unless
+ *  its link asks for it (?moves=1: tests/moves.py films every move; none of this is in the iPhone app). */
+export const moves = (): boolean => !(navigator as Navigator & { webdriver?: boolean }).webdriver || LINK?.says('moves') === '1';
+
+// What a screen that has just been put up waits for before it starts to move (23 December 2026, Julian on going to the library:
+// "it doesn't look clean, it doesn't look smooth"): the pictures of apps kept from last time (pieces/Still.tsx), so that it comes with
+// everything in its place and nothing is filled in after it has landed. The old screen stands still meanwhile, so never for longer than
+// WAIT: about seven frames, which nobody can tell from the tap itself.
+const WAIT = 120;
+let landing: Promise<void>[] | null = null;
+/** Called as a part of a screen is put up: the move waits until what comes back is called. Nothing is waited for outside one. */
+export function holdMove(): () => void {
+  let done: () => void = () => undefined;
+  landing?.push(new Promise<void>((r) => (done = r)));
+  return () => done();
+}
+
+type Vt = { finished: Promise<void>; ready: Promise<void> };
+let running: Vt | null = null;
+/** Our own animations of the change of screens under way, or of the pictures the browser moves. */
+const shifting = (): Animation[] => document.getAnimations().filter((a) => /^::view-transition/.test((a.effect as KeyframeEffect | null)?.pseudoElement || ''));
+
+// On an iPhone's Safari a swipe from the edge has moved the pages by itself before we hear of it, so ours would be a second move over it.
+let swiped = false;
+// Every part of the page that reads the address hears of a change through this one place (23 December 2026). Each used to listen for
+// itself, and the iPhone app has two or three: the first began the move, and the next put the new screen up at once, before the old one had
+// been looked at. So the screen changed in a single frame, and then moved in over itself.
+const readers = new Set<() => void>();
+const tell = () => [...readers].forEach((f) => f());
+let up: string | null = null; // the address of the screen that is up, while that is not the one in the address bar yet
+let put = true; // it is up: false from the change of address until then
+let next = false;
+const on = () => {
+  if (APP_LINKS) readLink();
+  const to = parseHash(location.hash).parts;
+  const same = to.join('/') === shown.join('/');
+  if (running && same && !put) return; // the same screen, said more fully before it is up: it comes up with what the address says then
+  if (running && !same) {
+    // Somebody went on before the last move had ended. A browser would drop that one half way and jump to its end: it is finished
+    // quickly instead, and the next one starts from there.
+    if (next) return;
+    next = true;
+    const { ready, finished } = running;
+    ready.then(() => shifting().forEach((a) => a.updatePlaybackRate(4)), () => undefined);
+    finished.catch(() => undefined).then(() => {
+      next = false;
+      on();
+      if (!running) settledSubs.forEach((f) => f());
+    });
+    return;
+  }
+  // A link opens its app from the screen that is there, with nothing moving in between.
+  const kind = swiped || (APP_LINKS && to[0] === 'm') ? null : kindOf(shown, to);
+  swiped = false;
+  const address = location.hash;
+  shown = to;
+  const show = () => {
+    const now = parseHash(location.hash).parts;
+    up = now.join('/') === to.join('/') ? location.hash : address;
+    put = true;
+    tell();
   };
-  window.addEventListener('hashchange', on);
-  return () => window.removeEventListener('hashchange', on);
+  const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => Vt };
+  const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!kind || !doc.startViewTransition || !moves() || document.hidden) return show();
+  put = false;
+  document.documentElement.dataset.vt = slow ? 'fade' : kind;
+  moving++;
+  const done = () => {
+    running = null;
+    moving = Math.max(0, moving - 1);
+    if (moving) return;
+    delete document.documentElement.dataset.vt;
+    if (!next) settledSubs.forEach((f) => f()); // somebody has gone on: nothing heavy starts on a screen that is about to go
+  };
+  try {
+    const t = doc.startViewTransition(async () => {
+      const waits: Promise<void>[] = (landing = []);
+      try {
+        flushSync(show);
+      } finally {
+        landing = null;
+      }
+      if (waits.length) await Promise.race([Promise.all(waits), new Promise((r) => window.setTimeout(r, WAIT))]);
+    });
+    running = t;
+    t.ready.catch(() => undefined); // ended before it began: the phone was put away
+    t.finished.catch(() => undefined).then(done);
+  } catch {
+    done();
+    show();
+  }
+};
+const cameBack = (e: PopStateEvent) => void (swiped = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true);
+const listen = (fn: () => void) => {
+  if (!readers.size) {
+    up = location.hash;
+    window.addEventListener('popstate', cameBack);
+    window.addEventListener('hashchange', on);
+  }
+  readers.add(fn);
+  return () => {
+    readers.delete(fn);
+    if (readers.size) return;
+    up = null;
+    window.removeEventListener('popstate', cameBack);
+    window.removeEventListener('hashchange', on);
+  };
 };
 
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(listen, () => location.hash);
+  const hash = useSyncExternalStore(listen, () => up ?? location.hash);
   return useMemo(() => parseHash(hash), [hash]);
 }

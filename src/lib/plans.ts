@@ -7,11 +7,12 @@
 //
 // Everything a person picks for their app (its name, its colours, its font, what they bring in) is put in here, with no AI, and so is
 // everything that decides whether what the AI sent may be used: one try more with the reason, and never two.
-import { DESIGN, PLAN_WAY, STORE } from '../config';
+import { CODE_WAY, DESIGN, PLAN_WAY, STORE } from '../config';
 import { BRINGS, bringsLine } from './brings';
 import { type Answer, type Brief, type Brought, type Look, type Made, type Seen, answersText, appLine, contrast, declinedOf, impText, mustText, seeApp, send, tidy } from './make';
 import type { PlanMade } from './planapp';
 import type { Sort } from './kinds';
+import { ours } from './host';
 import { heardNo } from './no';
 import { read, useStore, write } from './store';
 import type { Field } from './table';
@@ -62,9 +63,16 @@ export function planMade(text: string): PlanMade {
   return made;
 }
 
-/** What an app is kept as, drawn: a description is made into its page, and a page is one already. '' when it cannot be drawn. */
+/**
+ * What an app is kept as, drawn: a description is made into its page, and a page is one already. '' when it cannot be drawn.
+ *
+ * In an app that makes no app as a page (CODE_WAY is off: the iPhone app built with VITE_DESIGN=plan) only a page that came in the build opens
+ * (22 December 2026, row 7.4 of tests/launch.md): one of our 32, known by all of its text but the name, the colours and the parts somebody
+ * picked for it (ours in host.ts). One letter more or less, wherever it was changed, on this phone or on its way to it, and it is
+ * nothing. Everything that shows an app reads it through here, its frame included. Proof: node tests/onlyours.mjs.
+ */
 export function drawn(kept: string): string {
-  if (!isPlan(kept)) return kept;
+  if (!isPlan(kept)) return CODE_WAY || ours(kept) ? kept : '';
   const made = planMade(kept);
   return made.ok ? made.html : '';
 }
@@ -281,7 +289,7 @@ function judge(answer: string, cols: Field[]): { text: string; why: string; note
   if (cols.length && !homeFor(made.plan, cols)) notes.unshift(`nothing under "keep" can hold what they bring in: one thing there needs fields called ${cols.map((c) => c.id).join(', ')}`);
   return { text: made.json, why: notes.slice(0, 10).join('; ').slice(0, REASON), notes: notes.length };
 }
-const over = (why: string): boolean => why !== 'ai' && why !== 'network' && why !== 'cut' && why !== 'busy' && why !== 'server';
+const over = (why: string): boolean => why !== 'ai' && why !== 'network' && why !== 'cut' && why !== 'lost' && why !== 'busy' && why !== 'server';
 
 export type Planned = { ok: true; text: string; left?: string } | { ok: false; why: string };
 /**

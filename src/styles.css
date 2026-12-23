@@ -176,7 +176,7 @@ h1, h2, h3, p { margin: 0; }
   color: var(--acc-ink);
   font-size: calc(var(--sz) * 0.5);
   line-height: 1;
-  transition: border-radius 0.45s cubic-bezier(0.3, 1.4, 0.5, 1), background-color 0.25s, transform 0.2s;
+  transition: border-radius 0.45s cubic-bezier(.22, 1, .36, 1), background-color 0.25s, transform 0.2s;
 }
 .k-blob.is-blank { background: var(--line); color: var(--ink2); font-weight: 800; }
 .k-blob.sh0 { border-radius: 58% 42% 47% 53% / 46% 55% 45% 54%; }
@@ -295,7 +295,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .b-seg.is-done { background: var(--acc); }
 .b-seg.is-gap { margin-left: 5px; }
 .b-head { flex: none; padding: 10px 0 14px; display: flex; flex-direction: column; gap: 6px; }
-.b-q { animation: b-squash 0.32s cubic-bezier(0.3, 1.3, 0.5, 1); transform-origin: left center; }
+.b-q { animation: b-squash 0.32s cubic-bezier(.22, 1, .36, 1); transform-origin: left center; }
 .b-notthis { align-self: flex-start; }
 @keyframes b-squash { from { font-stretch: 75%; opacity: 0; transform: translateX(-6px); } }
 .b-grid { flex: 1; min-height: 0; display: grid; gap: 10px; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); max-height: calc(var(--rows) * var(--rowmax, 84px) + (var(--rows) - 1) * 10px); padding-bottom: 5px; }
@@ -683,11 +683,17 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .jn-eg { font-size: 12.5px; line-height: 1.22; opacity: 0.75; }
 .jn-opts.tight .jn-opt { padding: 8px 11px; gap: 2px; }
 /* Which one? (20 Dec): one app to a row, so a long name and its tagline always show in full. */
-.jn-which-opts { grid-template-columns: 1fr; grid-auto-rows: auto; flex: 0 0 auto; }
+.jn-opts.jn-which-opts { grid-template-columns: 1fr; align-content: start; flex: 0 0 auto; }
 .jn-which-opts .jn-opt { min-height: 64px; }
 .jn-which-opts .jn-eg { -webkit-line-clamp: unset; display: block; white-space: normal; }
+/* Nothing on a choice is ever cut (Julian, 23 December 2026: "it's fucking getting cut off"). A tile is at least as tall as its words, the rows share
+   what room there is up to 132 points each, and the page scrolls when they do not all fit. With more than four choices only the names show; the
+   sentence under each is still read aloud. */
+.jn .scr-body:has(.jn-opts) { overflow-y: auto; overscroll-behavior: contain; }
+.jn-q:has(> .jn-opts) { flex: 1 0 auto; }
+.jn-opts:not(.jn-which-opts) { flex: 1 0 auto; min-height: min-content; max-height: calc(var(--r, 3) * 142px - 10px); }
+.jn-opts.tight:not(.jn-which-opts) .jn-eg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .jn-opts.tight .jn-opt b { font-size: 14.5px; }
-.jn-opts.tight .jn-eg { font-size: 12px; line-height: 1.18; }
 .jn-own { flex: none; appearance: none; border: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in oklab, var(--acc) 16%, var(--card)); color: var(--ink); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 2px var(--acc); }
 .jn-type { flex: none; appearance: none; border: 0; margin-top: 8px; padding: 22px 16px; border-radius: 16px; background: var(--card); color: var(--muted, var(--ink)); font: inherit; font-size: 18px; text-align: left; box-shadow: 0 0 0 2px var(--line), 0 3px 0 2px var(--edge); }
 .jn-type.on { color: var(--ink); font-weight: 700; box-shadow: 0 0 0 3px var(--acc), 0 3px 0 3px var(--edge); }
@@ -721,7 +727,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .jn-own { display: flex; align-items: center; gap: 8px; }
 .jn-own .k-line { flex: none; color: var(--acc); }
 /* Option cards and looks never stretch into tall slabs on a tall screen. */
-.jn-opts { align-content: start; grid-auto-rows: minmax(0, 132px); }
+.jn-opts { align-content: stretch; grid-auto-rows: minmax(min-content, auto); } /* a tile hides what runs over, so "auto" alone may be shorter than its words */
 .jn-looks { align-content: start; grid-template-rows: repeat(2, minmax(0, 270px)); }
 
 /* The bar above a written app: in the app's own colours, with a quiet Change button. */
@@ -870,7 +876,7 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .y-forget { font-size: inherit; color: var(--ink2); font-weight: 600; }
 .k-consent { display: flex; flex-direction: column; gap: 10px; }
 .k-consent p { margin: 0 0 4px; font-size: 15.5px; line-height: 1.45; }
-.k-consent a, .y-links a { color: var(--ink); font-weight: 680; text-decoration: underline; text-underline-offset: 2px; }
+:is(.k-consent, .p2-share) a, .y-links a { color: var(--ink); font-weight: 680; text-decoration: underline; text-underline-offset: 2px; }
 .y-links { display: flex; justify-content: center; gap: 22px; margin: 4px 0 0; font-size: 14px; }
 
 /* The photo sheet a written app opens with host.photo() (PhotoSheet.tsx). */
@@ -1007,6 +1013,8 @@ html[data-dark='1'] .app[data-jn] .k-sheet { --paper: #1c1c1e; --card: #2c2c2e; 
 .app[data-jn] .k-sheet-head .k-slab.k-icon { width: 34px; height: 34px; }
 .app[data-jn] .k-sheet-head .k-slab.k-icon svg { width: 16px; height: 16px; }
 .app[data-jn] .k-toast { background: var(--ink); color: var(--paper); font-weight: 600; font-size: 15px; }
+/* Over an app the note sits under the bar: on it, it hid the app's name and Customise (23 December 2026). */
+.app:has(.ap-top) .k-toast { top: calc(var(--st) + 60px); }
 
 /* Switches: black when on (white in dark), the shape of an iPhone's. */
 .app[data-jn] .k-switch { width: 51px; height: 31px; background: var(--card2); }
@@ -1306,7 +1314,7 @@ html:not([data-dark='1']) .h-glow > span { --s: 13%; }
 .h-send.is-launch .h-ar-t1 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.04s both; --o: 0.45; }
 .h-send.is-launch .h-ar-t2 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.08s both; --o: 0.28; }
 .h-send.is-launch .h-ar-t3 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.12s both; --o: 0.14; }
-.h-send.is-launch .h-ar-back { animation: h-back 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.36s both; }
+.h-send.is-launch .h-ar-back { animation: h-back 0.42s cubic-bezier(.22, 1, .36, 1) 0.36s both; }
 @keyframes h-dip { 0% { transform: scale(1); } 20% { transform: scale(0.88) translateY(2px); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes h-fly { 0% { transform: translateY(0); opacity: 1; } 18% { transform: translateY(4px); opacity: 1; } 100% { transform: translateY(-84px) scaleY(1.25); opacity: 0; } }
 @keyframes h-trail { 0% { transform: translateY(0); opacity: 0; } 18% { transform: translateY(4px); opacity: var(--o); } 100% { transform: translateY(-70px); opacity: 0; } }
@@ -1344,7 +1352,7 @@ html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-tran
 .h-bans::-webkit-scrollbar { display: none; }
 .h-ban, .h-bans.n1 .h-ban, .h-bans.n2 .h-ban { flex: 0 0 auto; height: auto; min-height: 160px; max-height: none; }
 .h-ban-in > * { flex: none; }
-.h-ban .h-ban-name { padding-bottom: 1px; }
+.h-ban .h-ban-name { padding-bottom: 3px; margin-bottom: -2px; }
 
 /* The bar above an app (0.41, Julian, 15 December: bland, too much space, and two flat bars once scrolled). It is the top
    of their app: the colour the app really shows at its top (reported by the frame, dark mode included), 52 high. Home is a
@@ -1390,7 +1398,7 @@ html[data-dark='1'] .h-hold { background: rgba(0, 0, 0, .45); }
 .h-hold.is-out { animation: h-hold-out 180ms ease-in both; }
 @keyframes h-hold-in { from { opacity: 0; } }
 @keyframes h-hold-out { to { opacity: 0; } }
-.h-hold-lift { position: fixed; pointer-events: none; animation: h-lift-in 320ms cubic-bezier(.34, 1.4, .64, 1) both; transform-origin: 50% 50%; }
+.h-hold-lift { position: fixed; pointer-events: none; animation: h-lift-in 320ms cubic-bezier(.22, 1, .36, 1) both; transform-origin: 50% 50%; }
 .h-hold-lift > .h-item { width: 100%; height: 100%; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .12); }
 .h-hold-lift.is-icon > .h-item { box-shadow: none; }
 .h-hold-lift.is-icon .h-icon2-tile { box-shadow: 0 18px 34px -12px rgba(0, 0, 0, .5); }
@@ -1398,7 +1406,7 @@ html[data-dark='1'] .h-hold { background: rgba(0, 0, 0, .45); }
 @keyframes h-lift-in { from { transform: scale(1); } to { transform: scale(1.035); } }
 @keyframes h-lift-out { from { transform: scale(1.035); } to { transform: scale(1); } }
 .h-hold-acts { position: fixed; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; }
-.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; animation: h-pop 420ms cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); -webkit-tap-highlight-color: transparent; }
+.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; animation: h-pop 420ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); -webkit-tap-highlight-color: transparent; }
 .h-hold.is-out .h-hold-act { animation: h-pop-out 160ms ease-in both; animation-delay: 0ms; }
 @keyframes h-pop { from { opacity: 0; transform: translateY(-14px) scale(.4); } 60% { opacity: 1; } }
 @keyframes h-pop-out { to { opacity: 0; transform: translateY(-8px) scale(.6); } }
@@ -1440,7 +1448,8 @@ html[data-dark='1'] .h-hold-dot { background: #2c2c2e; box-shadow: 0 0 0 .5px rg
 .app[data-jn] .ap-top.is-tinted .k-slab.k-icon { display: none; }
 
 /* App icons with depth (0.42): the app's colour as a glossy tile, the letter and dot on it. */
-.h-mk { background: radial-gradient(100% 80% at 20% 0%, rgba(255, 255, 255, .34), transparent 55%), linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--acc)), color-mix(in srgb, #000 12%, var(--acc))) !important; color: var(--on) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 .5px rgba(0, 0, 0, .06), 0 8px 18px -10px var(--acc) !important; }
+/* The drawing on it is white: 3 to 1 at its lightest part, as Impeccable's detector asks (23 December 2026; it was 2.4 on eleven of them). */
+.h-mk { background: radial-gradient(90% 60% at 20% -10%, rgba(255, 255, 255, .2), transparent 50%), linear-gradient(160deg, color-mix(in srgb, #000 5%, var(--acc)), color-mix(in srgb, #000 20%, var(--acc))) !important; color: var(--on) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 .5px rgba(0, 0, 0, .06), 0 8px 18px -10px var(--acc) !important; }
 .h-mk .h-icon2-mark { text-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 
 /* You, Everything's own settings (0.42): the phone's grouped Settings with its coloured tiles, a hero card with what you
@@ -1534,16 +1543,14 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 .app .ap-idealist .ap-ideas-h { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink2); }
 .app .ap-idealist .hb-idea { justify-content: flex-start; text-align: left; gap: 10px; margin-bottom: 8px; }
 
-/* The library's motion (0.44): the hold menu's gaps let taps through to close it; a new name writes itself in letter by
-   letter; the cards rise in one after another when the library opens. */
+/* The library's motion (0.44): the hold menu's gaps let taps through to close it; a new name fades in; the cards rise in one after another when the library opens. */
 .h-hold-acts { pointer-events: none; }
 .h-hold-act { pointer-events: auto; }
-.h-rename { display: inline; }
-.h-rename > span { display: inline-block; animation: h-letter-in 420ms cubic-bezier(.2, .9, .25, 1.15) both; animation-delay: calc(var(--i) * 28ms); white-space: pre; }
-@keyframes h-letter-in { from { opacity: 0; transform: translateY(0.45em) scale(.9); filter: blur(3px); } }
+.h-rename { display: inline; animation: h-name-in 240ms ease both; } /* a plain fade: letter by letter, each with a blur of its own, stopped the page dead in WebKit three times out of three (23 December 2026) */
+@keyframes h-name-in { from { opacity: 0; } }
 .h-bans > .h-ban { animation: h-card-in 520ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms); }
 @keyframes h-card-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
-@media (prefers-reduced-motion: reduce) { .h-rename > span, .h-bans > .h-ban { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .h-rename, .h-bans > .h-ban { animation: none; } }
 
 /* The first screen, cleaner (0.44, Julian, 15 December): the phones start right under the name (no band of air above
    them), follow a swipe, and dots under them show there are more. The rim is a thin, quiet edge, not a thick black frame. */
@@ -1592,7 +1599,7 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 .h-bans.is-small .h-peek { width: min(112px, 34%); top: 16px; }
 
 /* Holding a card lifts the card itself over the blur (no copy of it). */
-.h-bans > .h-ban.is-held, .h-bans > .h-ban.is-landing { animation: none; position: relative; z-index: 61; transition: transform 300ms cubic-bezier(.34, 1.4, .64, 1), box-shadow 300ms ease; }
+.h-bans > .h-ban.is-held, .h-bans > .h-ban.is-landing { animation: none; position: relative; z-index: 61; transition: transform 300ms cubic-bezier(.32, .72, 0, 1), box-shadow 300ms ease; }
 .h-bans > .h-ban.is-held { transform: scale(1.035); box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .12); }
 .h-bans > .h-ban.is-landing { transition-duration: 220ms; transition-timing-function: ease-out; }
 
@@ -1602,7 +1609,7 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 @media (prefers-reduced-motion: reduce) { .h-next { animation: none; } }
 /* When an app goes and the rest can be bigger, they grow into it smoothly rather than jumping. */
 .h-bans > .h-ban { transition: height 380ms cubic-bezier(.32, .72, 0, 1); }
-.h-bans > .h-ban.is-held, .h-bans > .h-ban.is-landing { transition: height 380ms cubic-bezier(.32, .72, 0, 1), transform 300ms cubic-bezier(.34, 1.4, .64, 1), box-shadow 300ms ease; }
+.h-bans > .h-ban.is-held, .h-bans > .h-ban.is-landing { transition: height 380ms cubic-bezier(.32, .72, 0, 1), transform 300ms cubic-bezier(.32, .72, 0, 1), box-shadow 300ms ease; }
 @media (prefers-reduced-motion: reduce) { .h-bans > .h-ban { transition: none; } }
 .h-bans .h-ban .h-ban-name, .h-bans .h-ban .h-ban-idea { transition: font-size 380ms cubic-bezier(.32, .72, 0, 1); }
 .h-bans .h-ban .h-ban-icon { transition: width 380ms cubic-bezier(.32, .72, 0, 1), height 380ms cubic-bezier(.32, .72, 0, 1), margin 380ms cubic-bezier(.32, .72, 0, 1); }
@@ -1753,10 +1760,14 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .jn-head .emark { color: var(--ink); margin-top: 2px; }
 .ap-mend .emark { color: var(--ink); margin-bottom: 6px; }
 
-/* Make another, as cards like their apps (0.75, Julian, 19 December, option A): one row that swipes sideways, each idea
-   in its own colour with the top of it in a phone, the next card showing at the edge so it is clear there are more. */
-.h-next .h-next-list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 1), var(--ih, 160px)); grid-auto-columns: min(296px, 76%); gap: 12px; overflow-x: auto; overflow-y: hidden; margin: 0 -20px; padding: 0 20px 2px; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* Make another, as cards like their apps (0.75, Julian, 19 December, option A): rows that swipe sideways, each idea
+   in its own colour with the top of it in a phone, the next card showing at the edge so it is clear there are more.
+   Every swipe ends with a card 20 from the left (23 December 2026): the room after the last one is what lets it stand there
+   too. Without it a row of three stopped wherever the row ended, 60 points or so into a card. */
+.h-next { container-type: inline-size; }
+.h-next .h-next-list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 1), var(--ih, 160px)); grid-auto-columns: min(296px, 76cqw); gap: 12px; overflow-x: auto; overflow-y: hidden; margin: 0 -20px; padding: 0 calc(100cqw + 20px - min(296px, 76cqw)) 2px 20px; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .h-next .h-next-list::-webkit-scrollbar { display: none; }
+@container (min-width: 600px) { .h-next .h-next-list { padding-right: 20px; } } /* an iPad shows three or four: there the row ends where its last card does */
 .h-next .h-next-item { appearance: none; border: 0; margin: 0; position: relative; width: 100%; height: var(--ih, 160px); display: block; padding: 0; -webkit-tap-highlight-color: transparent; transition: transform 140ms ease; gap: 0; border-radius: 26px; overflow: hidden; scroll-snap-align: start; color: var(--ink); text-align: left;
   background: radial-gradient(120% 90% at 92% 8%, color-mix(in srgb, var(--g) 52%, transparent) 0%, transparent 62%), linear-gradient(160deg, color-mix(in srgb, var(--g) 14%, var(--paper)) 0%, color-mix(in srgb, var(--g) 34%, var(--paper)) 100%);
   box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -1811,7 +1822,7 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .pw-thumb { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--paper); box-shadow: 0 2px 8px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .06); transition: transform .38s cubic-bezier(.32, .72, 0, 1), box-shadow .3s; }
 .is-year .pw-thumb { transform: translateX(100%); box-shadow: 0 2px 8px rgba(0, 0, 0, .12), 0 0 0 2px var(--coral); }
 .pw-save { font: 700 12px/1 var(--font); font-style: normal; color: #fff; background: var(--coral); padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
-.is-year .pw-save { animation: pw-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.is-year .pw-save { animation: pw-pop .5s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes pw-pop { from { transform: scale(.6); } to { transform: scale(1); } }
 .pw-price { flex: none; display: flex; flex-direction: column; gap: 4px; margin: 16px 0 10px; padding: 16px 18px; border-radius: 22px; background: var(--card); animation: pw-in .3s ease-out both; }
 .is-year .pw-price { background: color-mix(in srgb, var(--coral) 11%, var(--paper)); box-shadow: inset 0 0 0 2px var(--coral); }
@@ -1843,7 +1854,7 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 
 /* After paying. */
 .pw-done .pw-body { justify-content: center; align-items: center; text-align: center; }
-.pw-badge { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); animation: pw-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.pw-badge { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); animation: pw-pop .5s cubic-bezier(.22, 1, .36, 1) both; }
 .pw-done .pw-title { margin-top: 22px; }
 
 /* The plan page. */
@@ -2024,10 +2035,13 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .h-ban .h-ban-idea, .h-bans.is-small .h-ban .h-ban-idea { text-wrap: pretty; overflow-wrap: break-word; -webkit-line-clamp: 3; }
 @media (max-height: 700px) { .h-ban .h-peek, .h-bans .h-ban .h-peek { right: 16px !important; top: 14px !important; } .h-ban .h-ban-in, .h-bans .h-ban .h-ban-in { width: calc(100cqw - var(--pw) - 48px) !important; } }
 .h-next .h-next-text { right: 18px; width: auto; }
-.h-next .h-next-words { max-width: 100%; -webkit-line-clamp: 2; max-height: calc(2 * 1.12em + 2px); text-wrap: balance; }
+.h-next .h-next-words, .h-next.is-low .h-next-words { max-width: 100%; -webkit-line-clamp: 2; padding-bottom: 3px; margin-bottom: -3px; max-height: calc(2 * 1.12em + 5px); text-wrap: balance; } /* 3 points for the feet of its letters */
 .h-next .h-next-words.is-one { white-space: nowrap; }
-.h-next .h-next-phone { top: calc(16px + var(--tt, 24px) + 12px); width: min(42%, 140px); max-width: none; right: 14px; }
-.h-next.is-low .h-next-phone { top: calc(12px + var(--tt, 18px) + 8px); }
+/* A phone is whole or shows at most 58% of itself (1.2135 is 58% of its height for its width, as on their own cards below): on a taller card
+   it is drawn larger, as far as the button beside it allows, and past that it stands lower (23 December 2026: two rows of 242 showed 64%). */
+.h-next .h-next-phone { --cw: min(296px, 76cqw); --hd: calc(28px + var(--tt, 24px)); --nw: max(min(.42 * var(--cw), 140px), min((var(--ih, 160px) - var(--hd)) / 1.2135, var(--cw) - 142px));
+  top: max(var(--hd), calc(var(--ih, 160px) - var(--nw) * 1.2135)); width: var(--nw); max-width: none; right: 14px; }
+.h-next.is-low .h-next-phone { --hd: calc(20px + var(--tt, 18px)); top: max(var(--hd), calc(var(--ih, 160px) - var(--nw) * 1.2135)); }
 /* ---------- The wait while an app is written: C, in their app's colours (Julian's pick, 20 Dec 2026) ---------- */
 .jn.jn-waiting { --ink: var(--wink); --ink2: color-mix(in srgb, var(--wink) 68%, var(--wbg)); --card: color-mix(in srgb, var(--wink) 10%, var(--wbg));
   color: var(--wink); position: relative; isolation: isolate; }
@@ -2058,7 +2072,10 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .jn-tick svg { flex: none; color: var(--wacc); }
 .jn-tick span { flex: 1; min-width: 0; }
 .jn-tick em { flex: none; font-style: normal; font-size: 13px; color: var(--ink2); }
-.kp { position: relative; flex: none; width: 100%; height: clamp(150px, 26vh, 230px); touch-action: manipulation; color: var(--kp-ink, var(--ink)); }
+.kp { position: relative; flex: none; width: 100%; height: clamp(150px, 26vh, 230px); touch-action: none; color: var(--kp-ink, var(--ink)); }
+/* A thumb at the side of the phone is playing too: the game takes taps out to both edges (23 December 2026). touch-action is none so that
+   two fingers or fast taps never zoom or pull the page. */
+.kp::before { content: ''; position: absolute; inset: 0 -20px; }
 .kp-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kp-score { position: absolute; top: 4px; left: 4px; display: flex; align-items: baseline; gap: 10px; pointer-events: none; }
 .kp-score b { display: inline-block; font: 700 34px/1 var(--display); animation: kp-pop .22s ease-out; }
@@ -2232,3 +2249,27 @@ html[data-big] .mk2 .mk-ideas { overflow-y: auto; overscroll-behavior: contain; 
 .app .hb-cap > button::before { content: ''; position: absolute; inset: -6px 0; }
 .app .k-sheet-head .k-slab.k-icon::before { content: ''; position: absolute; inset: -6px; }
 .app .scr-top .k-slab.k-icon::before, .app .h-send::before { content: ''; position: absolute; inset: -4px; }
+
+/* ---------- An iPad's window (22 December 2026, row 9.1 of tests/launch.md) ----------
+   Only in the iPhone app (data-native), and only in a window wider than any iPhone, so nothing here is seen on a phone or on the web
+   link; a third of an iPad's screen is 375 wide and is the phone's own layout. What is read or tapped stands in a column of 640 in the
+   middle, by the room at its sides, so the page behind it still goes from edge to edge. The library's wide cards stand two beside each
+   other, three from 1100 (useBanFit in screens/Home.tsx counts them); the ready-made apps stay a list, one under the other, because two
+   side by side read as a home screen (tests/ready.py). An open app and its strip keep the whole window. A sheet is a card of 540 in the middle, as an iPad's own are. */
+@media (min-width: 600px) {
+  html[data-native] .app { --aside: max(20px, calc(50vw - 320px)); }
+  html[data-native] .app .scr:not(.ap, .fi, .ld, .h-lib2) > :is(.scr-body, .scr-foot), html[data-native] .app .h-lib2 > .scr-foot { padding-left: var(--aside); padding-right: var(--aside); }
+  html[data-native] .app .h-v2:not(.h-lib2) > .scr-body > .h-top { margin-left: calc(20px - var(--aside)); margin-right: calc(20px - var(--aside)); } /* the top of every page of ours goes from side to side */
+  html[data-native] .app[data-jn] .k-sheet-wrap, html[data-native] .app[data-jn] .k-sheet-wrap.is-top { align-items: center; justify-content: center; padding: calc(24px + var(--st)) 24px calc(24px + var(--sb)); }
+  html[data-native] .app[data-jn] .k-sheet { width: 100%; max-width: 540px; }
+  html[data-native] .app[data-jn] .k-sheet-wrap.is-full .k-sheet { height: min(100%, 760px); }
+  /* The phones on the first screen go from side to side, and are as tall as the room allows. */
+  html[data-native] .app .h-start .h-show { margin-left: calc(0px - var(--aside)); margin-right: calc(0px - var(--aside)); height: clamp(180px, calc(100vh - 480px), 640px); --w: min(420px, calc((100cqh - 8px) / 1.08)); }
+}
+@media (min-width: 700px) {
+  html[data-native] .app .h-lib2 .h-bans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  html[data-native] .app .h-lib2 .h-next { grid-column: 1 / -1; min-width: 0; }
+}
+@media (min-width: 1100px) {
+  html[data-native] .app .h-lib2 .h-bans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
