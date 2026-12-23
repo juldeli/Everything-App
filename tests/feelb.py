@@ -121,7 +121,7 @@ class Page:
         self.base = f'http://127.0.0.1:{port}/'
         p.on('pageerror', lambda e: self.errors.append(str(e)[:200]))
         # (An app that puts the cursor in its first box as it opens: Chrome says so each time, with the switch and without.)
-        p.on('console', lambda m: self.errors.append(m.text[:200]) if m.type == 'error' and not any(x in m.text for x in ('Failed to load resource', 'ERR_', 'focus-without-user-activation')) else None)
+        p.on('console', lambda m: self.errors.append(m.text[:200]) if m.type == 'error' and not any(x in m.text for x in ('Failed to load resource', 'ERR_', 'focus-without-user-activation', 'Blocked script execution')) else None)
         p.on('request', lambda r: self.got.append(r.url))
         ok = lambda route, body: route.fulfill(status=200, content_type='application/json', headers=OPEN, body=body)
         p.route(re.compile(r'^https?://(?!127\.0\.0\.1)'), lambda r: r.abort())

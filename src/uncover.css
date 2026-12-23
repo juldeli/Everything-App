@@ -1,6 +1,6 @@
 /* The wait while an app is made, two new ones (?wait=1 and ?wait=2, 23 December 2026). Fetched with src/pieces/Uncover.tsx, only on a link that
    asks. The sizes are Photoroom's and Uber Eats's, measured on their own screens (the report models-build), at 402 wide: margins 16, the page
-   370 wide with corners of 14, the line 4 high and 7 past the page on each side. Nothing moves in here: the movements are in the code, each
+   370 by 531 with corners of 14, the line 4 high and 7 past the page on each side. Nothing moves in here: the movements are in the code, each
    beside the name of the library it starts from. */
 
 .app[data-jn] .jn.jn-waiting:has(.un) { background: var(--wbg); }
@@ -9,34 +9,30 @@
 .app .jn-waiting:has(.un) .scr-top .k-slab.k-icon { width: 44px; height: 44px; background: color-mix(in srgb, var(--wbg) 40%, #fff); color: var(--wink); box-shadow: 0 6px 18px rgba(0, 0, 0, .1); }
 .app .jn-waiting:has(.un.is-dark) .scr-top .k-slab.k-icon { background: color-mix(in srgb, #fff 16%, var(--wbg)); }
 .app .jn-waiting:has(.un) .scr-foot { padding-left: 16px; padding-right: 16px; }
-.app .jn-waiting:has(.un) .scr-foot .k-slab { background: color-mix(in srgb, var(--wacc) 8%, color-mix(in srgb, var(--wbg) 22%, #fff)); } /* one quiet button, a pale touch of the accent, as theirs */
+.app .jn-waiting:has(.un) .scr-foot .k-slab { background: color-mix(in srgb, var(--wacc) 12%, var(--wbg)); } /* one quiet button, a pale touch of the accent, as theirs */
 .app .jn-waiting:has(.un.is-dark) .scr-foot .k-slab { background: color-mix(in srgb, #fff 16%, var(--wbg)); }
 .jn-step:has(.un) { animation: none; }
 
 /* ---------- 1. The uncovering ---------- */
-.un { --below: 92px; --bar: calc(var(--st) + 60px); position: relative; flex: 1; min-height: 0; margin: 0 -4px; }
-.un-in { position: absolute; inset: 0; display: flex; flex-direction: column; container-type: size; }
-.un-in::before { content: ''; flex: 1 1 8px; min-height: 8px; max-height: 28px; } /* the page begins under the way out, lower where there is room */
-.un-in::after { content: ''; flex: 1 0 0; }
+.un { --below: 92px; position: relative; flex: 1; min-height: 0; margin: 0 -4px; display: flex; flex-direction: column; container-type: size; }
+.un::before { content: ''; flex: 0 1 42px; } /* the page begins 163 down on a tall phone, and higher where there is less room */
+.un::after { content: ''; flex: 0 100 16px; }
 .un-probe { position: fixed; left: 0; top: calc(var(--st) + 60px); bottom: 0; width: 0; visibility: hidden; }
-.app[data-jn] .un-name { position: absolute; left: 60px; right: 60px; top: -66px; height: 44px; margin: 0; font: 600 17px/44px var(--font); letter-spacing: -.01em; text-align: center; color: var(--wink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.un-room { position: relative; flex: none; }
-.un-most { position: absolute; left: 0; top: 0; width: 0; visibility: hidden; height: min(calc(100cqh - var(--below)), calc(100cqw * 600 / 370)); } /* as high as the page may be; it ends between two of its parts */
-.un-stage { position: relative; width: 100cqw; height: var(--tall); }
-.un-win { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; }
-.un-room:not(.un2 *) .un-stage { border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 12px 32px -14px rgba(0, 0, 0, .28); } /* a pale page on a pale ground has to have an edge; theirs is a photograph */
-.un-done { position: absolute; inset: 0; }
+.un-room { flex: none; }
+.un-stage { position: relative; width: 100cqw; height: min(calc(100cqh - var(--below)), calc(100cqw * 531 / 370)); }
+.un-win { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 12px 32px -14px rgba(0, 0, 0, .28); } /* a pale page on a pale ground has to have an edge; theirs is a photograph */
 /* The page is laid out as wide and as high as the app will be, and stands here smaller: nothing in it moves when it opens. */
-.un-page, .un-pale { position: absolute; inset: 0; }
-.un-pale { opacity: .3; filter: grayscale(.6); }
-.un-win iframe { position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); border: 0; transform-origin: 0 0; transform: scale(var(--k, .92)) translateY(var(--cut)); pointer-events: none; }
-.un-top { position: absolute; inset: 0; pointer-events: none; }
-.un-rail, .un-rest { position: absolute; inset: 0; }
-.un-rest { visibility: visible; border-radius: 0 0 14px 14px; }
+.un-page { position: absolute; inset: 0; }
+.un-win iframe { position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); border: 0; transform-origin: 0 0; transform: scale(var(--k, .92)); pointer-events: none; }
+.un-top { position: absolute; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.un-cover { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 14px; }
 .un-line { position: absolute; left: -7px; right: -7px; top: -2px; height: 4px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 10px color-mix(in srgb, var(--acc) 45%, transparent); }
+.un-ball { position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0, color-mix(in srgb, var(--acc) 40%, #fff) 12%, var(--acc) 34%, color-mix(in srgb, var(--acc) 72%, #000) 100%); box-shadow: 0 3px 6px -1px rgba(0, 0, 0, .3); }
+.un-ball > span { display: block; width: 28px; height: 28px; }
+.un-ball svg { display: block; fill: none; stroke: rgba(0, 0, 0, .28); stroke-width: 1.5; }
 
 /* A part that is in: its place lights up once, with three sparks. */
-.un-lit { position: absolute; box-sizing: border-box; border: 2px solid var(--acc); border-radius: 10px; }
+.un-lit { position: absolute; box-sizing: border-box; border: 2px solid var(--acc); border-radius: 10px; pointer-events: none; background: color-mix(in srgb, #fff 26%, transparent); }
 .un-lit svg { position: absolute; right: 8px; top: -20px; fill: var(--acc); }
 .un-lit svg:nth-child(2) { right: 30px; top: -28px; }
 .un-lit svg:nth-child(3) { right: -4px; top: -34px; }
@@ -49,35 +45,26 @@
 .un-text svg { flex: none; color: var(--acc); }
 .scr-body:last-child .un { --below: calc(92px + var(--sb)); }
 
-/* ---------- 2. The scene over a sheet, which is as tall as what is in it ---------- */
+/* ---------- 2. The scene over a sheet ---------- */
 .un2 { position: absolute; inset: 0; margin: 0; }
-.un2 .un-in::before, .un2 .un-in::after { display: none; }
+.un2::before, .un2::after { display: none; }
 .jn-waiting:has(.un2) .scr-top, .jn-waiting:has(.un2) .scr-foot { position: relative; z-index: 2; }
-.un2 .un-name { z-index: 1; }
-.un2 .un-room { flex: 1; min-height: 0; }
-.un2 .un-most { height: 100%; }
-.un2 .un-stage { width: 100%; height: calc(100% + 20px); }
-.un2 .un-bar { position: absolute; top: 0; width: 0; height: var(--bar); visibility: hidden; }
-.un2 .un-win { border-radius: 0; inset: calc(var(--bar) + var(--down)) 0 auto; height: var(--tall); }
-.un2 .un-sheet { position: relative; flex: none; margin-top: calc(-1 * var(--more)); padding: calc(20px + var(--more) / 4) 17px calc(var(--sb) + 14px + var(--more) / 4); border-radius: 14px 14px 0 0; background: color-mix(in srgb, var(--wbg) 40%, #fff); color: var(--wink); box-shadow: 0 -10px 30px -12px rgba(0, 0, 0, .28); text-align: center; }
+.un2 .un-room { position: absolute; left: 0; right: 0; top: 0; height: 47%; } /* theirs is 39%: ours begins under our strip's row, so as much of it is seen */
+.un2 .un-stage { width: 100%; height: 100%; }
+.un2 .un-win { border-radius: 0; bottom: -20px; box-shadow: none; }
+.un2 .un-win iframe { top: calc(var(--st) + 60px); } /* where it will be under our strip: as it opens it does not move at all */
+.un2 .un-sheet { position: absolute; left: 0; right: 0; top: 47%; bottom: 0; padding: 22px 17px 0; border-radius: 14px 14px 0 0; background: color-mix(in srgb, var(--wbg) 40%, #fff); color: var(--wink); box-shadow: 0 -10px 30px -12px rgba(0, 0, 0, .28); text-align: center; }
 .un2.is-dark .un-sheet { background: color-mix(in srgb, #fff 9%, var(--wbg)); }
-.jn:has(> .scr-foot) .un2 .un-sheet { padding-bottom: calc(var(--sb) + 78px + var(--more) / 4); }
 .un2 .un-words { height: 22px; font-size: 17px; line-height: 22px; }
-.un2 .un-bars { display: flex; gap: 8.5px; margin: 14px 0 0; }
+.un2 .un-bars { display: flex; gap: 8.5px; margin: 16px 0 0; }
 .un2 .un-bars i { flex: 1; height: 4px; background: color-mix(in srgb, var(--wink) 14%, transparent); }
 .un2 .un-bars .is-done { background: var(--acc); }
 .un2 .un-bars .is-now { background: color-mix(in srgb, var(--acc) 55%, transparent); }
-.un2 .un-part { position: relative; margin: calc(20px + var(--more) / 4) -17px 0; padding: 16px 17px 0; border-top: 1px solid color-mix(in srgb, var(--wink) 12%, transparent); height: 80px; overflow: hidden; }
-.un2 .un-row { display: flex; min-height: 64px; align-items: center; gap: 14px; text-align: left; }
-.un-pic { position: relative; display: block; border-radius: 12px; overflow: hidden; }
-.un-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.un2 .un-row .un-pic { flex: none; width: 80px; height: 56px; }
-.un2 .un-what { min-width: 0; display: grid; gap: 1px; font: 400 15px/20px var(--font); color: color-mix(in srgb, var(--wink) 70%, var(--wbg)); }
-.un2 .un-what b { font: 600 17px/21px var(--font); color: var(--wink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
-.app .un2 .un-ans { list-style: none; margin: calc(14px + var(--more) / 4) 0 0; padding: 0; display: grid; gap: 8px; font: 500 13px/16px var(--font); color: var(--wink); }
-.un2 .un-ans li { min-width: 0; display: grid; gap: 6px; }
-.un2 .un-ans li > span:last-child { text-wrap: balance; }
-.un2 .un-tile .un-pic { height: 83px; }
+.un2 .un-list { position: relative; list-style: none; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--wink) 12%, transparent); display: grid; gap: 14px; text-align: left; font: 400 17px/22px var(--font); }
+.un2 .un-list li { display: flex; gap: 10px; }
+.app .un2 .un-list:empty { display: none; }
+.jn:has(> .scr-foot) .un2 .un-list li:nth-child(n + 4) { display: none; } /* there is a button under it */
+.un2 .un-list svg { flex: none; margin-top: 2px; color: var(--acc); }
 
 /* ---------- 3. It opens (openIt) ---------- */
 .un-over { position: absolute; inset: 0; z-index: 45; overflow: hidden; opacity: 0; }
@@ -90,12 +77,4 @@
 .un-grow iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 html[data-un]::view-transition-group(root), html[data-un]::view-transition-old(root), html[data-un]::view-transition-new(root) { animation: none; }
 
-@media (max-height: 700px) {
-  .un, .scr-body:last-child .un { --below: 82px; }
-  .un-say { padding-top: 8px; gap: 0; }
-  .un2 .un-sheet { padding-top: calc(14px + var(--more) / 4); }
-  .un2 .un-part { margin-top: calc(14px + var(--more) / 4); padding-top: 8px; height: 72px; }
-  .un2 .un-tile .un-pic { height: 62px; }
-  .app .un2 .un-ans { margin-top: calc(12px + var(--more) / 4); }
-  .jn:has(> .scr-foot) .un2 .un-ans { display: none; } /* there is a button under it */
-}
+@media (max-height: 700px) { .un, .scr-body:last-child .un { --below: 82px; } .scr-body:last-child .un::after { flex: 0 0 14px; } .un-say { padding-top: 8px; gap: 0; } }

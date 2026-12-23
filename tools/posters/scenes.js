@@ -44,10 +44,11 @@ const plateOf = (x, y, r, well) => `<g ${SH}><circle cx="${x}" cy="${y}" r="${r}
 
 const SCENES = {
   'kit-calories': () => ({
-    svg: bg('#35c987', '#053f2d') + FOOD + floor(124, 222, 84) + plateOf(124, 120, 79, 66) +
+    svg: bg('#35c987', '#053f2d') + FOOD + floor(124, 222, 84) + '<circle cx="124" cy="120" r="97" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="13"/><g transform="rotate(-90 124 120)"><circle class="ar" cx="124" cy="120" r="97" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="34"/></g>' +
+      plateOf(124, 120, 79, 66) +
       g('f', `<circle cx="124" cy="120" r="66" fill="none"/><path d="M66 128 C64 92 92 62 128 60 C158 60 182 84 184 114 C186 150 158 180 124 180 C92 180 68 158 66 128z" fill="#fbf3e2" ${FS}/><path d="M66 128 C64 92 92 62 128 60 C158 60 182 84 184 114 C186 150 158 180 124 180 C92 180 68 158 66 128z" fill="#000" filter="url(#ri)"/>` +
         leaf(88, 98, 0.86, -52) + leaf(98, 86, 0.9, -28) + leaf(84, 114, 0.8, -84) + avo(160, 102, 1.02, 26) + salmon(108, 150, 1.06, 14) + salmon(118, 134, 1.06, 6) + salmon(98, 164, 0.9, 20) + egg(148, 148, 0.98, 24) + cuke(116, 82, 0.92) + cuke(131, 77, 0.92) + tomato(97, 118, 0.86, 0) + tomato(113, 107, 0.72, 30) + peas([[132, 104], [139, 112], [130, 114, 4.2], [168, 134, 4.2], [172, 126, 4]]) + seeds([[106, 146, 20], [117, 131, 70], [126, 138, 10], [101, 160, 50], [111, 155, 120], [122, 128, 150]])),
-    move: [['.f', { rotate: [0, 9, 0] }, soft()]],
+    move: [['.ar', { strokeDashoffset: [34, 14, 34] }, soft()], ['.f', { rotate: [0, 9, 0] }, soft()]],
   }),
   'kit-meals': () => {
     const steel = '<linearGradient id="fk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffdf8"/><stop offset=".5" stop-color="#d9d2c6"/><stop offset="1" stop-color="#f7f2ea"/></linearGradient>';

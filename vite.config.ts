@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -39,7 +39,7 @@ const landing = /^export const LANDING = true;$/m.test(readFileSync(fileURLToPat
  *  three apps in their new look (DRAW in src/config.ts), until Julian picks it. And everything only the first screen with the twelve apps
  *  shows, until it is everybody's: its pictures (land), and the films on the cards behind its button (loops/s-). The other films there are a
  *  screen's he turned down, and never go in. */
-const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'draw', 'choices', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
+const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'draw', 'choices', 'posters', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
 
 const iphoneApp = (): Plugin => {
   let out = '';
@@ -59,8 +59,6 @@ const iphoneApp = (): Plugin => {
     transformIndexHtml: (html) => html.replace(/\s*<link rel="manifest"[^>]*>/, ''),
     // Vite copies public/ before it writes the app, so by now they are there to take out. Only ever in a build.
     writeBundle() {
-      // The pictures of Make another go in; their films are shown only by the library on trial.
-      for (const f of readdirSync(resolve(out, 'posters'))) if (f.endsWith('.mp4')) rmSync(resolve(out, 'posters', f));
       for (const f of WEB_ONLY) rmSync(resolve(out, f), { force: true, recursive: true });
     },
   };

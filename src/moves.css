@@ -33,6 +33,8 @@ html[data-vt='fade']::view-transition-new(root) { animation-name: vt-seen; anima
    of the empty band as tall as the round corner). Every picture has room of its own over its first words; these few points are what keeps
    the corner clear of them (PREVIEW_JS in tests/run.py measures it on the letters). */
 .h-card-scr img { top: calc(var(--w) * 0.012); }
+.h-next .h-next-pic > i { top: 4px; }
+.h-next.is-low .h-next-pic > i { top: 3px; }
 .pw-wish-phone > span > i { top: 4px; }
 
 /* The steps of making an app: each used to begin from nothing, so the page was empty for two to four frames between two questions, which is a

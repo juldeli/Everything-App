@@ -47,7 +47,10 @@ jobs:
           path: built.tgz
           retention-days: 3
       - id: parts
-        run: echo "parts=$(bash tests/part.sh --cloud | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+        # "ONLY: name name" in the message tries those parts alone (scripts/try.sh --only="name name"): for the few that failed, once they are mended.
+        run: |
+          only=$(git log -1 --format=%B | sed -n 's/^ONLY: //p')
+          echo "parts=$( ([ -n "$only" ] && echo "$only" || bash tests/part.sh --cloud) | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
 
   part:
     needs: build

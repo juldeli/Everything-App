@@ -61,7 +61,6 @@ import { passIn } from '../lib/pass';
 import { ended as checked, starting } from '../lib/guard';
 import { type HeldBuild, type HeldStep, holdBuild, leaveBuild, lineDown, makingHere } from '../lib/hold';
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
-import { shortName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
 import { Care } from '../pieces/No';
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
@@ -1543,36 +1542,26 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const board = plan || lines.length ? onBoard(lines.map((say) => ({ say })), had) : { rows: [], done: 0, of: 0 };
     const again = c.again || (c.state === 'run' && c.tries > 1) || (pol.state === 'run' && pol.found.length > 0);
     const made = c.state === 'done' && d.state === 'done';
-    const way2 = WAITS === '2';
     const at = !made ? 'made' : pol.state === 'done' ? 'passed' : 'check';
     const script = scriptAt(c.text) >= 0;
-    // What they answered, each in once its words, or those of the example under it, are in what has been written, and all of them when the
-    // writing is over: it was written to them.
-    const adds = lines.filter((x) => x.startsWith('Adding: ')).map((x) => x.slice(8).toLowerCase()); // one of our own has the rest already
-    const come = way2 ? `${d.model ? '' : d.text}\n${c.text}`.toLowerCase() : '';
-    const picked = way2
-      ? [...qs.filter((x) => x.pick === 'many'), ...qs.filter((x) => x.pick === 'one')].flatMap((x) => (x.id === FOUND_Q.id ? [] : (ans[x.id]?.picks || []).flatMap((p) => x.opts.filter((y) => y.l === p).map((y) => ({ word: y.i, name: shortName(y.l), done: made || (!!d.model && !adds.includes(y.l.toLowerCase())) || isIn(y.l, come) || isIn(y.eg, come) })))))
-          .filter((x, i, all) => !/^(yes|no|both|neither|maybe|not sure)\b/i.test(x.name) && all.findIndex((y) => y.name === x.name) === i) // a name that says nothing without its question
-      : [];
     // How long it usually is: the code of an app is about 52,000 letters and 350 of them come in a second (docs/notes/making-apps.md), so it is
     // said only while two minutes of it are still to come. That we go on when they leave: only when our server has said that it has this step.
     const long = !plan && !d.model && c.state === 'run' && c.tries < 2 && c.text.length < 10000;
     const holding = c.state === 'run' && Object.values(read<Record<string, { had?: true; gone?: true; at: number }>>('jobs-now', {}) || {}).some((x) => x.had && !x.gone && x.at >= c.t0 - 2000);
     return (
       <Uncover
-        way={way2 ? '2' : '1'}
+        way={WAITS === '2' ? '2' : '1'}
         id={tid.current}
         name={appName}
-        page={thumbEl(PAGE) || (lookObj ? <LookPhone look={lookObj} name={appName} acc={appAcc} /> : null)}
+        page={thumbEl(PAGE)}
         bg={appBg || '#fff1ec'}
         ink={appInk || '#1d1d1f'}
         acc={appAcc || '#ff5a3c'}
+        acc2={lookObj?.acc2 || appAcc || '#ff5a3c'}
         pct={pct}
         at={at}
-        parts={(at === 'passed' ? board.rows : board.rows.slice(0, board.done)).filter((x) => !x.off).map((x) => rowWords(x.say.replace(/^(Adding: |Putting in )/, '')))}
+        parts={board.rows.slice(0, board.done).filter((x) => !x.off).map((x) => rowWords(x.say.replace(/^(Adding: |Putting in )/, '')))}
         had={had}
-        of={board.rows.filter((x) => !x.off).length}
-        answers={picked}
         say={cut ? NO_SIGNAL : again ? 'Putting one thing right' : d.state !== 'done' ? 'Drawing its look' : at === 'check' ? 'Checking every button' : at === 'passed' ? 'Opening it' : ''}
         facts={[...(long ? ['Usually 2 to 3 minutes'] : []), ...(holding && (long || c.text.length < 30000) ? ['You can leave. We keep making it.'] : [])]}
         steps={

@@ -353,6 +353,9 @@ def part_hands(b, size, dark, tag):
     s.tip()
     s.on(at(s, f, '.wa-cup'))
     s.p.wait_for_timeout(700)
+    for _ in range(15):  # a crowded cloud machine was once still fading them out after 0.7 s; "all" is what times the fade
+        if f.evaluate(GONE): break
+        s.p.wait_for_timeout(200)
     yes(f.evaluate(GONE) and count(s) != n, f'{where}: the tips are {"gone" if f.evaluate(GONE) else "still there"}, and the app went from {n} to {count(s)}')
     seen(where, s.rows(), s.sheets(), pushed=True)
 

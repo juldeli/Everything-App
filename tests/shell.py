@@ -181,7 +181,7 @@ def p_wide(b):
         s = side('.k-sheet')
         if W >= 600:
             if s[2] != 540 or abs(s[0] * 2 + s[2] - W) > 2 or abs(s[1] * 2 + s[3] - H) > 3: fault(where, f'the sheet is at {s}, not 540 wide in the middle')
-        elif s[2] != W - 16: fault(where, f'the sheet is at {s}: on a narrow window it is the phone\'s own')
+        elif s[2] != W or abs(s[1] + s[3] - H) > 0.6: fault(where, f'the sheet is at {s}: on a narrow window it is the phone\'s own, down to the edge')
         w.page.keyboard.press('Escape')
         w.wait(400)
     # With the keyboard up the box and its button are in view.
