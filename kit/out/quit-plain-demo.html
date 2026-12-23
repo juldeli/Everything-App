@@ -2518,6 +2518,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .qt-limit b { font: 800 34px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 .qt-limit small { display: block; margin-top: 4px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
 
+/*lines>*/
 /* talk it through */
 .qt-chat { display: flex; flex-direction: column; gap: 10px; padding: 6px var(--side) 0; }
 .qt-msg { max-width: 84%; padding: 10px 14px; border-radius: 20px; font: 500 16px/22px var(--ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2532,6 +2533,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .qt-compose button { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .qt-compose button svg.ui-i { width: 22px; height: 22px; transform: rotate(-90deg); }
 .qt-aisay { padding: 10px var(--side) 0; font: 500 13px/18px var(--ui-font); color: var(--ink3); }
+/*<lines*/
 
 /* a milestone reached */
 .qt-cele { text-align: center; padding: 0 var(--side) 6px; }
@@ -2547,7 +2549,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .qt-tel { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 /* A helpline row is a link that calls, so it had a browser's blue underline (22 December 2026). It is a row like any other. */
 #h-list a.ui-row { color: var(--ink); text-decoration: none; }
+/*lines>*/
 .qt-aisay a { color: var(--accent); font-weight: 600; }
+/*<lines*/
 
 @media (max-height: 700px) {
   .qt-hero { min-height: calc(var(--safe-top) + 352px); }
@@ -2676,7 +2680,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
           <button class="ui-row" type="button" id="set-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my history</span></span></button>
           <button class="ui-row" type="button" id="set-wipe" data-confirm="Your counters, slips, urges, pledges, steps and reasons. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
-        <p class="qt-note" style="margin-top:22px">What you save stays on this phone. When you talk it through, only what you type there is sent. Struggling? Samaritans are free, day or night, on <a href="tel:116123">116 123</a>. Under 19? Childline is on <a href="tel:08001111">0800 1111</a>.</p>
+        <p class="qt-note" style="margin-top:22px">What you save stays on this phone.<!--lines>--> When you talk it through, only what you type there is sent.<!--<lines--> Struggling? Samaritans are free, day or night, on <span style="white-space:nowrap"><a href="tel:116123">116 123</a>.</span> Under 19? Childline is on <a href="tel:08001111">0800 1111</a>.</p>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -2736,7 +2740,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       <div class="qt-idea"><small>Try this now</small><p id="s-idea"></p><button class="ui-btn sm tinted" type="button" id="s-next">Another idea</button></div>
       <div class="qt-sosacts">
         <button class="ui-btn block" type="button" id="s-ok">I made it through</button>
-        <button class="ui-btn gray block" type="button" id="s-talk">Talk it through</button>
+        <!--lines>--><button class="ui-btn gray block" type="button" id="s-talk">Talk it through</button><!--<lines-->
         <button class="ui-btn plain block" type="button" id="s-slip">I gave in</button>
       </div>
       <p class="qt-help">Feeling unsafe or overwhelmed? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</p>
@@ -2843,7 +2847,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   </div>
 </div>
 
-<!-- talk it through -->
+<!--lines>--><!-- talk it through -->
 <div class="ui-sheet full" id="coach" hidden role="dialog" aria-label="Talk it through">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span style="width:60px"></span><h2>Talk it through</h2><button class="ui-navbtn" type="button" id="k-close">Close</button></div>
@@ -2853,7 +2857,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     <p class="qt-aisay">Only what you type here is sent to Claude, nothing you have saved. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. Not medical advice. Feeling unsafe? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</p>
     <div class="qt-compose"><textarea enterkeyhint="send" id="k-in" rows="1" maxlength="500" placeholder="Say what's going on"></textarea><button type="button" id="k-send" aria-label="Send"></button></div>
   </div>
-</div>
+</div><!--<lines-->
 
 <!-- people to talk to -->
 <div class="ui-sheet" id="help-s" hidden role="dialog" aria-label="Helplines">
@@ -2872,7 +2876,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       <a class="ui-row" href="tel:116123"><span class="ui-row-main"><span class="ui-row-title">Samaritans</span><span class="ui-row-sub">Free, any time, about anything</span></span><span class="ui-row-value qt-tel">116 123</span></a>
       <a class="ui-row" href="tel:08001111"><span class="ui-row-main"><span class="ui-row-title">Childline</span><span class="ui-row-sub">Free, if you're under 19</span></span><span class="ui-row-value qt-tel">0800 1111</span></a>
     </div></div>
-    <p class="qt-note" style="margin-top:16px">In danger right now? Call <a href="tel:999">999</a>.</p>
+    <p class="qt-note" style="margin-top:16px">In danger right now? Call <span style="white-space:nowrap"><a href="tel:999">999</a>.</span> Outside the UK, call your local emergency number.</p>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -2922,8 +2926,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   var MIN = 6e4, HR = 36e5, DAY = 864e5, WEEK = 7 * DAY, MONTH = 30.44 * DAY, YEAR = 365.25 * DAY;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var host = window.host || null;
+  /*lines>*/
   // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
+  /*<lines*/
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var plural = function (n, w, ws) { return n.toLocaleString('en-GB') + ' ' + (n === 1 ? w : ws || w + 's'); };
   var parse = function (k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
@@ -3393,17 +3399,23 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     $$('#why [data-r]').forEach(function (b) { b.onclick = function () { openWhy(S.reasons.filter(function (r) { return r.id === b.getAttribute('data-r'); })[0]); }; });
     $('#why-new').onclick = function () { openWhy(null); };
   }
-  var canTalk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); }; // no box that asks an AI in the App Store version (lib/host.ts)
+  /*lines>*/
+  // No box that asks an AI in the App Store version (lib/host.ts). What stands between two marks like these is not in the iPhone app at all
+  // (vite.config.ts, 23 December 2026): the button, the chat behind it and every word of both.
+  var canTalk = function () { return !!(host && typeof host.ai === 'function') && !document.documentElement.getAttribute('data-store'); };
+  /*<lines*/
   function renderSupport(it) {
     var lines = helpFor(it).map(function (a) { return a.querySelector('.ui-row-title').textContent; });
     var rows = [];
+    /*lines>*/
     if (canTalk()) rows.push(['chat', '#5b4bdb', 'Talk it through', 'When an urge hits, or after a slip', 'talk']);
+    /*<lines*/
     rows.push(['phone', '#1f9d6b', 'Helplines', lines.slice(0, 2).join(', '), 'help']);
     rows.push(['bolt', '#ef7d2f', 'Log an urge', 'One that has already passed', 'ulog', 'qt-ulink']);
     $('#support').innerHTML = rows.map(function (r) {
       return '<button class="ui-row ' + (r[5] || '') + '" type="button" data-sup="' + r[4] + '"><span class="ui-row-icon" style="width:32px;height:32px;border-radius:9px;background:' + r[1] + ';color:#fff">' + icon(r[0]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + r[2] + '</span><span class="ui-row-sub">' + esc(r[3]) + '</span></span>' + icon('forward').replace('class="ui-i"', 'class="ui-i ui-chev"') + '</button>';
     }).join('');
-    $$('#support [data-sup]').forEach(function (b) { b.onclick = function () { var w = b.getAttribute('data-sup'); if (w === 'talk') openCoach(); else if (w === 'help') openHelp(); else openUlog(null); }; });
+    $$('#support [data-sup]').forEach(function (b) { b.onclick = function () { var w = b.getAttribute('data-sup'); /*lines>*/if (w === 'talk') openCoach(); else /*<lines*/if (w === 'help') openHelp(); else openUlog(null); }; });
   }
   function wireGo(b) {
     b.onclick = function () {
@@ -3674,7 +3686,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var rs = UI.on('why') ? S.reasons.filter(function (r) { return r.text; }) : [];
     $('#s-why').hidden = !rs.length; if (rs.length) $('#s-why-t').textContent = rs[Math.floor(Math.random() * rs.length)].text;
     sos.idea = Math.floor(Math.random() * IDEAS.length); $('#s-idea').textContent = IDEAS[sos.idea];
+    /*lines>*/
     $('#s-talk').hidden = !canTalk();
+    /*<lines*/
     $('#s-slip').textContent = cut(it) ? 'I had one' : 'I gave in';
     sos.end = Date.now() + 10 * MIN; paintLeft();
     clearInterval(sos.tick); clearInterval(sos.breath);
@@ -3700,7 +3714,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     renderHome();
   };
   $('#s-fin').onclick = function () { UI.close('sosb'); if (UI.top() === 'urges') renderUrges(); UI.toast('Saved. Well ridden.'); };
+  /*lines>*/
   $('#s-talk').onclick = function () { openCoach('I\'m having an urge right now.'); };
+  /*<lines*/
   $('#s-slip').onclick = function () {
     var it = item(); stopSos(); UI.close('sosb');
     urges(it).push({ t: Date.now(), lvl: 0, trig: [], helped: [], out: 'slip' }); save();
@@ -3891,6 +3907,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     if (d[n]) UI.toast(n === 30 ? 'All the way to step 30. That\'s something.' : 'Step ' + n + ' done. A new one tomorrow.');
   };
 
+  /*lines>*/
   /* ---------- talk it through ---------- */
   var talk = { msgs: [], busy: false };
   // each a whole question on its own, with the thing they are quitting in it, because what is sent is exactly the words on the button
@@ -3925,6 +3942,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   $('#k-send').onclick = function () { sendTalk($('#k-in').value); };
   $('#k-in').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendTalk($('#k-in').value); } };
   $('#k-close').onclick = function () { UI.close('coach'); };
+  /*<lines*/
 
   /* ---------- helplines ---------- */
   // which of the page's helplines are for what they are quitting: the ones for that, then the two for everybody

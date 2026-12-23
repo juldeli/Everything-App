@@ -1,6 +1,6 @@
 // What the server tells the AI about descriptions, made from the files that own it (22 December 2026). The server cannot read
-// files when it runs, so this writes them into supabase/functions/make/planformat.ts: FORMAT.md as it stands, the twelve
-// descriptions in kit/plan/plans without their look and their drawing (or their looks would be copied), and the words for icons,
+// files when it runs, so this writes them into supabase/functions/make/planformat.ts: FORMAT.md as it stands, the
+// descriptions in kit/plan/closed without their look and their drawing (or their looks would be copied), and the words for icons,
 // fonts and looks that src/lib/planapp.ts knows. How they are put together and what is said round them is make/plan.ts.
 //
 //   node kit/plan/prompt.mjs                       writes planformat.ts. Run it after a change to any of those files
@@ -18,18 +18,6 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const at = (p) => join(root, p);
 const OUT = 'supabase/functions/make/planformat.ts';
 
-// Lines of an example that an app here may not have (the table in make/rules.ts), said another way in what the AI is shown. The
-// file itself is the engine's test and stays as it is. Each must be found, or this stops and says which was not.
-const SHOWN = {
-  // An entry fee, and who has paid it: row R2.
-  pubquiz: [
-    [',"paid":"Entry paid: yes"', ''],
-    [',["Not paid","not paid"]],"tick":"paid"', ']'],
-    ['"title":"Jokers and money"', '"title":"Jokers"'],
-    ['Add the teams as they pay', 'Add the teams as they sit down'],
-  ],
-};
-
 /** The text of planformat.ts, worked out from the files as they are now. */
 export function formatFile() {
   const app = readFileSync(at('src/lib/planapp.ts'), 'utf8');
@@ -43,22 +31,15 @@ export function formatFile() {
   const fonts = quoted(found(/export const PLAN_FONTS = \[([^\]]+)\]/, 'the list of fonts'));
   const look = Object.fromEntries([...found(/const LOOK: Record<string, string\[\]> = \{([\s\S]*?)\n\};/, 'the words for looks').matchAll(/(\w+): \[([^\]]+)\]/g)].map((m) => [m[1], quoted(m[2])]));
   const plans = {};
-  for (const f of readdirSync(at('kit/plan/plans')).filter((x) => x.endsWith('.json')).sort()) {
+  for (const f of readdirSync(at('kit/plan/closed')).filter((x) => x.endsWith('.json')).sort()) {
     const key = f.slice(0, -5);
-    const plan = JSON.parse(readFileSync(at(`kit/plan/plans/${f}`), 'utf8'));
+    const plan = JSON.parse(readFileSync(at(`kit/plan/closed/${f}`), 'utf8'));
     delete plan.look;
     delete plan.art;
-    let text = JSON.stringify(plan);
-    for (const [from, to] of SHOWN[key] || []) {
-      if (text.split(from).length !== 2) throw new Error(`kit/plan/plans/${f} no longer says ${from}: put SHOWN in kit/plan/prompt.mjs right`);
-      text = text.replace(from, () => to);
-    }
-    JSON.parse(text);
-    plans[key] = text;
+    plans[key] = JSON.stringify(plan);
   }
-  for (const key of Object.keys(SHOWN)) if (!plans[key]) throw new Error(`there is no kit/plan/plans/${key}.json any more`);
   const line = (v) => JSON.stringify(v);
-  return `// Made by kit/plan/prompt.mjs from kit/plan/FORMAT.md, kit/plan/plans and src/lib/planapp.ts. Never change it by hand: change those
+  return `// Made by kit/plan/prompt.mjs from kit/plan/FORMAT.md, kit/plan/closed and src/lib/planapp.ts. Never change it by hand: change those
 // files and run \`node kit/plan/prompt.mjs\`. scripts/server-check.mjs says when the two are out of step.
 
 /** kit/plan/FORMAT.md, whole. */
@@ -71,7 +52,7 @@ export const FONTS: string[] = ${line(fonts)};
 export const LOOK_WORDS: Record<string, string[]> = {
 ${Object.entries(look).map(([k, v]) => `  ${k}: ${line(v)},`).join('\n')}
 };
-/** The twelve descriptions, without their look and their drawing. */
+/** The descriptions shown as examples, without their look and their drawing. */
 export const PLANS: Record<string, string> = {
 ${Object.entries(plans).map(([k, v]) => `  ${k}:\n    ${line(v)},`).join('\n')}
 };
@@ -114,7 +95,7 @@ export function trialRows() {
   const { wishes } = JSON.parse(readFileSync(at('kit/plan/wishes.json'), 'utf8'));
   return wishes.map(({ key, typed, taste, wants }) => {
     const [who, row] = PEOPLE[key];
-    const L = JSON.parse(readFileSync(at(`kit/plan/plans/${key}.json`), 'utf8')).look;
+    const L = JSON.parse(readFileSync(at(`kit/plan/closed/${key}.json`), 'utf8')).look;
     const said = { wish: typed, answers: `Who is it for?\n- ${who}\n\nWhat should it feel like?\n- ${taste}`, must: wants.map((x) => `- ${x}`).join('\n') };
     const a = { look: `${taste}. Colours: background ${L.page}, raised surfaces ${L.card}, text ${L.ink}, main accent ${L.seed}, second accent ${L.second}. Type: ${FACES[L.font] || 'grotesk'}.` };
     // Its own answer is among the twelve the AI may be shown, so that one is left out.
@@ -211,7 +192,7 @@ async function openAll(file, out) {
   const server = await createServer({ root, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } });
   const { planApp } = await server.ssrLoadModule('/src/lib/planapp.ts');
   const { designOf, joinApp, peekDoc } = await server.ssrLoadModule('/src/lib/make.ts');
-  const { planText } = await import(at('supabase/functions/make/plan.ts'));
+  const { planOpened, planText } = await import(at('supabase/functions/make/plan.ts'));
   const { scanPage, scanPlan } = await import(at('supabase/functions/make/page.ts'));
   const keep = (name, html, font) => {
     if (!out) return;
@@ -225,8 +206,8 @@ async function openAll(file, out) {
       if (!got[step]) continue;
       const said = got[step].replace(/^\s*<!--say \{[^\n]*\}-->\s*/, ''); // the server's word about a part it left out, which the phone takes off
       const no = /^\s*<!--\s*declined/i.test(said);
-      const r = no ? { ok: false, why: `the AI would not: ${said.slice(0, 200)}` } : planApp(said);
-      const faults = r.ok ? scanPlan(planText(said)).map((f) => f.id) : [];
+      const r = no ? { ok: false, why: `the AI would not: ${said.slice(0, 200)}` } : planApp(said, { strict: true });
+      const faults = r.ok ? scanPlan(planOpened(planText(said, true))).map((f) => f.id) : [];
       if (step === 'plan') count.b += 1;
       if (r.ok) count[step === 'plan' ? 'first' : 'after'] += 1;
       else if (step === 'plan' && !got.back && !no) again.push([key, r.why]);
@@ -256,7 +237,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(`${OUT} written from kit/plan/FORMAT.md, the ${Object.keys((await import(at(OUT))).PLANS).length} descriptions and src/lib/planapp.ts`);
   } else if (mode === 'check') {
     if (!inStep()) {
-      console.log(`${OUT} is out of step with kit/plan/FORMAT.md, kit/plan/plans or src/lib/planapp.ts: run node kit/plan/prompt.mjs`);
+      console.log(`${OUT} is out of step with kit/plan/FORMAT.md, kit/plan/closed or src/lib/planapp.ts: run node kit/plan/prompt.mjs`);
       process.exit(1);
     }
     console.log(`${OUT} is in step`);

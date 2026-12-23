@@ -1,0 +1,46 @@
+# Weight, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Weight"
+  LINE: "Your trend towards your goal"
+  MARK: "(?s).*Log your first weight.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Log your weight"
+- extendedWaitUntil:
+    visible: "(?s)Log weight"
+    timeout: 20000
+- takeScreenshot: weight-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Log your first weight.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Summary"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: weight-summary
+- tapOn:
+    text: "Reports"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Year.*"
+    timeout: 20000
+- takeScreenshot: weight-reports
+- tapOn:
+    text: "Logbook"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Bring in your weights.*"
+    timeout: 20000
+- takeScreenshot: weight-logbook
+- tapOn:
+    text: "Settings"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Goal weight Not set.*"
+    timeout: 20000
+- takeScreenshot: weight-settings
+- runFlow: ../parts/home.yaml

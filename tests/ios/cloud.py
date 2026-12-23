@@ -377,7 +377,7 @@ def frozen():
         plant(phone, [('bad1', name, page_of(name, js)), ('okapp1', 'Fine', page_of('Fine'))], {'d:okapp1': {'words': 'Kept'}})
         t0 = time.time()
         phone.launch()
-        blamed = bool(until(lambda: phone.read('ea/app-stuck%3Abad1.json') is True, 90))
+        blamed = bool(until(lambda: phone.read('ea/app-stuck%3Abad1.json') is True, 240))  # GitHub's Macs took 50 seconds only to draw our page once (23 December 2026)
         secs = (time.time() - t0) * HURRY
         nap(8)
         phone.shot(f'frozen-{key}')

@@ -1,0 +1,20 @@
+# Flashcards, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Flashcards"
+  LINE: "Flip. learn. test and match"
+  MARK: "(?s).*Make your first set.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Import"
+- extendedWaitUntil:
+    visible: "(?s)Title, like Spanish verbs"
+    timeout: 20000
+- takeScreenshot: flashcards-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Make your first set.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

@@ -1,0 +1,46 @@
+# Budget, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Budget"
+  LINE: "Give every pound a job"
+  MARK: "(?s).*Accounts.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add a transaction"
+- extendedWaitUntil:
+    visible: "(?s)Add"
+    timeout: 20000
+- takeScreenshot: budget-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Accounts.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Plan"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: budget-plan
+- tapOn:
+    text: "Spending"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Bring in a bank.*"
+    timeout: 20000
+- takeScreenshot: budget-spending
+- tapOn:
+    text: "Reports"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Where it went.*"
+    timeout: 20000
+- takeScreenshot: budget-reports
+- tapOn:
+    text: "Bills"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Add a bill.*"
+    timeout: 20000
+- takeScreenshot: budget-bills
+- runFlow: ../parts/home.yaml

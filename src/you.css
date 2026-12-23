@@ -7,7 +7,7 @@
 .app[data-jn] .k-sheet-head:has(+ .k-sheet-body > .k-consent) .h2 { font-size: 20px; white-space: normal; overflow: visible; text-wrap: balance; }
 .k-sheet-head:has(+ .k-sheet-body > .k-consent:not(.ck)) { padding: 8px 0; }
 .k-consent p { text-wrap: pretty; }
-.k-consent a:not(.ck-link) { display: inline-block; margin: -12px -8px; padding: 12px 8px; } /* room for a thumb */
+.k-consent a:not(.ck-link) { display: inline-block; margin: -12px -6px; padding: 12px 6px; } /* room for a thumb */
 /* In the App Store version the words scroll and the two buttons stay, so both are in view on the smallest iPhone. */
 .app[data-jn] .k-sheet:has(.ck) { max-height: min(94%, calc(100% - var(--st))); }
 .app[data-jn] .k-sheet-head:has(+ .k-sheet-body > .ck) { min-height: 48px; }
@@ -19,7 +19,7 @@
 .app[data-jn] .ck-foot .ck-ask { margin: 0 0 10px; font-size: 16px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
 .ck-foot .k-slab + .k-slab { margin-top: 8px; }
 .app[data-jn] .ck-foot .ck-note { margin: 10px 0 0; font-size: 13px; line-height: 1.35; color: var(--ink2); text-wrap: pretty; }
-.k-consent .ck-link { align-self: flex-start; display: flex; align-items: center; min-height: 44px; margin: 0 -8px -12px; padding: 0 8px; font-size: 15px; font-weight: 600; }
+:is(.k-consent, .p2-share) .ck-link { align-self: flex-start; display: flex; align-items: center; min-height: 44px; margin: 0 -6px -12px; padding: 0 6px; font-size: 15px; font-weight: 600; }
 
 /* ---------- the note over an app that needs a yes (pieces/NeedsOk.tsx) ---------- */
 /* Under our own strip, over the app, and under every sheet of ours. */

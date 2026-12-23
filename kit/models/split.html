@@ -1107,7 +1107,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     // the rate
     var fx = $('#x-fx');
     if (c === g.cur) fx.innerHTML = '';
-    else if (XF.rate) fx.innerHTML = (A ? '= <b>' + money(inGroup(A), g.cur) + '</b> · ' : '') + '1 ' + c + ' = ' + XF.rate.toFixed(4) + ' ' + g.cur + (XF.rateOwn ? ', your rate' : XF.rateDay ? ', the rate on ' + nice(XF.rateDay, { day: 'numeric', month: 'short' }) : '') + ' · <button type="button" id="x-rate">Change</button>';
+    else if (XF.rate) fx.innerHTML = (A ? '= <b>' + money(inGroup(A), g.cur) + '</b> · ' : '') + '1 ' + c + ' = ' + XF.rate.toFixed(4) + ' ' + g.cur + (XF.rateOwn ? ', your rate' : XF.rateDay ? ', the European Central Bank\'s rate on ' + nice(XF.rateDay, { day: 'numeric', month: 'short' }) : '') + ' · <button type="button" id="x-rate">Change</button>';
     else if (XF.rateWait) fx.innerHTML = 'Getting the day’s rate for ' + c + '…';
     else fx.innerHTML = (XF.rateNo ? 'Nothing was looked up. ' : 'Couldn’t get the rate just now. ') + '<button type="button" id="x-rate">Type it in</button>';
     if ($('#x-rate')) $('#x-rate').onclick = ownRate;

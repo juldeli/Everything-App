@@ -1,0 +1,20 @@
+# Quit, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Quit"
+  LINE: "Count the days since you quit"
+  MARK: "(?s).*What do you want.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Smoking"
+- extendedWaitUntil:
+    visible: "(?s)Start counting"
+    timeout: 20000
+- takeScreenshot: quit-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*What do you want.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

@@ -257,10 +257,10 @@ def ok(cond, why):
 
 # ---------- the tests: one for each thing on the list ----------
 
-def t_messages(b, e, s):
-    """12, 14, 15, 6: a buzz goes out of an app; the keyboard, a tap on the clock and larger text go in."""
-    w = Phone(b, e, s).plant([('aiapp1', 'Words', app('<div id="list" style="height:300px;overflow-y:auto">' + '<p>line</p>' * 60 + '</div><input id="box">', "window.__sized = 0; addEventListener('resize', () => __sized++)", 'Words', style='padding:0 20px'))])
-    f = w.enter('aiapp1')
+def t_ourbuzz(b, e, s):
+    """14: a buzz goes out of one of our own apps."""
+    w = Phone(b, e, s).plant([('water1', 'Water', re.sub(r'\nMODEL:[^\n]*-->', '\n-->', model('water')).strip())])
+    f = w.enter('water1')
     # A buzz: firm from 12 up, light under it, the longest of a pattern, and none for the 1 some pages wake the phone with.
     n = len(w.calls('Haptics'))
     for p, want in (('8', 'LIGHT'), ('12', 'MEDIUM'), ('[20, 40, 20]', 'MEDIUM'), ('[0, 30, 6]', 'LIGHT'), ('1', None), ('0', None), ('[]', None)):
@@ -272,6 +272,18 @@ def t_messages(b, e, s):
     f.evaluate('for (let i = 0; i < 30; i++) navigator.vibrate(10)')
     w.wait(200)
     ok(len(w.calls('Haptics')) - n == 1, f"thirty buzzes at once should be one, not {len(w.calls('Haptics')) - n}")
+    return w
+
+
+def t_messages(b, e, s):
+    """12, 14, 15, 6: a buzz goes out of an app; the keyboard, a tap on the clock and larger text go in."""
+    w = Phone(b, e, s).plant([('aiapp1', 'Words', app('<div id="list" style="height:300px;overflow-y:auto">' + '<p>line</p>' * 60 + '</div><input id="box">', "window.__sized = 0; addEventListener('resize', () => __sized++)", 'Words', style='padding:0 20px'))])
+    f = w.enter('aiapp1')
+    # The phone's buzz is ours to give to our own apps only (4.7.2; 23 December 2026): one an AI wrote is told yes, and nothing happens.
+    n = len(w.calls('Haptics'))
+    for p in ('8', '12'): ok(f.evaluate(f'navigator.vibrate({p})') is True, 'navigator.vibrate should say yes')
+    w.wait(150)
+    ok(len(w.calls('Haptics')) == n, 'an app that an AI wrote reached the phone\'s buzz')
     # The keyboard: the page knows, and the foot of the screen is no longer the phone's.
     ok(not f.evaluate("document.documentElement.classList.contains('kb')"), 'the keyboard is not up yet')
     w.keyboard(300)
@@ -1039,7 +1051,8 @@ def t_renew(b, e, s):
         return None
     old = lambda name: subprocess.run(['git', '-C', str(ROOT), 'show', f'cf217e5:kit/models/{name}.html'], capture_output=True, text=True, check=True).stdout.strip()  # 0.86.0
     plain, water = old('sleep'), old('water')
-    newest = lambda name: re.sub(r'\nMODEL:[^\n]*-->', '\n-->', model(name)).strip()  # as the iPhone app carries it: without the names of others (vite.config.ts)
+    # As the iPhone app carries it (vite.config.ts): without the names of others, and without what that version has switched off.
+    newest = lambda name: re.sub(r'[ \t]*/\*lines>\*/[\s\S]*?/\*<lines\*/\n?|[ \t]*<!--lines>-->[\s\S]*?<!--<lines-->\n?', '', re.sub(r'\nMODEL:[^\n]*-->', '\n-->', model(name))).strip()
     ok(plain != model('sleep').strip() and water != model('water').strip(), 'the pages of 0.86.0 are the ones of today, so this shows nothing')
     look = 'bg:#1a1030;surface:#2a1c48;surface2:#2a1c48;ink:#f4effc'
     theirs = (water.replace('<title>Water</title>', '<title>Mum’s water &amp; tea</title>').replace('<!-- NAME: Water\n', '<!-- NAME: Mum’s water & tea\n').replace('PALETTE: #eef7fc, #1e8fd6, #ffffff, #0e2a3d, #5fd0f0', 'PALETTE: #1a1030, #ff8a5c, #2a1c48, #f4effc, #5fd0f0')
@@ -1133,6 +1146,25 @@ def t_late(b, e, s):
     files = w.page.evaluate("() => { const k = Object.keys(localStorage).find((x) => localStorage.getItem(x).includes('tools.json')); return JSON.parse(localStorage.getItem(k)); }")
     ok(len(json.loads(files['tools.json'])) == 2 and 'note1.json' not in files, 'the files were not brought up to date')
     ok(w.page.evaluate("localStorage.getItem('ea-late')") is None, 'the note of what is late stays')
+
+
+def t_busy(b, e, s):
+    """A page that froze can still hold the browser's own store when a new one is put in its place, and then that store never answers. The new page
+    opens all the same, with everything there, out of the files (23 December 2026: a simulated iPhone stood on the first picture for good)."""
+    if s != SIZES[0]:
+        return None
+    w = Phone(b, e, s).plant([('one1', 'First', app('<h1>First</h1>', '', 'First'))])
+    w.wait(900)
+    other = w.ctx.new_page()
+    other.goto(w.site.rsplit('/', 1)[0] + '/privacy.html')
+    held = other.evaluate("""() => new Promise((ok) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const o = q.result.transaction('keyval', 'readwrite').objectStore('keyval'); let n = 0;
+      const again = () => { const r = o.get('x'); r.onsuccess = () => { if (++n === 5) ok(true); again(); }; }; again(); }; q.onerror = () => ok(false); })""")
+    ok(held, 'the store could not be held')
+    t0 = time.time()
+    w.page.reload(wait_until='commit')
+    w.page.wait_for_selector('.h-ban', timeout=15000)
+    ok(w.page.locator('.h-ban').count() == 1 and time.time() - t0 < 12, 'the library is not there')
+    other.close()
 
 
 TESTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('t_')}

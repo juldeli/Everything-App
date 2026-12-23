@@ -593,7 +593,7 @@ def part_shows(browser):
         p = Phone(browser, ping='on', make='down' if why == 'down' else {'why': why}, seed=yes)
         p.page.fill('.h-start .h-box', 'stop vaping')
         p.page.click('.h-send')
-        try: p.page.wait_for_selector('.scr-foot >> text=Or pick a ready-made app', timeout=6000)
+        try: p.page.wait_for_selector('.scr-foot >> text=See apps that still open', timeout=6000)
         except Exception:
             fault('the journey: ' + why, 'no quiet button to the shelf')
             p.done('the journey: ' + why)
@@ -605,9 +605,9 @@ def part_shows(browser):
             p.page.click('button:has-text("Try again")')
             try: p.page.wait_for_selector('.jn-look', timeout=8000)
             except Exception: fault('the journey: down', '"Try again" does not start it again')
-            if p.page.locator('text=Or pick a ready-made app').count(): fault('the journey: down', 'the quiet button stays once it works')
+            if p.page.locator('text=See apps that still open').count(): fault('the journey: down', 'the quiet button stays once it works')
         else:
-            p.page.click('text=Or pick a ready-made app')
+            p.page.click('text=See apps that still open')
             p.shelf(7000)
             if p.page.evaluate(STATE)['ids'][:1] != ['quit']: fault('the journey: ' + why, 'their words did not find the app')
             p.tap('quit')
@@ -619,9 +619,9 @@ def part_shows(browser):
     p.page.click('.h-send')
     p.page.locator('.jn-look').first.click()
     p.page.locator('.jn-opt').first.click()
-    p.page.wait_for_selector('.scr-foot >> text=Or pick a ready-made app', timeout=9000)
+    p.page.wait_for_selector('.scr-foot >> text=See apps that still open', timeout=9000)
     if 'It lost the connection' not in p.page.inner_text('.k-empty'): fault('the journey: its last step', 'says ' + p.page.inner_text('.k-empty'))
-    p.page.click('text=Or pick a ready-made app')
+    p.page.click('text=See apps that still open')
     p.shelf(7000)
     p.done('the journey: its last step')
     say('shows: the journey cannot be started or finished (no network, off, full, at the limit, blocked, cut off half way): its own words and one quiet button')
@@ -632,15 +632,15 @@ def part_shows(browser):
     p.page.click('.h-send')
     p.page.wait_for_selector('.jn-reading')
     p.page.clock.run_for(6000)
-    if p.page.locator('text=Or pick a ready-made app').count(): fault('the journey hears nothing', 'the button shows too soon')
+    if p.page.locator('text=See apps that still open').count(): fault('the journey hears nothing', 'the button shows too soon')
     p.page.clock.run_for(3000)
-    if not p.page.locator('text=Or pick a ready-made app').count(): fault('the journey hears nothing', 'no way out after 9 seconds')
+    if not p.page.locator('text=See apps that still open').count(): fault('the journey hears nothing', 'no way out after 9 seconds')
     held = [r for r in p.held if '/make' in r.request.url]
     if held: held[0].fulfill(status=200, content_type='text/plain; charset=utf-8', headers=OPEN, body=ASK_LINES)
     p.page.wait_for_timeout(300)
     p.page.clock.run_for(1200)
     if not p.page.locator('.jn-look').count(): fault('the journey hears nothing', 'an answer that came late was dropped')
-    if p.page.locator('text=Or pick a ready-made app').count(): fault('the journey hears nothing', 'the button stays once the answer is in')
+    if p.page.locator('text=See apps that still open').count(): fault('the journey hears nothing', 'the button stays once the answer is in')
     p.done('the journey hears nothing')
     say('shows: the journey hears nothing for 8 seconds: the quiet button shows, and a late answer still counts')
 
@@ -675,12 +675,12 @@ def part_shows(browser):
         if 'calories' in p.page.evaluate(STATE)['ids']: fault('13 to 17', 'the search finds the calorie counter')
         p.done('13 to 17')
         # and an adult with no signal on the same build, with no ?shelf=1: the first screen stays, and says why (row 7.3; the rest
-        # of that is in tests/first.py, "one"), and the shelf is one tap from it
+        # of that is in tests/first.py, "one"), and that line ends in the way to the shelf
         p = Phone(browser, ios=True, address='', ping='down')
         p.page.click('button:has-text("18 or over")')
         p.page.click('button:has-text("Yes, that is right")')
         p.page.wait_for_selector('.h-start .mg-line', timeout=9500)
-        p.page.click('.h-start .mg-ready')
+        p.page.click('.h-start .mg-list')
         p.shelf(7000)
         if p.page.locator('.rd-row').count() != 32: fault('iPhone, no signal', f'{p.page.locator(".rd-row").count()} apps')
         p.tap('golf')
@@ -716,7 +716,7 @@ def part_shows(browser):
     # The App Store version's switch on the web link (?apple=1) has the shelf with it, one tap from its first screen.
     p = Phone(browser, ping='down', address='?i=test-link&apple=1')
     p.page.wait_for_selector('.h-start .mg-line', timeout=5000)
-    p.page.click('.h-start .mg-ready')
+    p.page.click('.h-start .mg-list')
     p.shelf(7000)
     p.done('?apple=1')
 
@@ -845,7 +845,7 @@ def screens(browser, size, dark, safe=None):
     p.page.wait_for_timeout(1000)
     yield p, 'nothing-with-ai'
     p.page.click('.rd .scr-foot button')
-    p.page.wait_for_selector('text=Or pick a ready-made app')
+    p.page.wait_for_selector('text=See apps that still open')
     yield p, 'journey'
     p.done('screens')
     p = Phone(browser, size=size, dark=dark, safe=safe, ping='on', make='hang', seed={'settings': {'help': 'no'}, 'ai-ok-2': True}, clock=True)

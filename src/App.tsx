@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { APP_LINKS, LOOK, NATIVE, PREVIEW, STORE } from './config';
+import { Suspense, lazy, useEffect } from 'react';
+import { APP_LINKS, LIB, LOOK, NATIVE, PREVIEW, STORE } from './config';
 import { peekWish, takeWish } from './lib/make';
 import { go, useRoute } from './lib/router';
 import { useStore } from './lib/store';
@@ -21,11 +21,15 @@ import { Ready } from './screens/Ready';
 import { Mine } from './screens/Mine';
 import { Safe } from './screens/Safe';
 import { ToolHost } from './screens/ToolHost';
-import { You } from './screens/You';
+import { You } from './screens/YouSwitch';
 import { AiConsentHost } from './ui/consent';
 import { ConfettiHost, Slab, ToastHost } from './ui/kit';
 import { hearLinks } from './lib/links';
 import { Private } from './screens/Private';
+
+// The library on trial and the app that grows out of its card (?lib=1). Fetched only with the switch. Written out in full, not as NATIVE: only
+// then does the iPhone build never go looking for the file.
+const Stage = import.meta.env.VITE_NATIVE === '1' || !LIB ? null : lazy(() => import('./screens/Lib2'));
 
 export function App() {
   const route = useRoute();
@@ -87,6 +91,10 @@ export function App() {
         <Help />
       ) : !NATIVE && name === 'builder' ? (
         <Builder route={route} />
+      ) : Stage && tools.length > 0 && (name === 'home' || (name === 'tool' && !!tool)) ? (
+        <Suspense fallback={<div className="scr" />}>
+          <Stage tool={tool} route={route} />
+        </Suspense>
       ) : name === 'make' ? (
         <Make key={route.q.k || route.q.edit || 'make'} route={route} />
       ) : name === 'tool' ? (

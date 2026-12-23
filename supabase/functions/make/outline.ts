@@ -24,6 +24,7 @@
 // Plain code: no database and no Deno. What is written down and what is asked of Haiku is handed in.
 
 import { onKit, sharedBlocks } from './trim.ts';
+import { howAsked } from './writer.ts';
 
 type Json = Record<string, unknown>;
 type Block = { type: string; text: string; cache_control: { type: string } };
@@ -864,7 +865,7 @@ export async function inParts(o: Asked): Promise<{ up: Response | null; system: 
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': o.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: o.ai.model, max_tokens: Math.min(o.max, MOST), thinking: { type: 'between_tools' }, system: q.system, messages: [{ role: 'user', content: q.user }] }),
+      body: JSON.stringify({ ...howAsked(o.ai.model, Math.min(o.max, MOST)), system: q.system, messages: [{ role: 'user', content: q.user }] }),
       signal: cutOff.signal,
     })
       .then(async (x) => ({ ok: x.ok, j: (await x.json()) as { content?: { text?: string }[]; usage?: Record<string, number>; stop_reason?: string; stop_details?: Json | null } }))

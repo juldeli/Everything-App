@@ -1,0 +1,29 @@
+# What somebody put in is still there after the app is closed and opened again: a task in To Do.
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/start.yaml
+- runFlow:
+    file: ../parts/open.yaml
+    env:
+      APP: "To Do"
+      LINE: "Today.s tasks and what.s next"
+      MARK: "(?s).*Daily goal.*"
+- tapOn: "Add a task"
+- extendedWaitUntil:
+    visible: "(?s).*(Type a day, a time|Call Mum tomorrow at 5pm).*"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: "Buy stamps today"
+- tapOn:
+    text: "Add task"
+    index: -1
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: task-before
+- runFlow: ../parts/start.yaml
+- tapOn: "Open To Do.*"
+- extendedWaitUntil:
+    visible: "(?s).*Buy stamps.*"
+    timeout: 30000
+- takeScreenshot: task-after

@@ -1,32 +1,34 @@
-/* The first landing screen on trial (?land=1, 2 or 3, 22 December 2026). Only loaded with it (screens/Land.tsx).
+/* The first landing screen (screens/Land.tsx, 22 and 23 December 2026). Only loaded with it.
    An app from edge to edge, one line, one button, and nothing else: no phone drawn round it, no name, no bar, no small print. */
 .app[data-jn] .scr.ld { padding: 0; overflow: hidden; }
-.ld-win { position: relative; flex: 1 1 0; min-height: 0; border-radius: 0 0 40px 40px; overflow: hidden; container-type: inline-size; }
-/* The window is only as good as the colour round it: a hair of a line, so a pale app has an edge on a pale page. */
-.ld-win::after { content: ''; position: absolute; inset: -1px 0 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent); pointer-events: none; transition: opacity 0.2s; }
-.ld-win:has(> .ld-over.is-on)::after { opacity: 0; }
+.ld-win { position: relative; flex: 1 1 0; min-height: 0; border-radius: 0 0 36px 36px; overflow: hidden; container-type: inline-size; }
+/* A hair of a line round the window, so a pale app has an edge on a pale page. */
+.ld-win::after { content: ''; position: absolute; inset: -1px 0 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent); pointer-events: none; }
 
-.ld-app { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
-.ld-app.is-on { opacity: 1; visibility: visible; }
-.ld-win:has(> .ld-over.is-on) .ld-app { visibility: hidden; }
-/* It starts under the phone's own clock. Nothing is drawn there: the app's colour goes up behind it. */
-.ld-page { position: absolute; left: 0; right: 0; top: max(var(--st), 10px); aspect-ratio: 350 / 620; }
-.ld-page > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.18s ease-out; }
+.ld-app { position: absolute; inset: 0; z-index: 2; opacity: 0; will-change: opacity; }
+.ld-app.is-on { opacity: 1; }
+/* It starts at the top like any picture (Julian, 23 December 2026: the empty space there "just looks weird"): its first words are 14 points
+   down, or just under the phone's own clock where there is one. --head is how far down its own page they are. */
+.ld-page { position: absolute; left: 0; right: 0; top: calc(max(var(--st) + 5px, 14px) - var(--head)); aspect-ratio: 350 / 580; }
+/* What is cut off by the window's foot goes softly into the app's own colour, so its round corners only ever cut plain colour. The same at
+   the foot of the picture itself, which an iPad's window is taller than. */
+.ld-app::after, .ld-page::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: linear-gradient(color-mix(in srgb, var(--foot) 0%, transparent), var(--foot) 78%); }
+.ld-page > img { position: absolute; display: block; opacity: 0; transition: opacity 0.18s ease-out; }
 .ld-page > img.is-on { opacity: 1; }
 /* The finger: comes down, presses, lifts. */
 .ld-tap { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(20, 20, 24, 0.3); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75); opacity: 0; animation: ld-tap 0.62s ease-out both; }
 @keyframes ld-tap { 0% { opacity: 0; transform: scale(1.7); } 45% { opacity: 1; transform: scale(1); } 56% { opacity: 1; transform: scale(0.78); } 100% { opacity: 0; transform: scale(1.25); } }
-/* The cat on its own, over the same cat in the picture: it breathes. */
-.ld-cat { position: absolute; background: 0 0 / 100% 100% no-repeat; transform-origin: 42% 96%; animation: ld-breathe 2s ease-in-out both; }
+/* The cat on its own, over the same cat in the picture: it breathes, once. */
+.ld-cat { position: absolute; background: 0 0 / 100% 100% no-repeat; transform-origin: 42% 96%; will-change: transform; }
+.ld-cat.is-on { animation: ld-breathe 1.9s ease-in-out both; }
 @keyframes ld-breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.014, 1.055); } }
 
-/* What the change is drawn on. */
-.ld-over { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; display: block; visibility: hidden; pointer-events: none; }
-.ld-over.is-on { visibility: visible; }
-div.ld-over { perspective: 900px; overflow: hidden; border-radius: inherit; }
-.ld-over > b { position: absolute; inset: 0; will-change: opacity; }
-.ld-over > u { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; text-decoration: none; }
-.ld-over i { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08); }
+/* The change, under the two apps: the colour that runs down, and the pieces (pieces/land/shards.ts). */
+.ld-over { position: absolute; inset: 0; z-index: 1; display: none; perspective: 1100px; overflow: hidden; pointer-events: none; }
+.ld-over.is-on { display: block; }
+.ld-over > b { position: absolute; left: 0; top: 0; width: 8px; height: 100%; transform-origin: 0 0; will-change: transform; }
+.ld-over > i { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; }
+.ld-over > i.is-card { box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 14px 26px -8px rgba(10, 8, 30, 0.3); }
 
 /* The words and the button. The line always has room for two rows, so nothing under it moves as it changes. */
 .ld-foot { flex: none; padding: 18px 20px calc(var(--sb) + 16px); }
@@ -45,10 +47,11 @@ div.ld-over { perspective: 900px; overflow: hidden; border-radius: inherit; }
 }
 
 /* Less motion asked for, or a phone that cannot draw the change: a soft fade, and nothing else moves. */
-.is-plain .ld-app { visibility: visible; transition: opacity var(--fade) ease; }
-.is-plain .ld-line { animation: ld-fade var(--fade, 0.5s) ease both; }
+.is-plain .ld-app.is-on { transition: opacity var(--fade) ease !important; transition-duration: var(--fade) !important; } /* the app's own rule for less motion makes every fade a cut */
+.is-plain .ld-app.is-was { z-index: 1; opacity: 1; } /* the one before stays under it, so nothing dips between the two */
+.is-plain .ld-line { animation: ld-fade 0.5s ease both; animation-duration: 0.5s !important; }
 @keyframes ld-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .ld-cat, .ld-tap { animation: none; }
+  .ld-cat.is-on, .ld-tap { animation: none; }
   .ld-tap { display: none; }
 }

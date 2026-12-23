@@ -26,6 +26,10 @@
 	<string>Your running and golf apps use where you are while they are open, to measure how far you go. It stays on your phone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo for one of your apps, such as a meal to estimate its calories. Photos you send to an AI feature go to Anthropic's Claude.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Say what you want instead of typing it. Everything listens only after you tap the microphone, and stops when you tap again. We never keep the sound.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns what you say into words in the box, for you to check and change. Where your iPhone can do that by itself, the sound stays on it. Where it cannot, Apple gets the sound.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

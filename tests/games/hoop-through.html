@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+NAME: Rim Rocker
+IDEA: A one-thumb flap game: tap to keep the ball up, then let it drop through each hoop from above. Set in a night-court arena.
+PALETTE: #0f1d33, #ff7a1a, #1b2f52, #f4ecd8, #8fa3c4
+MODEL: Flappy Bird, Crossy Road and Ketchapp-style arcade games; first screen is the live game scene with a huge score at the top, a tap-anywhere flap, best score kept, and a one-tap Play again on the game-over card.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Rim Rocker</title>
+<style>
+:root{--bg:#0f1d33;--accent:#ff7a1a;--surf:#1b2f52;--ink:#f4ecd8;--mute:#8fa3c4;--line:rgba(244,236,216,.14);--display:system-ui,-apple-system,"Helvetica Neue",sans-serif;--font:system-ui,-apple-system,"Helvetica Neue",sans-serif;--fs-hero:64px;--fs-title:34px;--fs-head:22px;--fs-body:17px;--fs-sub:15px;--fs-cap:13px;--ease:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;scrollbar-width:none;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+*::-webkit-scrollbar{display:none}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:var(--fs-body);line-height:1.3}
+#app{position:relative;height:100dvh;width:100%;max-width:100%;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;z-index:3;position:relative}
+.nm{font-family:var(--display);font-weight:700;font-size:var(--fs-head);letter-spacing:-.02em;line-height:1.1}
+.best{display:flex;align-items:baseline;gap:6px;font-size:var(--fs-sub);color:var(--mute)}
+.best b{font-family:var(--display);font-size:var(--fs-head);color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(var(--surf),color-mix(in srgb,var(--surf) 70%,var(--bg)))}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#score{position:absolute;top:14px;left:0;right:0;text-align:center;font-family:var(--display);font-weight:700;font-size:var(--fs-hero);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;z-index:2;transition:transform .15s var(--ease)}
+#score.pop{transform:scale(1.12)}
+.ov{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;pointer-events:none;opacity:0;transition:opacity .25s var(--ease)}
+.ov.on{opacity:1;pointer-events:auto}
+.panel{background:var(--bg);border-top:1px solid var(--line);margin:0 -16px -16px;padding:24px 20px 28px;transform:translateY(110%);transition:transform .38s var(--ease);border-radius:16px 16px 0 0}
+.ov.on .panel{transform:none}
+.ov::before{content:"";position:absolute;inset:0;background:rgba(8,14,26,.55)}
+.panel{position:relative}
+h1{font-family:var(--display);font-size:var(--fs-title);margin:0 0 4px;letter-spacing:-.02em;line-height:1.1;font-weight:700}
+.sub{color:var(--mute);font-size:var(--fs-sub);margin:0 0 16px}
+.figs{display:flex;gap:32px;margin:8px 0 24px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font-family:var(--display);font-size:var(--fs-head);font-variant-numeric:tabular-nums;font-weight:700}
+.figs span{font-size:var(--fs-cap);color:var(--mute)}
+.btn{width:100%;min-height:52px;border:0;border-radius:10px;background:var(--accent);color:#1a0d00;font-family:var(--font);font-weight:700;font-size:var(--fs-body);padding:0 24px;white-space:nowrap;transition:transform .12s var(--ease),filter .12s}
+.btn:active{transform:scale(.97);filter:brightness(.88)}
+.ghost{background:transparent;color:var(--mute);margin-top:8px;font-weight:400}
+.hint{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:var(--mute);font-size:var(--fs-sub);z-index:2;pointer-events:none;transition:opacity .3s}
+.hint.off{opacity:0}
+.new{color:var(--accent);font-weight:700;font-size:var(--fs-cap)}
+@media (prefers-reduced-motion:reduce){.panel,.ov,#score{transition:opacity .15s}.panel{transform:none}}
+</style></head><body>
+<div id="app">
+<header><div class="nm">Rim Rocker</div><div class="best">Best <b id="best">0</b></div></header>
+<div id="stage"><canvas id="c"></canvas><div id="score">0</div><div class="hint" id="hint">Tap to go up · drop through the hoop</div>
+<div class="ov on" id="ovStart"><div class="panel"><h1>Ready to dunk?</h1><p class="sub">Tap to keep the ball up. Drop it through each hoop from above. Miss one and it is over.</p><div class="figs"><div><b id="sBest">0</b><span>Best</span></div><div><b id="sGames">0</b><span>Games</span></div><div><b id="sDunks">0</b><span>Total dunks</span></div></div><button class="btn" id="go">Tip off</button></div></div>
+<div class="ov" id="ovEnd"><div class="panel"><h1 id="eT">Fouled out</h1><p class="sub" id="eS"></p><div class="figs"><div><b id="eScore">0</b><span>Dunks</span></div><div><b id="eBest">0</b><span>Best</span></div></div><button class="btn" id="again">Play again</button></div></div>
+</div></div>
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+let S={best:0,games:0,dunks:0};
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=360,H=500,dpr=1;
+function size(){const r=cv.parentElement.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+window.addEventListener('resize',size);
+let st='idle',y,vy,py,hoops,score,t,rot,spawn,flash,parts,shake;
+const G=1300,FL=-390,HW=84,SPD=105,PX=0.28,BR=13;
+function reset(){y=H*.45;vy=0;py=y;hoops=[];score=0;t=0;rot=0;spawn=0;flash=0;parts=[];shake=0;$('score').textContent='0'}
+function addHoop(x){hoops.push({x,rim:H*.42+Math.random()*(H*.3),done:false,glow:0})}
+function flap(){if(st==='idle'){st='play';$('hint').classList.add('off')}if(st==='play'){vy=FL}}
+function save(){try{host.set('rimrocker',S)}catch(e){}}
+function paintStats(){$('best').textContent=S.best;$('sBest').textContent=S.best;$('sGames').textContent=S.games;$('sDunks').textContent=S.dunks}
+function start(){reset();st='idle';$('ovStart').classList.remove('on');$('ovEnd').classList.remove('on');$('hint').classList.remove('off');addHoop(W+40);flap()}
+function over(){if(st==='over')return;st='over';shake=10;S.games++;S.dunks+=score;let nb=score>S.best;if(nb)S.best=score;save();paintStats();
+$('eScore').textContent=score;$('eBest').textContent=S.best;
+$('eT').textContent=nb&&score>0?'New best':'Fouled out';
+$('eS').innerHTML=score===0?'The first hoop got past you. Shake it off.':nb?'<span class="new">Personal record.</span> Keep the streak alive.':'Only '+(S.best-score)+' away from your best.';
+setTimeout(()=>$('ovEnd').classList.add('on'),550)}
+function burst(x,yy){for(let i=0;i<14;i++){const a=Math.random()*6.283,s=60+Math.random()*140;parts.push({x,y:yy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,l:.6})}}
+function update(dt){
+t+=dt;
+if(st==='play'||st==='over'){vy+=G*dt;y+=vy*dt;rot=Math.max(-.5,Math.min(1.2,vy/500))}
+else{y=H*.45+Math.sin(t*3)*8;rot=Math.sin(t*3)*.1}
+if(st==='play'){
+for(const p of hoops)p.x-=SPD*dt;
+const last=hoops[hoops.length-1];if(!last||last.x<W-230)addHoop(W+20);
+hoops=hoops.filter(p=>p.x>-HW-20);
+const bx=W*PX;
+for(const p of hoops){
+const over_=bx>p.x+6&&bx<p.x+HW-6;
+if(!p.done&&over_&&vy>0&&py<=p.rim&&y>p.rim){p.done=true;p.glow=1;score++;$('score').textContent=score;$('score').classList.add('pop');setTimeout(()=>$('score').classList.remove('pop'),120);burst(p.x+HW/2,p.rim+20);flash=1}
+if(!p.done&&p.x+HW<bx-BR){p.done=true;over()}}
+py=y;
+if(y>H-50||y<-30)over()}
+else if(st==='over'){if(y>H-50){y=H-50;vy=0}}
+for(const p of hoops)if(p.glow>0)p.glow-=dt*2;
+parts.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=500*dt;q.l-=dt});parts=parts.filter(q=>q.l>0);
+if(flash>0)flash-=dt*3;if(shake>0)shake-=dt*30}
+function court(){
+cx.fillStyle='#14264a';cx.fillRect(0,0,W,H);
+cx.strokeStyle='rgba(244,236,216,.06)';cx.lineWidth=1;
+for(let i=0;i<5;i++){const yy=60+i*70;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(W,yy);cx.stroke()}
+const off=(t*SPD*.3)%60;
+cx.fillStyle='rgba(143,163,196,.18)';
+for(let i=-1;i<W/60+2;i++){const x=i*60-off;cx.beginPath();cx.arc(x,H*.2+((i*37)%50),2,0,6.283);cx.fill()}
+cx.fillStyle='#c8873a';cx.fillRect(0,H-36,W,36);
+cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(0,H-36,W,3);
+cx.strokeStyle='rgba(244,236,216,.7)';cx.lineWidth=2;
+const o2=(t*SPD)%90;
+for(let i=-1;i<W/90+2;i++){const x=i*90-o2;cx.beginPath();cx.moveTo(x,H-36);cx.lineTo(x+40,H);cx.stroke()}}
+function back(p){
+const x=p.x,r=p.rim;
+cx.fillStyle='#8fa3c4';cx.fillRect(x+HW+8,r-20,6,H-36-r+20);
+cx.fillStyle='#e9eef7';cx.beginPath();cx.roundRect(x+HW+2,r-70,10,84,4);cx.fill();
+cx.strokeStyle='#c65a0c';cx.lineWidth=5;cx.beginPath();cx.ellipse(x+HW/2,r,HW/2,9,0,Math.PI,0);cx.stroke()}
+function front(p){
+const x=p.x,r=p.rim,sag=p.glow>0?p.glow*14:0;
+cx.strokeStyle='rgba(244,236,216,.75)';cx.lineWidth=2;cx.beginPath();
+for(let k=0;k<=6;k++){const a=x+k*HW/6,b=x+HW*.2+k*HW*.6/6;cx.moveTo(a,r+(k%6?8:0));cx.lineTo(b,r+48+sag)}
+for(const f of[.35,.7]){const i=HW*.2*f;cx.moveTo(x+i,r+48*f);cx.quadraticCurveTo(x+HW/2,r+48*f+10+sag,x+HW-i,r+48*f)}
+cx.stroke();
+cx.strokeStyle='#ff7a1a';cx.lineWidth=5;cx.beginPath();cx.ellipse(x+HW/2,r,HW/2,9,0,0,Math.PI);cx.stroke()}
+function ball(){
+const bx=W*PX;
+cx.save();cx.translate(bx,y);cx.rotate(t*2);
+cx.fillStyle='#ff7a1a';cx.beginPath();cx.arc(0,0,BR,0,6.283);cx.fill();
+cx.strokeStyle='#1a0d00';cx.lineWidth=1.6;cx.beginPath();cx.arc(0,0,BR,0,6.283);cx.moveTo(-BR,0);cx.lineTo(BR,0);cx.moveTo(0,-BR);cx.lineTo(0,BR);cx.stroke();
+cx.beginPath();cx.arc(-BR*1.2,0,BR*.9,-.9,.9);cx.stroke();cx.beginPath();cx.arc(BR*1.2,0,BR*.9,2.24,4.04);cx.stroke();
+cx.restore()}
+function draw(){
+cx.save();
+if(shake>0)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+court();
+for(const p of hoops)back(p);
+ball();
+for(const p of hoops)front(p);
+cx.fillStyle='#ff7a1a';parts.forEach(q=>{cx.globalAlpha=Math.max(0,q.l/.6);cx.fillRect(q.x-2,q.y-2,4,4)});cx.globalAlpha=1;
+if(flash>0){cx.fillStyle='rgba(255,122,26,'+flash*.12+')';cx.fillRect(0,0,W,H)}
+cx.restore()}
+let lt=0;
+function loop(ts){const dt=Math.min(.033,(ts-lt)/1000||0);lt=ts;update(dt);draw();requestAnimationFrame(loop)}
+const stage=$('stage');
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('.btn'))return;if(st==='over')return;flap()});
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(st==='over'&&$('ovEnd').classList.contains('on'))start();else if(!$('ovStart').classList.contains('on'))flap()}});
+$('go').addEventListener('click',start);
+$('again').addEventListener('click',start);
+(async()=>{try{const v=await host.get('rimrocker');if(v&&typeof v==='object')S={best:+v.best||0,games:+v.games||0,dunks:+v.dunks||0}}catch(e){}
+size();reset();paintStats();requestAnimationFrame(loop)})();
+</script></body></html>

@@ -1,0 +1,20 @@
+# Focus, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Focus"
+  LINE: "Grow a garden as you focus"
+  MARK: "(?s).*Sounds while you focus.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Sounds while you focus"
+- extendedWaitUntil:
+    visible: "(?s)Plays while you focus.*"
+    timeout: 20000
+- takeScreenshot: focus-pressed
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: "(?s).*Sounds while you focus.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

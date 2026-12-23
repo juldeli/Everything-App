@@ -6,6 +6,7 @@ import { emptyPhone } from '../lib/forget';
 import { ours } from '../lib/host';
 import { appHtml } from '../lib/make';
 import { go } from '../lib/router';
+import { sfx } from '../lib/sound';
 import { read, useStore } from '../lib/store';
 import { forgetKept, settleHeld } from '../lib/keep';
 import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } from '../lib/track';
@@ -77,6 +78,18 @@ export function You() {
             </button>
           )}
         </div>
+        {/* The list of every mini app on the phone (App Review Guideline 4.7.4; screens/Mine.tsx). A row here since 23 December 2026: until
+            then it was a button with three lines beside the one to You, and nobody could tell what it was for (Julian). Only in the App Store
+            version: on the web link the library is the list, and one more row pushed the last one off a small phone. */}
+        {STORE && (
+          <div className="y-group">
+            <button type="button" className="y-row y-link y-all" onClick={() => (sfx('tap'), go('mine'))}>
+              <span className="y-ico" style={{ ['--t' as string]: '#0a84ff' }}><LineIcon name="list" size={18} /></span>
+              <span className="r-main"><span className="r-title">All your mini apps</span></span>
+              <I.next />
+            </button>
+          </div>
+        )}
         {/* A question with two answers, so that the iPhone app leaves all of it out until plans are on (lib/plan.ts, PAYS). */}
         {PAYS
           ? plansHere() && (

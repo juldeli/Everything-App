@@ -814,8 +814,14 @@ const PlanCore = (function () {
   };
   const kindFor = (src, P, c, vars) => { const t = treeOf(src); return t.e ? null : kindOfTree(t.a, src, P, c, vars); };
   // The words, in pieces [words, is a unit]. When every formula in them comes out empty there is nothing to say: [].
+  // Words given as a list (closed.js joins it with \ue000) are read one by one, and one with nothing to show in it is left out: "Left, 90 ml".
   function pieces(src, cx, it, vars, day) {
-    src = String(src == null ? '' : src); const t = readTpl(src); if (t.e) return [];
+    src = String(src == null ? '' : src);
+    if (src.includes('\ue000')) { const out = []; src.split('\ue000').forEach((s) => { const p = pieces1(s, cx, it, vars, day, true); if (p.length) out.push(...(out.length ? [[', ', 0]] : []), ...p); }); return out; }
+    return pieces1(src, cx, it, vars, day, false);
+  }
+  function pieces1(src, cx, it, vars, day, whole) {
+    const t = readTpl(src); if (t.e) return [];
     const out = []; let asked = 0, got = 0;
     t.parts.forEach((p, i) => {
       if (typeof p === 'string') { out.push([p, 0]); return; }
@@ -825,7 +831,7 @@ const PlanCore = (function () {
       const s = show(v, p[1], cx, k && k.f); if (s.length) got++; else if (p[0][0] !== 'if' && ((k && (k.t === 'num' || k.t === 'date')) || p[1])) s.push(['\u2013', 0]); // a number that is not there yet reads as a dash; "a ? b : none" chose to say nothing
       out.push(...s);
     });
-    return asked && !got ? [] : out;
+    return asked && (whole ? got < asked : !got) ? [] : out;
   }
   const words = (src, cx, it, vars, day) => pieces(src, cx, it, vars, day).map((p) => p[0]).join('').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
 

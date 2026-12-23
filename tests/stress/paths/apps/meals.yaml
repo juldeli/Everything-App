@@ -1,0 +1,48 @@
+# Meal Plan, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Meal Plan"
+  LINE: "Plan the week. shop the list"
+  MARK: "(?s).*Or add meals one.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Recipes"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*All your recipes. in.*"
+    timeout: 20000
+- takeScreenshot: meals-recipes
+- tapOn:
+    text: "Add a recipe"
+    index: 0
+- extendedWaitUntil:
+    visible: "New recipe"
+    timeout: 20000
+- takeScreenshot: meals-pressed
+- tapOn: "Cancel"
+- assertVisible: "Customise"
+- tapOn:
+    text: "Meal plan"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Or add meals one.*"
+    timeout: 20000
+- takeScreenshot: meals-meal-plan
+- tapOn:
+    text: "Groceries"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Your list is empty.*"
+    timeout: 20000
+- takeScreenshot: meals-groceries
+- tapOn:
+    text: "Discover"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Quick dinners.*"
+    timeout: 20000
+- takeScreenshot: meals-discover
+- runFlow: ../parts/home.yaml

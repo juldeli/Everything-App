@@ -1,0 +1,497 @@
+// Customise with their app above it (23 December 2026; ?cust=1, lib/askpics.ts). Matched to Canva's Magic Edit: the thing being changed is the
+// biggest thing on the screen and never dimmed, saying a change comes first, and what can be tapped is a picture with a name. It was three
+// screens that did not look like one: a sheet of switches, a second sheet to type in, and a page with a phone on it.
+//
+// What it does is what it did. A part is switched as before (lib/features.ts), Undo is the same Undo, and a change is made by Make.tsx: it
+// runs here, unseen, over the app it is for, so its checks, its counting, its reasons to turn something down and its going on after a phone
+// was switched off are all its own. Whatever it has to say (the numbers to call, a no, "It did not finish") it says on its own page.
+import { animate, AnimatePresence, motion, MotionConfig, useMotionValue, useTransform } from 'motion/react';
+import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import '../askpics.css';
+import '../customise.css';
+import { STORE } from '../config';
+import { useDictate } from '../lib/dictate';
+import { type Feat, offOf, withOff } from '../lib/features';
+import { fontById } from '../lib/fonts';
+import { lineDown } from '../lib/hold';
+import { forWhom } from '../lib/host';
+import { STRIP, appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, holdAsk, inkOn, peekDoc, prevHtml, readable, saveAppHtml, undoApp } from '../lib/make';
+import { haptic } from '../lib/native';
+import { drawn, isPlan, useKept } from '../lib/plans';
+import { href } from '../lib/router';
+import { sfx } from '../lib/sound';
+import { EASE, FADE, PUSH, TURN } from '../lib/spring';
+import { read } from '../lib/store';
+import { modelIdOf } from '../lib/tour';
+import { hideWords, track } from '../lib/track';
+import { cx, uid } from '../lib/util';
+import type { Tool } from '../recipe/types';
+import { Make } from '../screens/Make';
+import { LineIcon } from '../ui/icons';
+import { I } from '../ui/kit';
+import { partWord } from './part-names';
+import { AppPic, type Lit, TELL } from './AppPic';
+import { Tile, partName, shortName } from './choice';
+
+export type Props = {
+  tool: Tool;
+  open: boolean;
+  onClose: () => void;
+  /** Its parts, and the ones that are out. */
+  parts: Feat[];
+  /** Whether a change may be asked for (not of one of our own apps in the App Store version, and not without the AI). */
+  canAsk: boolean;
+  /** What the AI thought of for it. */
+  ideas: string[];
+  /** Words that wait here from before. */
+  said: string;
+  /** "Not quite right?" was tapped: this one is free. */
+  fixing: boolean;
+  onSend: () => void;
+  onIdea: (n: number) => void;
+};
+
+const calm = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Whatever they have saved in it, in the page as it is now: the picture that stands in for the app while its own page starts again. */
+function pictureOf(id: string, html: string): string {
+  const kv = read<Record<string, unknown>>('d:' + id, {});
+  const font = appFontId(id);
+  return peekDoc(forWhom(html), kv, appSetup(id), Object.keys(kv).length ? [] : appBrought(id), font ? fontById(font) : null, appAccent(id) || null, {
+    head: "<script>document.documentElement.classList.add('in-strip')</" + 'script>' + STRIP + TELL,
+  });
+}
+// What an idea of the AI's is about, for its picture: it writes only the words. The first word that is here decides.
+const ABOUT: [RegExp, string][] = [
+  [/photo|picture|camera|snap/i, 'camera'], [/chart|graph|stat|compare|each .* costs?|spend/i, 'chart'], [/trend|progress|over time/i, 'trend'], [/budget|money|price|cost|pay/i, 'wallet'],
+  [/remind|alert|nudge/i, 'bell'], [/calendar|date|month|week|day/i, 'calendar'], [/timer|countdown/i, 'timer'], [/streak|in a row/i, 'flame'], [/badge|award|reward|win/i, 'trophy'], [/search|find/i, 'search'],
+  [/sort|order|filter/i, 'filter'], [/share|friend|famil|people|person|who/i, 'people'], [/note|write|reason/i, 'note'], [/tag|label|colour|group/i, 'tag'], [/goal|target/i, 'target'], [/shuffle|random|surprise/i, 'shuffle'],
+  [/repeat|again|every/i, 'repeat'], [/sound|read aloud|voice/i, 'speaker'], [/recipe|meal|food|eat/i, 'food'], [/map|place|where/i, 'pin'], [/lock|private/i, 'lock'], [/list|tick|check|wrap|still to/i, 'check'], [/idea|tip|suggest/i, 'bulb'],
+];
+const wordFor = (idea: string): string => ABOUT.find(([re]) => re.test(idea))?.[1] || 'sparkle';
+const DO = /^(show|add|let me|let|make|give|put|have|use|turn|set|see|keep|mark|allow|include|create)\s+(me\s+)?/i;
+
+export default function Customise(o: Props): ReactElement {
+  // What they have begun to say stays in the box while the app is open, however often this is opened and shut.
+  const [text, setText] = useState(o.said);
+  return (
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>{o.open && <Panel key="cu" {...o} text={text} setText={setText} />}</AnimatePresence>
+    </MotionConfig>
+  );
+}
+
+function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onSend, onIdea }: Props & { text: string; setText: (t: string) => void }): ReactElement {
+  const stored = useKept(tool.id);
+  const html = drawn(stored);
+  const [out, setOut] = useState<string[] | null>(null); // the parts that are out by now, a moment before the app itself has them out
+  const off = out || offOf(html);
+  const kind = modelIdOf(html) || '';
+  const [typing, setTyping] = useState(false);
+  const [sent, setSent] = useState(''); // what they asked for, while it is made
+  const [lit, setLit] = useState<Lit>(null);
+  // The picture over the app, until the app itself is back: put up unseen, and seen only once it stands, so nothing is ever blank.
+  const [cover, setCover] = useState<{ page: string; before?: string } | null>(null);
+  const [up, setUp] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [lift, setLift] = useState(0);
+  const colours = conceptOf(html.slice(0, 1500)).colours;
+  const dark = document.documentElement.dataset.dark === '1';
+  const acc = readable(appAccent(tool.id) || colours[1] || '#5b5b63', dark ? '#1c1c1e' : '#ffffff', 3);
+  const bg = colours[0] || '#ffffff';
+  const ask = canAsk && !sent;
+  // The tiles: its parts, or what the AI thought of for an app that has none.
+  const some = parts.slice(0, 6);
+  const three = some.length ? [] : ideas.slice(0, 3);
+
+  /* ---------- the app keeps the room above the sheet, so what is at its foot is seen ---------- */
+  const sheet = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
+    const el = sheet.current;
+    if (!host || !el) return;
+    const fit = () => host.style.setProperty('--cu-h', el.offsetHeight - 14 + lift + 'px');
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [lift]);
+  useLayoutEffect(() => {
+    const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
+    if (!host) return;
+    // Once it has risen: the app is laid out again one time, not at every step of the way.
+    const t = window.setTimeout(() => host.classList.add('has-cu'), calm() ? 0 : 380);
+    host.classList.add('is-cu');
+    const html = document.documentElement;
+    if (!html.dataset.rv) html.dataset.rv = 'cu'; // a new app's tips wait until this is closed, as they do under the reveal (AppFrame.tsx)
+    return () => {
+      window.clearTimeout(t);
+      host.classList.remove('has-cu', 'is-cu');
+      host.style.removeProperty('--cu-h');
+      if (html.dataset.rv === 'cu') delete html.dataset.rv;
+    };
+  }, []);
+  // The keyboard: the sheet goes up by just as much as brings the box over it, and the pictures under the box stay behind the keyboard. An
+  // iPhone says how tall it is only once it is there, so the first moment is a guess, or the page would be pushed up to show the box.
+  const board = useRef(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = sheet.current;
+    const say = el?.querySelector('.cu-say');
+    if (!typing || !vv || !el || !say) return setLift(0);
+    const put = (kb: number) => setLift(Math.max(0, Math.round(kb - (el.getBoundingClientRect().bottom - say.getBoundingClientRect().bottom) + 10)));
+    const hear = () => {
+      const kb = window.innerHeight - vv.height - vv.offsetTop;
+      if (kb > 80) board.current = kb;
+      put(kb > 80 ? kb : 0);
+    };
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    if (window.innerHeight - vv.height > 80) hear();
+    else if (touch) put(board.current || window.innerHeight * 0.42);
+    const none = window.setTimeout(hear, 900); // no keyboard came: one of its own is plugged in
+    vv.addEventListener('resize', hear);
+    vv.addEventListener('scroll', hear);
+    return () => {
+      window.clearTimeout(none);
+      vv.removeEventListener('resize', hear);
+      vv.removeEventListener('scroll', hear);
+    };
+  }, [typing]);
+
+  /* ---------- a part goes in or out ---------- */
+  // What is to be done to the app itself, once the picture of it as it will be is over it: its page starts again then, under that.
+  const due = useRef<(() => void) | null>(null);
+  const old = useRef<Element | null>(null); // the app's page as it was
+  const late = useRef(0);
+  const live = () => root.current?.closest('.ap-hosted')?.querySelector('.ap-frame') || null;
+  const settle = () => {
+    window.clearTimeout(late.current);
+    const f = due.current;
+    if (!f) return;
+    due.current = null;
+    old.current = live();
+    f();
+  };
+  const then = (page: string, f: () => void) => {
+    due.current = f;
+    setCover({ page });
+    window.clearTimeout(late.current);
+    late.current = window.setTimeout(settle, 900); // whatever became of the picture
+  };
+  useEffect(() => settle, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const flip = (f: Feat) => {
+    const on = off.includes(f.id);
+    const list = on ? off.filter((x) => x !== f.id) : [...off, f.id];
+    const now = appHtml(tool.id);
+    sfx('tap');
+    void haptic('tick');
+    setOut(list);
+    setLit(on ? { id: f.id, hide: hideOf(now, f.id) } : null);
+    then(pictureOf(tool.id, withOff(now, list)), () => (saveAppHtml(tool.id, withOff(appHtml(tool.id), list)), setOut(null)));
+    track('app_part', { model: kind || 'ai', id: f.id, on });
+  };
+  // The app's own page has started again under its picture: the picture goes, and the app can be tapped and scrolled again.
+  useEffect(() => {
+    if (!cover || cover.before || sent) return;
+    const t0 = Date.now();
+    const t = window.setInterval(() => {
+      if (due.current) return;
+      const f = live();
+      if ((f && f !== old.current && f.classList.contains('is-loaded') && Date.now() - t0 > 1400) || Date.now() - t0 > 6000) (window.clearInterval(t), setUp(false));
+    }, 120);
+    return () => window.clearInterval(t);
+  }, [cover, sent]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (up || !cover || due.current) return;
+    const t = window.setTimeout(() => due.current || setCover(null), TURN + 40); // or they have tapped again meanwhile
+    return () => window.clearTimeout(t);
+  }, [up]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* ---------- a change they say ---------- */
+  const [k, setK] = useState('');
+  const before = useRef('');
+  const send = () => {
+    const words = text.trim();
+    if (!words) return field.current?.focus();
+    sfx('pick');
+    void haptic('light');
+    field.current?.blur();
+    setTyping(false);
+    hideWords(words); // shown again on the app: a recording stars them out (track.ts)
+    onSend();
+    if (three.includes(words)) onIdea(three.indexOf(words));
+    before.current = appHtml(tool.id);
+    holdAsk(tool.id, words);
+    const id = uid();
+    // The address says where the change is made, as it always has, and nothing else hears of it: a phone that is switched off now opens there
+    // again and goes on (lib/hold.ts). Make.tsx goes back to the app's own address when it is done, stopped or left, which is how it is heard.
+    history.replaceState(null, '', href('make', { edit: tool.id, k: id }));
+    settle();
+    old.current = null;
+    setCover({ page: pictureOf(tool.id, appHtml(tool.id)) });
+    setLit(null);
+    setK(id);
+    setSent(words);
+  };
+  useEffect(() => {
+    if (!sent) return;
+    const back = () => {
+      if (!/^#\/?t\//.test(location.hash)) return;
+      const now = appHtml(tool.id);
+      setSent('');
+      setK('');
+      if (now === before.current) return setUp(false); // stopped, or it could not be done: the app is as it was
+      setText('');
+      setCover({ page: pictureOf(tool.id, now), before: pictureOf(tool.id, before.current) });
+    };
+    window.addEventListener('hashchange', back);
+    return () => window.removeEventListener('hashchange', back);
+  }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      // Closed another way (the app's name, Home) while a change was being made: Make has stopped it, and the address is put right.
+      if (/^#\/?make\?/.test(location.hash) && location.hash.includes('edit=' + tool.id)) history.replaceState(null, '', href('t/' + tool.id));
+    },
+    [tool.id],
+  );
+  const making = useMemo(() => ({ parts: ['make'], q: { edit: tool.id, k } }), [tool.id, k]);
+  const stop = () => (root.current?.querySelector('.cu-make [aria-label="Stop"], .cu-make [aria-label="Back"]') as HTMLElement | null)?.click();
+
+  const undo = () => {
+    sfx('back');
+    track('app_undo', {});
+    setLit(null);
+    then(pictureOf(tool.id, isPlan(stored) ? drawn(prevHtml(tool.id)) : prevHtml(tool.id)), () => (undoApp(tool.id), setOut(null)));
+  };
+  const can = !!prevHtml(tool.id) && !sent;
+  const both = !!cover?.before;
+
+  return (
+    <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing')} role="dialog" aria-label="Customise" style={{ ['--turn' as string]: TURN + 'ms', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
+      <AnimatePresence>
+        {cover && (
+          <motion.div key="cover" className="cu-cover" initial={{ opacity: 0 }} animate={{ opacity: up ? 1 : 0 }} transition={FADE}>
+            <AppPic
+              page={cover.before || cover.page}
+              lit={lit}
+              edge
+              dim={!!sent}
+              onStand={() => {
+                setUp(true);
+                window.setTimeout(settle, TURN);
+              }}
+            />
+            {cover.before && <Before page={cover.page} onUndo={can ? undo : undefined} onDone={() => setUp(false)} />}
+            {sent && <Sparks />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <motion.div ref={sheet} className="cu-sheet" initial={{ y: '100%' }} animate={{ y: -lift }} exit={{ y: '100%' }} transition={PUSH}>
+        <div className="cu-head">
+          {can && !both ? (
+            <button type="button" className="cu-round" aria-label="Undo the last change" onClick={undo}>
+              <I.undo />
+            </button>
+          ) : (
+            <span className="cu-round is-none" />
+          )}
+          <h2>{sent ? <Making /> : fixing ? 'What is wrong?' : 'Customise'}</h2>
+          <button type="button" className="cu-round" aria-label={sent ? 'Stop' : 'Close'} onClick={() => (sfx('back'), sent ? stop() : onClose())}>
+            <I.close />
+          </button>
+        </div>
+        {canAsk && <Say value={text} set={setText} box={field} off={!!sent} typing={typing} onType={setTyping} onSend={send} fixing={fixing} plan={isPlan(stored)} />}
+        {some.length > 0 && (
+          <div className={cx('aq-tiles', 'n' + some.length, sent && 'is-shut')} role="group" aria-label="In your app" inert={!!sent}>
+            {some.map((f) => {
+              const on = !off.includes(f.id);
+              return <Tile key={f.id} name={partName(kind, f.id, f.label)} says={`${f.label}. ${f.say}`} on={on} off={!on} word={partWord(kind, f.id, f.icon)} onPick={() => flip(f)} />;
+            })}
+          </div>
+        )}
+        {three.length > 0 && (
+          <div className={cx('aq-tiles', 'n' + three.length, sent && 'is-shut')} role="group" aria-label="Or tap an idea" inert={!!sent}>
+            {three.map((x) => (
+              <Tile
+                key={x}
+                name={shortName(x.replace(DO, '').replace(/^(what|which|how|when|where)\s+(each|every|the|to)?\s*/i, ''))}
+                own={!!kind}
+                says={x}
+                word={wordFor(x)}
+                onPick={() => {
+                  // Its whole sentence goes into the box: a change takes a minute or two, so nobody starts one from three words.
+                  sfx('tap');
+                  void haptic('tick');
+                  setText(x);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </motion.div>
+      {!!sent && k && (
+        <div className="cu-make">
+          <Make key={k} route={making} />
+        </div>
+      )}
+      {ask && typing && <button type="button" className="cu-off" aria-label="Put the keyboard away" onClick={() => field.current?.blur()} />}
+    </div>
+  );
+}
+
+/** What a part hides when it is out: where to look for it when it goes in. */
+function hideOf(html: string, id: string): string {
+  try {
+    const list = JSON.parse(/<script\b[^>]*\bid=["']ui-features["'][^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1] || '[]') as { id?: unknown; hide?: unknown }[];
+    const h = list.find((x) => x.id === id)?.hide;
+    return typeof h === 'string' ? h : '';
+  } catch {
+    return '';
+  }
+}
+
+/** The line that says it is being made, or that it waits for a signal. */
+function Making(): ReactElement {
+  const [down, setDown] = useState(lineDown());
+  useEffect(() => {
+    const t = window.setInterval(() => setDown(lineDown()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  return <span role="status">{down ? 'Waiting for your connection' : 'Making the change'}</span>;
+}
+
+/** "Say a change": one line until there is more to say, with the microphone while it is empty and the arrow once it is not. */
+function Say({ value, set, box, off, typing, onType, onSend, fixing, plan }: { value: string; set: (v: string) => void; box: React.RefObject<HTMLTextAreaElement | null>; off: boolean; typing: boolean; onType: (on: boolean) => void; onSend: () => void; fixing: boolean; plan: boolean }): ReactElement {
+  const d = useDictate(value, set, 600);
+  const gone = useRef(0);
+  useEffect(() => () => window.clearTimeout(gone.current), []);
+  const has = value.trim().length > 0;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = Math.min(118, Math.max(50, el.scrollHeight)) + 'px';
+  }, [value, typing]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className={cx('cu-say', off && 'is-shut')} inert={off}>
+      <div className="cu-box">
+        <textarea
+          ref={box}
+          rows={1}
+          value={value}
+          maxLength={600}
+          placeholder={fixing ? 'Say what is wrong' : 'Say a change'}
+          aria-label={fixing ? 'What is not right?' : 'What should change?'}
+          enterKeyHint="send"
+          onChange={(e) => set(e.target.value.replace(/\n+/g, ' '))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) (e.preventDefault(), onSend());
+          }}
+          onFocus={() => (window.clearTimeout(gone.current), onType(true))}
+          onBlur={() => (gone.current = window.setTimeout(() => onType(false), 140))} // the arrow must not move from under the finger that is on it
+        />
+        {has || !d.can ? (
+          <button type="button" className={cx('cu-go', has && 'is-on')} aria-label={plan ? 'Change it' : 'Make this change'} disabled={!has} onMouseDown={(e) => e.preventDefault()} onClick={onSend}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 19V5M6 11l6-6 6 6" />
+            </svg>
+          </button>
+        ) : (
+          <button type="button" className={cx('cu-go is-mic', d.on && 'is-hearing')} aria-label={d.on ? 'Stop dictating' : 'Dictate'} aria-pressed={d.on} onClick={d.toggle}>
+            <LineIcon name="mic" size={22} />
+          </button>
+        )}
+      </div>
+      {/* Where the words go is said while they are being written, and not before (reports/lookask.md says which row). */}
+      {typing && <p className="cu-note">{d.on ? d.say : `Your words and the app go to ${STORE ? 'Claude' : 'our AI'}. What you saved in it does not.`}</p>}
+    </div>
+  );
+}
+
+/** While it is made: three sparks come and go on the app (what they said stays in its box, never over the app) (the times are Picsart's, read off its own film: the picture
+ *  dims in 0.3 seconds, the sparks start 0.1 to 0.2 seconds apart and live about 0.7; the 0.8 between two rounds is ours: design/motion-sources.md, Still our own). */
+function Sparks(): ReactElement {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || calm()) return;
+    const all = [...el.querySelectorAll('svg')].map((s, i) => animate(s, { opacity: [0, 1, 0], scale: [0.4, 1, 0.4] }, { duration: 0.7, delay: i * 0.15, repeat: Infinity, repeatDelay: 0.8, ease: 'easeInOut' }));
+    return () => all.forEach((a) => a.stop());
+  }, []);
+  return (
+    <div ref={root} className="cu-sparks">
+      {[0, 1, 2].map((i) => (
+        <svg key={i} viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1c1 6.5 4.5 10 11 11-6.5 1-10 4.5-11 11-1-6.5-4.5-10-11-11 6.5-1 10-4.5 11-11z" fill="currentColor" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+/** A change has landed: a line crosses the app once, the new behind it, and stays for three seconds to be pulled back (Picsart's own line takes
+ *  0.6 seconds, slowing down). Undo stands beside it. */
+function Before({ page, onUndo, onDone }: { page: string; onUndo?: () => void; onDone: () => void }): ReactElement {
+  const at = useMotionValue(0); // how much of it is new, 0 to 1
+  const clip = useTransform(at, (v) => `inset(0 ${(1 - v) * 100}% 0 0)`);
+  const left = useTransform(at, (v) => v * 100 + '%');
+  const [there, setThere] = useState(false); // the new one stands, unseen until the line goes over it
+  const [held, setHeld] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+  const timer = useRef(0);
+  const rest = () => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void animate(at, 1, PUSH).then(() => done.current()), 3000);
+  };
+  const REST = 0.86; // where it waits: by the right edge, so there is a strip of the old one to pull from
+  useEffect(() => {
+    if (!there) return;
+    void haptic('light');
+    if (calm()) {
+      at.set(1);
+      timer.current = window.setTimeout(() => done.current(), 3000);
+    } else {
+      const a = animate(at, REST, { duration: 0.6, ease: 'easeOut' });
+      a.then(rest, () => undefined);
+      return () => (a.stop(), window.clearTimeout(timer.current));
+    }
+    return () => window.clearTimeout(timer.current);
+  }, [there]); // eslint-disable-line react-hooks/exhaustive-deps
+  const id = useRef<number | null>(null);
+  const move = (e: React.PointerEvent) => {
+    const b = box.current?.getBoundingClientRect();
+    if (id.current !== e.pointerId || !b) return;
+    at.set(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)));
+  };
+  return (
+    <div
+      ref={box}
+      className={cx('cu-both', held && 'is-held', !there && 'is-coming')}
+      onPointerDown={(e) => {
+        if ((e.target as Element).closest('.cu-undo')) return;
+        id.current = e.pointerId; // a new finger takes the place of an old one
+        window.clearTimeout(timer.current);
+        at.stop();
+        setHeld(true);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        move(e);
+      }}
+      onPointerMove={move}
+      onPointerUp={() => ((id.current = null), setHeld(false), rest())}
+      onPointerCancel={() => ((id.current = null), setHeld(false), rest())}
+    >
+      <motion.div className="cu-new" style={{ clipPath: clip }}>
+        <AppPic page={page} edge onStand={() => setThere(true)} />
+      </motion.div>
+      <motion.i className="cu-line" style={{ left }} aria-hidden="true">
+        <b />
+      </motion.i>
+      {onUndo && (
+        <button type="button" className="cu-undo" onClick={onUndo}>
+          <I.undo /> Undo
+        </button>
+      )}
+    </div>
+  );
+}

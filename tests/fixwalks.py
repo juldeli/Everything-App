@@ -344,7 +344,7 @@ def part_words(b):
             if ask.startswith('What is your budget'): p.see('a-question')
         p.see('the-wait', 300)
         said_ = ' | '.join(heard)
-        for w in (['Pick a look and it starts', 'Tap one and it starts.', 'Making your app', 'Making Christmas Planner'] if apple else ['Pick a look and the build starts', 'Tap one and the build starts.', 'Writing your app · 1 line', 'Building Christmas Planner']):
+        for w in (['Pick a look and it starts', 'Making your app', 'Making Christmas Planner'] if apple else ['Pick a look and the build starts', 'Writing your app · 1 line', 'Building Christmas Planner']):
             p.ok(w in said_, f'on the way it never says "{w}"')
         if apple:
             for h in heard:
@@ -368,7 +368,7 @@ def part_before(b):
         p.page.locator('.k-sheet .k-slab.is-acc').first.click()
         p.wait(900)
         s = p.page.evaluate(STRIP)
-        p.ok(s['clock'] in ('0', '1', '2'), f'the clock says {s["clock"]} seconds a moment after the yes')
+        p.ok(not s['clock'], f'a clock counts up beside the name: {s["clock"]}')  # taken out on 23 December 2026: it only made the wait feel longer
         p.ok(s['on'], 'after the yes nothing says what is happening')
         p.close()
 

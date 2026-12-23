@@ -1,0 +1,21 @@
+# To the list of our own apps, from the library or the first screen.
+appId: com.juldeli.everything
+---
+- runFlow:
+    when:
+      visible: "Add an app"
+    commands:
+      - tapOn: "Add an app"
+- runFlow:
+    when:
+      visible: "Make a new app"
+    commands:
+      - tapOn: "Make a new app"
+- runFlow:
+    when:
+      visible: "See apps that still open"
+    commands:
+      - tapOn: "See apps that still open"
+- extendedWaitUntil:
+    visible: "Pick an app"
+    timeout: 30000

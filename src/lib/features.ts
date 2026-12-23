@@ -21,8 +21,9 @@ const ID = /^[a-z0-9_-]{1,24}$/i;
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 
 /** The parts a page can switch on and off, in its own order. */
-export const featuresOf = (html: string): Feat[] => allParts(html).filter((f) => !DEAD.includes(f.id) && !(STORE && f.label === ASK_BOX));
-/** Skincare's box that asks Claude, which the App Store version does not have (noBox in lib/host.ts): no switch for it there either. */
+export const featuresOf = (html: string): Feat[] => allParts(html).filter((f) => !DEAD.includes(f.id) && !(STORE && !NATIVE && f.label === ASK_BOX));
+/** Skincare's box that asks Claude, which the App Store version does not have (noBox in lib/host.ts): no switch for it there either. Only for the web
+ *  link with ?apple=1: in the iPhone app the page has no such part (withoutLines in vite.config.ts, 23 December 2026), nor these words. */
 const ASK_BOX = 'Answers to questions';
 function allParts(html: string): Feat[] {
   const m = /<script\b[^>]*\bid=["']ui-features["'][^>]*>([\s\S]*?)<\/script>/i.exec(html || '');

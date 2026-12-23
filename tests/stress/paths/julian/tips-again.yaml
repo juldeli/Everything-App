@@ -1,0 +1,20 @@
+# "Show the tips again" from Customise, Next to the end, twice over, and the app still answers.
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/water.yaml
+- repeat:
+    times: 2
+    commands:
+      - tapOn: "Customise"
+      - scrollUntilVisible:
+          element: "Show the tips again"
+      - tapOn: "Show the tips again"
+      - extendedWaitUntil:
+          visible: "Next|Got it"
+          timeout: 15000
+      - takeScreenshot: tip
+      - runFlow: ../parts/tips.yaml
+- tapOn: "Another drink.*"
+- extendedWaitUntil:
+    visible: "Add a drink"
+    timeout: 15000

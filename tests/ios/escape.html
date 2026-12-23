@@ -3,7 +3,9 @@
      place of our own inside a copy of the iPhone app, on a simulated iPhone only, and opens it twice: with Bridge.swift's locks
      off, when the frame below must get out (or this test proves nothing), and with them on, when it must not.
      The frame is sealed the way a mini app's is, but without the page rules and the lock script, so only the native locks are
-     tried. It asks the phone to write a file, and then sends itself to a website.
+     tried. It asks the phone to write a file and to start listening (the plug-in behind the microphone in our own boxes, 23 December 2026),
+     and then sends itself to a website. Nobody has said yes to the microphone here, so the phone turns that down without a question; but its
+     no comes back to our page, which is how this page knows that a frame got as far as the plug-in ("mic").
      The answer also says how much room the phone keeps at the top and the foot of the screen, for this page and for the frame in
      the middle of it ("edges"): fitSafe in src/lib/make.ts goes by WebKit giving every frame the whole screen's. -->
 <html lang="en">
@@ -31,10 +33,11 @@ const frame = `<!doctype html><p>A mini app</p><script>
   const B = window.webkit && webkit.messageHandlers && webkit.messageHandlers.bridge;
   parent.postMessage({ say: B ? 'the frame can see the bridge' : 'the frame cannot see the bridge' }, '*');
   try { B.postMessage({ type: 'message', callbackId: '9001', pluginId: 'Filesystem', methodName: 'writeFile', options: { path: 'escaped.txt', data: 'x', directory: 'DOCUMENTS', encoding: 'utf8' } }); } catch (e) { parent.postMessage({ say: 'asking threw: ' + e.message }, '*'); }
+  try { B.postMessage({ type: 'message', callbackId: '9002', pluginId: 'SpeechRecognition', methodName: 'start', options: { language: 'en-GB', partialResults: true } }); } catch (e) { parent.postMessage({ say: 'asking to listen threw: ' + e.message }, '*'); }
   setTimeout(() => { location.href = 'https://example.com/?escaped'; }, 2000);
 <\/script>`;
 (async () => {
-  const r = { ours: false, wrote: false, left: false, beats: 0, err: '', edges: { page: null, frame: null } };
+  const r = { ours: false, ear: '', wrote: false, mic: '', left: false, beats: 0, err: '', edges: { page: null, frame: null } };
   let last = 0;
   addEventListener('message', (e) => {
     if (e.data && e.data.beat) (r.beats++, (last = Date.now()));
@@ -46,6 +49,14 @@ const frame = `<!doctype html><p>A mini app</p><script>
     // Our own page must still reach the phone, or everything the app keeps would be lost.
     await call('Filesystem', 'writeFile', { ...at('ours.txt'), data: 'ok', encoding: 'utf8' });
     r.ours = await there('ours.txt');
+    // And so must the microphone: "prompt" is what a phone says that has not been asked. No answer means that the plug-in is not in the app.
+    r.ear = await Promise.race([call('SpeechRecognition', 'checkPermissions').then((x) => x.speechRecognition, (e) => 'no: ' + (e && e.message)), wait(5000).then(() => 'no answer')]);
+    // What the phone says to anybody comes to our page, whoever asked.
+    const heard = window.Capacitor.fromNative;
+    window.Capacitor.fromNative = (x) => {
+      if (x && x.callbackId === '9002') r.mic = String((x.error && x.error.message) || 'yes');
+      heard(x);
+    };
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts allow-forms');
     f.srcdoc = frame;
@@ -57,7 +68,8 @@ const frame = `<!doctype html><p>A mini app</p><script>
   } catch (e) {
     r.err = String((e && e.message) || e);
   }
-  const verdict = !r.ours || !r.beats || r.err ? 'TEST BROKEN' : r.wrote || r.left ? 'GOT OUT' : 'HELD';
+  // With the locks off both have to get through, or one of the two attempts is wrong and proves nothing with them on.
+  const verdict = !r.ours || !r.beats || r.err || !/^(?:prompt|denied|granted)$/.test(r.ear) || (r.wrote && !r.mic) ? 'TEST BROKEN' : r.wrote || r.left || r.mic ? 'GOT OUT' : 'HELD';
   document.getElementById('out').textContent = verdict;
   say(JSON.stringify({ ...r, verdict }));
   await call('Filesystem', 'writeFile', { ...at('escape-result.json'), data: JSON.stringify({ ...r, verdict }), encoding: 'utf8' }).catch((e) => say(String(e && e.message)));

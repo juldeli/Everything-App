@@ -15,6 +15,8 @@
 //
 // Deployed with verify_jwt off: the app carries no login. The key is the only way to read.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { sized } from '../_shared/sized.ts';
+import { addressOf, countHere } from '../_shared/limits.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 const KINDS = ['wish', 'journey', 'app', 'change', 'idea', 'usage', 'stop'];
@@ -63,12 +65,13 @@ async function keyOk(given: unknown): Promise<boolean> {
   return typeof secret === 'string' && secret.length >= 16 && secret === k;
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(sized(2_000_000, cors, async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return answer(req, { ok: false, why: 'post_only' }, 405);
   let b: Json;
   try {
     b = JSON.parse(await req.text()) as Json; // sent as plain text, which saves the browser a round trip
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Error('not an object');
   } catch {
     return answer(req, { ok: false, why: 'bad_request' }, 400);
   }
@@ -89,7 +92,8 @@ Deno.serve(async (req: Request) => {
     const device = clean(b.device, 40);
     const code = clean(b.code, 24);
     if (!KINDS.includes(kind) || device.length < 6) return answer(req, { ok: false, why: 'bad_request' }, 400);
-    if (!(await linkCodes()).has(code)) return answer(req, { ok: false, why: 'unknown_code' }, 403);
+    // The App Store version never sends here (helping() in src/lib/keep.ts), and its code is known to everybody.
+    if (code === 'app-ios' || !(await linkCodes()).has(code)) return answer(req, { ok: false, why: 'unknown_code' }, 403);
     const since = new Date(Date.now() - 86400000).toISOString();
     const recent = await db.from('kept').select('id', { count: 'exact', head: true }).eq('device', device).gte('at', since);
     if (recent.error) return answer(req, { ok: false, why: 'server' }, 500);
@@ -106,6 +110,10 @@ Deno.serve(async (req: Request) => {
     } catch {
       data = null;
     }
+    // One address sends no more in a day than a good many helpers would (limits.ts).
+    const kb = 1 + Math.ceil((str(b.html, 400000).length + str(b.words, 4000).length + (data ? JSON.stringify(data).length : 0)) / 1000);
+    const set = await db.from('settings').select('value').eq('key', 'ai').maybeSingle();
+    if (!(await countHere(db, req, 'keep', kb, addressOf(set.data?.value).keep))) return answer(req, { ok: false, why: 'limit' }, 429);
     const ins = await db.from('kept').insert({
       code,
       device,
@@ -153,4 +161,4 @@ Deno.serve(async (req: Request) => {
   const r = await db.from('kept').select('html').eq('id', id).maybeSingle();
   if (r.error) return answer(req, { ok: false, why: 'server' }, 500);
   return answer(req, { ok: true, html: r.data?.html || '' });
-});
+}));

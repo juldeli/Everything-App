@@ -199,7 +199,7 @@ class Phone:
 YES = {'ok': True, 'data': 'An answer.'}
 # An app that asks for whatever it is told to, on a tap, and says what came back in its title.
 ASKS = """window.said={};function ask(name,fn){document.body.insertAdjacentHTML('afterbegin','<button id="'+name+'" style="font:600 17px system-ui;height:44px;padding:0 16px;margin:0 8px 8px 0;border:0;border-radius:12px;background:#3b7d3a;color:#fff">'+name+'</button>');document.getElementById(name).onclick=function(){Promise.resolve(fn()).then(function(v){said[name]=v===undefined?'undefined':v;document.title=name+' '+JSON.stringify(v)})}}
-ask('look',function(){return host.web('weather',{place:'Leeds'})});ask('claude',function(){return host.ai('How often does a fern need water?')});ask('photo',function(){return host.photo()});ask('adult',function(){return host.adult()});ask('place',function(){return new Promise(function(r){host.location.start(r)})});ask('odd',function(){return new Promise(function(r){addEventListener('message',function h(e){if(e.data&&e.data.id===4242){r(e.data.v)}});parent.postMessage({__host:1,id:4242,op:'contacts',v:''},'*');setTimeout(function(){r('silence')},900)})});ask('remind',function(){parent.postMessage({__host:1,op:'remind'},'*');return 'asked'});"""
+ask('look',function(){return host.web('weather',{place:'Leeds'})});ask('claude',function(){return host.ai('How often does a fern need water?',{job:'explain'})});ask('photo',function(){return host.photo()});ask('adult',function(){return host.adult()});ask('place',function(){return new Promise(function(r){host.location.start(r)})});ask('odd',function(){return new Promise(function(r){addEventListener('message',function h(e){if(e.data&&e.data.id===4242){r(e.data.v)}});parent.postMessage({__host:1,id:4242,op:'contacts',v:''},'*');setTimeout(function(){r('silence')},900)})});ask('remind',function(){parent.postMessage({__host:1,op:'remind'},'*');return 'asked'});"""
 
 
 # --------------------------------------------------------------------------------------------------------------- row 1.5
@@ -225,7 +225,7 @@ def part_list(browser):
     if f.evaluate('window.__a') is not True: fault('list', f'our own skincare app was told {f.evaluate("window.__a")}')
     for id, name, want in (('runapp01', 'our own running app', True), ('runapp02', 'our running app with one word of the AI in it', False)):
         f = p.enter(id)
-        f.evaluate('() => { window.__f = null; host.location.start((v) => { window.__f = v; }); }')
+        f.evaluate('() => { window.__f = null; if (!host.location) window.__f = { error: \'denied\' }; else host.location.start((v) => { window.__f = v; }); }')
         p.page.wait_for_timeout(500)
         asked = 'where you are' in p.sheet()
         if want and asked: p.press('Yes, for this app')
@@ -297,10 +297,14 @@ def send(p, where):
     else: fault(where, f'what goes to Claude is not shown first: "{p.sheet()[:60]}"')
 
 
+# Who answers each look-up, as our server names them (src/lib/widest.ts): an answer from anybody else is none.
+BY = {'weather': 'Open-Meteo', 'wiki': 'Wikipedia', 'books': 'Open Library'}
+
+
 def part_once(browser):
     """An app made with AI asks once, before the first thing it looks up or asks Claude, and one yes covers both."""
     script = ASKS + "Promise.all([host.web('weather',{place:'Leeds'}),host.web('wiki',{q:'fern'}),host.web('books',{q:'ferns'})]).then(function(r){window.first=r});"
-    p = Phone(browser, net=lambda b: {'ok': True, 'data': 'about ' + str(b.get('src') or b.get('kind'))}, tools=[tool('aiapp001', 'Plant Diary'), tool('aiapp002', 'Fern Facts'), tool('booksap1', 'Books')],
+    p = Phone(browser, net=lambda b: {'ok': True, 'data': {'say': 'about ' + b['src'], 'source': BY[b['src']]} if b.get('src') else 'about ' + str(b.get('kind'))}, tools=[tool('aiapp001', 'Plant Diary'), tool('aiapp002', 'Fern Facts'), tool('booksap1', 'Books')],
               pages={'aiapp001': app('<h1>Plants</h1>', script), 'aiapp002': app('<h1>Ferns</h1>', ASKS), 'booksap1': page_of('books')})
     f = p.enter('aiapp001')
     title = 'Let Plant Diary use look-ups and Claude?'
@@ -315,7 +319,7 @@ def part_once(browser):
     if title not in p.sheet(): fault('once', 'a tap that needs a look-up should ask again after a no')
     p.press('Yes, for this app')
     p.page.wait_for_timeout(300)
-    if f.evaluate('said.look') != 'about weather' or len(p.to('net', 'web')) != 1: fault('once', f'after a yes: {f.evaluate("said.look")}, sent {p.to("net")}')
+    if f.evaluate('(said.look || {}).say') != 'about weather' or len(p.to('net', 'web')) != 1: fault('once', f'after a yes: {f.evaluate("said.look")}, sent {p.to("net")}')
     p.tap(f, '#claude')
     send(p, 'once')
     if p.sheet() or f.evaluate('said.claude') != 'about ai': fault('once', f'the same yes should cover Claude: "{p.sheet()[:40]}", {f.evaluate("said.claude")}')
@@ -329,19 +333,19 @@ def part_once(browser):
     p.page.wait_for_timeout(300)
     send(p, 'once')
     p.tap(f, '#look')
-    if p.sheet() or f.evaluate('said.look') != 'about weather': fault('once', 'one yes should be enough for the second app too')
+    if p.sheet() or f.evaluate('(said.look || {}).say') != 'about weather': fault('once', 'one yes should be enough for the second app too')
     # One of ours looks things up without a question of its own, and asks before Claude in the sheet it has always had.
     n = len(p.to('net', 'web'))
     f = p.enter('booksap1')
     f.evaluate("() => { host.web('books',{q:'Middlemarch'}).then((v) => { window.got = v }); }")
     p.page.wait_for_timeout(500)
-    if p.sheet() or f.evaluate('window.got') != 'about books' or len(p.to('net', 'web')) != n + 1: fault('once', f'our own app was asked about for a look-up: "{p.sheet()[:40]}"')
+    if p.sheet() or f.evaluate('(window.got || {}).say') != 'about books' or len(p.to('net', 'web')) != n + 1: fault('once', f'our own app was asked about for a look-up: "{p.sheet()[:40]}"')
     p.done('once')
     say('once: asked once for each app made with AI, before anything goes; a no holds until a tap; one yes covers look-ups and Claude; ours look things up without it')
 
 
 # --------------------------------------------------------------------------------------------------------------- row 3.1
-MODELS = sorted(f.stem for f in (ROOT / 'kit/models').glob('*.html') if not f.stem.endswith('-v1'))
+MODELS = sorted(f.stem for f in (ROOT / 'kit/models').glob('*.html') if not f.stem.endswith(('-v1', '-draw')))
 
 
 def part_menu(browser):
@@ -623,13 +627,17 @@ def part_refused(browser):
 
 # --------------------------------------------------------------------------------------------------------------- row 3.5
 def part_mine(browser):
-    """My mini apps: every app on the phone, one tap from the library, in plain rows."""
+    """My mini apps: every app on the phone, a row in You ("All your mini apps", 23 December 2026), in plain rows."""
     tools = [tool('waterap1', 'Water', 9), tool('runapp01', 'Morning Runs', 40, given='Running'), tool('aiapp001', 'Plant Diary', 2), tool('chgapp01', 'Workout Log', 1), tool('longapp1', 'A Very Long Name For An App', 0)]
     p = Phone(browser, tools=tools, things={'hidden-apps': {'aiapp001': NOW}}, pages={'waterap1': page_of('water'), 'runapp01': page_of('running').replace('<title>Running</title>', '<title>Morning Runs</title>').replace('NAME: Running', 'NAME: Morning Runs'), 'aiapp001': app('<h1>Plants</h1>'), 'chgapp01': page_of('workouts').replace('</body>', '<p>More</p></body>'), 'longapp1': app('<h1>Long</h1>', name='A Very Long Name For An App')})
     p.page.wait_for_selector('.h-ban')
-    way = p.page.get_by_role('button', name='My mini apps')
+    if p.page.get_by_role('button', name='My mini apps').count(): fault('mine', 'the button with three lines is back at the top of the library')
+    p.page.get_by_role('button', name='You and settings').click()
+    way = p.page.get_by_role('button', name='All your mini apps')
+    way.wait_for(timeout=5000)
+    p.page.wait_for_timeout(500)
     box = way.bounding_box()
-    if not box or box['width'] < 44 or box['height'] < 44: fault('mine', f'the way in from the library is {box}')
+    if not box or box['width'] < 44 or box['height'] < 44: fault('mine', f'the way in from You is {box}')
     way.click()
     p.page.wait_for_selector('.mi-row')
     p.page.wait_for_timeout(600)
@@ -736,13 +744,14 @@ def part_repair(browser):
 
 # --------------------------------------------------------------------------------------------------------------- row 7.2
 def part_customise(browser):
-    """Customise on one of our own apps only switches its parts: the page stays the built-in text."""
+    """Customise on one of our own apps switches its parts, and the page stays the built-in text; below them is the way to ask for any other change
+    (row 7.2, narrowed on 23 December 2026: what a change makes of it is tests/change.py --only=own,care)."""
     water = page_of('water')
     p = Phone(browser, tools=[tool('waterap1', 'Water'), tool('chgapp01', 'My Water', given='Water'), tool('booksap1', 'Books')], pages={'waterap1': water, 'chgapp01': water.replace('</body>', '<p>More</p></body>'), 'booksap1': page_of('books')})
     p.enter('waterap1')
     p.page.locator('.hb-change').click()
     p.page.wait_for_timeout(250)
-    if 'Say what to change' in p.sheet() or not p.page.locator('.k-sheet .k-switch').count(): fault('customise', f'our own app: "{p.sheet()[:200]}"')
+    if 'Say what to change' not in p.sheet() or not p.page.locator('.k-sheet .k-switch').count(): fault('customise', f'our own app: "{p.sheet()[:200]}"')
     p.page.locator('.k-sheet .k-switch').nth(0).click()
     p.page.locator('.k-sheet .k-switch').nth(3).click()
     p.page.wait_for_timeout(300)
@@ -752,17 +761,26 @@ def part_customise(browser):
     p.press('Close')
     p.page.wait_for_timeout(500)
     if p.page.locator('.sh-ai').count(): fault('customise', 'our own app is marked AI-made after its parts were switched')
-    # However it is asked for, nothing is sent and the page stays.
+    # With nothing asked for, nothing is sent and the page stays.
     p.go('make?edit=waterap1&k=1')
     p.page.wait_for_timeout(700)
     if p.to('make') or 't/waterap1' not in p.page.url: fault('customise', f'#/make?edit= led to {p.page.url}, sent {len(p.to("make"))}')
+    # The box, and what is said beside it before a word is typed.
+    p.enter('waterap1')
+    p.page.locator('.hb-change').click()
+    p.page.locator('.k-sheet .ap-parts-ask').click()
+    p.page.wait_for_selector('.k-sheet textarea')
+    p.page.wait_for_timeout(250)
+    if 'go to Claude' not in p.sheet() or p.to('make'): fault('customise', f'the box for a change of our own app says "{p.sheet()[:300]}", sent {len(p.to("make"))}')
+    p.press('Close')
+    p.page.wait_for_timeout(500)
     # The one the AI has changed can still be changed.
     p.enter('chgapp01')
     p.page.locator('.hb-change').click()
     p.page.wait_for_timeout(250)
     if 'Say what to change' not in p.sheet(): fault('customise', 'an app the AI has changed cannot be changed any more')
     p.done('customise')
-    say(f'customise: two parts of our own app switched ({off.group(1) if off else "none"}), and its page is the built-in text but for that; no way to ask for a change of it')
+    say(f'customise: two parts of our own app switched ({off.group(1) if off else "none"}), and its page is the built-in text but for that; the box for any other change is there')
 
 
 # ----------------------------------------------------------------------------------------- a fault from before, on the web link too
@@ -817,9 +835,14 @@ OWN = """() => { const out = []; const app = document.querySelector('.app').getB
   top.querySelectorAll('button, a').forEach((b) => { if (!seen(b)) return; const r = b.getBoundingClientRect(); const flat = getComputedStyle(b).display.startsWith('inline');
     const inHead = b.closest('.k-sheet-head, .scr-top, .ap-hb'); if (!inHead && !b.closest('.h-lib2 .h-bans') && (r.height < 40 || r.width < 40) && !b.matches('.k-switch')) out.push('under 44 points to tap: "' + (b.textContent.trim() || b.getAttribute('aria-label')).slice(0, 30) + '" ' + Math.round(r.width) + ' by ' + Math.round(r.height)); });
   top.querySelectorAll('*').forEach((e) => { if (e.closest('svg, iframe, .h-peek') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
-    if (r.left < app.left + 11.5 || r.right > app.right - 11.5) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 12 points to the side');
+    let row = e.parentElement; while (row && row !== top && !(/auto|scroll/.test(getComputedStyle(row).overflowX) && row.scrollWidth > row.clientWidth + 1 && row.clientHeight < app.height * 0.55)) row = row.parentElement; const runs = row && row !== top; // a row that is swiped sideways runs off the side on purpose
+    if ((r.left < app.left + 11.5 && !(runs && row.scrollLeft > 0)) || (r.right > app.right - 11.5 && !runs)) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 12 points to the side');
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).display !== 'inline') out.push('ends in dots: "' + e.textContent.trim().slice(0, 40) + '"'); });
-  const s = document.querySelector('.k-sheet'); if (s) { const r = s.getBoundingClientRect(); if (r.top < app.top - 1 || r.bottom > app.bottom + 1) out.push('the sheet does not fit the screen'); }
+  const s = document.querySelector('.k-sheet'); if (s) { const r = s.getBoundingClientRect(); if (r.top < app.top - 1 || r.bottom > app.bottom + 1) out.push('the sheet does not fit the screen');
+    // A sheet ends on the screen's edge, and nothing to tap lies under the home bar (Julian, 23 December 2026: "It's not actually at the bottom").
+    if (!s.closest('.is-top') && innerWidth < 700) { const k = s.getAnimations().length ? 'moving' : ''; if (!k && (r.bottom < app.bottom - 0.6 || r.left > app.left + 0.6 || r.right < app.right - 0.6)) out.push('the sheet floats: ' + Math.round(app.bottom - r.bottom) + ' points of the app under it, ' + Math.round(r.left - app.left) + ' beside it');
+      const sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0, body = s.querySelector('.k-sheet-body'); const roll = [body, ...s.querySelectorAll('.k-sheet-body *')].find((e) => e && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1); const was = roll ? roll.scrollTop : 0; if (roll) roll.scrollTop = 1e6;
+      s.querySelectorAll('button, a, input, textarea').forEach((b) => { const q = b.getBoundingClientRect(); if (q.height && q.top < app.bottom && q.bottom > app.bottom - sb + 0.6) out.push('under the home bar: "' + (b.textContent.trim() || b.getAttribute('aria-label') || b.tagName).slice(0, 30) + '"'); }); if (roll) roll.scrollTop = was; } }
   return out; }"""
 
 
@@ -866,7 +889,7 @@ def screens(browser, size, dark, show=False):
     p.page.wait_for_timeout(350)
     yield p, 'the one question'
     p.press('Yes, for this app')
-    f.evaluate("() => { host.ai('What should I get my gran?'); }")
+    f.evaluate("() => { host.ai('What should I get my gran?', { job: 'ideas' }); }")
     p.page.wait_for_timeout(500)
     yield p, 'what is about to be sent'
     p.press('Send')
@@ -932,6 +955,7 @@ LEAVE = [
     ('library', 'corner |'),                            # the round buttons at the top of the library, as they were
     ('library', 'covered_words | Make me a…'),          # the light that lies over the bar, and lets every tap and word through
     ('library', 'under 44 points to tap: "Everything"'),  # our name at the top: a second way to the top of the page
+    ('tell us', 'tap_crowded | Put in what I asked for |'),  # the button it is said to crowd lies on the page behind the sheet
     ('customise one of ours', 'fussy:near_edges |'),    # "In your app" stands 2 points in from the list under it, on the web link too
     # The name on an app's bar and on its card in the library: 28 letters fit on neither, and both have always cut it.
     ('*', 'dots | Our Whole Flat’s Plant D |'), ('*', 'cut_off | Our Whole Flat’s Plant D |'), ('*', 'words_on_words | Our Whole Flat’s P |'), ('an app’s bar', 'ends in dots: "Our Whole Flat’s Plant Diary"'),
@@ -946,6 +970,7 @@ def part_laws(browser):
     for size, name in ((SE, '375 by 667'), (PRO, '402 by 874'), (PAD, 'iPad')):
         for dark in (False, True):
             for p, state in screens(browser, size, dark):
+                if size == PRO: p.page.evaluate("() => document.documentElement.style.setProperty('--sb', '34px')")  # an iPhone with a home bar
                 p.page.evaluate(js)
                 p.page.wait_for_timeout(100)
                 inside = p.page.evaluate("() => document.querySelector('.app').getBoundingClientRect().width < innerWidth - 1")

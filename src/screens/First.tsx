@@ -36,7 +36,7 @@ const still = (kind: string): string => `loops/${kind}.webp`;
 // waits for them before it draws. Never with an await out here: one anywhere in the app makes the bundler cut everybody's main file
 // into three (its chunkOptimization goes off).
 const FEEL = feels('first');
-const MORE = FEEL ? import('../pieces/Back') : null;
+const MORE = import.meta.env.VITE_NATIVE !== '1' && FEEL ? import('../pieces/Back') : null;
 let F: typeof import('../pieces/Back') | null = null; // it, once it is here
 
 // ---------- An app on a card ----------
@@ -112,7 +112,7 @@ type BoxProps = {
 };
 /**
  * One box, one coral button. Empty, the button is a microphone; with words in it, the button sends them. Where the phone
- * itself cannot listen to us (an iPhone, for now: see lib/dictate.ts) the microphone opens the keyboard and says where the
+ * itself cannot listen to us (an iPhone, on the web link: see lib/dictate.ts) the microphone opens the keyboard and says where the
  * keyboard's own microphone is.
  */
 function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, onLive, feel }: BoxProps) {
@@ -190,7 +190,7 @@ function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, on
           enterKeyHint="send"
           autoComplete="off"
           rows={2}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => (d.typed(), setText(e.target.value))}
           onFocus={() => onTyping(true)}
           onBlur={() => onTyping(false)}
           onKeyDown={(e) => {
@@ -256,7 +256,7 @@ function ReadyNow({ typed }: { typed: string }) {
       }}
     >
       <span>
-        Ready now
+        Pick an app
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m9 5 7 7-7 7" />
         </svg>

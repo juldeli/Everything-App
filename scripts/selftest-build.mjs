@@ -68,7 +68,7 @@ async function forXcode(dir) {
   const left = /(^|\/)(build|DerivedData|xcuserdata|\.build|Pods|public|android|dist|\.DS_Store)$/;
   const copy = (from) => cpSync(join(root, from), join(dir, from), { recursive: true, dereference: true, filter: (f) => !left.test(f) });
   copy('ios'); // the link to Capacitor's own code becomes the code itself, so no step on the way can lose it
-  for (const [, name] of readFileSync(join(root, 'ios/App/CapApp-SPM/Package.swift'), 'utf8').matchAll(/node_modules\/(@capacitor\/[\w-]+)"/g)) copy('node_modules/' + name);
+  for (const [, name] of readFileSync(join(root, 'ios/App/CapApp-SPM/Package.swift'), 'utf8').matchAll(/node_modules\/(@[\w-]+\/[\w-]+)"/g)) copy('node_modules/' + name);
   cpSync(built, join(dir, 'ios/App/App/public'), { recursive: true });
   rmSync(built, { recursive: true, force: true });
   const change = (file, from, to, times) => {

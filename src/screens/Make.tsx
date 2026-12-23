@@ -1,7 +1,7 @@
 // "Describe any app": the person says what they want in their own words and watches the AI write it. The same screen
 // is used when they ask for an app they already have to be changed.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CODE_WAY, DESIGN, MAKER, PLAN_WAY, RANK, STORE } from '../config';
+import { CODE_WAY, DESIGN, MAKER, PLAN_WAY, STORE } from '../config';
 import { needsCare, passes, useAgain, useAi, whyNow } from '../lib/ai';
 import { keepAwake } from '../lib/awake';
 import { useMaking } from '../lib/making';
@@ -10,8 +10,10 @@ import { BigPhone, Journey, useCalmFrame } from './Journey';
 import { beforePlans, appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, clearApp, conceptOf, fixLook, holdAsk, holdWish, nameOf, peekDoc, peekWish, renameApp, saveAppHtml, seeApp, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
 import { changePlan, clearPlan, isPlan, keptAs, namePlan, planMade, planName, planShare, savePlan } from '../lib/plans';
 import { lintApp, lintAsk } from '../lib/lint';
+import { opensWith, pastOf, unseen } from '../lib/remake';
+import { careId, careLost } from '../lib/care';
 import { useAiPermission } from '../lib/consent';
-import { forWhom, ours } from '../lib/host';
+import { forWhom, ours, withoutPlace } from '../lib/host';
 import { forgetNo, lastNo, vague } from '../lib/no';
 import { WISH_BOX, WISH_CUT, wishThatFits } from '../lib/wish-room';
 import { PAYS, countEdit, getAccess, needsPlan, needsPlanToChange } from '../lib/plan';
@@ -37,11 +39,13 @@ import { useBeam } from './Home';
 import { HaveIt, readyFor } from './HaveIt';
 
 // Two everyday ideas, then two surprises, from the first screen's examples (0.16).
-const IDEAS = ['flashcards for my French', 'period tracker that predicts my next', 'study timer with a cat beside me', 'running log where zombies chase me'];
 // Asked in place of a build when a wish says nothing yet ("test", "asdf", one letter: lib/no.ts).
 const FOR_EXAMPLE = ['the days until my next exam', 'a shopping list sorted by aisle', 'flashcards for French words'];
+/** In the app's menu, when the change was made and what looks after somebody was put back. */
+const CARE_KEPT = 'We kept the lines about getting help and the safe limits as they were.';
 const FAIL: Record<string, string> = {
   // The reasons that pass (no signal, busy, the day's limit) have their words in lib/ai.ts: it tries again by itself for those.
+  lost: 'It broke off before it was finished, more than once. Your app is as it was. Try again in a while.',
   cut: 'It ran out of time before it finished. Try again, or ask for a little less at first and add to it after.',
   ai: STORE ? 'The AI could not make it this time. Try again.' : 'The AI could not write it this time. Try again.',
   no_code: 'This link cannot make new apps.',
@@ -50,9 +54,14 @@ const FAIL: Record<string, string> = {
   blocked: 'You can’t make new apps on this phone. The ones you have are kept.',
   age: 'Making apps with the AI is for 13 and over.',
   stopped: 'Stopped.',
-  // A change to an app built on the design kit that did not fit as quick edits (it is never written again whole).
+  // A change made as quick edits, and nothing else, that did not fit.
   edits: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
-  rewrite: 'That is too big a change for this app in one go. Ask for it a piece at a time.',
+  // No change is turned away for its size since 23 December 2026 (lib/remake.ts). What can still go wrong with one made again:
+  old_data: 'The new version could not open what you saved in it, so your app is as it was. Try again, or say it another way.',
+  // One of our health apps, and the change took out a helpline, a limit or the like, and could not be made without that (lib/care.ts; the same
+  // words as our server's, CARE_NO in supabase/functions/make/care.ts).
+  care_gone: 'That change would take out something this app needs to look after you, so your app is as it was. Try asking for it another way.',
+  rewrite: 'The change could not be made this time, so your app is as it was. Try again.',
   edits_broke: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',
 };
 
@@ -121,6 +130,7 @@ export function Make({ route }: { route: Route }) {
   /** Our server counts the free app and the free change too, and turns away one more without a plan (why "plan"). Somebody who has a
    *  plan that it has not heard of yet: it is told now, asks the shop itself, and the same is asked for once more, with no tap. */
   const toldNow = useRef(false);
+  const tooBig = useRef(''); // the change that edits did not fit: for that one writeApp in lib/make.ts goes straight to making the app again
   const onScreen = useRef(true);
   useEffect(() => ((onScreen.current = true), () => void (onScreen.current = false)), []);
   const toPlans = (words: string): void => {
@@ -158,6 +168,15 @@ export function Make({ route }: { route: Route }) {
       holdWish(wish);
       return setGated(true); // read first, then the plans (above)
     }
+    // One of our own apps never counts, and once it is changed it is one of theirs (23 December 2026, rows 6.8 and 7.2): with no room for one
+    // more, the plans say so first, the words held in the app's own box.
+    if (old && needsPlan() && ours(appHtml(old.id)))
+      return void beforePlans(oldWish, wish).then((no) => {
+        if (!onScreen.current) return;
+        if (!no) return holdAsk(old.id, wish), go('pay', { w: 'more' }, true);
+        setWhy(no);
+        setPhase('fail');
+      });
     // One change comes before paying (22 December 2026, row 6.5): the next goes to the plans first, its words still held.
     if (old && needsPlanToChange())
       return void beforePlans(oldWish, wish).then((no) => {
@@ -226,15 +245,34 @@ export function Make({ route }: { route: Route }) {
         // Read before it takes the app's place (22 December 2026), while the checks run: until then the app is as it was.
         const reads = (page: string) => checkApp(oldWish + '\n' + wish, withoutName(old, page).html, stop.current?.signal);
         const about = oldWish + '\n' + wish;
-        const early = STORE ? seeApp(about, withoutName(old, r.html).html, stop.current?.signal) : undefined;
+        // One of our own health apps: what looks after somebody in it is still there, and still to be seen (lib/care.ts). '' for any other.
+        const from = careId(before);
+        const lost = async (html: string) => careLost(before, html, await unseen(id0, before, html, appSetup(id0), appBrought(id0)));
+        const early = STORE ? seeApp(about, withoutName(old, r.html).html, stop.current?.signal, from ? { from, lost } : undefined) : undefined;
         const reading = STORE ? Promise.resolve('') : reads(r.html);
         // Stopped while it was being read: the app stays as it was, so nothing that nobody has read is ever saved.
         const read = (x: Made): void => (stop.current?.signal.aborted ? undefined : done(x, true));
+        // An app made again whole was opened with what is saved in it before these edits: one that has been edited since is opened so once more, and
+        // when it no longer can, the page from before the edits stands (23 December 2026, the review of 0.89.0).
+        const opens = async (html: string): Promise<string> => (r.how !== 'page' || html === r.html || !(await opensWith(id0, html, before, appSetup(id0), appBrought(id0))) ? html : r.html);
         // In the App Store version only a page our server has passed takes its place (row 2.3 of tests/launch.md).
         const clear = async (html: string): Promise<void> => {
+          html = await opens(html);
           const bare = withoutName(old, html);
-          const c = await clearApp(about, bare.html, stop.current?.signal, html === r.html ? early : undefined);
-          read(c.ok ? { ...r, html: c.html === bare.html ? html : bare.back(c.html) } : c);
+          const c = await clearApp(about, bare.html, stop.current?.signal, html === r.html ? early : undefined, from ? { from, lost } : undefined);
+          if (!c.ok || c.html === bare.html) return read(c.ok ? { ...r, html } : c);
+          const left = r.left || (c.put ? CARE_KEPT : undefined);
+          // Our server's own edit came last. What it made is all that may open here, so it opens with what is saved, or the app stays as it was.
+          const last = bare.back(c.html);
+          read(r.how === 'page' && (await opensWith(id0, last, before, appSetup(id0), appBrought(id0))) ? { ok: false, why: 'old_data' } : { ...r, html: last, left });
+        };
+        // On the web link the phone asks for that edit itself.
+        const kept = async (html: string): Promise<string> => {
+          const gone = from ? await lost(html) : null;
+          if (!gone) return html;
+          const bare = withoutName(old, html);
+          const fixed = await fixLook(oldWish, bare.html, gone.say.slice(0, 1000), stop.current?.signal);
+          return fixed.ok && !(await lost(fixed.html)) ? bare.back(fixed.html) : '';
         };
         void Promise.all([
           lintApp(seen(r.html), setup, rows, font, acc),
@@ -249,11 +287,14 @@ export function Make({ route }: { route: Route }) {
           }
           track('app_lint', { after: 'change', found: broke.map((f) => f.id).join(','), fixed: html !== r.html ? 1 : 0 });
           if (STORE) return clear(html);
+          html = await opens(html);
+          html = await kept(html);
+          if (!html) return read({ ok: false, why: 'care_gone' });
           const no = (await reading) || (html !== r.html ? await reads(html) : '');
           read(no ? { ok: false, why: no } : { ...r, html });
         }).catch(async () => {
           if (STORE) return clear(r.html);
-          const no = await reading;
+          const no = (await reading) || ((await kept(r.html)) === r.html ? '' : 'care_gone');
           read(no ? { ok: false, why: no } : r);
         });
         return;
@@ -264,7 +305,7 @@ export function Make({ route }: { route: Route }) {
         keep('change', { tool: old.id, words: wish, data: { ok: true, how: r.how || 'page', secs: took } });
         keep('app', { tool: old.id, html: r.html, data: { after: 'change', how: r.how || 'page' } });
         if (r.how === 'plan') savePlan(old.id, r.html);
-        else saveAppHtml(old.id, r.html);
+        else saveAppHtml(old.id, withoutPlace(r.html), wish, r.how === 'page');
         leaveBuild(); // done: a phone switched off this moment must not do it twice
         if (STORE && r.left) saveLeft(old.id, [r.left]);
         // On the web link the gear opens the app's own settings, so Undo is where the change was asked for (ToolHost.tsx).
@@ -300,7 +341,34 @@ export function Make({ route }: { route: Route }) {
     };
     if (old && sent && byPlan) return void changeIt(old, sent.html, wish, stop.current.signal).then((r) => stop.current?.signal.aborted || done(r, true));
     if (!CODE_WAY) return done({ ok: false, why: 'edits' }, true); // no other kind of app can be changed in this build
-    void writeApp(req, (t) => void (latest.current = t), stop.current.signal).then((r) => done(r.ok && sent ? { ...r, html: sent.back(r.html) } : r, false));
+    const id0 = old?.id || '';
+    const data = read<Record<string, unknown>>('d:' + id0, {});
+    // Edits that did not fit are not paid for again when it is tried once more on this screen, by itself or by a tap (23 December 2026).
+    const kept = old ? { data, setup: appSetup(id0), brought: Object.keys(data).length ? [] : appBrought(id0), asks: pastOf(id0).asks, noEdits: tooBig.current === wish, unfit: () => void (tooBig.current = wish) } : undefined;
+    const sig = stop.current.signal;
+    void writeApp(req, (t) => void (latest.current = t), sig, kept).then(async (r) => {
+      if (!r.ok || !old || !sent) return done(r, false);
+      // Written again whole: it takes the old one's place only when it opens with what is really saved in it (23 December 2026). One edit
+      // may put that right, in words that hold nothing of theirs; if it still does not, the app stays as it was.
+      let page = r.html;
+      if (r.how === 'page') {
+        setNext(sent.back(page));
+        setChecking(true);
+        const opens = (x: string): Promise<string> => opensWith(id0, sent.back(x), appHtml(id0), appSetup(id0), appBrought(id0));
+        const wrong = await opens(page);
+        if (sig.aborted) return;
+        if (wrong) {
+          const fixed = await fixLook(oldWish, page, `Put this one fault right and change nothing else: ${wrong}`, sig);
+          if (sig.aborted) return;
+          if (fixed.ok) page = fixed.html;
+          const still = fixed.ok ? await opens(page) : wrong;
+          if (sig.aborted) return;
+          track('app_remake', { fault: 1, ok: still ? 0 : 1 });
+          if (still) return done({ ok: false, why: 'old_data' }, false);
+        }
+      }
+      done({ ...r, html: sent.back(page) }, false);
+    });
   };
   /**
    * A change to an app made from a description (22 December 2026): the whole new one comes back in about half a minute. It takes the old
@@ -337,8 +405,9 @@ export function Make({ route }: { route: Route }) {
     if (started.current || !editId) return;
     started.current = true;
     if (old && hurting) return; // the numbers are on the screen, and nothing begins
-    // Our own apps are never changed in the App Store version (row 7.2 of tests/launch.md), whatever led here.
-    if (old && ask && !(STORE && ours(appHtml(old.id)))) run(ask);
+    // One of our own becomes a version of theirs with its first change (row 7.2 of tests/launch.md, 23 December 2026): the page in the build stays
+    // as it came, and so does the one kept for Undo.
+    if (old && ask) run(ask);
     else go(old ? 't/' + old.id : '', undefined, true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -451,7 +520,7 @@ export function Make({ route }: { route: Route }) {
             <I.back />
           </IconBtn>
           <div className="t-name">
-            <span className="clip">{why === 'declined' || why === 'adult' ? 'Not this one' : 'It did not finish'}</span>
+            <span className="clip">{why === 'declined' || why === 'adult' || why === 'care_gone' ? 'Not this one' : 'It did not finish'}</span>
           </div>
           <span style={{ width: 44 }} />
         </div>
@@ -518,12 +587,12 @@ export function Make({ route }: { route: Route }) {
               </>
             )}
           </p>
-          <MakingLine making={making} />
+          <MakingLine making={making} typed={text} />
           {(empty || !text.trim()) && (
             <>
               <span className="fc-side">{empty ? 'For example, tap one' : 'Or tap one'}</span>
               <div className="mk-ideas">
-                {(empty ? FOR_EXAMPLE : RANK ? rank(whoIs(getTools()), { count: 4 }).map((i) => i.words) : IDEAS).map((idea) => (
+                {(empty ? FOR_EXAMPLE : rank(whoIs(getTools()), { count: 4 }).map((i) => i.words)).map((idea) => (
                   <button key={idea} type="button" className="mk-idea" onClick={() => (sfx('tap'), setText(idea))}>
                     {idea}
                   </button>
@@ -584,11 +653,14 @@ function ChangingPage({ id, name, next, soFar, checking, secs, onStop }: { id: s
   }, [page, id]);
   // A whole page again is judged by how long the one before it is. Edits are a few short pieces, and nobody knows how many.
   const whole = /<(?:!doctype|html|head|style|body)\b/i.test(soFar.slice(0, 400));
-  const share = !soFar ? 0 : whole ? soFar.length / Math.max(now.length, 20000) : 0.8 * (1 - Math.exp(-soFar.length / 2500));
+  // (One made again from the app in short is at most about 40,000 letters, however long the old one was: lib/remake.ts.)
+  const share = !soFar ? 0 : whole ? soFar.length / Math.min(Math.max(now.length, 20000), 44000) : 0.8 * (1 - Math.exp(-soFar.length / 2500));
   const far = useRef(0);
   far.current = Math.max(far.current, checking ? 97 : Math.min(94, Math.round(share * 100)));
-  const line = checking ? 'Checking every button works' : soFar ? 'Making the change' : READING;
-  return <ChangeWait name={name} page={page} doc={doc} done={!!next} pct={far.current} line={line} takes="a minute or two" secs={secs} onStop={onStop} />;
+  const line = checking ? 'Checking every button works' : whole ? 'Making the whole app again with your change' : soFar ? 'Making the change' : READING;
+  const again = useRef(false); // once it is known to be the longer way it stays so, or the words would change under them
+  again.current ||= whole;
+  return <ChangeWait name={name} page={page} doc={doc} done={!!next} pct={far.current} line={line} takes={again.current ? 'two or three minutes' : 'a minute or two'} secs={secs} onStop={onStop} />;
 }
 
 /** What both of them look like. `secs`: since the yes to the AI, or -1 before it, when nothing is said, because nothing is being done. */

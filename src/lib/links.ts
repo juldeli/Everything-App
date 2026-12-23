@@ -159,7 +159,7 @@ export async function follow(link: string, replace = false): Promise<void> {
   if (!sample && !model) return openLink('', replace);
   if (model && notOffered(model)) {
     go('ready', undefined, replace);
-    return toast('That one is not in Ready now on this phone');
+    return toast('That one does not open on this phone');
   }
   const app = sample || MODEL_CARD[model as ModelId];
   if (sample ? needsPlan() : readyNeedsPlan(model as ModelId)) {

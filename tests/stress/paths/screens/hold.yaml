@@ -1,0 +1,39 @@
+# A card held in the library: Rename opens and is left, Remove asks once more and takes the app away, and the others stay.
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/water.yaml
+- runFlow:
+    file: ../parts/home.yaml
+    env:
+      APP: "Water"
+- runFlow:
+    file: ../parts/open.yaml
+    env:
+      APP: "Books"
+      LINE: "Track every book you read"
+      MARK: "(?s).*Your shelf.*"
+- runFlow:
+    file: ../parts/home.yaml
+    env:
+      APP: "Books"
+- longPressOn: "Open Books.*"
+- extendedWaitUntil:
+    visible: "Rename"
+    timeout: 10000
+- takeScreenshot: held
+- tapOn: "Rename"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rename
+- tapOn: "Close"
+- longPressOn: "Open Books.*"
+- tapOn: "Remove"
+- extendedWaitUntil:
+    visible: "Tap again"
+    timeout: 5000
+- tapOn: "Tap again"
+- extendedWaitUntil:
+    notVisible: "Open Books.*"
+    timeout: 10000
+- assertVisible: "Open Water.*"
+- takeScreenshot: removed

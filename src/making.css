@@ -1,10 +1,6 @@
 /* The first screen of the App Store version (22 December 2026, pieces/Making.tsx): the line by the box when an app cannot be made
-   just now, and the way in to the ready-made apps in the corner. Everything's own black, white and grey. */
+   just now, which ends in the way to the apps that still open. Everything's own black, white and grey. */
 .mg-line { margin: 10px 0 0; font: 400 14px/1.38 var(--font); color: var(--ink2); text-align: left; text-wrap: pretty; }
 .mg-line b { font-weight: 600; color: var(--ink); }
 .mg-line.is-trying { opacity: 0.6; }
-
-.mg-ready { appearance: none; flex: none; min-height: 44px; margin: 0 0 0 auto; padding: 0; border: 0; background: none; color: var(--ink); font: 600 15px/20px var(--font); -webkit-tap-highlight-color: transparent; }
-.mg-ready > span { display: inline-flex; align-items: center; gap: 1px; padding: 6px 7px 6px 13px; border-radius: 99px; background: var(--card); }
-.mg-ready svg { flex: none; color: var(--ink2); }
-.mg-ready:active { opacity: 0.55; }
+.mg-line .mg-list { white-space: nowrap; }

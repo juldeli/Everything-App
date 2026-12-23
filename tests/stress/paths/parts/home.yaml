@@ -1,0 +1,11 @@
+# Home by our strip: the library, with the app in it.
+appId: com.juldeli.everything
+---
+- tapOn:
+    text: "Home"
+    index: 0
+- runFlow: no-thanks.yaml
+- extendedWaitUntil:
+    visible: "Open ${APP}.*"
+    timeout: 15000
+- takeScreenshot: "library ${APP}"

@@ -55,6 +55,7 @@ export function SafeWords() {
       </ul>
       <h2 className="sf-h">What no app can do</h2>
       <p>Open any website but the pages in Sources, reach the internet by itself, see another app or what is in it, listen through the microphone, open the camera by itself, read your contacts, your calendar or the rest of your photos, send you a notification by itself, or take a payment.</p>
+      <p>The microphone in our own boxes is for telling us what you want. No app can use it or hear you.</p>
       <p>On its own screen an app can draw, play sounds, read aloud, and copy words when you tap Copy.</p>
     </div>
   );

@@ -1,0 +1,46 @@
+# Workout Log, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Workout Log"
+  LINE: "Log every set. beat last time"
+  MARK: "(?s).*What to train next.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Build a workout"
+- extendedWaitUntil:
+    visible: "(?s)Cancel"
+    timeout: 20000
+- takeScreenshot: workouts-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*What to train next.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Workout"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: workouts-workout
+- tapOn:
+    text: "History"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Calendar.*"
+    timeout: 20000
+- takeScreenshot: workouts-history
+- tapOn:
+    text: "Exercises"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Make your own exercise.*"
+    timeout: 20000
+- takeScreenshot: workouts-exercises
+- tapOn:
+    text: "Progress"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Muscles worked.*"
+    timeout: 20000
+- takeScreenshot: workouts-progress
+- runFlow: ../parts/home.yaml

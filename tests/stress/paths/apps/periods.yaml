@@ -1,0 +1,30 @@
+# Period Tracker, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Period Tracker"
+  LINE: "Know when your period.s due"
+  MARK: "(?s).*Let.s get to know.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: periods-today
+- tapOn:
+    text: "Calendar"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Edit period.*"
+    timeout: 20000
+- takeScreenshot: periods-calendar
+- tapOn:
+    text: "Insights"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Your cycles.*"
+    timeout: 20000
+- takeScreenshot: periods-insights
+- runFlow: ../parts/home.yaml

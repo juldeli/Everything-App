@@ -60,7 +60,7 @@ const NOTHING: Record<string, Json> = {
   place: { places: [], source: 'Open-Meteo' },
   weather: { place: null, now: null, hours: [], days: [], source: 'Open-Meteo' },
   wiki: { title: null, text: '', source: 'Wikipedia' },
-  define: { word: '', phonetic: '', meanings: [], source: 'Free Dictionary API' },
+  define: { word: '', phonetic: '', meanings: [], source: 'Free Dictionary API, from Wiktionary, CC BY-SA 3.0' },
   image: { found: false, title: '', image: '', w: null, h: null, credit: '', source: 'Wikimedia Commons' },
   books: { items: [], source: 'Open Library' },
 };

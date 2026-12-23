@@ -1,0 +1,20 @@
+# Subscriptions, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Subscriptions"
+  LINE: "What you pay. and when"
+  MARK: "(?s).*Add a subscription.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add a subscription"
+- extendedWaitUntil:
+    visible: "(?s)New subscription"
+    timeout: 20000
+- takeScreenshot: subs-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Add a subscription.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

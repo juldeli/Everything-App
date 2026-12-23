@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 OFF = 'The camera is off for this app.'
 YES = lambda: {'ai-ok-3': True, 'terms-ok': dict(N.YES).get('terms-ok')}
-SAID = 'You can still use the apps in Ready now'
+SAID = 'Some apps open without it'
 
 
 def pic(k, name):
@@ -144,7 +144,7 @@ def full(k):
     k.must(until(lambda: w.has('No more new apps can be made today.'), 5000), 'the day is full, and the first screen does not say so')
     pic(k, 'first')
     w.page.fill('.h-start .h-box', WISH)
-    w.tap('Ready now')
+    w.tap('See apps that still open')
     pic(k, 'ready')
     k.must(not w.has('Make it with AI'), 'the day is full, and Ready now offers "Make it with AI"')
     w.tap('Describe my own app')
@@ -156,7 +156,7 @@ def full(k):
     ask({'settings': {'daily_usd': 0}})
     w.wish()
     w.drive('lost', 30000)
-    w.tap('Or pick a ready-made app')
+    w.tap('See apps that still open')
     k.must(not w.has('Make it with AI'), 'just turned away because the day is full, and Ready now offers "Make it with AI"')
     w.ctx.close()
     fresh()  # and a phone that has only not said its name yet is still told yes
@@ -173,10 +173,10 @@ def lookups(k):
     w.grow()
     f = w.ready('brief')
     w.press(f, "Get today's weather and news", wait=1500)
-    w.tap('Review')
+    if w.has('This needs your OK'): w.tap('Review')  # asked at once when they tapped for it (23 December 2026)
     pic(k, 'question')
     sheet = w.text('.k-sheet')
-    want = 'It sends what you search for, or roughly where you are for the weather, to our own server, which asks the source for it. We add nothing that says who you are.'
+    want = 'It sends what you search for, or the town you type for the weather, to our own server, which asks the source for it. We add nothing that says who you are.'
     k.must('Can this app look things up?' in sheet and want in sheet and 'Claude' not in sheet, f'a look-up brings "{sheet[:80]}"')
     k.must(whole(w, '.k-sheet .k-sheet-head .h2'), 'its heading is cut')
     if not w.has('Can this app look things up?'): return
@@ -327,7 +327,7 @@ def plans(k):
     w.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     w.page.fill('.h-start .h-box', WISH)
     w.tap('Make it', wait=1500)
-    if w.has('.mg-line'): k.must('Ready now still works' not in w.text('.mg-line'), 'and so does the line on the first screen')
+    if w.has('.mg-line'): k.must('still open' not in w.text('.mg-line'), 'and so does the line on the first screen')
     ask({'answer': None})
     w.ctx.close()
     w = shop(k, '&as=trial', planted={**base, 'pay-demo-first': True, **one_app()})
@@ -376,7 +376,7 @@ def small(k):
     w = k.phone()
     w.grow('Under 13')
     pic(k, 'under-13')
-    k.must(w.has('The ready-made apps are all yours') and not w.has('ready-made tools'), 'under 13 it says "tools", or nothing')
+    k.must(w.has('These are all yours') and not w.has('ready-made tools'), 'under 13 it says "tools", or nothing')
     k.must(not w.page.locator('.k-toast').count(), 'and the line lies over the title')
 
 

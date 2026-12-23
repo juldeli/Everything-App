@@ -1,0 +1,13 @@
+# "Can we see which screens you use?" comes half a second after the library, once, when they are back from their first app.
+appId: com.juldeli.everything
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "No thanks"
+    commands:
+      - tapOn: "No thanks"
+      - extendedWaitUntil:
+          notVisible: "No thanks"
+          timeout: 10000

@@ -347,7 +347,7 @@ def part_today(b):
         pg.wait_for_timeout(400)
         return said, [q['kind'] for q in p.to('make') if q['kind'] not in ('drop', 'pick-up')]  # those are about a step it left (src/lib/hold.ts)
     said, asked = start('saving for Christmas')
-    if asked != ['ask', 'design'] or 'Tap one and the build starts.' not in said or 'Pick a look and the build starts' not in said: fault('today', f'the web link does not make apps as it did: {asked}, {said[:160]}')
+    if asked != ['ask', 'design'] or 'Pick a look and the build starts' not in said: fault('today', f'the web link does not make apps as it did: {asked}, {said[:160]}')
     for query, want in ((B, ['ask']), ('?i=t-secret', ['ask']), ('?i=t-secret&design=a', ['ask', 'design']), ('?i=t-secret', ['ask', 'design'])):
         pg.goto(S.BASE + 'index.html' + query)
         pg.wait_for_selector('#app .scr')
@@ -751,7 +751,9 @@ def part_fault(b):
     """A fault in the engine, as it starts and later, with something they wrote in its words."""
     throws = "if (top !== window) addEventListener('DOMContentLoaded', () => { if (document.documentElement.dataset.plan) { setTimeout(() => { throw new Error(\"planted fault 'Mum’s tablets'\") }, 300); setTimeout(() => { throw new Error('planted fault again') }, 900) } })"
     for query in (B, B + '&apple=1'):
-        p = phone(b, tools=[tool('plxmas05', 'Pot')], kept={'plxmas05': TEXT['christmas']}, query=query)
+        # The App Store version opens only the closed kind (kit/plan/closed.js).
+        text = (ROOT / 'kit/plan/closed/christmas.json').read_text() if 'apple' in query else TEXT['christmas']
+        p = phone(b, tools=[tool('plxmas05', 'Pot')], kept={'plxmas05': text}, query=query)
         p.page.add_init_script(throws)
         p.page.reload()
         p.go('t/plxmas05')
@@ -828,8 +830,13 @@ def part_engine(b):
 
 
 # ---------------------------------------------------------------------------------------------------------------------- the App Store version
+# The App Store version opens only what kit/plan/closed.js allows (row 7.7), so here the descriptions are the ones the AI is shown.
+CLOSED = {k: (ROOT / f'kit/plan/closed/{k}.json').read_text() for k in ('christmas', 'sleep')}
+
+
 def part_store(b):
-    k = 'christmas'
+    TEXT, PLAN, k = CLOSED, {x: json.loads(t) for x, t in CLOSED.items()}, 'christmas'
+    CUT = TEXT['sleep'][:len(TEXT['sleep']) * 2 // 3]
     passed, stopped = {'ok': True, 'safe': True, 'passed': True}, {'ok': True, 'safe': False, 'passed': False, 'why': 'words', 'fix': 'Take out the line about luck and change nothing else.', 'pass': 'signed-by-us'}
     lucky = json.dumps({**PLAN[k], 'foot': 'You will win at the races.'})
     ios = S.IOS if (S.IOS / 'index.html').exists() and 'kind:`plan`' in ''.join(x.read_text() for x in (S.IOS / 'assets').glob('index-*.js')) else None

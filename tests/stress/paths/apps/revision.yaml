@@ -1,0 +1,42 @@
+# Revision, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Revision"
+  LINE: "Your revision. day by day"
+  MARK: "(?s).*Maths.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add an exam"
+- extendedWaitUntil:
+    visible: "(?s)Maths, Biology, French.*"
+    timeout: 20000
+- takeScreenshot: revision-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Maths.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: revision-today
+- tapOn:
+    text: "Timetable"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: revision-timetable
+- tapOn:
+    text: "Exams"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: revision-exams
+- tapOn:
+    text: "Progress"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Grades.*"
+    timeout: 20000
+- takeScreenshot: revision-progress
+- runFlow: ../parts/home.yaml
