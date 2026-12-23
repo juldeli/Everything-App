@@ -1954,7 +1954,25 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   let settle: (turnedAway: boolean) => void = () => undefined;
   const held = new Promise<boolean>((r) => (settle = r));
   const enc = new TextEncoder();
-  const reader = up.body.pipeThrough(new TextDecoderStream()).getReader();
+  // A worker has two seconds of computing in its whole life, shared by everybody whose app it is writing, and is ended the moment they are used up: on 23
+  // December 2026 seven of twelve designs begun together were cut off half way ("CPU Time exceeded"). Taking each word apart as it came was most of
+  // it. So the bytes are only put by as they come, and looked at ten times a second: a quarter of the computing, and nobody can see a tenth of a second.
+  const reader = up.body.getReader();
+  const came: Uint8Array[] = [];
+  let over = false;
+  let snapped = false;
+  void (async () => {
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        came.push(value);
+      }
+    } catch {
+      snapped = true;
+    }
+    over = true;
+  })();
   const out = new ReadableStream<Uint8Array>({
     async start(ctl) {
       let buf = '';
@@ -2015,9 +2033,15 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
         } else put(piece);
       };
       try {
+        const dec = new TextDecoder();
         for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
+          if (!came.length && !over) await new Promise((r) => setTimeout(r, 100));
+          const chunks = came.splice(0);
+          if (!chunks.length && over) {
+            if (snapped) throw new Error('broken');
+            break;
+          }
+          const value = chunks.map((c) => dec.decode(c, { stream: true })).join('');
           // Stop while there is still time to write the call down. (Aborting the request does not end an answer
           // that is already arriving: on 10 December one ran to 151 seconds, the function was ended, and its cost was never logged.)
           if (Date.now() - t0 > 385000 || Date.now() - BORN > LIFE) {
@@ -2027,11 +2051,11 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
             break;
           }
           buf += value;
-          let at: number;
           let piece = '';
-          while ((at = buf.indexOf('\n')) >= 0) {
-            const line = buf.slice(0, at);
-            buf = buf.slice(at + 1);
+          const end = buf.lastIndexOf('\n');
+          const lines = end < 0 ? [] : buf.slice(0, end).split('\n');
+          buf = buf.slice(end + 1);
+          for (const line of lines) {
             if (!line.startsWith('data:')) continue;
             let ev: Json;
             try {
