@@ -67,6 +67,7 @@ import { sized } from '../_shared/sized.ts';
 import { askGame, codeGame, drawGame, isGame, missedOf, picksOf, placePlay, playAsk, playFix, playNote, withMissed } from './play.ts'; // PLAY: a game does what its choices said
 import { costOf, costSet, sharedBlocks, trimmed } from './trim.ts'; // COST: each off until its own setting is there
 import { inParts } from './outline.ts'; // COST
+import { quiet } from './quiet.ts';
 import { NEXT, TODAY, howAsked, roomFor } from './writer.ts';
 
 // capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
@@ -1923,7 +1924,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
 
   let up: Response;
   try {
-    up = few?.up || await fetch('https://api.anthropic.com/v1/messages', { // COST: few
+    up = few?.up || await quiet('https://api.anthropic.com/v1/messages', { // COST: few
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -1932,7 +1933,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
         messages: [{ role: 'user', content: user }],
       }),
       signal: cut.signal,
-    });
+    }, LONG.includes(kind) || kind === 'design' ? 700 : 150);
   } catch {
     clearTimeout(timer);
     await note({ ok: false, tokens_in: 0, tokens_out: 0, cost_usd: 0, err: 'network' });
@@ -1954,25 +1955,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   let settle: (turnedAway: boolean) => void = () => undefined;
   const held = new Promise<boolean>((r) => (settle = r));
   const enc = new TextEncoder();
-  // A worker has two seconds of computing in its whole life, shared by everybody whose app it is writing, and is ended the moment they are used up: on 23
-  // December 2026 seven of twelve designs begun together were cut off half way ("CPU Time exceeded"). Taking each word apart as it came was most of
-  // it. So the bytes are only put by as they come, and looked at ten times a second: a quarter of the computing, and nobody can see a tenth of a second.
-  const reader = up.body.getReader();
-  const came: Uint8Array[] = [];
-  let over = false;
-  let snapped = false;
-  void (async () => {
-    try {
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        came.push(value);
-      }
-    } catch {
-      snapped = true;
-    }
-    over = true;
-  })();
+  const reader = up.body.getReader(); // a few times a second, whatever Claude sends in between (quiet.ts)
   const out = new ReadableStream<Uint8Array>({
     async start(ctl) {
       let buf = '';
@@ -2035,13 +2018,9 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
       try {
         const dec = new TextDecoder();
         for (;;) {
-          if (!came.length && !over) await new Promise((r) => setTimeout(r, 100));
-          const chunks = came.splice(0);
-          if (!chunks.length && over) {
-            if (snapped) throw new Error('broken');
-            break;
-          }
-          const value = chunks.map((c) => dec.decode(c, { stream: true })).join('');
+          const { value: bytes, done } = await reader.read();
+          if (done) break;
+          const value = dec.decode(bytes, { stream: true });
           // Stop while there is still time to write the call down. (Aborting the request does not end an answer
           // that is already arriving: on 10 December one ran to 151 seconds, the function was ended, and its cost was never logged.)
           if (Date.now() - t0 > 385000 || Date.now() - BORN > LIFE) {

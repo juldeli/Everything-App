@@ -30,6 +30,26 @@ globalThis.fetch = ((input: Request | URL | string, init?: RequestInit) => {
   if (HOME && url.href.startsWith(HOME)) return Promise.resolve(base(url, init));
   return Promise.resolve(new Response('no', { status: 403 })); // nothing else is reached from a test
 }) as typeof fetch;
+// The long answers come over a line held open by hand (make/quiet.ts): that line goes to the stand-in too.
+// deno-lint-ignore no-explicit-any
+const D = Deno as any;
+const dial = D.connectTls.bind(D);
+D.connectTls = async (o: { hostname: string }) => {
+  const host = new URL(HOME).host;
+  const line = await dial({ ...o, hostname: host });
+  let first = true;
+  return {
+    read: (p: Uint8Array) => line.read(p),
+    close: () => line.close(),
+    write: async (p: Uint8Array) => {
+      if (!first) return line.write(p);
+      first = false;
+      const head = new TextEncoder().encode(new TextDecoder().decode(p).replace('/v1/messages', `/functions/v1/${turn++ % 2 ? 'make-t5' : 'make-t6'}`).replace(/\r\nHost: [^\r]*/, `\r\nHost: ${host}`));
+      for (let at = 0; at < head.length; ) at += await line.write(head.subarray(at));
+      return p.length;
+    },
+  };
+};
 // Which worker answered, so that the test can say how many shared one.
 const ME = crypto.randomUUID().slice(0, 8);
 const serve = Deno.serve;
