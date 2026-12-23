@@ -1,0 +1,10 @@
+# Water, opened: the app the other paths use.
+appId: com.juldeli.everything
+---
+- runFlow: start.yaml
+- runFlow:
+    file: open.yaml
+    env:
+      APP: "Water"
+      LINE: "Drink enough. one tap a cup"
+      MARK: "(?s).*Another drink.*"

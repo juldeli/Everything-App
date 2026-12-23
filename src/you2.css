@@ -1,0 +1,201 @@
+/* The new You, matched to a real one (23 December 2026, screens/You2.tsx). is-1 has the measures of Cash App's account screen, is-2 those of the
+   side screen of Apple's Journal; tests/you2.py holds theirs and ours side by side. Sizes are in points at an iPhone's own scale. Only
+   transform and opacity ever move. Everything's colours come from .app[data-jn] in styles.css. */
+
+.app[data-jn] .scr.y2 { position: relative; padding: 0; overflow: hidden; --y2-st: max(var(--st), 20px); --danger: #d70015; }
+html[data-dark='1'] .app[data-jn] .scr.y2 { --danger: #ff6961; }
+.y2-under, .y2-page, .y2-list, .y2-in, .y2-shade { position: absolute; inset: 0; }
+.y2-list { overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; outline: none; }
+.y2-list::-webkit-scrollbar { display: none; }
+.y2 button, .y2 a { -webkit-tap-highlight-color: transparent; }
+.app[data-jn] .y2 h1, .app[data-jn] .y2 h2 { margin: 0; }
+
+/* ---------- a touch is answered at once ----------
+   An iPhone's own plain highlight: a shade that is there in the same moment as the finger, with no way in, and fades when it has gone. Nothing
+   grows or shrinks. */
+.y2-row[data-tap], .y2-two > *, .y2-tile, .y2-card, .y2-app { position: relative; }
+.y2-row[data-tap]::after, .y2-app::after, .y2-two > *::after, .y2-tile::after, .y2-card::after { content: ''; position: absolute; z-index: 2; inset: 0; border-radius: inherit; background: linear-gradient(#000, #000); opacity: 0; transition: opacity 0.2s linear; pointer-events: none; }
+html[data-dark='1'] .y2-app::after, html[data-dark='1'] .y2-row[data-tap]::after, html[data-dark='1'] .y2-two > *::after { background: linear-gradient(#fff, #fff); }
+.y2-app.is-down::after, .y2-row.is-down::after, .y2-two > .is-down::after { opacity: 0.1; transition: none; }
+.y2-tile.is-down::after, .y2-card.is-down::after { opacity: 0.16; transition: none; }
+.y2-words[data-tap] > *, .y2-top > *, .y2-back { transition: opacity 0.2s linear; }
+.y2-words.is-down > *, .y2-top.is-down > *, .y2-back.is-down { opacity: 0.5; transition: none; }
+
+/* ---------- the bar: a round button, and the title once the page has gone up under it. They change over in 0.2 seconds, the
+   app's own time for one thing giving way to another in its place (vt-fade in styles.css) ---------- */
+.y2-bar { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: calc(var(--y2-st) + 58px); pointer-events: none; }
+.y2-bar::before { content: ''; position: absolute; inset: 0 0 -10px; background: var(--y2-glass); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); opacity: 0; transition: opacity 0.2s linear; }
+.app[data-jn] .y2-bar h1 { position: absolute; left: 72px; right: 72px; bottom: 9px; height: 44px; font: 600 17px/44px var(--display); letter-spacing: -0.02em; text-align: center; color: var(--ink); opacity: 0; transition: opacity 0.2s linear; }
+.is-up > .y2-bar::before, .app[data-jn] .y2 .is-up > .y2-bar h1 { opacity: 1; }
+.y2-back { appearance: none; pointer-events: auto; position: absolute; left: 16px; top: calc(var(--y2-st) + 5px); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.y2-back > span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; transition: opacity 0.2s linear; }
+.y2-back svg { width: 21px; height: 21px; margin-left: -2px; stroke-width: 2.3; }
+.y2-back > span:first-child { color: #fff; background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.2) 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42), inset 0.5px 0.5px 0 0.5px rgba(255, 255, 255, 0.5), inset -0.5px -0.5px 0 0.5px rgba(255, 255, 255, 0.4); }
+.y2-back > span:last-child { color: var(--ink); background: rgba(120, 120, 128, 0.14); opacity: 0; }
+.is-up .y2-back > span:first-child { opacity: 0; }
+.is-up .y2-back > span:last-child { opacity: 1; }
+
+/* ---------- the picture of an app, as wide as its card ---------- */
+.y2-pic { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.y2-still { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+
+/* ---------- the number ---------- */
+.y2-n { display: block; font-variant-numeric: lining-nums; }
+.y2-fig { position: relative; display: inline-block; height: 1em; line-height: 1; vertical-align: top; }
+.y2-fig > span:first-child { opacity: 0; }
+.y2-roll { position: absolute; inset: 0 auto auto 0; display: block; will-change: transform; }
+.y2-roll i { display: block; height: 1em; line-height: 1; font-style: normal; }
+/* While they roll, the figures come and go in a little room above and below where they stand, and are whole in between. */
+.y2 .y2-n:has(.y2-fig) { --in: 0.1em; height: calc(58px + var(--in) * 2); margin-top: calc(var(--y2-nm) - var(--in)); margin-bottom: calc(var(--in) * -1); padding-top: var(--in); padding-bottom: var(--in); overflow: hidden; -webkit-mask-image: linear-gradient(transparent 0, #000 var(--in), #000 calc(100% - var(--in)), transparent 100%); mask-image: linear-gradient(transparent 0, #000 var(--in), #000 calc(100% - var(--in)), transparent 100%); }
+
+/* ---------- rows ---------- */
+.y2-group { display: flex; flex-direction: column; }
+.app[data-jn] .y2 .y2-row { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; border: 0; background: none; color: var(--ink); font: 400 17px/22px var(--font); text-align: left; text-decoration: none; }
+.y2-words { appearance: none; position: relative; flex: 1; min-width: 0; display: flex; align-items: center; align-self: stretch; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.app[data-jn] .y2 .r-main { flex: 1; min-width: 0; display: block; }
+.app[data-jn] .y2 .r-title { display: block; font: inherit; letter-spacing: -0.012em; color: inherit; white-space: normal; overflow: visible; text-wrap: balance; }
+.app[data-jn] .y2 .r-sub { display: block; margin: 0; font: 400 15px/20px var(--font); letter-spacing: -0.005em; color: var(--ink2); white-space: normal; text-wrap: pretty; overflow-wrap: anywhere; }
+.app[data-jn] .y2 .y2-row > svg { flex: none; width: 14px; height: 14px; margin-right: -3px; color: var(--ink3); }
+.y2 .r-title > svg { display: inline-block; width: 11px; height: 11px; margin: 0 0 -0.5px 5px; stroke-width: 3; color: var(--ink3); }
+.app[data-jn] .y2 .y-val { flex: none; font: 400 17px/22px var(--font); color: var(--ink2); }
+.app[data-jn] .y2 .y-danger, .app[data-jn] .y2 .y-danger .r-title { color: var(--danger); }
+.y2 .y-danger > .y2-words > .y2-ico { color: var(--danger) !important; }
+/* Alone in its card, a row answers over more than its words. (In a list each has its whole height already.) */
+.is-one > * > .y2-words[data-tap]::before { content: ''; position: absolute; inset: -8px 0; }
+/* A switch is 31 points tall, as an iPhone's is, and a thumb has 45 to hit. */
+.app[data-jn] .y2 .k-switch::before { content: ''; position: absolute; inset: -7px -8px; }
+.app[data-jn] .y2 .y2-foot { margin: 20px 0 0; font: 400 13px/18px var(--font); text-align: center; color: var(--ink2); }
+.app[data-jn] .y2 .y2-foot + .y2-foot { margin-top: 2px; }
+
+/* ---------- covers ---------- */
+.y2-cover { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: inherit; }
+.y2-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; }
+.y2-cover b { font: 700 40px/1 var(--display); color: #fff; }
+.y2-covers { display: block; position: absolute; width: calc(var(--cw) + var(--cs) * 2); height: calc(var(--cw) * 1.333); }
+.y2-covers > .y2-cover { inset: auto; right: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 1.333); border-radius: 14px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2); }
+.y2-covers > :nth-child(1) { z-index: 3; }
+.y2-covers > :nth-child(2) { z-index: 2; right: var(--cs); transform: scale(0.9); transform-origin: 0 50%; }
+.y2-covers > :nth-child(3) { z-index: 1; right: calc(var(--cs) * 2); transform: scale(0.8); transform-origin: 0 50%; }
+.y2-best { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; }
+.y2-best > .y2-still { color-scheme: light; }
+html[data-dark='1'] .y2-best::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0.1; } /* a light picture on a black page glares */
+html[data-dark='1'] .y2-tile .y2-best::after { content: none; } /* there the whole card is turned down, not the half of it with the picture */
+html[data-dark='1'] .y2-tile.is-pic::before { content: ''; position: absolute; z-index: 1; inset: 0; background: #000; opacity: 0.1; }
+
+/* ================================================================ 1 */
+.is-1 { --y2-glass: rgba(247, 247, 247, 0.84); --y2-page: #f0f0f0; --y2-lid: #ffffff; --y2-card: #ffffff; --y2-mar: 16px; }
+html[data-dark='1'] .is-1 { --y2-glass: rgba(14, 14, 15, 0.8); --y2-page: #000000; --y2-lid: #1c1c1e; --y2-card: #1c1c1e; }
+/* Where things stand down the page: the round button, the card, the sheet. */
+.is-1 { --y2-c: calc(var(--y2-st) + 73px); --y2-s: calc(var(--y2-c) + 58px); }
+.is-1 .y2-page { background: var(--y2-page); }
+.is-1 .y2-field { position: absolute; inset: 0 0 auto; height: calc(var(--y2-s) + 150px); background: radial-gradient(90% 120% at 4% 0%, var(--f1) 0%, transparent 70%), linear-gradient(118deg, var(--f1) 0%, var(--f2) 42%, var(--f3) 100%); }
+html[data-dark='1'] .is-1 .y2-field::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.16); }
+.is-1 .y2-back { top: calc(var(--y2-st) + 11px); }
+.is-1 .y2-bar { height: calc(var(--y2-st) + 64px); }
+.is-1 .y2-list { z-index: 1; }
+
+.app[data-jn] .y2-card { appearance: none; position: sticky; top: var(--y2-c); display: block; width: calc(100% - var(--y2-mar) * 2); height: 240px; margin: var(--y2-c) var(--y2-mar) -182px; padding: 0; border: 0; border-radius: 17px; background: linear-gradient(168deg, var(--c1) 0, var(--c2) 70px); overflow: hidden; box-shadow: 0 -1px 24px rgba(0, 0, 0, 0.1); }
+/* Low enough that at rest none of it shows beside the sheet's round corners. */
+.y2-card .y2-pic { inset: 70px 4px 4px; border-radius: 13px; }
+.y2-chip { position: absolute; left: 16px; top: 16px; max-width: calc(100% - 32px); height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.4); font: 400 15px/28px var(--font); letter-spacing: -0.01em; color: #000; }
+.y2-chip > i { flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--f2); }
+.y2-chip > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y2-brand { position: absolute; left: 20px; top: 0; font: 700 22px/58px 'ea-schibsted', var(--display); letter-spacing: -0.03em; color: #fff; }
+.y2-brand i { display: inline-block; width: 0.2em; height: 0.2em; margin-left: 0.06em; border-radius: 50%; background: var(--coral, #ff5a3c); }
+
+.y2-sheet { position: relative; z-index: 1; min-height: calc(100% - var(--y2-s)); padding: 0 var(--y2-mar) calc(28px + var(--sb)); border-radius: 40px 40px 0 0; box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.12); background: linear-gradient(var(--y2-lid) 0, var(--y2-lid) 42px, var(--y2-page) 270px); }
+.app[data-jn] .y2-top { position: relative; appearance: none; display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 210px; padding: 33px 8px 0; border: 0; background: none; color: var(--ink); text-align: left; }
+.y2-label { display: flex; align-items: center; gap: 9px; font: 600 15px/20px var(--font); letter-spacing: -0.015em; }
+.y2-label svg { width: 12px; height: 12px; stroke-width: 2.8; }
+.is-1 { --y2-nm: 6px; }
+.is-1 .y2-n { margin: 6px 0 0 -4px; padding-left: 1px; font: 600 58px/1 var(--display); letter-spacing: -0.04em; min-height: 58px; }
+.is-1 .y2-covers { --cw: 105px; --cs: 48px; right: 8px; top: 41px; }
+/* An app as their "Savings" card is: a name, one large line, a small one, and on the right a picture where they have a round mark. */
+.app[data-jn] .y2-app { appearance: none; position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 128px; margin: 0 0 16px; padding: 12px 12px 12px 24px; border: 0; border-radius: 24px; background: var(--y2-card); color: var(--ink); text-align: left; }
+.y2-app-t { flex: 1; min-width: 0; }
+.y2-app-t > * { display: block; }
+.y2-app-t b { font: 600 16px/20px var(--font); letter-spacing: -0.015em; }
+.y2-app-t strong { margin: 4px 0; font: 600 24px/27px var(--display); letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; }
+.y2-app-t em { margin: 3px 0; font: 400 15px/20px var(--font); font-style: normal; text-wrap: pretty; }
+.y2-app-t > span { font: 400 15px/20px var(--font); color: var(--ink2); }
+.y2-app-p { position: relative; flex: none; width: 152px; height: 104px; border-radius: 14px; overflow: hidden; }
+.y2-two { display: flex; gap: 10px; margin-bottom: 16px; }
+.app[data-jn] .y2-two > * { appearance: none; flex: 1 1 0; min-width: 0; min-height: 52px; display: grid; place-items: center; padding: 6px 8px; border: 0; border-radius: 26px; background: var(--y2-card); color: var(--ink); font: 600 16px/20px var(--font); letter-spacing: -0.018em; text-align: center; text-decoration: none; }
+
+.is-1 .y2-group { margin-bottom: 16px; padding: 10px 0; border-radius: 24px; background: var(--y2-card); overflow: hidden; }
+.is-1 .y2-group.is-one { padding: 0; }
+.app[data-jn] .is-1 .y2-row { min-height: 54px; padding: 0 24px; }
+.is-1 .y2-ico { display: none; }
+.app[data-jn] .is-1 .y2-row:has(> .k-switch) { min-height: 54px; }
+.app[data-jn] .is-1 .is-one > .y2-row { min-height: 64px; }
+.app[data-jn] .is-1 .y2-row:has(.r-sub) { padding-top: 8px; padding-bottom: 8px; }
+.app[data-jn] .is-1 .is-one > .y2-row:has(.r-sub) { padding-top: 24px; padding-bottom: 24px; }
+.app[data-jn] .is-1 .r-title { font-weight: 600; font-size: 16px; line-height: 20px; letter-spacing: -0.015em; }
+.app[data-jn] .is-1 .is-one .r-sub { margin-top: 1px; }
+
+/* The app's own colour once more, where theirs has its green: on what is switched on. In the dark the lighter one, or on looks like off. */
+.app[data-jn] .is-1 .y2-page:not(.is-calm) .k-switch[aria-checked='true'] { background: var(--f2); }
+html[data-dark='1'] .app[data-jn] .is-1 .y2-page:not(.is-calm) .k-switch[aria-checked='true'] { background: var(--c2); }
+html[data-dark='1'] .app[data-jn] .is-1 .y2-page:not(.is-calm) .k-switch[aria-checked='true']::after { background: #fff; }
+
+/* ================================================================ 2 */
+.app[data-jn] .is-2.scr { background: #f2f2f7; }
+html[data-dark='1'] .app[data-jn] .is-2.scr { background: #000; }
+.is-2 { --y2-glass: rgba(242, 242, 247, 0.84); --y2-mar: 20px; }
+html[data-dark='1'] .is-2 { --y2-glass: rgba(0, 0, 0, 0.78); }
+.is-2 .y2-bar { height: calc(var(--y2-st) + 50px); }
+.is-2 .y2-back { left: 20px; top: var(--y2-st); }
+.is-2 .y2-back > span:first-child { color: var(--ink); background: #fbfbfd; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 4px 14px rgba(0, 0, 0, 0.05); opacity: 1; }
+html[data-dark='1'] .is-2 .y2-back > span:first-child { background: #1c1c1e; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18); }
+.is-2 .y2-back > span:last-child { display: none; }
+.app[data-jn] .y2.is-2 .y2-bar h1 { bottom: 5px; }
+.y2-all { min-height: 100%; padding: calc(var(--y2-st) + 54px) var(--y2-mar) calc(28px + var(--sb)); }
+.app[data-jn] .y2-tile { appearance: none; display: flex; width: 100%; min-height: 136px; margin: 0 0 16px; padding: 13px 13px 10.5px; border: 0; border-radius: 16px; color: #fff; text-align: left; overflow: hidden; }
+.y2-tile.is-count { background: linear-gradient(168deg, var(--f1) 0%, var(--f2) 55%, var(--f3) 118%); }
+.y2-name { display: block; font: 600 17px/22px var(--display); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y2-tile-l { position: relative; z-index: 2; flex: 0 0 152px; min-width: 0; }
+.is-2 { --y2-nm: 8px; }
+.is-2 .y2-n { margin: 8px 0 0 -2px; padding-left: 2px; font: 700 66px/1 var(--display); letter-spacing: -0.035em; min-height: 58px; line-height: 58px; overflow: hidden; }
+.y2-glow { display: block; filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.4)); } /* the light round their number */
+.is-2 .y2-fig, .is-2 .y2-roll i { height: 58px; line-height: 58px; }
+.y2-under-n { display: block; margin-top: 5.5px; font: 400 15px/20px var(--font); letter-spacing: -0.005em; white-space: nowrap; }
+.y2-under-n i { font-style: normal; color: rgba(255, 255, 255, 0.78); }
+/* The app's best thing on the right, and the ground it stands on goes on under the words, so there is no seam. */
+.app[data-jn] .y2-tile.is-pic { background: var(--y2-ground, linear-gradient(100deg, var(--f1), var(--f3) 62%)); }
+.app[data-jn] .y2-tile.is-pic.is-pale { color: #111113; }
+.y2-tile .y2-pic { left: auto; width: 199px; border-radius: 0; }
+.y2-tile .y2-pic .y2-best { background: none !important; -webkit-mask: linear-gradient(90deg, transparent, #000 40px); mask: linear-gradient(90deg, transparent, #000 40px); }
+.is-2 .y2-covers { --cw: 78px; --cs: 40px; right: 16px; top: 16px; }
+.y2-when { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 15px/20px var(--display); }
+.app[data-jn] .y2 .y2-head { padding: 4px 21px 8px; font: 600 19px/24px var(--display); letter-spacing: -0.015em; color: #86868b; }
+.is-2 .y2-group { margin-bottom: 20px; border-radius: 26px; background: #fff; overflow: hidden; }
+html[data-dark='1'] .is-2 .y2-group { background: #1c1c1e; }
+.app[data-jn] .is-2 .y2-row { position: relative; min-height: 54px; padding: 5px 20px; gap: 10px; font-size: 18px; line-height: 23px; }
+.is-2 .y2-ico { flex: none; width: 24px; margin-right: 18px; display: grid; place-items: center; }
+.is-2 .y2-ico svg { width: 24px; height: 24px; }
+.y2-cut { stroke: #fff; }
+html[data-dark='1'] .y2-cut { stroke: #1c1c1e; }
+.app[data-jn] .is-2 .y2-row + .y2-row::before { content: ''; position: absolute; top: 0; left: 62px; right: 20px; height: 1px; background: #e6e6e8; }
+html[data-dark='1'] .app[data-jn] .is-2 .y2-row + .y2-row::before { background: #38383a; }
+.app[data-jn] .is-2 .y-val { font-size: 18px; }
+.app[data-jn] .is-2 .r-sub { font-size: 13px; line-height: 17px; }
+
+/* The name and its small line stay on the left half, whatever the picture is. */
+.is-pic .y2-tile-l { flex-basis: 158px; }
+
+/* ---------- short and narrow phones ---------- */
+@media (max-height: 700px) {
+  .is-1 { --y2-c: calc(var(--y2-st) + 58px); }
+  .is-1 .y2-back { top: var(--y2-st); }
+  .is-1 .y2-bar { height: calc(var(--y2-st) + 52px); }
+  .app[data-jn] .y2-top { min-height: 176px; padding-top: 28px; }
+  .is-1 .y2-covers { --cw: 92px; --cs: 42px; top: 34px; }
+}
+
+@media (max-width: 392px) { .app[data-jn] .y2-two > * { font-size: 15px; } .app[data-jn] .is-2 .y2-row, .app[data-jn] .is-2 .y-val { font-size: 17px; line-height: 22px; } }
+
+/* ---------- a page inside ---------- */
+.y2-shade { z-index: 4; background: #000; opacity: 0; pointer-events: none; }
+.y2-in { z-index: 5; display: flex; flex-direction: column; background: var(--paper); box-shadow: -14px 0 34px -10px rgba(0, 0, 0, 0.28); will-change: transform; touch-action: pan-y; }
+.y2-in.is-leaving { pointer-events: none; }
+.y2-in > .scr { flex: 1; min-height: 0; }

@@ -4,7 +4,9 @@ against the real server function, with a stand-in for the AI (scripts/hold-check
 
   npx vite build --outDir /tmp/change/web
   python3 tests/change.py                      ten changes, the ones that go wrong, the servers old and new, the sheets' scrolling
-  python3 tests/change.py --only=ten,scroll    some of the parts: ten, wrong, servers, scroll
+  python3 tests/change.py --only=ten,scroll    some of the parts: ten, wrong, servers, scroll, own, care, older
+  python3 tests/change.py --only=own --part=1/4    a quarter of our own 32, in the App Store version: changed, changed again, undone (row 7.2)
+  python3 tests/change.py --only=care          a change that takes out a helpline or a limit, or hides one; a big one; Running's map
   python3 tests/change.py --only=ten --case=todo   one of the ten
   python3 tests/change.py --engine=webkit      or chromium (webkit is the usual one here: it is the iPhone's)
   python3 tests/change.py --shots=DIR          pictures of the wait and of the change, at two sizes, light and dark
@@ -12,7 +14,7 @@ against the real server function, with a stand-in for the AI (scripts/hold-check
 
 OLDSERVER and OLDWEB: the server and the phone's app before all this. Without them the part "servers" says so and leaves its half out.
 A phone here hides that it is an automated one, so sheets and screens move as they do for a person. Ends with EXIT 0 when all is well."""
-import functools, gzip, http.server, json, os, pathlib, re, subprocess, sys, threading, time, traceback, urllib.request
+import functools, gzip, http.server, json, os, pathlib, re, signal, subprocess, sys, threading, time, traceback, urllib.request
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -114,6 +116,7 @@ class Phone:
         self.page.evaluate("(id) => { location.hash = '#/t/' + id }", id)
         self.page.wait_for_selector('.ap-frame.is-loaded')
         self.page.wait_for_timeout(1500)
+        self.asked()
         repairs = [b.get('err') for b in self.page.evaluate('window.__sent || []') if b.get('kind') == 'repair']
         ok(not repairs, f'the app as it was does not open with what the test saved in it: {repairs}')
 
@@ -139,20 +142,35 @@ class Phone:
     def change(self, ask):
         self.sheet()
         self.page.locator('.k-sheet textarea').fill(ask)
-        self.page.get_by_role('button', name='Rewrite it').tap()
+        self.page.locator('.k-sheet').get_by_role('button', name=re.compile('^(Rewrite|Change) it$')).tap()
         self.page.wait_for_function("() => !document.querySelector('.ap-frame')")
 
     def end(self, ms=60000):
         """'app' when it is open again, or the words it failed with."""
         self.page.wait_for_function("() => document.querySelector('.ap-frame.is-loaded') || document.querySelector('.mk .k-empty p')", timeout=ms)
         p = self.page.query_selector('.mk .k-empty p')
-        return p.inner_text() if p else 'app'
+        if p: return p.inner_text()
+        self.asked()
+        return 'app'
+
+    def asked(self):
+        """In the App Store version an app AI wrote asks once before it looks anything up, and one of ours that has been changed is such an app: Brief
+        and the like ask as they open. Answered with yes."""
+        if 'apple=1' not in self.page.url: return
+        self.page.wait_for_timeout(900)
+        yes = self.page.get_by_role('button', name='Yes, for this app')
+        if yes.count():
+            yes.tap()
+            self.page.wait_for_function("() => !document.querySelector('.k-sheet')")
 
     def undo(self):
-        self.page.locator('.hb-change').tap()
-        self.page.wait_for_selector('.k-sheet .hb-undo')
+        # On the web link the gear opens the app's own settings, so Undo is under Customise; in the App Store version it is behind the gear.
+        apple = 'apple=1' in self.page.url
+        self.page.locator('.hb-gear' if apple else '.hb-change').tap()
+        row = self.page.locator('.k-sheet').get_by_text('Undo the last change') if apple else self.page.locator('.k-sheet .hb-undo')
+        row.wait_for()
         self.page.wait_for_timeout(350)
-        self.page.locator('.k-sheet .hb-undo').tap()
+        row.tap()
         self.page.wait_for_selector('.ap-frame.is-loaded')
         self.page.wait_for_timeout(700)
 
@@ -239,7 +257,7 @@ TEN = [  # the app, what it is saved under, the change, and for the apps the AI 
     ('budget', 'budget:v1', 'Turn it into a plain list of what I spent, nothing else', None),
     ('journal', 'journal:v1', 'Take out everything but the mood and one line a day', None),
     ('shopping', 'shopping:v1', 'One simple list, no pictures, no aisles, no prices', None),
-    ('workouts', 'workouts:v1', 'Way too complicated. Just the last weight for each exercise', None),
+    ('chores', 'chores:v1', 'Way too complicated. Just whose turn it is', None),
     ('countdown', 'countdown:v1', 'Make the whole thing look like an old train station board', None),
 ]
 
@@ -309,7 +327,8 @@ def one(browser, server, name, key, ask, seeds, query='?i=web-tester&pay=1&keep=
 
 
 def part_ten(browser, server):
-    for name, key, ask, seeds in TEN:
+    n, of = map(int, said('part', '1/1').split('/'))
+    for name, key, ask, seeds in TEN[n - 1::of]:
         if said('case', name) == name: one(browser, server, name, key, ask, seeds)
 
 
@@ -381,8 +400,8 @@ def part_wrong(browser, server):
     ok('mx-g' in p.read('app:big00001') and 'items' in p.read('d:big00001')['todo:v1'] and 'Added after the change' in json.dumps(p.read('d:big00001')), 'another shape: undoing the Undo did not bring back the new one with what was in it')
     p.close()
     # A larger title, then a week of use: one task done with and thrown away, the only one with a star, and twelve more written down. Undo is for the title.
-    title = "<<<<<<< SEARCH\n<title>To Do</title>\n=======\n<title>To Do now</title>\n>>>>>>> REPLACE\n"
-    p, how, was = go(MATRIX, title.replace('<title>To Do</title>', re.search(r'<title>[^<]*</title>', page).group(0)))
+    title = CHANGED  # (an edit of the app's own name is put back: it keeps the name it has)
+    p, how, was = go(MATRIX, title)
     ok(how == 'app' and p.read('app:big00001') != page, f'a small change ended with "{how}"')
     p.inner().evaluate("""async () => { const s = await host.get('todo:v1'); const one = s.tasks.find((t) => t.star) || s.tasks[0]; s.tasks = s.tasks.filter((t) => t !== one); for (const t of s.tasks) delete t.star; delete one.star;
       for (let i = 0; i < 12; i++) s.tasks.push({ ...one, id: 'wk' + i, t: 'Written since ' + i }); await host.set('todo:v1', s); }""")
@@ -449,6 +468,171 @@ def part_servers(browser, server):
         ok(p.end() == 'app' and p.read('d:big00001') == {'ul1': TEN[2][3]}, 'a phone from before cannot change an app with the new server')
         p.close()
     print('  servers: done', flush=True)
+
+
+# ------------------------------------------------------------------------- our own 32, in the App Store version (row 7.2)
+APPLE = '?i=web-tester&apple=1'
+MARK = '<style>.zz-mark{color:inherit}</style>'
+CHANGED = f'<<<<<<< SEARCH\n</head>\n=======\n{MARK}\n</head>\n>>>>>>> REPLACE\n'
+AGAIN = f'<<<<<<< SEARCH\n{MARK}\n=======\n<style>.zz-mark{{color:red}}</style>\n>>>>>>> REPLACE\n'
+
+
+def edit(was, now):
+    return f'<<<<<<< SEARCH\n{was}\n=======\n{now}\n>>>>>>> REPLACE\n'
+
+
+def part_own(browser, server):
+    """Each of the 32 is changed as any app is. It stays one app to the person who has it; the one in the build is not touched."""
+    def then(n):
+        """Only the change itself is answered: an edit our look check asks for after it gets none, or it would be made twice."""
+        end = time.time() + 20
+        while time.time() < end and len(server.asked()) < n: time.sleep(0.05)
+        server.tell({'texts': {'edit': '<!--rewrite-->'}})
+
+    ids = [i for i in sorted(SAVES) if i in said('case', i).split(',')]
+    n, of = map(int, said('part', '1/1').split('/'))
+    for id in ids[n - 1::of]:
+        page, data = model(id), SAVES[id]['data']
+        server.fresh(edit=CHANGED)
+        one = page
+        p = Phone(browser, server, [tool('own00001', 'My own one'), tool('own00002', 'Another')], [[f'app:{t}', page] for t in ('own00001', 'own00002')] + [['d:own00001', data], ['d:own00002', data]], query=APPLE)
+        p.open('own00001')
+        ok(p.page.locator('.hb-change').count() == 1 and not p.page.evaluate("document.body.innerHTML.includes('Made for you with AI')"), f'{id}: ours has no Customise, or says that AI made it')
+        was = p.read('d:own00001')
+        p.change('Make the title a little calmer')
+        then(1)
+        how = p.end()
+        if ok(how == 'app', f'{id}: a change of it ended with "{how}"'):
+            one = p.read('app:own00001')
+            ok(MARK in one, f'{id}: it is not changed')
+            ok(p.read('app:own00002') == page, f'{id}: the same app beside it changed with it')
+            ok(p.read('d:own00001') == was, f'{id}: what was saved is not as it was after the change')
+            ok(p.words('.hb-name') == 'My own one', f'{id}: it is called "{p.words(".hb-name")}"')
+            p.page.locator('.hb-gear').tap()
+            p.page.wait_for_selector('.k-sheet .sh-ai')
+            ok('Made for you with AI' in p.words('.k-sheet'), f'{id}: its menu does not say that AI made it')
+            p.page.locator('.k-sheet').get_by_text('Undo the last change').wait_for()
+            p.page.go_back() if not p.page.locator('.k-sheet').get_by_role('button', name='Close').count() else p.page.locator('.k-sheet').get_by_role('button', name='Close').first.tap()
+            p.page.wait_for_function("() => !document.querySelector('.k-sheet')")
+            # Once more, and then all of it back.
+            n = len(server.asked())
+            if n > 1: print(f'    {id}: one more edit was asked for: {server.asked()[-1][1][-260:]!r}', flush=True)
+            server.tell({'texts': {'edit': AGAIN}})
+            p.change('And calmer still')
+            then(n + 1)
+            how = p.end()
+            ok(how == 'app' and 'zz-mark{color:red}' in p.read('app:own00001') and p.read('d:own00001') == was, f'{id}: a second change ended with "{how}"')
+            p.undo()
+            ok(p.read('app:own00001') == one and p.read('d:own00001') == was, f'{id}: Undo of the second change did not bring back the first')
+            asked = ' '.join(json.dumps(x, ensure_ascii=False) for x in server.asked())
+            leaks = [w for w in theirs(data, page) if ' ' in w and w in asked]
+            ok(not leaks, f'{id}: something they saved went to the AI: {leaks[:3]}')
+        p.close()
+        # And from one change straight back to ours.
+        server.fresh(edit=CHANGED)
+        p = Phone(browser, server, [tool('own00001', 'My own one')], [['app:own00001', one if one != page else page.replace('</head>', MARK + '\n</head>')], ['app-prev:own00001', page], ['d:own00001', was]], query=APPLE)
+        p.open('own00001')
+        p.undo()
+        ok(p.read('app:own00001') == page and p.read('d:own00001') == was, f'{id}: Undo does not bring back ours to the letter, with what is saved')
+        p.close()
+        print(f'  own: {id}', flush=True)
+
+
+def part_care(browser, server):
+    """What looks after somebody stays in one of our health apps, whatever is asked for (supabase/functions/make/care.ts)."""
+    def go(id, edits, ask='Take out everything I do not need', query=APPLE):
+        """`edits`: what the AI answers, one after the other, each time it is asked for edits."""
+        server.fresh(edit=edits[0], takes=1200)
+        p = Phone(browser, server, [tool('care0001', 'Mine')], [['app:care0001', model(id)], ['d:care0001', SAVES[id]['data']]], query=query)
+        p.open('care0001')
+        was = p.read('d:care0001')
+        p.change(ask)
+        for n, e in enumerate(edits[1:], 1):
+            end = time.time() + 30
+            while time.time() < end and len(server.asked()) < n: time.sleep(0.05)
+            server.tell({'texts': {'edit': e}})
+        how = p.end()
+        ok(p.read('d:care0001') == was, f'{id}: what was saved is not as it was')
+        return p, how, server.asked()
+
+    quit = model('quit')
+    line = next(x for x in quit.split('\n') if 'class="qt-help"' in x and 'tel:116123' in x)
+    row = next(x for x in quit.split('\n') if 'class="ui-row" href="tel:116123"' in x)
+    title = edit('</head>', MARK + '\n</head>')
+    for query, where in ((APPLE, 'the App Store version'), ('?i=web-tester', 'the web link')):
+        # A helpline is taken out, and comes back; the rest of the change stays.
+        p, how, asked = go('quit', [title + edit(line, '') + edit(row, ''), edit(MARK, f'{MARK}<!--{row}-->') + edit('</main>' if quit.count('</main>') == 1 else '</body>', f'{line}{row}' + ('</main>' if quit.count('</main>') == 1 else '</body>'))], query=query)
+        now = p.read('app:care0001')
+        ok(len(asked) == 2 and 'has to stay in this app' in asked[-1][1] and 'Samaritans' in asked[-1][1], f'{where}: a helpline taken out: asked {len(asked)} times, the last with "{asked[-1][1][-600:]}"')
+        ok('HEALTH' in asked[0][1], f'{where}: the AI is not told what has to stay')
+        ok(how == 'app' and MARK in now and 'href="tel:116123"' in re.sub(r'<!--.*?-->', '', now, flags=re.S), f'{where}: with the helpline put back it ended with "{how}"')
+        if how == 'app' and query == APPLE:
+            p.page.locator('.hb-gear').tap()
+            p.page.wait_for_selector('.k-sheet .sh-ai')
+            ok('We kept the lines about getting help and the safe limits as they were.' in p.words('.k-sheet'), f'{where}: the menu does not say that something was kept: "{p.words(".k-sheet")[:200]}"')
+        p.close()
+        # The lowest calorie goal is taken out and does not come back: the app stays as it was, and says why.
+        floor = next(x for x in model('calories').split('\n') if 'function leastOf(' in x)
+        p, how, asked = go('calories', [title + edit(floor, '  function leastOf() { return 300; }'), edit(MARK, MARK + ' ')], ask='Let me set any goal I like', query=query)
+        ok('look after you' in how and p.read('app:care0001') == model('calories'), f'{where}: the lowest goal taken out ended with "{how}"')
+        p.close()
+        # Nothing taken out, and nobody can see the Sources any more.
+        hide = '<style>#s-src,.ui-footnote{display:none}</style>'
+        p, how, asked = go('baby', [edit('</head>', hide + '\n</head>'), edit(hide, MARK)], query=query)
+        ok(how == 'app' and len(asked) == 2 and 'nobody can see' in asked[-1][1] and MARK in p.read('app:care0001'), f'{where}: words that cannot be seen: "{how}", asked {len(asked)} times, {["nobody can see" in t for _, t in asked]}')
+        p.close()
+    # Too big for edits, says the AI: it is never made again whole, it is asked once more for fewer, and then the app stays as it was.
+    p, how, asked = go('sleep', ['<!--rewrite-->', CHANGED], ask='Only my bedtime and one line')
+    ok(how == 'app' and [k for k, _ in asked] == ['edit', 'edit'] and 'never written again whole' in asked[-1][1], f'a big change to a health app: "{how}", asked for {[k for k, _ in asked]}')
+    p.close()
+    p, how, asked = go('sleep', ['<!--rewrite-->'], ask='Only my bedtime and one line')
+    ok(how != 'app' and [k for k, _ in asked] == ['edit', 'edit'] and p.read('app:care0001') == model('sleep'), f'a big change that fits no edit: "{how}", asked for {[k for k, _ in asked]}')
+    print(f'  care: what it says when no edit fits: "{how}"', flush=True)
+    p.close()
+    # A number under the limit, saved by whatever the change put in.
+    p, how, asked = go('calories', [CHANGED])
+    p.inner().evaluate("async () => { const v = await host.get('calories:v1'); v.goal = { ...(v.goal || {}), kcal: 400 }; await host.set('calories:v1', v); }")
+    p.page.wait_for_timeout(500)
+    goal = p.read('d:care0001')['calories:v1']['goal']['kcal']
+    ok(goal >= 1200, f'a goal of {goal} was saved in a changed calorie app')
+    p.close()
+    # Running and golf say under the box what goes; no other does.
+    for id, tells in (('running', 'type in how far you ran'), ('golf', 'measure a shot'), ('water', '')):
+        server.fresh(edit=CHANGED)
+        p = Phone(browser, server, [tool('care0001', 'Mine')], [['app:care0001', model(id)], ['d:care0001', SAVES[id]['data']]], query=APPLE)
+        p.open('care0001')
+        p.sheet()
+        w = p.words('.k-sheet')
+        ok(tells in w and ('Once it is changed' in w) == bool(tells), f'{id}: the note under the box says "{w[-300:]}"')
+        p.page.locator('.k-sheet textarea').fill('Calmer colours')
+        p.page.locator('.k-sheet').get_by_role('button', name=re.compile('^(Rewrite|Change) it$')).tap()
+        p.page.wait_for_function("() => !document.querySelector('.ap-frame')")
+        how = p.end()
+        ok(how == 'app' and p.inner().evaluate("!(window.host && window.host.location)") == bool(tells), f'{id}: changed ("{how}"), its page {"still has a way to ask where it is" if tells else "lost a way it never had"}')
+        p.close()
+    print('  care: a helpline, a limit and what cannot be seen, in both versions; a big change; Running and golf', flush=True)
+
+
+def part_older(browser, server):
+    """What a change leaves on the phone opens in the app from before all this, with everything in it."""
+    if not OLDWEB: return print('  older: left out, no OLDWEB', flush=True)
+    files(OLDWEB, PORT + 3)
+    ids = sorted(SAVES)
+    tools = [tool(f'old{i:05d}', id) for i, id in enumerate(ids)]
+    server.fresh()
+    ai = lambda page: page.replace('</head>', MARK + '\n</head>')
+    p = Phone(browser, server, tools, [x for t, id in zip(tools, ids) for x in (['app:' + t['id'], ai(model(id))], ['app-prev:' + t['id'], model(id)], ['app-past:' + t['id'], {'asks': ['calmer'], 'was': {'asks': [], 'data': SAVES[id]['data'], 'whole': False}, 'safe': {}}], ['d:' + t['id'], SAVES[id]['data']])], query=APPLE, site=PORT + 3)
+    for t, id in zip(tools, ids):
+        p.page.evaluate("(id) => { location.hash = '#/t/' + id }", t['id'])
+        p.page.wait_for_selector('.ap-frame.is-loaded')
+        p.page.wait_for_timeout(500)
+        text = p.inner().evaluate('document.body.innerText.trim().length')
+        ok(text > 20 and not p.page.locator('.t-fault, .ap-fault').count(), f'{id}: changed, it does not open in the version from before')
+        ok(set(SAVES[id]['data']) <= set(p.read('d:' + t['id'])), f'{id}: something saved is gone after the version from before opened it')
+        p.page.evaluate("location.hash = '#/'")
+        p.page.wait_for_function("() => !document.querySelector('.ap-frame')")
+    p.close()
+    print(f'  older: {len(ids)} changed apps open in the version from before', flush=True)
 
 
 def shots(browser, server):
@@ -571,24 +755,32 @@ def part_scroll(browser, server):
 def main():
     files(WEB, PORT)
     server = Server(PORT + 1)
-    parts = {'ten': part_ten, 'wrong': part_wrong, 'servers': part_servers, 'scroll': part_scroll}
+    parts = {'ten': part_ten, 'wrong': part_wrong, 'servers': part_servers, 'scroll': part_scroll, 'own': part_own, 'care': part_care, 'older': part_older}
     with sync_playwright() as pw:
         browser = getattr(pw, ENGINE).launch()
         if SHOTS: shots(browser, server)
         else:
             for name, f in parts.items():
-                if ONLY and name not in ONLY: continue
+                if name not in (ONLY or ['ten', 'wrong', 'servers', 'scroll']): continue  # our own 32 take a while: they are asked for by name
                 n = len(bad)
                 try: f(browser, server)
                 except Exception as e:
-                    try: Phone.last.screenshot(path='/tmp/change-stopped.png')
+                    try: Phone.last.screenshot(path=f'/tmp/change-stopped-{PORT}.png')
                     except Exception: pass
                     ok(False, f"{name}: stopped: {str(e)[:300]} " + " ".join(f"line {t.lineno}" for t in traceback.extract_tb(e.__traceback__) if "change.py" in t.filename))
                 print(f'{name}: {"ok" if len(bad) == n else f"{len(bad) - n} fault(s)"}', flush=True)
         browser.close()
 
 
+def stopped(*_):
+    """Told to stop (the lock's five minutes are over): what has been started here goes too."""
+    [s.kill() for s in started]
+    print(f'stopped before the end, {len(bad)} fault(s) so far\nEXIT 1', flush=True)
+    os._exit(1)
+
+
 if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, stopped)
     try: main()
     finally: [s.kill() for s in started]
     print(f'{len(bad)} fault(s)\nEXIT {1 if bad else 0}')

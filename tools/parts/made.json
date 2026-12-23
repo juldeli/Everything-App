@@ -1,0 +1,1126 @@
+{
+ "flashcards": {
+  "test": {
+   "dark": true,
+   "tint": [
+    "#e6e9ff",
+    "#202449"
+   ]
+  },
+  "match": {
+   "dark": true,
+   "tint": [
+    "#e6e9ff",
+    "#202449"
+   ]
+  },
+  "review": {
+   "dark": true,
+   "tint": [
+    "#e6e9ff",
+    "#202449"
+   ]
+  },
+  "speak": {
+   "dark": true,
+   "tint": [
+    "#e6e9ff",
+    "#202449"
+   ]
+  },
+  "notes": {
+   "dark": true,
+   "tint": [
+    "#e6e9ff",
+    "#202449"
+   ]
+  }
+ },
+ "habits": {
+  "week": {
+   "dark": true,
+   "tint": [
+    "#e2eeea",
+    "#192c28"
+   ]
+  },
+  "sum": {
+   "dark": false,
+   "tint": [
+    "#e2eeea",
+    "#192c28"
+   ]
+  },
+  "parts": {
+   "dark": false,
+   "tint": [
+    "#e2eeea",
+    "#192c28"
+   ]
+  },
+  "notes": {
+   "dark": true,
+   "tint": [
+    "#e2eeea",
+    "#192c28"
+   ]
+  },
+  "quit": {
+   "dark": true,
+   "tint": [
+    "#e2eeea",
+    "#192c28"
+   ]
+  },
+  "stats": {
+   "dark": true,
+   "tint": [
+    "#e2eeea",
+    "#192c28"
+   ]
+  }
+ },
+ "calories": {
+  "macros": {
+   "dark": true,
+   "tint": [
+    "#fff0e5",
+    "#462f20"
+   ]
+  },
+  "snap": {
+   "dark": true,
+   "tint": [
+    "#fff0e5",
+    "#462f20"
+   ]
+  },
+  "barcode": {
+   "dark": true,
+   "tint": [
+    "#fff0e5",
+    "#462f20"
+   ]
+  },
+  "water": {
+   "dark": true,
+   "tint": [
+    "#fff0e5",
+    "#462f20"
+   ]
+  },
+  "exercise": {
+   "dark": false,
+   "tint": [
+    "#fff0e5",
+    "#462f20"
+   ]
+  },
+  "progress": {
+   "dark": true,
+   "tint": [
+    "#fff0e5",
+    "#462f20"
+   ]
+  }
+ },
+ "periods": {
+  "log": {
+   "dark": true,
+   "tint": [
+    "#fce7ec",
+    "#41212b"
+   ]
+  },
+  "fert": {
+   "dark": true,
+   "tint": [
+    "#fce7ec",
+    "#41212b"
+   ]
+  },
+  "phase": {
+   "dark": true,
+   "tint": [
+    "#fce7ec",
+    "#41212b"
+   ]
+  },
+  "ins": {
+   "dark": true,
+   "tint": [
+    "#fce7ec",
+    "#41212b"
+   ]
+  },
+  "temp": {
+   "dark": true,
+   "tint": [
+    "#fce7ec",
+    "#41212b"
+   ]
+  }
+ },
+ "workouts": {
+  "explore": {
+   "dark": true,
+   "tint": [
+    "#e2eefd",
+    "#192c45"
+   ]
+  },
+  "rest": {
+   "dark": true,
+   "tint": [
+    "#e2eefd",
+    "#192c45"
+   ]
+  },
+  "lift": {
+   "dark": false,
+   "tint": [
+    "#e2eefd",
+    "#192c45"
+   ]
+  },
+  "prog": {
+   "dark": true,
+   "tint": [
+    "#e2eefd",
+    "#192c45"
+   ]
+  },
+  "build": {
+   "dark": true,
+   "tint": [
+    "#e2eefd",
+    "#192c45"
+   ]
+  },
+  "body": {
+   "dark": true,
+   "tint": [
+    "#e2eefd",
+    "#192c45"
+   ]
+  }
+ },
+ "journal": {
+  "guide": {
+   "dark": false,
+   "tint": [
+    "#e2f2ec",
+    "#19332c"
+   ]
+  },
+  "photo": {
+   "dark": true,
+   "tint": [
+    "#e2f2ec",
+    "#19332c"
+   ]
+  },
+  "cal": {
+   "dark": true,
+   "tint": [
+    "#e2f2ec",
+    "#19332c"
+   ]
+  },
+  "stats": {
+   "dark": false,
+   "tint": [
+    "#e2f2ec",
+    "#19332c"
+   ]
+  },
+  "write": {
+   "dark": true,
+   "tint": [
+    "#e2f2ec",
+    "#19332c"
+   ]
+  },
+  "lock": {
+   "dark": true,
+   "tint": [
+    "#e2f2ec",
+    "#19332c"
+   ]
+  }
+ },
+ "sleep": {
+  "debt": {
+   "dark": true,
+   "tint": [
+    "#eaebfa",
+    "#252740"
+   ]
+  },
+  "tr": {
+   "dark": true,
+   "tint": [
+    "#eaebfa",
+    "#252740"
+   ]
+  },
+  "wd": {
+   "dark": true,
+   "tint": [
+    "#eaebfa",
+    "#252740"
+   ]
+  },
+  "sounds": {
+   "dark": true,
+   "tint": [
+    "#eaebfa",
+    "#252740"
+   ]
+  },
+  "guides": {
+   "dark": true,
+   "tint": [
+    "#eaebfa",
+    "#252740"
+   ]
+  }
+ },
+ "budget": {
+  "bills": {
+   "dark": true,
+   "tint": [
+    "#e6e8fa",
+    "#1f2340"
+   ]
+  },
+  "reports": {
+   "dark": true,
+   "tint": [
+    "#e6e8fa",
+    "#1f2340"
+   ]
+  },
+  "acc": {
+   "dark": true,
+   "tint": [
+    "#e6e8fa",
+    "#1f2340"
+   ]
+  },
+  "pace": {
+   "dark": true,
+   "tint": [
+    "#e6e8fa",
+    "#1f2340"
+   ]
+  },
+  "insight": {
+   "dark": true,
+   "tint": [
+    "#e6e8fa",
+    "#1f2340"
+   ]
+  },
+  "photo": {
+   "dark": true,
+   "tint": [
+    "#e6e8fa",
+    "#1f2340"
+   ]
+  }
+ },
+ "weight": {
+  "trends": {
+   "dark": true,
+   "tint": [
+    "#e0f0ee",
+    "#162f2f"
+   ]
+  },
+  "pred": {
+   "dark": true,
+   "tint": [
+    "#e0f0ee",
+    "#162f2f"
+   ]
+  },
+  "bmi": {
+   "dark": true,
+   "tint": [
+    "#e0f0ee",
+    "#162f2f"
+   ]
+  },
+  "rp": {
+   "dark": true,
+   "tint": [
+    "#e0f0ee",
+    "#162f2f"
+   ]
+  },
+  "photos": {
+   "dark": true,
+   "tint": [
+    "#e0f0ee",
+    "#162f2f"
+   ]
+  },
+  "body": {
+   "dark": true,
+   "tint": [
+    "#e0f0ee",
+    "#162f2f"
+   ]
+  }
+ },
+ "planner": {
+  "inbox": {
+   "dark": true,
+   "tint": [
+    "#fdecec",
+    "#43292b"
+   ]
+  },
+  "ai": {
+   "dark": true,
+   "tint": [
+    "#fdecec",
+    "#43292b"
+   ]
+  },
+  "steps": {
+   "dark": true,
+   "tint": [
+    "#fdecec",
+    "#43292b"
+   ]
+  },
+  "repeat": {
+   "dark": true,
+   "tint": [
+    "#fdecec",
+    "#43292b"
+   ]
+  },
+  "routines": {
+   "dark": true,
+   "tint": [
+    "#fdecec",
+    "#43292b"
+   ]
+  },
+  "week": {
+   "dark": true,
+   "tint": [
+    "#fdecec",
+    "#43292b"
+   ]
+  }
+ },
+ "todo": {
+  "up": {
+   "dark": true,
+   "tint": [
+    "#fae8e6",
+    "#3f2222"
+   ]
+  },
+  "goal": {
+   "dark": true,
+   "tint": [
+    "#fae8e6",
+    "#3f2222"
+   ]
+  },
+  "repeat": {
+   "dark": false,
+   "tint": [
+    "#fae8e6",
+    "#3f2222"
+   ]
+  },
+  "prio": {
+   "dark": true,
+   "tint": [
+    "#fae8e6",
+    "#3f2222"
+   ]
+  },
+  "matrix": {
+   "dark": true,
+   "tint": [
+    "#fae8e6",
+    "#3f2222"
+   ]
+  },
+  "photos": {
+   "dark": true,
+   "tint": [
+    "#fae8e6",
+    "#3f2222"
+   ]
+  }
+ },
+ "meals": {
+  "groceries": {
+   "dark": true,
+   "tint": [
+    "#e3f0e6",
+    "#1c2f22"
+   ]
+  },
+  "discover": {
+   "dark": false,
+   "tint": [
+    "#e3f0e6",
+    "#1c2f22"
+   ]
+  },
+  "cook": {
+   "dark": false,
+   "tint": [
+    "#e3f0e6",
+    "#1c2f22"
+   ]
+  },
+  "have": {
+   "dark": false,
+   "tint": [
+    "#e3f0e6",
+    "#1c2f22"
+   ]
+  }
+ },
+ "quit": {
+  "pledge": {
+   "dark": true,
+   "tint": [
+    "#eae8fa",
+    "#252241"
+   ]
+  },
+  "won": {
+   "dark": true,
+   "tint": [
+    "#eae8fa",
+    "#252241"
+   ]
+  },
+  "health": {
+   "dark": true,
+   "tint": [
+    "#eae8fa",
+    "#252241"
+   ]
+  },
+  "urges": {
+   "dark": true,
+   "tint": [
+    "#eae8fa",
+    "#252241"
+   ]
+  },
+  "why": {
+   "dark": false,
+   "tint": [
+    "#eae8fa",
+    "#252241"
+   ]
+  },
+  "steps": {
+   "dark": true,
+   "tint": [
+    "#eae8fa",
+    "#252241"
+   ]
+  }
+ },
+ "focus": {
+  "pomo": {
+   "dark": true,
+   "tint": [
+    "#e4f0ea",
+    "#1d3028"
+   ]
+  },
+  "tags": {
+   "dark": true,
+   "tint": [
+    "#e4f0ea",
+    "#1d3028"
+   ]
+  },
+  "deep": {
+   "dark": true,
+   "tint": [
+    "#e4f0ea",
+    "#1d3028"
+   ]
+  },
+  "garden": {
+   "dark": true,
+   "tint": [
+    "#e4f0ea",
+    "#1d3028"
+   ]
+  },
+  "tasks": {
+   "dark": true,
+   "tint": [
+    "#e4f0ea",
+    "#1d3028"
+   ]
+  },
+  "sounds": {
+   "dark": true,
+   "tint": [
+    "#e4f0ea",
+    "#1d3028"
+   ]
+  }
+ },
+ "books": {
+  "goal": {
+   "dark": true,
+   "tint": [
+    "#f5e6e4",
+    "#37201f"
+   ]
+  },
+  "shelf": {
+   "dark": false,
+   "tint": [
+    "#f5e6e4",
+    "#37201f"
+   ]
+  },
+  "quotes": {
+   "dark": false,
+   "tint": [
+    "#f5e6e4",
+    "#37201f"
+   ]
+  },
+  "stats": {
+   "dark": true,
+   "tint": [
+    "#f5e6e4",
+    "#37201f"
+   ]
+  },
+  "streak": {
+   "dark": true,
+   "tint": [
+    "#f5e6e4",
+    "#37201f"
+   ]
+  },
+  "lists": {
+   "dark": true,
+   "tint": [
+    "#f5e6e4",
+    "#37201f"
+   ]
+  }
+ },
+ "baby": {
+  "next": {
+   "dark": false,
+   "tint": [
+    "#fcebe5",
+    "#422821"
+   ]
+  },
+  "pump": {
+   "dark": false,
+   "tint": [
+    "#fcebe5",
+    "#422821"
+   ]
+  },
+  "ribbon": {
+   "dark": true,
+   "tint": [
+    "#fcebe5",
+    "#422821"
+   ]
+  },
+  "ins": {
+   "dark": true,
+   "tint": [
+    "#fcebe5",
+    "#422821"
+   ]
+  },
+  "growth": {
+   "dark": true,
+   "tint": [
+    "#fcebe5",
+    "#422821"
+   ]
+  },
+  "firsts": {
+   "dark": true,
+   "tint": [
+    "#fcebe5",
+    "#422821"
+   ]
+  }
+ },
+ "fasting": {
+  "week": {
+   "dark": true,
+   "tint": [
+    "#ffece6",
+    "#462922"
+   ]
+  },
+  "figs": {
+   "dark": true,
+   "tint": [
+    "#ffece6",
+    "#462922"
+   ]
+  },
+  "hist": {
+   "dark": true,
+   "tint": [
+    "#ffece6",
+    "#462922"
+   ]
+  },
+  "water": {
+   "dark": true,
+   "tint": [
+    "#ffece6",
+    "#462922"
+   ]
+  },
+  "weight": {
+   "dark": true,
+   "tint": [
+    "#ffece6",
+    "#462922"
+   ]
+  }
+ },
+ "water": {
+  "streak": {
+   "dark": true,
+   "tint": [
+    "#e2f0fa",
+    "#193040"
+   ]
+  },
+  "hist": {
+   "dark": true,
+   "tint": [
+    "#e2f0fa",
+    "#193040"
+   ]
+  },
+  "chal": {
+   "dark": true,
+   "tint": [
+    "#e2f0fa",
+    "#193040"
+   ]
+  },
+  "nut": {
+   "dark": false,
+   "tint": [
+    "#e2f0fa",
+    "#193040"
+   ]
+  },
+  "boost": {
+   "dark": true,
+   "tint": [
+    "#e2f0fa",
+    "#193040"
+   ]
+  },
+  "usual": {
+   "dark": true,
+   "tint": [
+    "#e2f0fa",
+    "#193040"
+   ]
+  }
+ },
+ "running": {
+  "path": {
+   "dark": true,
+   "tint": [
+    "#e5e8f5",
+    "#1f2239"
+   ]
+  },
+  "prog": {
+   "dark": true,
+   "tint": [
+    "#e5e8f5",
+    "#1f2239"
+   ]
+  },
+  "goal": {
+   "dark": true,
+   "tint": [
+    "#e5e8f5",
+    "#1f2239"
+   ]
+  },
+  "shoes": {
+   "dark": true,
+   "tint": [
+    "#e5e8f5",
+    "#1f2239"
+   ]
+  }
+ },
+ "countdown": {
+  "cal": {
+   "dark": true,
+   "tint": [
+    "#ffe6ec",
+    "#461f2b"
+   ]
+  },
+  "tags": {
+   "dark": true,
+   "tint": [
+    "#ffe6ec",
+    "#461f2b"
+   ]
+  },
+  "photo": {
+   "dark": false,
+   "tint": [
+    "#ffe6ec",
+    "#461f2b"
+   ]
+  },
+  "style": {
+   "dark": true,
+   "tint": [
+    "#ffe6ec",
+    "#461f2b"
+   ]
+  },
+  "up": {
+   "dark": false,
+   "tint": [
+    "#ffe6ec",
+    "#461f2b"
+   ]
+  },
+  "hols": {
+   "dark": true,
+   "tint": [
+    "#ffe6ec",
+    "#461f2b"
+   ]
+  }
+ },
+ "pregnancy": {
+  "mov": {
+   "dark": false,
+   "tint": [
+    "#fae9ee",
+    "#3f252e"
+   ]
+  },
+  "con": {
+   "dark": false,
+   "tint": [
+    "#fae9ee",
+    "#3f252e"
+   ]
+  },
+  "bump": {
+   "dark": true,
+   "tint": [
+    "#fae9ee",
+    "#3f252e"
+   ]
+  },
+  "appt": {
+   "dark": true,
+   "tint": [
+    "#fae9ee",
+    "#3f252e"
+   ]
+  },
+  "bag": {
+   "dark": true,
+   "tint": [
+    "#fae9ee",
+    "#3f252e"
+   ]
+  },
+  "names": {
+   "dark": true,
+   "tint": [
+    "#fae9ee",
+    "#3f252e"
+   ]
+  }
+ },
+ "meditate": {
+  "week": {
+   "dark": true,
+   "tint": [
+    "#e6ecfb",
+    "#1f2942"
+   ]
+  },
+  "explore": {
+   "dark": false,
+   "tint": [
+    "#e6ecfb",
+    "#1f2942"
+   ]
+  },
+  "prog": {
+   "dark": true,
+   "tint": [
+    "#e6ecfb",
+    "#1f2942"
+   ]
+  },
+  "courses": {
+   "dark": true,
+   "tint": [
+    "#e6ecfb",
+    "#1f2942"
+   ]
+  },
+  "saved": {
+   "dark": false,
+   "tint": [
+    "#e6ecfb",
+    "#1f2942"
+   ]
+  }
+ },
+ "subs": {
+  "cal": {
+   "dark": true,
+   "tint": [
+    "#f0eeff",
+    "#2f2c49"
+   ]
+  },
+  "spend": {
+   "dark": true,
+   "tint": [
+    "#f0eeff",
+    "#2f2c49"
+   ]
+  },
+  "trial": {
+   "dark": false,
+   "tint": [
+    "#f0eeff",
+    "#2f2c49"
+   ]
+  },
+  "review": {
+   "dark": true,
+   "tint": [
+    "#f0eeff",
+    "#2f2c49"
+   ]
+  },
+  "use": {
+   "dark": false,
+   "tint": [
+    "#f0eeff",
+    "#2f2c49"
+   ]
+  },
+  "year": {
+   "dark": true,
+   "tint": [
+    "#f0eeff",
+    "#2f2c49"
+   ]
+  }
+ },
+ "revision": {
+  "topics": {
+   "dark": true,
+   "tint": [
+    "#dfeeed",
+    "#152c2d"
+   ]
+  },
+  "progress": {
+   "dark": true,
+   "tint": [
+    "#dfeeed",
+    "#152c2d"
+   ]
+  },
+  "papers": {
+   "dark": true,
+   "tint": [
+    "#dfeeed",
+    "#152c2d"
+   ]
+  },
+  "grades": {
+   "dark": true,
+   "tint": [
+    "#dfeeed",
+    "#152c2d"
+   ]
+  },
+  "homework": {
+   "dark": true,
+   "tint": [
+    "#dfeeed",
+    "#152c2d"
+   ]
+  }
+ },
+ "shopping": {
+  "recent": {
+   "dark": true,
+   "tint": [
+    "#fce7e6",
+    "#422122"
+   ]
+  },
+  "lists": {
+   "dark": true,
+   "tint": [
+    "#fce7e6",
+    "#422122"
+   ]
+  },
+  "prices": {
+   "dark": true,
+   "tint": [
+    "#fce7e6",
+    "#422122"
+   ]
+  },
+  "templates": {
+   "dark": true,
+   "tint": [
+    "#fce7e6",
+    "#422122"
+   ]
+  },
+  "photos": {
+   "dark": true,
+   "tint": [
+    "#fce7e6",
+    "#422122"
+   ]
+  },
+  "cards": {
+   "dark": false,
+   "tint": [
+    "#fce7e6",
+    "#422122"
+   ]
+  }
+ },
+ "intervals": {
+  "say": {
+   "dark": false,
+   "tint": [
+    "#ffeae5",
+    "#462520"
+   ]
+  },
+  "hist": {
+   "dark": true,
+   "tint": [
+    "#ffeae5",
+    "#462520"
+   ]
+  },
+  "clock": {
+   "dark": true,
+   "tint": [
+    "#ffeae5",
+    "#462520"
+   ]
+  },
+  "wod": {
+   "dark": false,
+   "tint": [
+    "#ffeae5",
+    "#462520"
+   ]
+  }
+ },
+ "chores": {
+  "week": {
+   "dark": true,
+   "tint": [
+    "#fdeee0",
+    "#442c19"
+   ]
+  },
+  "rew": {
+   "dark": true,
+   "tint": [
+    "#fdeee0",
+    "#442c19"
+   ]
+  },
+  "photo": {
+   "dark": true,
+   "tint": [
+    "#fdeee0",
+    "#442c19"
+   ]
+  }
+ },
+ "split": {
+  "fx": {
+   "dark": false,
+   "tint": [
+    "#e0f3ee",
+    "#17342f"
+   ]
+  },
+  "photo": {
+   "dark": true,
+   "tint": [
+    "#e0f3ee",
+    "#17342f"
+   ]
+  },
+  "repeat": {
+   "dark": false,
+   "tint": [
+    "#e0f3ee",
+    "#17342f"
+   ]
+  }
+ },
+ "golf": {
+  "gps": {
+   "dark": true,
+   "tint": [
+    "#e1ece7",
+    "#192923"
+   ]
+  }
+ },
+ "skincare": {
+  "check": {
+   "dark": true,
+   "tint": [
+    "#f6e7ec",
+    "#38212b"
+   ]
+  }
+ }
+}

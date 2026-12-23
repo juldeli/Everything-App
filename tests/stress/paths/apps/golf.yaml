@@ -1,0 +1,44 @@
+# Golf Scorecard, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Golf Scorecard"
+  LINE: "Every round. hole by hole"
+  MARK: "(?s).*Play a round Score.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Play a round.*"
+- extendedWaitUntil:
+    visible: "(?s)New round"
+    timeout: 20000
+- takeScreenshot: golf-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Play a round Score.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Home"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: golf-home
+- tapOn:
+    text: "Stats"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Your stats start with.*"
+    timeout: 20000
+- takeScreenshot: golf-stats
+- tapOn:
+    text: "Rounds"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*No rounds yet.*"
+    timeout: 20000
+- takeScreenshot: golf-rounds
+- tapOn:
+    text: "Courses"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: golf-courses
+- runFlow: ../parts/home.yaml

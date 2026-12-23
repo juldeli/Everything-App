@@ -1,0 +1,63 @@
+# You, and every page and sheet behind it. Left out: Privacy Policy and Help and contact, which leave for the browser, and "Delete everything".
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/water.yaml
+- runFlow:
+    file: ../parts/home.yaml
+    env:
+      APP: "Water"
+- tapOn: "You and settings"
+- extendedWaitUntil:
+    visible: "All your mini apps"
+    timeout: 15000
+- takeScreenshot: you
+- tapOn: "All your mini apps"
+- extendedWaitUntil:
+    visible: "My mini apps"
+    timeout: 15000
+- takeScreenshot: my-mini-apps
+- tapOn: "Report Water"
+- extendedWaitUntil:
+    visible: "What is wrong with it.*"
+    timeout: 15000
+- takeScreenshot: report
+- tapOn: "Close"
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "How your apps are kept safe"
+- tapOn: "How your apps are kept safe"
+- extendedWaitUntil:
+    visible: "What any app can use"
+    timeout: 15000
+- takeScreenshot: kept-safe
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "Terms of Use"
+- tapOn: "Terms of Use"
+- extendedWaitUntil:
+    visible: "What Everything does"
+    timeout: 15000
+- takeScreenshot: terms
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "Content rules"
+- tapOn: "Content rules"
+- extendedWaitUntil:
+    visible: "What could hurt someone"
+    timeout: 15000
+- takeScreenshot: content-rules
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "Delete my data"
+- tapOn: "Delete my data"
+- extendedWaitUntil:
+    visible: "Keep my apps"
+    timeout: 15000
+- takeScreenshot: delete-my-data
+- tapOn: "Keep my apps"
+- scrollUntilVisible:
+    element: "Sounds"
+    direction: UP
+- tapOn: "Sounds"
+- tapOn: "Sounds"
+- assertVisible: "Sounds"

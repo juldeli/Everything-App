@@ -10,13 +10,16 @@
 // link keeps none. It is a picture and nothing is ever read from it: with no picture there is the app's own colour, as before.
 import { createStore, del, entries, set } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import { LOOK } from '../config';
+import { LIB, LOOK, YOU } from '../config';
+import { type Cut, pick } from './cuts';
 import { STRIP, sealStill } from './make';
 import { kitOf } from './kit';
 
 /** `card` is how it stands in a drawn phone, `strip` how it stands on this phone, under our strip, where its own name and its gear are left
  *  out. `of` is the page it is a picture of, `dark` how the phone was, `tint` the colour at its very top, `top` how far down the app starts in a drawn phone (AppPeek). */
-export type Still = { card: string; strip: string; of: string; dark: boolean; top: number; tint?: string };
+export type Still = { card: string; strip: string; of: string; dark: boolean; top: number; tint?: string; pic?: string; bg?: string; mid?: number; sig?: string };
+// `pic`: its best thing for a card of the library on trial (lib/cuts.ts), '' when it has none, `bg` the colour that stands on, `mid` how far down its page it is, and `sig` what it had
+// saved, and on which day, when it was taken. Only with ?lib=1 (LIB in config.ts).
 const MOST = 700_000; // letters: an app full of photographs is not kept twice
 const all = new Map<string, Still>();
 const subs = new Set<() => void>();
@@ -97,7 +100,7 @@ C.querySelectorAll('script').forEach(function(s){s.replaceWith(document.createEl
 addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||!d.__still)return;R.classList.toggle('in-strip',d.__still===1);setTimeout(function(){var v='',t=0;try{t=top(+d.r||0)}catch(x){}try{v=d.keep?page():''}catch(x){}P.postMessage({__still:d.__still,v:v,top:t,tint:tint()},'*')},130)})})();`;
 // (Of the style sheets only the rules that something on the page goes by are kept, less() above: the picture is a fifth of the size, and is up
 // in a fraction of the time, while the old screen stands and waits for it.)
-export const stillHead = (html: string): string => `<script>${ASK}</` + 'script>' + (kitOf(html) ? '' : STRIP);
+export const stillHead = (html: string): string => `<script>${ASK}</` + 'script>' + (LIB || YOU ? `<script>${pick()}</` + 'script>' : '') + (kitOf(html) ? '' : STRIP);
 
 /** How much room an app has when it is open: the phone, less the clock and our strip (.ap-wrap). */
 function room(): { w: number; h: number } {
@@ -110,9 +113,48 @@ function room(): { w: number; h: number } {
   return { w: app?.clientWidth || innerWidth, h: (app?.clientHeight || innerHeight) - st - 60 };
 }
 
+/** The app's best thing, taken off its page and stood by itself (pick in lib/cuts.ts). Null when the app never answered. */
+const askPic = (frame: HTMLIFrameElement, rows: readonly Cut[]): Promise<{ v: string; bg: string; mid: number } | null> =>
+  new Promise((ok) => {
+    const win = frame.contentWindow;
+    const end = (got: { v: string; bg: string; mid: number } | null) => {
+      window.clearTimeout(late);
+      window.removeEventListener('message', on);
+      ok(got);
+    };
+    const on = (e: MessageEvent) => {
+      const d = e.data as { __pic?: number; v?: unknown; bg?: unknown; mid?: unknown } | null;
+      if (win && e.source === win && d && d.__pic) end({ v: typeof d.v === 'string' && d.v.length <= MOST ? d.v : '', bg: typeof d.bg === 'string' && /^(#|rgba?\(|color|linear-gradient\()[^;{}<>"]{0,240}$/.test(d.bg) && !/url/i.test(d.bg) ? d.bg : '', mid: Math.max(0, Math.min(2000, Number(d.mid) || 0)) });
+    };
+    const late = window.setTimeout(() => end(null), 3000);
+    window.addEventListener('message', on);
+    win?.postMessage({ __pic: 1, rows }, '*');
+  });
+
+/** What an app has saved, in a few letters, and the day: a picture of it stands until either changes. */
+const sums = new WeakMap<object, string>();
+export function sigOf(data: unknown): string {
+  const day = new Date().toDateString();
+  if (!data || typeof data !== 'object') return day;
+  let s = sums.get(data);
+  if (s === undefined) {
+    let t = '';
+    try {
+      t = JSON.stringify(data);
+    } catch {
+      /* nothing to add up */
+    }
+    let h = 0;
+    const by = Math.max(1, Math.floor(t.length / 40_000)) | 1;
+    for (let i = 0; i < t.length; i += by) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0;
+    sums.set(data, (s = t.length + ':' + (h >>> 0).toString(36)));
+  }
+  return s + ' ' + day;
+}
+
 /** Asks a preview that has started, and that nobody can see yet, how it looks. Always answers, within a second and a half whatever the page
  *  does: with how far down it starts. `keep`: its picture is wanted as well. */
-export async function askStill(frame: HTMLIFrameElement, id: string, of: string, corner: number, keep: boolean): Promise<{ top: number; tint: string }> {
+export async function askStill(frame: HTMLIFrameElement, id: string, of: string, corner: number, keep: boolean, lib?: { sig: string; rows: readonly Cut[] }): Promise<{ top: number; tint: string }> {
   if (!of) {
     forget(id); // one from before it could be locked goes too
     keep = false;
@@ -129,21 +171,23 @@ export async function askStill(frame: HTMLIFrameElement, id: string, of: string,
         const d = e.data as { __still?: number; v?: unknown; top?: unknown; tint?: unknown } | null;
         if (win && e.source === win && d && d.__still === n) end(typeof d.v === 'string' && d.v.length <= MOST ? d.v : '', Math.max(0, Math.min(80, Number(d.top) || 0)), /^rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)$/.test(String(d.tint)) ? String(d.tint) : '');
       };
-      const late = window.setTimeout(() => end('', 0), 700);
+      const late = window.setTimeout(() => end('', 0), (LIB || YOU) && lib ? 3000 : 700); // (for the library on trial nobody is waiting: a slow phone gets its time)
       window.addEventListener('message', on);
       win?.postMessage({ __still: n, r: corner, keep }, '*');
     });
   let strip = '';
+  let pic: { v: string; bg: string; mid: number } | null = null;
   if (keep) {
     const { w, h } = room();
     frame.style.width = w + 'px';
     frame.style.height = h + 'px';
     strip = (await ask(1)).v;
+    if ((LIB || YOU) && lib) pic = await askPic(frame, lib.rows);
     frame.style.width = frame.style.height = '';
   }
   const { v, top, tint } = await ask(2);
   if (v && strip) {
-    const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, tint };
+    const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, tint, ...((LIB || YOU) && pic && lib ? { pic: pic.v && sealStill(pic.v), bg: pic.bg, mid: pic.mid, sig: lib.sig } : {}) };
     all.set(id, s);
     if (drawer) void set(id, s, drawer).catch(() => undefined);
     say();

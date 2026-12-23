@@ -1,10 +1,10 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MAKER, NATIVE, STORE } from '../config';
+import { LIB, MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
 import { ClockInk, haptic, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport, useHidden } from '../lib/report';
-import { forWhom, mayRemind, ours } from '../lib/host';
+import { forWhom, losesWhenChanged, mayRemind } from '../lib/host';
 import { STRIP, appBrought, appHtml, appSetup, conceptOf, contrast, holdAsk, ideasOf, inkOn, peekDoc, prevHtml, saveAppHtml, takeAsk, undoApp, whileOpen } from '../lib/make';
 import { useRoom } from '../lib/room';
 import { feels } from '../lib/feel';
@@ -35,6 +35,7 @@ import { CareWords } from './Builder';
 import { dropReveal, type Handed, takeReveal, useCalmFrame } from './Journey';
 import { drawBall } from '../ui/keepy';
 import { useWhole } from '../ui/whole';
+import { CUST, custom } from '../lib/askpics';
 import { AiMade, useAiMade } from '../pieces/AiMade';
 import { LeftNote } from '../pieces/Left';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
@@ -848,9 +849,9 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   // A ready-made app's parts (lib/features.ts): switched on and off here in a tap, no AI.
   const parts = featuresOf(html);
   const off = offOf(html);
-  // In the App Store version our own apps never change (row 7.2 of tests/launch.md, 22 December 2026): Customise switches their
-  // parts and no more. Make.tsx turns a change away too, however it is asked for.
-  const canAsk = canChange && !(STORE && ours(html));
+  // Any app can be changed, our own too (row 7.2 of tests/launch.md, narrowed on 23 December 2026: Julian, on his iPhone, "all the handmade apps
+  // don't let you customize the app"). The first change makes it theirs; the page in the build stays as it came.
+  const canAsk = canChange;
   // Switched off for everyone (lib/off.ts): the app shows a line in its place (AppFrame.tsx), and can be removed or reported
   // but not changed, because a changed app is another page, which the list does not know.
   const shut = appIsOff(tool, stored, useStore<AppsOff>(OFF_KEY, null));
@@ -909,6 +910,9 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const capRef = useRef<HTMLDivElement>(null);
   const scrRef = useRef<HTMLDivElement>(null);
   const settled = useSettled();
+  // Once its page is up it stays up while a screen moves (23 December 2026): on its way back into its card it is still the app that is seen.
+  const begun = useRef(false);
+  if (settled) begun.current = true;
   // How it looked the last time (lib/still.ts), where it is about to be: the screen grows into place with the app already in it, and the
   // app itself fades in over that once it is up (23 December 2026: the page was empty until well after the move).
   const mark = useMemo(() => markOf(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)), [html]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -922,7 +926,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   // when the app has been open a little while.
   const [sit, setSit] = useState(false);
   useEffect(() => {
-    if (!isUp || still || !mark || !moves() || (!NATIVE && REVEAL)) return;
+    if (LIB || !isUp || still || !mark || !moves() || (!NATIVE && REVEAL)) return; // (with ?lib=1 the library under it takes them)
     const t = window.setTimeout(() => setSit(true), 2500);
     return () => window.clearTimeout(t);
   }, [isUp, !still]);
@@ -952,7 +956,13 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
     write('app-tour:' + tool.id, []);
     filmed(tool.id);
     // Not while a sheet of ours is still sliding away over the app (23 December 2026): the first tip started under it.
-    const tell = (): void => void (document.querySelector('.k-sheet-wrap') ? window.setTimeout(tell, 50) : cmd.current?.('tour', tour));
+    // Looked for twice: a sheet that closes is off the page for a moment before it comes back to slide away (ui/kit.tsx).
+    let clear = 0;
+    const tell = (): void => {
+      clear = document.querySelector('.k-sheet-wrap') ? 0 : clear + 1;
+      if (clear < 2) window.setTimeout(tell, 80);
+      else cmd.current?.('tour', tour);
+    };
     tell();
     track('app_tour', { how: 'again', model: modelIdOf(html) || 'ai' });
   };
@@ -974,7 +984,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           {!shut && (canAsk || parts.length > 0) && (
             // "Customise": the word for reshaping the app, chosen over Change and Improve (Julian, 16 December).
             // While they try their first app the same place says "Not quite right?" (orders B): as large, so nothing moves as it comes or goes.
-            // One of our own has no AI in the App Store version: there it opens its parts, which cost nothing, and the fix is not used.
             <button
               type="button"
               className={cx('hb-change', PAYS && notRight && 'ff')}
@@ -1025,7 +1034,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           <AppPeek tool={tool} n={0} unseen />
         </div>
       )}
-      {(settled || early) && under && !undoing ? (
+      {(settled || early || begun.current) && under && !undoing ? (
         <AppFrame under={!!was} onUp={() => setIsUp(true)} tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? (onReport ? onReport() : setReport(true)) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
       ) : (
         <div className="ap-wrap ap-launch" aria-hidden="true" />
@@ -1152,8 +1161,10 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           </Slab>
         </div>
       </Sheet>
+      {/* ?cust=1 (23 December 2026): the two sheets under this as one, with the app above it (pieces/Customise.tsx). Else null. */}
+      {!NATIVE && custom({ tool, open: partsOpen || change, onClose: () => (setPartsOpen(false), setChange(false)), parts, canAsk, ideas, said: kept, fixing: !!(PAYS && notRight), onSend: () => void (PAYS && notRight && fixStep('sent')), onIdea: (n) => (track('app_idea', { n, how: 'add' }), keep('idea', { tool: tool.id, words: ideas[n], data: { n } }), write('app-ideas-used:' + tool.id, [...used, ideas[n]])) })}
       <TextSheet
-        open={change}
+        open={change && !CUST}
         onClose={() => setChange(false)}
         onSave={(text) => {
           setChange(false);
@@ -1170,7 +1181,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         dictate
         note={
           STORE
-            ? 'Your words and the app go to Claude, which makes the change. What you saved in it is not sent and stays as it is. You can undo the change.'
+            ? `Your words and the app go to Claude, which makes the change. What you saved in it is not sent and stays as it is. ${losesWhenChanged(html)}You can undo the change.`
             : isPlan(stored)
             ? 'This goes to our AI, which makes the change. What you saved in it is not sent and stays as it is. You can undo the change.'
             : 'This goes to our AI, which rewrites your app while you watch. What you have saved in it is kept, and you can undo the change.'
@@ -1204,7 +1215,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           ) : undefined
         }
       />
-      <Sheet open={partsOpen} onClose={() => setPartsOpen(false)} title="Customise">
+      <Sheet open={partsOpen && !CUST} onClose={() => setPartsOpen(false)} title="Customise">
         <div className="ap-parts">
           <p className="ap-parts-h">In your app</p>
           <div className="ap-parts-list">
@@ -1239,7 +1250,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           </div>
           {canAsk && (
             <Slab size="lg" className="ap-parts-ask" onClick={() => (setPartsOpen(false), setChange(true))}>
-              <LineIcon name="pencil" size={20} /> Something else? Say what to change
+              <LineIcon name="pencil" size={20} /> Say what to change
             </Slab>
           )}
           {!STORE && undoRow(() => setPartsOpen(false))}

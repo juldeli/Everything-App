@@ -92,30 +92,15 @@ export function matchExample(text: string, shown: readonly Example[] = EXAMPLES)
 
 // ---------- the cards of Make another ----------
 
-/** Cards of the ready-made apps the first screen has no picture of (23 December 2026, scripts/card-shot.py): the colour at the top and at the
- *  foot of each. Their pictures are public/gallery/card-<key>.webp. */
-const CARDS: Record<string, readonly [top: string, foot: string]> = {
-  'kit-baby': ['#fef2f2', '#fef3f0'],
-  'kit-books': ['#fef2f2', '#fef2f2'],
-  'kit-brief': ['#f6f4f2', '#f6f4f0'],
-  'kit-chores': ['#fef2f2', '#fcf4f0'],
-  'kit-countdown': ['#fcf3f4', '#fcf3f4'],
-  'kit-golf': ['#1e714a', '#f2f5f1'],
-  'kit-intervals': ['#fef2f2', '#fef2f2'],
-  'kit-planner': ['#ffffff', '#ffffff'],
-  'kit-savings': ['#f3f5f5', '#f3f5f5'],
-  'kit-skincare': ['#f6f4f5', '#f6f4f5'],
-  'kit-split': ['#eef8f5', '#eef8f5'],
-};
-export const cardImg = (key: string): string => (CARDS[key] ? `${import.meta.env.BASE_URL}gallery/card-${key}.webp` : exampleImg(key));
-export const cardScreen = (key: string): string => (CARDS[key] ? `linear-gradient(to bottom, ${CARDS[key][0]} 0 50%, ${CARDS[key][1]} 50% 100%)` : exampleScreen(key));
+/** The ready-made apps the first screen has no picture of. Every idea's own picture is public/posters/<key>.webp (tools/posters). */
+const DRAWN: readonly string[] = ['kit-baby', 'kit-books', 'kit-brief', 'kit-chores', 'kit-countdown', 'kit-golf', 'kit-intervals', 'kit-planner', 'kit-savings', 'kit-skincare', 'kit-split'];
 
 /** What a card says when a tap opens a ready-made app as it comes: nothing about Spanish is in it yet. */
 const AS_IT_COMES: Partial<Record<ModelId, string>> = { flashcards: 'flashcards' };
 
 /** The cards for this person, best first (`another` in rank.ts). `off`: whether a ready-made app is switched off for everyone. */
 export const cardsFor = (who: Who, count: number, off: (id: ModelId) => boolean = () => false): Card[] =>
-  another(who, { count: count + 8, drawn: Object.keys(CARDS) })
+  another(who, { count: count + 8, drawn: DRAWN })
     .filter((c) => !(c.model && off(c.model)) && !(STORE && c.key === 'sleepy'))
     .slice(0, count)
     .map((c) => ({ ...c, words: (c.model && AS_IT_COMES[c.model]) || c.words }));

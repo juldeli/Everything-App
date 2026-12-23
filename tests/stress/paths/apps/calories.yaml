@@ -1,0 +1,15 @@
+# Calories, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Calories"
+  LINE: "See what.s left to eat today"
+  MARK: "(?s).*Let.s build your plan.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Later"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: calories-pressed
+- runFlow: ../parts/strip.yaml
+- runFlow: ../parts/home.yaml

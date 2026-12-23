@@ -105,6 +105,29 @@ A part that is switched off for Apple must not be in the app at all: hidden is n
 - With `?apple=1` on the web link the parts are only hidden, as before: that is a test of the screens, not of the file.
 - After changing a page: `node scripts/ours.mjs`, or the page is not known as ours in the iPhone app.
 
+## The microphone in our own boxes (23 December 2026)
+
+Julian, by voice, 23 December, 02:53: "We need to add a dictation button in the app, simple as, for mobile." The first version was to have none (decided on 22 December); that is over, and the switch `VITE_SPEECH` with it. `src/lib/dictate.ts` is the whole of it on our side; the button is in `DictField` (`src/ui/kit.tsx`).
+
+- **Where it is:** the wish (first screen, library, the page where an app is described), Customise, a look in their own words, "Type your own". Not in a name, a short set answer, a report, a search, or anything inside a mini app.
+- **What happens:** the first tap brings the phone's two questions (speech, then the microphone). The words come as they are spoken, a second tap stops, and nothing is sent until they send it. It also stops when the box goes, when the app is left or the phone locks, when they type in the box, and after half a minute of silence. A no is taken once, in one line; then the button is gone, and `checkPermissions`, which asks nothing, keeps it gone until they turn it on in Settings.
+- **Two plug-ins** give themselves the name `SpeechRecognition` and take the same calls. Both were read whole, Swift and scripts, at the versions of that day:
+
+| | `@capacitor-community/speech-recognition` 9.0.0 (MIT) | `@capgo/capacitor-speech-recognition` 9.0.1 (MPL-2.0) |
+|---|---|---|
+| Keeps the sound on the phone | No. It never sets `requiresOnDeviceRecognition`, so Apple may get everything said | Yes, when asked (`useOnDeviceRecognition`), and says beforehand whether it can (`isOnDeviceRecognitionAvailable`) |
+| Stops cleanly | No. It never gives the sound session back, so music stays low, and keeps its tap on the microphone after a stop | Yes. Off at once, the last words within two seconds, the session given back; `forceStop` ends all of it at once |
+| Words as they come | Yes | Yes |
+| Network, files, install scripts, other rights | None | None on the way we use. Its newer way (iOS 26, `SpeechAnalyzer`) can fetch a language from Apple, so we ask for the older one by name (`preferLegacyRecognizer`) |
+
+  The second is in, pinned at exactly 9.0.1. MIT was preferred if both would do; the first one will not. `node scripts/ios-check.mjs` (`theEar`) fails on any other version until it has been read too (`EAR_PIN`), on any way in its Swift to keep or send the sound, and when our own page stops asking for the sound to stay here. MPL-2.0 asks us to say where its source is: the foot of "Speaking instead of typing" in `public/privacy.html`.
+- **Ask with `preferLegacyRecognizer` both times.** Asked without it on iOS 26, `isOnDeviceRecognitionAvailable` answers for the newer way, and a yes could then meet an older one that cannot.
+- **Where the sound goes:** on the phone, wherever Apple's recogniser can do that language there. Where it cannot, Apple gets the sound; the screen says so the first time ("Apple gets the sound, to turn it into words.", key `mic-told`), and so do the permission text and the privacy page. A box whose answer is promised to stay on the phone (a set-up answer, `dictate="stays"`) then shows no microphone.
+- **Ages:** under 13 none, nor before the age is known. From 13 to 17 only where the sound stays on the phone: never to Apple. Decided here as the most private way that still helps them; Julian can change it in one line (`earOf`).
+- **App Privacy answers and the manifest do not change.** Audio Data stays "not collected": we never get it, sound worked on only on the phone is not "collected", and Apple's own page says that we do not answer for what Apple collects (developer.apple.com/app-store/app-privacy-details, read on 23 December). The words are Other User Content, already declared. None of the plug-in's calls needs a reason in the manifest.
+- **The microphone is still shut to every page** (`Bridge.swift`, lock 3), ours too: the plug-in listens natively and only words come back. A frame cannot call it: lock 1, tried by `tests/escape.py` (`dev-listen`, `dev-mic`) and, on a simulated iPhone, by `tests/ios/escape.html` (`mic`).
+- **Not proven without a real iPhone:** that it hears (a simulator has no such thing), a phone call coming in, headphones going in or out between two goes, and whether a sleep sound comes back at full strength afterwards.
+
 ## Without the four health apps (22 December 2026)
 
 - For the day Apple asks: `VITE_NATIVE=1 VITE_NO_HEALTH=1` builds the iPhone app without periods, pregnancy, sleep and quitting: no page, card, picture, search word or suggestion of any of them (`scripts/without-health.mjs`; `npm run check:ios` builds it and reads it, `tests/shell.py --only=four` opens it). 28 ready-made apps for an adult, 25 at 13 to 17, 24 under 13. It is off, and `npm run check:ios` fails if it is left on for the usual build. Somebody who has one of the four keeps it.

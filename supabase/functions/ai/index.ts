@@ -16,6 +16,7 @@
 //
 // Deployed with verify_jwt off: the app carries no login, so this function does its own checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { sized } from '../_shared/sized.ts';
 import { CHECK, CHECK_SCHEMA, GAPS, KNOWN, SCHEMA, SYSTEM, fixAsk } from './prompt.ts';
 import { type Blocked, blockedOf, isBlocked } from '../_shared/blocked.ts';
 import { type Day, dayOf, dayOver, small } from '../_shared/limits.ts'; // LIMITS: each off until its own setting is there
@@ -156,7 +157,7 @@ async function log(row: Json): Promise<void> {
   if (error) console.error('ai_calls insert failed', error.code);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(sized(200_000, headers, async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers(req) });
   if (req.method !== 'POST') return reply(req, { ok: false, why: 'post_only' }, 405);
   let body: Json;
@@ -374,4 +375,4 @@ Deno.serve(async (req: Request) => {
   }
 
   return reply(req, { ok: false, why: 'unknown_kind' }, 400);
-});
+}));

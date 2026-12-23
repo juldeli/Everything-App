@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- NAME: Plants
+     Every plant with its own drawing and when it needs its next drink (23 December 2026, the landing screen). Made by hand on the kit, because
+     none of our ready-made apps is one: somebody who asks for it has it made. It works: tap the drop on a plant and it has been watered. -->
+<html lang="en-GB" data-seed="#1f6b46" data-mood="light" data-corners="round" data-density="regular" data-pin="bg:#f4f1e6;surface:#ffffff;surface2:#ffffff;ink:#17301f" data-kit="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plants</title>
+<!--KIT-->
+<style>
+  .ui-largetitle { font-weight: 800; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 16px 0; }
+  .top p { margin: 1px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+  .top .rb { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; }
+  .chips { display: flex; gap: 8px; padding: 12px 16px 14px; }
+  .chips button { flex: none; white-space: nowrap; height: 34px; padding: 0 12px; border-radius: 17px; background: #e7e4d4; color: var(--ink); font: 600 14px/34px var(--ui-font); }
+  .chips button.on { background: #17301f; color: #fff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px 30px; }
+  .pl { position: relative; height: 204px; border-radius: 24px; background: var(--c); overflow: hidden; text-align: left; box-shadow: 0 1px 2px rgba(40, 50, 20, .06), 0 10px 22px -12px rgba(40, 50, 20, .25); }
+  .pl svg.p { position: absolute; left: 0; right: 0; top: 2px; width: 100%; height: 142px; }
+  .pl .in { position: absolute; left: 14px; right: 10px; bottom: 11px; }
+  .pl b { display: block; font: 700 17px/21px var(--ui-font); letter-spacing: -.015em; color: #17301f; }
+  .pl small { display: block; font: 600 13.5px/18px var(--ui-font); color: #4b5f4f; }
+  .pl.dry small { color: #1566a8; }
+  .pl .dr { position: absolute; right: 10px; bottom: 12px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #2a8be0; color: #fff; box-shadow: 0 5px 12px -3px rgba(30, 110, 190, .6); }
+  .pl .ok { background: #ffffffb8; color: #1f6b46; box-shadow: none; }
+  .pl .dr svg { width: 22px; height: 22px; }
+  .leafs { transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); transform-box: view-box; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen" id="home"><div class="ui-scroll">
+  <div class="top"><div><h1 class="ui-largetitle">Plants</h1><p id="sub"></p></div><button class="rb" type="button" id="add" aria-label="Add a plant"></button></div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</div></section></div>
+<script>
+(async function () {
+  var KEY = 'plants:v1', DAY = 864e5, icon = UI.icon, esc = UI.esc, $ = function (s) { return document.querySelector(s); }, show = 'All';
+  var S = (await UI.store.get(KEY)) || { plants: [
+    { id: 'a', n: 'Monty', k: 'monstera', room: 'Kitchen', every: 7, last: -7, c: '#d9e8cf' },
+    { id: 'b', n: 'Spike', k: 'cactus', room: 'Kitchen', every: 21, last: -9, c: '#fbdfcb' },
+    { id: 'c', n: 'Fig', k: 'fig', room: 'Bedroom', every: 6, last: -6, c: '#d3e7ee' },
+    { id: 'd', n: 'Pearl', k: 'pearls', room: 'Bathroom', every: 10, last: -6, c: '#f9ebbb' },
+    { id: 'e', n: 'Lily', k: 'monstera', room: 'Bedroom', every: 5, last: -2, c: '#eadff0' },
+    { id: 'f', n: 'Rosa', k: 'fig', room: 'Kitchen', every: 9, last: -3, c: '#f8d9dc' }], day: Math.floor(Date.now() / DAY) };
+  S.plants.forEach(function (p) { p.last -= Math.floor(Date.now() / DAY) - S.day; }); S.day = Math.floor(Date.now() / DAY);
+  var due = function (p) { return p.every + p.last; }; // days until it needs its next drink
+
+  // ---------- the plants, drawn here: `dry` hangs its leaves ----------
+  function pot(c, d) { return '<ellipse cx="80" cy="139" rx="34" ry="4" fill="#000" opacity=".09"/><path d="M53 101h54l-6 33a6 6 0 0 1-6 5H65a6 6 0 0 1-6-5z" fill="' + c + '"/><path d="M88 101h19l-6 33a6 6 0 0 1-6 5h-9z" fill="' + d + '" opacity=".55"/><rect x="49" y="94" width="62" height="11" rx="5" fill="' + c + '"/><rect x="88" y="94" width="23" height="11" rx="5" fill="' + d + '" opacity=".45"/>'; }
+  function at(x, y, a, s, inner) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ') scale(' + s + ')">' + inner + '</g>'; }
+  // One monstera leaf, its tip up, from its stalk at 0,0: a heart with four cuts on each side.
+  function split(c, d) { return '<path d="M0 0C-6 3-19 1-23-10L-12-11-25-15C-27-21-26-27-24-31L-12-24-21-36C-18-42-13-46-10-48L-6-36-5-51C-3-54-1-56 0-58 1-56 3-54 5-51L6-36 10-48C13-46 18-42 21-36L12-24 24-31C26-27 27-21 25-15L12-11 23-10C19 1 6 3 0 0z" fill="' + c + '"/><path d="M0 0C6 3 19 1 23-10L12-11 25-15C27-21 26-27 24-31L12-24 21-36C18-42 13-46 10-48L6-36 5-51C3-54 1-56 0-58z" fill="' + d + '" opacity=".5"/><path d="M0 0V-52" stroke="#cfe6b4" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>'; }
+  function round(c, d) { return '<path d="M0 0C-15-5-19-20-15-32-11-42-4-46 0-47 4-46 11-42 15-32 19-20 15-5 0 0z" fill="' + c + '"/><path d="M0 0C15-5 19-20 15-32 11-42 4-46 0-47z" fill="' + d + '" opacity=".5"/><path d="M0-2V-42M0-14l-9-7M0-14l9-7M0-26l-8-6M0-26l8-6" stroke="#d8ecbd" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".75"/>'; }
+  function draw(k, dry) {
+    var g = '', c1 = dry ? '#8fae5a' : '#2f8f57', c2 = dry ? '#7a9a45' : '#1c6b40', c3 = dry ? '#a5bd6a' : '#4bae6c', st = dry ? '#7f9a50' : '#2c7a4b';
+    if (k === 'cactus') {
+      g = '<path d="M66 97V52a14 14 0 0 1 28 0v45z" fill="#3f9a63"/><path d="M80 38a14 14 0 0 1 14 14v45H80z" fill="#2c7d4d" opacity=".5"/><path d="M66 80h-8a11 11 0 0 1-11-11V60a6 6 0 0 1 12 0v6a2 2 0 0 0 2 2h5z" fill="#3f9a63"/><path d="M94 70h6a2 2 0 0 0 2-2V54a6 6 0 0 1 12 0v16a12 12 0 0 1-12 12h-8z" fill="#358a57"/>' +
+        '<g stroke="#e9f6d6" stroke-width="1.7" stroke-linecap="round" opacity=".9"><path d="M73 60l-3-2M87 55l3-2M74 76l-3-2M86 72l3-2M80 66v-3M80 86v-3M88 87l3-2M72 90l-3-1M52 66l-3-1M108 62l3-1"/></g>' +
+        '<g transform="translate(80 36)"><g fill="#f0578c"><ellipse rx="5" ry="9" cy="-7"/><ellipse rx="5" ry="9" cy="-7" transform="rotate(55)"/><ellipse rx="5" ry="9" cy="-7" transform="rotate(-55)"/></g><circle r="4.4" cy="-1" fill="#ffd65c"/></g>';
+      return g + pot('#e2805a', '#b7552f');
+    }
+    if (k === 'pearls') {
+      var s = [[52, 34, 3], [61, 45, 1], [70, 28, 4], [90, 26, 0], [99, 42, 2], [108, 36, 5]], over = '';
+      s.forEach(function (q, i) { var x = q[0]; for (var n = 0; n * 7.2 < q[1]; n++) over += '<circle cx="' + (x + Math.sin(n * 1.1 + q[2]) * 1.8).toFixed(1) + '" cy="' + (100 + n * 7.2).toFixed(1) + '" r="4.1" fill="' + ['#58b36f', '#2f8f57', '#7cc67f'][(n + i) % 3] + '"/>'; });
+      for (var a = 0; a < 26; a++) { var t = a * 2.4, r = 3 + Math.sqrt(a) * 5.4; g += '<circle cx="' + (80 + Math.cos(t) * r * 1.02).toFixed(1) + '" cy="' + (86 + Math.sin(t) * r * .5).toFixed(1) + '" r="6" fill="' + ['#58b36f', '#2f8f57', '#7cc67f', '#3f9f61'][a % 4] + '"/>'; }
+      return pot('#ffffff', '#d9d2bd') + g + over;
+    }
+    if (k === 'fig') {
+      g = '<path d="M80 98C79 78 82 60 80 34" stroke="#8b6a4a" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+      [[80, 82, -74, .82, 1], [80, 76, 70, .86, 0], [80, 62, -52, .92, 0], [81, 56, 50, .95, 1], [80, 42, -24, .9, 1], [80, 40, 26, .86, 0]].forEach(function (l) { var a = dry ? l[2] + (l[2] < 0 ? -48 : 48) : l[2]; g += at(l[0], l[1], a, l[3], round(l[4] ? c1 : c3, l[4] ? c2 : c1)); });
+      return '<g>' + g + '</g>' + pot('#4f78b8', '#2b4c86');
+    }
+    [[-30, 62, -62, .78, 1], [31, 60, 58, .8, 0], [-19, 46, -30, .92, 0], [20, 44, 32, .92, 1], [0, 50, 2, 1, 0]].forEach(function (l) {
+      var bx = 80 + l[0] * (dry ? 1.25 : 1), by = l[1] + (dry ? 24 : 0), a = dry ? (l[2] < 0 ? l[2] - 64 : l[2] + 62) : l[2];
+      g += '<path d="M80 98Q' + (80 + l[0] * .3).toFixed(0) + ' ' + (by + 6) + ' ' + bx + ' ' + by + '" stroke="' + st + '" stroke-width="3.4" fill="none" stroke-linecap="round"/>' + at(bx, by, a, l[3], split(l[4] ? c1 : c3, l[4] ? c2 : c1));
+    });
+    return g + pot('#f3efe3', '#cfc7ac');
+  }
+  function when(p) { var d = due(p); return d <= 0 ? 'Thirsty' : p.last === 0 ? 'Happy again' : d === 1 ? 'Drink tomorrow' : 'Drink in ' + d + ' days'; }
+  function paint() {
+    var dry = S.plants.filter(function (p) { return due(p) <= 0; }).length;
+    $('#sub').textContent = dry ? dry + (dry === 1 ? ' needs a drink today' : ' need a drink today') : 'Everyone is happy today';
+    $('#chips').innerHTML = ['All', 'Thirsty', 'Kitchen', 'Bedroom'].map(function (c) { return '<button type="button" data-c="' + c + '"' + (c === show ? ' class="on"' : '') + '>' + c + (c === 'Thirsty' && dry ? ' ' + dry : '') + '</button>'; }).join('');
+    $('#grid').innerHTML = S.plants.filter(function (p) { return show === 'All' || (show === 'Thirsty' ? due(p) <= 0 : p.room === show); }).map(function (p) {
+      var d = due(p) <= 0;
+      return '<div class="pl' + (d ? ' dry' : '') + '" style="--c:' + p.c + '"><svg class="p" viewBox="0 0 160 146" aria-hidden="true">' + draw(p.k, d) + '</svg><div class="in"><b>' + esc(p.n) + '</b><small>' + when(p) + '</small></div>' +
+        '<button type="button" class="dr' + (d ? '' : ' ok') + '" data-w="' + p.id + '" aria-label="' + (d ? 'Water ' : 'Watered ') + esc(p.n) + '"' + (d || p.last === 0 ? '' : ' hidden') + '>' + icon(d ? 'drop' : 'check') + '</button></div>';
+    }).join('');
+  }
+  $('#add').innerHTML = icon('add');
+  document.addEventListener('click', function (e) {
+    var w = e.target.closest('[data-w]'), c = e.target.closest('[data-c]');
+    if (c) { show = c.dataset.c; paint(); }
+    if (w) { var p = S.plants.filter(function (x) { return x.id === w.dataset.w; })[0]; p.last = due(p) <= 0 ? 0 : p.last; UI.store.set(KEY, S); paint(); }
+  });
+  $('#add').onclick = function () { var n = prompt('What is it called?'); if (n) { S.plants.unshift({ id: String(Date.now()), n: n.slice(0, 14), k: ['fig', 'monstera', 'pearls', 'cactus'][S.plants.length % 4], room: 'Kitchen', every: 7, last: 0, c: ['#d9e8cf', '#fbdfcb', '#d3e7ee', '#f9ebbb'][S.plants.length % 4] }); UI.store.set(KEY, S); paint(); } };
+  paint();
+})();
+</script>
+</body>
+</html>

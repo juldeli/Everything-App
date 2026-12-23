@@ -102,6 +102,21 @@ export function useSettled(): boolean {
 export function isMoving(): boolean {
   return moving > 0;
 }
+/** Something moves that is not a change of screens the browser animates (screens/Lib2.tsx): what is heavy waits for it in the same way. What
+ *  comes back is called when it has ended. */
+export function movingOn(): () => void {
+  moving++;
+  let over = false;
+  return () => {
+    if (over) return;
+    over = true;
+    moving = Math.max(0, moving - 1);
+    if (!moving && !next) settledSubs.forEach((f) => f());
+  };
+}
+// Whoever moves a change of screens by itself, and so has the browser leave it alone: only the library on trial (LIB in config.ts).
+let theirs: ((from: string[], to: string[]) => boolean) | null = null;
+export const moveYourself = (f: (from: string[], to: string[]) => boolean): void => void (theirs = f);
 /** Whether screens and sheets move here. Not under a test that drives the browser, which looks at a page the moment it is there, unless
  *  its link asks for it (?moves=1: tests/moves.py films every move; none of this is in the iPhone app). */
 export const moves = (): boolean => !(navigator as Navigator & { webdriver?: boolean }).webdriver || LINK?.says('moves') === '1';
@@ -154,7 +169,7 @@ const on = () => {
     return;
   }
   // A link opens its app from the screen that is there, with nothing moving in between.
-  const kind = swiped || (APP_LINKS && to[0] === 'm') ? null : kindOf(shown, to);
+  const kind = swiped || (APP_LINKS && to[0] === 'm') || theirs?.(shown, to) ? null : kindOf(shown, to);
   swiped = false;
   const address = location.hash;
   shown = to;

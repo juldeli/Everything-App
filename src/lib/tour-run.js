@@ -251,7 +251,7 @@
 
   var CSS =
     ':host{all:initial}' +
-    '.w{position:fixed;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent;font:400 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased}' +
+    '.w{position:fixed;inset:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;font:400 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased}' +
     '.dim,.ring,.tip{opacity:0;will-change:opacity}' +
     '.dim{position:fixed;inset:0}' +
     '.dim svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;fill:rgba(0,0,0,.5)}' +
@@ -311,7 +311,8 @@
     dots = R.querySelector('.dots');
     next = R.querySelector('.next');
     arr = R.querySelector('.arr');
-    R.addEventListener('click', function (e) {
+    // On the layer itself, which says it can be pressed (cursor): an iPhone makes no click of a tap on something that does not.
+    wrap.addEventListener('click', function (e) {
       e.stopPropagation();
       var t = e.target;
       if (t && t.closest && t.closest('.x')) return end(true);
@@ -471,7 +472,7 @@
   // The app can still move the control under a tip that shows (a list filling in, a clock ticking): the ring is put on it again before
   // the same picture is drawn, so it is never seen beside it. While nothing moves this only looks. A control that has gone takes its tip along.
   function hold(h) {
-    if (H !== h) return;
+    if (!h.isConnected) return; // still while it fades: a press on the light may move the page
     if (cur) {
       var el = target(held);
       if (el && el.getBoundingClientRect().width > 0) {

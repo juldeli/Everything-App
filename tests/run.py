@@ -59,7 +59,7 @@ FIT_JS = """
   const scope = sheets.length ? sheets[sheets.length - 1] : (sess || app);
   for (const el of scope.querySelectorAll('button, a, input, textarea, h1, h2, .big, .r-title, .b-opt-label')) {
     if (!vis(el)) continue;
-    if (el.closest('.h-bans')) continue; // the library's list of cards scrolls when there are more than fit (0.43): never a grid like a home screen
+    if (el.closest('.h-bans, .lb-scroll')) continue; // the library's list of cards scrolls when there are more than fit (0.43): never a grid like a home screen
     if (el.closest('[data-drift]')) continue; // a strip that moves sideways on purpose (the wall of apps): only it may run past the edges
     const b = el.getBoundingClientRect();
     if (b.width === 0 || b.height === 0) continue;
@@ -71,7 +71,7 @@ FIT_JS = """
   }
   // Any element that is cut off inside a non-scrolling box.
   for (const el of scope.querySelectorAll('.scr-body, .k-sheet-body, .k-sheet, .b-grid, .scr-foot, .tr-hero, .fc-home, .br-story, .hb-grid, .lg-hero, .lg-tiles, .lg-panel, .lg-top, .lg-chart, .lg-dots, .lg-opts')) {
-    if (!vis(el)) continue;
+    if (!vis(el) || el.matches('.lb-scroll')) continue; // (the library on trial is a page that scrolls)
     if (el.scrollHeight > el.clientHeight + 2) out.push('clipped: .' + el.className.split(' ')[0] + ' ' + el.scrollHeight + '>' + el.clientHeight);
     if (el.scrollWidth > el.clientWidth + 2) out.push('wide: .' + el.className.split(' ')[0] + ' ' + el.scrollWidth + '>' + el.clientWidth);
   }
@@ -2806,12 +2806,13 @@ PHONES_JS = r"""() => {
   }
   st.remove();
   // Anything that shows an app on screen sits inside a drawn phone. Frames the app's own checks open off screen and
-  // unseen are left out; the running app itself is the whole screen, not a picture of one.
+  // unseen are left out; the running app itself is the whole screen, not a picture of one. A card of the library on trial (?lib=1) shows one drawing
+  // or number out of an app, cut to the card, and no phone (tests/lib2.py measures what is in it).
   const seen = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
     return r.width >= 16 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0; };
   for (const e of document.querySelectorAll('body *')) {
     if (e.offsetWidth < 16 || e.closest('[data-phone]')) continue;
-    const pic = e.tagName === 'IFRAME' ? !e.closest('.ap-frame, .ap-wrap, .ap') : e.tagName === 'IMG' ? /\/gallery\//.test(e.src) : /\/gallery\//.test(getComputedStyle(e).backgroundImage);
+    const pic = e.tagName === 'IFRAME' ? !e.closest('.ap-frame, .ap-wrap, .ap, .lb-shot, .lb-far') : e.tagName === 'IMG' ? /\/gallery\//.test(e.src) : /\/gallery\//.test(getComputedStyle(e).backgroundImage);
     if (pic && seen(e)) out.push('an app picture outside a drawn phone: ' + e.tagName.toLowerCase() + '.' + e.className.toString().split(' ')[0]);
   }
   return out;

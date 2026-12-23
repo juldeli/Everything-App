@@ -17,8 +17,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips)
-CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium tips-webkit)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen)
+CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium tips-webkit listen-chromium listen-webkit)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -141,10 +141,12 @@ case "$name" in
   # nothing cut off on a choice, and how much stands between a person and their first app.
   another) built; phone; DIST="$WEB" IOS="$IOS" PORT=9431 python3 tests/another.py $engine ;;
   keepy) built; PORT=9411 python3 tests/keepy.py $engine ;;
-  moves) built; PORT=9421 python3 tests/moves.py screens over steps remove $engine ;;
+  moves) built; PORT=9421 python3 tests/moves.py screens over steps made remove $engine ;;
   change) built; WEB="$WEB" PORT=9401 python3 tests/change.py $engine ;;
   opts) built; PORT=9471 python3 tests/opts.py ;;
   opts-[a-d]) built; mapfile -t kinds < <(ls kit/models/*.html | grep -v -- -draw | xargs -n1 basename | sed 's/.html$//' | sort); n=$(($(printf '%d' "'${name#opts-}") - 97)); mine=(); for i in "${!kinds[@]}"; do [ $((i % 4)) = "$n" ] && mine+=("${kinds[$i]}"); done; PORT=9471 python3 tests/opts.py "${mine[@]}" && ENGINE=webkit PORT=9472 python3 tests/opts.py "${mine[@]:0:2}" ;;
   less) built; phone; DIST="$WEB" IOS="$IOS" PORT=9461 python3 tests/less.py $engine ;;
+  # The microphone in the iPhone app's own boxes, with Apple's half of it stood in for (23 December 2026).
+  listen) built; phone; PORT=9481 python3 tests/first.py listen --iphone="$IOS" $engine ;;
   *) echo "There is no part called $name. The parts: ${ALL[*]}"; exit 2 ;;
 esac

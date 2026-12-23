@@ -470,7 +470,7 @@ async function loadFunctions(client) {
     optimizeDeps: { noDiscovery: true, include: [] },
     plugins: [{ name: 'deno', enforce: 'pre', resolveId: (id) => (id.startsWith('npm:') ? '\0npm' : null), load: (id) => (id === '\0npm' ? 'export const createClient = () => globalThis.__client();' : null) }],
   });
-  for (const name of ['make', 'ai', 'net', 'keep']) handlers[name] = await loadOne(name);
+  for (const name of ['make', 'ai', 'net', 'keep', 'report']) handlers[name] = await loadOne(name);
 }
 /** One function, as a worker that is never too old: Supabase starts a new one when it is. */
 async function loadOne(name, tag = '') {
@@ -586,11 +586,12 @@ async function grab(who, kind = 'build') {
 /* ---------- a day ---------- */
 
 /** What the lead would switch on (the report says why these numbers), with the free app counted and plans on sale. */
-export const ALL_ON = { change_max: 28000, gap: 8, per_address: 200, daily_usd_paid: 12, phone_usd: { free: 1.1, trial: 1.9, paid: 12 }, small: 120, free: { builds: 1, fixes: 1 } };
+export const ALL_ON = { change_max: 28000, gap: 8, per_address: 30, address_share: 0.5, daily_usd_paid: 12, phone_usd: { free: 1.1, trial: 1.9, paid: 12 }, small: 120, free: { builds: 1, fixes: 1 } };
 let db = null;
 let tables = [];
 let days = 0;
-/** A new morning with nothing in it: today's settings and `ai` on top of them, and what the link everybody has allows. */
+/** A new morning with nothing in it: today's settings and `ai` on top of them, and what the link everybody has allows. The two limits for an address
+ *  that are on by themselves for making are off here, so that the others can be seen alone; `ours`: as it is with nothing set. */
 async function morning(ai = {}, o = {}) {
   days += 1;
   clock.at = START + days * 864e5;
@@ -603,7 +604,7 @@ async function morning(ai = {}, o = {}) {
   told = new Map();
   wise = false;
   await db.ask(`truncate ${tables.join(', ')}`, 'postgres');
-  const value = { on: true, daily_usd: o.cap ?? 6.19, model: 'claude-haiku-5-5', ...ai };
+  const value = { on: true, daily_usd: o.cap ?? 6.19, model: 'claude-haiku-5-5', ...(o.ours ? {} : { per_address: 0, address_share: 0 }), ...ai };
   await db.ask(
     `update public.settings set value = ${quote(JSON.stringify(value))} where key = 'ai';
      update public.settings set value = ${quote(JSON.stringify({ on: true, web_per_device: 600, ai_per_device: 60, ...o.net }))} where key = 'net';
@@ -1027,6 +1028,129 @@ async function rules() {
     ok('the next day the same address has another code', after.length === 1 && after[0] !== today, [today, after]);
     await run(wait(1000));
     same('and the counts of the day before are gone', await db.one('select count(*) from public.ai_address where day < (test.now())::date'), '0');
+  });
+
+  await part('what one address may do, with nothing set', async () => {
+    const home = (i) => ({ ip: `203.0.113.${i}` });
+    // A family of five on a day of $6: each says what they want, and gets it.
+    await run(morning({}, { ours: true }));
+    const family = [];
+    for (let i = 0; i < 5; i += 1) family.push(await run(person(phone(home(1)), { build: true })));
+    same('a family of five gets five apps', family, Array(5).fill(''));
+    numbers.push(`five apps for one family: ${usd(AI.usd)} of $6.19`);
+    for (const most of [false, true]) {
+      await run(morning({}, { ours: true, most }));
+      const told_ = [];
+      for (let i = 0; i < 40; i += 1) told_.push((await run(grab(phone(home(1))))).why);
+      const used = AI.usd;
+      ok(`${most ? 'all writing the most they may' : 'as a rule'}: whoever comes back under forty names is stopped`, told_.at(-1) === 'budget (address)', told_.at(-1));
+      ok('with room left for others', used < 4.2, usd(used));
+      numbers.push(`one address, forty names, ${most ? 'the most' : 'as a rule'}: ${usd(used)} of $6.19`);
+      AI.most = false;
+      same('and somebody else gets their app, start to finish', await run(person(phone(home(2)), { build: true })), '');
+    }
+    await run(morning({}, { ours: true, phone: 40 }));
+    const one = phone(home(1));
+    for (let i = 0; i < 40; i += 1) await run(grab(one, i % 2 ? 'change' : 'build'));
+    ok('one name that goes on changing its app all day is held to the same', AI.usd < 4.2, usd(AI.usd));
+    same('and somebody else gets their app after that too', await run(person(phone(home(2)), { build: true })), '');
+    await run(morning({}, { ours: true }));
+    const burst = await run(at(40, () => grab(phone(home(1)))));
+    ok('forty at the same moment', AI.usd < 4.2, [usd(AI.usd), burst.filter(written).length]);
+    same('leave room for somebody else', await run(person(phone(home(2)), { build: true })), '');
+    // A class, on a day with money for it.
+    await run(morning({ small: 1000 }, { ours: true, cap: 100, link: 2000 }));
+    const lesson = await run(at(34, () => person(phone(home(3)), { build: true })));
+    same('a class of thirty each gets an app at the same time, and four more wait until tomorrow', [lesson.filter((x) => !x).length, lesson.filter(Boolean)], [30, Array(4).fill('ask: budget (address)')]);
+    await run(morning({ free: ALL_ON.free }, { ours: true }));
+    const paid = phone(home(1));
+    await run(buys(paid));
+    for (let i = 0; i < 12; i += 1) await run(grab(phone(home(1))));
+    same('somebody there who has paid is not held to it', (await run(post('make', paid, { kind: 'ask', wish: WISH }))).why, '');
+    await run(morning({}, { ours: true }));
+    same("a tester's own link is not held to it", [await run(person(phone({ code: 'web-tester', ...home(1) }), { build: true })), await db.one("select count(*) from public.day_use where what = 'cents'")], ['', '0']);
+    await run(morning({ gap: 8 }, { ours: true }));
+    await run(person(phone(home(1)), { build: true }));
+    const said = Number(await db.one("select n from public.day_use where what = 'cents'"));
+    const wrote = Number(await db.one("select sum(cost_usd) * 100 from public.ai_calls where kind like 'app%'"));
+    ok('what is counted for the address is what it did cost', Math.abs(said - wrote) <= 4, [said, wrote]);
+    db.fails = (trip) => trip === 'rpc day_count';
+    const calls = AI.calls;
+    same('a count that fails lets nothing be made', [(await run(post('make', phone(home(4)), { kind: 'ask', wish: WISH }))).why, AI.calls - calls], ['budget (address)', 0]);
+    db.fails = null;
+    await db.ask('alter function public.day_count(text, text, integer, integer, integer) rename to day_count_gone', 'postgres');
+    same('a database that does not know the count yet stops nobody', [(await run(post('make', phone(home(4)), { kind: 'ask', wish: WISH }))).why, (await run(post('net', phone(home(4)), QUESTION))).why], ['', '']);
+    await db.ask('alter function public.day_count_gone(text, text, integer, integer, integer) rename to day_count', 'postgres');
+  });
+
+  await part('questions inside apps: for each link, and for each address', async () => {
+    const quick = { kind: 'ai', job: 'coach', about: 'sleep', ask: 'why do I wake at four' };
+    const asks = async (n, who) => (await run(at(n, (i) => post('net', who(i), quick)))).map((r) => r.why);
+    const let_ = (all) => all.filter((x) => !x).length;
+    await run(morning({}, { ours: true, cap: 100, link: 30 }));
+    await db.ask("update public.link_codes set daily_calls = 30 where code = 'web-tester'", 'postgres');
+    const got = await asks(80, (i) => phone({ code: 'web-tester', ip: `198.51.100.${i}` }));
+    same("a tester's link: its number for a day, however many ask at once and under whatever names", [let_(got), [...new Set(got.filter(Boolean))]], [30, ['device_limit (link)']]);
+    same('and making goes on', (await run(post('make', phone({ code: 'web-tester' }), { kind: 'ask', wish: WISH }))).why, '');
+    // Every iPhone shares one link (23 December 2026): held to its number, some homes would use up everybody's questions.
+    same("the App Store's link has a number for each phone, not one for everybody together", let_(await asks(80, (i) => phone({ ip: `198.51.100.${i}` }))), 80);
+    await run(morning({}, { ours: true, cap: 100, link: 30 }));
+    await db.ask("update public.link_codes set daily_calls = 30 where code = 'web-tester'", 'postgres');
+    await db.ask("insert into public.ai_calls (at, code, device, kind) select test.now(), 'web-tester', 'x', 'app_ask' from generate_series(1, 20)", 'postgres');
+    same('what was made with it is counted in', let_(await asks(40, (i) => phone({ code: 'web-tester', ip: `198.51.100.${i}` }))), 10);
+    await db.ask("update public.link_codes set daily_calls = 200 where code = 'web-tester'", 'postgres');
+    await run(morning({}, { ours: true, cap: 100, link: 2000 }));
+    const here = await asks(230, () => phone());
+    same('two hundred from one address', [let_(here), [...new Set(here.filter(Boolean))]], [200, ['device_limit (address)']]);
+    same('and another address goes on', let_(await asks(3, () => phone({ ip: '203.0.113.77' }))), 3);
+    ok('in a word the phone has a line for', /r\.why === 'device_limit'/.test(readFileSync(join(root, 'src/pieces/AppFrame.tsx'), 'utf8')));
+  });
+
+  await part('what is sent to be kept, and reports', async () => {
+    await run(morning({}, { ours: true }));
+    const page = 'x'.repeat(400000);
+    const put = (more, body) => run(post('keep', phone({ code: 'web-tester', ...more }), { op: 'put', kind: 'app', html: page, ...body }));
+    const kept = [];
+    for (let i = 0; i < 160; i += 1) kept.push((await put()).status);
+    same('one address sends no more than sixty million letters a day', kept.filter((x) => x === 200).length, 149);
+    same('another goes on', (await put({ ip: '203.0.113.5' })).status, 200);
+    same('a wish that was turned down is still taken back', (await put({}, { kind: 'stop', html: '', data: { declined: true } })).status, 200);
+    same('the link of the App Store version keeps nothing', (await put({ code: 'app-ios' })).status, 403);
+
+    const report = (who, more) => run(post('report', who, { what: 'app', reason: 'other', body: PAGE, ...more }));
+    const pages = async () => Number(await db.one('select count(*) from public.reports where body is not null'));
+    let shut = 0;
+    for (let i = 0; i < 60; i += 1) if ((await report(phone())).status !== 200) shut += 1;
+    same('sixty reports from one address all come in, twenty with their page', [shut, await pages()], [0, 20]);
+    await run(at(400, (i) => report({ name: '', ip: `198.51.100.${i % 250}` })));
+    same('pages with no name stop at three hundred, however many come at once', await pages(), 320);
+    await db.ask("insert into public.reports (device, what, reason) select '', 'app', 'other' from generate_series(1, 20000)", 'postgres');
+    const child = await report({ name: '', ip: '198.51.100.7' }, { reason: 'harm' });
+    same('and a child is heard, however many came before', [child.status, child.json?.ok, await db.one(`select reason from public.reports where id = ${Number(child.json?.id)}`)], [200, true, 'harm']);
+    db.fails = (trip) => trip === 'rpc day_count' || trip === 'select settings';
+    same('also when nothing can be counted', (await report({ name: '' })).status, 200);
+    db.fails = null;
+    await db.ask('update public.kept set html = null; update public.reports set body = null; delete from public.reports where id % 200 > 0', 'postgres');
+    const all = pg('pg_dump', ['-h', pgDir, '-U', 'postgres', '--data-only', 'play']);
+    same('no address is written down anywhere', [all.includes('198.51.100.7'), all.includes('203.0.113.5')], [false, false]);
+    await run(wait(864e5));
+    await report(phone());
+    await run(wait(1000));
+    same('and the counts of the day before are gone', await db.one('select count(*) from public.day_use where day < (test.now())::date'), '0');
+    for (const role of ['anon', 'authenticated']) same(`${role} may neither read them nor count`, await Promise.all(['select 1 from public.day_use', "select public.day_count('a', 'b', 1, 1, 1)"].map((q) => db.ask(q, role).then(() => 'let in', (e) => e.code))), ['42501', '42501']);
+  });
+
+  await part('a message far longer than any a phone sends', async () => {
+    await run(morning({}, { ours: true }));
+    for (const [fn, most] of [['make', 2], ['ai', 0.2], ['net', 3.5], ['keep', 2], ['report', 4]]) {
+      const asked = db.seen.length;
+      let given = 0;
+      const body = new ReadableStream({ pull: (c) => ((given += 1), given > 300 ? c.close() : c.enqueue(new Uint8Array(100000).fill(32))) });
+      const res = await run(handlers[fn](new Request('http://fn.test/' + fn, { method: 'POST', body, duplex: 'half' })));
+      ok(`${fn}: is let go of on the way, and nothing is asked of the database`, res.status === 413 && given / 10 <= most + 0.4 && db.seen.length === asked, [res.status, given, db.seen.length - asked]);
+    }
+    same('the longest page we take still goes through', (await run(post('make', phone(), { kind: 'edit', wish: WISH, html: pageOf(239000), ask: 'make it green' }))).why, '');
+    same('and the largest photo', (await run(post('net', phone(), { kind: 'food', image: 'data:image/jpeg;base64,' + 'A'.repeat(2800000) }))).why, '');
   });
 
   await part('daily_usd_paid: when the day is used up', async () => {

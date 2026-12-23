@@ -334,7 +334,7 @@ def part_steps(b, o):
     s.end('steps')
 
 
-CODE = '<body><h1>Tally</h1><p id="n">0</p><p>Your press-ups, counted one tap at a time, with the total for today on top.</p><button id="b" style="font:600 18px system-ui;padding:16px 24px">Count one</button><script>var n=0;document.getElementById("b").addEventListener("click",function(){n++;document.getElementById("n").textContent=n;window.host.set("n",n)});window.host.get("n").then(function(v){n=+v||0;document.getElementById("n").textContent=n});</' + 'script></body></html>'
+CODE = '<body><h1>Tally</h1><p id="n">0</p><p>Your press-ups, counted one tap at a time, with the total for today on top.</p>' + '<p>Every press-up you count is kept, and tomorrow starts again from nothing.</p>' * 6 + '<button id="b" style="font:600 18px system-ui;padding:16px 24px">Count one</button><script>var n=0;document.getElementById("b").addEventListener("click",function(){n++;document.getElementById("n").textContent=n;window.host.set("n",n)});window.host.get("n").then(function(v){n=+v||0;document.getElementById("n").textContent=n});</' + 'script></body></html>'
 
 
 def part_made(b, o):

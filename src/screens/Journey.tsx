@@ -3,10 +3,10 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
-import { DESIGN, NATIVE, STORE } from '../config';
+import { DESIGN, NATIVE, STORE, WAITS } from '../config';
 import { PAYS, payOn } from '../lib/plan';
 import { ownVersion } from './HaveIt';
-import { write } from '../lib/store';
+import { read, write } from '../lib/store';
 import { FOUND_Q, foundAsk } from '../lib/found';
 import { aboutOf, askedParts, firstOn } from '../lib/first';
 import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -61,6 +61,7 @@ import { passIn } from '../lib/pass';
 import { ended as checked, starting } from '../lib/guard';
 import { type HeldBuild, type HeldStep, holdBuild, leaveBuild, lineDown, makingHere } from '../lib/hold';
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
+import { shortName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
 import { Care } from '../pieces/No';
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
@@ -71,7 +72,7 @@ import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
 import { match, shelfOn } from '../lib/match';
 import { kept } from '../lib/kept';
-import { Percent } from '../lib/percent';
+import { Percent, scriptAt } from '../lib/percent';
 import { clearPlan, drawn, dressPlan, placeRows, planBody, planFonts, planLeft, planMade, planName, planShare, planSteps, savePlan, writePlan } from '../lib/plans';
 import { aiAgreed } from '../lib/consent';
 import { type BallAt, Keepy } from '../ui/keepy';
@@ -89,6 +90,8 @@ import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti, toast } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
 import { AdultSheet } from '../pieces/AdultSheet';
+import { askPics, QS } from '../lib/askpics';
+import { askable, leftOut } from '../lib/extras';
 import { keep, standIn, standInRows } from '../lib/keep';
 import { lintApp, lintAsk } from '../lib/lint';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
@@ -98,6 +101,12 @@ import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 const WAIT = !NATIVE && feels('wait');
 const REVEAL = !NATIVE && feels('reveal');
 if (import.meta.env.VITE_NATIVE !== '1' && (WAIT || REVEAL)) void import('../feel.css').catch(() => undefined);
+// The wait that uncovers their app, or a scene over a sheet (?wait=1 and ?wait=2, 23 December 2026; pieces/Uncover.tsx, with its styles and the
+// two libraries it moves with). Fetched only on a link that asks, so nobody else's page and no iPhone app has any of it; until it is here, or
+// if it never comes, the wait is the one above. It ends by itself: the page grows until it is the app, so no reveal comes after it.
+const UNCOVER = !NATIVE && !!WAITS;
+let un: typeof import('../pieces/Uncover') | null = null;
+if (import.meta.env.VITE_NATIVE !== '1' && UNCOVER) void import('../pieces/Uncover').then((m) => void (un = m), () => undefined);
 
 type Run = {
   text: string;
@@ -808,19 +817,19 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         if (ended.current) return;
         m.html = html;
         m.state = html ? 'ready' : 'none';
-        const parts = html ? featuresOf(html) : [];
+        const parts = html ? askable(m.id, featuresOf(html)) : []; // with the pictures, only real extras (lib/extras.ts)
         if (parts.length && !featQ.current && !leaderNamed(html, wish) && (where.current === 'look' || where.current === 'reading')) {
           featQ.current = {
             id: 'feat',
             when: 'design',
-            ask: 'What should it do?',
+            ask: !NATIVE && QS ? 'Add any extras?' : 'What should it do?',
             pick: 'many',
-            opts: parts.slice(0, 6).map((f) => ({ i: f.icon, l: f.label, eg: f.say, sub: [] })),
+            opts: parts.map((f) => ({ i: f.icon, l: f.label, eg: f.say, sub: [] })),
             hint: '',
-            none: 'Just the basics',
+            none: !NATIVE && QS ? 'No extras' : 'Just the basics',
           };
           // From the new first screens (22 December 2026): the parts they asked for in their own words come ticked, never asked twice.
-          const asked = firstOn() ? askedParts(wish, parts.slice(0, 6), m.id || '') : [];
+          const asked = firstOn() || QS ? askedParts(wish, parts, m.id || '') : [];
           if (asked.length) setAns((was) => (was.feat ? was : { ...was, feat: { picks: asked, own: '' } }));
           track('app_journey', { step: 'parts', model: m.id, n: parts.length });
         }
@@ -899,7 +908,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       const fq = featQ.current;
       const parts = d.model && fq ? featuresOf(made.html) : [];
       const picked = fq ? ans[fq.id]?.picks || [] : [];
-      const plain = parts.length ? withOff(made.html, parts.filter((f) => !picked.includes(f.label)).map((f) => f.id)) : made.html;
+      const plain = parts.length ? withOff(made.html, leftOut(d.model || '', parts, picked).map((f) => f.id)) : made.html;
       // An app the AI wrote on the kit wears exactly the look they picked, whatever colours it wrote itself.
       // A copy of an app they named keeps the colours read from that app's own screens (its brief), not a look guessed for it.
       const dressed = d.model ? made.html : aiKitPage(made.html, brief.named ? null : lookObj);
@@ -979,7 +988,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
               track('app_make', { stage: 'fail', kind: 'journey', at: 'check', why: turned ? 'declined' : clear.why });
               return tick();
             }
-            if (clear.html !== last) pol.html = d.model ? retitle(parts.length ? withOff(clear.html, parts.filter((f) => !picked.includes(f.label)).map((f) => f.id)) : clear.html, named || brief.name) : callIt(clear.html);
+            if (clear.html !== last) pol.html = d.model ? retitle(parts.length ? withOff(clear.html, leftOut(d.model || '', parts, picked).map((f) => f.id)) : clear.html, named || brief.name) : callIt(clear.html);
             pol.state = 'done';
             return tick();
           }
@@ -1049,7 +1058,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       saveAppAccent(id, accent || '');
       if (STORE) saveLeft(id, [brief.left, design.current.left, code.current.left]);
       // The reveal (orders C4, behind the plans switch): up to three of their own answers, shown as already inside it.
-      if (PAYS && payOn()) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
+      if (PAYS && payOn() && !un) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
       saveTool(tool.tool);
       // After it is saved: keep.ts looks there for whose name it is.
       keep('app', {
@@ -1069,6 +1078,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         },
       });
       leaveBuild(); // it is saved: what was kept to go on from goes, here and on our server
+      if (!NATIVE && un) return un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true));
       if (REVEAL) return showIt(id, theirsIn(!d.model || (made.html !== d.text && c.why !== 'extras')));
       sfx('win');
       confetti();
@@ -1165,7 +1175,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     }
     const fq = featQ.current;
     const parts = d.model && fq ? featuresOf(d.text) : [];
-    const page = d.model ? retitle(parts.length ? withOff(d.text, parts.filter((f) => !(ans[fq?.id || '']?.picks || []).includes(f.label)).map((f) => f.id)) : d.text, named || brief.name) : '';
+    const page = d.model ? retitle(parts.length ? withOff(d.text, leftOut(d.model || '', parts, ans[fq?.id || '']?.picks || []).map((f) => f.id)) : d.text, named || brief.name) : '';
     const text = d.model ? '' : withPicks(pol.html);
     const html = d.model ? page : drawn(text);
     const given = (d.model ? '' : planName(pol.html)) || brief.name || 'My app';
@@ -1203,7 +1213,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       saveAppAccent(id, accent || '');
     }
     if (STORE) saveLeft(id, [brief.left, c.left]);
-    if (PAYS && payOn()) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
+    if (PAYS && payOn() && !un) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
     saveTool(tool.tool);
     keep('app', {
       tool: id,
@@ -1214,6 +1224,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     leaveBuild(); // it is saved: what was kept to go on from goes, here and on our server
     // Never quietly lost: the AI was asked for a place for them and gave none, twice.
     const none = () => placed || toast('This app has no list for what you put in, so that is not in it');
+    if (!NATIVE && un) return void (none(), un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true)));
     if (REVEAL) return void (none(), showIt(id, theirsIn(!d.model)));
     sfx('win');
     confetti();
@@ -1299,7 +1310,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           if (c.state !== 'done' || design.current.model || !c.text) return '';
           const text = withPicks(polish.current.html || c.text);
           const made = planMade(text);
-          return made.ok ? peekDoc(made.html, {}, undefined, brought.length ? placeRows(text, cols, brought) : null, made.font) : '';
+          return made.ok ? peekDoc(made.html, {}, undefined, brought.length ? placeRows(text, cols, brought) : null, made.font, undefined, !NATIVE && un ? un.PAGE : undefined) : '';
         }, [code.current.state, code.current.text, polish.current.html, named, accent, font, brought]) // eslint-disable-line react-hooks/exhaustive-deps
       : '';
 
@@ -1488,17 +1499,18 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   // The wait while the code is written (Julian's pick C, 20 Dec 2026): their app big as it is drawn, what is going in,
   // and a game to play, all in their app's own colours so the screen is never an empty white page.
   // Built only on the wait screen (the clock redraws every second, and this reads the whole designed page).
-  const thumbEl = () =>
+  // `as`: with ?wait= the page stands as it will under our strip, and says where on it a part is (PAGE in pieces/Uncover.tsx).
+  const thumbEl = (as?: { head: string }) =>
     DESIGN === 'plan' && !d.model ? (
       planDoc ? <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={planDoc} /> : lookObj ? <LookPhone look={lookObj} name={appName} acc={appAcc} /> : null
     ) : thumb && !d.model ? (
       kitOf(thumb) ? (
-        <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, brief.named ? null : lookObj, true), {}, undefined, null, font || null, accent)} />
+        <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(themeModel(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, brief.named ? null : lookObj, true), {}, undefined, null, font || null, accent, as)} />
       ) : (
         <iframe title="" sandbox="" tabIndex={-1} srcDoc={frameDoc(named ? renameApp(thumb, nameOf(thumb) || brief.name, named) : thumb, false, undefined, null, font || null, accent)} />
       )
     ) : d.model && d.state === 'done' ? (
-      <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(forWhom(retitle(d.text, appName)), {}, undefined, null, font || null, accent)} />
+      <iframe title="" sandbox="allow-scripts" tabIndex={-1} srcDoc={peekDoc(forWhom(retitle(d.text, appName)), {}, undefined, null, font || null, accent, as)} />
     ) : null;
   /** The wait with ?feel=wait: the time left is the biggest fact, their app rises from behind the board, and the ball is on its line. */
   function boardWait(going: string[], plan: boolean): ReactElement {
@@ -1518,6 +1530,59 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         {board && <Board {...board} acc={appAcc || '#ff5a3c'} light={contrast(appBg || '#fff1ec', '#000000') < 1.7} />}
         <Keepy ink={appInk || '#1d1d1f'} acc={appAcc || '#ff5a3c'} line={{ at: end ? 1 : pct / 100, end, quiet: DESIGN === 'plan' && !waited.current.game, over }} ball={ballAt} />
       </div>
+    );
+  }
+  /**
+   * The wait with ?wait=1 and ?wait=2 (pieces/Uncover.tsx): what it shows, worked out here, where what has come is known. A part is in only
+   * when the board says so (onBoard), and what stands in its place is one of three things that are really going on.
+   */
+  function uncovering({ Uncover, PAGE }: NonNullable<typeof un>, going: string[], plan: boolean): ReactElement {
+    const pol = polish.current;
+    const lines = [...new Set(going)];
+    const had = d.model ? lines.filter((x) => !x.startsWith('Adding: ')).length : 0;
+    const board = plan || lines.length ? onBoard(lines.map((say) => ({ say })), had) : { rows: [], done: 0, of: 0 };
+    const again = c.again || (c.state === 'run' && c.tries > 1) || (pol.state === 'run' && pol.found.length > 0);
+    const made = c.state === 'done' && d.state === 'done';
+    const way2 = WAITS === '2';
+    const at = !made ? 'made' : pol.state === 'done' ? 'passed' : 'check';
+    const script = scriptAt(c.text) >= 0;
+    // What they answered, each in once its words, or those of the example under it, are in what has been written, and all of them when the
+    // writing is over: it was written to them.
+    const adds = lines.filter((x) => x.startsWith('Adding: ')).map((x) => x.slice(8).toLowerCase()); // one of our own has the rest already
+    const come = way2 ? `${d.model ? '' : d.text}\n${c.text}`.toLowerCase() : '';
+    const picked = way2
+      ? [...qs.filter((x) => x.pick === 'many'), ...qs.filter((x) => x.pick === 'one')].flatMap((x) => (x.id === FOUND_Q.id ? [] : (ans[x.id]?.picks || []).flatMap((p) => x.opts.filter((y) => y.l === p).map((y) => ({ word: y.i, name: shortName(y.l), done: made || (!!d.model && !adds.includes(y.l.toLowerCase())) || isIn(y.l, come) || isIn(y.eg, come) })))))
+          .filter((x, i, all) => !/^(yes|no|both|neither|maybe|not sure)\b/i.test(x.name) && all.findIndex((y) => y.name === x.name) === i) // a name that says nothing without its question
+      : [];
+    // How long it usually is: the code of an app is about 52,000 letters and 350 of them come in a second (docs/notes/making-apps.md), so it is
+    // said only while two minutes of it are still to come. That we go on when they leave: only when our server has said that it has this step.
+    const long = !plan && !d.model && c.state === 'run' && c.tries < 2 && c.text.length < 10000;
+    const holding = c.state === 'run' && Object.values(read<Record<string, { had?: true; gone?: true; at: number }>>('jobs-now', {}) || {}).some((x) => x.had && !x.gone && x.at >= c.t0 - 2000);
+    return (
+      <Uncover
+        way={way2 ? '2' : '1'}
+        id={tid.current}
+        name={appName}
+        page={thumbEl(PAGE) || (lookObj ? <LookPhone look={lookObj} name={appName} acc={appAcc} /> : null)}
+        bg={appBg || '#fff1ec'}
+        ink={appInk || '#1d1d1f'}
+        acc={appAcc || '#ff5a3c'}
+        pct={pct}
+        at={at}
+        parts={(at === 'passed' ? board.rows : board.rows.slice(0, board.done)).filter((x) => !x.off).map((x) => rowWords(x.say.replace(/^(Adding: |Putting in )/, '')))}
+        had={had}
+        of={board.rows.filter((x) => !x.off).length}
+        answers={picked}
+        say={cut ? NO_SIGNAL : again ? 'Putting one thing right' : d.state !== 'done' ? 'Drawing its look' : at === 'check' ? 'Checking every button' : at === 'passed' ? 'Opening it' : ''}
+        facts={[...(long ? ['Usually 2 to 3 minutes'] : []), ...(holding && (long || c.text.length < 30000) ? ['You can leave. We keep making it.'] : [])]}
+        steps={
+          d.model
+            ? [{ say: 'Reading what you asked for', done: true }, { say: 'Putting on your look', done: true }, { say: 'Adding what you asked for', done: c.state === 'done' }, { say: 'Checking it', done: at === 'passed' }]
+            : plan
+              ? [{ say: 'Reading what you asked for', done: true }, { say: 'Working out what it keeps', done: /"screens"\s*:/.test(c.text) }, { say: 'Making its screens', done: c.state === 'done' }, { say: 'Checking it', done: at === 'passed' }]
+              : [{ say: 'Reading what you asked for', done: true }, { say: 'Drawing its look', done: d.state === 'done' }, { say: 'Making its screens', done: script || c.state === 'done' }, { say: 'Making its buttons work', done: c.state === 'done' }, { say: 'Checking every button', done: at === 'passed' }]
+        }
+      />
     );
   }
   let waiting = false;
@@ -1891,7 +1956,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const going = steps || (d.model
       ? [
           ...MODEL_HAS[d.model],
-          ...(model.current.html ? featuresOf(model.current.html) : []).filter((f) => !fqw || (ans[fqw.id]?.picks || []).includes(f.label)).map((f) => f.label),
+          ...(model.current.html ? featuresOf(model.current.html) : []).filter((f, _i, all) => !fqw || !leftOut(d.model || '', all, ans[fqw.id]?.picks || []).includes(f)).map((f) => f.label),
           ...(DESIGN === 'plan' ? [] : qs.filter((x) => x !== fqw && x.when === 'design').flatMap((x) => ans[x.id]?.picks || []).map((p) => `Adding: ${p}`)),
         ]
       : [
@@ -1901,11 +1966,13 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           ...brief.must,
         ]);
     const shown = steps ? steps.length : Math.min(going.length, 2 + (d.model ? Math.floor((Date.now() - c.t0) / 1500) : Math.floor(c.text.length / 2600)));
-    waiting = true;
+    // One of our own apps with nothing to add is open in the same moment: then there is no wait to show.
+    const atOnce = !NATIVE && !!un && !!d.model && c.state === 'done' && !c.text && !c.why;
+    waiting = !atOnce;
     if (DESIGN === 'plan' && !waited.current.from) waited.current = { from: Date.now(), game: c.state === 'run' && !d.model };
-    if (!since.current) since.current = Date.now();
+    if (!since.current && waiting) since.current = Date.now();
     const now = going[Math.max(0, shown - 1)];
-    body = WAIT ? boardWait(going, !!steps) : (
+    body = atOnce ? <div className="jn-q" /> : !NATIVE && un ? uncovering(un, going, !!steps) : WAIT ? boardWait(going, !!steps) : (
       <div className="jn-q jn-wait">
         <div className="jn-wait-head">
           <h2 className="jn-ask">{(c.state === 'done' ? 'Opening ' : BUILDING) + appName}</h2>
@@ -1995,14 +2062,18 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     );
 
   if (!waiting) since.current = 0;
+  // ?qs=1 or 2 (23 December 2026): the same questions, each choice a picture under their own app (pieces/AskPics.tsx). Else null.
+  const pics = NATIVE || waiting ? null : askPics({ stays: (c.state === 'fail' && !d.model) || (!!brief.which && askIn), brief, st, asked: ask.current.state === 'done', look, qs, q, at, floor, ans, sub: openSub, allDone, feat: featQ.current, model: model.current.state === 'ready' && model.current.id ? model.current : null, page: d.model ? (d.state === 'done' ? d.text : '') : thumb, ours: !!d.model, plan: planDoc, font, accent, named, impDone, rows: brief.first ? (brought[0]?.rows || []).map((x) => rowLine(brief.first as FirstSpec, x)) : [], sets: brought.map((x) => ({ name: x.name, n: x.rows.length })), pct, says: status.split(' · ')[0], answer, toggle, pickSub, setAt, setSub: setOpenSub, setLook, setFont, setAccent, setNamed, type: setTyping, addFirst: () => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true)), bringIn: () => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true)), noMore: () => (track('app_journey', brief.first ? { step: 'first', rows: brought[0]?.rows.length || 0 } : { step: 'imp', sets: brought.length, rows: brought.reduce((t, x) => t + x.rows.length, 0) }), setImpDone(true)), stop: onBack });
 
   return (
     <div
       ref={page}
-      className={cx('scr mk jn', waiting && 'jn-waiting', !NATIVE && REVEAL && over && 'is-over')}
+      className={cx('scr mk jn', waiting && 'jn-waiting', pics && 'has-aq', !NATIVE && REVEAL && over && 'is-over')}
       style={waiting ? ({ ['--wbg' as string]: appBg || '#fff1ec', ['--wink' as string]: appInk || '#1d1d1f', ['--wacc' as string]: appAcc || '#ff5a3c' } as React.CSSProperties) : undefined}
     >
       {waiting && <ClockInk dark={inkOn(appBg || '#fff1ec') !== '#111111'} />}
+      {pics || (
+      <>
       <div className="scr-top">
         <IconBtn label="Stop" sound="back" onClick={onBack}>
           <I.close />
@@ -2041,6 +2112,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         </div>
       </div>
       {foot && <div className="scr-foot">{foot}</div>}
+      </>
+      )}
       <FirstSheet
         spec={brief.first}
         open={firstOpen && !impDone}
@@ -2098,7 +2171,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         initial={worry && worry.at === typing ? worry.said : typing === 'q' ? mine?.own || '' : ''}
         maxLength={typing === 'look' ? 200 : typing === 'name' ? 28 : q?.pick === 'text' ? 40 : 200}
         multiline={!(typing === 'name' || (typing === 'q' && q?.pick === 'text'))}
-        dictate={!(typing === 'name' || (typing === 'q' && q?.pick === 'text'))}
+        dictate={typing === 'name' || (typing === 'q' && q?.pick === 'text') ? false : typing === 'q' && q?.when === 'build' ? 'stays' : true}
         cta="Use this"
         // The set-up answers are handed to the finished app on the phone; only the others go to the AI.
         note={typing === 'name' ? 'It stays on this phone.' : typing === 'q' && q?.when === 'build' ? 'Your answer stays on this phone. Your app reads it when it opens.' : STORE ? 'This goes to our AI, which puts it into your app.' : 'This goes to our AI, which builds it into your app.'}

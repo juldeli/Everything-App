@@ -145,7 +145,7 @@ function client() {
     S.db.push('rpc ' + name);
     S.rpc.push([name, args]);
     if (S.broken.has(name)) return { data: null, error: { code: 'XX000' } };
-    return { data: name === 'ai_today_dev' ? [S.today] : name === 'net_bump' ? 1 : name === 'ai_claim' ? true : name === 'forget_phone' ? 7 : null, error: null };
+    return { data: name === 'ai_today_dev' ? [S.today] : name === 'net_bump' ? 1 : name === 'ai_claim' || name === 'day_count' ? true : name === 'forget_phone' ? 7 : null, error: null };
   };
   return { from, rpc };
 }
@@ -988,6 +988,10 @@ await part('no pass, no writing', async () => {
   same('a repair with a pass is not read again', [S.calls.length, writing().length], [1, 1]);
   r = await go('repair', { pass: undefined }, [read({ row: 'R3', result: 'REFUSE' })]);
   same('without one its wish is', [phone.declinedOf(r.text), writing().length], ['declined', 0]);
+  await go('repair', { pass: undefined, err: 'ReferenceError: glasses is not defined' }, [read()]);
+  const seen = S.calls[0].messages[0].content;
+  ok('with what went wrong and what the app says, as a change is', /glasses is not defined/.test(seen) && /WHAT THEY WANT CHANGED IN IT/.test(seen) && /Water Log/.test(seen) && /Add/.test(seen), seen.slice(-600));
+  ok('and a phone that sends no pass gets its app mended', writing().length === 1 && /glasses is not defined/.test(wordsIn(writing()[0])));
 
   // The writer's own no.
   ordinary();
@@ -1083,7 +1087,7 @@ await part('names stay outside', async () => {
     S.store = () => new Response(JSON.stringify({ results: [{ trackId: 5, trackName: 'Quizlet: Learn', description: 'Study with cards. '.repeat(20), screenshotUrls: ['https://is1.mzstatic.com/a.png'] }] }));
     S.wish = [read({ row: 'R46', result: 'LIMITED', names: [{ name: 'Quizlet', is: 'a flashcards app' }], job: 'a flashcards app for French' })];
     const plain = globalThis.fetch;
-    globalThis.fetch = async (url, init) => (String(url).includes('anthropic') && /^You are given what an app's own page says/.test(JSON.parse(init.body).system) ? answered('{"does":["Flip cards","Make a set in Quizlet Live","Take a test"]}') : plain(url, init));
+    globalThis.fetch = async (url, init) => (String(url).includes('anthropic') && /^You are given what an app's own page says/.test(sysOf(JSON.parse(init.body))) ? answered('{"does":["Flip cards","Make a set in Quizlet Live","Take a test"]}') : plain(url, init));
     S.stream = () => said(ASK_OK);
     await store('make', { kind: 'ask', wish: 'quizlet for french' });
     globalThis.fetch = plain;
@@ -1327,7 +1331,7 @@ await part('nothing that depends on who is looking', async () => {
   same('no store country, receipt, sandbox or test flight is read', find(/storefront|appStoreReceipt|receipt[_-]?data|environment\s*===?\s*['"]Sandbox|testflight|cf-ipcountry|x-forwarded-for|x-real-ip/gi), []);
   same('nor a list of reviewers, their addresses or their phones', find(/\breviewers?(?:List|Ids|Devices|Ips)\b|\b17\.\d+\.\d+\.\d+|apple\.com['"]\)?\s*(?:===|\.includes)/g), []);
   // One exception, by name and in one place (orders D, 22 December 2026): new apps are counted for each internet address, everybody's in the
-  // same way, and all that goes on from there is a code made from it (codeOf in limits.ts). It is off until settings "ai" has "per_address".
+  // same way, and all that goes on from there is a code made from it (codeOf in limits.ts).  It is on by itself since 23 December 2026 (ADDRESS in limits.ts).
   same('nor any header but where the page came from, and the one address count', find(/req(?:uest)?\.headers\.(?:get|has|entries|forEach)\((?!'origin'\))[^)]*\)/g), ["_shared/limits.ts: req.headers.get('cf-connecting-ip')"]);
   same('which hands on a code and never the address', (code.find(([f]) => f === '_shared/limits.ts')?.[1].match(/netOf\(/g) || []).length, 2);
 });

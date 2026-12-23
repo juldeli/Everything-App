@@ -1,0 +1,28 @@
+# Pregnancy, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Pregnancy"
+  LINE: "Week by week to your due date"
+  MARK: "(?s).*When is your baby.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: pregnancy-today
+- tapOn:
+    text: "Weeks"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: pregnancy-weeks
+- tapOn:
+    text: "Tools"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Movements Get to know.*"
+    timeout: 20000
+- takeScreenshot: pregnancy-tools
+- runFlow: ../parts/home.yaml

@@ -6,9 +6,9 @@ to app, is tests/landing.py. (Versions a, b and c of the first screen went the s
   npm run build && python3 tests/first.py        everything (about three minutes)
   python3 tests/first.py words                   only the suggestions worked out on the phone: no browser, two seconds
   python3 tests/first.py look wish fitted voice films ready one same     any of the parts
+  python3 tests/first.py listen --iphone=DIR     the microphone in the iPhone app (about three minutes)
       --dist=DIR     another build (dist by default)
-      --iphone=DIR   the iPhone app as it ships (built with VITE_NATIVE=1): none of these screens in it, and nothing listens
-      --native=DIR   one built with VITE_NATIVE=1 VITE_SPEECH=1: the voice it could have, with a stand-in for its plug-in
+      --iphone=DIR   the iPhone app as it ships (built with VITE_NATIVE=1): none of these screens in it; and its microphone, for listen
       --size=390x844 only that size, in the parts that look at all three
       --before=DIR   a build from before them: with no switch, every picture and every element must be the same
       --shots=DIR    a picture of every state it looks at
@@ -18,7 +18,10 @@ to app, is tests/landing.py. (Versions a, b and c of the first screen went the s
           no broken law of layout, every drawn phone an iPhone's shape, nothing cut off or scrolling
   wish    what is typed reaches every step of the build, whole
   fitted  a ready-made app is changed to suit what they said, and the parts they asked for come ticked
-  voice   the browser that listens, the phone that cannot, the one that repeats itself, and the iPhone app's plug-in
+  voice   the browser that listens, the phone that cannot, the one that repeats itself
+  listen  the microphone in the iPhone app's own boxes (23 December 2026), in Chrome and in the iPhone's own engine, with a stand-in for its
+          plug-in: allowed, turned down, stopped halfway, no signal, the phone locked, a sheet closed and a word typed while it listens, a
+          video playing, half a minute of silence, under 13 and 13 to 17, a phone that cannot do it by itself, and an app under the sheet
   films   the films on the three cards play apart from each other, and a still where a phone will not play them
   ready   "Ready now" in the corner: the ready-made apps, one tap away, opening with no AI and nothing sent
   one     one first screen whatever the server says, in the App Store version (?apple=1) and on the question: on, off, full,
@@ -745,32 +748,6 @@ def wish(browser):
 REPEATS = R.DICT_STUB.replace("this.t.push(setTimeout(() => this.onresult && this.onresult({ results: [r(half, false)] }), 100));", "const w = said.split(' '); this.t.push(setTimeout(() => this.onresult && this.onresult({ results: w.map((_, i) => r(w.slice(0, i + 1).join(' '), true)) }), 100));").replace(
     "this.t.push(setTimeout(() => this.onresult && this.onresult({ results: [r(said, true)] }), 260));", '')
 SILENT = R.DICT_STUB.replace("const half", "return; const half")
-# The iPhone app's speech plug-in, as Capacitor shows it to the page: what it is called with, and what it sends back.
-PLUG = """(() => {
-  const calls = (window.__plug = []);
-  const hear = {};
-  let id = 0;
-  window.webkit = { messageHandlers: {} };
-  window.Capacitor = {
-    PluginHeaders: [{ name: 'SpeechRecognition', methods: ['requestPermissions', 'isOnDeviceRecognitionAvailable', 'start', 'stop', 'addListener', 'removeListener'].map((name) => ({ name, rtype: name === 'addListener' || name === 'removeListener' ? 'callback' : 'promise' })) }],
-    getPlatform: () => 'ios', isNativePlatform: () => true,
-    nativePromise: async (plug, method, o) => {
-      calls.push([method, o || {}]);
-      if (method === 'requestPermissions') return { speechRecognition: window.__say_no ? 'denied' : 'granted' };
-      if (method === 'isOnDeviceRecognitionAvailable') return { available: true };
-      if (method === 'start') {
-        const says = ['My', 'My nan', 'My nan takes', 'My nan takes four', 'My nan takes four tablets', 'I', 'I forget', 'I forget which ones'];
-        says.forEach((t, i) => setTimeout(() => hear.partialResults && hear.partialResults({ matches: [t] }), 60 + i * 40));
-        return {};
-      }
-      if (method === 'stop') { setTimeout(() => hear.listeningState && hear.listeningState({ status: 'stopped' }), 30); return {}; }
-      return {};
-    },
-    nativeCallback: (plug, method, o, cb) => { calls.push([method, { eventName: o.eventName }]); if (method === 'addListener') hear[o.eventName] = cb; return String(++id); },
-  };
-})();"""
-
-
 def voice(browser):
     area = lambda s: s.p.locator('.fi-area').input_value()
     # A browser that listens: words land in the box as they are said, the button sends them.
@@ -793,6 +770,15 @@ def voice(browser):
     s.p.get_by_role('button', name='Add more by talking').click()
     s.p.wait_for_timeout(450)
     yes(area(s) == 'What’s for dinner and I am always out of milk', 'Android, an older Chrome that repeats itself: said once, written once, after what was there: ' + area(s))
+    s.done()
+
+    # A word put right while it listens is theirs (23 December 2026: the next words heard wrote over it).
+    s = Screen(browser, 'a', ua=ANDROID % 159, init=R.DICT_STUB.replace('100));', '900));').replace('260));', '1500));') + ";window.__dictSay = 'my money is gone by the 20th';")
+    s.p.get_by_role('button', name='Say it out loud').click()
+    s.p.wait_for_timeout(300)
+    s.p.locator('.fi-area').press_sequentially('Rent')
+    s.p.wait_for_timeout(1700)
+    yes(area(s) == 'Rent' and s.p.locator('.is-hearing').count() == 0, 'typed while it listens: what they typed stays, and it stops: ' + area(s))
     s.done()
 
     # A no to the microphone: it says what to do instead, and the button becomes the way to the keyboard's own.
@@ -826,68 +812,392 @@ def voice(browser):
         yes(s.p.locator('.fi-go.h-send').is_enabled(), f'{v} on an iPhone: and can be sent')
         s.done()
 
-    # The iPhone app, once a speech plug-in is in it.
-    if OPT.get('native'):
-        was, R.DIST = R.DIST, pathlib.Path(OPT['native'])
-        server = serve(R.DIST, PORT + 1)
-        try:
-            for refuse in (False, True):
-                ctx = browser.new_context(viewport={'width': 402, 'height': 874}, has_touch=True, is_mobile=True, device_scale_factor=2, user_agent=IPHONE)
-                ctx.add_init_script(PLUG + (';window.__say_no = true;' if refuse else ''))
-                p = ctx.new_page()
-                errs = []
-                p.on('pageerror', lambda e: errs.append(str(e)[:200]))
-                ok = lambda route, body: route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=body)
-                p.route('**/functions/v1/**', lambda route: ok(route, '{"ok":true,"key":true,"ai":true}'))
-                p.goto(f'http://127.0.0.1:{PORT + 1}/index.html')
-                p.wait_for_selector('#app .scr')
-                p.wait_for_timeout(500)
-                for nm in ('18 or over', 'Yes, that is right', 'I accept both'):  # its own first questions: the age, said again, and the terms
-                    b = p.get_by_role('button', name=nm)
+
+# ------------------------------------------------------------------------------------------------------------ listen
+# The iPhone app's speech plug-in, on top of the phone that tests/native.py stands in for. It does what 9.0.1 does, in its order (its Swift was
+# read for this): a no is thrown and then said as an event, the microphone goes off with "stop" and the last words come after, "forceStop" says
+# its words once more as it goes. __ear is what a phone is like, and __mic whether it is listening.
+EAR = """(() => {
+  if (window !== top || !window.Capacitor) return;
+  Object.defineProperty(Navigator.prototype, 'webdriver', { configurable: true, get: () => undefined }); // sheets slide away, as on a phone
+  const P = 'SpeechRecognition', K = Object.assign({ may: 'prompt', answer: 'granted', here: true, line: true, busy: false, fault: '', ask: 80, says: ['My', 'My nan', 'My nan takes', 'My nan takes four'], last: 'My nan takes four tablets', gap: 60 }, __EAR__);
+  const run = Capacitor.nativePromise, back = Capacitor.nativeCallback, subs = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let live = 0, went = 0, timers = [], said = ''; // live: which go this is, or 0
+  window.__ear = K; window.__mic = false;
+  const say = (event, d) => subs.filter((s) => s.event === event).forEach((s) => s.f(d));
+  const hear = (m, more) => { said = m; say('partialResults', { matches: [m], ...more }); };
+  const off = () => { timers.forEach(clearTimeout); timers = []; window.__mic = false; };
+  const gone = () => { live = 0; say('listeningState', { state: 'stopped', status: 'stopped' }); };
+  const no = (code, message) => { setTimeout(() => say('error', { code, message }), 0); throw new Error(message); };
+  const does = {
+    checkPermissions: () => ({ speechRecognition: K.may }),
+    requestPermissions: async () => { if (K.may === 'prompt') { await wait(K.ask); K.may = K.answer; } return { speechRecognition: K.may }; },
+    isOnDeviceRecognitionAvailable: (o) => ({ available: K.here || (!o.preferLegacyRecognizer && K.newer === true) }),
+    start: async (o) => {
+      if (live) throw new Error('Speech recognition is already running.');
+      if (K.may !== 'granted') throw new Error('Missing speech recognition permission.');
+      if (o.useOnDeviceRecognition && !K.here) no('ON_DEVICE_RECOGNITION_UNAVAILABLE', 'On-device speech recognition is not available on this device.');
+      if (!o.useOnDeviceRecognition && !K.line) no('RECOGNIZER_UNAVAILABLE', 'Speech recognizer is currently unavailable.');
+      if (K.busy) no('AUDIO_SESSION_FAILED', 'Failed to configure audio session: busy');
+      const me = (live = ++went); said = '';
+      say('listeningState', { state: 'startingListening' });
+      await wait(40);
+      if (live !== me) return {};
+      if (K.fault) { live = 0; say('error', { code: K.fault, message: 'Not shown to anybody' }); say('listeningState', { status: 'stopped' }); return {}; }
+      window.__mic = true;
+      say('listeningState', { state: 'started', status: 'started' });
+      K.says.forEach((m, i) => timers.push(setTimeout(() => hear(m), K.gap * (i + 1))));
+      return {};
+    },
+    stop: async () => { const me = live; if (!me) return {}; off(); say('listeningState', { state: 'stoppingListening' }); await wait(150); if (live !== me) return {}; if (K.last) hear(K.last); gone(); return {}; },
+    forceStop: () => { if (!live) return {}; off(); if (said) hear(said + ' and more', { forced: true }); gone(); return {}; },
+  };
+  const call = (m, o) => window.__calls.push([P + '.' + m, { ...(o || {}) }, Math.round(performance.now())]);
+  Capacitor.PluginHeaders.push({ name: P, methods: [...Object.keys(does).map((name) => ({ name, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }] });
+  Capacitor.nativePromise = async (p, m, o) => { if (p !== P) return run(p, m, o); call(m, o); return does[m](o || {}); };
+  Capacitor.nativeCallback = async (p, m, o, f) => {
+    if (p !== P) return back(p, m, o, f);
+    call(m, { eventName: o.eventName });
+    if (m === 'addListener') { const id = 'ear' + window.__calls.length; subs.push({ id, event: o.eventName, f }); return id; }
+    const i = subs.findIndex((s) => s.id === o.callbackId); if (i >= 0) subs.splice(i, 1);
+  };
+})();"""
+APPLE = 'Apple gets the sound, to turn it into words.'
+SAYS = 'Listening. Tap the square when you are done.'
+
+
+def listen():
+    os.environ['PORT'] = str(PORT + 2)
+    import native as N  # the phone stood in for, and the server that answers for ours
+    from playwright.sync_api import sync_playwright
+    server = serve(pathlib.Path(OPT['iphone']), PORT + 2)
+    try:
+        with sync_playwright() as pw:
+            for engine in (OPT.get('engine') or 'chromium,webkit').split(','):
+                browser = getattr(pw, engine).launch()
+                for name, t in LISTEN.items():
+                    if OPT.get('case') and name not in OPT['case'].split(','):
+                        continue
+                    phones = []
+
+                    def phone(size=(402, 874), serv=None, dark=False, age='adult', items=(), more=(), hash='start', clock=False, **ear):
+                        """The first screen of the iPhone app, or `hash`, on a phone like `ear`."""
+                        ph = N.Phone(browser, engine, size, serv or N.Writer(), dark)
+                        phones.append(ph)
+                        ph.ctx.add_init_script(EAR.replace('__EAR__', json.dumps(ear)))
+                        ph.ctx.add_init_script(L.CHECK)
+                        if clock:
+                            ph.page.clock.install()
+                        ph.plant(items, more, {'age': age}, hash)
+                        ph.tag = f'{name}, {engine}'
+                        return ph
                     try:
-                        b.wait_for(timeout=4000)
-                        b.first.click()
-                    except Exception:
-                        pass
-                p.wait_for_selector('.h-start', timeout=15000)
-                yes(p.locator('.fi, .ld').count() == 0, 'the iPhone app shows today’s first screen: neither landing screen is in it')
-                mic = p.get_by_role('button', name='Dictate')
-                if not yes(mic.count() == 1, 'the iPhone app with a speech plug-in has a microphone'):
-                    ctx.close()
-                    continue
-                mic.click()
-                p.wait_for_timeout(700)
-                got = p.locator('.h-box').input_value()
-                calls = p.evaluate('window.__plug')
-                if refuse:
-                    yes('microphone on your keyboard' in p.locator('.k-dict-note').inner_text() and not any(c[0] == 'start' for c in calls), 'a no to Apple’s question: nothing listens, and it points to the keyboard')
-                else:
-                    yes(got == 'My nan takes four tablets I forget which ones', 'the iPhone app: two sentences, each guess taking the place of the last: ' + got)
-                    start = next(c[1] for c in calls if c[0] == 'start')
-                    yes(start.get('partialResults') is True and start.get('useOnDeviceRecognition') is True and start.get('popup') is False, 'the iPhone app: asked to listen on the phone itself: ' + json.dumps(start))
-                    yes(calls[0][0] == 'requestPermissions', 'the iPhone app: permission is asked on the tap that needs it')
-                    p.get_by_role('button', name='Stop dictating').click()
-                    p.wait_for_timeout(300)
-                    yes(p.get_by_role('button', name='Dictate').count() == 1, 'the iPhone app: it stops when told to')
-                for e in errs:
-                    no('the iPhone app: ' + e)
-                ctx.close()
-            print('  the iPhone app was tested with a stand-in for its plug-in')
-        finally:
-            server.shutdown()
-            R.DIST = was
-    else:
-        print('  (the iPhone app was not tested: no --native build)')
+                        t(phone, N)
+                    except Exception as e:
+                        no(f'{name}, {engine} STOPPED: {type(e).__name__}: ' + ' '.join(str(e).split())[:700])
+                    for ph in phones:
+                        for e in ph.page.evaluate('window.__errs || []'):
+                            no(f'{name}, {engine}: {e}')
+                        yes(not ph.strangers, f'{name}, {engine}: something asked for an address outside: {ph.strangers[:1]}')
+                        ph.ctx.close()
+                    print(f'  {engine:8} {name}', flush=True)
+                browser.close()
+    finally:
+        server.shutdown()
+
+
+ears = lambda ph, what: [c[1] for c in ph.calls('SpeechRecognition.' + what)]
+mic = lambda ph: ph.page.get_by_role('button', name='Dictate', exact=True)
+square = lambda ph: ph.page.get_by_role('button', name='Stop dictating', exact=True)
+box_ = lambda ph, sel='.h-start .h-box': ph.page.locator(sel).input_value()
+line_ = lambda ph: ' '.join(ph.page.locator('.k-dict-note').all_inner_texts())
+on_ = lambda ph: ph.page.evaluate('window.__mic')
+
+
+def seen(ph, name, root='.h-start'):
+    """A picture of it, and the laws of layout."""
+    # (Under a sheet is the bar of the app, whose corner is allowed, with the reason, in tests/sheets.py.)
+    for f in [f for f in L.check(ph.page, root) if f['law'] not in ALLOW and not (root == '.k-sheet' and f['law'] == 'corner' and '"Home"' in f['say']) and not (root == '.h-start' and re.match(r'"(div\.h-card|img)', f['say']))][:4]:
+        no(f"{ph.tag} {ph.size[0]}, {name}: law {f['law']}: {f['say'][:170]}")
+    if SHOTS:
+        os.makedirs(SHOTS, exist_ok=True)
+        ph.page.screenshot(path=os.path.join(SHOTS, f'{name}-{ph.engine}-{ph.size[0]}.png'))
+
+
+def l_allowed(phone, N):
+    for size, dark in (((402, 874), False), ((375, 667), True)):
+        ph = phone(size, dark=dark)
+        w = f'{ph.tag} {size[0]}'
+        yes(mic(ph).count() == 1, f'{w}: the first screen has one microphone')
+        yes(not ears(ph, 'requestPermissions') and not ears(ph, 'start'), f'{w}: the phone asks nothing before the tap')
+        seen(ph, '1-first')
+        mic(ph).tap()
+        yes(square(ph).count() == 1 and line_(ph) == '', f'{w}: while the phone asks, nothing says it is listening: {line_(ph)!r}')
+        ph.page.wait_for_function('window.__mic', timeout=4000)
+        ph.wait(500)
+        yes(box_(ph) == 'My nan takes four', f'{w}: the words come as they are spoken: {box_(ph)!r}')
+        yes(line_(ph) == SAYS, f'{w}: it says that it listens, and nothing of Apple where the sound stays here: {line_(ph)!r}')
+        o = (ears(ph, 'start') or [{}])[0]
+        yes(o.get('useOnDeviceRecognition') is True and o.get('preferLegacyRecognizer') is True and o.get('partialResults') is True, f'{w}: asked to keep the sound on the phone: {o}')
+        seen(ph, '2-listening')
+        square(ph).tap()
+        ph.wait(60)
+        yes(mic(ph).count() == 1 and not on_(ph) and line_(ph) == '', f'{w}: one tap stops it, and the button says so at once')
+        ph.wait(500)
+        yes(box_(ph) == 'My nan takes four tablets', f'{w}: the last word still lands: {box_(ph)!r}')
+        ph.page.locator('.h-start .h-box').press_sequentially(' a day')
+        ph.wait(300)
+        yes(box_(ph) == 'My nan takes four tablets a day', f'{w}: it can be changed: {box_(ph)!r}')
+        mic(ph).tap()
+        ph.wait(600)
+        yes(box_(ph) == 'My nan takes four tablets a day My nan takes four', f'{w}: a second go is written after it: {box_(ph)!r}')
+        square(ph).tap()
+        ph.wait(500)
+        sent = [b for which, b in ph.sent if 'nan' in json.dumps(b).lower()]
+        yes(not sent and ph.hash() == 'start' and ph.server.count('ask') == 0, f'{w}: nothing is sent by itself: {sent[:1]} {ph.hash()}')
+        # And then they send it, by the arrow.
+        ph.page.locator('.h-send').tap()
+        ph.page.wait_for_selector('.jn-look', timeout=9000)
+        yes(ph.server.count('ask') == 1, f'{w}: the arrow sends it')
+        o = [b for which, b in ph.sent if which.startswith('make') and b.get('kind') == 'ask']
+        yes(o and set(map(type, o[0].values())) and 'tablets a day' in json.dumps(o[0]), f'{w}: as words, like typed ones')
+        yes(not [k for b in o for k in b if re.search('audio|sound|voice|speech', k, re.I)], f'{w}: and no sound with them')
+
+
+def l_refused(phone, N):
+    ph = phone(answer='denied')
+    mic(ph).tap()
+    ph.wait(500)
+    yes(line_(ph) == 'Dictation is off. Use the microphone on your keyboard, or turn it on for Everything in Settings.', f'{ph.tag}: a no is taken, once, in one line: {line_(ph)!r}')
+    yes(mic(ph).count() == 0 and square(ph).count() == 0 and not ears(ph, 'start') and not on_(ph), f'{ph.tag}: the button goes, and nothing listens')
+    seen(ph, '3-refused')
+    ph.page.locator('.h-start .h-box').press_sequentially('A tea timer')
+    ph.wait(200)
+    yes(box_(ph) == 'A tea timer' and line_(ph) == '' and len(ears(ph, 'requestPermissions')) == 1, f'{ph.tag}: the keyboard works, the line goes, and nobody is asked again')
+    ph = phone(may='denied')
+    ph.wait(400)
+    yes(mic(ph).count() == 0 and line_(ph) == '' and not ears(ph, 'requestPermissions'), f'{ph.tag}: the next time there is no button, and not a word about it')
+    ph.page.evaluate("__put(true); __ear.may = 'granted'; __put(false)")
+    ph.wait(400)
+    yes(mic(ph).count() == 1, f'{ph.tag}: turned on in Settings, it is back')
+
+
+def l_apple(phone, N):
+    """A phone that cannot do it by itself: Apple gets the sound, and the first time the screen says so."""
+    ph = phone(here=False, newer=True)
+    mic(ph).tap()
+    ph.wait(700)
+    yes(line_(ph) == f'{SAYS} {APPLE}', f'{ph.tag}: it says that Apple gets the sound: {line_(ph)!r}')
+    yes(ears(ph, 'start')[0].get('useOnDeviceRecognition') is False and box_(ph) == 'My nan takes four', f'{ph.tag}: and it works: {ears(ph, "start")}')
+    seen(ph, '4-apple')
+    square(ph).tap()
+    ph.wait(500)
+    mic(ph).tap()
+    ph.wait(500)
+    yes(line_(ph) == SAYS, f'{ph.tag}: once, not every time: {line_(ph)!r}')
+    ph.page.reload()
+    ph.page.wait_for_selector('.h-start')
+    ph.page.evaluate("__ear.may = 'granted'")
+    ph.wait(400)
+    mic(ph).tap()
+    ph.wait(500)
+    yes(line_(ph) == SAYS, f'{ph.tag}: nor the next day: {line_(ph)!r}')
+
+
+def l_ages(phone, N):
+    ph = phone(age='teen')
+    yes(mic(ph).count() == 1, f'{ph.tag}: from 13 to 17 there is a microphone where the sound stays on the phone')
+    mic(ph).tap()
+    ph.wait(500)
+    yes(ears(ph, 'start')[0].get('useOnDeviceRecognition') is True, f'{ph.tag}: and it is told to stay there')
+    ph = phone(age='teen', here=False)
+    ph.wait(300)
+    yes(ph.page.locator('.h-start .h-box').count() == 1 and mic(ph).count() == 0 and not ears(ph, 'requestPermissions'), f'{ph.tag}: from 13 to 17 nothing goes to Apple: no microphone where it would')
+    for where in ('', 'start', 'make'):
+        ph = phone(age='u13', hash=where)
+        ph.wait(300)
+        yes(mic(ph).count() == 0 and not ears(ph, 'requestPermissions') and not ears(ph, 'start'), f'{ph.tag}: under 13 there is no microphone ({where or "library"})')
+
+
+def l_halfway(phone, N):
+    ph = phone(gap=250, last='')
+    mic(ph).tap()
+    ph.page.wait_for_function("document.querySelector('.h-start .h-box').value === 'My nan'", timeout=5000)
+    square(ph).tap()
+    ph.wait(1500)
+    yes(box_(ph) == 'My nan' and mic(ph).count() == 1, f'{ph.tag}: stopped halfway, what was said is there and no more comes: {box_(ph)!r}')
+    # Before a word is heard, and again at once while the first go is still ending.
+    ph = phone(ask=1500, last='')
+    mic(ph).tap()
+    square(ph).tap()
+    ph.wait(2200)
+    yes(box_(ph) == '' and not on_(ph) and mic(ph).count() == 1, f'{ph.tag}: stopped before it began, it never begins: {box_(ph)!r}')
+    mic(ph).tap()
+    ph.page.wait_for_function('window.__mic', timeout=4000)
+    ph.wait(350)
+    square(ph).tap()
+    mic(ph).tap()
+    ph.wait(700)
+    yes(on_(ph) and square(ph).count() == 1 and line_(ph) == SAYS and box_(ph) == 'My nan takes four My nan takes four', f'{ph.tag}: stopped and started again at once, it listens again: {box_(ph)!r} {line_(ph)!r}')
+
+
+def l_signal(phone, N):
+    ph = phone(here=False, line=False)
+    mic(ph).tap()
+    ph.wait(500)
+    yes(line_(ph) == 'Dictation needs a connection. Try again, or type it.' and mic(ph).count() == 1 and not on_(ph), f'{ph.tag}: with no signal, where Apple does the listening, it says so: {line_(ph)!r}')
+    seen(ph, '5-no-signal')
+    ph.page.evaluate('__ear.line = true')
+    mic(ph).tap()
+    ph.wait(600)
+    yes(box_(ph) == 'My nan takes four' and line_(ph).startswith(SAYS), f'{ph.tag}: and works once it is back: {box_(ph)!r}')
+    ph = phone(line=False)
+    ph.page.evaluate('__online = false; dispatchEvent(new Event("offline"))')
+    mic(ph).tap()
+    ph.wait(600)
+    yes(box_(ph) == 'My nan takes four', f'{ph.tag}: a phone that can do it by itself needs none: {box_(ph)!r}')
+    ph = phone(busy=True)
+    mic(ph).tap()
+    ph.wait(500)
+    yes(line_(ph) == 'The microphone is busy. Try again in a moment, or type it.' and mic(ph).count() == 1, f'{ph.tag}: during a phone call it says why: {line_(ph)!r}')
+    for code, says in (('KLSRERRORDOMAIN_201', 'Dictation is off on this iPhone. Turn it on in Settings, under General, Keyboard, or type it.'), ('KAFASSISTANTERRORDOMAIN_1110', ''), ('KAFASSISTANTERRORDOMAIN_1101', 'Dictation stopped. Try again, or type it.')):
+        ph = phone(fault=code)
+        mic(ph).tap()
+        ph.wait(500)
+        yes(line_(ph) == says and mic(ph).count() == 1, f'{ph.tag}: {code} is said in our own words: {line_(ph)!r}')
+
+
+def l_locked(phone, N):
+    ph = phone(gap=200)
+    mic(ph).tap()
+    ph.page.wait_for_function("document.querySelector('.h-start .h-box').value === 'My nan'", timeout=5000)
+    ph.page.evaluate('__put(true)')
+    ph.wait(100)
+    yes(len(ears(ph, 'forceStop')) == 1 and not on_(ph), f'{ph.tag}: locked while it listens, the microphone is off at once')
+    ph.wait(900)
+    ph.page.evaluate('__put(false)')
+    ph.wait(300)
+    yes(box_(ph) == 'My nan' and mic(ph).count() == 1 and line_(ph) == '' and not on_(ph), f'{ph.tag}: back again, the words are there and nothing listens: {box_(ph)!r} {line_(ph)!r}')
+    mic(ph).tap()
+    ph.page.wait_for_function('window.__mic', timeout=4000)
+    yes(square(ph).count() == 1, f'{ph.tag}: and one tap starts it again')
+
+
+def l_sheet(phone, N):
+    """Customise, over an app that would like to hear: closed while it listens, and what the app under it was told."""
+    spy = "window.__told = []; addEventListener('message', (e) => __told.push(JSON.stringify(e.data)))"
+    for size, dark in (((402, 874), False), ((375, 667), True)):
+        ph = phone(size, dark=dark, items=[('aiapp1', 'Words', N.app('<h1>Words</h1>', spy, 'Words'))], hash='', gap=120)
+        inner = ph.enter('aiapp1')
+        ph.page.locator('.hb-change').tap()
+        ph.page.wait_for_selector('.k-sheet textarea')
+        for _ in range(20):  # the phone is asked whether it can, and says so a moment later
+            if mic(ph).count(): break
+            ph.page.wait_for_timeout(250)
+        yes(mic(ph).count() == 1, f'{ph.tag}: Customise has a microphone')
+        mic(ph).tap()
+        ph.page.wait_for_function("document.querySelector('.k-sheet textarea').value === 'My nan takes four'", timeout=5000)
+        ph.wait(300)
+        seen(ph, '6-customise', '.k-sheet')
+        ph.page.get_by_role('button', name='Close').tap()
+        ph.wait(500)
+        yes(ph.page.locator('.k-sheet').count() == 0 and not on_(ph) and len(ears(ph, 'forceStop')) == 1, f'{ph.tag}: closed while it listens, the microphone is off')
+        told = [x for x in inner.evaluate('window.__told') if 'nan' in x]
+        yes(not told, f'{ph.tag}: the app under the sheet is told nothing of what was said: {told[:1]}')
+        yes(not [b for _, b in ph.sent if 'nan' in json.dumps(b).lower()], f'{ph.tag}: and nothing was sent')
+
+
+def l_typed(phone, N):
+    """A word put right while it listens is never written over."""
+    ph = phone(gap=300)
+    mic(ph).tap()
+    ph.page.wait_for_function("document.querySelector('.h-start .h-box').value === 'My nan'", timeout=5000)
+    ph.page.locator('.h-start .h-box').press_sequentially('a')
+    ph.wait(1200)
+    yes(box_(ph) == 'My nana' and not on_(ph) and mic(ph).count() == 1, f'{ph.tag}: a letter typed while it listens stays, and it stops: {box_(ph)!r}')
+
+
+def l_video(phone, N):
+    ph = phone()
+    ph.page.evaluate("""async () => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); window.__paint = setInterval(() => { x.fillStyle = '#' + Math.random().toString(16).slice(2, 8); x.fillRect(0, 0, 32, 32); }, 30);
+      const v = document.createElement('video'); v.id = 'film'; v.muted = true; v.playsInline = true; v.style.cssText = 'position:fixed;left:0;top:0;width:32px;pointer-events:none'; v.srcObject = c.captureStream(20); document.body.append(v); await v.play().catch(() => 0); }""")
+    ph.wait(300)
+    playing = "(() => { const v = document.getElementById('film'); return !v.paused && v.currentTime })()"
+    was = ph.page.evaluate(playing)
+    if was is False and ph.engine == 'webkit':
+        print('           (a drawn film does not play in this WebKit: the words only)')
+    mic(ph).tap()
+    ph.wait(700)
+    yes(box_(ph) == 'My nan takes four', f'{ph.tag}: with a video playing on the page it hears as before: {box_(ph)!r}')
+    if was is not False:
+        yes(ph.page.evaluate(playing) and ph.page.evaluate(playing) > was, f'{ph.tag}: and the video goes on')
+    square(ph).tap()
+    ph.wait(400)
+    mic(ph).tap()
+    ph.wait(500)
+    yes(on_(ph) and square(ph).count() == 1, f'{ph.tag}: the second go hears as well as the first')
+
+
+def l_silence(phone, N):
+    ph = phone(says=[], last='', clock=True)
+    mic(ph).tap()
+    ph.page.clock.run_for(1500)
+    yes(on_(ph) and line_(ph) == SAYS, f'{ph.tag}: it listens: {line_(ph)!r}')
+    ph.page.clock.run_for(5500)
+    yes(line_(ph) == 'Nothing heard yet. Speak a bit closer, or type it.', f'{ph.tag}: six seconds of nothing, and it says so: {line_(ph)!r}')
+    ph.page.clock.run_for(25000)
+    yes(not on_(ph) and mic(ph).count() == 1 and line_(ph) == '', f'{ph.tag}: half a minute of nothing, and it stops by itself: {line_(ph)!r}')
+
+
+def l_boxes(phone, N):
+    """Every box where somebody says what they want, and none of the others."""
+    serv = N.Writer()
+    ph = phone(serv=serv, here=False, items=[('aiapp1', 'Words', N.app('<h1>Words</h1>', '', 'Words'))], hash='make')
+    ph.wait(400)
+    yes(mic(ph).count() == 1, f'{ph.tag}: the page where an app is described has a microphone')
+    ph.go('start')
+    N.start(ph)
+    N.upto(ph, '.jn-look')
+    ph.page.locator('.jn-typebar').first.tap()
+    ph.page.wait_for_selector('.k-sheet textarea')
+    yes(mic(ph).count() == 1, f'{ph.tag}: a look in their own words has one')
+    ph.page.get_by_role('button', name='Close').tap()
+    ph.wait(400)
+    ph.page.locator('.jn-look').first.tap()
+    ph.page.wait_for_selector('.jn-opt', timeout=9000)
+    ph.page.get_by_role('button', name='Type your own').first.tap()
+    ph.page.wait_for_selector('.k-sheet textarea')
+    ph.wait(300)
+    yes(mic(ph).count() == 1, f'{ph.tag}: "Type your own" has one')
+    seen(ph, '7-own', '.k-sheet')
+    ph.page.get_by_role('button', name='Close').tap()
+    ph.wait(400)
+    for _ in range(6):  # on to the name
+        if ph.page.locator('.jn-typebar', has_text='Type your own').count() and not ph.page.locator('.jn-opt').count():
+            break
+        if ph.page.locator('.jn-opt').count():
+            ph.page.locator('.jn-opt').first.tap()
+        else:
+            ph.page.locator('.jn-foot .k-slab:not(.k-icon)').last.tap()
+        ph.wait(600)
+    if yes(ph.page.locator('.jn-typebar').count() == 1, f'{ph.tag}: the way to a name of their own'):
+        ph.page.locator('.jn-typebar').tap()
+        ph.page.wait_for_selector('.k-sheet input')
+        yes(ph.page.locator('.k-sheet h2').inner_text() == 'Name your app' and mic(ph).count() == 0, f'{ph.tag}: a name has none: {ph.page.locator(".k-sheet h2").inner_text()}')
+
+
+LISTEN = {k[2:]: f for k, f in list(globals().items()) if k.startswith('l_')}
 
 
 def iphone():
-    """The iPhone app as it ships: none of the screens on trial, their films or their words in it, and nothing in it that listens."""
+    """The iPhone app as it ships: none of the screens on trial, their films or their words in it, and one thing that listens, Apple's own."""
     d = pathlib.Path(OPT['iphone'])
     files = [f for f in d.rglob('*') if f.is_file()]
     code = '\n'.join(f.read_text('utf-8', 'ignore') for f in files if f.suffix in ('.js', '.css', '.html'))
     yes(len(code) > 1_000_000, f'the iPhone build is there: {len(code)} letters of it')
-    for w in ('What do you want help with', 'Make one for me', 'A cat that naps while you work', 'fi-area', 'ld-win', 'loops/', 'land/', 'SpeechRecognition', 'Tap the square when you are done'):
+    for w in ('What do you want help with', 'Make one for me', 'A cat that naps while you work', 'fi-area', 'ld-win', 'loops/', 'land/', 'webkitSpeechRecognition', 'to Apple or Google'):
         yes(w not in code, f'the iPhone app holds “{w}”')
+    yes('SpeechRecognition' in code and 'Tap the square when you are done' in code, 'the iPhone app has no microphone in its boxes')
     here = sorted(f.name for f in files if f.name.startswith(('First-', 'Land-')) or {'loops', 'land'} & set(f.relative_to(d).parts))
     yes(not here, f'the iPhone app holds {len(here)} files of the first screens on trial, {here[:3]} (vite.config.ts, WEB_ONLY)')
     print(f'  the iPhone app: {len(files)} files looked through')
@@ -1121,13 +1431,13 @@ def same(browser):
     s.done()
 
 
-PARTS = {'words': None, 'iphone': None, 'look': look, 'wish': wish, 'voice': voice, 'films': films, 'ready': ready, 'one': one, 'same': same, 'fitted': fitted}
+PARTS = {'words': None, 'iphone': None, 'listen': None, 'look': look, 'wish': wish, 'voice': voice, 'films': films, 'ready': ready, 'one': one, 'same': same, 'fitted': fitted}
 
 
 def main():
     parts = ARGS or list(PARTS)
-    if 'iphone' in parts and not OPT.get('iphone'):
-        parts.remove('iphone')
+    if not OPT.get('iphone'):
+        parts = [x for x in parts if x not in ('iphone', 'listen')]
     for x in parts:
         if x not in PARTS:
             raise SystemExit(__doc__)
@@ -1138,7 +1448,10 @@ def main():
     if 'iphone' in parts:
         print('iphone')
         iphone()
-    if set(parts) - {'words', 'iphone'}:
+    if 'listen' in parts:
+        print('listen')
+        listen()
+    if set(parts) - {'words', 'iphone', 'listen'}:
         if not (R.DIST / 'index.html').exists():
             raise SystemExit('No build found. Run: npm run build')
         from playwright.sync_api import sync_playwright

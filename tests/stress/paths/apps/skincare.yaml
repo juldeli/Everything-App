@@ -1,0 +1,46 @@
+# Skincare Routine, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Skincare Routine"
+  LINE: "Morning and evening. step by step"
+  MARK: "(?s).*Oily.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: skincare-today
+- tapOn:
+    text: "Products"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*No products in use.*"
+    timeout: 20000
+- takeScreenshot: skincare-products
+- tapOn:
+    text: "Add a product"
+    index: 0
+- extendedWaitUntil:
+    visible: "Cancel"
+    timeout: 20000
+- takeScreenshot: skincare-pressed
+- tapOn: "Cancel"
+- assertVisible: "Customise"
+- tapOn:
+    text: "Diary"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Skin diary.*"
+    timeout: 20000
+- takeScreenshot: skincare-diary
+- tapOn:
+    text: "Progress"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Progress starts with a.*"
+    timeout: 20000
+- takeScreenshot: skincare-progress
+- runFlow: ../parts/home.yaml

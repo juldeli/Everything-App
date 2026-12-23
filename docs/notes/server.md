@@ -71,7 +71,11 @@ What a day may cost: what is being written counts as spent (`ai_inflight`, `SOON
 |---|---|---|
 | `change_max: 28000` | one whole-page change or repair: 40 cents at the most | `rewrite` |
 | `gap: 8` | how many steps one phone may begin in a minute | `busy` |
-| `per_address: 200` | new apps a day from one internet address, by phones that have not paid | `budget` |
+| `per_address: 30` | new apps a day from one internet address, by phones that have not paid. **On by itself** | `budget` |
+| `address_share: 0.5` | how much of the day's money one address may use, by phones that have not paid. **On by itself** | `budget` |
+| `ask_per_address: 200` | questions inside apps from one address in a day, for each link. **On by itself** | `device_limit` |
+| `keep_per_address: 60000` | what helpers at one address may send in a day, in thousands of letters. **On by itself** | nothing: it is not kept |
+| `report_per_address: 20` | how many reports from one address keep their page in a day. No report is turned away for it. **On by itself** | nothing |
 | `daily_usd_paid: 12` | up to where a day goes on for phones with a plan. Does nothing while `free` is off | `budget` |
 | `phone_usd: {"free": 1.1, "trial": 1.9, "paid": 12}` | what one phone may cost: without a plan and in its free days, in all; with one, in 30 days. Does nothing while `free` is off | `plan`, `device_limit` |
 | `small: 120` | how many small questions may begin in a minute, all phones together: reading a wish or a finished app, suggestions, questions inside apps | `busy` |
@@ -81,6 +85,8 @@ While any of the last five is on, the database looks at the day's money itself (
 **There is no pause unless the setting asks for one** (since the evening of 22 December 2026, the strategist's second check; before that it was on by itself in the App Store version). Refused wishes are only counted, by row and day, those about hurting themselves not at all, and a phone is stopped by hand (`blocked`). With `"pause": {"after": 8, "minutes": 60}` in settings `ai`: eight wishes turned down within an hour, and that phone makes nothing new for an hour (why `pause`, `mins` how long it still lasts). Take the word out of the settings to switch it off. Finished apps are still read, broken ones mended, and everything inside apps goes on. **Somebody who may be hurting is never counted:** their line in `ai_calls` says only that a wish was read. A question turned down inside an app is `declined_in`, and not counted either.
 
 **What the App Store version filters by itself, since then** (`net/words.ts`, `fitLine` in `make/wish.ts`, `allWords` in `make/finished.ts`): a look-up that asks for a bad word gives what finding nothing gives and goes nowhere; a row of an answer with one in it is left out; a dictionary drops the meanings marked vulgar; a bare bad word as a question gets no answer, and an answer with one is not shown. The first step's name, looks, questions and options go through the lists line by line. Words painted on a canvas or inside an SVG address are read with the rest, and a picture written into a page as data that nobody can read keeps the app shut. A wish or a change is read before `plan` is said (forty reads a day for a phone with no plan). The wishes from 201 on are in `wishes-more.txt` in the private folder.
+
+**The five for an address are on by themselves since 23 December 2026** (the numbers, and why, stand at `ADDRESS` in `limits.ts`; 0 switches one off). They are held to the link everybody has, but for `ask_per_address`, `keep_per_address` and `report_per_address`, which are for every link. They count in `day_use` (`20261223_1_day_use.sql`, run before the functions): without that file only `per_address` holds. **Questions inside apps** also stop at their link's number for a day (`link_codes.daily_calls`), with what was made with it counted in; making is not held up by them. So before many people have the App Store version, its number has to be raised. **A message** is read up to a size and no further (`_shared/sized.ts`).
 
 **An internet address** is never kept and never reaches the database: only a code made from it with a salt that is thrown away every night and a key that only our functions have (`ai_address`, `ai_salt`).
 

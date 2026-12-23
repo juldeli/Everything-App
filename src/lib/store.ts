@@ -20,8 +20,10 @@ export async function boot(): Promise<void> {
   // wins. Whatever only the web view has (from before the copy existed) is copied over to files on the way in.
   const files = await loadFiles();
   try {
-    const all = await entries();
-    for (const [k, v] of all) if (typeof k === 'string') mem.set(k, v);
+    // A page that froze can still be holding this store when the phone puts a new page in its place (ios/App/App/SignOfLife.swift), and then it
+    // never answers: Everything stood on its first picture for good (23 December 2026, a simulated iPhone). The files hold it all as well.
+    const all = await (files ? Promise.race([entries(), new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]) : entries());
+    for (const [k, v] of all || []) if (typeof k === 'string') mem.set(k, v);
     backend = 'idb';
   } catch {
     /* IndexedDB can be blocked (private tabs, some embeds): fall through */

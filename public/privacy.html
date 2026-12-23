@@ -27,7 +27,7 @@
 <main>
   <div class="brand" aria-hidden="true">Everything<i></i></div>
   <h1>Privacy</h1>
-  <p class="muted">Last changed on 22 December 2026. Everything comes as an iPhone app and as a web link. Where the two differ, this page says so.</p>
+  <p class="muted">Last changed on 23 December 2026. Everything comes as an iPhone app and as a web link. Where the two differ, this page says so.</p>
 
   <p>In short:</p>
   <ul>
@@ -71,6 +71,7 @@
 
   <h2>What we count</h2>
   <p>We count which screens and buttons are used, how long things take and what goes wrong, with <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer">PostHog</a>, which stores it in the EU. With each count it gets the time, the kind of phone and its system, the browser and its version, the screen’s size, the language, and a random name for the phone. We tell it not to work out where you are, and it does not keep your internet address. We never send it what you save.</p>
+  <p>So that nobody can use up everybody’s share, our own server counts how much comes from one internet address in a day. It does not keep the address, only a code made from it, with no name or phone beside it. What the code was made with is thrown away every night, and nobody can turn it back after that.</p>
   <ul>
     <li><b>In the iPhone app</b> nothing is counted until you say yes. People of 18 and over are asked once, after the first app they open. People of 13 to 17 are not asked, and can switch it on under You. Under 13 it is never on. Your words are never in it.</li>
     <li><b>On the web link</b> it is on from the first visit. If you were given a link with a code of your own, the code goes with it, so we know whose it is. A wish you type where the screen says that it goes to us is sent too.</li>
@@ -102,7 +103,14 @@
   <p>The running and golf apps measure distance while they are open, after you say yes. That never leaves your phone. A weather app knows only the town you type.</p>
 
   <h2>Speaking instead of typing</h2>
-  <p>On an iPhone there is no microphone button here: use the one on your keyboard. On other phones and on a computer, the web link has one. Your browser does the listening, so the company that makes the browser may get the sound, to turn it into words. We never get it.</p>
+  <p><b>In the iPhone app</b> there is a microphone in the boxes where you say what you want. It listens only after you tap it. It stops when you tap again, close the box, leave the app or lock the phone, and after half a minute of silence. Your iPhone asks you the first time. No mini app can use it or hear you.</p>
+  <ul>
+    <li>Where your iPhone can turn your voice into words by itself, the sound never leaves it.</li>
+    <li>Where it cannot, Apple gets the sound, to turn it into words. The app says so the first time. From 13 to 17 there is then no microphone, only the one on your keyboard, and under 13 there is never one.</li>
+    <li>We never get the sound, and nothing keeps it on your phone. The words are like words you type: you can change them, and they go nowhere until you send them.</li>
+  </ul>
+  <p><b>On the web link,</b> other phones and computers have a microphone too. Your browser does the listening, so the company that makes the browser may get the sound, to turn it into words. We never get it. On an iPhone, use the one on your keyboard there.</p>
+  <p class="muted">The microphone in the iPhone app uses capacitor-speech-recognition, by Martin Donadieu, under the Mozilla Public License 2.0. Its source is at github.com/Cap-go/capacitor-speech-recognition.</p>
 
   <h2>Children</h2>
   <p>Making apps is for people of 13 and over. The iPhone app asks how old you are before anything else, and sends nothing until you have answered. Under 13, it has the ready-made apps only: nothing goes to Claude, nothing is looked up and nothing is counted. The one thing it can send is a report somebody chooses to send.</p>

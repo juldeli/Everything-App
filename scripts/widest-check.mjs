@@ -29,7 +29,7 @@ const part = (name, from) => console.log(`${problems.length > from ? 'FAIL' : 'o
 /** What each setting may do after review, in the words of the notes. '' where it changes nothing an app does: `why` says so. */
 export const CAN_CHANGE = {
   'ai.on': ['switch off AI'], 'ai.check': ['the check of new mini apps (then none opens)'], 'ai.daily_usd': ['limits'], 'ai.daily_usd_paid': ['limits'], 'ai.kinds': ['remove kinds'],
-  'ai.per_address': ['limits'], 'ai.phone_usd': ['limits'], 'ai.pause': ['limits'], 'ai.small': ['limits'], 'ai.gap': ['limits'], 'ai.change_max': ['limits'], 'ai.free': ['limits'],
+  'ai.per_address': ['limits'], 'ai.address_share': ['limits'], 'ai.ask_per_address': ['limits'], 'ai.keep_per_address': ['limits'], 'ai.report_per_address': ['limits'], 'ai.phone_usd': ['limits'], 'ai.pause': ['limits'], 'ai.small': ['limits'], 'ai.gap': ['limits'], 'ai.change_max': ['limits'], 'ai.free': ['limits'],
   'net.on': ['look-ups'], 'net.web_per_device': ['limits'], 'net.ai_per_device': ['limits'], 'net.per_source': ['limits'],
   'blocked.devices': ['block a phone'], 'blocked.codes': ['block a phone'], 'blocked.models': ['mini app'], 'blocked.pages': ['mini app'],
   'link_codes.ai': ['switch off AI'], 'link_codes.daily_calls': ['limits'], 'link_codes.device_calls': ['limits'],

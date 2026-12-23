@@ -1,0 +1,79 @@
+/* Customise with their app above it (?cust=1, 23 December 2026; pieces/Customise.tsx). Matched to Canva's Magic Edit, piece by piece:
+   reports/models-build.md, section 3. The tiles are the questions' own (askpics.css). */
+.cu { position: absolute; z-index: 12; left: 0; right: 0; bottom: 0; top: calc(var(--st) + 60px); pointer-events: none; color: var(--ink); -webkit-user-select: none; user-select: none; }
+.cu button, .cu textarea { font: inherit; -webkit-tap-highlight-color: transparent; }
+.app .ap-hosted.has-cu .ap-wrap { margin-bottom: calc(var(--cu-h) + 26px); } /* air between what is at the app's foot and the sheet */
+.app .ap-hosted.has-cu .ap-wrap, .cu-cover { -webkit-mask-image: linear-gradient(#000 calc(100% - 10px), transparent); mask-image: linear-gradient(#000 calc(100% - 10px), transparent); } /* what scrolls under the app's tab bar ends softly, not on a line */
+.ap-hb .hb-cap { transition: opacity .2s; }
+.app .ap-hosted.is-cu, .cu-make { overflow: clip; } /* nothing here may ever be scrolled to: a box that takes the cursor would push the whole screen up */
+.ap-hosted.is-cu .hb-cap { opacity: 0; pointer-events: none; }
+.ap-hosted.is-cu .ap-tips-again { visibility: hidden; }
+
+/* the sheet: 443 from the top on a phone of 874, corners 14, a soft shadow, and nothing behind it is any darker */
+.cu-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: auto; background: var(--paper); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 28px rgba(0, 0, 0, .12); padding: 6px 16px calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 14px; }
+.cu-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: inherit; margin-top: -1px; }
+html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --card2: #3a3a3c; }
+.cu-head { display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 0 -6px -6px; }
+.cu-head h2 { margin: 0; font-family: var(--display); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; }
+.app[data-jn] .cu-round { flex: none; appearance: none; border: 0; padding: 0; width: 44px; height: 44px; background: none; color: var(--ink); display: grid; place-items: center; position: relative; }
+.cu-round::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--card); }
+.cu-round.is-none::before { background: none; }
+.cu-round:active::before { background: var(--card2); }
+.cu-round svg { position: relative; width: 16px; height: 16px; }
+
+/* say a change */
+.cu-say { display: flex; flex-direction: column; gap: 8px; transition: opacity var(--turn) var(--ease); }
+.cu-box { position: relative; border-radius: 25px; background: var(--card); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow var(--turn) var(--ease); }
+.is-typing .cu-box { box-shadow: inset 0 0 0 2px var(--aa); }
+.app[data-jn] .cu-box textarea { display: block; width: 100%; min-height: 50px; box-sizing: border-box; resize: none; border: 0; outline: 0; background: none; color: var(--ink); font-size: 17px; line-height: 22px; padding: 14px 58px 14px 18px; border-radius: inherit; caret-color: var(--aa); overflow-y: auto; overscroll-behavior: contain; -webkit-user-select: text; user-select: text; scrollbar-width: none; }
+.cu-box textarea::placeholder { color: var(--ink2); opacity: 1; }
+.app[data-jn] .cu-go { position: absolute; right: 3px; bottom: 3px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink2); display: grid; place-items: center; }
+.cu-go::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--card2); transition: background var(--turn) var(--ease); }
+.cu-go.is-mic::before { background: none; }
+.cu-go svg { position: relative; width: 20px; height: 20px; }
+.cu-go.is-on::before { background: var(--aa); }
+.app[data-jn] .cu-go.is-on { color: var(--aaink); }
+.app[data-jn] .cu-go.is-hearing { color: #fff; }
+.cu-go.is-hearing::before { background: var(--danger); }
+.cu-note { margin: 0 18px; font-size: 13px; line-height: 17px; color: var(--ink2); }
+
+/* its parts: a line and a tick on what is in, and nothing but grey on what is not */
+.cu .aq-tiles { --th: 92px; transition: opacity var(--turn) var(--ease); }
+.cu .aq-pic { transition: opacity var(--turn) var(--ease), background var(--turn) var(--ease); }
+.cu .aq-tile.is-off .aq-glyph { color: var(--ink2); }
+.cu .aq-tile.is-off > .aq-pic::after { box-shadow: none; }
+.cu .aq-tile.is-off > .aq-name { color: var(--ink2); }
+.cu .is-shut { opacity: .7; }
+
+/* the picture over the app: only while its own page starts again, while a change is made, and as the new one lands */
+.cu-cover { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--cu-h, 50%) + 26px); background: var(--abg); pointer-events: auto; overflow: hidden; display: flex; }
+.cu-cover > .aq-app { flex: 1; }
+.cu-cover .aq-app-in, .cu-both .aq-app-in { border-radius: 0; }
+/* its first page is there at once and only the cover fades: with both, the app was blank for a moment on a busy phone (23 December 2026) */
+.cu .aq-app.aq-app .aq-page.is-up.is-first { transition: none; }
+.aq-app.is-dim .aq-page.is-up { opacity: .82; transition: opacity .3s linear; }
+.cu-sparks { position: absolute; inset: 0; pointer-events: none; color: var(--aa); }
+.cu-sparks svg { position: absolute; width: 40px; height: 40px; opacity: 0; }
+.cu-sparks svg:nth-child(1) { left: 20%; top: 20%; }
+.cu-sparks svg:nth-child(2) { left: 66%; top: 12%; width: 28px; height: 28px; }
+.cu-sparks svg:nth-child(3) { left: 58%; top: 36%; width: 52px; height: 52px; }
+.cu-both { position: absolute; inset: 0; touch-action: none; }
+.cu-both.is-coming > :not(.cu-new) { visibility: hidden; }
+.cu-new { position: absolute; inset: 0; display: flex; }
+.cu-new > .aq-app { flex: 1; }
+.cu-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .35); }
+.cu-line b { position: absolute; left: 50%; top: 44%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.app[data-jn] .cu-undo { position: absolute; left: 16px; bottom: 26px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 22px; background: #fff; color: #000; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .22); }
+.cu-undo svg { width: 18px; height: 18px; }
+.app:has(.cu-both) .k-toast { visibility: hidden; } /* what the note says is being shown, with Undo beside it */
+.app:has(.cu) .k-confetti { visibility: hidden; } /* the line is what shows that it is done */
+
+/* the change itself is made by its own screen (Make.tsx), unseen while it works; what it has to say, it says on the whole page */
+.cu-make { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; top: calc(-60px - var(--st)); display: flex; flex-direction: column; background: var(--paper); pointer-events: auto; }
+.cu-make:has(.mk-stage), .cu-make:has(.scr-body:empty), .cu-make:empty { visibility: hidden; pointer-events: none; }
+.app[data-jn] .cu-off { position: absolute; z-index: 2; left: 0; right: 0; top: 0; bottom: var(--cu-h, 50%); border: 0; background: none; pointer-events: auto; }
+@media (max-height: 700px) {
+  .cu-sheet { gap: 10px; padding-bottom: calc(10px + var(--sb)); }
+  .cu .aq-tiles { --th: 66px; }
+}
+@media (prefers-reduced-motion: reduce) { .cu-sparks svg { opacity: 1; } }

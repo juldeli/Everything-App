@@ -225,7 +225,7 @@ def part_list(browser):
     if f.evaluate('window.__a') is not True: fault('list', f'our own skincare app was told {f.evaluate("window.__a")}')
     for id, name, want in (('runapp01', 'our own running app', True), ('runapp02', 'our running app with one word of the AI in it', False)):
         f = p.enter(id)
-        f.evaluate('() => { window.__f = null; host.location.start((v) => { window.__f = v; }); }')
+        f.evaluate('() => { window.__f = null; if (!host.location) window.__f = { error: \'denied\' }; else host.location.start((v) => { window.__f = v; }); }')
         p.page.wait_for_timeout(500)
         asked = 'where you are' in p.sheet()
         if want and asked: p.press('Yes, for this app')
@@ -744,13 +744,14 @@ def part_repair(browser):
 
 # --------------------------------------------------------------------------------------------------------------- row 7.2
 def part_customise(browser):
-    """Customise on one of our own apps only switches its parts: the page stays the built-in text."""
+    """Customise on one of our own apps switches its parts, and the page stays the built-in text; below them is the way to ask for any other change
+    (row 7.2, narrowed on 23 December 2026: what a change makes of it is tests/change.py --only=own,care)."""
     water = page_of('water')
     p = Phone(browser, tools=[tool('waterap1', 'Water'), tool('chgapp01', 'My Water', given='Water'), tool('booksap1', 'Books')], pages={'waterap1': water, 'chgapp01': water.replace('</body>', '<p>More</p></body>'), 'booksap1': page_of('books')})
     p.enter('waterap1')
     p.page.locator('.hb-change').click()
     p.page.wait_for_timeout(250)
-    if 'Say what to change' in p.sheet() or not p.page.locator('.k-sheet .k-switch').count(): fault('customise', f'our own app: "{p.sheet()[:200]}"')
+    if 'Say what to change' not in p.sheet() or not p.page.locator('.k-sheet .k-switch').count(): fault('customise', f'our own app: "{p.sheet()[:200]}"')
     p.page.locator('.k-sheet .k-switch').nth(0).click()
     p.page.locator('.k-sheet .k-switch').nth(3).click()
     p.page.wait_for_timeout(300)
@@ -760,17 +761,26 @@ def part_customise(browser):
     p.press('Close')
     p.page.wait_for_timeout(500)
     if p.page.locator('.sh-ai').count(): fault('customise', 'our own app is marked AI-made after its parts were switched')
-    # However it is asked for, nothing is sent and the page stays.
+    # With nothing asked for, nothing is sent and the page stays.
     p.go('make?edit=waterap1&k=1')
     p.page.wait_for_timeout(700)
     if p.to('make') or 't/waterap1' not in p.page.url: fault('customise', f'#/make?edit= led to {p.page.url}, sent {len(p.to("make"))}')
+    # The box, and what is said beside it before a word is typed.
+    p.enter('waterap1')
+    p.page.locator('.hb-change').click()
+    p.page.locator('.k-sheet .ap-parts-ask').click()
+    p.page.wait_for_selector('.k-sheet textarea')
+    p.page.wait_for_timeout(250)
+    if 'go to Claude' not in p.sheet() or p.to('make'): fault('customise', f'the box for a change of our own app says "{p.sheet()[:300]}", sent {len(p.to("make"))}')
+    p.press('Close')
+    p.page.wait_for_timeout(500)
     # The one the AI has changed can still be changed.
     p.enter('chgapp01')
     p.page.locator('.hb-change').click()
     p.page.wait_for_timeout(250)
     if 'Say what to change' not in p.sheet(): fault('customise', 'an app the AI has changed cannot be changed any more')
     p.done('customise')
-    say(f'customise: two parts of our own app switched ({off.group(1) if off else "none"}), and its page is the built-in text but for that; no way to ask for a change of it')
+    say(f'customise: two parts of our own app switched ({off.group(1) if off else "none"}), and its page is the built-in text but for that; the box for any other change is there')
 
 
 # ----------------------------------------------------------------------------------------- a fault from before, on the web link too
@@ -828,7 +838,11 @@ OWN = """() => { const out = []; const app = document.querySelector('.app').getB
     let row = e.parentElement; while (row && row !== top && !(/auto|scroll/.test(getComputedStyle(row).overflowX) && row.scrollWidth > row.clientWidth + 1 && row.clientHeight < app.height * 0.55)) row = row.parentElement; const runs = row && row !== top; // a row that is swiped sideways runs off the side on purpose
     if ((r.left < app.left + 11.5 && !(runs && row.scrollLeft > 0)) || (r.right > app.right - 11.5 && !runs)) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 12 points to the side');
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).display !== 'inline') out.push('ends in dots: "' + e.textContent.trim().slice(0, 40) + '"'); });
-  const s = document.querySelector('.k-sheet'); if (s) { const r = s.getBoundingClientRect(); if (r.top < app.top - 1 || r.bottom > app.bottom + 1) out.push('the sheet does not fit the screen'); }
+  const s = document.querySelector('.k-sheet'); if (s) { const r = s.getBoundingClientRect(); if (r.top < app.top - 1 || r.bottom > app.bottom + 1) out.push('the sheet does not fit the screen');
+    // A sheet ends on the screen's edge, and nothing to tap lies under the home bar (Julian, 23 December 2026: "It's not actually at the bottom").
+    if (!s.closest('.is-top') && innerWidth < 700) { const k = s.getAnimations().length ? 'moving' : ''; if (!k && (r.bottom < app.bottom - 0.6 || r.left > app.left + 0.6 || r.right < app.right - 0.6)) out.push('the sheet floats: ' + Math.round(app.bottom - r.bottom) + ' points of the app under it, ' + Math.round(r.left - app.left) + ' beside it');
+      const sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0, body = s.querySelector('.k-sheet-body'); const roll = [body, ...s.querySelectorAll('.k-sheet-body *')].find((e) => e && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1); const was = roll ? roll.scrollTop : 0; if (roll) roll.scrollTop = 1e6;
+      s.querySelectorAll('button, a, input, textarea').forEach((b) => { const q = b.getBoundingClientRect(); if (q.height && q.top < app.bottom && q.bottom > app.bottom - sb + 0.6) out.push('under the home bar: "' + (b.textContent.trim() || b.getAttribute('aria-label') || b.tagName).slice(0, 30) + '"'); }); if (roll) roll.scrollTop = was; } }
   return out; }"""
 
 
@@ -941,6 +955,7 @@ LEAVE = [
     ('library', 'corner |'),                            # the round buttons at the top of the library, as they were
     ('library', 'covered_words | Make me a…'),          # the light that lies over the bar, and lets every tap and word through
     ('library', 'under 44 points to tap: "Everything"'),  # our name at the top: a second way to the top of the page
+    ('tell us', 'tap_crowded | Put in what I asked for |'),  # the button it is said to crowd lies on the page behind the sheet
     ('customise one of ours', 'fussy:near_edges |'),    # "In your app" stands 2 points in from the list under it, on the web link too
     # The name on an app's bar and on its card in the library: 28 letters fit on neither, and both have always cut it.
     ('*', 'dots | Our Whole Flat’s Plant D |'), ('*', 'cut_off | Our Whole Flat’s Plant D |'), ('*', 'words_on_words | Our Whole Flat’s P |'), ('an app’s bar', 'ends in dots: "Our Whole Flat’s Plant Diary"'),
@@ -955,6 +970,7 @@ def part_laws(browser):
     for size, name in ((SE, '375 by 667'), (PRO, '402 by 874'), (PAD, 'iPad')):
         for dark in (False, True):
             for p, state in screens(browser, size, dark):
+                if size == PRO: p.page.evaluate("() => document.documentElement.style.setProperty('--sb', '34px')")  # an iPhone with a home bar
                 p.page.evaluate(js)
                 p.page.wait_for_timeout(100)
                 inside = p.page.evaluate("() => document.querySelector('.app').getBoundingClientRect().width < innerWidth - 1")

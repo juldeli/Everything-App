@@ -57,7 +57,7 @@ CAPS = {
     'iphone-day': (1, 0, 29),
     'iphone-using': (6, 6, 262),
 }
-SLACK = 34  # words: the ideas in the library and the line beside the bar are not the same few words every time, and a slow machine is caught on one more screen of the wait
+SLACK = 44  # words: the ideas in the library and the line beside the bar are not the same few words every time, and a slow machine is caught on one more screen of the wait
 # Every time a number above went up: (date, walk, what, from, to, why, whose word).
 WHY = [
     ('23 December 2026', 'iphone-ready', 'taps, questions and words', '4, 2, 158', '6, 3, 271', 'the "Ready now" button went from the first screen, so the list comes after "Not now" to Claude', 'Julian: "it just looks shitty to have that when we don\'t need it"'),

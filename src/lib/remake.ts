@@ -11,10 +11,11 @@
 // Before a page made again takes the old one's place it is opened unseen with what is really saved (opensWith), here on the phone, and
 // what was saved is kept beside the version before, so that Undo has both (pastOf, undone).
 import { fontById } from './fonts';
-import { kitOf } from './kit';
+import { htmlAttr, kitOf, setAttr } from './kit';
 import { peekDoc, type Brought } from './make';
 import { plainErr } from './plain-err';
 import { read, write } from './store';
+import { modelIdOf } from './tour';
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -239,17 +240,53 @@ export function wishSince(wish: string, asks: string[]): string {
 /** A page made again is an app of the AI's: our own app's name for what it keeps would have it taken for one of ours (modelIdOf in tour.ts). */
 export const noLongerOurs = (html: string): string => html.replace(/\bKEY(\s*=\s*)'([a-z]+:v\d+)'/g, 'KEY$1"$2"');
 
+const titleOf = (html: string): string => /<title>([^<]*)<\/title>/i.exec(html)?.[1] || '';
+/** The app under the name it had: to whoever has it, it is one app that changed. (They give it another in the library.) */
+export function sameName(was: string, now: string): string {
+  const title = titleOf(was);
+  if (!title || title === titleOf(now)) return now;
+  const note = /<!--\s*NAME\s*:\s*([^\n]*)/i.exec(was)?.[1];
+  const out = /<title>[^<]*<\/title>/i.test(now) ? now.replace(/<title>[^<]*<\/title>/i, () => `<title>${title}</title>`) : now.replace(/<\/head>/i, () => `<title>${title}</title></head>`);
+  return note ? out.replace(/(<!--\s*NAME\s*:\s*)[^\n]*/i, (_m, pre: string) => pre + note) : out;
+}
+/** Words that say they want it to look otherwise. */
+const LOOKS = /\b(?:colou?r\w*|dark\w*|light\w*|bright\w*|black|white|gr[ae]y|red|orange|yellow|green|teal|blue|purple|violet|pink|brown|gold\w*|pastel\w*|neon|look\w*|theme\w*|style\w*|styling|design\w*|pretty|prettier|cute\w*|font\w*|background\w*|like an?)\b/i;
+/** One made again whole: under its name, of its kind (what may bring somebody back to it goes by that: mayRemind in host.ts), and in its colours
+ *  unless they asked for others. */
+export function sameApp(was: string, now: string, ask: string): string {
+  let out = sameName(was, now);
+  const kind = /\n\s*KIND\s*:\s*([a-z]+)/i.exec(was.slice(0, 2500))?.[1] || modelIdOf(was);
+  if (kind) out = /\n\s*KIND\s*:/i.test(out.slice(0, 2500)) ? out.replace(/(\n\s*KIND\s*:\s*)[a-z]+/i, (_m, pre: string) => pre + kind) : out.replace(/(<!--\s*NAME\s*:[^\n]*\n)/i, (all) => `${all}KIND: ${kind}\n`);
+  if (LOOKS.test(ask) || !kitOf(was) || !kitOf(out)) return out;
+  out = out.replace(/<html\b[^>]*>/i, (tag) => ['data-seed', 'data-mood', 'data-corners', 'data-pin', 'data-pin-dark'].reduce((t, k) => setAttr(t, k, htmlAttr(was, k) || null), tag));
+  const colours = /\n([ \t]*PALETTE[ \t]*:[^\n]*?)(?=\s*(?:-->|\n))/i.exec(was.slice(0, 2500))?.[1];
+  return colours ? out.replace(/\n[ \t]*PALETTE[ \t]*:[^\n]*?(?=\s*(?:-->|\n))/i, () => '\n' + colours) : out;
+}
+
 /* ---------- does it open with what is saved ---------- */
 
-type Opened = { reads: string[]; writes: Json; errs: string[]; looks: string };
+type Opened = { reads: string[]; writes: Json; errs: string[]; looks: string; seen: string[] };
+/** What looks after somebody in one of our health apps, and has to be there to be seen: its words, and what the writer is told when it is not. */
+const SEEN: Record<string, readonly [words: string, put: string]> = {
+  advice: ['medical advice', 'the line that it is not medical advice: it is in the page and nobody can see it now'],
+  sources: ['^sources$', 'the row or the button that opens Sources: nobody can see one now'],
+  helpline: ['samaritans|childline|drinkline|helplines?$|0808 801', 'the helplines and the row that opens them: nobody can see them now'],
+  urgent: ['call 999|call 111|maternity unit|see a gp|talk to your gp|ask your gp|or gp$', 'the words on when to call for help or see a GP: nobody can see them now'],
+};
 // Told from inside the unseen copy: what it asked for, what it saved by itself, whether it stopped, and how it looks.
-const EAR = `<script>(function(){var h=window.host,g=h.get,R={},W={},E=[];h.get=function(k){k=String(k);R[k]=1;return Object.prototype.hasOwnProperty.call(W,k)?Promise.resolve(W[k]):g(k)};h.set=function(k,v){try{W[String(k)]=JSON.parse(JSON.stringify(v===undefined?null:v))}catch(e){}return Promise.resolve(true)};
+// `deep`: its settings are opened too, because that is where a health app says most of what has to be seen (SEEN). The Sources sheet itself is left
+// out: its heading stands there closed whether or not a row that opens it can be seen.
+const ear = (deep: boolean): string => `<script>(function(){var h=window.host,g=h.get,R={},W={},E=[],C=${deep ? JSON.stringify(Object.fromEntries(Object.entries(SEEN).map(([k, [re]]) => [k, re]))) : '{}'};
+h.get=function(k){k=String(k);R[k]=1;return Object.prototype.hasOwnProperty.call(W,k)?Promise.resolve(W[k]):g(k)};h.set=function(k,v){try{W[String(k)]=JSON.parse(JSON.stringify(v===undefined?null:v))}catch(e){}return Promise.resolve(true)};
 addEventListener('error',function(e){if(e.message)E.push(String(e.message).slice(0,300))});addEventListener('unhandledrejection',function(e){E.push(String((e.reason&&e.reason.message)||e.reason||'error').slice(0,300))});
-function tell(){var b=document.body?document.body.cloneNode(true):null,s='';if(b){[].forEach.call(b.querySelectorAll('script,style'),function(x){x.remove()});s=b.innerHTML.replace(/\\s(?:id|for|aria-[a-z]+|data-hostid)="[^"]*"/g,'')}
-parent.postMessage({__opens:1,reads:Object.keys(R),writes:W,errs:E.slice(0,4),looks:s},'*')}
-addEventListener('load',function(){setTimeout(tell,1500)})})();</` + 'script>';
+function drawn(){var b=document.body?document.body.cloneNode(true):null;if(!b)return '';[].forEach.call(b.querySelectorAll('script,style'),function(x){x.remove()});return b.innerHTML.replace(/\\s(?:id|for|aria-[a-z]+|data-hostid)="[^"]*"/g,'')}
+function shown(e){for(;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){if(e.hidden)continue;var s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<.05||parseFloat(s.fontSize)<5)return false}return true}
+function care(out){var all=document.body?document.body.querySelectorAll('*'):[];for(var i=0;i<all.length;i++){var e=all[i],t='';if(/^(SCRIPT|STYLE)$/.test(e.tagName)||e.closest('#sh-src'))continue;for(var n=e.firstChild;n;n=n.nextSibling)if(n.nodeType===3)t+=n.nodeValue;t=t.replace(/[\\s\\u00a0]+/g,' ').replace(/\\u2019/g,"'").trim();if(!t)continue;for(var k in C)if(!out[k]&&new RegExp(C[k],'i').test(t)&&shown(e))out[k]=1}return out}
+function tell(looks,seen){parent.postMessage({__opens:1,reads:Object.keys(R),writes:W,errs:E.slice(0,4),looks:looks,seen:Object.keys(seen)},'*')}
+addEventListener('load',function(){setTimeout(function(){var looks=drawn(),seen={};if(!${deep})return tell(looks,seen);care(seen);
+var b=[].filter.call(document.querySelectorAll('[data-settings],#open-set,[data-tab=set],[aria-label=Settings]'),function(x){return x.offsetParent})[0];if(b)try{b.click()}catch(e){}setTimeout(function(){tell(looks,care(seen))},700)},1500)})})();</` + 'script>';
 
-function openIt(html: string, id: string, data: Json, setup: Json, brought: Brought[]): Promise<Opened | null> {
+function openIt(html: string, id: string, data: Json, setup: Json, brought: Brought[], deep = false): Promise<Opened | null> {
   return new Promise((done) => {
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts');
@@ -266,13 +303,21 @@ function openIt(html: string, id: string, data: Json, setup: Json, brought: Brou
     const on = (e: MessageEvent): void => {
       if (e.source !== f.contentWindow || !e.data || e.data.__opens !== 1) return;
       const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-      end({ reads: list(e.data.reads), writes: isObj(e.data.writes) ? e.data.writes : {}, errs: list(e.data.errs), looks: String(e.data.looks || '') });
+      end({ reads: list(e.data.reads), writes: isObj(e.data.writes) ? e.data.writes : {}, errs: list(e.data.errs), looks: String(e.data.looks || ''), seen: list(e.data.seen) });
     };
     addEventListener('message', on);
     const t = setTimeout(() => end(null), 12000);
-    f.srcdoc = peekDoc(html, data, setup, brought, fontById(read<string | null>('app-font:' + id, null)), null, { moving: true, head: EAR });
+    f.srcdoc = peekDoc(html, data, setup, brought, fontById(read<string | null>('app-font:' + id, null)), null, { moving: true, head: ear(deep) });
     document.body.appendChild(f);
   });
+}
+
+/** What of that could be seen in the page as it was, with what is saved in it, and cannot in the new one: what to put back, or none. A screen or
+ *  a sheet that is only closed counts as seen; one that a style hides does not. */
+export async function unseen(id: string, was: string, now: string, setup: Json, brought: Brought[]): Promise<string[]> {
+  const data = read<Json>('d:' + id, {});
+  const [a, b] = await Promise.all([openIt(was, id, data, setup, brought, true), openIt(now, id, data, setup, brought, true)]);
+  return a && b ? a.seen.filter((k) => !b.seen.includes(k)).map((k) => SEEN[k][1]) : [];
 }
 
 /* ---------- what is saved, weighed ---------- */

@@ -1,0 +1,26 @@
+# An app made from a wish, up to the waiting game, where every tap has to be answered. NEEDS THE AI, which is cut off on the test Mac, so it is not
+# in the run. The AI's own questions differ each time: somebody answers those by hand, within ten minutes, and the path goes on by itself.
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/start.yaml
+- runFlow:
+    when:
+      visible: "Make a new app"
+    commands:
+      - tapOn: "Make a new app"
+- tapOn: "Make me a.*"
+- inputText: "tea diary"
+- tapOn: "Make it"
+- tapOn:
+    text: "Agree and carry on|I agree"
+    optional: true
+- extendedWaitUntil:
+    visible: "Tap the ball to keep it up"
+    timeout: 600000
+- takeScreenshot: game
+- tapOn:
+    point: "50%,45%"
+- extendedWaitUntil:
+    notVisible: "Tap the ball to keep it up"
+    timeout: 5000
+- takeScreenshot: game-answered

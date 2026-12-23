@@ -1,0 +1,39 @@
+# Running, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Running"
+  LINE: "Guided runs. couch to half"
+  MARK: "(?s).*Just log my runs.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Plan"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: running-plan
+- tapOn:
+    text: "Runs"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Add a run.*"
+    timeout: 20000
+- takeScreenshot: running-runs
+- tapOn:
+    text: "Progress"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Distance.*"
+    timeout: 20000
+- takeScreenshot: running-progress
+- tapOn:
+    text: "Set a goal"
+    index: 0
+- extendedWaitUntil:
+    visible: "Your goal each month"
+    timeout: 20000
+- takeScreenshot: running-pressed
+- tapOn: "Cancel"
+- assertVisible: "Customise"
+- runFlow: ../parts/home.yaml

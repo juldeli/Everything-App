@@ -15,6 +15,8 @@
 //
 // Deployed with verify_jwt off: the app carries no login. The key is the only way to read.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { sized } from '../_shared/sized.ts';
+import { addressOf, countHere } from '../_shared/limits.ts';
 
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 const KINDS = ['wish', 'journey', 'app', 'change', 'idea', 'usage', 'stop'];
@@ -63,7 +65,7 @@ async function keyOk(given: unknown): Promise<boolean> {
   return typeof secret === 'string' && secret.length >= 16 && secret === k;
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(sized(2_000_000, cors, async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return answer(req, { ok: false, why: 'post_only' }, 405);
   let b: Json;
@@ -108,6 +110,10 @@ Deno.serve(async (req: Request) => {
     } catch {
       data = null;
     }
+    // One address sends no more in a day than a good many helpers would (limits.ts).
+    const kb = 1 + Math.ceil((str(b.html, 400000).length + str(b.words, 4000).length + (data ? JSON.stringify(data).length : 0)) / 1000);
+    const set = await db.from('settings').select('value').eq('key', 'ai').maybeSingle();
+    if (!(await countHere(db, req, 'keep', kb, addressOf(set.data?.value).keep))) return answer(req, { ok: false, why: 'limit' }, 429);
     const ins = await db.from('kept').insert({
       code,
       device,
@@ -155,4 +161,4 @@ Deno.serve(async (req: Request) => {
   const r = await db.from('kept').select('html').eq('id', id).maybeSingle();
   if (r.error) return answer(req, { ok: false, why: 'server' }, 500);
   return answer(req, { ok: true, html: r.data?.html || '' });
-});
+}));

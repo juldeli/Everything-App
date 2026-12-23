@@ -1,0 +1,17 @@
+# "Ready now" and the button with three lines are gone; the list of every mini app is a row in You.
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/water.yaml
+- runFlow:
+    file: ../parts/home.yaml
+    env:
+      APP: "Water"
+- assertNotVisible: "Ready now"
+- assertNotVisible: "(All your|My) mini apps"
+- runFlow: ../parts/list.yaml
+- assertNotVisible: "Ready now"
+- runFlow: ../parts/start.yaml
+- tapOn: "You and settings"
+- extendedWaitUntil:
+    visible: "All your mini apps"
+    timeout: 15000

@@ -34,7 +34,7 @@ const titleOf = (app: string): string => (/<title>([^<]{1,60})<\/title>/i.exec(a
 const nowSays = (app: string): string => ((app.trimStart().startsWith('{') && planWords(app)) || wordsOf(app, 1500)).text.slice(0, 1500);
 
 /** `fix`: the words of a change, whole: what to put right in a finished app can be longer than a person's own change. */
-export async function readStep(kind: string, p: Pieces, html: string, pass: string, o: { device: string; secret: string; ask: Asker; rules: Rules; fix?: string }): Promise<Ready> {
+export async function readStep(kind: string, p: Pieces, html: string, pass: string, o: { device: string; secret: string; ask: Asker; rules: Rules; fix?: string; err?: string }): Promise<Ready> {
   const stop = (r: Read): Ready | null => (r.result === 'UNREAD' ? { go: false, why: 'unread' } : r.result === 'REFUSE' ? { go: false, said: refused(r) } : null);
   const clean = (r: Read): Pieces => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, takeOut(v, r.names)])) as Pieces;
   if (kind === 'ask') {
@@ -59,8 +59,9 @@ export async function readStep(kind: string, p: Pieces, html: string, pass: stri
   if (!known && WRITES.includes(kind)) return { go: false, why: 'pass' };
   if (kind === 'repair') {
     if (known) return { go: true, pieces: { ...p, wish: known.job }, leave: known.row ? leaveOut(known.row, known.left) : '', first: '', read: null };
-    const r = await readWish({ wish: p.wish }, o.ask, { ...o.rules, closed: false });
-    return stop(r) || { go: true, pieces: { ...p, wish: r.job }, leave: r.result === 'LIMITED' && r.row ? leaveOut(r.row, r.left) : '', first: '', read: r };
+    // No pass (an app from another day, or an older version of ours): what went wrong and what the app says are read as a change is.
+    const r = await readWish({ wish: p.wish, change: `Put right what goes wrong in it: ${o.err || 'it shows a blank screen'}`, app: titleOf(html), has: nowSays(html) }, o.ask, { ...o.rules, closed: false });
+    return stop(r) || { go: true, pieces: clean(r), leave: r.result === 'LIMITED' && r.row ? leaveOut(r.row, r.left) : '', first: '', read: r };
   }
   if (!known) return { go: false, why: 'pass' };
   const told = known.row ? leaveOut(known.row, known.left) : '';

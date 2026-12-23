@@ -1,0 +1,29 @@
+# "The handmade apps don't let you customize", "What should change? will not scroll back" and "a big change is refused". NEEDS THE AI, which is cut off
+# on the test Mac, so it is not in the run. It is red on any build without a version of their own (w-change, brief owncopy).
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/water.yaml
+- tapOn: "Customise"
+- scrollUntilVisible:
+    element: "Something else. Say what to change"
+- tapOn: "Something else. Say what to change"
+- extendedWaitUntil:
+    visible: "What should change."
+    timeout: 15000
+- inputText: "Make it a tea diary instead, with a page for each kind of tea and a chart for the month"
+- swipe:
+    start: "50%,50%"
+    end: "50%,25%"
+- swipe:
+    start: "50%,25%"
+    end: "50%,50%"
+- assertVisible: "What should change."
+- takeScreenshot: what-should-change
+- tapOn: "Change it"
+- tapOn:
+    text: "Agree and carry on|I agree"
+    optional: true
+- extendedWaitUntil:
+    visible: "Customise"
+    timeout: 600000
+- takeScreenshot: changed

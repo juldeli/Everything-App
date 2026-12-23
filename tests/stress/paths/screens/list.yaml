@@ -1,0 +1,16 @@
+# The list of our own apps: its search finds one, says so when nothing fits, and the list comes back.
+appId: com.juldeli.everything
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/list.yaml
+- tapOn: "Find an app"
+- inputText: "golf"
+- extendedWaitUntil:
+    visible: "(?s).*Golf Scorecard.*"
+    timeout: 15000
+- takeScreenshot: list-golf
+- eraseText: 10
+- extendedWaitUntil:
+    visible: "(?s).*Calories.*"
+    timeout: 15000
+- takeScreenshot: list-again

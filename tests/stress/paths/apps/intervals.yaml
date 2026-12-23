@@ -1,0 +1,39 @@
+# Intervals, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Intervals"
+  LINE: "Any routine. step by step"
+  MARK: "(?s).*Workout clocks.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Make a timer"
+- extendedWaitUntil:
+    visible: "(?s)New timer"
+    timeout: 20000
+- takeScreenshot: intervals-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Workout clocks.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Timer"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: intervals-timer
+- tapOn:
+    text: "Clock"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Stopwatch.*"
+    timeout: 20000
+- takeScreenshot: intervals-clock
+- tapOn:
+    text: "History"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Every workout lands here.*"
+    timeout: 20000
+- takeScreenshot: intervals-history
+- runFlow: ../parts/home.yaml

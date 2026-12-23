@@ -1,0 +1,21 @@
+# Every tip to its end, by Next and then Got it. An app whose tips point at nothing on this screen shows none.
+appId: com.juldeli.everything
+---
+- extendedWaitUntil:
+    visible: "Next|Got it"
+    timeout: 8000
+    optional: true
+- repeat:
+    times: 8
+    while:
+      visible: "Next"
+    commands:
+      - tapOn: "Next"
+      - waitForAnimationToEnd:
+          timeout: 1500
+- tapOn:
+    text: "Got it"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "Got it|Close the tips"
+    timeout: 8000

@@ -10,6 +10,7 @@
 //   - a script or a style that comes from another site, at once or later
 //   - no privacy manifest, one Apple would not accept, or one that is not in the app target of the Xcode project
 //   - a permission text for something the app does not do, background location, or one that is missing
+//   - a microphone that could keep or send what it hears: another version of its plug-in than the one that was read (theEar)
 //   - a native lock that is gone (ios/App/App/Bridge.swift), Capacitor without its fix of August 2026, a build that would
 //     load the app from an address, or a plug-in that swaps its code after Apple has seen it
 //   - code, on the phone or on the server, that asks who is looking: a language, a country, a test shop, a reviewer
@@ -43,6 +44,11 @@ const waits = []; // what is on, and cannot work on a real iPhone yet
 // Every file the built app may hold. A file that is new in public/ comes into the iPhone app by itself, so it is added
 // here on purpose, or to WEB_ONLY in vite.config.ts if the iPhone app should not have it.
 const KNOWN = [/^index\.html$/, /^(assets|fonts|gallery|kit3d)\/[^/]+$/, /^icon(-\d+)?\.(png|svg)$/, /^(privacy|support)\.html$/];
+// The first screen with the twelve apps, and the question behind its button. While LANDING is off (src/config.ts) the app holds none of it: not
+// its pictures, not a word of it. On, all of it is there, because then it is everybody's first screen.
+const LANDING_ON = /^export const LANDING = true;$/m.test(readFileSync(join(root, 'src/config.ts'), 'utf8'));
+if (LANDING_ON) KNOWN.push(/^land\/[a-z]+-(?:\d|art\d)\.webp$/, /^loops\/s-[a-z]+\.(?:mp4|webp)$/);
+const LANDS = ['Make one for me', 'A cat that naps while you work', 'What do you want help with', 'ld-win', 'land_go'];
 const NEVER = {
   'try.html': 'a test page',
   'looks.html': 'a test page',
@@ -54,11 +60,12 @@ const NEVER = {
 // What exists only for testing: words on screen, and the names things are kept under. None of it may be anywhere in the app.
 // A switch that goes through LINK can still leave the screen it opens in the app, shut (src/config.ts says why), and this
 // check cannot see that by itself: when a new switch has words or a key of its own, add them here.
-const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
+const TEST_WORDS = ['data-lb-on', 'lb-stage', 'lib-opened', 'Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
 // The new look of three apps, until Julian picks it (DRAW in src/config.ts).
 const NOT_YET = /(?:calories|flashcards|focus)-draw-/;
+// (The first three words above are the library on trial: LIB in src/config.ts, screens/Lib2.tsx, lib/cuts.ts.)
 const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
@@ -155,6 +162,7 @@ function lookAt(name, chunk, out) {
   if (!PLANS_ON) for (const w of BUYING) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) if (/^src\//.test(from(i).file)) add(i, 'holds a piece of buying while plans are off', `"${w}"`);
   // (The word for the shell's own message stands in its plug-in's file too, so only our files count.)
   if (!LINKS_ON) for (const w of LINKS) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) if (/^(?:src|kit)\//.test(from(i).file)) add(i, 'holds a piece of the links to mini apps while they are off', `"${w}"`);
+  if (!LANDING_ON) for (const w of LANDS) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) add(i, 'holds a piece of the first screen with the twelve apps while it is off (LANDING in src/config.ts)', `"${w}"`);
   for (const w of HELPING) for (let i = chunk.code.indexOf(w); i >= 0; i = chunk.code.indexOf(w, i + 1)) add(i, 'holds something only for people who help test the web link', `"${w}"`);
   for (const m of chunk.code.matchAll(/["'`]([a-z][a-z:-]{2,30})["'`]/g)) if (TEST_KEYS.includes(m[1])) add(m.index, test, `"${m[1]}"`);
   for (const r of FOREIGN) for (const m of chunk.code.matchAll(r.re)) if (!r.not?.test(from(m.index).file)) add(m.index, r.say, m[0].slice(0, 60));
@@ -260,6 +268,8 @@ async function theApp(design) {
       else if (NO_FILE.test(f)) problems.push(`${f} is in the iPhone app: nothing may record the screen there`);
       else if (!KNOWN.some((k) => k.test(f))) problems.push(`${f} is in the iPhone app, and this check does not know it (KNOWN, in scripts/ios-check.mjs)`);
     }
+    if (LANDING_ON) for (const w of LANDS) if (!chunks.some((c) => c.code.includes(w))) problems.push(`LANDING is on (src/config.ts), and the iPhone app has no "${w}" of it`);
+    if (LANDING_ON && !all.some((f) => /^land\//.test(f))) problems.push('LANDING is on (src/config.ts), and its pictures are not in the iPhone app');
     for (const c of chunks) lookAt(c.fileName, c, out);
     for (const f of all.filter((x) => x.endsWith('.html') && !NEVER[x])) {
       const code = readFileSync(join(out, f), 'utf8');
@@ -469,13 +479,41 @@ const PLIST = 'ios/App/App/Info.plist';
 const PLUTIL = (file) => JSON.parse(execFileSync('python3', ['-I', '-c', 'import json,plistlib,sys; print(json.dumps(plistlib.load(open(sys.argv[1], "rb"))))', file], { encoding: 'utf8' }));
 // Every permission text the app has, and none it does not use (Apple's rules 5.1.1 and 2.5.4). None for the photo library: somebody
 // who chooses a photo does it in Apple's own picker, which hands over that photo and asks for nothing (22 December 2026).
-const ASKS = ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription'];
+// The two of EAR_ASKS are for the microphone in our own boxes (23 December 2026). They and the plug-in that listens stand or fall together:
+// without its words the phone closes the app the moment it listens, and words with nothing behind them are turned down. theEar() holds both.
+const EAR_ASKS = ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription'];
+const ASKS = ['NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription', ...EAR_ASKS];
+const EAR = '@capgo/capacitor-speech-recognition';
+const EAR_PIN = '9.0.1'; // read line by line on 23 December 2026 (docs/notes/app-store.md, "The microphone"). Another version is read first
+
+/** The microphone keeps its promises: the plug-in is the one that was read, holds no way to keep or send the sound, and is asked to keep it here. */
+function theEar(p) {
+  const read = (f) => readFileSync(join(root, f), 'utf8');
+  const at = JSON.parse(read('package.json')).dependencies?.[EAR];
+  const words = EAR_ASKS.filter((k) => p[k]);
+  if (!at && !words.length) return;
+  if (!at) return void problems.push(`${PLIST} asks for ${words.join(' and ')}, and nothing in the app listens (${EAR} is not in package.json)`);
+  if (at !== EAR_PIN) problems.push(`package.json has ${EAR} at "${at}", not at exactly ${EAR_PIN}, the version that was read (EAR_PIN, in scripts/ios-check.mjs)`);
+  const dir = join(root, 'node_modules', EAR);
+  if (!existsSync(dir)) return void problems.push(`${EAR} is not installed: run npm ci`);
+  const its = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+  if (its.version !== EAR_PIN) problems.push(`node_modules has ${EAR} ${its.version}, not ${EAR_PIN}`);
+  for (const s of ['preinstall', 'install', 'postinstall']) if (its.scripts?.[s]) problems.push(`${EAR} runs a script as it is installed (${s})`);
+  if (!read('ios/App/CapApp-SPM/Package.swift').includes(`node_modules/${EAR}"`)) problems.push(`ios/App/CapApp-SPM/Package.swift does not bring in ${EAR}: run npm run cap -- sync ios`);
+  const swift = files(join(dir, 'ios/Sources')).filter((f) => f.endsWith('.swift')).map((f) => readFileSync(join(dir, 'ios/Sources', f), 'utf8')).join('\n');
+  const kept = /\b(?:URLSession|URLRequest|NWConnection|CFStream\w*|CFSocket\w*|AVAudioFile|AVAudioRecorder|ExtAudioFile\w*|FileManager|FileHandle|UserDefaults|UIPasteboard)\b|\.write\(to|https?:\/\//.exec(swift);
+  if (kept) problems.push(`${EAR} holds "${kept[0]}": it could keep the sound, or send it somewhere`);
+  if (!/recognitionRequest\.requiresOnDeviceRecognition = true/.test(swift)) problems.push(`${EAR} no longer asks for the sound to stay on the phone (requiresOnDeviceRecognition)`);
+  const ours = read('src/lib/dictate.ts');
+  for (const [what, re] of Object.entries({ 'the sound is to stay on the phone where the phone can do it': /P\.start\(\{ \.\.\.howTo\(\),[^}]*useOnDeviceRecognition: here \}\)/, 'the older recogniser is asked for, which fetches nothing': /howTo = \(\) => \(\{[^}]*preferLegacyRecognizer: true \}\)/, 'there is no microphone under 13, or before the age is known': /if \(age !== 'adult' && age !== 'teen'\) return 'none';/ })) if (!re.test(ours)) problems.push(`src/lib/dictate.ts no longer says that ${what}`);
+}
 
 function thePhone() {
   const p = PLUTIL(join(root, PLIST));
   const bad = (t) => problems.push(`${PLIST} ${t}`);
   for (const k of Object.keys(p)) if (/UsageDescription$/.test(k) && !ASKS.includes(k)) bad(`asks for something the app does not do: ${k}`);
   for (const k of ASKS) if (!p[k]) bad(`has no words for ${k}`);
+  theEar(p);
   if (p.UIBackgroundModes) bad(`runs in the background (${p.UIBackgroundModes}), and nothing here needs to`);
   if (p.NSAppTransportSecurity) bad('loosens the rule that everything goes over https');
   // Before iOS 16.4 a page cannot tell whether there was a real tap, and before 16.6 every answer from the phone counts as one for five
@@ -509,7 +547,8 @@ function thePhone() {
   if (/\bserver\s*:/.test(config)) problems.push('capacitor.config.ts loads the app from an address: what Apple saw could be swapped for something else');
   if (!/CapacitorHttp:\s*\{\s*(?:disabled:\s*true|enabled:\s*false)/.test(config)) problems.push('capacitor.config.ts leaves CapacitorHttp on');
   const uses = Object.keys(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies || {});
-  for (const u of uses) if (/live-?update|code-?push|capgo|appflow|capawesome.*update/i.test(u)) problems.push(`${u} swaps the app's code after Apple has seen it`);
+  // (The company behind one of those also makes the plug-in that listens, which swaps nothing: theEar reads it.)
+  for (const u of uses) if (u !== EAR && /live-?update|code-?push|capgo|appflow|capawesome.*update/i.test(u)) problems.push(`${u} swaps the app's code after Apple has seen it`);
 }
 
 /* ---------- the same for everybody (row 10.3 of tests/launch.md) ---------- */

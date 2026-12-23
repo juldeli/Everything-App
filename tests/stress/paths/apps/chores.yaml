@@ -1,0 +1,44 @@
+# Chores, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Chores"
+  LINE: "Jobs done. stars earned"
+  MARK: "(?s).*How it works.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Add a child"
+- extendedWaitUntil:
+    visible: "(?s)Their name"
+    timeout: 20000
+- takeScreenshot: chores-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*How it works.*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: chores-today
+- tapOn:
+    text: "Week"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: chores-week
+- tapOn:
+    text: "Rewards"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Add a reward.*"
+    timeout: 20000
+- takeScreenshot: chores-rewards
+- tapOn:
+    text: "Progress"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Give a star.*"
+    timeout: 20000
+- takeScreenshot: chores-progress
+- runFlow: ../parts/home.yaml

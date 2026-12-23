@@ -1,0 +1,50 @@
+# To Do, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "To Do"
+  LINE: "Today.s tasks and what.s next"
+  MARK: "(?s).*Daily goal.*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- runFlow: ../parts/strip.yaml
+- tapOn: "Add a task"
+- extendedWaitUntil:
+    visible: "(?s)(Type a day, a time|Call Mum tomorrow at 5pm).*"
+    timeout: 20000
+- takeScreenshot: todo-pressed
+- swipe: # the sheet is put away by pulling it down
+    start: "50%,45%"
+    end: "50%,95%"
+- runFlow:
+    when:
+      visible: "Cancel|Close|Done"
+    commands:
+      - tapOn: "Cancel|Close|Done"
+- tapOn:
+    text: "Inbox"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Things people often need.*"
+    timeout: 20000
+- takeScreenshot: todo-inbox
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Daily goal.*"
+    timeout: 20000
+- takeScreenshot: todo-today
+- tapOn:
+    text: "Upcoming"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: todo-upcoming
+- tapOn:
+    text: "Browse"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*My lists.*"
+    timeout: 20000
+- takeScreenshot: todo-browse
+- runFlow: ../parts/home.yaml

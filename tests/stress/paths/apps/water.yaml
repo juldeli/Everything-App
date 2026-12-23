@@ -1,0 +1,44 @@
+# Water, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Water"
+  LINE: "Drink enough. one tap a cup"
+  MARK: "(?s).*Another drink Tea. coffee..*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "Another drink.*"
+- extendedWaitUntil:
+    visible: "(?s)Add a drink"
+    timeout: 20000
+- takeScreenshot: water-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*Another drink Tea. coffee..*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Today"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: water-today
+- tapOn:
+    text: "History"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: water-history
+- tapOn:
+    text: "Challenges"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Pick one.*"
+    timeout: 20000
+- takeScreenshot: water-challenges
+- tapOn:
+    text: "Settings"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*fl oz.*"
+    timeout: 20000
+- takeScreenshot: water-settings
+- runFlow: ../parts/home.yaml

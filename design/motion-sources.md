@@ -12,6 +12,17 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The Make another row landing on its margin | live | the browser's own scroll-snap | none needed |
 | The number on You rolls | `?you=1`, `2` (branch only) | NumberFlow, https://github.com/barvian/number-flow | 0.6.2, MIT (its times and curve) |
 | You's sheet pulled past its end | the same | use-gesture, https://github.com/pmndrs/use-gesture | 10, MIT (its rubber band) |
+| The wait: the line that comes down a page, a drawing of it under the line and the finished one over it | `?wait=1` (branch only) | Motion Primitives, ImageComparison, https://github.com/ibelick/motion-primitives | 0.1.0, MIT; its two pictures, clip and slider on one motion value, lying down, driven by `motion` 15.0.3, MIT, bounce 0 |
+| The wait: the percentage rolls | `?wait=1`, `2` | NumberFlow, https://github.com/barvian/number-flow | 0.6.2, MIT (its times and curve) |
+| The wait: the line of words changes; the part that went in last, with its picture | `?wait=1`, `2`; `2` | Motion Primitives, TextLoop, link above | 0.1.0, MIT (20 points, the row its own height of 64; 0.3 seconds) |
+| The wait: a part that is in lights up, three sparks | `?wait=1`, `2` | Magic UI, SparklesText, https://github.com/magicuidesign/magicui | MIT (its star, 0.8 seconds) |
+| Questions and Customise: the next question coming in, the sheet and the keyboard's lift, the picture growing or shrinking | `?qs=1`, `2`; `?cust=1` | Motion, link above: a spring with the numbers of SwiftUI's default one (response 0.55, damping 1), from Apple's own page on SwiftUI animation | `motion` 15.0.3, MIT |
+| The same: a part arriving in the app, a card flying up for a choice that has no place there | the same | Motion's own spring generator (`spring()`, written out as CSS for the sealed page) with SwiftUI's `.snappy` (0.5 seconds, 0.15 bounce) | `motion` 15.0.3, MIT |
+| The same: one picture of the app giving way to the next, a tick, a tile | the same | a plain fade of 0.2 seconds, the time given on Photoroom's own page about its editing screen | none needed |
+| The wait: a picture of what they answered comes into full colour once it is in | `?wait=2` | Motion, link above: a spring on how faint it is | `motion` 15.0.3, MIT, bounce 0 |
+| The wait begins: the picture, or the sheet, settles to where the page can be cut. It ends: the page grows into the app; the page moves to its place as the sheet goes down | `?wait=1`; `2` | Motion, link above: a spring | `motion` 15.0.3, MIT, bounce 0; 0.47 seconds, read off Paint.ly's film |
+| One of our twelve apps turning into the next on the first screen: cards and buttons lift off, turn over and land | `?land=1`, `3` (`LANDING` off) | Motion's shared layout move (`layoutId`), https://motion.dev/docs/react-layout-animations, code https://github.com/motiondivision/motion | `motion` 15.0.3, MIT. Its boxes, transform, mixing, easing, stagger and player (`calcBoxDelta`, `buildProjectionTransform`, `mixNumber`, `cubicBezier`, `stagger`, `animate`). Ours on top: half a turn in place of its cross-fade, a swing round the middle, the colour, the times. GSAP Flip was not used: its licence bans tools that let people build animations without code, and whether Everything is one is not clear |
+| The line under it, the finger that presses, the soft fade with Reduce Motion | the same | plain fades and moves in CSS; the sleeping cat breathes once (place and size only) | none needed |
 
 ## The phone's plain moves, live
 | Move | What it is |
@@ -27,8 +38,9 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The menu when a card is held; the card that shrinks as it is removed | `Home.tsx`, `h-pop`, `h-lift-in` | Motion `AnimatePresence`, with the library look |
 | Sheets that drag | `src/ui/kit.tsx` | `react-modal-sheet` 5.7.1, MIT, once tried beside ours on the same path |
 | The steps of making an app, the picture building up, the percentage | `Journey.tsx`, `jn-`, `mv-step` | the build and wait looks (`?wait=`, `?qs=`): Motion and NumberFlow |
+| Customise: the line that crosses the app when a change lands, and is pulled back | `src/pieces/Customise.tsx`, `Before` (`?cust=1`, off) | Motion Primitives' ImageComparison takes its place, as in `?wait=1`. Today it is our own code on Motion's `animate`: the 0.6 seconds are read off Picsart's film, the three seconds it waits are ours |
+| Customise: three sparks while a change is made | the same file, `Sparks` (`?cust=1`, off) | Magic UI's SparklesText takes its place, as in `?wait=1`. Today the star is our own drawing on Motion's `animate`: the times are read off Picsart's film, the 0.8 seconds between two rounds are ours |
 | The waiting game | `src/ui/keepy.tsx` | the same deck: he may not want a game at all |
 | The paywall's phone, and its pages | `PayV.tsx`, `pv-`, `pw-` | Motion, before the paywall is switched on |
 | Six moments with a feel of their own (`?feel=1`) | `feel.css`, `feelb.css`, `feelc.css`, `Back.tsx` | nobody sees them; dropped or redone with Motion |
-| The landing screen's changes (`?land=`) | `src/pieces/land/` | shards is his pick: Motion's layout moves or GSAP Flip, from a published example |
 | Inside our mini apps: a wave, a flame that sways, stars that twinkle, a number that rolls | `kit/v1/kit.css`, `ui-` | loops of plain place and turn. Looked at once Everything's own screens are done |

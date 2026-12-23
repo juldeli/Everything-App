@@ -83,7 +83,7 @@ globalThis.__client = () => ({
     });
     return b;
   },
-  rpc: async (n) => ({ data: n === 'ai_today_dev' ? [{ mine: 0, spent: 0, dev: 0 }] : n === 'ai_claim' ? true : null, error: null }),
+  rpc: async (n) => ({ data: n === 'ai_today_dev' ? [{ mine: 0, spent: 0, dev: 0 }] : n === 'ai_claim' || n === 'day_count' ? true : null, error: null }),
 });
 let served = null;
 globalThis.Deno = { env: { get: (k) => ({ ANTHROPIC_API_KEY: 'k', SUPABASE_URL: 'http://db.test', SUPABASE_SERVICE_ROLE_KEY: 'a-service-key' })[k] }, serve: (h) => (served = h) };
@@ -179,7 +179,9 @@ const STEPS = ['ask', 'design', 'code', 'edit', 'change', 'repair', 'whole', 'bu
 
 // What the writer of descriptions is told is its own text (make/plan.ts), changed with the format (22 December 2026, row 7.7) and by nothing
 // here: held against itself instead. The rest of its request is held against what it was, like everybody's.
-const apart = (kind, calls) => (kind === 'plan' ? calls.map((c) => (c.stream ? { ...c, system: c.system.length } : c)) : calls);
+const apart0 = (kind, calls) => (kind === 'plan' ? calls.map((c) => (c.stream ? { ...c, system: c.system.length } : c)) : calls);
+// Haiku's rules go as a block that is kept since 23 December 2026: the words are what has to be the same.
+const apart = (kind, calls) => apart0(kind, calls).map((c) => (/haiku/.test(c.model) && Array.isArray(c.system) ? { ...c, system: c.system.map((x) => x.text).join('') } : c));
 
 await part('nothing on: every step is what it was, letter for letter', async () => {
   for (const settings of [{}, { shared_cache: true }]) {
@@ -208,6 +210,11 @@ await part('nothing on: every step is what it was, letter for letter', async () 
   same('a phone that asks for it gets what it always got', asked.calls, plain.calls);
   ok('a test of the lead’s own gets it for that one call', big(leads)[0].system.length === 2 && wordsOf(big(leads)[0]).length < wordsOf(big(plain)[0]).length - 5000);
   same('and the next call is as before', (await ask(now, full('design'))).calls, plain.calls);
+  // Sonnet 5.6 (writer.ts), only where it is asked for, asked as it wants to be, with room to think on top of what a step may write.
+  const next = big(await ask(now, { ...full('code'), test: LEAD, cost: { writer: '5.6' } }))[0];
+  const usual = big(await ask(now, full('code')))[0];
+  same('5.6 is asked as it takes it', [next.model, next.thinking, next.output_config, next.max_tokens - usual.max_tokens, wordsOf(next) === wordsOf(usual)], ['claude-sonnet-5-6', { type: 'adaptive' }, { effort: 'low' }, 16000, true]);
+  same('and 5.5 as it was', [usual.model, usual.thinking, usual.output_config], ['claude-sonnet-5-5', { type: 'between_tools' }, undefined]);
   return `held against ${against.slice(0, 7)}`;
 });
 

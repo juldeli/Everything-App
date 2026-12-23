@@ -70,6 +70,8 @@ const P: Record<string, string> = {
 };
 
 export const ICON_NAMES: readonly string[] = Object.keys(P);
+/** What one of them is drawn with, for a larger drawing of it (pieces/choice.tsx). */
+export const iconPath = (name: string): string => (isIcon(name) ? P[name] : '');
 export const isIcon = (name: string): boolean => Object.prototype.hasOwnProperty.call(P, name);
 
 /** One of the line icons, in the current text colour. Draws nothing for a name that is not in the set. */

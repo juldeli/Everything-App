@@ -1148,6 +1148,25 @@ def t_late(b, e, s):
     ok(w.page.evaluate("localStorage.getItem('ea-late')") is None, 'the note of what is late stays')
 
 
+def t_busy(b, e, s):
+    """A page that froze can still hold the browser's own store when a new one is put in its place, and then that store never answers. The new page
+    opens all the same, with everything there, out of the files (23 December 2026: a simulated iPhone stood on the first picture for good)."""
+    if s != SIZES[0]:
+        return None
+    w = Phone(b, e, s).plant([('one1', 'First', app('<h1>First</h1>', '', 'First'))])
+    w.wait(900)
+    other = w.ctx.new_page()
+    other.goto(w.site.rsplit('/', 1)[0] + '/privacy.html')
+    held = other.evaluate("""() => new Promise((ok) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const o = q.result.transaction('keyval', 'readwrite').objectStore('keyval'); let n = 0;
+      const again = () => { const r = o.get('x'); r.onsuccess = () => { if (++n === 5) ok(true); again(); }; }; again(); }; q.onerror = () => ok(false); })""")
+    ok(held, 'the store could not be held')
+    t0 = time.time()
+    w.page.reload(wait_until='commit')
+    w.page.wait_for_selector('.h-ban', timeout=15000)
+    ok(w.page.locator('.h-ban').count() == 1 and time.time() - t0 < 12, 'the library is not there')
+    other.close()
+
+
 TESTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('t_')}
 
 

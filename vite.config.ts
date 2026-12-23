@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -32,11 +32,14 @@ const native = process.env.VITE_NATIVE === '1';
 // Which way a new app is made (DESIGN in src/config.ts, 22 December 2026): a page the AI writes, or a description it writes and we
 // draw. In the iPhone app the other way is left out, so it is written into every build in full, never left to be worked out.
 const design = process.env.VITE_DESIGN === 'plan' ? 'plan' : 'code';
+// Whether the first screen with the twelve apps is everybody's (LANDING in src/config.ts): only then are its code and pictures in the iPhone app.
+const landing = /^export const LANDING = true;$/m.test(readFileSync(fileURLToPath(new URL('./src/config.ts', import.meta.url)), 'utf8'));
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
- *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the films and
- *  pictures of the first screens on trial (src/lib/first.ts), until one of them is chosen. And the pictures of the three apps in their new
- *  look (DRAW in src/config.ts), until Julian picks it. */
-const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'loops', 'land', 'draw'];
+ *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And the pictures of the
+ *  three apps in their new look (DRAW in src/config.ts), until Julian picks it. And everything only the first screen with the twelve apps
+ *  shows, until it is everybody's: its pictures (land), and the films on the cards behind its button (loops/s-). The other films there are a
+ *  screen's he turned down, and never go in. */
+const WEB_ONLY = ['try.html', 'looks.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', 'draw', 'choices', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
 
 const iphoneApp = (): Plugin => {
   let out = '';
@@ -56,6 +59,8 @@ const iphoneApp = (): Plugin => {
     transformIndexHtml: (html) => html.replace(/\s*<link rel="manifest"[^>]*>/, ''),
     // Vite copies public/ before it writes the app, so by now they are there to take out. Only ever in a build.
     writeBundle() {
+      // The pictures of Make another go in; their films are shown only by the library on trial.
+      for (const f of readdirSync(resolve(out, 'posters'))) if (f.endsWith('.mp4')) rmSync(resolve(out, 'posters', f));
       for (const f of WEB_ONLY) rmSync(resolve(out, f), { force: true, recursive: true });
     },
   };
@@ -120,7 +125,8 @@ const posthog = preview ? fileURLToPath(new URL('./src/lib/ph-stub.ts', import.m
 
 export default defineConfig({
   base: './',
-  define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(design) },
+  // VITE_LANDING: written into the code in full, or the iPhone build would go looking for a screen it does not have.
+  define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(design), 'import.meta.env.VITE_LANDING': JSON.stringify(landing ? '1' : '') },
   // VITE_NO_HEALTH=1: the iPhone app without periods, pregnancy, sleep and quitting, for the day Apple asks (22 December 2026). Off.
   plugins: [...(native && process.env.VITE_NO_HEALTH === '1' ? [withoutHealth()] : []), react(), ...(process.env.SINGLE ? [viteSingleFile()] : []), ...(preview ? [previewHtml()] : []), ...(native ? [nameless(), iphoneApp()] : []), ...(selftest ? [selfTest()] : [])],
   // The self-test needs none of the pictures, films and pages in public/.

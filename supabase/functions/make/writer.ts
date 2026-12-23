@@ -1,0 +1,23 @@
+// The AI that writes the apps, and how it is asked (23 December 2026, claude/Phone test orders, section 1b).
+//
+// Sonnet 5.5 is asked not to think before it writes. Sonnet 5.6 takes no such word: it thinks as much as it finds fit, and "low" keeps that short
+// (platform.claude.com/docs/en/models/sonnet-5-6/migration-guide). What it thinks is paid for as if it were written and counts towards the
+// most it may write, so each step has room for it on top, or a page would stop half way. The price of a token is the same.
+//
+// Off until settings "ai" say "writer": "5.6"; the lead's own tests may ask for it for one call ("cost": {"writer": "5.6"}, trim.ts).
+//
+//   update public.settings set value = value || '{"writer": "5.6"}', updated_at = now() where key = 'ai';
+//   update public.settings set value = value - 'writer', updated_at = now() where key = 'ai';
+//
+// Plain code: no network, no Deno.
+export const TODAY = 'claude-sonnet-5-5';
+export const NEXT = 'claude-sonnet-5-6';
+/** The most a step may write, with room to think where the model does. */
+export const roomFor = (model: string, max: number): number => (model === NEXT ? max + (max >= 11000 ? 16000 : 6000) : max);
+/** What goes into the question beside its words. `max`: the most the step itself may write. */
+export const howAsked = (model: string, max: number, stream = false): Record<string, unknown> => ({
+  model,
+  max_tokens: roomFor(model, max),
+  ...(stream ? { stream } : {}),
+  ...(model === NEXT ? { thinking: { type: 'adaptive' }, output_config: { effort: 'low' } } : { thinking: { type: 'between_tools' } }),
+});

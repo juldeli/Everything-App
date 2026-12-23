@@ -44,6 +44,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { freeAnswer, freeSet, freeStop } from '../_shared/free.ts'; // FREE: the free app and the free change, counted here (row 6.5)
 import { type Found as NFound, MODEL_COPIES, anyCopies, baseOf, candidates, cleanBrief, fixAppLine, nameIn, pick as choose, placeBrief, squash, subOf } from './names.ts';
 import { knownIn } from './door.ts';
+import { CARE_EDIT, CARE_NO, careAgain, gone, isCare, keptAs, putBack } from './care.ts'; // CARE: what one of our own health apps keeps when somebody has it changed
 import { KEPT, SUGGEST_SCHEMA, SUGGEST_SYS, type SuggestAnswer, UNDER_18, aboutReady, readSuggest, suggestAsk } from './suggest.ts';
 import { CARE_SCHEMA, CARE_SYS, CHECK_SCHEMA, OTHER_HARM, careWords, checkAsk, checkSys, declinedMark, forAdults, phoneSays, readCare, readVerdict, type Verdict, wordsOf } from './check.ts';
 import { blockedOf, isBlocked } from '../_shared/blocked.ts';
@@ -57,20 +58,21 @@ import { type Asker, fitLine, fixPass, makePass, openPass, noLine, noPage, oneCh
 import { type Pieces, type Ready, TRY_AGAIN, nameless, readStep, storeLine } from './step.ts';
 import { forStore } from './store.ts';
 import { fixOf, scanPage, scanPlan } from './page.ts';
-import { FINISHED_SCHEMA, FINISHED_SYS, type Finished, allWords, began, finishedAsk, planWords, readFinished, sealedPicture, withSealed, wordsFix } from './finished.ts';
+import { FINISHED_SCHEMA, FINISHED_SYS, type Finished, allWords, began, finishedAsk, oursIn, planWords, readFinished, sealedPicture, withSealed, wordsFix } from './finished.ts';
 import { PLAN_AI, PLAN_CUT, isPlan, notYet, planAsk, planOpened, planStep, planText } from './plan.ts'; // an app as a description
 import { whatItDoes } from './does.ts';
 import { BRINGS, bringsLine } from '../../../src/lib/brings.ts'; // what may bring people back to each kind of app: one table, the phone's too
 import { holding } from './hold.ts'; // HOLD
+import { sized } from '../_shared/sized.ts';
 import { askGame, codeGame, drawGame, isGame, missedOf, picksOf, placePlay, playAsk, playFix, playNote, withMissed } from './play.ts'; // PLAY: a game does what its choices said
 import { costOf, costSet, sharedBlocks, trimmed } from './trim.ts'; // COST: each off until its own setting is there
 import { inParts } from './outline.ts'; // COST
+import { NEXT, TODAY, howAsked, roomFor } from './writer.ts';
 
 // capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
 // Claude Sonnet 5.5, US dollars per token (checked 10 Dec 2026). Julian chose it over Haiku for writing apps:
 // about fourteen times the price, and the only one of the two whose apps all ran.
-const MODEL = 'claude-sonnet-5-5';
 const PRICE = { in: 2 / 1e6, out: 10 / 1e6 };
 // About what a step costs, in dollars, while it is being written and is not in the log yet. Any other step: a whole app's code.
 const SOON: Record<string, number> = { ask: 0.07, design: 0.1, edit: 0.12, draw: 0.15, plan: 0.07, replan: 0.07 };
@@ -447,9 +449,7 @@ async function briefOf(f: Found, key: string, code: string, device: string, wait
         method: 'POST',
         headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
         body: JSON.stringify({
-          model: MODEL,
-          max_tokens: 1600,
-          thinking: { type: 'between_tools' },
+          ...howAsked(costOf(null).next ? NEXT : TODAY, 1600),
           system: BRIEF_SYS,
           messages: [{ role: 'user', content: [...(withPics ? pics.map((url) => ({ type: 'image', source: { type: 'url', url } })) : []), { type: 'text', text: page }] }],
         }),
@@ -468,7 +468,7 @@ async function briefOf(f: Found, key: string, code: string, device: string, wait
   }
   await db
     .from('ai_calls')
-    .insert({ code, device, kind: 'net_brief', model: MODEL, ms: Date.now() - t0, ok: !err && !!text, tokens_in: tin, tokens_out: tout, cost_usd: tin * PRICE.in + tout * PRICE.out, err })
+    .insert({ code, device, kind: 'net_brief', model: costOf(null).next ? NEXT : TODAY, ms: Date.now() - t0, ok: !err && !!text, tokens_in: tin, tokens_out: tout, cost_usd: tin * PRICE.in + tout * PRICE.out, err })
     .then(({ error }) => error && console.error('ai_calls insert failed', error.code));
   await keep(ck, text ? { text } : { failed: true });
   return text;
@@ -1378,22 +1378,25 @@ const codeAsk = (wish: string, app: string, look: string, answers: string, setup
 const noteCheck = (row: Json) =>
   db
     .from('ai_calls')
-    .insert({ kind: 'net_check', model: HAIKU, ...row })
+    .insert({ kind: 'net_check', model: HAIKU, ...row, tokens_in: Math.round(Number(row.tokens_in) || 0) })
     .then(({ error }) => error && console.error('ai_calls insert failed', error.code));
 
-type Said = { text: string; stop: string; category: string; tin: number; tout: number; err: string };
+type Said = { text: string; stop: string; category: string; tin: number; tout: number; cw: number; cr: number; err: string };
 /** One short question to Haiku, answered as JSON of a fixed shape. Never throws: err says what went wrong. */
 async function askHaiku(key: string, system: string, user: string, schema: Json, max: number, ms: number): Promise<Said> {
-  const out: Said = { text: '', stop: '', category: '', tin: 0, tout: 0, err: '' };
+  const out: Said = { text: '', stop: '', category: '', tin: 0, tout: 0, cw: 0, cr: 0, err: '' };
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: HAIKU, max_tokens: max, thinking: { type: 'disabled' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system, messages: [{ role: 'user', content: user }] }),
+      body: JSON.stringify({ model: HAIKU, max_tokens: max, thinking: { type: 'disabled' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: user }] }),
       signal: AbortSignal.timeout(ms),
     });
     const j = (await r.json().catch(() => ({}))) as { content?: { text?: string }[]; usage?: Record<string, number>; stop_reason?: string; stop_details?: Json | null; error?: Json };
-    out.tin = j.usage?.input_tokens || 0;
+    // The rules are the same every time and are kept for five minutes (23 December 2026): written at 1.25 of the price, read at a tenth of it.
+    out.cw = j.usage?.cache_creation_input_tokens || 0;
+    out.cr = j.usage?.cache_read_input_tokens || 0;
+    out.tin = (j.usage?.input_tokens || 0) + out.cw * 1.25 + out.cr * 0.1;
     out.tout = j.usage?.output_tokens || 0;
     if (!r.ok) {
       // The API's own words say what was wrong with the request. They hold no key and none of the app's words.
@@ -1423,6 +1426,8 @@ async function readApp(given: string, wish: string, age: string, key: string, co
   let err = '';
   let tin = 0;
   let tout = 0;
+  let cw = 0;
+  let cr = 0;
   const game = plan ? '' : playAsk(html); // PLAY: what was promised and the code that plays, in the same question; a second try is about the rules alone
   let missed = 0;
   for (let tries = 0; tries < 2 && !v; tries += 1) {
@@ -1430,6 +1435,8 @@ async function readApp(given: string, wish: string, age: string, key: string, co
     const a = await askHaiku(key, checkSys(RULES), checkAsk(wish, words) + g, g ? withMissed(CHECK_SCHEMA) : CHECK_SCHEMA, g ? 135 : 120, 9000);
     tin += a.tin;
     tout += a.tout;
+    cw += a.cw;
+    cr += a.cr;
     // Haiku's own safety stop would not let it read these words. Unless the stop is of a kind that ordinary apps can set
     // off (a computer security quiz), that is an answer: an app like this must not be the one that opens unread.
     if (a.stop === 'refusal' && !OTHER_HARM.has(a.category)) stopped = true;
@@ -1438,7 +1445,7 @@ async function readApp(given: string, wish: string, age: string, key: string, co
     if (!v) err = a.err || (a.stop === 'end_turn' ? 'unread' : a.stop || 'unread');
   }
   if (!v && stopped) v = careWords(wish + '\n' + words.text) ? 'care' : 'no';
-  await noteCheck({ code, device, ms: Date.now() - t0, ok: !!v, tokens_in: tin, tokens_out: tout, cost_usd: tin * HAIKU_PRICE.in + tout * HAIKU_PRICE.out, err: !v ? 'unchecked_' + err : phoneSays(v, age).safe ? null : declined(v === 'care') });
+  await noteCheck({ code, device, ms: Date.now() - t0, ok: !!v, tokens_in: tin, tokens_out: tout, cache_write: cw, cache_read: cr, cost_usd: tin * HAIKU_PRICE.in + tout * HAIKU_PRICE.out, err: !v ? 'unchecked_' + err : phoneSays(v, age).safe ? null : declined(v === 'care') });
   return { v, missed };
 }
 
@@ -1459,7 +1466,7 @@ async function suggest(said: string, asked: string, key: string, code: string, d
   // Haiku's own safety stop: the phone shows its helplines when the words are about that, else its plain no.
   const v = a.stop === 'refusal' ? { no: true as const } : a.err ? null : readSuggest(a.text, (words) => knownIn(words).length > 0 || (store && unfit(words)), teen);
   const err = v ? null : a.err || 'unread';
-  const { error } = await db.from('ai_calls').insert({ code, device, kind: 'net_suggest', model: HAIKU, ms: Date.now() - t0, ok: !err, tokens_in: a.tin, tokens_out: a.tout, cost_usd: a.tin * HAIKU_PRICE.in + a.tout * HAIKU_PRICE.out, err });
+  const { error } = await db.from('ai_calls').insert({ code, device, kind: 'net_suggest', model: HAIKU, ms: Date.now() - t0, ok: !err, tokens_in: Math.round(a.tin), tokens_out: a.tout, cache_write: a.cw, cache_read: a.cr, cost_usd: a.tin * HAIKU_PRICE.in + a.tout * HAIKU_PRICE.out, err });
   if (error) console.error('ai_calls insert failed', error.code);
   return v || 'ai';
 }
@@ -1487,21 +1494,23 @@ async function aboutCare(words: string, category: string, key: string, code: str
   const t0 = Date.now();
   const a = await askHaiku(key, CARE_SYS, JSON.stringify(words.slice(0, 4000)), CARE_SCHEMA, 40, 5000);
   const told = !a.err && a.stop === 'end_turn';
-  await noteCheck({ code, device, ms: Date.now() - t0, ok: told, tokens_in: a.tin, tokens_out: a.tout, cost_usd: a.tin * HAIKU_PRICE.in + a.tout * HAIKU_PRICE.out, err: told ? null : a.err || a.stop || 'unread' });
+  await noteCheck({ code, device, ms: Date.now() - t0, ok: told, tokens_in: a.tin, tokens_out: a.tout, cache_write: a.cw, cache_read: a.cr, cost_usd: a.tin * HAIKU_PRICE.in + a.tout * HAIKU_PRICE.out, err: told ? null : a.err || a.stop || 'unread' });
   return told ? readCare(a.text) : true;
 }
 
 // ---- the App Store version ----
 
 /** Haiku as wish.ts asks it, adding up what each question cost. */
-function counted(key: string): { ask: Asker; cost: { tin: number; tout: number } } {
-  const cost = { tin: 0, tout: 0 };
+function counted(key: string): { ask: Asker; cost: { tin: number; tout: number; cw: number; cr: number } } {
+  const cost = { tin: 0, tout: 0, cw: 0, cr: 0 };
   return {
     cost,
     ask: async (system, user, schema, max, ms) => {
       const a = await askHaiku(key, system, user, schema, max, ms);
       cost.tin += a.tin;
       cost.tout += a.tout;
+      cost.cw += a.cw;
+      cost.cr += a.cr;
       return a;
     },
   };
@@ -1516,8 +1525,8 @@ const countRow = (row: string): void => {
 /** What the log says of words that were turned down (LIMITS: `paused` counts these, where the setting for it is on). Of somebody who may be hurting it says only that their words
  *  were read: they are never counted, and a log is no place to write such a thing beside a phone's name. */
 const declined = (care: boolean): string | null => (care ? null : 'declined');
-const noteRead = (kind: string, t0: number, cost: { tin: number; tout: number }, who: { code: string; device: string }, ok: boolean, err: string | null) =>
-  noteCheck({ kind, ...who, ms: Date.now() - t0, ok, tokens_in: cost.tin, tokens_out: cost.tout, cost_usd: cost.tin * HAIKU_PRICE.in + cost.tout * HAIKU_PRICE.out, err });
+const noteRead = (kind: string, t0: number, cost: { tin: number; tout: number; cw?: number; cr?: number }, who: { code: string; device: string }, ok: boolean, err: string | null) =>
+  noteCheck({ kind, ...who, ms: Date.now() - t0, ok, tokens_in: cost.tin, tokens_out: cost.tout, cache_write: cost.cw || 0, cache_read: cost.cr || 0, cost_usd: cost.tin * HAIKU_PRICE.in + cost.tout * HAIKU_PRICE.out, err });
 
 // Lines that hold a word for a child near one that can be sexual, and that no list of words can settle (minorsDoubt in signs.ts,
 // 22 December 2026). Whatever is not a plain "no, it is not" stops the step: it is never built from on a guess.
@@ -1534,7 +1543,7 @@ async function plainlyNot(lines: string, key: string, who: { code: string; devic
 
 type Looked = { safe: boolean; passed: boolean; unchecked?: true; why?: string; rules?: string[]; row?: string; say?: string; instead?: string; tap?: string; fix?: string; at?: string[]; words?: string; play?: string };
 /** A finished app from the App Store version: its code by plain rules, its words by Haiku. It passes only when both say yes. */
-async function lookAt(given: string, wish: string, left: string, age: string, key: string, who: { code: string; device: string }, lead: boolean, plan = false, whole = false): Promise<Looked> {
+async function lookAt(given: string, wish: string, left: string, age: string, key: string, who: { code: string; device: string }, lead: boolean, plan = false, whole = false, of: { from: string; lost: string[] } = { from: '', lost: [] }): Promise<Looked> {
   const t0 = Date.now();
   const html = plan ? planOpened(given) : given;
   const faults = plan ? scanPlan(html) : scanPage(html);
@@ -1548,6 +1557,14 @@ async function lookAt(given: string, wish: string, left: string, age: string, ke
   const saidIn = (plan && planWords(html)) || allWords(html);
   const from = plan || whole ? null : began(saidIn); // one of our own apps with something put in it: only that is read
   const words = from ? from.words : saidIn;
+  // CARE: one of our own health apps, changed. Without what looks after somebody in it, it does not open, and one edit may bring that back.
+  const whose = isCare(of.from) ? of.from : from ? from.id : '';
+  const musts = plan ? [] : gone(whose, html);
+  const lines = isCare(whose) ? of.lost.filter((l) => oursIn(whose, l)) : [];
+  if (musts.length || lines.length) {
+    await noteRead('net_check', t0, { tin: 0, tout: 0 }, who, true, 'care_gone');
+    return { safe: false, passed: false, why: 'harm', rules: ['care'], say: CARE_NO, fix: [code?.fix, putBack(musts, lines)].filter(Boolean).join('\n\n').slice(0, 5900), ...(lead ? { at: musts.map((m) => m.put) } : {}) };
+  }
   const { ask, cost } = counted(key);
   let v: Finished | null = aboutMinors(saidIn.text) ? { row: rowOf('R22'), care: false, adults: false, words: '' } : from && !words.text.trim() ? { row: null, care: false, adults: false, words: '' } : null;
   let err = '';
@@ -1576,7 +1593,7 @@ async function lookAt(given: string, wish: string, left: string, age: string, ke
   return { ...(code || {}), safe: false, passed: false, why: v.care ? 'care' : young ? 'adult' : 'harm', row: said.row, say: said.say, ...(said.safe ? { instead: said.safe, tap: said.tap } : {}), fix: [code?.fix, wordsFix(v)].filter(Boolean).join('\n\n'), ...(lead ? { words: v.words } : {}) } as Looked;
 }
 
-Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on when the phone cannot listen (hold.ts)
+Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { // HOLD: a step goes on when the phone cannot listen (hold.ts)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return no(req, 'post_only', 405);
   let b: Json;
@@ -1623,7 +1640,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
       // What had to be left out comes from the pass when there is one; the phone's word for the wish is only information here.
       const wish = str(b.wish, 1500).trim();
       const known = b.pass ? await openPass(g.pass, str(b.pass, 8000), device, wish) : null;
-      const seen = await lookAt(page, known?.job || wish, known?.row ? leaveOut(known.row, known.left) : '', age, key, by, lead, data, lead && b.whole === true); // whole: the lead's test of the reader itself, on pages of ours
+      const seen = await lookAt(page, known?.job || wish, known?.row ? leaveOut(known.row, known.left) : '', age, key, by, lead, data, lead && b.whole === true, { from: str(b.from, 20), lost: (Array.isArray(b.lost) ? b.lost : []).slice(0, 60).map((l) => str(l, 1600)) }); // whole: the lead's test of the reader itself, on pages of ours
       // What to put right says by name what may not be in an app, so the read of a change would turn it down. It goes back
       // signed instead: an edit that brings these words and this pass is not read again. The page it makes is, like any other.
       if (seen.play) return say({ ...seen, pass: await fixPass(g.pass, device, seen.play, known) }); // PLAY: the same, for an edit that nobody has to wait for
@@ -1734,7 +1751,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
     const t1 = Date.now();
     const { ask: askH, cost } = counted(key);
     const pieces: Pieces = { wish, ask, app, look, answers, setup, must, imp, art };
-    const got = await readStep(kind, pieces, pl ? pl.plan : html, str(b.pass, 8000), { device, secret: g.pass, ask: askH, rules: { closed: g.closed, age }, fix: str(b.ask, 6000).trim() });
+    const got = await readStep(kind, pieces, pl ? pl.plan : html, str(b.pass, 8000), { device, secret: g.pass, ask: askH, rules: { closed: g.closed, age }, fix: str(b.ask, 6000).trim(), err });
     const unread = !got.go && 'why' in got && got.why === 'unread';
     if (got.go && kind === 'ask' && g.does && got.read && !shut && !early) does = await whatItDoes(got.read.names, (t) => storeSearch(t, 3, false), askH);
     const turned = !got.go && 'said' in got ? got.said : null; // LIMITS: written down too when words alone settled it, and no AI was asked
@@ -1830,14 +1847,14 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
     build: { system: SYSTEM_KIT, user: wish, max: 52000 },
     whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 52000 },
     change: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: (b.anew === true ? anewAsk : changeAsk)(wish, html, ask), max: b.anew === true ? ANEW_MAX : 52000 },
-    edit: { system: EDIT_SYS, user: editAsk(wish, html, ask) + (b.anew === true ? '\n\n' + EDIT_ANEW : ''), max: 12000 },
+    edit: { system: EDIT_SYS, user: editAsk(wish, html, ask) + (kind !== 'edit' ? '' : isCare(keptAs(html)) ? '\n\n' + CARE_EDIT + (b.again ? '\n\n' + careAgain(str(b.again, 20)) : '') : b.anew === true ? '\n\n' + EDIT_ANEW : ''), max: 12000 },
     draw: { system: DRAW_SYS, user: drawAsk(wish, app, look, art), max: 16000 },
     repair: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 52000 },
   };
   if (cost.trim && !pl) for (const k of new Set([kind, 'design'])) plan[k].system = trimmed(k, plan[k].system, html); // COST: the rules without what is measured anyway
   if (pl) plan[kind] = planStep(kind as 'plan' | 'replan', pl, { wish, ask, app, look, row: setup, answers, must, imp, brief: pl.brief || brief }, store);
   const max = turn.max(plan[kind].max); // LIMITS
-  const ai = pl ? PLAN_AI : { model: MODEL, ...PRICE }; // plan.ts may be given another AI
+  const ai = cost.next ? { model: NEXT, ...PRICE } : pl ? PLAN_AI : { model: TODAY, ...PRICE }; // plan.ts may be given another AI
   // The App Store version's own words for the same step (store.ts), and what this app has to leave out.
   const system = store && !pl ? forStore(plan[kind].system) : plan[kind].system;
   // PLAY: a game, and only a game, is told what its choices may say, and each one picked is a line it has to meet (play.ts).
@@ -1883,7 +1900,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
     await free();
     return no(req, 'budget', 429);
   }
-  const full = await turn.begin(system, user, max, ai); // LIMITS: then the database takes that look, and counts and writes this step down in one go
+  const full = await turn.begin(system, user, roomFor(ai.model, max), ai); // LIMITS: then the database takes that look, and counts and writes this step down in one go
   if (full) {
     await free();
     return no(req, full.why, full.status, full.more);
@@ -1910,10 +1927,7 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: ai.model,
-        max_tokens: max,
-        stream: true,
-        thinking: { type: 'between_tools' }, // on this model, that is how thinking is switched off: the wait is the writing alone
+        ...howAsked(ai.model, max, true), // writer.ts
         system: few?.system || sysBlocks(system, shared), // COST: few
         messages: [{ role: 'user', content: user }],
       }),
@@ -2094,4 +2108,4 @@ Deno.serve(holding(db, cors, async (req: Request) => { // HOLD: a step goes on w
   });
   if (teen && (await held)) return no(req, 'adult', 403);
   return new Response(out, { headers: { ...cors(req), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' } });
-})); // HOLD
+}))); // HOLD

@@ -81,6 +81,8 @@ export const tellsWhere = (text: string, at: LatLon | null): boolean => {
 
 // An app drawn from a description keeps things, brings rows in and takes a photo, and our own code draws it (kit/plan/engine.js): it never
 // asks for any of these. So they are a plain no for it, whatever is in it (22 December 2026).
+/** The numbers in our own Quit app as it comes, for one that somebody has changed: nobody who taps one is told that an app can't call. */
+const HELPLINES = ['999', '116123', '08001111', '03001231044', '03001231110', '03001236600', '08088020133', '08000852219', '0800848484'].map((n) => `tel:${n}`);
 const NOT_DRAWN = ['web', 'ai', 'food', 'loc', 'adult', 'call', 'remind'];
 // Where the phone is goes to our own running and golf apps only (22 December 2026): they are part of Everything. An app the AI
 // wrote is told no, whatever it asks (App Review Guideline 4.7.2: no phone features for mini apps).
@@ -450,6 +452,13 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (may === 'none') return;
       if (may === 'no') {
         // A number or an address in an app made with AI: the app gets no answer, and the person a line (row 1.3, version 1.0).
+        // A Quit app somebody has changed keeps its helplines (23 December 2026): these numbers and no other, on a tap, and the phone asks first.
+        if (d.op === 'call' && modelIdOf(html) === 'quit' && HELPLINES.includes(String(d.v || ''))) {
+          if ((act && !act.isActive) || Date.now() - lastCall.current < 1500) return;
+          lastCall.current = Date.now();
+          window.location.href = String(d.v);
+          return;
+        }
         if (d.op === 'call') {
           if (act?.isActive && Date.now() - lastCall.current > 1500) toast('Apps made with AI can\u2019t call or write to anyone');
           lastCall.current = Date.now();

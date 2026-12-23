@@ -1,0 +1,44 @@
+# Journal, one of our ready-made apps: opened from the list, its button pressed, every tab, our strip over it, and home.
+appId: com.juldeli.everything
+env:
+  APP: "Journal"
+  LINE: "How you feel. in a few taps"
+  MARK: "(?s).*How are you..*"
+---
+- runFlow: ../parts/start.yaml
+- runFlow: ../parts/open.yaml
+- tapOn: "New entry"
+- extendedWaitUntil:
+    visible: "(?s)Cancel"
+    timeout: 20000
+- takeScreenshot: journal-pressed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "(?s).*How are you..*"
+    timeout: 20000
+- runFlow: ../parts/strip.yaml
+- tapOn:
+    text: "Entries"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: journal-entries
+- tapOn:
+    text: "Calendar"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- assertVisible: "Customise"
+- takeScreenshot: journal-calendar
+- tapOn:
+    text: "Stats"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*Goals.*"
+    timeout: 20000
+- takeScreenshot: journal-stats
+- tapOn:
+    text: "More"
+    index: -1 # the lowest on the screen: a heading, or our strip, can have the same word
+- extendedWaitUntil:
+    visible: "(?s).*How are you..*"
+    timeout: 20000
+- takeScreenshot: journal-more
+- runFlow: ../parts/home.yaml

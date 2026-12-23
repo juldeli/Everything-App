@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sleepy Heap</title>
+<!-- A small game invented for the landing screen (23 December 2026): balloons bring sleeping animals over, you tap to let one go, and it has
+     to land on the heap without waking anybody. Drawn and written by hand; somebody who asks for a game has their own made. It works: tap
+     anywhere, and tap again after a fall. ?at=7 starts with seven in the heap (tools/land/shoot.py). -->
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  html, body { height: 100%; overflow: hidden; background: #6a4bb5; touch-action: manipulation; }
+  body { font: 700 16px/1.2 Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #fff; }
+  #sky { position: fixed; inset: 0; background: linear-gradient(#231a5e, #46339a 46%, #7a55bd 78%, #a56cc4); }
+  svg { position: absolute; left: 50%; top: 0; width: 350px; margin-left: -175px; height: 100%; display: block; overflow: visible; }
+  .hud { position: absolute; left: 16px; right: 16px; top: 12px; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 20px; line-height: 34px; font-weight: 800; letter-spacing: -.02em; }
+  .best { height: 34px; padding: 0 13px; border-radius: 17px; background: #ffffff24; font-size: 15px; line-height: 34px; }
+  #n { position: absolute; left: 14px; top: 48px; font-size: 96px; line-height: 92px; font-weight: 800; letter-spacing: -.05em; }
+  #say { position: absolute; left: 17px; top: 142px; color: #cbbcff; font-size: 13.5px; line-height: 20px; }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<svg id="s" viewBox="0 0 350 600" preserveAspectRatio="xMidYMin meet"><g id="far"></g><g id="heap"></g><g id="fly"></g></svg>
+<div class="hud"><h1>Sleepy Heap</h1><span class="best" id="b"></span></div>
+<div id="n"></div>
+<div id="say"></div>
+<script>
+  var $ = function (q) { return document.querySelector(q); }, H = 46, SKY = 150, FLOOR = +(new URLSearchParams(location.search).get('floor') || 486);
+  var KINDS = ['bear', 'cat', 'panda', 'pig', 'fox', 'frog', 'sheep', 'owl'];
+  var C = { bear: ['#a86f47', '#8b5736', '#d9a877'], cat: ['#f4a14e', '#dc8130', '#ffd3a0'], panda: ['#ffffff', '#dcdaf0', '#ffffff'], pig: ['#ffa9bd', '#f0839d', '#ffc9d5'], fox: ['#f0703c', '#cf5426', '#fff1e2'], frog: ['#6fc36a', '#4fa44f', '#c8ecb0'], sheep: ['#f7f0ff', '#d9cdf0', '#5a4a72'], owl: ['#7f8fd8', '#6070bd', '#f3ead9'] };
+  // An animal asleep, curled up like a loaf: its middle at 0, its belly on 0, about 128 wide and 58 high.
+  function animal(k) {
+    var c = C[k], ink = '#35241f', g = '', body = 'M-63-2C-74-34-46-57 0-57S74-34 63-2C60 7-60 7-63-2z';
+    var ear = { bear: '<circle cx="-48" cy="-48" r="13" fill="' + c[1] + '"/><circle cx="-48" cy="-47" r="6.5" fill="' + c[2] + '"/><circle cx="-1" cy="-55" r="13" fill="' + c[1] + '"/><circle cx="-1" cy="-54" r="6.5" fill="' + c[2] + '"/>',
+      panda: '<circle cx="-49" cy="-48" r="13" fill="#2f2a3f"/><circle cx="0" cy="-56" r="13" fill="#2f2a3f"/>',
+      cat: '<path d="M-62-38L-57-68-35-52zM-16-55L4-75 15-50z" fill="' + c[1] + '"/><path d="M-56-46L-54-60-43-52zM-8-57L3-67 8-53z" fill="#ffc2b4"/>',
+      fox: '<path d="M-64-38L-60-72-36-52zM-16-55L4-79 16-50z" fill="' + c[1] + '"/><path d="M-57-47L-56-62-44-53zM-7-57L3-69 9-53z" fill="#402a2a"/>',
+      pig: '<path d="M-60-40L-62-64-36-54zM-14-56L8-70 14-50z" fill="' + c[1] + '"/>',
+      frog: '<circle cx="-44" cy="-50" r="13" fill="' + c[0] + '"/><circle cx="-6" cy="-56" r="13" fill="' + c[0] + '"/>',
+      sheep: '', owl: '<path d="M-60-38L-62-66-34-54zM-14-56L10-72 14-50z" fill="' + c[1] + '"/>' }[k];
+    var tail = { cat: '<path d="M52-8c22 2 34-12 24-28" stroke="' + c[1] + '" stroke-width="11" stroke-linecap="round" fill="none"/>', fox: '<path d="M46-4c30 10 50-10 36-36-16 0-32 10-40 22z" fill="' + c[1] + '"/><path d="M82-40c8 12 4 24-6 32-2-10-8-16-16-18 6-6 14-12 22-14z" fill="#fff1e2"/>', pig: '<path d="M60-26c12-6 14 6 6 6s-2-14 10-10" stroke="' + c[1] + '" stroke-width="4" stroke-linecap="round" fill="none"/>', bear: '<circle cx="62" cy="-20" r="9" fill="' + c[1] + '"/>', panda: '<circle cx="62" cy="-20" r="9" fill="#2f2a3f"/>' }[k] || '';
+    g += tail + ear;
+    if (k === 'sheep') { for (var i = 0; i < 13; i++) { var a = Math.PI * (1.04 - i / 12 * 1.08); g += '<circle cx="' + (Math.cos(a) * 52).toFixed(1) + '" cy="' + (-22 - Math.sin(a) * 26).toFixed(1) + '" r="14" fill="' + (i % 2 ? c[0] : '#ece2fb') + '"/>'; } }
+    g += '<path d="' + body + '" fill="' + c[0] + '"/><path d="M63-2C60 7-60 7-63-2c-1-4-2-7-2-11C-40 0 30-2 66-14c0 4-1 8-3 12z" fill="' + c[1] + '" opacity="' + (k === 'panda' || k === 'sheep' ? .8 : .55) + '"/>';
+    if (k === 'cat') g += '<path d="M22-54c3 6 3 11 1 17M36-50c4 6 4 10 2 16M49-42c3 4 4 8 2 13M-28-55v10M-21-56v12M-35-53v8" stroke="' + c[1] + '" stroke-width="5" stroke-linecap="round" fill="none"/>';
+    if (k === 'panda') g += '<path d="M22-54C48-52 66-34 66-14 50-8 32-10 24-18z" fill="#2f2a3f"/><ellipse cx="-39" cy="-27" rx="10" ry="8.5" fill="#2f2a3f" transform="rotate(-24 -39 -27)"/><ellipse cx="-9" cy="-29" rx="10" ry="8.5" fill="#2f2a3f" transform="rotate(24 -9 -29)"/>';
+    if (k === 'fox') g += '<path d="M-64-14c4-12 14-20 24-12l16 10 14-12c12-6 22 2 24 12C-6 4-44 4-64-14z" fill="' + c[2] + '"/>';
+    if (k === 'sheep') g += '<path d="M-52-28c0-14 12-20 28-20S4-42 4-28 -8-2-24-2-52-14-52-28z" fill="' + c[2] + '"/><path d="M-50-34l-13 5c0 6 7 8 13 4zM2-34l13 5c0 6-7 8-13 4z" fill="' + c[2] + '"/>';
+    if (k === 'owl') g += '<circle cx="-40" cy="-28" r="14" fill="' + c[2] + '"/><circle cx="-9" cy="-29" r="14" fill="' + c[2] + '"/><path d="M26-44c5 3 9 3 14 0M20-30c6 4 11 4 17 0M38-30c5 3 9 3 14 0" stroke="' + c[1] + '" stroke-width="3.6" stroke-linecap="round" fill="none"/>';
+    if (k === 'bear') g += '<ellipse cx="-24" cy="-15" rx="15" ry="11" fill="' + c[2] + '"/>';
+    if (k === 'frog') g += '<path d="M-60-8c16 8 56 8 76 0-6 8-70 8-76 0z" fill="' + c[2] + '"/><circle cx="34" cy="-40" r="5" fill="' + c[1] + '"/><circle cx="48" cy="-28" r="4" fill="' + c[1] + '"/><circle cx="26" cy="-26" r="3.4" fill="' + c[1] + '"/>';
+    var lid = k === 'panda' || k === 'sheep' ? '#ffffff' : ink, ey = k === 'frog' ? [-50, -57, 1] : [-29, -30, 0];
+    g += '<g fill="none" stroke="' + lid + '" stroke-width="3.6" stroke-linecap="round"><path d="M-46 ' + (k === 'frog' ? -50 : -29) + 'c3 5 10 5 13 0M' + (k === 'frog' ? -13 : -15) + ' ' + (k === 'frog' ? -56 : -30) + 'c3 5 10 5 13 0"/></g>';
+    if (k === 'pig') g += '<ellipse cx="-24" cy="-18" rx="11" ry="8" fill="' + c[1] + '"/><circle cx="-28" cy="-18" r="2" fill="#a84a63"/><circle cx="-20" cy="-18" r="2" fill="#a84a63"/>';
+    else if (k === 'owl') g += '<path d="M-29-25h9l-4.500 8z" fill="#f2a63c"/>';
+    else if (k === 'frog') g += '<path d="M-38-26c8 8 22 7 30-1" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" fill="none"/>';
+    else g += '<path d="M-29-22h10l-5 6z" fill="' + (k === 'sheep' ? '#ffb7c5' : ink) + '"/><path d="M-24-16c-1 5-7 6-10 2M-24-16c1 5 7 6 10 2" stroke="' + (k === 'sheep' ? '#fff' : ink) + '" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+    if (k !== 'sheep') g += '<circle cx="-53" cy="-17" r="6" fill="#ff7f7f" opacity=".45"/><circle cx="6" cy="-18" r="6" fill="#ff7f7f" opacity=".45"/>';
+    g += '<g fill="' + (k === 'panda' ? '#2f2a3f' : k === 'fox' ? '#402a2a' : k === 'sheep' ? c[2] : c[1]) + '"><ellipse cx="-38" cy="1" rx="13" ry="6.500"/><ellipse cx="-8" cy="2" rx="13" ry="6.500"/></g>';
+    return g;
+  }
+  var balloon = '<path d="M0 0C-2-14 2-24 0-36" stroke="#ffffff" stroke-width="2" fill="none" opacity=".8"/><path d="M0-36c-17-10-26-24-26-37a26 26 0 0 1 52 0c0 13-9 27-26 37z" fill="#ff5d6c"/><path d="M0-36c17-10 26-24 26-37A26 26 0 0 0 0-99c14 12 14 44 0 63z" fill="#d93a55" opacity=".6"/><ellipse cx="-11" cy="-82" rx="5" ry="9" fill="#fff" opacity=".55" transform="rotate(24 -11 -82)"/><path d="M-5-33h10L0-38z" fill="#d93a55"/>';
+
+  var heap, next, x, dir, fall, over, best = 12, last = 0, LEAN = [0, -7, 9, -4, 11, 1, -9, 6, 13, 2, -6, 8];
+  function start(n) { heap = []; for (var i = 0; i < n; i++) heap.push({ k: KINDS[(i * 3 + 1) % 8], x: LEAN[i % 12], r: [0, 2, -3, 2, 3, -2, 1][i % 7] }); next = KINDS[(n * 3 + 1) % 8]; x = 162; dir = 1; fall = null; over = false; }
+  function y(i) { return FLOOR - 40 - i * H + Math.max(0, heap.length - 5) * H; } // the heap goes down as it grows, so its top stays in sight
+  function paint(t) {
+    $('#n').textContent = heap.length; $('#b').textContent = 'Best ' + Math.max(best, heap.length);
+    $('#say').textContent = over ? 'Start again' : 'Tap to drop';
+    $('#heap').innerHTML = '<g class="cut" data-p="cloud" transform="translate(175 ' + y(0) + ')"><g fill="#efe6ff"><circle cx="-92" cy="22" r="26"/><circle cx="-48" cy="12" r="32"/><circle cx="6" cy="8" r="36"/><circle cx="60" cy="14" r="31"/><circle cx="100" cy="24" r="24"/><rect x="-116" y="20" width="238" height="30" rx="15"/></g><rect x="-116" y="36" width="238" height="16" rx="8" fill="#cdbbef"/></g>' +
+      heap.map(function (a, i) { return y(i) > 700 ? '' : '<g class="cut" data-p="a" transform="translate(' + (175 + a.x) + ' ' + y(i) + ') rotate(' + a.r + ')">' + animal(a.k) + '</g>'; }).join('') +
+      (heap.length ? '<g fill="#fff" font-weight="800" class="cut" data-p="z"><text x="' + (232 + heap[heap.length - 1].x) + '" y="' + (y(heap.length - 1) - 54) + '" font-size="20" opacity=".75">z</text><text x="' + (248 + heap[heap.length - 1].x) + '" y="' + (y(heap.length - 1) - 74) + '" font-size="29">Z</text></g>' : '');
+    $('#fly').innerHTML = over ? '' : fall ? '<g class="cut" data-p="fly" transform="translate(' + fall.x + ' ' + fall.y + ')">' + animal(fall.k) + '</g>' : '<g class="cut" data-p="fly" transform="translate(' + x + ' ' + SKY + ') rotate(' + (Math.sin(t / 500) * 3).toFixed(2) + ')"><g transform="translate(0 -50) scale(.74)">' + balloon + '</g>' + animal(next) + '</g>';
+  }
+  $('#far').innerHTML = '<g class="cut" data-p="moon"><circle cx="58" cy="262" r="30" fill="#ffe9ae"/><circle cx="49" cy="255" r="6" fill="#f3d288"/><circle cx="67" cy="270" r="8" fill="#f3d288"/><circle cx="66" cy="249" r="3.500" fill="#f3d288"/></g>' + [[128, 78, 1.8], [322, 92, 2], [28, 212, 1.6], [318, 250, 1.6], [326, 330, 2], [22, 350, 2], [60, 420, 1.5], [306, 440, 2], [112, 226, 1.4], [150, 128, 1.5]].map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff" opacity=".75"/>'; }).join('');
+  function tap() {
+    if (over) return start(0);
+    if (!fall) { fall = { k: next, x: x, y: SKY, v: 0 }; next = KINDS[((heap.length + 1) * 3 + 1) % 8]; }
+  }
+  function step(t) {
+    var d = Math.min(40, t - (last || t)); last = t;
+    if (fall) {
+      fall.v += d * .0024; fall.y += fall.v * d;
+      var top = heap.length ? y(heap.length) : y(0), on = heap.length ? 175 + heap[heap.length - 1].x : 175;
+      if (fall.y >= top) {
+        if (Math.abs(fall.x - on) > 40) over = true;
+        else { heap.push({ k: fall.k, x: Math.round(fall.x - 175), r: Math.max(-5, Math.min(5, (fall.x - on) / 9)) }); best = Math.max(best, heap.length); }
+        fall = null; x = 162; dir = 1;
+      }
+    } else if (!over) { x += dir * d * .11; if (x > 236) dir = -1; if (x < 162) dir = 1; }
+    paint(t); requestAnimationFrame(step);
+  }
+  addEventListener('pointerdown', tap);
+  start(+(new URLSearchParams(location.search).get('at') || 0)); requestAnimationFrame(step);
+</script>
+</body>
+</html>
