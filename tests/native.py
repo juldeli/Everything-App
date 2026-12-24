@@ -752,7 +752,7 @@ def t_focus(b, e, s):
         a = w.page.evaluate(at)
         ok('y-forget' in a[0] and a[2] != 'none', f'with a keyboard, no ring says where they are: {a}')
     # Nothing on the page selects or lifts, and what is typed still does.
-    got = w.page.evaluate("[...['body', '.y-title', 'a.y-row', '.y-me-icon'].map((q) => getComputedStyle(document.querySelector(q)).webkitUserSelect), getComputedStyle(document.querySelector('.y-me-icon')).webkitUserDrag]")
+    got = w.page.evaluate("[...['body', '.y2-n', 'a.y-row', '.y2-covers'].map((q) => getComputedStyle(document.querySelector(q)).webkitUserSelect), getComputedStyle(document.querySelector('a.y-row')).webkitUserDrag]")
     ok(set(got) == {'none'}, f'something can still be picked up: {got}')
     w.go('make')
     ok(w.page.evaluate("getComputedStyle(document.querySelector('.mk-text')).webkitUserSelect") in ('text', 'auto'), 'what is typed can no longer be selected')
@@ -940,10 +940,10 @@ def t_edges(b, e, s):
     w.cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
     w.plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='you')
     low = "(sel) => Math.round(innerHeight - document.querySelector(sel).getBoundingClientRect().bottom)"
-    w.page.evaluate("(() => { const b = document.querySelector('.you .scr-body'); b.scrollTop = b.scrollHeight; })()")
+    w.page.evaluate("(() => { const b = document.querySelector('.y2 .y2-list'); b.scrollTop = b.scrollHeight; })()")
     w.wait(200)
-    ok(w.page.evaluate(low, '.y-foot') >= foot, f"the last line on You is {w.page.evaluate(low, '.y-foot')} points from the foot of the screen, under the home bar or out of reach")
-    ok(w.page.evaluate("document.querySelector('.you .scr-top').getBoundingClientRect().top") >= top, 'the top of You is under the clock')
+    ok(w.page.evaluate(low, '.y2-foot') >= foot, f"the last line on You is {w.page.evaluate(low, '.y2-foot')} points from the foot of the screen, under the home bar or out of reach")
+    ok(w.page.evaluate("document.querySelector('.y2 .y2-back').getBoundingClientRect().top") >= top, 'the top of You is under the clock')
     w.go('start')
     start(w)
     upto(w, '.jn-look')

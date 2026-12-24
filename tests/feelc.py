@@ -478,7 +478,7 @@ def part_comes(browser):
     p.page.wait_for_selector('.pv-c')
     p.wait(700)
     p.go('you')
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     p.wait(600)
     if p.page.evaluate("document.documentElement.dataset.vt || document.documentElement.dataset.ru || ''"): fault('comes', 'a change of screens is left half way')
     p.done('comes')

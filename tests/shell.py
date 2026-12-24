@@ -168,7 +168,7 @@ def p_wide(b):
         side = lambda q: w.page.evaluate(BOX, q)
         bar = side('.h-lib2 .h-barbtn')
         if bar[2] > 640 or abs(bar[0] * 2 + bar[2] - W) > 2: fault(where, f'"Make me a..." is at {bar}')
-        for hash, q in (('start', '.h-start .h-ask'), ('ready', '.rd-find'), ('ready', '.rd-row'), ('you', '.you .y-group')):
+        for hash, q in (('start', '.h-start .h-ask'), ('ready', '.rd-find'), ('ready', '.rd-row'), ('you', '.y2 .y2-group')):
             w.go(hash)
             r = side(q)
             if not r or r[2] > 640 or abs(r[0] * 2 + r[2] - W) > 2: fault(where, f'{q} is at {r}: a column of 640 at most, in the middle')

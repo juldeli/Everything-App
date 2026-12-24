@@ -1011,7 +1011,7 @@ def w8_rows(k):
     w.grow()
     w.tap('You and settings')
     k.stop('you')
-    to_end(w, '.you .scr-body')
+    to_end(w, '.y2 .y2-list')
     k.stop('you-end')
     leads(k, w, 'How your apps are kept safe')
     for i in range(12):
@@ -1078,7 +1078,7 @@ def w8_delete(k):
     w.tap('You and settings')
     w.tap('How your apps are kept safe')
     w.tap('Back')
-    k.must(w.has('.you'), 'Back from the safety page does not lead to You')
+    k.must(w.has('.y2'), 'Back from the safety page does not lead to You')
     k.stop('you')
     w.tap('Delete my data')
     k.stop('delete')

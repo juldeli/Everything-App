@@ -60,7 +60,8 @@ FIT_JS = """
   const scope = sheets.length ? sheets[sheets.length - 1] : (sess || app);
   for (const el of scope.querySelectorAll('button, a, input, textarea, h1, h2, .big, .r-title, .b-opt-label')) {
     if (!vis(el)) continue;
-    if (el.closest('.h-bans, .lb-scroll')) continue; // the library's list of cards scrolls when there are more than fit (0.43): never a grid like a home screen
+    if (el.closest('.h-bans, .lb-scroll, .y2-list, .y2-under')) continue; // (You is one page that scrolls, over the library held still: tests/you2.py)
+    // the library's list of cards scrolls when there are more than fit (0.43): never a grid like a home screen
     if (el.closest('[data-drift]')) continue; // a strip that moves sideways on purpose (the wall of apps): only it may run past the edges
     const b = el.getBoundingClientRect();
     if (b.width === 0 || b.height === 0) continue;
@@ -645,7 +646,7 @@ def scenario(browser, tag, width, height, dark):
     page.get_by_role('button', name='You and settings').click(); page.wait_for_timeout(250)
     r.check('you with reset', shot=True)
     # The privacy and help pages Apple asks for, linked from the app and served with it.
-    links = {a.inner_text().strip(): a.get_attribute('href') or '' for a in page.locator('.y-links a, .you a.y-row').all()}
+    links = {a.inner_text().strip(): a.get_attribute('href') or '' for a in page.locator('.y-links a, .y2 a.y-row').all()}
     assert links.get('Privacy', '').endswith('/privacy.html') and links.get('Help and contact', '').endswith('/support.html'), 'You should link to the privacy and help pages: ' + str(links)
     # Both give an email to write to (Apple asks for a way to reach us; the privacy page needs one for deleting records).
     for doc, words in (('privacy.html', 'Anthropic'), ('support.html', 'Report this app'), ('privacy.html', 'mailto:'), ('support.html', 'mailto:')):
@@ -655,7 +656,7 @@ def scenario(browser, tag, width, height, dark):
     assert 'every tool you have made' in page.locator('.k-sheet').last.inner_text(), 'the reset should say what it removes before doing it'
     r.check('you reset sheet', shot=True)
     page.get_by_role('button', name='Keep my tools').click(); page.wait_for_timeout(250)
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(250)
     assert len(page.locator('.h-item-name').all_inner_texts()) == before, '"Keep my tools" should change nothing'
     page.get_by_role('button', name='You and settings').click(); page.wait_for_timeout(250)
     page.get_by_role('button', name='Reset the app').click(); page.wait_for_timeout(250)
@@ -1501,7 +1502,7 @@ def ai_builder(browser, tag, width, height, dark):
         wish(text, first=True)
         page.locator('.k-sheet .k-slab.sz-lg').last.click(); page.wait_for_timeout(900)
         assert 'note each time' in r.q() and 'Pick up to four' in r.text(), f'"{text}" should fall back to the tap-together log: ' + r.text()[:200]
-        page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+        page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
         page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
 
     # 4. A wish the app already has a proper tool for goes to that tool's own questions.
@@ -1510,7 +1511,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert 'aiming for' in r.q(), 'a calorie counter wish should open the calorie tracker setup: ' + r.q()
     assert page.get_by_role('button', name='Not what you meant? Build mine').count() == 1, 'the first question of a tool a wish was sent to should offer to build theirs instead'
     r.check('ai known tool', shot=True)
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
     assert 'calorie counter' in page.locator('.b-grid > button').last.inner_text(), 'the wish should show as the picked answer'
     page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
 
@@ -1524,7 +1525,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert r.q() != first_q and page.get_by_role('button', name='Not what you meant? Build mine').count() == 0, 'after "Build mine" the questions should be the AI\'s own for this wish: ' + r.q()
     assert 'reading list' in r.text().lower(), 'the first question should be about their own wish: ' + r.text()[:200]
     r.check('ai built mine instead', shot=True)
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
     assert 'books i read' in page.locator('.b-grid > button').last.inner_text(), 'one step back should be the opener, with the wish as the picked answer: ' + r.text()[:200]
     page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
     # If the AI sends them to the same tool again, they get the tap-together questions: never a loop.
@@ -1533,7 +1534,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Not what you meant? Build mine').click(); page.wait_for_timeout(1100)
     assert page.get_by_role('button', name='Not what you meant? Build mine').count() == 0 and 'note each time' in r.q() and 'Pick up to four' in r.text(), 'sent back to the same tool, they should get the tap-together questions: ' + r.text()[:300]
     r.check('ai build mine fell back', shot=True)
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
     page.get_by_role('button', name='Close').click(); page.wait_for_timeout(300)
 
     # 5. Julian's own test, as Haiku really answered it.
@@ -1950,11 +1951,13 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.jn-opt').nth(1).click(); page.wait_for_timeout(250)
     r.check('journey narrower choices', shot=True)
     assert page.locator('.jn-chip').count() == 3 and 'Laps' in page.locator('.jn-ask').inner_text(), 'a broad option should open its narrower choices'
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(200)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(200)
     assert 'What are you counting' in r.text() and page.locator('.jn-opt').count() == 3, 'Back should close the narrower choices, not leave the question'
     page.locator('.jn-opt').nth(0).click(); page.wait_for_timeout(350)
     r.check('journey question, pick several', shot=True)
-    assert page.locator('.jn-opt').count() == 6 and 'Tap every one' in r.text(), 'a pick-several question should show its six options'
+    # Four at most, each a picture and a name, nothing drawn under it (Julian, 23 December; for the AI's own questions since 0.91.0): the test's server sends six.
+    assert page.locator('.jn-opt').count() == 4 and 'Tap every one' in r.text(), 'a pick-several question should show four options'
+    assert not page.evaluate("[...document.querySelectorAll('.jn-opt .jn-eg')].some((e) => e.getBoundingClientRect().width > 2)"), 'a line is drawn under a choice'
     assert page.locator('.jn-none').inner_text().strip() == 'Keep it as it is', 'the AI\'s own words for having no answer should be shown: ' + page.locator('.jn-none').inner_text()
     assert page.get_by_role('button', name='Next', exact=True).count() == 0, 'Next should wait until something is picked'
     page.locator('.jn-opt').nth(0).click(); page.locator('.jn-opt').nth(2).click(); page.wait_for_timeout(150)
@@ -1969,7 +1972,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey question, with own words', shot=True)
     assert not made('code'), 'the app should not be written until the questions that shape it are answered'
     # Back, and forward again: an earlier answer can be changed until the code is being written.
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(250)
     assert 'What are you counting' in r.text() and page.locator('.jn-opt.on').count() == 1, 'going back should show the earlier question with its answer'
     page.get_by_role('button', name='Next').click(); page.wait_for_timeout(250)
     page.get_by_role('button', name='Next').click(); page.wait_for_timeout(700)
@@ -1986,7 +1989,7 @@ def ai_builder(browser, tag, width, height, dark):
     # Meanwhile: the set-up questions, whose answers the finished app is handed.
     r.check('journey set-up, a name', shot=True)
     assert 'What should it call you?' in r.text(), 'the set-up questions come while the app is written'
-    assert not page.get_by_role('button', name='Back').is_enabled(), 'once the app is being written, the answers that shaped it can no longer be changed'
+    assert not page.get_by_role('button', name='Back', exact=True).is_enabled(), 'once the app is being written, the answers that shaped it can no longer be changed'
     page.locator('.jn-type').click(); page.wait_for_timeout(300)
     assert 'stays on this phone' in page.locator('.k-sheet').inner_text(), 'a set-up answer is not sent anywhere, and the sheet must say so: ' + page.locator('.k-sheet').inner_text()
     page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
@@ -2001,7 +2004,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.jn-name').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(20, 51, 38)', 'the names should be shown on their app\'s own colours'
     r.check('journey name', shot=True)
     assert 'What should it be called?' in r.text() and [x.strip() for x in page.locator('.jn-name').all_inner_texts()] == ['Tally', 'Clicker', 'Rep Jar', 'Hundred'], 'the name step should offer the AI\'s name and its three others: ' + str(page.locator('.jn-name').all_inner_texts())
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(250)
     assert 'Pick its font' in r.text(), 'Back on the name should go to the step before it, its font'
     page.locator('.jn-font').first.click(); page.wait_for_timeout(300)
     page.locator('.jn-name').nth(2).click(); page.wait_for_timeout(400)
@@ -2194,7 +2197,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet input[type=file]').set_input_files(str(work / 'trades.csv')); page.wait_for_timeout(600)
     page.locator('.im-row select').nth(2).select_option('-1'); page.wait_for_timeout(200)
     assert 'Choose a column for Profit or loss' in page.locator('.k-sheet').inner_text() and page.get_by_role('button', name='Bring in 0').is_disabled(), 'a needed field without a column should stop the import and say which'
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(250)
     (work / 'old.xls').write_bytes(b'\xd0\xcf\x11\xe0old')
     page.locator('.k-sheet input[type=file]').set_input_files(str(work / 'old.xls')); page.wait_for_timeout(400)
     assert 'old Excel file' in page.locator('.k-sheet').inner_text(), 'an old .xls should be explained, not read as rubbish'
@@ -2239,7 +2242,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('dictation refused', shot=True)
     assert 'keyboard' in r.text() and page.get_by_role('button', name='Dictate').count() == 0, 'refused dictation should point to the keyboard microphone and hide its button'
     assert page.locator('.mk-text').input_value() == 'something that hurts me, declined', 'a refused dictation must not touch the words'
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
     assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from a wish that was declined'
 
     # For adults only (13 December): a kind of app the App Store keeps for adults is made only for someone who says they
@@ -2270,7 +2273,7 @@ def ai_builder(browser, tag, width, height, dark):
     page.get_by_role('button', name='Start building').click(); page.wait_for_timeout(900)
     assert asked.count() == 0 and 'over-18s' in r.text(), 'once they have said they are under 18, it should stop without asking again: ' + r.text()[:200]
     page.get_by_role('button', name='Change what I asked for').click(); page.wait_for_timeout(250)
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
     set_age('')
     adult_wish()
     asked.locator('.k-slab', has_text='Yes, 18 or over').click()
@@ -2279,7 +2282,7 @@ def ai_builder(browser, tag, width, height, dark):
         if page.locator('.jn-look:not(.jn-ghost)').count(): break
     assert asked.count() == 0 and page.locator('.jn-look:not(.jn-ghost)').count() and 'over-18s' not in r.text(), 'after a yes, it should carry on to the looks: ' + r.text()[:200]
     page.get_by_role('button', name='Stop').first.click(); page.wait_for_timeout(300)
-    page.get_by_role('button', name='Back').click(); page.wait_for_timeout(300)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(300)
     assert page.locator('.h-item').count() == before + 1, 'nothing should be saved from an adults-only wish that was stopped or left'
 
     # Their first things, typed in while it is written (0.17.2): an app that keeps a short list of their own things asks
@@ -2333,12 +2336,12 @@ def ai_builder(browser, tag, width, height, dark):
         t = r.text()
         if 'Pick its look' in t and page.locator('.jn-look:not(.jn-ghost)').count() >= 4:
             page.locator('.jn-look:not(.jn-ghost)').nth(2).click(); continue
-        # 0.49: asked for the kind in general, the app starts plain and the first question offers its own parts.
-        if 'What should it do?' in t and not parted and page.locator('.jn-opt').count() >= 4:
+        # What every app of the kind has is in; only real extras are asked about (lib/extras.ts, 24 December 2026).
+        if 'Add any extras?' in t and not parted and page.locator('.jn-opt').count() >= 2:
             labels = [x.inner_text().split('\n')[0] for x in page.locator('.jn-opt b').all()]
-            assert labels[:3] == ['Learn', 'Practice tests', 'Match game'], 'the parts question should offer the app\'s own parts: ' + str(labels)
-            assert 'Just the basics' in page.locator('.jn-none').inner_text(), 'the parts question should offer to start with just the basics, not Skip'
-            page.locator('.jn-opt').nth(0).click(); page.locator('.jn-opt').nth(1).click(); parted = True
+            assert labels == ['Match game', 'Cards from your notes'], 'the parts question should offer the real extras and nothing that every flashcards app has: ' + str(labels)
+            assert 'No extras' in page.locator('.jn-none').inner_text(), 'the way past the extras says so, and never Skip'
+            page.locator('.jn-opt').nth(0).click(); parted = True
             page.wait_for_timeout(150); continue
         if 'What are you counting' in t and page.locator('.jn-opt').count():
             page.locator('.jn-opt').nth(0).click(); continue
@@ -2364,17 +2367,17 @@ def ai_builder(browser, tag, width, height, dark):
     seed = page.evaluate("() => (document.querySelector('.ap-frame').getAttribute('srcdoc') || '').match(/data-seed=\"(#[0-9a-f]{6})\"/)[1]")
     assert seed == '#d1372c', 'the app should wear the look they picked: ' + seed
     assert fr.locator('.fc-band').count() == 1 and 'No sets yet' in fr.locator('body').inner_text(), 'it should open on its own first screen'
-    # The parts they picked are in, the rest switched off; Customise switches one back on in a tap, with no AI.
-    assert parted, 'a general wish for a ready-made kind should ask which of its parts go in'
+    # The extra they did not pick is out, everything else is in; Customise switches one back on in a tap, with no AI.
+    assert parted, 'a ready-made kind with real extras should ask about them'
     offs = lambda: (re.search(r'<html[^>]*data-off="([^"]*)"', page.evaluate("() => document.querySelector('.ap-frame').getAttribute('srcdoc') || ''")) or [None, ''])[1].split()
     off = offs()
-    assert 'learn' not in off and 'test' not in off and 'match' in off and 'review' in off, 'the parts not picked should be switched off: ' + str(off)
+    assert off == ['notes'], 'only the extra not picked should be switched off: ' + str(off)
     looks.customise(page)
     part = page.locator('.cu .aq-tile'); pressed = part.evaluate_all("(all) => all.map((e) => e.getAttribute('aria-pressed'))")
-    assert part.count() == 6 and pressed == ['true', 'true', 'false', 'false', 'false', 'false'], 'Customise should show the app\'s six parts, and which are in: ' + str(pressed)
-    part.nth(2).click(); page.wait_for_function("() => document.querySelectorAll('.cu .aq-tile')[2].getAttribute('aria-pressed') === 'true' && !document.querySelector('.cu-cover')")
+    assert part.count() == 6 and pressed == ['true', 'true', 'true', 'true', 'true', 'false'], 'Customise should show the app\'s six parts, and which are in: ' + str(pressed)
+    part.nth(5).click(); page.wait_for_function("() => document.querySelectorAll('.cu .aq-tile')[5].getAttribute('aria-pressed') === 'true' && !document.querySelector('.cu-cover')")
     off = offs()
-    assert 'match' not in off and 'review' in off, 'a tap should put its part in straight away: ' + str(off)
+    assert 'notes' not in off, 'a tap should put its part in straight away: ' + str(off)
     looks.close(page)
     r.home(); page.wait_for_timeout(600)
 
@@ -3004,7 +3007,7 @@ def pay_flow(browser, tag, width, height, dark):
     assert words.split()[0] in page.locator('.pw-go').inner_text().lower() or (len(words) > 24 and page.locator('.pw-go').inner_text() == 'Make it'), 'after paying, what they asked for comes first: "' + words + '", and the button says "' + page.locator('.pw-go').inner_text() + '"'
     r.check('paywall after paying', shot=True)
     assert 'Yearly' in page.locator('.pw-title').inner_text()
-    page.evaluate("location.hash = '#/you'"); page.wait_for_selector('.you'); page.wait_for_timeout(400)
+    page.evaluate("location.hash = '#/you'"); page.wait_for_selector('.y2'); page.wait_for_timeout(400)
     assert 'Yearly' in page.locator('.y-row', has_text='Your plan').inner_text(), 'You shows the plan'
     page.locator('.y-row', has_text='Your plan').click(); page.wait_for_selector('.pw-page'); page.wait_for_timeout(400)
     r.check('plan page', shot=True)

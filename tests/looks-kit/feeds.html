@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- NAME: Baby Feeds
+IDEA: Feeds, sleeps and nappies in one tap each. Written as the AI is told to in supabase/functions/make/raised.ts, to try its parts (tests/raised.py). -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#2f7f79" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baby Feeds</title>
+<!--KIT-->
+<style>
+.bf-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.bf-top p { margin: 0 0 6px; font: 500 15px/20px var(--ui-font); }
+.bf-go { display: flex; gap: 10px; padding: 0 var(--side); }
+.bf-go .ui-btn { flex: 1; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen" id="home"><div class="ui-scroll">
+<div class="ui-band" data-top><div class="bf-top"><div><p id="lead">Last feed</p><strong class="ui-bigfig words" id="big">Log the first feed</strong><p id="sub" style="margin-top:8px">It takes one tap</p></div>
+<svg width="116" height="148" viewBox="0 0 116 148" aria-hidden="true"><ellipse cx="60" cy="141" rx="46" ry="6" fill="#0c3c39" opacity=".45"/><rect x="26" y="46" width="68" height="94" rx="20" fill="#f4fbfa"/><path d="M74 46h0a20 20 0 0 1 20 20v54a20 20 0 0 1-20 20h-6c10-6 14-16 14-28V72c0-12-3-20-8-26z" fill="#c5dedb"/><path d="M30 92h60v28a18 18 0 0 1-18 18H48a18 18 0 0 1-18-18z" fill="#fff1d6"/><path d="M78 92h12v28a18 18 0 0 1-18 18h-4c8-5 10-12 10-20z" fill="#f0d9ae"/><rect x="30" y="32" width="60" height="18" rx="7" fill="#f2a65a"/><rect x="74" y="32" width="16" height="18" rx="7" fill="#d98436"/><path d="M44 32c0-10 6-12 9-18 2-5 12-5 14 0 3 6 9 8 9 18z" fill="#f7cf9f"/><path d="M36 70h12M36 82h8" stroke="#7fb0ab" stroke-width="3" stroke-linecap="round"/></svg></div></div>
+<div class="ui-over">
+<div class="bf-go"><button class="ui-btn" id="feed">Feed</button><button class="ui-btn tinted" id="nap">Sleep</button><button class="ui-btn tinted" id="nappy">Nappy</button></div>
+<div class="ui-over-head"><h2>Today</h2><span id="count"></span></div>
+<div class="ui-raised"><div class="ui-list" id="list"></div></div>
+<h2>This week</h2>
+<div class="ui-raised"><div class="ui-figs"><span><b id="f1">–</b>feeds a day</span><span><b id="f2">–</b>asleep a day</span><span><b id="f3">–</b>nappies a day</span></div></div>
+</div></div></section></div>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, S = [], K = { feed: ['Feed', 'orange', 'drop'], nap: ['Sleep', 'violet', 'moon'], nappy: ['Nappy', 'blue', 'check'] };
+  function row(e) { return '<div class="ui-row"><span class="ui-tile ' + K[e.k][1] + '">' + UI.icon(K[e.k][2]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + K[e.k][0] + '</span><span class="ui-row-sub">' + e.t + '</span></span><span class="ui-row-value">' + e.v + '</span></div>'; }
+  function draw() {
+    $('list').innerHTML = S.length ? S.map(row).join('') : ['feed', 'nap', 'nappy'].map(function (k) { return row({ k: k, t: 'Nothing yet', v: '' }); }).join('');
+    $('count').textContent = S.length ? S.length + ' so far' : '';
+    if (S.length) { $('big').className = 'ui-bigfig'; $('big').innerHTML = '2<small>h</small> 10<small>m</small>'; $('sub').textContent = 'since 120 ml at 09:40'; $('lead').textContent = 'Last feed'; $('f1').textContent = '8'; $('f2').textContent = '14h'; $('f3').textContent = '6'; }
+  }
+  Object.keys(K).forEach(function (k) { $(k).onclick = function () { S.unshift({ k: k, t: '09:40', v: k === 'feed' ? '120 ml' : k === 'nap' ? '1h 20m' : 'Wet' }); draw(); }; });
+  draw();
+})();
+</script>
+</body>
+</html>

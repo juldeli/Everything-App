@@ -68,6 +68,8 @@ export type Wait = {
   /** Said once each at the start, before the first part: only what is true of this one. */
   facts: string[];
   steps: Step[];
+  /** The way to a game, over the foot of their page (pieces/Bored.tsx). */
+  extra?: ReactElement | false;
 };
 
 /* ---------- how far it has come ---------- */
@@ -551,6 +553,7 @@ export function Uncover(o: Wait) {
             </div>
           ) : (
             <div className="un-sheet">
+              {o.extra}
               <Num value={goal} />
               <Words text={o.say || (now < 0 ? 'Opening it' : steps[now].say)} />
               <span className="un-bars" aria-hidden="true">

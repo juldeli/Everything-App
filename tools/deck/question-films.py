@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     p.page.locator('.aq-tile').nth(3).wait_for(); p.page.wait_for_timeout(2500)
     f.on(p.page); f.wait(.7)
     T='.aq-new .aq-tile'
-    if who=='calories': f.tap(T,1,2.6); f.tap(T,4,2.2); f.tap(T,1,2.3); f.tap(T,1,1.0)
+    if who=='calories': f.tap(T,1,2.8); f.tap(T,4,2.4); f.tap(T,1,2.2)
     elif who=='subs': f.tap(T,3,2.6); f.tap(T,0,1.3); f.tap(T,2,1.2); f.tap('.aq-go.is-acc',0,1.6); f.tap(T,4,2.2); f.tap(T,1,2.0)
     else: f.tap(T,3,2.2); f.tap(T,0,1.2); f.tap(T,2,1.2); f.tap('.aq-go.is-acc',0,1.6); f.tap(T,1,1.2); f.tap(T,2,1.2); f.tap('.aq-go.is-acc',0,1.6); f.tap(T,1,2.2); f.tap(T,2,2.0)
     f.save()

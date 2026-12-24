@@ -307,12 +307,12 @@ def part_you(browser):
             p.finger('.h-top .h-lib')
             p.page.wait_for_selector('.y-row', timeout=6000)
             p.page.wait_for_timeout(700)
-            if p.page.locator('.y-all').count() or 'mini apps' in p.page.inner_text('.you'): fault(where, 'You has a row for a list of the mini apps')
+            if p.page.locator('.y-all').count() or 'mini apps' in p.page.inner_text('.y2'): fault(where, 'You has a row for a list of the mini apps')
             if not store:
-                last = p.page.locator('.you .y-danger').bounding_box()
+                p.page.locator('.y2 .y-danger').scroll_into_view_if_needed(); last = p.page.locator('.y2 .y-danger').bounding_box()
                 if tag == '375' and last['y'] + last['height'] > size[1]: fault(where, f'"Reset the app" ends at {last["y"] + last["height"]:.0f} of {size[1]}')
             p.done(where)
-    say('you: a held card in the library says what the app is and can use, with Report, in the App Store version; no row for a list in You; the web link as it was, and "Reset the app" stays on a small phone')
+    say('you: a held card in the library says what the app is and can use, with Report, in the App Store version; no row for a list in You; the web link as it was, and "Reset the app" can be reached on a small phone')
 
 
 def part_where(browser):

@@ -129,6 +129,8 @@
       if (x !== c) root.style.setProperty('--' + k, x);
     });
     if (least > 5) root.style.setProperty('--line', 'color-mix(in srgb, var(--ink) 40%, var(--bg))');
+    // the band's shade goes away from the words on it, so they read at its darkest and at its lightest ("raised" in kit.css)
+    root.style.setProperty('--band-deep', contrast(root.style.getPropertyValue('--accent-ink').trim() || '#ffffff', '#000000') > 10 ? '#000000' : '#ffffff');
     // and words on the accent (a chosen chip, the main button) read at 4.5 to 1: a pinned accent too pale for its words is
     // deepened (or, under dark words, lightened) just enough
     (function () {
@@ -137,6 +139,15 @@
       var a = hexRgb(ac), to = contrast(ai, '#000000') > contrast(ai, '#ffffff') ? [0, 0, 0] : [1, 1, 1], x = ac, t = 0;
       while (contrast(x, ai) < 4.6 && t < 0.6) { t += 0.03; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (to[i] - a[i]) * t; })); }
       root.style.setProperty('--accent', x);
+    })();
+    // The accent as words on its own tint (a quiet button): as it is where it reads at 4.5 to 1, else moved towards the ink until it does
+    // (24 December 2026: a pale green one read at 4.2, a dark pink one at 3.4).
+    (function () {
+      var g = function (n, d) { return root.style.getPropertyValue(n).trim() || d; }, a = g('--accent', p.accent), s = g('--accent-soft', p.accentSoft), k = g('--ink', p.ink), t = 0, x = a;
+      if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(s) || !/^#[0-9a-f]{6}$/i.test(k)) return root.style.removeProperty('--accent-read');
+      var c = hexRgb(a), i = hexRgb(k);
+      while (contrast(x, s) < 4.6 && t < 1) { t += 0.05; x = rgbHex([0, 1, 2].map(function (n) { return c[n] + (i[n] - c[n]) * t; })); }
+      root.style.setProperty('--accent-read', x);
     })();
     var meta = doc.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.bg);
@@ -641,7 +652,7 @@
     var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
     var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
@@ -1388,6 +1399,16 @@
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
   }
+  // One side margin in an app the AI wrote (24 December 2026, Sweet Stock on the live link: its search box stood at 32 points and its rows at 48, under a
+  // title at 16). A list or a search box brings the side margin with it; where the box round it has that margin already, it is not given twice.
+  function sides() {
+    if (root.getAttribute('data-ai') !== '1') return;
+    $$all('.ui-list, .ui-search').forEach(function (el) {
+      var p = el.parentElement, sc = el.closest('.ui-screen, .ui-sheet'); if (!p || !sc || !el.offsetParent || el.hasAttribute('data-in')) return;
+      var c = getComputedStyle(p), side = parseFloat(getComputedStyle(el).marginLeft) || 0, at = p.getBoundingClientRect().left - sc.getBoundingClientRect().left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft);
+      if (at >= 14 && at <= 26 && (side >= 14 || el.classList.contains('ui-plain')) && side <= 26) el.setAttribute('data-in', '');
+    });
+  }
   var rollWas = typeof WeakMap === 'function' ? new WeakMap() : null;
   function rolls(muts) {
     if (!rollWas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1406,9 +1427,9 @@
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(segThumbs); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
-    window.addEventListener('resize', segThumbs); setTimeout(segThumbs, 50);
+    window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
   }
   function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }

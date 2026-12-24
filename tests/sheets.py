@@ -266,7 +266,7 @@ def part_safe(browser):
     p.press('Close')
     if int(p.inner().evaluate("document.getElementById('n').textContent")) <= before: fault('safe', 'reading the page started the app again')
     p.go('you')
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     if p.page.get_by_text('How your apps are kept safe').count():
         p.page.get_by_text('How your apps are kept safe').click()
         p.page.wait_for_selector('.sf', timeout=3000)
@@ -760,7 +760,7 @@ def part_hold(browser):
     if p.page.locator('.mi-row').count(): fault('hold', '#/mine still opens a page of its own')
     p.go('you')
     p.page.wait_for_selector('.y-row')
-    if 'mini apps' in p.words('.you'): fault('hold', 'You still has a row for the list')
+    if 'mini apps' in p.words('.y2'): fault('hold', 'You still has a row for the list')
     p.done('hold')
     # At the top, in the middle and at the foot of the list, on three phones with their clock and home bar.
     n = 0

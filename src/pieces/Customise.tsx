@@ -15,7 +15,7 @@ import { type Feat, offOf, withOff } from '../lib/features';
 import { fontById } from '../lib/fonts';
 import { lineDown } from '../lib/hold';
 import { forWhom } from '../lib/host';
-import { STRIP, appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, holdAsk, inkOn, peekDoc, prevHtml, readable, saveAppHtml, undoApp } from '../lib/make';
+import { STRIP, appAccent, appBrought, appFontId, appHtml, appSetup, conceptOf, holdAsk, ideaName, inkOn, peekDoc, prevHtml, readable, saveAppHtml, undoApp } from '../lib/make';
 import { haptic } from '../lib/native';
 import { drawn, isPlan, useKept } from '../lib/plans';
 import { href } from '../lib/router';
@@ -323,7 +323,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
             {three.map((x) => (
               <Tile
                 key={x}
-                name={shortName(x.replace(DO, '').replace(/^(what|which|how|when|where)\s+(each|every|the|to)?\s*/i, ''))}
+                name={ideaName(x) || shortName(x.replace(DO, '').replace(/^(what|which|how|when|where)\s+(each|every|the|to)?\s*/i, '').replace(/^(\S+(?: \S+)?) (?:will|would|should|does|did|has|have) /i, '$1 '))}
                 own={!!kind}
                 says={x}
                 word={wordFor(x)}

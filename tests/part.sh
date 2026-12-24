@@ -19,8 +19,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen game menus askpics ends testers uncover)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..16}-16 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb-{1..2}-2 feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game menus-chromium menus-webkit askpics ends testers uncover)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen game play menus askpics ends testers uncover)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..16}-16 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb-{1..2}-2 feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics ends testers uncover)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -65,7 +65,7 @@ case "$name" in
   # The look check finds every borrowed part on a page made of them, and none on our own apps.
   lint) kit; python3 tests/lint.py ;;
   # A sheet that opens can be tapped, in the apps the AI wrote (22 December: in two of three of them none could).
-  sheet_cover) python3 tests/sheet_cover.py && python3 tests/pick2.py ;; # two small tests of the kit by itself
+  sheet_cover) python3 tests/sheet_cover.py && python3 tests/pick2.py && python3 tests/raised.py ;; # three small tests of the kit by itself
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
   # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
   laws)
@@ -136,6 +136,7 @@ case "$name" in
   # The looks waiting for his pick (23 December 2026): every app's menu and three questions (?menus=1), the build's questions and Customise as
   # pictures (?qs=, ?cust=1), and the wait (?wait=).
   game) python3 tests/game.py $engine ;;
+  play) built; DIST="$WEB" PORT=9591 python3 tests/play.py $engine ;;
   menus) built; DIST="$WEB" PORT=9581 python3 tests/menus.py $engine ;;
   askpics) built; phone; DIST="$WEB" IOS="$IOS" PORT=9531 python3 tests/askpics.py ;;
   ends) built; phone; DIST="$WEB" PORT=9571 python3 tests/ends.py ;;

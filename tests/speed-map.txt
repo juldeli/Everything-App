@@ -6,7 +6,7 @@
 # tests/part.sh and from what each test imports.
 
 # Groups. A part is named without its share or its engine: feel is feel-webkit and feel-chromium, apps every share of it.
-@kit = apps lint laws crit streaks sheet_cover health opts game plan
+@kit = apps lint laws crit streaks sheet_cover health opts game play plan
 @build = ai live survive uncover askpics ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer consent sheets native shell privacy privacy2 plans2
 @buy = ai live pay plans2 freefix feelc planflow reviewer fixwalks fixwalks2 less change privacy2 sheets moves native ends
 @host = main ai live sealed escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library another planflow reviewer consent less uncover shell links plans2
@@ -72,6 +72,8 @@ ios/**                         quick selftest native links escape consent
 
 # Our own apps. (tests/apps.py skips a page that has not changed since it passed.)
 kit/games/**                   quick game laws
+tests/games/kit-*.html           quick play
+tests/looks-kit/**               quick sheet_cover
 kit/plan/**                    quick plan planflow
 kit/samples/**                 quick links
 kit/builds/**                  quick askpics change feel fixwalks links reviewer sheet_cover sheets
@@ -85,6 +87,8 @@ src/screens/Journey.tsx        quick @build
 src/screens/HaveIt.tsx         quick @build
 src/pieces/Uncover.tsx         quick @build
 src/uncover.css                quick @build
+src/pieces/Bored.tsx            quick uncover keepy less
+src/bored.css                  quick uncover less
 src/pieces/AskPics.tsx         quick @build
 src/pieces/Travel.tsx          quick @build
 src/lib/travel-run.js          quick @build

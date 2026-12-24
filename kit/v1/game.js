@@ -6,6 +6,11 @@
      var ball = g.ball(x, y, r, { bounce: .6 });   g.wall(x1, y1, x2, y2);   g.peg(x, y, r)
      g.through(body, { x1, x2, y, dir: 'down' }, fn)      fn(speed) as the middle of a body goes through that line, that way, and no other time
      g.sling(body, { max: 150, power: .16, from: 90, on: fn(vx, vy) })   pull back and let go: the angle and the power are the finger's, dots show the way
+     tap: fn(m, g)    swipe: fn('left'|'right'|'up'|'down', g)    press: fn(down, m, g)      in the options: a finger on the game (a swipe is told as the
+                      finger goes, not when it lifts; with a swipe as well, a tap is one that did not move). Arrows and the space bar do the same
+     g.steer(thing, { axis: 'x'|'y'|'both', min, max })     {x, y} or a body goes as far as the finger goes, from wherever the finger is put down
+     g.every(seconds, fn)  .set(seconds)  .off()     by the game's own clock      g.to(thing, { x, y, any number }, ms, then)    a soft move
+     g.hits(a, b)     two things touch: a body, { x, y, r } or { x, y, w, h } (x and y are its middle)
      g.look(y)        the view follows, softly          g.burst(x, y, colour)   g.say(x, y, 'Swish')   g.shake(6)   g.buzz('light'|'heavy')
      g.score(n)  g.best()  g.stop()  g.go()  g.clear(body)
 
@@ -23,7 +28,8 @@
     box.appendChild(cv);
     var eng = M.Engine.create({ positionIterations: 8, velocityIterations: 6 }), G = 0.001 * (o.gravity == null ? 1 : o.gravity);
     eng.gravity.y = 1; eng.gravity.scale = G;
-    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [];
+    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [], steers = [], beats = [], moves = [], sw = null;
+    g.down = false;
     function fit() {
       var r = box.getBoundingClientRect(); if (!r.width || !r.height) return;
       dpr = Math.min(3, window.devicePixelRatio || 1); k = r.width / g.W; g.H = r.height / k;
@@ -55,21 +61,66 @@
     g.sling = function (b, p) {
       p = Object.assign({ max: 150, power: 0.16, from: 1e9, min: 14, dots: 9, colour: 'rgba(255,255,255,.9)' }, p); var s = { b: b, p: p, id: null, vx: 0, vy: 0, pull: 0, on: true }; slings.push(s); return s;
     };
+    var spot = function (t) { return t.position || t; };
+    g.steer = function (t, p) { p = Object.assign({ axis: 'x' }, p); var s = { t: t, p: p, id: null, x: spot(t).x, y: spot(t).y }; steers.push(s); return { off: function () { steers = steers.filter(function (q) { return q !== s; }); } }; };
+    var aim = function (s, dx, dy) {
+      var p = s.p, fit1 = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }, wide = p.axis === 'x' || p.axis === 'both', high = p.axis === 'y' || p.axis === 'both';
+      if (wide) s.x = fit1(s.x + dx, p.min != null && p.axis === 'x' ? p.min : 0, p.max != null && p.axis === 'x' ? p.max : g.W);
+      if (high) s.y = fit1(s.y + dy, p.min != null && p.axis === 'y' ? p.min : g.cam, p.max != null && p.axis === 'y' ? p.max : g.cam + g.H);
+    };
+    g.every = function (sec, fn) { var b = { s: Math.max(0.02, sec), t: 0, fn: fn }; beats.push(b); return { set: function (n) { b.s = Math.max(0.02, n); }, off: function () { beats = beats.filter(function (x) { return x !== b; }); } }; };
+    g.to = function (o2, to, ms, then) {
+      moves = moves.filter(function (m) { if (m.o === o2) for (var n in to) delete m.to[n]; return m.o !== o2 || Object.keys(m.to).length; });
+      var from = {}; for (var n in to) from[n] = +o2[n] || 0; moves.push({ o: o2, to: Object.assign({}, to), from: from, t: 0, d: Math.max(1, calm.matches ? Math.min(60, ms || 160) : ms || 160) / 1000, then: then });
+    };
+    g.hits = function (a, b) {
+      var of = function (t) { var p = spot(t), q = t.position ? t.circleRadius : t.r; return q ? { x: p.x, y: p.y, r: q } : t.bounds ? { x: p.x, y: p.y, w: t.bounds.max.x - t.bounds.min.x, h: t.bounds.max.y - t.bounds.min.y } : { x: p.x, y: p.y, w: t.w || 0, h: t.h || 0 }; };
+      a = of(a); b = of(b); if (b.r && !a.r) { var z = a; a = b; b = z; }
+      if (a.r && b.r) return Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;
+      var dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      if (a.r) return Math.hypot(Math.max(0, dx - b.w / 2), Math.max(0, dy - b.h / 2)) < a.r;
+      return dx < (a.w + b.w) / 2 && dy < (a.h + b.h) / 2;
+    };
     var at = function (e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k + g.cam }; };
     cv.addEventListener('pointerdown', function (e) {
-      var m = at(e); if (o.tap) o.tap(m, g);
+      var m = at(e); g.down = true; g.finger = m; if (o.press) o.press(true, m, g);
+      if (o.swipe) sw = { id: e.pointerId, x: m.x, y: m.y - g.cam, went: '' }; else if (o.tap) o.tap(m, g);
+      steers.forEach(function (s) { if (s.id != null) return; s.id = e.pointerId; s.fx = m.x; s.fy = m.y - g.cam; s.x = spot(s.t).x; s.y = spot(s.t).y; });
+      if (o.swipe || steers.length) try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
       slings.forEach(function (s) { if (!s.on || !g.running || Math.hypot(m.x - s.b.position.x, m.y - s.b.position.y) > s.p.from) return; s.id = e.pointerId; s.x = m.x; s.y = m.y - g.cam; s.pull = 0; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } }); // a new finger takes the place of an old one
     });
     cv.addEventListener('pointermove', function (e) {
+      if (g.down) g.finger = at(e);
+      if (sw && sw.id === e.pointerId) {
+        var w = at(e), sx = w.x - sw.x, sy = w.y - g.cam - sw.y, big = Math.max(Math.abs(sx), Math.abs(sy));
+        if (big > 24 && big > 1.25 * Math.min(Math.abs(sx), Math.abs(sy))) { var way = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up'; sw.x = w.x; sw.y = w.y - g.cam; if (way !== sw.went) { sw.went = way; if (g.running) o.swipe(way, g); } }
+      }
+      steers.forEach(function (s) { if (s.id !== e.pointerId) return; var q = at(e), y = q.y - g.cam; if (g.running) aim(s, q.x - s.fx, y - s.fy); s.fx = q.x; s.fy = y; });
       slings.forEach(function (s) { if (s.id !== e.pointerId) return; var m = at(e), dx = s.x - m.x, dy = s.y - (m.y - g.cam), d = Math.hypot(dx, dy), t = Math.min(d, s.p.max), was = s.pull; s.pull = t; s.vx = d ? dx / d * t * s.p.power : 0; s.vy = d ? dy / d * t * s.p.power : 0; if (Math.floor(was / 30) !== Math.floor(t / 30)) g.buzz('light'); });
     });
-    var up = function (e) { slings.forEach(function (s) { if (s.id !== e.pointerId) return; s.id = null; var p = s.pull; s.pull = 0; if (e.type === 'pointercancel' || p < s.p.min) return; g.free(s.b, s.vx, s.vy); M.Body.setAngularVelocity(s.b, s.vx * 0.02); g.buzz('light'); if (s.p.on) s.p.on(s.vx, s.vy); }); };
+    var up = function (e) {
+      g.down = false; if (o.press) o.press(false, at(e), g);
+      if (sw && sw.id === e.pointerId) { if (!sw.went && e.type === 'pointerup' && o.tap) o.tap(at(e), g); sw = null; }
+      steers.forEach(function (s) { if (s.id === e.pointerId) s.id = null; });
+      slings.forEach(function (s) { if (s.id !== e.pointerId) return; s.id = null; var p = s.pull; s.pull = 0; if (e.type === 'pointercancel' || p < s.p.min) return; g.free(s.b, s.vx, s.vy); M.Body.setAngularVelocity(s.b, s.vx * 0.02); g.buzz('light'); if (s.p.on) s.p.on(s.vx, s.vy); }); };
+    addEventListener('keydown', function (e) {
+      if (!cv.isConnected || !g.running || document.querySelector('.ui-sheet.is-open') || /INPUT|TEXTAREA|SELECT|BUTTON/.test((document.activeElement || {}).tagName || '')) return;
+      var way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+      if (way && (o.swipe || steers.length)) { e.preventDefault(); if (o.swipe && !e.repeat) o.swipe(way, g); steers.forEach(function (s) { aim(s, way === 'left' ? -26 : way === 'right' ? 26 : 0, way === 'up' ? -26 : way === 'down' ? 26 : 0); }); }
+      if (e.key === ' ' && !e.repeat && (o.tap || o.press)) { e.preventDefault(); if (o.tap) o.tap({ x: g.W / 2, y: g.cam + g.H / 2 }, g); if (o.press) { g.down = true; o.press(true, { x: g.W / 2, y: g.cam + g.H / 2 }, g); } }
+    });
+    addEventListener('keyup', function (e) { if (e.key === ' ' && g.down && o.press) { g.down = false; o.press(false, { x: g.W / 2, y: g.cam + g.H / 2 }, g); } });
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     M.Events.on(eng, 'collisionStart', function (e) { e.pairs.forEach(function (q) { var v = q.collision.depth, a = q.bodyA, b = q.bodyB, s = Math.max(a.speed || 0, b.speed || 0); if (o.hit) o.hit(a.isStatic ? b : a, a.isStatic ? a : b, s, v); }); });
     function step() {
       bodies.forEach(function (b) { b.was.x = b.position.x; b.was.y = b.position.y; b.was.a = b.angle; });
       M.Engine.update(eng, STEP); g.time += STEP / 1000;
       lines.slice().forEach(function (t) { var b = t.b, l = t.l, y0 = b.was.y, y1 = b.position.y, down = y0 <= l.y && y1 > l.y, upw = y0 >= l.y && y1 < l.y; if (l.dir === 'up' ? !upw : l.dir === 'both' ? !(down || upw) : !down) return; var f = (l.y - y0) / ((y1 - y0) || 1), x = b.was.x + (b.position.x - b.was.x) * f; if (x > Math.min(l.x1, l.x2) && x < Math.max(l.x1, l.x2)) t.fn(b.speed); });
+      steers.forEach(function (s) {
+        var p = spot(s.t), f = 1 - Math.exp(-STEP / 1000 * 42), x = p.x + (s.x - p.x) * f, y = p.y + (s.y - p.y) * f;
+        if (!s.t.position) { if (s.p.axis !== 'y') s.t.x = x; if (s.p.axis !== 'x') s.t.y = y; } else { M.Body.setVelocity(s.t, { x: 0, y: s.p.axis === 'x' && !s.t.isStatic ? s.t.velocity.y : 0 }); M.Body.setPosition(s.t, { x: s.p.axis === 'y' ? p.x : x, y: s.p.axis === 'x' ? p.y : y }); }
+      });
+      beats.slice().forEach(function (b) { b.t += STEP / 1000; if (b.t >= b.s) { b.t -= b.s; b.fn(g); } });
       if (o.step) o.step(STEP / 1000, g);
     }
     var last = 0, left = 0;
@@ -79,6 +130,9 @@
       var dt = last ? Math.min(50, t - last) : 16; last = t;
       if (g.running) { left += dt; while (left >= STEP) { step(); left -= STEP; } }
       var f = left / STEP, s = dt / 1000;
+      var ended = [];
+      moves = moves.filter(function (m) { m.t = Math.min(m.d, m.t + s); var e = 1 - Math.pow(1 - m.t / m.d, 3); for (var n in m.to) m.o[n] = m.from[n] + (m.to[n] - m.from[n]) * e; if (m.t < m.d) return true; if (m.then) ended.push(m.then); return false; });
+      ended.forEach(function (fn) { fn(g); });
       g.cam += (camTo - g.cam) * (1 - Math.exp(-s * 7)); jolt *= Math.exp(-s * 11);
       c.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); c.clearRect(0, 0, g.W, g.H);
       c.save(); c.translate((Math.random() - 0.5) * (jolt > 0.4 ? jolt : 0), -g.cam + (Math.random() - 0.5) * (jolt > 0.4 ? jolt : 0));
@@ -90,6 +144,9 @@
       c.globalAlpha = 1; c.restore();
     }
     requestAnimationFrame(frame);
+    /* where a thumb can take hold of something, on the canvas: for the check that plays a new game once before it opens (src/lib/walk.ts) */
+    g.holds = function () { return slings.map(function (s) { return { x: s.b.position.x * k, y: (s.b.position.y - g.cam) * k }; }); };
+    UI.game.last = g;
     return g;
   };
 })();

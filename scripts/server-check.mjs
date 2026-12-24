@@ -3004,6 +3004,13 @@ await part('a game does what its choices said', async () => {
   const page = (await step('code', about)).text;
   ok('each picked choice is a numbered line the game has to meet', /1\. Through the hoop \(The ball goes through the net from above\)\n2\. Bank shots \(Off the board and in counts two\)\n- Decide first/.test(user()), user().slice(-2500));
   ok('and going through the hoop is what scores', /was above the rim a moment ago, is below it now/.test(user()) && /Getting past it, over it or under it scores nothing/.test(user()));
+  ok('a phone from before the game kit is told nothing of it', !/THE GAME KIT/.test(user()));
+  await step('code', { ...about, gamekit: true });
+  ok('a phone that can write it in has the playing built on it, with one control that fits', /THE GAME KIT: BUILD THE PLAYING ON IT/.test(user()) && /g\.sling \(pull back/.test(user()) && /g\.steer \(it goes/.test(user()) && /tap \(press/.test(user()) && /swipe\n/.test(user()), user().slice(-1500));
+  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', gamekit: true });
+  ok('and what is no game is told nothing of it', !/THE GAME KIT/.test(user()));
+  await step('edit', { wish: 'a catching game', ask: 'make it slower', html: game('kit-steer.html') });
+  ok('an edit of such a game keeps to it', /This is a game on the game kit/.test(user()));
   const note = '<!--PLAY (what the player was promised)\n1. Through the hoop (The ball goes through the net from above)\n2. Bank shots (Off the board and in counts two)\n-->';
   same('the page carries them, just after its body opens, without how it is drawn or what they typed', page, `<body class="x">\n${note}<div>hi</div><script>1</script></body></html>`);
   const design = '<!doctype html><!--\nNAME: Hoops\n--><html><head><title>Hoops</title><style>a{}</style></head><body><p>x</p></body></html>';

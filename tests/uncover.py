@@ -491,6 +491,44 @@ def film(b, out, way):
     f.ctx.close()
 
 
+def part_bored(b):
+    """"Bored? Play a game" (?bored=1): never by itself; a round with the way to go in sight; one tap back; and an app that is ready waits for them."""
+    code = code_of('xmas')
+    p = F.xmas(b, query='?i=t-secret', hold=('code',)); to_wait(p); feed(p).push(code[:4000]); p.page.wait_for_selector('.un2'); p.page.wait_for_timeout(600)  # timing: the button would have come by now
+    if p.page.locator('.bo-btn').count(): fault('bored', 'the button is there without the switch')
+    p.done('bored')
+    for mid in (True, False):
+        p = F.xmas(b, query='?i=t-secret&bored=1', hold=('code', 'check'))
+        to_wait(p); f = feed(p); f.push(code[:9000])
+        p.page.wait_for_selector('.bo-btn')
+        if p.page.locator('.bo').count(): fault('bored', 'the game started by itself')
+        r = p.page.locator('.bo-btn').bounding_box(); s = p.page.locator('.un-sheet').bounding_box()
+        if r['height'] < 44 or r['y'] + r['height'] > s['y'] - 6: fault('bored', f'the button is {r}, over a sheet at {s["y"]}')
+        p.page.locator('.bo-btn').click()
+        g = p.page.frame_locator('.bo-frame'); g.locator('#stage canvas').wait_for(); p.page.wait_for_timeout(900)  # timing: it has slid up
+        if '%' not in p.page.locator('.bo-say').inner_text(): fault('bored', 'how far the app is cannot be seen from the game')
+        # a round: pull the ball back and let go
+        w = p.page.locator('.bo-frame').bounding_box(); fr = next(x for x in p.page.frames if x != p.page.main_frame and x.evaluate("() => !!document.querySelector('#stage')"))
+        before = fr.evaluate("() => { const c = document.querySelector('#stage canvas'); return c.toDataURL().length; }")
+        p.page.mouse.move(w['x'] + 100, w['y'] + w['height'] * .7); p.page.mouse.down(); p.page.mouse.move(w['x'] + 70, w['y'] + w['height'] * .7 + 110, steps=6); p.page.mouse.up(); p.page.wait_for_timeout(400)  # timing: the ball is in the air
+        if fr.evaluate("() => document.querySelector('#stage canvas').toDataURL().length") == before: fault('bored', 'nothing moves when the ball is let go')
+        if mid:
+            f.push(code[9000:]); f.end(); c = feed(p, 'check'); c.push(F.CHECKED); c.end()
+            p.page.get_by_role('button', name='Open it').wait_for(timeout=60000)
+            if p.page.locator('.ap-frame').count() or 'ready' not in p.page.locator('.bo-say').inner_text(): fault('bored', 'they were cut off in the middle of a round')
+            p.page.wait_for_timeout(1500)  # timing: it must go on waiting
+            if not p.page.locator('.bo-frame').count(): fault('bored', 'the game went away by itself')
+            p.page.evaluate("() => { const go = () => { const b = document.querySelector('.un-over .bo-btn'); if (b && b.offsetWidth) window.__pill = 1; requestAnimationFrame(go); }; go(); }")
+            p.page.get_by_role('button', name='Open it').click(); finish(p)
+        else:
+            p.page.get_by_role('button', name='Back to the wait').click(); p.page.wait_for_selector('.bo', state='detached')
+            if not p.page.locator('.un2').count(): fault('bored', 'one tap does not go back to the wait')
+            f.push(code[9000:]); f.end(); c = feed(p, 'check'); c.push(F.CHECKED); c.end(); finish(p)
+        if p.page.locator('.bo, .bo-btn').count() or p.page.evaluate('() => window.__pill'): fault('bored', 'the game, or the way to it, lies over the app')
+        p.done('bored')
+    say('bored: a button that waits to be tapped, a round with the percentage in sight, back in one tap, and a ready app waits until they open it')
+
+
 PARTS = {k[5:]: v for k, v in list(globals().items()) if k.startswith('part_')}
 
 

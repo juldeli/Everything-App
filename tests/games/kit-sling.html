@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- NAME: Snowball fair
+IDEA: Pull a snowball back and let go to knock the tins off the wall. -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#33658a" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snowball fair</title>
+<!--KIT-->
+<style>
+.gm { display: flex; flex-direction: column; height: 100%; }
+.gm-top { display: flex; justify-content: space-between; align-items: baseline; padding: 14px var(--side) 8px; }
+.gm-top b { font: 700 34px/40px var(--ui-display); }
+.gm-top span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+#stage { flex: 1; min-height: 0; position: relative; }
+.gm-end { position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.gm-end[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen gm" id="play">
+<div class="gm-top"><b id="score">0</b><span id="best"></span></div>
+<div id="stage"></div>
+<div class="gm-end" id="end" hidden><p id="say"></p><button class="ui-btn block" id="again">Play again</button></div>
+</section></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, score = 0, begun = false, state = 'ready';
+  var show = function () { $('score').textContent = score; $('best').textContent = g && g.best() ? 'Best ' + g.best() : ''; };
+  var add = function (n, x, y) { score += n; g.score(score); g.buzz('light'); g.burst(x, y, '#33658a'); g.say(x, y - 24, '+' + n, '#33658a'); show(); };
+  var end = function (why) { if (state === 'over') return; state = 'over'; g.buzz('heavy'); g.shake(6); g.stop(); $('say').textContent = why; $('end').hidden = false; };
+  var hint = function (c, t) { if (begun) return; c.fillStyle = '#4b5563'; c.font = '600 17px system-ui'; c.textAlign = 'center'; c.fillText(t, g.W / 2, g.cam + g.H * 0.28); };
+  var g;
+  var ball, tins, floor, sling, tries;
+  function tin(x, y) { var b = g.ball(x, y, 17, { bounce: 0.2 }); b.tin = true; g.hold(b, x, y); return b; }
+  function set() { tins = [tin(240, g.H * 0.35), tin(290, g.H * 0.35), tin(340, g.H * 0.35)]; }
+  function rest() { g.hold(ball, 90, g.H * 0.64); sling.on = true; state = 'play'; }
+  function begin() { if (tins) tins.forEach(function (t) { g.clear(t); }); if (!floor) floor = g.wall(-200, g.H + 60, 600, g.H + 60); if (!ball) { ball = g.ball(90, g.H * 0.64, 15, { bounce: 0.4 }); sling = g.sling(ball, { max: 150, power: 0.15, colour: '#33658a', on: function () { begun = true; sling.on = false; tries--; state = 'fly'; } }); } tries = 5; set(); rest(); }
+  g = UI.game('#stage', { gravity: 1, name: 'tins', says: 'A snowball to pull back and throw at tins on a wall.',
+    hit: function (a, b, v) { var t = a.tin ? a : b.tin ? b : null, o = t === a ? b : a; if (t && o === ball && !t.down) { t.down = true; g.free(t, 4, -3); add(1, t.position.x, t.position.y); } },
+    step: function () { if (state === 'fly' && (ball.position.y > g.H + 30 || ball.position.x > 430 || ball.position.x < -40)) { if (tins.every(function (t) { return t.down; })) { tins.forEach(function (t) { g.clear(t); }); set(); tries += 2; } if (tries < 1) { state = 'play'; end('Out of snowballs'); } else rest(); } },
+    draw: function (c) {
+      c.fillStyle = '#dfeaf2'; c.fillRect(0, g.cam, g.W, g.H); c.fillStyle = '#86a8bf'; c.fillRect(215, g.H * 0.35 + 17, 175, 12);
+      tins.forEach(function (t) { var p = g.at(t); c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = '#c8553d'; c.fillRect(-13, -17, 26, 34); c.fillStyle = '#f2e8cf'; c.fillRect(-13, -5, 26, 10); c.restore(); });
+      var p = g.at(ball); c.fillStyle = '#fff'; c.strokeStyle = '#86a8bf'; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, 15, 0, 6.3); c.fill(); c.stroke();
+      c.fillStyle = '#4b5563'; c.font = '600 15px system-ui'; c.textAlign = 'left'; c.fillText(tries + ' left', 16, g.cam + 24); hint(c, 'Pull the snowball back and let go');
+    } });
+  function look() { return { ball: [ball.position.x, ball.position.y], tries: tries, tins: tins.map(function (t) { return [t.position.x, t.position.y, !!t.down]; }) }; }
+  $('again').onclick = function () { $('end').hidden = true; score = 0; begin(); show(); g.go(); };
+  begin(); show();
+  window.__game = { g: g, at: function () { return Object.assign({ state: state, score: score, begun: begun }, look()); } };
+})();
+</script>
+</body>
+</html>

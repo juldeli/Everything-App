@@ -221,9 +221,11 @@
     return '<button type="button" class="' + cls('pl-btn', extra, hot.trim()) + '"' + on(key, () => run(a, it)) + '>' + (a.icon ? icon(a.icon) : '') + '<span class="pl-btl">' + l + '</span>' + (h ? '<small>' + h + '</small>' : '') + '</button>';
   }
 
+  // Nobody starts at nought (Julian, 22 December; here since the 24th): while nothing has been put in at all, no big 0, £0 or 0%.
+  const nought = (w) => /^[^\d]{0,2}0([.,]0+)?\s*(%|[a-z]{0,8})?$/i.test(w.trim()) && !Object.keys(P.keep).some((c) => cx.all(c).length);
   B.big = (b, k, it) => {
     const p = pcs(b.big, it), w = plain(p);
-    if (!w || w === '\u2013') return lab(b, it) && b.empty ? '<p class="pl-none">' + W(b.empty, it) + '</p>' : '<p class="pl-none">' + W(b.empty || 'Nothing here yet', it) + '</p>';
+    if (!w || w === '\u2013' || nought(w)) return lab(b, it) && b.empty ? '<p class="pl-none">' + W(b.empty, it) + '</p>' : '<p class="pl-none">' + W(b.empty || 'Nothing here yet', it) + '</p>';
     const words = !/\d/.test(w) || (w.length > 14 && /[a-z]{4}/i.test(w)); // "Beat 40 seconds standing" is a sentence with a number in it, and may take two lines
     return '<div class="pl-big' + tone(b, it) + '">' + lab(b, it) + '<p class="pl-num' + sizeOf(w.length) + (words ? ' is-words' : '') + '"' + (words ? '' : ' data-roll') + '>' + html(p) + '</p>' + sub(b, it) + (b.meter !== undefined ? bar(num(b.meter, it), tone(b, it)) : '') + '</div>';
   };
@@ -232,7 +234,7 @@
     const R = 88, sw = as === 'ticks' ? 0 : 15, arcs = as === 'arc' ? 0.75 : 1, len = 2 * Math.PI * R;
     if (as === 'ticks') for (let i = 0; i < 48; i++) { const a = (i / 48) * 2 * Math.PI - Math.PI / 2, x = Math.cos(a), y = Math.sin(a); g += '<line x1="' + (100 + x * 78).toFixed(1) + '" y1="' + (100 + y * 78).toFixed(1) + '" x2="' + (100 + x * 94).toFixed(1) + '" y2="' + (100 + y * 94).toFixed(1) + '" class="' + ((i + 0.5) / 48 <= v ? 'on' : '') + '"/>'; }
     else g = '<circle class="t" cx="100" cy="100" r="' + R + '" stroke-width="' + sw + '" stroke-dasharray="' + (len * arcs).toFixed(1) + ' ' + len.toFixed(1) + '"/><circle class="b" cx="100" cy="100" r="' + R + '" stroke-width="' + sw + '" stroke-dasharray="' + (v < 0.004 ? 0 : len * arcs * v).toFixed(1) + ' ' + len.toFixed(1) + '"' + (v < 0.004 ? ' style="opacity:0"' : '') + '/>';
-    return '<div class="pl-ringw' + tone(b, it) + (f > 1.0001 && b.over ? ' over' : '') + '"><div class="pl-ring as-' + as + '"><svg viewBox="0 0 200 200" aria-hidden="true">' + g + '</svg><div class="pl-ringin"><p class="pl-num' + sizeOf(w.length + 2) + '" data-roll>' + html(p) + '</p>' + lab(b, it) + '</div></div>' + sub(b, it) + '</div>';
+    return '<div class="pl-ringw' + tone(b, it) + (f > 1.0001 && b.over ? ' over' : '') + '"><div class="pl-ring as-' + as + '"><svg viewBox="0 0 200 200" aria-hidden="true">' + g + '</svg><div class="pl-ringin"><p class="pl-num' + sizeOf(w.length + 2) + '" data-roll>' + (nought(w) ? '\u2013' : html(p)) + '</p>' + lab(b, it) + '</div></div>' + sub(b, it) + '</div>';
   };
   // A count shown as things: tally marks, dots, squares.
   B.marks = (b, k, it) => {
@@ -246,7 +248,7 @@
     return '<div class="pl-marks as-' + as + tone(b, it) + '">' + lab(b, it) + '<div class="pl-mk' + (all > 20 ? ' many' : '') + '">' + g + '</div>' + sub(b, it) + '</div>';
   };
   B.figures = (b, k, it) => {
-    const cell = b.figures.map((f) => { const p = pcs(f[0], it), w = plain(p) || '\u2013'; return [w, '<div class="pl-fig"><b data-roll>' + (p.length ? html(p) : '\u2013') + '</b><span>' + W(f[1], it) + '</span></div>']; });
+    const cell = b.figures.map((f) => { const p0 = pcs(f[0], it), p = nought(plain(p0)) ? [] : p0, w = plain(p) || '\u2013'; return [w, '<div class="pl-fig"><b data-roll>' + (p.length ? html(p) : '\u2013') + '</b><span>' + W(f[1], it) + '</span></div>']; });
     const long = Math.max(...cell.map((c) => c[0].length)), wide = Math.max(...b.figures.map((f) => C.words(f[1], cx, it).length)) > ([0, 40, 24, 15, 11, 8][b.figures.length] || 8); // a label too long for its place under the number: the figures stand as lines instead
     return '<div class="pl-figs n' + b.figures.length + (b.as || wide ? ' as-' + (b.as || 'rows') : '') + (long > (b.figures.length > 3 ? 5 : 7) ? ' is-long' : '') + (cell.reduce((t, c) => t + c[0].length, 0) > 24 ? ' is-xlong' : '') + '">' + cell.map((c) => c[1]).join('') + '</div>';
   };

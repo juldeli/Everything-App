@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Two tabs whose titles stand in different places, and a header button off its title's line: walk_same must say so (24 December 2026). -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#2f6fde" data-mood="light" data-corners="soft" data-density="regular">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tabs</title>
+<!--KIT-->
+<style>.off { padding-left: 14px; padding-top: 18px; }</style></head>
+<body><div class="ui-app">
+<section class="ui-screen has-tabbar" id="one"><div class="ui-scroll"><div class="ui-head"><h1 class="ui-largetitle">Meals</h1></div><div class="ui-pad"><p>Three meals this week.</p></div></div>
+<nav class="ui-tabbar"><button class="ui-tab on" data-to="one">Meals</button><button class="ui-tab" data-to="two">Shop</button></nav></section>
+<section class="ui-screen has-tabbar" id="two" hidden><div class="ui-scroll"><div class="ui-head off"><h1 class="ui-largetitle">Shop</h1></div><div class="ui-pad"><p>Nothing to buy yet.</p></div></div>
+<nav class="ui-tabbar"><button class="ui-tab" data-to="one">Meals</button><button class="ui-tab on" data-to="two">Shop</button></nav></section>
+</div>
+<script>document.addEventListener('click', function (e) { var t = e.target.closest('.ui-tab'); if (t) UI.show(t.dataset.to); });</script>
+</body></html>

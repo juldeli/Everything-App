@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The new You, matched to a real one (23 December 2026, src/screens/You2.tsx): ?you=1 to Cash App's account screen, ?you=2 to the side
-screen of Apple's Journal. Off for everybody until Julian has looked.
+screen of Apple's Journal. The first is everybody's since 24 December 2026; ?you=0 is the one before, on the web link.
 
   npm run build && python3 tests/you2.py          every part, in the iPhone's engine and in Chrome (about four minutes)
   python3 tests/you2.py --only=rows,pull          parts: off rows measure touch pull pages covers count sizes fps
@@ -8,9 +8,9 @@ screen of Apple's Journal. Off for everybody until Julian has looked.
   python3 tests/you2.py --only=sizes --quick      two sizes, light, as it comes and with larger text
   python3 tests/you2.py --shots=DIR               pictures of every state it looks at
   DIST=/some/dist PORT=9491 python3 tests/you2.py  another build
-  IOS=/some/dist-ios                              also looks that none of it is in the iPhone app
+  IOS=/some/dist-ios                              also looks which of them is in the iPhone app
 
-  off      with no switch You is today's, and the new one's file is never fetched; the iPhone app has none of it
+  off      with no switch You is the new one, and the file of the one before is never fetched; the iPhone app has the new one only
   rows     every row, switch and sentence of today's You, word for word and in its order, in both versions, in the App Store version and on
            the web link, grown up, under 13 and with plans; each switch, page, link and sheet does what it does today
   measure  ours beside theirs, piece by piece: each within two points, or it says why not (THEIRS, below)
@@ -183,23 +183,24 @@ X = "() => { const s = document.querySelector('.y2-in'); return s ? new DOMMatri
 
 def part_off(b):
     p = Phone(b, address='?i=test-link#/you', seed=library(*FOUR))
-    p.wait('.scr.you'); p.page.wait_for_timeout(500)
-    yes(not p.js("() => !!document.querySelector('.y2')"), 'with no switch the new You is there')
-    yes(not [u for u in p.got if re.search(r'You2|glide|deep', u)], f'with no switch its file is fetched: {[u for u in p.got if "You2" in u]}')
+    p.wait('.y2.is-1'); p.page.wait_for_timeout(500)
+    yes(not p.js("() => !!document.querySelector('.scr.you')"), 'the You from before is there with no switch')
+    yes(not [u for u in p.got if re.search(r'/You-', u)], f'with no switch the file of the one before is fetched: {[u for u in p.got if "/You-" in u]}')
     p.done('off')
-    p = Phone(b, address='?i=test-link&you=1#/you', seed=library(*FOUR))
-    p.wait('.y2.is-1')
+    p = Phone(b, address='?i=test-link&you=0#/you', seed=library(*FOUR))
+    p.wait('.scr.you')
     p.page.goto('about:blank'); p.page.goto(BASE + '?i=test-link#/you')
-    yes(p.wait('.y2.is-1'), 'the switch is not kept for the tab')
-    p.page.goto('about:blank'); p.page.goto(BASE + '?i=test-link&you=0#/you')
-    yes(p.wait('.scr.you'), '?you=0 does not end it')
+    yes(p.wait('.scr.you'), 'the switch is not kept for the tab')
+    p.page.goto('about:blank'); p.page.goto(BASE + '?i=test-link&you=1#/you')
+    yes(p.wait('.y2.is-1'), '?you=1 does not end it')
     p.done('off')
-    said = 'off: with no switch it is today\'s You, and nothing of the new one is fetched'
+    said = 'off: with no switch it is the new You, and nothing of the one before is fetched'
     ios = os.environ.get('IOS')
     if ios:
-        left = [f'{f.name}: {m}' for f in pathlib.Path(ios).rglob('*') if f.suffix in ('.js', '.css', '.html') for m in set(re.findall(r'\by2-[a-z]+|You2|you-count', f.read_text(errors='ignore')))]
-        yes(not left, f'the iPhone app holds some of it: {left[:5]}')
-        said += '; none of it is in the iPhone app'
+        text = [f.read_text(errors='ignore') for f in pathlib.Path(ios).rglob('*') if f.suffix in ('.js', '.css', '.html')]
+        yes(any('you-count' in t for t in text), 'the iPhone app does not have the new You')
+        yes(not any('y-me-sub"' in t or '"y-stats' in t for t in text), 'the iPhone app holds the You from before')
+        said += '; the iPhone app has the new one only'
     return said
 
 
@@ -376,7 +377,7 @@ def measures(b, v):
         if r.get('words'): box[k] = ink(im, r, None) or r
     if v == '1':
         box['peek'] = box['sheet']['y'] - box['card']['y']
-        box['two']['gap'] = box['two2']['x'] - box['two']['x'] - box['two']['w']
+        if 'two2' in box: box['two']['gap'] = box['two2']['x'] - box['two']['x'] - box['two']['w']
         box['c2']['gap'] = box['c2']['y'] - box['c1']['y'] - box['c1']['h']
         box['c1t']['dx'] = box['c1t']['x'] - box['c1']['x']
         box['grey'] = im.getpixel((5 * 3, int((box['c2']['y'] - 8) * 3)))[0]
@@ -386,6 +387,7 @@ def measures(b, v):
     p.done('measure')
     out = []
     for name, theirs, path in THEIRS[v]:
+        if 'two2' not in box and path in ('two.w', 'two.gap'): continue  # in the App Store version without plans there is one thing to do there, and it is as wide as the page
         at = box
         for k in path.split('.'): at = at[k] if isinstance(at, dict) and k in at else None
         out.append((name, theirs, None if at is None else round(at, 1)))

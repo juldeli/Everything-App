@@ -46,6 +46,7 @@ const Thing = ({ name }: { name: string }) => <img className="aq-thing" src={`${
 // is still what goes into the app, and what VoiceOver reads. When the AI writes names of three words itself (reports/lookask.md, the patch
 // for the server) nothing here has anything to do.
 const FRONT = /^(a|an|the|my|your|some|just|it|i['\u2019]?m|i)\s+(?=\S)/i;
+const ASKS = /^(who|what|when|where|which|how|if|whether)$/i; // "I forget who" is not "Forget", and "Note who ran the stall today" is not "Note" (24 December 2026)
 const LOOSE = /^(a|an|the|of|to|for|in|on|by|and|or|with|that|which|at|so|when|from|my|your|is|are|i|as|than|per|if|how|what|who|still|each|every|more|just)$/i;
 export function shortName(label: string): string {
   let w = label.replace(/[.!?]+$/, '').trim();
@@ -53,9 +54,9 @@ export function shortName(label: string): string {
   let words = w.split(/\s+/);
   if (words.length > 3) {
     const at = words.findIndex((x, i) => i > 0 && i <= 3 && LOOSE.test(x.replace(/,$/, '')));
-    words = words.slice(0, at > 0 ? at : 3);
+    words = words.slice(0, at === 1 && ASKS.test(words[1]) ? 3 : at > 0 ? at : 3);
   }
-  while (words.length > 1 && LOOSE.test(words[words.length - 1])) words.pop();
+  while (words.length > 1 && LOOSE.test(words[words.length - 1]) && !(words.length === 2 && ASKS.test(words[1]))) words.pop();
   const out = words.join(' ').replace(/[,;:]$/, '');
   return out ? out[0].toUpperCase() + out.slice(1) : label;
 }

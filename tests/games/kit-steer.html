@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- NAME: Apple round
+IDEA: Slide the basket to catch falling apples and let the wasps go by. -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#3a7d44" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apple round</title>
+<!--KIT-->
+<style>
+.gm { display: flex; flex-direction: column; height: 100%; }
+.gm-top { display: flex; justify-content: space-between; align-items: baseline; padding: 14px var(--side) 8px; }
+.gm-top b { font: 700 34px/40px var(--ui-display); }
+.gm-top span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+#stage { flex: 1; min-height: 0; position: relative; }
+.gm-end { position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.gm-end[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen gm" id="play">
+<div class="gm-top"><b id="score">0</b><span id="best"></span></div>
+<div id="stage"></div>
+<div class="gm-end" id="end" hidden><p id="say"></p><button class="ui-btn block" id="again">Play again</button></div>
+</section></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, score = 0, begun = false, state = 'ready';
+  var show = function () { $('score').textContent = score; $('best').textContent = g && g.best() ? 'Best ' + g.best() : ''; };
+  var add = function (n, x, y) { score += n; g.score(score); g.buzz('light'); g.burst(x, y, '#3a7d44'); g.say(x, y - 24, '+' + n, '#3a7d44'); show(); };
+  var end = function (why) { if (state === 'over') return; state = 'over'; g.buzz('heavy'); g.shake(6); g.stop(); $('say').textContent = why; $('end').hidden = false; };
+  var hint = function (c, t) { if (begun) return; c.fillStyle = '#4b5563'; c.font = '600 17px system-ui'; c.textAlign = 'center'; c.fillText(t, g.W / 2, g.cam + g.H * 0.28); };
+  var g;
+  var basket = { x: 195, y: 0, w: 86, h: 34 }, falling, lives, beat, wheel;
+  function begin() { state = 'play'; begun = false; falling = []; lives = 3; basket.x = 195; basket.y = g.H - 60; if (beat) beat.off(); beat = null; if (!wheel) wheel = g.steer(basket, { axis: 'x', min: 48, max: 342 }); }
+  function drop() { var bad = score > 2 && Math.random() < 0.25; falling.push({ x: 40 + Math.random() * 310, y: -20, r: 14, v: 150 + Math.min(170, score * 6), bad: bad }); if (beat) beat.set(Math.max(0.45, 1.1 - score * 0.02)); }
+  g = UI.game('#stage', { gravity: 0, name: 'apples', says: 'A basket at the bottom that you slide to catch falling apples.', press: function (down) { if (down && !begun) { begun = true; drop(); beat = g.every(1.1, drop); } },
+    size: function (q) { basket.y = q.H - 60; },
+    step: function (dt) {
+      falling = falling.filter(function (f) {
+        f.y += f.v * dt;
+        if (g.hits(f, basket)) { if (f.bad) { end('A wasp in the basket'); return false; } add(1, f.x, basket.y - 14); basket.s = 1.18; g.to(basket, { s: 1 }, 200); return false; }
+        if (f.y > g.H + 20) { if (!f.bad) { lives--; g.buzz('light'); if (lives < 1) end('Three apples on the ground'); } return false; }
+        return true;
+      });
+    },
+    draw: function (c) {
+      c.fillStyle = '#e6f3e2'; c.fillRect(0, g.cam, g.W, g.H);
+      falling.forEach(function (f) { c.fillStyle = f.bad ? '#e0a100' : '#d1495b'; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 6.3); c.fill(); if (f.bad) { c.fillStyle = '#3b3b3b'; c.fillRect(f.x - 4, f.y - 13, 4, 26); c.fillRect(f.x + 4, f.y - 12, 3, 24); } });
+      c.save(); c.translate(basket.x, basket.y); c.scale(basket.s || 1, 2 - (basket.s || 1)); c.fillStyle = '#a4703a'; c.beginPath(); c.roundRect(-43, -17, 86, 34, 10); c.fill(); c.restore();
+      c.fillStyle = '#4b5563'; c.font = '600 15px system-ui'; c.textAlign = 'left'; c.fillText(lives + ' left', 16, g.cam + 24);
+      hint(c, 'Slide your thumb to move the basket');
+    } });
+  function look() { return { x: basket.x, lives: lives, falling: falling.map(function (f) { return [f.x, f.y, f.bad]; }) }; }
+  $('again').onclick = function () { $('end').hidden = true; score = 0; begin(); show(); g.go(); };
+  begin(); show();
+  window.__game = { g: g, at: function () { return Object.assign({ state: state, score: score, begun: begun }, look()); } };
+})();
+</script>
+</body>
+</html>

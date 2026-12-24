@@ -435,7 +435,7 @@ export function Make({ route }: { route: Route }) {
     return () => (leaveBuild(), done());
   }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
   // It cannot be done just now: it tries again by itself. (A new app does so on its own screen, with its answers: Journey.tsx.)
-  useAgain(phase === 'fail' ? why : '', () => run(old ? ask : text.trim()));
+  const spent = useAgain(phase === 'fail' ? why : '', () => run(old ? ask : text.trim()));
 
   const back = () => {
     stop.current?.abort();
@@ -527,7 +527,7 @@ export function Make({ route }: { route: Route }) {
           <div className="k-empty">
             <div>
               {/* "For over-18s" would tell a recording how they answered the age question, which stays on this phone. */}
-              <p data-private={why === 'adult' || undefined}>{(why === 'declined' && (byPlan || (!old && DESIGN === 'plan')) && lastNo().say) || (passes(why) ? whyNow(why, old ? 'change' : 'wish') : FAIL[why] || FAIL.ai)}</p>
+              <p data-private={why === 'adult' || undefined}>{(why === 'declined' && (byPlan || (!old && DESIGN === 'plan')) && lastNo().say) || (passes(why) ? whyNow(why, old ? 'change' : 'wish', spent) : FAIL[why] || FAIL.ai)}</p>
             </div>
           </div>
         </div>

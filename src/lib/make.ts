@@ -108,6 +108,8 @@ async function once(body: Record<string, unknown>, onText: (soFar: string) => vo
         body: JSON.stringify({
           ...body,
           ...passOf(body),
+          ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true } : {}), // this phone can write the game kit into a page (lib/kit.ts)
+          ...(/plan/.test(String(body.kind)) ? {} : { raised: true }), // (a description is drawn by our own code: nothing to say there) and its kit has the parts for depth: the band, the raised groups, the tiles (kit/v1/kit.css, "raised")
           ...who(),
         }),
         signal,
@@ -689,7 +691,7 @@ export function readBrief(text: string, ended: boolean, most = MOST_QS): Brief {
             .slice(0, 6),
         }))
         .filter((x) => x.l && !given(x.l))
-        .slice(0, 6);
+        .slice(0, 4); // four at most, each a picture and a name (Julian, 23 December, 14:50; for the AI's own questions since the 24th)
       // A question whose own words ask for several answers takes several, whatever it was marked (13 December:
       // "Which indicators do you want to watch?" came marked one-answer, so the first tap moved on and the
       // person had to type the rest): "all that apply" and the like, or "Which" followed by a plural.
@@ -1352,10 +1354,18 @@ export function ideasOf(html: string): string[] {
     ? m[1]
         .split('|')
         .map((x) => x.replace(/\s+/g, ' ').trim())
+        .map((x) => {
+          const named = x.match(/^([^:]{2,24}):\s+(\S.*)$/); // "Restock cost: Show what restocking will cost" (since 24 December 2026)
+          if (named) IDEA.set(named[2], named[1]);
+          return named ? named[2] : x;
+        })
         .filter((x) => x.length > 2 && x.length <= 80)
         .slice(0, 3)
     : [];
 }
+const IDEA = new Map<string, string>();
+/** What an idea is called under its picture, where the app says so. */
+export const ideaName = (idea: string): string => IDEA.get(idea) || '';
 export const holdAsk = (id: string, ask: string): void => void (held = { id, ask });
 export const takeAsk = (id: string): string => {
   const a = held && held.id === id ? held.ask : '';

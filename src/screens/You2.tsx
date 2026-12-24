@@ -14,7 +14,7 @@ import { factOf } from '../lib/fact';
 import { conceptOf } from '../lib/make';
 import { drawn, useAppPage, useKept } from '../lib/plans';
 import { useHidden } from '../lib/report';
-import { back, go, useRoute } from '../lib/router';
+import { back, go, useRoute, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { read, useStore, write } from '../lib/store';
 import { useTools } from '../lib/tools';
@@ -47,7 +47,10 @@ export function You2() {
   }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
   // The screen behind a page is not there for a finger or for VoiceOver.
   useLayoutEffect(() => {
-    if (under.current) under.current.inert = !!shown;
+    if (!under.current) return;
+    under.current.inert = !!shown;
+    if (shown) under.current.setAttribute('aria-hidden', 'true');
+    else under.current.removeAttribute('aria-hidden');
   }, [shown, under]);
 
   const open = (id: In) => go('you', { in: id });
@@ -143,6 +146,7 @@ function Covers({ tools, last }: { tools: Tool[]; last: Tool | null }) {
 /** One app as their "Savings" card is: its name, one true thing large, a line, and on the right its picture. */
 function AppCard({ tool, line }: { tool: Tool; line: string }) {
   const fact = useFact(tool);
+  const kind = useKind(tool);
   const idea = useLook(tool).idea.replace(/\.$/, '');
   return (
     <button type="button" className="y2-app" data-tap onClick={() => openApp(tool)} aria-label={`Open ${tool.name}. ${fact || idea}`}>
@@ -151,8 +155,9 @@ function AppCard({ tool, line }: { tool: Tool; line: string }) {
         {fact ? <strong>{fact}</strong> : idea && <em>{idea}</em>}
         <span>{line}</span>
       </span>
+      {/* One of ours has its picture; a live page of each held the way back up for half a second on an iPhone's engine (24 December 2026). */}
       <span className="y2-app-p">
-        <BestThing tool={tool} small />
+        {kind ? <Cover tool={tool} /> : <BestThing tool={tool} small />}
       </span>
     </button>
   );
@@ -251,6 +256,7 @@ function Cash({ tools, last, groups }: Screen) {
   };
   const n = tools.length;
   const opened = useStore<string>('last-open', '') === last?.id;
+  const settled = useSettled(); // the app under the sheet is seen when it is pulled down: it is drawn once the screen has landed
   const next = tools.slice().reverse().find((t) => t !== last && t.def === 'app');
   return (
     <div className={`y2-page${up ? ' is-up' : ''}${last ? '' : ' is-calm'}`} style={colours}>
@@ -260,7 +266,7 @@ function Cash({ tools, last, groups }: Screen) {
           <button type="button" className="y2-card" data-tap onClick={() => openApp(last)} aria-label={'Open ' + last.name}>
             {/* What shows at rest is its colour and its name, as their card shows a colour and a number; pulled down, there is the app. */}
             <span className="y2-pic">
-              <BestThing tool={last} />
+              {settled && <BestThing tool={last} />}
             </span>
             <span className="y2-chip">
               <i aria-hidden="true" />

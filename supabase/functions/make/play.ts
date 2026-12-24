@@ -60,6 +60,30 @@ ${picks.length ? `They picked these. Each is a promise: it is finished only when
 - The way in is open: nothing solid above a hoop that is entered from above, nor across the mouth of a goal, and it can be reached with these controls from where the player is. Draw it so that the way in is plain at a glance, with the front of the rim or net drawn over the ball as it goes in.
 - When it goes in, the player sees it: the net moves, the number goes up there and then.`;
 
+/**
+ * The game kit (kit/v1/game.js), for a phone that says it can write it in (`gamekit`; 24 December 2026). Julian on the basketball game the AI made:
+ * "no drag for power and angle, no smoothness, animations or vibration"; and, a night later, that what he says of one app is about every app of its
+ * kind. Until then only our own page had it. An older phone is told nothing of it, and gets a game the way it always did.
+ */
+export const gameKit = `THE GAME KIT: BUILD THE PLAYING ON IT
+- When your script calls UI.game, the phone writes the game kit into the page before it, so it is there: a sharp canvas, movement in small even steps (smooth at 60 and 120 pictures a second, and nothing fast is jumped over), things that fall and bounce, the finger, the phone's buzz, bursts, and a best score that is kept. Never write a loop, a canvas, touch handlers or physics of your own for the playing. It is for real-time play, and for a board whose pieces slide; a quiz or a word game made of buttons does without it.
+- First choose the ONE control that fits what the player does, and build the game round it:
+  throwing, kicking, shooting, flicking or launching one thing: g.sling (pull back and let go; the finger sets angle and power, dots show the way)
+  moving something to catch, dodge, block or drive: g.steer (it goes as far as the finger goes, from wherever the finger is put down, so the thumb never covers it)
+  jumping, flapping, dropping, stopping or hitting at the right moment: tap (press, when holding on matters)
+  sliding tiles, changing lane, turning a corner, swapping two things: swipe
+  Never buttons on the screen for what a thumb can do on the game itself, and never two controls where one will do.
+- var g = UI.game('#stage', { gravity: 1, name: 'short-name', says: 'one line on the game for someone who cannot see it', step: function (dt, g) {}, draw: function (c, g) {}, tap: function (m, g) {}, press: function (down, m, g) {}, swipe: function (way, g) {}, hit: function (a, b, speed) {}, ready: function (best) {} }). Leave out what you do not use. gravity 0 is a game seen from above.
+- #stage is a box with a height of its own (flex: 1 in the screen). The world is 390 wide on every phone and g.H tall: work out every place from g.W and g.H, never from pixels. x and y are the middle of a thing. draw runs for every picture, with c already in the world's measure: paint the background first, over all of g.W by g.H from g.cam down.
+- Things that fall and bounce: g.ball(x, y, r, { bounce, still }), g.wall(x1, y1, x2, y2, { thick, bounce }), g.peg(x, y, r); g.free(body, vx, vy) sends one off, g.hold(body, x, y) keeps it still, g.clear(body) takes it out; draw each at g.at(body) (x, y and the angle a). Everything else is a plain object { x, y, r } or { x, y, w, h } that step moves by speed times dt, with g.hits(a, b) for touching.
+- g.through(body, { x1, x2, y, dir: 'down' }, fn) is told when a body really goes through a line, that way: use it for every hoop, net, goal and gate. g.every(seconds, fn) for what comes again and again (.set(seconds) makes it quicker, .off() ends it). g.to(thing, { x: 120, s: 1 }, 160, then) moves any numbers softly: every slide, pop, fall and turn goes through it, so nothing jumps from place to place.
+- g.sling(body, { max: 150, power: 0.16, on: function (vx, vy) {} }), with the body at least 170 above the bottom of the game, so there is room to pull it back; g.steer(thing, { axis: 'x', min: 30, max: 360 }); g.look(y) when the view climbs or falls with the player; g.score(n) keeps the best by itself, g.best() reads it.
+- Every hit, catch and score is felt, seen and counted in the same moment: g.buzz('light') (or 'heavy' for a crash), g.burst(x, y, colour), g.say(x, y, '+1'), a squash with g.to, and g.shake(6) for a crash only.
+- It gets harder bit by bit, a first go lasts at least ten seconds for somebody new, and a miss is always seen to be fair. When a go ends: g.stop(), the score, the best and one big button that starts again at once: put everything back and call g.go(). Before the first go, one line on the game itself says what the thumb does, and goes with the first touch.`;
+/** What an edit of such a game is told, beside the note on the kit. */
+export const gameNote = `- This is a game on the game kit . UI.game, which the phone writes in, holds the loop, the canvas, the finger, the physics and the buzz: change what goes into it (step, draw, tap, press, swipe, g.sling, g.steer, g.through, g.every, g.to, g.hits, g.burst, g.say, g.shake, g.buzz, g.score), and never write a loop, touch handlers or physics of your own.`;
+export const onGameKit = (html: string): boolean => /\bUI\.game\s*\(/.test(html);
+
 const NOTE = 'PLAY (what the player was promised)';
 /** The promises, left in the page beside its other notes: the phone sends only the page to be checked, never the answers. */
 export const playNote = (picks: string[]): string => (picks.length ? `\n<!--${NOTE}\n${numbered(picks)}\n-->` : '');

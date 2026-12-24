@@ -132,7 +132,7 @@ class Phone(ready.Phone):
         """Scrolls as a person does. (Playwright's own way also moves a page that nobody could scroll.)"""
         self.page.mouse.move(self.page.viewport_size['width'] // 2, 420)
         self.page.mouse.wheel(0, 3000)
-        try: self.page.wait_for_function("() => { const e = document.querySelector('.scr-body'); return e.scrollTop > 0 && e.scrollTop + e.clientHeight >= e.scrollHeight - 1; }", timeout=2500)
+        try: self.page.wait_for_function("() => { const e = document.querySelector('.scr-body, .y2-list'); return e.scrollTop > 0 && e.scrollTop + e.clientHeight >= e.scrollHeight - 1; }", timeout=2500)
         except Exception: pass  # nothing to scroll, or it does not: what is in view says which
 
     def app(self):
@@ -146,6 +146,8 @@ class Phone(ready.Phone):
         self.page.click('.h-send')
 
 
+TO_END = "() => { const l = document.querySelector('.y2-list'); if (l) l.scrollTop = l.scrollHeight; }"
+# You scrolls in a list of its own (screens/You2.tsx).
 IN_VIEW = """(sel) => [...document.querySelectorAll(sel)].map((b) => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2; const hit = (y) => { const e = document.elementFromPoint(x, y); return !!e && (e === b || b.contains(e)); };
   return { t: b.innerText.trim(), whole: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && hit(r.top + 3) && hit(r.bottom - 3), h: Math.round(r.height) }; })"""
 
@@ -367,13 +369,13 @@ def part_app(browser):
     return 'app: with the permission off or never given an open app sends nothing, says what it needs, gives a way to the question, and works'
 
 
-ROWS = """() => [...document.querySelectorAll('.you .y-row')].map((r) => ({ t: (r.querySelector('.r-title') || r).innerText.trim(), sub: r.querySelector('.r-sub') && getComputedStyle(r.querySelector('.r-sub')).display !== 'none' ? r.querySelector('.r-sub').innerText.trim() : '', href: r.getAttribute('href') || '', on: r.querySelector('[role=switch]') ? r.querySelector('[role=switch]').getAttribute('aria-checked') : '' }))"""
+ROWS = """() => [...document.querySelectorAll('.y2 .y-row')].map((r) => ({ t: (r.querySelector('.r-title') || r).innerText.trim(), sub: r.querySelector('.r-sub') && getComputedStyle(r.querySelector('.r-sub')).display !== 'none' ? r.querySelector('.r-sub').innerText.trim() : '', href: r.getAttribute('href') || '', on: r.querySelector('[role=switch]') ? r.querySelector('[role=switch]').getAttribute('aria-checked') : '' }))"""
 
 
 def part_you(browser):
     """Rows 5.3, 5.8 and 8.4: the rows of You, the switch, the version the App Store shows, our address in letters."""
     p = Phone(browser, ios=True, address='#/you', ping='on', seed={**APPS, **GROWN})
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     rows = p.page.evaluate(ROWS)
     want = ['AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
     # "Look-ups" is there only while the AI is off (22 December 2026): a yes to Claude covers them.
@@ -382,7 +384,7 @@ def part_you(browser):
     by = {r['t']: r for r in rows}
     ai = by.get('AI permission') or {}
     if ai.get('on') != 'false' or flat(ai.get('sub', '')) != OFF_WORDS: fault('you', f'AI permission before any yes: {ai}')
-    said = p.text('.you')
+    said = p.text('.y2')
     if 'Your apps live on this phone.' not in said: fault('you', 'the foot does not say where their apps are')
     if const('src/lib/contact.ts', 'EMAIL') not in said: fault('you', 'our address is not there in letters')
     store = set(re.findall(r'MARKETING_VERSION = ([\d.]+);', SRC('ios/App/App.xcodeproj/project.pbxproj')))
@@ -391,7 +393,7 @@ def part_you(browser):
         if flat(w).lower() in said.replace(const('src/lib/contact.ts', 'EMAIL'), '').lower(): fault('you', f'says "{w}"')
     # Everything can be reached: the last row, on the smallest phone.
     p.drag_up()
-    if not all(b['whole'] for b in p.page.evaluate(IN_VIEW, '.you .y-danger')): fault('you', 'the last row cannot be scrolled to')
+    if not all(b['whole'] for b in p.page.evaluate(TO_END) or p.page.evaluate(IN_VIEW, '.y2 .y-danger')): fault('you', 'the last row cannot be scrolled to')
     # On puts the question; only a yes there turns it on. Off takes it back at once.
     flip = '[role=switch][aria-label="AI permission"]'
     for answer, on in [('Not now', 'false'), ('I agree', 'true')]:
@@ -400,15 +402,15 @@ def part_you(browser):
         p.page.wait_for_timeout(200)
         if p.page.get_attribute(flip, 'aria-checked') != on: fault('you', f'after "{answer}" the switch is {p.page.get_attribute(flip, "aria-checked")}')
     if p.store('ai-ok-3') is not True: fault('you', 'the yes is not kept')
-    if OFF_WORDS in p.text('.you'): fault('you', 'says nothing is sent when it is on')
+    if OFF_WORDS in p.text('.y2'): fault('you', 'says nothing is sent when it is on')
     p.page.click(flip)
     p.page.wait_for_timeout(200)
-    if p.store('ai-ok-3') is not False or p.page.get_attribute(flip, 'aria-checked') != 'false' or OFF_WORDS not in p.text('.you'): fault('you', 'switching it off does not take the yes back')
+    if p.store('ai-ok-3') is not False or p.page.get_attribute(flip, 'aria-checked') != 'false' or OFF_WORDS not in p.text('.y2'): fault('you', 'switching it off does not take the yes back')
     for row, first in [('Terms of Use', 'These are the terms between you and us'), ('Content rules', 'These are the things it does not make')]:
         p.page.click(f'.y-row:has-text("{row}")')
         if not p.has('.pg-text') or first not in p.text('.pg-text'): fault('you', f'{row} does not open inside the app')
         p.page.click('.pg [aria-label="Back"]')
-        if not p.has('.y-hero'): fault('you', f'no way back from {row}')
+        if not p.has('.y2'): fault('you', f'no way back from {row}')
     p.page.click('.y-row:has-text("How your apps are kept safe")')
     if not p.has('.sf-lead'): fault('you', '"How your apps are kept safe" does not open')
     if p.of('make', 'ai', 'net', 'keep', 'report'): fault('you', f'something was sent: {p.sent}')
@@ -420,13 +422,13 @@ def part_you(browser):
     p.done('you')
     # Under 13 there is nothing to switch. Below 18 sharing starts off.
     p = Phone(browser, ios=True, address='#/you', ping='on', seed={**GROWN, 'settings': {**GROWN['settings'], 'age': 'u13'}})
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     got = [r['t'] for r in p.page.evaluate(ROWS)]
     if 'AI permission' in got or 'Share how I use it' in got: fault('you', f'under 13 the rows are {got}')
     p.done('you')
     # The plan and "Restore purchases" are there only when plans can be bought at all.
     p = Phone(browser, address='?i=test-link&apple=1&pay=1#/you', ping='on', seed={'settings': {'help': 'no'}})
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     got = [r['t'] for r in p.page.evaluate(ROWS)]
     if got[:2] != ['Your plan', 'Restore purchases']: fault('you', f'with plans on the rows start {got[:4]}')
     p.done('you')
@@ -445,7 +447,7 @@ def part_first(browser):
         if not p.page.locator('[aria-label="You and settings"]').count(): fault('first', f'{what}: no way to You')
         else:
             p.page.click('[aria-label="You and settings"]')
-            if not p.has('.y-hero'): fault('first', f'{what}: the button does not lead to You')
+            if not p.has('.y2'): fault('first', f'{what}: the button does not lead to You')
         p.done('first')
     p = Phone(browser, address='?i=test-link#/t/aa1', ping='on', size=ready.SMALL, seed={**APPS, 'app-prev:aa1': TRIES.replace('Look it up', 'Look up'), 'settings': {'help': 'no'}, 'ai-ok-2': True})
     p.app()
@@ -463,7 +465,7 @@ def part_erase(browser):
     for keep in ('down', 'old', 'yes'):
         where = f'delete my data, our server {dict(down="cannot be reached", old="does not know the question", yes="answers")[keep]}'
         p = Phone(browser, ios=True, address='#/you', ping='on', keep=keep, seed=mine)
-        p.page.wait_for_selector('.you')
+        p.page.wait_for_selector('.y2')
         if not p.page.locator('.y-row:has-text("Delete my data")').count():
             fault(where, 'there is no such row')
             p.done(where)
@@ -504,11 +506,11 @@ def part_erase(browser):
     p.done('delete my data, never sent anything')
     # Somebody with a plan is told that it goes on.
     p = Phone(browser, address='?i=test-link&apple=1&pay=1#/you', ping='on', seed={'settings': {'help': 'no'}, 'plan-demo': {'tier': 'year', 'at': 1, 'demo': True}})
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     if p.page.locator('.y-row:has-text("Delete my data")').count():
         p.page.click('.y-row:has-text("Delete my data")')
-        if 'Yearly' in p.text('.you') and 'Apple keeps billing you' not in p.text('.k-sheet'): fault('delete my data, with a plan', 'does not say that Apple keeps billing')
-        if 'Yearly' not in p.text('.you'): fault('delete my data, with a plan', 'not tried: the test could not give the phone a plan')
+        if 'Yearly' in p.text('.y2') and 'Apple keeps billing you' not in p.text('.k-sheet'): fault('delete my data, with a plan', 'does not say that Apple keeps billing')
+        if 'Yearly' not in p.text('.y2'): fault('delete my data, with a plan', 'not tried: the test could not give the phone a plan')
     p.done('delete my data, with a plan')
     return 'erase: confirmed once, our server asked in the agreed shape, then the phone; an old server or none leaves everything as it was and says so'
 
@@ -525,15 +527,15 @@ def part_web(browser):
     if not all(b.get('device') for n, b in p.sent): fault('web', 'the start-up check has changed')
     p.done('web')
     p = Phone(browser, address='?i=test-link#/you', ping='on', size=PRO, seed={**APPS, 'settings': {'help': 'no'}})
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     got = [r['t'] for r in p.page.evaluate(ROWS)]
     if got != ['Help test it', 'Share how I use it', 'Delete what I sent', 'Sounds', 'Put it on my home screen', 'What is real so far', 'Privacy', 'Help and contact', 'Reset the app']: fault('web', f'the rows are {got}')
-    said = p.text('.you')
+    said = p.text('.y2')
     if 'Everything you make stays on this phone' in said: fault('web', 'still says that everything stays on this phone')
-    if 'recording' not in said: fault('web', '"Help test it" does not say that the screen is recorded')
+    if 'Records your screen' not in said: fault('web', '"Help test it" does not say that the screen is recorded')
     # Every row can be reached: on a tall iPhone the last ones were below the screen, on a page that did not scroll.
     p.drag_up()
-    if not all(b['whole'] for b in p.page.evaluate(IN_VIEW, '.you .y-danger')): fault('web', '"Reset the app" is below the screen and cannot be reached')
+    if not all(b['whole'] for b in p.page.evaluate(TO_END) or p.page.evaluate(IN_VIEW, '.y2 .y-danger')): fault('web', '"Reset the app" is below the screen and cannot be reached')
     p.page.click('button:has-text("What is real")')
     p.page.wait_for_selector('.k-sheet')
     if 'Nothing you put inside your apps is sent anywhere' in p.text('.k-sheet'): fault('web', '"What is real" still says that nothing is sent')
@@ -543,13 +545,12 @@ def part_web(browser):
         p.page.wait_for_timeout(200)
         if p.page.locator('.pg-text').count(): fault('web', f'{at} opens')
     p.done('web')
-    # And on the two small sizes the walk uses it still fits with nothing to scroll, the line about the recording in view.
+    # On the two small sizes the line about the recording is there and can be brought into view.
     for size in (SE, ready.SMALL):
         p = Phone(browser, address='?i=test-link#/you', ping='on', size=size, safe=None, seed={**APPS, 'settings': {'help': 'no'}})
-        p.page.wait_for_selector('.you')
-        over = p.page.evaluate("() => { const e = document.querySelector('.you .scr-body'); return e.scrollHeight - e.clientHeight; }")
-        if over > 0: fault('web', f'at {size} the rows are {over} points too tall')
-        if 'Records your screen' not in p.text('.you'): fault('web', f'at {size} "Help test it" does not say that it records the screen')
+        p.page.wait_for_selector('.y2')
+        if 'Records your screen' not in p.text('.y2'): fault('web', f'at {size} "Help test it" does not say that it records the screen')
+        elif not all(b['whole'] for b in p.page.evaluate(TO_END) or p.page.evaluate(IN_VIEW, '.y2 .y-danger')): fault('web', f'at {size} the last row cannot be scrolled to')
         p.done('web')
     return 'web: the question, its key, the start-up check and the rows of You are as they were'
 
@@ -583,9 +584,9 @@ def states(browser, size, dark):
     yield p, 'not-now'
     p.done('laws')
     p = Phone(browser, ios=True, address='#/you', seed={**APPS, **GROWN, 'ai-ok-3': False}, **k)
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     yield p, 'you-off'
-    p.page.locator('.y-foot').scroll_into_view_if_needed()
+    p.page.locator('.y2-foot').last.scroll_into_view_if_needed()
     yield p, 'you-end'
     p.keep = 'down'
     p.put_name()
@@ -597,11 +598,11 @@ def states(browser, size, dark):
     yield p, 'delete-failed'
     p.done('laws')
     p = Phone(browser, ios=True, address='#/you', seed={**GROWN, 'ai-ok-3': True}, **k)
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     yield p, 'you-on'
     p.done('laws')
     p = Phone(browser, address='?i=test-link&apple=1&pay=1#/you', seed={'settings': {'help': 'no'}, 'terms-ok': TERMS, 'plan-demo': {'tier': 'year', 'at': 1, 'demo': True}}, **k)
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     yield p, 'you-plans'
     p.page.click('.y-row:has-text("Delete my data")')
     p.page.wait_for_selector('.k-sheet')
@@ -628,7 +629,7 @@ def states(browser, size, dark):
     p.done('laws')
     # What changed on the web link too, words only.
     p = Phone(browser, address='?i=test-link#/you', seed={**APPS, 'settings': {'help': 'yes'}}, **k)
-    p.page.wait_for_selector('.you')
+    p.page.wait_for_selector('.y2')
     yield p, 'web-you'
     for row, name in [('What is real', 'web-real'), ('Reset the app', 'web-reset'), ('Delete what I sent', 'web-forget')]:
         p.page.click(f'.y-row:has-text("{row}")')
@@ -663,8 +664,8 @@ def put_name(self):
     """Gives the phone the random name our server would know it by, while the app is open."""
     self.page.evaluate("""() => new Promise((ok) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const t = q.result.transaction('keyval', 'readwrite'); t.objectStore('keyval').put('phone-abc123', 'device'); t.oncomplete = () => { q.result.close(); ok(); }; }; })""")
     self.page.reload()
-    self.page.wait_for_selector('.you')
-    self.page.locator('.y-foot').scroll_into_view_if_needed()
+    self.page.wait_for_selector('.y2')
+    self.page.locator('.y2-foot').last.scroll_into_view_if_needed()
 
 
 Phone.put_name = put_name

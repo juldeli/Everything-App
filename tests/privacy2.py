@@ -156,7 +156,7 @@ def part_share(browser):
         p.wait(3600)
         yes = answer == 'Yes, share'
         if bool(p.counted()) != yes: fault(where, f'afterwards {len(p.counted())} things went to PostHog')
-        p.go('#/you'); p.page.wait_for_selector('.you')
+        p.go('#/you'); p.page.wait_for_selector('.y2')
         if p.page.get_attribute('[role=switch][aria-label="Share how I use it"]', 'aria-checked') != str(yes).lower(): fault(where, 'the switch under You does not say so')
         p.page.goto(p.at + '#/'); p.page.reload()
         p.page.wait_for_selector('.h-ban, .h-start'); p.wait(900)

@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- NAME: Tidy shelf
+IDEA: Swipe to slide jam jars along a shelf; two the same become one bigger jar. -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#b4532a" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tidy shelf</title>
+<!--KIT-->
+<style>
+.gm { display: flex; flex-direction: column; height: 100%; }
+.gm-top { display: flex; justify-content: space-between; align-items: baseline; padding: 14px var(--side) 8px; }
+.gm-top b { font: 700 34px/40px var(--ui-display); }
+.gm-top span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+#stage { flex: 1; min-height: 0; position: relative; }
+.gm-end { position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.gm-end[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen gm" id="play">
+<div class="gm-top"><b id="score">0</b><span id="best"></span></div>
+<div id="stage"></div>
+<div class="gm-end" id="end" hidden><p id="say"></p><button class="ui-btn block" id="again">Play again</button></div>
+</section></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, score = 0, begun = false, state = 'ready';
+  var show = function () { $('score').textContent = score; $('best').textContent = g && g.best() ? 'Best ' + g.best() : ''; };
+  var add = function (n, x, y) { score += n; g.score(score); g.buzz('light'); g.burst(x, y, '#b4532a'); g.say(x, y - 24, '+' + n, '#b4532a'); show(); };
+  var end = function (why) { if (state === 'over') return; state = 'over'; g.buzz('heavy'); g.shake(6); g.stop(); $('say').textContent = why; $('end').hidden = false; };
+  var hint = function (c, t) { if (begun) return; c.fillStyle = '#4b5563'; c.font = '600 17px system-ui'; c.textAlign = 'center'; c.fillText(t, g.W / 2, g.cam + g.H * 0.28); };
+  var g;
+  var N = 4, cells, busy;
+  var place = function (i) { var s = (g.W - 32) / N; return { x: 16 + s * (i % N + 0.5), y: (g.H - s * N) / 2 + s * (Math.floor(i / N) + 0.5) }; };
+  function drop() { var free = []; for (var i = 0; i < N * N; i++) if (!cells[i]) free.push(i); if (!free.length) return; var k = free[Math.floor(Math.random() * free.length)], p = place(k); cells[k] = { n: Math.random() < 0.9 ? 1 : 2, x: p.x, y: p.y, s: 0.2 }; g.to(cells[k], { s: 1 }, 180); }
+  function begin() { state = 'play'; begun = false; cells = new Array(N * N).fill(null); busy = false; drop(); drop(); }
+  function stuck() { for (var i = 0; i < N * N; i++) { var a = cells[i]; if (!a) return false; if (i % N < N - 1 && cells[i + 1] && cells[i + 1].n === a.n) return false; if (i + N < N * N && cells[i + N] && cells[i + N].n === a.n) return false; } return true; }
+  function slide(way) {
+    if (busy || state !== 'play') return; begun = true;
+    var moved = false, won = [], flat = way === 'left' || way === 'right', back = way === 'right' || way === 'down';
+    for (var r = 0; r < N; r++) {
+      var ids = []; for (var q = 0; q < N; q++) ids.push(flat ? r * N + q : q * N + r); if (back) ids.reverse();
+      var out = [], last = null; ids.forEach(function (i) { var a = cells[i]; if (!a) return; if (last && last.n === a.n && !last.fed) { last.fed = a; } else { out.push(a); last = a; } });
+      ids.forEach(function (i, k) { var a = out[k] || null; if (a !== cells[i]) moved = true; cells[i] = a; if (!a) return; var p = place(i); g.to(a, { x: p.x, y: p.y }, 130); if (a.fed) { g.to(a.fed, { x: p.x, y: p.y }, 130); won.push(a); } });
+    }
+    if (!moved && !won.length) { g.shake(2); return; }
+    busy = true; g.buzz('light');
+    g.to({ t: 0 }, { t: 1 }, 140, function () { won.forEach(function (a) { a.n++; a.fed = null; a.s = 1.25; g.to(a, { s: 1 }, 160); add(Math.pow(2, a.n), a.x, a.y); }); drop(); busy = false; if (stuck()) end('The shelf is full'); });
+  }
+  g = UI.game('#stage', { gravity: 0, name: 'shelf', says: 'Jam jars on a shelf four wide and four high. Swipe to slide them; two the same become one.', swipe: slide,
+    size: function (q) { if (cells) cells.forEach(function (a, i) { if (a) { var p = place(i); a.x = p.x; a.y = p.y; } }); },
+    draw: function (c) {
+      c.fillStyle = '#f6eadb'; c.fillRect(0, g.cam, g.W, g.H); var s = (g.W - 32) / N;
+      for (var i = 0; i < N * N; i++) { var p = place(i); c.fillStyle = '#e7d3bb'; c.beginPath(); c.roundRect(p.x - s / 2 + 5, p.y - s / 2 + 5, s - 10, s - 10, 14); c.fill(); }
+      var jar = function (a) { c.save(); c.translate(a.x, a.y); c.scale(a.s, a.s); c.fillStyle = ['#f2c14e', '#ee964b', '#d1495b', '#8e3b6e', '#5b4b8a', '#2f6690', '#3a7d44'][a.n % 7]; c.beginPath(); c.roundRect(-s / 2 + 5, -s / 2 + 5, s - 10, s - 10, 14); c.fill(); c.fillStyle = '#fff'; c.font = '800 26px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(Math.pow(2, a.n), 0, 2); c.restore(); c.textBaseline = 'alphabetic'; };
+      cells.forEach(function (a) { if (a && a.fed) jar(a.fed); }); cells.forEach(function (a) { if (a) jar(a); });
+      if (!begun) { c.fillStyle = '#4b5563'; c.font = '600 17px system-ui'; c.textAlign = 'center'; c.fillText('Swipe to slide the jars', g.W / 2, (g.H - s * N) / 2 - 22); }
+    } });
+  function look() { return { cells: cells.map(function (a) { return a ? a.n : 0; }), busy: busy, where: cells.map(function (a) { return a ? [a.x, a.y] : null; }) }; }
+  $('again').onclick = function () { $('end').hidden = true; score = 0; begin(); show(); g.go(); };
+  begin(); show();
+  window.__game = { g: g, at: function () { return Object.assign({ state: state, score: score, begun: begun }, look()); } };
+})();
+</script>
+</body>
+</html>
