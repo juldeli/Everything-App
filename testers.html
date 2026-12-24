@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://wzlxbzkpatcvcgdozpmt.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Testers</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f2f2f5; --card: #fff; --ink: #16161d; --ink2: #5f6072; --line: #e4e4ec; --acc: #e0401f; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d0d12; --card: #1a1a22; --ink: #f2f2f6; --ink2: #a4a5b8; --line: #2c2c38; --acc: #ff6a4d; } }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 560px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 32px; margin: 0 0 16px; letter-spacing: -0.02em; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sum, .card { background: var(--card); border-radius: 18px; padding: 14px 16px; }
+  .sum span, .small { color: var(--ink2); font-size: 14px; }
+  .sum { min-width: 0; } .sum b { display: block; font-size: clamp(18px, 5.9vw, 24px); letter-spacing: -0.02em; }
+  @media (max-width: 350px) { .sum { padding: 12px 10px; } .btns { grid-template-columns: 1fr; } }
+  .card { margin-top: 8px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .row h2 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+  .row b { font-size: 19px; white-space: nowrap; }
+  p { margin: 4px 0 0; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  button { min-height: 46px; border: 0; border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 600; padding: 0 14px; }
+  button.go { background: var(--acc); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.go { color: #16161d; } }
+  button:disabled { opacity: .5; }
+  input, textarea { width: 100%; font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  textarea { min-height: 96px; resize: vertical; }
+  .say { margin-top: 12px; display: grid; gap: 8px; }
+  .on { color: var(--acc); font-weight: 600; }
+  #note { min-height: 22px; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>Testers</h1><button type="button" id="again" hidden>Refresh</button></div>
+  <form id="keyform" hidden><p class="small">Your key</p><div class="say"><input id="key" type="password" autocomplete="off" aria-label="Your key"><button class="go">Open</button></div></form>
+  <div id="out"></div>
+  <p id="note" class="small" role="status"></p>
+</main>
+<script>
+const URL_ = 'https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/keep';
+const $ = (id) => document.getElementById(id);
+let KEY = '';
+try { KEY = localStorage.getItem('looks-key') || ''; } catch (e) { /* asked for each time */ }
+// The key in the link's # is never sent to a server with the address. It is kept, and taken out of the address bar.
+const given = /[#&]k=([A-Za-z0-9_-]{16,80})/.exec(location.hash);
+if (given) { KEY = given[1]; try { localStorage.setItem('looks-key', KEY); } catch (e) { /* fine */ } history.replaceState(null, '', location.pathname); }
+const usd = (n) => '$' + Number(n || 0).toFixed(2);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }; // text only: a name somebody typed is never read as a page
+function ago(at) {
+  const m = Math.round((Date.now() - Date.parse(at)) / 60000);
+  return m < 2 ? 'now' : m < 60 ? m + ' minutes ago' : m < 1440 ? Math.round(m / 60) + (Math.round(m / 60) === 1 ? ' hour ago' : ' hours ago') : Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' day ago' : ' days ago');
+}
+let busy = false;
+async function ask(body, done) {
+  if (busy) return;
+  busy = true;
+  $('note').textContent = 'One moment…';
+  let j = null;
+  try {
+    const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, key: KEY }) });
+    j = await r.json();
+  } catch (e) { /* said below */ }
+  busy = false;
+  if (j && j.ok) { $('note').textContent = done || ''; $('keyform').hidden = true; $('again').hidden = false; draw(j); return; }
+  if (j && j.why === 'no') { $('keyform').hidden = false; $('out').replaceChildren(); $('note').textContent = 'That key is not right.'; return; }
+  $('note').textContent = j ? 'That did not work. Try again.' : 'No connection.';
+}
+function draw(j) {
+  const out = $('out');
+  const sums = el('div', 'sums');
+  for (const [n, l] of [[j.today, 'Today'], [j.week, 'This week'], [j.month, 'This month']]) { const s = el('div', 'sum'); s.append(el('span', '', l), el('b', '', usd(n))); sums.append(s); }
+  const credit = el('div', 'card');
+  const left = el('div', 'row');
+  left.append(el('h2', '', 'AI credit left'), el('b', Number(j.credit) < 20 && j.credit !== null ? 'on' : '', j.credit === null ? 'Not known' : 'about ' + usd(j.credit)));
+  const how = el('p', 'small', j.credit === null ? 'Type in what the Claude Console says you have left. It counts down from there.' : 'Counted down from what you typed in ' + ago(j.credit_at) + '.');
+  const box = el('div', 'say'); const inp = el('input'); inp.inputMode = 'decimal'; inp.placeholder = 'What the Console says, such as 48.20'; inp.setAttribute('aria-label', 'Credit in the Claude Console, in dollars');
+  const ok = el('button', '', 'Set'); ok.onclick = () => { const v = inp.value.replace(/[$,\s]/g, ''); if (/^\d{1,5}(\.\d{1,2})?$/.test(v)) ask({ op: 'tester', what: 'credit', words: v }, 'Set.'); else $('note').textContent = 'Only the number, such as 48.20'; };
+  box.append(inp, ok); credit.append(left, how, box);
+  const kids = [sums];
+  if (Number(j.tests) >= 0.01) kids.push(el('p', 'small', 'Of today, ' + usd(j.tests) + ' was our own tests.'));
+  kids.push(credit);
+  if (!j.push) { const p = el('div', 'card'); p.append(el('p', '', 'Alerts to your phone are off.'), el('p', 'small', 'They need the free ntfy app once. The build chat has the steps.')); kids.push(p); }
+  if (!j.people.length) kids.push(el('p', 'small', 'No testers yet.'));
+  for (const p of j.people) {
+    const c = el('section', 'card'); const who = p.name || 'Tester ' + p.no;
+    const r = el('div', 'row'); r.append(el('h2', '', who), el('b', Number(p.today) > 3 ? 'on' : '', usd(p.total)));
+    const s = el('p', 'small', (p.name ? 'Tester ' + p.no + ' · ' : '') + usd(p.today) + ' today · ' + p.apps + (p.apps === 1 ? ' app' : ' apps') + ' · ' + p.changes + (p.changes === 1 ? ' change' : ' changes') + ' · here ' + ago(p.last));
+    c.append(r, s);
+    if (p.paused) c.append(el('p', 'on', 'New apps are paused. The ones they have still open.'));
+    if (p.say) c.append(el('p', 'small', (p.seen ? 'Seen: ' : 'Not seen yet: ') + '“' + p.say + '”'));
+    const b = el('div', 'btns'); const msg = el('button', '', 'Send a message'); const stop = el('button', '', p.paused ? 'Let them make apps' : 'Pause new apps');
+    stop.onclick = () => ask({ op: 'tester', what: p.paused ? 'go' : 'pause', no: p.no }, p.paused ? who + ' can make apps again.' : 'New apps are paused for ' + who + '.');
+    msg.onclick = () => {
+      if (c.querySelector('.say')) return c.querySelector('.say').remove();
+      const w = el('div', 'say'); const t = el('textarea'); t.maxLength = 600; t.placeholder = 'Shown once inside their app'; t.setAttribute('aria-label', 'Message to ' + who);
+      const go = el('button', 'go', 'Send to ' + who); go.onclick = () => t.value.trim() && ask({ op: 'tester', what: 'say', no: p.no, words: t.value }, 'Sent. They see it when they next open Everything.');
+      w.append(t, go); c.append(w); t.focus();
+    };
+    b.append(msg, stop); c.append(b); kids.push(c);
+  }
+  out.replaceChildren(...kids);
+}
+$('keyform').onsubmit = (e) => { e.preventDefault(); KEY = $('key').value.trim(); try { localStorage.setItem('looks-key', KEY); } catch (x) { /* fine */ } ask({ op: 'testers' }); };
+$('again').onclick = () => ask({ op: 'testers' });
+if (KEY) ask({ op: 'testers' }); else $('keyform').hidden = false;
+</script>
+</body>
+</html>
